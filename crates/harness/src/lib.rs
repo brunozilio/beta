@@ -1,4 +1,5 @@
 mod codec;
+mod compact;
 mod engine;
 mod hooks;
 mod log;

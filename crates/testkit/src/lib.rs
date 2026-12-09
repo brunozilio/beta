@@ -351,8 +351,9 @@ fn event(frame: &Frame) -> Vec<Event> {
         return vec![Event::Block(block), Event::Stop(StopReason::ToolUse)];
     }
     if let Some(output) = value.get("output").and_then(Value::as_f64) {
+        let input = value.get("input").and_then(Value::as_f64);
         return vec![Event::Usage(Usage {
-            input: Some(10),
+            input: Some(input.map_or(10, |input| input as u64)),
             output: Some(output as u64),
             ..Usage::default()
         })];

@@ -301,3 +301,30 @@ fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
         assert!(!crate::commands::quiet(input), "{input}");
     }
 }
+
+#[test]
+fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_do() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &["/compact", "hello", "hello again", "/compact the names"],
+    );
+    all_ok(&results);
+    let shown = world.sink.text();
+    assert!(shown.contains("nothing to compact"), "{shown}");
+    assert!(
+        shown.contains("older conversation was summarized"),
+        "{shown}"
+    );
+    let sessions = world.disk.list("/home/sessions").unwrap();
+    let log = world.disk.read(&sessions[0].path).unwrap();
+    assert!(
+        log.lines()
+            .next()
+            .unwrap()
+            .contains("summarized to save context"),
+        "{log}"
+    );
+    assert_eq!(log.lines().count(), 2, "{log}");
+}

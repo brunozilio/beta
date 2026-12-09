@@ -1,4 +1,5 @@
 use crate::codec::string;
+use crate::compact::{self, Plan};
 use crate::engine::{Engine, Part, Said, ctx, user};
 use crate::hooks::When;
 use crate::log::{Log, Summary};
@@ -7,8 +8,8 @@ use guardrails::Gate;
 use runtime::Outcome;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
 use sdk::{
-    Agent, Block, Config, Front, Guardrail, Info, Message, Mode, Model, Platform, Provider,
-    Refusal, Refused, Role, Skill, Tool,
+    Agent, Block, Config, Front, Guardrail, Info, Kind, Message, Mode, Model, Platform, Provider,
+    Refusal, Refused, Role, Show, Skill, Tool,
 };
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -17,6 +18,12 @@ use std::sync::atomic::AtomicUsize;
 const PAGES: usize = 20;
 const DEFAULT_EFFORT: &str = "medium";
 const ASIDE: &str = "This is a side question. Answer it briefly from what you already know; you have no tools here and the answer is not kept in the conversation.";
+const LIMIT_SHARE: u64 = 90;
+const BUDGET_SHARE: u64 = 75;
+const KEEP_DIVISOR: u64 = 4;
+const FULL: &str = "The context window was nearly full; the older conversation was summarized.";
+const OVERFLOWED: &str =
+    "The context window filled up; the older conversation was summarized and the turn carried on.";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 const SHELL_TIMEOUT_MS: u64 = 120_000;
 const SHELL_MAX_CHARS: usize = 30_000;
@@ -402,12 +409,49 @@ impl<'a> Session<'a> {
         format!("{}/config.json", self.host.home)
     }
 
-    fn exchange(
-        &mut self,
-        text: &str,
-        extra: Option<&str>,
-        part: Part,
-    ) -> Result<Outcome, Refusal> {
+    pub fn compact(&mut self, focus: &str) -> Result<bool, Refusal> {
+        let plan = Plan {
+            keep: 0,
+            budget: self.budget(),
+            focus: Some(focus),
+        };
+        let mut messages = std::mem::take(&mut self.messages);
+        let done = self.with_engine(|engine| shrunk(engine, &mut messages, &plan));
+        self.messages = messages;
+        let compacted = done??;
+        if compacted {
+            self.log().rewrite(&self.id, &self.messages)?;
+            self.used = compact::estimate(&self.messages);
+        }
+        Ok(compacted)
+    }
+
+    fn budget(&self) -> u64 {
+        self.window() * BUDGET_SHARE / 100
+    }
+
+    fn room(&self) -> Room {
+        let window = self.window();
+        let chosen = self
+            .models
+            .iter()
+            .find(|model| model.id == self.saved.model);
+        let given = chosen
+            .and_then(|model| model.capabilities.as_ref())
+            .and_then(|caps| caps.auto_compact_token_limit);
+        let limit = match window {
+            0 => u64::MAX,
+            _ => given.unwrap_or(window * LIMIT_SHARE / 100),
+        };
+        Room {
+            used: self.used,
+            limit,
+            keep: window / KEEP_DIVISOR,
+            budget: self.budget(),
+        }
+    }
+
+    fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
         let chosen = self.saved.model.clone();
         let (id, model_id) = split(&chosen)?;
         let config = self.saved.config(id).cloned();
@@ -428,37 +472,113 @@ impl<'a> Session<'a> {
             mode: &self.mode,
             config: RefCell::new(config.clone()),
         };
-        let mut blocks = vec![Block::Text(text.to_string())];
-        blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
-        if part == Part::Main {
-            self.gate.borrow_mut().begin();
-            match engine.hooks(When::Prompt, None, vec![("prompt", string(text))]) {
-                Said::Blocked(reason) => return Err(Refusal::from(reason)),
-                Said::Context(context) => blocks.push(Block::Reminder(context)),
-                Said::Quiet => {}
-            }
-            blocks.extend(self.ran.drain(..).map(Block::Reminder));
-        }
-        let from = self.messages.len();
-        let mut side = Vec::new();
-        let messages = if part == Part::Aside {
-            side.clone_from(&self.messages);
-            &mut side
-        } else {
-            &mut self.messages
-        };
-        messages.push(user(blocks));
-        let main = self.parts.agents[0].as_ref();
-        let result = engine.work(main, self.host.front, messages, part);
+        let done = work(&engine);
         let renewed = engine.config.into_inner();
-        if part == Part::Main {
-            self.log().append(&self.id, &self.messages[from..])?;
-            self.used = result.as_ref().map_or(self.used, |outcome| outcome.input);
-        }
         if renewed != config {
             self.saved.connect(id, renewed);
             self.save()?;
         }
-        result
+        Ok(done)
     }
+
+    fn exchange(
+        &mut self,
+        text: &str,
+        extra: Option<&str>,
+        part: Part,
+    ) -> Result<Outcome, Refusal> {
+        let mut blocks = vec![Block::Text(text.to_string())];
+        blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
+        if part == Part::Aside {
+            let mut side = self.messages.clone();
+            side.push(user(blocks));
+            return self.with_engine(|engine| engine.reply(&mut side, part))?;
+        }
+        let room = self.room();
+        let from = self.messages.len();
+        let mut messages = std::mem::take(&mut self.messages);
+        let mut ran = std::mem::take(&mut self.ran);
+        let done =
+            self.with_engine(|engine| converse(engine, &mut messages, blocks, &mut ran, &room));
+        self.messages = messages;
+        self.ran = ran;
+        let turned = done??;
+        if turned.compacted {
+            self.log().rewrite(&self.id, &self.messages)?;
+        } else {
+            self.log().append(&self.id, &self.messages[from..])?;
+        }
+        self.used = match &turned.result {
+            Ok(outcome) => outcome.input,
+            Err(_) if turned.compacted => compact::estimate(&self.messages),
+            Err(_) => self.used,
+        };
+        turned.result
+    }
+}
+
+struct Room {
+    used: u64,
+    limit: u64,
+    keep: u64,
+    budget: u64,
+}
+
+struct Turned {
+    result: Result<Outcome, Refusal>,
+    compacted: bool,
+}
+
+fn shrunk(engine: &Engine, messages: &mut Vec<Message>, plan: &Plan) -> Result<bool, Refusal> {
+    compact::shrink(messages, plan, &mut |prompt| engine.summarize(prompt))
+}
+
+fn fitted(engine: &Engine, messages: &mut Vec<Message>, room: &Room, note: &str) -> bool {
+    let plan = Plan {
+        keep: room.keep,
+        budget: room.budget,
+        focus: None,
+    };
+    let front = engine.host.front;
+    match shrunk(engine, messages, &plan) {
+        Ok(true) => {
+            front.show(&Show::Note(note));
+            true
+        }
+        Ok(false) => false,
+        Err(refusal) => {
+            front.show(&Show::Note(&format!("Compaction skipped: {refusal}")));
+            false
+        }
+    }
+}
+
+fn converse(
+    engine: &Engine,
+    messages: &mut Vec<Message>,
+    blocks: Vec<Block>,
+    ran: &mut Vec<String>,
+    room: &Room,
+) -> Result<Turned, Refusal> {
+    engine.gate.borrow_mut().begin();
+    let text = match blocks.first() {
+        Some(Block::Text(text)) => text.clone(),
+        _ => String::new(),
+    };
+    let mut blocks = blocks;
+    match engine.hooks(When::Prompt, None, vec![("prompt", string(&text))]) {
+        Said::Blocked(reason) => return Err(Refusal::from(reason)),
+        Said::Context(context) => blocks.push(Block::Reminder(context)),
+        Said::Quiet => {}
+    }
+    blocks.extend(ran.drain(..).map(Block::Reminder));
+    let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
+    messages.push(user(blocks));
+    let mut result = engine.reply(messages, Part::Main);
+    let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
+    if overflowed && fitted(engine, messages, room, OVERFLOWED) {
+        compacted = true;
+        result = engine.reply(messages, Part::Main);
+    }
+    Ok(Turned { result, compacted })
 }
