@@ -81,13 +81,6 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
         return check(app, service);
     }
     match presets.get(at - services.len()) {
-        Some(preset) if preset.url.is_empty() => {
-            lock(&app.ui).set_line(&format!("/connector add {} ", preset.name));
-            app.screen.notice(&format!(
-                "Type the address of your {}, such as {}. The token is read from the {} variable; set {} too when the service signs in with a user and a token.",
-                preset.label, preset.example, preset.token, preset.user
-            ))
-        }
         Some(preset) => add(app, preset.name, "", ""),
         None => {
             lock(&app.ui).set_line("/connector add ");
@@ -180,7 +173,17 @@ fn add<W: Write + Send>(
                 .to_string(),
         );
     }
-    let mut entry = entry(name, url, token)?;
+    let asked = match catalog::find(name) {
+        Some(preset) if url.is_empty() && preset.url.is_empty() => {
+            let title = format!(
+                "Address of your {}, such as {}",
+                preset.label, preset.example
+            );
+            lock(&app.ui).text(&title)?
+        }
+        _ => None,
+    };
+    let mut entry = entry(name, asked.as_deref().unwrap_or(url), token)?;
     let probe = connector::service(&Value::Object(entry.clone()), &variable)?;
     let said = match catalog::find(name) {
         Some(preset) => {

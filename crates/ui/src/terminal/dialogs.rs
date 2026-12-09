@@ -39,6 +39,14 @@ impl<W: Write> Terminal<W> {
         Ok(typed.and_then(|mut answers| answers.pop()))
     }
 
+    pub fn text(&mut self, title: &str) -> Result<Option<String>, String> {
+        if !self.interactive {
+            return Ok(None);
+        }
+        let typed = self.typed(Dialog::new(title, &[], &[]).open_ended(&[], false))?;
+        Ok(typed.and_then(|mut answers| answers.pop()))
+    }
+
     pub(super) fn typed(&mut self, dialog: Dialog) -> Result<Option<Vec<String>>, String> {
         self.start()?;
         self.end_stream()?;
