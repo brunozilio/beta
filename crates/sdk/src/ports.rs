@@ -17,7 +17,7 @@ pub trait Clock {
 }
 
 pub trait Random {
-    fn hex(&self, bytes: usize) -> String;
+    fn token(&self, length: usize) -> String;
     fn uuid(&self) -> String;
 }
 

@@ -212,7 +212,7 @@ pub fn encode_with(
         url,
         headers,
         body,
-        state: State::new(Fold::new(wire, input.model, random.hex(8))),
+        state: State::new(Fold::new(wire, input.model, random.token(8))),
         framing: wire.framing(),
     })
 }
