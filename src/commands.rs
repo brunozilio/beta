@@ -168,16 +168,27 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
 
 fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
     let providers = app.session.providers();
-    let line = |each: &harness::Listed| {
-        let mark = if each.connected { "connected" } else { "" };
-        format!("{:<12} {:<36} {mark}", each.info.id, each.info.label)
-    };
-    let lines: Vec<String> = providers.iter().map(line).collect();
-    let labels: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let mark = |each: &harness::Listed| if each.connected { "connected" } else { "" };
+    let names: Vec<String> = providers
+        .iter()
+        .map(|each| format!("{:<16} {}", each.info.label, mark(each)))
+        .collect();
+    let labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
     let picked = lock(&app.ui).pick("Connect a provider", &labels, Vec::new())?;
     if let Some(found) = picked.and_then(|at| providers.get(at)) {
         return Ok(Some(found.info.id.to_string()));
     }
+    let lines: Vec<String> = providers
+        .iter()
+        .map(|each| {
+            format!(
+                "{:<12} {:<16} {}",
+                each.info.id,
+                each.info.label,
+                mark(each)
+            )
+        })
+        .collect();
     app.screen.notice(&format!(
         "{}\nConnect one with /login <provider>.",
         lines.join("\n")
