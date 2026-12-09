@@ -184,7 +184,12 @@ impl<'a, W: Write + Send> App<'a, W> {
             theme.dim(&format!("  {root} · {}", self.session.model())),
             theme.dim(tip),
         ];
-        term.print(&lines.join("\n"))
+        term.print(&lines.join("\n"))?;
+        if self.session.untrusted().is_some() {
+            let path = self.session.project_path();
+            term.print(&theme.dim(&format!("  {path} is not in use yet · /trust turns it on")))?;
+        }
+        Ok(())
     }
 
     pub fn repl(&mut self) -> Result<(), String> {

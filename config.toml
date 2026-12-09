@@ -1,0 +1,31 @@
+# Settings for this folder. Super UI reads this file when it starts here.
+#
+# Nothing here is used until you run /trust once: hooks run commands on your
+# machine and provider settings decide where your sign-in is sent. Change the
+# file and /trust is asked for again.
+#
+# Sign-ins never live here. /login keeps them in ~/.super-ui/config.json,
+# outside the repository.
+
+# The model and how hard it thinks (low, medium, high). /model lists the ids.
+# model = "claude-subscription:claude-sonnet-5-5"
+# effort = "medium"
+
+# Provider settings, one table per provider. Text values only.
+# [providers.claude-subscription]
+# callback_port = "53692"
+
+# Hooks: `on` is prompt, before_tool, after_tool or stop. `tool` narrows a
+# tool hook to one tool. A hook is a `command` (a failing exit blocks, the
+# output goes to the model; the event is JSON in the file named by
+# $SUPER_HOOK_EVENT) or an `agent` with a `prompt` (it blocks by answering
+# BLOCK).
+# [[hooks]]
+# on = "stop"
+# command = "make check"
+#
+# [[hooks]]
+# on = "before_tool"
+# tool = "bash"
+# agent = "explore"
+# prompt = "Is this command safe to run here?"

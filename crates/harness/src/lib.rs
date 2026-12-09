@@ -2,6 +2,7 @@ mod codec;
 mod engine;
 mod hooks;
 mod log;
+mod project;
 mod prompt;
 mod saved;
 mod session;

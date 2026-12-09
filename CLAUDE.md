@@ -49,8 +49,9 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Layer | Crates | May depend on |
 |---|---|---|
 | Leaves | `json`, `encoding`, `sys` | nothing |
+| Formats | `toml` | `json` |
 | Contracts | `sdk` | `json` |
-| Core | `runtime`, `guardrails`, `harness` | `sdk`, `json`, and `harness` on the other two |
+| Core | `runtime`, `guardrails`, `harness` | `sdk`, `json`, and `harness` on the other two and on `toml` |
 | Adapters | `ui`, `llm`, `local` | `sdk` and leaves |
 | Test support | `testkit` | `sdk`, `json`; only as a dev-dependency of the core |
 | Assembly | `src/` | everything |
@@ -74,7 +75,8 @@ A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard
 - `runtime::run` is the loop: send the turn, stream the answer to the `Front`, run each tool call, repeat until the model stops. It knows nothing about modes, guardrails or hooks; it asks a `Control`.
 - `guardrails::Gate` asks every guardrail first, then the permission mode. A guardrail's denial cannot be lifted by a mode or by "always allow".
 - `harness::Session` is the only thing the assembly talks to. It implements `Control` with the gate and the hooks, keeps the configuration and conversations through the `Files` port, and offers the `agent` and `skill` tools. The first agent in the registry is the main one; the others can be handed tasks.
-- Hooks live only in the user's `config.json` (never in the workspace) and run for the main agent's calls, not inside subagents. A command hook finds the event as JSON in the file named by `SUPER_HOOK_EVENT`.
+- Settings come from two files: `{home}/config.json`, written by the program (sign-ins, last choices, trusted folders), and `{root}/config.toml`, written by people (model, effort, provider settings, hooks). The project file is ignored until the user runs `/trust`, and again whenever its text changes, because its hooks run commands and its settings decide where a sign-in is sent. Nothing from it is ever written to the home file, and no credential belongs in it.
+- Hooks run for the main agent's calls, not inside subagents. A command hook finds the event as JSON in the file named by `SUPER_HOOK_EVENT`.
 - The runtime resolves every path a tool declares through `Files::real` before the guardrails see it, so a link that leaves the workspace is caught.
 - The default settings folder is `~/.super-ui`; `~/.super` belongs to the original Super and must never be touched.
 - The engine is single-threaded: the turn runs on the main thread and the terminal is pumped on a second one. Only `Front`, `Files` and `Shell` must be `Send + Sync`.
@@ -89,7 +91,7 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - Wire formats shared by providers live in `crates/llm/src/wires/`; reuse one before writing another.
 - Register the provider in `crates/llm/src/registry.rs`.
 
-Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro. All six sign in with OAuth (`sign_in`), as in the original; an API key is accepted where the provider takes one. Providers that run models on this machine were removed on purpose, along with the process and installer ports only they used. Antigravity cannot sign in until `config.json` supplies its `client_secret` under `settings`. No provider has been exercised with a real account: they are tested against recorded answers, and `tests/end_to_end.rs` runs one through `curl` against a local server.
+Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro. All six sign in with OAuth (`sign_in`), as in the original; an API key is accepted where the provider takes one. Providers that run models on this machine were removed on purpose, along with the process and installer ports only they used. Antigravity ships the installed-app OAuth `client_secret` as a setting default, as the original does; it identifies the app, not a user. No provider has been exercised with a real account: they are tested against recorded answers, and `tests/end_to_end.rs` runs one through `curl` against a local server.
 
 ## Git
 

@@ -229,3 +229,16 @@ fn a_side_question_is_answered_and_not_saved() {
     );
     assert!(world.disk.list("/home/sessions").unwrap().is_empty());
 }
+
+#[test]
+fn a_project_file_is_announced_and_stays_off_with_nobody_to_confirm_it() {
+    let world = World::default();
+    let toml = "effort = \"high\"\n";
+    world.disk.write("/work/config.toml", toml).unwrap();
+    all_ok(&played(&world, 0, &["/status", "/trust", "/status"]));
+    let shown = world.sink.text();
+    assert!(shown.contains("/work/config.toml (not in use; /trust turns it on)"));
+    assert!(shown.contains("effort = \"high\""), "{shown}");
+    assert!(shown.contains("/work/config.toml stays off."));
+    assert!(!shown.contains("effort     high"));
+}

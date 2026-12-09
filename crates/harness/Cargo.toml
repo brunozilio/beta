@@ -8,6 +8,7 @@ guardrails = { path = "../guardrails" }
 json = { path = "../json" }
 runtime = { path = "../runtime" }
 sdk = { path = "../sdk" }
+toml = { path = "../toml" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }

@@ -23,6 +23,7 @@ dependencies = [
  "runtime",
  "sdk",
  "testkit",
+ "toml",
 ]
 
 [[package]]
@@ -86,6 +87,13 @@ version = "0.1.0"
 dependencies = [
  "json",
  "sdk",
+]
+
+[[package]]
+name = "toml"
+version = "0.1.0"
+dependencies = [
+ "json",
 ]
 
 [[package]]
