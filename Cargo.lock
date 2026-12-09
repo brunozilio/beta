@@ -39,6 +39,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "local"
+version = "0.1.0"
+dependencies = [
+ "sdk",
+]
+
+[[package]]
 name = "runtime"
 version = "0.1.0"
 dependencies = [

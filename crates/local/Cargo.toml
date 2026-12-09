@@ -1,0 +1,10 @@
+[package]
+name = "local"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sdk = { path = "../sdk" }
+
+[lints]
+workspace = true
