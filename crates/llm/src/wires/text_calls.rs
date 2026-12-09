@@ -352,7 +352,7 @@ mod tests {
     use super::super::{Fold as WireFold, Wire, frame_with};
     use super::{Call, Scan, flush, kinds_of, parsed_call, split};
     use json::Value;
-    use sdk::{Block, State, StopReason, Tool, Turn};
+    use sdk::{Block, State, StopReason, ToolSpec, Turn};
 
     fn call(name: &str, arguments: &str) -> Call {
         Call {
@@ -409,7 +409,7 @@ mod tests {
     #[test]
     fn the_turns_text_without_markers_passes_through_untouched_and_its_tools_name_their_kinds() {
         assert!(kinds_of(&turn()).is_empty());
-        let tool = Tool {
+        let tool = ToolSpec {
             name: "Read".to_string(),
             description: String::new(),
             schema: json::parse(
@@ -471,7 +471,7 @@ mod tests {
     }
 
     fn folded(batch: usize) -> Folded {
-        let tool = Tool {
+        let tool = ToolSpec {
             name: "Read".to_string(),
             description: "Read a file".to_string(),
             schema: json::parse(

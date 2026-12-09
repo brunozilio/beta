@@ -846,8 +846,8 @@ mod tests {
             .collect()
     }
 
-    fn read() -> sdk::Tool {
-        sdk::Tool {
+    fn read() -> sdk::ToolSpec {
+        sdk::ToolSpec {
             name: "Read".to_string(),
             description: "Reads".to_string(),
             schema: json::parse(
@@ -1433,7 +1433,7 @@ mod tests {
 
     #[test]
     fn google_search_grounding_is_only_on_when_asked_for_with_a_key() {
-        let search = sdk::Tool {
+        let search = sdk::ToolSpec {
             name: "WebSearch".to_string(),
             description: "Searches".to_string(),
             schema: Value::Object(Vec::new()),
