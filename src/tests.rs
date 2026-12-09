@@ -63,8 +63,6 @@ fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>
         random: &world.bench,
         browser: &world.bench,
         callback: &world.bench,
-        process: &world.bench,
-        install: &world.bench,
         platform: Platform {
             os: "macos".to_string(),
             arch: "aarch64".to_string(),

@@ -4,8 +4,6 @@ use crate::claude::Claude;
 use crate::copilot::Copilot;
 use crate::grok::Grok;
 use crate::kiro::Kiro;
-use crate::llamacpp::Llamacpp;
-use crate::mlx::Mlx;
 use sdk::Provider;
 
 pub fn registry() -> Vec<Box<dyn Provider>> {
@@ -16,8 +14,6 @@ pub fn registry() -> Vec<Box<dyn Provider>> {
         Box::new(Grok),
         Box::new(Antigravity),
         Box::new(Kiro),
-        Box::new(Llamacpp),
-        Box::new(Mlx),
     ]
 }
 
@@ -38,8 +34,6 @@ mod tests {
                 "grok-subscription",
                 "antigravity-subscription",
                 "kiro-subscription",
-                "llamacpp-local",
-                "mlx-local",
             ]
         );
         ids.sort_unstable();

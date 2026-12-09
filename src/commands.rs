@@ -169,10 +169,7 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
     } else {
         key.to_string()
     };
-    let fields = [
-        ("key".to_string(), key),
-        ("model".to_string(), String::new()),
-    ];
+    let fields = [("key".to_string(), key)];
     app.session.connect(id, &fields).map_err(|error| {
         format!("{error} (an API key can also come from the {variable} variable)")
     })?;

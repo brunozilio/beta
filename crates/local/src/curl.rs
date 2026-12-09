@@ -200,26 +200,3 @@ pub fn exchange(call: &Call, chunks: Chunks) -> Result<Head, String> {
         _ => Err(failure(code)),
     }
 }
-
-pub fn download(url: &str, headers: &Headers, path: &str) -> Result<(), String> {
-    plain("file path", path)?;
-    let mut config = setup(url, headers)?;
-    config.push_str(&format!(
-        "location\nmax-redirs = 10\nproto-redir = \"=http,https\"\nfail\noutput = {}\n",
-        quote(path)
-    ));
-    let mut child = spawn(&config, false)?;
-    let code = child
-        .wait()
-        .ok()
-        .and_then(|status| status.code())
-        .unwrap_or(-1);
-    match code {
-        0 => Ok(()),
-        22 => Err(
-            "the server refused the download (HTTP error); check the address and any token"
-                .to_string(),
-        ),
-        _ => Err(failure(code)),
-    }
-}

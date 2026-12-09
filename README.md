@@ -1,6 +1,6 @@
 # Super UI
 
-Um harness de agente pequeno, em Rust e sem crates externos, feito para um workshop. Tem a tela de terminal, o laço do agente, guardrails, hooks, oito provedores de IA e um modelo `mock` que roda tudo sem conta nem rede.
+Um harness de agente pequeno, em Rust e sem crates externos, feito para um workshop. Tem a tela de terminal, o laço do agente, guardrails, hooks, seis provedores de IA (Claude, ChatGPT, GitHub Copilot, Grok, Antigravity e Kiro) e um modelo `mock` que roda tudo sem conta nem rede.
 
 ## Uso
 
@@ -13,10 +13,12 @@ make hooks    # liga os hooks do git
 Na primeira vez a sessão já abre no modelo `mock`. Na sessão:
 
 - `/demo <nome>` toca um cenário no modelo `mock`: `edit`, `tasks`, `agents`, `question`, `guardrails`. As ferramentas rodam de verdade: `edit` cria `super-demo/notes.md` na pasta atual, depois de pedir aprovação.
-- `/login` lista os provedores; `/login <provedor>` abre o login no navegador; `/login <provedor> <chave>` conecta com uma chave de API (ou deixe a chave na variável `<PROVEDOR>_API_KEY`, para ela não aparecer na tela).
+- `/login` lista os provedores; `/login <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/login <provedor> <chave>` conecta com uma chave de API (ou deixe a chave na variável `<PROVEDOR>_API_KEY`, para ela não aparecer na tela).
 - `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills, `/help` lista tudo.
 - `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
+
+O Antigravity é o único que pede um passo antes: o `client_secret` do OAuth não vem no código, então coloque-o no `config.json` em `"settings": {"antigravity-subscription": {"client_secret": "..."}}`.
 
 As configurações, os logins e as conversas ficam em `~/.super-ui` (ou na pasta de `SUPER_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
 
@@ -45,7 +47,7 @@ O comando recebe na variável `SUPER_HOOK_EVENT` o caminho de um JSON com o even
 | `crates/guardrails` | O portão e os guardrails |
 | `crates/harness` | A sessão: configuração, histórico, hooks, subagentes, skills |
 | `crates/llm` | Os provedores de IA |
-| `crates/local` | As portas nesta máquina: disco, shell, HTTP (curl), navegador, processos |
+| `crates/local` | As portas nesta máquina: disco, shell, HTTP (curl), navegador e o retorno do login |
 | `crates/ui` | A tela do terminal |
 | `crates/testkit` | Dublês de teste compartilhados |
 | `src/tools`, `agents`, `skills`, `modes` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs` |

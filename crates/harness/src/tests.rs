@@ -188,8 +188,6 @@ impl World {
             random: &self.bench,
             browser: &self.bench,
             callback: &self.bench,
-            process: &self.bench,
-            install: &self.bench,
             platform: Platform {
                 os: "macos".to_string(),
                 arch: "aarch64".to_string(),

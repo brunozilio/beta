@@ -1,8 +1,8 @@
 use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
-    Alive, Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Install,
-    Installer, Item, Launch, Listening, Output, Process, Random, Reply, Shell, Started, Status,
+    Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Listening,
+    Output, Random, Reply, Shell,
 };
 use sdk::provider::Access;
 use sdk::{
@@ -148,8 +148,6 @@ impl Bench {
             random: self,
             browser: self,
             callback: self,
-            process: self,
-            install: self,
         }
     }
 
@@ -250,58 +248,6 @@ impl Callback for Bench {
     }
 
     fn finish(&self, _answer: usize, _error: Option<&str>) -> Result<(), String> {
-        Err(UNUSED.to_string())
-    }
-}
-
-impl Process for Bench {
-    fn which(&self, _command: &str) -> Option<String> {
-        None
-    }
-
-    fn start(&self, _launch: &Launch) -> Result<Started, String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn status(&self, _key: &str) -> Result<String, String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn stop(&self, _key: &str, _unused_ms: Option<u64>, _wait_ms: u64) -> Result<bool, String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn list(&self) -> Result<Vec<Alive>, String> {
-        Ok(Vec::new())
-    }
-
-    fn output(&self, _key: &str) -> Result<String, String> {
-        Err(UNUSED.to_string())
-    }
-}
-
-impl Installer for Bench {
-    fn folder(&self) -> String {
-        String::new()
-    }
-
-    fn private(&self, _name: &str) -> Result<String, String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn list(&self) -> Result<Vec<Item>, String> {
-        Ok(Vec::new())
-    }
-
-    fn remove(&self, _name: &str) -> Result<(), String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn status(&self, _name: &str, _program: &str) -> Result<Status, String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn run(&self, _install: &Install) -> Result<Status, String> {
         Err(UNUSED.to_string())
     }
 }

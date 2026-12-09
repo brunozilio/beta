@@ -59,7 +59,7 @@ pub fn run() -> Result<(), String> {
     local::private_folder(Path::new(&home))?;
     let root = env::current_dir()
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
-    let machine = local::Machine::new(Path::new(&home));
+    let machine = local::Machine::new();
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
     let http = Offline {
@@ -79,8 +79,6 @@ pub fn run() -> Result<(), String> {
         random: &machine.random,
         browser: &browser,
         callback: &machine.callback,
-        process: &machine.process,
-        install: &machine.installer,
         platform: Platform {
             os: env::consts::OS.to_string(),
             arch: env::consts::ARCH.to_string(),

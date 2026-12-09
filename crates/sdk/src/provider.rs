@@ -1,6 +1,6 @@
 use crate::event::{Event, Frame, Framing, Refusal, State};
-use crate::model::{Call, Config, Hit, Local, Model, Page, Plan, Tokens};
-use crate::ports::{Browser, Callback, Clock, Http, Installer, Process, Random};
+use crate::model::{Call, Config, Hit, Model, Page, Plan, Tokens};
+use crate::ports::{Browser, Callback, Clock, Http, Random};
 use crate::price::Prices;
 use crate::settings::{Platform, Setting, Settings};
 use crate::turn::Turn;
@@ -11,7 +11,6 @@ pub enum Access {
     Key,
     Browser,
     Code,
-    Local,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,8 +49,6 @@ pub struct Ctx<'a> {
     pub random: &'a dyn Random,
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
-    pub process: &'a dyn Process,
-    pub install: &'a dyn Installer,
 }
 
 pub struct EncodeInput<'a> {
@@ -140,10 +137,6 @@ pub trait Provider {
         None
     }
 
-    fn local_models(&self) -> Option<&dyn LocalModels> {
-        None
-    }
-
     fn account(&self) -> Option<&dyn Account> {
         None
     }
@@ -169,24 +162,6 @@ pub trait WebSearch {
     fn search(&self, ctx: &Ctx, config: &Config, query: &str) -> Option<Call>;
 
     fn hits(&self, value: &Value) -> Result<Vec<Hit>, String>;
-}
-
-pub trait LocalModels {
-    fn listed(&self, ctx: &Ctx) -> Option<Result<Value, String>>;
-
-    fn tier_model(&self, weight: &str, models: &[Model]) -> Option<String>;
-
-    fn locals(&self, ctx: &Ctx) -> Result<Vec<Local>, String>;
-
-    fn remove_local(&self, ctx: &Ctx, key: &str) -> Result<(), String>;
-
-    fn resume_local(&self, ctx: &Ctx, key: &str, config: &Config) -> Result<(), String>;
-
-    fn sign_in_with(&self, ctx: &Ctx, fields: &[(String, String)]) -> Result<Config, String>;
-
-    fn warm(&self, _ctx: &Ctx, _model: &str) -> Result<(), String> {
-        Ok(())
-    }
 }
 
 pub trait Account {
@@ -272,7 +247,6 @@ mod tests {
         assert!(echo.session().is_none());
         assert!(echo.plan_limits().is_none());
         assert!(echo.web_search().is_none());
-        assert!(echo.local_models().is_none());
         assert!(echo.account().is_none());
     }
 

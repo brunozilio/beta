@@ -195,15 +195,15 @@
       <div class="name">Adaptadores</div>
       <div class="boxes">
         <div class="box"><b>ui</b><span>a tela do terminal</span></div>
-        <div class="box"><b>llm</b><span>oito provedores de IA</span></div>
-        <div class="box"><b>local</b><span>disco, processo e HTTP desta máquina</span></div>
+        <div class="box"><b>llm</b><span>seis provedores de IA</span></div>
+        <div class="box"><b>local</b><span>disco, shell e HTTP desta máquina</span></div>
       </div>
     </div>
     <div class="down">▼ implementam ▼</div>
     <div class="layer">
       <div class="name">Contratos</div>
       <div class="boxes">
-        <div class="box sdk"><b>sdk</b><span>só traits e tipos, nenhuma entrada ou saída: <code>Provider</code> e as portas <code>Http</code>, <code>Clock</code>, <code>Browser</code>, <code>Process</code>…</span></div>
+        <div class="box sdk"><b>sdk</b><span>só traits e tipos, nenhuma entrada ou saída: <code>Provider</code> e as portas <code>Http</code>, <code>Clock</code>, <code>Browser</code>, <code>Files</code>, <code>Shell</code>…</span></div>
       </div>
     </div>
     <div class="down">▲ usam ▲</div>
@@ -227,13 +227,13 @@
     <tr><td><code>json</code></td><td>Parser, escritor e validação de schema</td><td>584</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>encoding</code></td><td>base64 e SHA-256</td><td>186</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>sys</code></td><td>ANSI, diff e o nome do programa</td><td>326</td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td><code>sdk</code></td><td>Os contratos: provedor, ferramenta, agente, skill, modo, guardrail, tela e portas</td><td>1.287</td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td><code>llm</code></td><td>Oito provedores e os formatos de API que eles dividem</td><td>18.555</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>sdk</code></td><td>Os contratos: provedor, ferramenta, agente, skill, modo, guardrail, tela e portas</td><td>1.139</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>llm</code></td><td>Seis provedores e os formatos de API que eles dividem</td><td>14.360</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>ui</code></td><td>A tela: conversa, diff colorido, diálogos, tarefas, subagentes</td><td>7.515</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>runtime</code></td><td>O laço: chama o modelo, lê o stream, roda as ferramentas</td><td>1.302</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>guardrails</code></td><td>O portão e cinco guardrails: fora do projeto, credenciais, repetição, laço, orçamento</td><td>503</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>harness</code></td><td>Sessão, configuração, histórico, hooks, subagentes e skills</td><td>2.032</td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td><code>local</code></td><td>As portas nesta máquina: disco, shell, HTTP via curl, navegador, processos</td><td>2.727</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>local</code></td><td>As portas nesta máquina: disco, shell, HTTP via curl, navegador</td><td>1.549</td><td><span class="tag ok">pronto</span></td></tr>
   </table>
 </section>
 
@@ -259,7 +259,7 @@
 
 <section class="slide">
   <div class="kicker">Provedores</div>
-  <h2>Um provedor é puro: não abre conexão nem sobe processo</h2>
+  <h2>Um provedor é puro: não abre conexão nem toca o disco</h2>
   <div class="cols">
     <div>
       <table>
@@ -273,9 +273,9 @@
     </div>
     <div>
       <div class="chips">
-        <span class="chip">Claude</span><span class="chip">ChatGPT</span><span class="chip">GitHub Copilot</span><span class="chip">Grok</span><span class="chip">Antigravity</span><span class="chip">Kiro</span><span class="chip">llama.cpp<small>local</small></span><span class="chip">MLX<small>local</small></span>
+        <span class="chip">Claude</span><span class="chip">ChatGPT</span><span class="chip">GitHub Copilot</span><span class="chip">Grok</span><span class="chip">Antigravity</span><span class="chip">Kiro</span>
       </div>
-      <p class="muted">Cinco formatos de API cobrem os oito: quem fala o mesmo formato divide o mesmo código.</p>
+      <p class="muted">Cinco formatos de API cobrem os seis: quem fala o mesmo formato divide o mesmo código.</p>
       <p class="muted">Ainda falta a peça que faz o HTTP de verdade. Sem ela, nenhum provedor fala com a rede.</p>
     </div>
   </div>
@@ -292,7 +292,6 @@
         <tr><td><code>Session</code></td><td>renovar token</td></tr>
         <tr><td><code>PlanLimits</code></td><td>limites do plano</td></tr>
         <tr><td><code>WebSearch</code></td><td>busca própria</td></tr>
-        <tr><td><code>LocalModels</code></td><td>modelos na máquina</td></tr>
         <tr><td><code>Account</code></td><td>identificar a conta</td></tr>
       </table>
     </div>
@@ -424,9 +423,9 @@
   <div class="kicker">Onde estamos</div>
   <h2>Tudo pronto e rodando junto. Falta uma conta de verdade.</h2>
   <div class="nums">
-    <div class="num"><b>664</b><span>testes em <code>make check</code></span></div>
+    <div class="num"><b>606</b><span>testes em <code>make check</code></span></div>
     <div class="num"><b>0</b><span>crates externos</span></div>
-    <div class="num"><b>8</b><span>provedores de IA portados</span></div>
+    <div class="num"><b>6</b><span>provedores de IA, todos com OAuth</span></div>
     <div class="num"><b>10</b><span>testes de arquitetura</span></div>
   </div>
   <div class="cols" style="font-size:calc(1.55*var(--u))">
