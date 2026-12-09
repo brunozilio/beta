@@ -8,6 +8,7 @@ The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `
 
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All three must pass before a change is done.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits.
+- `.claude/settings.json` wires the Claude Code hooks in `.claude/hooks/`: `start.sh` turns on the git hooks when a session starts, `guard.sh` refuses an edit to the main checkout, `format.sh` runs `rustfmt` on a Rust file after each edit, and `check.sh` runs `make check` in every worktree with uncommitted changes before a turn ends.
 - `make run` opens the screen. `SUPER_HOME` chooses where settings, sign-ins and conversations live (default `~/.super-ui`).
 
 ## Principles
@@ -96,5 +97,7 @@ Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravi
 
 ## Git
 
-- Small commits, Conventional Commits, one branch per change, merged through a pull request with review.
+- Small commits, Conventional Commits, one branch per change.
+- Always work in a worktree, never in the main checkout: `git worktree add .claude/worktrees/<name> -b <branch> main`, then edit, check and commit there.
+- Deliver at the end: from the main checkout, `git merge --ff-only <branch>` into `main`, then `git worktree remove` the worktree and `git branch -d` the branch. The main checkout stays on `main` and is brought up to date by that merge.
 - Never overwrite someone else's work. No destructive operation without authorization.
