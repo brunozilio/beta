@@ -1,5 +1,4 @@
 use crate::commands;
-use crate::mock::{self, Mock, Offline};
 use crate::screen::{Announced, Screen, Ui, lock};
 use harness::{Host, Outcome, Parts, Session};
 use sdk::{Kind, Platform, Refusal};
@@ -16,12 +15,11 @@ use ui::terminal::{Event, Terminal};
 use ui::theme::STAR;
 
 const POLL: Duration = Duration::from_millis(8);
-const PACE: Duration = Duration::from_millis(18);
 const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
 const NO_REWIND: &str = "There is nothing to rewind.";
 const REWOUND: &str =
     "Rewound: your last message is back in the box. Files it changed stay as they are.";
-const HOME_VARIABLE: &str = "SUPER_HOME";
+const HOME_VARIABLE: &str = "BETA_HOME";
 
 pub struct App<'a, W: Write + Send> {
     pub ui: Ui<W>,
@@ -37,14 +35,12 @@ fn home() -> Result<String, String> {
     }
     let home = env::var("HOME")
         .map_err(|_| format!("set HOME or {HOME_VARIABLE} to choose where the settings live"))?;
-    Ok(format!("{home}/.super-ui"))
+    Ok(format!("{home}/.beta"))
 }
 
 pub fn parts() -> Parts {
-    let mut providers = llm::registry::registry();
-    providers.push(Box::new(Mock));
     Parts {
-        providers,
+        providers: llm::registry::registry(),
         tools: builtin::tools::all(),
         agents: builtin::agents::all(),
         skills: builtin::skills::all(),
@@ -62,10 +58,6 @@ pub fn run() -> Result<(), String> {
     let machine = local::Machine::new();
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
-    let http = Offline {
-        real: &machine.http,
-        pace: PACE,
-    };
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
@@ -74,7 +66,7 @@ pub fn run() -> Result<(), String> {
         files: &machine.files,
         shell: &machine.shell,
         front: &screen,
-        http: &http,
+        http: &machine.http,
         clock: &machine.clock,
         random: &machine.random,
         browser: &browser,
@@ -87,7 +79,7 @@ pub fn run() -> Result<(), String> {
         home,
     };
     let session = Session::open(parts(), guardrails::standard(), &host)?;
-    let mut app = App::new(ui, &screen, session, interactive)?;
+    let mut app = App::new(ui, &screen, session, interactive);
     app.welcome(&host.root)?;
     app.repl()
 }
@@ -100,16 +92,7 @@ fn entry(name: &str, description: &str) -> MenuEntry {
 }
 
 impl<'a, W: Write + Send> App<'a, W> {
-    pub fn new(
-        ui: Ui<W>,
-        screen: &'a Screen<W>,
-        mut session: Session<'a>,
-        interactive: bool,
-    ) -> Result<Self, String> {
-        if session.model().is_empty() {
-            session.connect(mock::ID, &[("key".to_string(), "demo".to_string())])?;
-            session.set_model(mock::MODEL)?;
-        }
+    pub fn new(ui: Ui<W>, screen: &'a Screen<W>, session: Session<'a>, interactive: bool) -> Self {
         let app = App {
             ui,
             screen,
@@ -121,7 +104,7 @@ impl<'a, W: Write + Send> App<'a, W> {
         let modes = app.session.modes();
         let footers = modes.iter().map(|(_, footer)| (*footer).to_string());
         lock(&app.ui).set_modes(footers.collect());
-        Ok(app)
+        app
     }
 
     pub fn menus(&self, models: &[String]) {
@@ -139,13 +122,6 @@ impl<'a, W: Write + Send> App<'a, W> {
                 "model",
             ),
             listed(plain(&commands::EFFORTS), "effort"),
-            listed(
-                mock::SCENARIOS
-                    .iter()
-                    .map(|each| entry(each.name, each.description))
-                    .collect(),
-                "demo",
-            ),
             listed(
                 providers
                     .iter()
@@ -173,16 +149,9 @@ impl<'a, W: Write + Send> App<'a, W> {
     pub fn welcome(&self, root: &str) -> Result<(), String> {
         let mut term = lock(&self.ui);
         let theme = *term.theme();
-        let mock = self.session.model() == mock::MODEL;
-        let tip = if mock {
-            "  mock model · /demo plays a scenario · /login connects a real provider"
-        } else {
-            "  /help lists the commands"
-        };
         let lines = [
             format!("{} {}", theme.accent(STAR), theme.bold(sys::brand::name())),
-            theme.dim(&format!("  {root} · {}", self.session.model())),
-            theme.dim(tip),
+            theme.dim(&format!("  {root}")),
         ];
         term.print(&lines.join("\n"))
     }

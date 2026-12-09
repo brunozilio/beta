@@ -3,6 +3,21 @@
 version = 4
 
 [[package]]
+name = "beta"
+version = "0.1.0"
+dependencies = [
+ "guardrails",
+ "harness",
+ "json",
+ "llm",
+ "local",
+ "sdk",
+ "sys",
+ "testkit",
+ "ui",
+]
+
+[[package]]
 name = "encoding"
 version = "0.1.0"
 
@@ -60,21 +75,6 @@ name = "sdk"
 version = "0.1.0"
 dependencies = [
  "json",
-]
-
-[[package]]
-name = "super"
-version = "0.1.0"
-dependencies = [
- "guardrails",
- "harness",
- "json",
- "llm",
- "local",
- "sdk",
- "sys",
- "testkit",
- "ui",
 ]
 
 [[package]]

@@ -382,7 +382,7 @@ mod tests {
 
     fn decode(bytes: &[u8], window: Option<u64>) -> Folded {
         let frames = binary_frames(bytes).unwrap_or_default();
-        let mut model = Model::new("kiro-subscription", "m", "m");
+        let mut model = Model::new("kiro", "m", "m");
         model.window = window;
         let state = || State::new(Fold::new(Wire::EventStream, Some(&model), String::new()));
         let whole = streamed(state(), &frames, usize::MAX);

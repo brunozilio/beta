@@ -27,14 +27,7 @@ mod tests {
         let mut ids: Vec<&str> = all.iter().map(|each| each.info().id).collect();
         assert_eq!(
             ids,
-            [
-                "claude-subscription",
-                "openai-subscription",
-                "copilot-subscription",
-                "grok-subscription",
-                "antigravity-subscription",
-                "kiro-subscription",
-            ]
+            ["claude", "openai", "copilot", "grok", "antigravity", "kiro",]
         );
         ids.sort_unstable();
         ids.dedup();

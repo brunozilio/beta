@@ -17,7 +17,7 @@ use sdk::{
     Setting, State, TokenAnswer, Tokens, Turn,
 };
 
-pub const ID: &str = "openai-subscription";
+pub const ID: &str = "openai";
 const USAGE: &str = "/wham/usage";
 const WINDOWS: [(&str, &str); 2] = [
     ("primary_window", "primary"),
@@ -820,7 +820,7 @@ mod tests {
         .unwrap_or_default();
         assert_eq!(models.len(), 1);
         let first = &models[0];
-        assert_eq!(first.id, "openai-subscription:gpt-test");
+        assert_eq!(first.id, "openai:gpt-test");
         assert_eq!(first.window, Some(400_000));
         let caps = first.capabilities.clone().unwrap_or_default();
         assert!(caps.reasoning);

@@ -152,7 +152,7 @@ mod tests {
 
     #[test]
     fn dropped_image_paths_are_recognised_with_quotes_and_escapes() {
-        let dir = std::env::temp_dir().join(format!("super-attach-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("beta-attach-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("my shot.PNG");
         fs::write(&file, b"png").unwrap();

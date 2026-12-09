@@ -18,7 +18,7 @@ use sdk::{
     Setting, State, TokenAnswer, Tokens, Turn,
 };
 
-pub const ID: &str = "antigravity-subscription";
+pub const ID: &str = "antigravity";
 const FREE_TIER: &str = "free-tier";
 const TIERS: [&str; 4] = ["minimal", "low", "medium", "high"];
 const ONBOARD_ATTEMPTS: u32 = 10;
@@ -1219,8 +1219,8 @@ mod tests {
         assert_eq!(
             ids,
             vec![
-                "antigravity-subscription:claude-opus-5-5-high",
-                "antigravity-subscription:gemini-3.8-flash-high"
+                "antigravity:claude-opus-5-5-high",
+                "antigravity:gemini-3.8-flash-high"
             ]
         );
         let gemini = models
@@ -1244,7 +1244,7 @@ mod tests {
             &signed_in(),
             r#"{"models":[{"name":"models/gpt-oss-120b-medium"}]}"#,
         );
-        assert_eq!(models[0].id, "antigravity-subscription:gpt-oss-120b-medium");
+        assert_eq!(models[0].id, "antigravity:gpt-oss-120b-medium");
         assert!(
             models[0]
                 .capabilities

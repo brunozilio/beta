@@ -1,5 +1,4 @@
 use crate::app::App;
-use crate::mock;
 use crate::screen::lock;
 use std::io::Write;
 use std::sync::atomic::Ordering;
@@ -7,7 +6,7 @@ use ui::theme;
 
 const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
-pub const COMMANDS: [(&str, &str); 13] = [
+pub const COMMANDS: [(&str, &str); 12] = [
     ("help", "list the commands"),
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
@@ -25,7 +24,6 @@ pub const COMMANDS: [(&str, &str); 13] = [
         "btw",
         "ask a side question that stays out of the conversation",
     ),
-    ("demo", "play a scenario on the mock model"),
     ("exit", "leave"),
 ];
 
@@ -49,7 +47,6 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "logout" => logout(app, args),
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
-        "demo" => demo(app, args),
         "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),
         "btw" => app.aside(args),
         _ => skill(app, name, args),
@@ -145,16 +142,10 @@ fn effort<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String>
 fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
     let (id, key) = args.split_once(' ').unwrap_or((args, ""));
     if id.is_empty() {
-        let providers = app.session.providers();
-        let line = |each: &harness::Listed| {
-            let mark = if each.connected { "connected" } else { "" };
-            format!("{:<26} {:<36} {mark}", each.info.id, each.info.label)
+        return match provider(app)? {
+            Some(picked) => login(app, &picked),
+            None => Ok(()),
         };
-        let lines: Vec<String> = providers.iter().map(line).collect();
-        return app.screen.notice(&format!(
-            "{}\nConnect one with /login <provider>.",
-            lines.join("\n")
-        ));
     }
     let variable = variable(id);
     let key = match key {
@@ -173,6 +164,25 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
     app.menus(&[]);
     app.screen
         .notice(&format!("Connected {id}. Choose a model with /model."))
+}
+
+fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
+    let providers = app.session.providers();
+    let line = |each: &harness::Listed| {
+        let mark = if each.connected { "connected" } else { "" };
+        format!("{:<12} {:<36} {mark}", each.info.id, each.info.label)
+    };
+    let lines: Vec<String> = providers.iter().map(line).collect();
+    let labels: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let picked = lock(&app.ui).pick("Connect a provider", &labels, Vec::new())?;
+    if let Some(found) = picked.and_then(|at| providers.get(at)) {
+        return Ok(Some(found.info.id.to_string()));
+    }
+    app.screen.notice(&format!(
+        "{}\nConnect one with /login <provider>.",
+        lines.join("\n")
+    ))?;
+    Ok(None)
 }
 
 fn variable(id: &str) -> String {
@@ -222,20 +232,6 @@ fn resume<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String>
     app.screen.notice(&format!(
         "Resumed {id}: {count} messages are back in context."
     ))
-}
-
-fn demo<W: Write + Send>(app: &mut App<W>, name: &str) -> Result<(), String> {
-    let names: Vec<&str> = mock::SCENARIOS.iter().map(|each| each.name).collect();
-    if !names.contains(&name) {
-        return Err(format!("choose a scenario: {}", names.join(", ")));
-    }
-    if app.session.model() != mock::MODEL {
-        return Err(format!(
-            "the scenarios play on the mock model; switch with /model {}",
-            mock::MODEL
-        ));
-    }
-    app.turn(&format!("demo {name}"), None)
 }
 
 fn skill<W: Write + Send>(app: &mut App<W>, name: &str, args: &str) -> Result<(), String> {

@@ -41,7 +41,7 @@ const EXIT_HINT: &str = "Press ctrl+c again to exit";
 const REWIND_HINT: &str = "Press esc again to rewind";
 const CLEAR_HINT: &str = "Press esc again to clear";
 const NO_IMAGE: &str = "No image in the clipboard";
-const REMOTE_CONSOLE: &str = "SUPER_CONSOLE";
+const REMOTE_CONSOLE: &str = "BETA_CONSOLE";
 const FRAMES: [&str; 10] = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
 const VERBS: [&str; 7] = [
     "Thinking",
@@ -209,7 +209,7 @@ impl<W: Write> Terminal<W> {
             live: Live::default(),
             scroll: 0,
             dumped: 0,
-            motion: interactive && env_text("SUPER_REDUCED_MOTION").is_empty(),
+            motion: interactive && env_text("BETA_REDUCED_MOTION").is_empty(),
             reveal: None,
             selection: None,
             flash: None,

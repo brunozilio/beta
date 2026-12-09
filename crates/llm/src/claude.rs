@@ -19,7 +19,7 @@ use sdk::{
     Setting, State, TokenAnswer, Tokens, Turn,
 };
 
-pub const ID: &str = "claude-subscription";
+pub const ID: &str = "claude";
 const IDENTITY: &str = "You are Claude Code, Anthropic's official CLI for Claude.";
 const WINDOWS: [(&str, &str, i64); 4] = [
     ("five_hour", "", 18_000),
@@ -700,10 +700,10 @@ mod tests {
         assert_eq!(
             listed,
             vec![
-                ("claude-subscription:claude-opus-5-5".to_string(), 5),
-                ("claude-subscription:claude-sonnet-5-5".to_string(), 5),
-                ("claude-subscription:claude-haiku-5-5".to_string(), 5),
-                ("claude-subscription:claude-fable-5-1".to_string(), 0),
+                ("claude:claude-opus-5-5".to_string(), 5),
+                ("claude:claude-sonnet-5-5".to_string(), 5),
+                ("claude:claude-haiku-5-5".to_string(), 5),
+                ("claude:claude-fable-5-1".to_string(), 0),
             ]
         );
         assert!(
