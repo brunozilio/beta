@@ -29,6 +29,18 @@ pub struct Refusal {
     pub retry_after_ms: Option<u64>,
 }
 
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(&self.message)
+    }
+}
+
+impl From<String> for Refusal {
+    fn from(message: String) -> Self {
+        Refusal::new(Kind::Provider, message)
+    }
+}
+
 impl Refusal {
     pub fn new(kind: Kind, message: impl Into<String>) -> Self {
         Refusal {

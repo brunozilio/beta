@@ -11,7 +11,8 @@ use crate::wires::{Hooks, Wire, classify_with, encode_with, expect_object, frame
 use json::Value;
 use sdk::{
     Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Model,
-    Page, Plan, Provider, Refusal, Refused, Request, Setting, State, TokenAnswer, Tokens, Turn,
+    Page, Plan, PlanLimits, Pricing, Provider, Refusal, Refused, Request, Routing, Session,
+    Setting, State, TokenAnswer, Tokens, Turn,
 };
 
 pub const ID: &str = "grok-subscription";
@@ -296,20 +297,6 @@ impl Provider for Grok {
             rank: 60,
             window: 500_000,
             framing: Framing::Sse,
-            owns: vec!["grok"],
-            serves_all: false,
-            aliases: Vec::new(),
-            tier_models: vec![
-                ("main", "grok-4.7"),
-                ("plan", "grok-4.7"),
-                ("explore", "grok-4.20-0309-non-reasoning"),
-                ("small", "grok-4.20-0309-non-reasoning"),
-            ],
-            prices: xai(),
-            price_prefixes: Vec::new(),
-            price_date: XAI_PRICE_DATE,
-            later_discount: None,
-            search_price: Some(XAI_SEARCH_PRICE),
         }
     }
 
@@ -338,8 +325,8 @@ impl Provider for Grok {
         sent
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
-        encode_with(&GrokHooks { ctx }, input, ctx.random)
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Ok(encode_with(&GrokHooks { ctx }, input, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -348,10 +335,6 @@ impl Provider for Grok {
 
     fn classify(&self, refused: &Refused) -> Refusal {
         classify_with(responses::classify, refused)
-    }
-
-    fn retries_after_refresh(&self, status: u16) -> bool {
-        status == 401
     }
 
     fn catalog(&self, ctx: &Ctx, config: &Config, _after: &str) -> Option<Call> {
@@ -369,6 +352,98 @@ impl Provider for Grok {
         models
     }
 
+    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
+        let start = Form {
+            url: ctx.settings.get("device_code_url").to_string(),
+            content_type: "application/x-www-form-urlencoded",
+            body: form(&[
+                ("client_id", ctx.settings.get("client_id")),
+                ("scope", ctx.settings.get("scopes")),
+            ]),
+        };
+        let reached = post(ctx, &start)?;
+        let code = device(reached.status, &reached.body)?;
+        ctx.browser.open(&code.open, Some(&code.user_code))?;
+        let (status, body) = wait(ctx, &code)?;
+        let auth = self.tokens(
+            ctx,
+            &TokenAnswer {
+                status,
+                body: &body,
+                previous: None,
+                now_ms: ctx.clock.now_ms(),
+            },
+        )?;
+        Ok(Config {
+            auth: Some(auth),
+            ..Config::default()
+        })
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: vec!["grok"],
+            serves_all: false,
+            aliases: Vec::new(),
+            tier_models: vec![
+                ("main", "grok-4.7"),
+                ("plan", "grok-4.7"),
+                ("explore", "grok-4.20-0309-non-reasoning"),
+                ("small", "grok-4.20-0309-non-reasoning"),
+            ],
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: xai(),
+            prefixes: Vec::new(),
+            date: XAI_PRICE_DATE,
+            later_discount: None,
+            search_price: Some(XAI_SEARCH_PRICE),
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+}
+
+impl Session for Grok {
+    fn retries_after_refresh(&self, status: u16) -> bool {
+        status == 401
+    }
+
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        if previous.refresh_token.is_empty() {
+            return None;
+        }
+        Some(form_request(
+            ctx.settings.get("token_url"),
+            &[
+                ("grant_type", "refresh_token"),
+                ("client_id", ctx.settings.get("client_id")),
+                ("refresh_token", &previous.refresh_token),
+            ],
+        ))
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        oauth::standard(&Reply {
+            status: answer.status,
+            body: answer.body,
+            previous: answer.previous,
+            email: None,
+            now_ms: answer.now_ms,
+        })
+    }
+}
+
+impl PlanLimits for Grok {
     fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
         if config.keyed() {
             return None;
@@ -403,58 +478,6 @@ impl Provider for Grok {
             windows: found,
         })
     }
-
-    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
-        if previous.refresh_token.is_empty() {
-            return None;
-        }
-        Some(form_request(
-            ctx.settings.get("token_url"),
-            &[
-                ("grant_type", "refresh_token"),
-                ("client_id", ctx.settings.get("client_id")),
-                ("refresh_token", &previous.refresh_token),
-            ],
-        ))
-    }
-
-    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
-        oauth::standard(&Reply {
-            status: answer.status,
-            body: answer.body,
-            previous: answer.previous,
-            email: None,
-            now_ms: answer.now_ms,
-        })
-    }
-
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let start = Form {
-            url: ctx.settings.get("device_code_url").to_string(),
-            content_type: "application/x-www-form-urlencoded",
-            body: form(&[
-                ("client_id", ctx.settings.get("client_id")),
-                ("scope", ctx.settings.get("scopes")),
-            ]),
-        };
-        let reached = post(ctx, &start)?;
-        let code = device(reached.status, &reached.body)?;
-        ctx.browser.open(&code.open, Some(&code.user_code))?;
-        let (status, body) = wait(ctx, &code)?;
-        let auth = self.tokens(
-            ctx,
-            &TokenAnswer {
-                status,
-                body: &body,
-                previous: None,
-                now_ms: ctx.clock.now_ms(),
-            },
-        )?;
-        Ok(Config {
-            auth: Some(auth),
-            ..Config::default()
-        })
-    }
 }
 
 #[cfg(test)]
@@ -463,7 +486,7 @@ mod tests {
     use crate::jv::Jv;
     use crate::support::host::{Env, FakeHost, encode, header, keyed, model_of, turn_of};
     use json::Value;
-    use sdk::{Capabilities, Config, Provider, TokenAnswer, Tokens, Turn};
+    use sdk::{Capabilities, Config, PlanLimits, Provider, Session, TokenAnswer, Tokens, Turn};
 
     const CLIENT: &str = "b1a00492-073a-47ea-816f-4c329264a828";
     const CODE: &str = "https://auth.x.ai/oauth2/device/code";
