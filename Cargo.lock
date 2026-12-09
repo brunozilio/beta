@@ -11,6 +11,15 @@ name = "json"
 version = "0.1.0"
 
 [[package]]
+name = "llm"
+version = "0.1.0"
+dependencies = [
+ "encoding",
+ "json",
+ "sdk",
+]
+
+[[package]]
 name = "sdk"
 version = "0.1.0"
 dependencies = [
