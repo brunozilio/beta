@@ -605,3 +605,111 @@ fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
     session.send("hi", None).unwrap();
     assert_eq!(session.messages()[0].blocks.len(), 1);
 }
+
+fn summary(world: &World) {
+    world.bench.answer(
+        200,
+        &["{\"text\":\"<summary>asked for first</summary>\"}\n{\"done\":true}\n"],
+    );
+}
+
+fn summarized(session: &Session) -> bool {
+    matches!(
+        &session.messages()[0].blocks[0],
+        Block::Reminder(text) if text.contains("asked for first")
+    )
+}
+
+#[test]
+fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.bench.answer(200, &["{\"error\":true}\n"]);
+    summary(&world);
+    world.done();
+    let outcome = session.send("second", None).unwrap();
+    assert_eq!(outcome.text, "done");
+    assert!(summarized(&session));
+    assert_eq!(session.messages().len(), 4);
+    assert!(
+        world
+            .screen
+            .notes()
+            .iter()
+            .any(|note| note.contains("filled up"))
+    );
+    let id = session.id().to_string();
+    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    later.resume(&id).unwrap();
+    assert_eq!(later.messages(), session.messages());
+}
+
+#[test]
+fn a_nearly_full_window_is_compacted_before_the_next_message() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.bench.answer(
+        200,
+        &["{\"text\":\"done\"}\n{\"output\":1,\"input\":950}\n{\"done\":true}\n"],
+    );
+    session.send("first", None).unwrap();
+    assert_eq!(session.used(), 950);
+    summary(&world);
+    world.done();
+    session.send("second", None).unwrap();
+    assert!(summarized(&session));
+    assert_eq!(world.bench.requests().len(), 3);
+    assert!(world.bench.requests()[1].contains("\"tools\":[]"));
+    assert!(
+        world
+            .screen
+            .notes()
+            .iter()
+            .any(|note| note.contains("nearly full"))
+    );
+}
+
+#[test]
+fn compacting_on_request_keeps_only_the_last_answer_and_rewrites_the_saved_conversation() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.done();
+    session.send("second", None).unwrap();
+    summary(&world);
+    assert_eq!(session.compact("the file names"), Ok(true));
+    assert!(summarized(&session));
+    assert_eq!(session.messages().len(), 2);
+    let id = session.id().to_string();
+    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    later.resume(&id).unwrap();
+    assert_eq!(later.messages(), session.messages());
+    session.clear();
+    assert_eq!(session.compact(""), Ok(false));
+}
+
+#[test]
+fn a_failed_compaction_leaves_the_conversation_as_it_was() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.done();
+    session.send("second", None).unwrap();
+    let before = session.messages().to_vec();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"  \"}\n{\"done\":true}\n"]);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
+    assert!(session.compact("").is_err());
+    assert_eq!(session.messages(), before);
+}

@@ -17,6 +17,8 @@ use ui::theme::STAR;
 const POLL: Duration = Duration::from_millis(8);
 const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
 const NO_REWIND: &str = "There is nothing to rewind.";
+const COMPACTED: &str = "The older conversation was summarized; the latest answer stays as it was.";
+const NOTHING_TO_COMPACT: &str = "There is nothing to compact yet.";
 const REWOUND: &str =
     "Rewound: your last message is back in the box. Files it changed stay as they are.";
 const HOME_VARIABLE: &str = "BETA_HOME";
@@ -259,6 +261,20 @@ impl<'a, W: Write + Send> App<'a, W> {
         self.run(|session| session.send(text, extra))
     }
 
+    pub fn compact(&mut self, focus: &str) -> Result<(), String> {
+        let mut compacted = false;
+        self.run(|session| {
+            compacted = session.compact(focus)?;
+            Ok(Outcome::default())
+        })?;
+        let said = if compacted {
+            COMPACTED
+        } else {
+            NOTHING_TO_COMPACT
+        };
+        self.screen.notice(said)
+    }
+
     pub fn aside(&mut self, question: &str) -> Result<(), String> {
         self.run(|session| session.aside(question))
     }
@@ -310,7 +326,7 @@ impl<'a, W: Write + Send> App<'a, W> {
 fn advice(refusal: &Refusal) -> String {
     let next = match refusal.kind {
         Kind::Unauthorized => " Connect again with /login.",
-        Kind::TooLong => " Start a new conversation with /clear.",
+        Kind::TooLong => " Free room with /compact, or start over with /clear.",
         Kind::Overloaded => " The model is busy; try again in a moment.",
         Kind::Network => " Check the connection and send the message again.",
         Kind::Provider => "",

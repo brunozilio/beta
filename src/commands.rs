@@ -6,10 +6,14 @@ use ui::theme;
 
 const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
-pub const COMMANDS: [(&str, &str); 12] = [
+pub const COMMANDS: [(&str, &str); 13] = [
     ("help", "list the commands"),
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
+    (
+        "compact",
+        "summarize the older conversation to free the context window: /compact [what to keep]",
+    ),
     ("status", "show the model, mode, session and providers"),
     ("model", "choose the model"),
     ("effort", "choose how hard the model thinks"),
@@ -53,6 +57,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "help" => help(app),
         "clear" => clear(app),
         "context" => context(app),
+        "compact" => app.compact(args),
         "status" => status(app),
         "model" => model(app, args),
         "effort" => effort(app, args),

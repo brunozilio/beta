@@ -4,12 +4,12 @@ use crate::session::{Host, Parts};
 use guardrails::Gate;
 use json::Value;
 use json::schema::{Schema, required};
-use runtime::{Control, Job, Link, Outcome, run};
+use runtime::{Control, Job, Link, Outcome, ask, run};
 use sdk::front::Request;
 use sdk::tool::text;
 use sdk::{
-    Agent, Answer, Attempt, Block, Cache, Config, Ctx, Decision, Front, Message, Mode, Model, Past,
-    Provider, Question, Refusal, Role, Settings, Show, Tool, ToolCtx,
+    Agent, Answer, Attempt, Block, Cache, Config, Ctx, Decision, Front, Intent, Message, Mode,
+    Model, Past, Provider, Question, Refusal, Role, Settings, Show, Tool, ToolCtx, Turn,
 };
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -142,6 +142,40 @@ impl Engine<'_> {
             stopped: false,
         };
         run(&job, &self.config, messages, &mut rules)
+    }
+
+    pub fn reply(&self, messages: &mut Vec<Message>, part: Part) -> Result<Outcome, Refusal> {
+        let main = self.parts.agents[0].as_ref();
+        self.work(main, self.host.front, messages, part)
+    }
+
+    pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
+        let ctx = ctx(self.host, &self.settings);
+        let link = Link {
+            provider: self.provider,
+            ctx: &ctx,
+            model: self.model,
+        };
+        let turn = Turn {
+            model: self.model_id.to_string(),
+            system: crate::compact::SUMMARIZER.to_string(),
+            messages: vec![user(vec![Block::Text(prompt.to_string())])],
+            tools: Vec::new(),
+            effort: self.effort.to_string(),
+            max_tokens: MAX_TOKENS,
+            intent: Some(Intent {
+                cache: Some(Cache::None),
+                key: None,
+            }),
+            conversation: String::new(),
+        };
+        let quiet = Inner::new(self.host.front, "compact");
+        let reply = ask(&link, &self.config, &turn, &quiet)?;
+        let texts = reply.blocks.iter().filter_map(|block| match block {
+            Block::Text(text) => Some(text.as_str()),
+            _ => None,
+        });
+        Ok(texts.collect::<Vec<_>>().join("\n"))
     }
 
     pub fn hooks(&self, when: When, tool: Option<&str>, fields: Vec<(&str, Value)>) -> Said {
