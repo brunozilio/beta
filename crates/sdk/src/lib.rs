@@ -9,7 +9,7 @@ pub mod turn;
 pub use event::{
     CacheWrites, Event, Frame, Framing, Kind, Modal, Refusal, State, StopReason, Usage,
 };
-pub use model::{Call, Capabilities, Config, Model, Page, Plan, Tokens, Window};
+pub use model::{Call, Capabilities, Config, Hit, Model, Page, Plan, Tokens, Window};
 pub use provider::{Access, Ctx, EncodeInput, Form, Info, Provider, Refused, Request, TokenAnswer};
 pub use settings::{Platform, Setting, Settings};
 pub use turn::{Block, Cache, Image, Intent, Message, Role, Tool, Turn};
