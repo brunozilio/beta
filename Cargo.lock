@@ -59,6 +59,7 @@ name = "super"
 version = "0.1.0"
 dependencies = [
  "json",
+ "sdk",
  "sys",
  "ui",
 ]
