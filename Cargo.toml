@@ -32,12 +32,17 @@ name = "super"
 version.workspace = true
 edition.workspace = true
 
+[lib]
+name = "builtin"
+path = "src/lib.rs"
+
 [[bin]]
 name = "super"
 path = "src/main.rs"
 
 [dependencies]
 json = { path = "crates/json" }
+sdk = { path = "crates/sdk" }
 sys = { path = "crates/sys" }
 ui = { path = "crates/ui" }
 
