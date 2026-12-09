@@ -7,6 +7,14 @@ name = "encoding"
 version = "0.1.0"
 
 [[package]]
+name = "guardrails"
+version = "0.1.0"
+dependencies = [
+ "json",
+ "sdk",
+]
+
+[[package]]
 name = "json"
 version = "0.1.0"
 

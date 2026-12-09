@@ -1,0 +1,87 @@
+use sdk::{Attempt, Guardrail, Past};
+
+pub struct Workspace;
+
+fn resolve(root: &str, path: &str) -> String {
+    let joined = if path.starts_with('/') {
+        path.to_string()
+    } else {
+        format!("{root}/{path}")
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    for part in joined.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            name => parts.push(name),
+        }
+    }
+    format!("/{}", parts.join("/"))
+}
+
+fn inside(root: &str, path: &str) -> bool {
+    if path.starts_with('~') {
+        return false;
+    }
+    let root = resolve(root, "");
+    let path = resolve(&root, path);
+    path == root || root == "/" || path.starts_with(&format!("{root}/"))
+}
+
+impl Guardrail for Workspace {
+    fn name(&self) -> &'static str {
+        "workspace"
+    }
+
+    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+        match attempt
+            .paths
+            .iter()
+            .find(|path| !inside(attempt.root, path))
+        {
+            None => Ok(()),
+            Some(path) => Err(format!(
+                "{path} is outside the workspace {}; work on files inside it",
+                attempt.root
+            )),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Workspace, resolve};
+    use crate::testing::attempt;
+    use sdk::Guardrail;
+
+    fn allowed(path: &str) -> bool {
+        Workspace
+            .check(&attempt("read", "{}", &[path]).get(), &[])
+            .is_ok()
+    }
+
+    #[test]
+    fn paths_inside_the_workspace_pass_however_they_are_written() {
+        assert!(allowed("src/main.rs"));
+        assert!(allowed("./src/../Cargo.toml"));
+        assert!(allowed("/work/app/src/main.rs"));
+        assert!(allowed("."));
+    }
+
+    #[test]
+    fn paths_that_leave_the_workspace_are_blocked() {
+        assert!(!allowed("../other/secret.txt"));
+        assert!(!allowed("src/../../../etc/passwd"));
+        assert!(!allowed("/etc/passwd"));
+        assert!(!allowed("~/.ssh/id_rsa"));
+        assert!(!allowed("/work/app-two/file"));
+    }
+
+    #[test]
+    fn resolving_never_climbs_above_the_top() {
+        assert_eq!(resolve("/work", "../../../x"), "/x");
+        assert_eq!(resolve("/work/", "a//b/./c"), "/work/a/b/c");
+    }
+}
