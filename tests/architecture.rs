@@ -41,6 +41,16 @@ const DEPENDENCY_TABLES: [&str; 3] = [
 ];
 const LINTS_OPT_IN: &str = "[lints]\nworkspace = true";
 const TEST_MARK: &str = "#[cfg(test)]";
+const PLAIN_FILES: [&str; 7] = [
+    "Cargo.toml",
+    "clippy.toml",
+    "rustfmt.toml",
+    "rust-toolchain.toml",
+    "config.toml",
+    "Makefile",
+    ".gitignore",
+];
+const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflows"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -285,6 +295,118 @@ fn no_lint_is_silenced_in_the_code() {
         broken.is_empty(),
         "fix the code instead of silencing the lint in {broken:?}"
     );
+}
+
+fn quoted(rest: &[char]) -> usize {
+    let mut at = 1;
+    while let Some(letter) = rest.get(at) {
+        match letter {
+            '\\' => at += 2,
+            '"' => return at + 1,
+            _ => at += 1,
+        }
+    }
+    rest.len()
+}
+
+fn raw(rest: &[char]) -> usize {
+    let hashes = rest.iter().skip(1).take_while(|letter| **letter == '#');
+    let hashes = hashes.count();
+    if rest.get(1 + hashes) != Some(&'"') {
+        return 1;
+    }
+    let closes = |at: &usize| {
+        let tail = rest.get(at + 1..at + 1 + hashes).unwrap_or_default();
+        rest[*at] == '"' && tail.len() == hashes && tail.iter().all(|letter| *letter == '#')
+    };
+    let end = (2 + hashes..rest.len()).find(closes);
+    end.map_or(rest.len(), |at| at + 1 + hashes)
+}
+
+fn escaped(rest: &[char]) -> usize {
+    let end = (3..rest.len()).find(|at| rest[*at] == '\'');
+    end.map_or(rest.len(), |at| at + 1)
+}
+
+fn rust_comment(source: &str) -> Option<usize> {
+    let text: Vec<char> = source.chars().collect();
+    let (mut at, mut line) = (0, 1);
+    while at < text.len() {
+        let rest = &text[at..];
+        let skip = match rest {
+            ['/', '/' | '*', ..] => return Some(line),
+            ['"', ..] => quoted(rest),
+            ['r', '"' | '#', ..] => raw(rest),
+            ['\'', '\\', ..] => escaped(rest),
+            ['\'', _, '\'', ..] => 3,
+            _ => 1,
+        };
+        let passed = rest.iter().take(skip);
+        line += passed.filter(|letter| **letter == '\n').count();
+        at += skip;
+    }
+    None
+}
+
+fn hash_comment(text: &str) -> Option<usize> {
+    let commented = |line: &str| {
+        let mut quote = None;
+        for letter in line.chars() {
+            match (quote, letter) {
+                (None, '#') => return true,
+                (None, '"' | '\'') => quote = Some(letter),
+                (Some(open), _) if open == letter => quote = None,
+                _ => {}
+            }
+        }
+        false
+    };
+    let lines = text.lines().enumerate();
+    let mut lines = lines.filter(|(at, line)| !(*at == 0 && line.starts_with("#!")));
+    lines
+        .find(|(_, line)| commented(line))
+        .map(|(at, _)| at + 1)
+}
+
+fn plain_files() -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = PLAIN_FILES.iter().map(|name| root().join(name)).collect();
+    found.extend(manifests().into_iter().skip(1));
+    for folder in PLAIN_FOLDERS {
+        let entries = fs::read_dir(root().join(folder)).into_iter().flatten();
+        found.extend(entries.flatten().map(|entry| entry.path()));
+    }
+    found
+}
+
+#[test]
+fn no_file_has_a_comment() {
+    let mut broken = Vec::new();
+    let mut rust = all_sources();
+    rust.extend(sources(&root().join("tests")));
+    for file in rust {
+        let line = rust_comment(&read(&file));
+        broken.extend(line.map(|line| format!("{}:{line}", relative(&file))));
+    }
+    for file in plain_files() {
+        let line = hash_comment(&read(&file));
+        broken.extend(line.map(|line| format!("{}:{line}", relative(&file))));
+    }
+    assert!(
+        broken.is_empty(),
+        "remove the comment; explain in README.md or CLAUDE.md instead: {broken:?}"
+    );
+}
+
+#[test]
+fn comments_are_found_and_text_that_looks_like_one_is_not() {
+    assert_eq!(rust_comment("fn a() {}\n// note\n"), Some(2));
+    assert_eq!(rust_comment("fn a() {} /* note */"), Some(1));
+    assert_eq!(rust_comment("let x = 1; /// doc"), Some(1));
+    let fine = "let a = \"https://x.test\";\nlet b = r#\"// \" /* \"#;\nlet c = ('/', '\\'', '\"');\nfn d<'a>(e: &'a str) -> u8 { 4 / 2 }\n";
+    assert_eq!(rust_comment(fine), None);
+    assert_eq!(hash_comment("#!/bin/sh\necho \"# no\" '#'\n"), None);
+    assert_eq!(hash_comment("a = 1\nb = 2 # note\n"), Some(2));
+    assert_eq!(hash_comment("a = 1\n#!/bin/sh\n"), Some(2));
 }
 
 #[test]
