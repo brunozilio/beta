@@ -1,4 +1,5 @@
 pub mod browser;
+pub mod callback;
 pub mod clock;
 mod curl;
 pub mod files;
