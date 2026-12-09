@@ -283,9 +283,11 @@ impl Front for Inner<'_> {
             Show::Call { name, args, .. } => self.outer.show(&Show::AgentStep {
                 label: self.label,
                 step: format!("{name} {}", brief(args)).trim(),
-                tokens: self.tokens.load(Ordering::SeqCst),
+                tokens: self.tokens.swap(0, Ordering::SeqCst),
             }),
-            Show::Usage { input, output } => self.tokens.store(input + output, Ordering::SeqCst),
+            Show::Usage { output, .. } => {
+                self.tokens.fetch_add(*output, Ordering::SeqCst);
+            }
             _ => {}
         }
     }

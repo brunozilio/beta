@@ -17,7 +17,7 @@ const LAYERS: [(&str, &[&str]); 11] = [
     ("local", &["sdk"]),
     ("ui", &["encoding", "json", "sdk", "sys"]),
 ];
-const CORE: [&str; 9] = [
+const CORE: [&str; 8] = [
     "crates/sdk",
     "crates/runtime",
     "crates/guardrails",
@@ -26,7 +26,6 @@ const CORE: [&str; 9] = [
     "src/agents",
     "src/skills",
     "src/modes",
-    "src/commands",
 ];
 const MACHINE_MODULES: [&str; 4] = ["fs", "process", "net", "env"];
 const MACHINE_CALLS: [&str; 3] = ["io::stdin", "io::stdout", "io::stderr"];

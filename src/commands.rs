@@ -1,272 +1,228 @@
+use crate::app::App;
+use crate::mock;
+use crate::screen::lock;
 use std::io::Write;
-
+use std::sync::atomic::Ordering;
 use ui::theme;
 
-use crate::app::{Session, lock};
-use crate::data::{self, COMMANDS, EFFORTS, MODELS, SESSIONS, Saved};
-use crate::script::{SCENARIOS, Scenario};
-
 const METER_CELLS: usize = 30;
+pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
+pub const COMMANDS: [(&str, &str); 12] = [
+    ("help", "list the commands"),
+    ("clear", "start a new conversation"),
+    ("context", "show how full the context window is"),
+    ("status", "show the model, mode, session and providers"),
+    ("model", "choose the model"),
+    ("effort", "choose how hard the model thinks"),
+    ("login", "connect a provider: /login <provider> [api key]"),
+    ("logout", "disconnect a provider"),
+    ("resume", "continue an earlier conversation"),
+    ("skills", "list the skills"),
+    ("demo", "play a scenario on the mock model"),
+    ("exit", "leave"),
+];
 
-pub fn handle<W: Write + Send>(session: &mut Session<W>, input: &str) -> Result<(), String> {
+pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), String> {
     if input.is_empty() {
         return Ok(());
     }
     let Some(command) = input.strip_prefix('/') else {
-        return prompt(session, input);
+        return app.turn(input, None);
     };
     let (name, args) = command.split_once(' ').unwrap_or((command, ""));
     let args = args.trim();
     match name {
-        "help" => help(session),
-        "clear" => clear(session),
-        "context" => context(session),
-        "status" => status(session),
-        "model" => model(session, args),
-        "effort" => effort(session, args),
-        "demo" => demo(session, args),
-        "resume" => resume(session, args),
-        "btw" => session.notice("/btw answers on the side while a turn is running."),
-        _ => Err(format!(
-            "unknown command /{name}. Type /help to list the commands."
-        )),
+        "help" => help(app),
+        "clear" => clear(app),
+        "context" => context(app),
+        "status" => status(app),
+        "model" => model(app, args),
+        "effort" => effort(app, args),
+        "login" => login(app, args),
+        "logout" => logout(app, args),
+        "resume" => resume(app, args),
+        "skills" => table(app, &app.session.skills()),
+        "demo" => demo(app, args),
+        _ => skill(app, name, args),
     }
 }
 
-fn prompt<W: Write + Send>(session: &mut Session<W>, input: &str) -> Result<(), String> {
-    let scenario = match named(input) {
-        Some(scenario) => scenario,
-        None => {
-            let scenario = &SCENARIOS[session.next % SCENARIOS.len()];
-            session.next += 1;
-            scenario
-        }
-    };
-    session.turn(scenario.steps).map(|_| ())
+fn table<W: Write + Send>(app: &App<W>, rows: &[(&str, &str)]) -> Result<(), String> {
+    let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
+    let line = |(name, about): &(&str, &str)| format!("/{name:<width$}  {about}");
+    app.screen
+        .notice(&rows.iter().map(line).collect::<Vec<_>>().join("\n"))
 }
 
-fn named(input: &str) -> Option<&'static Scenario> {
-    let lower = input.to_lowercase();
-    SCENARIOS.iter().find(|scenario| {
-        lower
-            .split(|c: char| !c.is_alphanumeric())
-            .any(|word| word == scenario.name)
-    })
+fn help<W: Write + Send>(app: &App<W>) -> Result<(), String> {
+    let mut rows = COMMANDS.to_vec();
+    rows.extend(app.session.skills());
+    table(app, &rows)
 }
 
-fn help<W: Write + Send>(session: &mut Session<W>) -> Result<(), String> {
-    let width = COMMANDS
-        .iter()
-        .map(|(name, _)| name.len())
-        .max()
-        .unwrap_or(0);
-    let lines: Vec<String> = COMMANDS
-        .iter()
-        .map(|(name, description)| format!("/{name:<width$}  {description}"))
-        .collect();
-    panel(session, "Commands", &lines)
+fn clear<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
+    app.session.clear();
+    lock(&app.ui).clear()?;
+    app.menus(&[]);
+    app.screen.notice("Started a new conversation.")
 }
 
-fn status<W: Write + Send>(session: &mut Session<W>) -> Result<(), String> {
-    let lines = vec![
-        format!("session  {}", data::SESSION_ID),
-        format!("model    {}", session.model),
-        format!("effort   {}", session.effort),
-        format!(
-            "context  {} of {} tokens ({}%)",
-            theme::format_tokens(session.used),
-            theme::format_tokens(data::WINDOW),
-            session.context_percent()
-        ),
-        "data     mock: no model is called and no file is written".to_string(),
-    ];
-    panel(session, "Status", &lines)
-}
-
-fn panel<W: Write + Send>(
-    session: &mut Session<W>,
-    title: &str,
-    lines: &[String],
-) -> Result<(), String> {
-    if lock(&session.ui).panel(title, lines)? {
-        return session.notice(&format!("{title} dialog dismissed"));
-    }
-    let theme = *lock(&session.ui).theme();
-    session.notice(&format!("{}\n\n{}", theme.bold(title), lines.join("\n")))
-}
-
-fn context<W: Write + Send>(session: &mut Session<W>) -> Result<(), String> {
-    let theme = *lock(&session.ui).theme();
-    let meter = theme::meter(&theme, session.used, data::WINDOW, METER_CELLS);
-    session.notice(&format!(
-        "{meter} {}%\n{} of {} tokens",
-        session.context_percent(),
-        theme::format_tokens(session.used),
-        theme::format_tokens(data::WINDOW)
+fn context<W: Write + Send>(app: &App<W>) -> Result<(), String> {
+    let (used, window) = (app.session.used(), app.session.window());
+    let theme = *lock(&app.ui).theme();
+    let meter = theme::meter(&theme, used, window, METER_CELLS);
+    let (used, window) = (theme::format_tokens(used), theme::format_tokens(window));
+    app.screen.notice(&format!(
+        "{meter} {used} of {window} tokens · {}%",
+        app.context_percent()
     ))
 }
 
-fn clear<W: Write + Send>(session: &mut Session<W>) -> Result<(), String> {
-    session.used = data::STARTING_CONTEXT;
-    lock(&session.ui).set_tasks(Vec::new());
-    lock(&session.ui).clear()?;
-    session.welcome()
+fn status<W: Write + Send>(app: &App<W>) -> Result<(), String> {
+    let session = &app.session;
+    let modes = session.modes();
+    let mode = session.mode().load(Ordering::SeqCst) % modes.len().max(1);
+    let connected: Vec<&str> = session
+        .providers()
+        .iter()
+        .filter(|each| each.connected)
+        .map(|each| each.info.id)
+        .collect();
+    let lines = [
+        format!("model      {}", session.model()),
+        format!("effort     {}", session.effort()),
+        format!(
+            "mode       {}",
+            modes.get(mode).map_or("", |(name, _)| name)
+        ),
+        format!("session    {}", session.id()),
+        format!("connected  {}", connected.join(", ")),
+    ];
+    app.screen.notice(&lines.join("\n"))
 }
 
-fn model<W: Write + Send>(session: &mut Session<W>, args: &str) -> Result<(), String> {
-    let Some(picked) = choice(session, "Select a model", &MODELS, args, "model")? else {
-        return Ok(());
-    };
-    session.model = picked.to_string();
-    session.notice(&format!("Model set to {picked}"))
-}
-
-fn effort<W: Write + Send>(session: &mut Session<W>, args: &str) -> Result<(), String> {
-    let Some(picked) = choice(session, "Select the effort", &EFFORTS, args, "effort")? else {
-        return Ok(());
-    };
-    session.effort = picked.to_string();
-    session.notice(&format!("Effort set to {picked}"))
-}
-
-fn choice<W: Write + Send>(
-    session: &mut Session<W>,
-    title: &str,
-    known: &[&'static str],
-    typed: &str,
-    what: &str,
-) -> Result<Option<&'static str>, String> {
-    if typed.is_empty() {
-        let picked = lock(&session.ui).choose(title, &[], known)?;
-        return Ok(picked.and_then(|at| known.get(at).copied()));
+fn model<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
+    if !wanted.is_empty() {
+        app.session.set_model(wanted)?;
+        return app.screen.notice(&format!("Model set to {wanted}"));
     }
-    match known.iter().find(|name| **name == typed) {
-        Some(name) => Ok(Some(name)),
-        None => Err(format!(
-            "unknown {what} {typed}. Pick one of: {}.",
-            known.join(", ")
+    let (models, problems) = app.session.models();
+    for problem in &problems {
+        app.screen
+            .notice(&format!("Could not list models: {problem}"))?;
+    }
+    let ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
+    app.menus(&ids);
+    let labels: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let picked = lock(&app.ui).pick("Choose a model", &labels, Vec::new())?;
+    match picked.and_then(|at| ids.get(at)) {
+        Some(id) => model(app, id),
+        None => app.screen.notice(&format!(
+            "Models: {}. Pick one with /model <id>.",
+            ids.join(", ")
         )),
     }
 }
 
-fn demo<W: Write + Send>(session: &mut Session<W>, args: &str) -> Result<(), String> {
-    let scenario = match args.is_empty() {
-        true => {
-            let labels: Vec<String> = SCENARIOS
-                .iter()
-                .map(|scenario| format!("{} · {}", scenario.name, scenario.description))
-                .collect();
-            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-            let picked = lock(&session.ui).choose("Play a scenario", &[], &labels)?;
-            match picked.and_then(|at| SCENARIOS.get(at)) {
-                Some(scenario) => scenario,
-                None => return Ok(()),
+fn effort<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
+    if !EFFORTS.contains(&wanted) {
+        return Err(format!("choose one of: {}", EFFORTS.join(", ")));
+    }
+    app.session.set_effort(wanted)?;
+    app.screen.notice(&format!("Effort set to {wanted}"))
+}
+
+fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
+    let (id, key) = args.split_once(' ').unwrap_or((args, ""));
+    if id.is_empty() {
+        let providers = app.session.providers();
+        let line = |each: &harness::Listed| {
+            let mark = if each.connected { "connected" } else { "" };
+            format!("{:<12} {:<40} {mark}", each.info.id, each.info.label)
+        };
+        let lines: Vec<String> = providers.iter().map(line).collect();
+        return app.screen.notice(&format!(
+            "{}\nConnect one with /login <provider>.",
+            lines.join("\n")
+        ));
+    }
+    let variable = format!("{}_API_KEY", id.to_uppercase());
+    let key = if key.is_empty() {
+        std::env::var(&variable).unwrap_or_default()
+    } else {
+        key.to_string()
+    };
+    let fields = [
+        ("key".to_string(), key),
+        ("model".to_string(), String::new()),
+    ];
+    app.session.connect(id, &fields).map_err(|error| {
+        format!("{error} (an API key can also come from the {variable} variable)")
+    })?;
+    app.menus(&[]);
+    app.screen
+        .notice(&format!("Connected {id}. Choose a model with /model."))
+}
+
+fn logout<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
+    if id.is_empty() {
+        return Err("name the provider: /logout <provider>".to_string());
+    }
+    app.session.disconnect(id)?;
+    app.screen.notice(&format!("Disconnected {id}."))
+}
+
+fn resume<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
+    let sessions = app.session.sessions();
+    let id = if wanted.is_empty() {
+        let labels: Vec<String> = sessions
+            .iter()
+            .map(|each| format!("{}  {}", each.id, each.title))
+            .collect();
+        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let picked = lock(&app.ui).pick("Resume a conversation", &labels, Vec::new())?;
+        match picked.and_then(|at| sessions.get(at)) {
+            Some(found) => found.id.clone(),
+            None => {
+                return app
+                    .screen
+                    .notice("Nothing was resumed. Name one with /resume <id>.");
             }
         }
-        false => SCENARIOS
-            .iter()
-            .find(|scenario| scenario.name == args)
-            .ok_or_else(|| {
-                let names: Vec<&str> = SCENARIOS.iter().map(|scenario| scenario.name).collect();
-                format!(
-                    "unknown scenario {args}. Pick one of: {}.",
-                    names.join(", ")
-                )
-            })?,
+    } else {
+        wanted.to_string()
     };
-    session.turn(scenario.steps).map(|_| ())
+    app.session.resume(&id)?;
+    let count = app.session.messages().len();
+    app.screen.notice(&format!(
+        "Resumed {id}: {count} messages are back in context."
+    ))
 }
 
-fn resume<W: Write + Send>(session: &mut Session<W>, args: &str) -> Result<(), String> {
-    let saved = match args.is_empty() {
-        true => {
-            let labels: Vec<String> = SESSIONS
-                .iter()
-                .map(|saved| format!("{} · {}", saved.id, saved.title))
-                .collect();
-            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-            let previews = SESSIONS.iter().map(preview).collect();
-            let picked = lock(&session.ui).pick("Resume a session", &labels, previews)?;
-            match picked.and_then(|at| SESSIONS.get(at)) {
-                Some(saved) => saved,
-                None => return Ok(()),
-            }
-        }
-        false => SESSIONS
-            .iter()
-            .find(|saved| saved.id == args)
-            .ok_or_else(|| format!("no session {args}. Type /resume to pick one."))?,
+fn demo<W: Write + Send>(app: &mut App<W>, name: &str) -> Result<(), String> {
+    let names: Vec<&str> = mock::SCENARIOS.iter().map(|each| each.name).collect();
+    if !names.contains(&name) {
+        return Err(format!("choose a scenario: {}", names.join(", ")));
+    }
+    if app.session.model() != mock::MODEL {
+        return Err(format!(
+            "the scenarios play on the mock model; switch with /model {}",
+            mock::MODEL
+        ));
+    }
+    app.turn(&format!("demo {name}"), None)
+}
+
+fn skill<W: Write + Send>(app: &mut App<W>, name: &str, args: &str) -> Result<(), String> {
+    let Some(instructions) = app.session.skill(name) else {
+        return Err(format!(
+            "unknown command /{name}. Type /help to list the commands."
+        ));
     };
-    clear(session)?;
-    let mut term = lock(&session.ui);
-    term.echo(saved.prompt)?;
-    term.stream(saved.reply, false)?;
-    term.end_stream()
-}
-
-fn preview(saved: &Saved) -> Vec<String> {
-    let mut lines = vec![format!("> {}", saved.prompt), String::new()];
-    lines.extend(saved.reply.lines().map(str::to_string));
-    lines
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{handle, named};
-    use crate::data::STARTING_CONTEXT;
-    use crate::sink;
-    use ui::theme::strip;
-
-    #[test]
-    fn an_unknown_command_says_how_to_list_the_known_ones() {
-        let (mut session, _) = sink::session();
-        assert_eq!(
-            handle(&mut session, "/nope"),
-            Err("unknown command /nope. Type /help to list the commands.".to_string())
-        );
-    }
-
-    #[test]
-    fn model_takes_a_known_name_and_refuses_the_rest() {
-        let (mut session, _) = sink::session();
-        handle(&mut session, "/model chatgpt/gpt-6.2-astra").unwrap();
-        assert_eq!(session.model, "chatgpt/gpt-6.2-astra");
-        assert!(handle(&mut session, "/model gpt-1").is_err());
-        assert_eq!(session.model, "chatgpt/gpt-6.2-astra");
-    }
-
-    #[test]
-    fn a_prompt_naming_a_scenario_plays_it_and_others_take_turns() {
-        assert_eq!(
-            named("show me the agents please").map(|s| s.name),
-            Some("agents")
-        );
-        assert!(named("hello there").is_none());
-        let (mut session, sink) = sink::session();
-        handle(&mut session, "hello").unwrap();
-        handle(&mut session, "again").unwrap();
-        assert_eq!(session.next, 2);
-        assert!(strip(&sink.text()).contains("read_file(crates/net/src/retry.rs)"));
-    }
-
-    #[test]
-    fn clear_empties_the_context_and_resume_replays_a_session() {
-        let (mut session, sink) = sink::session();
-        handle(&mut session, "/demo chat").unwrap();
-        assert!(session.used > STARTING_CONTEXT);
-        handle(&mut session, "/resume mock-9d04c7").unwrap();
-        assert_eq!(session.used, STARTING_CONTEXT);
-        assert!(strip(&sink.text()).contains("add a /health endpoint"));
-        assert!(handle(&mut session, "/resume nope").is_err());
-    }
-
-    #[test]
-    fn help_and_status_print_when_no_dialog_can_open() {
-        let (mut session, sink) = sink::session();
-        handle(&mut session, "/help").unwrap();
-        handle(&mut session, "/status").unwrap();
-        let shown = strip(&sink.text());
-        assert!(shown.contains("/model    Pick the model"));
-        assert!(shown.contains("session  mock-7f3a9c"));
-    }
+    let text = if args.is_empty() {
+        format!("Use the {name} skill.")
+    } else {
+        args.to_string()
+    };
+    app.turn(&text, Some(instructions))
 }

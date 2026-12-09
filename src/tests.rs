@@ -1,0 +1,218 @@
+use crate::app::{App, parts};
+use crate::commands::handle;
+use crate::mock::Offline;
+use crate::screen::Screen;
+use harness::{Host, Session};
+use sdk::Platform;
+use sdk::ports::Files;
+use std::io::{self, Write};
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use testkit::{Bench, Memory};
+use ui::terminal::Terminal;
+use ui::theme::strip;
+
+const BYPASS: usize = 3;
+const NOTES: &str = "/work/super-demo/notes.md";
+
+#[derive(Clone, Default)]
+struct Sink(Arc<Mutex<Vec<u8>>>);
+
+impl Sink {
+    fn text(&self) -> String {
+        strip(&String::from_utf8_lossy(&self.0.lock().unwrap()))
+    }
+}
+
+impl Write for Sink {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct World {
+    bench: Bench,
+    disk: Memory,
+    sink: Sink,
+}
+
+fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>> {
+    let ui = Arc::new(Mutex::new(Terminal::new(
+        world.sink.clone(),
+        Vec::new(),
+        false,
+    )));
+    let screen = Screen::new(Arc::clone(&ui));
+    let http = Offline {
+        real: &world.bench,
+        pace: Duration::ZERO,
+    };
+    let host = Host {
+        files: &world.disk,
+        shell: &world.disk,
+        front: &screen,
+        http: &http,
+        clock: &world.bench,
+        random: &world.bench,
+        browser: &world.bench,
+        callback: &world.bench,
+        process: &world.bench,
+        install: &world.bench,
+        platform: Platform {
+            os: "macos".to_string(),
+            arch: "aarch64".to_string(),
+        },
+        root: "/work".to_string(),
+        home: "/home".to_string(),
+    };
+    let session = Session::open(parts(), guardrails::standard(), &host).unwrap();
+    let mut app = App::new(ui, &screen, session, false).unwrap();
+    app.session.mode().store(mode, Ordering::SeqCst);
+    inputs.iter().map(|input| handle(&mut app, input)).collect()
+}
+
+fn all_ok(results: &[Result<(), String>]) {
+    for result in results {
+        assert_eq!(result, &Ok(()));
+    }
+}
+
+#[test]
+fn a_first_run_talks_to_the_mock_model_without_any_setup() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["hello"]));
+    assert!(world.sink.text().contains("This is the mock model"));
+    assert!(
+        world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("mock:demo")
+    );
+}
+
+#[test]
+fn the_edit_scenario_really_creates_and_edits_the_file_when_allowed() {
+    let world = World::default();
+    all_ok(&played(&world, BYPASS, &["/demo edit"]));
+    assert!(
+        world
+            .disk
+            .read(NOTES)
+            .unwrap()
+            .contains("first line, edited by the agent")
+    );
+    assert!(world.sink.text().contains("Done: the file was created"));
+}
+
+#[test]
+fn with_nobody_to_approve_the_edit_scenario_changes_nothing() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/demo edit"]));
+    assert!(!world.disk.exists(NOTES));
+    assert!(world.sink.text().contains("declined this call"));
+}
+
+#[test]
+fn plan_mode_refuses_the_edit_and_says_to_plan_first() {
+    let world = World::default();
+    all_ok(&played(&world, 2, &["/demo edit"]));
+    assert!(!world.disk.exists(NOTES));
+    assert!(world.sink.text().to_lowercase().contains("plan"));
+}
+
+#[test]
+fn the_guardrails_scenario_is_stopped_four_times_even_in_bypass_mode() {
+    let world = World::default();
+    world.disk.output(3, "");
+    all_ok(&played(&world, BYPASS, &["/demo guardrails"]));
+    let shown = world.sink.text();
+    for guardrail in ["workspace", "secrets", "retry"] {
+        assert!(
+            shown.contains(&format!("the {guardrail} guardrail")),
+            "{guardrail}: {shown}"
+        );
+    }
+    assert_eq!(world.disk.commands(), vec!["exit 3"]);
+}
+
+#[test]
+fn the_agents_scenario_runs_the_explore_agent_and_shows_its_report() {
+    let world = World::default();
+    world.disk.write("/work/README.md", "hi").unwrap();
+    all_ok(&played(&world, 0, &["/demo agents"]));
+    let shown = world.sink.text();
+    assert!(shown.contains("Done (1 tool use"), "{shown}");
+    assert!(shown.contains("The explore agent reported back"));
+}
+
+#[test]
+fn the_tasks_and_question_scenarios_run_to_the_end() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/demo tasks", "/demo question"]));
+    let shown = world.sink.text();
+    assert!(shown.contains("All three tasks are done"));
+    assert!(shown.contains("Thanks."));
+}
+
+#[test]
+fn commands_answer_and_wrong_input_says_what_to_type() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/help",
+            "/status",
+            "/skills",
+            "/context",
+            "/effort high",
+            "/login",
+            "/clear",
+            "/effort max",
+            "/nope",
+            "/demo nope",
+            "/model nobody:x",
+            "/logout",
+        ],
+    );
+    all_ok(&results[..7]);
+    assert!(
+        results[7]
+            .as_ref()
+            .unwrap_err()
+            .contains("low, medium, high")
+    );
+    assert!(results[8].as_ref().unwrap_err().contains("/help"));
+    assert!(results[9].as_ref().unwrap_err().contains("guardrails"));
+    assert!(results[10].as_ref().unwrap_err().contains("use one of"));
+    assert!(results[11].is_err());
+    let shown = world.sink.text();
+    for expected in [
+        "/commit",
+        "mock:demo",
+        "effort     medium",
+        "copilot",
+        "Effort set to high",
+    ] {
+        assert!(shown.contains(expected), "{expected}: {shown}");
+    }
+}
+
+#[test]
+fn a_skill_typed_as_a_command_reaches_the_model_with_its_instructions() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/commit"]));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains("mock"));
+    let sessions = world.disk.list("/home/sessions").unwrap();
+    let log = world.disk.read(&sessions[0].path).unwrap();
+    assert!(log.contains("\"type\":\"reminder\"") && log.contains("Conventional Commit"));
+}
