@@ -8,7 +8,7 @@ impl Mode for Default {
     }
 
     fn footer(&self) -> &'static str {
-        "/ for commands · @ for files · shift+tab for modes"
+        "/ for commands · @ for files · ! for shell · shift+tab for modes"
     }
 
     fn decide(&self, attempt: &Attempt) -> Decision {
@@ -36,7 +36,7 @@ mod tests {
     fn has_the_default_footer() {
         assert_eq!(
             Default.footer(),
-            "/ for commands · @ for files · shift+tab for modes"
+            "/ for commands · @ for files · ! for shell · shift+tab for modes"
         );
     }
 }

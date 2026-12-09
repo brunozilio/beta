@@ -83,7 +83,7 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let mut app = App::new(ui, &screen, session, false);
+    let mut app = App::new(ui, &screen, &host, session, false);
     app.session.mode().store(mode, Ordering::SeqCst);
     inputs.iter().map(|input| handle(&mut app, input)).collect()
 }
@@ -105,6 +105,18 @@ fn a_first_run_has_no_model_and_a_prompt_says_to_connect_one() {
             .contains("connect a provider")
     );
     assert!(!world.sink.text().contains("mock"));
+}
+
+#[test]
+fn a_bang_runs_the_command_without_asking_the_model_and_shows_its_output() {
+    let world = World::default();
+    world.disk.output(1, "nothing to commit\n");
+    all_ok(&played(&world, 0, &["!git status", "!true"]));
+    assert_eq!(world.disk.commands(), vec!["git status", "true"]);
+    assert!(world.bench.requests().is_empty());
+    let shown = world.sink.text();
+    assert!(shown.contains("! git status\nnothing to commit\n(exit 1)"));
+    assert!(shown.contains("! true\n(no output)"));
 }
 
 #[test]

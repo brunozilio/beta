@@ -13,6 +13,8 @@ mod write_file;
 
 use sdk::Tool;
 
+pub use walk::workspace_files;
+
 pub fn all() -> Vec<Box<dyn Tool>> {
     vec![
         Box::new(read_file::ReadFile),

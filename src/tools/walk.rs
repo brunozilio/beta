@@ -2,12 +2,23 @@ use sdk::ports::{Entry, Files};
 
 const SKIPPED: [&str; 3] = [".git", "target", "node_modules"];
 const MAX_ENTRIES: usize = 20_000;
+const MAX_DEPTH: usize = 20;
 
 fn name(path: &str) -> &str {
     path.trim_end_matches('/')
         .rsplit('/')
         .next()
         .unwrap_or(path)
+}
+
+pub fn workspace_files(files: &dyn Files, root: &str) -> Result<Vec<String>, String> {
+    let inside = format!("{}/", root.trim_end_matches('/'));
+    let entries = walk(files, root, MAX_DEPTH)?;
+    Ok(entries
+        .into_iter()
+        .filter(|entry| !entry.folder)
+        .filter_map(|entry| entry.path.strip_prefix(&inside).map(str::to_string))
+        .collect())
 }
 
 pub fn walk(files: &dyn Files, folder: &str, depth: usize) -> Result<Vec<Entry>, String> {
@@ -30,4 +41,19 @@ pub fn walk(files: &dyn Files, folder: &str, depth: usize) -> Result<Vec<Entry>,
     }
     found.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use testkit::Memory;
+
+    #[test]
+    fn workspace_files_are_listed_relative_to_the_root() {
+        let disk = Memory::default();
+        for path in ["/work/README.md", "/elsewhere/x.rs"] {
+            disk.write(path, "").unwrap();
+        }
+        assert_eq!(workspace_files(&disk, "/work").unwrap(), vec!["README.md"]);
+    }
 }

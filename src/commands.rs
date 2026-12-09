@@ -41,6 +41,9 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
     if input.is_empty() {
         return Ok(());
     }
+    if let Some(command) = input.strip_prefix('!') {
+        return app.shell(command);
+    }
     let Some(command) = input.strip_prefix('/') else {
         return app.turn(input, None);
     };
