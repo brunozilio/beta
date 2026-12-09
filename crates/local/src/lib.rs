@@ -4,6 +4,7 @@ pub mod clock;
 mod curl;
 pub mod files;
 pub mod http;
+pub mod process;
 pub mod random;
 pub mod shell;
 

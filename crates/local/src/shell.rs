@@ -32,7 +32,7 @@ fn spawn(command: &str, folder: &str) -> Result<Child, String> {
         .map_err(|error| format!("could not start sh: {error}; check that sh is installed"))
 }
 
-fn kill_group(child: &mut Child) {
+pub(crate) fn kill_group(child: &mut Child) {
     let group = format!("-{}", child.id());
     let _ = Command::new("kill")
         .args(["-KILL", "--", &group])
