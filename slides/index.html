@@ -196,7 +196,7 @@
       <div class="boxes">
         <div class="box"><b>ui</b><span>a tela do terminal</span></div>
         <div class="box"><b>llm</b><span>oito provedores de IA</span></div>
-        <div class="box plan"><b>local</b><span>disco, processo e HTTP desta máquina</span></div>
+        <div class="box"><b>local</b><span>disco, processo e HTTP desta máquina</span></div>
       </div>
     </div>
     <div class="down">▼ implementam ▼</div>
@@ -210,13 +210,13 @@
     <div class="layer">
       <div class="name">Núcleo</div>
       <div class="boxes">
-        <div class="box plan"><b>runtime</b><span>o laço do agente</span></div>
-        <div class="box plan"><b>guardrails</b><span>o portão das ferramentas</span></div>
-        <div class="box plan"><b>harness</b><span>registro, sessão, hooks</span></div>
+        <div class="box"><b>runtime</b><span>o laço do agente</span></div>
+        <div class="box"><b>guardrails</b><span>o portão das ferramentas</span></div>
+        <div class="box"><b>harness</b><span>registro, sessão, hooks</span></div>
       </div>
     </div>
   </div>
-  <p class="muted" style="margin-top:calc(1.8*var(--u))">Borda tracejada: ainda não existe. Um adaptador nunca conhece outro adaptador nem o núcleo.</p>
+  <p class="muted" style="margin-top:calc(1.8*var(--u))">Um adaptador nunca conhece outro adaptador nem o núcleo. Quem junta tudo é o <code>src/</code>.</p>
 </section>
 
 <section class="slide">
@@ -227,13 +227,13 @@
     <tr><td><code>json</code></td><td>Parser, escritor e validação de schema</td><td>584</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>encoding</code></td><td>base64 e SHA-256</td><td>186</td><td><span class="tag ok">pronto</span></td></tr>
     <tr><td><code>sys</code></td><td>ANSI, diff e o nome do programa</td><td>326</td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td><code>sdk</code></td><td>Os contratos: hoje <code>Provider</code> e as portas</td><td>1.045</td><td><span class="tag ok">em parte</span></td></tr>
-    <tr><td><code>llm</code></td><td>Oito provedores e os formatos de API que eles dividem</td><td>18.538</td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td><code>ui</code></td><td>A tela: conversa, diff colorido, diálogos, tarefas, subagentes</td><td>7.544</td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td><code>runtime</code></td><td>O laço: modelo, ferramentas, eventos</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
-    <tr><td><code>guardrails</code></td><td>Modos de permissão, laço infinito, orçamento, caminho fora do projeto</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
-    <tr><td><code>harness</code></td><td>Registro, sessão, configuração e hooks</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
-    <tr><td><code>local</code></td><td>As portas implementadas para esta máquina</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td><code>sdk</code></td><td>Os contratos: provedor, ferramenta, agente, skill, modo, guardrail, tela e portas</td><td>1.287</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>llm</code></td><td>Oito provedores e os formatos de API que eles dividem</td><td>18.555</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>ui</code></td><td>A tela: conversa, diff colorido, diálogos, tarefas, subagentes</td><td>7.515</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>runtime</code></td><td>O laço: chama o modelo, lê o stream, roda as ferramentas</td><td>1.302</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>guardrails</code></td><td>O portão e cinco guardrails: fora do projeto, credenciais, repetição, laço, orçamento</td><td>503</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>harness</code></td><td>Sessão, configuração, histórico, hooks, subagentes e skills</td><td>2.032</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>local</code></td><td>As portas nesta máquina: disco, shell, HTTP via curl, navegador, processos</td><td>2.727</td><td><span class="tag ok">pronto</span></td></tr>
   </table>
 </section>
 
@@ -252,7 +252,7 @@
     <div>
       <p class="muted">Por que evento e não chamada direta?</p>
       <p>Quem desenha não precisa saber quem produziu. A mesma sequência de eventos serve um terminal, uma página web ou um teste.</p>
-      <p class="muted" style="margin-top:calc(2*var(--u))">Os passos 1 a 6 são o desenho combinado. Hoje a tela é alimentada por uma sessão de mentira, que emite os mesmos eventos.</p>
+      <p class="muted" style="margin-top:calc(2*var(--u))">O modelo <code>mock</code> entra no passo 2 como qualquer provedor: o resto do caminho é o de verdade.</p>
     </div>
   </div>
 </section>
@@ -321,10 +321,10 @@
   <table class="dense">
     <tr><th>Para criar</th><th>Implementa</th><th>Onde fica</th><th>Estado</th></tr>
     <tr><td>Provedor de IA</td><td><code>sdk::Provider</code></td><td><code>crates/llm/src/</code></td><td><span class="tag ok">pronto</span></td></tr>
-    <tr><td>Ferramenta</td><td><code>sdk::Tool</code></td><td><code>src/tools/</code></td><td><span class="tag todo">a fazer</span></td></tr>
-    <tr><td>Agente</td><td><code>sdk::Agent</code></td><td><code>src/agents/</code></td><td><span class="tag todo">a fazer</span></td></tr>
-    <tr><td>Skill</td><td><code>sdk::Skill</code></td><td><code>src/skills/</code></td><td><span class="tag todo">a fazer</span></td></tr>
-    <tr><td>Modo de permissão</td><td><code>sdk::Mode</code></td><td><code>src/modes/</code></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td>Ferramenta</td><td><code>sdk::Tool</code></td><td><code>src/tools/</code></td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td>Agente</td><td><code>sdk::Agent</code></td><td><code>src/agents/</code></td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td>Skill</td><td><code>sdk::Skill</code></td><td><code>src/skills/</code></td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td>Modo de permissão</td><td><code>sdk::Mode</code></td><td><code>src/modes/</code></td><td><span class="tag ok">pronto</span></td></tr>
   </table>
   <div class="cols" style="margin-top:calc(2.2*var(--u));font-size:calc(1.55*var(--u))">
     <ul>
@@ -365,7 +365,7 @@
       <ul style="margin-top:calc(2*var(--u))">
         <li>É um teste comum, em Rust puro, lendo os <code>Cargo.toml</code> e os fontes.</li>
         <li>Crate novo fora da tabela de camadas também falha.</li>
-        <li>As regras do núcleo já valem para crates que ainda não existem.</li>
+        <li>O núcleo inteiro passa: nenhum <code>std::fs</code>, <code>process</code> ou <code>net</code> fora do <code>local</code>.</li>
       </ul>
     </div>
 <div class="term"><span class="d">$ cargo test --test architecture</span>
@@ -388,16 +388,16 @@
 
 <section class="slide">
   <div class="kicker">Demonstração</div>
-  <h2>A tela, rodando com dados de mentira</h2>
+  <h2>O harness inteiro, com um modelo roteirizado no lugar da IA</h2>
   <div class="cols wide-right">
     <div>
       <p><code>make run</code></p>
       <table>
-        <tr><td><code>/demo edit</code></td><td>lê, edita com aprovação, roda os testes</td></tr>
+        <tr><td><code>/demo edit</code></td><td>cria e edita um arquivo, com diff</td></tr>
         <tr><td><code>/demo tasks</code></td><td>lista de tarefas que avança</td></tr>
-        <tr><td><code>/demo agents</code></td><td>dois subagentes</td></tr>
+        <tr><td><code>/demo agents</code></td><td>delega ao agente explore</td></tr>
         <tr><td><code>/demo question</code></td><td>pergunta com opções</td></tr>
-        <tr><td><code>/demo failure</code></td><td>comando que falha e nota do observer</td></tr>
+        <tr><td><code>/demo guardrails</code></td><td>chamadas que os guardrails barram</td></tr>
       </table>
       <p class="muted" style="margin-top:calc(1.6*var(--u))">shift+tab troca o modo · esc interrompe · digitar durante o turno enfileira · ctrl+o expande</p>
     </div>
@@ -422,30 +422,30 @@
 
 <section class="slide">
   <div class="kicker">Onde estamos</div>
-  <h2>A tela, os contratos de provedor e as regras estão prontos. O laço ainda não.</h2>
+  <h2>Tudo pronto e rodando junto. Falta uma conta de verdade.</h2>
   <div class="nums">
-    <div class="num"><b>476</b><span>testes passando em <code>make check</code></span></div>
+    <div class="num"><b>659</b><span>testes em <code>make check</code></span></div>
     <div class="num"><b>0</b><span>crates externos</span></div>
     <div class="num"><b>8</b><span>provedores de IA portados</span></div>
     <div class="num"><b>10</b><span>testes de arquitetura</span></div>
   </div>
-  <div class="cols">
+  <div class="cols" style="font-size:calc(1.55*var(--u))">
     <div>
       <p class="accent">Pronto</p>
       <ul>
-        <li>A tela inteira, dirigida por uma sessão de mentira</li>
-        <li>O contrato de provedor e as portas do host</li>
-        <li>Oito provedores, testados contra respostas gravadas</li>
-        <li>Lint, estilo, testes de arquitetura e hooks do git</li>
+        <li>O laço, com retentativa, renovação de login e cancelamento</li>
+        <li>8 ferramentas, 3 agentes, 2 skills, 4 modos</li>
+        <li>Guardrails, hooks e histórico de sessão</li>
+        <li>Um modelo <code>mock</code> que roda o laço real sem rede</li>
       </ul>
     </div>
     <div>
-      <p class="accent">A fazer</p>
+      <p class="accent">Limites conhecidos</p>
       <ul>
-        <li>Contratos de ferramenta, agente, skill e modo de permissão</li>
-        <li>O laço do agente, o portão e os guardrails</li>
-        <li>Registro, sessão e hooks</li>
-        <li>As portas reais: HTTP, disco e processo</li>
+        <li>Nenhum provedor foi chamado com credencial real</li>
+        <li>Antigravity precisa do <code>client_secret</code> na configuração</li>
+        <li><code>/btw</code> e voltar no tempo ficaram de fora</li>
+        <li><code>terminal.rs</code> tem 2.400 linhas e merece ser dividido</li>
       </ul>
     </div>
   </div>
@@ -456,7 +456,7 @@
   <h2>Três exercícios, do mais curto ao mais longo</h2>
   <ul class="steps">
     <li><b>Quebre uma regra de propósito.</b> Faça o <code>sdk</code> usar <code>std::fs</code> e rode <code>make check</code>. Leia a mensagem do teste que falhou.</li>
-    <li><b>Escreva um cenário.</b> Em <code>src/script.rs</code>, monte um turno com pensamento, uma chamada de ferramenta, uma edição com diff e a resposta. Toque com <code>/demo</code>.</li>
+    <li><b>Escreva uma ferramenta.</b> Um arquivo em <code>src/tools/</code> que implementa <code>sdk::Tool</code> e uma linha em <code>mod.rs</code>. Depois, um cenário em <code>src/mock.rs</code> que a chama, e toque com <code>/demo</code>.</li>
     <li><b>Escreva um provedor.</b> Parta do <code>Echo</code>, no teste de <code>crates/sdk/src/provider.rs</code>, reaproveite um formato de <code>crates/llm/src/wires/</code> e registre em <code>registry.rs</code>.</li>
   </ul>
   <pre style="margin-top:calc(2.4*var(--u));max-width:calc(52*var(--u))"><span class="c"># para começar</span>
