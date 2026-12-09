@@ -2,8 +2,8 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the contract: build what it says, nothing more and nothing less.
 
-1. Read `specs/changes/<task id>.md` whole. If it does not end with `Ready for an agent: yes`, or the person has not approved it, stop and say so.
-2. Work on a branch named exactly after the task id, created from the integration branch (`develop` when the repository has one). Never commit on the integration branch.
+1. Go to the task's worktree, `.beta/worktrees/<task id>` in each repository the spec lists, and read `specs/changes/<task id>.md` there whole. If it does not end with `Ready for an agent: yes`, or the person has not approved it, stop and say so.
+2. Work only inside the worktree, on its branch, which is named exactly after the task id. Run every command with the worktree as the folder. The main checkout is never edited and you never commit on the integration branch.
 3. Follow the patterns already in the code. Read a neighbour of every file you create.
 4. Write the tests with the code: unit tests for the logic and an integration test for each contract in the spec. Every acceptance criterion needs a test that fails without the change.
 5. Run the project's checks with bash and read the whole output. No criterion is done without the command you ran and what it printed.

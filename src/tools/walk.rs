@@ -1,6 +1,6 @@
 use sdk::ports::{Entry, Files};
 
-const SKIPPED: [&str; 3] = [".git", "target", "node_modules"];
+const SKIPPED: [&str; 4] = [".git", ".beta", "target", "node_modules"];
 const MAX_ENTRIES: usize = 20_000;
 const MAX_DEPTH: usize = 20;
 
@@ -55,5 +55,25 @@ mod tests {
             disk.write(path, "").unwrap();
         }
         assert_eq!(workspace_files(&disk, "/work").unwrap(), vec!["README.md"]);
+    }
+
+    #[test]
+    fn a_search_from_the_checkout_skips_the_worktrees_and_one_from_inside_sees_them() {
+        let disk = Memory::default();
+        for path in [
+            "/work/src/main.rs",
+            "/work/.beta/worktrees/ABC-1/src/main.rs",
+        ] {
+            disk.write(path, "").unwrap();
+        }
+        let paths = |folder: &str| -> Vec<String> {
+            let found = walk(&disk, folder, 9).unwrap();
+            found.into_iter().map(|entry| entry.path).collect()
+        };
+        assert_eq!(paths("/work"), vec!["/work/src", "/work/src/main.rs"]);
+        assert!(
+            paths("/work/.beta/worktrees/ABC-1")
+                .contains(&"/work/.beta/worktrees/ABC-1/src/main.rs".to_string())
+        );
     }
 }

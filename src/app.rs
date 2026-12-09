@@ -1,7 +1,8 @@
 use crate::commands;
 use crate::screen::{Announced, Screen, Ui, lock};
 use harness::{Host, Outcome, Parts, Session};
-use sdk::{Kind, Platform, Refusal};
+use sdk::ports::Files;
+use sdk::{Guardrail, Kind, Platform, Refusal};
 use std::collections::VecDeque;
 use std::env;
 use std::io::{IsTerminal, Write};
@@ -51,6 +52,24 @@ pub fn parts() -> Parts {
     }
 }
 
+fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
+    let root = files.real(root);
+    let inside = files.list(&root).unwrap_or_default();
+    let folders = inside.into_iter().filter(|each| each.folder);
+    std::iter::once(root.clone())
+        .chain(folders.map(|each| each.path))
+        .filter(|folder| files.exists(&format!("{folder}/.git/HEAD")))
+        .collect()
+}
+
+pub fn rails(files: &dyn Files, root: &str) -> Vec<Box<dyn Guardrail>> {
+    let mut rails = guardrails::standard();
+    rails.push(Box::new(guardrails::Worktrees {
+        checkouts: checkouts(files, root),
+    }));
+    rails
+}
+
 pub fn run() -> Result<(), String> {
     sys::brand::detect();
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
@@ -81,7 +100,7 @@ pub fn run() -> Result<(), String> {
         root: root.to_string_lossy().into_owned(),
         home,
     };
-    let session = Session::open(parts(), guardrails::standard(), &host)?;
+    let session = Session::open(parts(), rails(host.files, &host.root), &host)?;
     let mut app = App::new(ui, &screen, &host, session, interactive);
     app.welcome(&host.root)?;
     app.repl()

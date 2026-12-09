@@ -1,4 +1,4 @@
-use crate::app::{App, parts};
+use crate::app::{App, parts, rails};
 use crate::commands::handle;
 use crate::mock::Offline;
 use crate::mock::{self, Mock};
@@ -77,7 +77,7 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
     };
     let mut scripted = parts();
     scripted.providers.push(Box::new(Mock));
-    let mut session = Session::open(scripted, guardrails::standard(), &host).unwrap();
+    let mut session = Session::open(scripted, rails(&world.disk, "/work"), &host).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];
         session.connect(mock::ID, &key).unwrap();
@@ -131,6 +131,49 @@ fn the_edit_scenario_really_creates_and_edits_the_file_when_allowed() {
             .contains("first line, edited by the agent")
     );
     assert!(world.sink.text().contains("Done: the file was created"));
+}
+
+#[test]
+fn in_a_git_checkout_an_edit_outside_a_worktree_is_stopped_even_in_bypass_mode() {
+    let world = World::default();
+    world
+        .disk
+        .write("/work/.git/HEAD", "ref: refs/heads/main")
+        .unwrap();
+    all_ok(&played(&world, BYPASS, &["demo edit"]));
+    assert!(!world.disk.exists(NOTES));
+    assert!(world.sink.text().contains("the worktree guardrail"));
+}
+
+#[test]
+fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
+    let world = World::default();
+    for path in [
+        "/work/pay/.git/HEAD",
+        "/work/docs/readme.md",
+        "/work/tree/.git",
+    ] {
+        world.disk.write(path, "").unwrap();
+    }
+    let rails = rails(&world.disk, "/work");
+    let names: Vec<&str> = rails.iter().map(|each| each.name()).collect();
+    assert_eq!(names.last(), Some(&"worktree"));
+    let held = |path: &str| {
+        let paths = [path.to_string()];
+        let attempt = sdk::Attempt {
+            tool: "edit_file",
+            args: &json::Value::Null,
+            read_only: false,
+            edits: true,
+            paths: &paths,
+            root: "/work",
+        };
+        rails.iter().any(|each| each.check(&attempt, &[]).is_err())
+    };
+    assert!(held("pay/src/lib.rs"));
+    assert!(!held("pay/.beta/worktrees/ABC-1/src/lib.rs"));
+    assert!(!held("docs/readme.md"));
+    assert!(!held("tree/src/lib.rs"));
 }
 
 #[test]

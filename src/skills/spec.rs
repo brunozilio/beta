@@ -3,8 +3,9 @@ use sdk::Skill;
 const INSTRUCTIONS: &str = "Write the change spec for one task and stop for approval. Do not write code.
 
 1. Get the task: its id in the tracker (such as ABC-123) and its full text. If no tool here can read the tracker, ask the person to paste the task.
-2. Read before you write: the repository's rules file, the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet.
-3. Write `specs/changes/<task id>.md` with these sections, in this order:
+2. Open the task's worktree in each repository it touches, when it is not there yet: add `.beta/` to `.git/info/exclude`, then `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktree; the main checkout is never edited.
+3. Read before you write: the repository's rules file, the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet.
+4. Write `specs/changes/<task id>.md` inside the worktree with these sections, in this order:
    - Intent: what the person asking wants and why, in two or three sentences.
    - Acceptance criteria: numbered, each one checkable by a test or a command.
    - Contract: every API, message or schema that crosses a service boundary, with field names and types. Write `none` when the change stays inside one service.
@@ -13,9 +14,9 @@ const INSTRUCTIONS: &str = "Write the change spec for one task and stop for appr
    - Touches: the modules, contracts and parts of the living descriptions this change modifies, so that specs that overlap can be found.
    - Risk: low, medium or high, with one sentence of reason. Money, personal data, authentication and contracts between services are never low.
    - Open questions: what only a person can answer.
-4. Never fill a gap with a guess. A missing rule is an open question.
-5. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
-6. Show the spec and ask for approval with ask_user. Nothing is implemented until the person approves.";
+5. Never fill a gap with a guess. A missing rule is an open question.
+6. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
+7. Show the spec and ask for approval with ask_user. Nothing is implemented until the person approves.";
 
 pub struct Spec;
 
