@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super: um harness de agente em Rust</title>
+<style>
+  :root {
+    --bg: #14110f;
+    --panel: #1e1a17;
+    --line: #3a322c;
+    --text: #efe9e3;
+    --muted: #a3978c;
+    --accent: #d77757;
+    --green: #98c379;
+    --blue: #61afef;
+    --yellow: #e5c07b;
+    --red: #e06c75;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+    --u: min(1vw, 1.7778vh);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #000; }
+  body { font-family: var(--sans); color: var(--text); overflow: hidden; }
+  .deck { position: fixed; inset: 0; display: grid; place-items: center; }
+  .slide {
+    position: absolute;
+    width: calc(100 * var(--u));
+    height: calc(56.25 * var(--u));
+    padding: calc(5 * var(--u)) calc(6 * var(--u)) calc(4.5 * var(--u));
+    background: var(--bg);
+    font-size: calc(1.75 * var(--u));
+    line-height: 1.45;
+    display: none;
+    flex-direction: column;
+  }
+  .slide.on { display: flex; }
+  .kicker {
+    font-family: var(--mono);
+    font-size: calc(1.2 * var(--u));
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: calc(1.2 * var(--u));
+  }
+  h1 { font-size: calc(5.4 * var(--u)); line-height: 1.08; margin: 0 0 calc(2 * var(--u)); letter-spacing: -0.02em; text-wrap: balance; }
+  h2 { font-size: calc(3.3 * var(--u)); line-height: 1.15; margin: 0 0 calc(2.4 * var(--u)); letter-spacing: -0.015em; text-wrap: balance; }
+  p { margin: 0 0 calc(1.2 * var(--u)); max-width: 62ch; }
+  .lead { font-size: calc(2.3 * var(--u)); color: var(--muted); max-width: 46ch; }
+  .muted { color: var(--muted); }
+  .accent { color: var(--accent); }
+  code, pre, .mono { font-family: var(--mono); }
+  code { font-size: 0.92em; color: var(--yellow); }
+  pre {
+    margin: 0;
+    padding: calc(1.6 * var(--u)) calc(1.8 * var(--u));
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: calc(0.8 * var(--u));
+    font-size: calc(1.3 * var(--u));
+    line-height: 1.5;
+    white-space: pre;
+    overflow: hidden;
+  }
+  pre .k { color: #c678dd; }
+  pre .t { color: var(--yellow); }
+  pre .s { color: var(--green); }
+  pre .c { color: var(--muted); }
+  pre .e { color: var(--red); }
+  pre .g { color: var(--green); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding-left: calc(2.2 * var(--u)); position: relative; margin-bottom: calc(1 * var(--u)); max-width: 60ch; }
+  li::before { content: "⏺"; position: absolute; left: 0; color: var(--accent); font-size: 0.7em; top: 0.3em; }
+  li b { color: var(--text); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: calc(4 * var(--u)); align-items: start; flex: 1; min-height: 0; }
+  .cols.wide-right { grid-template-columns: 0.8fr 1.2fr; }
+  .cols.wide-left { grid-template-columns: 1.2fr 0.8fr; }
+  table { width: 100%; border-collapse: collapse; font-size: calc(1.5 * var(--u)); }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; padding: 0 calc(1.2 * var(--u)) calc(0.8 * var(--u)) 0; border-bottom: 1px solid var(--line); }
+  td { padding: calc(0.75 * var(--u)) calc(1.2 * var(--u)) calc(0.75 * var(--u)) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+  table.dense td { padding-top: calc(0.52 * var(--u)); padding-bottom: calc(0.52 * var(--u)); }
+  .term .inp { display: block; border: 1px solid var(--accent); border-radius: calc(0.5 * var(--u)); padding: calc(0.5 * var(--u)) calc(1 * var(--u)); margin: calc(0.4 * var(--u)) 0; color: var(--accent); }
+  .tag { font-family: var(--mono); font-size: 0.8em; padding: 0.1em 0.55em; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+  .tag.ok { color: var(--green); }
+  .tag.todo { color: var(--muted); }
+  .foot { position: absolute; left: calc(6 * var(--u)); right: calc(6 * var(--u)); bottom: calc(2 * var(--u)); display: flex; justify-content: space-between; font-family: var(--mono); font-size: calc(1.05 * var(--u)); color: var(--muted); }
+  .bar { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width 0.2s; z-index: 5; }
+
+  .title { justify-content: center; }
+  .title .star { font-size: calc(4 * var(--u)); color: var(--accent); margin-bottom: calc(1.5 * var(--u)); }
+
+  .loop { display: flex; align-items: stretch; gap: calc(1.2 * var(--u)); margin: calc(1 * var(--u)) 0 calc(3 * var(--u)); }
+  .node { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: calc(0.9 * var(--u)); padding: calc(1.5 * var(--u)); }
+  .node b { display: block; font-size: calc(1.9 * var(--u)); margin-bottom: calc(0.4 * var(--u)); }
+  .node span { color: var(--muted); font-size: calc(1.35 * var(--u)); display: block; line-height: 1.35; }
+  .node.hot { border-color: var(--accent); }
+  .arrow { color: var(--accent); font-size: calc(2.4 * var(--u)); align-self: center; }
+
+  .layers { display: flex; flex-direction: column; gap: calc(1 * var(--u)); }
+  .layer { display: grid; grid-template-columns: calc(15 * var(--u)) 1fr; gap: calc(1.5 * var(--u)); align-items: stretch; }
+  .layer > .name { font-family: var(--mono); font-size: calc(1.25 * var(--u)); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: center; }
+  .boxes { display: flex; gap: calc(1 * var(--u)); }
+  .box { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: calc(0.8 * var(--u)); padding: calc(1.1 * var(--u)) calc(1.3 * var(--u)); }
+  .box b { font-family: var(--mono); font-size: calc(1.6 * var(--u)); display: block; }
+  .box span { color: var(--muted); font-size: calc(1.25 * var(--u)); line-height: 1.3; display: block; }
+  .box.sdk { border-color: var(--accent); }
+  .box.plan { border-style: dashed; }
+  .box.plan b { color: var(--muted); }
+  .down { text-align: center; color: var(--accent); font-size: calc(1.4 * var(--u)); font-family: var(--mono); margin-left: calc(16.5 * var(--u)); }
+
+  .steps { counter-reset: step; }
+  .steps li { padding-left: calc(3.6 * var(--u)); margin-bottom: calc(1.25 * var(--u)); }
+  .steps li::before { counter-increment: step; content: counter(step); font-family: var(--mono); font-size: 0.85em; top: 0.1em; width: calc(2.3 * var(--u)); height: calc(2.3 * var(--u)); border: 1px solid var(--accent); border-radius: 50%; display: grid; place-items: center; }
+
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(1.5 * var(--u)); margin-bottom: calc(2 * var(--u)); }
+  .num { background: var(--panel); border: 1px solid var(--line); border-radius: calc(0.9 * var(--u)); padding: calc(1.6 * var(--u)); }
+  .num b { display: block; font-size: calc(3.8 * var(--u)); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; margin-bottom: calc(0.6 * var(--u)); }
+  .num span { color: var(--muted); font-size: calc(1.35 * var(--u)); line-height: 1.3; display: block; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: calc(0.9 * var(--u)); margin-bottom: calc(2.4 * var(--u)); }
+  .chip { font-family: var(--mono); font-size: calc(1.45 * var(--u)); background: var(--panel); border: 1px solid var(--line); border-radius: calc(0.6 * var(--u)); padding: calc(0.6 * var(--u)) calc(1.1 * var(--u)); }
+  .chip small { color: var(--muted); font-size: 0.8em; margin-left: 0.5em; }
+
+  .term { background: #0e0c0b; border: 1px solid var(--line); border-radius: calc(0.9 * var(--u)); padding: calc(1.5 * var(--u)) calc(1.8 * var(--u)); font-family: var(--mono); font-size: calc(1.22 * var(--u)); line-height: 1.5; white-space: pre; overflow: hidden; }
+  .term .a { color: var(--accent); }
+  .term .d { color: var(--muted); }
+  .term .g { color: var(--green); }
+  .term .r { color: var(--red); }
+  .term .b { font-weight: 700; }
+
+  @media print {
+    @page { size: 1600px 900px; margin: 0; }
+    html, body { height: auto; overflow: visible; background: var(--bg); }
+    .deck { position: static; display: block; }
+    .slide { display: flex !important; position: relative; width: 1600px; height: 900px; --u: 16px; page-break-after: always; break-after: page; }
+    .bar { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<section class="slide title">
+  <div class="star">✻</div>
+  <h1>Super: um harness de agente em Rust, do zero</h1>
+  <p class="lead">O mínimo que um agente de código precisa, sem crates externos e sem se prender a um terminal, um disco ou uma máquina.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">O problema</div>
+  <h2>Um modelo só devolve texto. O harness é o que o transforma em agente.</h2>
+  <div class="loop">
+    <div class="node"><b>Prompt</b><span>O que a pessoa pediu, mais o contexto da sessão.</span></div>
+    <div class="arrow">→</div>
+    <div class="node hot"><b>Modelo</b><span>Responde com texto e com pedidos de ferramenta.</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Ferramenta</b><span>Lê arquivo, edita, roda comando. Passa antes pelo portão.</span></div>
+    <div class="arrow">↺</div>
+    <div class="node"><b>Resultado</b><span>Volta para o modelo, que decide o próximo passo.</span></div>
+  </div>
+  <ul>
+    <li>O laço é curto. O trabalho está em volta dele: <b>permissões</b>, <b>guardrails</b>, <b>contexto</b>, <b>provedores</b> e a <b>tela</b>.</li>
+    <li>Hoje vamos ver cada uma dessas peças separada das outras, e por que essa separação importa.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">O que queremos</div>
+  <h2>Pequeno o bastante para ler inteiro, solto o bastante para trocar qualquer parte</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Mínimo de recursos.</b> Só entra o que o workshop usa.</li>
+      <li><b>Nenhum crate externo.</b> JSON, terminal e diff são nossos.</li>
+      <li><b>Nunca acoplar.</b> O núcleo não sabe o que é terminal, disco ou processo.</li>
+      <li><b>Estender é fácil.</b> Ferramenta, agente, skill, modo de permissão e provedor: um arquivo cada.</li>
+      <li><b>Regra que não é cobrada por ferramenta não é regra.</b></li>
+    </ul>
+    <div>
+      <p class="muted">Hoje roda assim:</p>
+      <div class="chips"><span class="chip">terminal</span><span class="chip">disco local</span><span class="chip">processo local</span></div>
+      <p class="muted">Amanhã pode ser:</p>
+      <div class="chips"><span class="chip">web</span><span class="chip">desktop</span><span class="chip">SFTP</span><span class="chip">cloud</span><span class="chip">sandbox</span><span class="chip">VM</span><span class="chip">SSH</span></div>
+      <p>Trocar qualquer um desses não pode exigir mexer no laço do agente.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Arquitetura</div>
+  <h2>Três camadas, e a dependência aponta só para dentro</h2>
+  <div class="layers">
+    <div class="layer">
+      <div class="name">Adaptadores</div>
+      <div class="boxes">
+        <div class="box"><b>ui</b><span>a tela do terminal</span></div>
+        <div class="box"><b>llm</b><span>oito provedores de IA</span></div>
+        <div class="box plan"><b>local</b><span>disco, processo e HTTP desta máquina</span></div>
+      </div>
+    </div>
+    <div class="down">▼ implementam ▼</div>
+    <div class="layer">
+      <div class="name">Contratos</div>
+      <div class="boxes">
+        <div class="box sdk"><b>sdk</b><span>só traits e tipos, nenhuma entrada ou saída: <code>Provider</code> e as portas <code>Http</code>, <code>Clock</code>, <code>Browser</code>, <code>Process</code>…</span></div>
+      </div>
+    </div>
+    <div class="down">▲ usam ▲</div>
+    <div class="layer">
+      <div class="name">Núcleo</div>
+      <div class="boxes">
+        <div class="box plan"><b>runtime</b><span>o laço do agente</span></div>
+        <div class="box plan"><b>guardrails</b><span>o portão das ferramentas</span></div>
+        <div class="box plan"><b>harness</b><span>registro, sessão, hooks</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:calc(1.8*var(--u))">Borda tracejada: ainda não existe. Um adaptador nunca conhece outro adaptador nem o núcleo.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Os crates</div>
+  <h2>O que cada um faz e o que já está pronto</h2>
+  <table class="dense">
+    <tr><th>Crate</th><th>O que faz</th><th>Linhas</th><th>Estado</th></tr>
+    <tr><td><code>json</code></td><td>Parser, escritor e validação de schema</td><td>584</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>encoding</code></td><td>base64 e SHA-256</td><td>186</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>sys</code></td><td>ANSI, diff e o nome do programa</td><td>326</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>sdk</code></td><td>Os contratos: hoje <code>Provider</code> e as portas</td><td>1.045</td><td><span class="tag ok">em parte</span></td></tr>
+    <tr><td><code>llm</code></td><td>Oito provedores e os formatos de API que eles dividem</td><td>18.538</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>ui</code></td><td>A tela: conversa, diff colorido, diálogos, tarefas, subagentes</td><td>7.544</td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td><code>runtime</code></td><td>O laço: modelo, ferramentas, eventos</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td><code>guardrails</code></td><td>Modos de permissão, laço infinito, orçamento, caminho fora do projeto</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td><code>harness</code></td><td>Registro, sessão, configuração e hooks</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td><code>local</code></td><td>As portas implementadas para esta máquina</td><td></td><td><span class="tag todo">a fazer</span></td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <div class="kicker">Um turno</div>
+  <h2>O caminho de um prompt, do teclado até a resposta</h2>
+  <div class="cols wide-left">
+    <ul class="steps">
+      <li>A tela entrega o prompt ao <code>harness</code>.</li>
+      <li>O <code>runtime</code> chama o provedor e recebe texto e pedidos de ferramenta.</li>
+      <li>Cada pedido passa pelo <b>portão</b>: o modo de permissão responde permitir, perguntar ou negar, e os guardrails podem barrar.</li>
+      <li>A ferramenta roda pelas portas de arquivos e de comando, nunca direto no disco.</li>
+      <li>Cada passo vira um <b>evento</b>; a tela só desenha eventos.</li>
+      <li>Os hooks rodam nos eventos da sessão e podem disparar um agente.</li>
+    </ul>
+    <div>
+      <p class="muted">Por que evento e não chamada direta?</p>
+      <p>Quem desenha não precisa saber quem produziu. A mesma sequência de eventos serve um terminal, uma página web ou um teste.</p>
+      <p class="muted" style="margin-top:calc(2*var(--u))">Os passos 1 a 6 são o desenho combinado. Hoje a tela é alimentada por uma sessão de mentira, que emite os mesmos eventos.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Provedores</div>
+  <h2>Um provedor é puro: não abre conexão nem sobe processo</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Função</th><th>O que faz</th></tr>
+        <tr><td><code>encode</code></td><td>O turno vira uma requisição: URL, cabeçalhos e corpo</td></tr>
+        <tr><td><code>frame</code></td><td>Pedaços da resposta viram eventos: texto, raciocínio, ferramenta, uso</td></tr>
+        <tr><td><code>classify</code></td><td>Uma recusa vira um tipo: ocupado, não autorizado, longo demais</td></tr>
+      </table>
+      <p style="margin-top:calc(1.6*var(--u))">Quem faz o HTTP é o host, pelas portas que o provedor recebe.</p>
+      <p class="muted">Por isso os 244 testes rodam sem rede e sem credencial, contra respostas gravadas.</p>
+    </div>
+    <div>
+      <div class="chips">
+        <span class="chip">Claude</span><span class="chip">ChatGPT</span><span class="chip">GitHub Copilot</span><span class="chip">Grok</span><span class="chip">Antigravity</span><span class="chip">Kiro</span><span class="chip">llama.cpp<small>local</small></span><span class="chip">MLX<small>local</small></span>
+      </div>
+      <p class="muted">Cinco formatos de API cobrem os oito: quem fala o mesmo formato divide o mesmo código.</p>
+      <p class="muted">Ainda falta a peça que faz o HTTP de verdade. Sem ela, nenhum provedor fala com a rede.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Estender</div>
+  <h2>Um provedor novo: nove funções obrigatórias, o resto é opcional</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>O obrigatório é identidade, configuração, requisição, resposta e lista de modelos.</p>
+      <p class="muted">O que nem todo provedor tem fica em traits separados, e só implementa quem precisa:</p>
+      <table>
+        <tr><td><code>Session</code></td><td>renovar token</td></tr>
+        <tr><td><code>PlanLimits</code></td><td>limites do plano</td></tr>
+        <tr><td><code>WebSearch</code></td><td>busca própria</td></tr>
+        <tr><td><code>LocalModels</code></td><td>modelos na máquina</td></tr>
+        <tr><td><code>Account</code></td><td>identificar a conta</td></tr>
+      </table>
+    </div>
+<pre><span class="k">struct</span> <span class="t">Echo</span>;
+
+<span class="k">impl</span> <span class="t">Provider</span> <span class="k">for</span> <span class="t">Echo</span> {
+    <span class="k">fn</span> info(&amp;self) -&gt; <span class="t">Info</span> { <span class="c">/* id, nome, janela */</span> }
+    <span class="k">fn</span> settings(&amp;self) -&gt; &amp;[<span class="t">Setting</span>] { &amp;[] }
+    <span class="k">fn</span> base(&amp;self, ..) -&gt; <span class="t">String</span> { .. }
+    <span class="k">fn</span> headers(&amp;self, ..) -&gt; <span class="t">Vec</span>&lt;(<span class="t">String</span>, <span class="t">String</span>)&gt; { .. }
+    <span class="k">fn</span> encode(&amp;self, ..) -&gt; <span class="t">Result</span>&lt;<span class="t">Request</span>, <span class="t">Refusal</span>&gt; { .. }
+    <span class="k">fn</span> frame(&amp;self, ..) -&gt; <span class="t">Result</span>&lt;<span class="t">Vec</span>&lt;<span class="t">Event</span>&gt;, <span class="t">String</span>&gt; { .. }
+    <span class="k">fn</span> classify(&amp;self, ..) -&gt; <span class="t">Refusal</span> { .. }
+    <span class="k">fn</span> catalog(&amp;self, ..) -&gt; <span class="t">Option</span>&lt;<span class="t">Call</span>&gt; { .. }
+    <span class="k">fn</span> page(&amp;self, ..) -&gt; <span class="t">Result</span>&lt;<span class="t">Page</span>, <span class="t">String</span>&gt; { .. }
+}
+
+<span class="c">// crates/llm/src/registry.rs</span>
+<span class="t">Box</span>::new(<span class="t">Echo</span>),</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Estender</div>
+  <h2>A receita é sempre a mesma: um arquivo, um trait, uma linha</h2>
+  <table class="dense">
+    <tr><th>Para criar</th><th>Implementa</th><th>Onde fica</th><th>Estado</th></tr>
+    <tr><td>Provedor de IA</td><td><code>sdk::Provider</code></td><td><code>crates/llm/src/</code></td><td><span class="tag ok">pronto</span></td></tr>
+    <tr><td>Ferramenta</td><td><code>sdk::Tool</code></td><td><code>src/tools/</code></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td>Agente</td><td><code>sdk::Agent</code></td><td><code>src/agents/</code></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td>Skill</td><td><code>sdk::Skill</code></td><td><code>src/skills/</code></td><td><span class="tag todo">a fazer</span></td></tr>
+    <tr><td>Modo de permissão</td><td><code>sdk::Mode</code></td><td><code>src/modes/</code></td><td><span class="tag todo">a fazer</span></td></tr>
+  </table>
+  <div class="cols" style="margin-top:calc(2.2*var(--u));font-size:calc(1.55*var(--u))">
+    <ul>
+      <li><b>Modos de permissão.</b> Padrão, aceitar edições, plano e sem perguntas: os quatro do shift+tab.</li>
+      <li><b>Guardrails.</b> Laço infinito, chamada repetida que falhou, orçamento, caminho fora do projeto.</li>
+    </ul>
+    <ul>
+      <li><b>Hooks.</b> Um comando ou um agente que roda num evento da sessão.</li>
+      <li><b>Builtins.</b> Só o <code>src/</code> os conhece. O núcleo recebe o registro pronto.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Qualidade</div>
+  <h2>Toda regra tem uma ferramenta que a cobra</h2>
+  <table class="dense">
+    <tr><th>Regra</th><th>Quem cobra</th></tr>
+    <tr><td>Formatação única</td><td><code>rustfmt.toml</code></td></tr>
+    <tr><td>Sem <code>unwrap</code>, <code>expect</code>, <code>panic!</code>, <code>println!</code> fora de teste</td><td>lints do workspace no <code>Cargo.toml</code></td></tr>
+    <tr><td>Função até 60 linhas, 7 argumentos, 5 níveis, complexidade 15</td><td><code>clippy.toml</code></td></tr>
+    <tr><td>Nenhum crate externo</td><td><code>tests/architecture.rs</code></td></tr>
+    <tr><td>Cada crate só depende do que a camada dele permite</td><td><code>tests/architecture.rs</code></td></tr>
+    <tr><td>O núcleo nunca toca disco, processo, rede ou ambiente</td><td><code>tests/architecture.rs</code></td></tr>
+    <tr><td><code>unsafe</code> em um único arquivo, e nenhum <code>#[allow]</code></td><td><code>tests/architecture.rs</code></td></tr>
+    <tr><td>Conventional Commits, e <code>make check</code> antes de cada commit</td><td>hooks do git</td></tr>
+  </table>
+  <p class="muted" style="margin-top:calc(1.8*var(--u))">Um comando roda tudo: <code>make check</code>.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Qualidade</div>
+  <h2>A arquitetura é testada como qualquer outro comportamento</h2>
+  <div class="cols">
+    <div>
+      <p>Plantamos de propósito um crate <code>runtime</code> que quebra cinco regras: depende da tela, lê arquivo direto, escreve no stdout, usa <code>unsafe</code> e cala um lint.</p>
+      <p>Cada teste falha dizendo o arquivo e o que fazer.</p>
+      <ul style="margin-top:calc(2*var(--u))">
+        <li>É um teste comum, em Rust puro, lendo os <code>Cargo.toml</code> e os fontes.</li>
+        <li>Crate novo fora da tabela de camadas também falha.</li>
+        <li>As regras do núcleo já valem para crates que ainda não existem.</li>
+      </ul>
+    </div>
+<div class="term"><span class="d">$ cargo test --test architecture</span>
+
+<span class="r">FAILED</span> every_crate_has_a_layer_and_depends_only
+       _on_what_the_layer_allows
+  runtime depends on ui; its layer allows
+  ["json", "sdk"].
+
+<span class="r">FAILED</span> the_core_reaches_the_machine_only
+       _through_ports
+  crates/runtime/src/lib.rs uses std::fs
+  crates/runtime/src/lib.rs uses std::io::stdout
+
+<span class="r">FAILED</span> unsafe_code_lives_only_in_the_listed_files
+<span class="r">FAILED</span> no_lint_is_silenced_in_the_code
+<span class="r">FAILED</span> every_crate_follows_the_workspace_lints</div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Demonstração</div>
+  <h2>A tela, rodando com dados de mentira</h2>
+  <div class="cols wide-right">
+    <div>
+      <p><code>make run</code></p>
+      <table>
+        <tr><td><code>/demo edit</code></td><td>lê, edita com aprovação, roda os testes</td></tr>
+        <tr><td><code>/demo tasks</code></td><td>lista de tarefas que avança</td></tr>
+        <tr><td><code>/demo agents</code></td><td>dois subagentes</td></tr>
+        <tr><td><code>/demo question</code></td><td>pergunta com opções</td></tr>
+        <tr><td><code>/demo failure</code></td><td>comando que falha e nota do observer</td></tr>
+      </table>
+      <p class="muted" style="margin-top:calc(1.6*var(--u))">shift+tab troca o modo · esc interrompe · digitar durante o turno enfileira · ctrl+o expande</p>
+    </div>
+<div class="term"><span class="g">⏺</span> <span class="b">Update</span>(crates/net/src/retry.rs)
+  <span class="d">⎿</span>  Updated <span class="b">crates/net/src/retry.rs</span> <span class="g">+4</span> <span class="r">-1</span>
+     <span class="d">12</span>   pub fn delay(attempt: u32) -&gt; Duration {
+     <span class="d">13</span>       let base = Duration::from_millis(200);
+     <span class="r">12 -     base * 2u32.pow(attempt)</span>
+     <span class="g">14 +     let factor = 2u32.saturating_pow(..);</span>
+     <span class="g">15 +     (base * factor).min(MAX_DELAY)</span>
+     <span class="d">16</span>   }
+
+<span class="g">⏺</span> <span class="b">bash</span>(cargo test -p net retry)
+  <span class="d">⎿  running 4 tests</span>
+     <span class="d">… +4 lines (click or ctrl+o to expand)</span>
+
+<span class="a">⏺</span> The retry delay is now capped at 30 seconds.
+
+<span class="inp">❯</span><span class="d">  / for commands · @ for files · shift+tab for modes</span></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Onde estamos</div>
+  <h2>A tela, os contratos de provedor e as regras estão prontos. O laço ainda não.</h2>
+  <div class="nums">
+    <div class="num"><b>476</b><span>testes passando em <code>make check</code></span></div>
+    <div class="num"><b>0</b><span>crates externos</span></div>
+    <div class="num"><b>8</b><span>provedores de IA portados</span></div>
+    <div class="num"><b>10</b><span>testes de arquitetura</span></div>
+  </div>
+  <div class="cols">
+    <div>
+      <p class="accent">Pronto</p>
+      <ul>
+        <li>A tela inteira, dirigida por uma sessão de mentira</li>
+        <li>O contrato de provedor e as portas do host</li>
+        <li>Oito provedores, testados contra respostas gravadas</li>
+        <li>Lint, estilo, testes de arquitetura e hooks do git</li>
+      </ul>
+    </div>
+    <div>
+      <p class="accent">A fazer</p>
+      <ul>
+        <li>Contratos de ferramenta, agente, skill e modo de permissão</li>
+        <li>O laço do agente, o portão e os guardrails</li>
+        <li>Registro, sessão e hooks</li>
+        <li>As portas reais: HTTP, disco e processo</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Mão na massa</div>
+  <h2>Três exercícios, do mais curto ao mais longo</h2>
+  <ul class="steps">
+    <li><b>Quebre uma regra de propósito.</b> Faça o <code>sdk</code> usar <code>std::fs</code> e rode <code>make check</code>. Leia a mensagem do teste que falhou.</li>
+    <li><b>Escreva um cenário.</b> Em <code>src/script.rs</code>, monte um turno com pensamento, uma chamada de ferramenta, uma edição com diff e a resposta. Toque com <code>/demo</code>.</li>
+    <li><b>Escreva um provedor.</b> Parta do <code>Echo</code>, no teste de <code>crates/sdk/src/provider.rs</code>, reaproveite um formato de <code>crates/llm/src/wires/</code> e registre em <code>registry.rs</code>.</li>
+  </ul>
+  <pre style="margin-top:calc(2.4*var(--u));max-width:calc(52*var(--u))"><span class="c"># para começar</span>
+make hooks    <span class="c"># liga os hooks do git</span>
+make check    <span class="c"># formatação, clippy e testes</span>
+make run      <span class="c"># abre a tela</span></pre>
+</section>
+
+</main>
+<div class="bar" id="bar"></div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const bar = document.getElementById('bar');
+  slides.forEach((slide, index) => {
+    const foot = document.createElement('div');
+    foot.className = 'foot';
+    foot.innerHTML = '<span>✻ super</span><span>' + (index + 1) + ' / ' + slides.length + '</span>';
+    slide.appendChild(foot);
+  });
+  let at = Math.min(Math.max((parseInt(location.hash.slice(1), 10) || 1) - 1, 0), slides.length - 1);
+  function show(next) {
+    at = Math.min(Math.max(next, 0), slides.length - 1);
+    slides.forEach((slide, index) => slide.classList.toggle('on', index === at));
+    bar.style.width = ((at + 1) / slides.length * 100) + '%';
+    history.replaceState(null, '', '#' + (at + 1));
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const forward = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'];
+    const back = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'];
+    if (forward.includes(event.key)) { event.preventDefault(); show(at + 1); }
+    else if (back.includes(event.key)) { event.preventDefault(); show(at - 1); }
+    else if (event.key === 'Home') show(0);
+    else if (event.key === 'End') show(slides.length - 1);
+    else if (event.key === 'f') {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+  });
+  document.getElementById('deck').addEventListener('click', (event) => {
+    if (window.getSelection().toString()) return;
+    show(event.clientX < window.innerWidth / 3 ? at - 1 : at + 1);
+  });
+  window.addEventListener('hashchange', () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
+  show(at);
+</script>
+</body>
+</html>
