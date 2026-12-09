@@ -1,0 +1,22 @@
+[workspace]
+members = ["crates/*"]
+default-members = [".", "crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[package]
+name = "super"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "super"
+path = "src/main.rs"
+
+[dependencies]
+json = { path = "crates/json" }
+sys = { path = "crates/sys" }
+ui = { path = "crates/ui" }

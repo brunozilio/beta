@@ -1,0 +1,11 @@
+[package]
+name = "ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+
+encoding = { path = "../encoding" }
+json = { path = "../json" }
+presence = { path = "../presence" }
+sys = { path = "../sys" }
