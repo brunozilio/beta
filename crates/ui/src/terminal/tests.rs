@@ -776,3 +776,39 @@ fn spinner_advances_every_frame() {
     assert_eq!(spinner_frame(Duration::from_millis(130)), "✢");
     assert_eq!(spinner_frame(Duration::from_millis(1200)), "·");
 }
+
+#[test]
+fn a_retracted_notice_leaves_the_history_and_the_rows_before_it_stay() {
+    let mut term = full(60, 12);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.put("kept").expect("put");
+    let at = term.mark();
+    term.put("Opening the browser\nhttps://example.test/signin")
+        .expect("put");
+    term.retract(at).expect("retract");
+    let frame = term.frame();
+    assert!(frame.iter().any(|line| line == "kept"));
+    assert!(!frame.iter().any(|line| line.contains("example.test")));
+}
+
+#[test]
+fn rows_already_written_to_the_scrollback_are_not_retracted() {
+    let mut term = full(60, 12);
+    let at = term.mark();
+    term.put("written").expect("put");
+    term.retract(at).expect("retract");
+    assert_eq!(term.transcript, vec!["written".to_string()]);
+}
+
+#[test]
+fn a_flash_shows_under_the_input_box_and_stays_out_of_the_history() {
+    let mut term = full(60, 12);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.flash("Model set to x").expect("flash");
+    assert!(term.transcript.is_empty());
+    assert!(
+        term.frame()
+            .iter()
+            .any(|line| line.contains("Model set to x"))
+    );
+}

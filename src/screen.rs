@@ -26,6 +26,7 @@ pub fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
 pub struct Screen<W: Write> {
     ui: Ui<W>,
     cancel: AtomicBool,
+    passing: Mutex<Option<usize>>,
 }
 
 impl<W: Write> Screen<W> {
@@ -33,6 +34,7 @@ impl<W: Write> Screen<W> {
         Screen {
             ui,
             cancel: AtomicBool::new(false),
+            passing: Mutex::new(None),
         }
     }
 
@@ -50,6 +52,23 @@ impl<W: Write> Screen<W> {
             text.split('\n').map(str::to_string).collect()
         };
         term.attach(&theme::branch(&theme, &lines))
+    }
+
+    pub fn brief(&self, text: &str) -> Result<(), String> {
+        lock(&self.ui).flash(text)
+    }
+
+    pub fn notice_for_now(&self, text: &str) -> Result<(), String> {
+        let at = lock(&self.ui).mark();
+        lock(&self.passing).get_or_insert(at);
+        self.notice(text)
+    }
+
+    pub fn withdraw(&self) -> Result<(), String> {
+        match lock(&self.passing).take() {
+            Some(at) => lock(&self.ui).retract(at),
+            None => Ok(()),
+        }
     }
 
     fn call(&self, name: &str, args: &Value, preview: Option<&str>) -> Result<(), String> {
@@ -261,7 +280,7 @@ impl<W: Write> Browser for Announced<'_, W> {
             .map(|code| format!("\nEnter this code there: {code}"))
             .unwrap_or_default();
         self.screen
-            .notice(&format!("Opening the browser to sign in:\n{url}{code}"))?;
+            .notice_for_now(&format!("Opening the browser to sign in:\n{url}{code}"))?;
         self.real.open(url, None)
     }
 }

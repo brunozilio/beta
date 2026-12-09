@@ -273,3 +273,19 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
             .contains("sk-typed")
     );
 }
+
+#[test]
+fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
+    for input in [
+        "/login",
+        "/login kiro",
+        "/model x",
+        "/effort low",
+        "/logout kiro",
+    ] {
+        assert!(crate::commands::quiet(input), "{input}");
+    }
+    for input in ["/help", "/status", "hello /model", "/models"] {
+        assert!(!crate::commands::quiet(input), "{input}");
+    }
+}

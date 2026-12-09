@@ -16,6 +16,30 @@ impl<W: Write> Terminal<W> {
         self.refresh()
     }
 
+    pub fn mark(&self) -> usize {
+        self.transcript.len()
+    }
+
+    pub fn retract(&mut self, at: usize) -> Result<(), String> {
+        let end = self.transcript.len();
+        if at < self.dumped || at >= end {
+            return Ok(());
+        }
+        self.transcript.truncate(at);
+        self.folds.retain(|fold| fold.at + fold.rows <= at);
+        self.calls.retain(|call| call.1 <= at);
+        self.scroll = self.scroll.saturating_sub(end - at);
+        self.refresh()
+    }
+
+    pub fn flash(&mut self, text: &str) -> Result<(), String> {
+        if self.keys.is_none() {
+            return self.attach(text);
+        }
+        self.flash = Some((text.to_string(), Instant::now()));
+        self.refresh()
+    }
+
     pub fn print_call(&mut self, name: &str, text: &str) -> Result<(), String> {
         self.print(text)?;
         if self.keys.is_some() {

@@ -310,8 +310,10 @@ impl<'a> Session<'a> {
 
     pub fn models(&mut self) -> (Vec<Model>, Vec<String>) {
         let mut problems = Vec::new();
-        self.models.clear();
         for (id, config) in &self.saved.providers {
+            if self.models.iter().any(|model| &model.provider == id) {
+                continue;
+            }
             let Ok(provider) = self.parts.provider(id) else {
                 continue;
             };

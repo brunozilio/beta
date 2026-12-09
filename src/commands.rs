@@ -27,6 +27,16 @@ pub const COMMANDS: [(&str, &str); 12] = [
     ("exit", "leave"),
 ];
 
+const QUIET: [&str; 4] = ["model", "effort", "login", "logout"];
+
+pub fn quiet(input: &str) -> bool {
+    let Some(command) = input.trim().strip_prefix('/') else {
+        return false;
+    };
+    let name = command.split(' ').next().unwrap_or_default();
+    QUIET.contains(&name)
+}
+
 pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), String> {
     if input.is_empty() {
         return Ok(());
@@ -111,7 +121,7 @@ fn status<W: Write + Send>(app: &App<W>) -> Result<(), String> {
 fn model<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
     if !wanted.is_empty() {
         app.session.set_model(wanted)?;
-        return app.screen.notice(&format!("Model set to {wanted}"));
+        return app.screen.brief(&format!("Model set to {wanted}"));
     }
     let (models, problems) = app.session.models();
     for problem in &problems {
@@ -136,7 +146,7 @@ fn effort<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String>
         return Err(format!("choose one of: {}", EFFORTS.join(", ")));
     }
     app.session.set_effort(wanted)?;
-    app.screen.notice(&format!("Effort set to {wanted}"))
+    app.screen.brief(&format!("Effort set to {wanted}"))
 }
 
 fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
@@ -158,12 +168,16 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
         }
     };
     let fields = [("key".to_string(), key)];
-    app.session.connect(id, &fields).map_err(|error| {
+    let connected = app.session.connect(id, &fields);
+    app.screen.withdraw()?;
+    connected.map_err(|error| {
         format!("{error} (an API key can also come from the {variable} variable)")
     })?;
-    app.menus(&[]);
+    let (models, _) = app.session.models();
+    let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
+    app.menus(&ids);
     app.screen
-        .notice(&format!("Connected {id}. Choose a model with /model."))
+        .brief(&format!("Connected {id}. Choose a model with /model."))
 }
 
 fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
@@ -215,7 +229,7 @@ fn logout<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
         return Err("name the provider: /logout <provider>".to_string());
     }
     app.session.disconnect(id)?;
-    app.screen.notice(&format!("Disconnected {id}."))
+    app.screen.brief(&format!("Disconnected {id}."))
 }
 
 fn resume<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
