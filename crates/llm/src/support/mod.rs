@@ -110,3 +110,7 @@ pub fn nearest(levels: &[String], effort: &str) -> String {
             |each| (*each).to_string(),
         )
 }
+
+pub fn regional(template: &str, region: &str) -> String {
+    template.replace("{region}", region)
+}
