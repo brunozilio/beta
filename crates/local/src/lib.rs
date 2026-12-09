@@ -1,6 +1,8 @@
 pub mod browser;
 pub mod clock;
+mod curl;
 pub mod files;
+pub mod http;
 pub mod random;
 pub mod shell;
 
