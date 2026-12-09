@@ -1,0 +1,391 @@
+use crate::engine::{Engine, Said, ctx, user};
+use crate::hooks::When;
+use crate::log::{Log, Summary};
+use crate::saved::Saved;
+use guardrails::Gate;
+use runtime::Outcome;
+use sdk::ports::{Browser, Callback, Clock, Files, Http, Installer, Process, Random, Shell};
+use sdk::provider::Access;
+use sdk::{
+    Agent, Block, Config, Front, Guardrail, Info, Message, Mode, Model, Platform, Provider,
+    Refusal, Refused, Skill, Tool,
+};
+use std::cell::RefCell;
+use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+
+const PAGES: usize = 20;
+const DEFAULT_EFFORT: &str = "medium";
+const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
+
+pub struct Parts {
+    pub providers: Vec<Box<dyn Provider>>,
+    pub tools: Vec<Box<dyn Tool>>,
+    pub agents: Vec<Box<dyn Agent>>,
+    pub skills: Vec<Box<dyn Skill>>,
+    pub modes: Vec<Box<dyn Mode>>,
+}
+
+impl Parts {
+    pub(crate) fn helpers(&self) -> &[Box<dyn Agent>] {
+        self.agents.get(1..).unwrap_or_default()
+    }
+
+    fn provider(&self, id: &str) -> Result<&dyn Provider, String> {
+        let found = self.providers.iter().find(|each| each.info().id == id);
+        found.map(|each| each.as_ref()).ok_or_else(|| {
+            let known: Vec<&str> = self.providers.iter().map(|each| each.info().id).collect();
+            format!(
+                "there is no provider named {id}; use one of: {}",
+                known.join(", ")
+            )
+        })
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.agents.is_empty() || self.modes.is_empty() {
+            return Err("the harness needs at least one agent and one permission mode".to_string());
+        }
+        Ok(())
+    }
+}
+
+pub struct Host<'a> {
+    pub files: &'a dyn Files,
+    pub shell: &'a dyn Shell,
+    pub front: &'a dyn Front,
+    pub http: &'a dyn Http,
+    pub clock: &'a dyn Clock,
+    pub random: &'a dyn Random,
+    pub browser: &'a dyn Browser,
+    pub callback: &'a dyn Callback,
+    pub process: &'a dyn Process,
+    pub install: &'a dyn Installer,
+    pub platform: Platform,
+    pub root: String,
+    pub home: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub info: Info,
+    pub connected: bool,
+}
+
+pub struct Session<'a> {
+    parts: Parts,
+    host: &'a Host<'a>,
+    saved: Saved,
+    gate: RefCell<Gate>,
+    mode: Arc<AtomicUsize>,
+    messages: Vec<Message>,
+    models: Vec<Model>,
+    id: String,
+    used: u64,
+}
+
+fn split(model: &str) -> Result<(&str, &str), String> {
+    model.split_once(':').ok_or_else(|| NO_MODEL.to_string())
+}
+
+fn catalog(
+    provider: &dyn Provider,
+    host: &Host,
+    saved: &Saved,
+    config: &Config,
+) -> Result<Vec<Model>, String> {
+    let id = provider.info().id;
+    let settings = saved.settings(id, provider.settings());
+    let ctx = ctx(host, &settings);
+    let mut models = Vec::new();
+    let mut after = String::new();
+    for _ in 0..PAGES {
+        let Some(call) = provider.catalog(&ctx, config, &after) else {
+            break;
+        };
+        let reply = match &call.body {
+            Some(body) => host.http.post(&call.url, &call.headers, body)?,
+            None => host.http.get(&call.url, &call.headers)?,
+        };
+        if reply.status >= 400 {
+            let refused = Refused {
+                status: reply.status,
+                headers: &[],
+                body: &reply.body,
+            };
+            return Err(provider.classify(&refused).message);
+        }
+        let value = json::parse(&reply.body)
+            .map_err(|_| format!("{id} answered the model list with something that is not JSON"))?;
+        let page = provider.page(&ctx, config, &value)?;
+        models.extend(page.models);
+        match page.next {
+            Some(next) if !next.is_empty() => after = next,
+            _ => break,
+        }
+    }
+    if let Some(Ok(value)) = provider.local_models().and_then(|local| local.listed(&ctx)) {
+        models.extend(provider.page(&ctx, config, &value)?.models);
+    }
+    Ok(provider.finish(&ctx, config, models))
+}
+
+impl<'a> Session<'a> {
+    pub fn open(
+        parts: Parts,
+        guardrails: Vec<Box<dyn Guardrail>>,
+        host: &'a Host<'a>,
+    ) -> Result<Self, String> {
+        parts.check()?;
+        let saved = Saved::load(host.files, &format!("{}/config.json", host.home))?;
+        let mut session = Session {
+            parts,
+            host,
+            saved,
+            gate: RefCell::new(Gate::new(guardrails)),
+            mode: Arc::new(AtomicUsize::new(0)),
+            messages: Vec::new(),
+            models: Vec::new(),
+            id: String::new(),
+            used: 0,
+        };
+        session.clear();
+        Ok(session)
+    }
+
+    fn save(&self) -> Result<(), String> {
+        self.saved
+            .save(self.host.files, &format!("{}/config.json", self.host.home))
+    }
+
+    fn log(&self) -> Log<'a> {
+        Log {
+            files: self.host.files,
+            folder: format!("{}/sessions", self.host.home),
+        }
+    }
+
+    pub fn clear(&mut self) {
+        let host = self.host;
+        self.id = format!(
+            "{:013}-{}",
+            host.clock.now_ms().max(0),
+            host.random.token(6)
+        );
+        self.messages.clear();
+        self.used = 0;
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn messages(&self) -> &[Message] {
+        &self.messages
+    }
+
+    pub fn used(&self) -> u64 {
+        self.used
+    }
+
+    pub fn window(&self) -> u64 {
+        let Ok((provider, _)) = split(&self.saved.model) else {
+            return 0;
+        };
+        let known = self
+            .models
+            .iter()
+            .find(|model| model.id == self.saved.model);
+        let listed = known.and_then(|model| model.window);
+        listed.unwrap_or_else(|| {
+            self.parts
+                .provider(provider)
+                .map_or(0, |found| found.info().window)
+        })
+    }
+
+    pub fn sessions(&self) -> Vec<Summary> {
+        self.log().list()
+    }
+
+    pub fn resume(&mut self, id: &str) -> Result<(), String> {
+        self.messages = self.log().load(id)?;
+        self.id = id.to_string();
+        self.used = 0;
+        Ok(())
+    }
+
+    pub fn mode(&self) -> Arc<AtomicUsize> {
+        Arc::clone(&self.mode)
+    }
+
+    pub fn modes(&self) -> Vec<(&'static str, &'static str)> {
+        self.parts
+            .modes
+            .iter()
+            .map(|mode| (mode.name(), mode.footer()))
+            .collect()
+    }
+
+    pub fn skills(&self) -> Vec<(&'static str, &'static str)> {
+        self.parts
+            .skills
+            .iter()
+            .map(|skill| (skill.name(), skill.description()))
+            .collect()
+    }
+
+    pub fn skill(&self, name: &str) -> Option<&'static str> {
+        let found = self.parts.skills.iter().find(|skill| skill.name() == name);
+        found.map(|skill| skill.instructions())
+    }
+
+    pub fn model(&self) -> &str {
+        &self.saved.model
+    }
+
+    pub fn effort(&self) -> &str {
+        if self.saved.effort.is_empty() {
+            DEFAULT_EFFORT
+        } else {
+            &self.saved.effort
+        }
+    }
+
+    pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {
+        self.saved.effort = effort.to_string();
+        self.save()
+    }
+
+    pub fn set_model(&mut self, model: &str) -> Result<(), String> {
+        let (provider, _) = split(model)
+            .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
+        self.parts.provider(provider)?;
+        if self.saved.config(provider).is_none() {
+            return Err(format!("{provider} is not connected yet; connect it first"));
+        }
+        self.saved.model = model.to_string();
+        self.save()
+    }
+
+    pub fn providers(&self) -> Vec<Listed> {
+        let listed = |provider: &dyn Provider| {
+            let info = provider.info();
+            let config = self.saved.config(info.id);
+            let connected = config.is_some_and(|config| provider.check(config).is_ok());
+            Listed { info, connected }
+        };
+        let all = self.parts.providers.iter();
+        all.map(|provider| listed(provider.as_ref())).collect()
+    }
+
+    pub fn connect(&mut self, id: &str, fields: &[(String, String)]) -> Result<(), String> {
+        let provider = self.parts.provider(id)?;
+        let settings = self.saved.settings(id, provider.settings());
+        let ctx = ctx(self.host, &settings);
+        let config = match (provider.info().access, provider.local_models()) {
+            (Access::Key, _) => {
+                let key = fields.iter().find(|(name, _)| name == "key");
+                let key = key.map_or("", |(_, value)| value.trim());
+                if key.is_empty() {
+                    return Err(format!("{id} connects with an API key; give one"));
+                }
+                Config {
+                    api_key: key.to_string(),
+                    ..Config::default()
+                }
+            }
+            (Access::Local, Some(local)) => local.sign_in_with(&ctx, fields)?,
+            _ => provider.sign_in(&ctx)?,
+        };
+        provider.check(&config)?;
+        self.saved.connect(id, config);
+        self.models.retain(|model| model.provider != id);
+        self.save()
+    }
+
+    pub fn disconnect(&mut self, id: &str) -> Result<(), String> {
+        self.saved.disconnect(id);
+        self.models.retain(|model| model.provider != id);
+        if self.saved.model.starts_with(&format!("{id}:")) {
+            self.saved.model.clear();
+        }
+        self.save()
+    }
+
+    pub fn models(&mut self) -> (Vec<Model>, Vec<String>) {
+        let mut problems = Vec::new();
+        self.models.clear();
+        for (id, config) in &self.saved.providers {
+            let Ok(provider) = self.parts.provider(id) else {
+                continue;
+            };
+            match catalog(provider, self.host, &self.saved, config) {
+                Ok(models) => self.models.extend(models),
+                Err(error) => problems.push(format!("{id}: {error}")),
+            }
+        }
+        (self.models.clone(), problems)
+    }
+
+    fn learn(&mut self, id: &str, config: &Config) {
+        if self.models.iter().any(|model| model.provider == id) {
+            return;
+        }
+        let Ok(provider) = self.parts.provider(id) else {
+            return;
+        };
+        if let Ok(models) = catalog(provider, self.host, &self.saved, config) {
+            self.models.extend(models);
+        }
+    }
+
+    pub fn send(&mut self, text: &str, extra: Option<&str>) -> Result<Outcome, Refusal> {
+        let chosen = self.saved.model.clone();
+        let (id, model_id) = split(&chosen)?;
+        let config = self.saved.config(id).cloned();
+        let config = config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;
+        self.learn(id, &config);
+        let provider = self.parts.provider(id)?;
+        let engine = Engine {
+            parts: &self.parts,
+            host: self.host,
+            provider,
+            settings: self.saved.settings(id, provider.settings()),
+            model: self.models.iter().find(|model| model.id == chosen),
+            model_id,
+            effort: if self.saved.effort.is_empty() {
+                DEFAULT_EFFORT
+            } else {
+                &self.saved.effort
+            },
+            conversation: &self.id,
+            hooks: &self.saved.hooks,
+            gate: &self.gate,
+            mode: &self.mode,
+            config: RefCell::new(config.clone()),
+        };
+        self.gate.borrow_mut().begin();
+        let mut blocks = vec![Block::Text(text.to_string())];
+        blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
+        match engine.hooks(When::Prompt, None, &format!("The person wrote: {text}")) {
+            Said::Blocked(reason) => return Err(Refusal::from(reason)),
+            Said::Context(context) => blocks.push(Block::Reminder(context)),
+            Said::Quiet => {}
+        }
+        let from = self.messages.len();
+        self.messages.push(user(blocks));
+        let main = self.parts.agents[0].as_ref();
+        let result = engine.work(main, self.host.front, &mut self.messages, true);
+        let renewed = engine.config.into_inner();
+        self.log().append(&self.id, &self.messages[from..])?;
+        if renewed != config {
+            self.saved.connect(id, renewed);
+            self.save()?;
+        }
+        if let Ok(outcome) = &result {
+            self.used = outcome.input;
+        }
+        result
+    }
+}
