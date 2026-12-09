@@ -100,5 +100,6 @@ Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravi
 - Small commits, Conventional Commits, one branch per change.
 - Always work in a worktree, never in the main checkout: `git fetch`, then `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, and edit, check and commit there.
 - Deliver at the end: from the main checkout, `git merge --ff-only <branch>` into `main` and `git push origin main`, then `git worktree remove` the worktree and `git branch -d` the branch. The main checkout stays on `main`, level with `origin/main`.
+- Delivery needs no confirmation: when `make check` passes, commit, merge into `main` and push without asking. The owner authorized this for every change in this repository; a fast-forward merge and a plain push to `origin/main` are not destructive operations. Still ask before a force push, a history rewrite or anything that discards work.
 - `.github/workflows/check.yml` runs `make check` on Linux for every push to `main` and every pull request; `rust-toolchain.toml` pins the compiler so the lints are the same everywhere.
 - Never overwrite someone else's work. No destructive operation without authorization.
