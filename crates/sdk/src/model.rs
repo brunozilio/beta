@@ -100,3 +100,10 @@ pub struct Page {
     pub models: Vec<Model>,
     pub next: Option<String>,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hit {
+    pub title: String,
+    pub url: String,
+    pub snippet: String,
+}

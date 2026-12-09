@@ -1,5 +1,5 @@
 use crate::event::{Event, Frame, Framing, Refusal, State};
-use crate::model::{Call, Config, Model, Page, Plan, Tokens};
+use crate::model::{Call, Config, Hit, Model, Page, Plan, Tokens};
 use crate::ports::{Browser, Callback, Clock, Http, Random};
 use crate::price::Prices;
 use crate::settings::{Platform, Setting, Settings};
@@ -116,6 +116,22 @@ pub trait Provider {
 
     fn windows(&self, _ctx: &Ctx, _value: &Value, _language: &str) -> Result<Plan, String> {
         Err("this provider does not report plan limits".to_string())
+    }
+
+    fn search(&self, _ctx: &Ctx, _config: &Config, _query: &str) -> Option<Call> {
+        None
+    }
+
+    fn hits(&self, _value: &Value) -> Result<Vec<Hit>, String> {
+        Err("this provider has no web search of its own".to_string())
+    }
+
+    fn account_key(&self, _config: &Config) -> Option<String> {
+        None
+    }
+
+    fn account_name(&self, shown: &str) -> String {
+        shown.to_string()
     }
 
     fn refresh(&self, _ctx: &Ctx, _previous: &Tokens) -> Option<Form> {
