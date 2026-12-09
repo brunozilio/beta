@@ -47,7 +47,7 @@ pub fn image() -> Result<Option<Image>, String> {
 }
 
 fn mac_image() -> Result<Option<Vec<u8>>, String> {
-    let file = std::env::temp_dir().join(format!("super-clipboard-{}.png", std::process::id()));
+    let file = std::env::temp_dir().join(format!("beta-clipboard-{}.png", std::process::id()));
     let target = file.display().to_string().replace('"', "\\\"");
     let script = [
         format!("set f to (open for access POSIX file \"{target}\" with write permission)"),

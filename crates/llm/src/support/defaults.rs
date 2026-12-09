@@ -62,9 +62,7 @@ mod tests {
 
     #[test]
     fn a_value_is_read_as_written_and_an_unknown_provider_has_none() {
-        let api = of("grok-subscription")
-            .iter()
-            .find(|each| each.key == "api");
+        let api = of("grok").iter().find(|each| each.key == "api");
         assert_eq!(api.map(|each| each.default), Some("https://api.x.ai/v1"));
         assert!(of("nobody").is_empty());
     }

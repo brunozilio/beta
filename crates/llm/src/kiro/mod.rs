@@ -20,7 +20,7 @@ use sdk::{
     Setting, State, TokenAnswer, Tokens, Turn, WebSearch,
 };
 
-pub const ID: &str = "kiro-subscription";
+pub const ID: &str = "kiro";
 const CHAT: &str = "AmazonCodeWhispererStreamingService.GenerateAssistantResponse";
 const MODELS: &str = "KiroControlPlaneBearerService.ListAvailableModels";
 const SEARCH: &str = "AmazonCodeWhispererStreamingService.InvokeMCP";
@@ -546,7 +546,7 @@ mod tests {
                 assistant(vec![text("b")]),
                 user(vec![text("c")]),
             ],
-            ..turn_of("kiro-subscription:claude-sonnet-4.5", "high")
+            ..turn_of("kiro:claude-sonnet-4.5", "high")
         };
         let body = encode(&Kiro, &env(), &turn, None, &signed_in(ARN))
             .map(|request| request.body)
@@ -603,10 +603,7 @@ mod tests {
             )
             .unwrap_or_else(|e| panic!("{e}"));
         let ids: Vec<&str> = page.models.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            vec!["kiro-subscription:auto", "kiro-subscription:glm-5"]
-        );
+        assert_eq!(ids, vec!["kiro:auto", "kiro:glm-5"]);
         assert_eq!(page.models[0].window, Some(1_000_000));
         assert_eq!(
             page.models[0]

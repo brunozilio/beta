@@ -93,7 +93,7 @@ mod tests {
     }
 
     fn folder() -> PathBuf {
-        let name = format!("super-end-to-end-{}", std::process::id());
+        let name = format!("beta-end-to-end-{}", std::process::id());
         let path = std::env::temp_dir().join(name);
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(path.join("work")).unwrap();
@@ -109,7 +109,7 @@ mod tests {
         let home = folder.join("home");
         local::private_folder(&home).unwrap();
         let config = format!(
-            "{{\"model\":\"claude-subscription:claude-test\",\"providers\":{{\"claude-subscription\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
+            "{{\"model\":\"claude:claude-test\",\"providers\":{{\"claude\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
         );
         std::fs::write(home.join("config.json"), config).unwrap();
         let machine = local::Machine::new();

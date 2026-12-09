@@ -545,7 +545,7 @@ fn a_command_hook_can_read_what_happened_from_the_event_file() {
     session.send("write", None).unwrap();
     assert_eq!(
         world.disk.commands(),
-        vec!["SUPER_HOOK_EVENT='/home/hook-event.json' ./check"]
+        vec!["BETA_HOOK_EVENT='/home/hook-event.json' ./check"]
     );
     let event = json::parse(&world.disk.read("/home/hook-event.json").unwrap()).unwrap();
     assert_eq!(

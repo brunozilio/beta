@@ -20,7 +20,7 @@ use sdk::{
     Tokens, Turn,
 };
 
-pub const ID: &str = "copilot-subscription";
+pub const ID: &str = "copilot";
 const GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 const MAX_INTERVAL: u64 = 60;
 const BUDGET_FLOOR: u64 = 1024;
@@ -904,7 +904,7 @@ mod tests {
             .unwrap_or_else(|| Model::new("", "", ""));
         assert_eq!(
             (found.id.as_str(), found.label.as_str(), found.window),
-            ("copilot-subscription:gpt-5", "GPT-5", Some(400_000))
+            ("copilot:gpt-5", "GPT-5", Some(400_000))
         );
         let caps = found.capabilities.unwrap_or_default();
         assert!(caps.reasoning);
@@ -936,7 +936,7 @@ mod tests {
             page.iter()
                 .map(|model| model.id.as_str())
                 .collect::<Vec<_>>(),
-            vec!["copilot-subscription:claude-sonnet-4.5"]
+            vec!["copilot:claude-sonnet-4.5"]
         );
     }
 

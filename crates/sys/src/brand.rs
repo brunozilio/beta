@@ -2,7 +2,7 @@ use std::env;
 use std::path::Path;
 use std::sync::OnceLock;
 
-const DEFAULT: &str = "super";
+const DEFAULT: &str = "beta";
 
 static NAME: OnceLock<String> = OnceLock::new();
 
@@ -35,7 +35,7 @@ mod tests {
     }
 
     #[test]
-    fn defaults_to_super() {
-        assert_eq!(name(), "super");
+    fn defaults_to_beta() {
+        assert_eq!(name(), "beta");
     }
 }

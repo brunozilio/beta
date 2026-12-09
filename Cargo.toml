@@ -28,7 +28,7 @@ cognitive_complexity = "warn"
 excessive_nesting = "warn"
 
 [package]
-name = "super"
+name = "beta"
 version.workspace = true
 edition.workspace = true
 
@@ -37,7 +37,7 @@ name = "builtin"
 path = "src/lib.rs"
 
 [[bin]]
-name = "super"
+name = "beta"
 path = "src/main.rs"
 
 [dependencies]

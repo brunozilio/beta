@@ -169,7 +169,7 @@ impl Engine<'_> {
             return Said::Blocked(format!("the hook `{command}` could not run: {error}"));
         }
         let line = format!(
-            "SUPER_HOOK_EVENT='{}' {command}",
+            "BETA_HOOK_EVENT='{}' {command}",
             path.replace('\'', "'\\''")
         );
         match host.shell.run(&line, &host.root, HOOK_TIMEOUT_MS) {

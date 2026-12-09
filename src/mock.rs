@@ -21,27 +21,25 @@ type Reply1 = &'static [Part];
 
 pub struct Scenario {
     pub name: &'static str,
-    pub description: &'static str,
     replies: &'static [Reply1],
 }
 
 pub const SCENARIOS: [Scenario; 5] = [
     Scenario {
         name: "edit",
-        description: "create, read and edit a file, with approval and a diff",
         replies: &[
             &[
                 Part::Think("The person wants to see an edit. I will create a small file first."),
                 Part::Say("I will create a notes file, read it back and then change one line."),
                 Part::Call(
                     "write_file",
-                    r##"{"path":"super-demo/notes.md","content":"# Notes\n\n- first line\n- second line\n"}"##,
+                    r##"{"path":"beta-demo/notes.md","content":"# Notes\n\n- first line\n- second line\n"}"##,
                 ),
             ],
-            &[Part::Call("read_file", r#"{"path":"super-demo/notes.md"}"#)],
+            &[Part::Call("read_file", r#"{"path":"beta-demo/notes.md"}"#)],
             &[Part::Call(
                 "edit_file",
-                r#"{"path":"super-demo/notes.md","old":"- first line","new":"- first line, edited by the agent"}"#,
+                r#"{"path":"beta-demo/notes.md","old":"- first line","new":"- first line, edited by the agent"}"#,
             )],
             &[Part::Say(
                 "Done: the file was created, read and edited. Every step went through the permission mode and the guardrails.",
@@ -50,7 +48,6 @@ pub const SCENARIOS: [Scenario; 5] = [
     },
     Scenario {
         name: "tasks",
-        description: "keep a task list while working",
         replies: &[
             &[Part::Call(
                 "todo_write",
@@ -73,7 +70,6 @@ pub const SCENARIOS: [Scenario; 5] = [
     },
     Scenario {
         name: "agents",
-        description: "hand a task to the explore agent",
         replies: &[
             &[
                 Part::Say("I will ask the explore agent to look around while I wait."),
@@ -89,7 +85,6 @@ pub const SCENARIOS: [Scenario; 5] = [
     },
     Scenario {
         name: "question",
-        description: "ask the person to choose",
         replies: &[
             &[Part::Call(
                 "ask_user",
@@ -102,7 +97,6 @@ pub const SCENARIOS: [Scenario; 5] = [
     },
     Scenario {
         name: "guardrails",
-        description: "calls the guardrails stop",
         replies: &[
             &[
                 Part::Say("I will try a few things the guardrails should stop."),

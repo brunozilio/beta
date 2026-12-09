@@ -1,5 +1,6 @@
 mod app;
 mod commands;
+#[cfg(test)]
 mod mock;
 mod screen;
 #[cfg(test)]

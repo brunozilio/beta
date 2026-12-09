@@ -329,10 +329,10 @@ mod tests {
 
     #[test]
     fn settings_tables_and_comments_are_read() {
-        let text = "# top\nmodel = \"mock:demo\" # which model\nlimit = 1_000\nfast = true\n\n[providers.grok-subscription]\napi = 'https://x.ai/v1'\n";
+        let text = "# top\nmodel = \"mock:demo\" # which model\nlimit = 1_000\nfast = true\n\n[providers.grok]\napi = 'https://x.ai/v1'\n";
         assert_eq!(
             json_of(text),
-            r#"{"model":"mock:demo","limit":1000,"fast":true,"providers":{"grok-subscription":{"api":"https://x.ai/v1"}}}"#
+            r#"{"model":"mock:demo","limit":1000,"fast":true,"providers":{"grok":{"api":"https://x.ai/v1"}}}"#
         );
     }
 

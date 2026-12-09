@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn tools_join_the_conversation_from_gpt_5_4_on() {
-        assert!(tools_in_conversation("openai-subscription:gpt-5.4"));
+        assert!(tools_in_conversation("openai:gpt-5.4"));
         assert!(tools_in_conversation("gpt-5.6-sol"));
         assert!(tools_in_conversation("gpt-6"));
         assert!(!tools_in_conversation("gpt-5.3-codex"));

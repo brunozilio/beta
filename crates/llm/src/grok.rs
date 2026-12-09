@@ -16,7 +16,7 @@ use sdk::{
     Setting, State, TokenAnswer, Tokens, Turn,
 };
 
-pub const ID: &str = "grok-subscription";
+pub const ID: &str = "grok";
 const GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 const SKIPPED: [&str; 5] = ["imagine", "image", "embedding", "tts", "video"];
 const MAX_INTERVAL: u64 = 60;
@@ -604,9 +604,9 @@ mod tests {
         assert_eq!(
             ids,
             vec![
-                "grok-subscription:grok-composer-2.5-fast",
-                "grok-subscription:grok-4.6",
-                "grok-subscription:grok-4.20-0309-non-reasoning"
+                "grok:grok-composer-2.5-fast",
+                "grok:grok-4.6",
+                "grok:grok-4.20-0309-non-reasoning"
             ]
         );
         let reasoning: Vec<bool> = models
