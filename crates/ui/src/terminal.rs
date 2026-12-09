@@ -636,9 +636,21 @@ impl<W: Write> Terminal<W> {
         if !self.interactive || choices.is_empty() {
             return Ok(None);
         }
+        self.typed(Dialog::new(title, &[], choices).open_ended(hints, multi))
+    }
+
+    pub fn secret(&mut self, title: &str) -> Result<Option<String>, String> {
+        if !self.interactive {
+            return Ok(None);
+        }
+        let typed = self.typed(Dialog::secret(title))?;
+        Ok(typed.and_then(|mut answers| answers.pop()))
+    }
+
+    fn typed(&mut self, dialog: Dialog) -> Result<Option<Vec<String>>, String> {
         self.start()?;
         self.end_stream()?;
-        self.dialog = Some(Dialog::new(title, &[], choices).open_ended(hints, multi));
+        self.dialog = Some(dialog);
         self.refresh()?;
         let answer = self.dialog_answer();
         let picked = self.dialog.take().map(|dialog| dialog.picked());

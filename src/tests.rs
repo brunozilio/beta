@@ -229,3 +229,34 @@ fn a_side_question_is_answered_and_not_saved() {
     );
     assert!(world.disk.list("/home/sessions").unwrap().is_empty());
 }
+
+#[test]
+fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/login grok-subscription sk-typed",
+            "/login grok-subscription key",
+        ],
+    );
+    let refused = results[0].as_ref().unwrap_err();
+    assert!(
+        refused.contains("/login grok-subscription key")
+            && refused.contains("GROK_SUBSCRIPTION_API_KEY")
+    );
+    assert!(
+        results[1]
+            .as_ref()
+            .unwrap_err()
+            .contains("no key was given")
+    );
+    assert!(
+        !world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("sk-typed")
+    );
+}
