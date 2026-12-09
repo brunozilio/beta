@@ -1,31 +1,244 @@
-# Settings for this folder. Super UI reads this file when it starts here.
+# The values each provider starts from: OAuth client ids, addresses, ports and
+# versions. This file is built into the program, so a change here takes effect
+# on the next build. To change one value on your machine without rebuilding,
+# set it in ~/.super-ui/config.json under "settings", for example:
+#   "settings": { "grok-subscription": { "api": "https://example.test/v1" } }
 #
-# Nothing here is used until you run /trust once: hooks run commands on your
-# machine and provider settings decide where your sign-in is sent. Change the
-# file and /trust is asked for again.
-#
-# Sign-ins never live here. /login keeps them in ~/.super-ui/config.json,
-# outside the repository.
+# One table per provider, named by the provider id. Every value is text.
 
-# The model and how hard it thinks (low, medium, high). /model lists the ids.
-# model = "claude-subscription:claude-sonnet-5-5"
-# effort = "medium"
+[claude-subscription]
+# The OAuth client id
+client_id = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
 
-# Provider settings, one table per provider. Text values only.
-# [providers.claude-subscription]
-# callback_port = "53692"
+# The beta flags sent with the subscription
+anthropic_beta = "claude-code-20250219,oauth-2025-04-20"
 
-# Hooks: `on` is prompt, before_tool, after_tool or stop. `tool` narrows a
-# tool hook to one tool. A hook is a `command` (a failing exit blocks, the
-# output goes to the model; the event is JSON in the file named by
-# $SUPER_HOOK_EVENT) or an `agent` with a `prompt` (it blocks by answering
-# BLOCK).
-# [[hooks]]
-# on = "stop"
-# command = "make check"
-#
-# [[hooks]]
-# on = "before_tool"
-# tool = "bash"
-# agent = "explore"
-# prompt = "Is this command safe to run here?"
+# The client platform sent
+client_platform = "claude_code_cli"
+
+# The client version sent
+client_version = "2.1.330"
+
+# The user agent sent
+user_agent = "claude-cli/2.1.330 (external, cli)"
+
+# Where the browser sign-in starts
+authorize_url = "https://claude.com/cai/oauth/authorize"
+
+# Where tokens are issued and renewed
+token_url = "https://platform.claude.com/v1/oauth/token"
+
+# The model API
+api = "https://api.anthropic.com/v1"
+
+# The API version sent
+api_version = "2026-10-21"
+
+# The API version sent with the subscription
+subscription_api_version = "2023-06-01"
+
+# Where the plan usage is read
+usage_url = "https://api.anthropic.com/api/oauth/usage"
+
+# The OAuth scopes, separated by spaces
+scopes = "user:profile user:inference"
+
+# The port the sign-in listens on (0 picks a free one)
+callback_port = "0"
+
+# The path the sign-in returns to
+callback_path = "/callback"
+
+# The models offered when the catalog cannot be read, separated by spaces
+fallback_models = "claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 claude-fable-5-1"
+
+# The long prompt cache lifetime
+cache_long = "1h"
+
+# The short prompt cache lifetime
+cache_short = "5m"
+
+[openai-subscription]
+# The OAuth client id
+client_id = "app_EMoamEEZ73f0CkXaXp7hrann"
+
+# Where the browser sign-in starts
+authorize_url = "https://auth.openai.com/oauth/authorize"
+
+# Where tokens are issued and renewed
+token_url = "https://auth.openai.com/oauth/token"
+
+# The model API
+api = "https://chatgpt.com/backend-api"
+
+# The public API used with an API key
+platform_api = "https://api.openai.com/v1"
+
+# The OAuth scopes, separated by spaces
+scopes = "openid profile email offline_access"
+
+# The token claim that holds the account
+account_claim = "https://api.openai.com/auth"
+
+# The port the sign-in listens on (0 picks a free one)
+callback_port = "1455"
+
+# The path the sign-in returns to
+callback_path = "/auth/callback"
+
+# The originator sent
+originator = "codex_cli_rs"
+
+# The client version sent
+version = "0.172.0"
+
+# The user agent sent
+user_agent = "codex_cli_rs/0.172.0 (Mac OS 26.2.0; arm64) Apple_Terminal/464"
+
+# The instructions the subscription API expects first
+instructions = "You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer."
+
+[copilot-subscription]
+# The OAuth client id
+client_id = "Ov23ctDVkRmgkPke0Mmm"
+
+# Where the device sign-in starts
+device_code_url = "https://github.com/login/device/code"
+
+# Where tokens are issued and renewed
+token_url = "https://github.com/login/oauth/access_token"
+
+# Where the signed-in user is read
+user_url = "https://api.github.com/copilot_internal/user"
+
+# The model API
+api = "https://api.githubcopilot.com"
+
+# The OAuth scopes, separated by spaces
+scopes = "read:user"
+
+# The client version sent
+version = "1.0.62"
+
+# The API version sent
+api_version = "2026-06-01"
+
+# The integration id sent
+integration = "copilot-developer-cli"
+
+[grok-subscription]
+# The OAuth client id
+client_id = "b1a00492-073a-47ea-816f-4c329264a828"
+
+# Where the device sign-in starts
+device_code_url = "https://auth.x.ai/oauth2/device/code"
+
+# Where tokens are issued and renewed
+token_url = "https://auth.x.ai/oauth2/token"
+
+# The model API
+api = "https://api.x.ai/v1"
+
+# Where the plan usage is read
+usage_url = "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
+
+# The OAuth scopes, separated by spaces
+scopes = "openid profile email offline_access grok-cli:access api:access"
+
+[antigravity-subscription]
+# The OAuth client id
+client_id = "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com"
+
+# The OAuth client secret of the installed app; it ships with the app and identifies it, not you
+client_secret = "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"
+
+# Where the browser sign-in starts
+authorize_url = "https://accounts.google.com/o/oauth2/v2/auth"
+
+# Where tokens are issued and renewed
+token_url = "https://oauth2.googleapis.com/token"
+
+# Where the signed-in account is read
+userinfo_url = "https://www.googleapis.com/oauth2/v1/userinfo?alt=json"
+
+# The model API
+api = "https://daily-cloudcode-pa.googleapis.com"
+
+# The Gemini API used with an API key
+gemini_api = "https://generativelanguage.googleapis.com/v1beta"
+
+# With a Gemini API key, what answers a web search: app (the search of the app) or google (Grounding with Google Search, billed by Google under its own terms)
+web_search = "app"
+
+# The OAuth scopes, separated by spaces
+scopes = "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/cclog https://www.googleapis.com/auth/experimentsandconfigs"
+
+# The port the sign-in listens on (0 picks a free one)
+callback_port = "51121"
+
+# The path the sign-in returns to
+callback_path = "/oauth-callback"
+
+# The client version sent
+version = "2.24.0"
+
+# The project used when the account names none
+default_project = "rising-fact-p41fc"
+
+# The models offered when the catalog cannot be read, separated by spaces
+fallback_models = "gemini-4-argon-high gemini-3.8-flash-high gemini-3.8-flash-medium gemini-3.8-flash-low claude-opus-5-5-high claude-sonnet-5-5-high gpt-oss-120b-medium"
+
+[kiro-subscription]
+# The user agent of the streaming API
+user_agent_streaming = "aws-sdk-rust/1.10.0 ua/2.1 api/codewhispererstreaming/0.1.19636 os/macos lang/rust/1.94.1 md/appVersion-3.6.0 app/AmazonQ-For-CLI"
+
+# The user agent of the runtime API
+user_agent_runtime = "aws-sdk-rust/1.10.0 ua/2.1 api/codewhispererruntime/0.1.19636 os/macos lang/rust/1.94.1 md/appVersion-3.6.0 app/AmazonQ-For-CLI"
+
+# Where the portal sign-in starts
+portal_url = "https://app.kiro.dev/signin"
+
+# Where tokens are issued and renewed
+token_url = "https://prod.us-east-1.auth.desktop.kiro.dev/oauth/token"
+
+# Where portal tokens are renewed
+refresh_url = "https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken"
+
+# The Builder ID start URL
+builder_id_url = "https://view.awsapps.com/start"
+
+# The OIDC service, with {region}
+oidc_url = "https://oidc.{region}.amazonaws.com"
+
+# The Q service, with {region}
+q_url = "https://q.{region}.amazonaws.com/"
+
+# The runtime service, with {region}
+runtime_url = "https://runtime.{region}.kiro.dev"
+
+# The management service, with {region}
+management_url = "https://management.{region}.kiro.dev"
+
+# The OAuth scopes, separated by spaces
+scopes = "codewhisperer:completions codewhisperer:analysis codewhisperer:conversations"
+
+# The port the sign-in listens on (0 picks a free one)
+callback_port = "49153"
+
+# The path the sign-in returns to
+callback_path = "/oauth/callback"
+
+# Where the organization sign-in returns, with {port}
+organization_redirect = "http://127.0.0.1:{port}/oauth/callback"
+
+# The default region
+region = "us-east-1"
+
+# The regions searched for profiles, separated by spaces
+profile_regions = "us-east-1 eu-central-1"
+
+# The name the OIDC client registers with
+client_name = "Kiro CLI"
+
+# The origin sent
+origin = "KIRO_CLI"

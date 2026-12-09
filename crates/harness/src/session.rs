@@ -2,7 +2,6 @@ use crate::codec::string;
 use crate::engine::{Engine, Part, Said, ctx, user};
 use crate::hooks::When;
 use crate::log::{Log, Summary};
-use crate::project::Project;
 use crate::saved::Saved;
 use guardrails::Gate;
 use runtime::Outcome;
@@ -76,7 +75,6 @@ pub struct Session<'a> {
     parts: Parts,
     host: &'a Host<'a>,
     saved: Saved,
-    waiting: Option<Project>,
     gate: RefCell<Gate>,
     mode: Arc<AtomicUsize>,
     messages: Vec<Message>,
@@ -86,10 +84,10 @@ pub struct Session<'a> {
 }
 
 fn effort_of(saved: &Saved) -> &str {
-    if saved.effort().is_empty() {
+    if saved.effort.is_empty() {
         DEFAULT_EFFORT
     } else {
-        saved.effort()
+        &saved.effort
     }
 }
 
@@ -143,16 +141,11 @@ impl<'a> Session<'a> {
         host: &'a Host<'a>,
     ) -> Result<Self, String> {
         parts.check()?;
-        let mut saved = Saved::load(host.files, &format!("{}/config.json", host.home))?;
-        let mut waiting = Project::load(host.files, &format!("{}/config.toml", host.root))?;
-        if let Some(project) = waiting.take_if(|project| saved.trusts(&host.root, project)) {
-            saved.apply(project);
-        }
+        let saved = Saved::load(host.files, &format!("{}/config.json", host.home))?;
         let mut session = Session {
             parts,
             host,
             saved,
-            waiting,
             gate: RefCell::new(Gate::new(guardrails)),
             mode: Arc::new(AtomicUsize::new(0)),
             messages: Vec::new(),
@@ -200,13 +193,13 @@ impl<'a> Session<'a> {
     }
 
     pub fn window(&self) -> u64 {
-        let Ok((provider, _)) = split(self.saved.model()) else {
+        let Ok((provider, _)) = split(&self.saved.model) else {
             return 0;
         };
         let known = self
             .models
             .iter()
-            .find(|model| model.id == self.saved.model());
+            .find(|model| model.id == self.saved.model);
         let listed = known.and_then(|model| model.window);
         listed.unwrap_or_else(|| {
             self.parts
@@ -252,7 +245,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn model(&self) -> &str {
-        self.saved.model()
+        &self.saved.model
     }
 
     pub fn effort(&self) -> &str {
@@ -260,7 +253,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {
-        self.saved.set_effort(effort);
+        self.saved.effort = effort.to_string();
         self.save()
     }
 
@@ -271,7 +264,7 @@ impl<'a> Session<'a> {
         if self.saved.config(provider).is_none() {
             return Err(format!("{provider} is not connected yet; connect it first"));
         }
-        self.saved.set_model(model);
+        self.saved.model = model.to_string();
         self.save()
     }
 
@@ -309,8 +302,8 @@ impl<'a> Session<'a> {
     pub fn disconnect(&mut self, id: &str) -> Result<(), String> {
         self.saved.disconnect(id);
         self.models.retain(|model| model.provider != id);
-        if self.saved.model().starts_with(&format!("{id}:")) {
-            self.saved.set_model("");
+        if self.saved.model.starts_with(&format!("{id}:")) {
+            self.saved.model.clear();
         }
         self.save()
     }
@@ -371,33 +364,13 @@ impl<'a> Session<'a> {
         format!("{}/config.json", self.host.home)
     }
 
-    pub fn project_path(&self) -> String {
-        format!("{}/config.toml", self.host.root)
-    }
-
-    pub fn untrusted(&self) -> Option<&str> {
-        self.waiting.as_ref().map(|project| project.text.as_str())
-    }
-
-    pub fn trust(&mut self) -> Result<(), String> {
-        let Some(project) = self.waiting.take() else {
-            return Err(format!(
-                "there is nothing to trust: {} is missing, empty or already in use",
-                self.project_path()
-            ));
-        };
-        self.saved.trust(&self.host.root, &project);
-        self.saved.apply(project);
-        self.save()
-    }
-
     fn exchange(
         &mut self,
         text: &str,
         extra: Option<&str>,
         part: Part,
     ) -> Result<Outcome, Refusal> {
-        let chosen = self.saved.model().to_string();
+        let chosen = self.saved.model.clone();
         let (id, model_id) = split(&chosen)?;
         let config = self.saved.config(id).cloned();
         let config = config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;

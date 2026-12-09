@@ -1,6 +1,7 @@
 use crate::jv::{Jv, Jx};
 use crate::obj;
 use crate::prices::anthropic::{ANTHROPIC_PRICE_DATE, anthropic};
+use crate::support::defaults;
 use crate::support::flow::{self, Browser};
 use crate::support::limits::{instant, lasting, number, spanned, window};
 use crate::support::oauth::{self, Reply};
@@ -35,82 +36,6 @@ const FILTERING_SEARCH: [&str; 8] = [
     "opus-4-6",
     "sonnet-5",
     "sonnet-4-6",
-];
-
-const fn setting(key: &'static str, default: &'static str, description: &'static str) -> Setting {
-    Setting {
-        key,
-        default,
-        description,
-    }
-}
-
-const SETTINGS: [Setting; 17] = [
-    setting(
-        "client_id",
-        "9d1c250a-e61b-44d9-88ed-5944d1962f5e",
-        "The OAuth client id",
-    ),
-    setting(
-        "anthropic_beta",
-        "claude-code-20250219,oauth-2025-04-20",
-        "The beta flags sent with the subscription",
-    ),
-    setting(
-        "client_platform",
-        "claude_code_cli",
-        "The client platform sent",
-    ),
-    setting("client_version", "2.1.330", "The client version sent"),
-    setting(
-        "user_agent",
-        "claude-cli/2.1.330 (external, cli)",
-        "The user agent sent",
-    ),
-    setting(
-        "authorize_url",
-        "https://claude.com/cai/oauth/authorize",
-        "Where the browser sign-in starts",
-    ),
-    setting(
-        "token_url",
-        "https://platform.claude.com/v1/oauth/token",
-        "Where tokens are issued and renewed",
-    ),
-    setting("api", "https://api.anthropic.com/v1", "The model API"),
-    setting("api_version", "2026-10-21", "The API version sent"),
-    setting(
-        "subscription_api_version",
-        "2023-06-01",
-        "The API version sent with the subscription",
-    ),
-    setting(
-        "usage_url",
-        "https://api.anthropic.com/api/oauth/usage",
-        "Where the plan usage is read",
-    ),
-    setting(
-        "scopes",
-        "user:profile user:inference",
-        "The OAuth scopes, separated by spaces",
-    ),
-    setting(
-        "callback_port",
-        "0",
-        "The port the sign-in listens on (0 picks a free one)",
-    ),
-    setting(
-        "callback_path",
-        "/callback",
-        "The path the sign-in returns to",
-    ),
-    setting(
-        "fallback_models",
-        "claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 claude-fable-5-1",
-        "The models offered when the catalog cannot be read, separated by spaces",
-    ),
-    setting("cache_long", "1h", "The long prompt cache lifetime"),
-    setting("cache_short", "5m", "The short prompt cache lifetime"),
 ];
 
 pub struct Claude;
@@ -292,7 +217,7 @@ impl Provider for Claude {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &SETTINGS
+        defaults::of(ID)
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {

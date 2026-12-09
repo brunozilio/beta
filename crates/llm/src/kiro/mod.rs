@@ -9,6 +9,7 @@ use crate::obj;
 use crate::prices::bedrock::bedrock;
 use crate::prices::openai::openai;
 use crate::prices::{PRICE_DATE, merge};
+use crate::support::defaults;
 use crate::support::{bearer, pair, refreshable, regional, text_field};
 use crate::wires::event_stream;
 use crate::wires::{Hooks, Wire, classify_with, encode_with, frame_with};
@@ -25,99 +26,6 @@ const MODELS: &str = "KiroControlPlaneBearerService.ListAvailableModels";
 const SEARCH: &str = "AmazonCodeWhispererStreamingService.InvokeMCP";
 const USAGE: &str = "AmazonCodeWhispererService.GetUsageLimits";
 pub(crate) const PROFILES: &str = "AmazonCodeWhispererService.ListAvailableProfiles";
-
-const fn setting(key: &'static str, default: &'static str, description: &'static str) -> Setting {
-    Setting {
-        key,
-        default,
-        description,
-    }
-}
-
-const SETTINGS: [Setting; 18] = [
-    setting(
-        "user_agent_streaming",
-        "aws-sdk-rust/1.10.0 ua/2.1 api/codewhispererstreaming/0.1.19636 os/macos lang/rust/1.94.1 md/appVersion-3.6.0 app/AmazonQ-For-CLI",
-        "The user agent of the streaming API",
-    ),
-    setting(
-        "user_agent_runtime",
-        "aws-sdk-rust/1.10.0 ua/2.1 api/codewhispererruntime/0.1.19636 os/macos lang/rust/1.94.1 md/appVersion-3.6.0 app/AmazonQ-For-CLI",
-        "The user agent of the runtime API",
-    ),
-    setting(
-        "portal_url",
-        "https://app.kiro.dev/signin",
-        "Where the portal sign-in starts",
-    ),
-    setting(
-        "token_url",
-        "https://prod.us-east-1.auth.desktop.kiro.dev/oauth/token",
-        "Where tokens are issued and renewed",
-    ),
-    setting(
-        "refresh_url",
-        "https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken",
-        "Where portal tokens are renewed",
-    ),
-    setting(
-        "builder_id_url",
-        "https://view.awsapps.com/start",
-        "The Builder ID start URL",
-    ),
-    setting(
-        "oidc_url",
-        "https://oidc.{region}.amazonaws.com",
-        "The OIDC service, with {region}",
-    ),
-    setting(
-        "q_url",
-        "https://q.{region}.amazonaws.com/",
-        "The Q service, with {region}",
-    ),
-    setting(
-        "runtime_url",
-        "https://runtime.{region}.kiro.dev",
-        "The runtime service, with {region}",
-    ),
-    setting(
-        "management_url",
-        "https://management.{region}.kiro.dev",
-        "The management service, with {region}",
-    ),
-    setting(
-        "scopes",
-        "codewhisperer:completions codewhisperer:analysis codewhisperer:conversations",
-        "The OAuth scopes, separated by spaces",
-    ),
-    setting(
-        "callback_port",
-        "49153",
-        "The port the sign-in listens on (0 picks a free one)",
-    ),
-    setting(
-        "callback_path",
-        "/oauth/callback",
-        "The path the sign-in returns to",
-    ),
-    setting(
-        "organization_redirect",
-        "http://127.0.0.1:{port}/oauth/callback",
-        "Where the organization sign-in returns, with {port}",
-    ),
-    setting("region", "us-east-1", "The default region"),
-    setting(
-        "profile_regions",
-        "us-east-1 eu-central-1",
-        "The regions searched for profiles, separated by spaces",
-    ),
-    setting(
-        "client_name",
-        "Kiro CLI",
-        "The name the OIDC client registers with",
-    ),
-    setting("origin", "KIRO_CLI", "The origin sent"),
-];
 
 pub struct Kiro;
 
@@ -261,7 +169,7 @@ impl Provider for Kiro {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &SETTINGS
+        defaults::of(ID)
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {

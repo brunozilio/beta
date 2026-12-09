@@ -2,7 +2,6 @@
 pub struct Setting {
     pub key: &'static str,
     pub default: &'static str,
-    pub description: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -56,12 +55,10 @@ mod tests {
         Setting {
             key: "api",
             default: "https://api.example.com",
-            description: "The model API",
         },
         Setting {
             key: "models",
             default: "a b  c",
-            description: "Models",
         },
     ];
 

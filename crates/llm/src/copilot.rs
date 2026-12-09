@@ -4,6 +4,7 @@ use crate::prices::anthropic::anthropic;
 use crate::prices::openai::{openai, sol_promotion};
 use crate::prices::vertex::vertex;
 use crate::prices::{PRICE_DATE, always, dated, merge, short_writes};
+use crate::support::defaults;
 use crate::support::limits::{instant, monthly, number, pick, titled, window};
 use crate::support::oauth::form;
 use crate::support::{bearer, get, integer, items, nearest, pair, text_field};
@@ -37,46 +38,6 @@ const QUOTAS: [(&str, [&str; 3]); 3] = [
     (
         "completions",
         ["Completions", "Autocompletado", "Autocompletar"],
-    ),
-];
-
-const fn setting(key: &'static str, default: &'static str, description: &'static str) -> Setting {
-    Setting {
-        key,
-        default,
-        description,
-    }
-}
-
-const SETTINGS: [Setting; 9] = [
-    setting("client_id", "Ov23ctDVkRmgkPke0Mmm", "The OAuth client id"),
-    setting(
-        "device_code_url",
-        "https://github.com/login/device/code",
-        "Where the device sign-in starts",
-    ),
-    setting(
-        "token_url",
-        "https://github.com/login/oauth/access_token",
-        "Where tokens are issued and renewed",
-    ),
-    setting(
-        "user_url",
-        "https://api.github.com/copilot_internal/user",
-        "Where the signed-in user is read",
-    ),
-    setting("api", "https://api.githubcopilot.com", "The model API"),
-    setting(
-        "scopes",
-        "read:user",
-        "The OAuth scopes, separated by spaces",
-    ),
-    setting("version", "1.0.62", "The client version sent"),
-    setting("api_version", "2026-06-01", "The API version sent"),
-    setting(
-        "integration",
-        "copilot-developer-cli",
-        "The integration id sent",
     ),
 ];
 
@@ -452,7 +413,7 @@ impl Provider for Copilot {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &SETTINGS
+        defaults::of(ID)
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {

@@ -23,7 +23,6 @@ dependencies = [
  "runtime",
  "sdk",
  "testkit",
- "toml",
 ]
 
 [[package]]
@@ -37,6 +36,7 @@ dependencies = [
  "encoding",
  "json",
  "sdk",
+ "toml",
 ]
 
 [[package]]

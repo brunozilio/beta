@@ -1,6 +1,7 @@
 use crate::jv::{Jv, parse};
 use crate::obj;
 use crate::prices::xai::{XAI_PRICE_DATE, XAI_SEARCH_PRICE, xai};
+use crate::support::defaults;
 use crate::support::flow::post;
 use crate::support::limits::{instant, number, pick, titled, window};
 use crate::support::oauth::{self, Reply, form, form_request};
@@ -27,43 +28,6 @@ const WITH_EFFORT: [&str; 5] = [
     "grok-4.6",
 ];
 const EXTRA_HIGH: [&str; 1] = ["grok-4.6"];
-
-const fn setting(key: &'static str, default: &'static str, description: &'static str) -> Setting {
-    Setting {
-        key,
-        default,
-        description,
-    }
-}
-
-const SETTINGS: [Setting; 6] = [
-    setting(
-        "client_id",
-        "b1a00492-073a-47ea-816f-4c329264a828",
-        "The OAuth client id",
-    ),
-    setting(
-        "device_code_url",
-        "https://auth.x.ai/oauth2/device/code",
-        "Where the device sign-in starts",
-    ),
-    setting(
-        "token_url",
-        "https://auth.x.ai/oauth2/token",
-        "Where tokens are issued and renewed",
-    ),
-    setting("api", "https://api.x.ai/v1", "The model API"),
-    setting(
-        "usage_url",
-        "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
-        "Where the plan usage is read",
-    ),
-    setting(
-        "scopes",
-        "openid profile email offline_access grok-cli:access api:access",
-        "The OAuth scopes, separated by spaces",
-    ),
-];
 
 pub struct Grok;
 
@@ -301,7 +265,7 @@ impl Provider for Grok {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &SETTINGS
+        defaults::of(ID)
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {
