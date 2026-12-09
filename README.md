@@ -4,11 +4,9 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 
 ## Uso
 
-```bash
-make run      # abre a tela (cargo run --release)
-make check    # fmt, clippy com -D warnings e testes
-make hooks    # liga os hooks do git
-```
+- `make run` abre a tela (`cargo run --release`).
+- `make check` roda fmt, clippy com `-D warnings` e os testes.
+- `make hooks` liga os hooks do git.
 
 Na primeira vez a sessão já abre no modelo `mock`. Na sessão:
 
