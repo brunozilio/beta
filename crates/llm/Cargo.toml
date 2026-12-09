@@ -1,0 +1,12 @@
+[package]
+name = "llm"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { path = "../encoding" }
+json = { path = "../json" }
+sdk = { path = "../sdk" }
+
+[lints]
+workspace = true
