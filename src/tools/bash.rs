@@ -15,12 +15,17 @@ impl Tool for Bash {
     }
 
     fn description(&self) -> &'static str {
-        "Run a shell command in the project root and return its output. A non-zero exit is an error."
+        "Run a shell command and return its output. It runs in the project root, or in `folder` when given. A non-zero exit is an error."
     }
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
             required("command", Schema::String, "Shell command to run"),
+            optional(
+                "folder",
+                Schema::String,
+                "Folder to run in, relative to the project root (default: the root)",
+            ),
             optional(
                 "timeout",
                 Schema::Integer,
@@ -33,12 +38,26 @@ impl Tool for Bash {
         false
     }
 
+    fn edits(&self) -> bool {
+        false
+    }
+
+    fn paths(&self, input: &Value) -> Vec<String> {
+        let folder = input.get("folder").and_then(Value::as_str);
+        folder.map(str::to_string).into_iter().collect()
+    }
+
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let command = args::filled(input, "command")?;
         let seconds = args::count(input, "timeout")?
             .unwrap_or(DEFAULT_SECONDS)
             .clamp(1, MAX_SECONDS);
-        let output = ctx.shell.run(command, ctx.root, seconds as u64 * 1000)?;
+        let folder = match input.get("folder").and_then(Value::as_str) {
+            None => ctx.root.to_string(),
+            Some(folder) if folder.starts_with('/') => folder.to_string(),
+            Some(folder) => format!("{}/{folder}", ctx.root),
+        };
+        let output = ctx.shell.run(command, &folder, seconds as u64 * 1000)?;
         let text = clip(&output.text);
         if output.status == 0 {
             return Ok(if text.is_empty() {
@@ -81,6 +100,24 @@ mod tests {
         assert_eq!(out, "hi\n");
         let calls = rig.shell.calls.lock().unwrap();
         assert_eq!(calls[0], ("echo hi".into(), "/work".into(), 120_000));
+    }
+
+    #[test]
+    fn a_folder_is_where_the_command_runs_and_a_path_the_guardrails_see() {
+        let rig = Rig::new().shell_says(says(0, "")).shell_says(says(0, ""));
+        let inside = args(r#"{"command":"make","folder":".beta/worktrees/ABC-1"}"#);
+        Bash.run(&rig.ctx(), &inside).unwrap();
+        Bash.run(
+            &rig.ctx(),
+            &args(r#"{"command":"ls","folder":"/work/pay"}"#),
+        )
+        .unwrap();
+        let calls = rig.shell.calls.lock().unwrap();
+        assert_eq!(calls[0].1, "/work/.beta/worktrees/ABC-1");
+        assert_eq!(calls[1].1, "/work/pay");
+        assert_eq!(Bash.paths(&inside), vec![".beta/worktrees/ABC-1"]);
+        assert!(Bash.paths(&args(r#"{"command":"ls"}"#)).is_empty());
+        assert!(!Bash.edits());
     }
 
     #[test]

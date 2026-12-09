@@ -192,7 +192,7 @@ impl Job<'_> {
             tool: name,
             args: &call.input,
             read_only,
-            edits: !read_only && !paths.is_empty(),
+            edits: tool.edits() && !paths.is_empty(),
             paths: &paths,
             root: &root,
         };

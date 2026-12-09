@@ -19,6 +19,10 @@ pub trait Tool {
 
     fn read_only(&self) -> bool;
 
+    fn edits(&self) -> bool {
+        !self.read_only()
+    }
+
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String>;
 
     fn paths(&self, _args: &Value) -> Vec<String> {

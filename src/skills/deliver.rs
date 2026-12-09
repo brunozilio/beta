@@ -2,7 +2,7 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Open the pull request for a reviewed change and follow its checks. You never merge it: a person does.
 
-1. Work in the task's worktree, `.beta/worktrees/<task id>`. Confirm the three reviewers approved and the working tree is clean. If not, stop and say what is missing.
+1. Work in the task's worktree, `.beta/worktrees/<task id>`: run every command with bash and `folder` set to it. Confirm the three reviewers approved and the working tree is clean. If not, stop and say what is missing.
 2. Bring the integration branch in: `git fetch`, then merge it into the task branch. Resolve a conflict only when the intent of both sides is clear from the code and the spec; otherwise stop and ask the person.
 3. Run the project's checks again after the merge and read the whole output.
 4. The change spec ends here. Make sure what lasts is in the living description of each service, keep the text of the spec for the pull request, and delete `specs/changes/<task id>.md` in the last commit.
