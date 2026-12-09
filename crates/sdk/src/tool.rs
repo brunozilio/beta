@@ -1,5 +1,5 @@
 use crate::front::Front;
-use crate::ports::{Files, Shell};
+use crate::ports::{Files, Http, Shell};
 use json::Value;
 use json::schema::Schema;
 
@@ -8,6 +8,7 @@ pub struct ToolCtx<'a> {
     pub files: &'a dyn Files,
     pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
+    pub http: &'a dyn Http,
 }
 
 pub trait Tool {

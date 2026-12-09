@@ -1,6 +1,7 @@
 mod args;
 mod ask_user;
 mod bash;
+pub mod connector;
 mod edit_file;
 mod grep;
 mod list_files;

@@ -1,5 +1,6 @@
 use crate::commands;
 use crate::screen::{Announced, Screen, Ui, lock};
+use builtin::tools::connector;
 use harness::{Host, Outcome, Parts, Session};
 use sdk::ports::Files;
 use sdk::{Guardrail, Kind, Platform, Refusal};
@@ -42,10 +43,12 @@ fn home() -> Result<String, String> {
     Ok(format!("{home}/.beta"))
 }
 
-pub fn parts() -> Parts {
+pub fn parts(services: Vec<connector::Service>) -> Parts {
+    let mut tools = builtin::tools::all();
+    tools.extend(connector::tools(services));
     Parts {
         providers: llm::registry::registry(),
-        tools: builtin::tools::all(),
+        tools,
         agents: builtin::agents::all(),
         skills: builtin::skills::all(),
         modes: builtin::modes::all(),
@@ -100,7 +103,10 @@ pub fn run() -> Result<(), String> {
         root: root.to_string_lossy().into_owned(),
         home,
     };
-    let session = Session::open(parts(), rails(host.files, &host.root), &host)?;
+    let variable = |name: &str| env::var(name).ok();
+    let config = format!("{}/config.json", host.home);
+    let services = connector::load(host.files, &config, &variable)?;
+    let session = Session::open(parts(services), rails(host.files, &host.root), &host)?;
     let mut app = App::new(ui, &screen, &host, session, interactive);
     app.welcome(&host.root)?;
     app.repl()

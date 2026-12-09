@@ -19,20 +19,52 @@ As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de 
 
 ## Fluxo de uma tarefa
 
-Quatro skills levam uma tarefa da intenção ao pull request. Cada uma é um comando na sessão:
+`/task <id da tarefa>` leva uma tarefa do tracker até o pull request aberto, parando em cada portão humano. Cada etapa também é um comando próprio:
 
 | Comando | O que faz | Onde o humano entra |
 |---|---|---|
-| `/spec` | Escreve a spec da mudança em `specs/changes/<id da tarefa>.md`: intenção, critérios de aceite, contrato entre serviços, serviços e ordem de merge, cenários de teste, o que a mudança toca, classe de risco e perguntas em aberto | Aprova a spec antes de qualquer código |
-| `/implement` | Implementa a spec aprovada na branch com o id da tarefa, com testes e a evidência de cada critério | Só se a spec estiver errada ou incompleta |
+| `/spec` | Lê a tarefa do tracker e escreve a spec da mudança em `specs/changes/<id>.md`: intenção, critérios de aceite, contrato entre serviços, serviços e ordem de merge, cenários de teste, o que a mudança toca, classe de risco e perguntas em aberto | Aprova a spec antes de qualquer código |
+| `/scenarios` | Transforma os cenários da spec em casos de teste (Dado, Quando, Então), marca cada um como automatizado ou manual e os registra no gerenciador de testes | O QA aprova antes de qualquer código |
+| `/implement` | Implementa a spec aprovada no worktree da tarefa, com testes e a evidência de cada critério | Só se a spec estiver errada ou incompleta |
+| `/automate` | Escreve a automação dos cenários aprovados, onde o repositório guarda a sua | Só se um cenário não puder ser automatizado |
 | `/review` | Entrega a spec e o diff a três agentes independentes (`spec_reviewer`, `quality_reviewer`, `security_reviewer`), corrige e revisa de novo | Só se os revisores discordarem ou não convergirem |
 | `/deliver` | Atualiza a branch, roda os checks, abre o pull request e acompanha a esteira | Revisa e faz o merge: o agente nunca faz |
 
+Fora da tarefa individual:
+
+| Comando | O que faz |
+|---|---|
+| `/cross_specs` | Cruza as specs abertas: aponta as que se sobrepõem, propõe a ordem, e marca as que a branch de integração deixou desatualizadas |
+| `/release` | Abre o pull request da branch de integração para a de release e acompanha os checks. Não faz merge nem promove entre ambientes |
+| `/validate` | Roda os cenários automatizados no ambiente de homologação e entrega as evidências ao QA, que é quem aprova |
+
 Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do repositório, na branch com o id da tarefa. Em um checkout git o guardrail `worktree` recusa qualquer edição fora de um worktree, em todos os modos de permissão: o checkout principal nunca é alterado. Vale também para comandos: o `bash` recebe a pasta em `folder`, e no checkout principal só roda um `git worktree`, `fetch`, `status`, `log`, `diff`, `show`, `rev-parse` ou `remote` simples. Abrir o `beta` numa pasta com vários repositórios protege cada um deles.
 
-O `/spec` lê a tarefa direto do Jira quando as variáveis `JIRA_URL` e `JIRA_TOKEN` estão no ambiente (com `JIRA_USER` também, usa usuário e token; sem ela, o token vai como Bearer). O token nunca aparece na conversa: o comando leva o nome da variável. Sem as variáveis, ele pede para você colar a tarefa. É um atalho provisório, até existir a porta de conector.
-
 A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
+
+## Conectores
+
+Um conector liga o agente a um serviço da empresa por HTTP: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Eles ficam no `~/.beta/config.json`, nunca no repositório:
+
+```json
+{
+  "connectors": [
+    { "name": "jira", "url": "https://jira.example.com", "token": "JIRA_TOKEN",
+      "about": "O tracker. Jira Data Center, API v2: uma tarefa é GET /rest/api/2/issue/<id>." },
+    { "name": "confluence", "url": "https://example.atlassian.net/wiki", "token": "ATLASSIAN_TOKEN", "user": "ATLASSIAN_USER",
+      "about": "A wiki. Uma página é GET /rest/api/content/<id>?expand=body.storage." },
+    { "name": "figma", "url": "https://api.figma.com", "token": "FIGMA_TOKEN", "header": "X-Figma-Token",
+      "about": "A ferramenta de design. Um arquivo é GET /v1/files/<chave>." }
+  ]
+}
+```
+
+- `token` e `user` são nomes de variáveis de ambiente, não os valores: o segredo nunca fica no arquivo nem aparece na conversa.
+- Só `token`: vai como `Authorization: Bearer`. Com `user`: vai como Basic (usuário e token). Com `header`: o token vai nesse cabeçalho.
+- `about` é o que o agente lê para saber o que o serviço é e como chamar a API dele. Vale escrever ali os caminhos que importam.
+- A `url` precisa ser `https://`.
+
+Com algum conector configurado, o agente ganha duas ferramentas: `connector_get`, que só lê, e `connector_post`, que cria ou altera e passa pelo modo de permissão como qualquer mudança. O caminho é sempre relativo ao serviço: o agente não consegue apontar a credencial para outro endereço.
 
 ## Configuração dos provedores
 

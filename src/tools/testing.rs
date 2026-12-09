@@ -1,5 +1,5 @@
 use json::{Value, parse};
-use sdk::ports::{Entry, Files, Output, Shell};
+use sdk::ports::{Chunks, Entry, Files, Head, Headers, Http, Output, Reply, Shell};
 use sdk::{Answer, Front, Question, Show, Task, ToolCtx};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
@@ -120,10 +120,36 @@ impl Front for RecordingFront {
     }
 }
 
+pub type Sent = (String, Vec<(String, String)>, String);
+
+#[derive(Default)]
+pub struct ScriptedHttp {
+    replies: Mutex<VecDeque<Reply>>,
+    pub calls: Mutex<Vec<Sent>>,
+}
+
+impl Http for ScriptedHttp {
+    fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
+        let sent = (url.to_string(), headers.to_vec(), body.to_string());
+        self.calls.lock().unwrap().push(sent);
+        let next = self.replies.lock().unwrap().pop_front();
+        next.ok_or_else(|| "no scripted reply".to_string())
+    }
+
+    fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String> {
+        self.post(url, headers, "")
+    }
+
+    fn stream(&self, _: &str, _: &Headers, _: &str, _: Chunks) -> Result<Head, String> {
+        Err("no scripted stream".to_string())
+    }
+}
+
 pub struct Rig {
     pub files: MemoryFiles,
     pub shell: ScriptedShell,
     pub front: RecordingFront,
+    pub http: ScriptedHttp,
 }
 
 impl Rig {
@@ -132,7 +158,17 @@ impl Rig {
             files: MemoryFiles::default(),
             shell: ScriptedShell::default(),
             front: RecordingFront::default(),
+            http: ScriptedHttp::default(),
         }
+    }
+
+    pub fn http_says(self, status: u16, body: &str) -> Self {
+        let reply = Reply {
+            status,
+            body: body.to_string(),
+        };
+        self.http.replies.lock().unwrap().push_back(reply);
+        self
     }
 
     pub fn with_file(self, path: &str, text: &str) -> Self {
@@ -156,6 +192,7 @@ impl Rig {
             files: &self.files,
             shell: &self.shell,
             front: &self.front,
+            http: &self.http,
         }
     }
 
