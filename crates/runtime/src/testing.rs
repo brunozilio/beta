@@ -1,0 +1,459 @@
+use json::Value;
+use sdk::front::Request as Approval;
+use sdk::ports::{
+    Alive, Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Install,
+    Installer, Item, Launch, Listening, Output, Process, Random, Reply, Shell, Started, Status,
+};
+use sdk::provider::Access;
+use sdk::{
+    Answer, Block, Call, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Front, Info, Kind,
+    Message, Page, Platform, Provider, Question, Refusal, Refused, Request, Role, Session, Setting,
+    Settings, Show, State, StopReason, TokenAnswer, Tokens, Turn, Usage,
+};
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+const UNUSED: &str = "this test does not use that port";
+
+pub fn turn() -> Turn {
+    Turn {
+        model: "model-1".to_string(),
+        system: "Help.".to_string(),
+        messages: vec![said("hello")],
+        tools: Vec::new(),
+        effort: "medium".to_string(),
+        max_tokens: 1000,
+        intent: None,
+        conversation: "c1".to_string(),
+    }
+}
+
+pub fn said(text: &str) -> Message {
+    Message {
+        role: Role::User,
+        blocks: vec![Block::Text(text.to_string())],
+    }
+}
+
+#[derive(Default)]
+pub struct Screen {
+    shown: Mutex<Vec<String>>,
+    answers: Mutex<VecDeque<Answer>>,
+    cancelled: AtomicBool,
+    cancel_at: AtomicUsize,
+}
+
+impl Screen {
+    fn lines(&self, mark: &str) -> Vec<String> {
+        let shown = self.shown.lock().unwrap();
+        let rest = |line: &String| line.strip_prefix(mark).map(str::to_string);
+        shown.iter().filter_map(rest).collect()
+    }
+
+    pub fn said(&self) -> String {
+        self.lines("text:").concat()
+    }
+
+    pub fn notes(&self) -> Vec<String> {
+        self.lines("note:")
+    }
+
+    pub fn results(&self) -> Vec<String> {
+        self.lines("result:")
+    }
+
+    pub fn answer(&self, answer: Answer) {
+        self.answers.lock().unwrap().push_back(answer);
+    }
+
+    pub fn cancel_after_shows(&self, count: usize) {
+        self.cancel_at.store(count, Ordering::SeqCst);
+    }
+}
+
+impl Front for Screen {
+    fn show(&self, event: &Show) {
+        let line = match event {
+            Show::Text(text) => format!("text:{text}"),
+            Show::Note(text) => format!("note:{text}"),
+            Show::Call { name, .. } => format!("call:{name}"),
+            Show::Result { name, ok, text, .. } => format!("result:{name}:{ok}:{text}"),
+            _ => "other:".to_string(),
+        };
+        let mut shown = self.shown.lock().unwrap();
+        shown.push(line);
+        let limit = self.cancel_at.load(Ordering::SeqCst);
+        if limit > 0 && shown.len() >= limit {
+            self.cancelled.store(true, Ordering::SeqCst);
+        }
+    }
+
+    fn approve(&self, _request: &Approval) -> Answer {
+        self.answers
+            .lock()
+            .unwrap()
+            .pop_front()
+            .unwrap_or(Answer::No)
+    }
+
+    fn ask(&self, _question: &Question) -> Option<Vec<String>> {
+        None
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
+}
+
+#[derive(Default)]
+pub struct Bench {
+    answers: RefCell<VecDeque<(u16, Vec<String>)>>,
+    replies: RefCell<VecDeque<(u16, String)>>,
+    requests: RefCell<Vec<String>>,
+    slept: Cell<u64>,
+    settings: Settings,
+}
+
+impl Bench {
+    pub fn ctx(&self) -> Ctx<'_> {
+        const PLATFORM: &Platform = &Platform {
+            os: String::new(),
+            arch: String::new(),
+        };
+        Ctx {
+            settings: &self.settings,
+            platform: PLATFORM,
+            http: self,
+            clock: self,
+            random: self,
+            browser: self,
+            callback: self,
+            process: self,
+            install: self,
+        }
+    }
+
+    pub fn answer(&self, status: u16, chunks: &[&str]) {
+        let chunks = chunks.iter().map(|chunk| (*chunk).to_string()).collect();
+        self.answers.borrow_mut().push_back((status, chunks));
+    }
+
+    pub fn reply(&self, status: u16, body: &str) {
+        self.replies
+            .borrow_mut()
+            .push_back((status, body.to_string()));
+    }
+
+    pub fn requests(&self) -> Vec<String> {
+        self.requests.borrow().clone()
+    }
+
+    pub fn slept(&self) -> u64 {
+        self.slept.get()
+    }
+}
+
+impl Http for Bench {
+    fn post(&self, _url: &str, _headers: &Headers, _body: &str) -> Result<Reply, String> {
+        let (status, body) = self.replies.borrow_mut().pop_front().ok_or(UNUSED)?;
+        Ok(Reply { status, body })
+    }
+
+    fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String> {
+        self.post(url, headers, "")
+    }
+
+    fn stream(
+        &self,
+        _url: &str,
+        _headers: &Headers,
+        body: &str,
+        chunks: Chunks,
+    ) -> Result<Head, String> {
+        self.requests.borrow_mut().push(body.to_string());
+        let next = self.answers.borrow_mut().pop_front();
+        let (status, pieces) = next.ok_or("the connection dropped; check the network")?;
+        let head = Head {
+            status,
+            headers: Vec::new(),
+        };
+        for piece in pieces {
+            if !chunks(&head, piece.as_bytes()) {
+                break;
+            }
+        }
+        Ok(head)
+    }
+}
+
+impl Clock for Bench {
+    fn now_ms(&self) -> i64 {
+        0
+    }
+
+    fn sleep(&self, seconds: u64) {
+        self.slept.set(self.slept.get() + seconds);
+    }
+}
+
+impl Random for Bench {
+    fn token(&self, length: usize) -> String {
+        "t".repeat(length)
+    }
+
+    fn uuid(&self) -> String {
+        "00000000-0000-4000-8000-000000000000".to_string()
+    }
+}
+
+impl Browser for Bench {
+    fn open(&self, _url: &str, _code: Option<&str>) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+}
+
+impl Callback for Bench {
+    fn listen(&self, _port: u16, _path: &str) -> Result<Listening, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn next(&self, _listener: usize, _state: &str, _others: &[&str]) -> Result<Arrival, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn code(&self, _answer: usize) -> Result<String, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn redirect(&self, _answer: usize, _to: &str) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn finish(&self, _answer: usize, _error: Option<&str>) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+}
+
+impl Process for Bench {
+    fn which(&self, _command: &str) -> Option<String> {
+        None
+    }
+
+    fn start(&self, _launch: &Launch) -> Result<Started, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn status(&self, _key: &str) -> Result<String, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn stop(&self, _key: &str, _unused_ms: Option<u64>, _wait_ms: u64) -> Result<bool, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn list(&self) -> Result<Vec<Alive>, String> {
+        Ok(Vec::new())
+    }
+
+    fn output(&self, _key: &str) -> Result<String, String> {
+        Err(UNUSED.to_string())
+    }
+}
+
+impl Installer for Bench {
+    fn folder(&self) -> String {
+        String::new()
+    }
+
+    fn private(&self, _name: &str) -> Result<String, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn list(&self) -> Result<Vec<Item>, String> {
+        Ok(Vec::new())
+    }
+
+    fn remove(&self, _name: &str) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn status(&self, _name: &str, _program: &str) -> Result<Status, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn run(&self, _install: &Install) -> Result<Status, String> {
+        Err(UNUSED.to_string())
+    }
+}
+
+pub struct Disk;
+
+impl Files for Disk {
+    fn read(&self, _path: &str) -> Result<String, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn write(&self, _path: &str, _text: &str) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn append(&self, _path: &str, _text: &str) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn list(&self, _folder: &str) -> Result<Vec<Entry>, String> {
+        Err(UNUSED.to_string())
+    }
+
+    fn exists(&self, _path: &str) -> bool {
+        false
+    }
+
+    fn remove(&self, _path: &str) -> Result<(), String> {
+        Err(UNUSED.to_string())
+    }
+}
+
+impl Shell for Disk {
+    fn run(&self, _command: &str, _folder: &str, _timeout_ms: u64) -> Result<Output, String> {
+        Err(UNUSED.to_string())
+    }
+}
+
+pub struct Lines;
+
+fn event(frame: &Frame) -> Vec<Event> {
+    let Frame::Json(value) = frame else {
+        return Vec::new();
+    };
+    if let Some(text) = value.get("text").and_then(Value::as_str) {
+        return vec![Event::Text(text.to_string())];
+    }
+    if let Some(name) = value.get("call").and_then(Value::as_str) {
+        let block = Block::ToolUse {
+            id: value
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("call-1")
+                .to_string(),
+            name: name.to_string(),
+            input: value
+                .get("input")
+                .cloned()
+                .unwrap_or(Value::Object(Vec::new())),
+        };
+        return vec![Event::Block(block), Event::Stop(StopReason::ToolUse)];
+    }
+    if let Some(output) = value.get("output").and_then(Value::as_f64) {
+        return vec![Event::Usage(Usage {
+            input: Some(10),
+            output: Some(output as u64),
+            ..Usage::default()
+        })];
+    }
+    if value.get("error").is_some() {
+        return vec![Event::Error(Refusal::new(Kind::TooLong, "too long"))];
+    }
+    vec![Event::Done]
+}
+
+impl Provider for Lines {
+    fn info(&self) -> Info {
+        Info {
+            id: "lines",
+            name: "Lines",
+            label: "Lines",
+            access: Access::Key,
+            rank: 0,
+            window: 1000,
+            framing: Framing::Ndjson,
+        }
+    }
+
+    fn settings(&self) -> &'static [Setting] {
+        &[]
+    }
+
+    fn base(&self, _ctx: &Ctx, _config: &Config) -> String {
+        "test://lines".to_string()
+    }
+
+    fn headers(&self, _ctx: &Ctx, config: &Config) -> Vec<(String, String)> {
+        vec![("authorization".to_string(), config.api_key.clone())]
+    }
+
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        let tools: Vec<Value> = input
+            .turn
+            .tools
+            .iter()
+            .map(|tool| Value::String(tool.name.clone()))
+            .collect();
+        let body = Value::Object(vec![
+            (
+                "messages".to_string(),
+                Value::Number(input.turn.messages.len() as f64),
+            ),
+            ("tools".to_string(), Value::Array(tools)),
+        ]);
+        Ok(Request {
+            url: format!("{}/turn", input.base),
+            headers: self.headers(ctx, input.config),
+            body,
+            state: State::new(()),
+            framing: Framing::Ndjson,
+        })
+    }
+
+    fn frame(
+        &self,
+        _state: &mut State,
+        frames: &[Frame],
+        _end: bool,
+    ) -> Result<Vec<Event>, String> {
+        Ok(frames.iter().flat_map(event).collect())
+    }
+
+    fn classify(&self, refused: &Refused) -> Refusal {
+        let kind = match refused.status {
+            401 => Kind::Unauthorized,
+            529 => Kind::Overloaded,
+            _ => Kind::Provider,
+        };
+        Refusal::new(
+            kind,
+            format!("the model answered {}: {}", refused.status, refused.body),
+        )
+    }
+
+    fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
+        None
+    }
+
+    fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
+        Ok(Page::default())
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+}
+
+impl Session for Lines {
+    fn refresh(&self, _ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        Some(Form {
+            url: "test://lines/token".to_string(),
+            content_type: "application/x-www-form-urlencoded",
+            body: format!("refresh_token={}", previous.refresh_token),
+        })
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        Ok(Tokens {
+            access_token: answer.body.to_string(),
+            ..Tokens::default()
+        })
+    }
+}
