@@ -2,7 +2,7 @@ use sdk::{Attempt, Guardrail, Past};
 
 pub struct Workspace;
 
-fn resolve(root: &str, path: &str) -> String {
+pub(crate) fn resolve(root: &str, path: &str) -> String {
     let joined = if path.starts_with('/') {
         path.to_string()
     } else {

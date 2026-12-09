@@ -5,12 +5,14 @@ mod secrets;
 #[cfg(test)]
 mod testing;
 mod workspace;
+mod worktrees;
 
 pub use budget::Budget;
 pub use gate::Gate;
 pub use repeat::{Loop, Retry};
 pub use secrets::Secrets;
 pub use workspace::Workspace;
+pub use worktrees::{FOLDER, Worktrees};
 
 use sdk::Guardrail;
 

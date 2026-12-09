@@ -28,6 +28,8 @@ Quatro skills levam uma tarefa da intenção ao pull request. Cada uma é um com
 | `/review` | Entrega a spec e o diff a três agentes independentes (`spec_reviewer`, `quality_reviewer`, `security_reviewer`), corrige e revisa de novo | Só se os revisores discordarem ou não convergirem |
 | `/deliver` | Atualiza a branch, roda os checks, abre o pull request e acompanha a esteira | Revisa e faz o merge: o agente nunca faz |
 
+Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do repositório, na branch com o id da tarefa. Em um checkout git o guardrail `worktree` recusa qualquer edição fora de um worktree, em todos os modos de permissão: o checkout principal nunca é alterado. Abrir o `beta` numa pasta com vários repositórios protege cada um deles.
+
 A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
 
 ## Configuração dos provedores

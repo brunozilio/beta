@@ -294,15 +294,18 @@ impl Files for Memory {
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
         let inside = format!("{}/", folder.trim_end_matches('/'));
         let files = held(&self.files);
-        let direct = |path: &&String| {
-            path.strip_prefix(&inside)
-                .is_some_and(|rest| !rest.contains('/'))
+        let entry = |path: &String| {
+            let rest = path.strip_prefix(&inside)?;
+            let name = rest.split('/').next().unwrap_or(rest);
+            Some(Entry {
+                path: format!("{inside}{name}"),
+                folder: rest.contains('/'),
+            })
         };
-        let entry = |path: &String| Entry {
-            path: path.clone(),
-            folder: false,
-        };
-        Ok(files.keys().filter(direct).map(entry).collect())
+        let mut entries: Vec<Entry> = files.keys().filter_map(entry).collect();
+        entries.sort_by(|a, b| a.path.cmp(&b.path));
+        entries.dedup();
+        Ok(entries)
     }
 
     fn exists(&self, path: &str) -> bool {

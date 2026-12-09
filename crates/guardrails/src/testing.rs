@@ -5,6 +5,7 @@ pub struct Held {
     tool: String,
     args: Value,
     paths: Vec<String>,
+    edits: bool,
 }
 
 impl Held {
@@ -13,7 +14,7 @@ impl Held {
             tool: &self.tool,
             args: &self.args,
             read_only: false,
-            edits: false,
+            edits: self.edits,
             paths: &self.paths,
             root: "/work/app",
         }
@@ -25,6 +26,14 @@ pub fn attempt(tool: &str, args: &str, paths: &[&str]) -> Held {
         tool: tool.to_string(),
         args: json::parse(args).unwrap(),
         paths: paths.iter().map(|path| (*path).to_string()).collect(),
+        edits: false,
+    }
+}
+
+pub fn edit(paths: &[&str]) -> Held {
+    Held {
+        edits: true,
+        ..attempt("edit_file", "{}", paths)
     }
 }
 
