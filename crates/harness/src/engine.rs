@@ -8,7 +8,7 @@ use runtime::{Control, Job, Link, Outcome, run};
 use sdk::front::Request;
 use sdk::tool::text;
 use sdk::{
-    Agent, Answer, Attempt, Block, Config, Ctx, Decision, Front, Message, Mode, Model, Past,
+    Agent, Answer, Attempt, Block, Cache, Config, Ctx, Decision, Front, Message, Mode, Model, Past,
     Provider, Question, Refusal, Role, Settings, Show, Tool, ToolCtx,
 };
 use std::cell::RefCell;
@@ -44,6 +44,16 @@ pub enum Part {
     Main,
     Helper,
     Aside,
+}
+
+impl Part {
+    fn cache(self) -> Cache {
+        match self {
+            Part::Main => Cache::Long,
+            Part::Helper => Cache::Short,
+            Part::Aside => Cache::None,
+        }
+    }
 }
 
 pub enum Said {
@@ -121,6 +131,7 @@ impl Engine<'_> {
             effort: self.effort,
             max_tokens: MAX_TOKENS,
             conversation: self.conversation,
+            cache: part.cache(),
             tools: &tools,
             ctx: &tool_ctx,
         };
@@ -445,5 +456,18 @@ impl Tool for SkillTool<'_> {
                     known.join(", ")
                 )
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Part;
+    use sdk::Cache;
+
+    #[test]
+    fn the_main_conversation_caches_long_helpers_short_and_an_aside_not_at_all() {
+        assert_eq!(Part::Main.cache(), Cache::Long);
+        assert_eq!(Part::Helper.cache(), Cache::Short);
+        assert_eq!(Part::Aside.cache(), Cache::None);
     }
 }
