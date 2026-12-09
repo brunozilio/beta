@@ -7,7 +7,7 @@ use ui::theme;
 
 const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
-pub const COMMANDS: [(&str, &str); 12] = [
+pub const COMMANDS: [(&str, &str); 13] = [
     ("help", "list the commands"),
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
@@ -18,6 +18,10 @@ pub const COMMANDS: [(&str, &str); 12] = [
     ("logout", "disconnect a provider"),
     ("resume", "continue an earlier conversation"),
     ("skills", "list the skills"),
+    (
+        "btw",
+        "ask a side question that stays out of the conversation",
+    ),
     ("demo", "play a scenario on the mock model"),
     ("exit", "leave"),
 ];
@@ -43,6 +47,8 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
         "demo" => demo(app, args),
+        "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),
+        "btw" => app.aside(args),
         _ => skill(app, name, args),
     }
 }
@@ -97,6 +103,7 @@ fn status<W: Write + Send>(app: &App<W>) -> Result<(), String> {
         ),
         format!("session    {}", session.id()),
         format!("connected  {}", connected.join(", ")),
+        format!("settings   {}", session.config_path()),
     ];
     app.screen.notice(&lines.join("\n"))
 }

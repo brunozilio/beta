@@ -216,3 +216,18 @@ fn a_skill_typed_as_a_command_reaches_the_model_with_its_instructions() {
     let log = world.disk.read(&sessions[0].path).unwrap();
     assert!(log.contains("\"type\":\"reminder\"") && log.contains("Conventional Commit"));
 }
+
+#[test]
+fn a_side_question_is_answered_and_not_saved() {
+    let world = World::default();
+    let results = played(&world, 0, &["/btw what is this?", "/btw"]);
+    assert_eq!(results[0], Ok(()));
+    assert!(results[1].is_err());
+    assert!(
+        world
+            .sink
+            .text()
+            .contains("A side answer from the mock model")
+    );
+    assert!(world.disk.list("/home/sessions").unwrap().is_empty());
+}

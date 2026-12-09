@@ -151,7 +151,13 @@ fn said(turn: &Turn) -> (String, usize) {
 fn reply(turn: &Turn) -> Reply1 {
     const DONE: Reply1 = &[Part::Say("Done.")];
     const TALK: Reply1 = &[Part::Say(CHAT)];
+    const ASIDE: Reply1 = &[Part::Say(
+        "A side answer from the mock model: a real model would answer here from the conversation so far, without tools and without adding to it.",
+    )];
     let (prompt, step) = said(turn);
+    if turn.tools.is_empty() {
+        return ASIDE;
+    }
     if !turn.tools.iter().any(|tool| tool.name == "agent") {
         return HELPER.get(step).copied().unwrap_or(DONE);
     }

@@ -9,6 +9,17 @@ pub enum When {
     Stop,
 }
 
+impl When {
+    pub fn name(self) -> &'static str {
+        match self {
+            When::Prompt => "prompt",
+            When::BeforeTool => "before_tool",
+            When::AfterTool => "after_tool",
+            When::Stop => "stop",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     Command(String),
