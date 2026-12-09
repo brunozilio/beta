@@ -9,5 +9,6 @@ pub mod kiro;
 pub mod llamacpp;
 pub mod mlx;
 pub mod prices;
+pub mod registry;
 pub mod support;
 pub mod wires;
