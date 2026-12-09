@@ -1,4 +1,7 @@
-use sdk::ports::{Arrival, Browser, Callback, Clock, Http, Listening, Random, Reply};
+use sdk::ports::{
+    Alive, Arrival, Browser, Callback, Clock, Http, Install, Installer, Item, Launch, Listening,
+    Process, Random, Reply, Started, Status, Step,
+};
 use sdk::{Ctx, Platform, Setting, Settings};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -23,6 +26,16 @@ pub struct FakeHost {
     pub answered: RefCell<Vec<String>>,
     now: Cell<i64>,
     count: Cell<u32>,
+    tools: RefCell<Vec<(String, String)>>,
+    alive: RefCell<Vec<(String, i64, u16)>>,
+    pub started: RefCell<Vec<Launch>>,
+    pub waited: RefCell<Vec<(String, u64, u64)>>,
+    pub busy: RefCell<Vec<String>>,
+    pub unlisted: Cell<bool>,
+    pub finishes_in_time: Cell<bool>,
+    pub items: RefCell<Vec<Item>>,
+    pub runs: RefCell<Vec<Install>>,
+    ports: Cell<u16>,
 }
 
 impl FakeHost {
@@ -38,6 +51,34 @@ impl FakeHost {
             .borrow_mut()
             .push_back((path.to_string(), query.to_string()));
         self
+    }
+
+    pub fn which(self, command: &str, path: &str) -> Self {
+        self.tools
+            .borrow_mut()
+            .push((command.to_string(), path.to_string()));
+        self
+    }
+
+    pub fn installed(self, items: Vec<Item>) -> Self {
+        *self.items.borrow_mut() = items;
+        self
+    }
+
+    pub fn running(&self) -> Vec<String> {
+        self.alive
+            .borrow()
+            .iter()
+            .map(|(key, _, _)| key.clone())
+            .collect()
+    }
+
+    pub fn used_at(&self, key: &str, ms: i64) {
+        for each in self.alive.borrow_mut().iter_mut() {
+            if each.0 == key {
+                each.1 = ms;
+            }
+        }
     }
 
     pub fn at(self, now_ms: i64) -> Self {
@@ -195,6 +236,158 @@ pub struct Env {
     pub platform: Platform,
 }
 
+impl Process for FakeHost {
+    fn which(&self, command: &str) -> Option<String> {
+        self.tools
+            .borrow()
+            .iter()
+            .find(|(known, _)| known == command)
+            .map(|(_, path)| path.clone())
+    }
+
+    fn start(&self, launch: &Launch) -> Result<Started, String> {
+        let now = self.now.get();
+        let mut alive = self.alive.borrow_mut();
+        if let Some(known) = alive.iter_mut().find(|(key, _, _)| *key == launch.key) {
+            known.1 = now;
+            return Ok(Started {
+                started: false,
+                port: Some(known.2),
+            });
+        }
+        let port = if launch.port {
+            self.ports.set(self.ports.get() + 1);
+            40_000 + self.ports.get()
+        } else {
+            0
+        };
+        self.started.borrow_mut().push(launch.clone());
+        alive.push((launch.key.clone(), now, port));
+        Ok(Started {
+            started: true,
+            port: launch.port.then_some(port),
+        })
+    }
+
+    fn status(&self, key: &str) -> Result<String, String> {
+        let known = self.alive.borrow().iter().any(|(each, _, _)| each == key);
+        Ok(if known { "running" } else { "absent" }.to_string())
+    }
+
+    fn stop(&self, key: &str, unused_ms: Option<u64>, wait_ms: u64) -> Result<bool, String> {
+        let drop = || self.alive.borrow_mut().retain(|(each, _, _)| each != key);
+        let Some(unused) = unused_ms else {
+            drop();
+            return Ok(true);
+        };
+        self.waited
+            .borrow_mut()
+            .push((key.to_string(), unused, wait_ms));
+        let used = self
+            .alive
+            .borrow()
+            .iter()
+            .find(|(each, _, _)| each == key)
+            .map(|(_, used, _)| *used);
+        let Some(used) = used else {
+            return Ok(true);
+        };
+        if self.busy.borrow().iter().any(|each| each == key) {
+            if wait_ms == 0 || !self.finishes_in_time.get() {
+                return Ok(false);
+            }
+            self.busy.borrow_mut().retain(|each| each != key);
+            drop();
+            return Ok(true);
+        }
+        let idle = (self.now.get() - used).max(0) as u64;
+        if idle >= unused || wait_ms >= unused - idle {
+            drop();
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn list(&self) -> Result<Vec<Alive>, String> {
+        if self.unlisted.get() {
+            return Err("ctx.process.list is not a function".to_string());
+        }
+        let now = self.now.get();
+        Ok(self
+            .alive
+            .borrow()
+            .iter()
+            .map(|(key, used, port)| Alive {
+                key: key.clone(),
+                state: "running".to_string(),
+                busy: self.busy.borrow().contains(key),
+                unused_ms: (now - used).max(0) as u64,
+                port: Some(*port),
+            })
+            .collect())
+    }
+
+    fn output(&self, _key: &str) -> Result<String, String> {
+        Ok(String::new())
+    }
+}
+
+pub const FOLDER: &str = "/data/plugins/provider";
+
+impl Installer for FakeHost {
+    fn folder(&self) -> String {
+        FOLDER.to_string()
+    }
+
+    fn private(&self, name: &str) -> Result<String, String> {
+        Ok(format!("{FOLDER}/.private/{name}"))
+    }
+
+    fn list(&self) -> Result<Vec<Item>, String> {
+        Ok(self.items.borrow().clone())
+    }
+
+    fn remove(&self, name: &str) -> Result<(), String> {
+        self.items.borrow_mut().retain(|item| item.name != name);
+        Ok(())
+    }
+
+    fn status(&self, name: &str, program: &str) -> Result<Status, String> {
+        let found = self
+            .items
+            .borrow()
+            .iter()
+            .find(|item| item.name == name)
+            .cloned();
+        Ok(Status {
+            state: found
+                .as_ref()
+                .map_or("absent".to_string(), |item| item.state.clone()),
+            program: format!("{FOLDER}/{name}/{program}"),
+            received: found.as_ref().map_or(0, |item| item.received),
+            total: found.and_then(|item| item.total),
+        })
+    }
+
+    fn run(&self, install: &Install) -> Result<Status, String> {
+        self.runs.borrow_mut().push(install.clone());
+        let sizes: Vec<u64> = install
+            .steps
+            .iter()
+            .filter_map(|step| match step {
+                Step::Download(download) => download.bytes,
+                Step::Run { .. } => None,
+            })
+            .collect();
+        Ok(Status {
+            state: "installing".to_string(),
+            program: format!("{FOLDER}/{}/{}", install.name, install.program),
+            received: 0,
+            total: (!sizes.is_empty()).then(|| sizes.iter().sum()),
+        })
+    }
+}
+
 impl Env {
     pub fn new(schema: &[Setting], host: FakeHost) -> Self {
         Env {
@@ -216,6 +409,8 @@ impl Env {
             random: &self.host,
             browser: &self.host,
             callback: &self.host,
+            process: &self.host,
+            install: &self.host,
         }
     }
 }

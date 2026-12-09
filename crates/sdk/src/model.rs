@@ -107,3 +107,23 @@ pub struct Hit {
     pub url: String,
     pub snippet: String,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Run {
+    Answering,
+    Running,
+    Starting,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Local {
+    pub key: String,
+    pub name: String,
+    pub detail: String,
+    pub state: String,
+    pub reason: Option<String>,
+    pub received: u64,
+    pub total: Option<u64>,
+    pub bytes: Option<u64>,
+    pub run: Option<Run>,
+}
