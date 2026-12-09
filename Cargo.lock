@@ -15,6 +15,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "harness"
+version = "0.1.0"
+dependencies = [
+ "guardrails",
+ "json",
+ "runtime",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
 name = "json"
 version = "0.1.0"
 
