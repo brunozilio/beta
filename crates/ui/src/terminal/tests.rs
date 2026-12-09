@@ -1,0 +1,778 @@
+use super::*;
+use crate::theme::{Level, TodoStatus};
+
+fn menu() -> Vec<MenuEntry> {
+    ["help", "hello", "exit"]
+        .iter()
+        .map(|name| MenuEntry {
+            name: name.to_string(),
+            description: format!("{name} desc"),
+        })
+        .collect()
+}
+
+fn quiet() -> Terminal<Vec<u8>> {
+    Terminal::new(Vec::new(), menu(), false)
+}
+
+fn type_text(term: &mut Terminal<Vec<u8>>, text: &str) {
+    for c in text.chars() {
+        term.on_key(Key::Text(c.to_string()));
+    }
+}
+
+fn output(term: &Terminal<Vec<u8>>) -> String {
+    String::from_utf8_lossy(&term.out).into_owned()
+}
+
+fn busy(term: &mut Terminal<Vec<u8>>, label: &str) {
+    term.turn = Some(Turn {
+        started: Instant::now(),
+        label: label.to_string(),
+        tokens: 0,
+        verb: "Working",
+    });
+}
+
+#[test]
+fn typed_text_is_submitted_on_enter_and_cleared() {
+    let mut term = quiet();
+    type_text(&mut term, "hi");
+    assert_eq!(term.on_key(Key::Enter), Some(Event::Line("hi".to_string())));
+    assert_eq!(term.line, Line::default());
+}
+
+#[test]
+fn enter_on_empty_or_blank_text_keeps_waiting() {
+    let mut term = quiet();
+    assert_eq!(term.on_key(Key::Enter), None);
+    type_text(&mut term, "   ");
+    assert_eq!(term.on_key(Key::Enter), None);
+}
+
+#[test]
+fn typing_a_slash_shows_the_matching_commands() {
+    let mut term = quiet();
+    type_text(&mut term, "/he");
+    let lines = term.frame();
+    assert!(lines.iter().any(|line| line.contains("/help")));
+    assert!(lines.iter().any(|line| line.contains("/hello")));
+    assert!(!lines.iter().any(|line| line.contains("/exit")));
+}
+
+#[test]
+fn tab_completes_the_selected_command() {
+    let mut term = quiet();
+    type_text(&mut term, "/he");
+    assert_eq!(term.on_key(Key::Tab), None);
+    assert_eq!(term.line.text, "/help ");
+}
+
+#[test]
+fn enter_on_the_menu_runs_the_selected_command() {
+    let mut term = quiet();
+    type_text(&mut term, "/he");
+    term.on_key(Key::Down);
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("/hello".to_string()))
+    );
+}
+
+#[test]
+fn escape_hides_the_menu_until_the_next_edit() {
+    let mut term = quiet();
+    type_text(&mut term, "/he");
+    term.on_key(Key::Escape);
+    assert!(!term.frame().iter().any(|line| line.contains("/hello")));
+    type_text(&mut term, "l");
+    assert!(term.frame().iter().any(|line| line.contains("/hello")));
+}
+
+#[test]
+fn up_recalls_the_previous_submission() {
+    let mut term = quiet();
+    type_text(&mut term, "one");
+    term.on_key(Key::Enter);
+    term.on_key(Key::Up);
+    assert_eq!(term.line.text, "one");
+    term.on_key(Key::Down);
+    assert_eq!(term.line.text, "");
+}
+
+#[test]
+fn recalled_commands_do_not_trap_the_arrows_in_the_menu() {
+    let mut term = quiet();
+    type_text(&mut term, "one");
+    term.on_key(Key::Enter);
+    type_text(&mut term, "/hello");
+    term.on_key(Key::Escape);
+    term.on_key(Key::Enter);
+    term.on_key(Key::Up);
+    assert_eq!(term.line.text, "/hello");
+    term.on_key(Key::Up);
+    assert_eq!(term.line.text, "one");
+    term.on_key(Key::Down);
+    assert_eq!(term.line.text, "/hello");
+    term.on_key(Key::Down);
+    assert_eq!(term.line.text, "");
+}
+
+#[test]
+fn interrupt_while_busy_aborts_and_keeps_the_typed_text() {
+    let mut term = quiet();
+    busy(&mut term, "Thinking");
+    type_text(&mut term, "next");
+    assert_eq!(term.on_key(Key::Interrupt), Some(Event::Interrupt));
+    assert_eq!(term.line.text, "next");
+    assert_eq!(term.on_key(Key::Escape), Some(Event::Interrupt));
+}
+
+#[test]
+fn a_second_interrupt_while_busy_asks_to_exit_once_the_turn_ends() {
+    let mut term = full(60, 12);
+    busy(&mut term, "Thinking");
+    assert_eq!(term.on_key(Key::Interrupt), Some(Event::Interrupt));
+    assert!(!term.quit);
+    assert!(term.frame().iter().any(|row| row.contains("ctrl+c again")));
+    assert_eq!(term.on_key(Key::Interrupt), Some(Event::Interrupt));
+    assert!(term.quit);
+}
+
+#[test]
+fn a_line_typed_while_busy_is_returned_for_queueing() {
+    let mut term = quiet();
+    busy(&mut term, "Thinking");
+    type_text(&mut term, "later");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("later".to_string()))
+    );
+}
+
+#[test]
+fn interrupt_when_idle_clears_text_then_exits() {
+    let mut term = quiet();
+    type_text(&mut term, "x");
+    assert_eq!(term.on_key(Key::Interrupt), None);
+    assert_eq!(term.line.text, "");
+    assert_eq!(term.on_key(Key::Interrupt), Some(Event::Eof));
+}
+
+#[test]
+fn end_of_input_exits_only_on_an_empty_idle_line() {
+    let mut term = quiet();
+    type_text(&mut term, "x");
+    assert_eq!(term.on_key(Key::Eof), None);
+    term.line = Line::default();
+    assert_eq!(term.on_key(Key::Eof), Some(Event::Eof));
+    busy(&mut term, "Thinking");
+    assert_eq!(term.on_key(Key::Eof), None);
+}
+
+fn full(columns: usize, rows: usize) -> Terminal<Vec<u8>> {
+    let mut term = Terminal::new(Vec::new(), menu(), true);
+    term.screen = Screen::new(columns, rows);
+    term.theme = Theme::new(Level::Plain);
+    term
+}
+
+fn box_top(term: &Terminal<Vec<u8>>) -> Option<usize> {
+    term.frame().iter().position(|line| line.starts_with('╭'))
+}
+
+#[test]
+fn input_box_and_footer_fill_the_last_rows() {
+    let term = full(60, 12);
+    let frame = term.frame();
+    assert_eq!(frame.len(), 12);
+    assert_eq!(box_top(&term), Some(8));
+    assert!(frame[11].contains("/ for commands"));
+}
+
+#[test]
+fn menu_opens_over_the_history_without_moving_the_input_box() {
+    let mut term = full(60, 12);
+    term.put("one\ntwo").expect("put");
+    type_text(&mut term, "/he");
+    let frame = term.frame();
+    assert_eq!(box_top(&term), Some(8));
+    assert!(frame[6].contains("/help") && frame[7].contains("/hello"));
+    assert!(frame[5].starts_with('─'));
+    assert_eq!(frame[0], "one");
+}
+
+#[test]
+fn history_follows_the_newest_rows_until_scrolled_back() {
+    let mut term = full(60, 12);
+    for row in 0..20 {
+        term.put(&format!("row {row}")).expect("put");
+    }
+    assert_eq!(term.frame()[5], "row 19");
+    term.on_key(Key::WheelUp);
+    assert_eq!(term.frame()[5], "row 16");
+    assert!(term.frame()[6].contains("3 rows below"));
+    term.put("late").expect("put");
+    assert_eq!(term.frame()[5], "row 16");
+    term.on_key(Key::PageDown);
+    assert_eq!(term.frame()[5], "late");
+}
+
+#[test]
+fn scrolling_stops_at_the_first_row_and_submitting_follows_again() {
+    let mut term = full(60, 12);
+    for row in 0..20 {
+        term.put(&format!("row {row}")).expect("put");
+    }
+    for _ in 0..9 {
+        term.on_key(Key::PageUp);
+    }
+    assert_eq!(term.frame()[0], "row 0");
+    type_text(&mut term, "go");
+    term.on_key(Key::Enter);
+    assert_eq!(term.frame()[5], "row 19");
+}
+
+#[test]
+fn clear_empties_the_history_and_follows_the_bottom_again() {
+    let mut term = full(60, 12);
+    for row in 0..20 {
+        term.put(&format!("row {row}")).expect("put");
+    }
+    term.on_key(Key::WheelUp);
+    term.clear().expect("clear");
+    term.put("fresh").expect("put");
+    assert_eq!(term.frame()[0], "fresh");
+    assert!(!term.frame().iter().any(|line| line.contains("row ")));
+    assert_eq!(term.scroll, 0);
+}
+
+#[test]
+fn dragging_selects_rows_and_release_copies_them() {
+    let mut term = full(60, 12);
+    term.put("hello world\nsecond row").expect("put");
+    term.on_key(Key::Press(0, 8));
+    term.on_key(Key::Drag(1, 7));
+    assert_eq!(term.frame()[0], "hello \x1b[0m\x1b[7mworld\x1b[0m");
+    assert_eq!(term.frame()[1], "\x1b[0m\x1b[7msecond\x1b[0m row");
+    term.on_key(Key::Release(1, 7));
+    assert_eq!(term.outbox, clipboard::osc52("world\nsecond"));
+    assert!(
+        term.frame()
+            .iter()
+            .any(|row| row.contains("Copied 12 characters"))
+    );
+    type_text(&mut term, "x");
+    assert_eq!(term.frame()[0], "hello world");
+}
+
+#[test]
+fn release_ends_the_selection_even_without_drag_reports() {
+    let mut term = full(60, 12);
+    term.put("hello world\nsecond row\nthird").expect("put");
+    term.on_key(Key::Press(0, 8));
+    term.on_key(Key::Drag(0, 10));
+    term.on_key(Key::Unknown);
+    term.on_key(Key::Release(2, 6));
+    assert_eq!(term.outbox, clipboard::osc52("world\nsecond row\nthird"));
+}
+
+#[test]
+fn dragging_backwards_copies_the_same_text_and_a_click_copies_nothing() {
+    let mut term = full(60, 12);
+    term.put("hello world").expect("put");
+    term.on_key(Key::Press(0, 12));
+    term.on_key(Key::Drag(0, 8));
+    term.on_key(Key::Release(0, 8));
+    assert_eq!(term.outbox, clipboard::osc52("world"));
+    term.outbox.clear();
+    term.on_key(Key::Press(0, 5));
+    term.on_key(Key::Release(0, 5));
+    assert_eq!(term.outbox, "");
+    assert_eq!(term.selection, None);
+}
+
+#[test]
+fn text_in_an_open_panel_can_be_selected_and_copied() {
+    let mut term = full(60, 12);
+    term.dialog = Some(Dialog::panel("Status", &["Model     alpha".to_string()]));
+    let row = term
+        .frame()
+        .iter()
+        .position(|line| line.contains("alpha"))
+        .unwrap();
+    let line = &term.frame()[row];
+    let column = line[..line.find("alpha").unwrap()].chars().count();
+    term.selected(&Key::Press(row, column + 2));
+    term.selected(&Key::Release(row, column + 6));
+    assert_eq!(term.outbox, clipboard::osc52("alpha"));
+}
+
+#[test]
+fn a_running_observer_shows_above_the_status_and_leaves_when_done() {
+    let mut term = full(60, 12);
+    let names = Arc::new(std::sync::Mutex::new(vec![(
+        "observer".to_string(),
+        Vec::new(),
+    )]));
+    let probe = Arc::clone(&names);
+    term.set_observing(Arc::new(move || probe.lock().unwrap().clone()));
+    assert!(
+        term.frame()
+            .iter()
+            .any(|row| row == "◉ Observer reviewing…")
+    );
+    let lines: Vec<String> = (1..=7).map(|n| format!("step {n}")).collect();
+    *names.lock().unwrap() = vec![("critic".into(), lines)];
+    assert!(
+        term.frame()
+            .iter()
+            .any(|row| row == "◉ Observer · critic reviewing…")
+    );
+    assert!(term.frame().iter().any(|row| row == "  ⎿  step 3"));
+    assert!(term.frame().iter().any(|row| row == "     step 7"));
+    assert!(!term.frame().iter().any(|row| row.contains("step 2")));
+    names.lock().unwrap().clear();
+    assert!(!term.frame().iter().any(|row| row.contains("Observer")));
+}
+
+#[test]
+fn the_live_rows_follow_short_content_and_the_input_stays_at_the_bottom() {
+    let mut term = full(60, 20);
+    term.put("one\ntwo").expect("put");
+    busy(&mut term, "Thinking");
+    let frame = term.frame();
+    let status = frame
+        .iter()
+        .position(|row| row.contains("Working…"))
+        .unwrap();
+    assert_eq!(status, 3, "{frame:?}");
+    assert_eq!(box_top(&term), Some(16));
+}
+
+#[test]
+fn a_running_thought_shows_only_its_last_rows_then_folds() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    let text: String = (1..=9).map(|n| format!("idea {n}\n")).collect();
+    term.stream(&text, true).expect("stream");
+    let frame = term.frame();
+    assert!(frame.iter().any(|row| row.contains("Thinking…")));
+    assert!(frame.iter().any(|row| row.contains("idea 5")));
+    assert!(frame.iter().any(|row| row.contains("idea 9")));
+    assert!(!frame.iter().any(|row| row.contains("idea 4")), "{frame:?}");
+    term.end_stream().expect("end");
+    term.on_key(Key::Expand);
+    assert!(term.transcript.iter().any(|row| row.contains("idea 1")));
+}
+
+#[test]
+fn each_result_lands_under_its_own_call() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.print_call("git_status", "status call").expect("call");
+    term.print_call("git_log", "log call").expect("call");
+    term.attach_result("git_status", "status out", "status out\nmore")
+        .expect("result");
+    term.attach_result("git_log", "log out", "log out")
+        .expect("result");
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    let at = |text: &str| rows.iter().position(|row| row.contains(text)).unwrap();
+    assert_eq!(at("status out"), at("status call") + 1);
+    assert_eq!(at("log out"), at("log call") + 1);
+    assert_eq!(term.folds[0].at, at("status out"));
+}
+
+#[test]
+fn rows_wider_than_the_screen_are_folded_into_the_history() {
+    let mut term = full(10, 12);
+    term.put(&"x".repeat(25)).expect("put");
+    assert_eq!(term.transcript.len(), 4);
+}
+
+#[test]
+fn dialog_covers_the_input_box_at_the_bottom() {
+    let mut term = full(60, 12);
+    term.dialog = Some(Dialog::new("Proceed?", &[], &["Yes", "No"]));
+    let frame = term.frame();
+    assert!(frame[11].contains("esc to cancel"));
+    assert!(!frame.iter().any(|line| line.contains("/ for commands")));
+}
+
+#[test]
+fn busy_terminal_shows_the_label_and_the_input_box() {
+    let mut term = quiet();
+    busy(&mut term, "Running read_file");
+    let lines = term.frame();
+    assert!(lines.iter().any(|line| line.contains("Running read_file…")));
+    assert!(lines.iter().any(|line| line.contains("esc to interrupt")));
+    assert!(lines.iter().any(|line| line.contains("type to queue")));
+}
+
+#[test]
+fn busy_status_uses_the_in_progress_task_name() {
+    let mut term = quiet();
+    term.set_tasks(vec![TodoLine {
+        content: "Write tests".to_string(),
+        status: TodoStatus::InProgress,
+    }]);
+    busy(&mut term, "Thinking");
+    assert!(
+        term.frame()
+            .iter()
+            .any(|line| line.contains("Write tests…"))
+    );
+}
+
+#[test]
+fn the_task_list_hangs_under_the_status_while_busy() {
+    let mut term = full(60, 14);
+    let task = |content: &str, status| TodoLine {
+        content: content.to_string(),
+        status,
+    };
+    term.set_tasks(vec![
+        task("Read files", TodoStatus::Completed),
+        task("Edit files", TodoStatus::InProgress),
+        task("Summarize", TodoStatus::Pending),
+    ]);
+    assert!(!term.frame().iter().any(|line| line.contains("Summarize")));
+    busy(&mut term, "Thinking");
+    let frame = term.frame();
+    let status = frame.iter().position(|line| line.contains("Edit files…"));
+    let first = frame.iter().position(|line| line == "  ⎿  ☒ Read files");
+    assert_eq!(status.map(|at| at + 1), first);
+    assert!(frame.iter().any(|line| line == "     ☐ Summarize"));
+}
+
+#[test]
+fn ctrl_o_expands_the_last_folded_output_in_place() {
+    let mut term = full(60, 20);
+    term.print("call").expect("print");
+    term.attach_folded("short", "one\ntwo\nthree")
+        .expect("attach");
+    term.print("after").expect("print");
+    term.on_key(Key::Expand);
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows, ["", "call", "one", "two", "three", "", "after"]);
+    term.on_key(Key::Expand);
+    assert_eq!(term.transcript.len(), 7);
+    assert!(term.flash.is_some());
+}
+
+#[test]
+fn a_click_on_a_folded_result_expands_it_and_keeps_later_folds_in_place() {
+    let mut term = full(60, 20);
+    term.attach_folded("first", "a\nb").expect("attach");
+    term.attach_folded("second", "c\nd").expect("attach");
+    term.on_key(Key::Press(0, 4));
+    term.on_key(Key::Release(0, 5));
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows, ["a", "b", "second"]);
+    assert_eq!(term.selection, None);
+    assert_eq!(term.outbox, "");
+    term.on_key(Key::Expand);
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows, ["a", "b", "c", "d"]);
+}
+
+#[test]
+fn a_finished_thought_folds_into_one_line_that_expands() {
+    let mut term = full(60, 20);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.stream("plan the work\nthen act\n", true)
+        .expect("stream");
+    term.stream("Done.", false).expect("stream");
+    term.end_stream().expect("end");
+    let shown = term.transcript.join("\n");
+    assert!(
+        shown.contains("∴ Thought for 0s (click or ctrl+o to expand)"),
+        "{shown}"
+    );
+    assert!(!shown.contains("plan the work"), "{shown}");
+    term.on_key(Key::Expand);
+    let shown = term.transcript.join("\n");
+    assert!(
+        shown.contains("plan the work") && shown.contains("then act"),
+        "{shown}"
+    );
+    assert!(shown.contains("Done."), "{shown}");
+}
+
+#[test]
+fn wrapped_rows_hang_under_their_marker() {
+    let mut term = full(22, 12);
+    term.put("  ⎿  abcdefghijklmnopqrstuvwxyz").expect("put");
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows, ["  ⎿  abcdefghijklmno\x1b[0m", "     pqrstuvwxyz"]);
+}
+
+#[test]
+fn unfinished_streamed_line_is_shown_in_the_live_region() {
+    let mut term = quiet();
+    term.stream("hello", false).expect("stream");
+    busy(&mut term, "Thinking");
+    assert!(term.frame().iter().any(|line| line == "⏺ hello"));
+}
+
+#[test]
+fn streamed_text_is_committed_by_line_with_markdown() {
+    let mut term = quiet();
+    term.stream("Hello **x**\nnext", false).expect("stream");
+    term.end_stream().expect("end");
+    assert_eq!(output(&term), "\n⏺ Hello x\n  next\n");
+}
+
+#[test]
+fn streamed_thoughts_are_marked_and_indented() {
+    let mut term = quiet();
+    term.stream("hmm\n", true).expect("stream");
+    term.end_stream().expect("end");
+    assert_eq!(output(&term), "\n✻ Thinking…\n  hmm\n");
+}
+
+#[test]
+fn print_adds_a_blank_line_above_and_closes_the_stream() {
+    let mut term = quiet();
+    term.stream("open", false).expect("stream");
+    term.print("block").expect("print");
+    assert_eq!(output(&term), "\n⏺ open\n\nblock\n");
+}
+
+#[test]
+fn attach_hangs_the_text_under_the_last_line() {
+    let mut term = quiet();
+    term.print("call").expect("print");
+    term.attach("result").expect("attach");
+    assert_eq!(output(&term), "\ncall\nresult\n");
+}
+
+#[test]
+fn without_a_terminal_there_is_no_dialog_and_no_answer() {
+    let mut term = quiet();
+    assert_eq!(term.choose("Pick", &["a"], &["one"]).expect("choose"), None);
+    assert!(!term.confirm("Run it?", &["ls"]).expect("confirm"));
+    assert_eq!(term.poll_event().expect("event"), Event::Eof);
+}
+
+#[test]
+fn plain_answers_skip_blank_lines_and_trim() {
+    let mut input: &[u8] = b"\n  hi  \r\nrest";
+    assert_eq!(
+        plain_answer(&mut input).expect("first"),
+        Some("hi".to_string())
+    );
+    assert_eq!(
+        plain_answer(&mut input).expect("second"),
+        Some("rest".to_string())
+    );
+    assert_eq!(plain_answer(&mut input).expect("end"), None);
+}
+
+fn image() -> Result<Option<Image>, String> {
+    Ok(Some(Image {
+        media_type: "image/png",
+        bytes: vec![1],
+    }))
+}
+
+#[test]
+fn long_pastes_collapse_and_are_sent_in_full_but_echoed_short() {
+    let mut term = quiet();
+    term.on_key(Key::Paste("a\nb\nc\nd".into()));
+    assert_eq!(term.line.text, "[Pasted text #1 +3 lines]");
+    let event = term.on_key(Key::Enter);
+    assert_eq!(event, Some(Event::Line("a\nb\nc\nd".into())));
+    term.echo("a\nb\nc\nd").unwrap();
+    assert!(output(&term).contains("❯ [Pasted text #1 +3 lines]"));
+}
+
+#[test]
+fn ctrl_v_attaches_a_clipboard_image_sent_with_the_line() {
+    let mut term = quiet();
+    term.on_key(Key::PasteImage);
+    assert_eq!(term.flash.as_ref().map(|f| f.0.as_str()), Some(NO_IMAGE));
+    term.clipboard_image = image;
+    type_text(&mut term, "see ");
+    term.on_key(Key::PasteImage);
+    assert_eq!(term.line.text, "see [Image #1]");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("see [Image #1]".into()))
+    );
+    assert_eq!(term.take_images().len(), 1);
+    assert!(term.take_images().is_empty());
+}
+
+#[test]
+fn double_escape_rewinds_when_empty_and_clears_typed_text() {
+    let mut term = quiet();
+    assert_eq!(term.on_key(Key::Escape), None);
+    assert_eq!(term.on_key(Key::Escape), Some(Event::Rewind));
+    type_text(&mut term, "draft");
+    assert_eq!(term.on_key(Key::Escape), None);
+    assert_eq!(term.on_key(Key::Escape), None);
+    assert_eq!(term.line.text, "");
+}
+
+#[test]
+fn shift_tab_cycles_through_the_modes_it_was_given() {
+    let mut term = quiet();
+    assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
+    let footers = ["idle hint", "accept edits on", "plan mode on"];
+    term.set_modes(footers.iter().map(|footer| (*footer).to_string()).collect());
+    assert!(term.footer().contains("idle hint"));
+    assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(1)));
+    assert!(term.footer().contains("accept edits on"));
+    assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(2)));
+    assert!(term.footer().contains("plan mode on"));
+    assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
+    term.set_mode(7);
+    assert_eq!(term.mode(), 1);
+}
+
+#[test]
+fn up_while_busy_takes_back_the_last_queued_message() {
+    let mut term = quiet();
+    busy(&mut term, "Thinking");
+    term.queued = vec!["one".into(), "two".into()];
+    assert_eq!(term.on_key(Key::Up), Some(Event::Unqueue));
+    assert_eq!(term.line.text, "two");
+    assert_eq!(term.queued, vec!["one".to_string()]);
+}
+
+#[test]
+fn queued_messages_are_listed_above_the_input_box() {
+    let mut term = full(60, 12);
+    busy(&mut term, "Thinking");
+    term.queued = vec!["run the tests".into()];
+    assert!(
+        term.frame()
+            .iter()
+            .any(|row| row.contains("⏵ queued · run the tests"))
+    );
+}
+
+#[test]
+fn at_sign_menu_inserts_the_file_without_sending() {
+    let mut term = quiet();
+    term.set_files(vec!["src/main.rs".into(), "README.md".into()]);
+    type_text(&mut term, "read @mai");
+    assert_eq!(term.on_key(Key::Enter), None);
+    assert_eq!(term.line.text, "read @src/main.rs ");
+}
+
+#[test]
+fn command_arguments_are_offered_and_enter_sends_them() {
+    let mut term = quiet();
+    let entry = MenuEntry {
+        name: "qwen3".into(),
+        description: String::new(),
+    };
+    term.set_arguments(vec![("model".into(), vec![entry])]);
+    type_text(&mut term, "/model q");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("/model qwen3".into()))
+    );
+}
+
+#[test]
+fn echo_marks_the_first_row_and_indents_the_rest() {
+    let theme = Theme::new(Level::Plain);
+    assert_eq!(echo_text(&theme, "a\nb", 10), "❯ a\n  b");
+}
+
+#[test]
+fn editor_rows_report_where_the_cursor_is() {
+    let line = Line {
+        text: "abc".to_string(),
+        cursor: 1,
+    };
+    assert_eq!(
+        editor_rows(&line, 20),
+        (vec!["abc".to_string()], Some((0, 1)))
+    );
+    let second = Line::of("ab\ncd");
+    assert_eq!(editor_rows(&second, 20).1, Some((1, 2)));
+}
+
+#[test]
+fn input_box_keeps_only_the_last_rows() {
+    let text = "x\n".repeat(20);
+    let line = Line::of(&text);
+    let (rows, at) = editor_rows(&line, 20);
+    assert_eq!(rows.len(), INPUT_ROWS);
+    assert_eq!(at, Some((INPUT_ROWS - 1, 0)));
+}
+
+#[test]
+fn real_cursor_sits_in_the_input_box_and_hides_under_a_dialog() {
+    let mut term = full(60, 12);
+    type_text(&mut term, "hi");
+    assert_eq!(term.cursor(), Some((9, 6)));
+    term.dialog = Some(Dialog::new("Proceed?", &[], &["Yes"]));
+    assert_eq!(term.cursor(), None);
+}
+
+#[test]
+fn selected_menu_row_has_a_pointer_not_only_a_colour() {
+    let mut term = full(60, 12);
+    type_text(&mut term, "/he");
+    term.on_key(Key::Down);
+    let frame = term.frame();
+    assert!(frame[6].starts_with("  /help"));
+    assert!(frame[7].starts_with("❯ /hello"));
+}
+
+#[test]
+fn overlays_open_row_by_row_and_reduced_motion_shows_them_at_once() {
+    let mut term = full(60, 12);
+    type_text(&mut term, "/he");
+    term.reveal = Some(Instant::now());
+    assert!(!term.frame().iter().any(|line| line.contains("/hello")));
+    term.reveal = Instant::now().checked_sub(REVEAL);
+    assert!(term.frame().iter().any(|line| line.contains("/hello")));
+    term.reveal = None;
+    assert!(term.frame().iter().any(|line| line.contains("/hello")));
+}
+
+#[test]
+fn status_shines_only_when_motion_is_on() {
+    let mut term = full(60, 12);
+    term.theme = Theme::new(Level::Ansi16);
+    let still = Duration::from_millis(0);
+    term.motion = false;
+    assert_eq!(term.shine("abc", still), term.theme.accent("abc"));
+    term.motion = true;
+    assert!(term.shine("abcdef", still).contains("\x1b[1m"));
+    assert_eq!(theme::strip(&term.shine("abcdef", still)), "abcdef");
+}
+
+#[test]
+fn a_running_subagent_shows_its_latest_steps_above_the_status() {
+    let mut term = full(60, 12);
+    term.agent_start("Explore code").expect("start");
+    term.agent_step("Explore code", "read_file(a.txt)")
+        .expect("step");
+    let frame = term.frame();
+    let head = frame
+        .iter()
+        .position(|line| line.starts_with("✻ Explore code"));
+    let step = frame
+        .iter()
+        .position(|line| line == "  ⎿  read_file(a.txt)");
+    assert_eq!(head.map(|at| at + 1), step);
+    assert_eq!(
+        term.agent_done().as_deref(),
+        Some("Done (1 tool use · 0 tokens · 0s)")
+    );
+    assert!(!term.frame().iter().any(|line| line.contains("read_file")));
+}
+
+#[test]
+fn spinner_advances_every_frame() {
+    assert_eq!(spinner_frame(Duration::from_millis(0)), "·");
+    assert_eq!(spinner_frame(Duration::from_millis(130)), "✢");
+    assert_eq!(spinner_frame(Duration::from_millis(1200)), "·");
+}
