@@ -1,7 +1,0 @@
-[package]
-name = "presence"
-version.workspace = true
-edition.workspace = true
-
-[dependencies]
-json = { path = "../json" }

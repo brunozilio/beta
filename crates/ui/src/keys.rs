@@ -15,8 +15,6 @@ pub enum Key {
     PasteImage,
     Expand,
     BackTab,
-    FocusIn,
-    FocusOut,
     Enter,
     Newline,
     Tab,
@@ -221,8 +219,6 @@ fn sequence(rest: &str) -> Option<(Key, usize)> {
     let table = [
         ("\x1b[3~", Key::Delete),
         ("\x1b[Z", Key::BackTab),
-        ("\x1b[I", Key::FocusIn),
-        ("\x1b[O", Key::FocusOut),
         ("\x1b[1~", Key::Home),
         ("\x1b[4~", Key::End),
         ("\x1b[5~", Key::PageUp),
@@ -542,12 +538,11 @@ mod tests {
     }
 
     #[test]
-    fn shift_tab_ctrl_v_and_focus_reports_are_keys() {
+    fn shift_tab_and_ctrl_v_are_keys() {
         assert_eq!(keys(b"\x1b[Z"), vec![Key::BackTab]);
         assert_eq!(keys(b"\x1b[9;2u"), vec![Key::BackTab]);
         assert_eq!(keys(b"\x16"), vec![Key::PasteImage]);
         assert_eq!(keys(b"\x1b[118;5u"), vec![Key::PasteImage]);
-        assert_eq!(keys(b"\x1b[I\x1b[O"), vec![Key::FocusIn, Key::FocusOut]);
     }
 
     #[test]

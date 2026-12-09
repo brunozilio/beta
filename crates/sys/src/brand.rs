@@ -5,7 +5,6 @@ use std::sync::OnceLock;
 const DEFAULT: &str = "super";
 
 static NAME: OnceLock<String> = OnceLock::new();
-static LABEL: OnceLock<String> = OnceLock::new();
 
 pub fn detect() {
     if let Some(name) = env::args().next().as_deref().and_then(stem) {
@@ -15,33 +14,6 @@ pub fn detect() {
 
 pub fn name() -> &'static str {
     NAME.get().map_or(DEFAULT, String::as_str)
-}
-
-pub fn label(shown: &str) {
-    let _ = LABEL.set(shown.to_string());
-}
-
-pub fn shown() -> &'static str {
-    LABEL.get().map_or_else(name, String::as_str)
-}
-
-pub fn shown_title() -> String {
-    capitalized(shown())
-}
-
-pub fn title() -> String {
-    capitalized(name())
-}
-
-fn capitalized(name: &str) -> String {
-    let mut chars = name.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
-    })
-}
-
-pub fn folder() -> String {
-    format!(".{}", name())
 }
 
 fn stem(program: &str) -> Option<&str> {
@@ -65,9 +37,5 @@ mod tests {
     #[test]
     fn defaults_to_super() {
         assert_eq!(name(), "super");
-        assert_eq!(title(), "Super");
-        assert_eq!(folder(), ".super");
-        assert_eq!(shown(), "super");
-        assert_eq!(capitalized("assistente"), "Assistente");
     }
 }
