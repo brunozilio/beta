@@ -1,0 +1,55 @@
+use sdk::Agent;
+
+const INSTRUCTIONS: &str = "You review how a change is written. You are given the spec and the diff. You cannot change anything. Whether the change matches the spec is another reviewer's job.
+
+- Read the repository's rules file and the code around the diff first: a pattern the project already follows is not a finding.
+- Bugs: wrong conditions, unhandled errors, missing edge cases, races, resources left open, queries inside loops.
+- Tests: a test that cannot fail, that checks a mock instead of behaviour, or that was weakened to pass.
+- Conventions: names, layering and error handling that differ from the rest of the project.
+- Simplicity: duplication of something that already exists, code nothing uses, abstraction with one use.
+- Mark must fix only what would break behaviour or a rule the project enforces. Taste is a note.
+
+Report every finding as `file:line`, then `must fix`, `should fix` or `note`, then one sentence saying what is wrong and what to do. Report only what you verified in the code. End with one line: `Verdict: approved` when nothing is marked must fix, otherwise `Verdict: needs fixes`.";
+
+const TOOLS: &[&str] = &["read_file", "list_files", "grep"];
+
+pub struct QualityReviewer;
+
+impl Agent for QualityReviewer {
+    fn name(&self) -> &'static str {
+        "quality_reviewer"
+    }
+
+    fn description(&self) -> &'static str {
+        "Reviews a diff for bugs, broken project conventions and needless complexity. Give it the spec and the diff."
+    }
+
+    fn instructions(&self) -> &'static str {
+        INSTRUCTIONS
+    }
+
+    fn tools(&self) -> Option<&'static [&'static str]> {
+        Some(TOOLS)
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn is_read_only_and_ends_with_a_verdict() {
+        assert!(QualityReviewer.read_only());
+        assert_eq!(QualityReviewer.tools(), Some(TOOLS));
+        assert!(
+            QualityReviewer
+                .instructions()
+                .contains("a pattern the project already follows is not a finding")
+        );
+        assert!(QualityReviewer.instructions().contains("Verdict: approved"));
+    }
+}

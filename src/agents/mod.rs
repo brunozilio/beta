@@ -1,6 +1,9 @@
 mod explore;
 mod general_purpose;
 mod main;
+mod quality_reviewer;
+mod security_reviewer;
+mod spec_reviewer;
 
 use sdk::Agent;
 
@@ -9,6 +12,9 @@ pub fn all() -> Vec<Box<dyn Agent>> {
         Box::new(main::Main),
         Box::new(explore::Explore),
         Box::new(general_purpose::GeneralPurpose),
+        Box::new(spec_reviewer::SpecReviewer),
+        Box::new(quality_reviewer::QualityReviewer),
+        Box::new(security_reviewer::SecurityReviewer),
     ]
 }
 

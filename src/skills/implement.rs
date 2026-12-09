@@ -1,0 +1,44 @@
+use sdk::Skill;
+
+const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the contract: build what it says, nothing more and nothing less.
+
+1. Read `specs/changes/<task id>.md` whole. If it does not end with `Ready for an agent: yes`, or the person has not approved it, stop and say so.
+2. Work on a branch named exactly after the task id, created from the integration branch (`develop` when the repository has one). Never commit on the integration branch.
+3. Follow the patterns already in the code. Read a neighbour of every file you create.
+4. Write the tests with the code: unit tests for the logic and an integration test for each contract in the spec. Every acceptance criterion needs a test that fails without the change.
+5. Run the project's checks with bash and read the whole output. No criterion is done without the command you ran and what it printed.
+6. When the change alters what a service does, update its living description `specs/<service>.md` on the same branch.
+7. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code.
+8. Commit in small Conventional Commits. Do not push and do not open the pull request: review comes first.
+9. Finish with a report: each acceptance criterion, the test that proves it and the evidence you saw.";
+
+pub struct Implement;
+
+impl Skill for Implement {
+    fn name(&self) -> &'static str {
+        "implement"
+    }
+
+    fn description(&self) -> &'static str {
+        "Implement an approved change spec on the task branch, with tests and evidence."
+    }
+
+    fn instructions(&self) -> &'static str {
+        INSTRUCTIONS
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asks_for_evidence_for_every_criterion() {
+        assert_eq!(Implement.name(), "implement");
+        assert!(
+            Implement
+                .instructions()
+                .contains("No criterion is done without the command you ran")
+        );
+    }
+}

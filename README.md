@@ -17,6 +17,19 @@ Na primeira vez a sessão abre sem modelo: conecte um provedor com `/login` e es
 
 As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
 
+## Fluxo de uma tarefa
+
+Quatro skills levam uma tarefa da intenção ao pull request. Cada uma é um comando na sessão:
+
+| Comando | O que faz | Onde o humano entra |
+|---|---|---|
+| `/spec` | Escreve a spec da mudança em `specs/changes/<id da tarefa>.md`: intenção, critérios de aceite, contrato entre serviços, serviços e ordem de merge, cenários de teste, o que a mudança toca, classe de risco e perguntas em aberto | Aprova a spec antes de qualquer código |
+| `/implement` | Implementa a spec aprovada na branch com o id da tarefa, com testes e a evidência de cada critério | Só se a spec estiver errada ou incompleta |
+| `/review` | Entrega a spec e o diff a três agentes independentes (`spec_reviewer`, `quality_reviewer`, `security_reviewer`), corrige e revisa de novo | Só se os revisores discordarem ou não convergirem |
+| `/deliver` | Atualiza a branch, roda os checks, abre o pull request e acompanha a esteira | Revisa e faz o merge: o agente nunca faz |
+
+A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
+
 ## Configuração dos provedores
 
 O [config.toml](config.toml) na raiz guarda os valores de que cada provedor parte: client id do OAuth, endereços, portas, versões e escopos, uma tabela por provedor. Ele é embutido no programa na compilação, então mudar um valor ali vale a partir do próximo `make run`.
