@@ -53,6 +53,7 @@ pub fn model(provider: &str, item: &Value, fields: &Fields) -> Option<Model> {
         effective_context_window_percent: positive(item.at("effective_context_window_percent")),
         reasoning_levels: levels(item),
         endpoints: Vec::new(),
+        ..Capabilities::default()
     });
     Some(found)
 }

@@ -9,6 +9,8 @@ pub struct Capabilities {
     pub effective_context_window_percent: Option<u64>,
     pub reasoning_levels: Vec<String>,
     pub endpoints: Vec<String>,
+    pub bytes: Option<u64>,
+    pub complete: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
