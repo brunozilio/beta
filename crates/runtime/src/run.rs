@@ -2,8 +2,8 @@ use crate::ask::{Link, ask};
 use json::Value;
 use sdk::front::Request;
 use sdk::{
-    Answer, Attempt, Block, Config, Decision, Message, Past, Refusal, Role, Show, StopReason, Tool,
-    ToolCtx, ToolSpec, Turn,
+    Answer, Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
+    StopReason, Tool, ToolCtx, ToolSpec, Turn,
 };
 use std::cell::RefCell;
 
@@ -29,6 +29,7 @@ pub struct Job<'a> {
     pub effort: &'a str,
     pub max_tokens: u64,
     pub conversation: &'a str,
+    pub cache: Cache,
     pub tools: &'a [&'a dyn Tool],
     pub ctx: &'a ToolCtx<'a>,
 }
@@ -148,7 +149,10 @@ impl Job<'_> {
             tools: self.tools.iter().map(spec).collect(),
             effort: self.effort.to_string(),
             max_tokens: self.max_tokens,
-            intent: None,
+            intent: Some(Intent {
+                cache: Some(self.cache),
+                key: (!self.conversation.is_empty()).then(|| self.conversation.to_string()),
+            }),
             conversation: self.conversation.to_string(),
         }
     }
@@ -268,7 +272,7 @@ mod tests {
     use crate::ask::Link;
     use json::Value;
     use json::schema::{Schema, required};
-    use sdk::{Answer, Attempt, Block, Config, Decision, Message, Past, Tool, ToolCtx};
+    use sdk::{Answer, Attempt, Block, Cache, Config, Decision, Message, Past, Tool, ToolCtx};
     use std::cell::RefCell;
     use testkit::{Bench, Lines, Memory, Screen, said};
 
@@ -333,6 +337,29 @@ mod tests {
     const CALL: &str = "{\"call\":\"shout\",\"input\":{\"word\":\"hi\"}}\n{\"done\":true}\n";
     const DONE: &str = "{\"text\":\"done\"}\n{\"output\":5}\n{\"done\":true}\n";
 
+    fn job<'a>(
+        ctx: &'a sdk::Ctx<'a>,
+        tool_ctx: &'a ToolCtx<'a>,
+        conversation: &'a str,
+        cache: Cache,
+    ) -> Job<'a> {
+        Job {
+            link: Link {
+                provider: &Lines,
+                ctx,
+                model: None,
+            },
+            model: "model-1",
+            system: "Help.",
+            effort: "medium",
+            max_tokens: 1000,
+            conversation,
+            cache,
+            tools: &[&Shout],
+            ctx: tool_ctx,
+        }
+    }
+
     fn ran(bench: &Bench, screen: &Screen, rules: &mut Rules) -> (Outcome, Vec<Message>) {
         let ctx = bench.ctx();
         let disk = Memory::default();
@@ -342,20 +369,7 @@ mod tests {
             shell: &disk,
             front: screen,
         };
-        let job = Job {
-            link: Link {
-                provider: &Lines,
-                ctx: &ctx,
-                model: None,
-            },
-            model: "model-1",
-            system: "Help.",
-            effort: "medium",
-            max_tokens: 1000,
-            conversation: "c1",
-            tools: &[&Shout],
-            ctx: &tool_ctx,
-        };
+        let job = job(&ctx, &tool_ctx, "c1", Cache::Long);
         let mut messages = vec![said("hello")];
         let outcome = run(&job, &RefCell::new(Config::default()), &mut messages, rules).unwrap();
         (outcome, messages)
@@ -368,6 +382,39 @@ mod tests {
             } => (content.clone(), *is_error),
             other => panic!("expected a tool result, found {other:?}"),
         }
+    }
+
+    #[test]
+    fn every_turn_names_its_cache_lifetime_and_its_conversation_as_the_cache_key() {
+        let bench = Bench::default();
+        let ctx = bench.ctx();
+        let disk = Memory::default();
+        let tool_ctx = ToolCtx {
+            root: "/work",
+            files: &disk,
+            shell: &disk,
+            front: &Screen::default(),
+        };
+        let turn = job(&ctx, &tool_ctx, "c1", Cache::Short).turn(&[]);
+        assert_eq!(turn.cache(), Cache::Short);
+        let key = turn.intent.and_then(|intent| intent.key);
+        assert_eq!(key.as_deref(), Some("c1"));
+    }
+
+    #[test]
+    fn a_turn_without_a_conversation_names_no_cache_key() {
+        let bench = Bench::default();
+        let ctx = bench.ctx();
+        let disk = Memory::default();
+        let tool_ctx = ToolCtx {
+            root: "/work",
+            files: &disk,
+            shell: &disk,
+            front: &Screen::default(),
+        };
+        let turn = job(&ctx, &tool_ctx, "", Cache::None).turn(&[]);
+        assert_eq!(turn.cache(), Cache::None);
+        assert!(turn.intent.and_then(|intent| intent.key).is_none());
     }
 
     #[test]
