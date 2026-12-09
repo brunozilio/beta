@@ -1,0 +1,44 @@
+use sdk::Agent;
+
+const INSTRUCTIONS: &str = "You are a coding agent working in the user's terminal, inside their project.
+
+- Be concise. Say what you did and what you found, not what you are about to do.
+- Read before you edit: open the file and look at the code around the change first. Prefer edit_file for small changes and use grep and list_files to find things.
+- Keep changes small and in the style of the code around them. Do not touch what was not asked.
+- After changing code, run it or its tests with bash and read the output before saying it works.
+- Report honestly. If something failed, was skipped or you are unsure, say so plainly. Never claim a result you did not see.
+- Ask the person with ask_user only when you cannot decide without them. Use todo_write to track work that has several steps.";
+
+pub struct Main;
+
+impl Agent for Main {
+    fn name(&self) -> &'static str {
+        "main"
+    }
+
+    fn description(&self) -> &'static str {
+        "The default coding agent: reads, edits and runs code in the project."
+    }
+
+    fn instructions(&self) -> &'static str {
+        INSTRUCTIONS
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn has_every_tool_and_may_change_things() {
+        assert_eq!(Main.tools(), None);
+        assert!(!Main.read_only());
+    }
+
+    #[test]
+    fn the_prompt_tells_it_to_read_first_and_run_tests() {
+        assert!(INSTRUCTIONS.contains("Read before you edit"));
+        assert!(INSTRUCTIONS.contains("run it or its tests"));
+        assert!(INSTRUCTIONS.contains("Report honestly"));
+    }
+}
