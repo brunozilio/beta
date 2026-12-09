@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::connectors;
 use crate::screen::lock;
 use std::io::Write;
 use std::sync::atomic::Ordering;
@@ -6,7 +7,8 @@ use ui::theme;
 
 const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
-pub const COMMANDS: [(&str, &str); 13] = [
+pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
+pub const COMMANDS: [(&str, &str); 14] = [
     ("help", "list the commands"),
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
@@ -22,6 +24,10 @@ pub const COMMANDS: [(&str, &str); 13] = [
         "connect a provider: /login <provider> signs in, /login <provider> key asks for an API key",
     ),
     ("logout", "disconnect a provider"),
+    (
+        "connector",
+        "list the connected services, or connect an MCP server: /connector add <name> <url> [TOKEN_VARIABLE]",
+    ),
     ("resume", "continue an earlier conversation"),
     ("skills", "list the skills"),
     (
@@ -63,6 +69,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "effort" => effort(app, args),
         "login" => login(app, args),
         "logout" => logout(app, args),
+        "connector" => connectors::handle(app, args),
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
         "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),

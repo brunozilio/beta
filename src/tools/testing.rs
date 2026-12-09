@@ -121,27 +121,57 @@ impl Front for RecordingFront {
 }
 
 pub type Sent = (String, Vec<(String, String)>, String);
+type Said = (Reply, Vec<(String, String)>);
 
 #[derive(Default)]
 pub struct ScriptedHttp {
-    replies: Mutex<VecDeque<Reply>>,
+    replies: Mutex<VecDeque<Said>>,
     pub calls: Mutex<Vec<Sent>>,
+}
+
+impl ScriptedHttp {
+    pub fn says(&self, status: u16, body: &str, headers: &[(&str, &str)]) {
+        let reply = Reply {
+            status,
+            body: body.to_string(),
+        };
+        let owned = |(name, value): &(&str, &str)| ((*name).to_string(), (*value).to_string());
+        let headers = headers.iter().map(owned).collect();
+        self.replies.lock().unwrap().push_back((reply, headers));
+    }
+
+    fn next(&self, url: &str, headers: &Headers, body: &str) -> Result<(Reply, Head), String> {
+        let sent = (url.to_string(), headers.to_vec(), body.to_string());
+        self.calls.lock().unwrap().push(sent);
+        let next = self.replies.lock().unwrap().pop_front();
+        let (reply, headers) = next.ok_or_else(|| "no scripted reply".to_string())?;
+        let head = Head {
+            status: reply.status,
+            headers,
+        };
+        Ok((reply, head))
+    }
 }
 
 impl Http for ScriptedHttp {
     fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
-        let sent = (url.to_string(), headers.to_vec(), body.to_string());
-        self.calls.lock().unwrap().push(sent);
-        let next = self.replies.lock().unwrap().pop_front();
-        next.ok_or_else(|| "no scripted reply".to_string())
+        self.next(url, headers, body).map(|(reply, _)| reply)
     }
 
     fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String> {
         self.post(url, headers, "")
     }
 
-    fn stream(&self, _: &str, _: &Headers, _: &str, _: Chunks) -> Result<Head, String> {
-        Err("no scripted stream".to_string())
+    fn stream(
+        &self,
+        url: &str,
+        headers: &Headers,
+        body: &str,
+        chunks: Chunks,
+    ) -> Result<Head, String> {
+        let (reply, head) = self.next(url, headers, body)?;
+        chunks(&head, reply.body.as_bytes());
+        Ok(head)
     }
 }
 
@@ -163,11 +193,7 @@ impl Rig {
     }
 
     pub fn http_says(self, status: u16, body: &str) -> Self {
-        let reply = Reply {
-            status,
-            body: body.to_string(),
-        };
-        self.http.replies.lock().unwrap().push_back(reply);
+        self.http.says(status, body, &[]);
         self
     }
 

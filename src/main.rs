@@ -1,5 +1,6 @@
 mod app;
 mod commands;
+mod connectors;
 #[cfg(test)]
 mod mock;
 mod screen;

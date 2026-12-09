@@ -4,10 +4,12 @@ use builtin::tools::connector;
 use harness::{Host, Outcome, Parts, Session};
 use sdk::ports::Files;
 use sdk::{Guardrail, Kind, Platform, Refusal};
+use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::env;
 use std::io::{IsTerminal, Write};
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -30,6 +32,7 @@ pub struct App<'a, W: Write + Send> {
     pub screen: &'a Screen<W>,
     pub host: &'a Host<'a>,
     pub session: Session<'a>,
+    pub services: connector::Shared,
     pub interactive: bool,
     pub queue: VecDeque<String>,
 }
@@ -43,7 +46,7 @@ fn home() -> Result<String, String> {
     Ok(format!("{home}/.beta"))
 }
 
-pub fn parts(services: Vec<connector::Service>) -> Parts {
+pub fn parts(services: &connector::Shared) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     Parts {
@@ -105,9 +108,11 @@ pub fn run() -> Result<(), String> {
     };
     let variable = |name: &str| env::var(name).ok();
     let config = format!("{}/config.json", host.home);
-    let services = connector::load(host.files, &config, &variable)?;
-    let session = Session::open(parts(services), rails(host.files, &host.root), &host)?;
-    let mut app = App::new(ui, &screen, &host, session, interactive);
+    let services = Rc::new(RefCell::new(connector::load(
+        host.files, &config, &variable,
+    )?));
+    let session = Session::open(parts(&services), rails(host.files, &host.root), &host)?;
+    let mut app = App::new(ui, &screen, &host, (session, services), interactive);
     app.welcome(&host.root)?;
     app.repl()
 }
@@ -124,7 +129,7 @@ impl<'a, W: Write + Send> App<'a, W> {
         ui: Ui<W>,
         screen: &'a Screen<W>,
         host: &'a Host<'a>,
-        session: Session<'a>,
+        (session, services): (Session<'a>, connector::Shared),
         interactive: bool,
     ) -> Self {
         let app = App {
@@ -132,6 +137,7 @@ impl<'a, W: Write + Send> App<'a, W> {
             screen,
             host,
             session,
+            services,
             interactive,
             queue: VecDeque::new(),
         };
@@ -157,6 +163,7 @@ impl<'a, W: Write + Send> App<'a, W> {
                 "model",
             ),
             listed(plain(&commands::EFFORTS), "effort"),
+            listed(plain(&commands::CONNECTOR_ACTIONS), "connector"),
             listed(
                 providers
                     .iter()

@@ -405,6 +405,15 @@ impl<'a> Session<'a> {
         Ok(Some(text))
     }
 
+    pub fn connectors(&self) -> &[json::Value] {
+        self.saved.connectors()
+    }
+
+    pub fn set_connectors(&mut self, connectors: Vec<json::Value>) -> Result<(), String> {
+        self.saved.set_connectors(connectors);
+        self.save()
+    }
+
     pub fn config_path(&self) -> String {
         format!("{}/config.json", self.host.home)
     }
