@@ -175,8 +175,14 @@ pub struct Folded {
     pub done: bool,
 }
 
+impl Default for Folded {
+    fn default() -> Self {
+        Folded::new()
+    }
+}
+
 impl Folded {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Folded {
             blocks: Vec::new(),
             stop: StopReason::EndTurn,

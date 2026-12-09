@@ -5,6 +5,7 @@ pub mod common;
 pub mod event_stream;
 pub mod messages;
 pub mod responses;
+pub mod text_calls;
 
 use crate::jv::Jv;
 use json::Value;
@@ -26,6 +27,7 @@ pub enum Wire {
     Chat,
     CloudCode,
     EventStream,
+    TextCalls,
 }
 
 enum Machine {
@@ -34,6 +36,7 @@ enum Machine {
     Chat(chat::Fold),
     CloudCode(cloud_code::Fold),
     EventStream(event_stream::Fold),
+    TextCalls(text_calls::Fold),
 }
 
 pub struct Fold {
@@ -49,6 +52,7 @@ impl Machine {
             Machine::Chat(fold) => fold.over,
             Machine::CloudCode(fold) => fold.over,
             Machine::EventStream(fold) => fold.over,
+            Machine::TextCalls(fold) => fold.over(),
         }
     }
 
@@ -59,6 +63,7 @@ impl Machine {
             Machine::Chat(fold) => chat::step(fold, frame, out),
             Machine::CloudCode(fold) => cloud_code::step(fold, frame, out),
             Machine::EventStream(fold) => event_stream::step(fold, frame, out),
+            Machine::TextCalls(fold) => text_calls::step(fold, frame, out),
         }
     }
 
@@ -69,6 +74,7 @@ impl Machine {
             Machine::Chat(fold) => chat::end(fold, out),
             Machine::CloudCode(fold) => cloud_code::end(fold, out),
             Machine::EventStream(fold) => event_stream::end(fold, out),
+            Machine::TextCalls(fold) => text_calls::end(fold, out),
         }
     }
 }
@@ -81,9 +87,20 @@ impl Fold {
             Wire::Chat => Machine::Chat(chat::Fold::new(seed)),
             Wire::CloudCode => Machine::CloudCode(cloud_code::Fold::default()),
             Wire::EventStream => Machine::EventStream(event_stream::Fold::new(model)),
+            Wire::TextCalls => Machine::TextCalls(text_calls::Fold::new(seed, Vec::new())),
         };
         Fold {
             machine,
+            failed: false,
+        }
+    }
+
+    pub fn for_turn(wire: Wire, model: Option<&Model>, seed: String, turn: &Turn) -> Self {
+        if wire != Wire::TextCalls {
+            return Fold::new(wire, model, seed);
+        }
+        Fold {
+            machine: Machine::TextCalls(text_calls::Fold::new(seed, text_calls::kinds_of(turn))),
             failed: false,
         }
     }
@@ -135,7 +152,7 @@ impl Wire {
         match self {
             Wire::Messages => messages::body(turn),
             Wire::Responses => responses::body(turn),
-            Wire::Chat => chat::body(turn),
+            Wire::Chat | Wire::TextCalls => chat::body(turn),
             Wire::CloudCode => cloud_code::body(turn, &random.uuid()),
             Wire::EventStream => event_stream::body(turn),
         }
@@ -145,7 +162,7 @@ impl Wire {
         match self {
             Wire::Messages => messages::classify(status, text),
             Wire::Responses => responses::classify(status, text),
-            Wire::Chat => chat::classify(status, text),
+            Wire::Chat | Wire::TextCalls => chat::classify(status, text),
             Wire::CloudCode => cloud_code::classify(status, text),
             Wire::EventStream => event_stream::classify(status, text),
         }
@@ -212,7 +229,7 @@ pub fn encode_with(
         url,
         headers,
         body,
-        state: State::new(Fold::new(wire, input.model, random.token(8))),
+        state: State::new(Fold::for_turn(wire, input.model, random.token(8), turn)),
         framing: wire.framing(),
     })
 }
