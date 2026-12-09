@@ -65,9 +65,14 @@ dependencies = [
 name = "super"
 version = "0.1.0"
 dependencies = [
+ "guardrails",
+ "harness",
  "json",
+ "llm",
+ "local",
  "sdk",
  "sys",
+ "testkit",
  "ui",
 ]
 

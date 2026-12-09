@@ -1,80 +1,188 @@
+use crate::commands;
+use crate::mock::{self, Mock, Offline};
+use crate::screen::{Announced, Screen, Ui, lock};
+use harness::{Host, Parts, Session};
+use sdk::{Kind, Platform, Refusal};
 use std::collections::VecDeque;
 use std::env;
 use std::io::{IsTerminal, Write};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::thread::{self, ScopedJoinHandle};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Duration;
-
+use ui::editor::MenuEntry;
 use ui::terminal::{Event, Terminal};
-use ui::theme::{self, BULLET, STAR, Theme};
-
-use crate::commands;
-use crate::data;
-use crate::play::{Player, Stop};
-use crate::script::Step;
+use ui::theme::STAR;
 
 const POLL: Duration = Duration::from_millis(8);
-const PACE: Duration = Duration::from_millis(22);
+const PACE: Duration = Duration::from_millis(18);
 const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
-const CRASHED: &str = "the turn crashed. Restart and try again.";
-const NO_REWIND: &str = "Nothing to rewind: this build runs on mock data.";
-const BTW: &str = "/btw ";
+const NO_REWIND: &str = "Rewinding is not part of this harness yet.";
+const HOME_VARIABLE: &str = "SUPER_HOME";
 
-pub type Ui<W> = Arc<Mutex<Terminal<W>>>;
-
-pub fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
-    value.lock().unwrap_or_else(|e| e.into_inner())
+pub struct App<'a, W: Write + Send> {
+    pub ui: Ui<W>,
+    pub screen: &'a Screen<W>,
+    pub session: Session<'a>,
+    pub interactive: bool,
+    pub queue: VecDeque<String>,
 }
 
-pub struct Session<W: Write> {
-    pub ui: Ui<W>,
-    pub interactive: bool,
-    pub pace: Duration,
-    pub model: String,
-    pub effort: String,
-    pub used: u64,
-    pub queue: VecDeque<String>,
-    pub next: usize,
-    pub allowed: Mutex<Vec<String>>,
+fn home() -> Result<String, String> {
+    if let Ok(chosen) = env::var(HOME_VARIABLE) {
+        return Ok(chosen);
+    }
+    let home = env::var("HOME")
+        .map_err(|_| format!("set HOME or {HOME_VARIABLE} to choose where the settings live"))?;
+    Ok(format!("{home}/.super"))
+}
+
+pub fn parts() -> Parts {
+    let mut providers = llm::registry::registry();
+    providers.push(Box::new(Mock));
+    Parts {
+        providers,
+        tools: builtin::tools::all(),
+        agents: builtin::agents::all(),
+        skills: builtin::skills::all(),
+        modes: builtin::modes::all(),
+    }
 }
 
 pub fn run() -> Result<(), String> {
     sys::brand::detect();
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    let ui = Arc::new(Mutex::new(Terminal::open(data::menu())));
-    let mut session = Session::new(ui, interactive, PACE);
-    session.welcome()?;
-    session.repl()
+    let home = home()?;
+    local::private_folder(Path::new(&home))?;
+    let root = env::current_dir()
+        .map_err(|error| format!("the current folder is not readable: {error}"))?;
+    let machine = local::Machine::new(Path::new(&home));
+    let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
+    let screen = Screen::new(Arc::clone(&ui));
+    let http = Offline {
+        real: &machine.http,
+        pace: PACE,
+    };
+    let browser = Announced {
+        real: &machine.browser,
+        screen: &screen,
+    };
+    let host = Host {
+        files: &machine.files,
+        shell: &machine.shell,
+        front: &screen,
+        http: &http,
+        clock: &machine.clock,
+        random: &machine.random,
+        browser: &browser,
+        callback: &machine.callback,
+        process: &machine.process,
+        install: &machine.installer,
+        platform: Platform {
+            os: env::consts::OS.to_string(),
+            arch: env::consts::ARCH.to_string(),
+        },
+        root: root.to_string_lossy().into_owned(),
+        home,
+    };
+    let session = Session::open(parts(), guardrails::standard(), &host)?;
+    let mut app = App::new(ui, &screen, session, interactive)?;
+    app.welcome(&host.root)?;
+    app.repl()
 }
 
-impl<W: Write + Send> Session<W> {
-    pub fn new(ui: Ui<W>, interactive: bool, pace: Duration) -> Session<W> {
-        {
-            let mut term = lock(&ui);
-            term.set_arguments(data::arguments());
-            term.set_files(data::files());
+fn entry(name: &str, description: &str) -> MenuEntry {
+    MenuEntry {
+        name: name.to_string(),
+        description: description.to_string(),
+    }
+}
+
+impl<'a, W: Write + Send> App<'a, W> {
+    pub fn new(
+        ui: Ui<W>,
+        screen: &'a Screen<W>,
+        mut session: Session<'a>,
+        interactive: bool,
+    ) -> Result<Self, String> {
+        if session.model().is_empty() {
+            session.connect(mock::ID, &[("key".to_string(), "demo".to_string())])?;
+            session.set_model(mock::MODEL)?;
         }
-        Session {
+        let app = App {
             ui,
+            screen,
+            session,
             interactive,
-            pace,
-            model: data::MODELS[0].to_string(),
-            effort: data::DEFAULT_EFFORT.to_string(),
-            used: data::STARTING_CONTEXT,
             queue: VecDeque::new(),
-            next: 0,
-            allowed: Mutex::new(Vec::new()),
-        }
+        };
+        app.menus(&[]);
+        let modes = app.session.modes();
+        let footers = modes.iter().map(|(_, footer)| (*footer).to_string());
+        lock(&app.ui).set_modes(footers.collect());
+        Ok(app)
     }
 
-    pub fn welcome(&self) -> Result<(), String> {
+    pub fn menus(&self, models: &[String]) {
+        let skills = self.session.skills();
+        let commands = commands::COMMANDS.iter().chain(skills.iter());
+        let plain = |names: &[&str]| names.iter().map(|name| entry(name, "")).collect();
+        let listed = |entries: Vec<MenuEntry>, name: &str| (name.to_string(), entries);
+        let providers = self.session.providers();
+        let sessions = self.session.sessions();
+        let mut term = lock(&self.ui);
+        term.set_menu(commands.map(|(name, about)| entry(name, about)).collect());
+        term.set_arguments(vec![
+            listed(
+                models.iter().map(|model| entry(model, "")).collect(),
+                "model",
+            ),
+            listed(plain(&commands::EFFORTS), "effort"),
+            listed(
+                mock::SCENARIOS
+                    .iter()
+                    .map(|each| entry(each.name, each.description))
+                    .collect(),
+                "demo",
+            ),
+            listed(
+                providers
+                    .iter()
+                    .map(|each| entry(each.info.id, each.info.label))
+                    .collect(),
+                "login",
+            ),
+            listed(
+                providers
+                    .iter()
+                    .map(|each| entry(each.info.id, each.info.label))
+                    .collect(),
+                "logout",
+            ),
+            listed(
+                sessions
+                    .iter()
+                    .map(|each| entry(&each.id, &each.title))
+                    .collect(),
+                "resume",
+            ),
+        ]);
+    }
+
+    pub fn welcome(&self, root: &str) -> Result<(), String> {
         let mut term = lock(&self.ui);
         let theme = *term.theme();
+        let mock = self.session.model() == mock::MODEL;
+        let tip = if mock {
+            "  mock model · /demo plays a scenario · /login connects a real provider"
+        } else {
+            "  /help lists the commands"
+        };
         let lines = [
             format!("{} {}", theme.accent(STAR), theme.bold(sys::brand::name())),
-            theme.dim(&format!("  {} · {}", place(), data::SESSION_ID)),
-            theme.dim("  mock data · /demo plays a scenario · /help lists the commands"),
+            theme.dim(&format!("  {root} · {}", self.session.model())),
+            theme.dim(tip),
         ];
         term.print(&lines.join("\n"))
     }
@@ -116,151 +224,91 @@ impl<W: Write + Send> Session<W> {
                     lock(&self.ui).echo(&text)?;
                     return Ok(Some(text));
                 }
-                Event::Rewind => self.notice(NO_REWIND)?,
+                Event::Rewind => self.screen.notice(NO_REWIND)?,
                 Event::Eof | Event::Interrupt => return Ok(None),
-                Event::CycleMode(_) | Event::Unqueue | Event::Tick => thread::sleep(POLL),
+                Event::CycleMode(mode) => self.session.mode().store(mode, Ordering::SeqCst),
+                Event::Unqueue | Event::Tick => thread::sleep(POLL),
             }
         }
     }
 
     pub fn hint(&self) -> String {
-        format!("{} · {}% context", self.model, self.context_percent())
+        format!(
+            "{} · {}% context",
+            self.session.model(),
+            self.context_percent()
+        )
     }
 
     pub fn context_percent(&self) -> u64 {
-        ((self.used as f64 / data::WINDOW as f64) * 100.0).round() as u64
+        let window = self.session.window().max(1);
+        (self.session.used() * 100 / window).min(100)
     }
 
-    pub fn notice(&self, text: &str) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let single = !text.contains('\n') && !text.contains('\x1b');
-        let lines: Vec<String> = match single {
-            true => vec![theme.dim(text)],
-            false => text.split('\n').map(str::to_string).collect(),
-        };
-        term.attach(&theme::branch(&theme, &lines))
-    }
-
-    pub fn turn(&mut self, steps: &[Step]) -> Result<Stop, String> {
+    pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
         lock(&self.ui).begin_turn()?;
-        let cancel = AtomicBool::new(false);
-        let spent = AtomicU64::new(0);
-        let player = Player {
-            ui: &self.ui,
-            cancel: &cancel,
-            allowed: &self.allowed,
-            spent: &spent,
-            pace: self.pace,
+        self.screen.cancel(false);
+        let done = AtomicBool::new(false);
+        let mode = self.session.mode();
+        let (ui, screen, queue) = (&self.ui, self.screen, &mut self.queue);
+        let session = &mut self.session;
+        let (result, pumped) = if self.interactive {
+            thread::scope(|scope| {
+                let pumping = scope.spawn(|| pump(ui, queue, screen, &mode, &done));
+                let result = session.send(text, extra);
+                done.store(true, Ordering::SeqCst);
+                (result, pumping.join().unwrap_or(Ok(())))
+            })
+        } else {
+            (session.send(text, extra), Ok(()))
         };
-        let stop = match self.interactive {
-            true => pumped(&self.ui, &mut self.queue, &cancel, || player.play(steps)),
-            false => player.play(steps),
-        };
-        lock(&self.ui).end_turn()?;
-        self.used = (self.used + data::TURN_INPUT + spent.load(Ordering::SeqCst)).min(data::WINDOW);
-        if stop == Ok(Stop::Cancelled) {
-            lock(&self.ui).print(INTERRUPTED)?;
+        {
+            let mut term = lock(&self.ui);
+            term.end_stream()?;
+            term.end_turn()?;
         }
-        stop
+        pumped?;
+        match result {
+            Ok(outcome) if outcome.cancelled => lock(&self.ui).print(INTERRUPTED),
+            Ok(_) => Ok(()),
+            Err(refusal) => Err(advice(&refusal)),
+        }
     }
 }
 
-fn pumped<W: Write + Send>(
-    ui: &Ui<W>,
-    queue: &mut VecDeque<String>,
-    cancel: &AtomicBool,
-    work: impl FnOnce() -> Result<Stop, String> + Send,
-) -> Result<Stop, String> {
-    thread::scope(|scope| {
-        let worker = scope.spawn(work);
-        let pumping = pump(ui, queue, cancel, &worker);
-        if pumping.is_err() {
-            cancel.store(true, Ordering::SeqCst);
-        }
-        let stop = worker.join().unwrap_or_else(|_| Err(CRASHED.to_string()));
-        pumping.and(stop)
-    })
+fn advice(refusal: &Refusal) -> String {
+    let next = match refusal.kind {
+        Kind::Unauthorized => " Connect again with /login.",
+        Kind::TooLong => " Start a new conversation with /clear.",
+        Kind::Overloaded => " The model is busy; try again in a moment.",
+        Kind::Network => " Check the connection and send the message again.",
+        Kind::Provider => "",
+    };
+    format!("{refusal}.{next}")
 }
 
 fn pump<W: Write>(
     ui: &Ui<W>,
     queue: &mut VecDeque<String>,
-    cancel: &AtomicBool,
-    worker: &ScopedJoinHandle<'_, Result<Stop, String>>,
+    screen: &Screen<W>,
+    mode: &AtomicUsize,
+    done: &AtomicBool,
 ) -> Result<(), String> {
-    while !worker.is_finished() {
-        let event = lock(ui).poll_event()?;
+    while !done.load(Ordering::SeqCst) {
+        let event = lock(ui).poll_event();
+        let event = event.inspect_err(|_| screen.cancel(true))?;
         match event {
-            Event::Line(text) => match text.strip_prefix(BTW) {
-                Some(question) => aside(ui, question.trim())?,
-                None => {
-                    queue.push_back(text);
-                    lock(ui).set_queued(queue.iter().cloned().collect())?;
-                }
-            },
+            Event::Line(text) => {
+                queue.push_back(text);
+                lock(ui).set_queued(queue.iter().cloned().collect())?;
+            }
             Event::Unqueue => {
                 queue.pop_back();
             }
-            Event::Interrupt => cancel.store(true, Ordering::SeqCst),
-            Event::CycleMode(_) | Event::Eof | Event::Rewind | Event::Tick => thread::sleep(POLL),
+            Event::Interrupt => screen.cancel(true),
+            Event::CycleMode(chosen) => mode.store(chosen, Ordering::SeqCst),
+            Event::Eof | Event::Rewind | Event::Tick => thread::sleep(POLL),
         }
     }
     Ok(())
-}
-
-fn aside<W: Write>(ui: &Ui<W>, question: &str) -> Result<(), String> {
-    let mut term = lock(ui);
-    let theme = *term.theme();
-    term.print(&aside_text(&theme, question, data::ASIDE))
-}
-
-fn aside_text(theme: &Theme, question: &str, answer: &str) -> String {
-    let heading = format!("{BULLET} {}", theme.dim(&format!("/btw {question}")));
-    let lines: Vec<String> = answer.split('\n').map(str::to_string).collect();
-    format!("{heading}\n{}", theme::branch(theme, &lines))
-}
-
-fn place() -> String {
-    let cwd = env::current_dir()
-        .map(|path| path.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    match env::var("HOME") {
-        Ok(home) if !home.is_empty() && cwd.starts_with(&home) => {
-            format!("~{}", &cwd[home.len()..])
-        }
-        _ => cwd,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::aside_text;
-    use crate::sink;
-    use ui::theme::{Level, Theme, strip};
-
-    #[test]
-    fn the_hint_names_the_model_and_how_full_the_context_is() {
-        let (mut session, _) = sink::session();
-        session.used = 50_000;
-        assert_eq!(session.hint(), "claude/claude-opus-5-5 · 25% context");
-    }
-
-    #[test]
-    fn the_welcome_says_the_data_is_mock() {
-        let (session, sink) = sink::session();
-        session.welcome().unwrap();
-        let shown = strip(&sink.text());
-        assert!(shown.contains("✻ super"));
-        assert!(shown.contains("mock data"));
-    }
-
-    #[test]
-    fn an_aside_repeats_the_question_above_its_answer() {
-        let theme = Theme::new(Level::Plain);
-        assert_eq!(
-            aside_text(&theme, "why?", "because"),
-            "⏺ /btw why?\n  ⎿  because"
-        );
-    }
 }

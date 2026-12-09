@@ -41,10 +41,17 @@ name = "super"
 path = "src/main.rs"
 
 [dependencies]
+guardrails = { path = "crates/guardrails" }
+harness = { path = "crates/harness" }
 json = { path = "crates/json" }
+llm = { path = "crates/llm" }
+local = { path = "crates/local" }
 sdk = { path = "crates/sdk" }
 sys = { path = "crates/sys" }
 ui = { path = "crates/ui" }
+
+[dev-dependencies]
+testkit = { path = "crates/testkit" }
 
 [lints]
 workspace = true

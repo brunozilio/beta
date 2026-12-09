@@ -1,10 +1,9 @@
 mod app;
 mod commands;
-mod data;
-mod play;
-mod script;
+mod mock;
+mod screen;
 #[cfg(test)]
-mod sink;
+mod tests;
 
 use std::io::Write;
 use std::process::ExitCode;

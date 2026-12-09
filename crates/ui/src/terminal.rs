@@ -70,41 +70,12 @@ const INPUT_HINT: &str =
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
     Line(String),
-    CycleMode(Mode),
+    CycleMode(usize),
     Rewind,
     Unqueue,
     Interrupt,
     Eof,
     Tick,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Mode {
-    #[default]
-    Default,
-    AcceptEdits,
-    Plan,
-    Bypass,
-}
-
-impl Mode {
-    pub fn next(self) -> Mode {
-        match self {
-            Mode::Default => Mode::AcceptEdits,
-            Mode::AcceptEdits => Mode::Plan,
-            Mode::Plan => Mode::Bypass,
-            Mode::Bypass => Mode::Default,
-        }
-    }
-
-    fn footer(self) -> &'static str {
-        match self {
-            Mode::Default => IDLE_FOOTER,
-            Mode::AcceptEdits => "⏵⏵ accept edits on",
-            Mode::Plan => "⏸ plan mode on",
-            Mode::Bypass => "⏵⏵ bypass permissions on",
-        }
-    }
 }
 
 enum Input {
@@ -150,7 +121,8 @@ pub struct Terminal<W: Write> {
     arguments: Vec<(String, Vec<MenuEntry>)>,
     files: Vec<String>,
     queued: Vec<String>,
-    mode: Mode,
+    mode: usize,
+    modes: Vec<String>,
     history: History,
     line: Line,
     menu_index: usize,
@@ -221,7 +193,8 @@ impl<W: Write> Terminal<W> {
             arguments: Vec::new(),
             files: Vec::new(),
             queued: Vec::new(),
-            mode: Mode::Default,
+            mode: 0,
+            modes: vec![IDLE_FOOTER.to_string()],
             history: History::default(),
             line: Line::default(),
             menu_index: 0,
@@ -270,12 +243,19 @@ impl<W: Write> Terminal<W> {
         self.line = Line::of(text);
     }
 
-    pub fn mode(&self) -> Mode {
+    pub fn mode(&self) -> usize {
         self.mode
     }
 
-    pub fn set_mode(&mut self, mode: Mode) {
-        self.mode = mode;
+    pub fn set_mode(&mut self, mode: usize) {
+        self.mode = mode % self.modes.len().max(1);
+    }
+
+    pub fn set_modes(&mut self, footers: Vec<String>) {
+        if !footers.is_empty() {
+            self.modes = footers;
+            self.mode = 0;
+        }
     }
 
     pub fn set_queued(&mut self, queued: Vec<String>) -> Result<(), String> {
@@ -951,7 +931,7 @@ impl<W: Write> Terminal<W> {
         match key {
             Key::Background { light } => self.shade(*light),
             Key::BackTab => {
-                self.mode = self.mode.next();
+                self.mode = (self.mode + 1) % self.modes.len().max(1);
                 return Some(Some(Event::CycleMode(self.mode)));
             }
             Key::Paste(text) => self.paste(text),
@@ -1366,14 +1346,14 @@ impl<W: Write> Terminal<W> {
     }
 
     fn footer(&self) -> String {
+        let named = self
+            .modes
+            .get(self.mode)
+            .map_or(IDLE_FOOTER, String::as_str);
         let left = match (self.mode, self.turn.is_some()) {
-            (Mode::Default, true) => BUSY_FOOTER,
-            (mode, _) => mode.footer(),
-        };
-        let left = match self.mode {
-            Mode::Default => self.theme.dim(&format!("  {left}")),
-            Mode::Bypass => format!("  {}", self.theme.red(left)),
-            _ => format!("  {}", self.theme.accent(left)),
+            (0, true) => self.theme.dim(&format!("  {BUSY_FOOTER}")),
+            (0, false) => self.theme.dim(&format!("  {named}")),
+            _ => format!("  {}", self.theme.accent(named)),
         };
         let right = self.theme.dim(&format!("{}  ", self.hint));
         theme::spread(&left, &right, self.columns().saturating_sub(1))
@@ -2165,28 +2145,19 @@ mod tests {
     }
 
     #[test]
-    fn shift_tab_cycles_the_mode() {
+    fn shift_tab_cycles_through_the_modes_it_was_given() {
         let mut term = quiet();
-        assert_eq!(
-            term.on_key(Key::BackTab),
-            Some(Event::CycleMode(Mode::AcceptEdits))
-        );
+        assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
+        let footers = ["idle hint", "accept edits on", "plan mode on"];
+        term.set_modes(footers.iter().map(|footer| (*footer).to_string()).collect());
+        assert!(term.footer().contains("idle hint"));
+        assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(1)));
         assert!(term.footer().contains("accept edits on"));
-        assert_eq!(
-            term.on_key(Key::BackTab),
-            Some(Event::CycleMode(Mode::Plan))
-        );
+        assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(2)));
         assert!(term.footer().contains("plan mode on"));
-        assert_eq!(
-            term.on_key(Key::BackTab),
-            Some(Event::CycleMode(Mode::Bypass))
-        );
-        assert!(term.footer().contains("bypass permissions on"));
-        assert_eq!(
-            term.on_key(Key::BackTab),
-            Some(Event::CycleMode(Mode::Default))
-        );
-        assert!(!term.footer().contains("shift+tab to cycle"));
+        assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
+        term.set_mode(7);
+        assert_eq!(term.mode(), 1);
     }
 
     #[test]
