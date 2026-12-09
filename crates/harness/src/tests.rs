@@ -403,7 +403,8 @@ fn a_failing_command_hook_blocks_the_tool_call_it_guards() {
         ("notes are frozen today".to_string(), true)
     );
     assert_eq!(result(&session, 4), ("seen".to_string(), false));
-    assert_eq!(world.disk.commands(), vec!["./deny"]);
+    assert_eq!(world.disk.commands().len(), 1);
+    assert!(world.disk.commands()[0].ends_with(" ./deny"));
     assert!(!world.disk.exists("/work/a.txt"));
 }
 
@@ -491,4 +492,71 @@ fn cancelling_ends_the_turn_without_an_error() {
     world.screen.cancel();
     let outcome = session.send("hi", None).unwrap();
     assert!(outcome.cancelled && world.bench.requests().is_empty());
+}
+
+#[test]
+fn a_side_question_is_answered_without_tools_and_leaves_the_conversation_alone() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("hi", None).unwrap();
+    let before = session.messages().to_vec();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"an aside\"}\n{\"done\":true}\n"]);
+    let outcome = session.aside("what is this file?").unwrap();
+    assert_eq!(outcome.text, "an aside");
+    assert_eq!(session.messages(), before);
+    let sent = &world.bench.requests()[1];
+    assert!(
+        sent.contains("\"messages\":3") && sent.contains("\"tools\":[]"),
+        "{sent}"
+    );
+}
+
+#[test]
+fn rewinding_drops_the_last_exchange_from_memory_and_from_the_saved_conversation() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.call("look", "{}");
+    world.done();
+    session.send("second", None).unwrap();
+    assert_eq!(session.rewind(), Ok(Some("second".to_string())));
+    assert_eq!(session.messages().len(), 2);
+    let id = session.id().to_string();
+    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    later.resume(&id).unwrap();
+    assert_eq!(later.messages().len(), 2);
+    assert_eq!(session.rewind(), Ok(Some("first".to_string())));
+    assert_eq!(session.rewind(), Ok(None));
+    assert!(session.sessions().is_empty());
+}
+
+#[test]
+fn a_command_hook_can_read_what_happened_from_the_event_file() {
+    let world = World::default();
+    world.hooks(r#"[{"on":"before_tool","command":"./check"}]"#);
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    session.send("write", None).unwrap();
+    assert_eq!(
+        world.disk.commands(),
+        vec!["SUPER_HOOK_EVENT='/home/hook-event.json' ./check"]
+    );
+    let event = json::parse(&world.disk.read("/home/hook-event.json").unwrap()).unwrap();
+    assert_eq!(
+        event.get("event").and_then(Value::as_str),
+        Some("before_tool")
+    );
+    assert_eq!(event.get("tool").and_then(Value::as_str), Some("note"));
+    assert_eq!(
+        event.get("args").map(Value::to_json),
+        Some(r#"{"path":"a.txt"}"#.to_string())
+    );
 }

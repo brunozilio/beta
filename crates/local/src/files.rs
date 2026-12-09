@@ -74,6 +74,22 @@ impl ports::Files for Files {
         };
         result.map_err(|error| failed("remove", path, &error))
     }
+
+    fn real(&self, path: &str) -> String {
+        let target = Path::new(path);
+        let mut missing = Vec::new();
+        for known in target.ancestors() {
+            if let Ok(real) = fs::canonicalize(known) {
+                let rest = missing
+                    .iter()
+                    .rev()
+                    .fold(real, |whole, name| whole.join(name));
+                return rest.to_string_lossy().into_owned();
+            }
+            missing.extend(known.file_name());
+        }
+        path.to_string()
+    }
 }
 
 #[cfg(test)]
@@ -89,6 +105,29 @@ mod tests {
         Files.write(&path, "hello").unwrap();
         assert_eq!(Files.read(&path).unwrap(), "hello");
         assert!(Files.exists(&path));
+    }
+
+    #[test]
+    fn the_real_path_follows_links_even_for_a_file_that_does_not_exist_yet() {
+        let folder = Folder::new("files-real");
+        let outside = Folder::new("files-real-outside");
+        Files.write(&folder.join("inside/a.txt"), "x").unwrap();
+        std::os::unix::fs::symlink(outside.text(), folder.join("link")).unwrap();
+        let root = Files.real(&folder.text());
+        assert_eq!(
+            Files.real(&folder.join("inside/a.txt")),
+            format!("{root}/inside/a.txt")
+        );
+        assert_eq!(
+            Files.real(&folder.join("inside/new/b.txt")),
+            format!("{root}/inside/new/b.txt")
+        );
+        let escaped = Files.real(&folder.join("link/secret.txt"));
+        assert_eq!(
+            escaped,
+            format!("{}/secret.txt", Files.real(&outside.text()))
+        );
+        assert!(!escaped.starts_with(&root));
     }
 
     #[test]

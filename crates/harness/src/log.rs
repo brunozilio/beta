@@ -48,6 +48,17 @@ impl Log<'_> {
             .append(&self.path(id)?, &lines.collect::<String>())
     }
 
+    pub fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
+        let path = self.path(id)?;
+        if messages.is_empty() {
+            return self.files.remove(&path);
+        }
+        let lines = messages
+            .iter()
+            .map(|message| message_json(message).to_json() + "\n");
+        self.files.write(&path, &lines.collect::<String>())
+    }
+
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
         let text = self.files.read(&self.path(id)?)?;
         let lines = text.lines().filter(|line| !line.trim().is_empty());

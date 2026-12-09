@@ -39,6 +39,9 @@ pub trait Files: Send + Sync {
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String>;
     fn exists(&self, path: &str) -> bool;
     fn remove(&self, path: &str) -> Result<(), String>;
+    fn real(&self, path: &str) -> String {
+        path.to_string()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

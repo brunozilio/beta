@@ -175,7 +175,13 @@ impl Job<'_> {
         let tool = self.tool(name)?;
         let valid = tool.schema().validate(&call.input);
         valid.map_err(|error| format!("the arguments of {name} are invalid: {error}"))?;
-        let paths = tool.paths(&call.input);
+        let files = self.ctx.files;
+        let root = files.real(self.ctx.root);
+        let real = |path: &String| match path.starts_with(['/', '~']) {
+            true => files.real(path),
+            false => files.real(&format!("{root}/{path}")),
+        };
+        let paths: Vec<String> = tool.paths(&call.input).iter().map(real).collect();
         let preview = tool.preview(self.ctx, &call.input);
         let read_only = tool.read_only();
         let attempt = Attempt {
@@ -184,7 +190,7 @@ impl Job<'_> {
             read_only,
             edits: !read_only && !paths.is_empty(),
             paths: &paths,
-            root: self.ctx.root,
+            root: &root,
         };
         let preview = preview.as_deref();
         front.show(&Show::Call {

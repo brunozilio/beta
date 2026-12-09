@@ -1,4 +1,5 @@
-use crate::engine::{Engine, Said, ctx, user};
+use crate::codec::string;
+use crate::engine::{Engine, Part, Said, ctx, user};
 use crate::hooks::When;
 use crate::log::{Log, Summary};
 use crate::saved::Saved;
@@ -8,7 +9,7 @@ use sdk::ports::{Browser, Callback, Clock, Files, Http, Installer, Process, Rand
 use sdk::provider::Access;
 use sdk::{
     Agent, Block, Config, Front, Guardrail, Info, Message, Mode, Model, Platform, Provider,
-    Refusal, Refused, Skill, Tool,
+    Refusal, Refused, Role, Skill, Tool,
 };
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -16,6 +17,7 @@ use std::sync::atomic::AtomicUsize;
 
 const PAGES: usize = 20;
 const DEFAULT_EFFORT: &str = "medium";
+const ASIDE: &str = "This is a side question. Answer it briefly from what you already know; you have no tools here and the answer is not kept in the conversation.";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 
 pub struct Parts {
@@ -82,6 +84,14 @@ pub struct Session<'a> {
     models: Vec<Model>,
     id: String,
     used: u64,
+}
+
+fn effort_of(saved: &Saved) -> &str {
+    if saved.effort.is_empty() {
+        DEFAULT_EFFORT
+    } else {
+        &saved.effort
+    }
 }
 
 fn split(model: &str) -> Result<(&str, &str), String> {
@@ -245,11 +255,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn effort(&self) -> &str {
-        if self.saved.effort.is_empty() {
-            DEFAULT_EFFORT
-        } else {
-            &self.saved.effort
-        }
+        effort_of(&self.saved)
     }
 
     pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {
@@ -337,6 +343,40 @@ impl<'a> Session<'a> {
     }
 
     pub fn send(&mut self, text: &str, extra: Option<&str>) -> Result<Outcome, Refusal> {
+        self.exchange(text, extra, Part::Main)
+    }
+
+    pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
+        self.exchange(question, Some(ASIDE), Part::Aside)
+    }
+
+    pub fn rewind(&mut self) -> Result<Option<String>, String> {
+        let asked = |message: &Message| match message.blocks.first() {
+            Some(Block::Text(text)) if message.role == Role::User => Some(text.clone()),
+            _ => None,
+        };
+        let found = self.messages.iter().enumerate().rev();
+        let Some((at, text)) = found
+            .filter_map(|(at, message)| Some((at, asked(message)?)))
+            .next()
+        else {
+            return Ok(None);
+        };
+        self.messages.truncate(at);
+        self.log().rewrite(&self.id, &self.messages)?;
+        Ok(Some(text))
+    }
+
+    pub fn config_path(&self) -> String {
+        format!("{}/config.json", self.host.home)
+    }
+
+    fn exchange(
+        &mut self,
+        text: &str,
+        extra: Option<&str>,
+        part: Part,
+    ) -> Result<Outcome, Refusal> {
         let chosen = self.saved.model.clone();
         let (id, model_id) = split(&chosen)?;
         let config = self.saved.config(id).cloned();
@@ -350,37 +390,42 @@ impl<'a> Session<'a> {
             settings: self.saved.settings(id, provider.settings()),
             model: self.models.iter().find(|model| model.id == chosen),
             model_id,
-            effort: if self.saved.effort.is_empty() {
-                DEFAULT_EFFORT
-            } else {
-                &self.saved.effort
-            },
+            effort: effort_of(&self.saved),
             conversation: &self.id,
             hooks: &self.saved.hooks,
             gate: &self.gate,
             mode: &self.mode,
             config: RefCell::new(config.clone()),
         };
-        self.gate.borrow_mut().begin();
         let mut blocks = vec![Block::Text(text.to_string())];
         blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
-        match engine.hooks(When::Prompt, None, &format!("The person wrote: {text}")) {
-            Said::Blocked(reason) => return Err(Refusal::from(reason)),
-            Said::Context(context) => blocks.push(Block::Reminder(context)),
-            Said::Quiet => {}
+        if part == Part::Main {
+            self.gate.borrow_mut().begin();
+            match engine.hooks(When::Prompt, None, vec![("prompt", string(text))]) {
+                Said::Blocked(reason) => return Err(Refusal::from(reason)),
+                Said::Context(context) => blocks.push(Block::Reminder(context)),
+                Said::Quiet => {}
+            }
         }
         let from = self.messages.len();
-        self.messages.push(user(blocks));
+        let mut side = Vec::new();
+        let messages = if part == Part::Aside {
+            side.clone_from(&self.messages);
+            &mut side
+        } else {
+            &mut self.messages
+        };
+        messages.push(user(blocks));
         let main = self.parts.agents[0].as_ref();
-        let result = engine.work(main, self.host.front, &mut self.messages, true);
+        let result = engine.work(main, self.host.front, messages, part);
         let renewed = engine.config.into_inner();
-        self.log().append(&self.id, &self.messages[from..])?;
+        if part == Part::Main {
+            self.log().append(&self.id, &self.messages[from..])?;
+            self.used = result.as_ref().map_or(self.used, |outcome| outcome.input);
+        }
         if renewed != config {
             self.saved.connect(id, renewed);
             self.save()?;
-        }
-        if let Ok(outcome) = &result {
-            self.used = outcome.input;
         }
         result
     }

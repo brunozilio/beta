@@ -1,3 +1,4 @@
+use crate::codec::{object, string};
 use crate::hooks::{Action, Hook, When};
 use crate::session::{Host, Parts};
 use guardrails::Gate;
@@ -40,6 +41,13 @@ pub fn user(blocks: Vec<Block>) -> Message {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Main,
+    Helper,
+    Aside,
+}
+
 pub enum Said {
     Quiet,
     Context(String),
@@ -73,8 +81,9 @@ impl Engine<'_> {
         agent: &dyn Agent,
         front: &dyn Front,
         messages: &mut Vec<Message>,
-        main: bool,
+        part: Part,
     ) -> Result<Outcome, Refusal> {
+        let main = part == Part::Main;
         let host = self.host;
         let ctx = ctx(host, &self.settings);
         let tool_ctx = ToolCtx {
@@ -91,11 +100,14 @@ impl Engine<'_> {
         };
         let own = self.parts.tools.iter().map(|tool| tool.as_ref());
         let mut tools: Vec<&dyn Tool> = own.filter(wanted).collect();
+        if part == Part::Aside {
+            tools.clear();
+        }
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
         if !helpers.is_empty() {
             tools.push(&helper);
         }
-        if !self.parts.skills.is_empty() {
+        if !self.parts.skills.is_empty() && part != Part::Aside {
             tools.push(&skill);
         }
         let system =
@@ -123,7 +135,13 @@ impl Engine<'_> {
         run(&job, &self.config, messages, &mut rules)
     }
 
-    pub fn hooks(&self, when: When, tool: Option<&str>, about: &str) -> Said {
+    pub fn hooks(&self, when: When, tool: Option<&str>, fields: Vec<(&str, Value)>) -> Said {
+        if !self.hooks.iter().any(|hook| hook.matches(when, tool)) {
+            return Said::Quiet;
+        }
+        let mut event = vec![("event", string(when.name()))];
+        event.extend(fields);
+        let about = &object(event).to_json();
         let mut context = Vec::new();
         for hook in self.hooks.iter().filter(|hook| hook.matches(when, tool)) {
             match self.hook(hook, about) {
@@ -141,14 +159,22 @@ impl Engine<'_> {
 
     fn hook(&self, hook: &Hook, about: &str) -> Said {
         match &hook.action {
-            Action::Command(command) => self.command(command),
+            Action::Command(command) => self.command(command, about),
             Action::Agent { name, prompt } => self.checker(name, prompt, about),
         }
     }
 
-    fn command(&self, command: &str) -> Said {
+    fn command(&self, command: &str, about: &str) -> Said {
         let host = self.host;
-        match host.shell.run(command, &host.root, HOOK_TIMEOUT_MS) {
+        let path = format!("{}/hook-event.json", host.home);
+        if let Err(error) = host.files.write(&path, about) {
+            return Said::Blocked(format!("the hook `{command}` could not run: {error}"));
+        }
+        let line = format!(
+            "SUPER_HOOK_EVENT='{}' {command}",
+            path.replace('\'', "'\\''")
+        );
+        match host.shell.run(&line, &host.root, HOOK_TIMEOUT_MS) {
             Err(error) => Said::Blocked(format!("the hook `{command}` could not run: {error}")),
             Ok(output) if output.status != 0 && output.text.trim().is_empty() => Said::Blocked(
                 format!("the hook `{command}` failed with status {}", output.status),
@@ -168,7 +194,7 @@ impl Engine<'_> {
         };
         let quiet = Inner::new(front, name);
         let mut messages = vec![user(vec![Block::Text(format!("{prompt}\n\n{about}"))])];
-        match self.work(agent.as_ref(), &quiet, &mut messages, false) {
+        match self.work(agent.as_ref(), &quiet, &mut messages, Part::Helper) {
             Err(refusal) => {
                 front.show(&Show::Note(&format!(
                     "The hook agent {name} failed: {refusal}"
@@ -191,10 +217,6 @@ struct Rules<'a> {
     stopped: bool,
 }
 
-fn about(tool: &str, args: &str) -> String {
-    format!("Tool: {tool}\nArguments: {args}")
-}
-
 impl Control for Rules<'_> {
     fn judge(&mut self, attempt: &Attempt) -> Decision {
         if self.read_only && !attempt.read_only {
@@ -205,8 +227,11 @@ impl Control for Rules<'_> {
         if !self.main || matches!(decision, Decision::Deny(_)) {
             return decision;
         }
-        let described = about(attempt.tool, &attempt.args.to_json());
-        match engine.hooks(When::BeforeTool, Some(attempt.tool), &described) {
+        let fields = vec![
+            ("tool", string(attempt.tool)),
+            ("args", attempt.args.clone()),
+        ];
+        match engine.hooks(When::BeforeTool, Some(attempt.tool), fields) {
             Said::Blocked(reason) => Decision::Deny(reason),
             Said::Context(_) | Said::Quiet => decision,
         }
@@ -217,13 +242,19 @@ impl Control for Rules<'_> {
     }
 
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
-        let described = format!("{}\nResult: {text}", about(&past.tool, &past.args));
+        let args = json::parse(&past.args).unwrap_or(Value::Null);
+        let fields = vec![
+            ("tool", string(&past.tool)),
+            ("args", args),
+            ("ok", Value::Bool(past.ok)),
+            ("result", string(text)),
+        ];
         let tool = past.tool.clone();
         self.engine.gate.borrow_mut().record(past);
         if !self.main {
             return None;
         }
-        match self.engine.hooks(When::AfterTool, Some(&tool), &described) {
+        match self.engine.hooks(When::AfterTool, Some(&tool), fields) {
             Said::Blocked(said) | Said::Context(said) => Some(said),
             Said::Quiet => None,
         }
@@ -235,7 +266,7 @@ impl Control for Rules<'_> {
         }
         match self
             .engine
-            .hooks(When::Stop, None, &format!("Final answer: {text}"))
+            .hooks(When::Stop, None, vec![("answer", string(text))])
         {
             Said::Blocked(reason) => {
                 self.stopped = true;
@@ -365,7 +396,7 @@ impl Tool for AgentTool<'_> {
         let mut messages = vec![user(vec![Block::Text(text(args, "prompt")?.to_string())])];
         let done = self
             .engine
-            .work(agent.as_ref(), &quiet, &mut messages, false);
+            .work(agent.as_ref(), &quiet, &mut messages, Part::Helper);
         let done = done
             .map(|outcome| outcome.text)
             .map_err(|refusal| refusal.message);

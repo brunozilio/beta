@@ -50,8 +50,14 @@ impl Saved {
             ("model", string(&self.model)),
             ("effort", string(&self.effort)),
             ("providers", Value::Object(providers.collect())),
-            ("settings", self.settings.clone().unwrap_or(Value::Null)),
-            ("hooks", self.raw_hooks.clone().unwrap_or(Value::Null)),
+            (
+                "settings",
+                self.settings.clone().unwrap_or(Value::Object(Vec::new())),
+            ),
+            (
+                "hooks",
+                self.raw_hooks.clone().unwrap_or(Value::Array(Vec::new())),
+            ),
         ]);
         files.write(path, &value.to_json())
     }

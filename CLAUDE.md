@@ -8,7 +8,7 @@ The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `
 
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All three must pass before a change is done.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits.
-- `make run` opens the screen. `SUPER_HOME` chooses where settings, sign-ins and conversations live (default `~/.super`).
+- `make run` opens the screen. `SUPER_HOME` chooses where settings, sign-ins and conversations live (default `~/.super-ui`).
 
 ## Principles
 
@@ -74,7 +74,9 @@ A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard
 - `runtime::run` is the loop: send the turn, stream the answer to the `Front`, run each tool call, repeat until the model stops. It knows nothing about modes, guardrails or hooks; it asks a `Control`.
 - `guardrails::Gate` asks every guardrail first, then the permission mode. A guardrail's denial cannot be lifted by a mode or by "always allow".
 - `harness::Session` is the only thing the assembly talks to. It implements `Control` with the gate and the hooks, keeps the configuration and conversations through the `Files` port, and offers the `agent` and `skill` tools. The first agent in the registry is the main one; the others can be handed tasks.
-- Hooks live only in the user's `config.json` (never in the workspace) and run for the main agent's calls, not inside subagents.
+- Hooks live only in the user's `config.json` (never in the workspace) and run for the main agent's calls, not inside subagents. A command hook finds the event as JSON in the file named by `SUPER_HOOK_EVENT`.
+- The runtime resolves every path a tool declares through `Files::real` before the guardrails see it, so a link that leaves the workspace is caught.
+- The default settings folder is `~/.super-ui`; `~/.super` belongs to the original Super and must never be touched.
 - The engine is single-threaded: the turn runs on the main thread and the terminal is pumped on a second one. Only `Front`, `Files` and `Shell` must be `Send + Sync`.
 
 ### Providers

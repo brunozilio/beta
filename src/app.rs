@@ -1,7 +1,7 @@
 use crate::commands;
 use crate::mock::{self, Mock, Offline};
 use crate::screen::{Announced, Screen, Ui, lock};
-use harness::{Host, Parts, Session};
+use harness::{Host, Outcome, Parts, Session};
 use sdk::{Kind, Platform, Refusal};
 use std::collections::VecDeque;
 use std::env;
@@ -18,7 +18,9 @@ use ui::theme::STAR;
 const POLL: Duration = Duration::from_millis(8);
 const PACE: Duration = Duration::from_millis(18);
 const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
-const NO_REWIND: &str = "Rewinding is not part of this harness yet.";
+const NO_REWIND: &str = "There is nothing to rewind.";
+const REWOUND: &str =
+    "Rewound: your last message is back in the box. Files it changed stay as they are.";
 const HOME_VARIABLE: &str = "SUPER_HOME";
 
 pub struct App<'a, W: Write + Send> {
@@ -35,7 +37,7 @@ fn home() -> Result<String, String> {
     }
     let home = env::var("HOME")
         .map_err(|_| format!("set HOME or {HOME_VARIABLE} to choose where the settings live"))?;
-    Ok(format!("{home}/.super"))
+    Ok(format!("{home}/.super-ui"))
 }
 
 pub fn parts() -> Parts {
@@ -212,7 +214,7 @@ impl<'a, W: Write + Send> App<'a, W> {
         Ok(Some(queued))
     }
 
-    fn read(&self) -> Result<Option<String>, String> {
+    fn read(&mut self) -> Result<Option<String>, String> {
         if !self.interactive {
             return lock(&self.ui).read_line();
         }
@@ -224,7 +226,7 @@ impl<'a, W: Write + Send> App<'a, W> {
                     lock(&self.ui).echo(&text)?;
                     return Ok(Some(text));
                 }
-                Event::Rewind => self.screen.notice(NO_REWIND)?,
+                Event::Rewind => self.rewind()?,
                 Event::Eof | Event::Interrupt => return Ok(None),
                 Event::CycleMode(mode) => self.session.mode().store(mode, Ordering::SeqCst),
                 Event::Unqueue | Event::Tick => thread::sleep(POLL),
@@ -246,6 +248,27 @@ impl<'a, W: Write + Send> App<'a, W> {
     }
 
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
+        self.run(|session| session.send(text, extra))
+    }
+
+    pub fn aside(&mut self, question: &str) -> Result<(), String> {
+        self.run(|session| session.aside(question))
+    }
+
+    fn rewind(&mut self) -> Result<(), String> {
+        match self.session.rewind()? {
+            Some(text) => {
+                lock(&self.ui).set_line(&text);
+                self.screen.notice(REWOUND)
+            }
+            None => self.screen.notice(NO_REWIND),
+        }
+    }
+
+    fn run(
+        &mut self,
+        work: impl FnOnce(&mut Session<'a>) -> Result<Outcome, Refusal>,
+    ) -> Result<(), String> {
         lock(&self.ui).begin_turn()?;
         self.screen.cancel(false);
         let done = AtomicBool::new(false);
@@ -255,12 +278,12 @@ impl<'a, W: Write + Send> App<'a, W> {
         let (result, pumped) = if self.interactive {
             thread::scope(|scope| {
                 let pumping = scope.spawn(|| pump(ui, queue, screen, &mode, &done));
-                let result = session.send(text, extra);
+                let result = work(session);
                 done.store(true, Ordering::SeqCst);
                 (result, pumping.join().unwrap_or(Ok(())))
             })
         } else {
-            (session.send(text, extra), Ok(()))
+            (work(session), Ok(()))
         };
         {
             let mut term = lock(&self.ui);
