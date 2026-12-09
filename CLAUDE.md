@@ -33,11 +33,11 @@ Enforced by the tools:
 | The core never uses `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr | `tests/architecture.rs` (`CORE`) |
 | `unsafe` only in `crates/ui/src/tty.rs` | `tests/architecture.rs` |
 | No `#[allow]` or `#[expect]`: fix the code | `tests/architecture.rs` |
+| No comments in code, `config.toml`, manifests, scripts or workflows | `tests/architecture.rs` |
 | Conventional Commits | `.githooks/commit-msg` |
 
 Not enforced by a tool, still required:
 
-- No comments in any file: not in code, not in `config.toml`, not in scripts. Names and tests explain the code; what a person needs to know goes in `README.md` or here.
 - English only: identifiers, strings, tests, commit messages.
 - Errors are `Result<T, String>` with text that says what to do next.
 - A trait only when it is a port or an extension point.
