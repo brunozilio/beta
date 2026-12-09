@@ -60,4 +60,4 @@ O comando recebe na variável `SUPER_HOOK_EVENT` o caminho de um JSON com o even
 | `src/tools`, `agents`, `skills`, `modes` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs` |
 | `src/app.rs`, `commands.rs`, `screen.rs`, `mock.rs` | A montagem: liga tudo, os comandos, a tela como `Front` e o modelo `mock` |
 
-As regras e a arquitetura estão em `CLAUDE.md`; a apresentação do workshop, em `slides/index.html`.
+As regras e a arquitetura estão em `CLAUDE.md`.
