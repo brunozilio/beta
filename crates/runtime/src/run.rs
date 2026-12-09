@@ -5,6 +5,7 @@ use sdk::{
     Answer, Attempt, Block, Config, Decision, Message, Past, Refusal, Role, Show, StopReason, Tool,
     ToolCtx, ToolSpec, Turn,
 };
+use std::cell::RefCell;
 
 const LONGEST_RESULT: usize = 60_000;
 const CANCELLED: &str = "the person cancelled before this call ran";
@@ -48,7 +49,7 @@ struct Call {
 
 pub fn run(
     job: &Job,
-    config: &mut Config,
+    config: &RefCell<Config>,
     messages: &mut Vec<Message>,
     control: &mut dyn Control,
 ) -> Result<Outcome, Refusal> {
@@ -263,6 +264,7 @@ mod tests {
     use json::Value;
     use json::schema::{Schema, required};
     use sdk::{Answer, Attempt, Block, Config, Decision, Message, Past, Tool, ToolCtx};
+    use std::cell::RefCell;
 
     struct Shout;
 
@@ -348,7 +350,7 @@ mod tests {
             ctx: &tool_ctx,
         };
         let mut messages = vec![said("hello")];
-        let outcome = run(&job, &mut Config::default(), &mut messages, rules).unwrap();
+        let outcome = run(&job, &RefCell::new(Config::default()), &mut messages, rules).unwrap();
         (outcome, messages)
     }
 
