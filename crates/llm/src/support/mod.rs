@@ -88,6 +88,19 @@ pub fn efforts_of(levels: &[String]) -> Vec<String> {
         .collect()
 }
 
+pub fn int(text: &str) -> Option<i64> {
+    let trimmed = text.trim();
+    let end = trimmed
+        .char_indices()
+        .find(|(at, c)| !(c.is_ascii_digit() || (*at == 0 && matches!(c, '-' | '+'))))
+        .map_or(trimmed.len(), |(at, _)| at);
+    trimmed[..end].parse().ok()
+}
+
+pub fn number(text: &str) -> Option<f64> {
+    text.trim().parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
 pub fn text_field(value: &Value, key: &str) -> Option<String> {
     Some(value.text(key).trim().to_string()).filter(|text| !text.is_empty())
 }

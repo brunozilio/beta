@@ -1,9 +1,11 @@
-use crate::hub::huggingface::{self, Wanted, authorization, whoami};
-use crate::hub::locals::{item_json, item_of, locals_of, removed, repo_of};
+use crate::hub::huggingface::{self, File, Wanted, authorization, whoami};
+use crate::hub::locals::{
+    item_json, item_of, label_of, locals_of, plain_part, removed, repo_of, tier_of,
+};
 use crate::jv::{Jv, parse};
 use crate::obj;
 use crate::support::oauth::component;
-use crate::support::{pair, text_field};
+use crate::support::{int, number, pair};
 use crate::wires::chat;
 use crate::wires::{Hooks, Wire, classify_with, encode_with, frame_with};
 use json::Value;
@@ -89,13 +91,6 @@ const SETTINGS: [Setting; 17] = [
 pub struct Llamacpp;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct File {
-    pub name: String,
-    pub size: Option<u64>,
-    pub sha256: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
     pub repo: String,
     pub files: Vec<File>,
@@ -168,28 +163,6 @@ pub fn model_file(item: &Item) -> Option<String> {
         .map(|path| (*path).to_string())
 }
 
-pub fn label_of(item: &Item) -> String {
-    let rest: Vec<&str> = item.name.split("--").skip(1).collect();
-    let name = if rest.is_empty() {
-        item.name.clone()
-    } else {
-        rest.join(" ")
-    };
-    if item.state == "installed" {
-        return name;
-    }
-    let failed = item.state == "failed" || (item.state == "paused" && item.reason.is_some());
-    if failed {
-        let reason = item.reason.as_deref().unwrap_or("failed");
-        return format!("{name} ({reason})");
-    }
-    let percent = item
-        .total
-        .filter(|total| *total > 0)
-        .map_or(0, |total| 100 * item.received / total);
-    format!("{name} ({percent}%)")
-}
-
 fn bytes_of(item: &Item) -> Option<u64> {
     let known: u64 = item
         .files
@@ -198,19 +171,6 @@ fn bytes_of(item: &Item) -> Option<u64> {
         .map(|file| file.bytes)
         .sum();
     (known > 0).then_some(known)
-}
-
-fn int(text: &str) -> Option<i64> {
-    let trimmed = text.trim();
-    let end = trimmed
-        .char_indices()
-        .find(|(at, c)| !(c.is_ascii_digit() || (*at == 0 && matches!(c, '-' | '+'))))
-        .map_or(trimmed.len(), |(at, _)| at);
-    trimmed[..end].parse().ok()
-}
-
-fn number(text: &str) -> Option<f64> {
-    text.trim().parse::<f64>().ok().filter(|n| n.is_finite())
 }
 
 fn effort_of(effort: &str) -> Value {
@@ -399,34 +359,9 @@ impl Hooks for LlamacppHooks<'_, '_> {
 }
 
 fn files_of(ctx: &Ctx, token: &str, repo: &str) -> Result<Vec<File>, String> {
-    let url = format!("{}/api/models/{repo}?blobs=true", ctx.settings.get("hub"));
-    let reached = ctx.http.get(&url, &authorization(token))?;
-    match reached.status {
-        401 | 403 => {
-            return Err(format!(
-                "{repo} is gated or private: accept its terms on Hugging Face and sign in with a token that can read it"
-            ));
-        }
-        404 => return Err(format!("there is no model {repo} on Hugging Face")),
-        200 => {}
-        other => {
-            return Err(format!("Hugging Face answered HTTP {other} for {repo}"));
-        }
-    }
-    let value = parse(&reached.body).unwrap_or(Value::Null);
-    Ok(value
-        .list("siblings")
-        .iter()
-        .filter(|item| item.at("rfilename").as_str().is_some_and(gguf))
-        .map(|item| {
-            let size = |value: &Value| value.as_f64().filter(|n| *n >= 0.0).map(|n| n as u64);
-            File {
-                name: item.text("rfilename").to_string(),
-                size: size(item.at("lfs").at("size")).or_else(|| size(item.at("size"))),
-                sha256: text_field(item.at("lfs"), "sha256"),
-            }
-        })
-        .collect())
+    let mut files = huggingface::files(ctx, token, repo)?;
+    files.retain(|file| gguf(&file.name));
+    Ok(files)
 }
 
 pub fn chosen(files: &[File], quant: Option<&str>, preferred: &[String]) -> Vec<File> {
@@ -517,25 +452,6 @@ pub fn resolve(ctx: &Ctx, token: &str, want: &Wanted) -> Result<Found, String> {
         "neither {} nor its quantizations on Hugging Face have GGUF files{which} that llama.cpp can run",
         want.repo
     ))
-}
-
-pub fn plain_part(text: &str) -> String {
-    let mut out = String::new();
-    let mut pending = false;
-    for c in text.chars() {
-        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
-            out.push(c);
-            pending = false;
-        } else if !pending {
-            out.push('_');
-            pending = true;
-        }
-    }
-    let dots = out.chars().take_while(|c| *c == '.').count();
-    if dots > 0 {
-        out = format!("_{}", &out[dots..]);
-    }
-    out
 }
 
 pub fn install_name(found: &Found) -> String {
@@ -834,25 +750,7 @@ impl Provider for Llamacpp {
     }
 
     fn tier_model(&self, weight: &str, models: &[Model]) -> Option<String> {
-        let sized: Vec<(&str, u64)> = models
-            .iter()
-            .filter_map(|model| {
-                let caps = model.capabilities.as_ref().filter(|caps| caps.complete)?;
-                Some((model.id.as_str(), caps.bytes.filter(|bytes| *bytes > 0)?))
-            })
-            .collect();
-        let light = weight == "light";
-        sized
-            .iter()
-            .copied()
-            .reduce(|kept, each| {
-                if (light && each.1 < kept.1) || (!light && each.1 > kept.1) {
-                    each
-                } else {
-                    kept
-                }
-            })
-            .map(|(id, _)| id.to_string())
+        tier_of(weight, models)
     }
 
     fn locals(&self, ctx: &Ctx) -> Result<Vec<Local>, String> {
