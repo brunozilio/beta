@@ -6,6 +6,8 @@ pub mod time;
 #[cfg(test)]
 pub mod host;
 
+use crate::jv::Jv;
+use json::Value;
 use sdk::{Call, Config, Model};
 
 pub fn bearer(token: &str) -> (String, String) {
@@ -47,7 +49,6 @@ pub fn reasoning(model: &mut Model, on: bool) {
 }
 
 pub fn items<'a>(value: &'a json::Value, key: &str) -> Result<&'a [json::Value], String> {
-    use crate::jv::Jv;
     value
         .at(key)
         .as_array()
@@ -85,4 +86,27 @@ pub fn efforts_of(levels: &[String]) -> Vec<String> {
         .filter(|level| levels.iter().any(|known| known == *level))
         .map(|level| (*level).to_string())
         .collect()
+}
+
+pub fn text_field(value: &Value, key: &str) -> Option<String> {
+    Some(value.text(key).trim().to_string()).filter(|text| !text.is_empty())
+}
+
+pub fn integer(value: &Value, key: &str) -> Option<u64> {
+    value
+        .number(key)
+        .filter(|n| n.fract() == 0.0 && *n >= 0.0)
+        .map(|n| n as u64)
+}
+
+pub fn nearest(levels: &[String], effort: &str) -> String {
+    let asked = effort_index(effort).unwrap_or(1);
+    EFFORTS[..=asked]
+        .iter()
+        .rev()
+        .find(|each| levels.iter().any(|known| known == *each))
+        .map_or_else(
+            || levels.first().cloned().unwrap_or_default(),
+            |each| (*each).to_string(),
+        )
 }
