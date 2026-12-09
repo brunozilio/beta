@@ -146,7 +146,17 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
             lines.join("\n")
         ));
     }
-    let variable = format!("{}_API_KEY", id.to_uppercase());
+    let name: String = id
+        .chars()
+        .map(|letter| {
+            if letter.is_ascii_alphanumeric() {
+                letter.to_ascii_uppercase()
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let variable = format!("{name}_API_KEY");
     let key = if key.is_empty() {
         std::env::var(&variable).unwrap_or_default()
     } else {

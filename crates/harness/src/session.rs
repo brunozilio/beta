@@ -283,18 +283,14 @@ impl<'a> Session<'a> {
         let provider = self.parts.provider(id)?;
         let settings = self.saved.settings(id, provider.settings());
         let ctx = ctx(self.host, &settings);
+        let key = fields.iter().find(|(name, _)| name == "key");
+        let key = key.map_or("", |(_, value)| value.trim());
         let config = match (provider.info().access, provider.local_models()) {
-            (Access::Key, _) => {
-                let key = fields.iter().find(|(name, _)| name == "key");
-                let key = key.map_or("", |(_, value)| value.trim());
-                if key.is_empty() {
-                    return Err(format!("{id} connects with an API key; give one"));
-                }
-                Config {
-                    api_key: key.to_string(),
-                    ..Config::default()
-                }
-            }
+            _ if !key.is_empty() => Config {
+                api_key: key.to_string(),
+                ..Config::default()
+            },
+            (Access::Key, _) => return Err(format!("{id} connects with an API key; give one")),
             (Access::Local, Some(local)) => local.sign_in_with(&ctx, fields)?,
             _ => provider.sign_in(&ctx)?,
         };
