@@ -1,6 +1,6 @@
 use crate::event::{Event, Frame, Framing, Refusal, State};
-use crate::model::{Call, Config, Hit, Model, Page, Plan, Tokens};
-use crate::ports::{Browser, Callback, Clock, Http, Random};
+use crate::model::{Call, Config, Hit, Local, Model, Page, Plan, Tokens};
+use crate::ports::{Browser, Callback, Clock, Http, Installer, Process, Random};
 use crate::price::Prices;
 use crate::settings::{Platform, Setting, Settings};
 use crate::turn::Turn;
@@ -42,6 +42,8 @@ pub struct Ctx<'a> {
     pub random: &'a dyn Random,
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
+    pub process: &'a dyn Process,
+    pub install: &'a dyn Installer,
 }
 
 pub struct EncodeInput<'a> {
@@ -144,5 +146,33 @@ pub trait Provider {
 
     fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
         Err("this provider connects with an API key; there is no sign-in".to_string())
+    }
+
+    fn sign_in_with(&self, ctx: &Ctx, _fields: &[(String, String)]) -> Result<Config, String> {
+        self.sign_in(ctx)
+    }
+
+    fn listed(&self, _ctx: &Ctx) -> Option<Result<Value, String>> {
+        None
+    }
+
+    fn tier_model(&self, _weight: &str, _models: &[Model]) -> Option<String> {
+        None
+    }
+
+    fn locals(&self, _ctx: &Ctx) -> Result<Vec<Local>, String> {
+        Ok(Vec::new())
+    }
+
+    fn remove_local(&self, _ctx: &Ctx, _key: &str) -> Result<(), String> {
+        Err("this provider keeps no models on this machine".to_string())
+    }
+
+    fn resume_local(&self, _ctx: &Ctx, _key: &str, _config: &Config) -> Result<(), String> {
+        Err("this provider keeps no models on this machine".to_string())
+    }
+
+    fn warm(&self, _ctx: &Ctx, _model: &str) -> Result<(), String> {
+        Ok(())
     }
 }
