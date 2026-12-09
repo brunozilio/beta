@@ -15,7 +15,8 @@ use crate::wires::{chat, responses};
 use json::Value;
 use sdk::{
     Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Kind, Model,
-    Page, Plan, Provider, Refusal, Refused, Request, Setting, State, Tokens, Turn,
+    Page, Plan, PlanLimits, Pricing, Provider, Refusal, Refused, Request, Routing, Setting, State,
+    Tokens, Turn,
 };
 
 pub const ID: &str = "copilot-subscription";
@@ -447,25 +448,6 @@ impl Provider for Copilot {
             rank: 50,
             window: 131_072,
             framing: Framing::Sse,
-            owns: Vec::new(),
-            serves_all: false,
-            aliases: Vec::new(),
-            tier_models: vec![
-                ("main", "claude-opus-5.5"),
-                ("plan", "claude-opus-5.5"),
-                ("explore", "gpt-6-luna"),
-                ("small", "gpt-6-luna"),
-            ],
-            prices: merge(vec![
-                openai(),
-                sdk::price::Prices(vec![dated("gpt-5.6-sol", vec![always(sol_promotion())])]),
-                short_writes(anthropic()),
-                vertex(),
-            ]),
-            price_prefixes: Vec::new(),
-            price_date: PRICE_DATE,
-            later_discount: None,
-            search_price: None,
         }
     }
 
@@ -507,8 +489,8 @@ impl Provider for Copilot {
         sent
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
-        encode_with(&CopilotHooks { ctx }, input, ctx.random)
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Ok(encode_with(&CopilotHooks { ctx }, input, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -533,6 +515,73 @@ impl Provider for Copilot {
         Ok(Page { models, next: None })
     }
 
+    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
+        let settings = ctx.settings;
+        let headers = vec![
+            pair("content-type", "application/x-www-form-urlencoded"),
+            pair("accept", "application/json"),
+        ];
+        let body = form(&[
+            ("client_id", settings.get("client_id")),
+            ("scope", settings.get("scopes")),
+        ]);
+        let reached = ctx
+            .http
+            .post(settings.get("device_code_url"), &headers, &body)?;
+        let code = device(reached.status, &reached.body)?;
+        ctx.browser
+            .open(&code.verification_uri, Some(&code.user_code))?;
+        let token = wait(ctx, &code)?;
+        let user = ctx
+            .http
+            .get(settings.get("user_url"), &user_headers(ctx, &token))?;
+        let base_url = api_base(ctx, user.status, &user.body)?;
+        let auth = Tokens {
+            access_token: token,
+            ..Tokens::default()
+        };
+        Ok(Config {
+            auth: Some(auth),
+            base_url,
+            ..Config::default()
+        })
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: Vec::new(),
+            serves_all: false,
+            aliases: Vec::new(),
+            tier_models: vec![
+                ("main", "claude-opus-5.5"),
+                ("plan", "claude-opus-5.5"),
+                ("explore", "gpt-6-luna"),
+                ("small", "gpt-6-luna"),
+            ],
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: merge(vec![
+                openai(),
+                sdk::price::Prices(vec![dated("gpt-5.6-sol", vec![always(sol_promotion())])]),
+                short_writes(anthropic()),
+                vertex(),
+            ]),
+            prefixes: Vec::new(),
+            date: PRICE_DATE,
+            later_discount: None,
+            search_price: None,
+        }
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+}
+
+impl PlanLimits for Copilot {
     fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
         let headers = user_headers(ctx, config.access_token());
         Some(Call {
@@ -567,38 +616,6 @@ impl Provider for Copilot {
             windows: found,
         })
     }
-
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let settings = ctx.settings;
-        let headers = vec![
-            pair("content-type", "application/x-www-form-urlencoded"),
-            pair("accept", "application/json"),
-        ];
-        let body = form(&[
-            ("client_id", settings.get("client_id")),
-            ("scope", settings.get("scopes")),
-        ]);
-        let reached = ctx
-            .http
-            .post(settings.get("device_code_url"), &headers, &body)?;
-        let code = device(reached.status, &reached.body)?;
-        ctx.browser
-            .open(&code.verification_uri, Some(&code.user_code))?;
-        let token = wait(ctx, &code)?;
-        let user = ctx
-            .http
-            .get(settings.get("user_url"), &user_headers(ctx, &token))?;
-        let base_url = api_base(ctx, user.status, &user.body)?;
-        let auth = Tokens {
-            access_token: token,
-            ..Tokens::default()
-        };
-        Ok(Config {
-            auth: Some(auth),
-            base_url,
-            ..Config::default()
-        })
-    }
 }
 
 #[cfg(test)]
@@ -608,7 +625,7 @@ mod tests {
     use crate::support::host::{Env, FakeHost, encode, header, model_of as modeled, turn_of};
     use crate::wires::testing::{assistant, call, result, text, user};
     use json::Value;
-    use sdk::{Cache, Capabilities, Config, Intent, Model, Provider, Tokens, Turn};
+    use sdk::{Cache, Capabilities, Config, Intent, Model, PlanLimits, Provider, Tokens, Turn};
 
     fn signed_config() -> Config {
         Config {

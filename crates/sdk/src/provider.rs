@@ -14,7 +14,7 @@ pub enum Access {
     Local,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Info {
     pub id: &'static str,
     pub name: &'static str,
@@ -23,13 +23,21 @@ pub struct Info {
     pub rank: u32,
     pub window: u64,
     pub framing: Framing,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Routing {
     pub owns: Vec<&'static str>,
     pub serves_all: bool,
     pub aliases: Vec<(&'static str, &'static str)>,
     pub tier_models: Vec<(&'static str, &'static str)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Pricing {
     pub prices: Prices,
-    pub price_prefixes: Vec<&'static str>,
-    pub price_date: &'static str,
+    pub prefixes: Vec<&'static str>,
+    pub date: &'static str,
     pub later_discount: Option<f64>,
     pub search_price: Option<f64>,
 }
@@ -86,93 +94,192 @@ pub trait Provider {
 
     fn settings(&self) -> &'static [Setting];
 
-    fn check(&self, _config: &Config) -> Result<(), String> {
-        Ok(())
-    }
-
     fn base(&self, ctx: &Ctx, config: &Config) -> String;
 
     fn headers(&self, ctx: &Ctx, config: &Config) -> Vec<(String, String)>;
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String>;
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal>;
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String>;
 
     fn classify(&self, refused: &Refused) -> Refusal;
 
-    fn retries_after_refresh(&self, _status: u16) -> bool {
-        false
-    }
-
     fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call>;
 
     fn page(&self, ctx: &Ctx, config: &Config, value: &Value) -> Result<Page, String>;
 
+    fn check(&self, _config: &Config) -> Result<(), String> {
+        Ok(())
+    }
+
     fn finish(&self, _ctx: &Ctx, _config: &Config, models: Vec<Model>) -> Vec<Model> {
         models
-    }
-
-    fn limits(&self, _ctx: &Ctx, _config: &Config) -> Option<Call> {
-        None
-    }
-
-    fn windows(&self, _ctx: &Ctx, _value: &Value, _language: &str) -> Result<Plan, String> {
-        Err("this provider does not report plan limits".to_string())
-    }
-
-    fn search(&self, _ctx: &Ctx, _config: &Config, _query: &str) -> Option<Call> {
-        None
-    }
-
-    fn hits(&self, _value: &Value) -> Result<Vec<Hit>, String> {
-        Err("this provider has no web search of its own".to_string())
-    }
-
-    fn account_key(&self, _config: &Config) -> Option<String> {
-        None
-    }
-
-    fn account_name(&self, shown: &str) -> String {
-        shown.to_string()
-    }
-
-    fn refresh(&self, _ctx: &Ctx, _previous: &Tokens) -> Option<Form> {
-        None
-    }
-
-    fn tokens(&self, _ctx: &Ctx, _answer: &TokenAnswer) -> Result<Tokens, String> {
-        Err("this provider keeps no tokens; use an API key".to_string())
     }
 
     fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
         Err("this provider connects with an API key; there is no sign-in".to_string())
     }
 
-    fn sign_in_with(&self, ctx: &Ctx, _fields: &[(String, String)]) -> Result<Config, String> {
-        self.sign_in(ctx)
+    fn routing(&self) -> Routing {
+        Routing::default()
     }
 
-    fn listed(&self, _ctx: &Ctx) -> Option<Result<Value, String>> {
+    fn pricing(&self) -> Pricing {
+        Pricing::default()
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
         None
     }
 
-    fn tier_model(&self, _weight: &str, _models: &[Model]) -> Option<String> {
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
         None
     }
 
-    fn locals(&self, _ctx: &Ctx) -> Result<Vec<Local>, String> {
-        Ok(Vec::new())
+    fn web_search(&self) -> Option<&dyn WebSearch> {
+        None
     }
 
-    fn remove_local(&self, _ctx: &Ctx, _key: &str) -> Result<(), String> {
-        Err("this provider keeps no models on this machine".to_string())
+    fn local_models(&self) -> Option<&dyn LocalModels> {
+        None
     }
 
-    fn resume_local(&self, _ctx: &Ctx, _key: &str, _config: &Config) -> Result<(), String> {
-        Err("this provider keeps no models on this machine".to_string())
+    fn account(&self) -> Option<&dyn Account> {
+        None
     }
+}
+
+pub trait Session {
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form>;
+
+    fn tokens(&self, ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String>;
+
+    fn retries_after_refresh(&self, _status: u16) -> bool {
+        false
+    }
+}
+
+pub trait PlanLimits {
+    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call>;
+
+    fn windows(&self, ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String>;
+}
+
+pub trait WebSearch {
+    fn search(&self, ctx: &Ctx, config: &Config, query: &str) -> Option<Call>;
+
+    fn hits(&self, value: &Value) -> Result<Vec<Hit>, String>;
+}
+
+pub trait LocalModels {
+    fn listed(&self, ctx: &Ctx) -> Option<Result<Value, String>>;
+
+    fn tier_model(&self, weight: &str, models: &[Model]) -> Option<String>;
+
+    fn locals(&self, ctx: &Ctx) -> Result<Vec<Local>, String>;
+
+    fn remove_local(&self, ctx: &Ctx, key: &str) -> Result<(), String>;
+
+    fn resume_local(&self, ctx: &Ctx, key: &str, config: &Config) -> Result<(), String>;
+
+    fn sign_in_with(&self, ctx: &Ctx, fields: &[(String, String)]) -> Result<Config, String>;
 
     fn warm(&self, _ctx: &Ctx, _model: &str) -> Result<(), String> {
         Ok(())
+    }
+}
+
+pub trait Account {
+    fn account_key(&self, config: &Config) -> Option<String>;
+
+    fn account_name(&self, shown: &str) -> String;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Access, Ctx, EncodeInput, Info, Pricing, Provider, Refused, Request, Routing};
+    use crate::event::{Event, Frame, Framing, Kind, Refusal, State};
+    use crate::model::{Call, Config, Page};
+    use json::Value;
+
+    struct Echo;
+
+    impl Provider for Echo {
+        fn info(&self) -> Info {
+            Info {
+                id: "echo",
+                name: "Echo",
+                label: "Echo",
+                access: Access::Key,
+                rank: 1,
+                window: 8_000,
+                framing: Framing::Sse,
+            }
+        }
+
+        fn settings(&self) -> &'static [crate::Setting] {
+            &[]
+        }
+
+        fn base(&self, _ctx: &Ctx, _config: &Config) -> String {
+            "https://echo.example".to_string()
+        }
+
+        fn headers(&self, _ctx: &Ctx, config: &Config) -> Vec<(String, String)> {
+            vec![("x-api-key".to_string(), config.api_key.clone())]
+        }
+
+        fn encode(&self, _ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+            Ok(Request {
+                url: format!("{}/chat", input.base),
+                headers: Vec::new(),
+                body: Value::Null,
+                state: State::new(()),
+                framing: Framing::Sse,
+            })
+        }
+
+        fn frame(&self, _: &mut State, frames: &[Frame], _: bool) -> Result<Vec<Event>, String> {
+            Ok(frames
+                .iter()
+                .filter_map(|frame| match frame {
+                    Frame::Sse { data, .. } => Some(Event::Text(data.clone())),
+                    _ => None,
+                })
+                .collect())
+        }
+
+        fn classify(&self, refused: &Refused) -> Refusal {
+            Refusal::new(Kind::Provider, refused.body)
+        }
+
+        fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
+            None
+        }
+
+        fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
+            Ok(Page::default())
+        }
+    }
+
+    #[test]
+    fn a_provider_needs_only_the_core_methods_and_has_no_extras_by_default() {
+        let echo: &dyn Provider = &Echo;
+        assert_eq!(echo.info().id, "echo");
+        assert_eq!(echo.check(&Config::default()), Ok(()));
+        assert_eq!(echo.routing(), Routing::default());
+        assert_eq!(echo.pricing(), Pricing::default());
+        assert!(echo.session().is_none());
+        assert!(echo.plan_limits().is_none());
+        assert!(echo.web_search().is_none());
+        assert!(echo.local_models().is_none());
+        assert!(echo.account().is_none());
+    }
+
+    #[test]
+    fn a_plain_error_text_becomes_a_provider_refusal() {
+        let refusal = Refusal::from("the model is missing".to_string());
+        assert_eq!(refusal.kind, Kind::Provider);
+        assert_eq!(refusal.to_string(), "the model is missing");
     }
 }

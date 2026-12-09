@@ -47,12 +47,6 @@ pub trait Callback {
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String>;
 }
 
-pub trait Credentials {
-    fn load(&self, key: &str) -> Result<Option<String>, String>;
-    fn save(&self, key: &str, value: &str) -> Result<(), String>;
-    fn remove(&self, key: &str) -> Result<(), String>;
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ready {
     pub http: String,

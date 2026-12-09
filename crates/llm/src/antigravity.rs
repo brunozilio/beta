@@ -13,7 +13,8 @@ use crate::wires::{Hooks, Wire, classify_with, encode_with, expect_object, frame
 use json::Value;
 use sdk::{
     Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Model,
-    Page, Plan, Provider, Refusal, Refused, Request, Setting, State, TokenAnswer, Tokens, Turn,
+    Page, Plan, PlanLimits, Pricing, Provider, Refusal, Refused, Request, Routing, Session,
+    Setting, State, TokenAnswer, Tokens, Turn,
 };
 
 pub const ID: &str = "antigravity-subscription";
@@ -526,20 +527,6 @@ impl Provider for Antigravity {
             rank: 80,
             window: 200_000,
             framing: Framing::Sse,
-            owns: Vec::new(),
-            serves_all: true,
-            aliases: Vec::new(),
-            tier_models: vec![
-                ("main", "gemini-4-argon-high"),
-                ("plan", "gemini-4-argon-high"),
-                ("explore", "gemini-3.8-flash-low"),
-                ("small", "gemini-3.8-flash-low"),
-            ],
-            prices: with_suffixes(merge(vec![vertex(), vertex_partners()]), &TIERS),
-            price_prefixes: Vec::new(),
-            price_date: VERTEX_PRICE_DATE,
-            later_discount: None,
-            search_price: None,
         }
     }
 
@@ -570,8 +557,8 @@ impl Provider for Antigravity {
         }
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
-        encode_with(&AntigravityHooks { ctx }, input, ctx.random)
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Ok(encode_with(&AntigravityHooks { ctx }, input, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -580,10 +567,6 @@ impl Provider for Antigravity {
 
     fn classify(&self, refused: &Refused) -> Refusal {
         classify_with(cloud_code::classify, refused)
-    }
-
-    fn retries_after_refresh(&self, status: u16) -> bool {
-        status == 401
     }
 
     fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call> {
@@ -656,70 +639,6 @@ impl Provider for Antigravity {
             .collect()
     }
 
-    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
-        if config.keyed() {
-            return None;
-        }
-        Some(Call {
-            url: format!(
-                "{}/v1internal:retrieveUserQuotaSummary",
-                root(config, ctx.settings.get("api"))
-            ),
-            headers: vec![
-                bearer(config.access_token()),
-                pair("content-type", "application/json"),
-                pair("accept", "application/json"),
-                pair("user-agent", &user_agent(ctx)),
-            ],
-            body: Some(obj! { "project" => config.account() }.to_json()),
-        })
-    }
-
-    fn windows(&self, _ctx: &Ctx, value: &Value, _language: &str) -> Result<Plan, String> {
-        expect_object(value, "Antigravity quota")?;
-        let found = value
-            .list("groups")
-            .iter()
-            .flat_map(|group| group.list("buckets"))
-            .filter_map(bucket)
-            .collect();
-        Ok(Plan {
-            plan: None,
-            windows: found,
-        })
-    }
-
-    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
-        if previous.refresh_token.is_empty() {
-            return None;
-        }
-        Some(self.token_form(
-            ctx,
-            &[
-                ("grant_type", "refresh_token"),
-                ("refresh_token", &previous.refresh_token),
-            ],
-        ))
-    }
-
-    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
-        let mut fresh = oauth::standard(&Reply {
-            status: answer.status,
-            body: answer.body,
-            previous: answer.previous,
-            email: None,
-            now_ms: answer.now_ms,
-        })?;
-        if fresh.refresh_token.is_empty() {
-            return Err("Google returned no refresh token; sign in again".to_string());
-        }
-        fresh.account_id = answer
-            .previous
-            .map(|previous| previous.account_id.clone())
-            .unwrap_or_default();
-        Ok(fresh)
-    }
-
     fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
         let authorize = |challenge: &str, state: &str, redirect: &str| {
             self.authorize(ctx, challenge, state, redirect)
@@ -752,6 +671,110 @@ impl Provider for Antigravity {
             ..Config::default()
         })
     }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: Vec::new(),
+            serves_all: true,
+            aliases: Vec::new(),
+            tier_models: vec![
+                ("main", "gemini-4-argon-high"),
+                ("plan", "gemini-4-argon-high"),
+                ("explore", "gemini-3.8-flash-low"),
+                ("small", "gemini-3.8-flash-low"),
+            ],
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: with_suffixes(merge(vec![vertex(), vertex_partners()]), &TIERS),
+            prefixes: Vec::new(),
+            date: VERTEX_PRICE_DATE,
+            later_discount: None,
+            search_price: None,
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+}
+
+impl Session for Antigravity {
+    fn retries_after_refresh(&self, status: u16) -> bool {
+        status == 401
+    }
+
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        if previous.refresh_token.is_empty() {
+            return None;
+        }
+        Some(self.token_form(
+            ctx,
+            &[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", &previous.refresh_token),
+            ],
+        ))
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        let mut fresh = oauth::standard(&Reply {
+            status: answer.status,
+            body: answer.body,
+            previous: answer.previous,
+            email: None,
+            now_ms: answer.now_ms,
+        })?;
+        if fresh.refresh_token.is_empty() {
+            return Err("Google returned no refresh token; sign in again".to_string());
+        }
+        fresh.account_id = answer
+            .previous
+            .map(|previous| previous.account_id.clone())
+            .unwrap_or_default();
+        Ok(fresh)
+    }
+}
+
+impl PlanLimits for Antigravity {
+    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
+        if config.keyed() {
+            return None;
+        }
+        Some(Call {
+            url: format!(
+                "{}/v1internal:retrieveUserQuotaSummary",
+                root(config, ctx.settings.get("api"))
+            ),
+            headers: vec![
+                bearer(config.access_token()),
+                pair("content-type", "application/json"),
+                pair("accept", "application/json"),
+                pair("user-agent", &user_agent(ctx)),
+            ],
+            body: Some(obj! { "project" => config.account() }.to_json()),
+        })
+    }
+
+    fn windows(&self, _ctx: &Ctx, value: &Value, _language: &str) -> Result<Plan, String> {
+        expect_object(value, "Antigravity quota")?;
+        let found = value
+            .list("groups")
+            .iter()
+            .flat_map(|group| group.list("buckets"))
+            .filter_map(bucket)
+            .collect();
+        Ok(Plan {
+            plan: None,
+            windows: found,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -761,7 +784,7 @@ mod tests {
     use crate::support::host::{Env, FakeHost, encode, header, keyed, model_of, turn_of};
     use crate::support::oauth::challenge;
     use json::Value;
-    use sdk::{Config, Provider, TokenAnswer, Tokens, Turn};
+    use sdk::{Config, PlanLimits, Provider, Session, TokenAnswer, Tokens, Turn};
 
     const CLIENT: &str =
         "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com";
@@ -1241,7 +1264,7 @@ mod tests {
             let found = Antigravity.finish(&env.ctx(), &config, listed);
             assert_eq!(found.len(), 7);
         }
-        assert!(Antigravity.info().serves_all);
+        assert!(Antigravity.routing().serves_all);
     }
 
     #[test]

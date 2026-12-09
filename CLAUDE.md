@@ -2,7 +2,7 @@
 
 A small agent harness for a workshop, in Rust. Minimum features, nothing coupled to one front end or one machine.
 
-Today the repository holds the terminal screen (`crates/ui`) driven by a mock session (`src/`). The core crates below are planned and do not exist yet.
+Today the repository holds the terminal screen (`crates/ui`) driven by a mock session (`src/`), the provider contract (`crates/sdk`) and eight AI providers (`crates/llm`). Nothing calls the providers yet: the core crates and the adapter that does real HTTP are planned.
 
 ## Commands
 
@@ -49,9 +49,9 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Layer | Crates | May depend on |
 |---|---|---|
 | Leaves | `json`, `encoding`, `sys` | nothing |
-| Contracts | `sdk` (planned) | `json` |
+| Contracts | `sdk` | `json` |
 | Core | `runtime`, `guardrails`, `harness` (planned) | `sdk`, `json`, and `harness` on the other two |
-| Adapters | `ui`, `llm`, `local` (`llm` and `local` planned) | `sdk` and leaves |
+| Adapters | `ui`, `llm`, `local` (`local` planned) | `sdk` and leaves |
 | Assembly | `src/` | everything |
 
 Adding a crate means adding it to `LAYERS` in `tests/architecture.rs` first.
@@ -66,7 +66,19 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Permission mode | `sdk::Mode` | `src/modes/` |
 | AI provider | `sdk::Provider` | `crates/llm/src/` |
 
-The first real provider is GitHub Copilot; `mock` stays for tests and demos.
+Only `sdk::Provider` exists so far; the other four contracts are planned.
+
+### Providers
+
+A provider is pure: it never does IO. It builds the request (`encode`), turns response frames into events (`frame`) and names a refused response (`classify`); the host does HTTP, opens the browser and starts processes through the ports in `sdk::ports`, handed over in `Ctx`.
+
+- Required: `info`, `settings`, `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`. The test in `crates/sdk/src/provider.rs` is the smallest provider that compiles.
+- Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`), `LocalModels` (`local_models`: models on this machine), `Account` (`account`). `routing` and `pricing` have empty defaults.
+- `encode` fails with a `Refusal`, whose `kind` tells the core whether to wait, sign in again or give up; a plain error text converts to `Kind::Provider`.
+- Wire formats shared by providers live in `crates/llm/src/wires/`; reuse one before writing another.
+- Register the provider in `crates/llm/src/registry.rs`.
+
+Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro, llama.cpp, MLX. Antigravity cannot sign in until the host supplies its `client_secret` setting. The `mock` session in `src/` stays for tests and demos until the core exists.
 
 ## Git
 

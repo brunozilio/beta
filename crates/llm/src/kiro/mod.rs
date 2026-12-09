@@ -14,8 +14,9 @@ use crate::wires::event_stream;
 use crate::wires::{Hooks, Wire, classify_with, encode_with, frame_with};
 use json::Value;
 use sdk::{
-    Access, Call, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Hit, Info, Model, Page,
-    Plan, Provider, Refusal, Refused, Request, Setting, State, TokenAnswer, Tokens, Turn,
+    Access, Account, Call, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Hit, Info, Model,
+    Page, Plan, PlanLimits, Pricing, Provider, Refusal, Refused, Request, Routing, Session,
+    Setting, State, TokenAnswer, Tokens, Turn, WebSearch,
 };
 
 pub const ID: &str = "kiro-subscription";
@@ -256,21 +257,6 @@ impl Provider for Kiro {
             rank: 70,
             window: 200_000,
             framing: Framing::Binary,
-            owns: Vec::new(),
-            serves_all: false,
-            aliases: Vec::new(),
-            tier_models: vec![
-                ("main", "claude-opus-5.5"),
-                ("plan", "claude-opus-5.5"),
-                ("explore", "claude-haiku-4.5"),
-                ("small", "claude-haiku-4.5"),
-                ("background", "claude-haiku-4.5"),
-            ],
-            prices: merge(vec![bedrock(), openai()]),
-            price_prefixes: vec!["global.", "us.", "eu.", "apac.", "anthropic.", "openai."],
-            price_date: PRICE_DATE,
-            later_discount: None,
-            search_price: None,
         }
     }
 
@@ -293,8 +279,8 @@ impl Provider for Kiro {
         signed(ctx, config.access_token(), CHAT)
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
-        encode_with(&KiroHooks { ctx }, input, ctx.random)
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Ok(encode_with(&KiroHooks { ctx }, input, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -303,10 +289,6 @@ impl Provider for Kiro {
 
     fn classify(&self, refused: &Refused) -> Refusal {
         classify_with(event_stream::classify, refused)
-    }
-
-    fn retries_after_refresh(&self, status: u16) -> bool {
-        status == 401 || status == 403
     }
 
     fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call> {
@@ -326,6 +308,100 @@ impl Provider for Kiro {
         models::page(value).ok_or_else(|| "model catalog has no model array".to_string())
     }
 
+    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
+        let mut auth = sign_in::sign_in(ctx)?;
+        let (email, subject) = person(ctx, &auth);
+        auth.email = email;
+        auth.subject = subject;
+        Ok(Config {
+            auth: Some(auth),
+            ..Config::default()
+        })
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: Vec::new(),
+            serves_all: false,
+            aliases: Vec::new(),
+            tier_models: vec![
+                ("main", "claude-opus-5.5"),
+                ("plan", "claude-opus-5.5"),
+                ("explore", "claude-haiku-4.5"),
+                ("small", "claude-haiku-4.5"),
+                ("background", "claude-haiku-4.5"),
+            ],
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: merge(vec![bedrock(), openai()]),
+            prefixes: vec!["global.", "us.", "eu.", "apac.", "anthropic.", "openai."],
+            date: PRICE_DATE,
+            later_discount: None,
+            search_price: None,
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+
+    fn web_search(&self) -> Option<&dyn WebSearch> {
+        Some(self)
+    }
+
+    fn account(&self) -> Option<&dyn Account> {
+        Some(self)
+    }
+}
+
+impl Session for Kiro {
+    fn retries_after_refresh(&self, status: u16) -> bool {
+        status == 401 || status == 403
+    }
+
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        Some(match idc::client_of(previous) {
+            Some(client) => idc::refresh(ctx, &client, previous),
+            None => auth::refresh(ctx, previous),
+        })
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        match answer.previous.and_then(idc::client_of) {
+            Some(client) => idc::tokens(&client, answer),
+            None => auth::tokens(answer),
+        }
+    }
+}
+
+impl PlanLimits for Kiro {
+    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
+        let arn = config.account();
+        let mut headers = signed(ctx, config.access_token(), USAGE);
+        headers.retain(|(name, _)| name != "accept");
+        headers.push(pair("accept", "application/json"));
+        Some(Call {
+            url: regional(ctx.settings.get("q_url"), &region(ctx, arn)),
+            headers,
+            body: Some(
+                obj! { "origin" => ctx.settings.get("origin"), "profileArn" => arn }.to_json(),
+            ),
+        })
+    }
+
+    fn windows(&self, _ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
+        limits::windows(value, language)
+    }
+}
+
+impl WebSearch for Kiro {
     fn search(&self, ctx: &Ctx, config: &Config, query: &str) -> Option<Call> {
         let body = obj! {
             "jsonrpc" => "2.0",
@@ -378,39 +454,9 @@ impl Provider for Kiro {
             })
             .collect())
     }
+}
 
-    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
-        let arn = config.account();
-        let mut headers = signed(ctx, config.access_token(), USAGE);
-        headers.retain(|(name, _)| name != "accept");
-        headers.push(pair("accept", "application/json"));
-        Some(Call {
-            url: regional(ctx.settings.get("q_url"), &region(ctx, arn)),
-            headers,
-            body: Some(
-                obj! { "origin" => ctx.settings.get("origin"), "profileArn" => arn }.to_json(),
-            ),
-        })
-    }
-
-    fn windows(&self, _ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
-        limits::windows(value, language)
-    }
-
-    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
-        Some(match idc::client_of(previous) {
-            Some(client) => idc::refresh(ctx, &client, previous),
-            None => auth::refresh(ctx, previous),
-        })
-    }
-
-    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
-        match answer.previous.and_then(idc::client_of) {
-            Some(client) => idc::tokens(&client, answer),
-            None => auth::tokens(answer),
-        }
-    }
-
+impl Account for Kiro {
     fn account_key(&self, config: &Config) -> Option<String> {
         config.auth.as_ref().and_then(|auth| auth.subject.clone())
     }
@@ -424,17 +470,6 @@ impl Provider for Kiro {
         }
         shown.to_string()
     }
-
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let mut auth = sign_in::sign_in(ctx)?;
-        let (email, subject) = person(ctx, &auth);
-        auth.email = email;
-        auth.subject = subject;
-        Ok(Config {
-            auth: Some(auth),
-            ..Config::default()
-        })
-    }
 }
 
 #[cfg(test)]
@@ -445,7 +480,10 @@ mod tests {
     use crate::support::oauth::challenge;
     use crate::wires::testing::{assistant, text, user};
     use json::Value;
-    use sdk::{Capabilities, Config, Provider, TokenAnswer, Tokens, Turn};
+    use sdk::{
+        Account, Capabilities, Config, PlanLimits, Provider, Session, TokenAnswer, Tokens, Turn,
+        WebSearch,
+    };
 
     const ARN: &str = "arn:aws:codewhisperer:eu-central-1:699475941385:profile/EHGA3GRVQMUK";
     const EAST: &str = "arn:aws:codewhisperer:us-east-1:699475941385:profile/EHGA3GRVQMUK";

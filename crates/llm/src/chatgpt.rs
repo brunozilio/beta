@@ -12,7 +12,8 @@ use crate::wires::{Hooks, Wire, classify_with, encode_with, expect_object, frame
 use json::Value;
 use sdk::{
     Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Model,
-    Page, Plan, Provider, Refusal, Refused, Request, Setting, State, TokenAnswer, Tokens, Turn,
+    Page, Plan, PlanLimits, Pricing, Provider, Refusal, Refused, Request, Routing, Session,
+    Setting, State, TokenAnswer, Tokens, Turn,
 };
 
 pub const ID: &str = "openai-subscription";
@@ -282,21 +283,6 @@ impl Provider for Chatgpt {
             rank: 40,
             window: 400_000,
             framing: Framing::Sse,
-            owns: vec!["gpt-", "o1", "o3", "o4"],
-            serves_all: false,
-            aliases: Vec::new(),
-            tier_models: vec![
-                ("main", "gpt-6.2-astra"),
-                ("plan", "gpt-6.2-astra"),
-                ("explore", "gpt-6-luna"),
-                ("small", "gpt-6-luna"),
-                ("background", "gpt-6-luna"),
-            ],
-            prices: openai(),
-            price_prefixes: Vec::new(),
-            price_date: OPENAI_PRICE_DATE,
-            later_discount: None,
-            search_price: Some(0.01),
         }
     }
 
@@ -340,8 +326,8 @@ impl Provider for Chatgpt {
         sent
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
-        encode_with(&ChatgptHooks { ctx }, input, ctx.random)
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Ok(encode_with(&ChatgptHooks { ctx }, input, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -350,10 +336,6 @@ impl Provider for Chatgpt {
 
     fn classify(&self, refused: &Refused) -> Refusal {
         classify_with(responses::classify, refused)
-    }
-
-    fn retries_after_refresh(&self, status: u16) -> bool {
-        status == 401
     }
 
     fn catalog(&self, ctx: &Ctx, config: &Config, _after: &str) -> Option<Call> {
@@ -399,24 +381,72 @@ impl Provider for Chatgpt {
         Ok(Page { models, next: None })
     }
 
-    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
-        if config.keyed() {
-            return None;
-        }
-        let headers = with_accept_json(self.headers(ctx, config));
-        Some(get(config, ctx.settings.get("api"), headers, USAGE))
+    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
+        let authorize = |challenge: &str, state: &str, redirect: &str| {
+            self.authorize(ctx, challenge, state, redirect)
+        };
+        let exchange = |code: &str, _state: &str, verifier: &str, redirect: &str| {
+            self.request(
+                ctx,
+                &[
+                    ("grant_type", "authorization_code"),
+                    ("code", code),
+                    ("code_verifier", verifier),
+                    ("redirect_uri", redirect),
+                ],
+            )
+        };
+        let tokens = |answer: &TokenAnswer| self.tokens(ctx, answer);
+        let flow = Browser {
+            state_bytes: 16,
+            authorize: &authorize,
+            exchange: &exchange,
+            tokens: &tokens,
+        };
+        let auth = flow::browser(ctx, &flow)?;
+        Ok(Config {
+            auth: Some(auth),
+            ..Config::default()
+        })
     }
 
-    fn windows(&self, ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
-        expect_object(value, "ChatGPT usage")?;
-        let found = WINDOWS
-            .iter()
-            .filter_map(|(key, id)| limit(ctx, id, value.at("rate_limit").at(key), language))
-            .collect();
-        Ok(Plan {
-            plan: titled(value.at("plan_type")),
-            windows: found,
-        })
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: vec!["gpt-", "o1", "o3", "o4"],
+            serves_all: false,
+            aliases: Vec::new(),
+            tier_models: vec![
+                ("main", "gpt-6.2-astra"),
+                ("plan", "gpt-6.2-astra"),
+                ("explore", "gpt-6-luna"),
+                ("small", "gpt-6-luna"),
+                ("background", "gpt-6-luna"),
+            ],
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: openai(),
+            prefixes: Vec::new(),
+            date: OPENAI_PRICE_DATE,
+            later_discount: None,
+            search_price: Some(0.01),
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+}
+
+impl Session for Chatgpt {
+    fn retries_after_refresh(&self, status: u16) -> bool {
+        status == 401
     }
 
     fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
@@ -453,33 +483,26 @@ impl Provider for Chatgpt {
         fresh.account_id = found;
         Ok(fresh)
     }
+}
 
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let authorize = |challenge: &str, state: &str, redirect: &str| {
-            self.authorize(ctx, challenge, state, redirect)
-        };
-        let exchange = |code: &str, _state: &str, verifier: &str, redirect: &str| {
-            self.request(
-                ctx,
-                &[
-                    ("grant_type", "authorization_code"),
-                    ("code", code),
-                    ("code_verifier", verifier),
-                    ("redirect_uri", redirect),
-                ],
-            )
-        };
-        let tokens = |answer: &TokenAnswer| self.tokens(ctx, answer);
-        let flow = Browser {
-            state_bytes: 16,
-            authorize: &authorize,
-            exchange: &exchange,
-            tokens: &tokens,
-        };
-        let auth = flow::browser(ctx, &flow)?;
-        Ok(Config {
-            auth: Some(auth),
-            ..Config::default()
+impl PlanLimits for Chatgpt {
+    fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
+        if config.keyed() {
+            return None;
+        }
+        let headers = with_accept_json(self.headers(ctx, config));
+        Some(get(config, ctx.settings.get("api"), headers, USAGE))
+    }
+
+    fn windows(&self, ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
+        expect_object(value, "ChatGPT usage")?;
+        let found = WINDOWS
+            .iter()
+            .filter_map(|(key, id)| limit(ctx, id, value.at("rate_limit").at(key), language))
+            .collect();
+        Ok(Plan {
+            plan: titled(value.at("plan_type")),
+            windows: found,
         })
     }
 }
@@ -493,7 +516,10 @@ mod tests {
     };
     use crate::wires::testing::{assistant, call, result, text, user};
     use json::Value;
-    use sdk::{Cache, Capabilities, Config, Intent, Provider, TokenAnswer, Tokens, Turn};
+    use sdk::{
+        Cache, Capabilities, Config, Intent, PlanLimits, Provider, Session, TokenAnswer, Tokens,
+        Turn,
+    };
 
     const CODEX: &str = "You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer.";
 
@@ -793,7 +819,7 @@ mod tests {
             Some(&model),
             &subscription(),
         );
-        assert!(refused.is_err_and(|error| error.contains("does not support")));
+        assert!(refused.is_err_and(|error| error.message.contains("does not support")));
         let low = encode(
             &Chatgpt,
             &env(),

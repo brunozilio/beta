@@ -455,7 +455,7 @@ pub fn encode(
     turn: &sdk::Turn,
     model: Option<&sdk::Model>,
     config: &sdk::Config,
-) -> Result<sdk::Request, String> {
+) -> Result<sdk::Request, sdk::Refusal> {
     let ctx = env.ctx();
     let base = if config.base_url.is_empty() {
         provider.base(&ctx, config)

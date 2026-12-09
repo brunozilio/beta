@@ -14,8 +14,8 @@ use crate::wires::{Hooks, Wire, classify_with, encode_with, frame_with};
 use json::Value;
 use sdk::{
     Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Kind,
-    Model, Page, Plan, Provider, Refusal, Refused, Request, Setting, State, TokenAnswer, Tokens,
-    Turn,
+    Model, Page, Plan, PlanLimits, Pricing, Provider, Refusal, Refused, Request, Routing, Session,
+    Setting, State, TokenAnswer, Tokens, Turn,
 };
 
 pub const ID: &str = "claude-subscription";
@@ -288,25 +288,6 @@ impl Provider for Claude {
             rank: 20,
             window: 200_000,
             framing: Framing::Sse,
-            owns: vec!["claude-"],
-            serves_all: false,
-            aliases: vec![
-                ("sonnet", "claude-sonnet-5-5"),
-                ("opus", "claude-opus-5-5"),
-                ("haiku", "claude-haiku-5-5"),
-            ],
-            tier_models: vec![
-                ("main", "claude-opus-5-5"),
-                ("plan", "claude-opus-5-5"),
-                ("explore", "claude-haiku-5-5"),
-                ("small", "claude-haiku-5-5"),
-                ("background", "claude-haiku-5-5"),
-            ],
-            prices: anthropic(),
-            price_prefixes: Vec::new(),
-            price_date: ANTHROPIC_PRICE_DATE,
-            later_discount: Some(0.5),
-            search_price: Some(0.01),
         }
     }
 
@@ -352,8 +333,8 @@ impl Provider for Claude {
         sent
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
-        encode_with(&ClaudeHooks { ctx }, input, ctx.random)
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Ok(encode_with(&ClaudeHooks { ctx }, input, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -407,6 +388,100 @@ impl Provider for Claude {
             .collect()
     }
 
+    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
+        let authorize = |challenge: &str, state: &str, redirect: &str| {
+            self.authorize(ctx, challenge, state, redirect)
+        };
+        let exchange = |code: &str, state: &str, verifier: &str, redirect: &str| {
+            self.request(
+                ctx,
+                &[
+                    ("grant_type", "authorization_code"),
+                    ("code", code),
+                    ("code_verifier", verifier),
+                    ("redirect_uri", redirect),
+                    ("state", state),
+                ],
+            )
+        };
+        let tokens = |answer: &TokenAnswer| self.tokens(ctx, answer);
+        let flow = Browser {
+            state_bytes: 32,
+            authorize: &authorize,
+            exchange: &exchange,
+            tokens: &tokens,
+        };
+        let auth = flow::browser(ctx, &flow)?;
+        Ok(Config {
+            auth: Some(auth),
+            ..Config::default()
+        })
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: vec!["claude-"],
+            serves_all: false,
+            aliases: vec![
+                ("sonnet", "claude-sonnet-5-5"),
+                ("opus", "claude-opus-5-5"),
+                ("haiku", "claude-haiku-5-5"),
+            ],
+            tier_models: vec![
+                ("main", "claude-opus-5-5"),
+                ("plan", "claude-opus-5-5"),
+                ("explore", "claude-haiku-5-5"),
+                ("small", "claude-haiku-5-5"),
+                ("background", "claude-haiku-5-5"),
+            ],
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: anthropic(),
+            prefixes: Vec::new(),
+            date: ANTHROPIC_PRICE_DATE,
+            later_discount: Some(0.5),
+            search_price: Some(0.01),
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+}
+
+impl Session for Claude {
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        if previous.refresh_token.is_empty() {
+            return None;
+        }
+        Some(self.request(
+            ctx,
+            &[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", &previous.refresh_token),
+            ],
+        ))
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        oauth::standard(&Reply {
+            status: answer.status,
+            body: answer.body,
+            previous: answer.previous,
+            email: account_email(answer.body),
+            now_ms: answer.now_ms,
+        })
+    }
+}
+
+impl PlanLimits for Claude {
     fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
         if config.keyed() {
             return None;
@@ -443,59 +518,6 @@ impl Provider for Claude {
             windows: found,
         })
     }
-
-    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
-        if previous.refresh_token.is_empty() {
-            return None;
-        }
-        Some(self.request(
-            ctx,
-            &[
-                ("grant_type", "refresh_token"),
-                ("refresh_token", &previous.refresh_token),
-            ],
-        ))
-    }
-
-    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
-        oauth::standard(&Reply {
-            status: answer.status,
-            body: answer.body,
-            previous: answer.previous,
-            email: account_email(answer.body),
-            now_ms: answer.now_ms,
-        })
-    }
-
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let authorize = |challenge: &str, state: &str, redirect: &str| {
-            self.authorize(ctx, challenge, state, redirect)
-        };
-        let exchange = |code: &str, state: &str, verifier: &str, redirect: &str| {
-            self.request(
-                ctx,
-                &[
-                    ("grant_type", "authorization_code"),
-                    ("code", code),
-                    ("code_verifier", verifier),
-                    ("redirect_uri", redirect),
-                    ("state", state),
-                ],
-            )
-        };
-        let tokens = |answer: &TokenAnswer| self.tokens(ctx, answer);
-        let flow = Browser {
-            state_bytes: 32,
-            authorize: &authorize,
-            exchange: &exchange,
-            tokens: &tokens,
-        };
-        let auth = flow::browser(ctx, &flow)?;
-        Ok(Config {
-            auth: Some(auth),
-            ..Config::default()
-        })
-    }
 }
 
 #[cfg(test)]
@@ -507,10 +529,32 @@ mod tests {
     };
     use crate::wires::testing::read_tool;
     use json::Value;
-    use sdk::{Cache, Capabilities, Config, Intent, Kind, Provider, Refusal, Tokens, Turn};
+    use sdk::{
+        Cache, Capabilities, Config, Intent, Kind, PlanLimits, Provider, Refusal, Session, Tokens,
+        Turn,
+    };
 
     fn env() -> Env {
         Env::new(Claude.settings(), FakeHost::default())
+    }
+
+    #[test]
+    fn the_refresh_sends_the_refresh_token_with_the_client_and_needs_one() {
+        let previous = Tokens {
+            access_token: "a".to_string(),
+            refresh_token: "r0".to_string(),
+            ..Tokens::default()
+        };
+        let env = env();
+        let form = Claude
+            .refresh(&env.ctx(), &previous)
+            .unwrap_or_else(|| panic!("no form"));
+        assert_eq!(form.url, env.settings.get("token_url"));
+        assert!(form.body.contains("\"grant_type\":\"refresh_token\""));
+        assert!(form.body.contains("\"refresh_token\":\"r0\""));
+        assert!(form.body.contains("\"client_id\""));
+        assert!(Claude.refresh(&env.ctx(), &Tokens::default()).is_none());
+        assert!(Claude.session().is_some());
     }
 
     fn turn(model: &str, cache: Cache, tools: bool) -> Turn {
@@ -529,7 +573,7 @@ mod tests {
         config: &Config,
         turn: &Turn,
         model: Option<&sdk::Model>,
-    ) -> Result<sdk::Request, String> {
+    ) -> Result<sdk::Request, sdk::Refusal> {
         encode(&Claude, &env(), turn, model, config)
     }
 
@@ -614,7 +658,11 @@ mod tests {
         assert!(sent.at("tools").as_list()[0].get("cache_control").is_none());
     }
 
-    fn thought(model: &str, effort: &str, chosen: Option<&sdk::Model>) -> Result<Value, String> {
+    fn thought(
+        model: &str,
+        effort: &str,
+        chosen: Option<&sdk::Model>,
+    ) -> Result<Value, sdk::Refusal> {
         let turn = Turn {
             max_tokens: 4096,
             ..turn_of(model, effort)
@@ -671,7 +719,7 @@ mod tests {
         };
         let model = model_of(ID, "claude-next", caps);
         let refused = thought("claude-next", "high", Some(&model));
-        assert!(refused.is_err_and(|message| message.contains("does not support")));
+        assert!(refused.is_err_and(|refusal| refusal.message.contains("does not support")));
         let low = thought("claude-next", "low", Some(&model)).unwrap_or(Value::Null);
         assert_eq!(low.at("thinking").to_json(), r#"{"type":"adaptive"}"#);
     }

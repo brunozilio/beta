@@ -12,9 +12,9 @@ use json::Value;
 use sdk::ports::{Archive, Download, Install, Item, Launch, Ready, Step};
 use sdk::price::Prices;
 use sdk::{
-    Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Local,
-    Model, Page, Platform, Provider, Refusal, Refused, Request, Setting, State, TokenAnswer,
-    Tokens, Turn,
+    Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Kind,
+    Local, LocalModels, Model, Page, Platform, Pricing, Provider, Refusal, Refused, Request,
+    Routing, Session, Setting, State, TokenAnswer, Tokens, Turn,
 };
 
 pub const ID: &str = "llamacpp-local";
@@ -225,17 +225,21 @@ fn server_program(ctx: &Ctx, items: &[Item]) -> Result<String, String> {
     })
 }
 
-fn model_path(ctx: &Ctx, items: &[Item], name: &str) -> Result<String, String> {
+fn model_path(ctx: &Ctx, items: &[Item], name: &str) -> Result<String, Refusal> {
     let Some(item) = items.iter().find(|each| each.name == name) else {
         return Err(format!(
             "{name} is not downloaded: sign in to llama.cpp again with this model"
-        ));
+        )
+        .into());
     };
     if item.state == "installing" {
-        return Err(format!("{} is still downloading", label_of(item)));
+        return Err(Refusal::new(
+            Kind::Overloaded,
+            format!("{} is still downloading", label_of(item)),
+        ));
     }
     if item.state == "failed" || item.state == "paused" {
-        return Err(label_of(item));
+        return Err(label_of(item).into());
     }
     let file = model_file(item).ok_or_else(|| format!("{name} has no GGUF file"))?;
     Ok(format!("{}/{name}/{file}", ctx.install.folder()))
@@ -272,7 +276,7 @@ fn seconds(text: &str, otherwise: u64) -> u64 {
         .map_or(otherwise, |given| given as u64)
 }
 
-fn free_others(ctx: &Ctx, name: &str) -> Result<(), String> {
+fn free_others(ctx: &Ctx, name: &str) -> Result<(), Refusal> {
     let together = ctx.settings.get("when_busy") == "together";
     let deadline = if together {
         0
@@ -285,16 +289,19 @@ fn free_others(ctx: &Ctx, name: &str) -> Result<(), String> {
         }
         let stopped = ctx.process.stop(&other.key, Some(JUST_USED), deadline)?;
         if !stopped && !together {
-            return Err(format!(
-                "{} is still answering; set when_busy = \"together\" in the llama.cpp settings to run both",
-                other.key
+            return Err(Refusal::new(
+                Kind::Overloaded,
+                format!(
+                    "{} is still answering; set when_busy = \"together\" in the llama.cpp settings to run both",
+                    other.key
+                ),
             ));
         }
     }
     Ok(())
 }
 
-pub fn served(ctx: &Ctx, model: &str) -> Result<String, String> {
+pub fn served(ctx: &Ctx, model: &str) -> Result<String, Refusal> {
     let name = bare_name(model);
     let items = installed(ctx)?;
     let path = model_path(ctx, &items, name)?;
@@ -317,7 +324,10 @@ pub fn served(ctx: &Ctx, model: &str) -> Result<String, String> {
     })?;
     match started.port {
         Some(port) => Ok(format!("http://127.0.0.1:{port}/v1")),
-        None => Err(format!("{name} is still loading")),
+        None => Err(Refusal::new(
+            Kind::Overloaded,
+            format!("{name} is still loading"),
+        )),
     }
 }
 
@@ -662,15 +672,6 @@ impl Provider for Llamacpp {
             rank: 95,
             window: 65_536,
             framing: Framing::Sse,
-            owns: Vec::new(),
-            serves_all: true,
-            aliases: Vec::new(),
-            tier_models: Vec::new(),
-            prices: Prices::default(),
-            price_prefixes: Vec::new(),
-            price_date: "",
-            later_discount: None,
-            search_price: None,
         }
     }
 
@@ -693,7 +694,7 @@ impl Provider for Llamacpp {
         vec![pair("accept", "text/event-stream")]
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
         let own = if input.base.is_empty() {
             served(ctx, &input.turn.model)?
         } else {
@@ -705,7 +706,7 @@ impl Provider for Llamacpp {
             config: input.config,
             base: &own,
         };
-        encode_with(&LlamacppHooks { ctx }, &routed, ctx.random)
+        Ok(encode_with(&LlamacppHooks { ctx }, &routed, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -718,12 +719,6 @@ impl Provider for Llamacpp {
 
     fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
         None
-    }
-
-    fn listed(&self, ctx: &Ctx) -> Option<Result<Value, String>> {
-        Some(listed(ctx).map(|items| {
-            obj! { "data" => items.iter().map(item_json).collect::<Vec<_>>() }
-        }))
     }
 
     fn page(&self, ctx: &Ctx, _config: &Config, value: &Value) -> Result<Page, String> {
@@ -749,6 +744,55 @@ impl Provider for Llamacpp {
         Ok(Page { models, next: None })
     }
 
+    fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
+        Err("say which Hugging Face model to run, as owner/repo".to_string())
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: Vec::new(),
+            serves_all: true,
+            aliases: Vec::new(),
+            tier_models: Vec::new(),
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: Prices::default(),
+            prefixes: Vec::new(),
+            date: "",
+            later_discount: None,
+            search_price: None,
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn local_models(&self) -> Option<&dyn LocalModels> {
+        Some(self)
+    }
+}
+
+impl Session for Llamacpp {
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        huggingface::refresh(ctx, previous)
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        huggingface::tokens(answer)
+    }
+}
+
+impl LocalModels for Llamacpp {
+    fn listed(&self, ctx: &Ctx) -> Option<Result<Value, String>> {
+        Some(listed(ctx).map(|items| {
+            obj! { "data" => items.iter().map(item_json).collect::<Vec<_>>() }
+        }))
+    }
+
     fn tier_model(&self, weight: &str, models: &[Model]) -> Option<String> {
         tier_of(weight, models)
     }
@@ -759,14 +803,6 @@ impl Provider for Llamacpp {
 
     fn remove_local(&self, ctx: &Ctx, key: &str) -> Result<(), String> {
         removed(ctx, &listed(ctx)?, key)
-    }
-
-    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
-        huggingface::refresh(ctx, previous)
-    }
-
-    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
-        huggingface::tokens(answer)
     }
 
     fn resume_local(&self, ctx: &Ctx, key: &str, config: &Config) -> Result<(), String> {
@@ -802,10 +838,6 @@ impl Provider for Llamacpp {
             ..Config::default()
         })
     }
-
-    fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
-        Err("say which Hugging Face model to run, as owner/repo".to_string())
-    }
 }
 
 #[cfg(test)]
@@ -818,7 +850,7 @@ mod tests {
     use crate::support::host::{Env, FakeHost, encode, header, turn_of};
     use json::Value;
     use sdk::ports::Stored;
-    use sdk::{Config, Platform, Provider, Tokens};
+    use sdk::{Config, Kind, LocalModels, Platform, Provider, Session, Tokens};
 
     const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const MAC: (&str, &str) = ("macos", "aarch64");
@@ -931,7 +963,7 @@ mod tests {
             (info.id, info.framing),
             ("llamacpp-local", sdk::Framing::Sse)
         );
-        assert!(info.serves_all);
+        assert!(Llamacpp.routing().serves_all);
         let host = FakeHost::default().installed(vec![
             item("llama-server", "installed", &["llama-b1/llama-server"]),
             item("o--M--Q4_K_M", "installed", &["M.Q4_K_M.gguf"]),
@@ -1358,7 +1390,11 @@ mod tests {
             None,
             &Config::default(),
         );
-        assert!(missing.err().is_some_and(|e| e.contains("not downloaded")));
+        assert!(
+            missing
+                .err()
+                .is_some_and(|e| e.message.contains("not downloaded"))
+        );
         let mut half = item("o--M--Q4_K_M", "installing", &[]);
         (half.received, half.total) = (1, Some(4));
         let downloading = mac(FakeHost::default().installed(vec![half]));
@@ -1369,11 +1405,9 @@ mod tests {
             None,
             &Config::default(),
         );
-        assert!(
-            error
-                .err()
-                .is_some_and(|e| e.contains("(25%) is still downloading"))
-        );
+        assert!(error.err().is_some_and(
+            |e| e.kind == Kind::Overloaded && e.message.contains("(25%) is still downloading")
+        ));
         let serverless = mac(FakeHost::default().installed(vec![item(
             "o--M--Q4_K_M",
             "installed",
@@ -1389,7 +1423,7 @@ mod tests {
         assert!(
             error
                 .err()
-                .is_some_and(|e| e.contains("llama-server is not installed"))
+                .is_some_and(|e| e.message.contains("llama-server is not installed"))
         );
     }
 
@@ -1412,7 +1446,7 @@ mod tests {
         )
     }
 
-    fn ask(env: &Env, model: &str) -> Result<sdk::Request, String> {
+    fn ask(env: &Env, model: &str) -> Result<sdk::Request, sdk::Refusal> {
         encode(
             &Llamacpp,
             env,
@@ -1486,11 +1520,9 @@ mod tests {
         ask(&env, "o--M--Q4_K_M").unwrap_or_else(|e| panic!("{e}"));
         env.host.busy.borrow_mut().push("o--M--Q4_K_M".to_string());
         let refused = ask(&env, "o--N--Q8_0");
-        assert!(
-            refused
-                .err()
-                .is_some_and(|e| e.contains("is still answering"))
-        );
+        assert!(refused.err().is_some_and(
+            |e| e.kind == Kind::Overloaded && e.message.contains("is still answering")
+        ));
         assert_eq!(env.host.started.borrow().len(), 1);
         assert_eq!(env.host.running(), vec!["o--M--Q4_K_M"]);
     }

@@ -13,9 +13,9 @@ use json::Value;
 use sdk::ports::{Archive, Download, Install, Item, Launch, Ready, Step};
 use sdk::price::Prices;
 use sdk::{
-    Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Local,
-    Model, Page, Provider, Refusal, Refused, Request, Setting, Settings, State, TokenAnswer,
-    Tokens, Turn,
+    Access, Call, Capabilities, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Info, Kind,
+    Local, LocalModels, Model, Page, Pricing, Provider, Refusal, Refused, Request, Routing,
+    Session, Setting, Settings, State, TokenAnswer, Tokens, Turn,
 };
 use std::collections::BTreeSet;
 
@@ -162,30 +162,37 @@ fn bare_name(model: &str) -> &str {
     model.rsplit(':').next().unwrap_or(model)
 }
 
-fn model_path(ctx: &Ctx, items: &[Item], name: &str) -> Result<String, String> {
+fn model_path(ctx: &Ctx, items: &[Item], name: &str) -> Result<String, Refusal> {
     let Some(item) = items.iter().find(|each| each.name == name) else {
-        return Err(format!(
-            "{name} is not downloaded: sign in to MLX again with this model"
-        ));
+        return Err(
+            format!("{name} is not downloaded: sign in to MLX again with this model").into(),
+        );
     };
     match item.state.as_str() {
-        "installing" => Err(format!("{} is still downloading", label_of(item))),
+        "installing" => Err(Refusal::new(
+            Kind::Overloaded,
+            format!("{} is still downloading", label_of(item)),
+        )),
         "installed" => Ok(format!("{}/{name}", ctx.install.folder())),
-        _ => Err(label_of(item)),
+        _ => Err(label_of(item).into()),
     }
 }
 
-fn runtime_path(ctx: &Ctx, items: &[Item]) -> Result<String, String> {
+fn runtime_path(ctx: &Ctx, items: &[Item]) -> Result<String, Refusal> {
     let item = items.iter().find(|each| each.name == RUNTIME);
     match item.map(|each| each.state.as_str()) {
-        Some("installing") => Err(format!("{RUNTIME} is still being installed")),
+        Some("installing") => Err(Refusal::new(
+            Kind::Overloaded,
+            format!("{RUNTIME} is still being installed"),
+        )),
         Some("failed") => Err(format!(
             "{RUNTIME}: {}",
             item.and_then(|each| each.reason.as_deref())
                 .unwrap_or("failed")
-        )),
+        )
+        .into()),
         Some("installed") => Ok(format!("{}/{RUNTIME}/{PROGRAM}", ctx.install.folder())),
-        _ => Err(format!("{RUNTIME} is not installed: sign in to MLX again")),
+        _ => Err(format!("{RUNTIME} is not installed: sign in to MLX again").into()),
     }
 }
 
@@ -233,7 +240,7 @@ pub struct Served {
     pub path: String,
 }
 
-pub fn served(ctx: &Ctx, model: &str) -> Result<Served, String> {
+pub fn served(ctx: &Ctx, model: &str) -> Result<Served, Refusal> {
     let name = bare_name(model);
     let items = ctx.install.list()?;
     let path = model_path(ctx, &items, name)?;
@@ -268,7 +275,10 @@ pub fn served(ctx: &Ctx, model: &str) -> Result<Served, String> {
             base: format!("http://127.0.0.1:{port}/v1"),
             path,
         }),
-        None => Err(format!("{name} is still loading")),
+        None => Err(Refusal::new(
+            Kind::Overloaded,
+            format!("{name} is still loading"),
+        )),
     }
 }
 
@@ -517,15 +527,6 @@ impl Provider for Mlx {
             rank: 96,
             window: 65_536,
             framing: Framing::Sse,
-            owns: Vec::new(),
-            serves_all: true,
-            aliases: Vec::new(),
-            tier_models: Vec::new(),
-            prices: Prices::default(),
-            price_prefixes: Vec::new(),
-            price_date: "",
-            later_discount: None,
-            search_price: None,
         }
     }
 
@@ -548,7 +549,7 @@ impl Provider for Mlx {
         vec![pair("accept", "text/event-stream")]
     }
 
-    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, String> {
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
         let own = served(ctx, &input.turn.model)?;
         let routed = EncodeInput {
             turn: input.turn,
@@ -560,7 +561,7 @@ impl Provider for Mlx {
             ctx,
             path: own.path,
         };
-        encode_with(&hooks, &routed, ctx.random)
+        Ok(encode_with(&hooks, &routed, ctx.random)?)
     }
 
     fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
@@ -573,12 +574,6 @@ impl Provider for Mlx {
 
     fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
         None
-    }
-
-    fn listed(&self, ctx: &Ctx) -> Option<Result<Value, String>> {
-        Some(listed(ctx).map(|items| {
-            obj! { "data" => items.iter().map(item_json).collect::<Vec<_>>() }
-        }))
     }
 
     fn page(&self, ctx: &Ctx, _config: &Config, value: &Value) -> Result<Page, String> {
@@ -602,6 +597,55 @@ impl Provider for Mlx {
         Ok(Page { models, next: None })
     }
 
+    fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
+        Err("say which Hugging Face model to run, as owner/repo".to_string())
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            owns: Vec::new(),
+            serves_all: true,
+            aliases: Vec::new(),
+            tier_models: Vec::new(),
+        }
+    }
+
+    fn pricing(&self) -> Pricing {
+        Pricing {
+            prices: Prices::default(),
+            prefixes: Vec::new(),
+            date: "",
+            later_discount: None,
+            search_price: None,
+        }
+    }
+
+    fn session(&self) -> Option<&dyn Session> {
+        Some(self)
+    }
+
+    fn local_models(&self) -> Option<&dyn LocalModels> {
+        Some(self)
+    }
+}
+
+impl Session for Mlx {
+    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
+        huggingface::refresh(ctx, previous)
+    }
+
+    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
+        huggingface::tokens(answer)
+    }
+}
+
+impl LocalModels for Mlx {
+    fn listed(&self, ctx: &Ctx) -> Option<Result<Value, String>> {
+        Some(listed(ctx).map(|items| {
+            obj! { "data" => items.iter().map(item_json).collect::<Vec<_>>() }
+        }))
+    }
+
     fn tier_model(&self, weight: &str, models: &[Model]) -> Option<String> {
         tier_of(weight, models)
     }
@@ -614,16 +658,8 @@ impl Provider for Mlx {
         removed(ctx, &listed(ctx)?, key)
     }
 
-    fn refresh(&self, ctx: &Ctx, previous: &Tokens) -> Option<Form> {
-        huggingface::refresh(ctx, previous)
-    }
-
-    fn tokens(&self, _ctx: &Ctx, answer: &TokenAnswer) -> Result<Tokens, String> {
-        huggingface::tokens(answer)
-    }
-
     fn warm(&self, ctx: &Ctx, model: &str) -> Result<(), String> {
-        let own = served(ctx, model)?;
+        let own = served(ctx, model).map_err(|refusal| refusal.message)?;
         let body = obj! {
             "model" => own.path.as_str(),
             "messages" => vec![obj! { "role" => "user", "content" => "." }],
@@ -677,10 +713,6 @@ impl Provider for Mlx {
             ..Config::default()
         })
     }
-
-    fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
-        Err("say which Hugging Face model to run, as owner/repo".to_string())
-    }
 }
 
 #[cfg(test)]
@@ -695,7 +727,7 @@ mod tests {
     use encoding::sha256::sha256_hex;
     use json::Value;
     use sdk::ports::{Alive, Item, Step, Stored};
-    use sdk::{Config, Platform, Provider, Run, Tokens};
+    use sdk::{Config, Kind, LocalModels, Platform, Provider, Run, Tokens};
 
     const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -1205,7 +1237,11 @@ mod tests {
             None,
             &Config::default(),
         );
-        assert!(missing.err().is_some_and(|e| e.contains("not downloaded")));
+        assert!(
+            missing
+                .err()
+                .is_some_and(|e| e.message.contains("not downloaded"))
+        );
         let bare = mac(FakeHost::default().installed(vec![item("o--A", "installed")]));
         let error = encode(
             &Mlx,
@@ -1217,7 +1253,7 @@ mod tests {
         assert!(
             error
                 .err()
-                .is_some_and(|e| e.contains("mlx-vlm is not installed"))
+                .is_some_and(|e| e.message.contains("mlx-vlm is not installed"))
         );
         let half = mac(FakeHost::default().installed(vec![partial("o--A", "installing", 1, 4)]));
         let error = encode(
@@ -1227,11 +1263,9 @@ mod tests {
             None,
             &Config::default(),
         );
-        assert!(
-            error
-                .err()
-                .is_some_and(|e| e.contains("(25%) is still downloading"))
-        );
+        assert!(error.err().is_some_and(
+            |e| e.kind == Kind::Overloaded && e.message.contains("(25%) is still downloading")
+        ));
     }
 
     #[test]
