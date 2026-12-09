@@ -1,0 +1,136 @@
+use sdk::ports::{self, Entry};
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::Path;
+
+pub struct Files;
+
+fn checked(path: &str) -> Result<&Path, String> {
+    if path.is_empty() || path.contains('\0') {
+        return Err("the path is empty or contains a NUL byte; give a real file path".to_string());
+    }
+    Ok(Path::new(path))
+}
+
+fn failed(action: &str, path: &str, error: &std::io::Error) -> String {
+    format!("could not {action} {path}: {error}; check the path and its permissions")
+}
+
+fn parents(path: &Path, text: &str) -> Result<(), String> {
+    match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => {
+            fs::create_dir_all(parent).map_err(|error| failed("create the folder of", text, &error))
+        }
+        _ => Ok(()),
+    }
+}
+
+impl ports::Files for Files {
+    fn read(&self, path: &str) -> Result<String, String> {
+        fs::read_to_string(checked(path)?).map_err(|error| failed("read", path, &error))
+    }
+
+    fn write(&self, path: &str, text: &str) -> Result<(), String> {
+        let target = checked(path)?;
+        parents(target, path)?;
+        fs::write(target, text).map_err(|error| failed("write", path, &error))
+    }
+
+    fn append(&self, path: &str, text: &str) -> Result<(), String> {
+        let target = checked(path)?;
+        parents(target, path)?;
+        OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(target)
+            .and_then(|mut file| file.write_all(text.as_bytes()))
+            .map_err(|error| failed("append to", path, &error))
+    }
+
+    fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
+        let base = checked(folder)?;
+        let read = fs::read_dir(base).map_err(|error| failed("list", folder, &error))?;
+        let mut entries: Vec<Entry> = read
+            .flatten()
+            .map(|entry| Entry {
+                path: entry.path().to_string_lossy().into_owned(),
+                folder: entry.path().is_dir(),
+            })
+            .collect();
+        entries.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(entries)
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        checked(path).is_ok_and(Path::exists)
+    }
+
+    fn remove(&self, path: &str) -> Result<(), String> {
+        let target = checked(path)?;
+        let result = if target.is_dir() {
+            fs::remove_dir(target)
+        } else {
+            fs::remove_file(target)
+        };
+        result.map_err(|error| failed("remove", path, &error))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::Folder;
+    use ports::Files as _;
+
+    #[test]
+    fn a_written_file_reads_back_and_creates_its_parent_folders() {
+        let folder = Folder::new("files-round");
+        let path = folder.join("a/b/c.txt");
+        Files.write(&path, "hello").unwrap();
+        assert_eq!(Files.read(&path).unwrap(), "hello");
+        assert!(Files.exists(&path));
+    }
+
+    #[test]
+    fn append_adds_to_the_end_and_creates_the_file() {
+        let folder = Folder::new("files-append");
+        let path = folder.join("log/x.txt");
+        Files.append(&path, "one ").unwrap();
+        Files.append(&path, "two").unwrap();
+        assert_eq!(Files.read(&path).unwrap(), "one two");
+    }
+
+    #[test]
+    fn list_shows_one_level_sorted_with_the_folder_flag() {
+        let folder = Folder::new("files-list");
+        Files.write(&folder.join("b.txt"), "").unwrap();
+        Files.write(&folder.join("a/deep.txt"), "").unwrap();
+        let entries = Files.list(&folder.text()).unwrap();
+        let seen: Vec<(bool, &str)> = entries
+            .iter()
+            .map(|entry| (entry.folder, entry.path.rsplit('/').next().unwrap_or("")))
+            .collect();
+        assert_eq!(seen, vec![(true, "a"), (false, "b.txt")]);
+    }
+
+    #[test]
+    fn remove_deletes_a_file_and_an_empty_folder_but_not_a_full_one() {
+        let folder = Folder::new("files-remove");
+        let file = folder.join("d/f.txt");
+        Files.write(&file, "x").unwrap();
+        assert!(Files.remove(&folder.join("d")).is_err());
+        Files.remove(&file).unwrap();
+        Files.remove(&folder.join("d")).unwrap();
+        assert!(!Files.exists(&folder.join("d")));
+    }
+
+    #[test]
+    fn errors_say_what_to_do_and_bad_paths_are_refused() {
+        let folder = Folder::new("files-errors");
+        let error = Files.read(&folder.join("missing")).unwrap_err();
+        assert!(error.contains("check the path"));
+        assert!(Files.read("").is_err());
+        assert!(Files.write("a\0b", "x").is_err());
+        assert!(!Files.exists(""));
+    }
+}
