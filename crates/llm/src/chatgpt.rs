@@ -1,6 +1,7 @@
 use crate::jv::{Jv, Jx, parse};
 use crate::obj;
 use crate::prices::openai::{OPENAI_PRICE_DATE, openai};
+use crate::support::defaults;
 use crate::support::flow::{self, Browser};
 use crate::support::limits::{epoch, lasting, number, spanned, titled, window};
 use crate::support::oauth::{self, Reply, claims, form, form_request, later};
@@ -36,70 +37,6 @@ const NOT_CHAT: [&str; 11] = [
     "instruct",
     "dall-e",
     "whisper",
-];
-
-const fn setting(key: &'static str, default: &'static str, description: &'static str) -> Setting {
-    Setting {
-        key,
-        default,
-        description,
-    }
-}
-
-const SETTINGS: [Setting; 13] = [
-    setting(
-        "client_id",
-        "app_EMoamEEZ73f0CkXaXp7hrann",
-        "The OAuth client id",
-    ),
-    setting(
-        "authorize_url",
-        "https://auth.openai.com/oauth/authorize",
-        "Where the browser sign-in starts",
-    ),
-    setting(
-        "token_url",
-        "https://auth.openai.com/oauth/token",
-        "Where tokens are issued and renewed",
-    ),
-    setting("api", "https://chatgpt.com/backend-api", "The model API"),
-    setting(
-        "platform_api",
-        "https://api.openai.com/v1",
-        "The public API used with an API key",
-    ),
-    setting(
-        "scopes",
-        "openid profile email offline_access",
-        "The OAuth scopes, separated by spaces",
-    ),
-    setting(
-        "account_claim",
-        "https://api.openai.com/auth",
-        "The token claim that holds the account",
-    ),
-    setting(
-        "callback_port",
-        "1455",
-        "The port the sign-in listens on (0 picks a free one)",
-    ),
-    setting(
-        "callback_path",
-        "/auth/callback",
-        "The path the sign-in returns to",
-    ),
-    setting("originator", "codex_cli_rs", "The originator sent"),
-    setting("version", "0.172.0", "The client version sent"),
-    setting(
-        "user_agent",
-        "codex_cli_rs/0.172.0 (Mac OS 26.2.0; arm64) Apple_Terminal/464",
-        "The user agent sent",
-    ),
-    setting(
-        "instructions",
-        "You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer.",
-        "The instructions the subscription API expects first",
-    ),
 ];
 
 pub struct Chatgpt;
@@ -287,7 +224,7 @@ impl Provider for Chatgpt {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &SETTINGS
+        defaults::of(ID)
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {

@@ -12,9 +12,9 @@ const LAYERS: [(&str, &[&str]); 12] = [
     ("guardrails", &["json", "sdk"]),
     (
         "harness",
-        &["guardrails", "json", "runtime", "sdk", "testkit", "toml"],
+        &["guardrails", "json", "runtime", "sdk", "testkit"],
     ),
-    ("llm", &["encoding", "json", "sdk"]),
+    ("llm", &["encoding", "json", "sdk", "toml"]),
     ("local", &["sdk"]),
     ("ui", &["encoding", "json", "sdk", "sys"]),
 ];

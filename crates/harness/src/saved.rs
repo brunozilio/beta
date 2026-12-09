@@ -1,32 +1,17 @@
 use crate::codec::{config_from, config_json, object, string, text};
 use crate::hooks::{self, Hook};
-use crate::project::{Given, Project};
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Config, Setting, Settings};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Saved {
-    model: String,
-    effort: String,
+    pub model: String,
+    pub effort: String,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     settings: Option<Value>,
     raw_hooks: Option<Value>,
-    trusted: Vec<(String, String)>,
-    project: Vec<Given>,
-    over_model: String,
-    over_effort: String,
-}
-
-fn first<'a>(over: &'a str, own: &'a str) -> &'a str {
-    if over.is_empty() { own } else { over }
-}
-
-fn trusted(value: &Value) -> Vec<(String, String)> {
-    let listed = value.get("trusted").and_then(Value::as_object);
-    let pair = |(root, text): &(String, Value)| Some((root.clone(), text.as_str()?.to_string()));
-    listed.unwrap_or_default().iter().filter_map(pair).collect()
 }
 
 fn providers(value: &Value) -> Vec<(String, Config)> {
@@ -55,16 +40,12 @@ impl Saved {
             hooks: hooks::parse(raw_hooks.as_ref()).map_err(|error| format!("{path}: {error}"))?,
             settings: value.get("settings").cloned(),
             raw_hooks,
-            trusted: trusted(&value),
-            ..Saved::default()
         })
     }
 
     pub fn save(&self, files: &dyn Files, path: &str) -> Result<(), String> {
         let providers = self.providers.iter();
         let providers = providers.map(|(id, config)| (id.clone(), config_json(config)));
-        let trusted = self.trusted.iter();
-        let trusted = trusted.map(|(root, text)| (root.clone(), string(text)));
         let value = object(vec![
             ("model", string(&self.model)),
             ("effort", string(&self.effort)),
@@ -77,7 +58,6 @@ impl Saved {
                 "hooks",
                 self.raw_hooks.clone().unwrap_or(Value::Array(Vec::new())),
             ),
-            ("trusted", Value::Object(trusted.collect())),
         ]);
         files.write(path, &value.to_json())
     }
@@ -107,56 +87,13 @@ impl Saved {
                 settings = settings.with(key, value);
             }
         }
-        for given in self
-            .project
-            .iter()
-            .filter(|given| given.provider == provider)
-        {
-            settings = settings.with(&given.key, &given.value);
-        }
         settings
-    }
-
-    pub fn trusts(&self, root: &str, project: &Project) -> bool {
-        let known = self.trusted.iter().find(|(known, _)| known == root);
-        known.is_some_and(|(_, text)| *text == project.text)
-    }
-
-    pub fn trust(&mut self, root: &str, project: &Project) {
-        self.trusted.retain(|(known, _)| known != root);
-        self.trusted.push((root.to_string(), project.text.clone()));
-    }
-
-    pub fn apply(&mut self, project: Project) {
-        self.over_model = project.model;
-        self.over_effort = project.effort;
-        self.hooks.extend(project.hooks);
-        self.project = project.settings;
-    }
-
-    pub fn model(&self) -> &str {
-        first(&self.over_model, &self.model)
-    }
-
-    pub fn effort(&self) -> &str {
-        first(&self.over_effort, &self.effort)
-    }
-
-    pub fn set_model(&mut self, model: &str) {
-        self.over_model.clear();
-        self.model = model.to_string();
-    }
-
-    pub fn set_effort(&mut self, effort: &str) {
-        self.over_effort.clear();
-        self.effort = effort.to_string();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Saved;
-    use crate::project::Project;
     use sdk::ports::Files;
     use sdk::{Config, Setting};
     use testkit::Memory;
@@ -204,12 +141,10 @@ mod tests {
             Setting {
                 key: "api",
                 default: "https://api",
-                description: "",
             },
             Setting {
                 key: "beta",
                 default: "on",
-                description: "",
             },
         ];
         let settings = saved.settings("lines", &schema);
@@ -218,42 +153,6 @@ mod tests {
             ("http://local", "on")
         );
         assert_eq!(saved.settings("other", &schema).get("api"), "https://api");
-    }
-
-    #[test]
-    fn a_project_file_overrides_the_saved_settings_and_is_never_written_home() {
-        let files = Memory::default();
-        files
-            .write(PATH, r#"{"settings":{"lines":{"api":"http://local"}}}"#)
-            .unwrap();
-        files
-            .write(
-                "/work/config.toml",
-                "model = \"lines:m2\"\n\n[providers.lines]\napi = \"http://project\"\n",
-            )
-            .unwrap();
-        let project = Project::load(&files, "/work/config.toml").unwrap().unwrap();
-        let mut saved = Saved::load(&files, PATH).unwrap();
-        assert!(!saved.trusts("/work", &project));
-        saved.trust("/work", &project);
-        assert!(saved.trusts("/work", &project) && !saved.trusts("/other", &project));
-        saved.apply(project);
-        let schema = [Setting {
-            key: "api",
-            default: "https://api",
-            description: "",
-        }];
-        assert_eq!(
-            saved.settings("lines", &schema).get("api"),
-            "http://project"
-        );
-        assert_eq!(saved.model(), "lines:m2");
-        saved.save(&files, PATH).unwrap();
-        let again = Saved::load(&files, PATH).unwrap();
-        assert_eq!(again.settings("lines", &schema).get("api"), "http://local");
-        assert_eq!(again.model(), "");
-        saved.set_model("lines:m3");
-        assert_eq!(saved.model(), "lines:m3");
     }
 
     #[test]

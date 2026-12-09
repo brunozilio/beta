@@ -2,6 +2,7 @@ use crate::jv::{Jv, Jx, parse};
 use crate::obj;
 use crate::prices::vertex::{VERTEX_PRICE_DATE, vertex, vertex_partners};
 use crate::prices::{merge, with_suffixes};
+use crate::support::defaults;
 use crate::support::flow::{self, Browser};
 use crate::support::limits::{instant, number, window};
 use crate::support::oauth::{self, Reply, component, form, form_request};
@@ -25,83 +26,6 @@ const ONBOARD_WAIT: u64 = 5;
 const CLAUDE_ROOM: u64 = 8192;
 const PATH: &str = "/v1internal:streamGenerateContent?alt=sse";
 const NOT_TEXT: [&str; 5] = ["image", "tts", "audio", "embedding", "live"];
-
-const fn setting(key: &'static str, default: &'static str, description: &'static str) -> Setting {
-    Setting {
-        key,
-        default,
-        description,
-    }
-}
-
-const SETTINGS: [Setting; 14] = [
-    setting(
-        "client_id",
-        "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com",
-        "The OAuth client id",
-    ),
-    setting(
-        "client_secret",
-        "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",
-        "The OAuth client secret of the installed app; it ships with the app and identifies it, not you",
-    ),
-    setting(
-        "authorize_url",
-        "https://accounts.google.com/o/oauth2/v2/auth",
-        "Where the browser sign-in starts",
-    ),
-    setting(
-        "token_url",
-        "https://oauth2.googleapis.com/token",
-        "Where tokens are issued and renewed",
-    ),
-    setting(
-        "userinfo_url",
-        "https://www.googleapis.com/oauth2/v1/userinfo?alt=json",
-        "Where the signed-in account is read",
-    ),
-    setting(
-        "api",
-        "https://daily-cloudcode-pa.googleapis.com",
-        "The model API",
-    ),
-    setting(
-        "gemini_api",
-        "https://generativelanguage.googleapis.com/v1beta",
-        "The Gemini API used with an API key",
-    ),
-    setting(
-        "web_search",
-        "app",
-        "With a Gemini API key, what answers a web search: app (the search of the app) or google (Grounding with Google Search, billed by Google under its own terms)",
-    ),
-    setting(
-        "scopes",
-        "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/cclog https://www.googleapis.com/auth/experimentsandconfigs",
-        "The OAuth scopes, separated by spaces",
-    ),
-    setting(
-        "callback_port",
-        "51121",
-        "The port the sign-in listens on (0 picks a free one)",
-    ),
-    setting(
-        "callback_path",
-        "/oauth-callback",
-        "The path the sign-in returns to",
-    ),
-    setting("version", "2.24.0", "The client version sent"),
-    setting(
-        "default_project",
-        "rising-fact-p41fc",
-        "The project used when the account names none",
-    ),
-    setting(
-        "fallback_models",
-        "gemini-4-argon-high gemini-3.8-flash-high gemini-3.8-flash-medium gemini-3.8-flash-low claude-opus-5-5-high claude-sonnet-5-5-high gpt-oss-120b-medium",
-        "The models offered when the catalog cannot be read, separated by spaces",
-    ),
-];
 
 pub struct Antigravity;
 
@@ -531,7 +455,7 @@ impl Provider for Antigravity {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &SETTINGS
+        defaults::of(ID)
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {

@@ -14,41 +14,36 @@ Na primeira vez a sessão já abre no modelo `mock`. Na sessão:
 
 - `/demo <nome>` toca um cenário no modelo `mock`: `edit`, `tasks`, `agents`, `question`, `guardrails`. As ferramentas rodam de verdade: `edit` cria `super-demo/notes.md` na pasta atual, depois de pedir aprovação.
 - `/login` lista os provedores; `/login <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/login <provedor> <chave>` conecta com uma chave de API (ou deixe a chave na variável `<PROVEDOR>_API_KEY`, para ela não aparecer na tela).
-- `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills, `/trust` liga o `config.toml` da pasta, `/help` lista tudo.
+- `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills, `/help` lista tudo.
 - `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
 
-As conversas e os logins ficam em `~/.super-ui` (ou na pasta de `SUPER_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra os caminhos.
+As configurações, os logins e as conversas ficam em `~/.super-ui` (ou na pasta de `SUPER_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
 
-## Configuração
+## Configuração dos provedores
 
-O `config.toml` na raiz da pasta de trabalho guarda o que vale para o projeto: modelo, esforço, ajustes de provedor e hooks. O arquivo deste repositório vem todo comentado, como exemplo.
+O [config.toml](config.toml) na raiz guarda os valores de que cada provedor parte: client id do OAuth, endereços, portas, versões e escopos, uma tabela por provedor. Ele é embutido no programa na compilação, então mudar um valor ali vale a partir do próximo `make run`.
 
-```toml
-model = "claude-subscription:claude-sonnet-5-5"
-effort = "medium"
+Para trocar um valor só na sua máquina, sem recompilar, use `"settings"` no `~/.super-ui/config.json`:
 
-[providers.claude-subscription]
-callback_port = "53692"
-
-[[hooks]]
-on = "before_tool"
-tool = "bash"
-command = "./scripts/allow-bash.sh"
-
-[[hooks]]
-on = "stop"
-agent = "explore"
-prompt = "Were the tests run? Answer BLOCK: <why> if not."
+```json
+{ "settings": { "grok-subscription": { "api": "https://example.test/v1" } } }
 ```
-
-- O arquivo só passa a valer depois de `/trust`, que mostra o conteúdo e pede confirmação. Um hook roda comandos na sua máquina e um ajuste de provedor decide para onde o seu login é enviado, então um projeto clonado não liga nada sozinho. Se o arquivo mudar, o `/trust` é pedido de novo.
-- Logins nunca ficam nele: o `/login` grava em `~/.super-ui/config.json`, fora do repositório. O que você escolhe com `/model` e `/effort` também vai para lá e vale até a próxima abertura, quando o `config.toml` volta a mandar.
-- `~/.super-ui/config.json` aceita os mesmos hooks (em `"hooks"`) e ajustes (em `"settings"`) para valerem em qualquer pasta.
 
 ## Hooks
 
-Cada hook roda um comando ou um agente num evento (`prompt`, `before_tool`, `after_tool`, `stop`); `tool` restringe a uma ferramenta. O comando recebe na variável `SUPER_HOOK_EVENT` o caminho de um JSON com o evento (`event`, `tool`, `args`, `result`, `prompt` ou `answer`). Um comando que sai com erro bloqueia (a saída vira o motivo); um agente bloqueia quando responde começando com `BLOCK`.
+Em `~/.super-ui/config.json`, cada hook roda um comando ou um agente num evento (`prompt`, `before_tool`, `after_tool`, `stop`):
+
+```json
+{
+  "hooks": [
+    { "on": "before_tool", "tool": "bash", "command": "./scripts/allow-bash.sh" },
+    { "on": "stop", "agent": "explore", "prompt": "Were the tests run? Answer BLOCK: <why> if not." }
+  ]
+}
+```
+
+O comando recebe na variável `SUPER_HOOK_EVENT` o caminho de um JSON com o evento (`event`, `tool`, `args`, `result`, `prompt` ou `answer`). Um comando que sai com erro bloqueia (a saída vira o motivo); um agente bloqueia quando responde começando com `BLOCK`. Os hooks ficam só no arquivo do usuário, nunca no repositório, para um projeto clonado não executar comandos por conta própria.
 
 ## Estrutura
 
