@@ -105,17 +105,6 @@ impl Server {
         Server { port, seen }
     }
 
-    pub fn file(bytes: &[u8]) -> Vec<Step> {
-        let head = format!("HTTP/1.1 200 X\r\ncontent-length: {}\r\n\r\n", bytes.len());
-        vec![
-            Step::send(&head, 0),
-            Step {
-                bytes: bytes.to_vec(),
-                wait_ms: 0,
-            },
-        ]
-    }
-
     pub fn reply(status: u16, body: &str) -> Vec<Step> {
         vec![Step::send(
             &format!(

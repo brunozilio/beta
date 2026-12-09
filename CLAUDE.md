@@ -81,15 +81,15 @@ A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard
 
 ### Providers
 
-A provider is pure: it never does IO. It builds the request (`encode`), turns response frames into events (`frame`) and names a refused response (`classify`); the host does HTTP, opens the browser and starts processes through the ports in `sdk::ports`, handed over in `Ctx`.
+A provider is pure: it never does IO. It builds the request (`encode`), turns response frames into events (`frame`) and names a refused response (`classify`); the host does HTTP and opens the browser through the ports in `sdk::ports`, handed over in `Ctx`.
 
 - Required: `info`, `settings`, `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`. The test in `crates/sdk/src/provider.rs` is the smallest provider that compiles.
-- Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`), `LocalModels` (`local_models`: models on this machine), `Account` (`account`). `routing` and `pricing` have empty defaults.
+- Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`), `Account` (`account`). `routing` and `pricing` have empty defaults.
 - `encode` fails with a `Refusal`, whose `kind` tells the core whether to wait, sign in again or give up; a plain error text converts to `Kind::Provider`.
 - Wire formats shared by providers live in `crates/llm/src/wires/`; reuse one before writing another.
 - Register the provider in `crates/llm/src/registry.rs`.
 
-Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro, llama.cpp, MLX. Antigravity cannot sign in until `config.json` supplies its `client_secret` under `settings`. No provider has been exercised with a real account: they are tested against recorded answers, and `tests/end_to_end.rs` runs one through `curl` against a local server.
+Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro. All six sign in with OAuth (`sign_in`), as in the original; an API key is accepted where the provider takes one. Providers that run models on this machine were removed on purpose, along with the process and installer ports only they used. Antigravity cannot sign in until `config.json` supplies its `client_secret` under `settings`. No provider has been exercised with a real account: they are tested against recorded answers, and `tests/end_to_end.rs` runs one through `curl` against a local server.
 
 ## Git
 

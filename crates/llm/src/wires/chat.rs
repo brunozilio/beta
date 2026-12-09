@@ -10,7 +10,7 @@ const CLOSE: &str = "</think>";
 
 fn failed_answer(error: &Value) -> String {
     match error.text("message") {
-        "" => "the local model failed".to_string(),
+        "" => "the model failed without saying why".to_string(),
         message => message.to_string(),
     }
 }

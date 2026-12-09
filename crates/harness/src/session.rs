@@ -5,8 +5,7 @@ use crate::log::{Log, Summary};
 use crate::saved::Saved;
 use guardrails::Gate;
 use runtime::Outcome;
-use sdk::ports::{Browser, Callback, Clock, Files, Http, Installer, Process, Random, Shell};
-use sdk::provider::Access;
+use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
 use sdk::{
     Agent, Block, Config, Front, Guardrail, Info, Message, Mode, Model, Platform, Provider,
     Refusal, Refused, Role, Skill, Tool,
@@ -61,8 +60,6 @@ pub struct Host<'a> {
     pub random: &'a dyn Random,
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
-    pub process: &'a dyn Process,
-    pub install: &'a dyn Installer,
     pub platform: Platform,
     pub root: String,
     pub home: String,
@@ -133,9 +130,6 @@ fn catalog(
             Some(next) if !next.is_empty() => after = next,
             _ => break,
         }
-    }
-    if let Some(Ok(value)) = provider.local_models().and_then(|local| local.listed(&ctx)) {
-        models.extend(provider.page(&ctx, config, &value)?.models);
     }
     Ok(provider.finish(&ctx, config, models))
 }
@@ -291,14 +285,13 @@ impl<'a> Session<'a> {
         let ctx = ctx(self.host, &settings);
         let key = fields.iter().find(|(name, _)| name == "key");
         let key = key.map_or("", |(_, value)| value.trim());
-        let config = match (provider.info().access, provider.local_models()) {
-            _ if !key.is_empty() => Config {
+        let config = if key.is_empty() {
+            provider.sign_in(&ctx)?
+        } else {
+            Config {
                 api_key: key.to_string(),
                 ..Config::default()
-            },
-            (Access::Key, _) => return Err(format!("{id} connects with an API key; give one")),
-            (Access::Local, Some(local)) => local.sign_in_with(&ctx, fields)?,
-            _ => provider.sign_in(&ctx)?,
+            }
         };
         provider.check(&config)?;
         self.saved.connect(id, config);

@@ -29,8 +29,6 @@ pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
         random: host.random,
         browser: host.browser,
         callback: host.callback,
-        process: host.process,
-        install: host.install,
     }
 }
 

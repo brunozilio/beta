@@ -14,10 +14,10 @@ pub use event::{
 };
 pub use extend::{Agent, Attempt, Decision, Guardrail, Mode, Past, Skill};
 pub use front::{Answer, Front, Question, Show, Task};
-pub use model::{Call, Capabilities, Config, Hit, Local, Model, Page, Plan, Run, Tokens, Window};
+pub use model::{Call, Capabilities, Config, Hit, Model, Page, Plan, Tokens, Window};
 pub use provider::{
-    Access, Account, Ctx, EncodeInput, Form, Info, LocalModels, PlanLimits, Pricing, Provider,
-    Refused, Request, Routing, Session, TokenAnswer, WebSearch,
+    Access, Account, Ctx, EncodeInput, Form, Info, PlanLimits, Pricing, Provider, Refused, Request,
+    Routing, Session, TokenAnswer, WebSearch,
 };
 pub use settings::{Platform, Setting, Settings};
 pub use tool::{Tool, ToolCtx};

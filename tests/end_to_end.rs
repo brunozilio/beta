@@ -112,7 +112,7 @@ mod tests {
             "{{\"model\":\"claude-subscription:claude-test\",\"providers\":{{\"claude-subscription\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
         );
         std::fs::write(home.join("config.json"), config).unwrap();
-        let machine = local::Machine::new(&home);
+        let machine = local::Machine::new();
         let heard = Heard::default();
         let host = Host {
             files: &machine.files,
@@ -123,8 +123,6 @@ mod tests {
             random: &machine.random,
             browser: &machine.browser,
             callback: &machine.callback,
-            process: &machine.process,
-            install: &machine.installer,
             platform: Platform {
                 os: std::env::consts::OS.to_string(),
                 arch: std::env::consts::ARCH.to_string(),
