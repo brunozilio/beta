@@ -18,6 +18,8 @@ const PAGES: usize = 20;
 const DEFAULT_EFFORT: &str = "medium";
 const ASIDE: &str = "This is a side question. Answer it briefly from what you already know; you have no tools here and the answer is not kept in the conversation.";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
+const SHELL_TIMEOUT_MS: u64 = 120_000;
+const SHELL_MAX_CHARS: usize = 30_000;
 
 pub struct Parts {
     pub providers: Vec<Box<dyn Provider>>,
@@ -81,6 +83,7 @@ pub struct Session<'a> {
     models: Vec<Model>,
     id: String,
     used: u64,
+    ran: Vec<String>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -134,6 +137,14 @@ fn catalog(
     Ok(provider.finish(&ctx, config, models))
 }
 
+fn clip(text: &str) -> String {
+    if text.chars().count() <= SHELL_MAX_CHARS {
+        return text.to_string();
+    }
+    let kept: String = text.chars().take(SHELL_MAX_CHARS).collect();
+    format!("{kept}\n... output cut at {SHELL_MAX_CHARS} characters")
+}
+
 impl<'a> Session<'a> {
     pub fn open(
         parts: Parts,
@@ -152,6 +163,7 @@ impl<'a> Session<'a> {
             models: Vec::new(),
             id: String::new(),
             used: 0,
+            ran: Vec::new(),
         };
         session.clear();
         Ok(session)
@@ -178,6 +190,7 @@ impl<'a> Session<'a> {
         );
         self.messages.clear();
         self.used = 0;
+        self.ran.clear();
     }
 
     pub fn id(&self) -> &str {
@@ -345,6 +358,29 @@ impl<'a> Session<'a> {
         self.exchange(question, Some(ASIDE), Part::Aside)
     }
 
+    pub fn shell(&mut self, command: &str) -> Result<String, String> {
+        let command = command.trim();
+        if command.is_empty() {
+            return Err("type a command after !, for example !git status".to_string());
+        }
+        let output = self
+            .host
+            .shell
+            .run(command, &self.host.root, SHELL_TIMEOUT_MS)?;
+        let status = (output.status != 0).then(|| format!("(exit {})", output.status));
+        let shown = [Some(output.text.trim_end().to_string()), status]
+            .into_iter()
+            .flatten()
+            .filter(|piece| !piece.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n");
+        self.ran.push(format!(
+            "The user ran a shell command in the project root.\n<bash-input>{command}</bash-input>\n<bash-output>{}</bash-output>",
+            clip(&shown)
+        ));
+        Ok(shown)
+    }
+
     pub fn rewind(&mut self) -> Result<Option<String>, String> {
         let asked = |message: &Message| match message.blocks.first() {
             Some(Block::Text(text)) if message.role == Role::User => Some(text.clone()),
@@ -401,6 +437,7 @@ impl<'a> Session<'a> {
                 Said::Context(context) => blocks.push(Block::Reminder(context)),
                 Said::Quiet => {}
             }
+            blocks.extend(self.ran.drain(..).map(Block::Reminder));
         }
         let from = self.messages.len();
         let mut side = Vec::new();

@@ -67,7 +67,7 @@ const FALLBACK_COLUMNS: usize = 80;
 const FALLBACK_ROWS: usize = 24;
 const WHEEL_ROWS: usize = 3;
 const BASE_ROWS: usize = 3;
-const IDLE_FOOTER: &str = "/ for commands · @ for files · shift+tab for modes";
+const IDLE_FOOTER: &str = "/ for commands · @ for files · ! for shell · shift+tab for modes";
 const BUSY_FOOTER: &str = "esc to interrupt";
 const INPUT_HINT: &str =
     "type to queue for the next turn · ↑ edits the last queued · /btw asks on the side";

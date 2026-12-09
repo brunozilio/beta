@@ -24,6 +24,7 @@ const HOME_VARIABLE: &str = "BETA_HOME";
 pub struct App<'a, W: Write + Send> {
     pub ui: Ui<W>,
     pub screen: &'a Screen<W>,
+    pub host: &'a Host<'a>,
     pub session: Session<'a>,
     pub interactive: bool,
     pub queue: VecDeque<String>,
@@ -79,7 +80,7 @@ pub fn run() -> Result<(), String> {
         home,
     };
     let session = Session::open(parts(), guardrails::standard(), &host)?;
-    let mut app = App::new(ui, &screen, session, interactive);
+    let mut app = App::new(ui, &screen, &host, session, interactive);
     app.welcome(&host.root)?;
     app.repl()
 }
@@ -92,10 +93,17 @@ fn entry(name: &str, description: &str) -> MenuEntry {
 }
 
 impl<'a, W: Write + Send> App<'a, W> {
-    pub fn new(ui: Ui<W>, screen: &'a Screen<W>, session: Session<'a>, interactive: bool) -> Self {
+    pub fn new(
+        ui: Ui<W>,
+        screen: &'a Screen<W>,
+        host: &'a Host<'a>,
+        session: Session<'a>,
+        interactive: bool,
+    ) -> Self {
         let app = App {
             ui,
             screen,
+            host,
             session,
             interactive,
             queue: VecDeque::new(),
@@ -187,6 +195,7 @@ impl<'a, W: Write + Send> App<'a, W> {
         if !self.interactive {
             return lock(&self.ui).read_line();
         }
+        self.list_files()?;
         lock(&self.ui).prompt(&self.hint())?;
         loop {
             let event = lock(&self.ui).poll_event()?;
@@ -203,6 +212,34 @@ impl<'a, W: Write + Send> App<'a, W> {
                 Event::Unqueue | Event::Tick => thread::sleep(POLL),
             }
         }
+    }
+
+    fn list_files(&self) -> Result<(), String> {
+        match builtin::tools::workspace_files(self.host.files, &self.host.root) {
+            Ok(files) => {
+                lock(&self.ui).set_files(files);
+                Ok(())
+            }
+            Err(problem) => self
+                .screen
+                .notice(&format!("@ cannot suggest files: {problem}")),
+        }
+    }
+
+    pub fn shell(&mut self, command: &str) -> Result<(), String> {
+        let output = self.session.shell(command)?;
+        let theme = *lock(&self.ui).theme();
+        let shown = if output.is_empty() {
+            "(no output)"
+        } else {
+            &output
+        };
+        lock(&self.ui).print(&format!(
+            "{} {}\n{}",
+            theme.bold("!"),
+            command.trim(),
+            theme.dim(shown)
+        ))
     }
 
     pub fn hint(&self) -> String {

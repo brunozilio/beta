@@ -558,3 +558,50 @@ fn a_command_hook_can_read_what_happened_from_the_event_file() {
         Some(r#"{"path":"a.txt"}"#.to_string())
     );
 }
+
+#[test]
+fn a_shell_command_runs_in_the_root_and_the_next_message_carries_its_output() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(3, "boom\n");
+    assert_eq!(session.shell(" make test ").unwrap(), "boom\n(exit 3)");
+    assert_eq!(world.disk.commands(), vec!["make test"]);
+    assert!(session.messages().is_empty() && world.bench.requests().is_empty());
+    world.done();
+    session.send("why did it fail?", None).unwrap();
+    let first = &session.messages()[0].blocks;
+    assert_eq!(first[0], Block::Text("why did it fail?".to_string()));
+    assert_eq!(
+        first[1],
+        Block::Reminder(
+            "The user ran a shell command in the project root.\n<bash-input>make test</bash-input>\n<bash-output>boom\n(exit 3)</bash-output>"
+                .to_string()
+        )
+    );
+    world.done();
+    session.send("again", None).unwrap();
+    assert_eq!(session.messages()[2].blocks.len(), 1);
+}
+
+#[test]
+fn an_empty_shell_command_says_what_to_type_and_runs_nothing() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.shell("  ").unwrap_err().contains("!git status"));
+    assert!(world.disk.commands().is_empty());
+}
+
+#[test]
+fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(0, "");
+    assert_eq!(session.shell("true").unwrap(), "");
+    session.clear();
+    world.done();
+    session.send("hi", None).unwrap();
+    assert_eq!(session.messages()[0].blocks.len(), 1);
+}
