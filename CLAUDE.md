@@ -98,6 +98,7 @@ Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravi
 ## Git
 
 - Small commits, Conventional Commits, one branch per change.
-- Always work in a worktree, never in the main checkout: `git worktree add .claude/worktrees/<name> -b <branch> main`, then edit, check and commit there.
-- Deliver at the end: from the main checkout, `git merge --ff-only <branch>` into `main`, then `git worktree remove` the worktree and `git branch -d` the branch. The main checkout stays on `main` and is brought up to date by that merge.
+- Always work in a worktree, never in the main checkout: `git fetch`, then `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, and edit, check and commit there.
+- Deliver at the end: from the main checkout, `git merge --ff-only <branch>` into `main` and `git push origin main`, then `git worktree remove` the worktree and `git branch -d` the branch. The main checkout stays on `main`, level with `origin/main`.
+- `.github/workflows/check.yml` runs `make check` on Linux for every push to `main` and every pull request; `rust-toolchain.toml` pins the compiler so the lints are the same everywhere.
 - Never overwrite someone else's work. No destructive operation without authorization.

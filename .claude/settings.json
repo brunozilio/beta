@@ -56,7 +56,7 @@
     "ask": []
   },
   "worktree": {
-    "baseRef": "head"
+    "baseRef": "fresh"
   },
   "hooks": {
     "SessionStart": [
