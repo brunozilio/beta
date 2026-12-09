@@ -6,9 +6,49 @@ pub struct Reply {
 
 pub type Headers = [(String, String)];
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Head {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+}
+
+pub type Chunks<'a> = &'a mut dyn FnMut(&Head, &[u8]) -> bool;
+
 pub trait Http {
     fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String>;
     fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String>;
+    fn stream(
+        &self,
+        url: &str,
+        headers: &Headers,
+        body: &str,
+        chunks: Chunks,
+    ) -> Result<Head, String>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub path: String,
+    pub folder: bool,
+}
+
+pub trait Files: Send + Sync {
+    fn read(&self, path: &str) -> Result<String, String>;
+    fn write(&self, path: &str, text: &str) -> Result<(), String>;
+    fn append(&self, path: &str, text: &str) -> Result<(), String>;
+    fn list(&self, folder: &str) -> Result<Vec<Entry>, String>;
+    fn exists(&self, path: &str) -> bool;
+    fn remove(&self, path: &str) -> Result<(), String>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Output {
+    pub status: i32,
+    pub text: String,
+}
+
+pub trait Shell: Send + Sync {
+    fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String>;
 }
 
 pub trait Clock {

@@ -1,6 +1,6 @@
 use sdk::ports::{
-    Alive, Arrival, Browser, Callback, Clock, Http, Install, Installer, Item, Launch, Listening,
-    Process, Random, Reply, Started, Status, Step,
+    Alive, Arrival, Browser, Callback, Chunks, Clock, Head, Http, Install, Installer, Item, Launch,
+    Listening, Process, Random, Reply, Started, Status, Step,
 };
 use sdk::{Ctx, Platform, Setting, Settings};
 use std::cell::{Cell, RefCell};
@@ -128,6 +128,22 @@ impl Http for FakeHost {
 
     fn get(&self, url: &str, headers: &[(String, String)]) -> Result<Reply, String> {
         self.handle("GET", url, headers, "")
+    }
+
+    fn stream(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        body: &str,
+        chunks: Chunks,
+    ) -> Result<Head, String> {
+        let reply = self.handle("POST", url, headers, body)?;
+        let head = Head {
+            status: reply.status,
+            headers: Vec::new(),
+        };
+        chunks(&head, reply.body.as_bytes());
+        Ok(head)
     }
 }
 

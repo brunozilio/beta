@@ -4,7 +4,8 @@ use crate::jv::{Jv, Jx, parse};
 use crate::{arr, obj};
 use json::Value;
 use sdk::{
-    Block, Event, Frame, Image, Kind, Message, Modal, Refusal, Role, StopReason, Tool, Turn, Usage,
+    Block, Event, Frame, Image, Kind, Message, Modal, Refusal, Role, StopReason, ToolSpec, Turn,
+    Usage,
 };
 
 pub const ORIGIN: &str = "cloud_code";
@@ -40,7 +41,7 @@ fn clean(schema: &Value) -> Value {
     }
 }
 
-fn declaration(tool: &Tool) -> Value {
+fn declaration(tool: &ToolSpec) -> Value {
     let mut schema = match clean(&tool.schema) {
         cleaned if cleaned.is_object() => cleaned,
         _ => Value::Object(Vec::new()),
@@ -568,7 +569,7 @@ mod tests {
     use super::{ORIGIN, SKIP_SIGNATURE, body, classify, level};
     use crate::jv::Jv;
     use json::Value;
-    use sdk::{Block, Frame, Image, Kind, Message, Refusal, StopReason, Tool, Turn};
+    use sdk::{Block, Frame, Image, Kind, Message, Refusal, StopReason, ToolSpec, Turn};
 
     fn wrapped(parts: &str, finish: Option<&str>) -> Frame {
         let finish = finish.map_or(String::new(), |reason| {
@@ -711,7 +712,7 @@ mod tests {
         assert_eq!(classify(401, bad).kind, Kind::Unauthorized);
     }
 
-    fn asked(messages: Vec<Message>, tools: Vec<Tool>) -> Turn {
+    fn asked(messages: Vec<Message>, tools: Vec<ToolSpec>) -> Turn {
         Turn {
             model: "gemini-3.8-flash-high".to_string(),
             system: "Be terse.".to_string(),
@@ -723,8 +724,8 @@ mod tests {
         }
     }
 
-    fn read(schema: &str) -> Tool {
-        Tool {
+    fn read(schema: &str) -> ToolSpec {
+        ToolSpec {
             name: "Read".to_string(),
             description: "Reads".to_string(),
             schema: json::parse(schema).unwrap_or(Value::Null),

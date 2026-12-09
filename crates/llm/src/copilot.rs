@@ -680,7 +680,7 @@ mod tests {
     #[test]
     fn claude_through_copilot_marks_the_system_the_tools_and_the_conversation_unless_asked_not_to()
     {
-        let tool = sdk::Tool {
+        let tool = sdk::ToolSpec {
             name: "a".to_string(),
             description: String::new(),
             schema: Value::Object(Vec::new()),

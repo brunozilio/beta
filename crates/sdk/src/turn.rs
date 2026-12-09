@@ -46,7 +46,7 @@ pub struct Message {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Tool {
+pub struct ToolSpec {
     pub name: String,
     pub description: String,
     pub schema: Value,
@@ -70,7 +70,7 @@ pub struct Turn {
     pub model: String,
     pub system: String,
     pub messages: Vec<Message>,
-    pub tools: Vec<Tool>,
+    pub tools: Vec<ToolSpec>,
     pub effort: String,
     pub max_tokens: u64,
     pub intent: Option<Intent>,

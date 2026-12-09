@@ -758,7 +758,7 @@ mod tests {
 
     #[test]
     fn codex_gets_its_instructions_effort_and_no_strict_tools() {
-        let tool = sdk::Tool {
+        let tool = sdk::ToolSpec {
             name: "t".to_string(),
             description: String::new(),
             schema: Value::Object(Vec::new()),
@@ -835,7 +835,7 @@ mod tests {
         let loaded = "Loaded; call them from now on:\n[{\"name\":\"a\"}]";
         let tools = ["ToolSearch", "a"]
             .iter()
-            .map(|name| sdk::Tool {
+            .map(|name| sdk::ToolSpec {
                 name: (*name).to_string(),
                 description: String::new(),
                 schema: Value::Object(Vec::new()),

@@ -1,6 +1,6 @@
 use super::{Fold, Wire, frame_with};
 use json::Value;
-use sdk::{Block, Event, Frame, Image, Message, Refusal, Role, State, StopReason, Tool, Turn};
+use sdk::{Block, Event, Frame, Image, Message, Refusal, Role, State, StopReason, ToolSpec, Turn};
 
 pub const PIXEL: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6wAAAABJRU5ErkJggg==";
@@ -409,8 +409,8 @@ pub fn thought(value: &str, payload: Option<&str>, origin: Option<&str>) -> Bloc
     }
 }
 
-pub fn read_tool() -> Tool {
-    Tool {
+pub fn read_tool() -> ToolSpec {
+    ToolSpec {
         name: "Read".to_string(),
         description: "Reads".to_string(),
         schema: json::parse(r#"{"type":"object"}"#).unwrap_or(Value::Null),

@@ -6,12 +6,12 @@ use crate::jv::{Jv, Jx, parse};
 use crate::{arr, obj};
 use json::Value;
 use sdk::{
-    Block, Event, Frame, Image, Kind, Message, Refusal, Role, StopReason, Tool, Turn, Usage,
+    Block, Event, Frame, Image, Kind, Message, Refusal, Role, StopReason, ToolSpec, Turn, Usage,
 };
 
 pub const ORIGIN: &str = "OpenAi";
 
-pub fn tool(spec: &Tool) -> Value {
+pub fn tool(spec: &ToolSpec) -> Value {
     obj! {
         "type" => "function",
         "name" => &spec.name,
@@ -538,11 +538,11 @@ mod tests {
     use super::{ORIGIN, body, classify};
     use crate::jv::Jv;
     use json::Value;
-    use sdk::{Block, Kind, Refusal, StopReason, Tool, Turn};
+    use sdk::{Block, Kind, Refusal, StopReason, ToolSpec, Turn};
 
-    fn read() -> Tool {
+    fn read() -> ToolSpec {
         let schema = json::parse(r#"{"type":"object"}"#).unwrap_or(Value::Null);
-        Tool {
+        ToolSpec {
             name: "Read".to_string(),
             description: "Reads".to_string(),
             schema,
@@ -843,8 +843,8 @@ mod tests {
         format!("Loaded; call them from now on:\n[{}]", tools.join(","))
     }
 
-    fn spec(name: &str) -> Tool {
-        Tool {
+    fn spec(name: &str) -> ToolSpec {
+        ToolSpec {
             name: name.to_string(),
             description: format!("{name} does it"),
             schema: json::parse(r#"{"type":"object"}"#).unwrap_or(Value::Null),

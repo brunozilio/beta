@@ -346,7 +346,7 @@ mod tests {
     use super::{Fold, body, classify, content, partial_tag};
     use crate::jv::Jv;
     use json::Value;
-    use sdk::{Block, Event, Kind, Refusal, StopReason, Tool, Turn};
+    use sdk::{Block, Event, Kind, Refusal, StopReason, ToolSpec, Turn};
 
     #[test]
     fn thinking_text_and_a_call_fold_from_a_streamed_answer() {
@@ -498,7 +498,7 @@ mod tests {
                 ]),
                 user(vec![result("call_0", "no such file", true)]),
             ],
-            tools: vec![Tool {
+            tools: vec![ToolSpec {
                 name: "Read".to_string(),
                 description: "Reads a file.".to_string(),
                 schema,
