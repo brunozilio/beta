@@ -398,15 +398,22 @@ mod tests {
     fn a_wrong_state_is_refused_and_the_right_one_still_gets_through() {
         let callback = callback();
         let listening = callback.listen(0, "/cb").unwrap();
-        let wrong = visit(listening.port, "/cb?code=evil&state=nope", "127.0.0.1");
-        let missing = visit(listening.port, "/cb?code=evil", "127.0.0.1");
-        let right = visit(listening.port, "/cb?code=good&state=S1", "127.0.0.1");
-        let arrival = callback.next(listening.listener, "S1", &[]).unwrap();
-        assert_eq!(callback.code(arrival.answer).unwrap(), "good");
-        callback.finish(arrival.answer, None).unwrap();
-        assert!(wrong.join().unwrap().starts_with("HTTP/1.1 400"));
-        assert!(missing.join().unwrap().starts_with("HTTP/1.1 400"));
-        assert!(right.join().unwrap().starts_with("HTTP/1.1 200"));
+        let port = listening.port;
+        let arrival = thread::scope(|scope| {
+            let waiting = scope.spawn(|| callback.next(listening.listener, "S1", &[]));
+            let wrong = visit(port, "/cb?code=evil&state=nope", "127.0.0.1")
+                .join()
+                .unwrap();
+            let missing = visit(port, "/cb?code=evil", "127.0.0.1").join().unwrap();
+            assert!(wrong.starts_with("HTTP/1.1 400") && missing.starts_with("HTTP/1.1 400"));
+            let right = visit(port, "/cb?code=good&state=S1", "127.0.0.1");
+            let arrival = waiting.join().unwrap().unwrap();
+            assert_eq!(callback.code(arrival.answer).unwrap(), "good");
+            callback.finish(arrival.answer, None).unwrap();
+            assert!(right.join().unwrap().starts_with("HTTP/1.1 200"));
+            arrival
+        });
+        assert!(callback.finish(arrival.answer, None).is_err());
     }
 
     #[test]
