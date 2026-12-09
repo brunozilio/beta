@@ -1,6 +1,6 @@
 use super::huggingface::Wanted;
 use sdk::ports::{Alive, Item};
-use sdk::{Ctx, Local, Run};
+use sdk::{Ctx, Local, Model, Run};
 
 const PARTS: usize = 2;
 
@@ -121,4 +121,67 @@ pub fn item_of(value: &json::Value) -> Option<Item> {
             })
             .collect(),
     })
+}
+
+pub fn label_of(item: &Item) -> String {
+    let rest: Vec<&str> = item.name.split("--").skip(1).collect();
+    let name = if rest.is_empty() {
+        item.name.clone()
+    } else {
+        rest.join(" ")
+    };
+    if item.state == "installed" {
+        return name;
+    }
+    let failed = item.state == "failed" || (item.state == "paused" && item.reason.is_some());
+    if failed {
+        let reason = item.reason.as_deref().unwrap_or("failed");
+        return format!("{name} ({reason})");
+    }
+    let percent = item
+        .total
+        .filter(|total| *total > 0)
+        .map_or(0, |total| 100 * item.received / total);
+    format!("{name} ({percent}%)")
+}
+
+pub fn tier_of(weight: &str, models: &[Model]) -> Option<String> {
+    let sized: Vec<(&str, u64)> = models
+        .iter()
+        .filter_map(|model| {
+            let caps = model.capabilities.as_ref().filter(|caps| caps.complete)?;
+            Some((model.id.as_str(), caps.bytes.filter(|bytes| *bytes > 0)?))
+        })
+        .collect();
+    let light = weight == "light";
+    sized
+        .iter()
+        .copied()
+        .reduce(|kept, each| {
+            if (light && each.1 < kept.1) || (!light && each.1 > kept.1) {
+                each
+            } else {
+                kept
+            }
+        })
+        .map(|(id, _)| id.to_string())
+}
+
+pub fn plain_part(text: &str) -> String {
+    let mut out = String::new();
+    let mut pending = false;
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+            out.push(c);
+            pending = false;
+        } else if !pending {
+            out.push('_');
+            pending = true;
+        }
+    }
+    let dots = out.chars().take_while(|c| *c == '.').count();
+    if dots > 0 {
+        out = format!("_{}", &out[dots..]);
+    }
+    out
 }

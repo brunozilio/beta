@@ -255,3 +255,41 @@ mod tests {
         }
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct File {
+    pub name: String,
+    pub size: Option<u64>,
+    pub sha256: Option<String>,
+}
+
+pub fn files(ctx: &Ctx, token: &str, repo: &str) -> Result<Vec<File>, String> {
+    let url = format!("{}/api/models/{repo}?blobs=true", ctx.settings.get("hub"));
+    let reached = ctx.http.get(&url, &authorization(token))?;
+    match reached.status {
+        401 | 403 => {
+            return Err(format!(
+                "{repo} is gated or private: accept its terms on Hugging Face and sign in with a token that can read it"
+            ));
+        }
+        404 => return Err(format!("there is no model {repo} on Hugging Face")),
+        200 => {}
+        other => {
+            return Err(format!("Hugging Face answered HTTP {other} for {repo}"));
+        }
+    }
+    let value = parse(&reached.body).unwrap_or(Value::Null);
+    Ok(value
+        .list("siblings")
+        .iter()
+        .filter(|item| !item.text("rfilename").is_empty())
+        .map(|item| {
+            let size = |value: &Value| value.as_f64().filter(|n| *n >= 0.0).map(|n| n as u64);
+            File {
+                name: item.text("rfilename").to_string(),
+                size: size(item.at("lfs").at("size")).or_else(|| size(item.at("size"))),
+                sha256: text_field(item.at("lfs"), "sha256"),
+            }
+        })
+        .collect())
+}
