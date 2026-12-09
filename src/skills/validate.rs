@@ -6,7 +6,7 @@ const INSTRUCTIONS: &str = "Validate a release in the internal homologation envi
 2. For each task in the release, read its scenarios: from the test manager with connector_get when one is connected, otherwise from the pull request of the task.
 3. Run the automated scenarios against the environment the way the rules file says, with bash and `folder` set to `.beta`, and read the whole output.
 4. For each scenario record passed, failed or not run, with the command and the lines of output that show it.
-5. Register the results in the test manager with connector_post when one is connected, following what its description says about its API.
+5. Register the results in the test manager with connector_post, or connector_call when it is an MCP service, when one is connected, following what its description says.
 6. Report a failure with its task, its scenario, what was expected and what was seen. Do not fix it here: it goes back to the task.
 7. Hand the QA the report: the results per task, the failures, and the manual scenarios still to be done, the riskiest first.";
 

@@ -82,6 +82,15 @@ impl Saved {
         self.providers.retain(|(id, _)| id != provider);
     }
 
+    pub fn connectors(&self) -> &[Value] {
+        let listed = self.connectors.as_ref().and_then(Value::as_array);
+        listed.unwrap_or_default()
+    }
+
+    pub fn set_connectors(&mut self, connectors: Vec<Value>) {
+        self.connectors = Some(Value::Array(connectors));
+    }
+
     pub fn settings(&self, provider: &str, schema: &[Setting]) -> Settings {
         let all = self.settings.as_ref();
         let given = all
@@ -132,6 +141,10 @@ mod tests {
         assert_eq!(again, saved);
         assert_eq!(again.hooks.len(), 1);
         assert!(files.read(PATH).unwrap().contains("JIRA_TOKEN"));
+        assert_eq!(again.connectors().len(), 1);
+        saved.set_connectors(Vec::new());
+        saved.save(&files, PATH).unwrap();
+        assert!(Saved::load(&files, PATH).unwrap().connectors().is_empty());
         assert_eq!(
             again.config("lines").map(|config| config.api_key.as_str()),
             Some("k")

@@ -44,7 +44,18 @@ A spec da mudança termina no merge: o que permanece vai para a descrição viva
 
 ## Conectores
 
-Um conector liga o agente a um serviço da empresa por HTTP: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Eles ficam no `~/.beta/config.json`, nunca no repositório:
+Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Há dois tipos: um servidor MCP, ou a API REST do serviço.
+
+O `/connector` lista os conectores e o estado de cada um, e conecta um servidor MCP:
+
+```
+/connector add jira https://mcp.example.com/mcp JIRA_TOKEN
+/connector remove jira
+```
+
+O terceiro argumento é o nome da variável de ambiente que guarda o token, nunca o token. Antes de salvar, o `beta` fala com o servidor e mostra as ferramentas que ele oferece. O servidor precisa atender MCP por HTTP com um token no cabeçalho: servidor local por `stdio` e login por OAuth ainda não são atendidos.
+
+Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector REST é escrito ali à mão:
 
 ```json
 {
@@ -54,7 +65,9 @@ Um conector liga o agente a um serviço da empresa por HTTP: o tracker, o gerenc
     { "name": "confluence", "url": "https://example.atlassian.net/wiki", "token": "ATLASSIAN_TOKEN", "user": "ATLASSIAN_USER",
       "about": "A wiki. Uma página é GET /rest/api/content/<id>?expand=body.storage." },
     { "name": "figma", "url": "https://api.figma.com", "token": "FIGMA_TOKEN", "header": "X-Figma-Token",
-      "about": "A ferramenta de design. Um arquivo é GET /v1/files/<chave>." }
+      "about": "A ferramenta de design. Um arquivo é GET /v1/files/<chave>." },
+    { "name": "zephyr", "kind": "mcp", "url": "https://mcp.example.com/mcp", "token": "ZEPHYR_TOKEN",
+      "about": "O gerenciador de testes, por MCP." }
   ]
 }
 ```
@@ -62,9 +75,10 @@ Um conector liga o agente a um serviço da empresa por HTTP: o tracker, o gerenc
 - `token` e `user` são nomes de variáveis de ambiente, não os valores: o segredo nunca fica no arquivo nem aparece na conversa.
 - Só `token`: vai como `Authorization: Bearer`. Com `user`: vai como Basic (usuário e token). Com `header`: o token vai nesse cabeçalho.
 - `about` é o que o agente lê para saber o que o serviço é e como chamar a API dele. Vale escrever ali os caminhos que importam.
+- `kind` é `rest` (o padrão) ou `mcp`.
 - A `url` precisa ser `https://`.
 
-Com algum conector configurado, o agente ganha duas ferramentas: `connector_get`, que só lê, e `connector_post`, que cria ou altera e passa pelo modo de permissão como qualquer mudança. O caminho é sempre relativo ao serviço: o agente não consegue apontar a credencial para outro endereço.
+O agente tem três ferramentas: `connector_get`, que só lê (lista os conectores, lista as ferramentas de um servidor MCP, ou faz um GET num serviço REST), `connector_post`, que cria ou altera num serviço REST, e `connector_call`, que roda uma ferramenta de um servidor MCP. As duas últimas passam pelo modo de permissão como qualquer mudança. Num serviço REST o caminho é sempre relativo ao serviço, e num servidor MCP a chamada vai sempre para o endereço do conector: o agente não consegue apontar a credencial para outro lugar.
 
 ## Configuração dos provedores
 

@@ -2,7 +2,7 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Write the change spec for one task and stop for approval. Do not write code.
 
-1. Get the task: its id in the tracker (such as ABC-123) and its full text. When connector_get is offered, call it with no arguments to see the connected services, then read the task from the tracker the way its description says, and read the pages and the designs the task links to when the wiki and the design tool are connected. With no tracker connected, or when the call fails, say why and ask the person to paste the task.
+1. Get the task: its id in the tracker (such as ABC-123) and its full text. Call connector_get with no arguments to see the connected services, then read the task from the tracker the way its description says (for an MCP service, list its tools with connector_get and run one with connector_call), and read the pages and the designs the task links to when the wiki and the design tool are connected. With no tracker connected, or when the call fails, say why and ask the person to paste the task.
 2. Open the task's worktree in each repository it touches, when it is not there yet: write the file `.beta/.gitignore` holding the one line `*`, then run `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktree; the main checkout is never edited.
 3. Read before you write: the repository's rules file, the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet.
 4. Write `specs/changes/<task id>.md` inside the worktree with these sections, in this order:

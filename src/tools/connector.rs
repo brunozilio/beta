@@ -1,16 +1,36 @@
 use super::args;
+use super::mcp::{self, Conn};
 use json::Value;
 use json::schema::{Schema, optional, required};
-use sdk::ports::{Files, Reply};
+use sdk::ports::{Files, Http, Reply};
 use sdk::{Tool, ToolCtx};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 const MAX_CHARS: usize = 30_000;
 const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Rest,
+    Mcp,
+}
+
+impl Kind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Kind::Rest => "REST",
+            Kind::Mcp => "MCP",
+        }
+    }
+}
+
+pub type Shared = Rc<RefCell<Vec<Service>>>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Service {
     pub name: String,
+    pub kind: Kind,
     pub url: String,
     pub about: String,
     pub headers: Result<Vec<(String, String)>, String>,
@@ -57,8 +77,20 @@ fn headers(
     Ok(vec![(header.to_string(), secret)])
 }
 
-fn service(value: &Value, variable: &dyn Fn(&str) -> Option<String>) -> Result<Service, String> {
+pub fn service(
+    value: &Value,
+    variable: &dyn Fn(&str) -> Option<String>,
+) -> Result<Service, String> {
     let (name, url) = (field(value, "name"), field(value, "url"));
+    let kind = match field(value, "kind") {
+        "" | "rest" => Kind::Rest,
+        "mcp" => Kind::Mcp,
+        other => {
+            return Err(format!(
+                "the connector {name} has the kind `{other}`; use rest or mcp"
+            ));
+        }
+    };
     if !named(name) {
         return Err(format!(
             "a connector is named `{name}`; use lower-case letters, digits and _"
@@ -72,6 +104,7 @@ fn service(value: &Value, variable: &dyn Fn(&str) -> Option<String>) -> Result<S
     }
     Ok(Service {
         name: name.to_string(),
+        kind,
         url: url.trim_end_matches('/').to_string(),
         about: field(value, "about").to_string(),
         headers: headers(value, variable),
@@ -99,28 +132,49 @@ pub fn load(
         .map_err(|error| format!("{path}: {error}"))
 }
 
-pub fn tools(services: Vec<Service>) -> Vec<Box<dyn Tool>> {
-    if services.is_empty() {
-        return Vec::new();
-    }
-    let services = Rc::new(services);
+pub fn tools(services: &Shared) -> Vec<Box<dyn Tool>> {
     vec![
         Box::new(ConnectorGet {
-            services: Rc::clone(&services),
+            services: Rc::clone(services),
         }),
-        Box::new(ConnectorPost { services }),
+        Box::new(ConnectorPost {
+            services: Rc::clone(services),
+        }),
+        Box::new(ConnectorCall {
+            services: Rc::clone(services),
+        }),
     ]
 }
 
 fn listing(services: &[Service]) -> String {
-    let line = |each: &Service| format!("- {}: {}", each.name, each.about);
+    if services.is_empty() {
+        return "No service is connected. The person connects one with /connector.".to_string();
+    }
+    let line = |each: &Service| format!("- {} ({}): {}", each.name, each.kind.label(), each.about);
     let lines: Vec<String> = services.iter().map(line).collect();
     format!("The connected services are:\n{}", lines.join("\n"))
 }
 
-fn found<'a>(services: &'a [Service], name: &str) -> Result<&'a Service, String> {
+fn found(services: &Shared, name: &str, kind: Kind) -> Result<Service, String> {
+    let services = services.borrow();
     let known = services.iter().find(|each| each.name == name);
-    known.ok_or_else(|| format!("there is no service named {name}. {}", listing(services)))
+    let service =
+        known.ok_or_else(|| format!("there is no service named {name}. {}", listing(&services)))?;
+    let other = match kind {
+        Kind::Rest => {
+            "it is an MCP server: list its tools with connector_get and use connector_call"
+        }
+        Kind::Mcp => "it is a REST service: use connector_get and connector_post with a path",
+    };
+    match service.kind == kind {
+        true => Ok(service.clone()),
+        false => Err(format!("{name} does not take this call; {other}")),
+    }
+}
+
+pub fn offered(http: &dyn Http, service: &Service) -> Result<Vec<Value>, String> {
+    let headers = signed(service, &[])?;
+    Conn::open(http, &service.url, &headers)?.tools()
 }
 
 fn address(service: &Service, path: &str) -> Result<String, String> {
@@ -164,7 +218,7 @@ fn answer(reply: &Reply) -> Result<String, String> {
 }
 
 pub struct ConnectorGet {
-    services: Rc<Vec<Service>>,
+    services: Shared,
 }
 
 impl Tool for ConnectorGet {
@@ -173,7 +227,7 @@ impl Tool for ConnectorGet {
     }
 
     fn description(&self) -> &'static str {
-        "Read from a service the person connected, such as the tracker, the test manager, the wiki or the design tool, with an HTTP GET. Call it with no arguments to list the services and what each one is. The credentials are added for you and never shown."
+        "Read from a service the person connected, such as the tracker, the test manager, the wiki or the design tool. With no arguments it lists the services. For an MCP service, pass only `service` to list its tools and their arguments. For a REST service, pass `service` and `path` for an HTTP GET. The credentials are added for you and never shown."
     }
 
     fn schema(&self) -> Schema {
@@ -182,7 +236,7 @@ impl Tool for ConnectorGet {
             optional(
                 "path",
                 Schema::String,
-                "Path and query on the service, starting with /",
+                "REST only: path and query on the service, starting with /",
             ),
         ])
     }
@@ -194,17 +248,25 @@ impl Tool for ConnectorGet {
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let name = field(input, "service");
         if name.is_empty() {
-            return Ok(listing(&self.services));
+            return Ok(listing(&self.services.borrow()));
         }
-        let service = found(&self.services, name)?;
-        let url = address(service, args::filled(input, "path")?)?;
-        let headers = signed(service, &[("Accept", "application/json")])?;
+        if let Ok(server) = found(&self.services, name, Kind::Mcp) {
+            let tools = offered(ctx.http, &server)?;
+            let lines: Vec<String> = tools.iter().map(mcp::described).collect();
+            return Ok(clip(&format!(
+                "{name} offers these tools; run one with connector_call:\n{}",
+                lines.join("\n")
+            )));
+        }
+        let service = found(&self.services, name, Kind::Rest)?;
+        let url = address(&service, args::filled(input, "path")?)?;
+        let headers = signed(&service, &[("Accept", "application/json")])?;
         answer(&ctx.http.get(&url, &headers)?)
     }
 }
 
 pub struct ConnectorPost {
-    services: Rc<Vec<Service>>,
+    services: Shared,
 }
 
 impl Tool for ConnectorPost {
@@ -213,7 +275,7 @@ impl Tool for ConnectorPost {
     }
 
     fn description(&self) -> &'static str {
-        "Create or change something on a service the person connected, with an HTTP POST of a JSON body. Use connector_get with no arguments to list the services. The credentials are added for you and never shown."
+        "Create or change something on a REST service the person connected, with an HTTP POST of a JSON body. Use connector_get with no arguments to list the services. The credentials are added for you and never shown."
     }
 
     fn schema(&self) -> Schema {
@@ -233,13 +295,62 @@ impl Tool for ConnectorPost {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let service = found(&self.services, args::filled(input, "service")?)?;
-        let url = address(service, args::filled(input, "path")?)?;
+        let service = found(&self.services, args::filled(input, "service")?, Kind::Rest)?;
+        let url = address(&service, args::filled(input, "path")?)?;
         let body = args::filled(input, "body")?;
         json::parse(body).map_err(|error| format!("body is not valid JSON: {error}"))?;
         let json = ("Content-Type", "application/json");
-        let headers = signed(service, &[("Accept", "application/json"), json])?;
+        let headers = signed(&service, &[("Accept", "application/json"), json])?;
         answer(&ctx.http.post(&url, &headers, body)?)
+    }
+}
+
+pub struct ConnectorCall {
+    services: Shared,
+}
+
+impl Tool for ConnectorCall {
+    fn name(&self) -> &'static str {
+        "connector_call"
+    }
+
+    fn description(&self) -> &'static str {
+        "Run a tool of an MCP service the person connected. List the tools of a service and their arguments first with connector_get. The credentials are added for you and never shown."
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(vec![
+            required("service", Schema::String, "Name of the MCP service"),
+            required("tool", Schema::String, "Name of the tool on that service"),
+            optional(
+                "arguments",
+                Schema::String,
+                "The arguments of the tool as a JSON object, as text",
+            ),
+        ])
+    }
+
+    fn read_only(&self) -> bool {
+        false
+    }
+
+    fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
+        let service = found(&self.services, args::filled(input, "service")?, Kind::Mcp)?;
+        let tool = args::filled(input, "tool")?;
+        let arguments = match field(input, "arguments") {
+            "" => Value::Object(Vec::new()),
+            text => json::parse(text)
+                .map_err(|error| format!("arguments is not valid JSON: {error}"))?,
+        };
+        if arguments.as_object().is_none() {
+            return Err("arguments must be a JSON object, such as {\"key\":\"ABC-1\"}".to_string());
+        }
+        let headers = signed(&service, &[])?;
+        let text = Conn::open(ctx.http, &service.url, &headers)?.call(tool, arguments)?;
+        Ok(match text.is_empty() {
+            true => "(empty answer)".to_string(),
+            false => clip(&text),
+        })
     }
 }
 
@@ -253,7 +364,8 @@ mod tests {
         {"name":"cloud","url":"https://cloud.test","token":"JIRA_TOKEN","user":"JIRA_USER"},
         {"name":"figma","url":"https://figma.test","token":"FIGMA_TOKEN","header":"X-Figma-Token"},
         {"name":"open","url":"http://localhost:8080"},
-        {"name":"zephyr","url":"https://zephyr.test","token":"ZEPHYR_TOKEN"}]}"#;
+        {"name":"zephyr","url":"https://zephyr.test","token":"ZEPHYR_TOKEN"},
+        {"name":"atlas","kind":"mcp","url":"https://mcp.test/mcp","token":"JIRA_TOKEN","about":"Jira by MCP."}]}"#;
 
     fn variable(name: &str) -> Option<String> {
         match name {
@@ -269,9 +381,12 @@ mod tests {
         load(&rig.files, "/home/config.json", &variable)
     }
 
+    fn offered_tools() -> Vec<Box<dyn Tool>> {
+        tools(&Rc::new(RefCell::new(loaded(CONFIG).unwrap())))
+    }
+
     fn get(rig: &Rig, input: &str) -> Result<String, String> {
-        let tools = tools(loaded(CONFIG).unwrap());
-        tools[0].run(&rig.ctx(), &args(input))
+        offered_tools()[0].run(&rig.ctx(), &args(input))
     }
 
     #[test]
@@ -302,11 +417,25 @@ mod tests {
     }
 
     #[test]
-    fn no_file_or_no_connectors_offers_no_tools() {
+    fn with_no_connector_the_tools_say_how_to_connect_one_and_see_one_added_later() {
         let rig = Rig::new();
         let none = load(&rig.files, "/home/config.json", &variable).unwrap();
-        assert!(tools(none).is_empty());
-        assert!(loaded(r#"{"model":"m"}"#).unwrap().is_empty());
+        assert!(none.is_empty() && loaded(r#"{"model":"m"}"#).unwrap().is_empty());
+        let shared = Rc::new(RefCell::new(none));
+        let tools = tools(&shared);
+        assert!(
+            tools[0]
+                .run(&rig.ctx(), &args("{}"))
+                .unwrap()
+                .contains("/connector")
+        );
+        shared.borrow_mut().extend(loaded(CONFIG).unwrap());
+        assert!(
+            tools[0]
+                .run(&rig.ctx(), &args("{}"))
+                .unwrap()
+                .contains("- jira (REST)")
+        );
     }
 
     #[test]
@@ -345,7 +474,8 @@ mod tests {
     fn no_arguments_lists_the_services_and_an_unknown_one_says_which_exist() {
         let rig = Rig::new();
         let listed = get(&rig, "{}").unwrap();
-        assert!(listed.contains("- jira: The tracker."));
+        assert!(listed.contains("- jira (REST): The tracker."));
+        assert!(listed.contains("- atlas (MCP): Jira by MCP."));
         let unknown = get(&rig, r#"{"service":"nope","path":"/x"}"#).unwrap_err();
         assert!(unknown.contains("no service named nope") && unknown.contains("- figma"));
     }
@@ -380,8 +510,8 @@ mod tests {
     #[test]
     fn post_sends_valid_json_and_is_not_read_only() {
         let rig = Rig::new().http_says(201, r#"{"key":"T-9"}"#);
-        let tools = tools(loaded(CONFIG).unwrap());
-        assert!(tools[0].read_only() && !tools[1].read_only());
+        let tools = offered_tools();
+        assert!(tools[0].read_only() && !tools[1].read_only() && !tools[2].read_only());
         let bad = args(r#"{"service":"jira","path":"/x","body":"{not json"}"#);
         assert!(
             tools[1]
@@ -394,5 +524,74 @@ mod tests {
         let calls = rig.http.calls.lock().unwrap();
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0].2, r#"{"name":"a"}"#);
+    }
+
+    const READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{}}"#;
+
+    fn mcp_rig(answer: &str) -> Rig {
+        Rig::new()
+            .http_says(200, READY)
+            .http_says(202, "")
+            .http_says(200, answer)
+    }
+
+    #[test]
+    fn an_mcp_service_lists_its_tools_and_runs_one_with_the_credentials() {
+        let rig = mcp_rig(
+            r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#,
+        );
+        let listed = get(&rig, r#"{"service":"atlas"}"#).unwrap();
+        assert!(
+            listed.contains("- get_issue: Read an issue.") && listed.contains("connector_call")
+        );
+        let rig = mcp_rig(
+            r#"{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"ABC-1: fix"}]}}"#,
+        );
+        let input =
+            args(r#"{"service":"atlas","tool":"get_issue","arguments":"{\"key\":\"ABC-1\"}"}"#);
+        assert_eq!(
+            offered_tools()[2].run(&rig.ctx(), &input).unwrap(),
+            "ABC-1: fix"
+        );
+        let calls = rig.http.calls.lock().unwrap();
+        assert_eq!(calls[2].0, "https://mcp.test/mcp");
+        assert!(
+            calls[2]
+                .1
+                .contains(&("Authorization".into(), "Bearer s3cret".into()))
+        );
+        assert!(calls[2].2.contains(r#""name":"get_issue""#));
+    }
+
+    #[test]
+    fn each_kind_refuses_the_call_of_the_other_and_says_which_to_use() {
+        let rig = Rig::new();
+        let tools = offered_tools();
+        let post = args(r#"{"service":"atlas","path":"/x","body":"{}"}"#);
+        assert!(
+            tools[1]
+                .run(&rig.ctx(), &post)
+                .unwrap_err()
+                .contains("connector_call")
+        );
+        let call = args(r#"{"service":"jira","tool":"get_issue"}"#);
+        assert!(
+            tools[2]
+                .run(&rig.ctx(), &call)
+                .unwrap_err()
+                .contains("connector_post")
+        );
+        let list = args(r#"{"service":"atlas","tool":"x","arguments":"[1]"}"#);
+        assert!(
+            tools[2]
+                .run(&rig.ctx(), &list)
+                .unwrap_err()
+                .contains("JSON object")
+        );
+        assert!(
+            loaded(r#"{"connectors":[{"name":"a","kind":"soap","url":"https://a.test"}]}"#)
+                .is_err()
+        );
+        assert!(rig.http.calls.lock().unwrap().is_empty());
     }
 }

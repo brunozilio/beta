@@ -6,7 +6,9 @@ use crate::screen::Screen;
 use harness::{Host, Session};
 use sdk::Platform;
 use sdk::ports::Files;
+use std::cell::RefCell;
 use std::io::{self, Write};
+use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -75,7 +77,8 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
         root: "/work".to_string(),
         home: "/home".to_string(),
     };
-    let mut scripted = parts(Vec::new());
+    let services = Rc::new(RefCell::new(Vec::new()));
+    let mut scripted = parts(&services);
     scripted.providers.push(Box::new(Mock));
     let mut session = Session::open(scripted, rails(&world.disk, "/work"), &host).unwrap();
     if model {
@@ -83,7 +86,7 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let mut app = App::new(ui, &screen, &host, session, false);
+    let mut app = App::new(ui, &screen, &host, (session, services), false);
     app.session.mode().store(mode, Ordering::SeqCst);
     inputs.iter().map(|input| handle(&mut app, input)).collect()
 }
@@ -370,4 +373,57 @@ fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_d
         "{log}"
     );
     assert_eq!(log.lines().count(), 2, "{log}");
+}
+
+const MCP_READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{}}"#;
+const MCP_TOOLS: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#;
+
+#[test]
+fn connector_adds_an_mcp_server_after_reaching_it_keeps_it_in_the_settings_and_removes_it() {
+    let world = World::default();
+    world.bench.answer(200, &[MCP_READY]);
+    world.bench.answer(202, &[]);
+    world.bench.answer(200, &[MCP_TOOLS]);
+    let inputs = [
+        "/connector",
+        "/connector add tracker https://mcp.test/mcp",
+        "/connector",
+        "/connector remove tracker",
+        "/connector remove tracker",
+    ];
+    let results = played(&world, 0, &inputs);
+    all_ok(&results[..4]);
+    assert!(results[4].as_ref().unwrap_err().contains("no connector"));
+    let shown = world.sink.text();
+    assert!(shown.contains("No service is connected."));
+    assert!(shown.contains("Connected tracker: 1 tools: get_issue"));
+    assert!(shown.contains("tracker      MCP   https://mcp.test/mcp  ready"));
+    assert!(
+        !world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("tracker")
+    );
+}
+
+#[test]
+fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_answer() {
+    let world = World::default();
+    let inputs = [
+        "/connector add tracker https://mcp.test/mcp s3cret-value",
+        "/connector add tracker http://mcp.test/mcp",
+        "/connector add tracker https://mcp.test/mcp MISSING_BETA_TEST_TOKEN",
+        "/connector add tracker https://mcp.test/mcp",
+        "/connector add tracker",
+    ];
+    let results = played(&world, 0, &inputs);
+    let said = |at: usize| results[at].as_ref().unwrap_err().clone();
+    assert!(said(0).contains("environment variable") && !said(0).contains("s3cret"));
+    assert!(said(1).contains("https://"));
+    assert!(said(2).contains("MISSING_BETA_TEST_TOKEN"));
+    assert!(said(3).contains("network"));
+    assert!(said(4).contains("/connector add <name> <url>"));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(!saved.contains("tracker"));
 }

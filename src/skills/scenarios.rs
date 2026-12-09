@@ -7,7 +7,7 @@ const INSTRUCTIONS: &str = "Turn the test scenarios of an approved spec into tes
 3. Mark each one `automated` or `manual`. Manual is only for what a person must judge and for what the risk class of the spec asks.
 4. Save them in `specs/changes/<task id>.scenarios.md` in the worktree.
 5. Show them and ask the QA for approval with ask_user. Change what they ask and ask again. No code is written before this approval.
-6. After approval, register them in the test manager when connector_get lists one: follow what its description says about its API, create one test case per scenario with connector_post, link each to the task, and write the key it returns next to the scenario in the file. With no test manager connected, say so and leave the file for the QA to register.
+6. After approval, register them in the test manager when connector_get lists one: follow what its description says, create one test case per scenario with connector_post, or connector_call when it is an MCP service, link each to the task, and write the key it returns next to the scenario in the file. With no test manager connected, say so and leave the file for the QA to register.
 7. Report the scenarios, which ones are manual and why, and the keys created.";
 
 pub struct Scenarios;

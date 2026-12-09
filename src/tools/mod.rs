@@ -5,6 +5,7 @@ pub mod connector;
 mod edit_file;
 mod grep;
 mod list_files;
+mod mcp;
 mod read_file;
 #[cfg(test)]
 mod testing;
