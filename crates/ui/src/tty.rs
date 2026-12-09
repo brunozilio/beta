@@ -1,3 +1,5 @@
+#![allow(unsafe_code)]
+
 use std::ffi::{c_int, c_ulong};
 use std::io::IsTerminal;
 

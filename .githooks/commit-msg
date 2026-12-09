@@ -1,0 +1,7 @@
+#!/bin/sh
+pattern='^(feat|fix|refactor|perf|test|docs|build|ci|chore)(\([a-z0-9-]+\))?!?: .+'
+if head -n 1 "$1" | grep -Eq "$pattern"; then
+    exit 0
+fi
+echo "commit message must follow Conventional Commits, e.g. 'feat(tools): add read_file'" >&2
+exit 1

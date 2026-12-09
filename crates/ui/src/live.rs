@@ -103,10 +103,7 @@ impl Live {
             out.push(theme::fit(&head, columns));
             for (index, step) in run.steps.iter().enumerate() {
                 let lead = if index == 0 { BRANCH } else { " " };
-                out.extend(wrap_step(step, room).iter().enumerate().map(|(row, text)| {
-                    let lead = if row == 0 { lead } else { " " };
-                    theme.dim(&format!("  {lead}  {text}"))
-                }));
+                out.extend(step_rows(theme, step, lead, room));
             }
         }
         out
@@ -115,6 +112,17 @@ impl Live {
 
 fn step_room(columns: usize) -> usize {
     columns.saturating_sub(6).max(1)
+}
+
+fn step_rows(theme: &Theme, step: &str, lead: &str, room: usize) -> Vec<String> {
+    wrap_step(step, room)
+        .iter()
+        .enumerate()
+        .map(|(row, text)| {
+            let lead = if row == 0 { lead } else { " " };
+            theme.dim(&format!("  {lead}  {text}"))
+        })
+        .collect()
 }
 
 fn wrap_step(step: &str, room: usize) -> Vec<String> {
