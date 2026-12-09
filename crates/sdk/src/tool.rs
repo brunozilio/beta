@@ -10,7 +10,7 @@ pub struct ToolCtx<'a> {
     pub front: &'a dyn Front,
 }
 
-pub trait Tool: Send + Sync {
+pub trait Tool {
     fn name(&self) -> &'static str;
 
     fn description(&self) -> &'static str;
