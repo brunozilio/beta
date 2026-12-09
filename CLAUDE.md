@@ -2,13 +2,13 @@
 
 A small agent harness for a workshop, in Rust. Minimum features, nothing coupled to one front end or one machine.
 
-Today the repository holds the terminal screen (`crates/ui`) driven by a mock session (`src/`), the provider contract (`crates/sdk`) and eight AI providers (`crates/llm`). Nothing calls the providers yet: the core crates and the adapter that does real HTTP are planned.
+The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `guardrails`, `harness`), the adapters (`crates/ui`, `llm`, `local`) and the assembly with the built-ins (`src/`). A `mock` provider (`src/mock.rs`) plays scripted answers through the real loop, so everything runs without an account.
 
 ## Commands
 
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All three must pass before a change is done.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits.
-- `make run` opens the screen.
+- `make run` opens the screen. `SUPER_HOME` chooses where settings, sign-ins and conversations live (default `~/.super`).
 
 ## Principles
 
@@ -50,8 +50,9 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 |---|---|---|
 | Leaves | `json`, `encoding`, `sys` | nothing |
 | Contracts | `sdk` | `json` |
-| Core | `runtime`, `guardrails`, `harness` (planned) | `sdk`, `json`, and `harness` on the other two |
-| Adapters | `ui`, `llm`, `local` (`local` planned) | `sdk` and leaves |
+| Core | `runtime`, `guardrails`, `harness` | `sdk`, `json`, and `harness` on the other two |
+| Adapters | `ui`, `llm`, `local` | `sdk` and leaves |
+| Test support | `testkit` | `sdk`, `json`; only as a dev-dependency of the core |
 | Assembly | `src/` | everything |
 
 Adding a crate means adding it to `LAYERS` in `tests/architecture.rs` first.
@@ -66,7 +67,15 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Permission mode | `sdk::Mode` | `src/modes/` |
 | AI provider | `sdk::Provider` | `crates/llm/src/` |
 
-Only `sdk::Provider` exists so far; the other four contracts are planned.
+A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard()`. A demo scenario is an entry in `SCENARIOS` in `src/mock.rs`.
+
+### Core
+
+- `runtime::run` is the loop: send the turn, stream the answer to the `Front`, run each tool call, repeat until the model stops. It knows nothing about modes, guardrails or hooks; it asks a `Control`.
+- `guardrails::Gate` asks every guardrail first, then the permission mode. A guardrail's denial cannot be lifted by a mode or by "always allow".
+- `harness::Session` is the only thing the assembly talks to. It implements `Control` with the gate and the hooks, keeps the configuration and conversations through the `Files` port, and offers the `agent` and `skill` tools. The first agent in the registry is the main one; the others can be handed tasks.
+- Hooks live only in the user's `config.json` (never in the workspace) and run for the main agent's calls, not inside subagents.
+- The engine is single-threaded: the turn runs on the main thread and the terminal is pumped on a second one. Only `Front`, `Files` and `Shell` must be `Send + Sync`.
 
 ### Providers
 
@@ -78,7 +87,7 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - Wire formats shared by providers live in `crates/llm/src/wires/`; reuse one before writing another.
 - Register the provider in `crates/llm/src/registry.rs`.
 
-Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro, llama.cpp, MLX. Antigravity cannot sign in until the host supplies its `client_secret` setting. The `mock` session in `src/` stays for tests and demos until the core exists.
+Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro, llama.cpp, MLX. Antigravity cannot sign in until `config.json` supplies its `client_secret` under `settings`. No provider has been exercised with a real account: they are tested against recorded answers, and `tests/end_to_end.rs` runs one through `curl` against a local server.
 
 ## Git
 

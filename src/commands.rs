@@ -138,7 +138,7 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
         let providers = app.session.providers();
         let line = |each: &harness::Listed| {
             let mark = if each.connected { "connected" } else { "" };
-            format!("{:<12} {:<40} {mark}", each.info.id, each.info.label)
+            format!("{:<26} {:<36} {mark}", each.info.id, each.info.label)
         };
         let lines: Vec<String> = providers.iter().map(line).collect();
         return app.screen.notice(&format!(

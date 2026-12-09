@@ -1,25 +1,53 @@
 # Super UI
 
-A interface de terminal do Super, em Rust e sem crates externos, rodando com dados mockados: nenhum modelo é chamado e nenhum arquivo é escrito.
+Um harness de agente pequeno, em Rust e sem crates externos, feito para um workshop. Tem a tela de terminal, o laço do agente, guardrails, hooks, oito provedores de IA e um modelo `mock` que roda tudo sem conta nem rede.
 
 ## Uso
 
 ```bash
 make run      # abre a tela (cargo run --release)
 make check    # fmt, clippy com -D warnings e testes
+make hooks    # liga os hooks do git
 ```
 
-Na sessão:
+Na primeira vez a sessão já abre no modelo `mock`. Na sessão:
 
-- Um prompt qualquer toca o próximo cenário da fila; um prompt que cita o nome de um cenário toca esse cenário.
-- `/demo [nome]` escolhe o cenário: `chat`, `edit`, `tasks`, `agents`, `question`, `failure`.
-- `/model`, `/effort`, `/status`, `/context`, `/resume`, `/clear`, `/help`, `/exit`.
-- `shift+tab` troca o modo (accept edits e bypass dispensam as aprovações), `esc` interrompe o turno, digitar durante um turno enfileira o prompt, `/btw <pergunta>` responde à parte, `ctrl+o` ou um clique expande um resultado dobrado.
+- `/demo <nome>` toca um cenário no modelo `mock`: `edit`, `tasks`, `agents`, `question`, `guardrails`. As ferramentas rodam de verdade: `edit` cria `super-demo/notes.md` na pasta atual, depois de pedir aprovação.
+- `/login` lista os provedores; `/login <provedor>` abre o login no navegador; `/login <provedor> <chave>` conecta com uma chave de API (ou deixe a chave na variável `<PROVEDOR>_API_KEY`, para ela não aparecer na tela).
+- `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills, `/help` lista tudo.
+- `shift+tab` troca o modo de permissão, `esc` interrompe o turno, digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
+
+As configurações, os logins e as conversas ficam em `~/.super` (ou na pasta de `SUPER_HOME`), criada só para o dono.
+
+## Hooks
+
+Em `~/.super/config.json`, cada hook roda um comando ou um agente num evento (`prompt`, `before_tool`, `after_tool`, `stop`):
+
+```json
+{
+  "hooks": [
+    { "on": "before_tool", "tool": "bash", "command": "./scripts/allow-bash.sh" },
+    { "on": "stop", "agent": "explore", "prompt": "Were the tests run? Answer BLOCK: <why> if not." }
+  ]
+}
+```
+
+Um comando que sai com erro bloqueia (a saída vira o motivo); um agente bloqueia quando responde começando com `BLOCK`. Os hooks ficam só no arquivo do usuário, nunca no repositório, para um projeto clonado não executar comandos por conta própria.
 
 ## Estrutura
 
-- `crates/ui`: a tela (cópia do Super), com `json`, `encoding` e `sys`, de que ela depende.
-- `src/script.rs`: os cenários (pensamento, texto, chamadas de ferramenta, diffs, tarefas, subagentes, perguntas, observer).
-- `src/data.rs`: modelos, comandos, arquivos e sessões de mentira.
-- `src/play.rs`: toca um cenário na tela, com aprovações e interrupção.
-- `src/app.rs` e `src/commands.rs`: o laço da sessão e os comandos.
+| Onde | O que é |
+|---|---|
+| `crates/json`, `encoding`, `sys` | Folhas: JSON, base64/SHA-256, ANSI e diff |
+| `crates/sdk` | Os contratos: `Provider`, `Tool`, `Agent`, `Skill`, `Mode`, `Guardrail`, `Front` e as portas |
+| `crates/runtime` | O laço do agente: chama o modelo, lê o stream, roda as ferramentas |
+| `crates/guardrails` | O portão e os guardrails |
+| `crates/harness` | A sessão: configuração, histórico, hooks, subagentes, skills |
+| `crates/llm` | Os provedores de IA |
+| `crates/local` | As portas nesta máquina: disco, shell, HTTP (curl), navegador, processos |
+| `crates/ui` | A tela do terminal |
+| `crates/testkit` | Dublês de teste compartilhados |
+| `src/tools`, `agents`, `skills`, `modes` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs` |
+| `src/app.rs`, `commands.rs`, `screen.rs`, `mock.rs` | A montagem: liga tudo, os comandos, a tela como `Front` e o modelo `mock` |
+
+As regras e a arquitetura estão em `CLAUDE.md`; a apresentação do workshop, em `slides/index.html`.
