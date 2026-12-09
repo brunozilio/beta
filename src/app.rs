@@ -177,7 +177,9 @@ impl<'a, W: Write + Send> App<'a, W> {
         };
         let mut term = lock(&self.ui);
         term.set_queued(self.queue.iter().cloned().collect())?;
-        term.print(&format!("> {queued}"))?;
+        if !commands::quiet(&queued) {
+            term.print(&format!("> {queued}"))?;
+        }
         Ok(Some(queued))
     }
 
@@ -190,7 +192,9 @@ impl<'a, W: Write + Send> App<'a, W> {
             let event = lock(&self.ui).poll_event()?;
             match event {
                 Event::Line(text) => {
-                    lock(&self.ui).echo(&text)?;
+                    if !commands::quiet(&text) {
+                        lock(&self.ui).echo(&text)?;
+                    }
                     return Ok(Some(text));
                 }
                 Event::Rewind => self.rewind()?,
