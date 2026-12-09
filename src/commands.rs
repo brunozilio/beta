@@ -7,7 +7,7 @@ use ui::theme;
 
 const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
-pub const COMMANDS: [(&str, &str); 13] = [
+pub const COMMANDS: [(&str, &str); 14] = [
     ("help", "list the commands"),
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
@@ -22,6 +22,7 @@ pub const COMMANDS: [(&str, &str); 13] = [
         "btw",
         "ask a side question that stays out of the conversation",
     ),
+    ("trust", "use this folder's config.toml after reading it"),
     ("demo", "play a scenario on the mock model"),
     ("exit", "leave"),
 ];
@@ -46,6 +47,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "logout" => logout(app, args),
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
+        "trust" => trust(app),
         "demo" => demo(app, args),
         "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),
         "btw" => app.aside(args),
@@ -104,8 +106,33 @@ fn status<W: Write + Send>(app: &App<W>) -> Result<(), String> {
         format!("session    {}", session.id()),
         format!("connected  {}", connected.join(", ")),
         format!("settings   {}", session.config_path()),
+        format!("project    {}", project(app)),
     ];
     app.screen.notice(&lines.join("\n"))
+}
+
+fn project<W: Write + Send>(app: &App<W>) -> String {
+    let path = app.session.project_path();
+    match app.session.untrusted() {
+        Some(_) => format!("{path} (not in use; /trust turns it on)"),
+        None => path,
+    }
+}
+
+fn trust<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
+    let path = app.session.project_path();
+    let Some(text) = app.session.untrusted().map(str::to_string) else {
+        return app.session.trust();
+    };
+    app.screen
+        .notice(&format!("{path}\n\n{}", text.trim_end()))?;
+    let title = "Use this file? Its hooks run commands and its settings can redirect sign-ins.";
+    let picked = lock(&app.ui).pick(title, &["Yes, I read it", "No"], Vec::new())?;
+    if picked != Some(0) {
+        return app.screen.notice(&format!("{path} stays off."));
+    }
+    app.session.trust()?;
+    app.screen.notice(&format!("{path} is now in use."))
 }
 
 fn model<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
