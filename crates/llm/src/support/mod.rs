@@ -45,3 +45,44 @@ pub fn reasoning(model: &mut Model, on: bool) {
     let caps = model.capabilities.get_or_insert_with(Default::default);
     caps.reasoning |= on;
 }
+
+pub fn items<'a>(value: &'a json::Value, key: &str) -> Result<&'a [json::Value], String> {
+    use crate::jv::Jv;
+    value
+        .at(key)
+        .as_array()
+        .ok_or_else(|| format!("the model list has no `{key}` array; check the provider's answer"))
+}
+
+pub fn refreshable(config: &Config) -> Result<&sdk::Tokens, String> {
+    let auth = config
+        .auth
+        .as_ref()
+        .ok_or("subscription credential is missing; sign in again")?;
+    if auth.access_token.is_empty() || auth.refresh_token.is_empty() {
+        return Err("subscription needs access_token and refresh_token; sign in again".to_string());
+    }
+    Ok(auth)
+}
+
+pub fn cache_ttl(turn: &sdk::Turn, long: &str, short: &str) -> Option<String> {
+    match turn.cache() {
+        sdk::Cache::Long => Some(long.to_string()),
+        sdk::Cache::Short => Some(short.to_string()),
+        sdk::Cache::None => None,
+    }
+}
+
+pub fn effort_index(effort: &str) -> Option<usize> {
+    EFFORTS.iter().position(|known| *known == effort)
+}
+
+pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+
+pub fn efforts_of(levels: &[String]) -> Vec<String> {
+    EFFORTS
+        .iter()
+        .filter(|level| levels.iter().any(|known| known == *level))
+        .map(|level| (*level).to_string())
+        .collect()
+}
