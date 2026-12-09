@@ -1,3 +1,4 @@
+pub mod chatgpt;
 pub mod claude;
 pub mod copilot;
 pub mod jv;
