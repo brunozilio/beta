@@ -30,6 +30,8 @@ Quatro skills levam uma tarefa da intenção ao pull request. Cada uma é um com
 
 Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do repositório, na branch com o id da tarefa. Em um checkout git o guardrail `worktree` recusa qualquer edição fora de um worktree, em todos os modos de permissão: o checkout principal nunca é alterado. Vale também para comandos: o `bash` recebe a pasta em `folder`, e no checkout principal só roda um `git worktree`, `fetch`, `status`, `log`, `diff`, `show`, `rev-parse` ou `remote` simples. Abrir o `beta` numa pasta com vários repositórios protege cada um deles.
 
+O `/spec` lê a tarefa direto do Jira quando as variáveis `JIRA_URL` e `JIRA_TOKEN` estão no ambiente (com `JIRA_USER` também, usa usuário e token; sem ela, o token vai como Bearer). O token nunca aparece na conversa: o comando leva o nome da variável. Sem as variáveis, ele pede para você colar a tarefa. É um atalho provisório, até existir a porta de conector.
+
 A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
 
 ## Configuração dos provedores
