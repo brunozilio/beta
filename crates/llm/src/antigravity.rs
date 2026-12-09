@@ -42,8 +42,8 @@ const SETTINGS: [Setting; 14] = [
     ),
     setting(
         "client_secret",
-        "",
-        "The OAuth client secret; it is not bundled, so set it before signing in or refreshing",
+        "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",
+        "The OAuth client secret of the installed app; it ships with the app and identifies it, not you",
     ),
     setting(
         "authorize_url",
