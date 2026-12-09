@@ -11,6 +11,13 @@ name = "json"
 version = "0.1.0"
 
 [[package]]
+name = "sdk"
+version = "0.1.0"
+dependencies = [
+ "json",
+]
+
+[[package]]
 name = "super"
 version = "0.1.0"
 dependencies = [
