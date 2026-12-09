@@ -6,7 +6,7 @@ use crate::prices::vertex::vertex;
 use crate::prices::{PRICE_DATE, always, dated, merge, short_writes};
 use crate::support::limits::{instant, monthly, number, pick, titled, window};
 use crate::support::oauth::form;
-use crate::support::{bearer, get, items, pair};
+use crate::support::{bearer, get, integer, items, nearest, pair, text_field};
 use crate::wires::catalog::positive;
 use crate::wires::messages::cache_marks;
 use crate::wires::responses::cache_key;
@@ -96,15 +96,11 @@ fn wire_of(model: Option<&Model>) -> Wire {
 }
 
 fn level(levels: &[String], effort: &str) -> String {
-    let asked = ORDER.iter().position(|known| *known == effort).unwrap_or(1);
     if levels.is_empty() {
+        let asked = ORDER.iter().position(|known| *known == effort).unwrap_or(1);
         return ORDER[asked.min(2)].to_string();
     }
-    ORDER[..=asked]
-        .iter()
-        .rev()
-        .find(|each| levels.iter().any(|known| known == *each))
-        .map_or_else(|| levels[0].clone(), |each| (*each).to_string())
+    nearest(levels, effort)
 }
 
 fn budget(effort: &str) -> u64 {
@@ -350,17 +346,6 @@ struct DeviceCode {
     verification_uri: String,
     interval: u64,
     expires_in: u64,
-}
-
-fn text_field(value: &Value, key: &str) -> Option<String> {
-    Some(value.text(key).trim().to_string()).filter(|text| !text.is_empty())
-}
-
-fn integer(value: &Value, key: &str) -> Option<u64> {
-    value
-        .number(key)
-        .filter(|n| n.fract() == 0.0 && *n >= 0.0)
-        .map(|n| n as u64)
 }
 
 fn device(status: u16, body: &str) -> Result<DeviceCode, String> {
