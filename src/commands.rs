@@ -26,7 +26,7 @@ pub const COMMANDS: [(&str, &str); 14] = [
     ("logout", "disconnect a provider"),
     (
         "connector",
-        "list the connected services, or connect an MCP server: /connector add <name> <url> [TOKEN_VARIABLE]",
+        "list the connected services and connect a known service or an MCP server: /connector add <name> [url] [TOKEN_VARIABLE]",
     ),
     ("resume", "continue an earlier conversation"),
     ("skills", "list the skills"),

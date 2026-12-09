@@ -177,6 +177,12 @@ pub fn offered(http: &dyn Http, service: &Service) -> Result<Vec<Value>, String>
     Conn::open(http, &service.url, &headers)?.tools()
 }
 
+pub fn reach(http: &dyn Http, service: &Service, path: &str) -> Result<(), String> {
+    let url = address(service, path)?;
+    let headers = signed(service, &[("Accept", "application/json")])?;
+    answer(&http.get(&url, &headers)?).map(|_| ())
+}
+
 fn address(service: &Service, path: &str) -> Result<String, String> {
     let odd = |letter: char| letter.is_whitespace() || letter.is_control();
     if !path.starts_with('/') || path.contains("://") || path.contains(odd) {

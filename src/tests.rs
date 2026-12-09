@@ -423,7 +423,40 @@ fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_an
     assert!(said(1).contains("https://"));
     assert!(said(2).contains("MISSING_BETA_TEST_TOKEN"));
     assert!(said(3).contains("network"));
-    assert!(said(4).contains("/connector add <name> <url>"));
+    assert!(said(4).contains("address of the MCP server"));
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(!saved.contains("tracker"));
+}
+
+#[test]
+fn connector_offers_the_known_services_and_connects_one_after_the_service_accepts_the_token() {
+    let world = World::default();
+    world.bench.reply(200, "{}");
+    world.bench.reply(401, "bad token");
+    let inputs = [
+        "/connector",
+        "/connector add zephyr PATH",
+        "/connector add jira",
+        "/connector add figma PATH",
+        "/connector",
+    ];
+    let results = played(&world, 0, &inputs);
+    assert_eq!(
+        (&results[0], &results[1], &results[4]),
+        (&Ok(()), &Ok(()), &Ok(()))
+    );
+    assert!(
+        results[2]
+            .as_ref()
+            .unwrap_err()
+            .contains("/connector add jira https://")
+    );
+    assert!(results[3].as_ref().unwrap_err().contains("401"));
+    let shown = world.sink.text();
+    assert!(shown.contains("Not connected yet: jira, zephyr, confluence, figma."));
+    assert!(shown.contains("zephyr       REST  https://api.zephyrscale.smartbear.com/v2  ready"));
+    assert!(shown.contains("Not connected yet: jira, confluence, figma."));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains(r#""token":"PATH""#) && saved.contains("/testcases"));
+    assert!(!saved.contains("figma"));
 }

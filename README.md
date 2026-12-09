@@ -46,14 +46,16 @@ A spec da mudança termina no merge: o que permanece vai para a descrição viva
 
 Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Há dois tipos: um servidor MCP, ou a API REST do serviço.
 
-O `/connector` lista os conectores e o estado de cada um, e conecta um servidor MCP:
+O `/connector` abre uma lista com três partes: os conectores já conectados e o estado de cada um, os serviços conhecidos que ainda faltam conectar (Jira, Zephyr Scale, Confluence e Figma) e a opção de conectar um servidor MCP. Os mesmos caminhos por comando:
 
 ```
-/connector add jira https://mcp.example.com/mcp JIRA_TOKEN
+/connector add zephyr
+/connector add jira https://jira.example.com
+/connector add docs https://mcp.example.com/mcp DOCS_TOKEN
 /connector remove jira
 ```
 
-O terceiro argumento é o nome da variável de ambiente que guarda o token, nunca o token. Antes de salvar, o `beta` fala com o servidor e mostra as ferramentas que ele oferece. O servidor precisa atender MCP por HTTP com um token no cabeçalho: servidor local por `stdio` e login por OAuth ainda não são atendidos.
+Um serviço conhecido já sabe o endereço (quando ele é fixo), a variável do token (`JIRA_TOKEN`, `ZEPHYR_TOKEN`, `CONFLUENCE_TOKEN`, `FIGMA_TOKEN`) e a descrição da API. No Jira e no Confluence, com `JIRA_USER` ou `CONFLUENCE_USER` definidos o acesso vai como usuário e token (Atlassian Cloud); sem eles, como token pessoal. Qualquer outro nome é um servidor MCP. O último argumento é sempre o nome da variável de ambiente que guarda o token, nunca o token. Antes de salvar, o `beta` faz uma chamada ao serviço para conferir o endereço e a credencial. O servidor precisa atender MCP por HTTP com um token no cabeçalho: servidor local por `stdio` e login por OAuth ainda não são atendidos.
 
 Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector REST é escrito ali à mão:
 
