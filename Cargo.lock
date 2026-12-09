@@ -15,6 +15,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "harness"
+version = "0.1.0"
+dependencies = [
+ "guardrails",
+ "json",
+ "runtime",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
 name = "json"
 version = "0.1.0"
 
@@ -33,6 +44,7 @@ version = "0.1.0"
 dependencies = [
  "json",
  "sdk",
+ "testkit",
 ]
 
 [[package]]
@@ -54,6 +66,14 @@ dependencies = [
 [[package]]
 name = "sys"
 version = "0.1.0"
+
+[[package]]
+name = "testkit"
+version = "0.1.0"
+dependencies = [
+ "json",
+ "sdk",
+]
 
 [[package]]
 name = "ui"

@@ -202,9 +202,9 @@ impl Stream<'_> {
 #[cfg(test)]
 mod tests {
     use super::{Link, ask};
-    use crate::testing::{Bench, Lines, Screen, turn};
     use sdk::{Block, Config, Kind, Tokens};
     use std::cell::RefCell;
+    use testkit::{Bench, Lines, Screen, turn};
 
     fn asked(bench: &Bench, screen: &Screen, config: &RefCell<Config>) -> Result<Vec<Block>, Kind> {
         let ctx = bench.ctx();

@@ -128,8 +128,8 @@ impl Fold {
 #[cfg(test)]
 mod tests {
     use super::Fold;
-    use crate::testing::Screen;
     use sdk::{Block, Event, Kind, Refusal, StopReason, Usage};
+    use testkit::Screen;
 
     fn text(piece: &str) -> Event {
         Event::Text(piece.to_string())
