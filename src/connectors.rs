@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::catalog::{self, CATALOG, Preset};
 use crate::screen::lock;
 use builtin::tools::connector::{self, Kind, Service};
 use json::Value;
@@ -12,11 +13,13 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), Strin
     let words: Vec<&str> = args.split_whitespace().collect();
     match words.as_slice() {
         [] => choose(app),
-        ["add", name, url] => add(app, name, url, ""),
+        ["add", name] => add(app, name, "", ""),
+        ["add", name, second] if second.contains("://") => add(app, name, second, ""),
+        ["add", name, token] => add(app, name, "", token),
         ["add", name, url, token] => add(app, name, url, token),
         ["remove", name] => remove(app, name),
         _ => Err(format!(
-            "use /connector to list, {USAGE} to connect an MCP server, or /connector remove <name>"
+            "use /connector to list, {USAGE} to connect, or /connector remove <name>"
         )),
     }
 }
@@ -42,28 +45,55 @@ fn line(service: &Service) -> String {
     )
 }
 
+fn missing(services: &[Service]) -> Vec<&'static Preset> {
+    let connected = |preset: &&Preset| services.iter().any(|each| each.name == preset.name);
+    CATALOG.iter().filter(|each| !connected(each)).collect()
+}
+
+fn listed(services: &[Service]) -> String {
+    let mut lines: Vec<String> = services.iter().map(line).collect();
+    if lines.is_empty() {
+        lines.push("No service is connected.".to_string());
+    }
+    let names: Vec<&str> = missing(services).iter().map(|each| each.name).collect();
+    if !names.is_empty() {
+        lines.push(format!(
+            "Not connected yet: {}. Connect one with /connector add <name>.",
+            names.join(", ")
+        ));
+    }
+    lines.push(format!("Connect an MCP server with {USAGE}."));
+    lines.join("\n")
+}
+
 fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
     let services = app.services.borrow().clone();
+    let presets = missing(&services);
     let mut names: Vec<String> = services.iter().map(line).collect();
+    names.extend(presets.iter().map(|each| format!("Connect {}", each.label)));
     names.push(CONNECT.to_string());
     let labels: Vec<&str> = names.iter().map(String::as_str).collect();
     let picked = lock(&app.ui).pick("Connectors", &labels, Vec::new())?;
-    match picked {
-        Some(at) if at < services.len() => check(app, &services[at]),
-        Some(_) => {
+    let Some(at) = picked else {
+        return app.screen.notice(&listed(&services));
+    };
+    if let Some(service) = services.get(at) {
+        return check(app, service);
+    }
+    match presets.get(at - services.len()) {
+        Some(preset) if preset.url.is_empty() => {
+            lock(&app.ui).set_line(&format!("/connector add {} ", preset.name));
+            app.screen.notice(&format!(
+                "Type the address of your {}, such as {}. The token is read from the {} variable; set {} too when the service signs in with a user and a token.",
+                preset.label, preset.example, preset.token, preset.user
+            ))
+        }
+        Some(preset) => add(app, preset.name, "", ""),
+        None => {
             lock(&app.ui).set_line("/connector add ");
             app.screen.notice(&format!(
                 "Type the name, the address and, when the server asks for a token, the name of the environment variable that holds it: {USAGE}"
             ))
-        }
-        None => {
-            names.pop();
-            let listed = match names.is_empty() {
-                true => "No service is connected.".to_string(),
-                false => names.join("\n"),
-            };
-            app.screen
-                .notice(&format!("{listed}\nConnect an MCP server with {USAGE}."))
         }
     }
 }
@@ -101,6 +131,41 @@ fn text(value: &str) -> Value {
     Value::String(value.to_string())
 }
 
+fn entry(name: &str, url: &str, token: &str) -> Result<Vec<(String, Value)>, String> {
+    let preset = catalog::find(name);
+    let url = match (url, preset) {
+        ("", Some(preset)) if !preset.url.is_empty() => preset.url,
+        ("", Some(preset)) => {
+            return Err(format!(
+                "give the address of your {}: /connector add {name} {}",
+                preset.label, preset.example
+            ));
+        }
+        ("", None) => return Err(format!("give the address of the MCP server: {USAGE}")),
+        (url, _) => url,
+    };
+    let token = match (token, preset) {
+        ("", Some(preset)) => preset.token,
+        (token, _) => token,
+    };
+    let kind = if preset.is_some() { "rest" } else { "mcp" };
+    let mut entry = vec![("name", name), ("kind", kind), ("url", url)];
+    if !token.is_empty() {
+        entry.push(("token", token));
+    }
+    if let Some(preset) = preset {
+        if variable(preset.user).is_some_and(|user| !user.is_empty()) {
+            entry.push(("user", preset.user));
+        }
+        if !preset.header.is_empty() {
+            entry.push(("header", preset.header));
+        }
+        entry.push(("about", preset.about));
+    }
+    let owned = |(key, value): (&str, &str)| (key.to_string(), text(value));
+    Ok(entry.into_iter().map(owned).collect())
+}
+
 fn add<W: Write + Send>(
     app: &mut App<W>,
     name: &str,
@@ -115,18 +180,24 @@ fn add<W: Write + Send>(
                 .to_string(),
         );
     }
-    let mut entry = vec![
-        ("name".to_string(), text(name)),
-        ("kind".to_string(), text("mcp")),
-        ("url".to_string(), text(url)),
-    ];
-    if !token.is_empty() {
-        entry.push(("token".to_string(), text(token)));
-    }
+    let mut entry = entry(name, url, token)?;
     let probe = connector::service(&Value::Object(entry.clone()), &variable)?;
-    let tools = offered(app, &probe)?;
-    let about = format!("MCP server with {}.", summary(&tools));
-    entry.push(("about".to_string(), text(&about)));
+    let said = match catalog::find(name) {
+        Some(preset) => {
+            connector::reach(app.host.http, &probe, preset.probe).map_err(|why| {
+                format!("{name} did not accept the call ({why}); check the address and the token variable")
+            })?;
+            format!("Connected {name}. The agent reaches it with connector_get and connector_post.")
+        }
+        None => {
+            let summary = summary(&offered(app, &probe)?);
+            entry.push((
+                "about".to_string(),
+                text(&format!("MCP server with {summary}.")),
+            ));
+            format!("Connected {name}: {summary}. The agent reaches it with connector_call.")
+        }
+    };
     let entry = Value::Object(entry);
     let service = connector::service(&entry, &variable)?;
     let mut saved = others(app, name);
@@ -135,10 +206,8 @@ fn add<W: Write + Send>(
     let mut services = app.services.borrow_mut();
     services.retain(|each| each.name != name);
     services.push(service);
-    app.screen.notice(&format!(
-        "Connected {name}: {}. The agent reaches it with connector_call.",
-        summary(&tools)
-    ))
+    drop(services);
+    app.screen.notice(&said)
 }
 
 fn others<W: Write + Send>(app: &App<W>, name: &str) -> Vec<Value> {
