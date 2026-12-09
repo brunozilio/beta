@@ -2,8 +2,8 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Write the change spec for one task and stop for approval. Do not write code.
 
-1. Get the task: its id in the tracker (such as ABC-123) and its full text. First write the file `.beta/.gitignore` holding the one line `*`. Then read the task from Jira with bash, `folder` set to `.beta`: `curl -sS -f -H \"Authorization: Bearer $JIRA_TOKEN\" \"$JIRA_URL/rest/api/2/issue/<task id>?fields=summary,description,issuetype,labels,components,issuelinks\"`. When JIRA_USER is set, replace the header with `-u \"$JIRA_USER:$JIRA_TOKEN\"`. Write the variables exactly as shown, never their values, and never print them. If the variables are not set or the call fails, say why and ask the person to paste the task.
-2. Open the task's worktree in each repository it touches, when it is not there yet: run `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktree; the main checkout is never edited.
+1. Get the task: its id in the tracker (such as ABC-123) and its full text. When connector_get is offered, call it with no arguments to see the connected services, then read the task from the tracker the way its description says, and read the pages and the designs the task links to when the wiki and the design tool are connected. With no tracker connected, or when the call fails, say why and ask the person to paste the task.
+2. Open the task's worktree in each repository it touches, when it is not there yet: write the file `.beta/.gitignore` holding the one line `*`, then run `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktree; the main checkout is never edited.
 3. Read before you write: the repository's rules file, the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet.
 4. Write `specs/changes/<task id>.md` inside the worktree with these sections, in this order:
    - Intent: what the person asking wants and why, in two or three sentences.
@@ -45,10 +45,10 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_task_from_jira_without_ever_writing_the_token() {
+    fn reads_the_task_from_the_tracker_or_asks_for_a_paste() {
         let text = Spec.instructions();
-        assert!(text.contains("$JIRA_URL/rest/api/2/issue/<task id>"));
-        assert!(text.contains("never their values"));
+        assert!(text.contains("connector_get"));
         assert!(text.contains("ask the person to paste the task"));
+        assert!(text.contains(".beta/.gitignore"));
     }
 }

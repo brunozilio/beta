@@ -99,6 +99,7 @@ impl Engine<'_> {
             files: host.files,
             shell: host.shell,
             front,
+            http: host.http,
         };
         let (helper, skill) = (AgentTool { engine: self }, SkillTool { parts: self.parts });
         let wanted = |tool: &&dyn Tool| {

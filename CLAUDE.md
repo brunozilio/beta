@@ -70,6 +70,8 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Permission mode | `sdk::Mode` | `src/modes/` |
 | AI provider | `sdk::Provider` | `crates/llm/src/` |
 
+The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration.
+
 A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard()`. A scripted test scenario is an entry in `SCENARIOS` in `src/mock.rs`.
 
 ### Core
@@ -80,6 +82,7 @@ A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard
 - Hooks live only in the user's `config.json` (never in the workspace) and run for the main agent's calls, not inside subagents. A command hook finds the event as JSON in the file named by `BETA_HOOK_EVENT`.
 - Compaction (`harness::compact`) replaces the older messages with one summary, asked of the current model without tools or cache, and keeps the recent ones verbatim; a tool result never leaves its call. It runs on `/compact [focus]`, before a message once the last turn used the model's `auto_compact_token_limit` or 90% of the window, and once when the provider refuses a turn as too long, which then carries on.
 - A git checkout is never edited in place. At start the assembly finds the main checkouts (the workspace and its direct subfolders that hold `.git/HEAD`) and adds the `worktree` guardrail: an edit there is refused unless it is inside `<checkout>/.beta/`, where the task worktrees live (`.beta/worktrees/<name>/`). A command is held the same way: `bash` takes a `folder`, and in a main checkout only a plain `git worktree`, `fetch`, `status`, `log`, `diff`, `show`, `rev-parse` or `remote` runs. A folder that is no checkout, and a session opened inside a worktree, are free. The file tools skip `.beta` when they search from above it. A tool that declares paths without editing them overrides `Tool::edits`, so a permission mode does not take its call for an edit.
+- Connectors are the one way out to the company's services. `src/tools/connector.rs` reads `connectors` from the user's `config.json` (never the workspace), takes each token from the environment variable the entry names, and offers `connector_get` (read-only) and `connector_post` only when one is configured. A path is always relative to the service, so a credential cannot be sent elsewhere. What a service is and how to call it is the entry's `about` text, not code: adding a service is configuration. Tools reach HTTP through `ToolCtx::http`.
 - The runtime resolves every path a tool declares through `Files::real` before the guardrails see it, so a link that leaves the workspace is caught.
 - The default settings folder is `~/.beta`; `~/.super` belongs to the original Super and must never be touched.
 - The engine is single-threaded: the turn runs on the main thread and the terminal is pumped on a second one. Only `Front`, `Files` and `Shell` must be `Send + Sync`.

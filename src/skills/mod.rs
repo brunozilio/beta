@@ -1,9 +1,15 @@
+mod automate;
 mod commit;
+mod cross_specs;
 mod deliver;
 mod implement;
+mod release;
 mod review;
 mod run_and_check;
+mod scenarios;
 mod spec;
+mod task;
+mod validate;
 
 use sdk::Skill;
 
@@ -11,10 +17,16 @@ pub fn all() -> Vec<Box<dyn Skill>> {
     vec![
         Box::new(run_and_check::RunAndCheck),
         Box::new(commit::Commit),
+        Box::new(task::Task),
         Box::new(spec::Spec),
+        Box::new(scenarios::Scenarios),
         Box::new(implement::Implement),
+        Box::new(automate::Automate),
         Box::new(review::Review),
         Box::new(deliver::Deliver),
+        Box::new(cross_specs::CrossSpecs),
+        Box::new(release::Release),
+        Box::new(validate::Validate),
     ]
 }
 
@@ -30,6 +42,25 @@ mod tests {
         for name in ["spec_reviewer", "quality_reviewer", "security_reviewer"] {
             assert!(review.contains(name), "{name}");
             assert!(agents.iter().any(|agent| agent.name() == name), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_task_skill_names_only_skills_that_exist_in_the_order_of_the_flow() {
+        let flow = super::task::Task.instructions();
+        let names: Vec<&str> = all().iter().map(|skill| skill.name()).collect();
+        let mut last = 0;
+        for name in [
+            "spec",
+            "scenarios",
+            "implement",
+            "automate",
+            "review",
+            "deliver",
+        ] {
+            let at = flow.find(&format!("{name}:")).unwrap_or(0);
+            assert!(names.contains(&name) && at > last, "{name}");
+            last = at;
         }
     }
 

@@ -75,7 +75,7 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
         root: "/work".to_string(),
         home: "/home".to_string(),
     };
-    let mut scripted = parts();
+    let mut scripted = parts(Vec::new());
     scripted.providers.push(Box::new(Mock));
     let mut session = Session::open(scripted, rails(&world.disk, "/work"), &host).unwrap();
     if model {

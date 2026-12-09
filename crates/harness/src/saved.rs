@@ -12,6 +12,7 @@ pub struct Saved {
     pub hooks: Vec<Hook>,
     settings: Option<Value>,
     raw_hooks: Option<Value>,
+    connectors: Option<Value>,
 }
 
 fn providers(value: &Value) -> Vec<(String, Config)> {
@@ -40,6 +41,7 @@ impl Saved {
             hooks: hooks::parse(raw_hooks.as_ref()).map_err(|error| format!("{path}: {error}"))?,
             settings: value.get("settings").cloned(),
             raw_hooks,
+            connectors: value.get("connectors").cloned(),
         })
     }
 
@@ -57,6 +59,10 @@ impl Saved {
             (
                 "hooks",
                 self.raw_hooks.clone().unwrap_or(Value::Array(Vec::new())),
+            ),
+            (
+                "connectors",
+                self.connectors.clone().unwrap_or(Value::Array(Vec::new())),
             ),
         ]);
         files.write(path, &value.to_json())
@@ -110,7 +116,8 @@ mod tests {
         let files = Memory::default();
         let text = r#"{"model":"lines:m1","effort":"high","providers":{},
             "settings":{"lines":{"api":"http://local"}},
-            "hooks":[{"on":"stop","command":"make check"}]}"#;
+            "hooks":[{"on":"stop","command":"make check"}],
+            "connectors":[{"name":"jira","url":"https://jira.test","token":"JIRA_TOKEN"}]}"#;
         files.write(PATH, text).unwrap();
         let mut saved = Saved::load(&files, PATH).unwrap();
         saved.connect(
@@ -124,6 +131,7 @@ mod tests {
         let again = Saved::load(&files, PATH).unwrap();
         assert_eq!(again, saved);
         assert_eq!(again.hooks.len(), 1);
+        assert!(files.read(PATH).unwrap().contains("JIRA_TOKEN"));
         assert_eq!(
             again.config("lines").map(|config| config.api_key.as_str()),
             Some("k")
