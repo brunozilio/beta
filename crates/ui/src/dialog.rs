@@ -26,6 +26,7 @@ pub struct Dialog {
     pub typed: Option<String>,
     pub panel: bool,
     pub scroll: usize,
+    pub secret: bool,
 }
 
 impl Dialog {
@@ -42,6 +43,7 @@ impl Dialog {
             typed: None,
             panel: false,
             scroll: 0,
+            secret: false,
         }
     }
 
@@ -60,6 +62,12 @@ impl Dialog {
         self.choices.push(OTHER.to_string());
         self.typed = Some(String::new());
         self
+    }
+
+    pub fn secret(title: &str) -> Dialog {
+        let mut dialog = Dialog::new(title, &[], &[]).open_ended(&[], false);
+        dialog.secret = true;
+        dialog
     }
 
     fn on_other(&self) -> bool {
@@ -352,6 +360,9 @@ impl Dialog {
             Some("") if index + 1 == self.choices.len() && !selected => {
                 format!("{OTHER} (type your answer)")
             }
+            Some(typed) if self.secret => {
+                format!("{}▏", "•".repeat(typed.chars().count()))
+            }
             Some(typed) if index + 1 == self.choices.len() => {
                 let cursor = if selected { "▏" } else { "" };
                 format!("{OTHER}: {typed}{cursor}")
@@ -472,6 +483,22 @@ mod tests {
         assert_eq!(dialog.answer(&Key::Backspace), None);
         assert_eq!(dialog.answer(&Key::Backspace), None);
         assert_eq!(dialog.answer(&Key::Enter), Some(Some(0)));
+    }
+
+    #[test]
+    fn a_secret_is_typed_without_ever_being_drawn() {
+        let mut dialog = Dialog::secret("API key");
+        assert_eq!(dialog.answer(&Key::Enter), None);
+        dialog.answer(&Key::Paste("sk-hidden".to_string()));
+        dialog.answer(&Key::Text("42".to_string()));
+        let drawn = dialog.lines(&Theme::new(Level::Plain), 60).join("\n");
+        assert!(
+            !drawn.contains("sk-hidden") && !drawn.contains("42"),
+            "{drawn}"
+        );
+        assert!(drawn.contains(&"•".repeat(11)), "{drawn}");
+        assert_eq!(dialog.answer(&Key::Enter), Some(Some(0)));
+        assert_eq!(dialog.picked(), vec!["sk-hidden42".to_string()]);
     }
 
     #[test]

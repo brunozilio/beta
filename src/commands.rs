@@ -14,7 +14,10 @@ pub const COMMANDS: [(&str, &str); 13] = [
     ("status", "show the model, mode, session and providers"),
     ("model", "choose the model"),
     ("effort", "choose how hard the model thinks"),
-    ("login", "connect a provider: /login <provider> [api key]"),
+    (
+        "login",
+        "connect a provider: /login <provider> signs in, /login <provider> key asks for an API key",
+    ),
     ("logout", "disconnect a provider"),
     ("resume", "continue an earlier conversation"),
     ("skills", "list the skills"),
@@ -153,21 +156,15 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
             lines.join("\n")
         ));
     }
-    let name: String = id
-        .chars()
-        .map(|letter| {
-            if letter.is_ascii_alphanumeric() {
-                letter.to_ascii_uppercase()
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    let variable = format!("{name}_API_KEY");
-    let key = if key.is_empty() {
-        std::env::var(&variable).unwrap_or_default()
-    } else {
-        key.to_string()
+    let variable = variable(id);
+    let key = match key {
+        "" => std::env::var(&variable).unwrap_or_default(),
+        "key" => typed_key(app, id, &variable)?,
+        _ => {
+            return Err(format!(
+                "a key typed here stays on the screen; use /login {id} key and type it in the hidden field, or set {variable}"
+            ));
+        }
     };
     let fields = [("key".to_string(), key)];
     app.session.connect(id, &fields).map_err(|error| {
@@ -176,6 +173,20 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
     app.menus(&[]);
     app.screen
         .notice(&format!("Connected {id}. Choose a model with /model."))
+}
+
+fn variable(id: &str) -> String {
+    let upper = |letter: char| match letter.is_ascii_alphanumeric() {
+        true => letter.to_ascii_uppercase(),
+        false => '_',
+    };
+    let name: String = id.chars().map(upper).collect();
+    format!("{name}_API_KEY")
+}
+
+fn typed_key<W: Write + Send>(app: &App<W>, id: &str, variable: &str) -> Result<String, String> {
+    let typed = lock(&app.ui).secret(&format!("API key for {id}"))?;
+    typed.ok_or_else(|| format!("no key was given; type one or set {variable}"))
 }
 
 fn logout<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {

@@ -11,7 +11,7 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 Na primeira vez a sessão já abre no modelo `mock`. Na sessão:
 
 - `/demo <nome>` toca um cenário no modelo `mock`: `edit`, `tasks`, `agents`, `question`, `guardrails`. As ferramentas rodam de verdade: `edit` cria `super-demo/notes.md` na pasta atual, depois de pedir aprovação.
-- `/login` lista os provedores; `/login <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/login <provedor> <chave>` conecta com uma chave de API (ou deixe a chave na variável `<PROVEDOR>_API_KEY`, para ela não aparecer na tela).
+- `/login` lista os provedores; `/login <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/login <provedor> key` pede uma chave de API num campo que não mostra o que é digitado (ou deixe a chave na variável `<PROVEDOR>_API_KEY`). Uma chave digitada direto no comando é recusada, para não ficar na tela.
 - `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills, `/help` lista tudo.
 - `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
