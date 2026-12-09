@@ -260,11 +260,11 @@ impl Job<'_> {
 mod tests {
     use super::{Control, Job, Outcome, run};
     use crate::ask::Link;
-    use crate::testing::{Bench, Disk, Lines, Screen, said};
     use json::Value;
     use json::schema::{Schema, required};
     use sdk::{Answer, Attempt, Block, Config, Decision, Message, Past, Tool, ToolCtx};
     use std::cell::RefCell;
+    use testkit::{Bench, Lines, Memory, Screen, said};
 
     struct Shout;
 
@@ -329,10 +329,11 @@ mod tests {
 
     fn ran(bench: &Bench, screen: &Screen, rules: &mut Rules) -> (Outcome, Vec<Message>) {
         let ctx = bench.ctx();
+        let disk = Memory::default();
         let tool_ctx = ToolCtx {
             root: "/work",
-            files: &Disk,
-            shell: &Disk,
+            files: &disk,
+            shell: &disk,
             front: screen,
         };
         let job = Job {

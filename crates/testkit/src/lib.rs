@@ -11,11 +11,18 @@ use sdk::{
     Settings, Show, State, StopReason, TokenAnswer, Tokens, Turn, Usage,
 };
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::collections::VecDeque;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
 const UNUSED: &str = "this test does not use that port";
+
+fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+    value
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 pub fn turn() -> Turn {
     Turn {
@@ -47,7 +54,7 @@ pub struct Screen {
 
 impl Screen {
     fn lines(&self, mark: &str) -> Vec<String> {
-        let shown = self.shown.lock().unwrap();
+        let shown = held(&self.shown);
         let rest = |line: &String| line.strip_prefix(mark).map(str::to_string);
         shown.iter().filter_map(rest).collect()
     }
@@ -64,8 +71,20 @@ impl Screen {
         self.lines("result:")
     }
 
+    pub fn calls(&self) -> Vec<String> {
+        self.lines("call:")
+    }
+
+    pub fn agents(&self) -> Vec<String> {
+        self.lines("agent:")
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
+    }
+
     pub fn answer(&self, answer: Answer) {
-        self.answers.lock().unwrap().push_back(answer);
+        held(&self.answers).push_back(answer);
     }
 
     pub fn cancel_after_shows(&self, count: usize) {
@@ -80,9 +99,12 @@ impl Front for Screen {
             Show::Note(text) => format!("note:{text}"),
             Show::Call { name, .. } => format!("call:{name}"),
             Show::Result { name, ok, text, .. } => format!("result:{name}:{ok}:{text}"),
+            Show::AgentStart { agent, label, .. } => format!("agent:start:{agent}:{label}"),
+            Show::AgentStep { step, .. } => format!("agent:step:{step}"),
+            Show::AgentDone { ok, text } => format!("agent:done:{ok}:{text}"),
             _ => "other:".to_string(),
         };
-        let mut shown = self.shown.lock().unwrap();
+        let mut shown = held(&self.shown);
         shown.push(line);
         let limit = self.cancel_at.load(Ordering::SeqCst);
         if limit > 0 && shown.len() >= limit {
@@ -91,11 +113,7 @@ impl Front for Screen {
     }
 
     fn approve(&self, _request: &Approval) -> Answer {
-        self.answers
-            .lock()
-            .unwrap()
-            .pop_front()
-            .unwrap_or(Answer::No)
+        held(&self.answers).pop_front().unwrap_or(Answer::No)
     }
 
     fn ask(&self, _question: &Question) -> Option<Vec<String>> {
@@ -288,37 +306,77 @@ impl Installer for Bench {
     }
 }
 
-pub struct Disk;
+#[derive(Default)]
+pub struct Memory {
+    files: Mutex<BTreeMap<String, String>>,
+    commands: Mutex<Vec<String>>,
+    outputs: Mutex<VecDeque<Output>>,
+}
 
-impl Files for Disk {
-    fn read(&self, _path: &str) -> Result<String, String> {
-        Err(UNUSED.to_string())
+impl Memory {
+    pub fn commands(&self) -> Vec<String> {
+        held(&self.commands).clone()
     }
 
-    fn write(&self, _path: &str, _text: &str) -> Result<(), String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn append(&self, _path: &str, _text: &str) -> Result<(), String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn list(&self, _folder: &str) -> Result<Vec<Entry>, String> {
-        Err(UNUSED.to_string())
-    }
-
-    fn exists(&self, _path: &str) -> bool {
-        false
-    }
-
-    fn remove(&self, _path: &str) -> Result<(), String> {
-        Err(UNUSED.to_string())
+    pub fn output(&self, status: i32, text: &str) {
+        held(&self.outputs).push_back(Output {
+            status,
+            text: text.to_string(),
+        });
     }
 }
 
-impl Shell for Disk {
-    fn run(&self, _command: &str, _folder: &str, _timeout_ms: u64) -> Result<Output, String> {
-        Err(UNUSED.to_string())
+impl Files for Memory {
+    fn read(&self, path: &str) -> Result<String, String> {
+        let found = held(&self.files).get(path).cloned();
+        found.ok_or_else(|| format!("{path} does not exist"))
+    }
+
+    fn write(&self, path: &str, text: &str) -> Result<(), String> {
+        held(&self.files).insert(path.to_string(), text.to_string());
+        Ok(())
+    }
+
+    fn append(&self, path: &str, text: &str) -> Result<(), String> {
+        held(&self.files)
+            .entry(path.to_string())
+            .or_default()
+            .push_str(text);
+        Ok(())
+    }
+
+    fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
+        let inside = format!("{}/", folder.trim_end_matches('/'));
+        let files = held(&self.files);
+        let direct = |path: &&String| {
+            path.strip_prefix(&inside)
+                .is_some_and(|rest| !rest.contains('/'))
+        };
+        let entry = |path: &String| Entry {
+            path: path.clone(),
+            folder: false,
+        };
+        Ok(files.keys().filter(direct).map(entry).collect())
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        held(&self.files).contains_key(path)
+    }
+
+    fn remove(&self, path: &str) -> Result<(), String> {
+        held(&self.files).remove(path);
+        Ok(())
+    }
+}
+
+impl Shell for Memory {
+    fn run(&self, command: &str, _folder: &str, _timeout_ms: u64) -> Result<Output, String> {
+        held(&self.commands).push(command.to_string());
+        let scripted = held(&self.outputs).pop_front();
+        Ok(scripted.unwrap_or(Output {
+            status: 0,
+            text: String::new(),
+        }))
     }
 }
 
