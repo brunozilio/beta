@@ -18,7 +18,7 @@ Na sessão:
 
 ## Estrutura
 
-- `crates/ui`: a tela (cópia do Super), com `json`, `encoding`, `sys` e `presence`, de que ela depende.
+- `crates/ui`: a tela (cópia do Super), com `json`, `encoding` e `sys`, de que ela depende.
 - `src/script.rs`: os cenários (pensamento, texto, chamadas de ferramenta, diffs, tarefas, subagentes, perguntas, observer).
 - `src/data.rs`: modelos, comandos, arquivos e sessões de mentira.
 - `src/play.rs`: toca um cenário na tela, com aprovações e interrupção.

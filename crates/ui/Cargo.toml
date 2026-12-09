@@ -7,5 +7,4 @@ edition.workspace = true
 
 encoding = { path = "../encoding" }
 json = { path = "../json" }
-presence = { path = "../presence" }
 sys = { path = "../sys" }

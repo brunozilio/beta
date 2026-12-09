@@ -16,16 +16,11 @@ use super::markdown::{Markdown, inline};
 use super::screen::{ENTER, LEAVE, Screen};
 use super::theme::{self, BULLET, POINTER, STAR, Shade, Theme, TodoLine, TodoStatus, Tone};
 use super::tty;
-use presence::{Answer, Asked, Presence};
 
 const REMEMBERED_DIFFS: usize = 16;
 const PASTE_ON: &str = "\x1b[?2004h";
 const PASTE_OFF: &str = "\x1b[?2004l";
-const FOCUS_ON: &str = "\x1b[?1004h";
-const FOCUS_OFF: &str = "\x1b[?1004l";
 const ASK_BACKGROUND: &str = "\x1b]11;?\x1b\\";
-const BELL: &str = "\x07";
-const NOTIFY_AFTER: Duration = Duration::from_secs(10);
 const CURSOR_MARK: char = '\u{1}';
 const FRAME_MS: u64 = 120;
 const TICK: Duration = Duration::from_millis(60);
@@ -118,11 +113,6 @@ enum Input {
     Closed,
 }
 
-enum Settled {
-    Here(Option<usize>),
-    Away(Answer),
-}
-
 struct Turn {
     started: Instant,
     label: String,
@@ -183,8 +173,6 @@ pub struct Terminal<W: Write> {
     attachments: Attachments,
     images: Vec<Image>,
     shown: Option<(String, String)>,
-    focused: bool,
-    notify: bool,
     escaped: Option<Instant>,
     turn: Option<Turn>,
     tasks: Vec<TodoLine>,
@@ -196,7 +184,6 @@ pub struct Terminal<W: Write> {
     diffs: VecDeque<(String, String)>,
     keys: Option<Receiver<Key>>,
     raw: Option<tty::RawMode>,
-    presence: Option<Presence>,
 }
 
 impl Terminal<Stdout> {
@@ -257,8 +244,6 @@ impl<W: Write> Terminal<W> {
             attachments: Attachments::default(),
             images: Vec::new(),
             shown: None,
-            focused: true,
-            notify: interactive && env_text("SUPER_NOTIFY") != "0",
             escaped: None,
             turn: None,
             tasks: Vec::new(),
@@ -270,7 +255,6 @@ impl<W: Write> Terminal<W> {
             diffs: VecDeque::new(),
             keys: None,
             raw: None,
-            presence: None,
         }
     }
 
@@ -547,11 +531,7 @@ impl<W: Write> Terminal<W> {
     pub fn end_turn(&mut self) -> Result<(), String> {
         self.end_stream()?;
         self.live.clear();
-        if let Some(turn) = self.turn.take()
-            && turn.started.elapsed() >= NOTIFY_AFTER
-        {
-            self.notify(&format!("{} finished", ::sys::brand::shown_title()));
-        }
+        self.turn = None;
         self.refresh()
     }
 
@@ -663,13 +643,6 @@ impl<W: Write> Terminal<W> {
         }
         self.start()?;
         self.end_stream()?;
-        self.notify(&format!("{} needs your input", ::sys::brand::shown_title()));
-        self.publish(Asked {
-            title: ::sys::ansi::strip(title),
-            body: body.iter().map(|line| ::sys::ansi::strip(line)).collect(),
-            choices: choices.iter().map(|c| ::sys::ansi::strip(c)).collect(),
-            ..Asked::default()
-        });
         self.show_dialog(Dialog::new(title, body, choices))
     }
 
@@ -685,51 +658,12 @@ impl<W: Write> Terminal<W> {
         }
         self.start()?;
         self.end_stream()?;
-        self.notify(&format!("{} needs your input", ::sys::brand::shown_title()));
-        self.publish(Asked {
-            title: ::sys::ansi::strip(title),
-            choices: choices.iter().map(|c| ::sys::ansi::strip(c)).collect(),
-            hints: hints.iter().map(|h| ::sys::ansi::strip(h)).collect(),
-            free: true,
-            multi,
-            ..Asked::default()
-        });
         self.dialog = Some(Dialog::new(title, &[], choices).open_ended(hints, multi));
         self.refresh()?;
         let answer = self.dialog_answer();
         let picked = self.dialog.take().map(|dialog| dialog.picked());
-        self.settle();
         self.refresh()?;
-        Ok(match answer? {
-            Settled::Here(answer) => answer.and(picked),
-            Settled::Away(Answer::Text(text)) => Some(vec![text]),
-            Settled::Away(Answer::Picks(picks)) => Some(
-                picks
-                    .iter()
-                    .filter_map(|at| choices.get(*at).map(|c| c.to_string()))
-                    .collect(),
-            ),
-        })
-    }
-
-    pub fn set_presence(&mut self, presence: Presence) {
-        self.presence = Some(presence);
-    }
-
-    pub fn presence(&mut self) -> Option<&mut Presence> {
-        self.presence.as_mut()
-    }
-
-    fn publish(&mut self, asked: Asked) {
-        if let Some(presence) = self.presence.as_mut() {
-            presence.ask(asked);
-        }
-    }
-
-    fn settle(&mut self) {
-        if let Some(presence) = self.presence.as_mut() {
-            presence.settle();
-        }
+        Ok(answer?.and(picked))
     }
 
     pub fn pick(
@@ -761,13 +695,8 @@ impl<W: Write> Terminal<W> {
         self.refresh()?;
         let answer = self.dialog_answer();
         self.dialog = None;
-        self.settle();
         self.refresh()?;
-        Ok(match answer? {
-            Settled::Here(answer) => answer,
-            Settled::Away(Answer::Picks(picks)) => picks.first().copied(),
-            Settled::Away(Answer::Text(_)) => None,
-        })
+        answer
     }
 
     pub fn confirm(&mut self, title: &str, body: &[&str]) -> Result<bool, String> {
@@ -804,9 +733,6 @@ impl<W: Write> Terminal<W> {
             return Ok(());
         }
         self.drawn = Instant::now();
-        if let Some(presence) = self.presence.as_mut() {
-            presence.beat();
-        }
         let (columns, rows) = tty::size();
         self.screen.resize(columns, rows);
         let open = self.dialog.is_some() || self.completion().is_some();
@@ -836,7 +762,7 @@ impl<W: Write> Terminal<W> {
         }
         self.raw = Some(tty::enter_raw()?);
         self.keys = Some(spawn_reader());
-        self.emit(&format!("{ENTER}{PASTE_ON}{FOCUS_ON}{ASK_BACKGROUND}"))
+        self.emit(&format!("{ENTER}{PASTE_ON}{ASK_BACKGROUND}"))
     }
 
     fn pace(&self) -> Duration {
@@ -871,27 +797,21 @@ impl<W: Write> Terminal<W> {
         }
     }
 
-    fn dialog_key(&mut self) -> Result<Result<Key, Answer>, String> {
+    fn dialog_key(&mut self) -> Result<Key, String> {
         loop {
             match self.receive(self.pace()) {
-                Input::Key(key) => return Ok(Ok(key)),
-                Input::Closed => return Ok(Ok(Key::Eof)),
+                Input::Key(key) => return Ok(key),
+                Input::Closed => return Ok(Key::Eof),
                 Input::Idle => {}
-            }
-            if let Some(answer) = self.presence.as_mut().and_then(Presence::answer) {
-                return Ok(Err(answer));
             }
             self.refresh()?;
         }
     }
 
-    fn dialog_answer(&mut self) -> Result<Settled, String> {
+    fn dialog_answer(&mut self) -> Result<Option<usize>, String> {
         loop {
-            let key = match self.dialog_key()? {
-                Ok(key) => key,
-                Err(answer) => return Ok(Settled::Away(answer)),
-            };
-            if let Key::FocusIn | Key::FocusOut | Key::Background { .. } = key {
+            let key = self.dialog_key()?;
+            if let Key::Background { .. } = key {
                 self.special_key(&key);
                 self.refresh()?;
                 continue;
@@ -902,10 +822,10 @@ impl<W: Write> Terminal<W> {
                 continue;
             }
             let Some(dialog) = self.dialog.as_mut() else {
-                return Ok(Settled::Here(None));
+                return Ok(None);
             };
             if let Some(answer) = dialog.answer(&key) {
-                return Ok(Settled::Here(answer));
+                return Ok(answer);
             }
             self.refresh()?;
         }
@@ -1002,13 +922,6 @@ impl<W: Write> Terminal<W> {
         self.flash = Some((format!("Copied {count}"), Instant::now()));
     }
 
-    fn notify(&mut self, message: &str) {
-        if self.notify && !self.focused {
-            self.outbox
-                .push_str(&format!("\x1b]9;{message}{BELL}{BELL}"));
-        }
-    }
-
     fn paste(&mut self, text: &str) {
         let inserted = match attach::image_path(text) {
             Some(path) => match attach::read_image(&path) {
@@ -1036,8 +949,6 @@ impl<W: Write> Terminal<W> {
 
     fn special_key(&mut self, key: &Key) -> Option<Option<Event>> {
         match key {
-            Key::FocusIn => self.focused = true,
-            Key::FocusOut => self.focused = false,
             Key::Background { light } => self.shade(*light),
             Key::BackTab => {
                 self.mode = self.mode.next();
@@ -1502,7 +1413,7 @@ impl<W: Write> Drop for Terminal<W> {
             return;
         }
         let tail = self.transcript[self.dumped..].join("\n");
-        let _ = self.emit(&format!("{FOCUS_OFF}{PASTE_OFF}{LEAVE}{tail}\n"));
+        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{tail}\n"));
     }
 }
 
@@ -2028,52 +1939,6 @@ mod tests {
         assert_eq!(term.transcript.len(), 4);
     }
 
-    fn answered_away(
-        name: &str,
-        answer: Answer,
-    ) -> (Terminal<Vec<u8>>, Sender<Key>, std::thread::JoinHandle<()>) {
-        let root = std::env::temp_dir().join(format!("ui-away-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let mut term = full(60, 12);
-        let (keys, received) = mpsc::channel::<Key>();
-        term.keys = Some(received);
-        term.set_presence(Presence::open(&root, "/work", ""));
-        let replier = std::thread::spawn(move || {
-            loop {
-                let listed = presence::sessions(&root);
-                if let Some(asked) = listed.first().and_then(|s| s.asked.clone()) {
-                    presence::reply(&root, &listed[0].id, asked.id, &answer).unwrap();
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(5));
-            }
-        });
-        (term, keys, replier)
-    }
-
-    #[test]
-    fn a_choice_can_be_answered_from_another_device() {
-        let (mut term, _keys, replier) = answered_away("choose", Answer::Picks(vec![1]));
-        assert_eq!(
-            term.choose("Allow?", &["bash ls"], &["Yes", "No"]),
-            Ok(Some(1))
-        );
-        replier.join().unwrap();
-        assert!(term.dialog.is_none());
-        assert_eq!(
-            term.presence().and_then(|p| p.session().asked.clone()),
-            None
-        );
-    }
-
-    #[test]
-    fn a_question_can_be_answered_with_text_from_another_device() {
-        let (mut term, _keys, replier) = answered_away("ask", Answer::Text("use main".into()));
-        let answer = term.ask("Which branch?", &["dev", "main"], &["", ""], false);
-        replier.join().unwrap();
-        assert_eq!(answer, Ok(Some(vec!["use main".to_string()])));
-    }
-
     #[test]
     fn dialog_covers_the_input_box_at_the_bottom() {
         let mut term = full(60, 12);
@@ -2368,17 +2233,6 @@ mod tests {
             term.on_key(Key::Enter),
             Some(Event::Line("/model qwen3".into()))
         );
-    }
-
-    #[test]
-    fn notifications_ring_only_when_the_terminal_lost_focus() {
-        let mut term = quiet();
-        term.notify = true;
-        term.notify("done");
-        assert!(term.outbox.is_empty());
-        term.on_key(Key::FocusOut);
-        term.notify("done");
-        assert_eq!(term.outbox, "\x1b]9;done\x07\x07");
     }
 
     #[test]

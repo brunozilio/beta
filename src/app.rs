@@ -72,7 +72,7 @@ impl<W: Write + Send> Session<W> {
         let mut term = lock(&self.ui);
         let theme = *term.theme();
         let lines = [
-            format!("{} {}", theme.accent(STAR), theme.bold(sys::brand::shown())),
+            format!("{} {}", theme.accent(STAR), theme.bold(sys::brand::name())),
             theme.dim(&format!("  {} · {}", place(), data::SESSION_ID)),
             theme.dim("  mock data · /demo plays a scenario · /help lists the commands"),
         ];

@@ -11,13 +11,6 @@ name = "json"
 version = "0.1.0"
 
 [[package]]
-name = "presence"
-version = "0.1.0"
-dependencies = [
- "json",
-]
-
-[[package]]
 name = "super"
 version = "0.1.0"
 dependencies = [
@@ -36,6 +29,5 @@ version = "0.1.0"
 dependencies = [
  "encoding",
  "json",
- "presence",
  "sys",
 ]
