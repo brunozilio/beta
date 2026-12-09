@@ -12,7 +12,7 @@ pub use gate::Gate;
 pub use repeat::{Loop, Retry};
 pub use secrets::Secrets;
 pub use workspace::Workspace;
-pub use worktrees::{FOLDER, Worktrees};
+pub use worktrees::Worktrees;
 
 use sdk::Guardrail;
 

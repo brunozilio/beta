@@ -2,7 +2,7 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Have the change reviewed by three independent agents before the pull request, so the pull request arrives clean.
 
-1. Collect two things: the text of the spec and the diff of the task branch against the integration branch, taken in the task's worktree (`git diff origin/<integration branch>...HEAD`).
+1. Collect two things: the text of the spec and the diff of the task branch against the integration branch, taken with bash and `folder` set to the task's worktree (`git diff origin/<integration branch>...HEAD`).
 2. Start spec_reviewer, quality_reviewer and security_reviewer with the agent tool, in the same turn. Put the whole spec, the whole diff and the path of the worktree in each prompt, so they read the changed files there, and nothing else: no summary of yours, nothing from this conversation, no opinion about the change.
 3. Fix every finding marked must fix. A finding you believe is wrong is not dropped: report it to the person with your reason.
 4. After fixing, run the project's checks again, then send the new diff to each reviewer that had a must-fix finding.

@@ -1,26 +1,39 @@
 use crate::workspace::resolve;
+use json::Value;
 use sdk::{Attempt, Guardrail, Past};
 
+pub const HOME: &str = ".beta";
 pub const FOLDER: &str = ".beta/worktrees";
+const GIT: [&str; 8] = [
+    "worktree",
+    "fetch",
+    "status",
+    "log",
+    "diff",
+    "show",
+    "rev-parse",
+    "remote",
+];
+const SHELL: [char; 9] = [';', '&', '|', '<', '>', '$', '`', '\n', '\\'];
 
 pub struct Worktrees {
     pub checkouts: Vec<String>,
 }
 
-fn in_a_worktree(checkout: &str, path: &str) -> bool {
-    let Some(rest) = path.strip_prefix(&format!("{checkout}/{FOLDER}/")) else {
-        return false;
-    };
-    matches!(rest.split_once('/'), Some((name, file)) if !name.is_empty() && !file.is_empty())
+fn plain_git(command: &str) -> bool {
+    let mut words = command.split_whitespace();
+    let git = words.next() == Some("git");
+    let known = words.next().is_some_and(|word| GIT.contains(&word));
+    git && known && !command.contains(SHELL) && !command.contains("--output")
 }
 
 impl Worktrees {
-    fn main_checkout(&self, path: &str) -> Option<&str> {
-        let mut checkouts = self.checkouts.iter().map(String::as_str);
-        if checkouts.clone().any(|each| in_a_worktree(each, path)) {
-            return None;
-        }
-        checkouts.find(|each| path.starts_with(&format!("{each}/")))
+    fn held(&self, path: &str) -> bool {
+        let under = |folder: &str, path: &str| path.starts_with(&format!("{folder}/"));
+        let own = |checkout: &String| under(&format!("{checkout}/{HOME}"), path);
+        let touches =
+            |checkout: &String| path == checkout || under(checkout, path) || under(path, checkout);
+        !self.checkouts.iter().any(own) && self.checkouts.iter().any(touches)
     }
 }
 
@@ -30,25 +43,37 @@ impl Guardrail for Worktrees {
     }
 
     fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        if !attempt.edits {
+        if attempt.read_only {
             return Ok(());
         }
-        for path in attempt.paths {
-            let path = resolve(attempt.root, path);
-            if let Some(checkout) = self.main_checkout(&path) {
-                return Err(format!(
-                    "{path} is in the main checkout of {checkout}, which is never edited; run `git worktree add {FOLDER}/<task id> -b <task id>` there and edit the copy inside {checkout}/{FOLDER}/<task id>"
-                ));
+        let paths: Vec<String> = attempt
+            .paths
+            .iter()
+            .map(|path| resolve(attempt.root, path))
+            .collect();
+        if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
+            let root = resolve(attempt.root, "");
+            let place = paths.first().unwrap_or(&root);
+            if !self.held(place) || plain_git(command) {
+                return Ok(());
             }
+            return Err(format!(
+                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse or remote command runs; pass `folder` with the task's worktree ({FOLDER}/<task id>), after creating it with `git worktree add {FOLDER}/<task id> -b <task id>`"
+            ));
         }
-        Ok(())
+        match paths.iter().find(|path| self.held(path)) {
+            None => Ok(()),
+            Some(path) => Err(format!(
+                "{path} is in a main checkout, which is never edited; run `git worktree add {FOLDER}/<task id> -b <task id>` in the repository and edit the copy inside {FOLDER}/<task id>"
+            )),
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Worktrees;
-    use crate::testing::{attempt, edit};
+    use crate::testing::{attempt, edit, read};
     use sdk::Guardrail;
 
     fn rail() -> Worktrees {
@@ -64,6 +89,15 @@ mod tests {
         rail().check(&edit(&[path]).get(), &[])
     }
 
+    fn ran(command: &str, folder: Option<&str>) -> Result<(), String> {
+        let args = json::Value::Object(vec![(
+            "command".to_string(),
+            json::Value::String(command.to_string()),
+        )]);
+        let folders: Vec<&str> = folder.into_iter().collect();
+        rail().check(&attempt("bash", &args.to_json(), &folders).get(), &[])
+    }
+
     #[test]
     fn an_edit_in_the_main_checkout_is_blocked_and_says_how_to_open_a_worktree() {
         let reason = edited("src/main.rs").unwrap_err();
@@ -73,29 +107,64 @@ mod tests {
     }
 
     #[test]
-    fn an_edit_inside_a_worktree_passes() {
+    fn an_edit_inside_a_worktree_or_the_harness_folder_passes() {
         assert!(edited(".beta/worktrees/ABC-1/src/main.rs").is_ok());
         assert!(edited("/work/app/.beta/worktrees/ABC-1/README.md").is_ok());
         assert!(edited("services/pay/.beta/worktrees/ABC-1/src/lib.rs").is_ok());
+        assert!(edited(".beta/.gitignore").is_ok());
     }
 
     #[test]
-    fn the_worktrees_folder_itself_and_a_way_back_out_are_not_a_worktree() {
-        assert!(edited(".beta/worktrees/notes.md").is_err());
+    fn a_way_back_out_of_a_worktree_is_still_the_main_checkout() {
         assert!(edited(".beta/worktrees/ABC-1/../../../src/main.rs").is_err());
     }
 
     #[test]
     fn reading_the_main_checkout_is_never_blocked() {
-        let read = attempt("read_file", "{}", &["src/main.rs"]);
-        assert!(rail().check(&read.get(), &[]).is_ok());
+        assert!(rail().check(&read(&["src/main.rs"]).get(), &[]).is_ok());
     }
 
     #[test]
-    fn a_folder_that_is_no_checkout_is_edited_freely() {
+    fn a_folder_that_is_no_checkout_is_edited_and_commanded_freely() {
         let rail = Worktrees {
             checkouts: Vec::new(),
         };
         assert!(rail.check(&edit(&["notes.md"]).get(), &[]).is_ok());
+        let command = attempt("bash", r#"{"command":"rm -rf build"}"#, &[]);
+        assert!(rail.check(&command.get(), &[]).is_ok());
+    }
+
+    #[test]
+    fn a_command_runs_in_a_worktree_and_not_in_the_main_checkout() {
+        assert!(ran("make test", Some(".beta/worktrees/ABC-1")).is_ok());
+        assert!(ran("make test", Some("services/pay/.beta/worktrees/ABC-1")).is_ok());
+        let reason = ran("make test", None).unwrap_err();
+        assert!(reason.contains("pass `folder`"));
+        assert!(ran("sed -i s/a/b/ src/main.rs", Some("services/pay")).is_err());
+        assert!(ran("ls", Some("/work")).is_err());
+    }
+
+    #[test]
+    fn only_a_plain_harmless_git_command_runs_in_the_main_checkout() {
+        for command in [
+            "git worktree add .beta/worktrees/ABC-1 -b ABC-1 origin/develop",
+            "git fetch",
+            "git status",
+            "git log --oneline -5",
+        ] {
+            assert!(ran(command, None).is_ok(), "{command}");
+        }
+        for command in [
+            "git checkout -- .",
+            "git reset --hard",
+            "git fetch && rm -rf src",
+            "git status; make",
+            "git log > src/main.rs",
+            "git diff --output=src/main.rs",
+            "git log $(rm x)",
+            "gitx status",
+        ] {
+            assert!(ran(command, None).is_err(), "{command}");
+        }
     }
 }

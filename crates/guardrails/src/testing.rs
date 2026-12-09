@@ -6,6 +6,7 @@ pub struct Held {
     args: Value,
     paths: Vec<String>,
     edits: bool,
+    read_only: bool,
 }
 
 impl Held {
@@ -13,7 +14,7 @@ impl Held {
         Attempt {
             tool: &self.tool,
             args: &self.args,
-            read_only: false,
+            read_only: self.read_only,
             edits: self.edits,
             paths: &self.paths,
             root: "/work/app",
@@ -27,6 +28,14 @@ pub fn attempt(tool: &str, args: &str, paths: &[&str]) -> Held {
         args: json::parse(args).unwrap(),
         paths: paths.iter().map(|path| (*path).to_string()).collect(),
         edits: false,
+        read_only: false,
+    }
+}
+
+pub fn read(paths: &[&str]) -> Held {
+    Held {
+        read_only: true,
+        ..attempt("read_file", "{}", paths)
     }
 }
 
