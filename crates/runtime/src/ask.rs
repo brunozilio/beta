@@ -5,6 +5,7 @@ use sdk::{
     Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Show, State,
     TokenAnswer, Turn,
 };
+use std::cell::RefCell;
 
 const RETRIES: u32 = 3;
 const LONGEST_WAIT: u64 = 30;
@@ -24,14 +25,15 @@ struct Failure {
 
 pub fn ask(
     link: &Link,
-    config: &mut Config,
+    config: &RefCell<Config>,
     turn: &Turn,
     front: &dyn Front,
 ) -> Result<Reply, Refusal> {
     let mut waits = 0;
     let mut renewed = false;
     loop {
-        let failure = match once(link, config, turn, front) {
+        let current = config.borrow().clone();
+        let failure = match once(link, &current, turn, front) {
             Ok(reply) => return Ok(reply),
             Err(failure) => failure,
         };
@@ -70,20 +72,21 @@ fn pause(link: &Link, refusal: &Refusal, waits: u32, front: &dyn Front) -> bool 
     true
 }
 
-fn renew(link: &Link, config: &mut Config) -> Result<(), String> {
+fn renew(link: &Link, config: &RefCell<Config>) -> Result<(), String> {
     const NO_RENEWAL: &str = "this sign-in cannot be renewed; sign in again";
     let session = link.provider.session().ok_or(NO_RENEWAL)?;
-    let previous = config.auth.as_ref().ok_or(NO_RENEWAL)?;
-    let form = session.refresh(link.ctx, previous).ok_or(NO_RENEWAL)?;
+    let previous = config.borrow().auth.clone().ok_or(NO_RENEWAL)?;
+    let form = session.refresh(link.ctx, &previous).ok_or(NO_RENEWAL)?;
     let headers = [("content-type".to_string(), form.content_type.to_string())];
     let reply = link.ctx.http.post(&form.url, &headers, &form.body)?;
     let answer = TokenAnswer {
         status: reply.status,
         body: &reply.body,
-        previous: Some(previous),
+        previous: Some(&previous),
         now_ms: link.ctx.clock.now_ms(),
     };
-    config.auth = Some(session.tokens(link.ctx, &answer)?);
+    let tokens = session.tokens(link.ctx, &answer)?;
+    config.borrow_mut().auth = Some(tokens);
     Ok(())
 }
 
@@ -201,8 +204,9 @@ mod tests {
     use super::{Link, ask};
     use crate::testing::{Bench, Lines, Screen, turn};
     use sdk::{Block, Config, Kind, Tokens};
+    use std::cell::RefCell;
 
-    fn asked(bench: &Bench, screen: &Screen, config: &mut Config) -> Result<Vec<Block>, Kind> {
+    fn asked(bench: &Bench, screen: &Screen, config: &RefCell<Config>) -> Result<Vec<Block>, Kind> {
         let ctx = bench.ctx();
         let link = Link {
             provider: &Lines,
@@ -214,15 +218,15 @@ mod tests {
             .map_err(|refusal| refusal.kind)
     }
 
-    fn signed_in() -> Config {
-        Config {
+    fn signed_in() -> RefCell<Config> {
+        RefCell::new(Config {
             auth: Some(Tokens {
                 access_token: "old".to_string(),
                 refresh_token: "again".to_string(),
                 ..Tokens::default()
             }),
             ..Config::default()
-        }
+        })
     }
 
     #[test]
@@ -236,7 +240,7 @@ mod tests {
             ],
         );
         let screen = Screen::default();
-        let blocks = asked(&bench, &screen, &mut Config::default());
+        let blocks = asked(&bench, &screen, &RefCell::default());
         assert_eq!(blocks, Ok(vec![Block::Text("Hello".to_string())]));
         assert_eq!(screen.said(), "Hello");
     }
@@ -247,7 +251,7 @@ mod tests {
         bench.answer(529, &["busy"]);
         bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
         let screen = Screen::default();
-        let blocks = asked(&bench, &screen, &mut Config::default());
+        let blocks = asked(&bench, &screen, &RefCell::default());
         assert_eq!(blocks, Ok(vec![Block::Text("ok".to_string())]));
         assert_eq!(bench.slept(), 1);
         assert_eq!(screen.notes().len(), 1);
@@ -259,7 +263,7 @@ mod tests {
         for _ in 0..4 {
             bench.answer(529, &["busy"]);
         }
-        let result = asked(&bench, &Screen::default(), &mut Config::default());
+        let result = asked(&bench, &Screen::default(), &RefCell::default());
         assert_eq!(result, Err(Kind::Overloaded));
         assert_eq!(bench.slept(), 1 + 2 + 4);
         assert_eq!(bench.requests().len(), 4);
@@ -269,7 +273,7 @@ mod tests {
     fn an_answer_cut_after_text_was_shown_is_not_sent_again() {
         let bench = Bench::default();
         bench.answer(200, &["{\"text\":\"half\"}\n"]);
-        let result = asked(&bench, &Screen::default(), &mut Config::default());
+        let result = asked(&bench, &Screen::default(), &RefCell::default());
         assert_eq!(result, Err(Kind::Network));
         assert_eq!(bench.requests().len(), 1);
     }
@@ -280,17 +284,17 @@ mod tests {
         bench.answer(401, &["expired"]);
         bench.reply(200, "fresh");
         bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
-        let mut config = signed_in();
-        let blocks = asked(&bench, &Screen::default(), &mut config);
+        let config = signed_in();
+        let blocks = asked(&bench, &Screen::default(), &config);
         assert_eq!(blocks, Ok(vec![Block::Text("ok".to_string())]));
-        assert_eq!(config.access_token(), "fresh");
+        assert_eq!(config.borrow().access_token(), "fresh");
     }
 
     #[test]
     fn a_sign_in_that_cannot_be_renewed_is_reported_as_unauthorized() {
         let bench = Bench::default();
         bench.answer(401, &["expired"]);
-        let result = asked(&bench, &Screen::default(), &mut Config::default());
+        let result = asked(&bench, &Screen::default(), &RefCell::default());
         assert_eq!(result, Err(Kind::Unauthorized));
         assert_eq!(bench.requests().len(), 1);
     }
@@ -305,11 +309,11 @@ mod tests {
             ctx: &ctx,
             model: None,
         };
-        let mut config = Config {
+        let config = RefCell::new(Config {
             api_key: "sk-secret".to_string(),
             ..Config::default()
-        };
-        let refusal = ask(&link, &mut config, &turn(), &Screen::default()).unwrap_err();
+        });
+        let refusal = ask(&link, &config, &turn(), &Screen::default()).unwrap_err();
         assert!(!refusal.message.contains("sk-secret"));
     }
 
@@ -319,7 +323,7 @@ mod tests {
         bench.answer(200, &["{\"text\":\"one\"}\n", "{\"text\":\"two\"}\n"]);
         let screen = Screen::default();
         screen.cancel_after_shows(1);
-        let blocks = asked(&bench, &screen, &mut Config::default());
+        let blocks = asked(&bench, &screen, &RefCell::default());
         assert_eq!(blocks, Ok(vec![Block::Text("one".to_string())]));
     }
 
@@ -327,7 +331,7 @@ mod tests {
     fn an_error_event_in_the_stream_is_the_refusal() {
         let bench = Bench::default();
         bench.answer(200, &["{\"error\":\"too_long\"}\n"]);
-        let result = asked(&bench, &Screen::default(), &mut Config::default());
+        let result = asked(&bench, &Screen::default(), &RefCell::default());
         assert_eq!(result, Err(Kind::TooLong));
     }
 }
