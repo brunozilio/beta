@@ -1,0 +1,494 @@
+use crate::{Host, Parts, Session};
+use json::Value;
+use json::schema::{Schema, required};
+use sdk::ports::Files;
+use sdk::tool::text;
+use sdk::{Agent, Attempt, Block, Decision, Kind, Mode, Platform, Skill, Tool, ToolCtx};
+use std::sync::atomic::Ordering;
+use testkit::{Bench, Lines, Memory, Screen};
+
+const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
+const CONFIG: &str = "/home/config.json";
+
+struct Note;
+
+impl Tool for Note {
+    fn name(&self) -> &'static str {
+        "note"
+    }
+
+    fn description(&self) -> &'static str {
+        "Writes a note"
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(vec![required("path", Schema::String, "Where")])
+    }
+
+    fn read_only(&self) -> bool {
+        false
+    }
+
+    fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+        ctx.files
+            .write(&format!("{}/{}", ctx.root, text(args, "path")?), "noted")?;
+        Ok("noted".to_string())
+    }
+
+    fn paths(&self, args: &Value) -> Vec<String> {
+        text(args, "path").map(str::to_string).into_iter().collect()
+    }
+}
+
+struct Look;
+
+impl Tool for Look {
+    fn name(&self) -> &'static str {
+        "look"
+    }
+
+    fn description(&self) -> &'static str {
+        "Looks"
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(Vec::new())
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        Ok("seen".to_string())
+    }
+}
+
+struct Main;
+
+impl Agent for Main {
+    fn name(&self) -> &'static str {
+        "main"
+    }
+
+    fn description(&self) -> &'static str {
+        "Does the work"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "You are the main agent."
+    }
+}
+
+struct Scout;
+
+impl Agent for Scout {
+    fn name(&self) -> &'static str {
+        "scout"
+    }
+
+    fn description(&self) -> &'static str {
+        "Looks around"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "You look around."
+    }
+
+    fn tools(&self) -> Option<&'static [&'static str]> {
+        Some(&["look", "note"])
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+}
+
+struct Tidy;
+
+impl Skill for Tidy {
+    fn name(&self) -> &'static str {
+        "tidy"
+    }
+
+    fn description(&self) -> &'static str {
+        "How to tidy"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "Put things back."
+    }
+}
+
+struct Open;
+
+impl Mode for Open {
+    fn name(&self) -> &'static str {
+        "open"
+    }
+
+    fn footer(&self) -> &'static str {
+        "open"
+    }
+
+    fn decide(&self, _attempt: &Attempt) -> Decision {
+        Decision::Allow
+    }
+}
+
+struct Closed;
+
+impl Mode for Closed {
+    fn name(&self) -> &'static str {
+        "closed"
+    }
+
+    fn footer(&self) -> &'static str {
+        "closed"
+    }
+
+    fn decide(&self, attempt: &Attempt) -> Decision {
+        if attempt.read_only {
+            Decision::Allow
+        } else {
+            Decision::Deny("closed mode only reads".to_string())
+        }
+    }
+
+    fn instructions(&self) -> &'static str {
+        "Only read."
+    }
+}
+
+fn parts() -> Parts {
+    Parts {
+        providers: vec![Box::new(Lines)],
+        tools: vec![Box::new(Note), Box::new(Look)],
+        agents: vec![Box::new(Main), Box::new(Scout)],
+        skills: vec![Box::new(Tidy)],
+        modes: vec![Box::new(Open), Box::new(Closed)],
+    }
+}
+
+#[derive(Default)]
+struct World {
+    bench: Bench,
+    disk: Memory,
+    screen: Screen,
+}
+
+impl World {
+    fn host(&self) -> Host<'_> {
+        Host {
+            files: &self.disk,
+            shell: &self.disk,
+            front: &self.screen,
+            http: &self.bench,
+            clock: &self.bench,
+            random: &self.bench,
+            browser: &self.bench,
+            callback: &self.bench,
+            process: &self.bench,
+            install: &self.bench,
+            platform: Platform {
+                os: "macos".to_string(),
+                arch: "aarch64".to_string(),
+            },
+            root: "/work".to_string(),
+            home: "/home".to_string(),
+        }
+    }
+
+    fn hooks(&self, hooks: &str) {
+        self.disk
+            .write(CONFIG, &format!("{{\"hooks\":{hooks}}}"))
+            .unwrap();
+    }
+
+    fn call(&self, tool: &str, input: &str) {
+        let line = format!("{{\"call\":\"{tool}\",\"input\":{input}}}\n{{\"done\":true}}\n");
+        self.bench.answer(200, &[&line]);
+    }
+
+    fn done(&self) {
+        self.bench.answer(200, &[DONE]);
+    }
+}
+
+fn ready<'a>(host: &'a Host<'a>) -> Session<'a> {
+    let mut session = Session::open(parts(), guardrails::standard(), host).unwrap();
+    let key = [("key".to_string(), "sk-test".to_string())];
+    session.connect("lines", &key).unwrap();
+    session.set_model("lines:m1").unwrap();
+    session
+}
+
+fn result(session: &Session, at: usize) -> (String, bool) {
+    match &session.messages()[at].blocks[0] {
+        Block::ToolResult {
+            content, is_error, ..
+        } => (content.clone(), *is_error),
+        other => panic!("expected a tool result, found {other:?}"),
+    }
+}
+
+#[test]
+fn sending_needs_a_model_and_a_connected_provider_and_says_so() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    assert!(
+        session
+            .send("hi", None)
+            .unwrap_err()
+            .message
+            .contains("no model is chosen")
+    );
+    assert!(
+        session
+            .set_model("lines:m1")
+            .unwrap_err()
+            .contains("not connected")
+    );
+    assert!(
+        session
+            .set_model("nobody:m1")
+            .unwrap_err()
+            .contains("use one of: lines")
+    );
+    assert!(
+        session
+            .connect("lines", &[])
+            .unwrap_err()
+            .contains("API key")
+    );
+    assert!(!session.providers()[0].connected);
+}
+
+#[test]
+fn a_conversation_is_answered_saved_and_can_be_resumed() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    let outcome = session.send("hello there", None).unwrap();
+    assert_eq!(outcome.text, "done");
+    let id = session.id().to_string();
+    assert_eq!(session.sessions()[0].title, "hello there");
+
+    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    assert_eq!(later.model(), "lines:m1");
+    assert!(later.providers()[0].connected);
+    later.resume(&id).unwrap();
+    assert_eq!(later.messages(), session.messages());
+    assert!(later.resume("../config").is_err());
+}
+
+#[test]
+fn the_main_agent_gets_every_tool_plus_agent_and_skill() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("hi", None).unwrap();
+    let sent = &world.bench.requests()[0];
+    for tool in ["note", "look", "agent", "skill"] {
+        assert!(
+            sent.contains(&format!("\"{tool}\"")),
+            "{tool} missing in {sent}"
+        );
+    }
+}
+
+#[test]
+fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+    );
+    world.call("look", "{}");
+    world
+        .bench
+        .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
+    world.done();
+    session.send("check", None).unwrap();
+    assert_eq!(result(&session, 2), ("all clear".to_string(), false));
+    assert_eq!(
+        world.screen.agents(),
+        vec![
+            "start:scout:Look around",
+            "step:look",
+            "done:true:all clear"
+        ]
+    );
+    let inner = &world.bench.requests()[1];
+    assert!(inner.contains("\"look\"") && !inner.contains("\"agent\""));
+}
+
+#[test]
+fn a_read_only_agent_cannot_change_anything() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Write","prompt":"write"}"#,
+    );
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    world.done();
+    session.send("check", None).unwrap();
+    assert!(!world.disk.exists("/work/a.txt"));
+    let unknown = r#"{"agent":"main","label":"x","prompt":"x"}"#;
+    world.call("agent", unknown);
+    world.done();
+    session.send("again", None).unwrap();
+    assert!(result(&session, 6).0.contains("use one of: scout"));
+}
+
+#[test]
+fn guardrails_and_the_current_mode_decide_each_call() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call("note", r#"{"path":"../outside.txt"}"#);
+    world.call("note", r#"{"path":"inside.txt"}"#);
+    world.done();
+    session.send("write", None).unwrap();
+    assert!(result(&session, 2).0.contains("workspace guardrail"));
+    assert_eq!(result(&session, 4), ("noted".to_string(), false));
+    assert!(world.disk.exists("/work/inside.txt"));
+
+    session.mode().store(1, Ordering::SeqCst);
+    world.call("note", r#"{"path":"later.txt"}"#);
+    world.done();
+    session.send("write more", None).unwrap();
+    assert_eq!(
+        result(&session, 8),
+        ("closed mode only reads".to_string(), true)
+    );
+    assert!(world.bench.requests().len() == 5);
+}
+
+#[test]
+fn the_skill_tool_hands_over_the_instructions() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call("skill", r#"{"name":"tidy"}"#);
+    world.call("skill", r#"{"name":"mess"}"#);
+    world.done();
+    session.send("tidy up", None).unwrap();
+    assert_eq!(result(&session, 2), ("Put things back.".to_string(), false));
+    assert!(result(&session, 4).0.contains("use one of: tidy"));
+    assert_eq!(session.skill("tidy"), Some("Put things back."));
+}
+
+#[test]
+fn a_failing_command_hook_blocks_the_tool_call_it_guards() {
+    let world = World::default();
+    world.hooks(r#"[{"on":"before_tool","tool":"note","command":"./deny"}]"#);
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(1, "notes are frozen today\n");
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.call("look", "{}");
+    world.done();
+    session.send("write", None).unwrap();
+    assert_eq!(
+        result(&session, 2),
+        ("notes are frozen today".to_string(), true)
+    );
+    assert_eq!(result(&session, 4), ("seen".to_string(), false));
+    assert_eq!(world.disk.commands(), vec!["./deny"]);
+    assert!(!world.disk.exists("/work/a.txt"));
+}
+
+#[test]
+fn hook_output_reaches_the_model_after_a_tool_and_with_the_prompt() {
+    let world = World::default();
+    world
+        .hooks(r#"[{"on":"prompt","command":"./context"},{"on":"after_tool","command":"./lint"}]"#);
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(0, "today is release day");
+    world.disk.output(0, "lint: 2 warnings");
+    world.call("look", "{}");
+    world.done();
+    session.send("go", None).unwrap();
+    let first = &session.messages()[0].blocks;
+    assert_eq!(
+        first[1],
+        Block::Reminder("today is release day".to_string())
+    );
+    assert_eq!(result(&session, 2).0, "seen\n\nlint: 2 warnings");
+}
+
+#[test]
+fn a_prompt_hook_can_refuse_the_message() {
+    let world = World::default();
+    world.hooks(r#"[{"on":"prompt","command":"./policy"}]"#);
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(2, "no secrets in prompts");
+    let refusal = session.send("my password is x", None).unwrap_err();
+    assert_eq!(
+        (refusal.kind, refusal.message.as_str()),
+        (Kind::Provider, "no secrets in prompts")
+    );
+    assert!(session.messages().is_empty() && world.bench.requests().is_empty());
+}
+
+#[test]
+fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_be_the_hook() {
+    let world = World::default();
+    world.hooks(r#"[{"on":"stop","agent":"scout","prompt":"Were the tests run?"}]"#);
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    world.bench.answer(
+        200,
+        &["{\"text\":\"BLOCK: run the tests\"}\n{\"done\":true}\n"],
+    );
+    world.done();
+    let outcome = session.send("finish", None).unwrap();
+    assert_eq!(outcome.text, "done");
+    assert_eq!(
+        session.messages()[2].blocks,
+        vec![Block::Reminder("run the tests".to_string())]
+    );
+    assert_eq!(world.bench.requests().len(), 3);
+}
+
+#[test]
+fn a_sign_in_renewed_during_a_turn_is_saved() {
+    let world = World::default();
+    let saved = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
+    world.disk.write(CONFIG, saved).unwrap();
+    let host = world.host();
+    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    world.bench.answer(401, &["expired"]);
+    world.bench.reply(200, "fresh");
+    world.done();
+    session.send("hi", None).unwrap();
+    assert!(
+        world
+            .disk
+            .read(CONFIG)
+            .unwrap()
+            .contains("\"access_token\":\"fresh\"")
+    );
+}
+
+#[test]
+fn cancelling_ends_the_turn_without_an_error() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.screen.cancel();
+    let outcome = session.send("hi", None).unwrap();
+    assert!(outcome.cancelled && world.bench.requests().is_empty());
+}

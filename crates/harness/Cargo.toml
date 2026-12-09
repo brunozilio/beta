@@ -1,0 +1,16 @@
+[package]
+name = "harness"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+guardrails = { path = "../guardrails" }
+json = { path = "../json" }
+runtime = { path = "../runtime" }
+sdk = { path = "../sdk" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true
