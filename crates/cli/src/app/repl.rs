@@ -1,7 +1,6 @@
 use super::Repl;
 use crate::screen::{POLL, lock};
 use std::io::Write;
-use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 use ui::terminal::Event;
@@ -27,13 +26,11 @@ impl<W: Write + Send> Repl<'_, W> {
     }
 
     fn next_input(&mut self) -> Result<Option<String>, String> {
-        let Some(queued) = self.app.queue.pop_front() else {
+        let Some(queued) = self.screen.queued()? else {
             return self.read();
         };
-        let mut term = lock(&self.ui);
-        term.set_queued(self.app.queue.iter().cloned().collect())?;
         if !commands::quiet(&queued) {
-            term.print(&format!("> {queued}"))?;
+            lock(&self.ui).print(&format!("> {queued}"))?;
         }
         Ok(Some(queued))
     }
@@ -57,7 +54,7 @@ impl<W: Write + Send> Repl<'_, W> {
                 }
                 Event::Rewind => self.rewind()?,
                 Event::Eof | Event::Interrupt => return Ok(None),
-                Event::CycleMode(mode) => self.app.session.mode().store(mode, Ordering::SeqCst),
+                Event::CycleMode(mode) => self.screen.cycle(mode),
                 Event::Unqueue | Event::Tick => thread::sleep(POLL),
             }
         }
