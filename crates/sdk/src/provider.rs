@@ -1,4 +1,4 @@
-use crate::event::{Event, Frame, Framing, Refusal, State};
+use crate::event::{Event, Frame, Framing, Refusal, State, Usage};
 use crate::model::{Call, Config, Hit, Model, Page, Plan, Tokens};
 use crate::ports::{Browser, Callback, Clock, Http, Random};
 use crate::price::Prices;
@@ -39,6 +39,20 @@ pub struct Pricing {
     pub date: &'static str,
     pub later_discount: Option<f64>,
     pub search_price: Option<f64>,
+}
+
+impl Pricing {
+    pub fn cost(&self, model: &str, day: &str, usage: &Usage) -> Option<f64> {
+        let mut bare = model;
+        let prefixes = self.prefixes.iter().filter(|prefix| !prefix.is_empty());
+        while let Some(rest) = prefixes
+            .clone()
+            .find_map(|prefix| bare.strip_prefix(prefix))
+        {
+            bare = rest;
+        }
+        self.prices.on(bare, day).map(|price| price.cost(usage))
+    }
 }
 
 pub struct Ctx<'a> {
@@ -173,8 +187,9 @@ pub trait Account {
 #[cfg(test)]
 mod tests {
     use super::{Access, Ctx, EncodeInput, Info, Pricing, Provider, Refused, Request, Routing};
-    use crate::event::{Event, Frame, Framing, Kind, Refusal, State};
+    use crate::event::{Event, Frame, Framing, Kind, Refusal, State, Usage};
     use crate::model::{Call, Config, Page};
+    use crate::price::{CacheWrite, Dated, Price, Prices, Rates};
     use json::Value;
 
     struct Echo;
@@ -255,5 +270,38 @@ mod tests {
         let refusal = Refusal::from("the model is missing".to_string());
         assert_eq!(refusal.kind, Kind::Provider);
         assert_eq!(refusal.to_string(), "the model is missing");
+    }
+
+    #[test]
+    fn a_call_is_priced_by_its_model_without_the_routing_prefixes() {
+        let price = Price {
+            rates: Rates {
+                input: 2.0,
+                output: 10.0,
+                cache_read: 0.2,
+                cache_write: CacheWrite::Flat(2.5),
+            },
+            tiers: Vec::new(),
+            audio: None,
+            search: None,
+        };
+        let dated = vec![Dated { from: None, price }];
+        let pricing = Pricing {
+            prices: Prices(vec![("claude-sonnet".to_string(), dated)]),
+            prefixes: vec!["", "us.", "anthropic."],
+            ..Pricing::default()
+        };
+        let usage = Usage {
+            input: Some(500_000),
+            output: Some(100_000),
+            ..Usage::default()
+        };
+        let day = "2026-12-01";
+        assert_eq!(
+            pricing.cost("us.anthropic.claude-sonnet", day, &usage),
+            Some(2.0)
+        );
+        assert_eq!(pricing.cost("claude-sonnet", day, &usage), Some(2.0));
+        assert_eq!(pricing.cost("claude-other", day, &usage), None);
     }
 }
