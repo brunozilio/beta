@@ -4,7 +4,7 @@ use builtin::ai_providers::claude::Claude;
 use builtin::ai_providers::kiro::Kiro;
 use json::Value;
 use sdk::ports::Files;
-use sdk::{Config, Ctx, EncodeInput, Platform, Provider, Settings, Tokens, Turn};
+use sdk::{Block, Config, Ctx, EncodeInput, Platform, Provider, Role, Settings, Tokens, Turn};
 use std::sync::atomic::Ordering;
 
 const PLAN: usize = 2;
@@ -30,19 +30,56 @@ fn two_turns(world: &World) -> (Turn, Turn) {
     (main.next().unwrap(), main.next().unwrap())
 }
 
-fn side_calls(world: &World) -> (Turn, Turn, Turn) {
+fn aside_call(world: &World) -> (Turn, Turn) {
     with_app(world, 0, true, |app| {
         handle(app, "hello").unwrap();
         handle(app, "/btw what is this?").unwrap();
-        handle(app, "/compact").unwrap();
     });
     let tape = world.tape.lock().unwrap();
     let mut offered = tape.iter().filter(|turn| !turn.tools.is_empty()).cloned();
     let main = offered.next().unwrap();
     let aside = offered.next().unwrap();
-    let compaction = offered.next().unwrap();
     assert!(offered.next().is_none());
-    (main, aside, compaction)
+    (main, aside)
+}
+
+fn compaction_call(world: &World) -> (Turn, Turn) {
+    with_app(world, 0, true, |app| {
+        handle(app, "hello").unwrap();
+        handle(app, "and now?").unwrap();
+        handle(app, "/compact").unwrap();
+    });
+    let tape = world.tape.lock().unwrap();
+    let offered: Vec<Turn> = tape
+        .iter()
+        .filter(|turn| !turn.tools.is_empty())
+        .cloned()
+        .collect();
+    assert_eq!(offered.len(), 3);
+    (offered[1].clone(), offered[2].clone())
+}
+
+fn summarizing(turn: &Turn) -> String {
+    let texts = builtin::prompts::standard();
+    let roles: Vec<Role> = turn.messages.iter().map(|message| message.role).collect();
+    assert!(roles.chunks(2).all(|pair| pair[0] == Role::User));
+    assert!(roles.windows(2).all(|pair| pair[0] != pair[1]), "{roles:?}");
+    let last = turn.messages.last().unwrap();
+    assert_eq!(last.role, Role::User);
+    let Some(Block::Reminder(asked)) = last.blocks.last() else {
+        panic!("the last block holds no instructions: {:?}", last.blocks)
+    };
+    assert!(asked.starts_with(texts.summarizer), "{asked}");
+    let before = &last.blocks[..last.blocks.len() - 1];
+    let instructions = |block: &Block| matches!(block, Block::Reminder(text) if text.starts_with(texts.summarizer));
+    assert!(!before.iter().any(instructions));
+    asked.clone()
+}
+
+fn open_message(messages: &Value) -> String {
+    let whole = messages.to_json();
+    assert!(whole.ends_with("]}]"), "{whole}");
+    whole.trim_end_matches("]}]").to_string()
 }
 
 fn encoded(provider: &dyn Provider, config: &Config, world: &World, turn: &Turn) -> Value {
@@ -228,31 +265,28 @@ fn the_tool_list_is_the_same_on_every_turn_whatever_the_mode_and_the_advisor() {
 }
 
 #[test]
-fn a_side_question_and_a_compaction_start_with_the_bytes_of_the_main_request_on_claude() {
+fn a_side_question_starts_with_the_bytes_of_the_main_request_on_claude() {
     let world = World::default();
-    let (main, aside, compaction) = side_calls(&world);
+    let (main, aside) = aside_call(&world);
     let key = Config {
         api_key: "sk-test".to_string(),
         ..Config::default()
     };
     let first = encoded(&Claude, &key, &world, &main);
-    let earlier = claude_prefix(&first);
+    let body = encoded(&Claude, &key, &world, &aside);
+    let (earlier, later) = (claude_prefix(&first), claude_prefix(&body));
+    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
+    assert_eq!(first.get("tools"), body.get("tools"));
+    assert_eq!(first.get("system"), body.get("system"));
     let request = ["tools", "system", "messages"];
-    for side in [&aside, &compaction] {
-        let body = encoded(&Claude, &key, &world, side);
-        let later = claude_prefix(&body);
-        assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
-        assert_eq!(first.get("tools"), body.get("tools"));
-        assert_eq!(first.get("system"), body.get("system"));
-        assert_eq!(outside(&first, &request), outside(&body, &request));
-        assert_eq!(side.conversation, main.conversation);
-    }
+    assert_eq!(outside(&first, &request), outside(&body, &request));
+    assert_eq!(aside.conversation, main.conversation);
 }
 
 #[test]
-fn a_side_question_and_a_compaction_start_with_the_bytes_of_the_main_request_on_kiro() {
+fn a_side_question_starts_with_the_bytes_of_the_main_request_on_kiro() {
     let world = World::default();
-    let (main, aside, compaction) = side_calls(&world);
+    let (main, aside) = aside_call(&world);
     let signed = Config {
         auth: Some(Tokens {
             access_token: "a".to_string(),
@@ -262,18 +296,95 @@ fn a_side_question_and_a_compaction_start_with_the_bytes_of_the_main_request_on_
         ..Config::default()
     };
     let first = encoded(&Kiro, &signed, &world, &main);
-    let earlier = kiro_prefix(&first);
+    let body = encoded(&Kiro, &signed, &world, &aside);
+    let (earlier, later) = (kiro_prefix(&first), kiro_prefix(&body));
+    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
+    assert!(later.len() > earlier.len());
     let state = |body: &Value| {
         outside(
             body.get("conversationState").unwrap(),
             &["history", "currentMessage"],
         )
     };
-    for side in [&aside, &compaction] {
-        let body = encoded(&Kiro, &signed, &world, side);
-        let later = kiro_prefix(&body);
-        assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
-        assert!(later.len() > earlier.len());
-        assert_eq!(state(&first), state(&body));
-    }
+    assert_eq!(state(&first), state(&body));
+}
+
+#[test]
+fn a_compaction_sends_only_the_summarized_messages_with_the_instructions_in_the_last_one() {
+    let world = World::default();
+    let (main, compaction) = compaction_call(&world);
+    summarizing(&compaction);
+    let count = main.messages.len();
+    assert_eq!(compaction.messages.len(), count);
+    assert_eq!(compaction.messages[..count - 1], main.messages[..count - 1]);
+    let (asked, sent) = (&compaction.messages[count - 1], &main.messages[count - 1]);
+    assert_eq!(asked.blocks[..sent.blocks.len()], sent.blocks[..]);
+    assert_eq!(asked.blocks.len(), sent.blocks.len() + 1);
+    assert_eq!(compaction.conversation, main.conversation);
+    assert_eq!(compaction.cache(), main.cache());
+}
+
+#[test]
+fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_claude() {
+    let world = World::default();
+    let (main, compaction) = compaction_call(&world);
+    let asked = summarizing(&compaction);
+    let key = Config {
+        api_key: "sk-test".to_string(),
+        ..Config::default()
+    };
+    let first = unmarked(&encoded(&Claude, &key, &world, &main), "cache_control");
+    let body = unmarked(
+        &encoded(&Claude, &key, &world, &compaction),
+        "cache_control",
+    );
+    let messages = |body: &Value| body.get("messages").cloned().unwrap();
+    let earlier = open_message(&messages(&first));
+    let later = messages(&body).to_json();
+    let block = Value::Object(vec![
+        ("type".to_string(), Value::String("text".to_string())),
+        ("text".to_string(), Value::String(asked)),
+    ]);
+    assert_eq!(later, format!("{earlier},{}]}}]", block.to_json()));
+    assert_eq!(first.get("tools"), body.get("tools"));
+    assert_eq!(first.get("system"), body.get("system"));
+    let request = ["tools", "system", "messages"];
+    assert_eq!(outside(&first, &request), outside(&body, &request));
+}
+
+#[test]
+fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_kiro() {
+    let world = World::default();
+    let (main, compaction) = compaction_call(&world);
+    let asked = summarizing(&compaction);
+    let signed = Config {
+        auth: Some(Tokens {
+            access_token: "a".to_string(),
+            account_id: ARN.to_string(),
+            ..Tokens::default()
+        }),
+        ..Config::default()
+    };
+    let first = encoded(&Kiro, &signed, &world, &main);
+    let body = encoded(&Kiro, &signed, &world, &compaction);
+    let state = |body: &Value| body.get("conversationState").cloned().unwrap();
+    let (first, body) = (state(&first), state(&body));
+    assert_eq!(first.get("history"), body.get("history"));
+    let input = |state: &Value| {
+        let current = state.get("currentMessage").unwrap();
+        current.get("userInputMessage").cloned().unwrap()
+    };
+    let (sent, later) = (input(&first), input(&body));
+    let content = |input: &Value| {
+        input
+            .get("content")
+            .and_then(Value::as_str)
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(content(&later), format!("{}\n\n{asked}", content(&sent)));
+    let rest = |input: &Value| outside(input, &["content"]);
+    assert_eq!(rest(&sent), rest(&later));
+    let around = ["history", "currentMessage"];
+    assert_eq!(outside(&first, &around), outside(&body, &around));
 }
