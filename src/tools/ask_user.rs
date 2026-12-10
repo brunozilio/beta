@@ -5,7 +5,7 @@ use sdk::{Question, Tool, ToolCtx};
 
 pub struct AskUser;
 
-const MOST: usize = 4;
+const MOST: usize = 6;
 
 struct Asked {
     header: String,
@@ -20,7 +20,7 @@ impl Tool for AskUser {
     }
 
     fn description(&self) -> &'static str {
-        "Ask the person one to four questions at once when you need something from them to go on: a decision, offered as a few choices, or something only they know, such as a name or a key, with no choices so they type it. They answer each on its own tab, may type an answer of their own, and submit them together."
+        "Ask the person one to six questions at once when you need something from them to go on: a decision, offered as a few choices, or something only they know, such as a name or a key, with no choices so they type it. They answer each on its own tab, may type an answer of their own, and submit them together."
     }
 
     fn schema(&self) -> Schema {
@@ -85,7 +85,7 @@ fn questions(input: &Value) -> Result<Vec<Asked>, String> {
         .get("questions")
         .and_then(Value::as_array)
         .filter(|items| !items.is_empty())
-        .ok_or("questions is missing; pass one to four {question, header, choices}, leaving choices out when the person should type the answer")?;
+        .ok_or("questions is missing; pass one to six {question, header, choices}, leaving choices out when the person should type the answer")?;
     if items.len() > MOST {
         return Err(format!(
             "{} questions is too many; ask at most {MOST} at once and the rest after the answers",
@@ -184,9 +184,9 @@ mod tests {
     fn too_many_questions_or_none_say_what_to_pass() {
         let rig = Rig::new();
         let one = r#"{"header":"Q","question":"Q"}"#;
-        let five = format!(r#"{{"questions":[{}]}}"#, [one; 5].join(","));
-        let err = AskUser.run(&rig.ctx(), &args(&five)).unwrap_err();
-        assert!(err.contains("at most 4"), "{err}");
+        let seven = format!(r#"{{"questions":[{}]}}"#, [one; 7].join(","));
+        let err = AskUser.run(&rig.ctx(), &args(&seven)).unwrap_err();
+        assert!(err.contains("at most 6"), "{err}");
         let err = AskUser
             .run(&rig.ctx(), &args(r#"{"question":"Q"}"#))
             .unwrap_err();
