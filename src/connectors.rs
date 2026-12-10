@@ -1,7 +1,8 @@
 use crate::app::App;
 use crate::browsing;
 use crate::catalog::{self, CATALOG, Preset};
-use crate::commands::BACK;
+use crate::commands::{BACK, CONNECTED};
+use crate::panel;
 use crate::screen::lock;
 use crate::signin;
 use builtin::tools::connector::{self, Kind, Service};
@@ -97,7 +98,7 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
         None => return app.screen.notice(&listed(&services)),
     };
     if let Some(service) = services.get(at) {
-        return check(app, service);
+        return manage(app, service);
     }
     match presets.get(at - services.len()) {
         Some(preset) => steps(app, preset),
@@ -270,18 +271,31 @@ fn summary(tools: &[String]) -> String {
     format!("{} tools: {}{more}", tools.len(), shown.join(", "))
 }
 
-fn check<W: Write + Send>(app: &App<W>, service: &Service) -> Result<(), String> {
-    if service.kind != Kind::Mcp {
-        return app
-            .screen
-            .notice(&format!("{}\n{}", line(service), service.about));
+fn manage<W: Write + Send>(app: &mut App<W>, service: &Service) -> Result<(), String> {
+    let detail = match service.kind {
+        Kind::Mcp => ("Tools", offered(app, service).map(|found| summary(&found))),
+        _ => ("About", Ok(service.about.clone())),
+    };
+    let status = match (&service.headers, &detail.1) {
+        (Err(problem), _) => format!("✗ {problem}"),
+        (Ok(_), Err(problem)) => format!("✗ not answering: {problem}"),
+        (Ok(_), Ok(_)) => format!("{CONNECTED} connected"),
+    };
+    let mut fields = vec![
+        ("Status", status),
+        ("Kind", service.kind.label().to_string()),
+        ("Address", service.url.clone()),
+    ];
+    if let (name, Ok(value)) = detail {
+        fields.push((name, value));
     }
-    let tools = offered(app, service)?;
-    app.screen.notice(&format!(
-        "{} answers with {}",
-        service.name,
-        summary(&tools)
-    ))
+    if panel::disconnect(app, &service.name, &fields)? {
+        remove(app, &service.name)?;
+    }
+    match app.interactive {
+        true => choose(app),
+        false => Ok(()),
+    }
 }
 
 fn text(value: &str) -> Value {

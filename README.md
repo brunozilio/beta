@@ -8,9 +8,9 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 - `make check` roda fmt, clippy com `-D warnings` e os testes.
 - `make hooks` liga os hooks do git.
 
-Na primeira vez a sessão abre sem modelo: conecte um provedor com `/login` e escolha o modelo com `/model`. Na sessão:
+Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e escolha o modelo com `/model`. Na sessão:
 
-- `/login` abre a lista de provedores para escolher; `/login <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/login <provedor> key` pede uma chave de API num campo que não mostra o que é digitado (ou deixe a chave na variável `<PROVEDOR>_API_KEY`). Uma chave digitada direto no comando é recusada, para não ficar na tela.
+- `/connect` abre a lista de provedores, com ✓ nos conectados: escolher um não conectado faz o login, escolher um conectado abre o painel com Disconnect e Back; `/connect <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/connect <provedor> key` pede uma chave de API num campo que não mostra o que é digitado (ou deixe a chave na variável `<PROVEDOR>_API_KEY`). Uma chave digitada direto no comando é recusada, para não ficar na tela.
 - `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills; digite `/` para ver todos os comandos.
 - `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.

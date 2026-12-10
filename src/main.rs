@@ -6,6 +6,8 @@ mod connectors;
 mod jobs;
 #[cfg(test)]
 mod mock;
+mod panel;
+mod providers;
 mod screen;
 mod signin;
 mod status;
