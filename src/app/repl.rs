@@ -16,12 +16,11 @@ impl<W: Write + Send> App<'_, W> {
             let Some(text) = self.next_input()? else {
                 return Ok(());
             };
-            let input = text.trim();
-            if input == "/exit" {
-                return Ok(());
-            }
-            if let Err(message) = commands::handle(self, input) {
+            if let Err(message) = commands::handle(self, text.trim()) {
                 lock(&self.ui).print(&format!("error: {message}"))?;
+            }
+            if self.leaving {
+                return Ok(());
             }
         }
     }

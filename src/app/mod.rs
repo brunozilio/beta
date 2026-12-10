@@ -23,6 +23,7 @@ pub struct App<'a, W: Write + Send> {
     pub services: connector::Shared,
     pub interactive: bool,
     pub queue: VecDeque<String>,
+    pub leaving: bool,
 }
 
 impl<'a, W: Write + Send> App<'a, W> {
@@ -41,6 +42,7 @@ impl<'a, W: Write + Send> App<'a, W> {
             services,
             interactive,
             queue: VecDeque::new(),
+            leaving: false,
         };
         app.menus(&[]);
         let modes = app.session.modes();

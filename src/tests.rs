@@ -52,6 +52,17 @@ fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>
 }
 
 fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Result<(), String>> {
+    with_app(world, mode, model, |app| {
+        inputs.iter().map(|input| handle(app, input)).collect()
+    })
+}
+
+fn with_app<T>(
+    world: &World,
+    mode: usize,
+    model: bool,
+    act: impl FnOnce(&mut App<'_, Sink>) -> T,
+) -> T {
     let ui = Arc::new(Mutex::new(Terminal::new(
         world.sink.clone(),
         Vec::new(),
@@ -89,7 +100,7 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
     }
     let mut app = App::new(ui, &screen, &host, (session, services), false);
     app.session.mode().store(mode, Ordering::SeqCst);
-    inputs.iter().map(|input| handle(&mut app, input)).collect()
+    act(&mut app)
 }
 
 fn all_ok(results: &[Result<(), String>]) {
@@ -548,4 +559,16 @@ fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
     assert!(world.sink.text().contains("Disconnected mock."));
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(!saved.contains("\"mock\""), "{saved}");
+}
+
+#[test]
+fn exit_ends_the_session_and_nothing_else_asks_to_leave() {
+    let world = World::default();
+    let left = with_app(&world, 0, true, |app| {
+        handle(app, "/status").unwrap();
+        let before = app.leaving;
+        handle(app, "/exit").unwrap();
+        (before, app.leaving)
+    });
+    assert_eq!(left, (false, true));
 }
