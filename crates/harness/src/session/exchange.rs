@@ -69,6 +69,7 @@ impl<'a> Session<'a> {
             models: &self.models,
             small: &self.saved.small_model,
             execute: &self.saved.execute_model,
+            review: &self.saved.review_model,
             effort: effort_of(&self.saved),
             small_effort: small_effort_of(&self.saved),
             style: self.parts.style(&self.saved.style),

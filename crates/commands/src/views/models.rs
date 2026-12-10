@@ -6,6 +6,8 @@ const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 const DEFAULT: &str = "provider default";
 const SMALL_USE: &str = "titles, recaps, suggestions and the explore agent";
 const EXECUTE_USE: &str = "the implementer agent";
+const REVIEW_USE: &str =
+    "the three reviewers; another model than the author's catches what it misses";
 const CURRENT: &str = "  (current)";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -13,6 +15,7 @@ enum Role {
     Main,
     Small,
     Execute,
+    Review,
 }
 
 impl Role {
@@ -21,6 +24,7 @@ impl Role {
             Role::Main => "Main",
             Role::Small => "Small",
             Role::Execute => "Execute",
+            Role::Review => "Review",
         }
     }
 }
@@ -30,6 +34,7 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
         ("", _) => steps(app),
         ("small", rest) => set_tiered(app, Role::Small, tiered_id(rest.trim())),
         ("execute", rest) => set_tiered(app, Role::Execute, tiered_id(rest.trim())),
+        ("review", rest) => set_tiered(app, Role::Review, tiered_id(rest.trim())),
         _ => set_main(app, wanted),
     }
 }
@@ -43,7 +48,7 @@ fn tiered_id(wanted: &str) -> &str {
 
 fn steps(app: &mut App) -> Result<(), String> {
     loop {
-        let roles = [Role::Main, Role::Small, Role::Execute];
+        let roles = [Role::Main, Role::Small, Role::Execute, Role::Review];
         let labels = roles.map(|role| label(app, role));
         let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
         choices.push(BACK);
@@ -71,12 +76,17 @@ fn label(app: &App, role: Role) -> String {
             "Execute model  {}  {EXECUTE_USE}",
             shown(app.session.execute_model())
         ),
+        Role::Review => format!(
+            "Review model  {}  {REVIEW_USE}",
+            shown(app.session.review_model())
+        ),
     }
 }
 
 fn tiered(app: &App, role: Role) -> String {
     match role {
         Role::Execute => app.session.execute_model().to_string(),
+        Role::Review => app.session.review_model().to_string(),
         _ => app.session.small_model().to_string(),
     }
 }
@@ -97,7 +107,7 @@ fn step(app: &mut App, role: Role) -> Result<(), String> {
         Role::Main => set_main(app, &id)?,
         _ => set_tiered(app, role, &id)?,
     }
-    if role == Role::Execute {
+    if matches!(role, Role::Execute | Role::Review) {
         return Ok(());
     }
     match pick_effort(app, role)? {
@@ -182,6 +192,7 @@ fn set_main(app: &mut App, id: &str) -> Result<(), String> {
 fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
     match role {
         Role::Execute => app.session.set_execute_model(id)?,
+        Role::Review => app.session.set_review_model(id)?,
         _ => app.session.set_small_model(id)?,
     }
     let whose = role.name().to_lowercase();

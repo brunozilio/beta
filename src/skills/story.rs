@@ -15,8 +15,8 @@ const INSTRUCTIONS: &str = "Write one user story with the person who owns the pr
    - Dependencies: other stories, teams or services it waits on.
    - Open questions: what only a person can answer.
 5. Check the draft before showing it: independent, negotiable, valuable, estimable, small enough for one iteration, testable. A story too large is split into stories that each deliver value on their own; propose the split. End the file with `Ready: yes` only when every criterion is testable and no question is open, otherwise `Ready: no` and why.
-6. Show the story and ask for approval with ask_user. Change what the person asks and ask again. Nothing goes to the tracker before this approval.
-7. After approval, create the story in the tracker the way its description says (or update the task you read in step 1): the acceptance criteria go in their own field when the project has one, otherwise in the description under their heading. Add each link to the story as the description says, and send each file with connector_attach. Write the key in the file next to the title.
+6. Show the story and ask for approval with ask_user, passing `gate` story, `task` (the key, or the short name while there is none) and the file as `evidence`. Change what the person asks and ask again. Nothing goes to the tracker before this approval.
+7. After approval, create the story in the tracker the way its description says (or update the task you read in step 1): the acceptance criteria go in their own field when the project has one, otherwise in the description under their heading. Add each link to the story as the description says, and send each file with connector_attach. Write the key in the file next to the title, and add a comment to the story with who approved it and when, from the audit trail.
 8. With no tracker connected, or when a call fails, say why, leave the file for the person and say what is left to do by hand.
 9. Report the key and address of the story, the attachments sent, the links added and any open question. The story is ready for the task skill only when it says `Ready: yes`.";
 

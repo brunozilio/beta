@@ -12,6 +12,11 @@ pub struct Held {
 }
 
 impl Held {
+    pub fn with_file(self, path: &str, text: &str) -> Held {
+        let _ = sdk::ports::Files::write(&self.files, path, text);
+        self
+    }
+
     pub fn get(&self) -> Attempt<'_> {
         Attempt {
             tool: &self.tool,

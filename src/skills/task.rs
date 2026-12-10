@@ -1,16 +1,16 @@
 use sdk::Skill;
 
-const INSTRUCTIONS: &str = "Take one task from the tracker to an open pull request by following the flow skills in order. Load each one with the skill tool when its turn comes and follow it whole.
+const INSTRUCTIONS: &str = "Take one task from the tracker to open pull requests by following the flow skills in order. Load each one with the skill tool when its turn comes and follow it whole.
 
 0. story: only when the task is not in the tracker yet, or its story has no testable acceptance criteria. Gate: the person who owns the product approves the story.
-1. spec: write the change spec. Gate: the person approves the spec.
-2. scenarios: write the test cases. Gate: the QA approves them.
-3. implement: build the spec in the task's worktree, with tests and evidence.
-4. automate: write the automation for the approved scenarios.
-5. review: three independent reviewers, fix, review again.
-6. deliver: open the pull request and follow its checks. Gate: a person reviews and merges.
+1. spec: write the change spec, with its CIRK score and the policy it gives. Gate: the developer approves the spec.
+2. scenarios: write the test cases. Gate: the QA approves them; under the Autonomous policy the spec's approval covers them.
+3. automate: write the automated acceptance tests from the approved scenarios before any code, prove that they fail, and freeze them.
+4. implement: build the spec in the task's worktrees until the frozen tests pass, with unit tests and evidence. Under the Draft-first and Supervised policies a plan is approved first.
+5. review: the reviewers the policy asks for, fix, review again.
+6. deliver: open the pull requests in the merge order of the spec and follow their checks. Gate: a person reviews and merges each one.
 
-Stop at every gate and wait: an approval is only what the person says in this conversation, never something you infer. Between gates carry on without asking, unless a skill tells you to stop. When a step fails, say which step, what you saw and what you need, and stop there. Never skip a step and never reorder them. Say which step you are on each time you start one.";
+The policy comes from the CIRK line of the spec: Autonomous, Guided, Draft-first, Supervised or Blocked. Blocked means the task is split before anything else goes on. Stop at every gate and wait: an approval is only what the person says in this conversation, asked with ask_user and its `gate`, `task` and `evidence`, so that it is kept in the audit trail, never something you infer. Between gates carry on without asking, unless a skill tells you to stop. When a step fails, say which step, what you saw and what you need, and stop there. Never skip a step and never reorder them. Say which step you are on each time you start one.";
 
 pub struct Task;
 
