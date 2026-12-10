@@ -110,6 +110,11 @@ pub fn text_field(value: &Value, key: &str) -> Option<String> {
     text_value(value.at(key))
 }
 
+pub fn email(text: &str) -> Option<String> {
+    let trimmed = text.trim();
+    (trimmed.contains('@') && trimmed.len() <= 254).then(|| trimmed.to_string())
+}
+
 pub fn integer(value: &Value, key: &str) -> Option<u64> {
     value
         .number(key)
@@ -135,7 +140,7 @@ pub fn regional(template: &str, region: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{text_field, text_value};
+    use super::{email, text_field, text_value};
     use crate::jv::parse;
     use json::Value;
 
@@ -151,5 +156,15 @@ mod tests {
         assert_eq!(text_field(&value, "count"), None);
         assert_eq!(text_field(&value, "missing"), None);
         assert_eq!(text_value(&value), None);
+    }
+
+    #[test]
+    fn an_email_is_trimmed_needs_an_at_sign_and_fits_the_mail_limit() {
+        assert_eq!(email(" a@b.c "), Some("a@b.c".to_string()));
+        assert_eq!(email("nobody"), None);
+        assert_eq!(email(""), None);
+        let long = format!("{}@b.c", "a".repeat(251));
+        assert_eq!(email(&long), None);
+        assert!(email(&long[1..]).is_some());
     }
 }
