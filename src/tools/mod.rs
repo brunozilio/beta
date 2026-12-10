@@ -10,6 +10,7 @@ mod grep;
 mod ignore;
 mod list_files;
 mod read_file;
+mod repo_map;
 mod todo_write;
 mod walk;
 mod write_file;
@@ -26,6 +27,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(edit_file::EditFile),
         Box::new(list_files::ListFiles),
         Box::new(grep::Grep),
+        Box::new(repo_map::RepoMap),
         Box::new(bash::Bash),
         Box::new(background::BashBackground),
         Box::new(background::BashOutput),
