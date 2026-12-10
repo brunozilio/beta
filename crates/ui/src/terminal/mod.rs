@@ -17,6 +17,7 @@ use super::theme::{self, BULLET, POINTER, Theme, TodoLine};
 use super::tty;
 
 mod dialogs;
+pub use dialogs::Watched;
 mod draw;
 mod input;
 mod transcript;

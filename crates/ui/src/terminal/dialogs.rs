@@ -4,6 +4,13 @@ use crate::keys::Key;
 use crate::slider::Slider;
 use std::io::Write;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Watched {
+    Picked(usize),
+    Closed,
+    Changed,
+}
+
 impl<W: Write> Terminal<W> {
     pub fn choose(
         &mut self,
@@ -17,6 +24,26 @@ impl<W: Write> Terminal<W> {
         self.start()?;
         self.end_stream()?;
         self.show_dialog(Dialog::new(title, body, choices))
+    }
+
+    pub fn watch(
+        &mut self,
+        title: &str,
+        body: &[&str],
+        choices: &[&str],
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Watched, String> {
+        if !self.interactive || choices.is_empty() {
+            return Ok(Watched::Closed);
+        }
+        self.start()?;
+        self.end_stream()?;
+        self.dialog = Some(Dialog::new(title, body, choices));
+        self.refresh()?;
+        let answer = self.dialog_answer(changed);
+        self.dialog = None;
+        self.refresh()?;
+        answer
     }
 
     pub fn ask(
@@ -53,7 +80,7 @@ impl<W: Write> Terminal<W> {
         self.end_stream()?;
         self.dialog = Some(dialog);
         self.refresh()?;
-        let answer = self.dialog_answer();
+        let answer = self.dialog_answer(&mut || false).map(Watched::picked);
         let picked = self.dialog.take().map(|dialog| dialog.picked());
         self.refresh()?;
         Ok(answer?.and(picked))
@@ -86,10 +113,10 @@ impl<W: Write> Terminal<W> {
     pub(super) fn show_dialog(&mut self, dialog: Dialog) -> Result<Option<usize>, String> {
         self.dialog = Some(dialog);
         self.refresh()?;
-        let answer = self.dialog_answer();
+        let answer = self.dialog_answer(&mut || false);
         self.dialog = None;
         self.refresh()?;
-        answer
+        answer.map(Watched::picked)
     }
 
     pub fn slide(&mut self, slider: Slider) -> Result<Option<usize>, String> {
@@ -105,20 +132,29 @@ impl<W: Write> Terminal<W> {
         Ok(self.choose(title, body, &["Yes", "No"])? == Some(0))
     }
 
-    pub(super) fn dialog_key(&mut self) -> Result<Key, String> {
+    pub(super) fn dialog_key(
+        &mut self,
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Option<Key>, String> {
         loop {
             match self.receive(self.pace()) {
-                Input::Key(key) => return Ok(key),
-                Input::Closed => return Ok(Key::Eof),
+                Input::Key(key) => return Ok(Some(key)),
+                Input::Closed => return Ok(Some(Key::Eof)),
+                Input::Idle if changed() => return Ok(None),
                 Input::Idle => {}
             }
             self.refresh()?;
         }
     }
 
-    pub(super) fn dialog_answer(&mut self) -> Result<Option<usize>, String> {
+    pub(super) fn dialog_answer(
+        &mut self,
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Watched, String> {
         loop {
-            let key = self.dialog_key()?;
+            let Some(key) = self.dialog_key(changed)? else {
+                return Ok(Watched::Changed);
+            };
             if let Key::Background { .. } = key {
                 self.special_key(&key);
                 self.refresh()?;
@@ -130,12 +166,21 @@ impl<W: Write> Terminal<W> {
                 continue;
             }
             let Some(dialog) = self.dialog.as_mut() else {
-                return Ok(None);
+                return Ok(Watched::Closed);
             };
             if let Some(answer) = dialog.answer(&key) {
-                return Ok(answer);
+                return Ok(answer.map_or(Watched::Closed, Watched::Picked));
             }
             self.refresh()?;
+        }
+    }
+}
+
+impl Watched {
+    fn picked(self) -> Option<usize> {
+        match self {
+            Watched::Picked(at) => Some(at),
+            Watched::Closed | Watched::Changed => None,
         }
     }
 }

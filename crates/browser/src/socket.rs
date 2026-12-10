@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use json::Value;
 
-use crate::hub::{BrowserInfo, Hub};
+use crate::hub::{BrowserInfo, CLOSE, Hub};
 use crate::value::{object, string, text, whole};
 
 const HELLO_WAIT: Duration = Duration::from_secs(10);
@@ -64,7 +64,7 @@ pub fn parse_hello(hello: &Value) -> Option<(BrowserInfo, String)> {
 
 fn write(mut socket: TcpStream, inbox: Receiver<String>) {
     for message in inbox {
-        if ws::write_text(&mut socket, &message).is_err() {
+        if message == CLOSE || ws::write_text(&mut socket, &message).is_err() {
             break;
         }
     }
