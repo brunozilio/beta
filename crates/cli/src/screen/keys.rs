@@ -19,7 +19,21 @@ impl<W: Write + Send + 'static> Screen<W> {
         }
     }
 
+    fn hear(&self) -> Result<(), String> {
+        let said = std::mem::take(&mut *lock(&self.mirrors.said));
+        if said.is_empty() {
+            return Ok(());
+        }
+        let shown = {
+            let mut queue = lock(&self.queue);
+            queue.extend(said.into_iter().map(|text| (None, text)));
+            texts(&queue)
+        };
+        self.queue_shown(shown)
+    }
+
     pub fn queued(&self) -> Result<Option<(Option<u64>, String)>, String> {
+        self.hear()?;
         let (next, rest) = {
             let mut queue = lock(&self.queue);
             let Some(next) = queue.pop_front() else {
@@ -33,6 +47,7 @@ impl<W: Write + Send + 'static> Screen<W> {
 
     pub(super) fn pump(&self, done: &AtomicBool, main: bool) -> Result<(), String> {
         while !done.load(Ordering::SeqCst) {
+            self.hear()?;
             let polled = self.poll(main).inspect_err(|_| self.cancel(true))?;
             let Some((who, event)) = polled else {
                 thread::sleep(POLL);
@@ -56,6 +71,11 @@ impl<W: Write + Send + 'static> Screen<W> {
                 }
                 Event::Interrupt => self.cancel(true),
                 Event::CycleMode(chosen) => self.moved(chosen)?,
+                Event::Sessions => {
+                    if let Some(phone) = who {
+                        self.remote.back(phone);
+                    }
+                }
                 Event::Eof | Event::Rewind | Event::Tick => {}
             }
         }

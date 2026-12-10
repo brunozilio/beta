@@ -25,9 +25,32 @@ fn register(router: &Router, id: &str, origin: &str, ticket: &str) -> Receiver<S
     inbox
 }
 
+fn unlink(router: &Router, id: &str) {
+    let serial = router.state().agent(id).map(|agent| agent.serial).unwrap();
+    router.agent_unlink(id, serial);
+}
+
 fn scratch() -> Router {
-    let home = std::env::temp_dir().join(format!("remote-router-{}", std::process::id()));
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let home = std::env::temp_dir().join(format!("remote-router-{}-{serial}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
     Router::new(&home, "Test Mac")
+}
+
+fn listed(inbox: &Receiver<String>) -> Value {
+    drain(inbox)
+        .into_iter()
+        .rev()
+        .find(|message| kind(message) == "sessions")
+        .unwrap()
+}
+
+fn ids(listing: &Value, key: &str) -> Vec<String> {
+    let list = listing.get(key).unwrap().as_array().unwrap();
+    list.iter()
+        .map(|each| text(each, "id").to_string())
+        .collect()
 }
 
 #[test]
@@ -168,7 +191,7 @@ fn a_session_that_leaves_closes_on_the_phones_watching_it() {
         &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
     );
     drain(&phone_inbox);
-    router.agent_unlink("s1");
+    unlink(&router, "s1");
     assert_eq!(kinds(&drain(&phone_inbox)), ["closed", "sessions"]);
 }
 
@@ -201,4 +224,139 @@ fn turning_phones_off_closes_the_phones_and_keeps_the_terminals_viewing() {
     assert!(phone_in.try_iter().any(|line| line == CLOSE));
     assert!(viewer_in.try_iter().all(|line| line != CLOSE));
     assert_eq!(router.state().phones.len(), 1);
+}
+
+#[test]
+fn a_session_says_its_last_words_and_when_it_last_changed() {
+    let router = scratch();
+    let _agent = register(&router, "s1", "terminal", "");
+    let (outbox, inbox) = channel();
+    router.viewer_link(outbox);
+    router.agent_said(
+        "s1",
+        &json::parse(r#"{"type":"meta","title":"T","said":"All green","outcome":"completed","state":"idle"}"#)
+            .unwrap(),
+    );
+    let listing = listed(&inbox);
+    let session = &listing.get("sessions").unwrap().as_array().unwrap()[0];
+    assert_eq!(text(session, "said"), "All green");
+    assert_eq!(text(session, "outcome"), "completed");
+    assert!(whole(session, "touched").is_some_and(|at| at > 0));
+}
+
+#[test]
+fn a_session_that_ends_stays_listed_as_ended_until_forgotten_or_back() {
+    let router = scratch();
+    let _agent = register(&router, "s1", "terminal", "");
+    let (outbox, inbox) = channel();
+    let viewer = router.viewer_link(outbox);
+    unlink(&router, "s1");
+    let listing = listed(&inbox);
+    assert!(ids(&listing, "sessions").is_empty());
+    assert_eq!(ids(&listing, "ended"), ["s1"]);
+    let home = router.state().home.clone();
+    assert_eq!(Router::new(&home, "Mac").state().ended.len(), 1);
+    let _back = register(&router, "s1", "phone", "");
+    assert!(ids(&listed(&inbox), "ended").is_empty());
+    unlink(&router, "s1");
+    drain(&inbox);
+    router.phone_said(
+        viewer,
+        &json::parse(r#"{"type":"forget","session":"s1"}"#).unwrap(),
+    );
+    assert!(ids(&listed(&inbox), "ended").is_empty());
+}
+
+#[test]
+fn a_session_with_nothing_said_and_no_title_leaves_no_record() {
+    let router = scratch();
+    let (outbox, _inbox) = channel();
+    let hello = json::parse(r#"{"id":"blank","workspace":"/w"}"#).unwrap();
+    router.agent_register(&hello, outbox).unwrap();
+    unlink(&router, "blank");
+    assert!(router.state().ended.is_empty());
+}
+
+#[test]
+fn sessions_closed_by_a_stopping_daemon_are_not_recorded_as_ended() {
+    let router = scratch();
+    let _agent = register(&router, "s1", "terminal", "");
+    router.stop();
+    unlink(&router, "s1");
+    assert!(router.state().ended.is_empty());
+}
+
+#[test]
+fn a_start_carries_a_task_and_refuses_one_too_long() {
+    let router = scratch();
+    let (outbox, inbox) = channel();
+    let viewer = router.viewer_link(outbox);
+    let folder = std::env::temp_dir().display().to_string();
+    let asked = |prompt: &str| {
+        let body = object(vec![
+            ("type", string("start")),
+            ("workspace", string(folder.as_str())),
+            ("prompt", string(prompt)),
+        ]);
+        router.phone_said(viewer, &body)
+    };
+    let start = asked("  fix the login test ").unwrap();
+    assert_eq!(start.prompt, "fix the login test");
+    assert!(asked(&"x".repeat(20_001)).is_none());
+    assert_eq!(kinds(&drain(&inbox)), ["sessions", "error"]);
+}
+
+#[test]
+fn a_released_session_closes_on_the_phones_and_keeps_the_terminals_viewing() {
+    let router = scratch();
+    let agent = register(&router, "s1", "terminal", "");
+    let (phone_out, phone_in) = channel();
+    let (viewer_out, viewer_in) = channel();
+    let phone = router.phone_link(phone_out);
+    let viewer = router.viewer_link(viewer_out);
+    let open = json::parse(r#"{"type":"open","session":"s1"}"#).unwrap();
+    router.phone_said(phone, &open);
+    router.phone_said(viewer, &open);
+    drain(&phone_in);
+    drain(&viewer_in);
+    drain(&agent);
+    router.agent_said("s1", &json::parse(r#"{"type":"release"}"#).unwrap());
+    assert_eq!(kinds(&drain(&phone_in)), ["closed"]);
+    assert!(drain(&viewer_in).is_empty());
+    assert_eq!(kinds(&drain(&agent)), ["leave"]);
+}
+
+#[test]
+fn a_connection_replaced_by_the_same_session_does_not_remove_the_new_one() {
+    let router = scratch();
+    let _old = register(&router, "s1", "terminal", "");
+    let first = router.state().agent("s1").unwrap().serial;
+    let _new = register(&router, "s1", "phone", "");
+    router.agent_unlink("s1", first);
+    assert_eq!(router.state().agent("s1").unwrap().origin, "phone");
+    assert!(router.state().ended.is_empty());
+}
+
+#[test]
+fn a_reply_reaches_only_a_live_session_as_text_to_run() {
+    let router = scratch();
+    let agent = register(&router, "s1", "terminal", "");
+    let (outbox, inbox) = channel();
+    let viewer = router.viewer_link(outbox);
+    drain(&inbox);
+    let say = |session: &str, said: &str| {
+        let body = object(vec![
+            ("type", string("say")),
+            ("session", string(session)),
+            ("text", string(said)),
+        ]);
+        router.phone_said(viewer, &body);
+    };
+    say("s1", " yes, go on ");
+    say("gone", "hello");
+    say("s1", "  ");
+    let got = drain(&agent);
+    assert_eq!(kinds(&got), ["say"]);
+    assert_eq!(text(&got[0], "text"), "yes, go on");
+    assert_eq!(kinds(&drain(&inbox)), ["error", "error"]);
 }

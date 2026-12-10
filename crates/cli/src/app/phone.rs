@@ -1,11 +1,12 @@
 use super::launcher::AGENT_RUN;
 use crate::screen::Screen;
-use commands::{App, Remote, Running, Status};
+use commands::{App, Handoff, Remote, Running, Status};
 use remote::process::{self, DAEMON, SESSION, TICKET};
-use remote::{Joining, Origin, Viewer, address, files};
+use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const NO_ADDRESS: &str =
     "this computer has no network address; join a Wi-Fi network or a VPN and try again";
@@ -40,6 +41,8 @@ pub fn daemon(home: &str) -> Result<(), String> {
 pub struct Phone<'a, W: Write + Send + 'static> {
     pub screen: &'a Screen<W>,
     pub home: PathBuf,
+    origin: Origin,
+    kept: AtomicBool,
 }
 
 fn linked(status: Status) -> remote::Status {
@@ -47,15 +50,35 @@ fn linked(status: Status) -> remote::Status {
         title: status.title,
         workspace: status.workspace,
         model: status.model,
+        said: status.said,
+        outcome: status.outcome,
     }
 }
 
 impl<'a, W: Write + Send + 'static> Phone<'a, W> {
-    pub fn new(screen: &'a Screen<W>, home: &str) -> Phone<'a, W> {
+    pub fn new(screen: &'a Screen<W>, home: &str, started: Started) -> Phone<'a, W> {
+        let origin = match started {
+            Started::Phone => Origin::Phone,
+            _ => Origin::Terminal,
+        };
         Phone {
             screen,
             home: PathBuf::from(home),
+            origin,
+            kept: AtomicBool::new(false),
         }
+    }
+
+    pub fn keep(&self, status: Status) -> Result<(), String> {
+        self.kept.store(true, Ordering::SeqCst);
+        process::ensure(&self.home)?;
+        self.relink(status)
+    }
+
+    fn relink(&self, status: Status) -> Result<(), String> {
+        self.screen.remote.unlink();
+        let session = status.session.clone();
+        self.join(&session, self.origin, status)
     }
 
     fn join(&self, session: &str, origin: Origin, status: Status) -> Result<(), String> {
@@ -73,8 +96,8 @@ impl<'a, W: Write + Send + 'static> Phone<'a, W> {
 impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
     fn start(&self, session: &str, status: Status) -> Result<String, String> {
         process::ensure(&self.home)?;
-        if !self.screen.remote.linked() {
-            self.join(session, Origin::Terminal, status)?;
+        if self.screen.remote.session().as_deref() != Some(session) {
+            self.keep(status)?;
         }
         let port = remote::phones(&self.home, true)?;
         let key = files::key(&self.home)?;
@@ -87,17 +110,12 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
     }
 
     fn leave(&self) {
-        self.screen.remote.unlink();
+        self.screen.remote.release();
     }
 
     fn stop(&self) -> Result<(), String> {
-        let home = self.home.to_string_lossy();
-        if crate::watching::active(&local::files::Files, &home) {
-            remote::phones(&self.home, false)?;
-        } else {
-            remote::stop(&self.home)?;
-        }
-        self.screen.remote.unlink();
+        remote::phones(&self.home, false)?;
+        self.screen.remote.release();
         Ok(())
     }
 
@@ -118,7 +136,13 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
     }
 
     fn status(&self, status: Status) {
-        self.screen.remote.status(linked(status));
+        let same = self.screen.remote.session().as_deref() == Some(status.session.as_str());
+        if same {
+            self.screen.remote.status(linked(status));
+        } else if self.kept.load(Ordering::SeqCst) {
+            let relinked = process::revive(&self.home).and_then(|()| self.relink(status));
+            self.kept.store(relinked.is_ok(), Ordering::SeqCst);
+        }
     }
 
     fn sessions(&self) -> Vec<Running> {
@@ -139,9 +163,29 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
         process::ensure(&self.home)?;
         crate::watching::view(self.screen, &self.home, (workspace, session))
     }
+
+    fn background(&self, handoff: &Handoff) -> Result<(), String> {
+        process::ensure(&self.home)?;
+        let viewer = Viewer::connect(&self.home)?;
+        if !handoff.resume.is_empty() {
+            self.screen.remote.unlink();
+        }
+        viewer.start(&Task {
+            workspace: handoff.workspace,
+            resume: handoff.resume,
+            prompt: handoff.prompt,
+        })?;
+        viewer.started().map(|_| ())
+    }
+
+    fn fleet(&self, status: Status) -> Result<(), String> {
+        if self.screen.remote.session().as_deref() != Some(status.session.as_str()) {
+            self.keep(status.clone())?;
+        }
+        crate::fleet::show(self.screen, &self.home, &status)
+    }
 }
 
 pub fn join<W: Write + Send + 'static>(phone: &Phone<W>, app: &mut App) -> Result<(), String> {
-    let status = commands::views::remote::status(app);
-    phone.join(app.session.id(), Origin::Phone, status)
+    phone.keep(commands::views::remote::status(app))
 }

@@ -8,8 +8,11 @@ use crate::files;
 use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text, whole};
 
+mod ended;
+mod start;
 mod state;
 
+use ended::{Ended, now};
 use state::{Agent, Phone, State, error, send};
 
 #[derive(Clone, Default)]
@@ -20,6 +23,7 @@ pub struct Start {
     pub workspace: String,
     pub ticket: String,
     pub resume: String,
+    pub prompt: String,
 }
 
 impl Router {
@@ -28,6 +32,7 @@ impl Router {
             home: home.to_path_buf(),
             computer: computer.to_string(),
             workspaces: files::workspaces(home),
+            ended: ended::load(home),
             ..State::default()
         };
         Router(Arc::new(Mutex::new(state)))
@@ -76,7 +81,14 @@ impl Router {
         match kind(body) {
             "open" => state.open(phone, body),
             "close" => state.leave(phone),
-            "start" => return start(&mut state, phone, body),
+            "start" => return start::start(&mut state, phone, body),
+            "say" => start::say(&state, phone, body),
+            "forget" => {
+                let home = state.home.clone();
+                if ended::remove(&home, &mut state.ended, text(body, "session")) {
+                    state.announce();
+                }
+            }
             "end" => {
                 let session = text(body, "session");
                 let ends = state
@@ -117,7 +129,11 @@ impl Router {
         self.tell_phone_locked(&state, phone, value);
     }
 
-    pub fn agent_register(&self, hello: &Value, outbox: Sender<String>) -> Result<String, String> {
+    pub fn agent_register(
+        &self,
+        hello: &Value,
+        outbox: Sender<String>,
+    ) -> Result<(String, u64), String> {
         let id = text(hello, "id").trim().to_string();
         if id.is_empty() || id.len() > 200 {
             return Err("register with a session id".to_string());
@@ -134,12 +150,19 @@ impl Router {
         let workspace = text(hello, "workspace").to_string();
         let home = state.home.clone();
         files::remember(&home, &mut state.workspaces, &workspace);
+        ended::remove(&home, &mut state.ended, &id);
+        state.next += 1;
+        let serial = state.next;
         state.agents.push(Agent {
             id: id.clone(),
+            serial,
             origin: origin.to_string(),
             title: text(hello, "title").to_string(),
             workspace,
             model: text(hello, "model").to_string(),
+            said: text(hello, "said").to_string(),
+            outcome: text(hello, "outcome").to_string(),
+            touched: now(),
             busy: false,
             shown: "idle".to_string(),
             outbox,
@@ -152,7 +175,7 @@ impl Router {
             self.tell_phone_locked(&state, phone, &started);
         }
         state.announce();
-        Ok(id)
+        Ok((id, serial))
     }
 
     pub fn agent_said(&self, id: &str, message: &Value) {
@@ -160,18 +183,11 @@ impl Router {
         match kind(message) {
             "meta" => {
                 if let Some(agent) = state.agents.iter_mut().find(|agent| agent.id == id) {
-                    agent.title = text(message, "title").to_string();
-                    agent.model = text(message, "model").to_string();
-                    agent.busy = message.get("busy") == Some(&Value::Bool(true));
-                    agent.shown = match text(message, "state") {
-                        "waiting" => "waiting",
-                        "working" => "working",
-                        _ => "idle",
-                    }
-                    .to_string();
+                    meta(agent, message);
                 }
                 state.announce();
             }
+            "release" => state.release(id),
             "out" => {
                 let Some(Value::Object(fields)) = message.get("body") else {
                     return;
@@ -191,9 +207,21 @@ impl Router {
         }
     }
 
-    pub fn agent_unlink(&self, id: &str) {
+    pub fn agent_unlink(&self, id: &str, serial: u64) {
         let mut state = self.state();
-        state.agents.retain(|agent| agent.id != id);
+        let gone = state
+            .agents
+            .iter()
+            .position(|agent| agent.id == id && agent.serial == serial);
+        if gone.is_none() {
+            return;
+        }
+        let gone = gone.map(|at| state.agents.remove(at));
+        let record = gone.as_ref().and_then(Ended::of);
+        if let Some(record) = record.filter(|_| !state.stopping) {
+            let home = state.home.clone();
+            ended::add(&home, &mut state.ended, record);
+        }
         let closed = object(vec![("type", string("closed")), ("session", string(id))]);
         for entry in state.phones.values_mut() {
             if entry.open.as_deref() == Some(id) {
@@ -218,7 +246,8 @@ impl Router {
     }
 
     pub fn stop(&self) {
-        let state = self.state();
+        let mut state = self.state();
+        state.stopping = true;
         let agents = state.agents.iter().map(|agent| &agent.outbox);
         for outbox in agents.chain(state.phones.values().map(|phone| &phone.outbox)) {
             let _ = outbox.send(CLOSE.to_string());
@@ -226,40 +255,22 @@ impl Router {
     }
 }
 
-fn plain(id: &str) -> bool {
-    id.len() <= 200
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
-}
-
-fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start> {
-    let (workspace, resume) = (text(body, "workspace"), text(body, "resume"));
-    let folder = Path::new(workspace);
-    let refused = if !folder.is_absolute() || !folder.is_dir() {
-        Some(format!(
-            "{workspace} is not a folder on this computer; give its full path."
-        ))
-    } else if !plain(resume) {
-        Some(format!("{resume} is not a session id."))
-    } else {
-        None
+fn meta(agent: &mut Agent, message: &Value) {
+    let shown = match text(message, "state") {
+        "waiting" => "waiting",
+        "working" => "working",
+        _ => "idle",
     };
-    if let Some(problem) = refused {
-        if let Some(entry) = state.phones.get(&phone) {
-            send(&entry.outbox, &error(&problem));
-        }
-        return None;
+    let said = text(message, "said");
+    if agent.shown != shown || agent.said != said {
+        agent.touched = now();
     }
-    state.next += 1;
-    let ticket = format!("t{}-{}", phone, state.next);
-    state.tickets.insert(ticket.clone(), phone);
-    Some(Start {
-        phone,
-        workspace: workspace.to_string(),
-        ticket,
-        resume: resume.to_string(),
-    })
+    agent.title = text(message, "title").to_string();
+    agent.model = text(message, "model").to_string();
+    agent.said = said.to_string();
+    agent.outcome = text(message, "outcome").to_string();
+    agent.busy = message.get("busy") == Some(&Value::Bool(true));
+    agent.shown = shown.to_string();
 }
 
 #[cfg(test)]

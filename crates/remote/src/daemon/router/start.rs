@@ -1,0 +1,67 @@
+use std::path::Path;
+
+use json::Value;
+
+use super::Start;
+use super::state::{State, error, send};
+use crate::value::{object, string, text};
+
+const LONGEST_PROMPT: usize = 20_000;
+
+fn plain(id: &str) -> bool {
+    id.len() <= 200
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+pub(super) fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start> {
+    let (workspace, resume) = (text(body, "workspace"), text(body, "resume"));
+    let prompt = text(body, "prompt").trim();
+    let folder = Path::new(workspace);
+    let refused = if !folder.is_absolute() || !folder.is_dir() {
+        Some(format!(
+            "{workspace} is not a folder on this computer; give its full path."
+        ))
+    } else if !plain(resume) {
+        Some(format!("{resume} is not a session id."))
+    } else if prompt.chars().count() > LONGEST_PROMPT || prompt.contains('\0') {
+        Some(format!(
+            "A task can hold up to {LONGEST_PROMPT} characters and no NUL; shorten it."
+        ))
+    } else {
+        None
+    };
+    if let Some(problem) = refused {
+        if let Some(entry) = state.phones.get(&phone) {
+            send(&entry.outbox, &error(&problem));
+        }
+        return None;
+    }
+    state.next += 1;
+    let ticket = format!("t{}-{}", phone, state.next);
+    state.tickets.insert(ticket.clone(), phone);
+    Some(Start {
+        phone,
+        workspace: workspace.to_string(),
+        ticket,
+        resume: resume.to_string(),
+        prompt: prompt.to_string(),
+    })
+}
+
+pub(super) fn say(state: &State, phone: u64, body: &Value) {
+    let (session, said) = (text(body, "session"), text(body, "text").trim());
+    let problem = if state.agent(session).is_none() {
+        "That session is gone; pick another one."
+    } else if said.is_empty() || said.chars().count() > LONGEST_PROMPT {
+        "Write a reply of up to 20000 characters."
+    } else {
+        let told = object(vec![("type", string("say")), ("text", string(said))]);
+        state.tell_agent(session, &told);
+        return;
+    };
+    if let Some(entry) = state.phones.get(&phone) {
+        send(&entry.outbox, &error(problem));
+    }
+}

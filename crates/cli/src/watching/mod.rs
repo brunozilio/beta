@@ -11,7 +11,7 @@ use std::time::Duration;
 use ui::terminal::Out;
 
 pub use scheduler::start;
-pub use view::{replay, view};
+pub use view::{CLEAR, Driving, drive, replay, view};
 
 pub const RUN: &str = "BETA_WATCH_RUN";
 pub const RUN_IDLE: Duration = Duration::from_secs(30 * 60);

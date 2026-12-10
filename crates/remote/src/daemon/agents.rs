@@ -112,8 +112,8 @@ fn session(
     if !reply(socket, &object(vec![("type", string("registered"))])) {
         return;
     }
-    let id = match agents.router.agent_register(hello, outbox) {
-        Ok(id) => id,
+    let (id, serial) = match agents.router.agent_register(hello, outbox) {
+        Ok(registered) => registered,
         Err(problem) => {
             reply(
                 socket,
@@ -131,7 +131,7 @@ fn session(
             agents.router.agent_said(&id, &message);
         }
     }
-    agents.router.agent_unlink(&id);
+    agents.router.agent_unlink(&id, serial);
     let _ = socket.shutdown(Shutdown::Both);
 }
 

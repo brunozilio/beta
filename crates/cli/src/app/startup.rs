@@ -1,3 +1,4 @@
+use super::begin::{begin, shown};
 use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
 use super::workspace::{self, Prepared, prepare};
@@ -246,7 +247,7 @@ fn open(started: Started) -> Result<(), String> {
     let mut session = Session::open(parts, &host)?;
     session.add_hooks(&hooks)?;
     screen.follow(session.mode());
-    let remote = Phone::new(&screen, &host.home);
+    let remote = Phone::new(&screen, &host.home, started);
     let app = App::new(
         &screen,
         &host,
@@ -262,38 +263,6 @@ fn open(started: Started) -> Result<(), String> {
         &remote,
         (&host.root, notes),
     )
-}
-
-fn shown(started: Started, proxy: Option<String>, problems: Vec<String>) -> Vec<String> {
-    match started {
-        Started::Terminal => proxy.into_iter().chain(problems).collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn begin(
-    mut repl: Repl<'_, Out>,
-    started: Started,
-    remote: &Phone<Out>,
-    (root, mut notes): (&str, Vec<String>),
-) -> Result<(), String> {
-    match started {
-        Started::Agent => return repl.app.session.detached(&phone::task()),
-        Started::Phone => {
-            crate::watching::resumed(&mut repl)?;
-            phone::join(remote, &mut repl.app)?;
-        }
-        Started::Terminal => {
-            let files = repl.app.host.files;
-            notes.extend(crate::watching::awaken(files, &repl.app.host.home));
-        }
-        Started::Daemon => {}
-    }
-    repl.welcome(root, &notes)?;
-    if started == Started::Phone {
-        crate::watching::opened(&mut repl)?;
-    }
-    repl.repl()
 }
 
 #[cfg(test)]

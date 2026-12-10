@@ -5,6 +5,7 @@ pub mod complete;
 mod dialog;
 pub mod diffview;
 pub mod editor;
+pub mod fleet;
 pub mod gauge;
 pub mod keys;
 pub mod live;

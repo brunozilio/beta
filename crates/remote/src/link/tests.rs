@@ -1,4 +1,5 @@
 use super::*;
+use crate::value::{text, whole};
 use std::sync::mpsc::{Receiver, channel};
 
 fn linked(headless: bool) -> (Link, Receiver<String>, Arc<Mutex<Vec<Phone>>>) {
@@ -137,4 +138,29 @@ fn leaving_ending_and_unlinking_are_told() {
     assert_eq!(taken(&seen), [Phone::Left { phone: 2 }]);
     assert!(!link.linked());
     assert!(inbox.try_iter().any(|line| line == CLOSE));
+}
+
+#[test]
+fn back_goes_to_one_phone_and_release_asks_the_daemon_to_close_the_phones() {
+    let (link, inbox, _seen) = linked(false);
+    link.back(7);
+    link.release();
+    let sent = lines(&inbox);
+    assert_eq!(text(&sent[0], "type"), "out");
+    assert_eq!(whole(&sent[0], "to"), Some(7));
+    assert_eq!(text(sent[0].get("body").unwrap(), "type"), "back");
+    assert_eq!(text(&sent[1], "type"), "release");
+}
+
+#[test]
+fn a_reply_from_the_sessions_list_is_heard_as_text_to_run() {
+    let (link, _inbox, seen) = linked(false);
+    link.receive(r#"{"type":"say","text":"yes, go on"}"#);
+    link.receive(r#"{"type":"say","text":""}"#);
+    assert_eq!(
+        taken(&seen),
+        [Phone::Said {
+            text: "yes, go on".into()
+        }]
+    );
 }

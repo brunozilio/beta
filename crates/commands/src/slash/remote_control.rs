@@ -19,7 +19,7 @@ impl Command for RemoteControl {
             Entry::new("start", "put this session on the phone"),
             Entry::new("connect", "show the QR code to connect a phone"),
             Entry::new("disconnect", "disconnect this session from the phone"),
-            Entry::new("stop", "stop the remote daemon"),
+            Entry::new("stop", "turn remote control off"),
         ])
     }
 

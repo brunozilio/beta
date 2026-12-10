@@ -8,25 +8,38 @@ use std::time::{Duration, Instant};
 use json::Value;
 
 use super::client::dial;
-use crate::value::{kind, number, object, string, text};
+use crate::value::{kind, number, object, string, text, whole};
 
 const START_WAIT: Duration = Duration::from_secs(20);
 const LIST_WAIT: Duration = Duration::from_secs(3);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Listed {
     pub id: String,
     pub title: String,
     pub workspace: String,
     pub state: String,
+    pub origin: String,
+    pub said: String,
+    pub outcome: String,
+    pub touched: u64,
+    pub ended: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Seen {
     Screen(String),
+    Sessions(Vec<Listed>),
+    Back,
     Closed,
     Problem(String),
     Quiet,
+}
+
+pub struct Task<'a> {
+    pub workspace: &'a str,
+    pub resume: &'a str,
+    pub prompt: &'a str,
 }
 
 pub struct Viewer {
@@ -35,15 +48,36 @@ pub struct Viewer {
     open: String,
 }
 
-fn listed(value: &Value) -> Vec<Listed> {
-    let sessions = value.get("sessions").and_then(Value::as_array);
-    let each = |session: &Value| Listed {
+fn entry(session: &Value, ended: bool) -> Listed {
+    let touched = if ended { "at" } else { "touched" };
+    Listed {
         id: text(session, "id").to_string(),
         title: text(session, "title").to_string(),
         workspace: text(session, "workspace").to_string(),
-        state: text(session, "state").to_string(),
+        state: if ended {
+            "ended"
+        } else {
+            text(session, "state")
+        }
+        .to_string(),
+        origin: text(session, "origin").to_string(),
+        said: text(session, "said").to_string(),
+        outcome: text(session, "outcome").to_string(),
+        touched: whole(session, touched).unwrap_or(0),
+        ended,
+    }
+}
+
+fn listed(value: &Value) -> Vec<Listed> {
+    let part = |key: &str, ended: bool| {
+        let list = value.get(key).and_then(Value::as_array).unwrap_or_default();
+        list.iter()
+            .map(|session| entry(session, ended))
+            .collect::<Vec<_>>()
     };
-    sessions.unwrap_or_default().iter().map(each).collect()
+    let mut all = part("sessions", false);
+    all.extend(part("ended", true));
+    all
 }
 
 impl Viewer {
@@ -99,17 +133,63 @@ impl Viewer {
     }
 
     pub fn sessions(&self) -> Result<Vec<Listed>, String> {
+        let all = self.everything()?;
+        Ok(all.into_iter().filter(|each| !each.ended).collect())
+    }
+
+    pub fn everything(&self) -> Result<Vec<Listed>, String> {
         Ok(listed(&self.wait("sessions", LIST_WAIT)?))
     }
 
     pub fn reopen(&self, workspace: &str, session: &str) -> Result<String, String> {
+        self.start(&Task {
+            workspace,
+            resume: session,
+            prompt: "",
+        })?;
+        self.started()
+    }
+
+    pub fn start(&self, task: &Task) -> Result<(), String> {
         self.send(&object(vec![
             ("type", string("start")),
-            ("workspace", string(workspace)),
-            ("resume", string(session)),
-        ]))?;
+            ("workspace", string(task.workspace)),
+            ("resume", string(task.resume)),
+            ("prompt", string(task.prompt)),
+        ]))
+    }
+
+    pub fn started(&self) -> Result<String, String> {
         let started = self.wait("started", START_WAIT)?;
         Ok(text(&started, "session").to_string())
+    }
+
+    pub fn say(&self, session: &str, said: &str) -> Result<(), String> {
+        self.send(&object(vec![
+            ("type", string("say")),
+            ("session", string(session)),
+            ("text", string(said)),
+        ]))
+    }
+
+    pub fn end(&self, session: &str) -> Result<(), String> {
+        self.about("end", session)
+    }
+
+    pub fn forget(&self, session: &str) -> Result<(), String> {
+        self.about("forget", session)
+    }
+
+    fn about(&self, kind: &str, session: &str) -> Result<(), String> {
+        self.send(&object(vec![
+            ("type", string(kind)),
+            ("session", string(session)),
+        ]))
+    }
+
+    pub fn close(&mut self) -> Result<(), String> {
+        self.open.clear();
+        self.send(&object(vec![("type", string("close"))]))
     }
 
     pub fn open(&mut self, session: &str, (columns, rows): (usize, usize)) -> Result<(), String> {
@@ -146,6 +226,8 @@ impl Viewer {
         let ours = text(&value, "session") == self.open;
         match kind(&value) {
             "screen" if ours => Seen::Screen(text(&value, "data").to_string()),
+            "back" if ours => Seen::Back,
+            "sessions" => Seen::Sessions(listed(&value)),
             "closed" if ours => Seen::Closed,
             "error" => Seen::Problem(text(&value, "text").to_string()),
             _ => Seen::Quiet,
@@ -164,19 +246,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_listing_reads_each_session_and_its_state() {
+    fn a_listing_reads_each_live_session_and_then_the_ended_ones() {
         let value = json::parse(
-            r#"{"type":"sessions","sessions":[{"id":"s1","title":"API errors","workspace":"/w","state":"waiting"}]}"#,
+            r#"{"type":"sessions","sessions":[{"id":"s1","title":"API errors","workspace":"/w","state":"waiting","origin":"phone","said":"Which env?","outcome":"needs input","touched":5}],"ended":[{"id":"s0","title":"Old","workspace":"/w","said":"Fixed it","outcome":"completed","at":3}]}"#,
         )
         .unwrap();
         assert_eq!(
             listed(&value),
-            vec![Listed {
-                id: "s1".into(),
-                title: "API errors".into(),
-                workspace: "/w".into(),
-                state: "waiting".into(),
-            }]
+            vec![
+                Listed {
+                    id: "s1".into(),
+                    title: "API errors".into(),
+                    workspace: "/w".into(),
+                    state: "waiting".into(),
+                    origin: "phone".into(),
+                    said: "Which env?".into(),
+                    outcome: "needs input".into(),
+                    touched: 5,
+                    ended: false,
+                },
+                Listed {
+                    id: "s0".into(),
+                    title: "Old".into(),
+                    workspace: "/w".into(),
+                    state: "ended".into(),
+                    said: "Fixed it".into(),
+                    outcome: "completed".into(),
+                    touched: 3,
+                    ended: true,
+                    ..Listed::default()
+                },
+            ]
         );
         assert!(listed(&Value::Null).is_empty());
     }

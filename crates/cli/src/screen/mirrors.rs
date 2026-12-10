@@ -78,6 +78,7 @@ impl<W: Write> Clone for Mirror<W> {
 
 pub struct Mirrors<W: Write> {
     pub stage: Mutex<Stage>,
+    pub said: Mutex<Vec<String>>,
     list: Mutex<Vec<Mirror<W>>>,
     wiring: OnceLock<(Outlet<W>, Board)>,
 }
@@ -86,6 +87,7 @@ impl<W: Write> Default for Mirrors<W> {
     fn default() -> Self {
         Mirrors {
             stage: Mutex::new(Stage::default()),
+            said: Mutex::new(Vec::new()),
             list: Mutex::new(Vec::new()),
             wiring: OnceLock::new(),
         }
@@ -138,6 +140,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
                 }
                 list.retain(|each| each.phone != phone);
             }
+            Phone::Said { text } => lock(&self.said).push(text),
         }
     }
 

@@ -83,7 +83,7 @@ const NO_IMAGE: &str = "No image in the clipboard";
 
 const REMOTE_CONSOLE: &str = "BETA_CONSOLE";
 
-const FRAMES: [&str; 10] = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
+pub(crate) const FRAMES: [&str; 10] = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
 
 const VERBS: [&str; 7] = [
     "Thinking",
@@ -138,6 +138,7 @@ pub enum Event {
     Line(String),
     CycleMode(usize),
     Rewind,
+    Sessions,
     Unqueue,
     Interrupt,
     Eof,

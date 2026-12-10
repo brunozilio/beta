@@ -80,6 +80,7 @@ pub struct Session<'a> {
     insights: insights::Insights,
     told: told::Told,
     message: Scope,
+    background: bool,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -122,6 +123,7 @@ impl<'a> Session<'a> {
             insights: insights::Insights::default(),
             told: told::Told::fresh(),
             message: Scope::default(),
+            background: false,
         };
         session.clear();
         Ok(session)

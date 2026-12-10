@@ -1158,3 +1158,12 @@ fn a_dialog_answered_during_a_turn_goes_away_at_once() {
     assert_eq!(term.choose("Allow?", &[], &["Yes", "No"]), Ok(Some(0)));
     assert!(!term.frame().iter().any(|row| row.contains("Allow?")));
 }
+
+#[test]
+fn the_left_arrow_on_an_empty_line_asks_for_the_sessions_and_otherwise_moves_the_cursor() {
+    let mut term = quiet();
+    assert_eq!(term.on_key(Key::Left), Some(Event::Sessions));
+    type_text(&mut term, "ab");
+    assert_eq!(term.on_key(Key::Left), None);
+    assert_eq!(term.line.cursor, 1);
+}

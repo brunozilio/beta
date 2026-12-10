@@ -20,6 +20,10 @@ impl<W: Write + Send + 'static> Screen<W> {
         lock(&self.ui).lent_key(wait)
     }
 
+    pub fn lent_theme(&self) -> ui::theme::Theme {
+        *lock(&self.ui).theme()
+    }
+
     pub fn take_back(&self) -> Result<(), String> {
         lock(&self.ui).take_back()
     }
