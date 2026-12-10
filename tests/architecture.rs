@@ -58,6 +58,47 @@ const PLAIN_FILES: [&str; 7] = [
 ];
 const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflows"];
 
+const FILE_LINES: usize = 300;
+const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
+const TEST_ONLY_FOLDER: &str = "crates/testkit/";
+const OVERSIZED: [&str; 35] = [
+    "crates/browser/src/find.rs",
+    "crates/browser/src/host.rs",
+    "crates/browser/src/hub.rs",
+    "crates/browser/src/spec.rs",
+    "crates/harness/src/engine.rs",
+    "crates/harness/src/session.rs",
+    "crates/httpd/src/lib.rs",
+    "crates/json/src/lib.rs",
+    "crates/llm/src/antigravity.rs",
+    "crates/llm/src/chatgpt.rs",
+    "crates/llm/src/claude.rs",
+    "crates/llm/src/copilot.rs",
+    "crates/llm/src/grok.rs",
+    "crates/llm/src/kiro/mod.rs",
+    "crates/llm/src/support/host.rs",
+    "crates/llm/src/wires/chat.rs",
+    "crates/llm/src/wires/cloud_code.rs",
+    "crates/llm/src/wires/event_stream.rs",
+    "crates/llm/src/wires/messages.rs",
+    "crates/llm/src/wires/responses.rs",
+    "crates/local/src/callback.rs",
+    "crates/toml/src/lib.rs",
+    "crates/ui/src/dialog.rs",
+    "crates/ui/src/diffview.rs",
+    "crates/ui/src/keys.rs",
+    "crates/ui/src/syntax.rs",
+    "crates/ui/src/terminal/draw.rs",
+    "crates/ui/src/terminal/input.rs",
+    "crates/ui/src/terminal/mod.rs",
+    "crates/ui/src/theme.rs",
+    "src/app.rs",
+    "src/commands.rs",
+    "src/connectors.rs",
+    "src/mock.rs",
+    "src/tools/connector.rs",
+];
+
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
@@ -413,6 +454,45 @@ fn comments_are_found_and_text_that_looks_like_one_is_not() {
     assert_eq!(hash_comment("#!/bin/sh\necho \"# no\" '#'\n"), None);
     assert_eq!(hash_comment("a = 1\nb = 2 # note\n"), Some(2));
     assert_eq!(hash_comment("a = 1\n#!/bin/sh\n"), Some(2));
+}
+
+fn test_only(path: &Path) -> bool {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned());
+    name.is_some_and(|name| TEST_ONLY_FILES.contains(&name.as_str()))
+        || relative(path).starts_with(TEST_ONLY_FOLDER)
+}
+
+fn production_lines(path: &Path) -> usize {
+    production(&read(path)).lines().count()
+}
+
+#[test]
+fn no_production_file_grows_past_the_line_limit() {
+    let oversized: Vec<String> = all_sources()
+        .iter()
+        .filter(|path| !test_only(path) && production_lines(path) > FILE_LINES)
+        .map(|path| relative(path))
+        .filter(|path| !OVERSIZED.contains(&path.as_str()))
+        .collect();
+    assert!(
+        oversized.is_empty(),
+        "split each file into modules of one responsibility, at most {FILE_LINES} lines before the tests: {oversized:?}"
+    );
+}
+
+#[test]
+fn the_oversized_list_only_shrinks() {
+    let settled: Vec<&str> = OVERSIZED
+        .iter()
+        .copied()
+        .filter(|file| production_lines(&root().join(file)) <= FILE_LINES)
+        .collect();
+    assert!(
+        settled.is_empty(),
+        "remove these files from OVERSIZED, they fit the limit now: {settled:?}"
+    );
 }
 
 #[test]
