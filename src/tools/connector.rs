@@ -16,6 +16,7 @@ const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 pub enum Kind {
     Rest,
     Mcp,
+    Browser,
 }
 
 impl Kind {
@@ -23,6 +24,7 @@ impl Kind {
         match self {
             Kind::Rest => "REST",
             Kind::Mcp => "MCP",
+            Kind::Browser => "BROWSER",
         }
     }
 }
@@ -69,6 +71,7 @@ pub struct Service {
     pub headers: Result<Vec<(String, String)>, String>,
     pub keys: Option<Keys>,
     pub signs_in: bool,
+    pub header: String,
     pub grant: Option<Grant>,
     pub store: String,
 }
@@ -200,9 +203,10 @@ pub fn service(
     let kind = match field(value, "kind") {
         "" | "rest" => Kind::Rest,
         "mcp" => Kind::Mcp,
+        "browser" => Kind::Browser,
         other => {
             return Err(format!(
-                "the connector {name} has the kind `{other}`; use rest or mcp"
+                "the connector {name} has the kind `{other}`; use rest, mcp or browser"
             ));
         }
     };
@@ -225,6 +229,7 @@ pub fn service(
         headers: headers(value, variable).and_then(|found| keys(value, variable).map(|_| found)),
         keys: keys(value, variable).ok().flatten(),
         signs_in: field(value, "auth") == "grant",
+        header: field(value, "header").to_string(),
         grant: None,
         store: String::new(),
     })
@@ -287,11 +292,14 @@ fn found(services: &Shared, name: &str, kind: Kind) -> Result<Service, String> {
     let known = services.iter().find(|each| each.name == name);
     let service =
         known.ok_or_else(|| format!("there is no service named {name}. {}", listing(&services)))?;
-    let other = match kind {
-        Kind::Rest => {
+    let other = match service.kind {
+        Kind::Mcp => {
             "it is an MCP server: list its tools with connector_get and use connector_call"
         }
-        Kind::Mcp => "it is a REST service: use connector_get and connector_post with a path",
+        Kind::Rest => "it is a REST service: use connector_get and connector_post with a path",
+        Kind::Browser => {
+            "it is reached through the browser: load the browser_tools skill and open its links there"
+        }
     };
     match service.kind == kind {
         true => Ok(service.clone()),
@@ -367,12 +375,13 @@ fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, Stri
         .clone()
         .map_err(|why| format!("{} cannot be reached: {why}", service.name))?;
     match (&service.grant, service.signs_in) {
-        (Some(grant), true) => {
+        (Some(grant), true) if service.header.is_empty() => {
             headers.push((
                 "Authorization".to_string(),
                 format!("Bearer {}", grant.access),
             ));
         }
+        (Some(grant), true) => headers.push((service.header.clone(), grant.access.clone())),
         (None, true) => {
             return Err(format!(
                 "{} is not signed in; the person connects it again with /connector",
@@ -443,6 +452,12 @@ impl Tool for ConnectorGet {
         let name = field(input, "service");
         if name.is_empty() {
             return Ok(listing(&self.services.borrow()));
+        }
+        if let Ok(place) = found(&self.services, name, Kind::Browser) {
+            return Ok(format!(
+                "{name} is reached through the person's browser, not by HTTP. Load the browser_tools skill, then open its links in a new tab of your group.\n{}",
+                place.about
+            ));
         }
         if let Ok(server) = current(ctx, &self.services, name, Kind::Mcp) {
             let tools = offered(ctx.http, &server)?;
@@ -903,5 +918,40 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(kept.access, "new");
+    }
+
+    #[test]
+    fn a_service_reached_through_the_browser_says_how_and_refuses_http_calls() {
+        let config = r#"{"connectors":[
+            {"name":"figma","kind":"browser","url":"https://www.figma.com","about":"Open the file link."},
+            {"name":"sonar","url":"https://sonar.test","auth":"grant","header":"X-Key"}]}"#;
+        let rig = Rig::new().with_file("/home/config.json", config);
+        let held = Grant {
+            access: "typed".to_string(),
+            ..Grant::default()
+        };
+        grant::keep(&rig.files, "/home/grants.json", "sonar", Some(&held)).unwrap();
+        let rig = rig.http_says(200, "{}");
+        let services = load(&rig.files, "/home/config.json", &variable).unwrap();
+        let tools = tools(&Rc::new(RefCell::new(services)));
+        let said = tools[0]
+            .run(&rig.ctx(), &args(r#"{"service":"figma"}"#))
+            .unwrap();
+        assert!(said.contains("browser_tools") && said.contains("Open the file link."));
+        let post = args(r#"{"service":"figma","path":"/x","body":"{}"}"#);
+        assert!(
+            tools[1]
+                .run(&rig.ctx(), &post)
+                .unwrap_err()
+                .contains("through the browser")
+        );
+        let listed = tools[0].run(&rig.ctx(), &args("{}")).unwrap();
+        assert!(listed.contains("- figma (BROWSER)"));
+        tools[0]
+            .run(&rig.ctx(), &args(r#"{"service":"sonar","path":"/api/x"}"#))
+            .unwrap();
+        let calls = rig.http.calls.lock().unwrap();
+        assert!(calls[0].1.contains(&("X-Key".into(), "typed".into())));
+        assert_eq!(calls.len(), 1);
     }
 }
