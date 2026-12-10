@@ -52,7 +52,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 
 | Layer | Crates | May depend on |
 |---|---|---|
-| Leaves | `json`, `encoding`, `sys`, `httpd`, `ws` | nothing; `ws` on `encoding` |
+| Leaves | `json`, `encoding`, `regex`, `sys`, `httpd`, `ws` | nothing; `ws` on `encoding` |
 | Formats | `toml` | `json` |
 | Contracts | `sdk` | `json` |
 | Core | `runtime`, `harness` | `sdk`, `json`, and `harness` on `runtime` |
