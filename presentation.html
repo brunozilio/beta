@@ -79,6 +79,7 @@ ul.list li::before{content:"";position:absolute;left:2px;top:41px;width:8px;heig
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);column-gap:56px;row-gap:72px}
 .grid3 p{font-size:24px;line-height:1.4;margin:18px 0 0}
 .def{font-size:24px;color:var(--text);margin:-4px 0 64px;max-width:1300px}
+table.tight td{padding:13px 18px 13px 0}
 </style>
 <style media="print">
 @page{size:1600px 900px;margin:0}
@@ -111,11 +112,11 @@ html,body{height:auto;overflow:visible;background:#fff}
   <h2>Agentes executam o trabalho repetitivo; as pessoas mantêm todas as decisões</h2>
   <div class="rule"></div>
   <div class="summary">
-    <div>Um fluxo único</div><div>Sete etapas levam a demanda da ideia ao pull request e à validação em homologação.</div>
+    <div>Um fluxo único</div><div>Sete etapas levam a demanda da ideia à homologação; incidentes voltam como bugs.</div>
     <div>Rigor pelo risco</div><div>A nota CIRK de cada tarefa define portões e revisores; o merge é sempre de uma pessoa.</div>
-    <div>Qualidade antes do PR</div><div>Testes escritos e travados antes do código; revisores independentes em outro modelo.</div>
-    <div>Melhoria contínua</div><div>A retro semanal mede o fluxo e transforma erros repetidos em testes e regras.</div>
-    <div>Limites garantidos</div><div>O agente não aprova, não faz merge, não altera testes aprovados e não vê credenciais.</div>
+    <div>Qualidade antes do PR</div><div>Testes travados antes do código, mutação nas linhas alteradas e revisores em outro modelo.</div>
+    <div>Melhoria contínua</div><div>A retro semanal mede fluxo e custo por mudança e transforma erros repetidos em regras.</div>
+    <div>Limites garantidos</div><div>Não aprova nem faz merge, não muda testes travados nem vê credenciais; em produção só lê.</div>
     <div>Ferramentas atuais</div><div>Jira, Zephyr e GitHub. A esteira de DevSecOps não muda.</div>
   </div>
   <div class="foot"><span></span><span class="pg"></span></div>
@@ -194,20 +195,29 @@ html,body{height:auto;overflow:visible;background:#fff}
   <div class="foot"><span>Nota: uma falha volta para a tarefa de origem, nunca é corrigida na release.</span><span class="pg"></span></div>
 </section>
 
+<section class="slide" data-title="Operação">
+  <p class="tracker">Operação</p>
+  <h2>Em produção, o agente vigia e investiga; quem está de plantão decide</h2>
+  <div class="rule"></div>
+  <div class="flow" data-flow="operar"></div>
+  <div class="foot"><span>Nota: o agente nunca corrige, reinicia, escala, faz rollback ou roda runbook. O bug segue o fluxo normal a partir da etapa 1.</span><span class="pg"></span></div>
+</section>
+
 <section class="slide" data-title="Agentes">
   <p class="tracker">Agentes</p>
   <h2>Cada agente tem uma função e um limite explícito</h2>
   <div class="rule"></div>
-  <table>
+  <table class="tight">
     <tr><th>Etapa</th><th>Agente</th><th>Faz</th><th>Nunca</th></tr>
     <tr><td class="n">0</td><td class="k">Redator de histórias</td><td>Redige a história com o PO</td><td class="no">Envia ao Jira sem aprovação</td></tr>
     <tr><td class="n">1</td><td class="k">Especificador</td><td>Escreve a spec da mudança</td><td class="no">Preenche lacunas com suposições</td></tr>
     <tr><td class="n">2</td><td class="k">Analista de testes</td><td>Escreve e registra os cenários</td><td class="no">Libera código sem o QA</td></tr>
     <tr><td class="n">2</td><td class="k">Automatizador</td><td>Escreve os testes antes do código e prova que falham</td><td class="no">Enfraquece um cenário</td></tr>
-    <tr><td class="n">3</td><td class="k">Construtor</td><td>Faz os testes travados passarem</td><td class="no">Altera um teste aprovado</td></tr>
+    <tr><td class="n">3</td><td class="k">Construtor</td><td>Faz os testes travados passarem e mata os mutantes</td><td class="no">Altera um teste aprovado</td></tr>
     <tr><td class="n">4</td><td class="k">Revisores (1 a 3)</td><td>Revisam spec, qualidade e segurança, em outro modelo</td><td class="no">Veem a conversa do autor</td></tr>
     <tr><td class="n">5</td><td class="k">Entregador</td><td>Abre o PR e corrige a esteira</td><td class="no">Aprova ou faz merge</td></tr>
     <tr><td class="n">6</td><td class="k">Validador</td><td>Roda os cenários em HINT</td><td class="no">Aprova a release</td></tr>
+    <tr><td class="n">Op</td><td class="k">SRE</td><td>Lê logs, métricas e deploys e aponta a causa</td><td class="no">Corrige ou faz rollback</td></tr>
   </table>
   <div class="foot"><span></span><span class="pg"></span></div>
 </section>
@@ -256,6 +266,7 @@ html,body{height:auto;overflow:visible;background:#fff}
         <li>A nota CIRK define portões e revisores</li>
         <li>Testes escritos antes do código e travados</li>
         <li>Lacunas viram perguntas, não suposições</li>
+        <li>Todo mutante vivo nas linhas alteradas ganha um teste ou uma justificativa</li>
       </ul>
     </div>
     <div>
@@ -282,9 +293,36 @@ html,body{height:auto;overflow:visible;background:#fff}
     <div><h3>Credenciais</h3><p>Nunca aparecem na conversa nem nos comandos.</p></div>
     <div><h3>Freios</h3><p>Para após falhas seguidas, excesso de passos ou repetição.</p></div>
     <div><h3>Verificação</h3><p>Testes aprovados ficam travados; só declara “pronto” depois de rodá-los.</p></div>
-    <div><h3>Rastreabilidade</h3><p>Custo, tempo e modelo de cada passo ficam registrados.</p></div>
+    <div><h3>Rastreabilidade</h3><p>Custo, tempo e modelo de cada passo ficam registrados e somados por tarefa.</p></div>
   </div>
   <div class="foot"><span></span><span class="pg"></span></div>
+</section>
+
+<section class="slide" data-title="Repositório do time">
+  <p class="tracker">Repositório do time</p>
+  <h2>Um repositório do time guarda o processo; cada serviço mantém sua esteira</h2>
+  <div class="rule"></div>
+  <div class="cols">
+    <div>
+      <h3>Repositório raiz do produto</h3>
+      <ul class="list">
+        <li>Skills, agentes e conectores do time, versionados</li>
+        <li>A spec de cada tarefa, uma vez só, e o arquivo das entregues</li>
+        <li>A descrição viva de cada serviço e as faixas de produção</li>
+        <li>O AGENTS.md com as regras que todos seguem</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Repositórios dos serviços</h3>
+      <ul class="list">
+        <li>Submódulos sempre na ponta da branch de integração</li>
+        <li>Cada um com sua esteira e seu deploy</li>
+        <li>Um PR por repositório, na ordem de merge da spec</li>
+        <li>Cada PR entra e sobe sozinho sem quebrar os outros</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Nota: a configuração do time só muda por pull request; o agente nunca a altera no código principal.</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Ferramentas">
@@ -297,7 +335,8 @@ html,body{height:auto;overflow:visible;background:#fff}
     <tr><td class="k">Zephyr</td><td>Casos de teste e resultados</td><td>Leitura e escrita</td></tr>
     <tr><td class="k">GitHub</td><td>Pull requests e esteira</td><td>Leitura e escrita</td></tr>
     <tr><td class="k">Confluence e Figma</td><td>Contexto da história</td><td>Leitura</td></tr>
-    <tr><td class="k">Sonar, Veracode e Datadog</td><td>Qualidade, segurança e observabilidade</td><td>Leitura</td></tr>
+    <tr><td class="k">Sonar e Veracode</td><td>Qualidade e segurança</td><td>Leitura</td></tr>
+    <tr><td class="k">Datadog e AWS</td><td>Logs, métricas, traces e deploys de produção</td><td>Leitura</td></tr>
   </table>
   <div class="foot"><span>Nota: no Zephyr, as evidências são registradas em texto; a API do Zephyr Cloud não aceita anexos.</span><span class="pg"></span></div>
 </section>
@@ -321,6 +360,7 @@ html,body{height:auto;overflow:visible;background:#fff}
         <li>Tempo do primeiro commit ao merge</li>
         <li>Rodadas de revisão, correções de esteira e retrabalho</li>
         <li>Defeitos escapados em HINT, nunca por pessoa</li>
+        <li>Custo de IA por mudança aceita</li>
       </ul>
     </div>
   </div>
@@ -336,8 +376,9 @@ html,body{height:auto;overflow:visible;background:#fff}
     <tr><td class="n">1</td><td class="k">Medir a linha de base com o /retro</td><td>As quatro semanas antes do piloto como comparação</td></tr>
     <tr><td class="n">2</td><td class="k">Piloto: uma tarefa nos 5 repositórios do produto</td><td>Fluxo de ponta a ponta com vários PRs em ordem</td></tr>
     <tr><td class="n">3</td><td class="k">Retrospectiva semanal de harness</td><td>Cada erro repetido vira teste, linter ou regra</td></tr>
-    <tr><td class="n">4</td><td class="k">Integrar Helix, HEXT e PROD</td><td>Fluxo completo até produção</td></tr>
-    <tr><td class="n">5</td><td class="k">Escalar só com critérios</td><td>Métricas estáveis e onde o agente erra conhecido</td></tr>
+    <tr><td class="n">4</td><td class="k">Definir as faixas e ligar o vigia</td><td>Incidentes viram bugs com teste de regressão</td></tr>
+    <tr><td class="n">5</td><td class="k">Helix, HEXT, PROD e sandbox em contêiner</td><td>Fluxo completo até produção, na próxima fase</td></tr>
+    <tr><td class="n">6</td><td class="k">Escalar só com critérios</td><td>Métricas estáveis e onde o agente erra conhecido</td></tr>
   </table>
   <div class="foot"><span></span><span class="pg"></span></div>
 </section>
@@ -400,6 +441,18 @@ const FLOWS = {
       {c:6, l:"s", t:"Helix, HEXT e PROD", f:"Próxima fase"}
     ],
     refs: [{c:1, t:"GitHub"}, {c:4, t:"Zephyr"}]
+  },
+  operar: {
+    steps: [
+      {c:0, l:"s", t:"Sinais de produção"},
+      {c:1, l:"a", t:"Vigia compara com as faixas"},
+      {c:2, l:"a", t:"Investiga só lendo"},
+      {c:3, l:"a", t:"Escreve o bug e o teste de regressão"},
+      {c:4, l:"p", t:"Plantão aprova", g:"Portão do incidente"},
+      {c:5, l:"a", t:"Cria o bug no Jira"},
+      {c:6, l:"p", t:"Bug segue o fluxo", f:"Etapa 1"}
+    ],
+    refs: [{c:2, t:"Datadog · AWS · GitHub"}, {c:5, t:"Jira"}]
   }
 };
 
