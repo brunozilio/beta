@@ -43,7 +43,12 @@ fn tokens(block: &Block) -> u64 {
         Block::Image(_) => return IMAGE_TOKENS,
         Block::Text(text) | Block::Reminder(text) => text.len(),
         Block::ToolUse { name, input, .. } => name.len() + input.to_json().len(),
-        Block::ToolResult { content, .. } => content.len(),
+        Block::ToolResult {
+            content, images, ..
+        } => {
+            let pictures = images.as_ref().map_or(0, Vec::len) as u64;
+            return text_tokens(content.len()) + pictures * IMAGE_TOKENS;
+        }
         Block::Thinking { text, .. } => text.len(),
         Block::Native { item, .. } => item.to_json().len(),
     };
@@ -132,7 +137,7 @@ fn shown(block: &Block) -> Option<String> {
     }
 }
 
-fn head(text: &str, bytes: usize) -> String {
+pub(crate) fn head(text: &str, bytes: usize) -> String {
     if text.len() <= bytes {
         return text.to_string();
     }
@@ -383,5 +388,18 @@ mod tests {
     #[test]
     fn the_estimate_counts_four_bytes_a_token() {
         assert_eq!(estimate(&[user("abcd"), user("abcde")]), 1 + 2);
+    }
+
+    #[test]
+    fn the_estimate_counts_the_images_of_a_tool_result() {
+        let mut shot = result("abcd");
+        if let Block::ToolResult { images, .. } = &mut shot.blocks[0] {
+            let image = sdk::Image {
+                media_type: "image/png".to_string(),
+                data: "AAAA".to_string(),
+            };
+            *images = Some(vec![image]);
+        }
+        assert_eq!(estimate(&[shot]), 1 + 1_500);
     }
 }
