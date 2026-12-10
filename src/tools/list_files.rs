@@ -14,7 +14,7 @@ impl Tool for ListFiles {
     }
 
     fn description(&self) -> &'static str {
-        "List the files and folders in a folder. Skips .git, target and node_modules."
+        "List the files and folders in a folder. Skips .git, target, node_modules and what the .gitignore files ignore."
     }
 
     fn schema(&self) -> Schema {
@@ -41,7 +41,7 @@ impl Tool for ListFiles {
         let depth = args::count(input, "depth")?
             .unwrap_or(1)
             .clamp(1, MAX_DEPTH);
-        let entries = walk(ctx.files, &folder, depth)?;
+        let entries = walk(ctx.files, ctx.root, &folder, depth)?;
         if entries.is_empty() {
             return Ok("(empty folder)".into());
         }

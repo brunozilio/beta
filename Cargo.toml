@@ -39,6 +39,7 @@ path = "src/lib.rs"
 [dependencies]
 encoding = { path = "crates/encoding" }
 json = { path = "crates/json" }
+regex = { path = "crates/regex" }
 sdk = { path = "crates/sdk" }
 sys = { path = "crates/sys" }
 toml = { path = "crates/toml" }
