@@ -1,5 +1,6 @@
 mod frontmatter;
 mod own;
+pub mod settings;
 
 use sdk::ports::Files;
 use sdk::{Agent, Skill};
@@ -96,6 +97,21 @@ pub fn copy(files: &dyn Files, root: &str, names: &[&str]) -> Result<Copied, Str
         copied.written.push(path);
     }
     Ok(copied)
+}
+
+pub fn gathered(files: &dyn Files, folders: &[String]) -> Found {
+    let mut all = Found::default();
+    for folder in folders.iter().rev() {
+        let one = found(files, folder);
+        all.skills = replaced(std::mem::take(&mut all.skills), one.skills, |a, b| {
+            a.name() == b.name()
+        });
+        all.agents = replaced(std::mem::take(&mut all.agents), one.agents, |a, b| {
+            a.name() == b.name()
+        });
+        all.problems.extend(one.problems);
+    }
+    all
 }
 
 pub fn skills(built: Vec<Box<dyn Skill>>, own: Vec<Box<dyn Skill>>) -> Vec<Box<dyn Skill>> {

@@ -83,8 +83,13 @@ O que o time versiona fica em `.beta/`, como o `.claude/` do Claude Code:
 |---|---|
 | `.beta/skills/<nome>/SKILL.md` | uma skill do time, no formato aberto Agent Skills: `name` (igual ao nome da pasta) e `description` no cabeçalho entre `---`, as instruções depois; outros arquivos da pasta ficam ao alcance da skill |
 | `.beta/agents/<nome>.md` | um agente do time: `name`, `description`, `tools`, `tier` (`small`, `explore`, `execute`, `review`), `effort` e `read_only` no cabeçalho, as instruções depois |
+| `.beta/settings.json` | as configurações do time: `connectors`, `hooks`, `environment` e `lsp`, no mesmo formato do `~/.beta/config.json`; tokens só pelo nome da variável |
+| `.beta/settings.local.json` | as mesmas chaves, suas, fora do git |
+| `.beta/hooks/` | os scripts que os hooks chamam, como `./.beta/hooks/check.sh` |
 
-Uma skill ou um agente do time com o mesmo nome de um do `beta` o substitui; os outros se somam. Um arquivo com defeito é ignorado e aparece na abertura com o motivo. `/skills copy` escreve o fluxo atual (as skills de `story` a `retro` e os três revisores) em `.beta/` para o time adaptar, e `/skills copy <nome>` escreve só os nomeados; nenhum dos dois sobrescreve um arquivo que já existe. As mudanças valem na próxima vez que o `beta` abrir.
+Valem o `.beta/` do `<produto>-ai` e o de cada submódulo; num nome repetido vence o do `<produto>-ai`. Uma skill ou um agente do time com o mesmo nome de um do `beta` o substitui; os outros se somam. Um arquivo com defeito é ignorado e aparece na abertura com o motivo. `/skills copy` escreve o fluxo atual (as skills de `story` a `retro` e os três revisores) em `.beta/` para o time adaptar, e `/skills copy <nome>` escreve só os nomeados; nenhum dos dois sobrescreve um arquivo que já existe. As mudanças valem na próxima vez que o `beta` abrir.
+
+As configurações seguem a ordem do Claude Code: `settings.local.json` vence `settings.json`, que vence o seu `~/.beta/config.json`; conectores com o mesmo nome são trocados, hooks e variáveis se somam. Modelo, esforço e logins continuam só seus: outra chave num arquivo do repositório é ignorada com um aviso. Na abertura, o `beta` mostra o que cada repositório traz (conectores com endereço e variável do token, hooks com o comando, variáveis, servidores LSP) e pergunta se você confia. A resposta fica guardada com o hash dos arquivos e dos scripts de `.beta/hooks`: qualquer mudança pergunta de novo, e o que você não aprovou fica de fora. Os hooks de um repositório rodam na pasta dele.
 
 O `.beta/.gitignore` deixa fora do git tudo o que é de trabalho (worktrees, imagens coladas, rascunhos) e deixa entrar `settings.json`, `hooks`, `skills` e `agents`. O agente nunca altera esses arquivos no checkout principal, nem por ferramenta nem por comando: a configuração do time muda num worktree, por pull request.
 
@@ -204,7 +209,7 @@ Em `~/.beta/config.json`, cada hook roda um comando ou um agente num evento (`pr
 }
 ```
 
-O comando recebe na variável `BETA_HOOK_EVENT` o caminho de um JSON com o evento (`event`, `tool`, `args`, `result`, `prompt` ou `answer`). Um comando que sai com erro bloqueia (a saída vira o motivo); um agente bloqueia quando responde começando com `BLOCK`. Os hooks ficam só no arquivo do usuário, nunca no repositório, para um projeto clonado não executar comandos por conta própria.
+O comando recebe na variável `BETA_HOOK_EVENT` o caminho de um JSON com o evento (`event`, `tool`, `args`, `result`, `prompt` ou `answer`). Um comando que sai com erro bloqueia (a saída vira o motivo); um agente bloqueia quando responde começando com `BLOCK`. Um repositório também pode trazer hooks no seu `.beta/settings.json` (veja Repositório do time): eles rodam na pasta do repositório e só depois que você confia neles, para um projeto clonado não executar comandos por conta própria.
 
 ## Navegação de código (LSP)
 

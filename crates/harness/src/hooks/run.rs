@@ -43,7 +43,10 @@ pub fn run(
     let mut context = Vec::new();
     for hook in hooks.iter().filter(|hook| hook.matches(when, tool)) {
         let said = match &hook.action {
-            Action::Command(command) => command_said(place, command, about),
+            Action::Command(command) => {
+                let folder = hook.folder.as_deref().unwrap_or(place.root);
+                command_said(place, folder, command, about)
+            }
             Action::Agent { name, prompt } => agent(name, &format!("{prompt}\n\n{about}")),
         };
         match said {
@@ -59,16 +62,13 @@ pub fn run(
     }
 }
 
-fn command_said(place: &Place, command: &str, about: &str) -> Said {
+fn command_said(place: &Place, folder: &str, command: &str, about: &str) -> Said {
     let path = format!("{}/hook-event.json", place.home);
     if let Err(error) = place.files.write(&path, about) {
         return Said::Blocked(format!("the hook `{command}` could not run: {error}"));
     }
     let env = [(EVENT_VARIABLE, path.as_str())];
-    match place
-        .shell
-        .run_with(command, place.root, HOOK_TIMEOUT_MS, &env)
-    {
+    match place.shell.run_with(command, folder, HOOK_TIMEOUT_MS, &env) {
         Err(error) => Said::Blocked(format!("the hook `{command}` could not run: {error}")),
         Ok(output) if output.status != 0 && output.text.trim().is_empty() => Said::Blocked(
             format!("the hook `{command}` failed with status {}", output.status),
@@ -130,6 +130,18 @@ mod tests {
         assert_eq!(disk.environments(), vec![given]);
         let event = Files::read(&disk, "/home/hook-event.json").unwrap();
         assert!(event.contains("\"event\":\"before_tool\""));
+    }
+
+    #[test]
+    fn a_hook_of_a_repository_runs_in_its_folder_and_the_others_in_the_workspace() {
+        let disk = Memory::default();
+        let set = hooks(
+            r#"[{"on": "stop", "command": "./.beta/hooks/check.sh", "folder": "/work/api"},
+                {"on": "stop", "command": "make check"}]"#,
+        );
+        assert_eq!(set[0].folder.as_deref(), Some("/work/api"));
+        assert_eq!(ran(&disk, &set, When::Stop, None), Said::Quiet);
+        assert_eq!(disk.folders(), vec!["/work/api", "/work"]);
     }
 
     #[test]
