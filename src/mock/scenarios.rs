@@ -1,27 +1,16 @@
-use json::Value;
-use sdk::ports::{Chunks, Head, Headers, Http, Reply};
-use sdk::provider::Access;
-use sdk::{
-    Block, Call, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Kind, Model, Page,
-    Provider, Refusal, Refused, Request, Role, Setting, State, StopReason, Turn, Usage,
-};
-use std::time::Duration;
+use sdk::{Block, Role, Turn};
 
-pub const ID: &str = "mock";
-pub const MODEL: &str = "mock:demo";
-const SCHEME: &str = "mock://";
-
-enum Part {
+pub enum Part {
     Think(&'static str),
     Say(&'static str),
     Call(&'static str, &'static str),
 }
 
-type Reply1 = &'static [Part];
+type Reply = &'static [Part];
 
 pub struct Scenario {
     pub name: &'static str,
-    replies: &'static [Reply1],
+    replies: &'static [Reply],
 }
 
 pub const SCENARIOS: [Scenario; 6] = [
@@ -127,7 +116,7 @@ pub const SCENARIOS: [Scenario; 6] = [
     },
 ];
 
-const HELPER: [Reply1; 2] = [
+const HELPER: [Reply; 2] = [
     &[Part::Call("list_files", r#"{"folder":"."}"#)],
     &[Part::Say(
         "The top level was listed. This is the mock model, so the summary stops here.",
@@ -157,10 +146,10 @@ fn said(turn: &Turn) -> (String, usize) {
     (prompt, step)
 }
 
-fn reply(turn: &Turn) -> Reply1 {
-    const DONE: Reply1 = &[Part::Say("Done.")];
-    const TALK: Reply1 = &[Part::Say(CHAT)];
-    const ASIDE: Reply1 = &[Part::Say(
+pub fn reply(turn: &Turn) -> Reply {
+    const DONE: Reply = &[Part::Say("Done.")];
+    const TALK: Reply = &[Part::Say(CHAT)];
+    const ASIDE: Reply = &[Part::Say(
         "A side answer from the mock model: a real model would answer here from the conversation so far, without tools and without adding to it.",
     )];
     let (prompt, step) = said(turn);
@@ -179,199 +168,6 @@ fn reply(turn: &Turn) -> Reply1 {
         Some(scenario) => scenario.replies.get(step).copied().unwrap_or(DONE),
         None if step == 0 => TALK,
         None => DONE,
-    }
-}
-
-fn line(key: &str, value: Value) -> Value {
-    Value::Object(vec![(key.to_string(), value)])
-}
-
-fn words(key: &str, text: &str, lines: &mut Vec<Value>) {
-    for word in text.split_inclusive(' ') {
-        lines.push(line(key, Value::String(word.to_string())));
-    }
-}
-
-fn lines(turn: &Turn) -> Vec<Value> {
-    let mut lines = Vec::new();
-    for (at, part) in reply(turn).iter().enumerate() {
-        match part {
-            Part::Think(text) => words("thinking", text, &mut lines),
-            Part::Say(text) => words("text", text, &mut lines),
-            Part::Call(name, input) => lines.push(Value::Object(vec![
-                ("call".to_string(), Value::String((*name).to_string())),
-                (
-                    "id".to_string(),
-                    Value::String(format!("call-{}-{at}", turn.messages.len())),
-                ),
-                (
-                    "input".to_string(),
-                    json::parse(input).unwrap_or(Value::Null),
-                ),
-            ])),
-        }
-    }
-    let output = lines.len() as f64;
-    let input = (turn.system.len() / 4 + turn.messages.len() * 40) as f64;
-    lines.push(line(
-        "usage",
-        Value::Array(vec![Value::Number(input), Value::Number(output)]),
-    ));
-    lines.push(line("done", Value::Bool(true)));
-    lines
-}
-
-fn text_of(value: &Value, key: &str) -> Option<String> {
-    value.get(key).and_then(Value::as_str).map(str::to_string)
-}
-
-fn events(frame: &Frame) -> Vec<Event> {
-    let Frame::Json(value) = frame else {
-        return Vec::new();
-    };
-    if let Some(piece) = text_of(value, "text") {
-        return vec![Event::Text(piece)];
-    }
-    if let Some(piece) = text_of(value, "thinking") {
-        return vec![Event::Thinking(piece)];
-    }
-    if let Some(name) = text_of(value, "call") {
-        let block = Block::ToolUse {
-            id: text_of(value, "id").unwrap_or_default(),
-            name,
-            input: value.get("input").cloned().unwrap_or(Value::Null),
-        };
-        return vec![Event::Block(block), Event::Stop(StopReason::ToolUse)];
-    }
-    if let Some([input, output]) = value.get("usage").and_then(Value::as_array) {
-        let count = |value: &Value| value.as_f64().map(|number| number as u64);
-        return vec![Event::Usage(Usage {
-            input: count(input),
-            output: count(output),
-            ..Usage::default()
-        })];
-    }
-    vec![Event::Done]
-}
-
-pub struct Mock;
-
-impl Provider for Mock {
-    fn info(&self) -> Info {
-        Info {
-            id: ID,
-            name: "Mock",
-            label: "Mock model (scripted, no network)",
-            access: Access::Key,
-            rank: 99,
-            window: 200_000,
-            framing: Framing::Ndjson,
-        }
-    }
-
-    fn settings(&self) -> &'static [Setting] {
-        &[]
-    }
-
-    fn base(&self, _ctx: &Ctx, _config: &Config) -> String {
-        format!("{SCHEME}model")
-    }
-
-    fn headers(&self, _ctx: &Ctx, _config: &Config) -> Vec<(String, String)> {
-        Vec::new()
-    }
-
-    fn encode(&self, _ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
-        Ok(Request {
-            url: format!("{}/turn", input.base),
-            headers: Vec::new(),
-            body: line("lines", Value::Array(lines(input.turn))),
-            state: State::new(()),
-            framing: Framing::Ndjson,
-        })
-    }
-
-    fn frame(
-        &self,
-        _state: &mut State,
-        frames: &[Frame],
-        _end: bool,
-    ) -> Result<Vec<Event>, String> {
-        Ok(frames.iter().flat_map(events).collect())
-    }
-
-    fn classify(&self, refused: &Refused) -> Refusal {
-        Refusal::new(
-            Kind::Provider,
-            format!("the mock model answered {}", refused.status),
-        )
-    }
-
-    fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
-        Some(Call {
-            url: format!("{SCHEME}model/models"),
-            headers: Vec::new(),
-            body: None,
-        })
-    }
-
-    fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
-        Ok(Page {
-            models: vec![Model::new(ID, "demo", "Mock demo")],
-            next: None,
-        })
-    }
-}
-
-pub struct Offline<'a> {
-    pub real: &'a dyn Http,
-    pub pace: Duration,
-}
-
-impl Http for Offline<'_> {
-    fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
-        if !url.starts_with(SCHEME) {
-            return self.real.post(url, headers, body);
-        }
-        Ok(Reply {
-            status: 200,
-            body: "{}".to_string(),
-        })
-    }
-
-    fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String> {
-        if !url.starts_with(SCHEME) {
-            return self.real.get(url, headers);
-        }
-        self.post(url, headers, "")
-    }
-
-    fn stream(
-        &self,
-        url: &str,
-        headers: &Headers,
-        body: &str,
-        chunks: Chunks,
-    ) -> Result<Head, String> {
-        if !url.starts_with(SCHEME) {
-            return self.real.stream(url, headers, body, chunks);
-        }
-        let head = Head {
-            status: 200,
-            headers: Vec::new(),
-        };
-        let body = json::parse(body)?;
-        for line in body
-            .get("lines")
-            .and_then(Value::as_array)
-            .unwrap_or_default()
-        {
-            std::thread::sleep(self.pace);
-            if !chunks(&head, format!("{}\n", line.to_json()).as_bytes()) {
-                break;
-            }
-        }
-        Ok(head)
     }
 }
 
