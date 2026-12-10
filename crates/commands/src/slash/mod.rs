@@ -65,7 +65,7 @@ pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
 }
 
 fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
-    let Some(instructions) = app.session.skill(name) else {
+    let Some(instructions) = app.session.skill(name).map(str::to_string) else {
         return Err(format!(
             "unknown command /{name}. Type / to see the commands."
         ));
@@ -75,5 +75,5 @@ fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
     } else {
         args.to_string()
     };
-    app.turn(&text, Some(instructions))
+    app.turn(&text, Some(&instructions))
 }

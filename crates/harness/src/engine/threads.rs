@@ -6,7 +6,7 @@ use sdk::{Agent, Block, Front, Message, Show};
 
 pub struct Thread {
     pub id: String,
-    pub agent: &'static str,
+    pub agent: String,
     pub label: String,
     pub messages: Vec<Message>,
 }
@@ -18,11 +18,11 @@ pub struct Threads {
 }
 
 impl Threads {
-    pub fn open(&mut self, agent: &'static str, label: &str) -> Thread {
+    pub fn open(&mut self, agent: &str, label: &str) -> Thread {
         self.made += 1;
         Thread {
             id: format!("{agent}-{}", self.made),
-            agent,
+            agent: agent.to_string(),
             label: label.to_string(),
             messages: Vec::new(),
         }
@@ -37,8 +37,11 @@ impl Threads {
         self.kept.push(thread);
     }
 
-    pub fn listed(&self) -> Vec<(String, &'static str, String)> {
-        let row = |thread: &Thread| (thread.id.clone(), thread.agent, thread.label.clone());
+    pub fn listed(&self) -> Vec<(String, String, String)> {
+        let row = |thread: &Thread| {
+            let agent = thread.agent.clone();
+            (thread.id.clone(), agent, thread.label.clone())
+        };
         self.kept.iter().map(row).collect()
     }
 }
@@ -75,7 +78,7 @@ impl Engine<'_> {
         let agent = self.helper(&task.agent)?;
         let thread = Thread {
             id: task.id,
-            agent: agent.name(),
+            agent: agent.name().to_string(),
             label: task.label,
             messages: task.history,
         };
@@ -90,13 +93,13 @@ impl Engine<'_> {
         text: &str,
         args: &Value,
     ) -> (Result<String, String>, Thread) {
-        let agent = match self.helper(thread.agent) {
+        let agent = match self.helper(&thread.agent) {
             Ok(agent) => agent,
             Err(problem) => return (Err(problem), thread),
         };
         front.show(&Show::AgentStart {
             id: &thread.id,
-            agent: thread.agent,
+            agent: &thread.agent,
             label: &thread.label,
             args,
         });
@@ -106,7 +109,7 @@ impl Engine<'_> {
             .push(user(vec![Block::Text(text.to_string())]));
         let quiet = Inner::thread(front, &thread.id, &thread.label);
         let id = thread.id.as_str();
-        let done = self.invoked(id, thread.agent, || {
+        let done = self.invoked(id, &thread.agent, || {
             self.work(agent, &quiet, &mut thread.messages, Part::Helper, id)
         });
         let stopped = self.parts.prompts.stopped;

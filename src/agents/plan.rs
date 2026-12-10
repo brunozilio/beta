@@ -27,8 +27,8 @@ impl Agent for Plan {
         INSTRUCTIONS
     }
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
-        Some(TOOLS)
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(TOOLS.to_vec())
     }
 
     fn read_only(&self) -> bool {
@@ -48,7 +48,7 @@ mod tests {
     fn is_read_only_and_ends_with_the_critical_files() {
         assert!(Plan.read_only());
         assert_eq!(Plan.effort(), Some("high"));
-        assert_eq!(Plan.tools(), Some(TOOLS));
+        assert_eq!(Plan.tools(), Some(TOOLS.to_vec()));
         assert!(Plan.instructions().contains("reuse"));
         assert!(Plan.instructions().ends_with("one path per line."));
     }

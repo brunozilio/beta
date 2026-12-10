@@ -26,9 +26,9 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
         Repl { ui, screen, app }
     }
 
-    pub fn welcome(&self, root: &str, note: &Option<String>) -> Result<(), String> {
+    pub fn welcome(&self, root: &str, notes: &[String]) -> Result<(), String> {
         let mut lines = vec![format!("  {root}")];
-        lines.extend(note.iter().map(|note| format!("  {note}")));
+        lines.extend(notes.iter().map(|note| format!("  {note}")));
         self.screen.welcome(lines)
     }
 

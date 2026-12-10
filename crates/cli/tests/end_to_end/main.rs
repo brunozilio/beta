@@ -104,7 +104,8 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         home: "/home".to_string(),
     };
     let services = builtin::tools::connector::Shared::default();
-    let mut scripted = parts(&services, &host);
+    let own = builtin::project::found(&world.disk, "/work");
+    let mut scripted = parts(&services, &host, own);
     let servers = builtin::tools::lsp::Servers::default();
     let languages = languages(&mut scripted, servers, world.bundles.clone());
     scripted.providers.push(Box::new(Mock {

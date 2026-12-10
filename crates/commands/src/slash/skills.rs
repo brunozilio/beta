@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use builtin::project::{self, Copied, FLOW};
 
 pub struct Skills;
 
@@ -9,14 +10,65 @@ impl Command for Skills {
     }
 
     fn description(&self) -> &'static str {
-        "list the skills"
+        "list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them"
     }
 
-    fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
+    fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
+        let mut words = args.split_whitespace();
+        if words.next() == Some("copy") {
+            let named: Vec<&str> = words.collect();
+            let names = if named.is_empty() {
+                FLOW.to_vec()
+            } else {
+                named
+            };
+            let copied = project::copy(app.host.files, &app.host.root, &names)?;
+            return app.console.notice_for_now(&said(&copied));
+        }
         let rows = app.session.skills();
         let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
         let line = |(name, about): &(&str, &str)| format!("/{name:<width$}  {about}");
         app.console
             .notice(&rows.iter().map(line).collect::<Vec<_>>().join("\n"))
+    }
+}
+
+fn said(copied: &Copied) -> String {
+    let mut parts = vec![format!(
+        "copied {} into .beta; commit them through a pull request, and they take effect the next time the program starts",
+        copied.written.len()
+    )];
+    if !copied.kept.is_empty() {
+        parts.push(format!(
+            "already there, left as they were: {}",
+            copied.kept.join(", ")
+        ));
+    }
+    if !copied.unknown.is_empty() {
+        parts.push(format!(
+            "no skill or agent named {}",
+            copied.unknown.join(", ")
+        ));
+    }
+    parts.join("; ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::said;
+    use builtin::project::Copied;
+
+    #[test]
+    fn the_copy_says_what_was_written_kept_and_unknown() {
+        let copied = Copied {
+            written: vec![".beta/skills/spec/SKILL.md".to_string()],
+            kept: vec![".beta/skills/task/SKILL.md".to_string()],
+            unknown: vec!["nothing".to_string()],
+        };
+        let text = said(&copied);
+        assert!(text.starts_with("copied 1 into .beta"));
+        assert!(text.contains("left as they were: .beta/skills/task/SKILL.md"));
+        assert!(text.ends_with("no skill or agent named nothing"));
+        assert!(!said(&Copied::default()).contains("left as they were"));
     }
 }

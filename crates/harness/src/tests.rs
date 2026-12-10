@@ -206,8 +206,8 @@ impl Agent for Scout {
         "You look around."
     }
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
-        Some(&["look", "note"])
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(vec!["look", "note"])
     }
 
     fn tier(&self) -> Option<&'static str> {

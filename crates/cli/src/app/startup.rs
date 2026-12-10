@@ -2,6 +2,7 @@ use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Board, Outlet, PhoneOut, Screen, Ui, Work, lock};
+use builtin::project::{self, Found};
 use builtin::telemetry::Exporter;
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
@@ -27,7 +28,7 @@ fn home() -> Result<String, String> {
     Ok(format!("{home}/.beta"))
 }
 
-pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
+pub fn parts(services: &connector::Shared, host: &Host, own: Found) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     let (monitor, heard) = builtin::tools::monitor::pair();
@@ -37,8 +38,8 @@ pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
     Parts {
         providers: builtin::ai_providers::registry::registry(),
         tools,
-        agents: builtin::agents::all(),
-        skills: builtin::skills::all(),
+        agents: project::agents(builtin::agents::all(), own.agents),
+        skills: project::skills(builtin::skills::all(), own.skills),
         modes: builtin::modes::all(),
         guardrails: builtin::hooks::guardrails::all(
             checkouts(host.files, &host.root),
@@ -130,15 +131,17 @@ fn everything(
     services: &connector::Shared,
     host: &Host,
     config: &json::Value,
-) -> Result<(Parts, Bundled), String> {
-    let mut parts = parts(services, host);
+) -> Result<(Parts, Bundled, Vec<String>), String> {
+    let mut own = project::found(host.files, &host.root);
+    let problems = std::mem::take(&mut own.problems);
+    let mut parts = parts(services, host, own);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
         browser::start();
     }
-    Ok((parts, languages))
+    Ok((parts, languages, problems))
 }
 
 pub fn run() -> Result<(), String> {
@@ -240,7 +243,7 @@ fn open(started: Started) -> Result<(), String> {
     browser::configure(Path::new(&host.home));
     let config = host.store.config()?.unwrap_or(json::Value::Null);
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
-    let (parts, languages) = everything(&services, &host, &config)?;
+    let (parts, languages, problems) = everything(&services, &host, &config)?;
     let session = Session::open(parts, &host)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen.remote, &host.home);
@@ -251,27 +254,34 @@ fn open(started: Started) -> Result<(), String> {
         (session, services, languages),
         interactive,
     );
-    let note = proxy_note(&passed.held, &host.home).filter(|_| started == Started::Terminal);
+    let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     begin(
         Repl::new(ui, &screen, app),
         started,
         &remote,
-        (&host.root, note),
+        (&host.root, notes),
     )
+}
+
+fn shown(started: Started, proxy: Option<String>, problems: Vec<String>) -> Vec<String> {
+    match started {
+        Started::Terminal => proxy.into_iter().chain(problems).collect(),
+        _ => Vec::new(),
+    }
 }
 
 fn begin(
     mut repl: Repl<'_, Out>,
     started: Started,
     remote: &Phone,
-    (root, note): (&str, Option<String>),
+    (root, notes): (&str, Vec<String>),
 ) -> Result<(), String> {
     match started {
         Started::Agent => return repl.app.session.detached(&phone::task()),
         Started::Phone => phone::join(remote, &mut repl.app)?,
         _ => {}
     }
-    repl.welcome(root, &note)?;
+    repl.welcome(root, &notes)?;
     repl.repl()
 }
 

@@ -291,3 +291,29 @@ fn changing_the_model_of_a_conversation_under_way_says_the_cache_does_not_follow
     );
     assert!(shown.contains(note), "{shown}");
 }
+
+#[test]
+fn the_workspace_brings_its_own_skills_and_copy_writes_the_flow_there() {
+    let world = World::default();
+    let notes = "---\ndescription: Take the team's notes\n---\nWrite the notes.";
+    world
+        .disk
+        .write("/work/.beta/skills/notes/SKILL.md", notes)
+        .unwrap();
+    all_ok(&played(&world, 0, &["/skills", "/skills copy spec"]));
+    let shown = world.sink.text();
+    assert!(shown.contains("/notes") && shown.contains("Take the team's notes"));
+    assert!(world.disk.exists("/work/.beta/skills/spec/SKILL.md"));
+    let ours = "---\ndescription: Our spec\n---\nOur own spec steps.";
+    world
+        .disk
+        .write("/work/.beta/skills/spec/SKILL.md", ours)
+        .unwrap();
+    let used = with_app(&world, 0, true, |app| {
+        let spec = app.session.skill("spec").map(str::to_string);
+        let notes = app.session.skill("notes").map(str::to_string);
+        (spec, notes)
+    });
+    assert_eq!(used.0.as_deref(), Some("Our own spec steps."));
+    assert_eq!(used.1.as_deref(), Some("Write the notes."));
+}

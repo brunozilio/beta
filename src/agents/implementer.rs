@@ -36,8 +36,8 @@ impl Agent for Implementer {
         INSTRUCTIONS
     }
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
-        Some(TOOLS)
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(TOOLS.to_vec())
     }
 
     fn tier(&self) -> Option<&'static str> {
@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn may_edit_and_run_commands_but_reaches_no_other_agent() {
         assert!(!Implementer.read_only());
-        assert_eq!(Implementer.tools(), Some(TOOLS));
+        assert_eq!(Implementer.tools(), Some(TOOLS.to_vec()));
         for missing in ["agent", "send_message", "ask_user", "bash_background"] {
             assert!(!TOOLS.contains(&missing), "{missing}");
         }

@@ -73,6 +73,21 @@ Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do 
 
 A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
 
+### Repositório do time
+
+Um produto pode ter um repositório só para o trabalho com agentes, como `<produto>-ai`, com os repositórios do produto como submódulos (`<produto>-api`, `<produto>-portal`...). O `beta` abre nele e trata cada submódulo como um checkout protegido; no checkout principal, `git submodule status` e `git submodule update --init` também rodam.
+
+O que o time versiona fica em `.beta/`, como o `.claude/` do Claude Code:
+
+| Caminho | O que é |
+|---|---|
+| `.beta/skills/<nome>/SKILL.md` | uma skill do time, no formato aberto Agent Skills: `name` (igual ao nome da pasta) e `description` no cabeçalho entre `---`, as instruções depois; outros arquivos da pasta ficam ao alcance da skill |
+| `.beta/agents/<nome>.md` | um agente do time: `name`, `description`, `tools`, `tier` (`small`, `explore`, `execute`, `review`), `effort` e `read_only` no cabeçalho, as instruções depois |
+
+Uma skill ou um agente do time com o mesmo nome de um do `beta` o substitui; os outros se somam. Um arquivo com defeito é ignorado e aparece na abertura com o motivo. `/skills copy` escreve o fluxo atual (as skills de `story` a `retro` e os três revisores) em `.beta/` para o time adaptar, e `/skills copy <nome>` escreve só os nomeados; nenhum dos dois sobrescreve um arquivo que já existe. As mudanças valem na próxima vez que o `beta` abrir.
+
+O `.beta/.gitignore` deixa fora do git tudo o que é de trabalho (worktrees, imagens coladas, rascunhos) e deixa entrar `settings.json`, `hooks`, `skills` e `agents`. O agente nunca altera esses arquivos no checkout principal, nem por ferramenta nem por comando: a configuração do time muda num worktree, por pull request.
+
 ## Regras do repositório
 
 Cada repositório tem um `AGENTS.md` na raiz: o que o serviço é, como rodar os testes, onde fica a automação (JUnit e Cypress), os endereços de DEV e HINT, as convenções e o que nunca fazer. O `beta` carrega o `AGENTS.md` da pasta em que foi aberto no começo de cada sessão (se ele mudar no meio da conversa, o agente recebe o texto novo como nota na mensagem seguinte, sem perder o cache), e as skills do fluxo leem o de cada repositório que a tarefa toca. A skill `rules_file` escreve o arquivo a partir do que o repositório mostra, num worktree, deixa como pergunta o que não achou e abre o PR depois que você aprova.

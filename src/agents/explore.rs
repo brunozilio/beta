@@ -27,8 +27,8 @@ impl Agent for Explore {
         INSTRUCTIONS
     }
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
-        Some(TOOLS)
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(TOOLS.to_vec())
     }
 
     fn read_only(&self) -> bool {
@@ -50,7 +50,13 @@ mod tests {
         assert!(Explore.read_only());
         assert_eq!(
             Explore.tools(),
-            Some(&["read_file", "list_files", "grep", "repo_map", "code_nav"][..])
+            Some(vec![
+                "read_file",
+                "list_files",
+                "grep",
+                "repo_map",
+                "code_nav"
+            ])
         );
     }
 

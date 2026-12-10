@@ -59,7 +59,7 @@ mod tests {
             .collect();
         for agent in all() {
             for name in agent.tools().unwrap_or_default() {
-                assert!(registered.contains(name), "{} lists {name}", agent.name());
+                assert!(registered.contains(&name), "{} lists {name}", agent.name());
             }
         }
     }
