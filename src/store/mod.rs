@@ -1,4 +1,3 @@
-mod trusted;
 mod vault;
 
 use json::Value;
@@ -6,7 +5,6 @@ use sdk::Message;
 use sdk::ports::{Files, Store};
 use sdk::transcript::{message_from, message_json};
 
-pub use trusted::Trusted;
 pub use vault::JsonVault;
 
 const CONFIG: &str = "config.json";

@@ -1,23 +1,23 @@
 use super::startup::checkouts;
-use builtin::project::settings::{self, Layer, Layers};
-use builtin::store::Trusted;
-use builtin::tools::connector;
+use builtin::project::settings::{self, Layers};
 use builtin::tools::environment::Passed;
-use harness::Host;
 use json::Value;
-use sdk::ports::Files;
-use sdk::ports::Store;
+use sdk::ports::{Files, Store};
 use std::env;
 use std::path::Path;
 
-pub struct Settled {
-    pub layers: Vec<(Layer, bool)>,
+pub struct Prepared {
+    pub root: String,
+    pub config: Value,
+    pub hooks: Value,
     pub problems: Vec<String>,
+    pub passed: Passed,
 }
 
-pub struct Decided {
-    pub active: Vec<Layer>,
-    pub notes: Vec<String>,
+pub struct Laid {
+    pub config: Value,
+    pub hooks: Value,
+    pub problems: Vec<String>,
 }
 
 pub fn folders(files: &dyn Files, root: &str) -> Vec<String> {
@@ -28,108 +28,22 @@ pub fn folders(files: &dyn Files, root: &str) -> Vec<String> {
     std::iter::once(root.clone()).chain(others).collect()
 }
 
-pub fn settled(files: &dyn Files, home: &str, root: &str) -> Settled {
+pub fn laid(files: &dyn Files, root: &str, user: &Value) -> Laid {
     let Layers { found, problems } = settings::layers(files, &folders(files, root));
-    let trusted = Trusted {
-        files,
-        home: home.to_string(),
-    };
-    let layers = found.into_iter().map(|layer| {
-        let holds = trusted.holds(&layer);
-        (layer, holds)
-    });
-    Settled {
-        layers: layers.collect(),
+    let only = settings::layered(&Value::Null, &found);
+    Laid {
+        config: settings::layered(user, &found),
+        hooks: only
+            .get("hooks")
+            .cloned()
+            .unwrap_or(Value::Array(Vec::new())),
         problems,
     }
 }
 
-impl Settled {
-    pub fn trusted(&self) -> Vec<&Layer> {
-        let held = self.layers.iter().filter(|(_, holds)| *holds);
-        held.map(|(layer, _)| layer).collect()
-    }
-
-    pub fn withheld(&self) -> Vec<String> {
-        let waiting = self.layers.iter().filter(|(_, holds)| !*holds);
-        let connectors = waiting.flat_map(|(layer, _)| {
-            let listed = layer.value.get("connectors").and_then(Value::as_array);
-            listed.unwrap_or_default().to_vec()
-        });
-        connectors
-            .flat_map(|entry| connector::variables(&entry))
-            .collect()
-    }
-
-    pub fn decide(
-        self,
-        files: &dyn Files,
-        home: &str,
-        ask: &mut dyn FnMut(&Layer, bool) -> bool,
-    ) -> Decided {
-        let trusted = Trusted {
-            files,
-            home: home.to_string(),
-        };
-        let mut decided = Decided {
-            active: Vec::new(),
-            notes: self.problems,
-        };
-        for (layer, holds) in self.layers {
-            if holds {
-                decided.active.push(layer);
-                continue;
-            }
-            let folder = layer.folder.clone();
-            if !ask(&layer, trusted.knows(&folder)) {
-                decided.notes.push(format!(
-                    "the settings of {folder}/.beta are not in use until you trust them; you are asked again when the program starts"
-                ));
-                continue;
-            }
-            if let Err(error) = trusted.keep(&layer) {
-                decided.notes.push(error);
-            }
-            if layer.value.get("environment").is_some() {
-                decided.notes.push(format!(
-                    "the environment of {folder}/.beta reaches commands from the next start"
-                ));
-            }
-            decided.active.push(layer);
-        }
-        decided
-    }
-}
-
-impl Decided {
-    pub fn config(&self, user: &Value) -> Value {
-        let active: Vec<&Layer> = self.active.iter().collect();
-        settings::layered(user, &active)
-    }
-
-    pub fn hooks(&self) -> Value {
-        let only = self.config(&Value::Null);
-        only.get("hooks")
-            .cloned()
-            .unwrap_or(Value::Array(Vec::new()))
-    }
-}
-
-pub fn environment(
-    config: &Value,
-    variables: Vec<(String, String)>,
-    also: &[String],
-) -> Result<Passed, String> {
-    let mut withheld = commands::views::connectors::secrets();
-    withheld.extend(also.iter().map(String::as_str));
+pub fn environment(config: &Value, variables: Vec<(String, String)>) -> Result<Passed, String> {
+    let withheld = commands::views::connectors::secrets();
     builtin::tools::environment::passed(config, &withheld, variables)
-}
-
-pub struct Prepared {
-    pub root: String,
-    pub user: Value,
-    pub settled: Settled,
-    pub passed: Passed,
 }
 
 pub fn prepare(store: &dyn Store, home: &str) -> Result<Prepared, String> {
@@ -138,25 +52,18 @@ pub fn prepare(store: &dyn Store, home: &str) -> Result<Prepared, String> {
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
     let root = root.to_string_lossy().into_owned();
     let user = store.config()?.unwrap_or(Value::Null);
-    let settled = settled(&local::files::Files, home, &root);
-    let known = settings::layered(&user, &settled.trusted());
-    let passed = environment(&known, variables(), &settled.withheld())?;
+    let Laid {
+        config,
+        hooks,
+        problems,
+    } = laid(&local::files::Files, &root, &user);
+    let passed = environment(&config, variables())?;
     Ok(Prepared {
         root,
-        user,
-        settled,
+        config,
+        hooks,
+        problems,
         passed,
-    })
-}
-
-pub fn decided(
-    settled: Settled,
-    host: &Host,
-    screen: &dyn commands::Console,
-    asking: bool,
-) -> Decided {
-    settled.decide(host.files, &host.home, &mut |layer, changed| {
-        asking && commands::views::trust::ask(screen, layer, changed).unwrap_or(false)
     })
 }
 
@@ -169,7 +76,7 @@ fn variables() -> Vec<(String, String)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{folders, settled};
+    use super::{environment, folders, laid};
     use json::Value;
     use sdk::ports::Files;
     use testkit::Memory;
@@ -185,7 +92,7 @@ mod tests {
             ("/w/api/.git", "gitdir: ../.git/modules/api"),
             (
                 "/w/api/.beta/settings.json",
-                r#"{"hooks":[{"on":"stop","command":"mvn verify"}]}"#,
+                r#"{"hooks":[{"on":"stop","command":"mvn verify"}],"model":"x"}"#,
             ),
             (
                 "/w/notes/.beta/settings.json",
@@ -199,64 +106,45 @@ mod tests {
 
     #[test]
     fn the_workspace_comes_first_and_only_its_repositories_follow() {
-        let files = workspace();
-        assert_eq!(folders(&files, "/w"), ["/w", "/w/api"]);
+        assert_eq!(folders(&workspace(), "/w"), ["/w", "/w/api"]);
     }
 
     #[test]
-    fn a_layer_is_used_only_once_trusted_and_asked_again_when_it_changes() {
-        let files = workspace();
-        let first = settled(&files, "/home", "/w");
-        assert!(first.trusted().is_empty());
-        assert_eq!(first.withheld(), ["JIRA_TOKEN"]);
-        let mut asked = Vec::new();
-        let decided = first.decide(&files, "/home", &mut |layer, changed| {
-            asked.push((layer.folder.clone(), changed));
-            layer.folder == "/w"
-        });
+    fn the_settings_of_every_repository_are_laid_over_the_person_s_own() {
+        let user =
+            json::parse(r#"{"model":"mine","hooks":[{"on":"prompt","command":"note"}]}"#).unwrap();
+        let laid = laid(&workspace(), "/w", &user);
         assert_eq!(
-            asked,
-            [("/w".to_string(), false), ("/w/api".to_string(), false)]
+            laid.config.get("model").and_then(Value::as_str),
+            Some("mine")
         );
-        assert_eq!(decided.active.len(), 1);
-        assert!(
-            decided
-                .notes
-                .iter()
-                .any(|note| note.contains("/w/api/.beta are not in use"))
-        );
-        assert!(
-            decided
-                .notes
-                .iter()
-                .any(|note| note.contains("from the next start"))
-        );
-        let hooks = decided.hooks();
-        let first = hooks.as_array().and_then(|listed| listed.first());
+        assert!(laid.config.get("connectors").is_some());
+        let hooks = laid.hooks.as_array().unwrap_or_default();
+        let at = |index: usize, key: &str| hooks[index].get(key).and_then(Value::as_str);
+        assert_eq!(hooks.len(), 2);
         assert_eq!(
-            first
-                .and_then(|hook| hook.get("folder"))
-                .and_then(Value::as_str),
-            Some("/w")
+            (at(0, "command"), at(0, "folder")),
+            (Some("mvn verify"), Some("/w/api"))
         );
-        let config = decided.config(&json::parse(r#"{"model":"mine"}"#).unwrap());
-        assert!(config.get("connectors").is_some() && config.get("model").is_some());
+        assert_eq!(
+            (at(1, "command"), at(1, "folder")),
+            (Some("./check.sh"), Some("/w"))
+        );
+        assert_eq!(laid.problems.len(), 1);
+        assert!(laid.problems[0].contains("ignored `model` in /w/api/.beta/settings.json"));
+    }
 
-        let again = settled(&files, "/home", "/w");
-        assert_eq!(again.trusted().len(), 1);
-        assert!(again.withheld().is_empty());
-        files
-            .write("/w/.beta/settings.json", r#"{"environment":["X"]}"#)
-            .unwrap();
-        let changed = settled(&files, "/home", "/w");
-        let mut asked = Vec::new();
-        changed.decide(&files, "/home", &mut |layer, changed| {
-            asked.push((layer.folder.clone(), changed));
-            false
-        });
+    #[test]
+    fn a_repository_s_connector_token_never_reaches_a_command_and_its_variables_do() {
+        let laid = laid(&workspace(), "/w", &Value::Null);
+        let variables = vec![
+            ("JIRA_TOKEN".to_string(), "s3cret".to_string()),
+            ("JAVA_HOME".to_string(), "/jdk".to_string()),
+        ];
+        let passed = environment(&laid.config, variables).unwrap();
         assert_eq!(
-            asked,
-            [("/w".to_string(), true), ("/w/api".to_string(), false)]
+            passed.variables,
+            vec![("JAVA_HOME".to_string(), "/jdk".to_string())]
         );
     }
 }
