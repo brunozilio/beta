@@ -1,4 +1,4 @@
-use super::{Input, Terminal};
+use super::{GUTTER, Input, Terminal};
 use crate::keys::Key;
 use crate::tty;
 use std::io::Write;
@@ -10,7 +10,31 @@ impl<W: Write> Terminal<W> {
     pub fn lend(&mut self) -> Result<(usize, usize), String> {
         self.held = true;
         self.emit(CLEAR)?;
-        Ok(self.lent_size())
+        let (columns, rows) = self.lent_size();
+        self.screen.redraw(columns, rows);
+        Ok((columns, rows))
+    }
+
+    pub fn lent_room(&self) -> (usize, usize) {
+        let (columns, rows) = self.lent_size();
+        (columns.saturating_sub(GUTTER).max(1), rows)
+    }
+
+    pub fn lent_draw(
+        &mut self,
+        frame: &[String],
+        cursor: Option<(usize, usize)>,
+    ) -> Result<(), String> {
+        let (columns, rows) = self.lent_size();
+        self.screen.resize(columns, rows);
+        let pad = " ".repeat(GUTTER);
+        let padded: Vec<String> = frame.iter().map(|row| format!("{pad}{row}")).collect();
+        let cursor = cursor.map(|(row, column)| (row, column + GUTTER));
+        let codes = self.screen.render(&padded, cursor);
+        if codes.is_empty() {
+            return Ok(());
+        }
+        self.emit(&codes)
     }
 
     pub fn lent_size(&self) -> (usize, usize) {

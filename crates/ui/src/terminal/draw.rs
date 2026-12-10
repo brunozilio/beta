@@ -1,8 +1,8 @@
 use super::reader::spawn_reader;
 use super::selection::ordered;
 use super::{
-    ASK_BACKGROUND, BASE_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS, THOUGHT_ROWS, TICK,
-    Terminal,
+    ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS,
+    THOUGHT_ROWS, TICK, Terminal,
 };
 use crate::screen::ENTER;
 use crate::theme;
@@ -103,7 +103,7 @@ impl<W: Write> Terminal<W> {
             return None;
         }
         let (lines, at) = self.input();
-        let below = 1 + self.agent_list().len();
+        let below = self.under_input();
         let top = self.screen.rows().checked_sub(lines.len() + below)?;
         at.map(|(row, column)| (top + row, column))
     }
@@ -116,8 +116,13 @@ impl<W: Write> Terminal<W> {
                 + self.live.height(self.columns().saturating_sub(1))
                 + self.observer_rows().len()
                 + self.task_rows().len()
-                + self.agent_list().len(),
+                + self.agent_list().len()
+                + BOTTOM_ROWS,
         )
+    }
+
+    pub(super) fn under_input(&self) -> usize {
+        1 + self.agent_list().len() + BOTTOM_ROWS
     }
 
     pub(super) fn frame(&self) -> Vec<String> {
@@ -137,7 +142,7 @@ impl<W: Write> Terminal<W> {
         let rows = self.screen.rows();
         let input = self.input_box();
         let agents = self.agent_list();
-        let menu_end = rows.saturating_sub(input.len() + 1 + agents.len());
+        let menu_end = rows.saturating_sub(input.len() + self.under_input());
         let mut frame = self.history_rows(self.room(input.len()));
         let filled = frame.len();
         frame.resize(rows, String::new());
@@ -166,6 +171,7 @@ impl<W: Write> Terminal<W> {
         let mut bottom = input;
         bottom.push(self.footer());
         bottom.extend(agents);
+        bottom.resize(bottom.len() + BOTTOM_ROWS, String::new());
         let live_end = (filled + base.len()).min(rows.saturating_sub(bottom.len()));
         overlay(&mut frame, live_end, base);
         overlay(&mut frame, rows, bottom);

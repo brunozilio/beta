@@ -1,18 +1,15 @@
 use super::{Fleet, Group, Mark, Row};
-use crate::editor::Line;
-use crate::terminal::FRAMES;
+use crate::terminal::{BOTTOM_ROWS, FRAMES, composer};
 use crate::theme::{POINTER, STAR, Theme, clip, pad, width, window_around};
 
-const HIDE_CURSOR: &str = "\x1b[?25l";
-const HOME: &str = "\x1b[H";
-const ERASE_LINE: &str = "\x1b[K";
 const ENDED: &str = "·";
 const NEW_TASK: &str = "describe a task for a new session";
 const NOTHING: &str = "No sessions yet: describe a task below to start one";
-const CHROME: usize = 4;
+const INDENT: &str = "  ";
 const LEAD: usize = 4;
 const AGE: usize = 4;
 const GAP: usize = 2;
+const EDGES: usize = 2;
 const TITLE_SHARE: usize = 2;
 const SHARE_OF: usize = 5;
 const SHORTEST_TITLE: usize = 10;
@@ -23,6 +20,8 @@ pub struct View<'a> {
     pub rows: usize,
     pub tick: usize,
 }
+
+pub type Frame = (Vec<String>, Option<(usize, usize)>);
 
 fn heading(group: Group) -> &'static str {
     match group {
@@ -63,8 +62,12 @@ impl View<'_> {
         }
     }
 
+    fn inner(&self) -> usize {
+        self.columns.saturating_sub(1)
+    }
+
     fn title_width(&self, rows: &[Row]) -> usize {
-        let room = self.columns.saturating_sub(LEAD) * TITLE_SHARE / SHARE_OF;
+        let room = self.inner().saturating_sub(LEAD) * TITLE_SHARE / SHARE_OF;
         let longest = rows.iter().map(|row| width(&row.title)).max();
         longest.unwrap_or_default().min(room).max(SHORTEST_TITLE)
     }
@@ -72,8 +75,8 @@ impl View<'_> {
     fn row(&self, row: &Row, chosen: bool, titled: usize) -> String {
         let theme = self.theme;
         let said_width = self
-            .columns
-            .saturating_sub(LEAD + titled + GAP * 2 + AGE + 1);
+            .inner()
+            .saturating_sub(LEAD + titled + GAP * 2 + AGE + EDGES);
         let title = pad(&clip(&row.title, titled), titled);
         let title = if chosen {
             theme.bold(&theme.blue_bright(&title))
@@ -95,42 +98,42 @@ impl View<'_> {
             theme.dim(&age)
         )
     }
-
-    fn rule(&self) -> String {
-        self.theme.dim(&"─".repeat(self.columns.saturating_sub(1)))
-    }
 }
 
 impl Fleet {
-    pub fn frame(&self, view: &View, rows: &[Row]) -> String {
-        let room = view.rows.saturating_sub(CHROME).max(1);
-        let mut lines = self.list(view, rows, room);
-        lines.resize(room, String::new());
-        lines.push(view.rule());
-        lines.push(self.composer(view, rows));
-        lines.push(view.rule());
+    pub fn frame(&self, view: &View, rows: &[Row]) -> Frame {
+        let (input, cursor) = self.composer(view, rows);
+        let room = view
+            .rows
+            .saturating_sub(input.len() + 2 + BOTTOM_ROWS)
+            .max(1);
+        let mut lines = vec![String::new()];
+        lines.extend(self.list(view, rows, room.saturating_sub(1).max(1)));
+        lines.resize(room + 1, String::new());
+        let top = lines.len();
+        lines.extend(input);
+        lines.push(view.theme.dim(&format!("{INDENT}{}", self.footer(rows))));
+        lines.resize(lines.len() + BOTTOM_ROWS, String::new());
+        (lines, cursor.map(|(row, column)| (top + row, column)))
+    }
+
+    fn footer(&self, rows: &[Row]) -> String {
         let chosen = rows.get(self.at(rows));
-        let footer = self.flash.as_deref().unwrap_or(match &self.reply {
+        let keys = match &self.reply {
             Some(_) => "enter to send the reply · esc to cancel",
             None if !self.line.text.is_empty() => "enter to start a new session · esc to clear",
             None => keys(chosen),
-        });
-        lines.push(format!("  {}", view.theme.dim(footer)));
-        let body: Vec<String> = lines
-            .iter()
-            .take(view.rows)
-            .map(|line| format!("{line}{ERASE_LINE}"))
-            .collect();
-        format!("{HIDE_CURSOR}{HOME}{}", body.join("\r\n"))
+        };
+        self.flash.clone().unwrap_or_else(|| keys.to_string())
     }
 
     fn list(&self, view: &View, rows: &[Row], room: usize) -> Vec<String> {
         if rows.is_empty() {
-            return vec![String::new(), format!("  {}", view.theme.dim(NOTHING))];
+            return vec![format!("{INDENT}{}", view.theme.dim(NOTHING))];
         }
         let titled = view.title_width(rows);
         let at = self.at(rows);
-        let mut lines = vec![String::new()];
+        let mut lines = Vec::new();
         let mut chosen_line = 0;
         let mut last = None;
         for (index, row) in rows.iter().enumerate() {
@@ -138,7 +141,7 @@ impl Fleet {
                 if last.is_some() {
                     lines.push(String::new());
                 }
-                lines.push(format!(" {}", view.theme.bold(heading(row.group))));
+                lines.push(format!("{INDENT}{}", view.theme.bold(heading(row.group))));
                 last = Some(row.group);
             }
             if index == at {
@@ -150,41 +153,19 @@ impl Fleet {
         lines[shown].to_vec()
     }
 
-    fn composer(&self, view: &View, rows: &[Row]) -> String {
+    fn composer(&self, view: &View, rows: &[Row]) -> Frame {
         let theme = view.theme;
-        let line = &self.line;
-        if line.text.is_empty() {
+        let placeholder = if self.line.text.is_empty() {
             let replying = self.reply.as_ref().and_then(|id| {
                 let row = rows.iter().find(|row| &row.id == id)?;
                 Some(format!("reply to {}", row.title))
             });
             let hint = replying.unwrap_or_else(|| NEW_TASK.to_string());
-            let mut chars = hint.chars();
-            let first = chars.next().map(String::from).unwrap_or_default();
-            let rest: String = chars.collect();
-            return format!(
-                "{} {}{}",
-                theme.dim(POINTER),
-                theme.inverse(&first),
-                theme.dim(&rest)
-            );
-        }
-        let room = view.columns.saturating_sub(GAP + 1).max(1);
-        format!("{} {}", theme.dim(POINTER), caret(theme, line, room))
+            let room = view.inner().saturating_sub(9);
+            theme.dim(&format!(" {}", clip(&hint, room)))
+        } else {
+            String::new()
+        };
+        composer(theme, &self.line, &placeholder, view.inner())
     }
-}
-
-fn caret(theme: &Theme, line: &Line, room: usize) -> String {
-    let flat = line.text.replace('\n', " ");
-    let (before, after) = flat.split_at(line.cursor.min(flat.len()));
-    let skipped = before
-        .chars()
-        .count()
-        .saturating_sub(room.saturating_sub(1));
-    let before: String = before.chars().skip(skipped).collect();
-    let mut rest = after.chars();
-    let under = rest.next().map_or(" ".to_string(), String::from);
-    let left = room.saturating_sub(before.chars().count() + 1);
-    let after: String = rest.take(left).collect();
-    format!("{before}{}{after}", theme.inverse(&under))
 }

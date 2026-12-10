@@ -7,7 +7,7 @@ use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::theme;
 use crate::theme::POINTER;
-use crate::theme::Tone;
+use crate::theme::{Theme, Tone};
 use std::io::Write;
 
 impl<W: Write> Terminal<W> {
@@ -17,7 +17,6 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn input(&self) -> (Vec<String>, Option<(usize, usize)>) {
         let columns = self.columns().saturating_sub(1);
-        let (rows, at) = editor_rows(&self.line, columns.saturating_sub(6));
         let empty = self.line.text.is_empty();
         let placeholder = if let Some(text) = self.placeholder().filter(|_| empty) {
             self.theme.dim(&format!(" {text}"))
@@ -33,23 +32,11 @@ impl<W: Write> Terminal<W> {
         } else {
             String::new()
         };
-        let lines: Vec<String> = rows
-            .iter()
-            .enumerate()
-            .map(|(index, row)| {
-                let marker = if index == 0 {
-                    self.theme.accent(&self.theme.bold(POINTER))
-                } else {
-                    " ".to_string()
-                };
-                format!("{marker} {row}{placeholder}")
-            })
-            .collect();
-        let mut framed = theme::frame(&self.theme, &lines, columns, Tone::Dim);
+        let (mut framed, at) = composer(&self.theme, &self.line, &placeholder, columns);
         if let Some(top) = framed.first_mut() {
             *top = self.titled(top);
         }
-        (framed, at.map(|(row, column)| (row + 1, column + 4)))
+        (framed, at)
     }
 
     pub(super) fn footer(&self) -> String {
@@ -89,7 +76,7 @@ impl<W: Write> Terminal<W> {
         let end = self
             .screen
             .rows()
-            .saturating_sub(self.input_box().len() + 1 + self.agent_list().len());
+            .saturating_sub(self.input_box().len() + self.under_input());
         let window = theme::window_around(found.entries.len(), self.menu_index, MENU_ROWS);
         let first = end.checked_sub(window.len())?;
         let at = row.checked_sub(first).filter(|at| *at < window.len())?;
@@ -114,6 +101,29 @@ impl<W: Write> Terminal<W> {
             })
             .collect()
     }
+}
+
+pub(crate) fn composer(
+    theme: &Theme,
+    line: &Line,
+    placeholder: &str,
+    columns: usize,
+) -> (Vec<String>, Option<(usize, usize)>) {
+    let (rows, at) = editor_rows(line, columns.saturating_sub(6));
+    let lines: Vec<String> = rows
+        .iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let marker = if index == 0 {
+                theme.accent(&theme.bold(POINTER))
+            } else {
+                " ".to_string()
+            };
+            format!("{marker} {row}{placeholder}")
+        })
+        .collect();
+    let framed = theme::frame(theme, &lines, columns, Tone::Dim);
+    (framed, at.map(|(row, column)| (row + 1, column + 4)))
 }
 
 fn editor_rows(line: &Line, columns: usize) -> (Vec<String>, Option<(usize, usize)>) {

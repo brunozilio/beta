@@ -82,20 +82,16 @@ impl<W: Write + Send + 'static> Board<'_, W> {
     }
 
     fn draw(&mut self) -> Result<(), String> {
-        let now = self.screen.lent_size();
-        if now != self.size {
-            self.size = now;
-            self.screen.lent_write(CLEAR)?;
-        }
+        let (columns, rows) = self.screen.lent_room();
         let theme = self.screen.lent_theme();
         let view = View {
             theme: &theme,
-            columns: self.size.0,
-            rows: self.size.1,
+            columns,
+            rows,
             tick: self.tick,
         };
-        let frame = self.fleet.frame(&view, &self.rows());
-        self.screen.lent_write(&frame)
+        let (frame, cursor) = self.fleet.frame(&view, &self.rows());
+        self.screen.lent_draw(&frame, cursor)
     }
 
     fn heard(&mut self) -> Result<(), String> {
@@ -220,7 +216,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
         if let Some(listed) = latest {
             self.listed = listed;
         }
-        self.screen.lent_write(CLEAR)?;
+        self.screen.lend()?;
         driven
     }
 }

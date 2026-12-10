@@ -20,6 +20,18 @@ impl<W: Write + Send + 'static> Screen<W> {
         lock(&self.ui).lent_key(wait)
     }
 
+    pub fn lent_room(&self) -> (usize, usize) {
+        lock(&self.ui).lent_room()
+    }
+
+    pub fn lent_draw(
+        &self,
+        frame: &[String],
+        cursor: Option<(usize, usize)>,
+    ) -> Result<(), String> {
+        lock(&self.ui).lent_draw(frame, cursor)
+    }
+
     pub fn lent_theme(&self) -> ui::theme::Theme {
         *lock(&self.ui).theme()
     }

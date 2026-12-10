@@ -184,12 +184,13 @@ fn box_top(term: &Terminal<Vec<u8>>) -> Option<usize> {
 }
 
 #[test]
-fn input_box_and_footer_fill_the_last_rows() {
+fn input_box_and_footer_sit_above_one_blank_row() {
     let term = full(60, 12);
     let frame = term.frame();
     assert_eq!(frame.len(), 12);
-    assert_eq!(box_top(&term), Some(8));
-    assert!(frame[11].contains("/ for commands"));
+    assert_eq!(box_top(&term), Some(7));
+    assert!(frame[10].contains("/ for commands"));
+    assert!(frame[11].is_empty());
 }
 
 #[test]
@@ -198,9 +199,9 @@ fn menu_opens_over_the_history_without_moving_the_input_box() {
     term.put("one\ntwo").expect("put");
     type_text(&mut term, "/he");
     let frame = term.frame();
-    assert_eq!(box_top(&term), Some(8));
-    assert!(frame[6].contains("/help") && frame[7].contains("/hello"));
-    assert!(frame[5].starts_with('─'));
+    assert_eq!(box_top(&term), Some(7));
+    assert!(frame[5].contains("/help") && frame[6].contains("/hello"));
+    assert!(frame[4].starts_with('─'));
     assert_eq!(frame[0], "one");
 }
 
@@ -210,14 +211,14 @@ fn history_follows_the_newest_rows_until_scrolled_back() {
     for row in 0..20 {
         term.put(&format!("row {row}")).expect("put");
     }
-    assert_eq!(term.frame()[5], "row 19");
+    assert_eq!(term.frame()[4], "row 19");
     term.on_key(Key::WheelUp);
-    assert_eq!(term.frame()[5], "row 16");
-    assert!(term.frame()[6].contains("3 rows below"));
+    assert_eq!(term.frame()[4], "row 16");
+    assert!(term.frame()[5].contains("3 rows below"));
     term.put("late").expect("put");
-    assert_eq!(term.frame()[5], "row 16");
+    assert_eq!(term.frame()[4], "row 16");
     term.on_key(Key::PageDown);
-    assert_eq!(term.frame()[5], "late");
+    assert_eq!(term.frame()[4], "late");
 }
 
 #[test]
@@ -232,7 +233,7 @@ fn scrolling_stops_at_the_first_row_and_submitting_follows_again() {
     assert_eq!(term.frame()[0], "row 0");
     type_text(&mut term, "go");
     term.on_key(Key::Enter);
-    assert_eq!(term.frame()[5], "row 19");
+    assert_eq!(term.frame()[4], "row 19");
 }
 
 #[test]
@@ -352,7 +353,7 @@ fn the_live_rows_follow_short_content_and_the_input_stays_at_the_bottom() {
         .position(|row| row.contains("Working…"))
         .unwrap();
     assert_eq!(status, 3, "{frame:?}");
-    assert_eq!(box_top(&term), Some(16));
+    assert_eq!(box_top(&term), Some(15));
 }
 
 #[test]
@@ -672,7 +673,7 @@ fn command_arguments_are_offered_and_enter_sends_them() {
 fn real_cursor_sits_in_the_input_box_and_hides_under_a_dialog() {
     let mut term = full(60, 12);
     type_text(&mut term, "hi");
-    assert_eq!(term.cursor(), Some((9, 6)));
+    assert_eq!(term.cursor(), Some((8, 6)));
     term.dialog = Some(Dialog::new("Proceed?", &[], &["Yes"]));
     assert_eq!(term.cursor(), None);
 }
@@ -683,8 +684,8 @@ fn selected_menu_row_has_a_pointer_not_only_a_colour() {
     type_text(&mut term, "/he");
     term.on_key(Key::Down);
     let frame = term.frame();
-    assert!(frame[6].starts_with("  /help"));
-    assert!(frame[7].starts_with("❯ /hello"));
+    assert!(frame[5].starts_with("  /help"));
+    assert!(frame[6].starts_with("❯ /hello"));
 }
 
 #[test]
