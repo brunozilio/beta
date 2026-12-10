@@ -90,6 +90,27 @@ pub fn add(app: &mut App, name: &str, url: &str, token: &str) -> Result<(), Stri
     connect(app, name, (url, token), Secret::Open)
 }
 
+fn wire<'a>(app: &App<'a>) -> connector::Wire<'a> {
+    connector::Wire {
+        http: app.host.http,
+        clock: app.host.clock,
+        random: app.host.random,
+    }
+}
+
+fn refusal(name: &str, refused: &str, why: &str) -> String {
+    let denied = ["answered 401", "answered 403"]
+        .iter()
+        .any(|code| why.contains(code));
+    match (denied, refused) {
+        (false, _) => format!("{name} did not answer: {why}"),
+        (true, "") => {
+            format!("{name} did not accept the credentials; check them and connect again. {why}")
+        }
+        (true, refused) => format!("{refused} {why}"),
+    }
+}
+
 fn reached(app: &App, name: &str, probe: &Service) -> Result<(String, Option<String>), String> {
     let Some(preset) = catalog::find(name) else {
         let summary = summary(&offered(app, probe)?);
@@ -97,34 +118,20 @@ fn reached(app: &App, name: &str, probe: &Service) -> Result<(String, Option<Str
             format!("Connected {name}: {summary}. The agent reaches it with connector_call.");
         return Ok((said, Some(format!("MCP server with {summary}."))));
     };
-    let wire = connector::Wire {
-        http: app.host.http,
-        clock: app.host.clock,
-        random: app.host.random,
-    };
-    connector::reach(&wire, probe, preset.probe).map_err(|why| {
-        let refused = ["answered 401", "answered 403"]
-            .iter()
-            .any(|code| why.contains(code));
-        match refused {
-            true => format!(
-                "{name} did not accept the credentials; check them and connect again. {why}"
-            ),
-            false => format!("{name} did not answer: {why}"),
-        }
-    })?;
+    for (path, refused) in preset.probes {
+        connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, refused, &why))?;
+    }
     let said =
         format!("Connected {name}. The agent reaches it with connector_get and connector_post.");
     Ok((said, None))
 }
 
-pub fn connect(
-    app: &mut App,
+fn prepared(
+    app: &App,
     name: &str,
     (url, token): (&str, &str),
-    secret: Secret,
-) -> Result<(), String> {
-    let host = app.host;
+    secret: &Secret,
+) -> Result<(Vec<(String, Value)>, Service), String> {
     let plain =
         |letter: char| letter.is_ascii_uppercase() || letter.is_ascii_digit() || letter == '_';
     if !token.chars().all(plain) {
@@ -134,7 +141,7 @@ pub fn connect(
         );
     }
     let env = Kept {
-        env: host.env,
+        env: app.host.env,
         values: secret.values(),
     };
     let mut entry = entry(name, &addressed(url), token, &env)?;
@@ -142,9 +149,45 @@ pub fn connect(
     entry.extend(auth);
     let mut probe = connector::service(&Value::Object(entry.clone()), &env)?;
     probe.grant = secret.grant();
+    Ok((entry, probe))
+}
+
+pub fn accepted(app: &App, name: &str, url: &str, secret: &Secret) -> bool {
+    let first = catalog::find(name).and_then(|preset| preset.probes.first());
+    let Some((path, _)) = first else {
+        return false;
+    };
+    let Ok((_, probe)) = prepared(app, name, (url, ""), secret) else {
+        return false;
+    };
+    connector::reach(&wire(app), &probe, path).is_ok()
+}
+
+pub fn connect(
+    app: &mut App,
+    name: &str,
+    given: (&str, &str),
+    secret: Secret,
+) -> Result<(), String> {
+    let said = connected(app, name, given, secret)?;
+    app.console.brief(&said)
+}
+
+pub fn connected(
+    app: &mut App,
+    name: &str,
+    given: (&str, &str),
+    secret: Secret,
+) -> Result<String, String> {
+    let host = app.host;
+    let (mut entry, probe) = prepared(app, name, given, &secret)?;
     let (said, about) = reached(app, name, &probe)?;
     entry.extend(about.map(|about| ("about".to_string(), text(&about))));
     let entry = Value::Object(entry);
+    let env = Kept {
+        env: host.env,
+        values: secret.values(),
+    };
     let mut service = connector::service(&entry, &env)?;
     service.grant = secret.grant();
     match &secret {
@@ -152,5 +195,5 @@ pub fn connect(
         _ => grant::keep(host.vault, name, service.grant.as_ref())?,
     }
     save(app, entry, service)?;
-    app.console.brief(&said)
+    Ok(said)
 }

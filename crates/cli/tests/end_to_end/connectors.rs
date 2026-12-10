@@ -132,3 +132,24 @@ fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains(r#""url":"https://sonarcloud.io""#));
 }
+
+#[test]
+fn datadog_checks_the_api_key_then_the_application_key_and_names_the_one_refused() {
+    let world = World::default();
+    world.disk.set_var("BETA_TEST_TOKEN", "api");
+    world.disk.set_var("DD_APP_KEY", "app");
+    let forbidden = r#"{"errors":["Forbidden"]}"#;
+    world.bench.reply(403, forbidden);
+    world.bench.reply(200, r#"{"valid":true}"#);
+    world.bench.reply(403, forbidden);
+    world.bench.reply(200, r#"{"valid":true}"#);
+    world.bench.reply(200, r#"{"monitors":[]}"#);
+    let add = "/tools add datadog https://api.us5.datadoghq.com BETA_TEST_TOKEN";
+    let results = played(&world, 0, &[add, add, add]);
+    let said = |at: usize| results[at].as_ref().unwrap_err().clone();
+    assert!(said(0).contains("refused the API key") && said(0).contains("Key ID"));
+    assert!(said(1).contains("accepted the API key but refused the application key"));
+    assert_eq!(results[2], Ok(()));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains(r#""url":"https://api.us5.datadoghq.com""#));
+}
