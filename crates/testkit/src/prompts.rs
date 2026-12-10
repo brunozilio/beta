@@ -12,6 +12,8 @@ pub const PROMPTS: Prompts = Prompts {
     hidden: "hidden text",
     turns: "turns text",
     stopped: "stopped text",
+    detached: "detached text",
+    detached_report: "detached report text",
     agents_heading: "agents heading text",
     skills_heading: "skills heading text",
     shell_ran: "shell ran text",

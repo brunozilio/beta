@@ -1,6 +1,6 @@
 use super::Engine;
 use json::Value;
-use json::schema::{Schema, required};
+use json::schema::{Schema, optional, required};
 use runtime::held;
 use sdk::tool::text;
 use sdk::{Block, Message, Role, Tool, ToolCtx};
@@ -18,7 +18,8 @@ impl Tool for AgentTool<'_> {
         "Hands a task to another agent, which works on its own and reports back. \
          It starts with no memory of this conversation, so the prompt must carry everything it needs, \
          except an agent that inherits the conversation (fork), which only needs the directive. \
-         The report ends with the agent's id; send_message to that id continues it with what it already knows."
+         The report ends with the agent's id; send_message to that id continues it with what it already knows. \
+         With background, it runs in a separate process and the call returns at once; its report arrives later as a message."
     }
 
     fn schema(&self) -> Schema {
@@ -38,6 +39,11 @@ impl Tool for AgentTool<'_> {
                 Schema::String,
                 "The whole task, with what is already known",
             ),
+            optional(
+                "background",
+                Schema::Boolean,
+                "Run it apart and carry on: for long work you do not need to wait for",
+            ),
         ])
     }
 
@@ -50,6 +56,9 @@ impl Tool for AgentTool<'_> {
         let prompt = text(args, "prompt")?;
         let engine = self.engine;
         let agent = engine.helper(name)?;
+        if matches!(args.get("background"), Some(Value::Bool(true))) {
+            return engine.detach(agent, label, prompt);
+        }
         let mut thread = held(engine.threads).open(agent.name(), label);
         if agent.inherits() {
             thread.messages = inherited(&held(&engine.seen), engine.parts.prompts.forked);

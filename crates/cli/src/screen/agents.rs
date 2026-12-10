@@ -68,7 +68,10 @@ impl<W: Write> Screen<W> {
         let mut term = lock(&self.ui);
         term.agent_step(id, step)?;
         term.agent_tokens(id, tokens);
-        Ok(())
+        if term.interactive() {
+            return Ok(());
+        }
+        term.attach(&format!("  {}  {step}", theme::BRANCH))
     }
 
     fn agent_done(&self, id: &str, ok: bool, text: &str) -> Result<(), String> {

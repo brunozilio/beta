@@ -1,6 +1,7 @@
 mod advisor_tool;
 mod agent_tool;
 mod agents_tool;
+mod detach;
 mod hooked;
 mod inner;
 mod kit;
@@ -11,6 +12,7 @@ mod rules;
 mod skill_tool;
 mod threads;
 
+pub use detach::{Task, task_path};
 pub use inner::Inner;
 pub use part::Part;
 pub use threads::Threads;

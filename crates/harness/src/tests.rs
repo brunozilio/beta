@@ -427,6 +427,7 @@ impl World {
             browser: &self.bench,
             callback: &self.bench,
             tracer: None,
+            launcher: Some(&self.disk),
             env: &self.disk,
             platform: Platform {
                 os: "macos".to_string(),
@@ -629,6 +630,94 @@ fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
     let (said, failed) = result(&session, 2);
     assert!(said.starts_with("stopped text") && !failed, "{said}");
     assert_eq!(world.bench.requests().len(), 2);
+}
+
+#[test]
+fn a_background_agent_is_launched_with_its_task_and_the_call_returns_at_once() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look around","prompt":"look","background":true}"#,
+    );
+    world.done();
+    session.send("check", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert_eq!(
+        said,
+        "Started scout-1 in the background as bg_1. detached text"
+    );
+    assert!(!failed);
+    let name = format!("scout-1-{}", session.id());
+    assert_eq!(world.disk.commands(), [format!("agent-run {name}")]);
+    let task = world
+        .disk
+        .read(&format!("/home/agents/tasks/{name}.json"))
+        .unwrap();
+    assert!(
+        task.contains("\"prompt\":\"look\"") && task.contains(session.id()),
+        "{task}"
+    );
+    assert_eq!(world.bench.requests().len(), 2);
+}
+
+#[test]
+fn a_fork_cannot_run_in_the_background() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"twin","label":"Again","prompt":"go","background":true}"#,
+    );
+    world.done();
+    session.send("check", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert!(
+        failed && said.contains("cannot run in the background"),
+        "{said}"
+    );
+    assert!(world.disk.commands().is_empty());
+}
+
+#[test]
+fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_started_it() {
+    let world = World::default();
+    let host = world.host();
+    let mut parent = ready(&host);
+    parent.send("hello", None).ok();
+    let mut child = ready(&host);
+    let task = format!(
+        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look around","prompt":"look","mode":1}}"#,
+        parent.id()
+    );
+    world
+        .disk
+        .write("/home/agents/tasks/scout-4-x.json", &task)
+        .unwrap();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
+    child.detached("scout-4-x").unwrap();
+    assert!(!world.disk.exists("/home/agents/tasks/scout-4-x.json"));
+    assert_eq!(child.mode().load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(parent.waiting());
+    world.done();
+    parent.wake().unwrap();
+    let seen = format!("{:?}", parent.messages().last().map(|m| &m.blocks));
+    let all: String = parent
+        .messages()
+        .iter()
+        .map(|m| format!("{:?}", m.blocks))
+        .collect();
+    assert!(
+        all.contains("detached report text")
+            && all.contains("[scout-4: Look around]")
+            && all.contains("all clear"),
+        "{all}{seen}"
+    );
+    assert!(child.detached("../escape").is_err());
 }
 
 #[test]

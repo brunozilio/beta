@@ -13,7 +13,7 @@ use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
     Arrival, Browser, Callback, Chunks, Clock, Entry, Environment, Files, Head, Headers, Http, Job,
-    Listening, Output, Progress, Random, Reply, Shell,
+    Launcher, Listening, Output, Progress, Random, Reply, Shell,
 };
 use sdk::price::{CacheWrite, Dated, Price, Prices, Rates};
 use sdk::provider::Access;
@@ -451,6 +451,12 @@ impl Shell for Memory {
 
     fn jobs(&self) -> Vec<Job> {
         held(&self.jobs).clone()
+    }
+}
+
+impl Launcher for Memory {
+    fn agent(&self, task: &str) -> Result<String, String> {
+        self.start(&format!("agent-run {task}"), "/")
     }
 }
 

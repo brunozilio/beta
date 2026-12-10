@@ -1,3 +1,4 @@
+use super::launcher::Detacher;
 use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Screen, Ui, Work, lock};
@@ -127,23 +128,53 @@ fn front(machine: &Arc<local::Machine>) -> (Ui<Stdout>, Screen<Stdout>) {
     (ui, screen)
 }
 
+fn stores(
+    home: &str,
+) -> (
+    builtin::store::JsonFiles<'static>,
+    builtin::store::JsonVault<'static>,
+) {
+    let store = builtin::store::JsonFiles {
+        files: &local::files::Files,
+        home: home.to_string(),
+    };
+    let vault = builtin::store::JsonVault {
+        files: &local::files::Files,
+        home: home.to_string(),
+    };
+    (store, vault)
+}
+
+fn platform() -> Platform {
+    Platform {
+        os: env::consts::OS.to_string(),
+        arch: env::consts::ARCH.to_string(),
+    }
+}
+
+fn program() -> Result<String, String> {
+    let path = env::current_exe().map_err(|error| {
+        format!("cannot find this program to start a background agent: {error}")
+    })?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 fn open(started: Started) -> Result<(), String> {
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let home = home()?;
     local::private_folder(Path::new(&home))?;
     let root = env::current_dir()
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
-    let store = builtin::store::JsonFiles {
-        files: &local::files::Files,
-        home: home.clone(),
-    };
-    let vault = builtin::store::JsonVault {
-        files: &local::files::Files,
-        home: home.clone(),
-    };
+    let (store, vault) = stores(&home);
     let machine = Arc::new(local::Machine::new(environment(&store, variables())?));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let (ui, screen) = front(&machine);
+    let detacher = Detacher {
+        shell: &machine.shell,
+        program: program()?,
+        home: home.clone(),
+        root: root.to_string_lossy().into_owned(),
+    };
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
@@ -160,11 +191,9 @@ fn open(started: Started) -> Result<(), String> {
         browser: &browser,
         callback: &machine.callback,
         tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+        launcher: Some(&detacher),
         env: &machine.env,
-        platform: Platform {
-            os: env::consts::OS.to_string(),
-            arch: env::consts::ARCH.to_string(),
-        },
+        platform: platform(),
         root: root.to_string_lossy().into_owned(),
         home,
     };
@@ -184,6 +213,7 @@ fn open(started: Started) -> Result<(), String> {
     );
     let mut repl = Repl::new(ui, &screen, app);
     match started {
+        Started::Agent => return repl.app.session.detached(&phone::task()),
         Started::Phone => phone::join(&remote, &mut repl.app)?,
         _ => repl.welcome(&host.root)?,
     }

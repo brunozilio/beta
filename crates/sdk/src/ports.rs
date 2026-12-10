@@ -109,6 +109,10 @@ pub trait Shell: Send + Sync {
     }
 }
 
+pub trait Launcher: Send + Sync {
+    fn agent(&self, task: &str) -> Result<String, String>;
+}
+
 pub trait Clock: Send + Sync {
     fn now_ms(&self) -> i64;
     fn sleep(&self, seconds: u64);
