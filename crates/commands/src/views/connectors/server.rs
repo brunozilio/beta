@@ -1,4 +1,4 @@
-use super::connect::{Secret, connect};
+use super::connect::{self, Secret};
 use super::{connecting, filled, signin};
 use crate::app::App;
 use crate::console::Step;
@@ -65,7 +65,7 @@ pub fn guided(app: &mut App) -> Result<(), String> {
         _ => Secret::Open,
     };
     let name = named(&url);
-    connecting(app, &name, |app| connect(app, &name, (&url, ""), secret))
+    connecting(app, &name, |app| connect::mcp(app, &name, &url, secret))
 }
 
 pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
@@ -78,7 +78,7 @@ pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     });
     app.console.withdraw()?;
     match (finished?, grant) {
-        (true, Some(grant)) => connect(app, name, (&url, ""), Secret::Grant(grant?)),
+        (true, Some(grant)) => connect::mcp(app, name, &url, Secret::Grant(grant?)),
         _ => Ok(()),
     }
 }

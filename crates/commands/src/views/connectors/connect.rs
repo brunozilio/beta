@@ -1,4 +1,4 @@
-use super::catalog;
+use super::catalog::{self, Preset};
 use super::listing::{offered, summary};
 use super::server::addressed;
 use super::{USAGE, save, text};
@@ -39,13 +39,14 @@ impl Secret {
     }
 }
 
+type Named<'a> = (&'a str, Option<&'static Preset>);
+
 fn entry(
-    name: &str,
+    (name, preset): Named,
     url: &str,
     token: &str,
     env: &dyn Environment,
 ) -> Result<Vec<(String, Value)>, String> {
-    let preset = catalog::find(name);
     let url = match (url, preset) {
         ("", Some(preset)) if !preset.url.is_empty() => preset.url,
         ("", Some(preset)) => {
@@ -111,8 +112,12 @@ fn refusal(name: &str, refused: &str, why: &str) -> String {
     }
 }
 
-fn reached(app: &App, name: &str, probe: &Service) -> Result<(String, Option<String>), String> {
-    let Some(preset) = catalog::find(name) else {
+fn reached(
+    app: &App,
+    (name, preset): Named,
+    probe: &Service,
+) -> Result<(String, Option<String>), String> {
+    let Some(preset) = preset else {
         let summary = summary(&offered(app, probe)?);
         let said =
             format!("Connected {name}: {summary}. The agent reaches it with connector_call.");
@@ -128,7 +133,7 @@ fn reached(app: &App, name: &str, probe: &Service) -> Result<(String, Option<Str
 
 fn prepared(
     app: &App,
-    name: &str,
+    named: Named,
     (url, token): (&str, &str),
     secret: &Secret,
 ) -> Result<(Vec<(String, Value)>, Service), String> {
@@ -144,7 +149,7 @@ fn prepared(
         env: app.host.env,
         values: secret.values(),
     };
-    let mut entry = entry(name, &addressed(url), token, &env)?;
+    let mut entry = entry(named, &addressed(url), token, &env)?;
     let auth = secret.auth().map(|auth| ("auth".to_string(), text(auth)));
     entry.extend(auth);
     let mut probe = connector::service(&Value::Object(entry.clone()), &env)?;
@@ -157,7 +162,8 @@ pub fn accepted(app: &App, name: &str, url: &str, secret: &Secret) -> bool {
     let Some((path, _)) = first else {
         return false;
     };
-    let Ok((_, probe)) = prepared(app, name, (url, ""), secret) else {
+    let named = (name, catalog::find(name));
+    let Ok((_, probe)) = prepared(app, named, (url, ""), secret) else {
         return false;
     };
     connector::reach(&wire(app), &probe, path).is_ok()
@@ -173,15 +179,29 @@ pub fn connect(
     app.console.brief(&said)
 }
 
+pub fn mcp(app: &mut App, name: &str, url: &str, secret: Secret) -> Result<(), String> {
+    let said = joined(app, (name, None), (url, ""), secret)?;
+    app.console.brief(&said)
+}
+
 pub fn connected(
     app: &mut App,
     name: &str,
     given: (&str, &str),
     secret: Secret,
 ) -> Result<String, String> {
-    let host = app.host;
-    let (mut entry, probe) = prepared(app, name, given, &secret)?;
-    let (said, about) = reached(app, name, &probe)?;
+    joined(app, (name, catalog::find(name)), given, secret)
+}
+
+fn joined(
+    app: &mut App,
+    named: Named,
+    given: (&str, &str),
+    secret: Secret,
+) -> Result<String, String> {
+    let (host, name) = (app.host, named.0);
+    let (mut entry, probe) = prepared(app, named, given, &secret)?;
+    let (said, about) = reached(app, named, &probe)?;
     entry.extend(about.map(|about| ("about".to_string(), text(&about))));
     let entry = Value::Object(entry);
     let env = Kept {

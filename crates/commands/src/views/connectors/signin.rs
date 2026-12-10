@@ -51,6 +51,14 @@ fn safe(url: &str) -> bool {
     url.starts_with("https://") || url.starts_with("http://localhost")
 }
 
+fn described(http: &dyn Http, issuer: &str) -> Option<Value> {
+    let (origin, path) = parts(issuer);
+    let inserted = SERVERS.iter().map(|known| format!("{origin}{known}{path}"));
+    let appended = SERVERS.iter().map(|known| format!("{issuer}{known}"));
+    let appended = appended.filter(|_| !path.is_empty());
+    inserted.chain(appended).find_map(|url| fetched(http, &url))
+}
+
 pub fn discovered(http: &dyn Http, url: &str) -> Result<Server, String> {
     let (origin, path) = parts(url);
     let resource = fetched(http, &format!("{origin}{RESOURCE}{path}"))
@@ -59,10 +67,7 @@ pub fn discovered(http: &dyn Http, url: &str) -> Result<Server, String> {
         .as_ref()
         .and_then(|found| texts(found, "authorization_servers").into_iter().next())
         .unwrap_or_else(|| origin.to_string());
-    let issuer = issuer.trim_end_matches('/');
-    let described = SERVERS
-        .iter()
-        .find_map(|known| fetched(http, &format!("{issuer}{known}")))
+    let described = described(http, issuer.trim_end_matches('/'))
         .ok_or("the server does not describe an OAuth sign-in; connect it with a token instead")?;
     let server = Server {
         authorize: text(&described, "authorization_endpoint"),
@@ -200,6 +205,7 @@ pub fn mcp(host: &Host, url: &str) -> Result<Grant, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sdk::ports::Reply;
     use testkit::Bench;
 
     const RESOURCE_META: &str = r#"{"resource":"https://mcp.test/mcp","authorization_servers":["https://as.test/"],"scopes_supported":["read","write"]}"#;
@@ -278,5 +284,58 @@ mod tests {
         assert!(url.contains("code_challenge_method=S256") && url.contains("state=s1"));
         assert!(url.contains("resource=https%3A%2F%2Fmcp.test%2Fmcp"));
         assert!(url.contains("scope=read") && !url.contains("v1&"));
+    }
+
+    struct Site(Vec<(&'static str, &'static str)>);
+
+    impl Http for Site {
+        fn post(&self, url: &str, _: &sdk::ports::Headers, _: &str) -> Result<Reply, String> {
+            let found = self.0.iter().find(|(at, _)| *at == url);
+            Ok(found.map_or_else(
+                || Reply {
+                    status: 404,
+                    body: String::new(),
+                },
+                |(_, body)| Reply {
+                    status: 200,
+                    body: (*body).to_string(),
+                },
+            ))
+        }
+
+        fn get(&self, url: &str, headers: &sdk::ports::Headers) -> Result<Reply, String> {
+            self.post(url, headers, "")
+        }
+
+        fn stream(
+            &self,
+            _: &str,
+            _: &sdk::ports::Headers,
+            _: &str,
+            _: sdk::ports::Chunks,
+        ) -> Result<sdk::ports::Head, String> {
+            Err("no streams here".to_string())
+        }
+    }
+
+    #[test]
+    fn an_issuer_with_a_path_is_described_at_the_well_known_address_before_its_path() {
+        let site = Site(vec![
+            (
+                "https://mcp.test/.well-known/oauth-protected-resource/v1/mcp",
+                r#"{"authorization_servers":["https://mcp.test/v1/mcp"]}"#,
+            ),
+            (
+                "https://mcp.test/.well-known/oauth-authorization-server/v1/mcp",
+                SERVER_META,
+            ),
+        ]);
+        let found = discovered(&site, "https://mcp.test/v1/mcp").unwrap();
+        assert_eq!(found.register, "https://as.test/register");
+        let appended = Site(vec![(
+            "https://as.test/tenant/.well-known/openid-configuration",
+            SERVER_META,
+        )]);
+        assert!(described(&appended, "https://as.test/tenant").is_some());
     }
 }
