@@ -9,7 +9,7 @@ const NO_MODEL: &str = "no model chosen";
 pub fn show(app: &App) -> Result<(), String> {
     let tabs = vec![
         ("Status".to_string(), overview(app)),
-        ("Usage".to_string(), usage::parts(&app.session.spend())),
+        ("Usage".to_string(), spent(app)),
         ("Context".to_string(), context(app)),
         ("Providers".to_string(), providers(app)),
     ];
@@ -18,6 +18,13 @@ pub fn show(app: &App) -> Result<(), String> {
     }
     let pages: Vec<String> = tabs.into_iter().map(|(_, page)| page.join("\n")).collect();
     app.console.notice(&pages.join("\n\n"))
+}
+
+fn spent(app: &App) -> Vec<String> {
+    let mut lines = usage::plan(&app.session.plan_limits());
+    lines.push(String::new());
+    lines.extend(usage::parts(&app.session.spend()));
+    lines
 }
 
 fn overview(app: &App) -> Vec<String> {

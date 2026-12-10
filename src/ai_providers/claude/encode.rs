@@ -66,7 +66,10 @@ fn thinking(body: &mut Value, model: Option<&Model>, effort: &str) -> Result<(),
     }
     body.set("output_config", obj! { "effort" => effort });
     if thinks {
-        body.set("thinking", obj! { "type" => "adaptive" });
+        body.set(
+            "thinking",
+            obj! { "type" => "adaptive", "display" => "summarized" },
+        );
     }
     Ok(())
 }
@@ -307,7 +310,7 @@ mod tests {
             let body = thought(name, "low", None).unwrap_or(Value::Null);
             assert_eq!(
                 body.at("thinking").to_json(),
-                r#"{"type":"adaptive"}"#,
+                r#"{"type":"adaptive","display":"summarized"}"#,
                 "{name}"
             );
             assert_eq!(
@@ -339,7 +342,10 @@ mod tests {
         let refused = thought("claude-next", "high", Some(&model));
         assert!(refused.is_err_and(|refusal| refusal.message.contains("does not support")));
         let low = thought("claude-next", "low", Some(&model)).unwrap_or(Value::Null);
-        assert_eq!(low.at("thinking").to_json(), r#"{"type":"adaptive"}"#);
+        assert_eq!(
+            low.at("thinking").to_json(),
+            r#"{"type":"adaptive","display":"summarized"}"#
+        );
     }
 
     #[test]

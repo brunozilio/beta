@@ -3,6 +3,7 @@ mod compaction;
 mod exchange;
 mod history;
 mod insights;
+mod limits;
 mod naming;
 mod parts;
 mod providers;
