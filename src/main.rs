@@ -3,6 +3,7 @@ mod browsing;
 mod catalog;
 mod commands;
 mod connectors;
+mod jobs;
 #[cfg(test)]
 mod mock;
 mod screen;

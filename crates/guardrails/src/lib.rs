@@ -1,4 +1,5 @@
 mod budget;
+mod foreground;
 mod gate;
 mod repeat;
 mod secrets;
@@ -8,6 +9,7 @@ mod workspace;
 mod worktrees;
 
 pub use budget::Budget;
+pub use foreground::Foreground;
 pub use gate::Gate;
 pub use repeat::{Loop, Retry};
 pub use secrets::Secrets;
@@ -20,6 +22,7 @@ pub fn standard() -> Vec<Box<dyn Guardrail>> {
     vec![
         Box::new(Workspace),
         Box::new(Secrets),
+        Box::new(Foreground),
         Box::new(Retry),
         Box::new(Loop { limit: 3 }),
         Box::new(Budget { limit: 50 }),

@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::browsing;
 use crate::connectors;
+use crate::jobs;
 use crate::screen::lock;
 use crate::status;
 use std::io::Write;
@@ -10,7 +11,7 @@ pub const CONNECTED: &str = "✓";
 pub const BACK: &str = "Back";
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
-pub const COMMANDS: [(&str, &str); 14] = [
+pub const COMMANDS: [(&str, &str); 15] = [
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
     (
@@ -35,6 +36,10 @@ pub const COMMANDS: [(&str, &str); 14] = [
     ),
     ("resume", "continue an earlier conversation"),
     ("skills", "list the skills"),
+    (
+        "tasks",
+        "show the background commands, read their output or stop them",
+    ),
     (
         "btw",
         "ask a side question that stays out of the conversation",
@@ -77,6 +82,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "browser" => browsing::handle(app),
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
+        "tasks" => jobs::handle(app),
         "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),
         "btw" => app.aside(args),
         _ => skill(app, name, args),
