@@ -3,13 +3,13 @@ use crate::tool::ToolCtx;
 use json::Value;
 
 pub trait Agent: Send + Sync {
-    fn name(&self) -> &'static str;
+    fn name(&self) -> &str;
 
-    fn description(&self) -> &'static str;
+    fn description(&self) -> &str;
 
-    fn instructions(&self) -> &'static str;
+    fn instructions(&self) -> &str;
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
+    fn tools(&self) -> Option<Vec<&str>> {
         None
     }
 
@@ -17,11 +17,11 @@ pub trait Agent: Send + Sync {
         false
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn tier(&self) -> Option<&str> {
         None
     }
 
-    fn effort(&self) -> Option<&'static str> {
+    fn effort(&self) -> Option<&str> {
         None
     }
 
@@ -31,11 +31,11 @@ pub trait Agent: Send + Sync {
 }
 
 pub trait Skill: Send + Sync {
-    fn name(&self) -> &'static str;
+    fn name(&self) -> &str;
 
-    fn description(&self) -> &'static str;
+    fn description(&self) -> &str;
 
-    fn instructions(&self) -> &'static str;
+    fn instructions(&self) -> &str;
 }
 
 pub struct Attempt<'a> {

@@ -31,8 +31,8 @@ impl Agent for SpecReviewer {
         INSTRUCTIONS
     }
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
-        Some(TOOLS)
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(TOOLS.to_vec())
     }
 
     fn read_only(&self) -> bool {
@@ -51,7 +51,7 @@ mod tests {
     #[test]
     fn is_read_only_and_ends_with_a_verdict() {
         assert!(SpecReviewer.read_only());
-        assert_eq!(SpecReviewer.tools(), Some(TOOLS));
+        assert_eq!(SpecReviewer.tools(), Some(TOOLS.to_vec()));
         assert!(
             SpecReviewer
                 .instructions()

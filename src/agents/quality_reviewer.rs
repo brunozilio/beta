@@ -30,8 +30,8 @@ impl Agent for QualityReviewer {
         INSTRUCTIONS
     }
 
-    fn tools(&self) -> Option<&'static [&'static str]> {
-        Some(TOOLS)
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(TOOLS.to_vec())
     }
 
     fn read_only(&self) -> bool {
@@ -50,7 +50,7 @@ mod tests {
     #[test]
     fn is_read_only_and_ends_with_a_verdict() {
         assert!(QualityReviewer.read_only());
-        assert_eq!(QualityReviewer.tools(), Some(TOOLS));
+        assert_eq!(QualityReviewer.tools(), Some(TOOLS.to_vec()));
         assert!(
             QualityReviewer
                 .instructions()

@@ -56,7 +56,8 @@ mod tests {
     #[test]
     fn the_task_skill_names_only_skills_that_exist_in_the_order_of_the_flow() {
         let flow = super::task::Task.instructions();
-        let names: Vec<&str> = all().iter().map(|skill| skill.name()).collect();
+        let skills = all();
+        let names: Vec<&str> = skills.iter().map(|skill| skill.name()).collect();
         let mut last = 0;
         for name in [
             "story",
