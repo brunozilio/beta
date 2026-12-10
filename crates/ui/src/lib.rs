@@ -8,6 +8,7 @@ pub mod gauge;
 pub mod keys;
 mod live;
 pub mod markdown;
+pub mod qr;
 pub mod screen;
 pub mod slider;
 pub mod syntax;

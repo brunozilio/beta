@@ -1,0 +1,111 @@
+use std::io::{BufRead, BufReader, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread;
+use std::time::Duration;
+
+use json::Value;
+
+use super::router::Router;
+use crate::files::same;
+use crate::link::CLOSE;
+use crate::value::{kind, object, string, text};
+
+const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
+
+pub struct Agents {
+    pub router: Router,
+    pub key: String,
+    pub stop: Sender<()>,
+}
+
+pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
+    for socket in listener.incoming() {
+        let Ok(socket) = socket else {
+            continue;
+        };
+        let agents = Arc::clone(&agents);
+        thread::spawn(move || serve(&agents, socket));
+    }
+}
+
+fn reply(socket: &TcpStream, value: &Value) -> bool {
+    let mut writer = socket;
+    writeln!(writer, "{}", value.to_json()).is_ok()
+}
+
+fn serve(agents: &Agents, socket: TcpStream) {
+    if socket.set_read_timeout(Some(FIRST_LINE_WAIT)).is_err() {
+        return;
+    }
+    let Ok(reading) = socket.try_clone() else {
+        return;
+    };
+    let mut lines = BufReader::new(reading).lines();
+    let Some(Ok(first)) = lines.next() else {
+        return;
+    };
+    let hello = json::parse(&first).unwrap_or(Value::Null);
+    if !same(text(&hello, "key"), &agents.key) {
+        reply(&socket, &object(vec![("type", string("error")), ("text", string("wrong remote key"))]));
+        return;
+    }
+    match kind(&hello) {
+        "ping" => {
+            reply(&socket, &object(vec![("type", string("pong"))]));
+        }
+        "stop" => {
+            reply(&socket, &object(vec![("type", string("stopping"))]));
+            let _ = agents.stop.send(());
+        }
+        "register" => {
+            if socket.set_read_timeout(None).is_ok() {
+                session(agents, &socket, &hello, lines);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn session(
+    agents: &Agents,
+    socket: &TcpStream,
+    hello: &Value,
+    lines: std::io::Lines<BufReader<TcpStream>>,
+) {
+    let Ok(writer) = socket.try_clone() else {
+        return;
+    };
+    let (outbox, inbox) = channel();
+    if !reply(socket, &object(vec![("type", string("registered"))])) {
+        return;
+    }
+    let id = match agents.router.agent_register(hello, outbox) {
+        Ok(id) => id,
+        Err(problem) => {
+            reply(socket, &object(vec![("type", string("error")), ("text", string(problem))]));
+            return;
+        }
+    };
+    thread::spawn(move || write(writer, &inbox));
+    for line in lines {
+        let Ok(line) = line else {
+            break;
+        };
+        if let Ok(message) = json::parse(&line) {
+            agents.router.agent_said(&id, &message);
+        }
+    }
+    agents.router.agent_unlink(&id);
+    let _ = socket.shutdown(Shutdown::Both);
+}
+
+fn write(mut socket: TcpStream, inbox: &Receiver<String>) {
+    for line in inbox {
+        if line == CLOSE || writeln!(socket, "{line}").is_err() {
+            break;
+        }
+    }
+    let _ = socket.shutdown(Shutdown::Both);
+}
