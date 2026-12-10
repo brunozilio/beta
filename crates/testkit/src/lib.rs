@@ -262,6 +262,7 @@ impl Callback for Bench {
 pub struct Memory {
     files: Mutex<BTreeMap<String, String>>,
     commands: Mutex<Vec<String>>,
+    environments: Mutex<Vec<Vec<(String, String)>>>,
     outputs: Mutex<VecDeque<Output>>,
     jobs: Mutex<Vec<Job>>,
     endings: Mutex<Vec<(String, i32)>>,
@@ -270,6 +271,10 @@ pub struct Memory {
 impl Memory {
     pub fn commands(&self) -> Vec<String> {
         held(&self.commands).clone()
+    }
+
+    pub fn environments(&self) -> Vec<Vec<(String, String)>> {
+        held(&self.environments).clone()
     }
 
     pub fn output(&self, status: i32, text: &str) {
@@ -359,8 +364,18 @@ impl Memory {
 }
 
 impl Shell for Memory {
-    fn run(&self, command: &str, _folder: &str, _timeout_ms: u64) -> Result<Output, String> {
+    fn run_with(
+        &self,
+        command: &str,
+        _folder: &str,
+        _timeout_ms: u64,
+        env: &[(&str, &str)],
+    ) -> Result<Output, String> {
         held(&self.commands).push(command.to_string());
+        let pairs = env
+            .iter()
+            .map(|(key, value)| (key.to_string(), value.to_string()));
+        held(&self.environments).push(pairs.collect());
         let endings = std::mem::take(&mut *held(&self.endings));
         for (id, status) in endings {
             self.end(&id, status);

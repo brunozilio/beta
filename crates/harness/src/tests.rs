@@ -600,7 +600,7 @@ fn a_failing_command_hook_blocks_the_tool_call_it_guards() {
     );
     assert_eq!(result(&session, 4), ("seen".to_string(), false));
     assert_eq!(world.disk.commands().len(), 1);
-    assert!(world.disk.commands()[0].ends_with(" ./deny"));
+    assert_eq!(world.disk.commands(), vec!["./deny"]);
     assert!(!world.disk.exists("/work/a.txt"));
 }
 
@@ -849,10 +849,12 @@ fn a_command_hook_can_read_what_happened_from_the_event_file() {
     world.call("note", r#"{"path":"a.txt"}"#);
     world.done();
     session.send("write", None).unwrap();
-    assert_eq!(
-        world.disk.commands(),
-        vec!["BETA_HOOK_EVENT='/home/hook-event.json' ./check"]
+    assert_eq!(world.disk.commands(), vec!["./check"]);
+    let given = (
+        "BETA_HOOK_EVENT".to_string(),
+        "/home/hook-event.json".to_string(),
     );
+    assert_eq!(world.disk.environments(), vec![vec![given]]);
     let event = json::parse(&world.disk.read("/home/hook-event.json").unwrap()).unwrap();
     assert_eq!(
         event.get("event").and_then(Value::as_str),
