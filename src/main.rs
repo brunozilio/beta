@@ -6,6 +6,7 @@ mod connectors;
 #[cfg(test)]
 mod mock;
 mod screen;
+mod signin;
 mod status;
 #[cfg(test)]
 mod tests;

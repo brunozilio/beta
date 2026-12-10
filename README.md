@@ -54,21 +54,28 @@ O `/connector` abre uma lista com três partes: os conectores já conectados e o
 | `confluence` | o da empresa | `CONFLUENCE_TOKEN`, e `CONFLUENCE_USER` no Atlassian Cloud |
 | `zephyr` | fixo (Zephyr Scale Cloud) | `ZEPHYR_TOKEN` |
 | `figma` | fixo | `FIGMA_TOKEN` |
-| `github` | fixo; outro para GitHub Enterprise | `GITHUB_TOKEN` (com o `gh` logado: `export GITHUB_TOKEN=$(gh auth token)`) |
+| `github` | fixo; outro para GitHub Enterprise | `GITHUB_TOKEN`; sem ela, usa o login do `gh` (`gh auth token`) |
 | `sonarqube` | o da empresa, ou `sonarcloud.io` | `SONAR_TOKEN` |
 | `veracode` | fixo | `VERACODE_API_ID` e `VERACODE_API_KEY`; cada chamada é assinada |
 | `datadog` | fixo | `DD_API_KEY` e `DD_APP_KEY` |
 
-Escolher um serviço conhecido pergunta o endereço quando ele é da empresa, faz uma chamada para conferir endereço e credencial, e só então salva. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação (sem autenticação, ou um token lido de uma variável de ambiente; o login por OAuth ainda não existe) e dá ao conector o nome do domínio. Os mesmos caminhos por comando:
+Escolher um serviço conhecido pergunta o endereço quando ele é da empresa, faz uma chamada para conferir endereço e credencial, e só então salva. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação, e dá ao conector o nome do domínio:
+
+- **No authentication**: conecta direto.
+- **Authorization**: você digita o token num campo oculto.
+- **OAuth**: o `beta` descobre o login que o servidor publica, registra-se nele, abre o browser para você entrar e recebe a resposta numa porta local. O token é renovado sozinho quando vence.
+
+O token digitado e o login por OAuth ficam em `~/.beta/grants.json`, separados da configuração; `/connector remove` apaga os dois. Os mesmos caminhos por comando:
 
 ```
 /connector add github
 /connector add jira empresa.atlassian.net
 /connector add docs https://mcp.example.com/mcp DOCS_TOKEN
+/connector add linear https://mcp.linear.app/mcp oauth
 /connector remove jira
 ```
 
-O último argumento é sempre o nome da variável de ambiente que guarda o token, nunca o token. Servidor MCP local por `stdio` não é atendido.
+O último argumento é o nome da variável de ambiente que guarda o token, nunca o token, ou `oauth`. Servidor MCP local por `stdio` não é atendido.
 
 Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector REST é escrito ali à mão:
 
