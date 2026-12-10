@@ -175,6 +175,9 @@ impl<W: Write> Terminal<W> {
                 continue;
             }
             if let Key::Press(..) | Key::Drag(..) | Key::Release(..) = key {
+                if let Some(answer) = self.dialog_tapped(&key) {
+                    return Ok(answer);
+                }
                 self.selected(&key);
                 self.refresh()?;
                 continue;
@@ -187,6 +190,21 @@ impl<W: Write> Terminal<W> {
             }
             self.refresh()?;
         }
+    }
+}
+
+impl<W: Write> Terminal<W> {
+    fn dialog_tapped(&mut self, key: &Key) -> Option<Watched> {
+        let row = self.tapped_row(key)?;
+        let (columns, rows) = (self.columns(), self.screen.rows());
+        let dialog = self.dialog.as_mut().filter(|dialog| !dialog.panel)?;
+        let count = dialog.lines(&self.theme, columns).len();
+        let shown = count.min(rows);
+        let line = row.checked_sub(rows - shown)? + (count - shown);
+        let choice = dialog.choice_at(line, columns)?;
+        self.selection = None;
+        let answer = dialog.tap(choice)?;
+        Some(answer.map_or(Watched::Closed, Watched::Picked))
     }
 }
 

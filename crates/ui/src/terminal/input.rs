@@ -130,6 +130,9 @@ impl<W: Write> Terminal<W> {
         {
             return event;
         }
+        if let Some(event) = self.menu_tapped(&key) {
+            return event;
+        }
         if self.scrolled(&key) || self.selected(&key) {
             return None;
         }

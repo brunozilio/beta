@@ -68,7 +68,7 @@ impl Dialog {
         Some(Some(index))
     }
 
-    fn toggle(&mut self, index: usize) {
+    pub(super) fn toggle(&mut self, index: usize) {
         if let Some(on) = self
             .marked
             .as_mut()

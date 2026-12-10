@@ -1,5 +1,6 @@
 mod draw;
 mod input;
+mod touch;
 
 use super::keys::Key;
 use super::slider::Slider;
@@ -163,11 +164,11 @@ impl Dialog {
                 self.selected = 0;
                 None
             }
-            Key::Up if !visible.is_empty() => {
+            Key::Up | Key::WheelUp if !visible.is_empty() => {
                 self.selected = (self.selected + visible.len() - 1) % visible.len();
                 None
             }
-            Key::Down if !visible.is_empty() => {
+            Key::Down | Key::WheelDown if !visible.is_empty() => {
                 self.selected = (self.selected + 1) % visible.len();
                 None
             }

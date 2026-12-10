@@ -1,9 +1,10 @@
 use super::{
-    BUSY_FOOTER, CURSOR_MARK, IDLE_FOOTER, INPUT_HINT, INPUT_ROWS, MENU_ROWS, SUGGESTION_KEY,
-    Terminal,
+    BUSY_FOOTER, CURSOR_MARK, Event, IDLE_FOOTER, INPUT_HINT, INPUT_ROWS, MENU_ROWS,
+    SUGGESTION_KEY, Terminal,
 };
 use crate::editor::Line;
 use crate::editor::MenuEntry;
+use crate::keys::Key;
 use crate::theme;
 use crate::theme::POINTER;
 use crate::theme::Theme;
@@ -73,6 +74,21 @@ impl<W: Write> Terminal<W> {
         let mut lines = vec![self.theme.dim(&rule)];
         lines.extend(self.menu_lines(&found.entries));
         lines
+    }
+
+    pub(super) fn menu_tapped(&mut self, key: &Key) -> Option<Option<Event>> {
+        let row = self.tapped_row(key)?;
+        let found = self.completion()?;
+        let end = self
+            .screen
+            .rows()
+            .saturating_sub(self.input_box().len() + 1);
+        let window = theme::window_around(found.entries.len(), self.menu_index, MENU_ROWS);
+        let first = end.checked_sub(window.len())?;
+        let at = row.checked_sub(first).filter(|at| *at < window.len())?;
+        self.selection = None;
+        self.menu_index = window.start + at;
+        Some(self.menu_key(&found, &Key::Enter))
     }
 
     pub(super) fn menu_lines(&self, entries: &[MenuEntry]) -> Vec<String> {

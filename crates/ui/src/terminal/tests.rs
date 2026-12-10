@@ -947,3 +947,35 @@ fn clicking_an_agent_in_the_board_opens_its_transcript() {
     assert!(text.contains("> find the proxy"), "{text}");
     assert!(text.contains("⏺ grep proxy"));
 }
+
+fn row_of(term: &Terminal<Vec<u8>>, text: &str) -> usize {
+    term.frame()
+        .iter()
+        .rposition(|line| line.contains(text))
+        .expect("row")
+}
+
+#[test]
+fn a_tap_on_a_dialog_choice_picks_it() {
+    let mut term = full(60, 20);
+    term.mirror = true;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    term.dialog = Some(Dialog::new("Browser", &[], &["Copy", "Back"]));
+    let row = row_of(&term, "Back");
+    term.dialog = None;
+    sender.send(Key::Press(row, 6)).unwrap();
+    sender.send(Key::Release(row, 7)).unwrap();
+    let watched = term.watch("Browser", &[], &["Copy", "Back"], &mut || false);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+}
+
+#[test]
+fn a_tap_on_a_slash_menu_entry_runs_it() {
+    let mut term = full(60, 20);
+    type_text(&mut term, "/he");
+    let row = row_of(&term, "/hello");
+    assert_eq!(term.on_key(Key::Press(row, 4)), None);
+    let event = term.on_key(Key::Release(row, 4));
+    assert_eq!(event, Some(Event::Line("/hello".to_string())));
+}

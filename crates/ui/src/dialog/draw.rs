@@ -1,7 +1,7 @@
 use super::{Dialog, OTHER, shortcuts};
 use crate::theme::{self, POINTER, Theme, Tone};
 
-const DIALOG_ROWS: usize = 10;
+pub(super) const DIALOG_ROWS: usize = 10;
 const PREVIEW_ROWS: usize = 8;
 const PICK_FOOTER: &str = "enter to select · ↑↓ · 1-9 or letter · esc to cancel";
 const SEARCH_FOOTER: &str = "type to search · enter · ↑↓ · esc to cancel";
