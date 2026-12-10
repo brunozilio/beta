@@ -7,15 +7,11 @@ use crate::signin;
 use builtin::tools::connector::{self, Kind, Service};
 use builtin::tools::grant::{self, Grant};
 use json::Value;
-use sdk::ports::Shell;
 use std::io::Write;
 
 const NAMED: usize = 8;
 const USAGE: &str = "/connector add <name> <url> [TOKEN_VARIABLE | oauth]";
 const CONNECT: &str = "Connect an MCP server";
-const GITHUB_VARIABLE: &str = "GITHUB_TOKEN";
-const GITHUB_COMMAND: &str = "gh auth token";
-const GITHUB_WAIT_MS: u64 = 10_000;
 const TOKEN: &str = "Token of the server";
 const AUTHENTICATIONS: [&str; 4] = [
     "No authentication",
@@ -43,15 +39,8 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), Strin
     }
 }
 
-pub fn variable(shell: &dyn Shell, name: &str) -> Option<String> {
-    let set = std::env::var(name).ok().filter(|found| !found.is_empty());
-    if set.is_some() || name != GITHUB_VARIABLE {
-        return set;
-    }
-    let output = shell.run(GITHUB_COMMAND, ".", GITHUB_WAIT_MS).ok()?;
-    let token = output.text.trim();
-    let whole = output.status == 0 && !token.is_empty() && !token.contains(char::is_whitespace);
-    whole.then(|| token.to_string())
+pub fn variable(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|found| !found.is_empty())
 }
 
 fn state(service: &Service) -> String {
@@ -172,7 +161,7 @@ fn typable<W: Write + Send>(app: &App<W>, preset: &Preset) -> bool {
         && preset.user.is_empty()
         && preset.scheme.is_empty()
         && !preset.headers.iter().any(from_variable)
-        && variable(app.host.shell, preset.token).is_none()
+        && variable(preset.token).is_none()
 }
 
 fn address_title(preset: &Preset) -> String {
@@ -385,7 +374,6 @@ fn connect<W: Write + Send>(
     grant: Option<Grant>,
 ) -> Result<(), String> {
     let host = app.host;
-    let variable = |name: &str| variable(host.shell, name);
     let store = grant::store(&app.session.config_path());
     let plain =
         |letter: char| letter.is_ascii_uppercase() || letter.is_ascii_digit() || letter == '_';

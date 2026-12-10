@@ -15,7 +15,7 @@ pub struct Preset {
     pub about: &'static str,
 }
 
-pub const CATALOG: [Preset; 8] = [
+pub const CATALOG: [Preset; 7] = [
     Preset {
         name: "jira",
         label: "Jira",
@@ -79,25 +79,6 @@ pub const CATALOG: [Preset; 8] = [
         browser: "The design tool, through the person's own Figma session in the browser. Open the file or frame link the task gives with tabs_create_mcp. Read layer names and texts with get_page_text and read_page, take a screenshot of a frame to compare it with the screen that was built, and turn on Dev Mode (Shift+D) to read sizes, colors, spacing and component properties. Change nothing in the file.",
         probe: "/v1/me",
         about: "The design tool (Figma REST API). A file is GET /v1/files/<key>. Some frames of it are GET /v1/files/<key>/nodes?ids=<ids>. The comments are GET /v1/files/<key>/comments.",
-    },
-    Preset {
-        name: "github",
-        label: "GitHub",
-        url: "https://api.github.com",
-        example: "",
-        token: "GITHUB_TOKEN",
-        user: "",
-        header: "",
-        scheme: "",
-        headers: &[
-            ("Accept", "application/vnd.github+json"),
-            ("X-GitHub-Api-Version", "2022-11-28"),
-        ],
-        places: &[],
-        site: "",
-        browser: "",
-        probe: "/user",
-        about: "The code host (GitHub REST API). A pull request is GET /repos/<owner>/<repo>/pulls/<number>; its files are /pulls/<number>/files and its reviews /pulls/<number>/reviews. The checks of a commit are GET /repos/<owner>/<repo>/commits/<sha>/check-runs. The pipeline runs are GET /repos/<owner>/<repo>/actions/runs?branch=<branch>, the jobs of one /actions/runs/<id>/jobs and the log of a job /actions/jobs/<id>/logs. A pull request is opened with POST /repos/<owner>/<repo>/pulls with {\"title\":\"...\",\"head\":\"...\",\"base\":\"...\",\"body\":\"...\"}. Never merge one.",
     },
     Preset {
         name: "sonarqube",
