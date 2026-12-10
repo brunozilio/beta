@@ -42,6 +42,40 @@ fn the_agent_tool_is_shown_by_its_own_events() {
 }
 
 #[test]
+fn a_subagent_s_events_name_its_thread_and_its_text_joins_per_thread() {
+    let mut calls = Calls::default();
+    let args = json::parse(r#"{"prompt":"look"}"#).unwrap();
+    let start = Show::AgentStart {
+        id: "explore-1",
+        agent: "explore",
+        label: "Look",
+        args: &args,
+    };
+    let started = calls.event(&start).unwrap();
+    assert_eq!(text(&started, "id"), "explore-1");
+    assert_eq!(text(&started, "prompt"), "look");
+    let piece = |id, words| Show::AgentText { id, text: words };
+    let mut history = Vec::new();
+    for (id, words) in [
+        ("explore-1", "Fo"),
+        ("explore-1", "und"),
+        ("explore-2", "x"),
+    ] {
+        merge(&mut history, calls.event(&piece(id, words)).unwrap());
+    }
+    assert_eq!(history.len(), 2);
+    assert_eq!(text(&history[0], "text"), "Found");
+    let result = Show::AgentResult {
+        id: "explore-1",
+        ok: false,
+        text: "boom",
+    };
+    let shown = calls.event(&result).unwrap();
+    assert_eq!(text(&shown, "kind"), "agent_result");
+    assert_eq!(shown.get("ok"), Some(&json::Value::Bool(false)));
+}
+
+#[test]
 fn streamed_pieces_join_into_one_item() {
     let mut history = Vec::new();
     merge(&mut history, piece_of("text", "Hel"));

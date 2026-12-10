@@ -99,8 +99,8 @@ impl Screen {
         held(&self.answers).push_back(answer);
     }
 
-    pub fn stop(&self, label: &str) {
-        held(&self.halted).push(label.to_string());
+    pub fn stop(&self, id: &str) {
+        held(&self.halted).push(id.to_string());
     }
 
     pub fn cancel_after_shows(&self, count: usize) {
@@ -116,10 +116,10 @@ impl Front for Screen {
             Show::Call { name, .. } => format!("call:{name}"),
             Show::Result { name, ok, text, .. } => format!("result:{name}:{ok}:{text}"),
             Show::AgentStart { agent, label, .. } => format!("agent:start:{agent}:{label}"),
-            Show::AgentStep { step, .. } => format!("agent:step:{step}"),
-            Show::AgentText { text, .. } => format!("agent:text:{text}"),
-            Show::AgentResult { ok, text, .. } => format!("agent:result:{ok}:{text}"),
-            Show::AgentDone { ok, text, .. } => format!("agent:done:{ok}:{text}"),
+            Show::AgentStep { id, step, .. } => format!("agent:step:{id}:{step}"),
+            Show::AgentText { id, text } => format!("agent:text:{id}:{text}"),
+            Show::AgentResult { id, ok, text } => format!("agent:result:{id}:{ok}:{text}"),
+            Show::AgentDone { id, ok, text, .. } => format!("agent:done:{id}:{ok}:{text}"),
             _ => "other:".to_string(),
         };
         let mut shown = held(&self.shown);
@@ -142,8 +142,8 @@ impl Front for Screen {
         self.cancelled.load(Ordering::SeqCst)
     }
 
-    fn stopped(&self, label: &str) -> bool {
-        held(&self.halted).iter().any(|each| each == label)
+    fn stopped(&self, id: &str) -> bool {
+        held(&self.halted).iter().any(|each| each == id)
     }
 }
 

@@ -64,6 +64,7 @@ impl Engine<'_> {
     ) -> Result<String, String> {
         let agent = self.helper(thread.agent)?;
         front.show(&Show::AgentStart {
+            id: &thread.id,
             agent: thread.agent,
             label: &thread.label,
             args,
@@ -72,7 +73,7 @@ impl Engine<'_> {
         thread
             .messages
             .push(user(vec![Block::Text(text.to_string())]));
-        let quiet = Inner::new(front, &thread.label);
+        let quiet = Inner::thread(front, &thread.id, &thread.label);
         let id = thread.id.as_str();
         let done = self.invoked(id, thread.agent, || {
             self.work(agent, &quiet, &mut thread.messages, Part::Helper, id)
@@ -86,6 +87,7 @@ impl Engine<'_> {
             Err(said) => (false, said.as_str()),
         };
         front.show(&Show::AgentDone {
+            id: &thread.id,
             label: &thread.label,
             ok,
             text: said,

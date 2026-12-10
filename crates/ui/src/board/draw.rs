@@ -247,7 +247,7 @@ mod tests {
     fn the_list_groups_shells_and_agents_and_maps_each_row_to_its_item() {
         let theme = plain();
         let mut live = Live::default();
-        live.start("explore", "Look", "find it");
+        live.start("Look", "explore", "Look", "find it");
         live.finish("Look", End::Done);
         let jobs = [job(true)];
         let shown = view(&theme, &jobs, &live, "");
@@ -287,7 +287,7 @@ mod tests {
     fn an_open_agent_shows_its_prompt_steps_text_and_results() {
         let theme = plain();
         let mut live = Live::default();
-        live.start("explore", "Look", "find the proxy");
+        live.start("Look", "explore", "Look", "find the proxy");
         live.step("Look", "grep proxy");
         live.result("Look", true, "src/proxy.rs");
         live.said("Look", "It is in src/proxy.rs.");

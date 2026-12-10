@@ -7,7 +7,9 @@ const BRIEF: usize = 60;
 
 pub struct Inner<'a> {
     outer: &'a dyn Front,
+    id: &'a str,
     label: &'a str,
+    follows: bool,
     tokens: AtomicU64,
 }
 
@@ -15,8 +17,18 @@ impl<'a> Inner<'a> {
     pub fn new(outer: &'a dyn Front, label: &'a str) -> Self {
         Inner {
             outer,
+            id: label,
             label,
+            follows: false,
             tokens: AtomicU64::new(0),
+        }
+    }
+
+    pub fn thread(outer: &'a dyn Front, id: &'a str, label: &'a str) -> Self {
+        Inner {
+            follows: true,
+            id,
+            ..Inner::new(outer, label)
         }
     }
 }
@@ -40,6 +52,7 @@ impl Front for Inner<'_> {
     fn show(&self, event: &Show) {
         match event {
             Show::Call { name, args, .. } => self.outer.show(&Show::AgentStep {
+                id: self.id,
                 label: self.label,
                 step: format!("{name} {}", brief(args)).trim(),
                 tokens: self.tokens.swap(0, Ordering::SeqCst),
@@ -47,15 +60,16 @@ impl Front for Inner<'_> {
             Show::Usage { output, .. } => {
                 self.tokens.fetch_add(*output, Ordering::SeqCst);
             }
-            Show::Text(text) => self.outer.show(&Show::AgentText {
-                label: self.label,
-                text,
-            }),
-            Show::Result { ok, text, .. } => self.outer.show(&Show::AgentResult {
-                label: self.label,
-                ok: *ok,
-                text,
-            }),
+            Show::Text(text) if self.follows => {
+                self.outer.show(&Show::AgentText { id: self.id, text })
+            }
+            Show::Result { ok, text, .. } if self.follows => {
+                self.outer.show(&Show::AgentResult {
+                    id: self.id,
+                    ok: *ok,
+                    text,
+                });
+            }
             _ => {}
         }
     }
@@ -69,6 +83,25 @@ impl Front for Inner<'_> {
     }
 
     fn cancelled(&self) -> bool {
-        self.outer.cancelled() || self.outer.stopped(self.label)
+        self.outer.cancelled() || self.outer.stopped(self.id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Inner;
+    use sdk::{Front, Show};
+    use testkit::Screen;
+
+    #[test]
+    fn only_an_agent_thread_passes_on_its_text_and_is_stopped_by_its_id() {
+        let screen = Screen::default();
+        Inner::new(&screen, "title").show(&Show::Text("A title"));
+        let thread = Inner::thread(&screen, "explore-1", "Look around");
+        thread.show(&Show::Text("found it"));
+        assert_eq!(screen.agents(), ["text:explore-1:found it"]);
+        screen.stop("explore-1");
+        assert!(thread.cancelled());
+        assert!(!Inner::new(&screen, "Look around").cancelled());
     }
 }

@@ -29,25 +29,28 @@ pub enum Show<'a> {
     Note(&'a str),
     Tasks(&'a [(String, Task)]),
     AgentStart {
+        id: &'a str,
         agent: &'a str,
         label: &'a str,
         args: &'a Value,
     },
     AgentStep {
+        id: &'a str,
         label: &'a str,
         step: &'a str,
         tokens: u64,
     },
     AgentText {
-        label: &'a str,
+        id: &'a str,
         text: &'a str,
     },
     AgentResult {
-        label: &'a str,
+        id: &'a str,
         ok: bool,
         text: &'a str,
     },
     AgentDone {
+        id: &'a str,
         label: &'a str,
         ok: bool,
         text: &'a str,
@@ -84,7 +87,7 @@ pub trait Front: Send + Sync {
 
     fn cancelled(&self) -> bool;
 
-    fn stopped(&self, _label: &str) -> bool {
+    fn stopped(&self, _id: &str) -> bool {
         false
     }
 }

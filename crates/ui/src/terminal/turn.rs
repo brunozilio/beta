@@ -146,31 +146,37 @@ impl<W: Write> Terminal<W> {
         self.refresh()
     }
 
-    pub fn agent_start(&mut self, agent: &str, label: &str, prompt: &str) -> Result<(), String> {
-        self.live.start(agent, label, prompt);
+    pub fn agent_start(
+        &mut self,
+        id: &str,
+        agent: &str,
+        label: &str,
+        prompt: &str,
+    ) -> Result<(), String> {
+        self.live.start(id, agent, label, prompt);
         self.refresh()
     }
 
-    pub fn agent_said(&mut self, label: &str, text: &str) {
-        self.live.said(label, text);
+    pub fn agent_said(&mut self, id: &str, text: &str) {
+        self.live.said(id, text);
     }
 
-    pub fn agent_result(&mut self, label: &str, ok: bool, text: &str) {
-        self.live.result(label, ok, text);
+    pub fn agent_result(&mut self, id: &str, ok: bool, text: &str) {
+        self.live.result(id, ok, text);
     }
 
-    pub fn agent_step(&mut self, label: &str, step: &str) -> Result<(), String> {
-        self.live.step(label, step);
+    pub fn agent_step(&mut self, id: &str, step: &str) -> Result<(), String> {
+        self.live.step(id, step);
         self.refresh()
     }
 
-    pub fn agent_tokens(&mut self, label: &str, count: u64) {
-        self.live.tokens(label, count);
+    pub fn agent_tokens(&mut self, id: &str, count: u64) {
+        self.live.tokens(id, count);
         self.add_tokens(count);
     }
 
-    pub fn agent_done(&mut self, label: &str, end: End) -> Option<String> {
-        self.live.finish(label, end)
+    pub fn agent_done(&mut self, id: &str, end: End) -> Option<String> {
+        self.live.finish(id, end)
     }
 
     pub fn add_tokens(&mut self, count: u64) {
