@@ -6,9 +6,9 @@ struct Header<Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             Text(title)
-                .font(Theme.title)
+                .font(.system(size: Theme.scaled(15), weight: .semibold))
                 .foregroundStyle(Theme.foreground)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -17,10 +17,13 @@ struct Header<Actions: View>: View {
             Spacer(minLength: 12)
             actions
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 6)
-        .frame(minHeight: 40)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .frame(minHeight: 52)
         .background(Theme.page)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Theme.line).frame(height: 1)
+        }
     }
 }
 
@@ -32,9 +35,11 @@ struct HeaderButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 30, height: 32)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(Theme.foreground)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Theme.input))
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
