@@ -5,6 +5,7 @@ use std::thread::{self, ScopedJoinHandle};
 use ui::terminal::Watched;
 use ui::theme::{self, Theme};
 
+const COPY: &str = "Copy link";
 const CANCEL: &str = "Cancel";
 const OPENING: &str = "Opening the browser to sign in:";
 
@@ -89,8 +90,8 @@ pub fn signing<W: Write + Send, T: Send>(
     on.screen.waiting(false);
     on.callback.cancel(false);
     match (cancelled?, done?) {
-        (true, Err(_)) => Ok(None),
-        (_, result) => result.map(Some),
+        (true, _) => Ok(None),
+        (false, result) => result.map(Some),
     }
 }
 
@@ -99,6 +100,7 @@ fn watched<W: Write, T>(
     title: &str,
     job: &ScopedJoinHandle<'_, Result<T, String>>,
 ) -> Result<bool, String> {
+    let mut copied = false;
     loop {
         if job.is_finished() {
             return Ok(false);
@@ -108,12 +110,24 @@ fn watched<W: Write, T>(
             let term = lock(on.ui);
             (*term.theme(), term.columns())
         };
-        let body = described(&theme, offer.as_ref(), columns.saturating_sub(DIALOG_EDGES));
+        let mut body = described(&theme, offer.as_ref(), columns.saturating_sub(DIALOG_EDGES));
+        if copied {
+            body.push(theme.dim("Copied the link."));
+        }
+        let choices: &[&str] = match offer {
+            Some(_) => &[COPY, CANCEL],
+            None => &[CANCEL],
+        };
         let body: Vec<&str> = body.iter().map(String::as_str).collect();
         let mut changed = || job.is_finished() || on.screen.offered() != offer;
-        match lock(on.ui).watch(title, &body, &[CANCEL], &mut changed)? {
-            Watched::Changed => {}
-            Watched::Picked(_) | Watched::Closed => return Ok(true),
+        let answer = lock(on.ui).watch(title, &body, choices, &mut changed)?;
+        match (answer, &offer) {
+            (Watched::Changed, _) => {}
+            (Watched::Picked(0), Some(offer)) => {
+                lock(on.ui).copy(&offer.url);
+                copied = true;
+            }
+            (Watched::Picked(_) | Watched::Closed, _) => return Ok(true),
         }
     }
 }
