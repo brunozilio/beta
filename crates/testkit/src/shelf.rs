@@ -9,6 +9,7 @@ pub struct Shelf {
     config: Mutex<Option<Value>>,
     conversations: Mutex<BTreeMap<String, Vec<Message>>>,
     titles: Mutex<BTreeMap<String, String>>,
+    spent: Mutex<BTreeMap<String, Vec<Value>>>,
 }
 
 fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -72,5 +73,15 @@ impl Store for Shelf {
 
     fn conversations(&self) -> Vec<String> {
         held(&self.conversations).keys().cloned().collect()
+    }
+
+    fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
+        let mut all = held(&self.spent);
+        all.entry(id.to_string()).or_default().push(call.clone());
+        Ok(())
+    }
+
+    fn spending(&self, id: &str) -> Vec<Value> {
+        held(&self.spent).get(id).cloned().unwrap_or_default()
     }
 }

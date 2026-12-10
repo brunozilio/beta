@@ -5,6 +5,7 @@ mod hooked;
 mod inner;
 mod kit;
 mod message_tool;
+mod meter;
 mod rules;
 mod skill_tool;
 mod threads;
@@ -16,6 +17,7 @@ use crate::gate::Gate;
 use crate::hooks::Hook;
 use crate::mail::Mail;
 use crate::session::{Host, Parts};
+use crate::spend::Spend;
 use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
@@ -99,6 +101,7 @@ pub struct Engine<'a> {
     pub mode: &'a AtomicUsize,
     pub config: Mutex<Config>,
     pub threads: &'a Mutex<Threads>,
+    pub spend: &'a Mutex<Spend>,
     pub seen: Mutex<Vec<Message>>,
     pub advisor: bool,
 }
@@ -178,6 +181,7 @@ impl Engine<'_> {
         front: &dyn Front,
         messages: &mut Vec<Message>,
         part: Part,
+        who: &str,
     ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
         let host = self.host;
@@ -218,7 +222,7 @@ impl Engine<'_> {
             tools: &tools,
             ctx: &tool_ctx,
         };
-        let mut rules = Rules::new(self, main, agent.read_only());
+        let mut rules = Rules::new(self, main, agent.read_only(), who, model_id);
         run(&job, &self.config, messages, &mut rules)
     }
 
@@ -243,7 +247,8 @@ impl Engine<'_> {
 
     pub fn reply(&self, messages: &mut Vec<Message>, part: Part) -> Result<Outcome, Refusal> {
         let main = self.parts.agents[0].as_ref();
-        self.work(main, self.host.front, messages, part)
+        let who = if part == Part::Aside { "aside" } else { "main" };
+        self.work(main, self.host.front, messages, part, who)
     }
 
     pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
@@ -279,6 +284,7 @@ impl Engine<'_> {
         };
         let quiet = Inner::new(self.host.front, quick.label);
         let reply = ask(&link, &self.config, &turn, &quiet)?;
+        self.spent(quick.label, model_id, &reply.usage);
         let texts = reply.blocks.iter().filter_map(|block| match block {
             Block::Text(text) => Some(text.as_str()),
             _ => None,

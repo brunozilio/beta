@@ -3,7 +3,7 @@ use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
 use runtime::{Control, held};
-use sdk::{Attempt, Block, Decision, Message, Past};
+use sdk::{Attempt, Block, Decision, Message, Past, Usage};
 
 const SEEING: [&str; 2] = ["advisor", "agent"];
 const MAX_TURNS: usize = 100;
@@ -13,15 +13,25 @@ pub struct Rules<'a> {
     main: bool,
     read_only: bool,
     stopped: bool,
+    who: &'a str,
+    model: &'a str,
 }
 
 impl<'a> Rules<'a> {
-    pub fn new(engine: &'a Engine<'a>, main: bool, read_only: bool) -> Self {
+    pub fn new(
+        engine: &'a Engine<'a>,
+        main: bool,
+        read_only: bool,
+        who: &'a str,
+        model: &'a str,
+    ) -> Self {
         Rules {
             engine,
             main,
             read_only,
             stopped: false,
+            who,
+            model,
         }
     }
 }
@@ -92,6 +102,10 @@ impl Control for Rules<'_> {
         if self.main && last.iter().any(wanted) {
             *held(&self.engine.seen) = messages.to_vec();
         }
+    }
+
+    fn spent(&mut self, usage: &Usage) {
+        self.engine.spent(self.who, self.model, usage);
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {

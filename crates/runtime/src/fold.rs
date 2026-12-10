@@ -6,6 +6,7 @@ pub struct Reply {
     pub stop: StopReason,
     pub input: u64,
     pub output: u64,
+    pub usage: Usage,
     pub served: Option<String>,
 }
 
@@ -14,8 +15,6 @@ pub struct Fold {
     pub error: Option<Refusal>,
     pub done: bool,
     open: bool,
-    fresh: u64,
-    cached: u64,
 }
 
 impl Fold {
@@ -26,13 +25,12 @@ impl Fold {
                 stop: StopReason::EndTurn,
                 input: 0,
                 output: 0,
+                usage: Usage::default(),
                 served: None,
             },
             error: None,
             done: false,
             open: false,
-            fresh: 0,
-            cached: 0,
         }
     }
 
@@ -112,16 +110,31 @@ impl Fold {
     }
 
     fn count(&mut self, usage: &Usage) {
-        if let Some(input) = usage.input {
-            self.fresh = input;
-        }
+        let kept = &mut self.reply.usage;
+        let newer = |slot: &mut Option<u64>, value: Option<u64>| {
+            if value.is_some() {
+                *slot = value;
+            }
+        };
+        newer(&mut kept.input, usage.input);
+        newer(&mut kept.output, usage.output);
+        newer(&mut kept.searches, usage.searches);
         if usage.cache_read.is_some() || usage.cache_write.is_some() {
-            self.cached = usage.cache_read.unwrap_or(0) + usage.cache_write.unwrap_or(0);
+            kept.cache_read = Some(usage.cache_read.unwrap_or(0));
+            kept.cache_write = Some(usage.cache_write.unwrap_or(0));
         }
-        if let Some(output) = usage.output {
-            self.reply.output = output;
+        if usage.cache_writes.is_some() {
+            kept.cache_writes = usage.cache_writes;
         }
-        self.reply.input = self.fresh + self.cached;
+        if usage.credits.is_some() {
+            kept.credits = usage.credits;
+        }
+        if !usage.modalities.is_empty() {
+            kept.modalities.clone_from(&usage.modalities);
+        }
+        let cached = kept.cache_read.unwrap_or(0) + kept.cache_write.unwrap_or(0);
+        self.reply.input = kept.input.unwrap_or(0) + cached;
+        self.reply.output = kept.output.unwrap_or(0);
     }
 }
 
@@ -187,6 +200,24 @@ mod tests {
         };
         fold.take(vec![Event::Usage(first), Event::Usage(last)], &screen);
         assert_eq!((fold.reply.input, fold.reply.output), (100, 7));
+        let kept = &fold.reply.usage;
+        assert_eq!((kept.cache_read, kept.cache_write), (Some(90), Some(0)));
+        assert_eq!(kept.credits, None);
+    }
+
+    #[test]
+    fn the_usage_of_a_call_keeps_every_field_last_reported_with_its_credits() {
+        let screen = Screen::default();
+        let mut fold = Fold::new();
+        let metered = Usage {
+            input: Some(40),
+            output: Some(5),
+            credits: Some(0.25),
+            ..Usage::default()
+        };
+        fold.take(vec![Event::Usage(metered.clone())], &screen);
+        assert_eq!(fold.reply.usage, metered);
+        assert_eq!(fold.reply.input, 40);
     }
 
     #[test]

@@ -9,11 +9,13 @@ mod mask;
 mod prompt;
 mod saved;
 mod session;
+mod spend;
 mod usage;
 
 pub use log::Summary;
 pub use runtime::Outcome;
 pub use session::{Host, Insight, Listed, Parts, Session};
+pub use spend::{Spend, Spent};
 pub use usage::Usage;
 
 #[cfg(test)]

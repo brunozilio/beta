@@ -65,6 +65,7 @@ impl<'a> Session<'a> {
             mode: &self.mode,
             config: Mutex::new(config.clone()),
             threads: &self.threads,
+            spend: &self.spend,
             seen: Mutex::new(Vec::new()),
             advisor: self.saved.advisor,
         };
