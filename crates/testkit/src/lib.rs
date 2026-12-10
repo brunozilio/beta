@@ -1,11 +1,13 @@
 mod prompts;
 mod rig;
+mod shelf;
 
 pub use prompts::PROMPTS;
 pub use rig::{
     Asked, Fixed, NOW_MS, RecordingFront, Rig, ScriptedHttp, ScriptedShell, Sent, UUID, args,
     decide,
 };
+pub use shelf::Shelf;
 
 use json::Value;
 use sdk::front::Request as Approval;

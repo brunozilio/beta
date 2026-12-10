@@ -114,8 +114,13 @@ mod tests {
         std::fs::write(home.join("config.json"), config).unwrap();
         let machine = local::Machine::new();
         let heard = Heard::default();
+        let store = builtin::store::JsonFiles {
+            files: &machine.files,
+            home: home.to_string_lossy().into_owned(),
+        };
         let host = Host {
             files: &machine.files,
+            store: &store,
             shell: &machine.shell,
             front: &heard,
             http: &machine.http,

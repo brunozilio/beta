@@ -1,5 +1,4 @@
-use crate::codec::{message_from, message_json};
-use sdk::ports::Files;
+use sdk::ports::Store;
 use sdk::{Block, Message, Role};
 
 const TITLE_LENGTH: usize = 60;
@@ -11,8 +10,7 @@ pub struct Summary {
 }
 
 pub struct Log<'a> {
-    pub files: &'a dyn Files,
-    pub folder: String,
+    pub store: &'a dyn Store,
 }
 
 pub(crate) fn valid(id: &str) -> bool {
@@ -30,69 +28,42 @@ fn title(messages: &[Message]) -> String {
     line.chars().take(TITLE_LENGTH).collect()
 }
 
-impl Log<'_> {
-    fn path(&self, id: &str) -> Result<String, String> {
-        if !valid(id) {
-            return Err(format!(
-                "`{id}` is not a session id; pick one from the list"
-            ));
-        }
-        Ok(format!("{}/{id}.jsonl", self.folder))
+fn checked(id: &str) -> Result<&str, String> {
+    if valid(id) {
+        Ok(id)
+    } else {
+        Err(format!(
+            "`{id}` is not a session id; pick one from the list"
+        ))
     }
+}
 
+impl Log<'_> {
     pub fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        let lines = messages
-            .iter()
-            .map(|message| message_json(message).to_json() + "\n");
-        self.files
-            .append(&self.path(id)?, &lines.collect::<String>())
+        self.store.append(checked(id)?, messages)
     }
 
     pub fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        let path = self.path(id)?;
-        if messages.is_empty() {
-            return self.files.remove(&path);
-        }
-        let lines = messages
-            .iter()
-            .map(|message| message_json(message).to_json() + "\n");
-        self.files.write(&path, &lines.collect::<String>())
+        self.store.rewrite(checked(id)?, messages)
     }
 
     pub fn title(&self, id: &str, title: &str) -> Result<(), String> {
-        self.path(id)?;
-        self.files
-            .write(&format!("{}/{id}.title", self.folder), title)
+        self.store.name(checked(id)?, title)
     }
 
     fn named(&self, id: &str) -> Option<String> {
-        let path = format!("{}/{id}.title", self.folder);
-        let text = self
-            .files
-            .exists(&path)
-            .then(|| self.files.read(&path).ok())??;
+        let text = self.store.title(id)?;
         let line = text.lines().next()?.trim().to_string();
         (!line.is_empty()).then_some(line)
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
-        let text = self.files.read(&self.path(id)?)?;
-        let lines = text.lines().filter(|line| !line.trim().is_empty());
-        lines
-            .map(|line| message_from(&json::parse(line)?))
-            .collect()
+        self.store.load(checked(id)?)
     }
 
     pub fn list(&self) -> Vec<Summary> {
-        let entries = self.files.list(&self.folder).unwrap_or_default();
-        let id_of = |path: &str| {
-            let name = path.rsplit('/').next().unwrap_or(path);
-            name.strip_suffix(".jsonl").map(str::to_string)
-        };
-        let mut ids: Vec<String> = entries
-            .iter()
-            .filter_map(|entry| id_of(&entry.path))
-            .collect();
+        let mut ids: Vec<String> = self.store.conversations();
+        ids.retain(|id| valid(id));
         ids.sort_unstable_by(|a, b| b.cmp(a));
         let summary = |id: String| {
             let messages = self.load(&id).ok()?;
@@ -106,15 +77,12 @@ impl Log<'_> {
 #[cfg(test)]
 mod tests {
     use super::Log;
-    use testkit::{Memory, said};
+    use testkit::{Shelf, said};
 
     #[test]
     fn messages_are_appended_and_come_back_in_order() {
-        let files = Memory::default();
-        let log = Log {
-            files: &files,
-            folder: "/home/sessions".to_string(),
-        };
+        let shelf = Shelf::default();
+        let log = Log { store: &shelf };
         log.append("0001-a", &[said("first question\nmore")])
             .unwrap();
         log.append("0001-a", &[said("second")]).unwrap();
@@ -130,11 +98,8 @@ mod tests {
 
     #[test]
     fn an_id_that_could_leave_the_folder_is_refused() {
-        let files = Memory::default();
-        let log = Log {
-            files: &files,
-            folder: "/home/sessions".to_string(),
-        };
+        let shelf = Shelf::default();
+        let log = Log { store: &shelf };
         assert!(log.load("../config").is_err());
         assert!(log.append("a/b", &[]).is_err());
         assert!(log.load("").is_err());

@@ -76,8 +76,13 @@ fn with_app<T>(
         real: &world.bench,
         pace: Duration::ZERO,
     };
+    let store = builtin::store::JsonFiles {
+        files: &world.disk,
+        home: "/home".to_string(),
+    };
     let host = Host {
         files: &world.disk,
+        store: &store,
         shell: &world.disk,
         front: &screen,
         http: &http,
