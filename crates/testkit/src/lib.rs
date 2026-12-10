@@ -327,6 +327,10 @@ impl Files for Memory {
         Ok(())
     }
 
+    fn write_bytes(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
+        self.write(path, &String::from_utf8_lossy(bytes))
+    }
+
     fn append(&self, path: &str, text: &str) -> Result<(), String> {
         held(&self.files)
             .entry(path.to_string())
