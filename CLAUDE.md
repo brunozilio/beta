@@ -29,7 +29,7 @@ Enforced by the tools:
 | Formatting | `rustfmt.toml` |
 | No `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `println!`, `eprintln!`, `process::exit` outside tests | `[workspace.lints]` in `Cargo.toml` |
 | Functions up to 60 lines, 7 arguments, 5 levels of nesting, cognitive complexity 15 | `clippy.toml` |
-| Files up to 300 lines before `#[cfg(test)]`, one responsibility each; `tests.rs`, `testing.rs` and `testkit` are exempt; `OVERSIZED` lists the files still to split and may only shrink | `tests/architecture.rs` |
+| Files up to 300 lines before `#[cfg(test)]`, one responsibility each; `tests.rs`, `testing.rs` and `testkit` are exempt | `tests/architecture.rs` |
 | No external crates | `tests/architecture.rs` |
 | A crate depends only on what its layer allows | `tests/architecture.rs` (`LAYERS`) |
 | The core never uses `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr | `tests/architecture.rs` (`CORE`) |
