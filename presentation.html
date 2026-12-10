@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Da história ao pull request: o fluxo com agentes</title>
+<title>Da ideia ao pull request: o fluxo com agentes</title>
 <style>
 :root{
   --bg:#F6F5F1;--paper:#FFFFFF;--ink:#16181D;--muted:#5B6170;--line:#DDD9CF;
@@ -52,15 +52,16 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
 
 .line{display:flex;align-items:stretch;gap:0;margin-top:80px;position:relative}
 .line::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#B9BCC6}
-.stage{flex:1;position:relative;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--agent);border-radius:16px;padding:26px 20px 22px;min-height:250px}
-.stage .n{font-size:16px;font-weight:700;color:var(--agent);letter-spacing:.08em}
-.stage h4{font-size:28px;margin:12px 0 12px;letter-spacing:-.01em}
-.stage p{font-size:20px;line-height:1.4;margin:0;color:#4A505C}
+.stage{flex:1;min-width:0;position:relative;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--agent);border-radius:16px;padding:24px 16px 20px;min-height:240px}
+.stage .n{font-size:14px;font-weight:700;color:var(--agent);letter-spacing:.08em}
+.stage h4{font-size:24px;margin:12px 0 10px;letter-spacing:-.01em}
+.stage.opt{border-top-style:dashed;border-top-color:#8FA8FF}
+.stage p{font-size:18px;line-height:1.4;margin:0;color:#4A505C}
 .join{width:22px;align-self:center;height:2px;background:#B9BCC6;flex:none}
-.gate{flex:none;position:relative;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-.gate .d{width:50px;height:50px;background:var(--human);transform:rotate(45deg);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.gate{flex:none;position:relative;width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.gate .d{width:44px;height:44px;background:var(--human);transform:rotate(45deg);border-radius:8px;display:flex;align-items:center;justify-content:center}
 .gate .d span{transform:rotate(-45deg);color:#fff;font-weight:800;font-size:22px}
-.gate small{position:absolute;top:calc(50% + 40px);font-size:15px;font-weight:650;color:#A75A00;text-align:center;line-height:1.2;background:var(--bg);padding:0 4px}
+.gate small{position:absolute;top:calc(50% + 40px);font-size:14px;font-weight:650;color:#A75A00;text-align:center;line-height:1.2;background:var(--bg);padding:0 4px}
 .legend{display:flex;gap:40px;margin-top:90px;align-items:center}
 .legend div{display:flex;align-items:center;gap:12px;font-size:21px;color:#3A3F4B}
 .sw{width:28px;height:8px;border-radius:4px;background:var(--agent)}
@@ -167,7 +168,7 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
 
 <section class="slide cover" data-title="Capa">
   <p class="kicker">Engenharia com agentes de IA</p>
-  <h1>Da história ao pull request, com agentes fazendo o trabalho e pessoas no comando</h1>
+  <h1>Da ideia ao pull request, com agentes fazendo o trabalho e pessoas no comando</h1>
   <p class="lead">Como os agentes trabalham, em que ordem, e onde as pessoas decidem.</p>
   <div class="rail" aria-hidden="true">
     <b style="left:0"></b><b style="left:9%"></b><i style="left:16%"></i><b style="left:24%"></b><i style="left:32%"></i><b style="left:41%"></b><b style="left:51%"></b><b style="left:61%"></b><i style="left:70%"></i><b style="left:79%"></b><i style="left:88%"></i><b style="left:calc(100% - 14px)"></b>
@@ -179,25 +180,27 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
   <p class="kicker">O objetivo</p>
   <h2>Tirar o trabalho repetitivo das pessoas, sem tirar a decisão delas</h2>
   <div class="grid goals">
-    <div class="card"><div class="num">01 · Velocidade</div><h3>O time revisa em vez de digitar</h3><p>Os agentes escrevem a spec, os casos de teste, o código, a automação e o pull request.</p></div>
+    <div class="card"><div class="num">01 · Velocidade</div><h3>O time revisa em vez de digitar</h3><p>Os agentes escrevem a história, a spec, os casos de teste, o código, a automação e o pull request.</p></div>
     <div class="card"><div class="num">02 · Qualidade</div><h3>Prova antes de “pronto”</h3><p>Testes combinados antes do código, três revisões independentes e uma evidência para cada critério de aceite.</p></div>
-    <div class="card"><div class="num">03 · Controle</div><h3>Pessoas decidem</h3><p>Quatro portões humanos. O agente nunca aprova, nunca faz merge e nunca promove entre ambientes.</p></div>
+    <div class="card"><div class="num">03 · Controle</div><h3>Pessoas decidem</h3><p>Cinco portões humanos. O agente nunca aprova, nunca faz merge e nunca promove entre ambientes.</p></div>
   </div>
-  <div class="foot"><span>Tudo nas ferramentas de sempre: Jira, Zephyr e GitHub</span><span>2</span></div>
+  <div class="foot"><span>Tudo nas ferramentas de sempre: Jira, Zephyr e GitHub</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Visão geral">
   <p class="kicker">Visão geral</p>
-  <h2>Seis etapas, quatro portões humanos</h2>
-  <p class="lead">Um comando leva a tarefa do Jira até o pull request, parando em cada portão. Cada etapa também pode rodar sozinha.</p>
+  <h2>Sete etapas, cinco portões humanos</h2>
+  <p class="lead">Um comando leva a tarefa até o pull request, parando em cada portão. A etapa 0 só entra quando a história ainda não existe ou não tem critérios testáveis.</p>
   <div class="line">
+    <div class="stage opt"><div class="n">0 · se preciso</div><h4>Escrever a história</h4><p>Com o PO, no Jira</p></div>
+    <div class="gate"><div class="d"><span>0</span></div><small>História</small></div>
     <div class="stage"><div class="n">1</div><h4>Entender</h4><p>A história vira uma spec</p></div>
     <div class="gate"><div class="d"><span>1</span></div><small>Spec</small></div>
     <div class="stage"><div class="n">2</div><h4>Combinar testes</h4><p>A spec vira cenários de teste</p></div>
     <div class="gate"><div class="d"><span>2</span></div><small>Cenários</small></div>
     <div class="stage"><div class="n">3</div><h4>Construir</h4><p>Código, testes e automação</p></div>
     <div class="join"></div>
-    <div class="stage"><div class="n">4</div><h4>Revisar</h4><p>Três revisores independentes</p></div>
+    <div class="stage"><div class="n">4</div><h4>Revisar</h4><p>Spec, qualidade e segurança</p></div>
     <div class="join"></div>
     <div class="stage"><div class="n">5</div><h4>Entregar</h4><p>Pull request e esteira</p></div>
     <div class="gate"><div class="d"><span>3</span></div><small>Merge</small></div>
@@ -208,47 +211,55 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
     <div><span class="sw"></span>Etapa feita pelos agentes</div>
     <div><span class="dia"></span>Portão humano: o fluxo só segue com o “sim” de uma pessoa</div>
   </div>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>3</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
+</section>
+
+<section class="slide" data-title="Fluxo 0">
+  <p class="kicker">Fluxo de negócio · 1 de 4</p>
+  <h2>Da ideia à história, escrita com o PO</h2>
+  <div class="flow" data-flow="historia"></div>
+  <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>O agente pergunta antes de escrever e segue o formato das histórias do time. <b>Nada vai para o Jira sem o “sim” do PO.</b></span></p>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Fluxo 1">
-  <p class="kicker">Fluxo de negócio · 1 de 3</p>
+  <p class="kicker">Fluxo de negócio · 2 de 4</p>
   <h2>Entender e combinar, antes de qualquer código</h2>
   <div class="flow" data-flow="entender"></div>
   <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>O time concorda com <b>o que</b> vai ser feito, e o QA concorda com <b>como</b> vai ser testado. Só depois disso alguém escreve código.</span></p>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>4</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Fluxo 2">
-  <p class="kicker">Fluxo de negócio · 2 de 3</p>
+  <p class="kicker">Fluxo de negócio · 3 de 4</p>
   <h2>Construir, revisar e entregar</h2>
   <div class="flow" data-flow="construir"></div>
   <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>Entre os portões, os agentes trabalham sozinhos. Spec errada ou incompleta? Eles <b>param e perguntam</b>.</span></p>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>5</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Fluxo 3">
-  <p class="kicker">Fluxo de negócio · 3 de 3</p>
+  <p class="kicker">Fluxo de negócio · 4 de 4</p>
   <h2>Liberar e validar em homologação</h2>
   <div class="flow" data-flow="validar"></div>
   <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>O agente roda e registra; <b>quem aprova é o QA</b>. Uma falha volta para a tarefa de origem, nunca é corrigida direto na release.</span></p>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>6</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Os agentes">
   <p class="kicker">Os agentes</p>
   <h2>Cada agente tem um papel, e limites claros</h2>
   <div class="grid agents">
+    <div class="card"><span class="pill a">Etapa 0</span><h3>Redator de histórias</h3><p>Escreve a história com o PO: intenção, critérios em Dado, Quando, Então e anexos.</p><div class="never">mandar para o Jira antes do “sim” do PO.</div></div>
     <div class="card"><span class="pill a">Etapa 1</span><h3>Especificador</h3><p>Lê a história, a wiki e o design e escreve a spec da mudança.</p><div class="never">preencher lacuna com palpite. Lacuna vira pergunta.</div></div>
     <div class="card"><span class="pill a">Etapa 2</span><h3>Analista de testes</h3><p>Escreve os cenários em Dado, Quando, Então e registra no Zephyr.</p><div class="never">deixar o código começar antes do “sim” do QA.</div></div>
-    <div class="card"><span class="pill a">Etapa 3</span><h3>Construtor</h3><p>Planeja, implementa com testes e delega os passos mecânicos a um executor, conferindo cada um.</p><div class="never">adaptar a spec para caber no código.</div></div>
+    <div class="card"><span class="pill a">Etapa 3</span><h3>Construtor</h3><p>Planeja, implementa com testes e delega os passos mecânicos, conferindo cada um.</p><div class="never">adaptar a spec para caber no código.</div></div>
     <div class="card"><span class="pill a">Etapa 3</span><h3>Automatizador</h3><p>Escreve um teste de API ou de tela para cada cenário aprovado.</p><div class="never">enfraquecer um cenário para o teste passar.</div></div>
     <div class="card"><span class="pill a">Etapa 4</span><h3>Revisores</h3><p>Três agentes independentes: aderência à spec, qualidade e segurança.</p><div class="never">ver a conversa de quem escreveu o código.</div></div>
     <div class="card"><span class="pill a">Etapa 5</span><h3>Entregador</h3><p>Atualiza a branch, roda os checks, abre o pull request e corrige o que a esteira aponta.</p><div class="never">aprovar ou fazer merge.</div></div>
     <div class="card"><span class="pill a">Etapa 6</span><h3>Validador</h3><p>Roda os cenários em HINT, registra os resultados e entrega as evidências ao QA.</p><div class="never">aprovar a release.</div></div>
-    <div class="card help"><span class="pill s">Apoio</span><h3>Explorador e Planejador</h3><p>Um pesquisa o código rápido e barato; o outro desenha o plano antes de construir.</p><div class="never">Só leem: não alteram nada.</div></div>
   </div>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>7</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="A spec">
@@ -271,7 +282,7 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
         <div class="scale"><span style="background:#E3F4EA;color:var(--ok)">Baixo</span><span style="background:var(--human-soft);color:#A75A00">Médio</span><span style="background:#FDE7E5;color:var(--no)">Alto</span></div></div>
     </div>
   </div>
-  <div class="foot"><span>A spec termina no merge; o que permanece vira a descrição viva do serviço, no próprio repositório</span><span>8</span></div>
+  <div class="foot"><span>A spec termina no merge; o que permanece vira a descrição viva do serviço, no próprio repositório</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Revisores">
@@ -289,7 +300,7 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
     <div><b>3 · Revisam de novo</b>Até todos aprovarem</div>
     <div class="h"><b>Senão · Pessoa decide</b>Se discordarem ou passarem de três rodadas</div>
   </div>
-  <div class="foot"><span>O pull request chega limpo para a revisão humana</span><span>9</span></div>
+  <div class="foot"><span>O pull request chega limpo para a revisão humana</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Harness">
@@ -306,33 +317,33 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
     <div class="card"><div class="ico">≡</div><h3>Regras do repositório</h3><p>Cada repositório diz como testar, onde fica a automação e o que nunca fazer.</p></div>
     <div class="card"><div class="ico">◔</div><h3>Rastreável</h3><p>Cada passo fica registrado: custo, tempo e quem fez o quê, agente por agente.</p></div>
   </div>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>10</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Ferramentas">
   <p class="kicker">Integrações</p>
   <h2>Nas ferramentas que o time já usa</h2>
   <div class="tools">
-    <div class="row"><b>Jira</b><span>Lê a história, comenta e muda o status</span><em class="pill a">Lê e escreve</em></div>
+    <div class="row"><b>Jira</b><span>Cria e lê a história, anexa arquivos, comenta e muda o status</span><em class="pill a">Lê e escreve</em></div>
     <div class="row"><b>Zephyr</b><span>Cria os casos de teste, liga à história e registra os resultados</span><em class="pill a">Lê e escreve</em></div>
     <div class="row"><b>GitHub</b><span>Abre o pull request, lê a esteira e os comentários</span><em class="pill a">Lê e escreve</em></div>
     <div class="row"><b>Confluence e Figma</b><span>Lê as páginas e as telas citadas na história</span><em class="pill s">Só lê</em></div>
     <div class="row"><b>Sonar, Veracode, Datadog</b><span>Consulta qualidade, segurança e observabilidade</span><em class="pill s">Só lê</em></div>
     <div class="row"><b>Navegador</b><span>Valida uma tela como uma pessoa faria, com prints, console e rede</span><em class="pill h">Pede permissão</em></div>
   </div>
-  <div class="foot"><span>As credenciais ficam com cada pessoa; o agente usa, mas nunca as vê nem as mostra</span><span>11</span></div>
+  <div class="foot"><span>As credenciais ficam com cada pessoa; o agente usa, mas nunca as vê nem as mostra</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Papéis">
   <p class="kicker">No dia a dia</p>
   <h2>O que muda para cada papel</h2>
   <div class="grid roles">
-    <div class="card"><div class="who">Produto</div><h3>PO</h3><p>Escreve a história como hoje. Responde as perguntas em aberto que a spec levantar.</p><div class="gates"><span class="pill h"><span class="dia"></span>Dúvidas da spec</span></div></div>
+    <div class="card"><div class="who">Produto</div><h3>PO</h3><p>Escreve a história com o agente: ele pergunta, rascunha e cria no Jira. Responde as dúvidas que a spec levantar.</p><div class="gates"><span class="pill h"><span class="dia"></span>Portão 0</span><span class="pill h"><span class="dia"></span>Dúvidas da spec</span></div></div>
     <div class="card"><div class="who">Engenharia</div><h3>Dev</h3><p>Aprova a spec, acompanha os agentes, revisa o pull request e faz o merge. Toca várias tarefas em paralelo.</p><div class="gates"><span class="pill h"><span class="dia"></span>Portão 1</span><span class="pill h"><span class="dia"></span>Portão 3</span></div></div>
     <div class="card"><div class="who">Qualidade</div><h3>QA</h3><p>Aprova os cenários antes do código. Em HINT, recebe resultados e evidências e decide. Segue dono dos testes manuais.</p><div class="gates"><span class="pill h"><span class="dia"></span>Portão 2</span><span class="pill h"><span class="dia"></span>Portão 4</span></div></div>
     <div class="card"><div class="who">Plataforma</div><h3>DevSecOps</h3><p>Nada muda na esteira. Qualidade, segurança e revisão automática continuam iguais; o agente só lê e corrige o que ela aponta.</p><div class="gates"><span class="pill s">Esteira intacta</span></div></div>
   </div>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>12</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Próximos passos">
@@ -340,18 +351,18 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
   <h2>Onde o fluxo vai crescer</h2>
   <div class="grid next">
     <div class="card"><div class="k">1</div><div><h3>Até produção</h3><p>Abrir a mudança no Helix e seguir para HEXT e PROD, com o mesmo cuidado de portões.</p></div></div>
-    <div class="card"><div class="k">2</div><div><h3>Evidências em arquivo</h3><p>Anexar prints e relatórios às tarefas e às execuções de teste, além do resultado em texto.</p></div></div>
+    <div class="card"><div class="k">2</div><div><h3>Evidências em arquivo</h3><p>O envio de anexos já existe nas histórias. Falta anexar os prints e relatórios da validação.</p></div></div>
     <div class="card"><div class="k">3</div><div><h3>Portões pelo risco</h3><p>Menos paradas para mudanças de risco baixo, mais para as de risco alto.</p></div></div>
     <div class="card"><div class="k">4</div><div><h3>Piloto e métricas</h3><p>Um time, medindo o tempo do pedido ao pull request, o retrabalho e as falhas achadas em HINT.</p></div></div>
   </div>
-  <div class="foot"><span>Fluxo de entrega com agentes</span><span>13</span></div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 <section class="slide end" data-title="Encerramento">
   <p class="kicker" style="color:#8FA8FF">Em resumo</p>
   <h1><span>Pessoas decidem.</span><span style="color:#8FA8FF">Agentes executam.</span><span>Tudo fica registrado.</span></h1>
   <p class="lead">Perguntas?</p>
-  <div class="foot" style="color:#6C7383"><span>Fluxo de entrega com agentes</span><span>14</span></div>
+  <div class="foot" style="color:#6C7383"><span>Fluxo de entrega com agentes</span><span class="pg"></span></div>
 </section>
 
 </main>
@@ -366,9 +377,21 @@ h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-we
 
 <script>
 const FLOWS = {
+  historia: {
+    steps: [
+      {c:0, l:"p", t:"PO traz a ideia, links e arquivos"},
+      {c:1, l:"a", t:"Pergunta para quem, por quê e como medir"},
+      {c:2, l:"a", t:"Lê os links e as histórias recentes do time"},
+      {c:3, l:"a", t:"Escreve a história e os critérios de aceite"},
+      {c:4, l:"a", t:"Confere se é pequena e testável; propõe divisão"},
+      {c:5, l:"p", t:"PO aprova a história", g:"Portão 0"},
+      {c:6, l:"a", t:"Cria no Jira, com critérios, links e anexos"}
+    ],
+    refs: [{c:2, t:"Jira · Wiki · Design"}, {c:6, t:"Jira"}]
+  },
   entender: {
     steps: [
-      {c:0, l:"p", t:"PO escreve a história"},
+      {c:0, l:"s", t:"História pronta no Jira"},
       {c:1, l:"a", t:"Lê a história, a wiki e o design"},
       {c:2, l:"a", t:"Escreve a spec: intenção, critérios e riscos"},
       {c:3, l:"p", t:"Time aprova a spec", g:"Portão 1"},
@@ -376,7 +399,7 @@ const FLOWS = {
       {c:5, l:"p", t:"QA aprova os cenários", g:"Portão 2"},
       {c:6, l:"a", t:"Registra os casos e liga à história"}
     ],
-    refs: [{c:0, t:"Jira"}, {c:1, t:"Jira · Wiki · Design"}, {c:6, t:"Zephyr"}]
+    refs: [{c:1, t:"Wiki · Design"}, {c:6, t:"Zephyr"}]
   },
   construir: {
     steps: [
@@ -423,12 +446,12 @@ function box(step) {
     `<foreignObject x="${x}" y="${y}" width="${BW}" height="${BH}"><div xmlns="http://www.w3.org/1999/xhtml" class="bx${step.f ? " faded" : ""}">${tag}<span>${esc(step.t)}</span>${loop}</div></foreignObject>`;
 }
 
-function arrow(from, to) {
+function arrow(from, to, mark) {
   const x1 = cx(from.c) + BW / 2, y1 = cy(from.l);
   const x2 = cx(to.c) - BW / 2 - 3, y2 = cy(to.l);
-  if (y1 === y2) return `<path class="arrow" d="M${x1} ${y1}H${x2}" marker-end="url(#ah)"/>`;
+  if (y1 === y2) return `<path class="arrow" d="M${x1} ${y1}H${x2}" marker-end="url(#${mark})"/>`;
   const xm = (x1 + x2 + 3) / 2;
-  return `<path class="arrow" d="M${x1} ${y1}H${xm}V${y2}H${x2}" marker-end="url(#ah)"/>`;
+  return `<path class="arrow" d="M${x1} ${y1}H${xm}V${y2}H${x2}" marker-end="url(#${mark})"/>`;
 }
 
 function ref(item, steps) {
@@ -447,16 +470,18 @@ function lanes() {
   ).join("") + `<line class="sep" x1="${L}" y1="0" x2="${L}" y2="${H}"/>`;
 }
 
-function render(host, flow) {
-  const arrows = flow.steps.slice(1).map((step, i) => arrow(flow.steps[i], step)).join("");
+function render(host, flow, mark) {
+  const arrows = flow.steps.slice(1).map((step, i) => arrow(flow.steps[i], step, mark)).join("");
   const refs = flow.refs.map(item => ref(item, flow.steps)).join("");
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo em raias: pessoas, agentes e sistemas">` +
-    `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181D"/></marker></defs>` +
+    `<defs><marker id="${mark}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181D"/></marker></defs>` +
     `<rect x="0" y="0" width="${W}" height="${H}" rx="18" fill="#fff"/>` + lanes() + refs + arrows + flow.steps.map(box).join("") +
     `<rect x="0.75" y="0.75" width="${W - 1.5}" height="${H - 1.5}" rx="18" fill="none" stroke="#DDD9CF" stroke-width="1.5"/></svg>`;
 }
 
-document.querySelectorAll("[data-flow]").forEach(host => render(host, FLOWS[host.dataset.flow]));
+const slides0 = document.querySelectorAll(".slide");
+slides0.forEach((slide, i) => slide.querySelectorAll(".pg").forEach(pg => { pg.textContent = i + 1; }));
+document.querySelectorAll("[data-flow]").forEach(host => render(host, FLOWS[host.dataset.flow], `ah-${host.dataset.flow}`));
 
 const deck = document.getElementById("deck");
 const slides = [...document.querySelectorAll(".slide")];
