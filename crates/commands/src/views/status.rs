@@ -5,16 +5,25 @@ use std::sync::atomic::Ordering;
 
 const NO_MODEL: &str = "no model chosen";
 
-pub fn show(app: &App) -> Result<(), String> {
+pub const STATUS: usize = 0;
+pub const USAGE: usize = 1;
+pub const CONTEXT: usize = 2;
+
+pub fn show(app: &App, opened: usize) -> Result<(), String> {
     let tabs = vec![
         ("Status".to_string(), overview(app)),
         ("Usage".to_string(), spent(app)),
         ("Context".to_string(), context(app)),
     ];
-    if app.console.tabs(tabs.clone())? {
+    if app.console.tabs(tabs.clone(), opened)? {
         return Ok(());
     }
-    let pages: Vec<String> = tabs.into_iter().map(|(_, page)| page.join("\n")).collect();
+    let pages: Vec<String> = tabs
+        .into_iter()
+        .enumerate()
+        .filter(|(at, _)| opened == STATUS || *at == opened)
+        .map(|(_, (_, page))| page.join("\n"))
+        .collect();
     app.console.notice(&pages.join("\n\n"))
 }
 
@@ -50,7 +59,7 @@ fn overview(app: &App) -> Vec<String> {
     ]
 }
 
-pub fn context(app: &App) -> Vec<String> {
+fn context(app: &App) -> Vec<String> {
     let model = app.session.model();
     let model = if model.is_empty() { NO_MODEL } else { model };
     let usage = app.session.usage();

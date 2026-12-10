@@ -10,10 +10,10 @@ impl Command for Status {
     }
 
     fn description(&self) -> &'static str {
-        "show the model, mode, session and providers"
+        "show the model, mode, session, usage and context"
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
-        status::show(app)
+        status::show(app, status::STATUS)
     }
 }

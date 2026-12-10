@@ -84,7 +84,7 @@ pub trait Console {
 
     fn secret(&self, title: &str) -> Result<Option<String>, String>;
 
-    fn tabs(&self, tabs: Vec<Tab>) -> Result<bool, String>;
+    fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String>;
 
     fn slide(&self, title: &str, levels: &[&str], selected: usize)
     -> Result<Option<usize>, String>;

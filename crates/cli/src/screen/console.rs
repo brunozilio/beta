@@ -120,8 +120,8 @@ impl<W: Write + Send> Console for Screen<W> {
         lock(&self.ui).secret(title)
     }
 
-    fn tabs(&self, tabs: Vec<Tab>) -> Result<bool, String> {
-        lock(&self.ui).panel(tabs)
+    fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
+        lock(&self.ui).panel(tabs, opened)
     }
 
     fn slide(

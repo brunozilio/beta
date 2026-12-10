@@ -109,13 +109,13 @@ impl<W: Write> Terminal<W> {
         self.show_dialog(Dialog::new(title, &[], choices).searchable(previews))
     }
 
-    pub fn panel(&mut self, tabs: Vec<Tab>) -> Result<bool, String> {
+    pub fn panel(&mut self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
         if !self.interactive || tabs.is_empty() {
             return Ok(false);
         }
         self.start()?;
         self.end_stream()?;
-        self.show_dialog(Dialog::panel(tabs))?;
+        self.show_dialog(Dialog::panel(tabs).opened_at(opened))?;
         Ok(true)
     }
 

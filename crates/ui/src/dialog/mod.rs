@@ -60,6 +60,15 @@ impl Dialog {
         dialog
     }
 
+    pub fn opened_at(mut self, tab: usize) -> Dialog {
+        if let Some((title, body)) = self.tabs.get(tab).cloned() {
+            self.tab = tab;
+            self.title = title;
+            self.body = body;
+        }
+        self
+    }
+
     pub fn slider(slider: Slider) -> Dialog {
         let mut dialog = Dialog::new(&slider.title, &[], &[]);
         dialog.slider = Some(slider);
@@ -333,6 +342,32 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("24–30 of 30"), "{text}");
+    }
+
+    #[test]
+    fn a_panel_can_open_on_any_of_its_tabs_and_ignores_one_it_lacks() {
+        let theme = Theme::new(Level::Plain);
+        let page = |name: &str, row: &str| (name.to_string(), vec![row.to_string()]);
+        let pages = vec![page("Status", "alpha"), page("Context", "beta")];
+        let text = Dialog::panel(pages.clone())
+            .opened_at(1)
+            .panel_lines(&theme, 60, 12)
+            .join("\n");
+        assert!(text.contains("beta") && !text.contains("alpha"), "{text}");
+        let mut panel = Dialog::panel(pages).opened_at(7);
+        assert!(
+            panel
+                .panel_lines(&theme, 60, 12)
+                .join("\n")
+                .contains("alpha")
+        );
+        panel.answer(&Key::Left);
+        assert!(
+            panel
+                .panel_lines(&theme, 60, 12)
+                .join("\n")
+                .contains("beta")
+        );
     }
 
     #[test]

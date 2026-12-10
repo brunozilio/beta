@@ -23,6 +23,7 @@ mod style;
 mod suggest;
 mod tasks;
 mod tools;
+mod usage;
 
 use crate::app::App;
 use crate::console::Entry;
