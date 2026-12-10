@@ -38,6 +38,10 @@ impl Agent for Explore {
     fn tier(&self) -> Option<&'static str> {
         Some("explore")
     }
+
+    fn effort(&self) -> Option<&'static str> {
+        Some("low")
+    }
 }
 
 #[cfg(test)]
@@ -55,8 +59,9 @@ mod tests {
     }
 
     #[test]
-    fn runs_on_the_explore_tier_and_asks_for_the_breadth() {
+    fn runs_on_the_explore_tier_at_low_effort_and_asks_for_the_breadth() {
         assert_eq!(Explore.tier(), Some("explore"));
+        assert_eq!(Explore.effort(), Some("low"));
         assert!(Explore.description().contains("very thorough"));
     }
 

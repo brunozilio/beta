@@ -98,6 +98,7 @@ impl Provider for Copilot {
             tier_models: vec![
                 ("main", "claude-opus-5.5"),
                 ("plan", "claude-opus-5.5"),
+                ("execute", "claude-sonnet-5.5"),
                 ("explore", "gpt-6-luna"),
                 ("small", "gpt-6-luna"),
             ],

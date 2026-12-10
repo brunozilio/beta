@@ -241,6 +241,25 @@ mod tests {
     }
 
     #[test]
+    fn each_tier_model_takes_the_effort_its_agent_asks_for_or_none_it_cannot_take() {
+        let routing = Kiro.routing();
+        let tier = |wanted: &str| {
+            let found = routing.tier_models.iter().find(|(name, _)| *name == wanted);
+            model(found.map_or("", |(_, id)| *id))
+        };
+        assert_eq!(tier("execute").bare_id(), "claude-sonnet-5.5");
+        assert_eq!(
+            sent(&tier("execute"), "medium").to_json(),
+            r#"{"output_config":{"effort":"medium"}}"#
+        );
+        assert_eq!(
+            sent(&tier("plan"), "high").to_json(),
+            r#"{"output_config":{"effort":"high"}}"#
+        );
+        assert_eq!(sent(&tier("explore"), "low"), Value::Null);
+    }
+
+    #[test]
     fn a_page_lists_ids_names_and_limits() {
         let page = Kiro
             .page(
