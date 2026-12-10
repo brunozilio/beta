@@ -84,7 +84,8 @@ fn renew(link: &Link, config: &Mutex<Config>) -> Result<(), String> {
 pub fn renewed(provider: &dyn Provider, ctx: &Ctx, previous: &Tokens) -> Result<Tokens, String> {
     let session = provider.session().ok_or(NO_RENEWAL)?;
     let form = session.refresh(ctx, previous).ok_or(NO_RENEWAL)?;
-    let headers = [("content-type".to_string(), form.content_type.to_string())];
+    let mut headers = vec![("content-type".to_string(), form.content_type.to_string())];
+    headers.extend(form.headers.iter().cloned());
     let reply = ctx.http.post(&form.url, &headers, &form.body)?;
     let answer = TokenAnswer {
         status: reply.status,

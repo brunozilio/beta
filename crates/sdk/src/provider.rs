@@ -98,6 +98,7 @@ pub struct Form {
     pub url: String,
     pub content_type: &'static str,
     pub body: String,
+    pub headers: Vec<(String, String)>,
 }
 
 pub trait Provider: Send + Sync {

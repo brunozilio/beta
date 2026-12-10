@@ -131,8 +131,9 @@ pub struct Reply<'a> {
 pub fn standard(reply: &Reply) -> Result<Tokens, String> {
     if reply.status != 200 {
         return Err(format!(
-            "token endpoint returned HTTP {}; sign in again",
-            reply.status
+            "token endpoint returned HTTP {}{}; sign in again",
+            reply.status,
+            refused_because(reply.body)
         ));
     }
     let value = parse(reply.body).ok_or("invalid token response; sign in again")?;
@@ -175,11 +176,37 @@ pub fn later(now_ms: i64, seconds: i64) -> Option<String> {
     time::valid(at).then(|| time::shown(at))
 }
 
+fn refused_because(body: &str) -> String {
+    let Some(value) = parse(body) else {
+        return String::new();
+    };
+    let error = value.get("error");
+    let said = [
+        value.text("error_description"),
+        error
+            .and_then(|error| error.get("message"))
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+        error.and_then(Value::as_str).unwrap_or_default(),
+    ];
+    let first = said
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .unwrap_or_default();
+    let kept: String = first.chars().take(200).collect();
+    if kept.is_empty() {
+        String::new()
+    } else {
+        format!(" ({kept})")
+    }
+}
+
 pub fn json_request(url: &str, body: Value) -> Form {
     Form {
         url: url.to_string(),
         content_type: "application/json",
         body: body.to_json(),
+        headers: Vec::new(),
     }
 }
 
@@ -188,6 +215,7 @@ pub fn form_request(url: &str, pairs: &[(&str, &str)]) -> Form {
         url: url.to_string(),
         content_type: "application/x-www-form-urlencoded",
         body: form(pairs),
+        headers: Vec::new(),
     }
 }
 
@@ -254,5 +282,31 @@ mod tests {
             .is_err()
         );
         assert!(claims("nope").is_none());
+    }
+
+    #[test]
+    fn a_refused_token_request_says_why_in_a_short_line() {
+        let refused = |status: u16, body: &str| {
+            standard(&Reply {
+                status,
+                body,
+                previous: None,
+                email: None,
+                now_ms: 0,
+            })
+            .err()
+            .unwrap_or_default()
+        };
+        let limited = r#"{"error":{"type":"rate_limit_error","message":"Rate limited. Please try again later."}}"#;
+        assert_eq!(
+            refused(429, limited),
+            "token endpoint returned HTTP 429 (Rate limited. Please try again later.); sign in again"
+        );
+        let grant = r#"{"error":"invalid_grant","error_description":"Invalid 'code' in request."}"#;
+        assert!(refused(400, grant).contains("(Invalid 'code' in request.)"));
+        assert_eq!(
+            refused(502, "<html>"),
+            "token endpoint returned HTTP 502; sign in again"
+        );
     }
 }
