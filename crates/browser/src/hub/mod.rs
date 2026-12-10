@@ -1,11 +1,13 @@
+mod call;
+mod pairing;
+
 use std::collections::HashMap;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
 
 use json::Value;
 
-use crate::value::{number, object, set, string, text};
+use crate::value::{object, string, text};
 
 pub const CLOSE: &str = "\u{0}close";
 pub const DISCONNECTED: &str = "The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.";
@@ -222,136 +224,15 @@ impl Hub {
             _ => Resolved::Several(browsers),
         }
     }
-
-    pub fn answer(&self, device: &str, id: u64, result: Result<Value, String>) {
-        let mut state = self.state();
-        let Some(asked) = state.pending.get(&id).map(|pending| pending.connection) else {
-            return;
-        };
-        let same = state
-            .browsers
-            .iter()
-            .any(|linked| linked.connection == asked && linked.info.device_id == device);
-        if !same {
-            return;
-        }
-        if let Some(pending) = state.pending.remove(&id) {
-            let _ = pending.reply.send(result);
-        }
-    }
-
-    pub fn call(&self, device: &str, message: Value, wait: Duration) -> Result<Value, String> {
-        let (id, receiver) = self.send(device, message)?;
-        let answer = receiver.recv_timeout(wait);
-        self.state().pending.remove(&id);
-        match answer {
-            Ok(result) => result,
-            Err(RecvTimeoutError::Timeout) => Err(format!(
-                "The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.",
-                wait.as_secs()
-            )),
-            Err(RecvTimeoutError::Disconnected) => Err(DISCONNECTED.to_string()),
-        }
-    }
-
-    fn send(
-        &self,
-        device: &str,
-        mut message: Value,
-    ) -> Result<(u64, Receiver<Result<Value, String>>), String> {
-        let mut state = self.state();
-        let Some(linked) = state
-            .browsers
-            .iter()
-            .find(|linked| linked.info.device_id == device)
-        else {
-            return Err(DISCONNECTED.to_string());
-        };
-        let (connection, outbox) = (linked.connection, linked.outbox.clone());
-        state.next += 1;
-        let id = state.next;
-        let (reply, receiver) = channel();
-        state.pending.insert(id, Pending { connection, reply });
-        drop(state);
-        set(&mut message, "id", number(id as f64));
-        if outbox.send(message.to_json()).is_err() {
-            self.state().pending.remove(&id);
-            return Err(DISCONNECTED.to_string());
-        }
-        Ok((id, receiver))
-    }
-
-    pub fn pair(&self, session: &str, wait: Duration) -> Result<BrowserInfo, String> {
-        let (picked, receiver) = channel();
-        let (id, outboxes) = {
-            let mut state = self.state();
-            state.next += 1;
-            let id = state.next;
-            let devices = state
-                .browsers
-                .iter()
-                .map(|linked| linked.info.device_id.clone())
-                .collect();
-            let outboxes: Vec<Sender<String>> = state
-                .browsers
-                .iter()
-                .map(|linked| linked.outbox.clone())
-                .collect();
-            state.pairing.insert(id, Pairing { devices, picked });
-            (id, outboxes)
-        };
-        if outboxes.is_empty() {
-            self.state().pairing.remove(&id);
-            return Err(no_browser());
-        }
-        tell_all(&outboxes, "pair", id);
-        let answer = receiver.recv_timeout(wait);
-        self.state().pairing.remove(&id);
-        tell_all(&outboxes, "pair_ended", id);
-        let (device, name) = answer.map_err(|_| {
-            format!(
-                "Nobody clicked 'Connect' in a browser within {} seconds. Ask the user which browser to use, or try switch_browser again.",
-                wait.as_secs()
-            )
-        })?;
-        if !name.trim().is_empty() {
-            self.rename(&device, name.trim());
-        }
-        self.choose(session, &device);
-        self.browsers()
-            .into_iter()
-            .find(|browser| browser.device_id == device)
-            .ok_or_else(|| DISCONNECTED.to_string())
-    }
-
-    pub fn paired(&self, id: u64, device: &str, name: &str) {
-        let mut state = self.state();
-        let asked = state
-            .pairing
-            .get(&id)
-            .is_some_and(|pairing| pairing.devices.iter().any(|known| known == device));
-        if !asked {
-            return;
-        }
-        if let Some(pairing) = state.pairing.remove(&id) {
-            let _ = pairing.picked.send((device.to_string(), name.to_string()));
-        }
-    }
-}
-
-fn tell_all(outboxes: &[Sender<String>], kind: &str, id: u64) {
-    let message = object(vec![("type", string(kind)), ("id", number(id as f64))]).to_json();
-    for outbox in outboxes {
-        let _ = outbox.send(message.clone());
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::value::whole;
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
 
-    fn info(device: &str) -> BrowserInfo {
+    pub(super) fn info(device: &str) -> BrowserInfo {
         BrowserInfo {
             device_id: device.into(),
             name: format!("Chrome {device}"),
@@ -360,7 +241,7 @@ mod tests {
         }
     }
 
-    fn sent(inbox: &std::sync::mpsc::Receiver<String>) -> Value {
+    pub(super) fn sent(inbox: &std::sync::mpsc::Receiver<String>) -> Value {
         json::parse(&inbox.recv().unwrap()).unwrap()
     }
 
@@ -383,28 +264,6 @@ mod tests {
     }
 
     #[test]
-    fn a_call_gets_the_answer_with_its_id_and_fails_when_the_browser_leaves() {
-        let hub = Hub::default();
-        let (outbox, inbox) = channel();
-        let connection = hub.link(info("a"), outbox);
-        let answering = hub.clone();
-        let worker = std::thread::spawn(move || {
-            let first = sent(&inbox);
-            let id = whole(&first, "id").unwrap();
-            answering.answer("b", id, Ok(string("intruder")));
-            answering.answer("a", id, Ok(string(text(&first, "tool"))));
-            let second = sent(&inbox);
-            assert!(whole(&second, "id").is_some());
-            answering.unlink(connection);
-        });
-        let call = || object(vec![("type", string("call")), ("tool", string("find"))]);
-        let wait = Duration::from_secs(5);
-        assert_eq!(hub.call("a", call(), wait), Ok(string("find")));
-        assert_eq!(hub.call("a", call(), wait), Err(DISCONNECTED.to_string()));
-        worker.join().unwrap();
-    }
-
-    #[test]
     fn a_reconnecting_browser_replaces_its_old_link_and_builds_are_checked() {
         let hub = Hub::default();
         let (a, _ra) = channel();
@@ -416,27 +275,6 @@ mod tests {
         hub.expect("new");
         assert_eq!(hub.outdated("new"), None);
         assert_eq!(hub.outdated("old"), Some("new".to_string()));
-    }
-
-    #[test]
-    fn pairing_picks_the_browser_that_connects_and_renames_it() {
-        let hub = Hub::default();
-        let (outbox, inbox) = channel();
-        hub.link(info("a"), outbox);
-        let answering = hub.clone();
-        let worker = std::thread::spawn(move || {
-            let asked = sent(&inbox);
-            assert_eq!(text(&asked, "type"), "pair");
-            answering.paired(whole(&asked, "id").unwrap(), "a", "Work laptop");
-            assert_eq!(text(&sent(&inbox), "type"), "pair_ended");
-        });
-        let paired = hub.pair("s", Duration::from_secs(5));
-        worker.join().unwrap();
-        assert_eq!(
-            paired.map(|browser| browser.name),
-            Ok("Work laptop".to_string())
-        );
-        assert_eq!(hub.chosen("s"), Some("a".to_string()));
     }
 
     #[test]
