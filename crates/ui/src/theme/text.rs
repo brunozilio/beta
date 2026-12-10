@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use super::{ESC, RESET, SELECT_ON};
+use super::{ESC, LINK_OFF, LINK_ON, RESET, SELECT_ON};
 use crate::keys::escape_len;
 
 pub fn strip(text: &str) -> String {
@@ -42,9 +42,17 @@ pub fn clip(text: &str, max: usize) -> String {
     }
     out.push('…');
     if text.contains(ESC) {
-        out.push_str(RESET);
+        out.push_str(&closing(text));
     }
     out
+}
+
+pub(super) fn closing(styles: &str) -> String {
+    if styles.contains(LINK_ON) {
+        format!("{RESET}{LINK_OFF}")
+    } else {
+        RESET.to_string()
+    }
 }
 
 pub fn fit(text: &str, columns: usize) -> String {
@@ -147,6 +155,16 @@ mod tests {
         assert_eq!(clip("abcdefgh", 5), "abcd…");
         assert_eq!(clip("abc", 5), "abc");
         assert_eq!(clip("abc", 0), "…");
+    }
+
+    #[test]
+    fn clip_closes_a_link_it_cuts() {
+        let clipped = clip(
+            "\x1b]8;;https://a.test\x1b\\https://a.test\x1b]8;;\x1b\\",
+            5,
+        );
+        assert!(clipped.ends_with(&format!("…{RESET}{LINK_OFF}")));
+        assert_eq!(strip(&clipped), "http…");
     }
 
     #[test]

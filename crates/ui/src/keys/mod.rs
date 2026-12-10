@@ -182,6 +182,9 @@ fn normalize_newlines(text: &str) -> String {
 
 pub fn escape_len(rest: &str) -> usize {
     let bytes = rest.as_bytes();
+    if bytes.get(1) == Some(&b']') {
+        return osc_len(rest);
+    }
     if bytes.get(1) != Some(&b'[') {
         return rest.char_indices().nth(2).map_or(rest.len(), |(at, _)| at);
     }
@@ -189,6 +192,14 @@ pub fn escape_len(rest: &str) -> usize {
         .iter()
         .position(|b| b.is_ascii_alphabetic() || *b == b'~')
         .map_or(rest.len(), |at| at + 3)
+}
+
+fn osc_len(rest: &str) -> usize {
+    let Some(at) = rest[2..].find(['\x07', ESC]).map(|at| at + 2) else {
+        return rest.len();
+    };
+    let stop = if rest[at..].starts_with(ESC) { 2 } else { 1 };
+    (at + stop).min(rest.len())
 }
 
 #[cfg(test)]
@@ -401,5 +412,12 @@ mod tests {
         assert_eq!(escape_len("\x1b[1;31mx"), 7);
         assert_eq!(escape_len("\x1bOxy"), 2);
         assert_eq!(escape_len("\x1b[1"), 3);
+    }
+
+    #[test]
+    fn escape_length_covers_a_whole_operating_system_command() {
+        assert_eq!(escape_len("\x1b]8;;http://x\x1b\\link"), 15);
+        assert_eq!(escape_len("\x1b]0;title\x07text"), 10);
+        assert_eq!(escape_len("\x1b]8;;open"), 9);
     }
 }
