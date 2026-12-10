@@ -162,8 +162,19 @@ pub struct Arrival {
     pub query: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Handoff {
+    pub origin: String,
+    pub status: String,
+    pub told: String,
+    pub path: String,
+}
+
 pub trait Callback: Send + Sync {
     fn listen(&self, port: u16, path: &str) -> Result<Listening, String>;
+    fn handed(&self, _listener: usize, _handoff: &Handoff) -> Result<String, String> {
+        Err("this program cannot take a token handed over by a web page".to_string())
+    }
     fn next(&self, listener: usize, state: &str, others: &[&str]) -> Result<Arrival, String>;
     fn code(&self, answer: usize) -> Result<String, String>;
     fn redirect(&self, answer: usize, to: &str) -> Result<(), String>;

@@ -1,7 +1,7 @@
 use super::catalog::{Preset, Signin};
 use super::connect::{self, Secret};
 use super::server::{self, addressed};
-use super::{connecting, filled, save, text};
+use super::{connecting, filled, handed, save, text};
 use crate::app::App;
 use crate::console::Step;
 use crate::views::{browser, panel};
@@ -213,8 +213,10 @@ pub fn address_title(preset: &Preset) -> String {
 }
 
 fn signed(app: &mut App, preset: &Preset, place: &str) -> Result<(), String> {
-    let url = signs_in_at(preset, place)?;
-    server::signed(app, preset.name, url)
+    match preset.signin {
+        Signin::Handed(handed) => handed::signed(app, preset, handed, &addressed(place)),
+        _ => server::signed(app, preset.name, signs_in_at(preset, place)?),
+    }
 }
 
 fn signs_in_at(preset: &Preset, place: &str) -> Result<&'static str, String> {

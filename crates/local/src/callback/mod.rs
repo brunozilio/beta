@@ -1,8 +1,9 @@
+mod handoff;
 mod page;
 mod visit;
 
 use page::respond;
-use sdk::ports::{self, Arrival, Listening};
+use sdk::ports::{self, Arrival, Handoff, Listening};
 use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -152,6 +153,23 @@ impl ports::Callback for Callback {
             redirect: format!("http://localhost:{port}{path}"),
             port,
         })
+    }
+
+    fn handed(&self, listener: usize, handoff: &Handoff) -> Result<String, String> {
+        if self.stopped.load(Ordering::SeqCst) {
+            return Err(CANCELLED.to_string());
+        }
+        let (socket, _) = self.lock()?.listener(listener)?;
+        let deadline = Instant::now() + self.wait;
+        loop {
+            let mut stream = accept(&socket, deadline, &self.stopped)?;
+            let Some(visit) = read_head(&mut stream).as_deref().and_then(parse) else {
+                continue;
+            };
+            if let Some(body) = handoff::served(&mut stream, &visit, handoff) {
+                return Ok(body);
+            }
+        }
     }
 
     fn next(&self, listener: usize, state: &str, others: &[&str]) -> Result<Arrival, String> {
@@ -394,5 +412,71 @@ mod tests {
         callback.finish(two.answer, Some("<b>bad</b>")).unwrap();
         let page = second.join().unwrap();
         assert!(page.contains("&lt;b&gt;bad&lt;/b&gt;") && !page.contains("<b>"));
+    }
+
+    fn sent(port: u16, request: String) -> thread::JoinHandle<String> {
+        thread::spawn(move || {
+            let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("the listener is up");
+            stream
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .expect("the timeout is set");
+            stream
+                .write_all(request.as_bytes())
+                .expect("the request is sent");
+            let mut reply = String::new();
+            let _ = stream.read_to_string(&mut reply);
+            reply
+        })
+    }
+
+    fn request(method: &str, path: &str, origin: &str, body: &str) -> String {
+        format!(
+            "{method} {path} HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        )
+    }
+
+    #[test]
+    fn a_token_is_taken_only_from_the_page_of_the_service_being_connected() {
+        let callback = callback();
+        let listening = callback.listen(0, "/sonarlint/api/token").unwrap();
+        let handoff = Handoff {
+            origin: "https://sonar.test".to_string(),
+            status: "/sonarlint/api/status".to_string(),
+            told: r#"{"ideName":"beta"}"#.to_string(),
+            path: "/sonarlint/api/token".to_string(),
+        };
+        let port = listening.port;
+        let visitor = thread::spawn(move || {
+            let ask = |method: &str, path: &str, origin: &str, body: &str| {
+                let request = request(method, path, origin, body);
+                sent(port, request).join().expect("the visit ends")
+            };
+            [
+                ask("OPTIONS", "/sonarlint/api/token", "https://sonar.test", ""),
+                ask("GET", "/sonarlint/api/status", "https://sonar.test", ""),
+                ask(
+                    "POST",
+                    "/sonarlint/api/token",
+                    "https://evil.test",
+                    r#"{"token":"stolen"}"#,
+                ),
+                ask(
+                    "POST",
+                    "/sonarlint/api/token",
+                    "https://sonar.test",
+                    r#"{"token":"squ_1"}"#,
+                ),
+            ]
+        });
+        let body = callback.handed(listening.listener, &handoff).unwrap();
+        assert_eq!(body, r#"{"token":"squ_1"}"#);
+        let [preflight, status, refused, taken] = visitor.join().unwrap();
+        assert!(preflight.starts_with("HTTP/1.1 200"), "{preflight}");
+        assert!(preflight.contains("access-control-allow-private-network: true"));
+        assert!(preflight.contains("access-control-allow-origin: https://sonar.test"));
+        assert!(status.starts_with("HTTP/1.1 200") && status.ends_with(r#"{"ideName":"beta"}"#));
+        assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
+        assert!(taken.starts_with("HTTP/1.1 200"), "{taken}");
     }
 }

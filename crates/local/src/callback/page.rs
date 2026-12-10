@@ -27,3 +27,12 @@ pub(super) fn respond(stream: &mut TcpStream, status: &str, extra: &str, text: &
     let _ = stream.write_all(reply.as_bytes());
     let _ = stream.flush();
 }
+
+pub(super) fn send(stream: &mut TcpStream, status: &str, extra: &str, kind: &str, body: &str) {
+    let reply = format!(
+        "HTTP/1.1 {status}\r\n{extra}content-type: {kind}\r\ncontent-length: {}\r\ncache-control: no-store\r\nconnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = stream.write_all(reply.as_bytes());
+    let _ = stream.flush();
+}
