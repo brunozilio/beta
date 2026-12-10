@@ -30,6 +30,21 @@ fn two_turns(world: &World) -> (Turn, Turn) {
     (main.next().unwrap(), main.next().unwrap())
 }
 
+fn side_calls(world: &World) -> (Turn, Turn, Turn) {
+    with_app(world, 0, true, |app| {
+        handle(app, "hello").unwrap();
+        handle(app, "/btw what is this?").unwrap();
+        handle(app, "/compact").unwrap();
+    });
+    let tape = world.tape.lock().unwrap();
+    let mut offered = tape.iter().filter(|turn| !turn.tools.is_empty()).cloned();
+    let main = offered.next().unwrap();
+    let aside = offered.next().unwrap();
+    let compaction = offered.next().unwrap();
+    assert!(offered.next().is_none());
+    (main, aside, compaction)
+}
+
 fn encoded(provider: &dyn Provider, config: &Config, world: &World, turn: &Turn) -> Value {
     let settings = Settings::from_defaults(provider.settings());
     let platform = Platform {
@@ -210,4 +225,55 @@ fn the_tool_list_is_the_same_on_every_turn_whatever_the_mode_and_the_advisor() {
     assert!(first.tools.iter().any(|tool| tool.name == "advisor"));
     assert_eq!(first.system, second.system);
     assert_eq!(first.conversation, second.conversation);
+}
+
+#[test]
+fn a_side_question_and_a_compaction_start_with_the_bytes_of_the_main_request_on_claude() {
+    let world = World::default();
+    let (main, aside, compaction) = side_calls(&world);
+    let key = Config {
+        api_key: "sk-test".to_string(),
+        ..Config::default()
+    };
+    let first = encoded(&Claude, &key, &world, &main);
+    let earlier = claude_prefix(&first);
+    let request = ["tools", "system", "messages"];
+    for side in [&aside, &compaction] {
+        let body = encoded(&Claude, &key, &world, side);
+        let later = claude_prefix(&body);
+        assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
+        assert_eq!(first.get("tools"), body.get("tools"));
+        assert_eq!(first.get("system"), body.get("system"));
+        assert_eq!(outside(&first, &request), outside(&body, &request));
+        assert_eq!(side.conversation, main.conversation);
+    }
+}
+
+#[test]
+fn a_side_question_and_a_compaction_start_with_the_bytes_of_the_main_request_on_kiro() {
+    let world = World::default();
+    let (main, aside, compaction) = side_calls(&world);
+    let signed = Config {
+        auth: Some(Tokens {
+            access_token: "a".to_string(),
+            account_id: ARN.to_string(),
+            ..Tokens::default()
+        }),
+        ..Config::default()
+    };
+    let first = encoded(&Kiro, &signed, &world, &main);
+    let earlier = kiro_prefix(&first);
+    let state = |body: &Value| {
+        outside(
+            body.get("conversationState").unwrap(),
+            &["history", "currentMessage"],
+        )
+    };
+    for side in [&aside, &compaction] {
+        let body = encoded(&Kiro, &signed, &world, side);
+        let later = kiro_prefix(&body);
+        assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
+        assert!(later.len() > earlier.len());
+        assert_eq!(state(&first), state(&body));
+    }
 }
