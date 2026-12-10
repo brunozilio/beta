@@ -129,6 +129,8 @@ O agente pode usar o seu Chrome para validar uma mudança de tela como uma pesso
 
 Ler uma página e tirar screenshot não pedem aprovação; clicar, digitar, navegar e rodar script passam pelo modo de permissão. As skills `run_and_check` e `validate` usam o browser quando ele está disponível.
 
+O `implement` comprova o que fez com a `run_and_check`: roda os testes e depois a própria mudança onde uma pessoa ou outro programa a usa, tenta pelo menos um erro em volta dela e termina com PASS, FAIL, BLOCKED ou SKIP. O `quality_reviewer` também aponta trabalho repetido à toa e correções que tapam o sintoma em vez de mexer na causa.
+
 ## Configuração dos provedores
 
 O [config.toml](config.toml) na raiz guarda os valores de que cada provedor parte: client id do OAuth, endereços, portas, versões e escopos, uma tabela por provedor. Ele é embutido no programa na compilação, então mudar um valor ali vale a partir do próximo `make run`.
