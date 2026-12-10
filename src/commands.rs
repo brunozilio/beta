@@ -2,6 +2,7 @@ use crate::app::App;
 use crate::browsing;
 use crate::connectors;
 use crate::jobs;
+use crate::providers;
 use crate::screen::lock;
 use crate::status;
 use std::io::Write;
@@ -11,7 +12,7 @@ pub const CONNECTED: &str = "✓";
 pub const BACK: &str = "Back";
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
-pub const COMMANDS: [(&str, &str); 15] = [
+pub const COMMANDS: [(&str, &str); 14] = [
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
     (
@@ -22,10 +23,9 @@ pub const COMMANDS: [(&str, &str); 15] = [
     ("model", "choose the model"),
     ("effort", "choose how hard the model thinks"),
     (
-        "login",
-        "connect a provider: /login <provider> signs in, /login <provider> key asks for an API key",
+        "connect",
+        "connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key",
     ),
-    ("logout", "disconnect a provider"),
     (
         "connector",
         "list the connected services and connect a known service or an MCP server: /connector add <name> [url] [TOKEN_VARIABLE]",
@@ -47,7 +47,7 @@ pub const COMMANDS: [(&str, &str); 15] = [
     ("exit", "leave"),
 ];
 
-const QUIET: [&str; 4] = ["model", "effort", "login", "logout"];
+const QUIET: [&str; 3] = ["model", "effort", "connect"];
 
 pub fn quiet(input: &str) -> bool {
     let Some(command) = input.trim().strip_prefix('/') else {
@@ -76,8 +76,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "status" => status::show(app),
         "model" => model(app, args),
         "effort" => effort(app, args),
-        "login" => login(app, args),
-        "logout" => logout(app, args),
+        "connect" => providers::handle(app, args),
         "connector" => connectors::handle(app, args),
         "browser" => browsing::handle(app),
         "resume" => resume(app, args),
@@ -125,7 +124,7 @@ fn model<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> 
         return unpicked(app, &ids, &problems);
     };
     if let Some((id, _)) = problems.get(at) {
-        login(app, id)?;
+        providers::sign_in(app, id)?;
         return model(app, "");
     }
     match ids.get(at - problems.len()) {
@@ -141,7 +140,7 @@ fn unpicked<W: Write + Send>(
 ) -> Result<(), String> {
     for (id, problem) in problems {
         app.screen.notice(&format!(
-            "Could not list models: {id}: {problem}. Sign in again with /login {id}."
+            "Could not list models: {id}: {problem}. Sign in again with /connect {id}."
         ))?;
     }
     app.screen.notice(&format!(
@@ -167,128 +166,6 @@ fn effort<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String>
     }
     app.session.set_effort(wanted)?;
     app.screen.brief(&format!("Effort set to {wanted}"))
-}
-
-fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
-    let (id, key) = args.split_once(' ').unwrap_or((args, ""));
-    if id.is_empty() {
-        return match provider(app)? {
-            Some(picked) => login(app, &picked),
-            None => Ok(()),
-        };
-    }
-    let variable = variable(id);
-    let key = match key {
-        "" => std::env::var(&variable).unwrap_or_default(),
-        "key" => typed_key(app, id, &variable)?,
-        _ => {
-            return Err(format!(
-                "a key typed here stays on the screen; use /login {id} key and type it in the hidden field, or set {variable}"
-            ));
-        }
-    };
-    let fields = [("key".to_string(), key)];
-    let connected = app.session.connect(id, &fields);
-    app.screen.withdraw()?;
-    connected.map_err(|error| {
-        format!("{error} (an API key can also come from the {variable} variable)")
-    })?;
-    let (models, _) = app.session.models();
-    let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
-    app.menus(&ids);
-    app.screen
-        .brief(&format!("Connected {id}. Choose a model with /model."))
-}
-
-fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
-    let providers = app.session.providers();
-    let mark = |each: &harness::Listed| if each.connected { CONNECTED } else { "" };
-    let names: Vec<String> = providers
-        .iter()
-        .map(|each| format!("{} {}", each.info.label, mark(each)))
-        .collect();
-    let mut labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
-    labels.push(BACK);
-    let picked = lock(&app.ui).pick("Connect a provider", &labels, Vec::new())?;
-    if let Some(found) = picked.and_then(|at| providers.get(at)) {
-        return Ok(Some(found.info.id.to_string()));
-    }
-    if app.interactive {
-        return Ok(None);
-    }
-    let lines: Vec<String> = providers
-        .iter()
-        .map(|each| {
-            format!("{:<12} {} {}", each.info.id, each.info.label, mark(each))
-                .trim_end()
-                .to_string()
-        })
-        .collect();
-    app.screen.notice(&format!(
-        "{}\nConnect one with /login <provider>.",
-        lines.join("\n")
-    ))?;
-    Ok(None)
-}
-
-fn connected<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
-    let providers: Vec<harness::Listed> = app
-        .session
-        .providers()
-        .into_iter()
-        .filter(|each| each.connected)
-        .collect();
-    if providers.is_empty() {
-        app.screen
-            .notice("No provider is connected. Connect one with /login.")?;
-        return Ok(None);
-    }
-    let names: Vec<String> = providers
-        .iter()
-        .map(|each| format!("{:<16} {}", each.info.label, each.info.id))
-        .collect();
-    let mut labels: Vec<&str> = names.iter().map(String::as_str).collect();
-    labels.push(BACK);
-    let picked = lock(&app.ui).pick("Disconnect a provider", &labels, Vec::new())?;
-    if let Some(found) = picked.and_then(|at| providers.get(at)) {
-        return Ok(Some(found.info.id.to_string()));
-    }
-    if app.interactive {
-        return Ok(None);
-    }
-    app.screen.notice(&format!(
-        "{}\nDisconnect one with /logout <provider>.",
-        names.join("\n")
-    ))?;
-    Ok(None)
-}
-
-fn variable(id: &str) -> String {
-    let upper = |letter: char| match letter.is_ascii_alphanumeric() {
-        true => letter.to_ascii_uppercase(),
-        false => '_',
-    };
-    let name: String = id.chars().map(upper).collect();
-    format!("{name}_API_KEY")
-}
-
-fn typed_key<W: Write + Send>(app: &App<W>, id: &str, variable: &str) -> Result<String, String> {
-    let typed = lock(&app.ui).secret(&format!("API key for {id}"))?;
-    typed.ok_or_else(|| format!("no key was given; type one or set {variable}"))
-}
-
-fn logout<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
-    if id.is_empty() {
-        return match connected(app)? {
-            Some(picked) => logout(app, &picked),
-            None => Ok(()),
-        };
-    }
-    app.session.disconnect(id)?;
-    let (models, _) = app.session.models();
-    let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
-    app.menus(&ids);
-    app.screen.brief(&format!("Disconnected {id}."))
 }
 
 fn resume<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {

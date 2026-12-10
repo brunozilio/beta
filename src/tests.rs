@@ -255,12 +255,12 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
             "/skills",
             "/context",
             "/effort high",
-            "/login",
+            "/connect",
             "/clear",
             "/effort ultra",
             "/nope",
             "/model nobody:x",
-            "/logout",
+            "/status",
         ],
     );
     all_ok(&results[..6]);
@@ -329,38 +329,26 @@ fn a_side_question_is_answered_and_not_saved() {
 }
 
 #[test]
-fn login_without_a_name_and_nobody_to_pick_lists_the_providers() {
+fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connected_marked() {
     let world = World::default();
-    all_ok(&played(&world, 0, &["/login"]));
+    all_ok(&played(&world, 0, &["/connect"]));
     let shown = world.sink.text();
     let starts = |name: &str| {
         shown
             .lines()
             .any(|line| line.trim_start().starts_with(name))
     };
-    assert!(shown.contains("Connect one with /login <provider>."));
+    assert!(shown.contains("Connect one with /connect <provider>."));
     assert!(starts("kiro "), "{shown}");
-}
-
-#[test]
-fn logout_without_a_name_lists_only_the_connected_providers() {
-    let world = World::default();
-    all_ok(&played(&world, 0, &["/logout"]));
-    let shown = world.sink.text();
-    assert!(
-        shown.contains("Disconnect one with /logout <provider>."),
-        "{shown}"
-    );
-    assert!(shown.contains("mock"), "{shown}");
-    assert!(!shown.contains("copilot"), "{shown}");
+    assert!(!shown.contains("copilot ✓"), "{shown}");
 }
 
 #[test]
 fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
     let world = World::default();
-    let results = played(&world, 0, &["/login grok sk-typed", "/login grok key"]);
+    let results = played(&world, 0, &["/connect grok sk-typed", "/connect grok key"]);
     let refused = results[0].as_ref().unwrap_err();
-    assert!(refused.contains("/login grok key") && refused.contains("GROK_API_KEY"));
+    assert!(refused.contains("/connect grok key") && refused.contains("GROK_API_KEY"));
     assert!(
         results[1]
             .as_ref()
@@ -378,16 +366,10 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
 
 #[test]
 fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
-    for input in [
-        "/login",
-        "/login kiro",
-        "/model x",
-        "/effort low",
-        "/logout kiro",
-    ] {
+    for input in ["/connect", "/connect kiro", "/model x", "/effort low"] {
         assert!(crate::commands::quiet(input), "{input}");
     }
-    for input in ["/context", "/status", "hello /model", "/models"] {
+    for input in ["/context", "/status", "hello /model", "/models", "/login"] {
         assert!(!crate::commands::quiet(input), "{input}");
     }
 }

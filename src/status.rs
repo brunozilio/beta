@@ -51,7 +51,7 @@ fn providers<W: Write + Send>(app: &App<W>) -> Vec<String> {
     };
     let mut lines: Vec<String> = app.session.providers().iter().map(line).collect();
     lines.push(String::new());
-    lines.push("Connect one with /login <provider>.".to_string());
+    lines.push("Connect one with /connect <provider>.".to_string());
     lines
 }
 

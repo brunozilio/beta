@@ -101,6 +101,8 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` at the repository root, one table per provider id, built into the program by `crates/llm/src/support/defaults.rs`. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
 - Register the provider in `crates/llm/src/registry.rs` and give it a table in `config.toml`.
 
+`/connect` (`src/providers.rs`) replaces login and logout: it lists the providers with ✓ on the connected ones; picking one not connected signs in (`/connect <provider>`, or `/connect <provider> key` for an API key in the hidden field), picking a connected one opens the panel in `src/panel.rs` with Disconnect and Back, the same panel `/connector` opens for a connected service.
+
 Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro. All six sign in with OAuth (`sign_in`), as in the original; an API key is accepted where the provider takes one. Providers that run models on this machine were removed on purpose, along with the process and installer ports only they used. No provider has been exercised with a real account: they are tested against recorded answers, and `tests/end_to_end.rs` runs one through `curl` against a local server.
 
 ## Git

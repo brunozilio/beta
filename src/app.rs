@@ -175,15 +175,7 @@ impl<'a, W: Write + Send> App<'a, W> {
                     .iter()
                     .map(|each| entry(each.info.id, each.info.label))
                     .collect(),
-                "login",
-            ),
-            listed(
-                providers
-                    .iter()
-                    .filter(|each| each.connected)
-                    .map(|each| entry(each.info.id, each.info.label))
-                    .collect(),
-                "logout",
+                "connect",
             ),
             listed(
                 sessions
@@ -364,7 +356,7 @@ impl<'a, W: Write + Send> App<'a, W> {
 
 fn advice(refusal: &Refusal) -> String {
     let next = match refusal.kind {
-        Kind::Unauthorized => " Connect again with /login.",
+        Kind::Unauthorized => " Connect again with /connect.",
         Kind::TooLong => " Free room with /compact, or start over with /clear.",
         Kind::Overloaded => " The model is busy; try again in a moment.",
         Kind::Network => " Check the connection and send the message again.",

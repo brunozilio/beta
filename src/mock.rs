@@ -135,7 +135,7 @@ const HELPER: [Reply1; 2] = [
 ];
 
 const CHAT: &str = "This is the mock model: it runs the real loop, tools, modes and guardrails, but the words are scripted. \
-Try /demo edit, /demo tasks, /demo agents, /demo question, /demo guardrails or /demo background, or connect a real provider with /login.";
+Try /demo edit, /demo tasks, /demo agents, /demo question, /demo guardrails or /demo background, or connect a real provider with /connect.";
 
 fn said(turn: &Turn) -> (String, usize) {
     let mut prompt = String::new();
