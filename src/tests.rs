@@ -244,7 +244,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
             "/effort high",
             "/login",
             "/clear",
-            "/effort max",
+            "/effort ultra",
             "/nope",
             "/model nobody:x",
             "/logout",
@@ -255,7 +255,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
         results[6]
             .as_ref()
             .unwrap_err()
-            .contains("low, medium, high")
+            .contains("low, medium, high, xhigh, max")
     );
     assert!(results[7].as_ref().unwrap_err().contains("Type /"));
     assert!(results[8].as_ref().unwrap_err().contains("use one of"));
@@ -273,6 +273,20 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
     ] {
         assert!(shown.contains(expected), "{expected}: {shown}");
     }
+}
+
+#[test]
+fn effort_without_a_level_keeps_the_current_one_when_nothing_is_picked() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/effort xhigh", "/effort"]));
+    assert!(world.sink.text().contains("Effort set to xhigh"));
+    assert!(
+        world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("xhigh")
+    );
 }
 
 #[test]

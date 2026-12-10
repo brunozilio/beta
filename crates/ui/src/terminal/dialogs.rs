@@ -1,6 +1,7 @@
 use super::{Input, Terminal};
 use crate::dialog::{Dialog, Tab};
 use crate::keys::Key;
+use crate::slider::Slider;
 use std::io::Write;
 
 impl<W: Write> Terminal<W> {
@@ -89,6 +90,15 @@ impl<W: Write> Terminal<W> {
         self.dialog = None;
         self.refresh()?;
         answer
+    }
+
+    pub fn slide(&mut self, slider: Slider) -> Result<Option<usize>, String> {
+        if !self.interactive || slider.levels.is_empty() {
+            return Ok(None);
+        }
+        self.start()?;
+        self.end_stream()?;
+        self.show_dialog(Dialog::slider(slider))
     }
 
     pub fn confirm(&mut self, title: &str, body: &[&str]) -> Result<bool, String> {
