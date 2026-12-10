@@ -20,6 +20,8 @@ pub trait Control {
     fn after(&mut self, past: Past, text: &str) -> Option<String>;
 
     fn stopping(&mut self, text: &str) -> Option<String>;
+
+    fn calling(&mut self, _messages: &[Message]) {}
 }
 
 pub struct Job<'a> {
@@ -77,6 +79,7 @@ pub fn run(
             messages.push(message(Role::Assistant, reply.blocks));
         }
         if !calls.is_empty() {
+            control.calling(messages);
             let results = calls.iter().map(|call| job.result(call, control));
             messages.push(message(Role::User, results.collect()));
             continue;

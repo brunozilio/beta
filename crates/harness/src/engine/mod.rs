@@ -1,12 +1,15 @@
+mod advisor_tool;
 mod agent_tool;
 mod agents_tool;
 mod hooked;
 mod inner;
+mod kit;
 mod message_tool;
 mod rules;
 mod skill_tool;
 mod threads;
 
+pub use advisor_tool::GUIDANCE as ADVISOR_GUIDANCE;
 pub use inner::Inner;
 pub use threads::Threads;
 
@@ -14,16 +17,12 @@ use crate::gate::Gate;
 use crate::hooks::Hook;
 use crate::mail::Mail;
 use crate::session::{Host, Parts};
-use agent_tool::AgentTool;
-use agents_tool::AgentsTool;
-use message_tool::MessageTool;
 use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
 use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
-    Reminder, Role, Settings, Show, Style, Tool, ToolCtx, Turn,
+    Reminder, Role, Settings, Show, Style, ToolCtx, Turn,
 };
-use skill_tool::SkillTool;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -100,43 +99,8 @@ pub struct Engine<'a> {
     pub mode: &'a AtomicUsize,
     pub config: RefCell<Config>,
     pub threads: &'a RefCell<Threads>,
-}
-
-struct Kit<'e> {
-    helper: AgentTool<'e>,
-    message: MessageTool<'e>,
-    agents: AgentsTool<'e>,
-    skill: SkillTool<'e>,
-}
-
-impl<'e> Kit<'e> {
-    fn new(engine: &'e Engine<'e>) -> Self {
-        Kit {
-            helper: AgentTool { engine },
-            message: MessageTool { engine },
-            agents: AgentsTool { engine },
-            skill: SkillTool {
-                parts: engine.parts,
-            },
-        }
-    }
-
-    fn add<'k>(&'k self, tools: &mut Vec<&'k dyn Tool>, part: Part, engine: &Engine) {
-        if part == Part::Aside {
-            tools.clear();
-            return;
-        }
-        if part == Part::Main {
-            if !engine.parts.helpers().is_empty() {
-                tools.push(&self.helper);
-            }
-            tools.push(&self.message);
-            tools.push(&self.agents);
-        }
-        if !engine.parts.skills.is_empty() {
-            tools.push(&self.skill);
-        }
-    }
+    pub seen: RefCell<Vec<Message>>,
+    pub advisor: bool,
 }
 
 impl Engine<'_> {
@@ -202,7 +166,7 @@ impl Engine<'_> {
         let host = self.host;
         let ctx = ctx(host, &self.settings);
         let tool_ctx = tool_ctx(host, front);
-        let kit = Kit::new(self);
+        let kit = kit::Kit::new(self);
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
@@ -217,6 +181,7 @@ impl Engine<'_> {
                 .style
                 .filter(|_| main)
                 .map_or("", |style| style.instructions()),
+            advisor: main && self.advisor,
         };
         let system = crate::prompt::system(agent, self.mode(), &prompt);
         let (model, model_id) = self.model_for(agent.tier());

@@ -69,6 +69,15 @@ impl<'a> Session<'a> {
         self.save()
     }
 
+    pub fn advisor(&self) -> bool {
+        self.saved.advisor
+    }
+
+    pub fn set_advisor(&mut self, on: bool) -> Result<(), String> {
+        self.saved.advisor = on;
+        self.save()
+    }
+
     pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {
         self.saved.effort = effort.to_string();
         self.save()

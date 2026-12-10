@@ -19,6 +19,10 @@ pub trait Agent: Send + Sync {
     fn tier(&self) -> Option<&'static str> {
         None
     }
+
+    fn inherits(&self) -> bool {
+        false
+    }
 }
 
 pub trait Skill: Send + Sync {
