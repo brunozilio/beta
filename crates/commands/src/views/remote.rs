@@ -4,14 +4,14 @@ use crate::remote::Status;
 use crate::slash::BACK;
 use sys::figures::plural;
 
-const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control code to show the code, /remote-control off to take this session off the phone, or /remote-control stop to stop the daemon.";
-const LEFT: &str = "This session is off the phone";
+const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control code to show the code, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to stop the daemon.";
+const LEFT: &str = "This session is disconnected from the phone";
 const STOPPED: &str = "The remote daemon stopped";
 const JOINED: &str = "The phone is following this session";
 const ON: &str = "This session is on the phone · /remote-control code pairs another";
 const TITLE: &str = "Remote control";
 const SHOW_CODE: &str = "Show the QR code";
-const TAKE_OFF: &str = "Take this session off the phone";
+const DISCONNECT: &str = "Disconnect this session";
 const STOP: &str = "Stop the remote daemon";
 
 pub fn status(app: &App) -> Status {
@@ -30,7 +30,7 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
             let link = link(app)?;
             code(app, &link)
         }
-        "off" => {
+        "disconnect" => {
             app.remote.leave();
             app.console.brief(LEFT)
         }
@@ -78,10 +78,10 @@ fn options(app: &mut App, link: &str) -> Result<(), String> {
         count => format!("{} following it.", plural(count, "phone")),
     };
     let body = ["This session is on the phone.", following.as_str()];
-    let choices = [SHOW_CODE, TAKE_OFF, STOP, BACK];
+    let choices = [SHOW_CODE, DISCONNECT, STOP, BACK];
     match app.console.choose(TITLE, &body, &choices)? {
         Some(0) => code(app, link),
-        Some(1) => handle(app, "off"),
+        Some(1) => handle(app, "disconnect"),
         Some(2) => handle(app, "stop"),
         _ => Ok(()),
     }
