@@ -3,7 +3,6 @@ use crate::extension::Extension;
 use crate::slash;
 use builtin::tools::connector;
 use harness::{Host, Session};
-use std::collections::VecDeque;
 
 pub struct App<'a> {
     pub console: &'a dyn Console,
@@ -12,7 +11,6 @@ pub struct App<'a> {
     pub session: Session<'a>,
     pub services: connector::Shared,
     pub interactive: bool,
-    pub queue: VecDeque<String>,
     pub leaving: bool,
 }
 
@@ -31,7 +29,6 @@ impl<'a> App<'a> {
             session,
             services,
             interactive,
-            queue: VecDeque::new(),
             leaving: false,
         };
         app.menus(&[]);

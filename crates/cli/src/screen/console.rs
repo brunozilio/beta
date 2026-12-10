@@ -1,8 +1,8 @@
-use super::{Screen, Signing, Ui, lock, panel, signing};
+use super::{Screen, Signing, lock, panel, signing};
 use commands::{Console, Entry, Meter, Seen, Tab, Tone};
 use sdk::ports::Callback;
-use std::collections::VecDeque;
 use std::io::Write;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -180,12 +180,7 @@ impl<W: Write + Send> Console for Screen<W> {
         term.set_arguments(arguments);
     }
 
-    fn working(
-        &self,
-        queue: &mut VecDeque<String>,
-        mode: &AtomicUsize,
-        work: &mut dyn FnMut(),
-    ) -> Result<(), String> {
+    fn working(&self, work: &mut dyn FnMut()) -> Result<(), String> {
         let interactive = {
             let mut term = lock(&self.ui);
             term.begin_turn()?;
@@ -195,7 +190,7 @@ impl<W: Write + Send> Console for Screen<W> {
         let done = AtomicBool::new(false);
         let pumped = if interactive {
             thread::scope(|scope| {
-                let pumping = scope.spawn(|| pump(&self.ui, queue, self, mode, &done));
+                let pumping = scope.spawn(|| self.pump(&done));
                 work();
                 done.store(true, Ordering::SeqCst);
                 pumping.join().unwrap_or(Ok(()))
@@ -217,28 +212,78 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 }
 
-fn pump<W: Write>(
-    ui: &Ui<W>,
-    queue: &mut VecDeque<String>,
-    screen: &Screen<W>,
-    mode: &AtomicUsize,
-    done: &AtomicBool,
-) -> Result<(), String> {
-    while !done.load(Ordering::SeqCst) {
-        let event = lock(ui).poll_event();
-        let event = event.inspect_err(|_| screen.cancel(true))?;
-        match event {
-            Event::Line(text) => {
-                queue.push_back(text);
-                lock(ui).set_queued(queue.iter().cloned().collect())?;
-            }
-            Event::Unqueue => {
-                queue.pop_back();
-            }
-            Event::Interrupt => screen.cancel(true),
-            Event::CycleMode(chosen) => mode.store(chosen, Ordering::SeqCst),
-            Event::Eof | Event::Rewind | Event::Tick => thread::sleep(POLL),
+impl<W: Write> Screen<W> {
+    pub fn follow(&self, mode: Arc<AtomicUsize>) {
+        let _ = self.mode.set(mode);
+    }
+
+    pub fn cycle(&self, chosen: usize) {
+        if let Some(mode) = self.mode.get() {
+            mode.store(chosen, Ordering::SeqCst);
         }
     }
-    Ok(())
+
+    pub fn queued(&self) -> Result<Option<String>, String> {
+        let mut queue = lock(&self.queue);
+        let Some(next) = queue.pop_front() else {
+            return Ok(None);
+        };
+        lock(&self.ui).set_queued(queue.iter().cloned().collect())?;
+        Ok(Some(next))
+    }
+
+    fn pump(&self, done: &AtomicBool) -> Result<(), String> {
+        while !done.load(Ordering::SeqCst) {
+            let event = lock(&self.ui).poll_event();
+            let event = event.inspect_err(|_| self.cancel(true))?;
+            match event {
+                Event::Line(text) => {
+                    let mut queue = lock(&self.queue);
+                    queue.push_back(text);
+                    lock(&self.ui).set_queued(queue.iter().cloned().collect())?;
+                }
+                Event::Unqueue => {
+                    lock(&self.queue).pop_back();
+                }
+                Event::Interrupt => self.cancel(true),
+                Event::CycleMode(chosen) => self.cycle(chosen),
+                Event::Eof | Event::Rewind | Event::Tick => thread::sleep(POLL),
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+    use ui::terminal::Terminal;
+
+    fn screen() -> Screen<Vec<u8>> {
+        Screen::new(Arc::new(Mutex::new(Terminal::new(
+            Vec::new(),
+            Vec::new(),
+            false,
+        ))))
+    }
+
+    #[test]
+    fn lines_typed_during_a_turn_come_back_in_order() {
+        let screen = screen();
+        lock(&screen.queue).extend(["first".to_string(), "second".to_string()]);
+        assert_eq!(screen.queued(), Ok(Some("first".to_string())));
+        assert_eq!(screen.queued(), Ok(Some("second".to_string())));
+        assert_eq!(screen.queued(), Ok(None));
+    }
+
+    #[test]
+    fn the_mode_key_moves_the_mode_the_screen_follows_and_nothing_before() {
+        let screen = screen();
+        screen.cycle(2);
+        let mode = Arc::new(AtomicUsize::new(0));
+        screen.follow(Arc::clone(&mode));
+        screen.cycle(1);
+        assert_eq!(mode.load(Ordering::SeqCst), 1);
+    }
 }

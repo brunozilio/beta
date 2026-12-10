@@ -56,11 +56,10 @@ impl<'a> App<'a> {
         &mut self,
         work: impl FnOnce(&mut Session<'a>) -> Result<Outcome, Refusal>,
     ) -> Result<(), String> {
-        let mode = self.session.mode();
         let (console, session) = (self.console, &mut self.session);
         let mut work = Some(work);
         let mut result = None;
-        console.working(&mut self.queue, &mode, &mut || {
+        console.working(&mut || {
             result = work.take().map(|work| work(session));
         })?;
         match result {

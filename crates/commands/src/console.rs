@@ -1,6 +1,4 @@
 use sdk::ports::Callback;
-use std::collections::VecDeque;
-use std::sync::atomic::AtomicUsize;
 
 pub type Tab = (String, Vec<String>);
 
@@ -95,12 +93,7 @@ pub trait Console {
 
     fn menu(&self, entries: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>);
 
-    fn working(
-        &self,
-        queue: &mut VecDeque<String>,
-        mode: &AtomicUsize,
-        work: &mut dyn FnMut(),
-    ) -> Result<(), String>;
+    fn working(&self, work: &mut dyn FnMut()) -> Result<(), String>;
 
     fn suggest(&self, next: &str) -> Result<(), String>;
 }

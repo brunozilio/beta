@@ -126,6 +126,7 @@ pub fn run() -> Result<(), String> {
         browser::start();
     }
     let session = Session::open(parts, &host)?;
+    screen.follow(session.mode());
     let app = App::new(&screen, &host, &Hub, (session, services), interactive);
     let mut repl = Repl::new(ui, &screen, app);
     repl.welcome(&host.root)?;

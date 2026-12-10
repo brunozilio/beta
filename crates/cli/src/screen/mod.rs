@@ -9,9 +9,10 @@ use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show, Task};
 use signin::Offer;
+use std::collections::VecDeque;
 use std::io::Write;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use ui::diffview;
 use ui::terminal::{THINKING, Terminal};
 use ui::theme::{self, BRANCH_INDENT, TodoLine, TodoStatus};
@@ -35,6 +36,8 @@ pub struct Screen<W: Write> {
     cancel: AtomicBool,
     passing: Mutex<Option<usize>>,
     signing: Mutex<Option<Option<Offer>>>,
+    queue: Mutex<VecDeque<String>>,
+    mode: OnceLock<Arc<AtomicUsize>>,
 }
 
 impl<W: Write> Screen<W> {
@@ -44,6 +47,8 @@ impl<W: Write> Screen<W> {
             cancel: AtomicBool::new(false),
             passing: Mutex::new(None),
             signing: Mutex::new(None),
+            queue: Mutex::new(VecDeque::new()),
+            mode: OnceLock::new(),
         }
     }
 
