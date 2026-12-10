@@ -4,13 +4,13 @@ use crate::remote::Status;
 use crate::slash::BACK;
 use sys::figures::plural;
 
-const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control code to show the code, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to stop the daemon.";
+const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to stop the daemon.";
 const LEFT: &str = "This session is disconnected from the phone";
 const STOPPED: &str = "The remote daemon stopped";
 const JOINED: &str = "The phone is following this session";
-const ON: &str = "This session is on the phone · /remote-control code pairs another";
+const ON: &str = "This session is on the phone · /remote-control connect adds another phone";
 const TITLE: &str = "Remote control";
-const SHOW_CODE: &str = "Show the QR code";
+const CONNECT: &str = "Connect a phone";
 const DISCONNECT: &str = "Disconnect this session";
 const STOP: &str = "Stop the remote daemon";
 
@@ -26,7 +26,7 @@ pub fn status(app: &App) -> Status {
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     match args {
         "" | "start" => start(app),
-        "code" => {
+        "connect" => {
             let link = link(app)?;
             code(app, &link)
         }
@@ -78,7 +78,7 @@ fn options(app: &mut App, link: &str) -> Result<(), String> {
         count => format!("{} following it.", plural(count, "phone")),
     };
     let body = ["This session is on the phone.", following.as_str()];
-    let choices = [SHOW_CODE, DISCONNECT, STOP, BACK];
+    let choices = [CONNECT, DISCONNECT, STOP, BACK];
     match app.console.choose(TITLE, &body, &choices)? {
         Some(0) => code(app, link),
         Some(1) => handle(app, "disconnect"),
