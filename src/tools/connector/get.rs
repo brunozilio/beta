@@ -105,6 +105,23 @@ mod tests {
     }
 
     #[test]
+    fn a_watch_fetches_a_rest_answer_whole_and_never_an_mcp_one() {
+        use crate::tools::connector::testing::{CONFIG, loaded};
+        use crate::tools::connector::{Wire, fetched};
+        let services = loaded(CONFIG).unwrap();
+        let rig = Rig::new().http_says(200, &"x".repeat(40_000));
+        let ctx = rig.ctx();
+        let body = fetched(&Wire::of(&ctx), &services[0], "/rest/api/2/search").unwrap();
+        assert_eq!(body.len(), 40_000);
+        let refused = Rig::new().http_says(503, "down");
+        let ctx = refused.ctx();
+        let error = fetched(&Wire::of(&ctx), &services[0], "/x").unwrap_err();
+        assert_eq!(error, "jira answered 503:\ndown");
+        let error = fetched(&Wire::of(&ctx), &services[5], "/x").unwrap_err();
+        assert!(error.contains("not a REST service"));
+    }
+
+    #[test]
     fn a_refusal_from_the_service_is_an_error_with_its_status() {
         let rig = Rig::new().http_says(404, "no such issue");
         let error = get(&rig, r#"{"service":"jira","path":"/rest/api/2/issue/X-1"}"#);

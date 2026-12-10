@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service, variables};
 pub use veracode::Keys;
-pub use wire::{Wire, offered, reach};
+pub use wire::{Wire, fetched, offered, reach};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {

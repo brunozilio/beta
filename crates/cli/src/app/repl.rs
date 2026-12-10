@@ -17,18 +17,33 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             let Some(text) = self.next_input()? else {
                 return Ok(());
             };
-            let done = commands::handle(&mut self.app, text.trim());
-            if let Err(message) =
-                done.or_else(|problem| commands::failed(&self.app, FAILED, &problem))
-            {
-                self.screen.print(&format!("error: {message}"))?;
-            }
-            self.app
-                .remote
-                .status(commands::views::remote::status(&self.app));
+            self.line(text.trim())?;
             if self.app.leaving {
                 return Ok(());
             }
+        }
+    }
+
+    pub fn line(&mut self, text: &str) -> Result<(), String> {
+        let done = commands::handle(&mut self.app, text);
+        if let Err(message) = done.or_else(|problem| commands::failed(&self.app, FAILED, &problem))
+        {
+            self.screen.print(&format!("error: {message}"))?;
+        }
+        self.app
+            .remote
+            .status(commands::views::remote::status(&self.app));
+        Ok(())
+    }
+
+    pub fn watched(&mut self, run: (&str, &str)) -> Result<(), String> {
+        self.leave_idle = Some(crate::watching::RUN_IDLE);
+        match crate::watching::first(&self.app, run) {
+            Ok(message) => {
+                self.screen.echo(&message)?;
+                self.line(&message)
+            }
+            Err(problem) => self.screen.print(&format!("error: {problem}")),
         }
     }
 
@@ -51,9 +66,16 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         self.list_files()?;
         self.screen.prompt(&self.hint())?;
         let mut checked = Some(Instant::now());
+        let mut quiet = Instant::now();
         loop {
             checked = self.mail(checked)?;
             if headless && self.screen.remote.ended() {
+                return Ok(None);
+            }
+            if self.screen.remote.watchers() > 0 {
+                quiet = Instant::now();
+            }
+            if self.leave_idle.is_some_and(|idle| quiet.elapsed() >= idle) {
                 return Ok(None);
             }
             let Some((who, event)) = self.screen.poll(!headless)? else {

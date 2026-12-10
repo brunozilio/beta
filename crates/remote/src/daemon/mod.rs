@@ -1,4 +1,5 @@
 mod agents;
+mod gate;
 mod phones;
 mod router;
 
@@ -10,6 +11,7 @@ use std::thread;
 
 use crate::files::{self, Ports};
 use agents::Agents;
+use gate::{Gate, Opening};
 use router::Router;
 
 pub type Launch = Arc<dyn Fn(&str, &str) -> Result<(), String> + Send + Sync>;
@@ -21,8 +23,6 @@ pub struct Daemon<'a> {
     pub computer: &'a str,
     pub launch: Launch,
 }
-
-const PHONE_WORKERS: usize = 4;
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
     let key = files::key(daemon.home)?;
@@ -37,25 +37,32 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         .local_addr()
         .map_err(|e| format!("cannot read the daemon address: {e}"))?
         .port();
-    let handler = phones::handler(router.clone(), key.clone(), daemon.launch);
-    let server = httpd::serve(daemon.phone_address, PHONE_WORKERS, handler)?;
+    let gate = Gate::new(Opening {
+        home: daemon.home.to_path_buf(),
+        address: daemon.phone_address.to_string(),
+        agent: agent_port,
+        router: router.clone(),
+        key: key.clone(),
+        launch: daemon.launch,
+    });
     let (stop, stopped) = channel();
     let agents = Arc::new(Agents {
         router: router.clone(),
         key,
         stop,
+        gate: gate.clone(),
     });
     thread::spawn(move || agents::listen(listener, agents));
     files::write_ports(
         daemon.home,
         Ports {
-            phone: server.port,
+            phone: 0,
             agent: agent_port,
         },
     )?;
     let _ = stopped.recv();
+    let _ = gate.close();
     files::forget_ports(daemon.home);
     router.stop();
-    server.stop();
     Ok(())
 }

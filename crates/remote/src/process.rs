@@ -48,20 +48,24 @@ pub fn ensure(home: &Path) -> Result<(), String> {
         thread::sleep(POLL);
     }
     Err(format!(
-        "the remote daemon did not start; check that ports {PHONE_ADDRESS} and {AGENT_ADDRESS} are free"
+        "the remote daemon did not start; check that {AGENT_ADDRESS} is free"
     ))
+}
+
+pub fn session(home: &Path, workspace: &str, environment: &[(&str, &str)]) -> Result<(), String> {
+    let mut command = detached(home, SESSION)?;
+    command
+        .current_dir(workspace)
+        .envs(environment.iter().copied());
+    command
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("cannot start a session in {workspace}: {e}"))
 }
 
 fn launcher(home: &Path) -> Launch {
     let home = home.to_path_buf();
-    Arc::new(move |workspace: &str, ticket: &str| {
-        let mut command = detached(&home, SESSION)?;
-        command.current_dir(workspace).env(TICKET, ticket);
-        command
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| format!("cannot start a session in {workspace}: {e}"))
-    })
+    Arc::new(move |workspace: &str, ticket: &str| session(&home, workspace, &[(TICKET, ticket)]))
 }
 
 pub fn serve(home: &Path) -> Result<(), String> {

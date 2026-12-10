@@ -31,6 +31,7 @@ pub fn task() -> String {
 
 pub fn daemon(home: &str) -> Result<(), String> {
     local::private_folder(Path::new(home))?;
+    crate::watching::start(home);
     process::serve(Path::new(home))
 }
 
@@ -73,11 +74,10 @@ impl Remote for Phone<'_> {
         if !self.link.linked() {
             self.join(session, Origin::Terminal, status)?;
         }
-        let ports = files::read_ports(&self.home)
-            .ok_or("the remote daemon stopped; run /remote-control again")?;
+        let port = remote::phones(&self.home, true)?;
         let key = files::key(&self.home)?;
         let host = address::lan().ok_or(NO_ADDRESS)?;
-        Ok(address::pairing(&host, ports.phone, &key))
+        Ok(address::pairing(&host, port, &key))
     }
 
     fn watchers(&self) -> usize {
@@ -89,7 +89,12 @@ impl Remote for Phone<'_> {
     }
 
     fn stop(&self) -> Result<(), String> {
-        remote::stop(&self.home)?;
+        let home = self.home.to_string_lossy();
+        if crate::watching::active(&local::files::Files, &home) {
+            remote::phones(&self.home, false)?;
+        } else {
+            remote::stop(&self.home)?;
+        }
         self.link.unlink();
         Ok(())
     }

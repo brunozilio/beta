@@ -164,9 +164,16 @@ mod tests {
         let launched = Arc::new(Mutex::new(Vec::new()));
         let running = start_daemon(&home, Arc::clone(&launched));
         let ports = until(|| files::read_ports(&home));
+        assert_eq!(ports.phone, 0);
         let key = files::key(&home).unwrap();
         assert!(remote::running(&home));
-        assert!(Phone::connect(ports.phone, "0123456789abcdef0123456789abcdef").is_err());
+        let port = remote::phones(&home, true).unwrap();
+        assert_eq!(remote::phones(&home, true).unwrap(), port);
+        assert_eq!(
+            files::read_ports(&home).map(|ports| ports.phone),
+            Some(port)
+        );
+        assert!(Phone::connect(port, "0123456789abcdef0123456789abcdef").is_err());
 
         let link = Link::default();
         let seen = watched(&link);
@@ -183,7 +190,7 @@ mod tests {
         };
         link.connect(&joining, status).unwrap();
 
-        let mut phone = Phone::connect(ports.phone, &key).unwrap();
+        let mut phone = Phone::connect(port, &key).unwrap();
         let listed = until(|| {
             let listing = phone.next("sessions");
             let sessions = listing.get("sessions")?.as_array()?.to_vec();
@@ -197,6 +204,15 @@ mod tests {
         drive(&mut phone, &link, &seen);
 
         start_from_phone(&mut phone, &home, &launched);
+
+        assert_eq!(remote::phones(&home, false).unwrap(), 0);
+        until(|| {
+            TcpStream::connect(("127.0.0.1", port))
+                .is_err()
+                .then_some(())
+        });
+        assert_eq!(files::read_ports(&home).map(|ports| ports.phone), Some(0));
+        assert!(remote::running(&home));
 
         remote::stop(&home).unwrap();
         running.join().unwrap();

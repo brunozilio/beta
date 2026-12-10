@@ -13,7 +13,10 @@ pub struct Detacher<'a> {
 }
 
 pub fn inherited() -> Vec<(String, String)> {
-    env::vars().filter(|(name, _)| name != TICKET).collect()
+    let own = [TICKET, crate::watching::RUN];
+    env::vars()
+        .filter(|(name, _)| !own.contains(&name.as_str()))
+        .collect()
 }
 
 fn quoted(text: &str) -> String {

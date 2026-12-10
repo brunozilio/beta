@@ -1,11 +1,12 @@
-use super::Service;
 use super::veracode::veracode;
+use super::{Kind, Service};
 use crate::tools::connector::mcp::Conn;
 use json::Value;
 use sdk::ToolCtx;
 use sdk::ports::{Clock, Http, Random, Reply};
 
 const MAX_CHARS: usize = 30_000;
+const LONGEST_FETCH: usize = 4_000_000;
 
 pub struct Wire<'a> {
     pub http: &'a dyn Http,
@@ -37,6 +38,31 @@ pub fn reach(wire: &Wire, service: &Service, path: &str) -> Result<(), String> {
         &[("Accept", "application/json")],
     )?;
     answer(&wire.http.get(&url, &headers)?).map(|_| ())
+}
+
+pub fn fetched(wire: &Wire, service: &Service, path: &str) -> Result<String, String> {
+    if service.kind != Kind::Rest {
+        return Err(format!(
+            "{} is not a REST service; a watch checks only REST services",
+            service.name
+        ));
+    }
+    let url = address(service, path)?;
+    let accept = [("Accept", "application/json")];
+    let headers = sealed(wire, service, ("GET", &url), &accept)?;
+    let reply = wire.http.get(&url, &headers)?;
+    match reply.status {
+        200..=299 if reply.body.len() <= LONGEST_FETCH => Ok(reply.body),
+        200..=299 => Err(format!(
+            "{} answered more than {LONGEST_FETCH} bytes; ask for fewer items in the path",
+            service.name
+        )),
+        status => Err(format!(
+            "{} answered {status}:\n{}",
+            service.name,
+            clip(&reply.body)
+        )),
+    }
 }
 
 pub fn sealed(
