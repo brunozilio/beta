@@ -46,16 +46,29 @@ A spec da mudança termina no merge: o que permanece vai para a descrição viva
 
 Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Há dois tipos: um servidor MCP, ou a API REST do serviço.
 
-O `/connector` abre uma lista com três partes: os conectores já conectados e o estado de cada um, os serviços conhecidos que ainda faltam conectar (Jira, Zephyr Scale, Confluence e Figma) e a opção de conectar um servidor MCP. Os mesmos caminhos por comando:
+O `/connector` abre uma lista com três partes: os conectores já conectados e o estado de cada um, os serviços conhecidos que ainda faltam conectar, e a opção de conectar um servidor MCP.
+
+| Serviço | Endereço | Variáveis |
+|---|---|---|
+| `jira` | o da empresa | `JIRA_TOKEN`, e `JIRA_USER` no Atlassian Cloud |
+| `confluence` | o da empresa | `CONFLUENCE_TOKEN`, e `CONFLUENCE_USER` no Atlassian Cloud |
+| `zephyr` | fixo (Zephyr Scale Cloud) | `ZEPHYR_TOKEN` |
+| `figma` | fixo | `FIGMA_TOKEN` |
+| `github` | fixo; outro para GitHub Enterprise | `GITHUB_TOKEN` (com o `gh` logado: `export GITHUB_TOKEN=$(gh auth token)`) |
+| `sonarqube` | o da empresa, ou `sonarcloud.io` | `SONAR_TOKEN` |
+| `veracode` | fixo | `VERACODE_API_ID` e `VERACODE_API_KEY`; cada chamada é assinada |
+| `datadog` | fixo | `DD_API_KEY` e `DD_APP_KEY` |
+
+Escolher um serviço conhecido pergunta o endereço quando ele é da empresa, faz uma chamada para conferir endereço e credencial, e só então salva. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação (sem autenticação, ou um token lido de uma variável de ambiente; o login por OAuth ainda não existe) e dá ao conector o nome do domínio. Os mesmos caminhos por comando:
 
 ```
-/connector add zephyr
-/connector add jira https://jira.example.com
+/connector add github
+/connector add jira empresa.atlassian.net
 /connector add docs https://mcp.example.com/mcp DOCS_TOKEN
 /connector remove jira
 ```
 
-Um serviço conhecido já sabe o endereço (quando ele é fixo), a variável do token (`JIRA_TOKEN`, `ZEPHYR_TOKEN`, `CONFLUENCE_TOKEN`, `FIGMA_TOKEN`) e a descrição da API. No Jira e no Confluence, com `JIRA_USER` ou `CONFLUENCE_USER` definidos o acesso vai como usuário e token (Atlassian Cloud); sem eles, como token pessoal. Qualquer outro nome é um servidor MCP. O último argumento é sempre o nome da variável de ambiente que guarda o token, nunca o token. Antes de salvar, o `beta` faz uma chamada ao serviço para conferir o endereço e a credencial. O servidor precisa atender MCP por HTTP com um token no cabeçalho: servidor local por `stdio` e login por OAuth ainda não são atendidos.
+O último argumento é sempre o nome da variável de ambiente que guarda o token, nunca o token. Servidor MCP local por `stdio` não é atendido.
 
 Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector REST é escrito ali à mão:
 
@@ -78,6 +91,8 @@ Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector
 - Só `token`: vai como `Authorization: Bearer`. Com `user`: vai como Basic (usuário e token). Com `header`: o token vai nesse cabeçalho.
 - `about` é o que o agente lê para saber o que o serviço é e como chamar a API dele. Vale escrever ali os caminhos que importam.
 - `kind` é `rest` (o padrão) ou `mcp`.
+- `headers` acrescenta cabeçalhos: um texto fixo, ou `$NOME` para o valor de uma variável de ambiente.
+- `"scheme": "veracode"` assina cada chamada com `user` (a variável do API ID) e `token` (a variável da API key).
 - A `url` precisa ser `https://`.
 
 O agente tem três ferramentas: `connector_get`, que só lê (lista os conectores, lista as ferramentas de um servidor MCP, ou faz um GET num serviço REST), `connector_post`, que cria ou altera num serviço REST, e `connector_call`, que roda uma ferramenta de um servidor MCP. As duas últimas passam pelo modo de permissão como qualquer mudança. Num serviço REST o caminho é sempre relativo ao serviço, e num servidor MCP a chamada vai sempre para o endereço do conector: o agente não consegue apontar a credencial para outro lugar.

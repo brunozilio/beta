@@ -1,5 +1,5 @@
 use crate::front::Front;
-use crate::ports::{Files, Http, Shell};
+use crate::ports::{Clock, Files, Http, Random, Shell};
 use crate::turn::Image;
 use json::Value;
 use json::schema::Schema;
@@ -10,6 +10,8 @@ pub struct ToolCtx<'a> {
     pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
     pub http: &'a dyn Http,
+    pub clock: &'a dyn Clock,
+    pub random: &'a dyn Random,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
