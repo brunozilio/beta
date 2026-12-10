@@ -192,6 +192,7 @@ pub struct Terminal<W: Write> {
     dumped: usize,
     motion: bool,
     reveal: Option<Instant>,
+    follows: bool,
     selection: Option<(Point, Point)>,
     flash: Option<(String, Instant)>,
     outbox: String,

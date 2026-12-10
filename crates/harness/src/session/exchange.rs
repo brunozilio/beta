@@ -1,6 +1,6 @@
 use super::compaction::{fitted, masked};
 use super::room::Room;
-use super::{Session, effort_of, split};
+use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
 use crate::compact;
 use crate::engine::{Engine, Part, user};
@@ -57,8 +57,8 @@ impl<'a> Session<'a> {
             model_id,
             models: &self.models,
             small: &self.saved.small_model,
-            large: &self.saved.large_model,
             effort: effort_of(&self.saved),
+            small_effort: small_effort_of(&self.saved),
             style: self.parts.style(&self.saved.style),
             conversation: &self.id,
             hooks: &self.saved.hooks,

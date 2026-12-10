@@ -42,7 +42,7 @@ impl<W: Write> Terminal<W> {
         self.refresh()?;
         let answer = self.dialog_answer(changed);
         self.dialog = None;
-        self.refresh()?;
+        self.close_dialog()?;
         answer
     }
 
@@ -91,7 +91,7 @@ impl<W: Write> Terminal<W> {
         self.refresh()?;
         let answer = self.dialog_answer(changed).map(Watched::picked);
         let picked = self.dialog.take().map(|dialog| dialog.picked());
-        self.refresh()?;
+        self.close_dialog()?;
         Ok(answer?.and(picked))
     }
 
@@ -124,8 +124,13 @@ impl<W: Write> Terminal<W> {
         self.refresh()?;
         let answer = self.dialog_answer(&mut || false);
         self.dialog = None;
-        self.refresh()?;
+        self.close_dialog()?;
         answer.map(Watched::picked)
+    }
+
+    fn close_dialog(&mut self) -> Result<(), String> {
+        self.follows = true;
+        self.refresh()
     }
 
     pub fn slide(&mut self, slider: Slider) -> Result<Option<usize>, String> {

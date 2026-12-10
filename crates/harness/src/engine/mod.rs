@@ -78,8 +78,8 @@ pub struct Engine<'a> {
     pub model_id: &'a str,
     pub models: &'a [Model],
     pub small: &'a str,
-    pub large: &'a str,
     pub effort: &'a str,
+    pub small_effort: &'a str,
     pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
@@ -136,11 +136,17 @@ impl Engine<'_> {
         Some((listed, listed.map_or(bare, |model| model.bare_id())))
     }
 
+    fn effort_for<'e>(&'e self, tier: Option<&str>, own: Option<&'e str>) -> &'e str {
+        match tier {
+            Some("small" | "explore") => self.small_effort,
+            _ => own.unwrap_or(self.effort),
+        }
+    }
+
     pub(crate) fn model_for(&self, tier: Option<&str>) -> (Option<&Model>, &str) {
         let provider = self.provider.info().id;
         let chosen = match tier {
             Some("small" | "explore") => self.small,
-            Some("plan") => self.large,
             _ => "",
         };
         if let Some(found) = self.chosen(provider, chosen) {
@@ -202,7 +208,7 @@ impl Engine<'_> {
             },
             model: model_id,
             system: &system,
-            effort: agent.effort().unwrap_or(self.effort),
+            effort: self.effort_for(agent.tier(), agent.effort()),
             max_tokens: self.output_limit(model)?,
             conversation: &conversation,
             cache: part.cache(),
@@ -261,7 +267,7 @@ impl Engine<'_> {
             system: quick.system.to_string(),
             messages: quick.messages,
             tools: Vec::new(),
-            effort: self.effort.to_string(),
+            effort: self.effort_for(quick.tier, None).to_string(),
             max_tokens: self.output_limit(model)?,
             intent: Some(Intent {
                 cache: Some(Cache::None),

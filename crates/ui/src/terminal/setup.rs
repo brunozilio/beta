@@ -31,13 +31,17 @@ impl Terminal<Stdout> {
     }
 }
 
+fn size(interactive: bool) -> (usize, usize) {
+    if interactive {
+        tty::size()
+    } else {
+        (FALLBACK_COLUMNS, FALLBACK_ROWS)
+    }
+}
+
 impl<W: Write> Terminal<W> {
     pub fn new(out: W, menu: Vec<MenuEntry>, interactive: bool) -> Terminal<W> {
-        let (columns, rows) = if interactive {
-            tty::size()
-        } else {
-            (FALLBACK_COLUMNS, FALLBACK_ROWS)
-        };
+        let (columns, rows) = size(interactive);
         let no_color = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
         let level = theme::level(
             interactive,
@@ -69,6 +73,7 @@ impl<W: Write> Terminal<W> {
             dumped: 0,
             motion: interactive && env_text("BETA_REDUCED_MOTION").is_empty(),
             reveal: None,
+            follows: false,
             selection: None,
             flash: None,
             outbox: String::new(),
