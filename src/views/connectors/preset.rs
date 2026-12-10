@@ -1,10 +1,10 @@
+use super::catalog::Preset;
 use super::listing::choose;
 use super::{connect, save, text, variable};
 use crate::app::App;
-use crate::browsing;
-use crate::catalog::Preset;
 use crate::commands::BACK;
 use crate::screen::lock;
+use crate::views::browser;
 use builtin::tools::connector;
 use builtin::tools::grant::Grant;
 use json::Value;
@@ -77,7 +77,7 @@ pub fn address_title(preset: &Preset) -> String {
 }
 
 fn through_browser<W: Write + Send>(app: &mut App<W>, preset: &Preset) -> Result<(), String> {
-    if !browsing::ready(app)? {
+    if !browser::ready(app)? {
         return app.screen.notice(&format!(
             "{} through the browser needs the browser extension connected; run /connector again once it is.",
             preset.label

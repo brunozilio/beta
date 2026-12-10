@@ -1,9 +1,9 @@
+use super::catalog::{CATALOG, Preset};
 use super::{USAGE, preset, remove, server};
 use crate::app::App;
-use crate::catalog::{CATALOG, Preset};
 use crate::commands::{BACK, CONNECTED};
-use crate::panel;
 use crate::screen::lock;
+use crate::screen::panel;
 use builtin::tools::connector::{self, Kind, Service};
 use json::Value;
 use std::io::Write;

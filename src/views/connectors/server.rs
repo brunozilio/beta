@@ -1,9 +1,9 @@
 use super::connect::connect;
 use super::listing::choose;
+use super::signin;
 use crate::app::App;
 use crate::commands::BACK;
 use crate::screen::lock;
-use crate::signin;
 use builtin::tools::grant::Grant;
 use std::io::Write;
 

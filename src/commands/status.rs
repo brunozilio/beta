@@ -1,6 +1,6 @@
 use super::Command;
 use crate::app::App;
-use crate::status;
+use crate::views::status;
 use std::io::Write;
 
 pub struct Status;

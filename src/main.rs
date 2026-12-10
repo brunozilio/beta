@@ -1,16 +1,9 @@
 mod app;
-mod browsing;
-mod catalog;
 mod commands;
-mod connectors;
-mod jobs;
-mod panel;
-mod providers;
 mod screen;
-mod signin;
-mod status;
 #[cfg(test)]
 mod tests;
+mod views;
 
 use std::io::Write;
 use std::process::ExitCode;

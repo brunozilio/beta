@@ -1,9 +1,9 @@
+use super::catalog;
 use super::listing::{offered, summary};
 use super::preset::address_title;
 use super::server::addressed;
 use super::{USAGE, save, text, variable};
 use crate::app::App;
-use crate::catalog;
 use crate::screen::lock;
 use builtin::tools::connector::{self, Service};
 use builtin::tools::grant::{self, Grant};

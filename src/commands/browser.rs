@@ -1,6 +1,6 @@
 use super::Command;
 use crate::app::App;
-use crate::browsing;
+use crate::views::browser;
 use std::io::Write;
 
 pub struct Browser;
@@ -15,6 +15,6 @@ impl<W: Write + Send> Command<W> for Browser {
     }
 
     fn run(&self, app: &mut App<'_, W>, _args: &str) -> Result<(), String> {
-        browsing::handle(app)
+        browser::handle(app)
     }
 }

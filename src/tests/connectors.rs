@@ -1,0 +1,128 @@
+use super::{World, all_ok, played};
+use sdk::ports::Files;
+
+const MCP_READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{}}"#;
+const MCP_TOOLS: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#;
+
+#[test]
+fn connector_adds_an_mcp_server_after_reaching_it_keeps_it_in_the_settings_and_removes_it() {
+    let world = World::default();
+    world.bench.answer(200, &[MCP_READY]);
+    world.bench.answer(202, &[]);
+    world.bench.answer(200, &[MCP_TOOLS]);
+    let inputs = [
+        "/connector",
+        "/connector add tracker https://mcp.test/mcp",
+        "/connector",
+        "/connector remove tracker",
+        "/connector remove tracker",
+    ];
+    let results = played(&world, 0, &inputs);
+    all_ok(&results[..4]);
+    assert!(results[4].as_ref().unwrap_err().contains("no connector"));
+    let shown = world.sink.text();
+    assert!(shown.contains("No service is connected."));
+    assert!(shown.contains("Connected tracker: 1 tools: get_issue"));
+    assert!(shown.contains("tracker      MCP   https://mcp.test/mcp  ready"));
+    assert!(
+        !world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("tracker")
+    );
+}
+
+#[test]
+fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_answer() {
+    let world = World::default();
+    let inputs = [
+        "/connector add tracker https://mcp.test/mcp s3cret-value",
+        "/connector add tracker http://mcp.test/mcp",
+        "/connector add tracker https://mcp.test/mcp MISSING_BETA_TEST_TOKEN",
+        "/connector add tracker https://mcp.test/mcp",
+        "/connector add tracker",
+    ];
+    let results = played(&world, 0, &inputs);
+    let said = |at: usize| results[at].as_ref().unwrap_err().clone();
+    assert!(said(0).contains("environment variable") && !said(0).contains("s3cret"));
+    assert!(said(1).contains("https://"));
+    assert!(said(2).contains("MISSING_BETA_TEST_TOKEN"));
+    assert!(said(3).contains("network"));
+    assert!(said(4).contains("address of the MCP server"));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(!saved.contains("tracker"));
+}
+
+#[test]
+fn connector_offers_the_known_services_and_connects_one_after_the_service_accepts_the_token() {
+    let world = World::default();
+    world.bench.reply(200, "{}");
+    world.bench.reply(401, "bad token");
+    let inputs = [
+        "/connector",
+        "/connector add zephyr PATH",
+        "/connector add jira",
+        "/connector add figma PATH",
+        "/connector",
+        "/connector add jira jira.test PATH",
+    ];
+    let results = played(&world, 0, &inputs);
+    assert_eq!(
+        (&results[0], &results[1], &results[4]),
+        (&Ok(()), &Ok(()), &Ok(()))
+    );
+    assert!(
+        results[2]
+            .as_ref()
+            .unwrap_err()
+            .contains("/connector add jira https://")
+    );
+    assert!(results[3].as_ref().unwrap_err().contains("401"));
+    let shown = world.sink.text();
+    assert!(shown.contains(
+        "Not connected yet: jira, zephyr, confluence, figma, sonarqube, veracode, datadog."
+    ));
+    assert!(shown.contains("zephyr       REST  https://api.zephyrscale.smartbear.com/v2  ready"));
+    assert!(
+        shown.contains("Not connected yet: jira, confluence, figma, sonarqube, veracode, datadog.")
+    );
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains(r#""token":"PATH""#) && saved.contains("/testcases"));
+    assert!(!saved.contains("figma"));
+    assert!(results[5].as_ref().unwrap_err().contains("did not accept"));
+}
+
+#[test]
+fn browser_without_a_settings_folder_says_so_instead_of_writing_anywhere() {
+    let world = World::default();
+    let results = played(&world, 0, &["/browser"]);
+    assert!(results[0].as_ref().unwrap_err().contains("settings folder"));
+}
+
+#[test]
+fn an_mcp_server_is_named_after_its_address() {
+    use crate::views::connectors::server::named;
+    assert_eq!(named("https://mcp.deepwiki.com/mcp"), "deepwiki");
+    assert_eq!(named("mcp.my-team.example.com:8443/v1"), "example");
+    assert_eq!(named("localhost:3000/mcp"), "localhost");
+    assert_eq!(named(""), "mcp");
+}
+
+#[test]
+fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
+    let world = World::default();
+    world.bench.reply(200, "{}");
+    let inputs = [
+        "/connector add sonarqube",
+        "/connector add sonarqube sonarcloud.io PATH",
+        "/connector add figma",
+    ];
+    let results = played(&world, 0, &inputs);
+    let asked = results[0].as_ref().unwrap_err();
+    assert!(asked.contains("/connector add sonarqube https://sonar.example.com"));
+    assert_eq!(results[1], Ok(()));
+    assert!(results[2].as_ref().unwrap_err().contains("FIGMA_TOKEN"));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains(r#""url":"https://sonarcloud.io""#));
+}
