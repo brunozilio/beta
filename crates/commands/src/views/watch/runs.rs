@@ -43,7 +43,8 @@ fn row(app: &App, run: &Run, running: &[crate::remote::Running]) -> String {
     )
 }
 
-pub fn show(app: &mut App, name: &str) -> Result<(), String> {
+pub fn show(app: &mut App, name: &str) -> Result<String, String> {
+    let mut note = String::new();
     loop {
         let watch = shelf(app).get(name)?;
         let runs: Vec<Run> = shelf(app).runs(name).into_iter().take(SHOWN).collect();
@@ -60,37 +61,32 @@ pub fn show(app: &mut App, name: &str) -> Result<(), String> {
         if runs.is_empty() {
             body.push(NO_RUNS.to_string());
         }
+        if !note.is_empty() {
+            body.push(note.clone());
+        }
         let body: Vec<&str> = body.iter().map(String::as_str).collect();
         let Some(at) = app.console.choose(&watch.name, &body, &choices)? else {
-            return Ok(());
+            return Ok(String::new());
         };
-        if let Some(run) = runs.get(at) {
-            open(app, &watch, run)?;
-            continue;
-        }
-        match choices.get(at).copied() {
-            Some(CHECK_NOW | RUN_NOW) => soon(app, &watch)?,
-            Some(PAUSE | RESUME) => paused(app, watch)?,
-            Some(REMOVE) => {
-                if removed(app, &watch.name)? {
-                    return Ok(());
-                }
-            }
-            _ => return Ok(()),
-        }
+        note = match (runs.get(at), choices.get(at).copied()) {
+            (Some(run), _) => open(app, &watch, run)?,
+            (None, Some(CHECK_NOW | RUN_NOW)) => soon(app, &watch)?,
+            (None, Some(PAUSE | RESUME)) => paused(app, watch)?,
+            (None, Some(REMOVE)) => match removed(app, &watch.name)? {
+                Some(said) => return Ok(said),
+                None => String::new(),
+            },
+            _ => return Ok(String::new()),
+        };
     }
 }
 
-fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<(), String> {
+fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
     if !run.error.is_empty() {
-        return app
-            .console
-            .brief(&format!("This run did not start: {}", run.error));
+        return Ok(format!("This run did not start: {}", run.error));
     }
     if run.session.is_empty() {
-        return app
-            .console
-            .brief("This run has no session yet; try again in a moment.");
+        return Ok("This run has no session yet; try again in a moment.".to_string());
     }
     let running = app
         .remote
@@ -103,48 +99,43 @@ fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<(), String> {
         .iter()
         .any(|each| each.id == run.session);
     if !running && !saved {
-        return app
-            .console
-            .brief("This run ended before it saved a conversation.");
+        return Ok("This run ended before it saved a conversation.".to_string());
     }
     match app.remote.view(&watch.folder, &run.session) {
-        Ok(()) => Ok(()),
-        Err(problem) => app
-            .console
-            .brief(&format!("Cannot open the run: {problem}")),
+        Ok(()) => Ok(String::new()),
+        Err(problem) => Ok(format!("Cannot open the run: {problem}")),
     }
 }
 
-fn soon(app: &App, watch: &Watch) -> Result<(), String> {
+fn soon(app: &App, watch: &Watch) -> Result<String, String> {
     if watch.paused {
-        return app.console.brief("Resume the watch first.");
+        return Ok("Resume the watch first.".to_string());
     }
     let mut tally = shelf(app).tally(&watch.name);
     tally.last_ms = 0;
     shelf(app).keep_tally(&watch.name, &tally)?;
     app.remote.wake()?;
-    app.console.brief("It runs within 20 seconds.")
+    Ok("It runs within 20 seconds.".to_string())
 }
 
-fn paused(app: &App, mut watch: Watch) -> Result<(), String> {
+fn paused(app: &App, mut watch: Watch) -> Result<String, String> {
     watch.paused = !watch.paused;
     shelf(app).save(&watch)?;
     if watch.paused {
-        return app.console.brief(&format!("{} is paused.", watch.name));
+        return Ok(format!("{} is paused.", watch.name));
     }
     app.remote.wake()?;
-    app.console.brief(&format!("{} runs again.", watch.name))
+    Ok(format!("{} runs again.", watch.name))
 }
 
-fn removed(app: &App, name: &str) -> Result<bool, String> {
+fn removed(app: &App, name: &str) -> Result<Option<String>, String> {
     let body = ["Its runs are forgotten; their conversations stay in /resume."];
     let asked = app
         .console
         .choose(&format!("Remove {name}?"), &body, &["Remove", BACK])?;
     if asked != Some(0) {
-        return Ok(false);
+        return Ok(None);
     }
     shelf(app).remove(name)?;
-    app.console.brief(&format!("{name} was removed."))?;
-    Ok(true)
+    Ok(Some(format!("{name} was removed.")))
 }

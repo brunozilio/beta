@@ -16,7 +16,7 @@ fn connected(app: &App, service: &str) -> bool {
     app.services.held().iter().any(|each| each.name == service)
 }
 
-pub fn create(app: &mut App) -> Result<(), String> {
+pub fn create(app: &mut App) -> Result<String, String> {
     let offered: Vec<&Watching> = WATCHES
         .iter()
         .filter(|each| connected(app, each.service))
@@ -26,17 +26,14 @@ pub fn create(app: &mut App) -> Result<(), String> {
     let body = ["Each run is a session the daemon starts in this folder."];
     match app.console.choose(TITLE, &body, &choices)? {
         Some(at) if at < offered.len() => from_preset(app, offered[at]),
-        Some(at) if at == offered.len() => on_a_clock(app),
-        _ => Ok(()),
+        Some(at) if at == offered.len() => Ok(on_a_clock(app).unwrap_or_else(|problem| problem)),
+        _ => Ok(String::new()),
     }
 }
 
-fn from_preset(app: &mut App, preset: &Watching) -> Result<(), String> {
+fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
     if shelf(app).get(preset.name).is_ok() {
-        return app.console.brief(&format!(
-            "{} already exists; open it in /watch.",
-            preset.name
-        ));
+        return Ok(format!("{} already exists.", preset.name));
     }
     let watch = Watch {
         name: preset.name.to_string(),
@@ -63,17 +60,17 @@ fn step(header: &str, title: &str) -> Step {
     }
 }
 
-fn on_a_clock(app: &mut App) -> Result<(), String> {
+fn on_a_clock(app: &mut App) -> Result<String, String> {
     let steps = [
         step("Name", "A short name: lowercase letters, digits and dashes"),
         step("Every", "How many minutes between runs"),
         step("Prompt", "What each run does, as you would ask it"),
     ];
     let Filled::Done(answers) = app.console.form(&steps, CREATE, true)? else {
-        return Ok(());
+        return Ok(String::new());
     };
     let [name, every, prompt] = answers.as_slice() else {
-        return Ok(());
+        return Ok(String::new());
     };
     let name = name.trim();
     named(name)?;
@@ -100,14 +97,10 @@ fn on_a_clock(app: &mut App) -> Result<(), String> {
     saved(app, &watch)
 }
 
-fn saved(app: &mut App, watch: &Watch) -> Result<(), String> {
+fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
     shelf(app).save(watch)?;
     app.remote.wake()?;
-    app.console.brief(&format!(
-        "{} {}; its runs show in /watch.",
-        watch.name,
-        builtin::watches::said(watch)
-    ))
+    Ok(format!("{} {}.", watch.name, builtin::watches::said(watch)))
 }
 
 pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
@@ -123,8 +116,10 @@ pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
     ];
     let body: Vec<&str> = body.iter().map(String::as_str).collect();
     let title = format!("Watch {service} alerts?");
-    match app.console.choose(&title, &body, &[WATCH_IT, NOT_NOW])? {
-        Some(0) => from_preset(app, preset),
-        _ => Ok(()),
+    if app.console.choose(&title, &body, &[WATCH_IT, NOT_NOW])? != Some(0) {
+        return Ok(());
     }
+    let said = from_preset(app, preset)?;
+    app.console
+        .brief(&format!("{said} Its runs show in /watch."))
 }
