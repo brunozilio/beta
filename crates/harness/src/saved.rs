@@ -10,6 +10,7 @@ pub struct Saved {
     pub effort: String,
     pub style: String,
     pub advisor: bool,
+    pub insights: bool,
     pub unsuggested: bool,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
@@ -42,6 +43,7 @@ impl Saved {
             effort: text(&value, "effort").to_string(),
             style: text(&value, "style").to_string(),
             advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
+            insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             unsuggested: matches!(value.get("suggest"), Some(Value::Bool(false))),
             providers: providers(&value),
             hooks: hooks::parse(raw_hooks.as_ref()).map_err(|error| format!("{path}: {error}"))?,
@@ -59,6 +61,7 @@ impl Saved {
             ("effort", string(&self.effort)),
             ("style", string(&self.style)),
             ("advisor", Value::Bool(self.advisor)),
+            ("insights", Value::Bool(self.insights)),
             ("suggest", Value::Bool(!self.unsuggested)),
             ("providers", Value::Object(providers.collect())),
             (

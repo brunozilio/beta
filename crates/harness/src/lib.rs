@@ -12,7 +12,7 @@ mod usage;
 
 pub use log::Summary;
 pub use runtime::Outcome;
-pub use session::{Host, Listed, Parts, Session};
+pub use session::{Host, Insight, Listed, Parts, Session};
 pub use usage::Usage;
 
 #[cfg(test)]

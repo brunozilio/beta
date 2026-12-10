@@ -2,6 +2,7 @@ mod catalog;
 mod compaction;
 mod exchange;
 mod history;
+mod insights;
 mod naming;
 mod parts;
 mod providers;
@@ -11,6 +12,7 @@ mod settings;
 mod shell;
 mod suggest;
 
+pub use insights::Insight;
 pub use parts::Parts;
 
 use crate::engine::Threads;
@@ -59,6 +61,7 @@ pub struct Session<'a> {
     used: u64,
     ran: Vec<String>,
     threads: RefCell<Threads>,
+    insights: insights::Insights,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -89,6 +92,7 @@ impl<'a> Session<'a> {
             used: 0,
             ran: Vec::new(),
             threads: RefCell::new(Threads::default()),
+            insights: insights::Insights::default(),
         };
         session.clear();
         Ok(session)

@@ -1,7 +1,7 @@
 use super::{App, POLL};
 use crate::screen::{Screen, Ui, lock};
 use harness::{Outcome, Session};
-use sdk::{Kind, Refusal};
+use sdk::{Block, Kind, Refusal, Role};
 use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -22,6 +22,7 @@ impl<'a, W: Write + Send> App<'a, W> {
         if first {
             let _ = self.session.name(None);
         }
+        self.observe()?;
         if self.session.suggesting()
             && let Ok(Some(next)) = self.session.suggest()
         {
@@ -82,6 +83,27 @@ impl<'a, W: Write + Send> App<'a, W> {
             Ok(outcome) if outcome.cancelled => lock(&self.ui).print(INTERRUPTED),
             Ok(_) => Ok(()),
             Err(refusal) => Err(advice(&refusal)),
+        }
+    }
+}
+
+const INSIGHT_EVERY: usize = 3;
+
+impl<W: Write + Send> App<'_, W> {
+    fn observe(&mut self) -> Result<(), String> {
+        let asked = self.session.messages().iter().filter(|message| {
+            let mut blocks = message.blocks.iter();
+            message.role == Role::User && blocks.any(|block| matches!(block, Block::Text(_)))
+        });
+        if !self.session.insightful() || !asked.count().is_multiple_of(INSIGHT_EVERY) {
+            return Ok(());
+        }
+        match self.session.insight() {
+            Ok(Some(insight)) => self.screen.notice(&format!(
+                "{} · {}  /learn reads more, /learn known if you know it",
+                insight.tag, insight.learn
+            )),
+            _ => Ok(()),
         }
     }
 }
