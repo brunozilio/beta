@@ -73,6 +73,7 @@ impl<'a> Session<'a> {
             effort: effort_of(&self.saved),
             small_effort: small_effort_of(&self.saved),
             style: self.parts.style(&self.saved.style),
+            language: &self.saved.language,
             conversation: &self.id,
             hooks: &self.saved.hooks,
             gate: &self.gate,

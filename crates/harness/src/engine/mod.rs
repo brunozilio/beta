@@ -87,6 +87,7 @@ pub struct Engine<'a> {
     pub effort: &'a str,
     pub small_effort: &'a str,
     pub style: Option<&'a dyn Style>,
+    pub language: &'a str,
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
     pub gate: &'a Mutex<Gate>,

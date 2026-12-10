@@ -19,6 +19,14 @@ fn section(text: &str) -> String {
     }
 }
 
+fn language(text: &str, language: &str) -> String {
+    if language.is_empty() {
+        String::new()
+    } else {
+        format!("\n\n{text} {language}.")
+    }
+}
+
 pub fn base(agent: &dyn Agent, root: &str) -> String {
     format!("{}\n\nThe workspace is {root}.", agent.instructions())
 }
@@ -46,15 +54,17 @@ pub struct Prompt<'a> {
     pub skills: &'a [Box<dyn Skill>],
     pub delegated: bool,
     pub style: &'a str,
+    pub language: &'a str,
     pub texts: &'a Prompts,
 }
 
 pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
     let texts = prompt.texts;
     format!(
-        "{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}",
         base(agent, prompt.root),
         section(prompt.style),
+        language(texts.language, prompt.language),
         section(prompt.context),
         helpers(texts.agents_heading, prompt.helpers),
         skills(texts.skills_heading, prompt.skills),
@@ -98,10 +108,30 @@ mod tests {
             skills: &[],
             delegated: false,
             style: "",
+            language: "",
             texts: &PROMPTS,
         };
         assert!(!system(&agent, &prompt).contains(PROMPTS.delegated));
         prompt.delegated = true;
         assert!(system(&agent, &prompt).ends_with(PROMPTS.delegated));
+    }
+
+    #[test]
+    fn a_chosen_language_follows_the_style_and_none_adds_nothing() {
+        let agent = Helper;
+        let mut prompt = Prompt {
+            root: "/work",
+            context: "",
+            helpers: &[],
+            skills: &[],
+            delegated: false,
+            style: "Be brief.",
+            language: "",
+            texts: &PROMPTS,
+        };
+        assert!(!system(&agent, &prompt).contains(PROMPTS.language));
+        prompt.language = "Portuguese";
+        let told = format!("Be brief.\n\n{} Portuguese.", PROMPTS.language);
+        assert!(system(&agent, &prompt).contains(&told));
     }
 }

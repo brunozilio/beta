@@ -4,10 +4,11 @@ use json::Value;
 use sdk::ports::Store;
 use sdk::{Config, Setting, Settings};
 
-const OWN: [&str; 16] = [
+const OWN: [&str; 17] = [
     "model",
     "effort",
     "style",
+    "language",
     "small_model",
     "small_effort",
     "execute_model",
@@ -28,6 +29,7 @@ pub struct Saved {
     pub model: String,
     pub effort: String,
     pub style: String,
+    pub language: String,
     pub small_model: String,
     pub small_effort: String,
     pub execute_model: String,
@@ -73,6 +75,7 @@ impl Saved {
             model: text(&value, "model").to_string(),
             effort: text(&value, "effort").to_string(),
             style: text(&value, "style").to_string(),
+            language: text(&value, "language").to_string(),
             small_model: text(&value, "small_model").to_string(),
             small_effort: text(&value, "small_effort").to_string(),
             execute_model: text(&value, "execute_model").to_string(),
@@ -99,6 +102,7 @@ impl Saved {
             ("model", string(&self.model)),
             ("effort", string(&self.effort)),
             ("style", string(&self.style)),
+            ("language", string(&self.language)),
             ("small_model", string(&self.small_model)),
             ("small_effort", string(&self.small_effort)),
             ("execute_model", string(&self.execute_model)),
@@ -248,6 +252,18 @@ mod tests {
             (again.small_model.as_str(), again.execute_model.as_str()),
             ("lines:m2", "lines:m3")
         );
+    }
+
+    #[test]
+    fn the_chosen_language_is_saved_and_read_back() {
+        let files = Shelf::default();
+        let saved = Saved {
+            language: "Portuguese".to_string(),
+            ..Saved::default()
+        };
+        saved.save(&files).unwrap();
+        assert!(files.saved().contains(r#""language":"Portuguese""#));
+        assert_eq!(Saved::load(&files).unwrap().language, "Portuguese");
     }
 
     #[test]

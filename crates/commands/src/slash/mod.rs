@@ -3,6 +3,7 @@ mod browser;
 mod btw;
 mod clear;
 mod compact;
+mod config;
 mod connect;
 mod context;
 mod exit;

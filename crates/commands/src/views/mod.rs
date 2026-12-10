@@ -1,4 +1,5 @@
 pub(crate) mod browser;
+pub(crate) mod config;
 pub mod connectors;
 pub(crate) mod lsp;
 pub(crate) mod models;
@@ -6,6 +7,7 @@ pub(crate) mod panel;
 pub(crate) mod providers;
 pub mod remote;
 pub(crate) mod status;
+pub(crate) mod styles;
 pub(crate) mod tasks;
 mod usage;
 pub(crate) mod watch;
