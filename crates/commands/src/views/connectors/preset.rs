@@ -114,7 +114,7 @@ fn url(preset: &Preset, given: &str, place: &str, address: &str) -> String {
 fn reach(app: &mut App, preset: &Preset, url: &str, values: Values) -> Result<(), String> {
     let site = addressed(url.trim());
     let mut tried = gateway(app, preset, &site).into_iter().collect::<Vec<_>>();
-    tried.push(site);
+    tried.push(site.clone());
     let mut failed = String::new();
     for url in tried {
         let secret = Secret::Kept(values.clone());
@@ -123,7 +123,35 @@ fn reach(app: &mut App, preset: &Preset, url: &str, values: Values) -> Result<()
             Err(why) => failed = why,
         }
     }
-    Err(failed)
+    let secret = Secret::Kept(values);
+    let accepts = |url: &str| connect::accepted(app, preset.name, url, &secret);
+    let Some((place, url)) = elsewhere(preset, &site, accepts) else {
+        return Err(failed);
+    };
+    connect::connected(app, preset.name, (url, ""), secret)?;
+    app.console.brief(&moved(preset, place, &site))
+}
+
+fn elsewhere(
+    preset: &Preset,
+    site: &str,
+    accepts: impl Fn(&str) -> bool,
+) -> Option<(&'static str, &'static str)> {
+    preset
+        .places
+        .iter()
+        .copied()
+        .filter(|(_, url)| !url.is_empty() && addressed(url) != site)
+        .find(|(_, url)| accepts(url))
+}
+
+fn moved(preset: &Preset, place: &str, site: &str) -> String {
+    let picked = preset.places.iter().find(|(_, url)| addressed(url) == site);
+    let picked = picked.map_or(site, |(label, _)| label);
+    format!(
+        "Connected {} at {place}: the credentials belong there, not to {picked}.",
+        preset.label
+    )
 }
 
 fn gateway(app: &App, preset: &Preset, site: &str) -> Option<String> {
@@ -185,8 +213,10 @@ fn restart(label: &str, offered: bool) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{cloud, restart};
+    use super::super::catalog::find;
+    use super::{cloud, elsewhere, moved, restart};
     use sdk::ports::Reply;
+    use std::cell::RefCell;
 
     fn reply(status: u16, body: &str) -> Reply {
         Reply {
@@ -212,6 +242,52 @@ mod tests {
         assert!(
             note.contains("start it again") && note.contains("Figma"),
             "{note}"
+        );
+    }
+
+    #[test]
+    fn a_refused_place_hands_the_credentials_to_the_other_fixed_places_in_order() {
+        let datadog = find("datadog").unwrap();
+        let asked = RefCell::new(Vec::new());
+        let found = elsewhere(datadog, "https://api.datadoghq.com", |url| {
+            asked.borrow_mut().push(url.to_string());
+            url == "https://api.us5.datadoghq.com"
+        });
+        assert_eq!(
+            found.map(|(_, url)| url),
+            Some("https://api.us5.datadoghq.com")
+        );
+        assert_eq!(
+            asked.into_inner(),
+            [
+                "https://api.us3.datadoghq.com",
+                "https://api.us5.datadoghq.com"
+            ]
+        );
+        assert_eq!(
+            elsewhere(datadog, "https://api.datadoghq.com", |_| false),
+            None
+        );
+        let sonar = find("sonarqube").unwrap();
+        let tried = RefCell::new(Vec::new());
+        elsewhere(sonar, "https://sonarcloud.io", |url| {
+            tried.borrow_mut().push(url.to_string());
+            false
+        });
+        assert_eq!(tried.into_inner(), ["https://sonarqube.us"]);
+    }
+
+    #[test]
+    fn connecting_at_another_place_names_both_places() {
+        let datadog = find("datadog").unwrap();
+        let said = moved(
+            datadog,
+            "Datadog US5, us5.datadoghq.com",
+            "https://api.datadoghq.com",
+        );
+        assert_eq!(
+            said,
+            "Connected Datadog at Datadog US5, us5.datadoghq.com: the credentials belong there, not to Datadog US1, app.datadoghq.com."
         );
     }
 }
