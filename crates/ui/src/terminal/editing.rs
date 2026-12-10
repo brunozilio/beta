@@ -1,0 +1,169 @@
+use super::{AGAIN, CLEAR_HINT, EXIT_HINT, Event, NO_IMAGE, REWIND_HINT, Terminal};
+use crate::attach;
+use crate::complete;
+use crate::complete::Completion;
+use crate::complete::Kind;
+use crate::complete::Sources;
+use crate::editor::Line;
+use crate::editor::edit;
+use crate::keys::Key;
+use std::io::Write;
+use std::time::Instant;
+
+impl<W: Write> Terminal<W> {
+    pub(super) fn paste(&mut self, text: &str) {
+        let inserted = match attach::image_path(text) {
+            Some(path) => match attach::read_image(&path) {
+                Ok(image) => self.attachments.image(image),
+                Err(e) => {
+                    self.flash = Some((e, Instant::now()));
+                    return;
+                }
+            },
+            None => self.attachments.paste(text),
+        };
+        edit(&mut self.line, &Key::Text(inserted));
+    }
+
+    pub(super) fn paste_clipboard_image(&mut self) {
+        match (self.clipboard_image)() {
+            Ok(Some(image)) => {
+                let tag = self.attachments.image(image);
+                edit(&mut self.line, &Key::Text(tag));
+            }
+            Ok(None) => self.flash = Some((NO_IMAGE.to_string(), Instant::now())),
+            Err(e) => self.flash = Some((e, Instant::now())),
+        }
+    }
+
+    pub(super) fn menu_key(&mut self, found: &Completion, key: &Key) -> Option<Event> {
+        let count = found.entries.len();
+        let entry = &found.entries[self.menu_index.min(count - 1)];
+        match (key, found.kind) {
+            (Key::Up, _) => self.menu_index = (self.menu_index + count - 1) % count,
+            (Key::Down, _) => self.menu_index = (self.menu_index + 1) % count,
+            (Key::Enter, Kind::Command) => return self.submit(&entry.name.clone()),
+            (Key::Enter, Kind::Argument) => {
+                let line = complete::apply(&self.line, found, entry);
+                return self.submit(&line.text);
+            }
+            _ => {
+                self.line = complete::apply(&self.line, found, entry);
+                self.menu_index = 0;
+            }
+        }
+        None
+    }
+
+    pub(super) fn completion(&self) -> Option<Completion> {
+        if self.menu_dismissed {
+            return None;
+        }
+        let sources = Sources {
+            commands: &self.menu,
+            arguments: &self.arguments,
+            files: &self.files,
+        };
+        complete::complete(&self.line, &sources)
+    }
+
+    pub(super) fn prompt_key(&mut self, key: Key) -> Option<Event> {
+        match key {
+            Key::Interrupt => self.interrupt(),
+            Key::Escape => self.escape(),
+            Key::Eof => (self.turn.is_none() && self.line.text.is_empty()).then_some(Event::Eof),
+            Key::Enter => {
+                let text = self.line.text.clone();
+                self.submit(&text)
+            }
+            Key::Up
+                if self.turn.is_some() && self.line.text.is_empty() && !self.queued.is_empty() =>
+            {
+                let last = self.queued.pop().unwrap_or_default();
+                self.line = Line::of(&last);
+                Some(Event::Unqueue)
+            }
+            Key::Up => {
+                let found = self.history.older(&self.line.text);
+                self.recall(found)
+            }
+            Key::Down => {
+                let found = self.history.newer();
+                self.recall(found)
+            }
+            Key::Tab => None,
+            other => {
+                edit(&mut self.line, &other);
+                self.menu_index = 0;
+                self.menu_dismissed = false;
+                None
+            }
+        }
+    }
+
+    pub(super) fn recall(&mut self, found: Option<String>) -> Option<Event> {
+        if let Some(text) = found {
+            self.line = Line::of(&text);
+            self.menu_dismissed = true;
+        }
+        None
+    }
+
+    pub(super) fn interrupt(&mut self) -> Option<Event> {
+        if self.turn.is_some() {
+            let again = self.interrupted.is_some_and(|at| at.elapsed() < AGAIN);
+            self.quit = again;
+            self.interrupted = Some(Instant::now());
+            self.flash = Some((EXIT_HINT.to_string(), Instant::now()));
+            Some(Event::Interrupt)
+        } else if !self.line.text.is_empty() {
+            self.line = Line::default();
+            None
+        } else {
+            Some(Event::Eof)
+        }
+    }
+
+    pub(super) fn escape(&mut self) -> Option<Event> {
+        if self.completion().is_some() {
+            self.menu_dismissed = true;
+            return None;
+        }
+        if self.turn.is_some() {
+            return Some(Event::Interrupt);
+        }
+        let again = self.escaped.take().is_some_and(|at| at.elapsed() < AGAIN);
+        let empty = self.line.text.is_empty();
+        match (again, empty) {
+            (true, true) => Some(Event::Rewind),
+            (true, false) => {
+                self.line = Line::default();
+                None
+            }
+            (false, _) => {
+                self.escaped = Some(Instant::now());
+                let hint = if empty { REWIND_HINT } else { CLEAR_HINT };
+                self.flash = Some((hint.to_string(), Instant::now()));
+                None
+            }
+        }
+    }
+
+    pub(super) fn submit(&mut self, text: &str) -> Option<Event> {
+        let value = text.trim().to_string();
+        self.line = Line::default();
+        self.menu_index = 0;
+        self.menu_dismissed = false;
+        if value.is_empty() {
+            return None;
+        }
+        self.scroll = 0;
+        let sent = self.attachments.expand(&value);
+        self.images.extend(self.attachments.take_images(&value));
+        if let Err(e) = self.history.add(&sent) {
+            self.flash = Some((e, Instant::now()));
+        }
+        self.shown = Some((sent.clone(), value));
+        Some(Event::Line(sent))
+    }
+}

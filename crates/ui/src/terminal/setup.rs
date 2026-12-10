@@ -1,0 +1,173 @@
+use super::{
+    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, IDLE_FOOTER, PASTE_OFF, REMEMBERED_DIFFS,
+    REMOTE_CONSOLE, Stream, Terminal,
+};
+use crate::attach::Attachments;
+use crate::clipboard;
+use crate::editor::History;
+use crate::editor::Line;
+use crate::editor::MenuEntry;
+use crate::live::Live;
+use crate::screen::LEAVE;
+use crate::screen::Screen;
+use crate::theme;
+use crate::theme::Theme;
+use crate::tty;
+use std::collections::VecDeque;
+use std::io;
+use std::io::Stdout;
+use std::io::Write;
+use std::time::Instant;
+
+impl Terminal<Stdout> {
+    pub fn open(menu: Vec<MenuEntry>) -> Terminal<Stdout> {
+        let mut term = Terminal::new(io::stdout(), menu, tty::interactive());
+        if env_text(REMOTE_CONSOLE).is_empty() {
+            term.copy = clipboard::system;
+            term.clipboard_image = clipboard::image;
+        }
+        term
+    }
+}
+
+impl<W: Write> Terminal<W> {
+    pub fn new(out: W, menu: Vec<MenuEntry>, interactive: bool) -> Terminal<W> {
+        let (columns, rows) = if interactive {
+            tty::size()
+        } else {
+            (FALLBACK_COLUMNS, FALLBACK_ROWS)
+        };
+        let no_color = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
+        let level = theme::level(
+            interactive,
+            no_color,
+            &env_text("TERM"),
+            &env_text("COLORTERM"),
+        );
+        Terminal {
+            out,
+            screen: Screen::new(columns, rows),
+            theme: Theme::new(level)
+                .with_shade(theme::shade_from_colorfgbg(&env_text("COLORFGBG"))),
+            interactive,
+            menu,
+            arguments: Vec::new(),
+            files: Vec::new(),
+            queued: Vec::new(),
+            mode: 0,
+            modes: vec![IDLE_FOOTER.to_string()],
+            history: History::default(),
+            line: Line::default(),
+            menu_index: 0,
+            menu_dismissed: false,
+            hint: String::new(),
+            transcript: Vec::new(),
+            live: Live::default(),
+            scroll: 0,
+            dumped: 0,
+            motion: interactive && env_text("BETA_REDUCED_MOTION").is_empty(),
+            reveal: None,
+            selection: None,
+            flash: None,
+            outbox: String::new(),
+            drawn: Instant::now(),
+            interrupted: None,
+            quit: false,
+            copy: clipboard::none,
+            clipboard_image: clipboard::no_image,
+            attachments: Attachments::default(),
+            images: Vec::new(),
+            shown: None,
+            escaped: None,
+            turn: None,
+            tasks: Vec::new(),
+            observing: None,
+            folds: Vec::new(),
+            calls: Vec::new(),
+            stream: Stream::default(),
+            dialog: None,
+            diffs: VecDeque::new(),
+            keys: None,
+            raw: None,
+        }
+    }
+
+    pub fn set_history(&mut self, history: History) {
+        self.history = history;
+    }
+
+    pub fn set_arguments(&mut self, arguments: Vec<(String, Vec<MenuEntry>)>) {
+        self.arguments = arguments;
+    }
+
+    pub fn set_line(&mut self, text: &str) {
+        self.line = Line::of(text);
+    }
+
+    pub fn mode(&self) -> usize {
+        self.mode
+    }
+
+    pub fn set_mode(&mut self, mode: usize) {
+        self.mode = mode % self.modes.len().max(1);
+    }
+
+    pub fn set_modes(&mut self, footers: Vec<String>) {
+        if !footers.is_empty() {
+            self.modes = footers;
+            self.mode = 0;
+        }
+    }
+
+    pub fn set_queued(&mut self, queued: Vec<String>) -> Result<(), String> {
+        self.queued = queued;
+        self.refresh()
+    }
+
+    pub fn set_files(&mut self, files: Vec<String>) {
+        self.files = files;
+    }
+
+    pub fn set_menu(&mut self, menu: Vec<MenuEntry>) {
+        self.menu = menu;
+        self.menu_index = 0;
+    }
+
+    pub fn columns(&self) -> usize {
+        self.screen.columns().saturating_sub(GUTTER).max(1)
+    }
+
+    pub fn rows(&self) -> usize {
+        self.screen.rows()
+    }
+
+    pub fn remember_diff(&mut self, call: String, diff: String) {
+        if self.diffs.len() == REMEMBERED_DIFFS {
+            self.diffs.pop_front();
+        }
+        self.diffs.push_back((call, diff));
+    }
+
+    pub fn take_diff(&mut self, call: &str) -> Option<String> {
+        let at = self.diffs.iter().position(|(key, _)| key == call)?;
+        self.diffs.remove(at).map(|(_, diff)| diff)
+    }
+
+    pub fn theme(&self) -> &Theme {
+        &self.theme
+    }
+}
+
+impl<W: Write> Drop for Terminal<W> {
+    fn drop(&mut self) {
+        if self.keys.is_none() {
+            return;
+        }
+        let tail = self.transcript[self.dumped..].join("\n");
+        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{tail}\n"));
+    }
+}
+
+fn env_text(name: &str) -> String {
+    std::env::var(name).unwrap_or_default()
+}

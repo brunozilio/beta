@@ -1,0 +1,66 @@
+use super::{CLICK_SLACK, GUTTER, Point, Terminal};
+use crate::clipboard;
+use crate::keys::Key;
+use crate::theme;
+use std::io::Write;
+use std::time::Instant;
+
+pub(super) fn ordered((a, b): (Point, Point)) -> (Point, Point) {
+    if a <= b { (a, b) } else { (b, a) }
+}
+
+fn selected_text(lines: &[String], from: Point, to: Point) -> String {
+    let rows: Vec<String> = (from.0..=to.0.min(lines.len().saturating_sub(1)))
+        .map(|row| {
+            let start = if row == from.0 { from.1 } else { 0 };
+            let end = if row == to.0 { to.1 + 1 } else { usize::MAX };
+            let plain = theme::strip(&lines[row]);
+            let cut: String = plain.chars().take(end).skip(start).collect();
+            cut.trim_end().to_string()
+        })
+        .collect();
+    rows.join("\n").trim_matches('\n').to_string()
+}
+
+impl<W: Write> Terminal<W> {
+    pub(super) fn selected(&mut self, key: &Key) -> bool {
+        let inside = |column: &usize| column.saturating_sub(GUTTER);
+        match (key, self.selection) {
+            (Key::Press(row, column), _) => {
+                let at = (*row, inside(column));
+                self.selection = Some((at, at));
+            }
+            (Key::Drag(row, column), Some((anchor, _))) => {
+                self.selection = Some((anchor, (*row, inside(column))));
+            }
+            (Key::Release(row, column), Some((anchor, _))) => {
+                let at = (*row, inside(column));
+                self.selection = Some((anchor, at));
+                let click = anchor.0 == at.0 && anchor.1.abs_diff(at.1) <= CLICK_SLACK;
+                if click && self.dialog.is_none() && self.expand_clicked(*row) {
+                    self.selection = None;
+                    return true;
+                }
+                self.copy_selection();
+            }
+            (Key::Drag(..) | Key::Release(..), None) | (Key::Unknown, _) => {}
+            _ => return false,
+        }
+        true
+    }
+
+    pub(super) fn copy_selection(&mut self) {
+        let Some((from, to)) = self.selection.map(ordered) else {
+            return;
+        };
+        let text = selected_text(&self.layout(), from, to);
+        if from == to || text.is_empty() {
+            self.selection = None;
+            return;
+        }
+        (self.copy)(&text);
+        self.outbox.push_str(&clipboard::osc52(&text));
+        let count = theme::plural(text.chars().count(), "character");
+        self.flash = Some((format!("Copied {count}"), Instant::now()));
+    }
+}
