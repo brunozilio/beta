@@ -18,11 +18,8 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let words: Vec<&str> = args.split_whitespace().collect();
     match words.as_slice() {
         [] => listing::choose(app),
-        ["add", name] => match catalog::find(name) {
-            Some(preset) => preset::steps(app, preset),
-            None => connect::add(app, name, "", ""),
-        },
-        ["add", name, second] if second.contains(['.', ':']) => connect::add(app, name, second, ""),
+        ["add", name] => added(app, name, ""),
+        ["add", name, second] if second.contains(['.', ':']) => added(app, name, second),
         ["add", name, token] => connect::add(app, name, "", token),
         ["add", name, url, "oauth"] => server::signed(app, name, url),
         ["add", name, url, token] => connect::add(app, name, url, token),
@@ -30,6 +27,13 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         _ => Err(format!(
             "use /tools to list, {USAGE} to connect, or /tools remove <name>"
         )),
+    }
+}
+
+fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
+    match catalog::find(name) {
+        Some(preset) => preset::steps(app, preset, url),
+        None => connect::add(app, name, url, ""),
     }
 }
 

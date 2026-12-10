@@ -47,12 +47,12 @@ pub fn keys(value: &Value, env: &dyn Environment) -> Result<Option<Keys>, String
     let read = |key: &str| {
         let name = field(value, key);
         let found = env.var(name);
-        found.ok_or_else(|| format!("the {name} variable is not set; set it and start again"))
+        found.ok_or_else(|| super::config::missing(name))
     };
     let (id, key) = (read("user")?, read("token")?);
     let key = unhex(unprefixed(key.trim())).ok_or_else(|| {
         format!(
-            "the {} variable is not a Veracode API key; copy it again",
+            "{} is not a Veracode API key; copy it again from the Veracode API credentials",
             field(value, "token")
         )
     })?;

@@ -66,7 +66,7 @@ pub fn choose(app: &mut App) -> Result<(), String> {
         return manage(app, service);
     }
     match presets.get(at - services.len()) {
-        Some(preset) => preset::steps(app, preset),
+        Some(preset) => preset::steps(app, preset, ""),
         None => server::guided(app),
     }
 }

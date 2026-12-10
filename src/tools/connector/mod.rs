@@ -3,6 +3,7 @@ mod call;
 mod config;
 mod get;
 pub mod grant;
+pub mod kept;
 mod lookup;
 mod mcp;
 mod post;

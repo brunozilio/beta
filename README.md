@@ -130,25 +130,25 @@ Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de 
 
 O `/tools` abre uma lista com três partes: os conectores já conectados e o estado de cada um, os serviços conhecidos que ainda faltam conectar, e a opção de conectar um servidor MCP.
 
-| Serviço | Endereço | Variáveis |
+| Serviço | Onde | O que o painel pede |
 |---|---|---|
-| `jira` | o da empresa | `JIRA_TOKEN`, e `JIRA_USER` no Atlassian Cloud |
-| `confluence` | o da empresa | `CONFLUENCE_TOKEN`, e `CONFLUENCE_USER` no Atlassian Cloud |
-| `zephyr` | fixo (Zephyr Scale Cloud) | `ZEPHYR_TOKEN` |
-| `figma` | pelo browser (sua sessão) ou fixo com token | nenhuma pelo browser; `FIGMA_TOKEN` pela API |
-| `sonarqube` | SonarQube Cloud, Cloud US ou Self-hosted (pede o endereço) | `SONAR_TOKEN` |
-| `veracode` | fixo | `VERACODE_API_ID` e `VERACODE_API_KEY`; cada chamada é assinada |
-| `datadog` | fixo | `DD_API_KEY` e `DD_APP_KEY` |
+| `jira` | o site (no Atlassian Cloud vai pelo gateway `api.atlassian.com` com o cloud ID do site) | e-mail da conta de serviço e API token com os scopes `read:jira-work write:jira-work` |
+| `confluence` | o site | e-mail da conta Atlassian e API token |
+| `zephyr` | Zephyr Scale Cloud, US ou EU | API token do Zephyr |
+| `figma` | pelo browser (sua sessão) ou pela API | nada pelo browser; personal access token pela API |
+| `sonarqube` | SonarQube Cloud, Cloud US ou Self-hosted (pede o endereço) | token de usuário |
+| `veracode` | região comercial, EU ou FedRAMP | API ID e API key; cada chamada é assinada |
+| `datadog` | o site (US1, US3, US5, EU1, AP1, AP2, UK1) | API key e application key |
 
 GitHub e AWS não são conectores: o fluxo usa o `gh` e o `aws` direto, com o login de cada CLI (`gh auth login`, `aws sso login`). Sem o `gh`, as skills de entrega param e pedem para instalar e logar.
 
-Escolher um serviço conhecido segue os passos dele: o SonarQube pergunta se é Cloud ou Self-hosted, e no Self-hosted pede o endereço; o Figma pergunta se vai pelo browser (com a sua sessão logada, configurando o `/browser` antes se faltar) ou por token. Quando a variável do token não está definida, o token é pedido num campo oculto e guardado em `~/.beta/grants.json`. Depois disso o `beta` pergunta o endereço quando ele é da empresa, faz uma chamada para conferir endereço e credencial, e só então salva. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação, e dá ao conector o nome do domínio:
+Escolher um serviço conhecido segue os passos dele, como no big-development-workflow: primeiro onde ele roda (o endereço, a região ou o site), depois cada credencial num campo próprio, com a explicação de onde gerá-la; token e chave vão em campo oculto. O `beta` faz uma chamada para conferir endereço e credenciais e só então salva. O Figma pergunta antes se vai pelo browser (com a sua sessão logada, configurando o `/browser` antes se faltar) ou pela API. `esc` em qualquer passo cancela sem deixar nada na conversa; uma falha abre num painel. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação, e dá ao conector o nome do domínio:
 
 - **No authentication**: conecta direto.
 - **Authorization**: você digita o token num campo oculto.
 - **OAuth**: o `beta` descobre o login que o servidor publica, registra-se nele, abre o browser para você entrar e recebe a resposta numa porta local. O token é renovado sozinho quando vence.
 
-O token digitado e o login por OAuth ficam em `~/.beta/grants.json`, separados da configuração; `/tools remove` apaga os dois. Os mesmos caminhos por comando:
+As credenciais digitadas e o login por OAuth ficam em `~/.beta/grants.json`, na pasta privada do `beta`, separados da configuração: o `config.json` guarda só `"auth": "kept"` e o nome de cada valor. `/tools remove` apaga os dois. Os mesmos caminhos por comando:
 
 ```
 /tools add zephyr
@@ -158,7 +158,7 @@ O token digitado e o login por OAuth ficam em `~/.beta/grants.json`, separados d
 /tools remove jira
 ```
 
-O último argumento é o nome da variável de ambiente que guarda o token, nunca o token, ou `oauth`. Servidor MCP local por `stdio` não é atendido.
+`/tools add <serviço> [endereço]` segue os passos do serviço conhecido. Com mais um argumento, ele é o nome da variável de ambiente que guarda o token, nunca o token, ou `oauth`; é o caminho sem tela, e o de um Jira Server com personal access token. Servidor MCP local por `stdio` não é atendido.
 
 Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector REST é escrito ali à mão:
 
