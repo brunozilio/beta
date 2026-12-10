@@ -1838,6 +1838,41 @@ fn the_execute_tier_runs_on_the_model_the_provider_lists_for_it() {
 }
 
 #[test]
+fn an_execute_model_the_person_chose_runs_the_execute_tier_of_its_provider() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.set_execute_model("lines").is_err());
+    assert!(session.set_execute_model("nowhere:m").is_err());
+    session.set_execute_model("lines:m7").unwrap();
+    assert_eq!(session.execute_model(), "lines:m7");
+    assert!(
+        world
+            .shelf
+            .saved()
+            .contains("\"execute_model\":\"lines:m7\"")
+    );
+    let (main, builder) = build_once(&world, &mut session);
+    assert!(main.contains("\"model\":\"m1\""), "{main}");
+    assert!(builder.contains("\"model\":\"m7\""), "{builder}");
+    session.set_execute_model("").unwrap();
+    let (_, builder) = build_once(&world, &mut session);
+    assert!(builder.contains("\"model\":\"m1\""), "{builder}");
+}
+
+#[test]
+fn an_execute_model_from_another_provider_is_ignored_for_the_provider_default() {
+    let world = World::default();
+    let saved = r#"{"model":"listed:m1","execute_model":"lines:m7","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    world.shelf.configure(saved);
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    world.bench.reply(200, "{}");
+    let (_, builder) = build_once(&world, &mut session);
+    assert!(builder.contains("\"model\":\"m2\""), "{builder}");
+}
+
+#[test]
 fn a_message_ends_with_a_note_after_a_hundred_model_turns() {
     let world = World::default();
     let host = world.host();
