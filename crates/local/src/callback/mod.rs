@@ -5,15 +5,18 @@ use page::respond;
 use sdk::ports::{self, Arrival, Listening};
 use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 use visit::{judge, parse, read_head, value_of};
 
 const POLL: Duration = Duration::from_millis(20);
+const CANCELLED: &str = "the sign-in was cancelled; start it again when you are ready";
 
 pub struct Callback {
     wait: Duration,
+    stopped: AtomicBool,
     inner: Mutex<Inner>,
 }
 
@@ -27,6 +30,7 @@ impl Callback {
     pub fn new(wait: Duration) -> Self {
         Callback {
             wait,
+            stopped: AtomicBool::new(false),
             inner: Mutex::new(Inner::default()),
         }
     }
@@ -38,8 +42,15 @@ impl Callback {
     }
 }
 
-fn accept(listener: &TcpListener, deadline: Instant) -> Result<TcpStream, String> {
+fn accept(
+    listener: &TcpListener,
+    deadline: Instant,
+    stopped: &AtomicBool,
+) -> Result<TcpStream, String> {
     loop {
+        if stopped.load(Ordering::SeqCst) {
+            return Err(CANCELLED.to_string());
+        }
         match listener.accept() {
             Ok((stream, _)) => return Ok(stream),
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
@@ -107,7 +118,7 @@ impl Callback {
         let (socket, path) = self.lock()?.listener(listener)?;
         let deadline = Instant::now() + self.wait;
         loop {
-            let mut stream = accept(&socket, deadline)?;
+            let mut stream = accept(&socket, deadline, &self.stopped)?;
             let Some(visit) = read_head(&mut stream).as_deref().and_then(parse) else {
                 continue;
             };
@@ -198,6 +209,17 @@ impl ports::Callback for Callback {
         }
         Ok(())
     }
+
+    fn cancel(&self, cancelled: bool) {
+        self.stopped.store(cancelled, Ordering::SeqCst);
+        if let Ok(mut inner) = self.lock() {
+            *inner = Inner::default();
+        }
+    }
+
+    fn cancelled(&self) -> bool {
+        self.stopped.load(Ordering::SeqCst)
+    }
 }
 
 #[cfg(test)]
@@ -230,6 +252,25 @@ mod tests {
             let _ = stream.read_to_string(&mut reply);
             reply
         })
+    }
+
+    #[test]
+    fn a_cancelled_sign_in_stops_waiting_and_frees_its_port() {
+        let callback = callback();
+        let listening = callback.listen(0, "/cb").unwrap();
+        let started = Instant::now();
+        thread::scope(|scope| {
+            let waiting = scope.spawn(|| callback.next(listening.listener, "s1", &[]));
+            thread::sleep(Duration::from_millis(50));
+            callback.cancel(true);
+            assert!(callback.cancelled());
+            let error = waiting.join().unwrap().unwrap_err();
+            assert!(error.contains("cancelled"));
+        });
+        assert!(started.elapsed() < Duration::from_secs(2));
+        callback.cancel(false);
+        assert!(!callback.cancelled());
+        assert!(callback.listen(listening.port, "/cb").is_ok());
     }
 
     #[test]

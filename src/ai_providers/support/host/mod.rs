@@ -5,7 +5,7 @@ pub use env::{Env, classified, encode, header, keyed, model_of, subscription, tu
 
 use sdk::ports::{Chunks, Clock, Head, Http, Random, Reply};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicI64, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -41,6 +41,7 @@ pub struct FakeHost {
     pub answered: Locked<Vec<String>>,
     now: AtomicI64,
     count: AtomicU32,
+    pub stopped: AtomicBool,
 }
 
 impl FakeHost {
