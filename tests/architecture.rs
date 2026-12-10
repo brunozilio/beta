@@ -1,9 +1,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 15] = [
+const LAYERS: [(&str, &[&str]); 16] = [
     ("json", &[]),
     ("encoding", &[]),
+    ("regex", &[]),
     ("sys", &[]),
     ("toml", &["json"]),
     ("sdk", &["json"]),
