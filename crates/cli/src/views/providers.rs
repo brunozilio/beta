@@ -85,10 +85,11 @@ fn signed_in<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<bool, Stri
         callback: app.host.callback,
         interactive: app.interactive,
     };
+    let providers = app.session.providers();
+    let named = providers.iter().find(|each| each.info.id == id);
+    let title = format!("Connect {}", named.map_or(id, |each| each.info.label));
     let session = &mut app.session;
-    let connected = signing(&on, &format!("Connect {id}"), || {
-        session.connect(id, &fields)
-    });
+    let connected = signing(&on, &title, || session.connect(id, &fields));
     app.screen.withdraw()?;
     let connected = connected.map_err(|error| {
         format!("{error} (an API key can also come from the {variable} variable)")
