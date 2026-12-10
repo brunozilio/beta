@@ -1,9 +1,9 @@
+use super::Antigravity;
 use super::encode::user_agent;
-use super::{Antigravity, text_of};
 use crate::jv::Jv;
 use crate::obj;
 use crate::support::limits::{instant, number, window};
-use crate::support::{bearer, pair, root};
+use crate::support::{bearer, pair, root, text_field};
 use crate::wires::expect_object;
 use json::Value;
 use sdk::{Call, Config, Ctx, Plan, PlanLimits};
@@ -12,7 +12,7 @@ fn bucket(entry: &Value) -> Option<sdk::Window> {
     let quota = entry.at("quotaInfo");
     let remaining = number(quota.at("remainingFraction"))?;
     let id_text = entry.text("bucketId");
-    let name = text_of(entry.at("displayName")).unwrap_or_else(|| id_text.to_string());
+    let name = text_field(entry, "displayName").unwrap_or_else(|| id_text.to_string());
     let id = match id_text.trim() {
         "" => name.clone(),
         found => found.to_string(),
