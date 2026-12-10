@@ -5,6 +5,7 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 ## Uso
 
 - `make run` abre a tela (`cargo run --release`).
+- `make compile` compila em release e instala ou atualiza o binário em `~/.local/bin/beta` (ou na pasta de `BINDIR`); depois é só rodar `beta`.
 - `make check` roda fmt, clippy com `-D warnings` e os testes.
 - `make hooks` liga os hooks do git.
 
