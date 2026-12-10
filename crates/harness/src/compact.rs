@@ -1,35 +1,14 @@
-use sdk::{Block, Message, Refusal, Role};
+use sdk::{Block, Message, Prompts, Refusal, Role};
 
 const BYTES_PER_TOKEN: u64 = 4;
 const IMAGE_TOKENS: u64 = 1_500;
 const RESULT_BYTES: usize = 2_000;
 
-pub const SUMMARIZER: &str = "You summarize a coding session so another agent can continue it.";
-
-const INSTRUCTIONS: &str = r"Respond with plain text only. Do not call any tools.
-
-Summarize the conversation above for the agent that will continue the work without it. Be precise: keep file paths, function names, commands, error text and numbers exactly as written. Tool calls and results are what really happened; do not invent or change them.
-
-First write <analysis>, walking through the conversation in order and checking that every section below is covered. Then write <summary> with these sections, each a heading followed by terse bullets (None when empty):
-
-1. Goal: what the user wants, in their words, and how it changed.
-2. Constraints: rules the user set. Keep security-relevant ones verbatim.
-3. Decisions: what was chosen and why, including approaches the user rejected.
-4. Files changed: each path with what changed.
-5. Test results: the last result of each test, lint or build command, with the command.
-6. Failures: errors met, their cause, and whether they are fixed.
-7. User messages: every message the user wrote, briefly.
-8. Active work: exactly what was in progress at the end.
-9. Next steps: only steps in line with the latest request; quote it verbatim. Say so if the work was finished.
-
-Close both blocks: <analysis>...</analysis> then <summary>...</summary>.";
-
-const CONTINUES: &str = "This session continues from an earlier conversation that was summarized to save context. The messages after this one are verbatim; trust them where they differ from the summary.";
-
 pub struct Plan<'a> {
     pub keep: u64,
     pub budget: u64,
     pub focus: Option<&'a str>,
+    pub texts: &'a Prompts,
 }
 
 pub fn shrink(
@@ -44,7 +23,10 @@ pub fn shrink(
     let summary = summarized(&asked, ask)?;
     let mut next = vec![Message {
         role: Role::User,
-        blocks: vec![Block::Reminder(format!("{CONTINUES}\n\n{summary}"))],
+        blocks: vec![Block::Reminder(format!(
+            "{}\n\n{summary}",
+            plan.texts.continues
+        ))],
     }];
     next.extend(messages.drain(cut..));
     *messages = next;
@@ -107,7 +89,7 @@ fn prompt(older: &[Message], plan: &Plan) -> String {
         .map(|(_, line)| line.as_str())
         .filter(|line| !line.is_empty())
         .collect();
-    let mut text = format!("{}\n\n{INSTRUCTIONS}", kept.join("\n\n"));
+    let mut text = format!("{}\n\n{}", kept.join("\n\n"), plan.texts.summarize);
     if omitted > 0 {
         text.push_str(&format!(
             "\n\n{omitted} older messages were left out to fit the context window."
@@ -215,12 +197,14 @@ mod tests {
     use json::Value;
     use sdk::{Block, Message, Refusal, Role};
     use std::cell::RefCell;
+    use testkit::PROMPTS;
 
     fn plan(keep: u64) -> Plan<'static> {
         Plan {
             keep,
             budget: 0,
             focus: None,
+            texts: &PROMPTS,
         }
     }
 
@@ -353,6 +337,7 @@ mod tests {
             keep: 0,
             budget: 300,
             focus: Some("keep the file names"),
+            texts: &PROMPTS,
         };
         shrink(&mut messages, &plan, &mut |prompt| {
             asked.replace(prompt.to_string());

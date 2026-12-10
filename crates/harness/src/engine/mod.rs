@@ -9,7 +9,6 @@ mod rules;
 mod skill_tool;
 mod threads;
 
-pub use advisor_tool::GUIDANCE as ADVISOR_GUIDANCE;
 pub use inner::Inner;
 pub use threads::Threads;
 
@@ -189,10 +188,10 @@ impl Engine<'_> {
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
-        let rules = crate::prompt::rules(host.files, &host.root);
+        let context = self.context(&tool_ctx);
         let prompt = crate::prompt::Prompt {
             root: &host.root,
-            rules: &rules,
+            context: &context,
             helpers,
             skills: &self.parts.skills,
             delegated: !main,
@@ -201,6 +200,7 @@ impl Engine<'_> {
                 .filter(|_| main)
                 .map_or("", |style| style.instructions()),
             advisor: main && self.advisor,
+            texts: &self.parts.prompts,
         };
         let system = crate::prompt::system(agent, self.mode(), &prompt);
         let (model, model_id) = self.model_for(agent.tier());
@@ -223,6 +223,12 @@ impl Engine<'_> {
         run(&job, &self.config, messages, &mut rules)
     }
 
+    fn context(&self, ctx: &ToolCtx) -> String {
+        let reminders = self.parts.reminders.iter();
+        let texts: Vec<String> = reminders.filter_map(|each| each.system(ctx)).collect();
+        texts.join("\n\n")
+    }
+
     pub fn reply(&self, messages: &mut Vec<Message>, part: Part) -> Result<Outcome, Refusal> {
         let main = self.parts.agents[0].as_ref();
         self.work(main, self.host.front, messages, part)
@@ -231,7 +237,7 @@ impl Engine<'_> {
     pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
         let quick = Quick {
             tier: None,
-            system: crate::compact::SUMMARIZER,
+            system: self.parts.prompts.summarizer,
             messages: vec![user(vec![Block::Text(prompt.to_string())])],
             label: "compact",
         };

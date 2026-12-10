@@ -52,8 +52,11 @@ pub fn measure(measure: &Measure) -> Usage {
         measure.root,
     ));
     let tools = parts.offered(main).into_iter().map(tool).sum();
-    let agents = text(&prompt::helpers(parts.helpers()));
-    let skills = text(&prompt::skills(&parts.skills));
+    let agents = text(&prompt::helpers(
+        parts.prompts.agents_heading,
+        parts.helpers(),
+    ));
+    let skills = text(&prompt::skills(parts.prompts.skills_heading, &parts.skills));
     let fixed = system + tools + agents + skills;
     let estimated = compact::estimate(measure.messages);
     let messages = match measure.reported {

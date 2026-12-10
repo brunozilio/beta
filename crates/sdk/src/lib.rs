@@ -4,6 +4,7 @@ pub mod front;
 pub mod model;
 pub mod ports;
 pub mod price;
+pub mod prompts;
 pub mod provider;
 pub mod settings;
 pub mod tool;
@@ -15,6 +16,7 @@ pub use event::{
 pub use extend::{Agent, Attempt, Decision, Guardrail, Mode, Past, Reminder, Skill, Style};
 pub use front::{Answer, Front, Question, Show, Task};
 pub use model::{Call, Capabilities, Config, Hit, Model, Page, Plan, Tokens, Window};
+pub use prompts::Prompts;
 pub use provider::{
     Access, Account, Ctx, EncodeInput, Form, Info, PlanLimits, Pricing, Provider, Refused, Request,
     Routing, Session, TokenAnswer, WebSearch,

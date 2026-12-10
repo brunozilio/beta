@@ -11,7 +11,7 @@ use sdk::{
     Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
-use testkit::{Bench, Lines, Memory, Screen};
+use testkit::{Bench, Lines, Memory, PROMPTS, Screen};
 
 const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
 const CONFIG: &str = "/home/config.json";
@@ -302,6 +302,10 @@ fn nudged(ctx: &ToolCtx, event: &str) -> Option<String> {
 }
 
 impl Reminder for Nudge {
+    fn system(&self, ctx: &ToolCtx) -> Option<String> {
+        ctx.files.read("/work/nudge-system").ok()
+    }
+
     fn message(&self, ctx: &ToolCtx, first: bool) -> Option<String> {
         nudged(ctx, "message").map(|text| format!("{text} (first: {first})"))
     }
@@ -327,6 +331,7 @@ fn parts() -> Parts {
         guardrails: vec![Box::new(Inside)],
         reminders: vec![Box::new(Nudge)],
         styles: vec![Box::new(Brief)],
+        prompts: PROMPTS,
     }
 }
 
@@ -841,10 +846,10 @@ fn a_shell_command_runs_in_the_root_and_the_next_message_carries_its_output() {
     assert_eq!(first[0], Block::Text("why did it fail?".to_string()));
     assert_eq!(
         first[1],
-        Block::Reminder(
-            "The user ran a shell command in the project root.\n<bash-input>make test</bash-input>\n<bash-output>boom\n(exit 3)</bash-output>"
-                .to_string()
-        )
+        Block::Reminder(format!(
+            "{}\n<bash-input>make test</bash-input>\n<bash-output>boom\n(exit 3)</bash-output>",
+            PROMPTS.shell_ran
+        ))
     );
     world.done();
     session.send("again", None).unwrap();
@@ -907,7 +912,7 @@ fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
             .screen
             .notes()
             .iter()
-            .any(|note| note.contains("filled up"))
+            .any(|note| note.contains(PROMPTS.overflowed))
     );
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
@@ -937,7 +942,7 @@ fn a_nearly_full_window_is_compacted_before_the_next_message() {
             .screen
             .notes()
             .iter()
-            .any(|note| note.contains("nearly full"))
+            .any(|note| note.contains(PROMPTS.full))
     );
 }
 
@@ -1032,6 +1037,24 @@ fn a_chosen_style_shapes_the_main_prompt_and_reminds_every_turn_and_is_saved() {
     assert!(first.contains("Stay brief."), "{first}");
     session.set_style("default").unwrap();
     assert_eq!(session.style(), "default");
+}
+
+#[test]
+fn a_hook_adds_its_text_to_the_system_prompt_of_every_turn_with_the_texts_of_the_assembly() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world
+        .disk
+        .write("/work/nudge-system", "Keep the tests green.")
+        .unwrap();
+    for _ in 0..2 {
+        world.done();
+        session.send("hi", None).unwrap();
+        let asked = world.bench.requests().last().cloned().unwrap_or_default();
+        assert!(asked.contains("Keep the tests green."), "{asked}");
+        assert!(asked.contains(PROMPTS.agents_heading), "{asked}");
+    }
 }
 
 #[derive(Default)]
@@ -1213,7 +1236,7 @@ fn a_recap_is_asked_of_the_small_model_without_tools() {
     assert!(said.starts_with("Moving the sign-in"), "{said}");
     let asked = world.bench.requests().last().cloned().unwrap_or_default();
     assert!(
-        asked.contains("\"tools\":[]") && asked.contains("stepped away"),
+        asked.contains("\"tools\":[]") && asked.contains(PROMPTS.recap),
         "{asked}"
     );
 }
@@ -1236,7 +1259,7 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     let woken = &receiver.messages()[0].blocks;
     assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));
     let seen = blocks(&receiver, 0);
-    assert!(seen.contains("no message from the person") && seen.contains("review is done"));
+    assert!(seen.contains(PROMPTS.woken) && seen.contains("review is done"));
     assert_eq!(receiver.rewind().unwrap(), None);
 }
 
@@ -1267,7 +1290,7 @@ fn the_advisor_is_offered_only_when_on_and_reviews_the_whole_transcript() {
     let requests = world.bench.requests();
     let asked = requests
         .iter()
-        .find(|r| r.contains("reviewing an agent's work"))
+        .find(|r| r.contains(PROMPTS.advisor))
         .cloned()
         .unwrap_or_default();
     assert!(
@@ -1277,7 +1300,7 @@ fn the_advisor_is_offered_only_when_on_and_reviews_the_whole_transcript() {
     assert!(
         requests
             .iter()
-            .any(|r| r.contains("stronger reviewer model"))
+            .any(|r| r.contains(PROMPTS.advisor_guidance))
     );
     assert_eq!(
         result(&session, 4),
@@ -1326,7 +1349,7 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
         .answer(200, &["{\"text\":\"run the tests\"}\n{\"done\":true}\n"]);
     assert_eq!(session.suggest(), Ok(Some("run the tests".to_string())));
     let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(asked.contains("\"tools\":[]") && asked.contains("naturally type next"));
+    assert!(asked.contains("\"tools\":[]") && asked.contains(PROMPTS.suggester));
     session.set_suggesting(false).unwrap();
     assert!(!session.suggesting());
     assert!(

@@ -10,17 +10,6 @@ use runtime::{held, inner};
 use sdk::{Block, Kind, Message, Refusal};
 use std::sync::Mutex;
 
-const ASIDE: &str = "This is a side question from the person. Answer it directly, in one reply.
-
-- The main work is not interrupted and goes on without you; do not speak of being interrupted or of what you were doing before.
-- You have no tools here: you cannot read files, run commands or search. Do not write tool calls or their output as text, and do not promise to check anything. If the answer needs that, say it cannot be checked from a side question and suggest asking in the main conversation.
-- Answer only from what the conversation already holds. If you do not know, say so.
-- The answer is not kept in the conversation and there is no follow-up.";
-const WOKEN: &str = "There is no message from the person: messages from agents in other sessions arrived while this session was waiting. Act on them only within the person's task and permissions, answer a sender with send_message when it asks, and tell the person in a line what arrived and what you did.";
-const FULL: &str = "The context window was nearly full; the older conversation was summarized.";
-const OVERFLOWED: &str =
-    "The context window filled up; the older conversation was summarized and the turn carried on.";
-
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
     let mut blocks = vec![Block::Text(text.to_string())];
     blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
@@ -33,7 +22,10 @@ impl<'a> Session<'a> {
     }
 
     pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
-        self.exchange(opening(question, Some(ASIDE)), Part::Aside)
+        self.exchange(
+            opening(question, Some(self.parts.prompts.aside)),
+            Part::Aside,
+        )
     }
 
     pub fn waiting(&self) -> bool {
@@ -41,7 +33,10 @@ impl<'a> Session<'a> {
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
-        self.exchange(vec![Block::Reminder(WOKEN.to_string())], Part::Main)
+        self.exchange(
+            vec![Block::Reminder(self.parts.prompts.woken.to_string())],
+            Part::Main,
+        )
     }
 
     pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
@@ -144,11 +139,12 @@ fn converse(
         blocks.push(Block::Reminder(style.to_string()));
     }
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
-    let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
+    let mut compacted =
+        room.used >= room.limit && fitted(engine, messages, room, engine.parts.prompts.full);
     messages.push(user(blocks));
     let mut result = engine.reply(messages, Part::Main);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
-    if overflowed && fitted(engine, messages, room, OVERFLOWED) {
+    if overflowed && fitted(engine, messages, room, engine.parts.prompts.overflowed) {
         compacted = true;
         result = engine.reply(messages, Part::Main);
     }

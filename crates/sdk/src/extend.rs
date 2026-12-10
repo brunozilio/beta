@@ -90,6 +90,10 @@ pub trait Style: Send + Sync {
 pub trait Reminder: Send + Sync {
     fn begin(&self) {}
 
+    fn system(&self, _ctx: &ToolCtx) -> Option<String> {
+        None
+    }
+
     fn message(&self, _ctx: &ToolCtx, _first: bool) -> Option<String> {
         None
     }

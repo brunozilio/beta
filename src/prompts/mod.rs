@@ -1,0 +1,30 @@
+mod advisor;
+mod compaction;
+mod conversation;
+mod small_model;
+
+use sdk::Prompts;
+
+pub fn standard() -> Prompts {
+    Prompts {
+        delegated: conversation::DELEGATED,
+        forked: conversation::FORKED,
+        read_only: conversation::READ_ONLY,
+        aside: conversation::ASIDE,
+        woken: conversation::WOKEN,
+        full: conversation::FULL,
+        overflowed: conversation::OVERFLOWED,
+        agents_heading: conversation::AGENTS_HEADING,
+        skills_heading: conversation::SKILLS_HEADING,
+        shell_ran: conversation::SHELL_RAN,
+        summarizer: compaction::SUMMARIZER,
+        summarize: compaction::SUMMARIZE,
+        continues: compaction::CONTINUES,
+        advisor_guidance: advisor::ADVISOR_GUIDANCE,
+        advisor: advisor::ADVISOR,
+        namer: small_model::NAMER,
+        recap: small_model::RECAP,
+        suggester: small_model::SUGGESTER,
+        observer: small_model::OBSERVER,
+    }
+}

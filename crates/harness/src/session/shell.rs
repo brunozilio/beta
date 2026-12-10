@@ -29,7 +29,8 @@ impl<'a> Session<'a> {
             .collect::<Vec<_>>()
             .join("\n");
         self.ran.push(format!(
-            "The user ran a shell command in the project root.\n<bash-input>{command}</bash-input>\n<bash-output>{}</bash-output>",
+            "{}\n<bash-input>{command}</bash-input>\n<bash-output>{}</bash-output>",
+            self.parts.prompts.shell_ran,
             clip(&shown)
         ));
         Ok(shown)

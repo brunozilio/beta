@@ -1,4 +1,4 @@
-use sdk::{Agent, Guardrail, Mode, Provider, Reminder, Skill, Style, Tool};
+use sdk::{Agent, Guardrail, Mode, Prompts, Provider, Reminder, Skill, Style, Tool};
 
 pub struct Parts {
     pub providers: Vec<Box<dyn Provider>>,
@@ -9,6 +9,7 @@ pub struct Parts {
     pub guardrails: Vec<Box<dyn Guardrail>>,
     pub reminders: Vec<Box<dyn Reminder>>,
     pub styles: Vec<Box<dyn Style>>,
+    pub prompts: Prompts,
 }
 
 impl Parts {
