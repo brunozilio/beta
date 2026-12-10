@@ -7,7 +7,7 @@ mod signin;
 
 use crate::app::App;
 use builtin::tools::connector::Service;
-use builtin::tools::grant;
+use builtin::tools::connector::grant;
 use json::Value;
 use std::io::Write;
 
