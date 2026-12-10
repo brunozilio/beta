@@ -1,0 +1,88 @@
+use super::Engine;
+use crate::codec::string;
+use crate::hooks::{self, Said, When};
+use json::Value;
+use runtime::Control;
+use sdk::{Attempt, Decision, Past};
+
+const READ_ONLY: &str = "this agent only reads; report what should change instead of changing it";
+
+pub struct Rules<'a> {
+    engine: &'a Engine<'a>,
+    main: bool,
+    read_only: bool,
+    stopped: bool,
+}
+
+impl<'a> Rules<'a> {
+    pub fn new(engine: &'a Engine<'a>, main: bool, read_only: bool) -> Self {
+        Rules {
+            engine,
+            main,
+            read_only,
+            stopped: false,
+        }
+    }
+}
+
+impl Control for Rules<'_> {
+    fn judge(&mut self, attempt: &Attempt) -> Decision {
+        if self.read_only && !attempt.read_only {
+            return Decision::Deny(READ_ONLY.to_string());
+        }
+        let engine = self.engine;
+        let decision = engine.gate.borrow().judge(engine.mode(), attempt);
+        if !self.main || matches!(decision, Decision::Deny(_)) {
+            return decision;
+        }
+        let fields = vec![
+            ("tool", string(attempt.tool)),
+            ("args", attempt.args.clone()),
+        ];
+        match hooks::run(engine, When::BeforeTool, Some(attempt.tool), fields) {
+            Said::Blocked(reason) => Decision::Deny(reason),
+            Said::Context(_) | Said::Quiet => decision,
+        }
+    }
+
+    fn always(&mut self, tool: &str) {
+        self.engine.gate.borrow_mut().always(tool);
+    }
+
+    fn after(&mut self, past: Past, text: &str) -> Option<String> {
+        let args = json::parse(&past.args).unwrap_or(Value::Null);
+        let fields = vec![
+            ("tool", string(&past.tool)),
+            ("args", args),
+            ("ok", Value::Bool(past.ok)),
+            ("result", string(text)),
+        ];
+        let tool = past.tool.clone();
+        self.engine.gate.borrow_mut().record(past);
+        if !self.main {
+            return None;
+        }
+        match hooks::run(self.engine, When::AfterTool, Some(&tool), fields) {
+            Said::Blocked(said) | Said::Context(said) => Some(said),
+            Said::Quiet => None,
+        }
+    }
+
+    fn stopping(&mut self, text: &str) -> Option<String> {
+        if !self.main || self.stopped {
+            return None;
+        }
+        match hooks::run(
+            self.engine,
+            When::Stop,
+            None,
+            vec![("answer", string(text))],
+        ) {
+            Said::Blocked(reason) => {
+                self.stopped = true;
+                Some(reason)
+            }
+            Said::Context(_) | Said::Quiet => None,
+        }
+    }
+}

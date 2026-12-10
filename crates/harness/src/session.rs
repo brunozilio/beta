@@ -1,7 +1,8 @@
 use crate::codec::string;
 use crate::compact::{self, Plan};
-use crate::engine::{Engine, Part, Said, ctx, user};
+use crate::engine::{Engine, Part, ctx, user};
 use crate::hooks::When;
+use crate::hooks::{self, Said};
 use crate::log::{Log, Summary};
 use crate::saved::Saved;
 use crate::usage::{self, Measure, Usage};
@@ -664,7 +665,7 @@ fn converse(
         _ => String::new(),
     };
     let mut blocks = blocks;
-    match engine.hooks(When::Prompt, None, vec![("prompt", string(&text))]) {
+    match hooks::run(engine, When::Prompt, None, vec![("prompt", string(&text))]) {
         Said::Blocked(reason) => return Err(Refusal::from(reason)),
         Said::Context(context) => blocks.push(Block::Reminder(context)),
         Said::Quiet => {}

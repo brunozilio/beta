@@ -1,0 +1,178 @@
+mod agent_tool;
+mod inner;
+mod rules;
+mod skill_tool;
+
+pub use inner::Inner;
+
+use crate::hooks::Hook;
+use crate::session::{Host, Parts};
+use agent_tool::AgentTool;
+use guardrails::Gate;
+use rules::Rules;
+use runtime::{Job, Link, Outcome, ask, run};
+use sdk::{
+    Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal, Role,
+    Settings, ToolCtx, Turn,
+};
+use skill_tool::SkillTool;
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+const MAX_TOKENS: u64 = 32_000;
+
+pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
+    Ctx {
+        settings,
+        platform: &host.platform,
+        http: host.http,
+        clock: host.clock,
+        random: host.random,
+        browser: host.browser,
+        callback: host.callback,
+    }
+}
+
+pub fn user(blocks: Vec<Block>) -> Message {
+    Message {
+        role: Role::User,
+        blocks,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Main,
+    Helper,
+    Aside,
+}
+
+impl Part {
+    fn cache(self) -> Cache {
+        match self {
+            Part::Main => Cache::Long,
+            Part::Helper => Cache::Short,
+            Part::Aside => Cache::None,
+        }
+    }
+}
+
+pub struct Engine<'a> {
+    pub parts: &'a Parts,
+    pub host: &'a Host<'a>,
+    pub provider: &'a dyn Provider,
+    pub settings: Settings,
+    pub model: Option<&'a Model>,
+    pub model_id: &'a str,
+    pub effort: &'a str,
+    pub conversation: &'a str,
+    pub hooks: &'a [Hook],
+    pub gate: &'a RefCell<Gate>,
+    pub mode: &'a AtomicUsize,
+    pub config: RefCell<Config>,
+}
+
+impl Engine<'_> {
+    pub(crate) fn mode(&self) -> &dyn Mode {
+        self.parts.mode_at(self.mode.load(Ordering::SeqCst))
+    }
+
+    pub fn work(
+        &self,
+        agent: &dyn Agent,
+        front: &dyn Front,
+        messages: &mut Vec<Message>,
+        part: Part,
+    ) -> Result<Outcome, Refusal> {
+        let main = part == Part::Main;
+        let host = self.host;
+        let ctx = ctx(host, &self.settings);
+        let tool_ctx = ToolCtx {
+            root: &host.root,
+            files: host.files,
+            shell: host.shell,
+            front,
+            http: host.http,
+            clock: host.clock,
+            random: host.random,
+        };
+        let (helper, skill) = (AgentTool { engine: self }, SkillTool { parts: self.parts });
+        let mut tools = self.parts.offered(agent);
+        if part == Part::Aside {
+            tools.clear();
+        }
+        let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
+        if !helpers.is_empty() {
+            tools.push(&helper);
+        }
+        if !self.parts.skills.is_empty() && part != Part::Aside {
+            tools.push(&skill);
+        }
+        let system =
+            crate::prompt::system(agent, self.mode(), &host.root, helpers, &self.parts.skills);
+        let job = Job {
+            link: Link {
+                provider: self.provider,
+                ctx: &ctx,
+                model: self.model,
+            },
+            model: self.model_id,
+            system: &system,
+            effort: self.effort,
+            max_tokens: MAX_TOKENS,
+            conversation: self.conversation,
+            cache: part.cache(),
+            tools: &tools,
+            ctx: &tool_ctx,
+        };
+        let mut rules = Rules::new(self, main, agent.read_only());
+        run(&job, &self.config, messages, &mut rules)
+    }
+
+    pub fn reply(&self, messages: &mut Vec<Message>, part: Part) -> Result<Outcome, Refusal> {
+        let main = self.parts.agents[0].as_ref();
+        self.work(main, self.host.front, messages, part)
+    }
+
+    pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
+        let ctx = ctx(self.host, &self.settings);
+        let link = Link {
+            provider: self.provider,
+            ctx: &ctx,
+            model: self.model,
+        };
+        let turn = Turn {
+            model: self.model_id.to_string(),
+            system: crate::compact::SUMMARIZER.to_string(),
+            messages: vec![user(vec![Block::Text(prompt.to_string())])],
+            tools: Vec::new(),
+            effort: self.effort.to_string(),
+            max_tokens: MAX_TOKENS,
+            intent: Some(Intent {
+                cache: Some(Cache::None),
+                key: None,
+            }),
+            conversation: String::new(),
+        };
+        let quiet = Inner::new(self.host.front, "compact");
+        let reply = ask(&link, &self.config, &turn, &quiet)?;
+        let texts = reply.blocks.iter().filter_map(|block| match block {
+            Block::Text(text) => Some(text.as_str()),
+            _ => None,
+        });
+        Ok(texts.collect::<Vec<_>>().join("\n"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Part;
+    use sdk::Cache;
+
+    #[test]
+    fn the_main_conversation_caches_long_helpers_short_and_an_aside_not_at_all() {
+        assert_eq!(Part::Main.cache(), Cache::Long);
+        assert_eq!(Part::Helper.cache(), Cache::Short);
+        assert_eq!(Part::Aside.cache(), Cache::None);
+    }
+}

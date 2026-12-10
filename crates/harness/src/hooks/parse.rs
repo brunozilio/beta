@@ -1,47 +1,6 @@
+use super::{Action, Hook, When};
 use crate::codec::text;
 use json::Value;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum When {
-    Prompt,
-    BeforeTool,
-    AfterTool,
-    Stop,
-}
-
-impl When {
-    pub fn name(self) -> &'static str {
-        match self {
-            When::Prompt => "prompt",
-            When::BeforeTool => "before_tool",
-            When::AfterTool => "after_tool",
-            When::Stop => "stop",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Action {
-    Command(String),
-    Agent { name: String, prompt: String },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Hook {
-    pub when: When,
-    pub tool: Option<String>,
-    pub action: Action,
-}
-
-impl Hook {
-    pub fn matches(&self, when: When, tool: Option<&str>) -> bool {
-        self.when == when
-            && self
-                .tool
-                .as_deref()
-                .is_none_or(|wanted| Some(wanted) == tool)
-    }
-}
 
 fn hook(value: &Value) -> Result<Hook, String> {
     let when = match text(value, "on") {
@@ -82,9 +41,10 @@ pub fn parse(value: Option<&Value>) -> Result<Vec<Hook>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Action, When, parse};
+    use super::parse;
+    use crate::hooks::{Action, Hook, When};
 
-    fn parsed(text: &str) -> Result<Vec<super::Hook>, String> {
+    fn parsed(text: &str) -> Result<Vec<Hook>, String> {
         parse(Some(&json::parse(text).unwrap()))
     }
 
