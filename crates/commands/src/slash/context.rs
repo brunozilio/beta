@@ -14,6 +14,6 @@ impl Command for Context {
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
-        app.console.notice(&status::context(app).join("\n"))
+        status::show(app, status::CONTEXT)
     }
 }
