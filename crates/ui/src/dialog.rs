@@ -7,6 +7,7 @@ const PICK_FOOTER: &str = "enter to select · ↑↓ · 1-9 or letter · esc to 
 const SEARCH_FOOTER: &str = "type to search · enter · ↑↓ · esc to cancel";
 const MULTI_FOOTER: &str = "space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel";
 const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
+const FIELD_FOOTER: &str = "type your answer · enter to submit · esc to cancel";
 const PANEL_FOOTER: &str = "esc to close";
 const PANEL_CHROME: usize = 3;
 const PANEL_PAGE: usize = 10;
@@ -68,6 +69,10 @@ impl Dialog {
         let mut dialog = Dialog::new(title, &[], &[]).open_ended(&[], false);
         dialog.secret = true;
         dialog
+    }
+
+    fn field(&self) -> bool {
+        self.typed.is_some() && self.choices.len() == 1
     }
 
     fn on_other(&self) -> bool {
@@ -245,6 +250,8 @@ impl Dialog {
         let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
         let footer = if self.search.is_some() {
             SEARCH_FOOTER
+        } else if self.field() {
+            FIELD_FOOTER
         } else if self.on_other() {
             TYPE_FOOTER
         } else if self.marked.is_some() {
@@ -324,12 +331,15 @@ impl Dialog {
         let selected = row == self.selected;
         let key = key.filter(|_| !(selected && self.on_other()));
         let key = key.map_or(String::new(), |key| format!(" ({key})"));
-        let label = format!(
-            "{}. {}{}",
-            row + 1,
-            self.mark(index),
-            self.label(index, selected)
-        );
+        let label = match self.field() {
+            true => self.label(index, selected),
+            false => format!(
+                "{}. {}{}",
+                row + 1,
+                self.mark(index),
+                self.label(index, selected)
+            ),
+        };
         let room = columns.saturating_sub(9);
         let text = theme::fit(&label, room.saturating_sub(key.len()));
         let line = if selected {
@@ -363,6 +373,7 @@ impl Dialog {
             Some(typed) if self.secret => {
                 format!("{}▏", "•".repeat(typed.chars().count()))
             }
+            Some(typed) if self.field() => format!("{typed}▏"),
             Some(typed) if index + 1 == self.choices.len() => {
                 let cursor = if selected { "▏" } else { "" };
                 format!("{OTHER}: {typed}{cursor}")
@@ -580,5 +591,16 @@ mod tests {
         );
         assert_eq!(dialog.answer(&Key::Enter), Some(Some(2)));
         assert_eq!(dialog.picked(), vec!["Postgres", "Redis", "Kafka"]);
+    }
+
+    #[test]
+    fn a_single_text_field_shows_what_is_typed_without_a_number_or_another_choice() {
+        let mut dialog = Dialog::new("Address", &[], &[]).open_ended(&[], false);
+        dialog.answer(&Key::Text("jira.test".to_string()));
+        let drawn = dialog.lines(&Theme::new(Level::Plain), 60).join("\n");
+        assert!(drawn.contains("jira.test▏"));
+        assert!(!drawn.contains("Other") && !drawn.contains("1."));
+        assert!(drawn.contains("enter to submit") && !drawn.contains("↑↓"));
+        assert_eq!(dialog.picked(), vec!["jira.test".to_string()]);
     }
 }

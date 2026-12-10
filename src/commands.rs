@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::browsing;
 use crate::connectors;
 use crate::screen::lock;
 use std::io::Write;
@@ -74,7 +75,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "login" => login(app, args),
         "logout" => logout(app, args),
         "connector" => connectors::handle(app, args),
-        "browser" => app.screen.notice(&browser::status()?),
+        "browser" => browsing::handle(app),
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
         "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),
