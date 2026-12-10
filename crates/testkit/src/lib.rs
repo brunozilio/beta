@@ -134,7 +134,7 @@ impl Front for Screen {
         held(&self.answers).pop_front().unwrap_or(Answer::No)
     }
 
-    fn ask(&self, _question: &Question) -> Option<Vec<String>> {
+    fn ask(&self, _questions: &[Question]) -> Option<Vec<Vec<String>>> {
         None
     }
 

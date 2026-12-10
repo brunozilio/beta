@@ -1,94 +1,114 @@
 use super::catalog::Preset;
 use super::connect::{self, Secret};
-use super::listing::choose;
 use super::server::addressed;
-use super::{save, text};
+use super::{filled, save, text};
 use crate::app::App;
-use crate::slash::BACK;
+use crate::console::Step;
 use crate::views::{browser, panel};
 use builtin::tools::connector;
 use builtin::tools::connector::kept::Values;
 use json::Value;
 use sdk::ports::Reply;
 
-const WAYS: [&str; 3] = [
+const WAYS: [&str; 2] = [
     "Through the browser: your own signed-in session",
     "With a token: the REST API",
-    BACK,
 ];
 
-enum Place {
-    At(String),
-    Back,
-    Left,
+struct Plan {
+    steps: Vec<Step>,
+    how: Option<usize>,
+    place: Option<usize>,
+    address: Option<usize>,
+    asks: usize,
 }
 
 pub fn steps(app: &mut App, preset: &Preset, given: &str) -> Result<(), String> {
     if !app.interactive {
         return connect::connect(app, preset.name, (given, ""), Secret::Open);
     }
-    if !preset.browser.is_empty() && given.is_empty() {
+    let plan = plan(preset, given);
+    let Some(answers) = filled(app, &plan.steps)? else {
+        return Ok(());
+    };
+    let picked = |at: Option<usize>| at.and_then(|at| answers.get(at)).map_or("", String::as_str);
+    if plan.how.is_some() && picked(plan.how) == WAYS[0] {
+        return through_browser(app, preset);
+    }
+    let url = url(preset, given, picked(plan.place), picked(plan.address));
+    let typed = answers.iter().skip(plan.asks);
+    let values = preset
+        .asks
+        .iter()
+        .zip(typed)
+        .map(|(ask, typed)| (ask.key.to_string(), typed.trim().to_string()))
+        .collect();
+    reach(app, preset, &url, values)
+}
+
+fn plan(preset: &Preset, given: &str) -> Plan {
+    let mut steps = Vec::new();
+    let ways = !preset.browser.is_empty() && given.is_empty();
+    let how = ways.then(|| {
         let title = format!("How to reach {}", preset.label);
-        match app.console.choose(&title, &[], &WAYS)? {
-            Some(0) => return through_browser(app, preset),
-            Some(1) => {}
-            Some(_) => return choose(app),
-            None => return Ok(()),
+        steps.push(step("How", &title, &WAYS, None));
+        0
+    });
+    let token = how.map(|at| (at, WAYS[1].to_string()));
+    let (mut place, mut address) = (None, None);
+    if given.is_empty() && !preset.places.is_empty() {
+        let labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
+        let title = format!("Where your {} runs", preset.label);
+        place = Some(steps.len());
+        steps.push(step("Where", &title, &labels, token.clone()));
+        if let Some((label, _)) = preset.places.iter().find(|(_, url)| url.is_empty()) {
+            address = Some(steps.len());
+            let needs = Some((steps.len() - 1, (*label).to_string()));
+            steps.push(step("Address", &address_title(preset), &[], needs));
         }
+    } else if given.is_empty() && preset.url.is_empty() {
+        address = Some(steps.len());
+        steps.push(step("Address", &address_title(preset), &[], token.clone()));
     }
-    let place = match given {
-        "" => place(app, preset)?,
-        given => Place::At(given.to_string()),
-    };
-    let url = match place {
-        Place::At(url) => url,
-        Place::Back => return choose(app),
-        Place::Left => return Ok(()),
-    };
-    match asked(app, preset)? {
-        Some(values) => reach(app, preset, &url, values),
-        None => Ok(()),
-    }
-}
-
-fn typed(app: &App, preset: &Preset) -> Result<Place, String> {
-    let typed = app.console.text(&address_title(preset))?;
-    Ok(typed.map_or(Place::Left, Place::At))
-}
-
-fn place(app: &App, preset: &Preset) -> Result<Place, String> {
-    if preset.places.is_empty() && preset.url.is_empty() {
-        return typed(app, preset);
-    }
-    if preset.places.is_empty() {
-        return Ok(Place::At(preset.url.to_string()));
-    }
-    let mut labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
-    labels.push(BACK);
-    let title = format!("Where your {} runs", preset.label);
-    let Some(at) = app.console.choose(&title, &[], &labels)? else {
-        return Ok(Place::Left);
-    };
-    match preset.places.get(at) {
-        None => Ok(Place::Back),
-        Some((_, "")) => typed(app, preset),
-        Some((_, fixed)) => Ok(Place::At((*fixed).to_string())),
+    let asks = steps.len();
+    steps.extend(preset.asks.iter().map(|ask| Step {
+        secret: ask.secret,
+        ..step(ask.header, ask.title, &[], token.clone())
+    }));
+    Plan {
+        steps,
+        how,
+        place,
+        address,
+        asks,
     }
 }
 
-fn asked(app: &App, preset: &Preset) -> Result<Option<Values>, String> {
-    let mut values = Vec::new();
-    for ask in preset.asks {
-        let typed = match ask.secret {
-            true => app.console.secret(ask.title)?,
-            false => app.console.text(ask.title)?,
-        };
-        let Some(typed) = typed else {
-            return Ok(None);
-        };
-        values.push((ask.key.to_string(), typed.trim().to_string()));
+fn step(header: &str, title: &str, choices: &[&str], needs: Option<(usize, String)>) -> Step {
+    Step {
+        header: header.to_string(),
+        title: title.to_string(),
+        choices: choices.iter().map(|choice| choice.to_string()).collect(),
+        secret: false,
+        needs,
     }
-    Ok(Some(values))
+}
+
+fn url(preset: &Preset, given: &str, place: &str, address: &str) -> String {
+    if !given.is_empty() {
+        return given.to_string();
+    }
+    let fixed = preset
+        .places
+        .iter()
+        .find(|(label, _)| *label == place)
+        .map(|(_, url)| *url)
+        .filter(|url| !url.is_empty());
+    match (fixed, address) {
+        (Some(url), _) => url.to_string(),
+        (None, "") => preset.url.to_string(),
+        (None, typed) => typed.trim().to_string(),
+    }
 }
 
 fn reach(app: &mut App, preset: &Preset, url: &str, values: Values) -> Result<(), String> {

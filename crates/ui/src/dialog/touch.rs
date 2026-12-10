@@ -1,17 +1,22 @@
-use super::draw::DIALOG_ROWS;
+use super::draw::{DIALOG_ROWS, body_rows};
 use super::{Answer, Dialog};
 use crate::keys::Key;
 use crate::theme;
 
 impl Dialog {
     pub fn choice_at(&self, line: usize, columns: usize) -> Option<usize> {
+        if let Some(form) = &self.form {
+            let line = line.checked_sub(form.heading_rows())?;
+            return form.current().choice_at(line, columns);
+        }
         if self.panel || self.slider.is_some() || self.field() {
             return None;
         }
         let room = columns.saturating_sub(5).max(1);
         let title = theme::wrap(&self.title, room).len();
         let search = usize::from(self.search.is_some());
-        let mut at = 1 + title + self.body.len() + search + 1;
+        let body: usize = self.body.iter().map(|row| body_rows(row, room).len()).sum();
+        let mut at = 1 + title + body + search + 1;
         let visible = self.visible();
         for row in theme::window_around(visible.len(), self.selected, DIALOG_ROWS) {
             let hint = self
@@ -28,6 +33,9 @@ impl Dialog {
     }
 
     pub fn tap(&mut self, row: usize) -> Answer {
+        if let Some(form) = self.form.as_mut() {
+            return form.tap(row);
+        }
         self.selected = row;
         if self.on_other() {
             return None;

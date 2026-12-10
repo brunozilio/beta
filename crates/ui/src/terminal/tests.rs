@@ -979,3 +979,59 @@ fn a_tap_on_a_slash_menu_entry_runs_it() {
     let event = term.on_key(Key::Release(row, 4));
     assert_eq!(event, Some(Event::Line("/hello".to_string())));
 }
+
+fn questions() -> Vec<Step> {
+    let open = |header: &str, labels: &[&str]| Step {
+        header: header.to_string(),
+        title: format!("Which {header}?"),
+        choices: labels
+            .iter()
+            .map(|label| (label.to_string(), String::new()))
+            .collect(),
+        field: Field::Open { multi: false },
+        needs: None,
+    };
+    vec![open("stack", &["Rust", "Go"]), open("store", &["SQLite"])]
+}
+
+#[test]
+fn a_form_takes_each_answer_goes_back_with_the_arrows_and_submits_them_together() {
+    let mut term = full(60, 24);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    for key in [Key::Down, Key::Enter, Key::Left, Key::Up, Key::Enter] {
+        sender.send(key).unwrap();
+    }
+    for key in [Key::Enter, Key::Enter] {
+        sender.send(key).unwrap();
+    }
+    let filled = term.form(questions(), "Submit", false, &mut || false);
+    let want = vec![vec!["Rust".to_string()], vec!["SQLite".to_string()]];
+    assert_eq!(filled, Ok(Filled::Done(want)));
+    assert!(term.dialog.is_none());
+    sender.send(Key::Escape).unwrap();
+    let left = term.form(questions(), "Submit", true, &mut || false);
+    assert_eq!(left, Ok(Filled::Left));
+    sender.send(Key::Left).unwrap();
+    let back = term.form(questions(), "Submit", true, &mut || false);
+    assert_eq!(back, Ok(Filled::Back));
+}
+
+#[test]
+fn a_tap_in_a_form_answers_its_step_without_closing_the_form() {
+    let mut term = full(60, 24);
+    term.mirror = true;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    term.dialog = Some(Dialog::form(questions(), "Submit", false));
+    let row = row_of(&term, "Go");
+    term.dialog = None;
+    sender.send(Key::Press(row, 6)).unwrap();
+    sender.send(Key::Release(row, 7)).unwrap();
+    for key in [Key::Enter, Key::Enter] {
+        sender.send(key).unwrap();
+    }
+    let filled = term.form(questions(), "Submit", false, &mut || false);
+    let want = vec![vec!["Go".to_string()], vec!["SQLite".to_string()]];
+    assert_eq!(filled, Ok(Filled::Done(want)));
+}

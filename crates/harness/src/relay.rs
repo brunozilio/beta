@@ -31,15 +31,17 @@ pub fn answer_from(value: &Value) -> Answer {
     }
 }
 
-pub fn picked_from(value: &Value) -> Option<Vec<String>> {
+pub fn picked_from(value: &Value) -> Option<Vec<Vec<String>>> {
     let picked = value.get("picked")?.as_array()?;
-    Some(
-        picked
+    let labels = |answer: &Value| -> Vec<String> {
+        let listed = answer.as_array().unwrap_or_default();
+        listed
             .iter()
             .filter_map(Value::as_str)
             .map(str::to_string)
-            .collect(),
-    )
+            .collect()
+    };
+    Some(picked.iter().map(labels).collect())
 }
 
 pub fn approval(asker: &Asker, request: &Request) -> Value {
@@ -54,20 +56,29 @@ pub fn approval(asker: &Asker, request: &Request) -> Value {
     ])
 }
 
-pub fn question(asker: &Asker, question: &Question) -> Value {
+pub fn questions(asker: &Asker, questions: &[Question]) -> Value {
     let choice = |(label, hint): &(String, String)| {
         object(vec![("label", string(label)), ("hint", string(hint))])
+    };
+    let question = |question: &Question| {
+        object(vec![
+            ("header", string(question.header)),
+            ("text", string(question.text)),
+            (
+                "choices",
+                Value::Array(question.choices.iter().map(choice).collect()),
+            ),
+            ("multi", Value::Bool(question.multi)),
+        ])
     };
     object(vec![
         ("kind", string("ask")),
         ("agent", string(asker.id)),
         ("label", string(asker.label)),
-        ("text", string(question.text)),
         (
-            "choices",
-            Value::Array(question.choices.iter().map(choice).collect()),
+            "questions",
+            Value::Array(questions.iter().map(question).collect()),
         ),
-        ("multi", Value::Bool(question.multi)),
     ])
 }
 
@@ -100,21 +111,33 @@ fn answered(ask: &Value, front: &dyn Front) -> Option<Value> {
             let said = answer_word(front.approve(&request));
             Some(object(vec![("answer", string(said))]))
         }
-        "ask" => {
-            let choices = choices_of(ask);
-            let question = Question {
-                text: text(ask, "text"),
-                choices: &choices,
-                multi: ask.get("multi") == Some(&Value::Bool(true)),
-            };
-            let picked = front.ask(&question).map(|picked| {
-                let picked = picked.iter().map(|label| string(label));
-                Value::Array(picked.collect())
-            });
-            Some(object(vec![("picked", picked.unwrap_or(Value::Null))]))
-        }
+        "ask" => Some(asked(ask, front)),
         _ => None,
     }
+}
+
+fn asked(ask: &Value, front: &dyn Front) -> Value {
+    let listed = ask
+        .get("questions")
+        .and_then(Value::as_array)
+        .unwrap_or_default();
+    let choices: Vec<Vec<(String, String)>> = listed.iter().map(choices_of).collect();
+    let questions: Vec<Question> = listed
+        .iter()
+        .zip(&choices)
+        .map(|(each, choices)| Question {
+            header: text(each, "header"),
+            text: text(each, "text"),
+            choices,
+            multi: each.get("multi") == Some(&Value::Bool(true)),
+        })
+        .collect();
+    let labels =
+        |picked: &Vec<String>| Value::Array(picked.iter().map(|label| string(label)).collect());
+    let picked = front
+        .ask(&questions)
+        .map(|answers| Value::Array(answers.iter().map(labels).collect()));
+    object(vec![("picked", picked.unwrap_or(Value::Null))])
 }
 
 impl Relay<'_> {

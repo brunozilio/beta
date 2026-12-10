@@ -1,5 +1,5 @@
 use crate::mail::Mail;
-use crate::relay::{Asker, Relay, answer_from, approval, picked_from, question};
+use crate::relay::{Asker, Relay, answer_from, approval, picked_from, questions};
 use json::Value;
 use sdk::front::Request;
 use sdk::ports::Clock;
@@ -50,8 +50,8 @@ impl Front for Relayed<'_> {
             .map_or(Answer::No, |said| answer_from(&said))
     }
 
-    fn ask(&self, asked: &Question) -> Option<Vec<String>> {
-        let ask = question(&self.asker, asked);
+    fn ask(&self, asked: &[Question]) -> Option<Vec<Vec<String>>> {
+        let ask = questions(&self.asker, asked);
         picked_from(&self.wait(&ask)?)
     }
 

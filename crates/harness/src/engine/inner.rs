@@ -78,8 +78,8 @@ impl Front for Inner<'_> {
         self.outer.approve(request)
     }
 
-    fn ask(&self, question: &Question) -> Option<Vec<String>> {
-        self.outer.ask(question)
+    fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        self.outer.ask(questions)
     }
 
     fn cancelled(&self) -> bool {

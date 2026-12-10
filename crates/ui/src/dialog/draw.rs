@@ -5,14 +5,16 @@ pub(super) const DIALOG_ROWS: usize = 10;
 const PREVIEW_ROWS: usize = 8;
 const PICK_FOOTER: &str = "enter to select · ↑↓ · 1-9 or letter · esc to cancel";
 const SEARCH_FOOTER: &str = "type to search · enter · ↑↓ · esc to cancel";
-const MULTI_FOOTER: &str = "space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel";
-const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
-const FIELD_FOOTER: &str = "type your answer · ←→ to move · enter to submit · esc to cancel";
+pub(super) const MULTI_FOOTER: &str =
+    "space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel";
+pub(super) const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
+pub(super) const FIELD_FOOTER: &str =
+    "type your answer · ←→ to move · enter to submit · esc to cancel";
 const PANEL_FOOTER: &str = "esc to close";
 const TABS_FOOTER: &str = "←→ or tab to switch";
 const PANEL_CHROME: usize = 3;
 
-fn body_rows(line: &str, room: usize) -> Vec<String> {
+pub(super) fn body_rows(line: &str, room: usize) -> Vec<String> {
     match line.contains('\x1b') {
         true => theme::hang(line, room),
         false => theme::wrap(line, room),
@@ -41,14 +43,31 @@ impl Dialog {
         if let Some(slider) = &self.slider {
             return slider.lines(theme, columns);
         }
+        if self.panel {
+            return self.panel_lines(theme, columns, usize::MAX);
+        }
+        let (mut inner, footer) = match &self.form {
+            Some(form) => {
+                let room = columns.saturating_sub(5).max(1);
+                let mut inner = form.heading(theme, room);
+                inner.extend(form.current().inner(theme, columns));
+                (inner, form.footer())
+            }
+            None => (self.inner(theme, columns), self.footer()),
+        };
+        self.pin(&mut inner);
+        let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
+        let footer = theme::clip(footer, columns.saturating_sub(4));
+        lines.push(theme.dim(&format!("  {footer}")));
+        lines
+    }
+
+    fn inner(&self, theme: &Theme, columns: usize) -> Vec<String> {
         let room = columns.saturating_sub(5).max(1);
         let mut inner: Vec<String> = theme::wrap(&self.title, room)
             .iter()
             .map(|row| theme.bold(row))
             .collect();
-        if self.panel {
-            return self.panel_lines(theme, columns, usize::MAX);
-        }
         inner.extend(self.body.iter().flat_map(|line| body_rows(line, room)));
         if let Some(query) = &self.search {
             inner.push(format!("{} {query}{CARET}", theme.dim("Search:")));
@@ -56,9 +75,11 @@ impl Dialog {
         inner.push(String::new());
         inner.extend(self.rows(theme, columns));
         inner.extend(self.preview(theme, columns));
-        self.pin(&mut inner);
-        let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
-        let footer = if self.search.is_some() {
+        inner
+    }
+
+    pub(super) fn footer(&self) -> &'static str {
+        if self.search.is_some() {
             SEARCH_FOOTER
         } else if self.field() {
             FIELD_FOOTER
@@ -68,10 +89,7 @@ impl Dialog {
             MULTI_FOOTER
         } else {
             PICK_FOOTER
-        };
-        let footer = theme::clip(footer, columns.saturating_sub(4));
-        lines.push(theme.dim(&format!("  {footer}")));
-        lines
+        }
     }
 
     pub fn panel_lines(&self, theme: &Theme, columns: usize, rows: usize) -> Vec<String> {

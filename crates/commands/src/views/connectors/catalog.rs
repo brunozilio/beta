@@ -1,5 +1,6 @@
 pub struct Ask {
     pub key: &'static str,
+    pub header: &'static str,
     pub title: &'static str,
     pub secret: bool,
 }
@@ -40,11 +41,13 @@ pub const CATALOG: [Preset; 7] = [
         asks: &[
             Ask {
                 key: "JIRA_USER",
+                header: "E-mail",
                 title: "E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token",
                 secret: false,
             },
             Ask {
                 key: "JIRA_TOKEN",
+                header: "Token",
                 title: "Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once",
                 secret: true,
             },
@@ -77,6 +80,7 @@ pub const CATALOG: [Preset; 7] = [
         browser: "",
         asks: &[Ask {
             key: "ZEPHYR_TOKEN",
+            header: "Token",
             title: "Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one",
             secret: true,
         }],
@@ -100,11 +104,13 @@ pub const CATALOG: [Preset; 7] = [
         asks: &[
             Ask {
                 key: "CONFLUENCE_USER",
+                header: "E-mail",
                 title: "E-mail of your Atlassian account",
                 secret: false,
             },
             Ask {
                 key: "CONFLUENCE_TOKEN",
+                header: "Token",
                 title: "Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once",
                 secret: true,
             },
@@ -128,6 +134,7 @@ pub const CATALOG: [Preset; 7] = [
         browser: "The design tool, through the person's own Figma session in the browser. Open the file or frame link the task gives with tabs_create_mcp. Read layer names and texts with get_page_text and read_page, take a screenshot of a frame to compare it with the screen that was built, and turn on Dev Mode (Shift+D) to read sizes, colors, spacing and component properties. Change nothing in the file.",
         asks: &[Ask {
             key: "FIGMA_TOKEN",
+            header: "Token",
             title: "Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope",
             secret: true,
         }],
@@ -154,6 +161,7 @@ pub const CATALOG: [Preset; 7] = [
         browser: "",
         asks: &[Ask {
             key: "SONAR_TOKEN",
+            header: "Token",
             title: "SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token",
             secret: true,
         }],
@@ -181,11 +189,13 @@ pub const CATALOG: [Preset; 7] = [
         asks: &[
             Ask {
                 key: "VERACODE_API_ID",
+                header: "API ID",
                 title: "Veracode API ID, from your account menu › API Credentials",
                 secret: false,
             },
             Ask {
                 key: "VERACODE_API_KEY",
+                header: "API key",
                 title: "Veracode API key, kept hidden; it is shown with the API ID when the credentials are generated",
                 secret: true,
             },
@@ -218,11 +228,13 @@ pub const CATALOG: [Preset; 7] = [
         asks: &[
             Ask {
                 key: "DD_API_KEY",
+                header: "API key",
                 title: "Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own",
                 secret: true,
             },
             Ask {
                 key: "DD_APP_KEY",
+                header: "App key",
                 title: "Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once",
                 secret: true,
             },
