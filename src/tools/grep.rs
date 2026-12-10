@@ -1,6 +1,9 @@
-use super::{args, walk::walk};
+use super::args;
+use super::glob::Glob;
+use super::walk::{looks_binary, walk};
 use json::Value;
 use json::schema::{Schema, optional, required};
+use regex::{Regex, escape};
 use sdk::{Tool, ToolCtx};
 
 const MAX_MATCHES: usize = 100;
@@ -14,12 +17,12 @@ impl Tool for Grep {
     }
 
     fn description(&self) -> &'static str {
-        "Search file contents for a plain substring (not a regex). Prints path:line:text."
+        "Search file contents with a regular expression, line by line. Prints path:line:text. Supports . [a-z] [^a-z] \\d \\w \\s (and \\D \\W \\S), \\b, ^ $, * + ? {m,n}, | and ( ); escape other special characters with \\, or pass literal: true for plain text. Skips binary files, .git, target, node_modules and what the .gitignore files ignore. include limits the search to file names like *.java."
     }
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
-            required("pattern", Schema::String, "Plain text to look for"),
+            required("pattern", Schema::String, "Regular expression to look for"),
             optional(
                 "folder",
                 Schema::String,
@@ -29,6 +32,16 @@ impl Tool for Grep {
                 "case_insensitive",
                 Schema::Boolean,
                 "Ignore upper and lower case",
+            ),
+            optional(
+                "literal",
+                Schema::Boolean,
+                "Treat the pattern as plain text, not a regular expression",
+            ),
+            optional(
+                "include",
+                Schema::String,
+                "Only files matching this glob, e.g. *.java, *.{ts,tsx} or src/**/*.py",
             ),
         ])
     }
@@ -43,14 +56,22 @@ impl Tool for Grep {
             ctx.root,
             input.get("folder").and_then(Value::as_str).unwrap_or("."),
         );
-        let ignore_case = args::flag(input, "case_insensitive");
+        let regex = compiled(pattern, input)?;
+        let include = match input.get("include").and_then(Value::as_str) {
+            Some(glob) => Some(Glob::new(glob)?),
+            None => None,
+        };
+        let inside = format!("{}/", folder.trim_end_matches('/'));
         let mut found = Vec::new();
-        for entry in walk(ctx.files, ctx.root, &folder, MAX_DEPTH)?
-            .iter()
-            .filter(|e| !e.folder)
-        {
-            if let Ok(text) = ctx.files.read(&entry.path) {
-                found.extend(matches(&entry.path, &text, pattern, ignore_case));
+        for entry in walk(ctx.files, ctx.root, &folder, MAX_DEPTH)? {
+            let relative = entry.path.strip_prefix(&inside).unwrap_or(&entry.path);
+            if entry.folder || include.as_ref().is_some_and(|glob| !glob.matches(relative)) {
+                continue;
+            }
+            if let Ok(text) = ctx.files.read(&entry.path)
+                && !looks_binary(&text)
+            {
+                found.extend(matches(&entry.path, &text, &regex));
             }
         }
         Ok(report(found, pattern))
@@ -61,21 +82,22 @@ impl Tool for Grep {
     }
 }
 
-fn matches(path: &str, text: &str, pattern: &str, ignore_case: bool) -> Vec<String> {
-    let needle = fold(pattern, ignore_case);
-    text.lines()
-        .enumerate()
-        .filter(|(_, line)| fold(line, ignore_case).contains(&needle))
-        .map(|(index, line)| format!("{path}:{}:{line}", index + 1))
-        .collect()
+fn compiled(pattern: &str, input: &Value) -> Result<Regex, String> {
+    let ignore_case = args::flag(input, "case_insensitive");
+    if args::flag(input, "literal") {
+        return Regex::new(&escape(pattern), ignore_case);
+    }
+    Regex::new(pattern, ignore_case).map_err(|problem| {
+        format!("pattern is not a valid regular expression: {problem}; or pass literal: true to search for the plain text")
+    })
 }
 
-fn fold(text: &str, ignore_case: bool) -> String {
-    if ignore_case {
-        text.to_lowercase()
-    } else {
-        text.to_string()
-    }
+fn matches(path: &str, text: &str, regex: &Regex) -> Vec<String> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| regex.is_match(line))
+        .map(|(index, line)| format!("{path}:{}:{line}", index + 1))
+        .collect()
 }
 
 fn report(found: Vec<String>, pattern: &str) -> String {
@@ -135,11 +157,56 @@ mod tests {
     }
 
     #[test]
-    fn the_pattern_is_plain_text_not_a_regex() {
+    fn the_pattern_is_a_regular_expression() {
         let out = Grep
-            .run(&rig().ctx(), &args(r#"{"pattern":"m.in"}"#))
+            .run(&rig().ctx(), &args(r#"{"pattern":"^fn \\w+\\(\\)"}"#))
             .unwrap();
-        assert!(out.starts_with("No matches"));
+        assert_eq!(out, "/work/a.rs:1:fn Main() {}");
+    }
+
+    #[test]
+    fn literal_searches_for_the_plain_text() {
+        let rig = Rig::new().with_file("/work/a.ts", "a.b(c)\naxb(c)\n");
+        let out = Grep
+            .run(&rig.ctx(), &args(r#"{"pattern":"a.b(c)","literal":true}"#))
+            .unwrap();
+        assert_eq!(out, "/work/a.ts:1:a.b(c)");
+    }
+
+    #[test]
+    fn an_invalid_pattern_points_to_literal() {
+        let err = Grep
+            .run(&rig().ctx(), &args(r#"{"pattern":"call("}"#))
+            .unwrap_err();
+        assert!(err.contains("literal: true"), "{err}");
+    }
+
+    #[test]
+    fn include_keeps_only_the_matching_file_names() {
+        let rig = Rig::new()
+            .with_file("/work/src/A.java", "class A {}\n")
+            .with_file("/work/web/a.ts", "class B {}\n")
+            .with_file("/work/web/b.tsx", "class C {}\n");
+        let found = |include: &str| {
+            let input = format!(r#"{{"pattern":"class","include":"{include}"}}"#);
+            Grep.run(&rig.ctx(), &args(&input)).unwrap()
+        };
+        assert_eq!(found("*.java"), "/work/src/A.java:1:class A {}");
+        assert_eq!(found("*.{ts,tsx}").lines().count(), 2);
+        assert_eq!(found("web/*.tsx"), "/work/web/b.tsx:1:class C {}");
+    }
+
+    #[test]
+    fn binary_files_and_ignored_files_are_skipped() {
+        let rig = Rig::new()
+            .with_file("/work/.gitignore", "build/\n")
+            .with_file("/work/build/Gen.java", "token\n")
+            .with_file("/work/lib.jar", "token\0\u{1}")
+            .with_file("/work/Main.java", "token\n");
+        let out = Grep
+            .run(&rig.ctx(), &args(r#"{"pattern":"token"}"#))
+            .unwrap();
+        assert_eq!(out, "/work/Main.java:1:token");
     }
 
     #[test]
