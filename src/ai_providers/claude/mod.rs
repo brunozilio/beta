@@ -100,6 +100,7 @@ impl Provider for Claude {
             tier_models: vec![
                 ("main", "claude-opus-5-5"),
                 ("plan", "claude-opus-5-5"),
+                ("execute", "claude-sonnet-5-5"),
                 ("explore", "claude-haiku-5-5"),
                 ("small", "claude-haiku-5-5"),
                 ("background", "claude-haiku-5-5"),

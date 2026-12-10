@@ -1,6 +1,7 @@
 mod explore;
 mod fork;
 mod general_purpose;
+mod implementer;
 mod main;
 mod plan;
 mod quality_reviewer;
@@ -14,6 +15,7 @@ pub fn all() -> Vec<Box<dyn Agent>> {
         Box::new(main::Main),
         Box::new(explore::Explore),
         Box::new(plan::Plan),
+        Box::new(implementer::Implementer),
         Box::new(general_purpose::GeneralPurpose),
         Box::new(fork::Fork),
         Box::new(spec_reviewer::SpecReviewer),
@@ -39,6 +41,14 @@ mod tests {
                 .iter()
                 .all(|a| !a.instructions().is_empty() && !a.description().is_empty())
         );
+    }
+
+    #[test]
+    fn the_main_agent_comes_first_so_the_implementer_is_among_its_helpers() {
+        let agents = all();
+        assert_eq!(agents[0].name(), "main");
+        let helpers: Vec<&str> = agents[1..].iter().map(|agent| agent.name()).collect();
+        assert!(helpers.contains(&"implementer"), "{helpers:?}");
     }
 
     #[test]

@@ -34,6 +34,10 @@ impl Agent for Plan {
     fn read_only(&self) -> bool {
         true
     }
+
+    fn effort(&self) -> Option<&'static str> {
+        Some("high")
+    }
 }
 
 #[cfg(test)]
@@ -43,6 +47,7 @@ mod tests {
     #[test]
     fn is_read_only_and_ends_with_the_critical_files() {
         assert!(Plan.read_only());
+        assert_eq!(Plan.effort(), Some("high"));
         assert_eq!(Plan.tools(), Some(TOOLS));
         assert!(Plan.instructions().contains("reuse"));
         assert!(Plan.instructions().ends_with("one path per line."));
