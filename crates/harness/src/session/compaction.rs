@@ -13,6 +13,7 @@ impl<'a> Session<'a> {
             budget: self.budget(),
             focus: Some(focus),
             texts: &texts,
+            shared: true,
         };
         let mut messages = std::mem::take(&mut self.messages);
         let done = self.with_engine(|engine| shrunk(engine, &mut messages, &plan));
@@ -31,7 +32,21 @@ pub(super) fn shrunk(
     messages: &mut Vec<Message>,
     plan: &Plan,
 ) -> Result<bool, Refusal> {
-    compact::shrink(messages, plan, &mut |prompt| engine.summarize(prompt))
+    if plan.shared {
+        let shared = compact::shrink(messages, plan, &mut |history, instructions| {
+            engine.summarize_shared(history, instructions)
+        });
+        if shared.is_ok() {
+            return shared;
+        }
+    }
+    let rendered = Plan {
+        shared: false,
+        ..*plan
+    };
+    compact::shrink(messages, &rendered, &mut |_, transcript| {
+        engine.summarize(transcript)
+    })
 }
 
 pub(super) fn fitted(
@@ -39,12 +54,14 @@ pub(super) fn fitted(
     messages: &mut Vec<Message>,
     room: &Room,
     note: &str,
+    shared: bool,
 ) -> bool {
     let plan = Plan {
         keep: room.keep,
         budget: room.budget,
         focus: None,
         texts: &engine.parts.prompts,
+        shared,
     };
     let front = engine.host.front;
     match shrunk(engine, messages, &plan) {

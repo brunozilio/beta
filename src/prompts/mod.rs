@@ -11,6 +11,7 @@ pub fn standard() -> Prompts {
         forked: conversation::FORKED,
         read_only: conversation::READ_ONLY,
         aside: conversation::ASIDE,
+        aside_tools: conversation::ASIDE_TOOLS,
         woken: conversation::WOKEN,
         full: conversation::FULL,
         overflowed: conversation::OVERFLOWED,

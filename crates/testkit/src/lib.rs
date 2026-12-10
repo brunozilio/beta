@@ -589,6 +589,14 @@ impl Provider for Lines {
                 "system".to_string(),
                 Value::String(input.turn.system.clone()),
             ),
+            (
+                "conversation".to_string(),
+                Value::String(input.turn.conversation.clone()),
+            ),
+            (
+                "cache".to_string(),
+                Value::String(format!("{:?}", input.turn.cache())),
+            ),
         ]);
         Ok(Request {
             url: format!("{}/turn", input.base),

@@ -131,7 +131,7 @@ fn text_of(blocks: &[Block]) -> String {
 }
 
 impl Job<'_> {
-    fn turn(&self, messages: &[Message]) -> Turn {
+    pub fn turn(&self, messages: &[Message]) -> Turn {
         let spec = |tool: &&dyn Tool| ToolSpec {
             name: tool.name().to_string(),
             description: tool.description().to_string(),

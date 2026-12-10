@@ -1133,8 +1133,19 @@ fn cancelling_ends_the_turn_without_an_error() {
     assert!(outcome.cancelled && world.bench.requests().is_empty());
 }
 
+fn field(request: &str, key: &str) -> String {
+    let body = json::parse(request).unwrap();
+    body.get(key).cloned().unwrap_or(Value::Null).to_json()
+}
+
+fn same_prefix(main: &str, side: &str) {
+    for key in ["tools", "system", "conversation", "cache"] {
+        assert_eq!(field(main, key), field(side, key), "{key}");
+    }
+}
+
 #[test]
-fn a_side_question_is_answered_without_tools_and_leaves_the_conversation_alone() {
+fn a_side_question_is_sent_on_the_main_prefix_and_leaves_the_conversation_alone() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -1147,11 +1158,44 @@ fn a_side_question_is_answered_without_tools_and_leaves_the_conversation_alone()
     let outcome = session.aside("what is this file?").unwrap();
     assert_eq!(outcome.text, "an aside");
     assert_eq!(session.messages(), before);
-    let sent = &world.bench.requests()[1];
-    assert!(
-        sent.contains("\"messages\":3") && sent.contains("\"tools\":[]"),
-        "{sent}"
+    let requests = world.bench.requests();
+    assert!(requests[1].contains("\"messages\":3"), "{}", requests[1]);
+    same_prefix(&requests[0], &requests[1]);
+    assert_eq!(
+        field(&requests[1], "conversation"),
+        format!("\"{}\"", session.id())
     );
+    assert_eq!(field(&requests[1], "cache"), "\"Long\"");
+}
+
+#[test]
+fn a_side_question_is_never_told_it_was_handed_a_task_by_another_agent() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.aside("why?").unwrap();
+    let system = field(&world.bench.requests()[0], "system");
+    assert!(!system.contains(PROMPTS.delegated), "{system}");
+}
+
+#[test]
+fn a_tool_a_side_question_calls_is_never_run_and_the_answer_ends_there() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    let outcome = session.aside("write it").unwrap();
+    assert_eq!(outcome.text, PROMPTS.aside_tools);
+    assert_eq!(world.screen.notes(), vec![PROMPTS.aside_tools.to_string()]);
+    world.bench.answer(
+        200,
+        &["{\"text\":\"I would look\"}\n{\"call\":\"look\",\"input\":{}}\n{\"done\":true}\n"],
+    );
+    assert_eq!(session.aside("look").unwrap().text, "I would look");
+    assert_eq!(world.bench.requests().len(), 2);
+    assert!(world.disk.read("/work/a.txt").is_err());
+    assert!(session.messages().is_empty());
 }
 
 #[test]
@@ -1278,6 +1322,9 @@ fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
     assert_eq!(outcome.text, "done");
     assert!(summarized(&session));
     assert_eq!(session.messages().len(), 4);
+    let transcript = &world.bench.requests()[2];
+    assert_eq!(field(transcript, "tools"), "[]");
+    assert_eq!(field(transcript, "system"), "\"summarizer text\"");
     assert!(
         world
             .screen
@@ -1306,8 +1353,10 @@ fn a_nearly_full_window_is_compacted_before_the_next_message() {
     world.done();
     session.send("second", None).unwrap();
     assert!(summarized(&session));
-    assert_eq!(world.bench.requests().len(), 3);
-    assert!(world.bench.requests()[1].contains("\"tools\":[]"));
+    let requests = world.bench.requests();
+    assert_eq!(requests.len(), 3);
+    same_prefix(&requests[0], &requests[1]);
+    assert!(requests[1].contains("\"messages\":3"), "{}", requests[1]);
     assert!(
         world
             .screen
@@ -1378,6 +1427,26 @@ fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resum
 }
 
 #[test]
+fn a_compaction_whose_shared_call_asks_for_a_tool_summarizes_the_transcript_instead() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.done();
+    session.send("second", None).unwrap();
+    world.call("note", r#"{"path":"a.txt"}"#);
+    summary(&world);
+    assert_eq!(session.compact(""), Ok(true));
+    assert!(summarized(&session));
+    let requests = world.bench.requests();
+    assert_eq!(requests.len(), 4);
+    same_prefix(&requests[0], &requests[2]);
+    assert_eq!(field(&requests[3], "tools"), "[]");
+    assert!(world.disk.read("/work/a.txt").is_err());
+}
+
+#[test]
 fn a_failed_compaction_leaves_the_conversation_as_it_was() {
     let world = World::default();
     let host = world.host();
@@ -1393,7 +1462,14 @@ fn a_failed_compaction_leaves_the_conversation_as_it_was() {
     world
         .bench
         .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"  \"}\n{\"done\":true}\n"]);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
     assert!(session.compact("").is_err());
+    assert_eq!(world.bench.requests().len(), 6);
     assert_eq!(session.messages(), before);
 }
 
