@@ -5,6 +5,8 @@ mod preset;
 pub mod server;
 mod signin;
 
+pub use catalog::secrets;
+
 use crate::app::App;
 use builtin::tools::connector::Service;
 use builtin::tools::connector::grant;

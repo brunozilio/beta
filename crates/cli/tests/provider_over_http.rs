@@ -112,7 +112,7 @@ mod tests {
             "{{\"model\":\"claude:claude-test\",\"providers\":{{\"claude\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
         );
         std::fs::write(home.join("config.json"), config).unwrap();
-        let machine = local::Machine::new();
+        let machine = local::Machine::new(Vec::new());
         let heard = Heard::default();
         let store = builtin::store::JsonFiles {
             files: &machine.files,

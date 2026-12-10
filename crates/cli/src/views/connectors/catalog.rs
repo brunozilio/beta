@@ -138,9 +138,30 @@ pub fn find(name: &str) -> Option<&'static Preset> {
     CATALOG.iter().find(|each| each.name == name)
 }
 
+pub fn secrets() -> Vec<&'static str> {
+    let named = CATALOG.iter().flat_map(|each| [each.token, each.user]);
+    let headers = CATALOG.iter().flat_map(|each| each.headers.iter());
+    let headers = headers.filter_map(|(_, value)| value.strip_prefix('$'));
+    named
+        .chain(headers)
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::CATALOG;
+    use super::{CATALOG, secrets};
+
+    #[test]
+    fn the_secrets_are_every_variable_a_preset_reads() {
+        let all = secrets();
+        assert!(
+            ["JIRA_TOKEN", "JIRA_USER", "DD_APP_KEY"]
+                .iter()
+                .all(|name| all.contains(name))
+        );
+        assert!(!all.contains(&""));
+    }
 
     #[test]
     fn every_preset_names_its_token_variable_a_probe_and_how_to_call_the_service() {

@@ -59,6 +59,17 @@ fn headers(
     Ok(extra)
 }
 
+pub fn variables(value: &Value) -> Vec<String> {
+    let named = ["token", "user"].map(|key| field(value, key));
+    let headers = value.get("headers").and_then(Value::as_object);
+    let headers = headers.unwrap_or_default().iter();
+    let headers = headers.filter_map(|(_, given)| given.as_str()?.strip_prefix('$'));
+    let all = named.into_iter().chain(headers);
+    all.filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 pub fn service(
     value: &Value,
     variable: &dyn Fn(&str) -> Option<String>,
@@ -157,6 +168,21 @@ mod tests {
                 .unwrap_err()
                 .contains("ZEPHYR_TOKEN")
         );
+    }
+
+    #[test]
+    fn an_entry_names_every_variable_it_reads_its_secrets_from() {
+        let entry = json::parse(
+            r#"{"name":"vc","url":"https://v.test","token":"VC_KEY","user":"VC_ID",
+            "headers":{"X-Team":"core","X-Key":"$VC_HEADER"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            super::variables(&entry),
+            vec!["VC_KEY", "VC_ID", "VC_HEADER"]
+        );
+        let open = json::parse(r#"{"name":"open","url":"http://localhost:1"}"#).unwrap();
+        assert!(super::variables(&open).is_empty());
     }
 
     #[test]

@@ -14,27 +14,39 @@ const MERGE: &str = "exec 2>&1; eval \"$1\"";
 #[derive(Default)]
 pub struct Shell {
     jobs: Jobs,
+    environment: Vec<(String, String)>,
 }
 
-fn spawn(command: &str, folder: &str, env: &[(&str, &str)]) -> Result<Child, String> {
-    if command.trim().is_empty() || command.contains('\0') {
-        return Err("the command is empty or has a NUL byte; give a command line".to_string());
+impl Shell {
+    pub fn new(environment: Vec<(String, String)>) -> Shell {
+        Shell {
+            jobs: Jobs::default(),
+            environment,
+        }
     }
-    if !Path::new(folder).is_dir() {
-        return Err(format!(
-            "{folder} is not a folder; run the command in an existing folder"
-        ));
+
+    fn spawn(&self, command: &str, folder: &str, env: &[(&str, &str)]) -> Result<Child, String> {
+        if command.trim().is_empty() || command.contains('\0') {
+            return Err("the command is empty or has a NUL byte; give a command line".to_string());
+        }
+        if !Path::new(folder).is_dir() {
+            return Err(format!(
+                "{folder} is not a folder; run the command in an existing folder"
+            ));
+        }
+        Command::new("/bin/sh")
+            .args(["-c", MERGE, "sh", command])
+            .current_dir(folder)
+            .env_clear()
+            .envs(self.environment.iter().cloned())
+            .envs(env.iter().copied())
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()
+            .map_err(|error| format!("could not start sh: {error}; check that sh is installed"))
     }
-    Command::new("sh")
-        .args(["-c", MERGE, "sh", command])
-        .current_dir(folder)
-        .envs(env.iter().copied())
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
-        .map_err(|error| format!("could not start sh: {error}; check that sh is installed"))
 }
 
 pub(crate) fn kill_group(child: &mut Child) {
@@ -78,7 +90,7 @@ impl ports::Shell for Shell {
         timeout_ms: u64,
         env: &[(&str, &str)],
     ) -> Result<Output, String> {
-        let mut child = spawn(command, folder, env)?;
+        let mut child = self.spawn(command, folder, env)?;
         let reader = collect(&mut child)?;
         let status = wait(&mut child, timeout_ms);
         if status.is_none() {
@@ -98,7 +110,7 @@ impl ports::Shell for Shell {
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
-        self.jobs.add(command, spawn(command, folder, &[])?)
+        self.jobs.add(command, self.spawn(command, folder, &[])?)
     }
 
     fn read(&self, id: &str) -> Result<Progress, String> {
@@ -149,6 +161,18 @@ mod tests {
             )
             .unwrap();
         assert_eq!(out.text, "/tmp/it's here.json");
+    }
+
+    #[test]
+    fn a_command_gets_only_the_environment_it_was_given() {
+        let folder = Folder::new("shell-cleared");
+        let given = vec![("BETA_KEPT".to_string(), "yes".to_string())];
+        let shell = Shell::new(given);
+        let line = "printf '%s/%s' \"$BETA_KEPT\" \"${HOME:-none}\"";
+        let out = shell.run(line, &folder.text(), 5000).unwrap();
+        assert_eq!(out.text, "yes/none");
+        let id = shell.start(line, &folder.text()).unwrap();
+        assert_eq!(settled(&shell, &id).text, "yes/none");
     }
 
     #[test]
