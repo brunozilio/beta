@@ -35,11 +35,9 @@ pub fn passed(
 ) -> Result<Vec<(String, String)>, String> {
     let added = added(config)?;
     let listed = config.get("connectors").and_then(Value::as_array);
-    let mut secrets: Vec<String> = listed
-        .unwrap_or_default()
-        .iter()
-        .flat_map(connector::variables)
-        .collect();
+    let telemetry = config.get("telemetry").into_iter();
+    let entries = listed.unwrap_or_default().iter().chain(telemetry);
+    let mut secrets: Vec<String> = entries.flat_map(connector::variables).collect();
     secrets.extend(withheld.iter().map(|name| name.to_string()));
     let allowed = |name: &str| {
         let mut patterns = PASSED
@@ -140,6 +138,14 @@ mod tests {
         ];
         let kept = names(config, &["JIRA_SITE"], &variables);
         assert_eq!(kept, vec!["MAVEN_OPTS", "PATH"]);
+    }
+
+    #[test]
+    fn a_telemetry_header_secret_never_reaches_a_command_even_when_allowed() {
+        let config = r#"{"environment":["DD_*"],
+            "telemetry":{"endpoint":"http://localhost:4318","headers":{"dd-api-key":"$DD_API_KEY"}}}"#;
+        let kept = names(config, &[], &["DD_API_KEY", "DD_SITE"]);
+        assert_eq!(kept, vec!["DD_SITE"]);
     }
 
     #[test]
