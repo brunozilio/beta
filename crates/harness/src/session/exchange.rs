@@ -60,6 +60,8 @@ impl<'a> Session<'a> {
             model: self.models.iter().find(|model| model.id == chosen),
             model_id,
             models: &self.models,
+            small: &self.saved.small_model,
+            large: &self.saved.large_model,
             effort: effort_of(&self.saved),
             style: self.parts.style(&self.saved.style),
             conversation: &self.id,

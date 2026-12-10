@@ -193,3 +193,33 @@ fn exit_ends_the_session_and_nothing_else_asks_to_leave() {
     });
     assert_eq!(left, (false, true));
 }
+
+#[test]
+fn the_small_and_large_models_are_chosen_by_name_and_off_returns_to_the_provider_default() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/model small mock:demo",
+            "/model large mock:demo",
+            "/model large off",
+            "/model small nobody:x",
+        ],
+    );
+    all_ok(&results[..3]);
+    assert!(results[3].as_ref().unwrap_err().contains("use one of"));
+    let shown = world.sink.text();
+    assert!(
+        shown.contains("The small model is now mock:demo"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("The large model is now provider default"),
+        "{shown}"
+    );
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        saved.contains("\"small_model\":\"mock:demo\"") && saved.contains("\"large_model\":\"\"")
+    );
+}

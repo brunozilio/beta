@@ -91,6 +91,8 @@ pub struct Engine<'a> {
     pub model: Option<&'a Model>,
     pub model_id: &'a str,
     pub models: &'a [Model],
+    pub small: &'a str,
+    pub large: &'a str,
     pub effort: &'a str,
     pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
@@ -137,8 +139,25 @@ impl Engine<'_> {
         letters.iter().map(|letter| letter.note()).collect()
     }
 
+    fn chosen<'s>(&'s self, provider: &str, id: &'s str) -> Option<(Option<&'s Model>, &'s str)> {
+        let (owner, bare) = id.split_once(':')?;
+        if owner != provider || bare.is_empty() {
+            return None;
+        }
+        let listed = self.models.iter().find(|model| model.id == id);
+        Some((listed, listed.map_or(bare, |model| model.bare_id())))
+    }
+
     pub(crate) fn model_for(&self, tier: Option<&str>) -> (Option<&Model>, &str) {
         let provider = self.provider.info().id;
+        let chosen = match tier {
+            Some("small" | "explore") => self.small,
+            Some("plan") => self.large,
+            _ => "",
+        };
+        if let Some(found) = self.chosen(provider, chosen) {
+            return found;
+        }
         let routing = self.provider.routing();
         let wanted = tier.and_then(|tier| {
             let found = routing.tier_models.iter().find(|(name, _)| *name == tier);

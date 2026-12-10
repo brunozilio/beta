@@ -1406,3 +1406,39 @@ fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
         ]
     );
 }
+
+#[test]
+fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.set_role_model("small", "nowhere:m").is_err());
+    assert!(session.set_role_model("huge", "lines:m9").is_err());
+    session.set_role_model("small", "lines:m9").unwrap();
+    assert_eq!(session.role_model("small"), "lines:m9");
+    assert!(
+        world
+            .disk
+            .read(CONFIG)
+            .unwrap()
+            .contains("\"small_model\":\"lines:m9\"")
+    );
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("check", None).unwrap();
+    assert!(world.bench.requests()[1].contains("\"model\":\"m9\""));
+    session.set_role_model("small", "listed:m2").unwrap();
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("again", None).unwrap();
+    let inner = &world.bench.requests()[4];
+    assert!(inner.contains("\"model\":\"m1\""), "{inner}");
+}

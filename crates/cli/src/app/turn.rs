@@ -1,6 +1,6 @@
 use super::{App, POLL};
 use crate::screen::{Screen, Ui, lock};
-use harness::{Outcome, Session};
+use harness::{Insight, Outcome, Session};
 use sdk::{Block, Kind, Refusal, Role};
 use std::collections::VecDeque;
 use std::io::Write;
@@ -14,21 +14,26 @@ const NOTHING_TO_COMPACT: &str = "There is nothing to compact yet.";
 
 impl<'a, W: Write + Send> App<'a, W> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
-        let first = self.session.messages().is_empty();
-        self.run(|session| session.send(text, extra))?;
-        if !self.interactive {
-            return Ok(());
+        let interactive = self.interactive;
+        let mut later = Later::default();
+        self.run(|session| {
+            let first = session.messages().is_empty();
+            let outcome = session.send(text, extra)?;
+            if interactive && !outcome.cancelled {
+                later = afterwards(session, first);
+            }
+            Ok(outcome)
+        })?;
+        if let Some(insight) = later.insight {
+            self.screen.notice(&format!(
+                "{} · {}  /learn reads more, /learn known if you know it",
+                insight.tag, insight.learn
+            ))?;
         }
-        if first {
-            let _ = self.session.name(None);
+        match later.next {
+            Some(next) => lock(&self.ui).suggest(&next),
+            None => Ok(()),
         }
-        self.observe()?;
-        if self.session.suggesting()
-            && let Ok(Some(next)) = self.session.suggest()
-        {
-            lock(&self.ui).suggest(&next)?;
-        }
-        Ok(())
     }
 
     pub fn compact(&mut self, focus: &str) -> Result<(), String> {
@@ -89,23 +94,29 @@ impl<'a, W: Write + Send> App<'a, W> {
 
 const INSIGHT_EVERY: usize = 3;
 
-impl<W: Write + Send> App<'_, W> {
-    fn observe(&mut self) -> Result<(), String> {
-        let asked = self.session.messages().iter().filter(|message| {
-            let mut blocks = message.blocks.iter();
-            message.role == Role::User && blocks.any(|block| matches!(block, Block::Text(_)))
-        });
-        if !self.session.insightful() || !asked.count().is_multiple_of(INSIGHT_EVERY) {
-            return Ok(());
-        }
-        match self.session.insight() {
-            Ok(Some(insight)) => self.screen.notice(&format!(
-                "{} · {}  /learn reads more, /learn known if you know it",
-                insight.tag, insight.learn
-            )),
-            _ => Ok(()),
-        }
+#[derive(Default)]
+struct Later {
+    insight: Option<Insight>,
+    next: Option<String>,
+}
+
+fn afterwards(session: &mut Session, first: bool) -> Later {
+    if first {
+        let _ = session.name(None);
     }
+    let asked = session.messages().iter().filter(|message| {
+        let mut blocks = message.blocks.iter();
+        message.role == Role::User && blocks.any(|block| matches!(block, Block::Text(_)))
+    });
+    let due = asked.count().is_multiple_of(INSIGHT_EVERY);
+    let insight = (session.insightful() && due)
+        .then(|| session.insight().ok().flatten())
+        .flatten();
+    let next = session
+        .suggesting()
+        .then(|| session.suggest().ok().flatten())
+        .flatten();
+    Later { insight, next }
 }
 
 fn advice(refusal: &Refusal) -> String {
