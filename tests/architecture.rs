@@ -61,7 +61,6 @@ const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflo
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
 const TEST_ONLY_FOLDER: &str = "crates/testkit/";
-const OVERSIZED: [&str; 0] = [];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -456,24 +455,10 @@ fn no_production_file_grows_past_the_line_limit() {
         .iter()
         .filter(|path| !test_only(path) && production_lines(path) > FILE_LINES)
         .map(|path| relative(path))
-        .filter(|path| !OVERSIZED.contains(&path.as_str()))
         .collect();
     assert!(
         oversized.is_empty(),
         "split each file into modules of one responsibility, at most {FILE_LINES} lines before the tests: {oversized:?}"
-    );
-}
-
-#[test]
-fn the_oversized_list_only_shrinks() {
-    let settled: Vec<&str> = OVERSIZED
-        .iter()
-        .copied()
-        .filter(|file| production_lines(&root().join(file)) <= FILE_LINES)
-        .collect();
-    assert!(
-        settled.is_empty(),
-        "remove these files from OVERSIZED, they fit the limit now: {settled:?}"
     );
 }
 
