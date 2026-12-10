@@ -23,17 +23,11 @@ pub struct Machine {
     pub callback: callback::Callback,
 }
 
-impl Default for Machine {
-    fn default() -> Self {
-        Machine::new()
-    }
-}
-
 impl Machine {
-    pub fn new() -> Self {
+    pub fn new(environment: Vec<(String, String)>) -> Self {
         Machine {
             files: files::Files,
-            shell: shell::Shell::default(),
+            shell: shell::Shell::new(environment),
             http: http::Http,
             clock: clock::Clock,
             random: random::Random,
@@ -66,7 +60,7 @@ mod tests {
 
     #[test]
     fn a_machine_offers_every_port() {
-        let machine = Machine::new();
+        let machine = Machine::new(Vec::new());
         let _: &dyn ports::Files = &machine.files;
         let _: &dyn ports::Shell = &machine.shell;
         let _: &dyn ports::Http = &machine.http;

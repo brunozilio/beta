@@ -15,7 +15,7 @@ use json::Value;
 use sdk::Tool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-pub use config::{load, service};
+pub use config::{load, service, variables};
 pub use veracode::Keys;
 pub use wire::{Wire, offered, reach};
 

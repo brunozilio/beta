@@ -3,7 +3,7 @@ use crate::screen::{Announced, Screen};
 use builtin::tools::connector;
 use harness::{Host, Parts, Session};
 use sdk::Platform;
-use sdk::ports::Files;
+use sdk::ports::{Files, Store};
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -47,6 +47,22 @@ pub fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
         .collect()
 }
 
+pub fn environment(
+    store: &dyn Store,
+    variables: Vec<(String, String)>,
+) -> Result<Vec<(String, String)>, String> {
+    let value = store.config()?.unwrap_or(json::Value::Null);
+    let withheld = crate::views::connectors::secrets();
+    builtin::tools::environment::passed(&value, &withheld, variables)
+}
+
+fn variables() -> Vec<(String, String)> {
+    let all = env::vars_os();
+    let text =
+        all.filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
+    text.collect()
+}
+
 pub fn run() -> Result<(), String> {
     sys::brand::detect();
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
@@ -54,16 +70,16 @@ pub fn run() -> Result<(), String> {
     local::private_folder(Path::new(&home))?;
     let root = env::current_dir()
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
-    let machine = local::Machine::new();
+    let store = builtin::store::JsonFiles {
+        files: &local::files::Files,
+        home: home.clone(),
+    };
+    let machine = local::Machine::new(environment(&store, variables())?);
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
-    };
-    let store = builtin::store::JsonFiles {
-        files: &machine.files,
-        home: home.clone(),
     };
     let host = Host {
         files: &machine.files,
@@ -95,4 +111,40 @@ pub fn run() -> Result<(), String> {
     let mut app = App::new(ui, &screen, &host, (session, services), interactive);
     app.welcome(&host.root)?;
     app.repl()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::environment;
+    use sdk::ports::Shell;
+    use testkit::Shelf;
+
+    #[test]
+    fn a_connector_token_never_reaches_a_command_and_an_allowed_variable_does() {
+        let store = Shelf::default();
+        store.configure(
+            r#"{"environment":["JIRA_TOKEN","MAVEN_OPTS"],
+            "connectors":[{"name":"jira","url":"https://jira.test","token":"JIRA_TOKEN"}]}"#,
+        );
+        let variables = vec![
+            ("JIRA_TOKEN".to_string(), "s3cret".to_string()),
+            ("MAVEN_OPTS".to_string(), "-Xmx1g".to_string()),
+        ];
+        let passed = environment(&store, variables).unwrap();
+        let shell = local::shell::Shell::new(passed);
+        let folder = std::env::temp_dir().to_string_lossy().into_owned();
+        let out = shell.run("env", &folder, 5000).unwrap();
+        assert!(out.text.contains("MAVEN_OPTS=-Xmx1g"));
+        assert!(!out.text.contains("s3cret") && !out.text.contains("JIRA_TOKEN"));
+    }
+
+    #[test]
+    fn without_a_configuration_only_the_defaults_pass() {
+        let variables = vec![
+            ("PATH".to_string(), "/bin".to_string()),
+            ("BETA_HOME".to_string(), "/tmp/beta".to_string()),
+        ];
+        let passed = environment(&Shelf::default(), variables).unwrap();
+        assert_eq!(passed, vec![("PATH".to_string(), "/bin".to_string())]);
+    }
 }

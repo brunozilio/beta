@@ -4,6 +4,7 @@ mod background;
 mod bash;
 pub mod connector;
 mod edit_file;
+pub mod environment;
 mod grep;
 mod list_files;
 mod read_file;

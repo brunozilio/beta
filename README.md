@@ -133,6 +133,8 @@ Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector
 
 O agente tem três ferramentas: `connector_get`, que só lê (lista os conectores, lista as ferramentas de um servidor MCP, ou faz um GET num serviço REST), `connector_post`, que cria ou altera num serviço REST com POST ou PUT, e `connector_call`, que roda uma ferramenta de um servidor MCP. As duas últimas passam pelo modo de permissão como qualquer mudança. Num serviço REST o caminho é sempre relativo ao serviço, e num servidor MCP a chamada vai sempre para o endereço do conector: o agente não consegue apontar a credencial para outro lugar.
 
+Os comandos que o agente roda (`bash`, `bash_background`, os hooks e o `!`) não herdam o ambiente do `beta`: recebem só `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`, `LC_*`, `TERM`, `TMPDIR`, `TZ`, `SSH_AUTH_SOCK`, `JAVA_HOME`, `MAVEN_HOME`, `MAVEN_OPTS`, `GRADLE_USER_HOME`, `VIRTUAL_ENV`, `PYENV_ROOT`, `NVM_DIR`, `NODE_EXTRA_CA_CERTS`, `AWS_PROFILE`, `AWS_REGION`, `AWS_DEFAULT_REGION` e `GH_HOST`. Para passar outras, liste os nomes (ou um prefixo terminado em `*`) em `"environment"` no `~/.beta/config.json`, por exemplo `"environment": ["HTTPS_PROXY", "NPM_CONFIG_*"]`. Uma variável que um conector usa (`token`, `user`, `$NOME` em `headers`, e as dos serviços conhecidos) nunca chega a um comando, mesmo listada: assim um `env` não põe um token na conversa.
+
 ## Browser
 
 O agente pode usar o seu Chrome para validar uma mudança de tela como uma pessoa faria: abrir a página, seguir os passos do cenário, ler a página, o console e a rede, e tirar screenshots. Ele trabalha num grupo de abas próprio, com os seus logins.
