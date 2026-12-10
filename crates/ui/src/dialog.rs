@@ -7,7 +7,7 @@ const PICK_FOOTER: &str = "enter to select · ↑↓ · 1-9 or letter · esc to 
 const SEARCH_FOOTER: &str = "type to search · enter · ↑↓ · esc to cancel";
 const MULTI_FOOTER: &str = "space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel";
 const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
-const FIELD_FOOTER: &str = "type your answer · enter to submit · esc to cancel";
+const FIELD_FOOTER: &str = "type your answer · ←→ to move · enter to submit · esc to cancel";
 const PANEL_FOOTER: &str = "esc to close";
 const PANEL_CHROME: usize = 3;
 const PANEL_PAGE: usize = 10;
@@ -28,6 +28,7 @@ pub struct Dialog {
     pub panel: bool,
     pub scroll: usize,
     pub secret: bool,
+    caret: usize,
 }
 
 impl Dialog {
@@ -45,6 +46,7 @@ impl Dialog {
             panel: false,
             scroll: 0,
             secret: false,
+            caret: 0,
         }
     }
 
@@ -111,11 +113,30 @@ impl Dialog {
         let typing = self.on_other();
         match key {
             Key::Text(text) | Key::Paste(text) if typing => {
-                self.typed.as_mut()?.push_str(&text.replace('\n', " "));
+                let (text, at) = (text.replace('\n', " "), self.at(self.caret));
+                self.typed.as_mut()?.insert_str(at, &text);
+                self.caret += text.chars().count();
                 Some(None)
             }
-            Key::Backspace if typing => {
-                self.typed.as_mut()?.pop();
+            Key::Backspace if typing && self.caret > 0 => {
+                self.caret -= 1;
+                let at = self.at(self.caret);
+                self.typed.as_mut()?.remove(at);
+                Some(None)
+            }
+            Key::Delete if typing && self.caret < self.length() => {
+                let at = self.at(self.caret);
+                self.typed.as_mut()?.remove(at);
+                Some(None)
+            }
+            Key::Backspace | Key::Delete if typing => Some(None),
+            Key::Left | Key::Right | Key::Home | Key::End if typing => {
+                self.caret = match key {
+                    Key::Left => self.caret.saturating_sub(1),
+                    Key::Right => (self.caret + 1).min(self.length()),
+                    Key::Home => 0,
+                    _ => self.length(),
+                };
                 Some(None)
             }
             Key::Text(text) if text == " " && self.marked.is_some() => {
@@ -126,6 +147,23 @@ impl Dialog {
             Key::Enter => Some((!self.picked().is_empty()).then_some(Some(self.selected))),
             _ => None,
         }
+    }
+
+    fn length(&self) -> usize {
+        self.typed
+            .as_deref()
+            .map_or(0, |typed| typed.chars().count())
+    }
+
+    fn at(&self, caret: usize) -> usize {
+        let typed = self.typed.as_deref().unwrap_or("");
+        let found = typed.char_indices().nth(caret);
+        found.map_or(typed.len(), |(at, _)| at)
+    }
+
+    fn shown(&self, typed: &str) -> String {
+        let at = self.at(self.caret);
+        format!("{}▏{}", &typed[..at], &typed[at..])
     }
 
     fn jump(&mut self, index: usize) -> Answer {
@@ -371,13 +409,15 @@ impl Dialog {
                 format!("{OTHER} (type your answer)")
             }
             Some(typed) if self.secret => {
-                format!("{}▏", "•".repeat(typed.chars().count()))
+                let hidden = "•".repeat(typed.chars().count());
+                let at = "•".len() * self.caret.min(self.length());
+                format!("{}▏{}", &hidden[..at], &hidden[at..])
             }
-            Some(typed) if self.field() => format!("{typed}▏"),
-            Some(typed) if index + 1 == self.choices.len() => {
-                let cursor = if selected { "▏" } else { "" };
-                format!("{OTHER}: {typed}{cursor}")
+            Some(typed) if self.field() => self.shown(typed),
+            Some(typed) if index + 1 == self.choices.len() && selected => {
+                format!("{OTHER}: {}", self.shown(typed))
             }
+            Some(typed) if index + 1 == self.choices.len() => format!("{OTHER}: {typed}"),
             _ => self.choices[index].clone(),
         }
     }
@@ -602,5 +642,25 @@ mod tests {
         assert!(!drawn.contains("Other") && !drawn.contains("1."));
         assert!(drawn.contains("enter to submit") && !drawn.contains("↑↓"));
         assert_eq!(dialog.picked(), vec!["jira.test".to_string()]);
+    }
+
+    #[test]
+    fn the_arrows_move_inside_what_is_typed_so_a_slip_is_fixed_in_place() {
+        let mut dialog = Dialog::new("Address", &[], &[]).open_ended(&[], false);
+        dialog.answer(&Key::Text("jra.tést".to_string()));
+        for _ in 0..7 {
+            dialog.answer(&Key::Left);
+        }
+        dialog.answer(&Key::Text("i".to_string()));
+        dialog.answer(&Key::End);
+        dialog.answer(&Key::Backspace);
+        dialog.answer(&Key::Home);
+        dialog.answer(&Key::Left);
+        dialog.answer(&Key::Backspace);
+        dialog.answer(&Key::Delete);
+        dialog.answer(&Key::Right);
+        let drawn = dialog.lines(&Theme::new(Level::Plain), 60).join("\n");
+        assert!(drawn.contains("i▏ra.tés"), "{drawn}");
+        assert_eq!(dialog.picked(), vec!["ira.tés".to_string()]);
     }
 }
