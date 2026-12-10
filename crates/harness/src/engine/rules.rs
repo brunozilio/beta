@@ -1,7 +1,7 @@
 use super::Engine;
 use super::background::{UNVERIFIED_SERVER, unverified};
 use crate::codec::string;
-use crate::hooks::{self, Said, When};
+use crate::hooks::{Said, When};
 use json::Value;
 use runtime::Control;
 use sdk::{Attempt, Decision, Past};
@@ -42,7 +42,7 @@ impl Control for Rules<'_> {
             ("tool", string(attempt.tool)),
             ("args", attempt.args.clone()),
         ];
-        match hooks::run(engine, When::BeforeTool, Some(attempt.tool), fields) {
+        match engine.hooks(When::BeforeTool, Some(attempt.tool), fields) {
             Said::Blocked(reason) => Decision::Deny(reason),
             Said::Context(_) | Said::Quiet => decision,
         }
@@ -74,7 +74,7 @@ impl Control for Rules<'_> {
         if !self.main {
             return None;
         }
-        let said = match hooks::run(self.engine, When::AfterTool, Some(&tool), fields) {
+        let said = match self.engine.hooks(When::AfterTool, Some(&tool), fields) {
             Said::Blocked(said) | Said::Context(said) => vec![said],
             Said::Quiet => Vec::new(),
         };
@@ -97,12 +97,10 @@ impl Control for Rules<'_> {
         if self.stopped {
             return None;
         }
-        match hooks::run(
-            self.engine,
-            When::Stop,
-            None,
-            vec![("answer", string(text))],
-        ) {
+        match self
+            .engine
+            .hooks(When::Stop, None, vec![("answer", string(text))])
+        {
             Said::Blocked(reason) => {
                 self.stopped = true;
                 Some(reason)
