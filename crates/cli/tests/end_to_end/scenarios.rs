@@ -58,12 +58,17 @@ fn in_a_git_checkout_an_edit_outside_a_worktree_is_stopped_even_in_bypass_mode()
 #[test]
 fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
     let world = World::default();
-    for path in [
-        "/work/pay/.git/HEAD",
-        "/work/docs/readme.md",
-        "/work/tree/.git",
+    for (path, text) in [
+        ("/work/pay/.git/HEAD", ""),
+        ("/work/docs/readme.md", ""),
+        ("/work/tree/.git", ""),
+        ("/work/api/.git", "gitdir: ../.git/modules/api\n"),
+        (
+            "/work/copy/.git",
+            "gitdir: /work/.git/modules/api/worktrees/ABC-1\n",
+        ),
     ] {
-        world.disk.write(path, "").unwrap();
+        world.disk.write(path, text).unwrap();
     }
     let rails = builtin::hooks::guardrails::all(checkouts(&world.disk, "/work"), "/home/me");
     let names: Vec<&str> = rails.iter().map(|each| each.name()).collect();
@@ -85,6 +90,10 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
     assert!(!held("pay/.beta/worktrees/ABC-1/src/lib.rs"));
     assert!(!held("docs/readme.md"));
     assert!(!held("tree/src/lib.rs"));
+    assert!(held("api/src/Main.java"));
+    assert!(!held("api/.beta/worktrees/ABC-1/src/Main.java"));
+    assert!(!held("copy/src/Main.java"));
+    assert!(held("pay/.beta/settings.json"));
 }
 
 #[test]

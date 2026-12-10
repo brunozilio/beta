@@ -4,6 +4,14 @@ use sdk::{Attempt, Guardrail, Past};
 
 pub const HOME: &str = ".beta";
 pub const FOLDER: &str = ".beta/worktrees";
+pub const IGNORED: &str = "/*\n!/settings.json\n!/hooks\n!/skills\n!/agents\n";
+const CONFIG: [&str; 5] = [
+    "settings.json",
+    "settings.local.json",
+    "hooks",
+    "skills",
+    "agents",
+];
 const GIT: [&str; 8] = [
     "worktree",
     "fetch",
@@ -14,6 +22,7 @@ const GIT: [&str; 8] = [
     "rev-parse",
     "remote",
 ];
+const SUBMODULE: [&str; 2] = ["--init", "--recursive"];
 const SHELL: [char; 9] = [';', '&', '|', '<', '>', '$', '`', '\n', '\\'];
 
 pub struct Worktrees {
@@ -21,19 +30,39 @@ pub struct Worktrees {
 }
 
 fn plain_git(command: &str) -> bool {
-    let mut words = command.split_whitespace();
-    let git = words.next() == Some("git");
-    let known = words.next().is_some_and(|word| GIT.contains(&word));
-    git && known && !command.contains(SHELL) && !command.contains("--output")
+    if command.contains(SHELL) || command.contains("--output") {
+        return false;
+    }
+    let words: Vec<&str> = command.split_whitespace().collect();
+    match words.as_slice() {
+        ["git", "submodule", "status", ..] => true,
+        ["git", "submodule", "update", rest @ ..] => rest
+            .iter()
+            .all(|word| SUBMODULE.contains(word) || !word.starts_with('-')),
+        ["git", known, ..] => GIT.contains(known),
+        _ => false,
+    }
+}
+
+fn under(folder: &str, path: &str) -> bool {
+    path.starts_with(&format!("{folder}/"))
 }
 
 impl Worktrees {
     fn held(&self, path: &str) -> bool {
-        let under = |folder: &str, path: &str| path.starts_with(&format!("{folder}/"));
         let own = |checkout: &String| under(&format!("{checkout}/{HOME}"), path);
         let touches =
             |checkout: &String| path == checkout || under(checkout, path) || under(path, checkout);
         !self.checkouts.iter().any(own) && self.checkouts.iter().any(touches)
+    }
+
+    fn configures(&self, path: &str) -> bool {
+        self.checkouts.iter().any(|checkout| {
+            CONFIG.iter().any(|name| {
+                let kept = format!("{checkout}/{HOME}/{name}");
+                path == kept || under(&kept, path) || under(path, &kept)
+            })
+        })
     }
 }
 
@@ -54,11 +83,17 @@ impl Guardrail for Worktrees {
         if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
             let root = resolve(attempt.root, "");
             let place = paths.first().unwrap_or(&root);
-            if !self.held(place) || plain_git(command) {
+            let held = self.held(place) || self.configures(place);
+            if !held || plain_git(command) {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse or remote command runs; pass `folder` with the task's worktree ({FOLDER}/<task id>), after creating it with `git worktree add {FOLDER}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init command runs; pass `folder` with the task's worktree ({FOLDER}/<task id>), after creating it with `git worktree add {FOLDER}/<task id> -b <task id>`"
+            ));
+        }
+        if let Some(path) = paths.iter().find(|path| self.configures(path)) {
+            return Err(format!(
+                "{path} is the configuration of the harness in a main checkout (settings, hooks, skills, agents), which the agent never changes there; change it in a worktree ({FOLDER}/<task id>) and through a pull request, or ask the person"
             ));
         }
         match paths.iter().find(|path| self.held(path)) {
@@ -112,6 +147,24 @@ mod tests {
         assert!(edited("/work/app/.beta/worktrees/ABC-1/README.md").is_ok());
         assert!(edited("services/pay/.beta/worktrees/ABC-1/src/lib.rs").is_ok());
         assert!(edited(".beta/.gitignore").is_ok());
+        assert!(edited(".beta/worktrees/ABC-1/.beta/settings.json").is_ok());
+    }
+
+    #[test]
+    fn the_harness_configuration_of_a_main_checkout_is_never_edited_by_the_agent() {
+        for path in [
+            ".beta/settings.json",
+            ".beta/settings.local.json",
+            ".beta/hooks/check.sh",
+            ".beta/skills/spec/SKILL.md",
+            "services/pay/.beta/agents/reviewer.md",
+            ".beta/hooks",
+        ] {
+            let reason = edited(path).unwrap_err();
+            assert!(reason.contains("through a pull request"), "{path}");
+        }
+        assert!(ran("rm -rf hooks", Some(".beta")).is_err());
+        assert!(ran("chmod +x x.sh", Some(".beta/hooks")).is_err());
     }
 
     #[test]
@@ -151,6 +204,9 @@ mod tests {
             "git fetch",
             "git status",
             "git log --oneline -5",
+            "git submodule status",
+            "git submodule update --init",
+            "git submodule update --init --recursive pay-api",
         ] {
             assert!(ran(command, None).is_ok(), "{command}");
         }
@@ -163,6 +219,10 @@ mod tests {
             "git diff --output=src/main.rs",
             "git log $(rm x)",
             "gitx status",
+            "git submodule foreach rm -rf .",
+            "git submodule update --force",
+            "git submodule update --checkout --merge",
+            "git submodule deinit --all",
         ] {
             assert!(ran(command, None).is_err(), "{command}");
         }
