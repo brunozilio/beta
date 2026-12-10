@@ -47,11 +47,41 @@ fn a_phone_sees_the_list_and_opening_a_session_joins_it() {
     );
     router.phone_said(
         phone,
-        &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
+        &json::parse(r#"{"type":"open","session":"s1","columns":56,"rows":40}"#).unwrap(),
     );
     let joined = drain(&agent);
     assert_eq!(kinds(&joined), ["join"]);
     assert_eq!(whole(&joined[0], "phone"), Some(phone));
+    assert_eq!(whole(&joined[0], "columns"), Some(56));
+    assert_eq!(whole(&joined[0], "rows"), Some(40));
+}
+
+#[test]
+fn keys_and_sizes_reach_only_the_session_the_phone_has_open() {
+    let router = scratch();
+    let agent = register(&router, "s1", "terminal", "");
+    let (outbox, phone_inbox) = channel();
+    let phone = router.phone_link(outbox);
+    let keys = json::parse(r#"{"type":"keys","data":"hi\r"}"#).unwrap();
+    router.phone_said(phone, &keys);
+    assert_eq!(kinds(&drain(&phone_inbox)), ["sessions", "error"]);
+    router.phone_said(
+        phone,
+        &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
+    );
+    router.phone_said(phone, &keys);
+    router.phone_said(
+        phone,
+        &json::parse(r#"{"type":"size","columns":50,"rows":30}"#).unwrap(),
+    );
+    let got = drain(&agent);
+    assert_eq!(kinds(&got), ["join", "in", "in"]);
+    assert_eq!(text(got[1].get("body").unwrap(), "data"), "hi\r");
+    assert_eq!(kind(got[2].get("body").unwrap()), "size");
+    router.phone_said(phone, &json::parse(r#"{"type":"close"}"#).unwrap());
+    router.phone_said(phone, &keys);
+    assert_eq!(kinds(&drain(&agent)), ["leave"]);
+    assert_eq!(kinds(&drain(&phone_inbox)), ["error"]);
 }
 
 #[test]
@@ -70,10 +100,10 @@ fn session_output_reaches_only_the_phones_watching_it_and_names_the_session() {
     drain(&idle_inbox);
     router.agent_said(
         "s1",
-        &json::parse(r#"{"type":"out","to":null,"body":{"type":"busy","busy":true}}"#).unwrap(),
+        &json::parse(r#"{"type":"out","to":null,"body":{"type":"screen","data":"x"}}"#).unwrap(),
     );
     let got = drain(&watching_inbox);
-    assert_eq!(kinds(&got), ["busy"]);
+    assert_eq!(kinds(&got), ["screen"]);
     assert_eq!(text(&got[0], "session"), "s1");
     assert!(drain(&idle_inbox).is_empty());
 }

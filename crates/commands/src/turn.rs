@@ -11,7 +11,6 @@ impl<'a> App<'a> {
         let interactive = self.interactive;
         let headless = self.remote.headless();
         let mut later = Later::default();
-        self.remote.said(text);
         let host = self.host;
         let pictures = self.console.pictures();
         let kept = crate::pasted::keep(host.files, &host.root, host.clock.now_ms(), pictures);

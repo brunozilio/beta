@@ -10,17 +10,15 @@ const NO_REWIND: &str = "There is nothing to rewind.";
 const REWOUND: &str =
     "Rewound: your last message is back in the box. Files it changed stay as they are.";
 
-impl<W: Write + Send> Repl<'_, W> {
+impl<W: Write + Send + 'static> Repl<'_, W> {
     pub fn repl(&mut self) -> Result<(), String> {
         loop {
             let Some(text) = self.next_input()? else {
                 return Ok(());
             };
             if let Err(message) = commands::handle(&mut self.app, text.trim()) {
-                self.screen.remote.error(&message);
-                lock(&self.ui).print(&format!("error: {message}"))?;
+                self.screen.print(&format!("error: {message}"))?;
             }
-            self.screen.remote.handled();
             self.app
                 .remote
                 .status(commands::views::remote::status(&self.app));
@@ -31,43 +29,45 @@ impl<W: Write + Send> Repl<'_, W> {
     }
 
     fn next_input(&mut self) -> Result<Option<String>, String> {
-        let Some(queued) = self.screen.queued()? else {
+        let Some((who, queued)) = self.screen.queued()? else {
             return self.read();
         };
+        self.screen.command_from(who);
         if !commands::quiet(&queued) {
-            lock(&self.ui).print(&format!("> {queued}"))?;
+            self.screen.print(&format!("> {queued}"))?;
         }
         Ok(Some(queued))
     }
 
     fn read(&mut self) -> Result<Option<String>, String> {
-        if self.screen.remote.headless() {
-            return Ok(self.screen.remote.wait_message());
-        }
-        if !self.app.interactive {
+        let headless = self.screen.remote.headless();
+        if !self.app.interactive && !headless {
             return lock(&self.ui).read_line();
         }
         self.list_files()?;
-        lock(&self.ui).prompt(&self.hint())?;
+        self.screen.prompt(&self.hint())?;
         let mut checked = Some(Instant::now());
         loop {
             checked = self.mail(checked)?;
-            if let Some(text) = self.screen.remote.take() {
-                lock(&self.ui).echo(&text)?;
-                return Ok(Some(text));
+            if headless && self.screen.remote.ended() {
+                return Ok(None);
             }
-            let event = lock(&self.ui).poll_event()?;
+            let Some((who, event)) = self.screen.poll(!headless)? else {
+                thread::sleep(POLL);
+                continue;
+            };
             match event {
                 Event::Line(text) => {
+                    self.screen.command_from(who);
                     if !commands::quiet(&text) {
-                        lock(&self.ui).echo(&text)?;
+                        self.screen.echo(&text)?;
                     }
                     return Ok(Some(text));
                 }
-                Event::Rewind => self.rewind()?,
-                Event::Eof | Event::Interrupt => return Ok(None),
-                Event::CycleMode(mode) => self.screen.cycle(mode),
-                Event::Unqueue | Event::Tick => thread::sleep(POLL),
+                Event::Rewind => self.rewind(who)?,
+                Event::Eof | Event::Interrupt if who.is_none() => return Ok(None),
+                Event::CycleMode(mode) => self.screen.moved(mode)?,
+                Event::Eof | Event::Interrupt | Event::Unqueue | Event::Tick => {}
             }
         }
     }
@@ -80,17 +80,17 @@ impl<W: Write + Send> Repl<'_, W> {
             return Ok(Some(when));
         }
         if self.app.session.relay_asks() > 0 {
-            lock(&self.ui).prompt(&self.hint())?;
+            self.screen.prompt(&self.hint())?;
         }
         if !self.app.session.waiting() {
             return Ok(Some(Instant::now()));
         }
         let woken = self.app.wake();
-        lock(&self.ui).prompt(&self.hint())?;
+        self.screen.prompt(&self.hint())?;
         match woken {
             Ok(()) => Ok(Some(Instant::now())),
             Err(message) => {
-                lock(&self.ui).print(&format!("error: {message}"))?;
+                self.screen.print(&format!("error: {message}"))?;
                 Ok(None)
             }
         }
@@ -98,20 +98,17 @@ impl<W: Write + Send> Repl<'_, W> {
 
     fn list_files(&self) -> Result<(), String> {
         match builtin::tools::workspace_files(self.app.host.files, &self.app.host.root) {
-            Ok(files) => {
-                lock(&self.ui).set_files(files);
-                Ok(())
-            }
+            Ok(files) => self.screen.files(files),
             Err(problem) => self
                 .screen
                 .notice(&format!("@ cannot suggest files: {problem}")),
         }
     }
 
-    fn rewind(&mut self) -> Result<(), String> {
+    fn rewind(&mut self, who: Option<u64>) -> Result<(), String> {
         match self.app.session.rewind()? {
             Some(text) => {
-                lock(&self.ui).set_line(&text);
+                self.screen.set_line(who, &text);
                 self.screen.notice(REWOUND)
             }
             None => self.screen.notice(NO_REWIND),

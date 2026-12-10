@@ -1,94 +1,115 @@
-use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, lock};
+use super::views::View;
+use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
 use sdk::front::Request;
 use sdk::{Answer, Question};
 use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 use ui::diffview;
 use ui::terminal::{Terminal, Watched};
 use ui::theme;
 
-impl<W: Write> Screen<W> {
-    pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
-        let asked = self.remote.approve(request);
-        let answer = self.approval_here(request, asked);
-        if let Some(id) = asked {
-            self.remote.settle(id);
-        }
-        answer
-    }
+const LOOK: Duration = Duration::from_millis(50);
 
-    fn approval_here(&self, request: &Request, asked: Option<u64>) -> Result<Answer, String> {
-        let mut term = lock(&self.ui);
-        if let Some(id) = asked.filter(|_| !term.interactive()) {
-            drop(term);
-            return Ok(self.remote.wait_answer(id));
-        }
+type Asked<'a, W, R> =
+    &'a (dyn Fn(&mut Terminal<W>, &mut dyn FnMut() -> bool) -> Result<R, String> + Sync);
+
+type Won<R> = Option<(Option<u64>, Result<R, String>)>;
+
+impl<W: Write + Send + 'static> Screen<W> {
+    pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
         let always = format!("Always allow {} in this session", request.tool);
         let choices = ["Yes", always.as_str(), "No"];
-        let (title, body) = match request.preview {
-            Some(diff) => diff_prompt(&term, diff, choices.len()),
-            None => {
-                let columns = term.columns().saturating_sub(DIALOG_EDGES);
-                let body = theme::call_fields(term.theme(), request.tool, request.args, columns);
-                ("Allow this tool call?", body)
-            }
+        let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
+            let (title, body) = match request.preview {
+                Some(diff) => diff_prompt(term, diff, choices.len()),
+                None => {
+                    let columns = term.columns().saturating_sub(DIALOG_EDGES);
+                    let body =
+                        theme::call_fields(term.theme(), request.tool, request.args, columns);
+                    ("Allow this tool call?", body)
+                }
+            };
+            let body: Vec<&str> = body.iter().map(String::as_str).collect();
+            term.watch(title, &body, &choices, changed)
         };
-        let body: Vec<&str> = body.iter().map(String::as_str).collect();
-        let remote = &self.remote;
-        let mut answered = || asked.is_some_and(|id| remote.answer(id).is_some());
-        let picked = term.watch(title, &body, &choices, &mut answered)?;
-        drop(term);
-        Ok(match picked {
+        let Some((who, picked)) = self.race(&asked) else {
+            return Ok(Answer::No);
+        };
+        let answer = match picked? {
             Watched::Picked(0) => Answer::Yes,
             Watched::Picked(1) => Answer::Always,
-            Watched::Changed => self.answered_on_phone(asked),
             _ => Answer::No,
-        })
-    }
-
-    fn answered_on_phone(&self, asked: Option<u64>) -> Answer {
-        let answer = asked
-            .and_then(|id| self.remote.answer(id))
-            .unwrap_or(Answer::No);
-        let said = match answer {
-            Answer::Yes => "Allowed on the phone.",
-            Answer::Always => "Always allowed on the phone.",
-            Answer::No => "Denied on the phone.",
         };
-        let _ = self.notice(said);
-        answer
+        if who.is_some() && lock(&self.ui).interactive() {
+            self.notice(match answer {
+                Answer::Yes => "Allowed on the phone.",
+                Answer::Always => "Always allowed on the phone.",
+                Answer::No => "Denied on the phone.",
+            })?;
+        }
+        Ok(answer)
     }
 
     pub(super) fn question(&self, question: &Question) -> Result<Option<Vec<String>>, String> {
-        let asked = self.remote.ask(question);
-        let mut term = lock(&self.ui);
-        let answer = match asked {
-            Some(id) if !term.interactive() => {
-                drop(term);
-                Ok(self.remote.wait_reply(id))
-            }
-            _ => {
-                let labels: Vec<&str> = question
-                    .choices
-                    .iter()
-                    .map(|(label, _)| label.as_str())
-                    .collect();
-                let hints: Vec<&str> = question
-                    .choices
-                    .iter()
-                    .map(|(_, hint)| hint.as_str())
-                    .collect();
-                let remote = &self.remote;
-                let mut replied = || asked.is_some_and(|id| remote.reply(id).is_some());
-                let typed = term.ask(question.text, &labels, &hints, question.multi, &mut replied);
-                drop(term);
-                let phone = asked.and_then(|id| self.remote.reply(id));
-                typed.map(|typed| phone.unwrap_or(typed))
-            }
+        let labels: Vec<&str> = question
+            .choices
+            .iter()
+            .map(|(label, _)| label.as_str())
+            .collect();
+        let hints: Vec<&str> = question
+            .choices
+            .iter()
+            .map(|(_, hint)| hint.as_str())
+            .collect();
+        let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
+            term.ask(question.text, &labels, &hints, question.multi, changed)
         };
-        if let Some(id) = asked {
-            self.remote.settle(id);
-        }
-        answer
+        self.race(&asked).map_or(Ok(None), |(_, typed)| typed)
+    }
+
+    fn race<R: Send>(&self, asked: Asked<W, R>) -> Won<R> {
+        let fired = AtomicBool::new(false);
+        let won: Mutex<Won<R>> = Mutex::new(None);
+        let headless = self.remote.headless();
+        self.remote.waiting(true);
+        thread::scope(|scope| {
+            let mut seen: Vec<Ui<W>> = Vec::new();
+            while !fired.load(Ordering::SeqCst) {
+                for view in self.newcomers(&mut seen) {
+                    let (fired, won) = (&fired, &won);
+                    scope.spawn(move || answer(view, asked, fired, won));
+                }
+                if (seen.is_empty() && !headless) || (headless && self.remote.ended()) {
+                    fired.store(true, Ordering::SeqCst);
+                }
+                thread::sleep(LOOK);
+            }
+        });
+        self.remote.waiting(false);
+        won.into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn newcomers(&self, seen: &mut Vec<Ui<W>>) -> Vec<View<W>> {
+        let fresh: Vec<View<W>> = self
+            .views()
+            .into_iter()
+            .filter(|(_, ui, _)| !seen.iter().any(|each| Arc::ptr_eq(each, ui)))
+            .filter(|(_, ui, _)| lock(ui).interactive())
+            .collect();
+        seen.extend(fresh.iter().map(|(_, ui, _)| Arc::clone(ui)));
+        fresh
+    }
+}
+
+fn answer<W: Write, R>(view: View<W>, asked: Asked<W, R>, fired: &AtomicBool, won: &Mutex<Won<R>>) {
+    let (who, ui, gone) = view;
+    let answer = asked(&mut lock(&ui), &mut || fired.load(Ordering::SeqCst));
+    if !gone.load(Ordering::SeqCst) && !fired.swap(true, Ordering::SeqCst) {
+        *lock(won) = Some((who, answer));
     }
 }
 

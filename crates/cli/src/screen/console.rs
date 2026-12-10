@@ -1,3 +1,4 @@
+use super::ops::Op;
 use super::{Screen, Signing, lock, panel, signing, zone};
 use commands::{Console, Entry, Meter, Picture, Seen, Tab, Tone, Zone};
 use sdk::ports::Callback;
@@ -31,7 +32,7 @@ fn entries(entries: Vec<Entry>) -> Vec<MenuEntry> {
     entries.into_iter().map(entry).collect()
 }
 
-impl<W: Write + Send> Console for Screen<W> {
+impl<W: Write + Send + 'static> Console for Screen<W> {
     fn signing(
         &self,
         title: &str,
@@ -53,17 +54,14 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn notice(&self, text: &str) -> Result<(), String> {
-        self.phone_note("", text);
         Screen::notice(self, text)
     }
 
     fn notice_for_now(&self, text: &str) -> Result<(), String> {
-        self.phone_note("", text);
         Screen::notice_for_now(self, text)
     }
 
     fn brief(&self, text: &str) -> Result<(), String> {
-        self.phone_note(text, "");
         Screen::brief(self, text)
     }
 
@@ -72,16 +70,15 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn print(&self, text: &str) -> Result<(), String> {
-        self.phone_note("", text);
-        lock(&self.ui).print(text)
+        Screen::print(self, text)
     }
 
     fn clear(&self) -> Result<(), String> {
-        lock(&self.ui).clear()
+        self.play(Op::Clear)
     }
 
     fn tone(&self, tone: Tone, text: &str) -> String {
-        let theme = *lock(&self.ui).theme();
+        let theme = *lock(&self.commanding()).theme();
         match tone {
             Tone::Dim => theme.dim(text),
             Tone::Bold => theme.bold(text),
@@ -95,18 +92,11 @@ impl<W: Write + Send> Console for Screen<W> {
         body: &[&str],
         choices: &[&str],
     ) -> Result<Option<usize>, String> {
-        let lines: Vec<String> = body.iter().map(|line| (*line).to_string()).collect();
-        if let Some(picked) = self.phone_choice(title, &lines, choices) {
-            return Ok(picked);
-        }
-        lock(&self.ui).choose(title, body, choices)
+        lock(&self.commanding()).choose(title, body, choices)
     }
 
     fn pick(&self, title: &str, choices: &[&str]) -> Result<Option<usize>, String> {
-        if let Some(picked) = self.phone_choice(title, &[], choices) {
-            return Ok(picked);
-        }
-        lock(&self.ui).pick(title, choices, Vec::new())
+        lock(&self.commanding()).pick(title, choices, Vec::new())
     }
 
     fn watch(
@@ -116,11 +106,7 @@ impl<W: Write + Send> Console for Screen<W> {
         choices: &[&str],
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String> {
-        let lines: Vec<String> = body.iter().map(|line| (*line).to_string()).collect();
-        if let Some(picked) = self.phone_choice(title, &lines, choices) {
-            return Ok(picked.map_or(Seen::Closed, Seen::Picked));
-        }
-        let watched = lock(&self.ui).watch(title, body, choices, changed)?;
+        let watched = lock(&self.commanding()).watch(title, body, choices, changed)?;
         Ok(match watched {
             Watched::Picked(at) => Seen::Picked(at),
             Watched::Closed => Seen::Closed,
@@ -129,10 +115,7 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn text(&self, title: &str) -> Result<Option<String>, String> {
-        if let Some(typed) = self.phone_text(title) {
-            return Ok(typed);
-        }
-        lock(&self.ui).text(title)
+        lock(&self.commanding()).text(title)
     }
 
     fn secret(&self, title: &str) -> Result<Option<String>, String> {
@@ -140,13 +123,7 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
-        let sections = tabs
-            .iter()
-            .map(|(title, lines)| format!("{title}\n{}", lines.join("\n")));
-        if self.phone_note("", &sections.collect::<Vec<_>>().join("\n\n")) {
-            return Ok(true);
-        }
-        lock(&self.ui).panel(tabs, opened)
+        lock(&self.commanding()).panel(tabs, opened)
     }
 
     fn slide(
@@ -155,11 +132,7 @@ impl<W: Write + Send> Console for Screen<W> {
         levels: &[&str],
         selected: usize,
     ) -> Result<Option<usize>, String> {
-        let now = levels.get(selected).map(|level| format!("Now: {level}"));
-        if let Some(picked) = self.phone_choice(title, &Vec::from_iter(now), levels) {
-            return Ok(picked);
-        }
-        lock(&self.ui).slide(Slider::new(title, levels, selected))
+        lock(&self.commanding()).slide(Slider::new(title, levels, selected))
     }
 
     fn fields(
@@ -168,14 +141,8 @@ impl<W: Write + Send> Console for Screen<W> {
         fields: &[(&str, String)],
         choices: &[&str],
     ) -> Result<Option<usize>, String> {
-        let shown: Vec<String> = fields
-            .iter()
-            .map(|(label, value)| format!("{label}: {value}"))
-            .collect();
-        if let Some(picked) = self.phone_choice(title, &shown, choices) {
-            return Ok(picked);
-        }
-        let mut term = lock(&self.ui);
+        let view = self.commanding();
+        let mut term = lock(&view);
         let lines = panel::body(fields, term.columns());
         if !term.interactive() {
             drop(term);
@@ -203,7 +170,7 @@ impl<W: Write + Send> Console for Screen<W> {
             buffer: meter.buffer,
             window: meter.window,
         };
-        let theme = *lock(&self.ui).theme();
+        let theme = *lock(&self.commanding()).theme();
         gauge::render(&theme, &gauge)
     }
 
@@ -212,7 +179,7 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn pictures(&self) -> Vec<Picture> {
-        let taken = lock(&self.ui).take_images();
+        let taken = lock(&self.commanding()).take_images();
         let picture = |image: ui::attach::Image| Picture {
             media_type: image.media_type.to_string(),
             bytes: image.bytes,
@@ -221,33 +188,21 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn menu(&self, menu: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>) {
-        let pair = |each: &Entry| (each.name.clone(), each.description.clone());
-        let commands: Vec<(String, String)> = menu.iter().map(pair).collect();
-        let options: Vec<(String, Vec<(String, String)>)> = arguments
-            .iter()
-            .map(|(name, each)| (name.clone(), each.iter().map(pair).collect()))
-            .collect();
-        self.remote.menu(&commands, &options);
         let arguments = arguments
             .into_iter()
             .map(|(name, each)| (name, entries(each)))
             .collect();
-        let mut term = lock(&self.ui);
-        term.set_menu(entries(menu));
-        term.set_arguments(arguments);
+        let _ = self.menus(entries(menu), arguments);
     }
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String> {
-        let interactive = {
-            let mut term = lock(&self.ui);
-            term.begin_turn()?;
-            term.interactive()
-        };
+        self.play(Op::BeginTurn)?;
+        let main = lock(&self.ui).interactive();
         self.cancel(false);
         let done = AtomicBool::new(false);
-        let pumped = if interactive {
+        let pumped = if main || self.remote.linked() {
             thread::scope(|scope| {
-                let pumping = scope.spawn(|| self.pump(&done));
+                let pumping = scope.spawn(|| self.pump(&done, main));
                 work();
                 done.store(true, Ordering::SeqCst);
                 pumping.join().unwrap_or(Ok(()))
@@ -256,16 +211,12 @@ impl<W: Write + Send> Console for Screen<W> {
             work();
             Ok(())
         };
-        {
-            let mut term = lock(&self.ui);
-            term.end_stream()?;
-            term.end_turn()?;
-        }
+        self.play(Op::EndTurn)?;
         pumped
     }
 
     fn suggest(&self, next: &str) -> Result<(), String> {
-        lock(&self.ui).suggest(next)
+        self.suggested(next)
     }
 
     fn code(

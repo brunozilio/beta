@@ -30,33 +30,9 @@ pub fn kind(value: &Value) -> &str {
     text(value, "type")
 }
 
-pub fn plain(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c != '\u{1b}' {
-            out.push(c);
-            continue;
-        }
-        if chars.next() == Some('[') {
-            for end in chars.by_ref() {
-                if end.is_ascii_alphabetic() {
-                    break;
-                }
-            }
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn colour_codes_are_removed_from_text() {
-        assert_eq!(plain("\u{1b}[2mdim\u{1b}[0m text"), "dim text");
-    }
 
     #[test]
     fn only_whole_non_negative_numbers_are_ids() {

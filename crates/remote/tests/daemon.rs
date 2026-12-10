@@ -112,15 +112,54 @@ mod tests {
             opened.get("session").and_then(json::Value::as_str),
             Some("s2")
         );
-        phone.send(r#"{"type":"open","session":"s2"}"#);
-        phone.next("hello");
-
         phone.send(r#"{"type":"end","session":"s2"}"#);
-        assert_eq!(started.wait_message(), None);
+        until(|| started.ended().then_some(()));
+    }
+
+    fn watched(link: &Link) -> Arc<Mutex<Vec<remote::Phone>>> {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&seen);
+        link.watch(Arc::new(move |event| kept.lock().unwrap().push(event)));
+        seen
+    }
+
+    fn drive(phone: &mut Phone, link: &Link, seen: &Arc<Mutex<Vec<remote::Phone>>>) {
+        phone.send(r#"{"type":"open","session":"s1","columns":52,"rows":38}"#);
+        let joined = until(|| seen.lock().unwrap().first().cloned());
+        let remote::Phone::Joined {
+            phone: id,
+            columns,
+            rows,
+        } = joined
+        else {
+            panic!("expected a join, got {joined:?}");
+        };
+        assert_eq!((columns, rows), (52, 38));
+
+        phone.send(r#"{"type":"keys","data":"/model\r"}"#);
+        let typed = until(|| seen.lock().unwrap().get(1).cloned());
+        assert_eq!(
+            typed,
+            remote::Phone::Typed {
+                phone: id,
+                keys: "/model\r".to_string()
+            }
+        );
+
+        link.screen(id, "\u{1b}[1;1H\u{1b}[2K❯ ");
+        let frame = phone.next("screen");
+        assert_eq!(
+            frame.get("session").and_then(json::Value::as_str),
+            Some("s1")
+        );
+        assert_eq!(
+            frame.get("data").and_then(json::Value::as_str),
+            Some("\u{1b}[1;1H\u{1b}[2K❯ ")
+        );
     }
 
     #[test]
-    fn a_phone_follows_a_terminal_session_and_starts_a_new_one() {
+    fn a_phone_drives_a_terminal_session_through_its_screen_and_starts_a_new_one() {
         let home = scratch("flow");
         let launched = Arc::new(Mutex::new(Vec::new()));
         let running = start_daemon(&home, Arc::clone(&launched));
@@ -130,11 +169,11 @@ mod tests {
         assert!(Phone::connect(ports.phone, "0123456789abcdef0123456789abcdef").is_err());
 
         let link = Link::default();
+        let seen = watched(&link);
         let status = Status {
             title: "Fix login".into(),
             workspace: "/work/app".into(),
             model: "opus".into(),
-            ..Status::default()
         };
         let joining = Joining {
             home: &home,
@@ -143,7 +182,6 @@ mod tests {
             ticket: None,
         };
         link.connect(&joining, status).unwrap();
-        link.said("hello there");
 
         let mut phone = Phone::connect(ports.phone, &key).unwrap();
         let listed = until(|| {
@@ -156,26 +194,7 @@ mod tests {
             Some("Fix login")
         );
 
-        phone.send(r#"{"type":"open","session":"s1"}"#);
-        let hello = phone.next("hello");
-        assert_eq!(
-            hello
-                .get("items")
-                .and_then(json::Value::as_array)
-                .unwrap()
-                .len(),
-            1
-        );
-
-        phone.send(r#"{"type":"send","text":"run the tests"}"#);
-        assert_eq!(until(|| link.take()), "run the tests");
-
-        link.show(&sdk::Show::Text("Running"));
-        let event = phone.next("event");
-        assert_eq!(
-            event.get("session").and_then(json::Value::as_str),
-            Some("s1")
-        );
+        drive(&mut phone, &link, &seen);
 
         start_from_phone(&mut phone, &home, &launched);
 

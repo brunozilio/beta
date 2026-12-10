@@ -28,6 +28,7 @@ mod input_box;
 mod reader;
 mod selection;
 mod setup;
+pub use setup::Out;
 mod status;
 mod tasks;
 use tasks::Tracker;
@@ -216,6 +217,8 @@ pub struct Terminal<W: Write> {
     diffs: VecDeque<(String, String)>,
     keys: Option<Receiver<Key>>,
     raw: Option<tty::RawMode>,
+    mirror: bool,
+    held: bool,
 }
 
 fn prefix(first: bool) -> String {

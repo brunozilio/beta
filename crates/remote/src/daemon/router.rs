@@ -57,7 +57,8 @@ impl Router {
     pub fn phone_said(&self, phone: u64, body: &Value) -> Option<Start> {
         let mut state = self.state();
         match kind(body) {
-            "open" => state.open(phone, text(body, "session")),
+            "open" => state.open(phone, body),
+            "close" => state.leave(phone),
             "start" => return start(&mut state, phone, text(body, "workspace")),
             "end" => {
                 let session = text(body, "session");
@@ -68,7 +69,7 @@ impl Router {
                     state.tell_agent(session, &object(vec![("type", string("end"))]));
                 }
             }
-            "send" | "answer" | "reply" | "interrupt" | "stop_agent" => {
+            "keys" | "size" => {
                 let open = state
                     .phones
                     .get(&phone)

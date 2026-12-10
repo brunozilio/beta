@@ -31,6 +31,10 @@ impl<W: Write> Terminal<W> {
         self.refresh()
     }
 
+    pub fn set_hint(&mut self, hint: &str) {
+        self.hint = hint.to_string();
+    }
+
     pub fn take_images(&mut self) -> Vec<Image> {
         std::mem::take(&mut self.images)
     }
@@ -51,7 +55,7 @@ impl<W: Write> Terminal<W> {
     pub fn poll_event(&mut self) -> Result<Event, String> {
         self.follows = false;
         self.start()?;
-        if self.quit && self.turn.is_none() {
+        if self.quit && self.turn.is_none() && !self.mirror {
             return Ok(Event::Eof);
         }
         loop {
@@ -99,6 +103,7 @@ impl<W: Write> Terminal<W> {
     pub(super) fn special_key(&mut self, key: &Key) -> Option<Option<Event>> {
         match key {
             Key::Background { light } => self.shade(*light),
+            Key::Resize { columns, rows } => self.screen.redraw(*columns, *rows),
             Key::BackTab => {
                 self.mode = (self.mode + 1) % self.modes.len().max(1);
                 return Some(Some(Event::CycleMode(self.mode)));

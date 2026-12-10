@@ -4,40 +4,32 @@ mod phone;
 mod repl;
 pub mod startup;
 
-use crate::screen::{Screen, Ui, lock};
+use crate::screen::{Screen, Ui};
 use commands::App;
 use std::io::Write;
-use ui::theme::STAR;
 
 pub use extension::Hub;
 pub use phone::Phone;
 pub use startup::run;
 
-pub struct Repl<'a, W: Write + Send> {
+pub struct Repl<'a, W: Write + Send + 'static> {
     pub ui: Ui<W>,
     pub screen: &'a Screen<W>,
     pub app: App<'a>,
 }
 
-impl<'a, W: Write + Send> Repl<'a, W> {
+impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     pub fn new(ui: Ui<W>, screen: &'a Screen<W>, app: App<'a>) -> Self {
         let modes = app.session.modes();
         let footers = modes.iter().map(|(_, footer)| (*footer).to_string());
-        lock(&ui).set_modes(footers.collect());
-        let names = modes.iter().map(|(name, _)| (*name).to_string());
-        screen.remote.modes(names.collect(), app.session.mode());
+        let _ = screen.modes(footers.collect());
         Repl { ui, screen, app }
     }
 
     pub fn welcome(&self, root: &str, note: &Option<String>) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let mut lines = vec![
-            format!("{} {}", theme.accent(STAR), theme.bold(sys::brand::name())),
-            theme.dim(&format!("  {root}")),
-        ];
-        lines.extend(note.iter().map(|note| theme.dim(&format!("  {note}"))));
-        term.print(&lines.join("\n"))
+        let mut lines = vec![format!("  {root}")];
+        lines.extend(note.iter().map(|note| format!("  {note}")));
+        self.screen.welcome(lines)
     }
 
     fn hint(&self) -> String {
