@@ -8,21 +8,25 @@ use crate::clipboard;
 use crate::editor::History;
 use crate::editor::Line;
 use crate::editor::MenuEntry;
+use crate::keys::Key;
 use crate::live::Live;
 use crate::screen::LEAVE;
 use crate::screen::Screen;
 use crate::theme;
-use crate::theme::Theme;
+use crate::theme::{Level, Shade, Theme};
 use crate::tty;
 use std::collections::VecDeque;
 use std::io;
-use std::io::Stdout;
 use std::io::Write;
+use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
-impl Terminal<Stdout> {
-    pub fn open(menu: Vec<MenuEntry>) -> Terminal<Stdout> {
-        let mut term = Terminal::new(io::stdout(), menu, tty::interactive());
+pub type Out = Box<dyn Write + Send>;
+
+impl Terminal<Out> {
+    pub fn open(menu: Vec<MenuEntry>) -> Terminal<Out> {
+        let out: Out = Box::new(io::stdout());
+        let mut term = Terminal::new(out, menu, tty::interactive());
         if env_text(REMOTE_CONSOLE).is_empty() {
             term.copy = clipboard::system;
             term.clipboard_image = clipboard::image;
@@ -97,7 +101,29 @@ impl<W: Write> Terminal<W> {
             diffs: VecDeque::new(),
             keys: None,
             raw: None,
+            mirror: false,
+            held: false,
         }
+    }
+
+    pub fn mirror(out: W, columns: usize, rows: usize, keys: Receiver<Key>) -> Terminal<W> {
+        let mut term = Terminal::new(out, Vec::new(), false);
+        term.interactive = true;
+        term.mirror = true;
+        term.theme = Theme::new(Level::TrueColor).with_shade(Shade::Dark);
+        term.screen = Screen::new(columns, rows);
+        term.motion = env_text("BETA_REDUCED_MOTION").is_empty();
+        term.keys = Some(keys);
+        term
+    }
+
+    pub fn hold(&mut self) {
+        self.held = true;
+    }
+
+    pub fn release(&mut self) -> Result<(), String> {
+        self.held = false;
+        self.refresh()
     }
 
     pub fn set_history(&mut self, history: History) {
@@ -172,7 +198,7 @@ impl<W: Write> Terminal<W> {
 
 impl<W: Write> Drop for Terminal<W> {
     fn drop(&mut self) {
-        if self.keys.is_none() {
+        if self.keys.is_none() || self.mirror {
             return;
         }
         let tail = self.transcript[self.dumped..].join("\n");

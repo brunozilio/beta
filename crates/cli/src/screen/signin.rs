@@ -20,7 +20,7 @@ pub struct Announced<'a, W: Write> {
     pub screen: &'a Screen<W>,
 }
 
-impl<W: Write + Send> Browser for Announced<'_, W> {
+impl<W: Write + Send + 'static> Browser for Announced<'_, W> {
     fn open(&self, url: &str, code: Option<&str>) -> Result<(), String> {
         let offer = Offer {
             url: url.to_string(),
@@ -38,7 +38,7 @@ impl<W: Write + Send> Browser for Announced<'_, W> {
     }
 }
 
-impl<W: Write> Screen<W> {
+impl<W: Write + Send + 'static> Screen<W> {
     fn offer(&self, offer: &Offer) -> bool {
         let mut signing = lock(&self.signing);
         match signing.as_mut() {
@@ -66,7 +66,7 @@ pub struct Signing<'a, W: Write> {
     pub interactive: bool,
 }
 
-pub fn signing<W: Write + Send, T: Send>(
+pub fn signing<W: Write + Send + 'static, T: Send>(
     on: &Signing<W>,
     title: &str,
     work: impl FnOnce() -> Result<T, String> + Send,
@@ -95,7 +95,7 @@ pub fn signing<W: Write + Send, T: Send>(
     }
 }
 
-fn watched<W: Write, T>(
+fn watched<W: Write + Send + 'static, T>(
     on: &Signing<W>,
     title: &str,
     job: &ScopedJoinHandle<'_, Result<T, String>>,

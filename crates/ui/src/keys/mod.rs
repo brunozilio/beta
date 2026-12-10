@@ -39,6 +39,7 @@ pub enum Key {
     KillWord,
     Escape,
     Background { light: bool },
+    Resize { columns: usize, rows: usize },
     Interrupt,
     Eof,
     Unknown,

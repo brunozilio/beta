@@ -4,7 +4,7 @@ use std::sync::mpsc::Sender;
 
 use json::Value;
 
-use crate::value::{number, object, string};
+use crate::value::{number, object, string, text, whole};
 
 pub(super) struct Agent {
     pub(super) id: String,
@@ -80,7 +80,8 @@ impl State {
         }
     }
 
-    pub(super) fn open(&mut self, phone: u64, session: &str) {
+    pub(super) fn open(&mut self, phone: u64, body: &Value) {
+        let session = text(body, "session");
         let Some(outbox) = self.phones.get(&phone).map(|phone| phone.outbox.clone()) else {
             return;
         };
@@ -92,7 +93,13 @@ impl State {
         if let Some(entry) = self.phones.get_mut(&phone) {
             entry.open = Some(session.to_string());
         }
-        let join = object(vec![("type", string("join")), ("phone", number(phone))]);
+        let mut join = vec![("type", string("join")), ("phone", number(phone))];
+        for field in ["columns", "rows"] {
+            if let Some(size) = whole(body, field) {
+                join.push((field, number(size)));
+            }
+        }
+        let join = object(join);
         self.tell_agent(session, &join);
     }
 

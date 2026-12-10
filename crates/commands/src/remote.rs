@@ -1,17 +1,12 @@
-use sdk::Message;
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Status {
     pub title: String,
     pub workspace: String,
     pub model: String,
-    pub effort: String,
-    pub mode: String,
-    pub context: u64,
 }
 
 pub trait Remote {
-    fn start(&self, session: &str, messages: &[Message], status: Status) -> Result<String, String>;
+    fn start(&self, session: &str, status: Status) -> Result<String, String>;
 
     fn watchers(&self) -> usize;
 
@@ -22,8 +17,6 @@ pub trait Remote {
     fn linked(&self) -> bool;
 
     fn headless(&self) -> bool;
-
-    fn said(&self, text: &str);
 
     fn busy(&self, busy: bool);
 

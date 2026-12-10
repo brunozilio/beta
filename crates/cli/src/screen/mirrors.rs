@@ -1,0 +1,211 @@
+use super::ops::{self, Op};
+use super::{Ui, lock};
+use remote::Phone;
+use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::thread;
+use ui::board::Background;
+use ui::editor::MenuEntry;
+use ui::keys::{Key, KeyParser};
+use ui::terminal::Terminal;
+
+pub type Outlet<W> = Box<dyn Fn(u64) -> W + Send + Sync>;
+pub type Board = Box<dyn Fn() -> Box<dyn Background> + Send + Sync>;
+
+#[derive(Debug, Clone, Default)]
+pub struct Settings {
+    pub menu: Vec<MenuEntry>,
+    pub arguments: Vec<(String, Vec<MenuEntry>)>,
+    pub files: Vec<String>,
+    pub modes: Vec<String>,
+    pub mode: usize,
+    pub queued: Vec<String>,
+    pub suggestion: String,
+    pub hint: String,
+}
+
+pub struct Passing {
+    pub at: usize,
+    pub marks: Vec<(Option<u64>, usize)>,
+}
+
+#[derive(Default)]
+pub struct Stage {
+    pub ops: Vec<Op>,
+    pub passing: Option<Passing>,
+    pub settings: Settings,
+}
+
+impl Stage {
+    pub fn record(&mut self, op: Op) {
+        if op == Op::Clear {
+            self.ops.clear();
+            self.passing = None;
+            return;
+        }
+        if let Some(last) = self.ops.last_mut()
+            && last.absorb(&op)
+        {
+            return;
+        }
+        self.ops.push(op);
+    }
+}
+
+pub struct Mirror<W: Write> {
+    pub phone: u64,
+    pub ui: Ui<W>,
+    pub gone: Arc<AtomicBool>,
+    keys: Sender<Key>,
+    parser: Arc<Mutex<KeyParser>>,
+    ready: Arc<AtomicBool>,
+}
+
+impl<W: Write> Clone for Mirror<W> {
+    fn clone(&self) -> Self {
+        Mirror {
+            phone: self.phone,
+            ui: Arc::clone(&self.ui),
+            gone: Arc::clone(&self.gone),
+            keys: self.keys.clone(),
+            parser: Arc::clone(&self.parser),
+            ready: Arc::clone(&self.ready),
+        }
+    }
+}
+
+pub struct Mirrors<W: Write> {
+    pub stage: Mutex<Stage>,
+    list: Mutex<Vec<Mirror<W>>>,
+    wiring: OnceLock<(Outlet<W>, Board)>,
+}
+
+impl<W: Write> Default for Mirrors<W> {
+    fn default() -> Self {
+        Mirrors {
+            stage: Mutex::new(Stage::default()),
+            list: Mutex::new(Vec::new()),
+            wiring: OnceLock::new(),
+        }
+    }
+}
+
+impl<W: Write + Send + 'static> Mirrors<W> {
+    pub fn wire(&self, outlet: Outlet<W>, board: Board) {
+        let _ = self.wiring.set((outlet, board));
+    }
+
+    pub fn ready(&self) -> Vec<Mirror<W>> {
+        let list = lock(&self.list);
+        let ready = list.iter().filter(|each| each.ready.load(Ordering::SeqCst));
+        ready.cloned().collect()
+    }
+
+    pub fn find(&self, phone: u64) -> Option<Mirror<W>> {
+        self.ready().into_iter().find(|each| each.phone == phone)
+    }
+
+    fn listed(&self, phone: u64) -> Option<Mirror<W>> {
+        let list = lock(&self.list);
+        list.iter().find(|each| each.phone == phone).cloned()
+    }
+
+    pub fn heard(self: &Arc<Self>, event: Phone) {
+        match event {
+            Phone::Joined {
+                phone,
+                columns,
+                rows,
+            } => self.join(phone, columns, rows),
+            Phone::Resized {
+                phone,
+                columns,
+                rows,
+            } => self.send(phone, vec![Key::Resize { columns, rows }]),
+            Phone::Typed { phone, keys } => {
+                if let Some(mirror) = self.listed(phone) {
+                    for key in lock(&mirror.parser).feed(keys.as_bytes()) {
+                        let _ = mirror.keys.send(key);
+                    }
+                }
+            }
+            Phone::Left { phone } => {
+                let mut list = lock(&self.list);
+                for each in list.iter().filter(|each| each.phone == phone) {
+                    each.gone.store(true, Ordering::SeqCst);
+                }
+                list.retain(|each| each.phone != phone);
+            }
+        }
+    }
+
+    fn send(&self, phone: u64, keys: Vec<Key>) {
+        if let Some(mirror) = self.listed(phone) {
+            for key in keys {
+                let _ = mirror.keys.send(key);
+            }
+        }
+    }
+
+    fn join(self: &Arc<Self>, phone: u64, columns: usize, rows: usize) {
+        if self.listed(phone).is_some() {
+            return self.send(phone, vec![Key::Resize { columns, rows }]);
+        }
+        let Some((outlet, board)) = self.wiring.get() else {
+            return;
+        };
+        let (keys, receiver) = mpsc::channel();
+        let mut term = Terminal::mirror(outlet(phone), columns, rows, receiver);
+        term.set_background(board());
+        let mirror = Mirror {
+            phone,
+            ui: Arc::new(Mutex::new(term)),
+            gone: Arc::new(AtomicBool::new(false)),
+            keys,
+            parser: Arc::new(Mutex::new(KeyParser::new())),
+            ready: Arc::new(AtomicBool::new(false)),
+        };
+        lock(&self.list).push(mirror.clone());
+        let mirrors = Arc::clone(self);
+        thread::spawn(move || mirrors.show(&mirror));
+    }
+
+    fn show(&self, mirror: &Mirror<W>) {
+        let mut stage = lock(&self.stage);
+        let mut term = lock(&mirror.ui);
+        term.hold();
+        let split = stage
+            .passing
+            .as_ref()
+            .map_or(stage.ops.len(), |each| each.at);
+        for op in &stage.ops[..split] {
+            let _ = ops::apply(&mut term, op);
+        }
+        let mark = term.mark();
+        if let Some(passing) = stage.passing.as_mut() {
+            passing.marks.push((Some(mirror.phone), mark));
+        }
+        for op in &stage.ops[split..] {
+            let _ = ops::apply(&mut term, op);
+        }
+        settle(&mut term, &stage.settings);
+        let _ = term.release();
+        mirror.ready.store(true, Ordering::SeqCst);
+    }
+}
+
+fn settle<W: Write>(term: &mut Terminal<W>, settings: &Settings) {
+    term.set_modes(settings.modes.clone());
+    term.set_mode(settings.mode);
+    term.set_menu(settings.menu.clone());
+    term.set_arguments(settings.arguments.clone());
+    term.set_files(settings.files.clone());
+    term.set_hint(&settings.hint);
+    let _ = term.set_queued(settings.queued.clone());
+    let _ = term.suggest(&settings.suggestion);
+}
+
+#[cfg(test)]
+mod tests;

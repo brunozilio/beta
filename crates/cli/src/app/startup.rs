@@ -1,7 +1,7 @@
 use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
-use crate::screen::{Announced, Screen, Ui, Work, lock};
+use crate::screen::{Announced, Board, Outlet, PhoneOut, Screen, Ui, Work, lock};
 use builtin::telemetry::Exporter;
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
@@ -11,10 +11,10 @@ use harness::{Host, Parts, Session};
 use sdk::ports::{Environment, Files, Http, Store};
 use sdk::{Platform, Tracer};
 use std::env;
-use std::io::{IsTerminal, Stdout};
+use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use ui::terminal::Terminal;
+use ui::terminal::{Out, Terminal};
 
 const HOME_VARIABLE: &str = "BETA_HOME";
 
@@ -135,13 +135,20 @@ pub fn run() -> Result<(), String> {
     }
 }
 
-fn front(machine: &Arc<local::Machine>) -> (Ui<Stdout>, Screen<Stdout>) {
+fn front(machine: &Arc<local::Machine>) -> (Ui<Out>, Screen<Out>) {
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
-    lock(&ui).set_background(Box::new(Work {
-        machine: Arc::clone(machine),
-        halted: screen.halted(),
-    }));
+    let (machine, halted) = (Arc::clone(machine), screen.halted());
+    let board: Board = Box::new(move || {
+        Box::new(Work {
+            machine: Arc::clone(&machine),
+            halted: Arc::clone(&halted),
+        })
+    });
+    lock(&ui).set_background(board());
+    let link = screen.remote.clone();
+    let outlet: Outlet<Out> = Box::new(move |phone| Box::new(PhoneOut::new(link.clone(), phone)));
+    screen.mirror(outlet, board);
     (ui, screen)
 }
 
@@ -230,12 +237,27 @@ fn open(started: Started) -> Result<(), String> {
         (session, services, languages),
         interactive,
     );
-    let mut repl = Repl::new(ui, &screen, app);
+    let note = proxy_note(&passed.held, &host.home).filter(|_| started == Started::Terminal);
+    begin(
+        Repl::new(ui, &screen, app),
+        started,
+        &remote,
+        (&host.root, note),
+    )
+}
+
+fn begin(
+    mut repl: Repl<'_, Out>,
+    started: Started,
+    remote: &Phone,
+    (root, note): (&str, Option<String>),
+) -> Result<(), String> {
     match started {
         Started::Agent => return repl.app.session.detached(&phone::task()),
-        Started::Phone => phone::join(&remote, &mut repl.app)?,
-        _ => repl.welcome(&host.root, &proxy_note(&passed.held, &host.home))?,
+        Started::Phone => phone::join(remote, &mut repl.app)?,
+        _ => {}
     }
+    repl.welcome(root, &note)?;
     repl.repl()
 }
 

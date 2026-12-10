@@ -38,13 +38,15 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn refresh(&mut self) -> Result<(), String> {
-        if self.keys.is_none() {
+        if self.keys.is_none() || self.held {
             return Ok(());
         }
         self.poll_jobs();
         self.drawn = Instant::now();
-        let (columns, rows) = tty::size();
-        self.screen.resize(columns, rows);
+        if !self.mirror {
+            let (columns, rows) = tty::size();
+            self.screen.resize(columns, rows);
+        }
         let open = self.dialog.is_some() || self.completion().is_some();
         self.reveal = match (open, self.reveal) {
             (true, None) if self.motion && !self.follows => Some(Instant::now()),

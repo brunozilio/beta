@@ -1,86 +1,107 @@
 pub mod client;
-mod console;
 mod inbound;
-mod requests;
-mod state;
 
-use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use json::Value;
-use sdk::Show;
 
-use crate::events::{self, Calls};
-use crate::value::{object, string};
+use crate::value::{number, object, string};
 
 pub use client::Origin;
-pub use console::Input;
-use state::meta;
 
 pub const CLOSE: &str = "\u{0}close";
-const KEPT_EVENTS: usize = 4000;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Status {
     pub title: String,
     pub workspace: String,
     pub model: String,
-    pub effort: String,
-    pub mode: String,
-    pub context: u64,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Phone {
+    Joined {
+        phone: u64,
+        columns: usize,
+        rows: usize,
+    },
+    Resized {
+        phone: u64,
+        columns: usize,
+        rows: usize,
+    },
+    Typed {
+        phone: u64,
+        keys: String,
+    },
+    Left {
+        phone: u64,
+    },
+}
+
+pub type Watcher = Arc<dyn Fn(Phone) + Send + Sync>;
 
 #[derive(Default)]
 struct State {
     outbox: Option<Sender<String>>,
-    session: String,
-    watchers: usize,
+    phones: Vec<u64>,
     headless: bool,
-    history: Vec<Value>,
-    calls: Calls,
-    next: u64,
-    pending: Vec<(u64, Value)>,
-    answers: HashMap<u64, Value>,
-    inbox: VecDeque<String>,
-    stopped: Vec<String>,
     status: Status,
-    menu: Option<Value>,
-    commanding: bool,
-    modes: Vec<String>,
-    mode: Option<Arc<AtomicUsize>>,
     busy: bool,
+    waiting: bool,
     ended: bool,
+    watcher: Option<Watcher>,
 }
 
-#[derive(Default)]
-struct Shared {
-    state: Mutex<State>,
-    changed: Condvar,
-    interrupt: AtomicBool,
+impl State {
+    fn shown(&self) -> &'static str {
+        if self.waiting {
+            "waiting"
+        } else if self.busy {
+            "working"
+        } else {
+            "idle"
+        }
+    }
+
+    fn meta(&self) {
+        if let Some(outbox) = &self.outbox {
+            let _ = outbox.send(meta(&self.status, self.shown()).to_json());
+        }
+    }
+}
+
+pub(super) fn meta(status: &Status, shown: &str) -> Value {
+    object(vec![
+        ("type", string("meta")),
+        ("title", string(status.title.as_str())),
+        ("workspace", string(status.workspace.as_str())),
+        ("model", string(status.model.as_str())),
+        ("busy", Value::Bool(shown == "working")),
+        ("state", string(shown)),
+    ])
 }
 
 #[derive(Clone, Default)]
-pub struct Link(Arc<Shared>);
+pub struct Link(Arc<Mutex<State>>);
 
 impl Link {
     fn state(&self) -> MutexGuard<'_, State> {
         self.0
-            .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    fn record(&self, event: Value) {
-        let mut state = self.state();
-        state.send(
-            None,
-            object(vec![("type", string("event")), ("event", event.clone())]),
-        );
-        events::merge(&mut state.history, event);
-        let over = state.history.len().saturating_sub(KEPT_EVENTS);
-        state.history.drain(..over);
+    fn tell(&self, event: Phone) {
+        let watcher = self.state().watcher.clone();
+        if let Some(watcher) = watcher {
+            watcher(event);
+        }
+    }
+
+    pub fn watch(&self, watcher: Watcher) {
+        self.state().watcher = Some(watcher);
     }
 
     pub fn linked(&self) -> bool {
@@ -88,123 +109,60 @@ impl Link {
     }
 
     pub fn watchers(&self) -> usize {
-        self.state().watchers
+        self.state().phones.len()
     }
 
     pub fn headless(&self) -> bool {
         self.state().headless
     }
 
-    pub fn session(&self) -> String {
-        self.state().session.clone()
-    }
-
-    pub fn seed(&self, history: Vec<Value>) {
-        self.state().history = history;
-    }
-
-    pub fn show(&self, show: &Show) {
-        let event = self.state().calls.event(show);
-        if let Some(event) = event {
-            self.record(event);
-        }
-    }
-
-    pub fn said(&self, text: &str) {
-        self.record(events::user(text));
-    }
-
-    pub fn note(&self, text: &str) {
-        self.record(events::note(text));
-    }
-
-    pub fn menu(
-        &self,
-        commands: &[(String, String)],
-        arguments: &[(String, Vec<(String, String)>)],
-    ) {
-        let mut state = self.state();
-        let menu = state::menu(commands, arguments);
-        let mut body = vec![("type", string("menu"))];
-        if let Value::Object(fields) = &menu {
-            for (key, value) in fields {
-                body.push((key.as_str(), value.clone()));
-            }
-        }
-        let body = object(body);
-        state.send(None, body);
-        state.menu = Some(menu);
-    }
-
-    pub fn error(&self, text: &str) {
-        self.record(object(vec![
-            ("kind", string("error")),
-            ("text", string(text)),
-        ]));
+    pub fn ended(&self) -> bool {
+        self.state().ended
     }
 
     pub fn busy(&self, busy: bool) {
-        if busy {
-            self.0.interrupt.store(false, Ordering::SeqCst);
-        }
         let mut state = self.state();
         state.busy = busy;
-        state.send(
-            None,
-            object(vec![("type", string("busy")), ("busy", Value::Bool(busy))]),
-        );
+        state.meta();
+    }
+
+    pub fn waiting(&self, waiting: bool) {
+        let mut state = self.state();
+        state.waiting = waiting;
         state.meta();
     }
 
     pub fn status(&self, status: Status) {
         let mut state = self.state();
         state.status = status;
-        let body = state.status_message();
-        state.send(None, body);
         state.meta();
     }
 
-    pub fn interrupted(&self) -> bool {
-        self.0.interrupt.load(Ordering::SeqCst)
-    }
-
-    pub fn stopped(&self, agent: &str) -> bool {
-        self.state().stopped.iter().any(|each| each == agent)
-    }
-
-    pub fn release(&self, agent: &str) -> bool {
-        let mut state = self.state();
-        let before = state.stopped.len();
-        state.stopped.retain(|each| each != agent);
-        state.stopped.len() != before
-    }
-
-    pub fn take(&self) -> Option<String> {
-        let taken = {
-            let mut state = self.state();
-            let taken = state.inbox.pop_front();
-            state.commanding |= taken.is_some();
-            taken
+    pub fn screen(&self, phone: u64, frame: &str) {
+        let state = self.state();
+        let Some(outbox) = &state.outbox else {
+            return;
         };
-        if taken.is_some() {
-            self.queued();
-        }
-        taken
-    }
-
-    pub fn wait_message(&self) -> Option<String> {
-        let ready = |state: &mut State| (!state.inbox.is_empty()).then_some(Some(()));
-        self.wait(ready, None)?;
-        self.take()
+        let body = object(vec![("type", string("screen")), ("data", string(frame))]);
+        let line = object(vec![
+            ("type", string("out")),
+            ("to", number(phone)),
+            ("body", body),
+        ]);
+        let _ = outbox.send(line.to_json());
     }
 
     pub fn unlink(&self) {
-        let mut state = self.state();
-        if let Some(outbox) = state.outbox.take() {
-            let _ = outbox.send(CLOSE.to_string());
+        let phones = {
+            let mut state = self.state();
+            if let Some(outbox) = state.outbox.take() {
+                let _ = outbox.send(CLOSE.to_string());
+            }
+            std::mem::take(&mut state.phones)
+        };
+        for phone in phones {
+            self.tell(Phone::Left { phone });
         }
-        state.watchers = 0;
-        self.0.changed.notify_all();
     }
 }
 

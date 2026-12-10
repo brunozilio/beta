@@ -2,7 +2,6 @@ use super::launcher::AGENT_RUN;
 use commands::{App, Remote, Status};
 use remote::process::{self, DAEMON, SESSION, TICKET};
 use remote::{Joining, Link, Origin, address, files};
-use sdk::Message;
 use std::env;
 use std::path::{Path, PathBuf};
 
@@ -45,9 +44,6 @@ fn linked(status: Status) -> remote::Status {
         title: status.title,
         workspace: status.workspace,
         model: status.model,
-        effort: status.effort,
-        mode: status.mode,
-        context: status.context,
     }
 }
 
@@ -72,10 +68,9 @@ impl<'a> Phone<'a> {
 }
 
 impl Remote for Phone<'_> {
-    fn start(&self, session: &str, messages: &[Message], status: Status) -> Result<String, String> {
+    fn start(&self, session: &str, status: Status) -> Result<String, String> {
         process::ensure(&self.home)?;
         if !self.link.linked() {
-            self.link.seed(remote::history(messages));
             self.join(session, Origin::Terminal, status)?;
         }
         let ports = files::read_ports(&self.home)
@@ -107,10 +102,6 @@ impl Remote for Phone<'_> {
         self.link.headless()
     }
 
-    fn said(&self, text: &str) {
-        self.link.said(text);
-    }
-
     fn busy(&self, busy: bool) {
         self.link.busy(busy);
     }
@@ -121,7 +112,6 @@ impl Remote for Phone<'_> {
 }
 
 pub fn join(phone: &Phone, app: &mut App) -> Result<(), String> {
-    commands::views::remote::offer_models(app);
     let status = commands::views::remote::status(app);
     phone.join(app.session.id(), Origin::Phone, status)
 }

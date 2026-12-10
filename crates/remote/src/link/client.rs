@@ -90,7 +90,6 @@ impl Link {
         {
             let mut state = self.state();
             state.outbox = Some(outbox);
-            state.session = joining.session.to_string();
             state.headless = joining.origin == Origin::Phone;
             state.ended = false;
             state.status = status;

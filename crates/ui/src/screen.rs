@@ -41,6 +41,13 @@ impl Screen {
         }
     }
 
+    pub fn redraw(&mut self, columns: usize, rows: usize) {
+        self.columns = columns;
+        self.rows = rows;
+        self.shown.clear();
+        self.cursor = None;
+    }
+
     pub fn render(&mut self, frame: &[String], cursor: Option<(usize, usize)>) -> String {
         let mut out = String::new();
         self.shown.resize(self.rows, "\n".to_string());

@@ -1,0 +1,158 @@
+use super::mirrors::{Board, Outlet, Settings};
+use super::ops::{self, Op};
+use super::{Screen, Ui, lock};
+use std::io::Write;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use ui::editor::MenuEntry;
+use ui::terminal::{Event, Terminal};
+
+pub type View<W> = (Option<u64>, Ui<W>, Arc<AtomicBool>);
+
+type Change<'a, W> = &'a dyn Fn(&mut Terminal<W>) -> Result<(), String>;
+
+impl<W: Write + Send + 'static> Screen<W> {
+    pub fn mirror(&self, outlet: Outlet<W>, board: Board) {
+        self.mirrors.wire(outlet, board);
+        let mirrors = Arc::clone(&self.mirrors);
+        self.remote
+            .watch(Arc::new(move |event| mirrors.heard(event)));
+    }
+
+    pub(super) fn views(&self) -> Vec<View<W>> {
+        let main = (None, Arc::clone(&self.ui), Arc::new(AtomicBool::new(false)));
+        let mirrors = self.mirrors.ready().into_iter();
+        let mirrors = mirrors.map(|each| (Some(each.phone), each.ui, each.gone));
+        std::iter::once(main).chain(mirrors).collect()
+    }
+
+    pub(super) fn play(&self, op: Op) -> Result<(), String> {
+        let mut stage = lock(&self.mirrors.stage);
+        let shown = self.across(&|term| ops::apply(term, &op));
+        stage.record(op);
+        shown
+    }
+
+    fn everywhere(
+        &self,
+        change: Change<W>,
+        keep: impl FnOnce(&mut Settings),
+    ) -> Result<(), String> {
+        let mut stage = lock(&self.mirrors.stage);
+        keep(&mut stage.settings);
+        self.across(change)
+    }
+
+    fn across(&self, change: Change<W>) -> Result<(), String> {
+        let shown = change(&mut lock(&self.ui));
+        for mirror in self.mirrors.ready() {
+            let _ = change(&mut lock(&mirror.ui));
+        }
+        shown
+    }
+
+    pub(super) fn view(&self, who: Option<u64>) -> Ui<W> {
+        let mirror = who.and_then(|phone| self.mirrors.find(phone));
+        mirror.map_or_else(|| Arc::clone(&self.ui), |each| each.ui)
+    }
+
+    pub(super) fn commanding(&self) -> Ui<W> {
+        self.view(*lock(&self.commanding))
+    }
+
+    pub fn command_from(&self, who: Option<u64>) {
+        *lock(&self.commanding) = who;
+    }
+
+    pub fn poll(&self, main: bool) -> Result<Option<(Option<u64>, Event)>, String> {
+        if main {
+            let event = lock(&self.ui).poll_event()?;
+            if event != Event::Tick {
+                return Ok(Some((None, event)));
+            }
+        }
+        for mirror in self.mirrors.ready() {
+            match lock(&mirror.ui).poll_event() {
+                Ok(Event::Tick) | Err(_) => {}
+                Ok(event) => return Ok(Some((Some(mirror.phone), event))),
+            }
+        }
+        Ok(None)
+    }
+
+    pub fn echo(&self, text: &str) -> Result<(), String> {
+        self.play(Op::Echo(text.to_string()))
+    }
+
+    pub fn welcome(&self, lines: Vec<String>) -> Result<(), String> {
+        self.play(Op::Welcome(lines))
+    }
+
+    pub fn print(&self, text: &str) -> Result<(), String> {
+        self.play(Op::Print(text.to_string()))
+    }
+
+    pub fn prompt(&self, hint: &str) -> Result<(), String> {
+        let keep = |settings: &mut Settings| settings.hint = hint.to_string();
+        self.everywhere(&|term| term.prompt(hint), keep)
+    }
+
+    pub fn files(&self, files: Vec<String>) -> Result<(), String> {
+        let change = |term: &mut Terminal<W>| {
+            term.set_files(files.clone());
+            Ok(())
+        };
+        self.everywhere(&change, |settings| settings.files = files.clone())
+    }
+
+    pub fn modes(&self, footers: Vec<String>) -> Result<(), String> {
+        let change = |term: &mut Terminal<W>| {
+            term.set_modes(footers.clone());
+            Ok(())
+        };
+        self.everywhere(&change, |settings| settings.modes = footers.clone())
+    }
+
+    pub fn moved(&self, mode: usize) -> Result<(), String> {
+        self.cycle(mode);
+        let change = |term: &mut Terminal<W>| {
+            term.set_mode(mode);
+            Ok(())
+        };
+        self.everywhere(&change, |settings| settings.mode = mode)
+    }
+
+    pub fn set_line(&self, who: Option<u64>, text: &str) {
+        lock(&self.view(who)).set_line(text);
+    }
+
+    pub(super) fn queue_shown(&self, queued: Vec<String>) -> Result<(), String> {
+        let change = |term: &mut Terminal<W>| term.set_queued(queued.clone());
+        self.everywhere(&change, |settings| settings.queued = queued.clone())
+    }
+
+    pub(super) fn suggested(&self, next: &str) -> Result<(), String> {
+        let keep = |settings: &mut Settings| settings.suggestion = next.to_string();
+        self.everywhere(&|term| term.suggest(next), keep)
+    }
+
+    pub(super) fn menus(
+        &self,
+        menu: Vec<MenuEntry>,
+        arguments: Vec<(String, Vec<MenuEntry>)>,
+    ) -> Result<(), String> {
+        let change = |term: &mut Terminal<W>| {
+            term.set_menu(menu.clone());
+            term.set_arguments(arguments.clone());
+            Ok(())
+        };
+        self.everywhere(&change, |settings| {
+            settings.menu = menu.clone();
+            settings.arguments = arguments.clone();
+        })
+    }
+
+    pub(super) fn flash(&self, text: &str) -> Result<(), String> {
+        self.everywhere(&|term| term.flash(text), |_| {})
+    }
+}

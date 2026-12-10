@@ -3,16 +3,22 @@ mod asking;
 mod background;
 mod console;
 mod keys;
+mod mirrors;
+mod ops;
 mod panel;
 mod phone;
 mod signin;
+mod views;
 mod zone;
 
 pub use background::{Halted, Work};
 pub use console::POLL;
+pub use mirrors::{Board, Outlet};
+pub use phone::PhoneOut;
 pub use signin::{Announced, Signing, signing};
 
-use json::Value;
+use mirrors::{Mirrors, Passing};
+use ops::Op;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show, Task};
 use signin::Offer;
@@ -20,9 +26,8 @@ use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use ui::diffview;
-use ui::terminal::{THINKING, Terminal};
-use ui::theme::{self, BRANCH_INDENT, TodoLine, TodoStatus};
+use ui::terminal::Terminal;
+use ui::theme::{TodoLine, TodoStatus};
 
 const AGENT_TOOL: &str = "agent";
 const DIALOG_EDGES: usize = 5;
@@ -39,21 +44,23 @@ pub fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
 
 pub struct Screen<W: Write> {
     ui: Ui<W>,
+    mirrors: Arc<Mirrors<W>>,
+    commanding: Mutex<Option<u64>>,
     cancel: AtomicBool,
-    passing: Mutex<Option<usize>>,
     signing: Mutex<Option<Option<Offer>>>,
-    queue: Mutex<VecDeque<String>>,
+    queue: Mutex<VecDeque<(Option<u64>, String)>>,
     mode: OnceLock<Arc<AtomicUsize>>,
     pub remote: remote::Link,
     halted: Halted,
 }
 
-impl<W: Write> Screen<W> {
+impl<W: Write + Send + 'static> Screen<W> {
     pub fn new(ui: Ui<W>) -> Self {
         Screen {
             ui,
+            mirrors: Arc::new(Mirrors::default()),
+            commanding: Mutex::new(None),
             cancel: AtomicBool::new(false),
-            passing: Mutex::new(None),
             signing: Mutex::new(None),
             queue: Mutex::new(VecDeque::new()),
             mode: OnceLock::new(),
@@ -67,110 +74,76 @@ impl<W: Write> Screen<W> {
     }
 
     pub fn notice(&self, text: &str) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let single = !text.contains('\n') && !text.contains('\x1b');
-        let lines: Vec<String> = if single {
-            vec![theme.dim(text)]
-        } else {
-            text.split('\n').map(str::to_string).collect()
-        };
-        term.attach(&theme::branch(&theme, &lines))
+        self.play(Op::Notice(text.to_string()))
     }
 
     pub fn brief(&self, text: &str) -> Result<(), String> {
-        lock(&self.ui).flash(text)
+        self.flash(text)
     }
 
     pub fn notice_for_now(&self, text: &str) -> Result<(), String> {
-        let at = lock(&self.ui).mark();
-        lock(&self.passing).get_or_insert(at);
+        {
+            let mut stage = lock(&self.mirrors.stage);
+            if stage.passing.is_none() {
+                let marks = self.views().into_iter();
+                let marks = marks.map(|(who, ui, _)| (who, lock(&ui).mark()));
+                stage.passing = Some(Passing {
+                    at: stage.ops.len(),
+                    marks: marks.collect(),
+                });
+            }
+        }
         self.notice(text)
     }
 
     pub fn withdraw(&self) -> Result<(), String> {
-        match lock(&self.passing).take() {
-            Some(at) => lock(&self.ui).retract(at),
-            None => Ok(()),
+        let mut stage = lock(&self.mirrors.stage);
+        let Some(passing) = stage.passing.take() else {
+            return Ok(());
+        };
+        stage.ops.truncate(passing.at);
+        let mut withdrawn = Ok(());
+        for (who, at) in passing.marks {
+            let retracted = lock(&self.view(who)).retract(at);
+            if who.is_none() {
+                withdrawn = retracted;
+            }
         }
+        withdrawn
     }
 
-    fn call(&self, name: &str, args: &Value, preview: Option<&str>) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let columns = term.columns();
-        term.set_label(name)?;
-        let line = match preview.and_then(|diff| diffview::call_label(&theme, diff)) {
-            Some(label) => {
-                let line = format!("{} {label}", theme.green(theme::BULLET));
-                theme::hang(&line, columns).join("\n")
+    fn shown(&self, event: &Show) -> Option<Op> {
+        Some(match event {
+            Show::Text(piece) => Op::Stream((*piece).to_string(), false),
+            Show::Thinking(piece) => Op::Stream((*piece).to_string(), true),
+            Show::Call { name, .. } | Show::Result { name, .. } if *name == AGENT_TOOL => {
+                return None;
             }
-            None => theme::call_line(&theme, name, args, columns),
-        };
-        term.print_call(name, &line)
-    }
-
-    fn result(&self, name: &str, ok: bool, text: &str, diff: Option<&str>) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let (short, full) = match diff.filter(|_| ok) {
-            Some(diff) => {
-                let columns = term.columns().saturating_sub(BRANCH_INDENT);
-                diffview::render(&theme, diff, columns).folded(&theme)
-            }
-            None => (
-                theme::result_preview(&theme, text, !ok, term.columns()),
-                theme::result_full(&theme, text, !ok),
-            ),
-        };
-        let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
-        term.attach_result(name, &short, &full)?;
-        term.set_label(THINKING)
-    }
-
-    fn tasks(&self, tasks: &[(String, Task)]) {
-        let line = |(content, task): &(String, Task)| TodoLine {
-            content: content.clone(),
-            status: match task {
-                Task::Pending => TodoStatus::Pending,
-                Task::Running => TodoStatus::InProgress,
-                Task::Finished => TodoStatus::Completed,
-            },
-        };
-        lock(&self.ui).set_tasks(tasks.iter().map(line).collect());
-    }
-
-    fn shown(&self, event: &Show) -> Result<(), String> {
-        match event {
-            Show::Text(piece) => lock(&self.ui).stream(piece, false),
-            Show::Thinking(piece) => lock(&self.ui).stream(piece, true),
-            Show::Call { name, .. } | Show::Result { name, .. } if *name == AGENT_TOOL => Ok(()),
             Show::Call {
                 name,
                 args,
                 preview,
-            } => self.call(name, args, *preview),
+            } => Op::Call {
+                name: (*name).to_string(),
+                args: (*args).clone(),
+                preview: preview.map(str::to_string),
+            },
             Show::Result {
                 name,
                 ok,
                 text,
                 preview,
-            } => self.result(name, *ok, text, *preview),
-            Show::Usage { output, .. } => {
-                lock(&self.ui).add_tokens(*output);
-                Ok(())
-            }
-            Show::Note(text) => self.notice(text),
-            Show::Tasks(tasks) => {
-                self.tasks(tasks);
-                Ok(())
-            }
-            Show::AgentStart { .. }
-            | Show::AgentStep { .. }
-            | Show::AgentText { .. }
-            | Show::AgentResult { .. }
-            | Show::AgentDone { .. } => self.agent(event),
-        }
+            } => Op::Result {
+                name: (*name).to_string(),
+                ok: *ok,
+                text: (*text).to_string(),
+                diff: preview.map(str::to_string),
+            },
+            Show::Usage { output, .. } => Op::Tokens(*output),
+            Show::Note(text) => Op::Notice((*text).to_string()),
+            Show::Tasks(tasks) => Op::Tasks(tasks.iter().map(todo).collect()),
+            agent => return self.agent(agent),
+        })
     }
 
     fn settle<T>(&self, result: Result<T, String>, fallback: T) -> T {
@@ -181,11 +154,23 @@ impl<W: Write> Screen<W> {
     }
 }
 
-impl<W: Write + Send> Front for Screen<W> {
+fn todo((content, task): &(String, Task)) -> TodoLine {
+    TodoLine {
+        content: content.clone(),
+        status: match task {
+            Task::Pending => TodoStatus::Pending,
+            Task::Running => TodoStatus::InProgress,
+            Task::Finished => TodoStatus::Completed,
+        },
+    }
+}
+
+impl<W: Write + Send + 'static> Front for Screen<W> {
     fn show(&self, event: &Show) {
-        self.remote.show(event);
-        let shown = self.shown(event);
-        self.settle(shown, ());
+        if let Some(op) = self.shown(event) {
+            let shown = self.play(op);
+            self.settle(shown, ());
+        }
     }
 
     fn approve(&self, request: &Request) -> Answer {
@@ -199,10 +184,10 @@ impl<W: Write + Send> Front for Screen<W> {
     }
 
     fn cancelled(&self) -> bool {
-        self.cancel.load(Ordering::SeqCst) || self.remote.interrupted()
+        self.cancel.load(Ordering::SeqCst)
     }
 
     fn stopped(&self, id: &str) -> bool {
-        lock(&self.halted).iter().any(|each| each == id) || self.remote.stopped(id)
+        lock(&self.halted).iter().any(|each| each == id)
     }
 }

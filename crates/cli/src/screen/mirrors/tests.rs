@@ -1,0 +1,137 @@
+use super::super::Screen;
+use super::*;
+use json::Value;
+use sdk::front::Request;
+use sdk::{Answer, Front};
+use std::io;
+use std::time::{Duration, Instant};
+use ui::board::Job;
+use ui::terminal::Event;
+
+#[derive(Clone, Default)]
+struct Frames(Arc<Mutex<String>>);
+
+impl Frames {
+    fn text(&self) -> String {
+        sys::ansi::strip(&lock(&self.0))
+    }
+}
+
+impl Write for Frames {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        lock(&self.0).push_str(&String::from_utf8_lossy(bytes));
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+struct Idle;
+
+impl Background for Idle {
+    fn jobs(&self) -> Vec<Job> {
+        Vec::new()
+    }
+
+    fn log(&self, _: &str) -> String {
+        String::new()
+    }
+
+    fn stop_job(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn stop_agent(&self, _: &str) {}
+}
+
+const PHONE: u64 = 7;
+
+fn until<T>(mut found: impl FnMut() -> Option<T>) -> T {
+    let started = Instant::now();
+    loop {
+        if let Some(value) = found() {
+            return value;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "timed out");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+fn screen() -> (Screen<Frames>, Frames) {
+    let main = Terminal::new(Frames::default(), Vec::new(), false);
+    let screen = Screen::new(Arc::new(Mutex::new(main)));
+    let phone = Frames::default();
+    let out = phone.clone();
+    screen.mirror(Box::new(move |_| out.clone()), Box::new(|| Box::new(Idle)));
+    (screen, phone)
+}
+
+fn join(screen: &Screen<Frames>) {
+    screen.mirrors.heard(Phone::Joined {
+        phone: PHONE,
+        columns: 40,
+        rows: 20,
+    });
+    until(|| screen.mirrors.find(PHONE));
+}
+
+fn typed(screen: &Screen<Frames>, keys: &str) {
+    screen.mirrors.heard(Phone::Typed {
+        phone: PHONE,
+        keys: keys.to_string(),
+    });
+}
+
+#[test]
+fn a_phone_that_joins_late_sees_the_conversation_so_far_and_what_follows() {
+    let (screen, phone) = screen();
+    screen.echo("fix the login page").unwrap();
+    screen.notice("Reading the routes").unwrap();
+    join(&screen);
+    let first = phone.text();
+    assert!(first.contains("fix the login page") && first.contains("Reading the routes"));
+    screen.print("Done: the form posts again.").unwrap();
+    assert!(phone.text().contains("Done: the form posts again."));
+}
+
+#[test]
+fn keys_typed_on_the_phone_come_back_as_a_line_from_that_phone() {
+    let (screen, _) = screen();
+    join(&screen);
+    typed(&screen, "hello\r");
+    let polled = until(|| screen.poll(false).unwrap());
+    assert_eq!(polled, (Some(PHONE), Event::Line("hello".to_string())));
+}
+
+#[test]
+fn a_phone_that_leaves_is_no_longer_drawn_or_polled() {
+    let (screen, _) = screen();
+    join(&screen);
+    screen.mirrors.heard(Phone::Left { phone: PHONE });
+    assert!(screen.mirrors.find(PHONE).is_none());
+    assert_eq!(screen.views().len(), 1);
+}
+
+#[test]
+fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
+    let (screen, phone) = screen();
+    join(&screen);
+    let args = Value::Object(vec![(
+        "command".to_string(),
+        Value::String("cargo test".to_string()),
+    )]);
+    let request = Request {
+        tool: "bash",
+        args: &args,
+        preview: None,
+    };
+    let answer = thread::scope(|scope| {
+        let asking = scope.spawn(|| screen.approve(&request));
+        until(|| phone.text().contains("Allow this tool call?").then_some(()));
+        typed(&screen, "\r");
+        asking.join().unwrap()
+    });
+    assert_eq!(answer, Answer::Yes);
+}

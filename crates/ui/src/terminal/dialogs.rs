@@ -169,7 +169,7 @@ impl<W: Write> Terminal<W> {
             let Some(key) = self.dialog_key(changed)? else {
                 return Ok(Watched::Changed);
             };
-            if let Key::Background { .. } = key {
+            if let Key::Background { .. } | Key::Resize { .. } = key {
                 self.special_key(&key);
                 self.refresh()?;
                 continue;
