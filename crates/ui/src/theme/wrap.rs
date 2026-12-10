@@ -1,5 +1,5 @@
-use super::text::{strip, width};
-use super::{BRANCH, BULLET, ESC, RESET};
+use super::text::{closing, strip, width};
+use super::{BRANCH, BULLET, ESC};
 use crate::keys::escape_len;
 
 pub fn wrap(text: &str, columns: usize) -> Vec<String> {
@@ -83,7 +83,7 @@ pub fn fold(text: &str, columns: usize) -> Vec<String> {
         if c == ESC {
             styles.push_str(&rest[..len]);
         } else if shown == columns {
-            row.push_str(RESET);
+            row.push_str(&closing(&styles));
             rows.push(std::mem::replace(&mut row, styles.clone()));
             shown = 0;
         }
@@ -103,6 +103,21 @@ mod tests {
     fn a_hung_row_does_not_start_with_the_space_it_broke_at() {
         let rows = hang("  ⎿  abcdefghij klmnop", 15);
         assert_eq!(rows[1], "     klmnop");
+    }
+
+    #[test]
+    fn a_folded_link_is_one_link_on_every_row_and_closed_at_each_cut() {
+        let link = crate::theme::Theme::new(crate::theme::Level::Ansi16).link("https://a.test/xyz");
+        let rows = fold(&format!("go {link}"), 10);
+        assert_eq!(
+            rows.iter().map(|row| strip(row)).collect::<Vec<_>>(),
+            vec!["go https:/", "/a.test/xy", "z"]
+        );
+        let open = &link[..link.find("\x1b\\").unwrap_or(0) + 2];
+        for row in &rows {
+            assert!(row.contains(open));
+            assert!(row.ends_with(super::super::LINK_OFF));
+        }
     }
 
     #[test]

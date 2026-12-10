@@ -21,6 +21,8 @@ pub const POINTER: &str = "❯";
 const ESC: char = '\x1b';
 const RESET: &str = "\x1b[0m";
 const SELECT_ON: &str = "\x1b[0m\x1b[7m";
+const LINK_ON: &str = "\x1b]8;";
+const LINK_OFF: &str = "\x1b]8;;\x1b\\";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -164,6 +166,16 @@ impl Theme {
         self.italic(&self.dim(text))
     }
 
+    pub fn link(&self, url: &str) -> String {
+        if self.level == Level::Plain || url.chars().any(char::is_control) {
+            return url.to_string();
+        }
+        let id = url.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+        });
+        format!("{LINK_ON}id={id:x};{url}\x1b\\{url}{LINK_OFF}")
+    }
+
     pub fn tone(&self, tone: Tone, text: &str) -> String {
         match tone {
             Tone::Dim => self.dim(text),
@@ -178,6 +190,25 @@ mod tests {
 
     fn plain() -> Theme {
         Theme::new(Level::Plain)
+    }
+
+    #[test]
+    fn a_link_names_its_address_once_with_an_id_and_closes_itself() {
+        let link = Theme::new(Level::TrueColor).link("https://a.test/x");
+        assert!(link.starts_with("\x1b]8;id="));
+        assert!(link.ends_with(&format!("https://a.test/x{LINK_OFF}")));
+        assert_eq!(strip(&link), "https://a.test/x");
+        assert_eq!(link, Theme::new(Level::Ansi16).link("https://a.test/x"));
+    }
+
+    #[test]
+    fn a_link_stays_plain_text_without_colours_or_with_control_characters() {
+        let theme = Theme::new(Level::TrueColor);
+        assert_eq!(
+            Theme::new(Level::Plain).link("https://a.test"),
+            "https://a.test"
+        );
+        assert_eq!(theme.link("https://a.test\x07x"), "https://a.test\x07x");
     }
 
     #[test]

@@ -281,8 +281,9 @@ impl<W: Write + Send> Browser for Announced<'_, W> {
         let code = code
             .map(|code| format!("\nEnter this code there: {code}"))
             .unwrap_or_default();
+        let link = lock(&self.screen.ui).theme().link(url);
         self.screen
-            .notice_for_now(&format!("Opening the browser to sign in:\n{url}{code}"))?;
+            .notice_for_now(&format!("Opening the browser to sign in:\n{link}{code}"))?;
         self.real.open(url, None)
     }
 }
