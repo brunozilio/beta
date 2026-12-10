@@ -4,8 +4,8 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 
 ## Uso
 
-- `make run` abre a tela (`cargo run --release`).
-- `make compile` compila em release e instala ou atualiza o binário em `~/.local/bin/beta` (ou na pasta de `BINDIR`); depois é só rodar `beta`.
+- `make run` abre a tela (`cargo run --release`, com os servidores de linguagem embutidos).
+- `make compile` compila em release, com os servidores de linguagem embutidos, e instala ou atualiza o binário em `~/.local/bin/beta` (ou na pasta de `BINDIR`); depois é só rodar `beta`.
 - `make check` roda fmt, clippy com `-D warnings` e os testes.
 - `make hooks` liga os hooks do git.
 
@@ -187,7 +187,31 @@ Com um servidor de linguagem configurado, o agente ganha a ferramenta `code_nav`
 }
 ```
 
-Sem `lsp`, a ferramenta não aparece. Cada servidor sobe na primeira pergunta sobre um arquivo da sua linguagem e fica de pé até a sessão acabar, com o índice quente; `timeout_ms` (padrão 60000) é a espera por resposta. O servidor recebe o mesmo ambiente limpo dos comandos: uma variável de que ele precise e que não passa por padrão entra em `environment`. Enquanto um servidor roda, cada `edit_file` ou `write_file` num arquivo dele volta com os erros que o servidor achou, para o agente corrigir na mesma rodada.
+Sem `lsp`, a ferramenta não aparece (a não ser no binário com os servidores embutidos, abaixo, onde ela responde que nenhum servidor está instalado). Um `{workspace_id}` em `args` vira um id curto da pasta de trabalho, para cada projeto ter a sua pasta de dados. Cada servidor sobe na primeira pergunta sobre um arquivo da sua linguagem e fica de pé até a sessão acabar, com o índice quente; `timeout_ms` (padrão 60000) é a espera por resposta. O servidor recebe o mesmo ambiente limpo dos comandos: uma variável de que ele precise e que não passa por padrão entra em `environment`. Enquanto um servidor roda, cada `edit_file` ou `write_file` num arquivo dele volta com os erros que o servidor achou, para o agente corrigir na mesma rodada.
+
+### Servidores embutidos
+
+O binário de `make compile` (e de `make run`) já traz três servidores, que só são instalados quando você pede:
+
+| Linguagem | Servidor | Licença | Precisa de |
+|---|---|---|---|
+| `java` | Eclipse JDT Language Server (jdtls) 1.61.0 | EPL-2.0 | Java 21 ou mais novo no `PATH` (ou em `JAVA_HOME/bin` no `PATH`) |
+| `python` | ty 1.3.0, da Astral | MIT | nada |
+| `typescript` (TS e JS) | o compilador nativo do TypeScript 7.0.2 (`tsc --lsp --stdio`) | Apache-2.0 | nada |
+
+- `/lsp` lista as linguagens com o estado de cada uma (instalada e a versão, disponível, ou o que falta, como "needs Java 21+, found 17"); escolher uma abre o painel com Install, Update ou Remove, "Never recommend" e Back.
+- `/lsp <linguagem>` instala direto e `/lsp remove <linguagem>` apaga a pasta e a entrada. A instalação confere o SHA-256 do arquivo embutido com o do manifesto, extrai em `~/.beta/lsp/<servidor>/<versão>/`, escreve a entrada `lsp` no `config.json` e o `code_nav` passa a responder na hora, sem reiniciar. O jdtls guarda o índice de cada projeto em `~/.beta/lsp/jdtls/data/`.
+- O jdtls roda numa JVM que você instala (Temurin, Corretto, a do seu JDK): a versão 1.61.0 é a última que roda em Java 21; da 1.62.0 em diante o jdtls pede Java 25. O seu projeto pode ser de qualquer versão de Java; só o servidor precisa da 21.
+- Quando um agente lê ou edita um arquivo de uma linguagem com servidor embutido e não instalado, ao fim do turno aparece uma vez por sessão a pergunta "Install the <linguagem> language server?", com Install, Not now, Never for this language e Disable all recommendations. Ela some sozinha em 30 segundos e conta como ignorada; depois de três ignoradas, não aparece mais. Não aparece para o Java sem um Java 21. Ficam no `config.json` como `lsp_never` (lista de linguagens), `lsp_recommendations: false` e `lsp_recommendation_ignored`; `/lsp` religa as recomendações. O modelo não fica sabendo de nada disso e nunca instala sozinho.
+- Um binário compilado sem os servidores (`cargo build` direto, os testes) não tem o que instalar, e `/lsp` diz isso.
+
+Os arquivos ficam em `vendor/lsp/<servidor>/`: um `.tar.gz` por plataforma (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-arm64`, ou `any.tar.gz` para o jdtls, que é Java), o `manifest.toml` (versão, licença, de onde veio, o SHA-256 de cada arquivo e o caminho do programa dentro dele) e a licença do servidor. Cada arquivo baixa da fonte oficial (os pacotes `@typescript/typescript-<plataforma>` do npm, os releases do `astral-sh/ty` no GitHub e `download.eclipse.org/jdtls/milestones/`) e é conferido com o checksum publicado: os do npm pelo `dist.integrity` e pela assinatura do registro, os do ty pelo `.sha256` do release e pelo `gh attestation verify`, o do jdtls pelo `.sha256` ao lado do arquivo. Para atualizar um servidor:
+
+1. Baixe o arquivo novo da fonte oficial e confira com o checksum ou a assinatura que ela publica.
+2. Substitua `vendor/lsp/<servidor>/<plataforma>.tar.gz` e atualize no `manifest.toml` a `version`, a `url`, o `sha256` (`shasum -a 256 <arquivo>`) e o `program`, se o caminho dentro do arquivo mudou; atualize a licença se ela mudou.
+3. Rode `make check` (o teste `bundled_servers` confere cada arquivo com o manifesto e o limite de 100 MB por arquivo do GitHub) e `make compile`.
+
+Subir o jdtls para 1.62.0 ou mais novo exige trocar `Runtime::Java(21)` por `Runtime::Java(25)` em `src/tools/lsp/bundle/mod.rs`.
 
 ## Telemetria
 
@@ -227,5 +251,6 @@ No Agent, ligue o receptor OTLP em `datadog.yaml` (`otlp_config.receiver.protoco
 | `crates/browser`, `httpd`, `ws` | As ferramentas de browser: a extensão, o hub local e o WebSocket |
 | `crates/cli` | A tela do terminal: o laço de leitura, um turno, os comandos e o que cada um abre |
 | `crates/cli/tests/end_to_end` | Só nos testes: um modelo roteirizado (`mock`) que exercita a montagem sem conta nem rede |
+| `vendor/lsp` | Os servidores de linguagem embutidos: um `.tar.gz` por plataforma, o `manifest.toml` e a licença de cada um |
 
 As regras e a arquitetura estão em `CLAUDE.md`.
