@@ -1569,7 +1569,7 @@ fn an_agent_s_own_effort_reaches_its_turn_and_an_unlisted_tier_falls_back_to_the
 fn the_execute_tier_runs_on_the_model_the_provider_lists_for_it() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.disk.write(CONFIG, saved).unwrap();
+    world.shelf.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
