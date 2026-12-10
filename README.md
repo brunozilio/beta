@@ -8,6 +8,7 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 - `make compile` compila em release, com os servidores de linguagem embutidos, e instala ou atualiza o binário em `~/.local/bin/beta` (ou na pasta de `BINDIR`); depois é só rodar `beta`.
 - `make check` roda fmt, clippy com `-D warnings` e os testes.
 - `make hooks` liga os hooks do git.
+- `make deliver`, rodado no worktree da mudança, entrega: sobe a versão seguindo SemVer pelos Conventional Commits do branch (`feat` sobe o minor, `!` ou `BREAKING CHANGE:` o major, ou o minor enquanto o major for 0, qualquer outro o patch), faz o merge fast-forward em `main`, cria a tag `v<versão>` e envia as duas. `BUMP=major|minor|patch` força o nível. Um push em `main` sem versão nova é recusado pelo hook `pre-push`.
 
 Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e escolha o modelo com `/model`. Na sessão:
 

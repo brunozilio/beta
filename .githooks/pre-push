@@ -1,0 +1,16 @@
+#!/bin/sh
+zero=0000000000000000000000000000000000000000
+
+version() {
+  git show "$1:Cargo.toml" 2>/dev/null | sed -n 's/^version = "\(.*\)"$/\1/p'
+}
+
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = refs/heads/main ] || continue
+  [ "$local_sha" != "$zero" ] && [ "$remote_sha" != "$zero" ] || continue
+  if [ "$(version "$local_sha")" = "$(version "$remote_sha")" ]; then
+    echo "a push to main must change the version: deliver with make deliver from the worktree" >&2
+    exit 1
+  fi
+done
+exit 0

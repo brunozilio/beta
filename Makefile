@@ -1,4 +1,4 @@
-.PHONY: run check hooks compile
+.PHONY: run check hooks compile deliver
 
 BINDIR ?= $(HOME)/.local/bin
 
@@ -19,3 +19,6 @@ check:
 
 hooks:
 	git config core.hooksPath .githooks
+
+deliver:
+	sh scripts/deliver.sh
