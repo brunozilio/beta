@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 13] = [
+const LAYERS: [(&str, &[&str]); 14] = [
     ("json", &[]),
     ("encoding", &[]),
     ("sys", &[]),
@@ -18,6 +18,12 @@ const LAYERS: [(&str, &[&str]); 13] = [
         &["encoding", "httpd", "json", "sdk", "sys", "ws"],
     ),
     ("ui", &["encoding", "json", "sdk", "sys"]),
+    (
+        "cli",
+        &[
+            "browser", "builtin", "harness", "json", "local", "sdk", "sys", "testkit", "ui",
+        ],
+    ),
 ];
 const CORE: [&str; 9] = [
     "src/ai_providers",

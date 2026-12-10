@@ -1,0 +1,28 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "beta"
+path = "src/main.rs"
+
+[dependencies]
+browser = { path = "../browser" }
+builtin = { path = "../.." }
+harness = { path = "../harness" }
+json = { path = "../json" }
+local = { path = "../local" }
+sdk = { path = "../sdk" }
+sys = { path = "../sys" }
+ui = { path = "../ui" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

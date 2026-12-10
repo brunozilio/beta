@@ -1,12 +1,14 @@
+#![cfg(test)]
+
 mod commands;
 mod connectors;
 mod mock;
 mod scenarios;
 
-use crate::app::App;
-use crate::app::startup::parts;
-use crate::commands::handle;
-use crate::screen::Screen;
+use cli::app::App;
+use cli::app::startup::parts;
+use cli::commands::handle;
+use cli::screen::Screen;
 use harness::{Host, Session};
 use mock::{Mock, Offline};
 use sdk::Platform;

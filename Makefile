@@ -3,7 +3,7 @@
 BINDIR ?= $(HOME)/.local/bin
 
 run:
-	cargo run --release
+	cargo run --release --bin beta
 
 compile:
 	cargo build --release --bin beta
