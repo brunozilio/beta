@@ -8,7 +8,6 @@ name = "commands"
 path = "src/lib.rs"
 
 [dependencies]
-browser = { path = "../browser" }
 builtin = { path = "../.." }
 harness = { path = "../harness" }
 json = { path = "../json" }

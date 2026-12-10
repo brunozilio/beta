@@ -8,6 +8,7 @@ mod scenarios;
 mod telemetry;
 
 use ::commands::{App, handle};
+use cli::app::Hub;
 use cli::app::startup::{parts, tracer};
 use cli::screen::Screen;
 use harness::{Host, Session};
@@ -105,7 +106,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let mut app = App::new(&screen, &host, (session, services), false);
+    let mut app = App::new(&screen, &host, &Hub, (session, services), false);
     app.session.mode().store(mode, Ordering::SeqCst);
     act(&mut app)
 }

@@ -1,4 +1,4 @@
-use super::Repl;
+use super::{Hub, Repl};
 use crate::screen::{Announced, Screen};
 use builtin::telemetry::Exporter;
 use builtin::tools::{connector, lsp};
@@ -126,7 +126,7 @@ pub fn run() -> Result<(), String> {
         browser::start();
     }
     let session = Session::open(parts, &host)?;
-    let app = App::new(&screen, &host, (session, services), interactive);
+    let app = App::new(&screen, &host, &Hub, (session, services), interactive);
     let mut repl = Repl::new(ui, &screen, app);
     repl.welcome(&host.root)?;
     repl.repl()

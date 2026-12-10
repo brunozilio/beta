@@ -48,7 +48,6 @@ dependencies = [
 name = "commands"
 version = "0.1.0"
 dependencies = [
- "browser",
  "builtin",
  "harness",
  "json",
