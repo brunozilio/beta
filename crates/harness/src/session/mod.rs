@@ -11,6 +11,7 @@ mod room;
 mod settings;
 mod shell;
 mod suggest;
+mod told;
 
 pub use insights::Insight;
 pub use parts::Parts;
@@ -65,6 +66,7 @@ pub struct Session<'a> {
     threads: Mutex<Threads>,
     spend: Mutex<Spend>,
     insights: insights::Insights,
+    told: told::Told,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -97,6 +99,7 @@ impl<'a> Session<'a> {
             threads: Mutex::new(Threads::default()),
             spend: Mutex::new(Spend::default()),
             insights: insights::Insights::default(),
+            told: told::Told::fresh(),
         };
         session.clear();
         Ok(session)
@@ -143,6 +146,7 @@ impl<'a> Session<'a> {
         self.messages.clear();
         self.used = 0;
         self.ran.clear();
+        self.told = told::Told::fresh();
         self.parts.begin();
     }
 

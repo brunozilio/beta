@@ -18,6 +18,8 @@ pub const PROMPTS: Prompts = Prompts {
     summarize: "summarize text",
     continues: "continues text",
     advisor_guidance: "advisor guidance text",
+    advisor_off: "advisor off text",
+    mode: "mode text",
     advisor: "advisor text",
     namer: "namer text",
     recap: "recap text",

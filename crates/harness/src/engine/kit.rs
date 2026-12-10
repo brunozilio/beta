@@ -38,9 +38,7 @@ impl<'e> Kit<'e> {
             }
             tools.push(&self.message);
             tools.push(&self.agents);
-            if engine.advisor {
-                tools.push(&self.advisor);
-            }
+            tools.push(&self.advisor);
         }
         if !engine.parts.skills.is_empty() {
             tools.push(&self.skill);

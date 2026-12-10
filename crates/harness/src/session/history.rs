@@ -11,6 +11,7 @@ impl<'a> Session<'a> {
         self.messages = self.log().load(id)?;
         self.rename(id.to_string());
         self.used = 0;
+        self.told = super::told::Told::unknown();
         self.parts.begin();
         Ok(())
     }

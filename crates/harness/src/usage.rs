@@ -46,11 +46,8 @@ fn tool(tool: &dyn Tool) -> u64 {
 pub fn measure(measure: &Measure) -> Usage {
     let parts = measure.parts;
     let main = parts.agents[0].as_ref();
-    let system = text(&prompt::base(
-        main,
-        parts.mode_at(measure.mode),
-        measure.root,
-    ));
+    let mode = parts.mode_at(measure.mode).instructions();
+    let system = text(&prompt::base(main, measure.root)) + text(mode);
     let tools = parts.offered(main).into_iter().map(tool).sum();
     let agents = text(&prompt::helpers(
         parts.prompts.agents_heading,

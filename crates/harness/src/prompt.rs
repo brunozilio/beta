@@ -1,4 +1,4 @@
-use sdk::{Agent, Mode, Prompts, Skill};
+use sdk::{Agent, Prompts, Skill};
 
 fn listing(title: &str, items: &[(&str, &str)]) -> String {
     if items.is_empty() {
@@ -19,12 +19,8 @@ fn section(text: &str) -> String {
     }
 }
 
-pub fn base(agent: &dyn Agent, mode: &dyn Mode, root: &str) -> String {
-    format!(
-        "{}\n\nThe workspace is {root}.{}",
-        agent.instructions(),
-        section(mode.instructions())
-    )
+pub fn base(agent: &dyn Agent, root: &str) -> String {
+    format!("{}\n\nThe workspace is {root}.", agent.instructions())
 }
 
 pub fn helpers(title: &str, helpers: &[Box<dyn Agent>]) -> String {
@@ -50,24 +46,18 @@ pub struct Prompt<'a> {
     pub skills: &'a [Box<dyn Skill>],
     pub delegated: bool,
     pub style: &'a str,
-    pub advisor: bool,
     pub texts: &'a Prompts,
 }
 
-pub fn system(agent: &dyn Agent, mode: &dyn Mode, prompt: &Prompt) -> String {
+pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
     let texts = prompt.texts;
     format!(
-        "{}{}{}{}{}{}{}",
-        base(agent, mode, prompt.root),
+        "{}{}{}{}{}{}",
+        base(agent, prompt.root),
         section(prompt.style),
         section(prompt.context),
         helpers(texts.agents_heading, prompt.helpers),
         skills(texts.skills_heading, prompt.skills),
-        section(if prompt.advisor {
-            texts.advisor_guidance
-        } else {
-            ""
-        }),
         section(if prompt.delegated {
             texts.delegated
         } else {
@@ -79,7 +69,7 @@ pub fn system(agent: &dyn Agent, mode: &dyn Mode, prompt: &Prompt) -> String {
 #[cfg(test)]
 mod tests {
     use super::{Prompt, system};
-    use sdk::{Agent, Attempt, Decision, Mode};
+    use sdk::Agent;
     use testkit::PROMPTS;
 
     struct Helper;
@@ -98,25 +88,9 @@ mod tests {
         }
     }
 
-    struct Free;
-
-    impl Mode for Free {
-        fn name(&self) -> &'static str {
-            "free"
-        }
-
-        fn footer(&self) -> &'static str {
-            "free"
-        }
-
-        fn decide(&self, _attempt: &Attempt) -> Decision {
-            Decision::Allow
-        }
-    }
-
     #[test]
     fn only_an_agent_handed_a_task_is_told_that_agent_messages_are_not_approval() {
-        let (agent, mode) = (Helper, Free);
+        let agent = Helper;
         let mut prompt = Prompt {
             root: "/work",
             context: "",
@@ -124,11 +98,10 @@ mod tests {
             skills: &[],
             delegated: false,
             style: "",
-            advisor: false,
             texts: &PROMPTS,
         };
-        assert!(!system(&agent, &mode, &prompt).contains(PROMPTS.delegated));
+        assert!(!system(&agent, &prompt).contains(PROMPTS.delegated));
         prompt.delegated = true;
-        assert!(system(&agent, &mode, &prompt).ends_with(PROMPTS.delegated));
+        assert!(system(&agent, &prompt).ends_with(PROMPTS.delegated));
     }
 }

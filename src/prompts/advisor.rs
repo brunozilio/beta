@@ -6,6 +6,9 @@ Also call it when you believe the task is complete, after making the result dura
 
 Give the advice serious weight. If you follow a step and it fails, or you have primary-source evidence against a specific claim, adapt; a passing self-test is not evidence the advice is wrong. If what you found points one way and the advisor another, do not switch silently: raise the conflict in one more call (\"I found X, you suggest Y, which constraint breaks the tie?\").";
 
+pub const ADVISOR_OFF: &str =
+    "The advisor is turned off: do not call the `advisor` tool until a note says it is on again.";
+
 pub const ADVISOR: &str = "You are reviewing an agent's work in progress on a task. Below is its full transcript: the task, every tool call it made, every result it saw, every problem it hit. It asked for your advice without a specific question.
 
 Read the transcript to see where it is:

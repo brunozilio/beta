@@ -32,3 +32,5 @@ pub const SKILLS_HEADING: &str =
     "Skills: load one with the `skill` tool before doing the task it describes:";
 
 pub const SHELL_RAN: &str = "The user ran a shell command in the project root.";
+
+pub const MODE: &str = "From this message on, the permission mode is the one named here; what an earlier mode asked of you no longer applies. Mode:";
