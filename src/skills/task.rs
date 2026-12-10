@@ -4,7 +4,7 @@ const INSTRUCTIONS: &str = "Take one task from the tracker to open pull requests
 
 0. story: only when the task is not in the tracker yet, or its story has no testable acceptance criteria. Gate: the person who owns the product approves the story.
 1. spec: write the change spec, once, in the specs repository, with its CIRK score and the policy it gives. Gate: the developer approves the spec.
-2. scenarios: write the test cases. Gate: the QA approves them; under the Autonomous policy the spec's approval covers them.
+2. scenarios: write the test cases. Gate: the QA approves them, under every policy.
 3. automate: write the automated acceptance tests from the approved scenarios before any code, prove that they fail, and freeze them.
 4. implement: build the spec in the task's worktrees until the frozen tests pass, with unit tests and evidence. Under the Draft-first and Supervised policies a plan is approved first.
 5. review: the reviewers the policy asks for, fix, review again.
