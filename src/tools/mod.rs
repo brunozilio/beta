@@ -1,5 +1,6 @@
 mod args;
 mod ask_user;
+mod background;
 mod bash;
 pub mod connector;
 mod edit_file;
@@ -16,6 +17,7 @@ mod write_file;
 
 use sdk::Tool;
 
+pub use background::state;
 pub use walk::workspace_files;
 
 pub fn all() -> Vec<Box<dyn Tool>> {
@@ -26,6 +28,9 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(list_files::ListFiles),
         Box::new(grep::Grep),
         Box::new(bash::Bash),
+        Box::new(background::BashBackground),
+        Box::new(background::BashOutput),
+        Box::new(background::BashKill),
         Box::new(ask_user::AskUser),
         Box::new(todo_write::TodoWrite),
     ]
@@ -52,6 +57,15 @@ mod tests {
             .filter(|tool| !tool.read_only())
             .map(|tool| tool.name())
             .collect();
-        assert_eq!(writers, vec!["write_file", "edit_file", "bash"]);
+        assert_eq!(
+            writers,
+            vec![
+                "write_file",
+                "edit_file",
+                "bash",
+                "bash_background",
+                "bash_kill"
+            ]
+        );
     }
 }

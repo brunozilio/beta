@@ -4,6 +4,7 @@ pub mod clock;
 mod curl;
 pub mod files;
 pub mod http;
+mod jobs;
 pub mod random;
 pub mod shell;
 
@@ -32,7 +33,7 @@ impl Machine {
     pub fn new() -> Self {
         Machine {
             files: files::Files,
-            shell: shell::Shell,
+            shell: shell::Shell::default(),
             http: http::Http,
             clock: clock::Clock,
             random: random::Random,

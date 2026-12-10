@@ -50,8 +50,26 @@ pub struct Output {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Job {
+    pub id: String,
+    pub command: String,
+    pub exit: Option<i32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Progress {
+    pub text: String,
+    pub exit: Option<i32>,
+}
+
 pub trait Shell: Send + Sync {
     fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String>;
+    fn start(&self, command: &str, folder: &str) -> Result<String, String>;
+    fn read(&self, id: &str) -> Result<Progress, String>;
+    fn stop(&self, id: &str) -> Result<Progress, String>;
+    fn log(&self, id: &str) -> Result<String, String>;
+    fn jobs(&self) -> Vec<Job>;
 }
 
 pub trait Clock {

@@ -1,6 +1,6 @@
 use super::args;
 use json::Value;
-use json::schema::{Schema, optional, required};
+use json::schema::{Field, Schema, optional, required};
 use sdk::{Tool, ToolCtx};
 
 const DEFAULT_SECONDS: usize = 120;
@@ -15,17 +15,13 @@ impl Tool for Bash {
     }
 
     fn description(&self) -> &'static str {
-        "Run a shell command and return its output. It runs in the project root, or in `folder` when given. A non-zero exit is an error."
+        "Run a shell command, wait for it to end and return its output. It runs in the project root, or in `folder` when given. A non-zero exit is an error. A server or watcher never ends: start it with bash_background."
     }
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
             required("command", Schema::String, "Shell command to run"),
-            optional(
-                "folder",
-                Schema::String,
-                "Folder to run in, relative to the project root (default: the root)",
-            ),
+            folder_field(),
             optional(
                 "timeout",
                 Schema::Integer,
@@ -43,8 +39,7 @@ impl Tool for Bash {
     }
 
     fn paths(&self, input: &Value) -> Vec<String> {
-        let folder = input.get("folder").and_then(Value::as_str);
-        folder.map(str::to_string).into_iter().collect()
+        args::raw_path(input, "folder")
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
@@ -52,12 +47,9 @@ impl Tool for Bash {
         let seconds = args::count(input, "timeout")?
             .unwrap_or(DEFAULT_SECONDS)
             .clamp(1, MAX_SECONDS);
-        let folder = match input.get("folder").and_then(Value::as_str) {
-            None => ctx.root.to_string(),
-            Some(folder) if folder.starts_with('/') => folder.to_string(),
-            Some(folder) => format!("{}/{folder}", ctx.root),
-        };
-        let output = ctx.shell.run(command, &folder, seconds as u64 * 1000)?;
+        let output = ctx
+            .shell
+            .run(command, &folder(ctx, input), seconds as u64 * 1000)?;
         let text = clip(&output.text);
         if output.status == 0 {
             return Ok(if text.is_empty() {
@@ -70,7 +62,20 @@ impl Tool for Bash {
     }
 }
 
-fn clip(text: &str) -> String {
+pub fn folder(ctx: &ToolCtx, input: &Value) -> String {
+    let folder = input.get("folder").and_then(Value::as_str);
+    args::resolve(ctx.root, folder.unwrap_or_default())
+}
+
+pub fn folder_field() -> Field {
+    optional(
+        "folder",
+        Schema::String,
+        "Folder to run in, relative to the project root (default: the root)",
+    )
+}
+
+pub fn clip(text: &str) -> String {
     if text.chars().count() <= MAX_CHARS {
         return text.to_string();
     }

@@ -1,8 +1,8 @@
 use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
-    Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Listening,
-    Output, Random, Reply, Shell,
+    Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Job, Listening,
+    Output, Progress, Random, Reply, Shell,
 };
 use sdk::provider::Access;
 use sdk::{
@@ -257,6 +257,7 @@ pub struct Memory {
     files: Mutex<BTreeMap<String, String>>,
     commands: Mutex<Vec<String>>,
     outputs: Mutex<VecDeque<Output>>,
+    jobs: Mutex<Vec<Job>>,
 }
 
 impl Memory {
@@ -318,6 +319,24 @@ impl Files for Memory {
     }
 }
 
+impl Memory {
+    fn job(&self, id: &str, stop: bool) -> Result<Progress, String> {
+        let mut jobs = held(&self.jobs);
+        let job = jobs
+            .iter_mut()
+            .find(|job| job.id == id)
+            .ok_or_else(|| format!("no background command has the id {id}"))?;
+        if stop && job.exit.is_none() {
+            job.exit = Some(-1);
+        }
+        let text = held(&self.outputs).pop_front().map(|out| out.text);
+        Ok(Progress {
+            text: text.unwrap_or_default(),
+            exit: job.exit,
+        })
+    }
+}
+
 impl Shell for Memory {
     fn run(&self, command: &str, _folder: &str, _timeout_ms: u64) -> Result<Output, String> {
         held(&self.commands).push(command.to_string());
@@ -326,6 +345,37 @@ impl Shell for Memory {
             status: 0,
             text: String::new(),
         }))
+    }
+
+    fn start(&self, command: &str, _folder: &str) -> Result<String, String> {
+        held(&self.commands).push(command.to_string());
+        let mut jobs = held(&self.jobs);
+        let id = format!("bg_{}", jobs.len() + 1);
+        jobs.push(Job {
+            id: id.clone(),
+            command: command.to_string(),
+            exit: None,
+        });
+        Ok(id)
+    }
+
+    fn read(&self, id: &str) -> Result<Progress, String> {
+        self.job(id, false)
+    }
+
+    fn stop(&self, id: &str) -> Result<Progress, String> {
+        self.job(id, true)
+    }
+
+    fn log(&self, id: &str) -> Result<String, String> {
+        let known = held(&self.jobs).iter().any(|job| job.id == id);
+        known
+            .then(String::new)
+            .ok_or_else(|| format!("no background command has the id {id}"))
+    }
+
+    fn jobs(&self) -> Vec<Job> {
+        held(&self.jobs).clone()
     }
 }
 

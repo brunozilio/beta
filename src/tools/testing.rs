@@ -1,5 +1,7 @@
 use json::{Value, parse};
-use sdk::ports::{Chunks, Clock, Entry, Files, Head, Headers, Http, Output, Random, Reply, Shell};
+use sdk::ports::{
+    Chunks, Clock, Entry, Files, Head, Headers, Http, Job, Output, Progress, Random, Reply, Shell,
+};
 use sdk::{Answer, Front, Question, Show, Task, ToolCtx};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
@@ -65,6 +67,25 @@ impl Files for MemoryFiles {
 pub struct ScriptedShell {
     replies: Mutex<VecDeque<Result<Output, String>>>,
     pub calls: Mutex<Vec<(String, String, u64)>>,
+    pub started: Mutex<Vec<(String, String)>>,
+    pub asked: Mutex<Vec<(String, bool)>>,
+    progress: Mutex<VecDeque<Result<Progress, String>>>,
+    pub listed: Mutex<Vec<Job>>,
+}
+
+impl ScriptedShell {
+    pub fn progresses(&self, reply: Result<Progress, String>) {
+        self.progress.lock().unwrap().push_back(reply);
+    }
+
+    fn next(&self, id: &str, stop: bool) -> Result<Progress, String> {
+        self.asked.lock().unwrap().push((id.into(), stop));
+        self.progress
+            .lock()
+            .unwrap()
+            .pop_front()
+            .unwrap_or_else(|| Err("no scripted progress".into()))
+    }
 }
 
 impl Shell for ScriptedShell {
@@ -78,6 +99,28 @@ impl Shell for ScriptedShell {
             .unwrap()
             .pop_front()
             .unwrap_or_else(|| Err("no scripted reply".into()))
+    }
+
+    fn start(&self, command: &str, folder: &str) -> Result<String, String> {
+        let mut started = self.started.lock().unwrap();
+        started.push((command.into(), folder.into()));
+        Ok(format!("bg_{}", started.len()))
+    }
+
+    fn read(&self, id: &str) -> Result<Progress, String> {
+        self.next(id, false)
+    }
+
+    fn stop(&self, id: &str) -> Result<Progress, String> {
+        self.next(id, true)
+    }
+
+    fn log(&self, id: &str) -> Result<String, String> {
+        Ok(format!("log of {id}"))
+    }
+
+    fn jobs(&self) -> Vec<Job> {
+        self.listed.lock().unwrap().clone()
     }
 }
 
