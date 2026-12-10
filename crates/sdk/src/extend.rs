@@ -1,3 +1,4 @@
+use crate::ports::Files;
 use crate::tool::ToolCtx;
 use json::Value;
 
@@ -37,7 +38,6 @@ pub trait Skill: Send + Sync {
     fn instructions(&self) -> &'static str;
 }
 
-#[derive(Debug, Clone, PartialEq)]
 pub struct Attempt<'a> {
     pub tool: &'a str,
     pub args: &'a Value,
@@ -45,6 +45,7 @@ pub struct Attempt<'a> {
     pub edits: bool,
     pub paths: &'a [String],
     pub root: &'a str,
+    pub files: &'a dyn Files,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

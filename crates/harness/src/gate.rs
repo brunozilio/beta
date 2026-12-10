@@ -91,6 +91,7 @@ mod tests {
             edits: false,
             paths: &[],
             root: "/work",
+            files: &testkit::Memory::default(),
         };
         gate.judge(guardrails, &Careful, &attempt)
     }

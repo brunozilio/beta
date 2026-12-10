@@ -1,5 +1,6 @@
 use json::Value;
 use sdk::{Attempt, Past};
+use testkit::Memory;
 
 pub struct Held {
     tool: String,
@@ -7,6 +8,7 @@ pub struct Held {
     paths: Vec<String>,
     edits: bool,
     read_only: bool,
+    files: Memory,
 }
 
 impl Held {
@@ -18,6 +20,7 @@ impl Held {
             edits: self.edits,
             paths: &self.paths,
             root: "/work/app",
+            files: &self.files,
         }
     }
 }
@@ -29,6 +32,7 @@ pub fn attempt(tool: &str, args: &str, paths: &[&str]) -> Held {
         paths: paths.iter().map(|path| (*path).to_string()).collect(),
         edits: false,
         read_only: false,
+        files: Memory::default(),
     }
 }
 
