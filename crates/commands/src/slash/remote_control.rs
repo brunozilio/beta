@@ -16,6 +16,7 @@ impl Command for RemoteControl {
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         Some(vec![
+            Entry::new("start", "put this session on the phone"),
             Entry::new("code", "show the QR code to pair a phone"),
             Entry::new("off", "take this session off the phone"),
             Entry::new("stop", "stop the remote daemon"),
