@@ -9,7 +9,6 @@ struct SessionsView: View {
         VStack(spacing: 0) {
             Header(title: remote.computerName, phase: remote.phase) {
                 HeaderButton(symbol: "laptopcomputer", label: "Computers", action: onShowComputers)
-                HeaderButton(symbol: "square.and.pencil", label: "New session") { creating = true }
             }
             ConnectionBanner(phase: remote.phase, onRetry: remote.activate)
             if let notice = remote.state.notice, !creating {
