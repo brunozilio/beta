@@ -142,8 +142,26 @@ fn dependency_name(line: &str) -> &str {
     line.split('=').next().unwrap_or(line).trim()
 }
 
+fn opens_a_module(item: &str) -> bool {
+    let item = item.trim();
+    let named = item
+        .strip_prefix("pub(crate) ")
+        .or_else(|| item.strip_prefix("pub "))
+        .unwrap_or(item);
+    named.starts_with("mod ") && named.contains('{')
+}
+
 fn production(source: &str) -> &str {
-    source.split(TEST_MARK).next().unwrap_or(source)
+    let mut from = 0;
+    while let Some(found) = source[from..].find(TEST_MARK) {
+        let start = from + found;
+        from = start + TEST_MARK.len();
+        let item = source[from..].trim_start().lines().next().unwrap_or("");
+        if opens_a_module(item) {
+            return &source[..start];
+        }
+    }
+    source
 }
 
 fn grouped(compact: &str) -> Vec<String> {
@@ -503,4 +521,12 @@ fn machine_uses_are_found_in_every_import_shape() {
 fn machine_uses_ignore_other_modules_and_test_code() {
     assert!(machine_uses("use std::fmt;\nuse std::{io::Write, sync::Arc};").is_empty());
     assert!(machine_uses("fn pure() {}\n#[cfg(test)]\nmod tests { use std::fs; }").is_empty());
+}
+
+#[test]
+fn a_test_module_declared_above_the_code_does_not_hide_it() {
+    let source =
+        "#[cfg(test)]\nmod testing;\nuse std::fs;\nfn a() {}\n#[cfg(test)]\nmod tests {\n}\n";
+    assert_eq!(production(source).lines().count(), 4);
+    assert_eq!(machine_uses(source), vec!["std::fs".to_string()]);
 }
