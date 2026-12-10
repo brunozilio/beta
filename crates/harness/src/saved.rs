@@ -1,7 +1,7 @@
 use crate::codec::{config_from, config_json, object, string, text};
 use crate::hooks::{self, Hook};
 use json::Value;
-use sdk::ports::Files;
+use sdk::ports::Store;
 use sdk::{Config, Setting, Settings};
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -33,12 +33,10 @@ fn providers(value: &Value) -> Vec<(String, Config)> {
 }
 
 impl Saved {
-    pub fn load(files: &dyn Files, path: &str) -> Result<Saved, String> {
-        if !files.exists(path) {
+    pub fn load(store: &dyn Store) -> Result<Saved, String> {
+        let Some(value) = store.config()? else {
             return Ok(Saved::default());
-        }
-        let value = json::parse(&files.read(path)?)
-            .map_err(|error| format!("{path} is not valid JSON ({error}); fix or delete it"))?;
+        };
         let raw_hooks = value.get("hooks").cloned();
         Ok(Saved {
             model: text(&value, "model").to_string(),
@@ -50,14 +48,15 @@ impl Saved {
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             unsuggested: matches!(value.get("suggest"), Some(Value::Bool(false))),
             providers: providers(&value),
-            hooks: hooks::parse(raw_hooks.as_ref()).map_err(|error| format!("{path}: {error}"))?,
+            hooks: hooks::parse(raw_hooks.as_ref())
+                .map_err(|error| format!("the hooks in the configuration: {error}"))?,
             settings: value.get("settings").cloned(),
             raw_hooks,
             connectors: value.get("connectors").cloned(),
         })
     }
 
-    pub fn save(&self, files: &dyn Files, path: &str) -> Result<(), String> {
+    pub fn save(&self, store: &dyn Store) -> Result<(), String> {
         let providers = self.providers.iter();
         let providers = providers.map(|(id, config)| (id.clone(), config_json(config)));
         let value = object(vec![
@@ -83,7 +82,7 @@ impl Saved {
                 self.connectors.clone().unwrap_or(Value::Array(Vec::new())),
             ),
         ]);
-        files.write(path, &value.to_json())
+        store.save_config(&value)
     }
 
     pub fn config(&self, provider: &str) -> Option<&Config> {
@@ -127,26 +126,23 @@ impl Saved {
 #[cfg(test)]
 mod tests {
     use super::Saved;
-    use sdk::ports::Files;
     use sdk::{Config, Setting};
-    use testkit::Memory;
-
-    const PATH: &str = "/home/config.json";
+    use testkit::Shelf;
 
     #[test]
     fn a_missing_file_is_an_empty_configuration() {
-        assert_eq!(Saved::load(&Memory::default(), PATH), Ok(Saved::default()));
+        assert_eq!(Saved::load(&Shelf::default()), Ok(Saved::default()));
     }
 
     #[test]
     fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
-        let files = Memory::default();
+        let files = Shelf::default();
         let text = r#"{"model":"lines:m1","effort":"high","providers":{},
             "settings":{"lines":{"api":"http://local"}},
             "hooks":[{"on":"stop","command":"make check"}],
             "connectors":[{"name":"jira","url":"https://jira.test","token":"JIRA_TOKEN"}]}"#;
-        files.write(PATH, text).unwrap();
-        let mut saved = Saved::load(&files, PATH).unwrap();
+        files.configure(text);
+        let mut saved = Saved::load(&files).unwrap();
         saved.connect(
             "lines",
             Config {
@@ -154,15 +150,15 @@ mod tests {
                 ..Config::default()
             },
         );
-        saved.save(&files, PATH).unwrap();
-        let again = Saved::load(&files, PATH).unwrap();
+        saved.save(&files).unwrap();
+        let again = Saved::load(&files).unwrap();
         assert_eq!(again, saved);
         assert_eq!(again.hooks.len(), 1);
-        assert!(files.read(PATH).unwrap().contains("JIRA_TOKEN"));
+        assert!(files.saved().contains("JIRA_TOKEN"));
         assert_eq!(again.connectors().len(), 1);
         saved.set_connectors(Vec::new());
-        saved.save(&files, PATH).unwrap();
-        assert!(Saved::load(&files, PATH).unwrap().connectors().is_empty());
+        saved.save(&files).unwrap();
+        assert!(Saved::load(&files).unwrap().connectors().is_empty());
         assert_eq!(
             again.config("lines").map(|config| config.api_key.as_str()),
             Some("k")
@@ -171,11 +167,9 @@ mod tests {
 
     #[test]
     fn settings_start_from_the_provider_defaults_and_the_file_overrides_them() {
-        let files = Memory::default();
-        files
-            .write(PATH, r#"{"settings":{"lines":{"api":"http://local"}}}"#)
-            .unwrap();
-        let saved = Saved::load(&files, PATH).unwrap();
+        let files = Shelf::default();
+        files.configure(r#"{"settings":{"lines":{"api":"http://local"}}}"#);
+        let saved = Saved::load(&files).unwrap();
         let schema = [
             Setting {
                 key: "api",
@@ -195,13 +189,10 @@ mod tests {
     }
 
     #[test]
-    fn a_broken_file_or_hook_says_which_file_to_fix() {
-        let files = Memory::default();
-        files.write(PATH, "{oops").unwrap();
-        assert!(Saved::load(&files, PATH).unwrap_err().contains(PATH));
-        files
-            .write(PATH, r#"{"hooks":[{"on":"never","command":"x"}]}"#)
-            .unwrap();
-        assert!(Saved::load(&files, PATH).unwrap_err().contains(PATH));
+    fn a_broken_hook_says_where_to_fix_it() {
+        let files = Shelf::default();
+        files.configure(r#"{"hooks":[{"on":"never","command":"x"}]}"#);
+        let refused = Saved::load(&files).unwrap_err();
+        assert!(refused.contains("hooks in the configuration"), "{refused}");
     }
 }

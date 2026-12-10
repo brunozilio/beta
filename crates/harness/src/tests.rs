@@ -11,10 +11,9 @@ use sdk::{
     Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
-use testkit::{Bench, Lines, Memory, PROMPTS, Screen};
+use testkit::{Bench, Lines, Memory, PROMPTS, Screen, Shelf};
 
 const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
-const CONFIG: &str = "/home/config.json";
 
 struct Note;
 
@@ -345,6 +344,7 @@ fn parts() -> Parts {
 struct World {
     bench: Bench,
     disk: Memory,
+    shelf: Shelf,
     screen: Screen,
 }
 
@@ -352,6 +352,7 @@ impl World {
     fn host(&self) -> Host<'_> {
         Host {
             files: &self.disk,
+            store: &self.shelf,
             shell: &self.disk,
             front: &self.screen,
             http: &self.bench,
@@ -369,9 +370,7 @@ impl World {
     }
 
     fn hooks(&self, hooks: &str) {
-        self.disk
-            .write(CONFIG, &format!("{{\"hooks\":{hooks}}}"))
-            .unwrap();
+        self.shelf.configure(&format!("{{\"hooks\":{hooks}}}"));
     }
 
     fn call(&self, tool: &str, input: &str) {
@@ -504,7 +503,7 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
 fn an_agent_with_a_tier_runs_on_the_model_its_provider_lists_for_it() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.disk.write(CONFIG, saved).unwrap();
+    world.shelf.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -709,27 +708,21 @@ fn a_helper_agent_s_calls_reach_the_reminders_as_not_main() {
 fn a_sign_in_renewed_during_a_turn_is_saved() {
     let world = World::default();
     let saved = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
-    world.disk.write(CONFIG, saved).unwrap();
+    world.shelf.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.answer(401, &["expired"]);
     world.bench.reply(200, "fresh");
     world.done();
     session.send("hi", None).unwrap();
-    assert!(
-        world
-            .disk
-            .read(CONFIG)
-            .unwrap()
-            .contains("\"access_token\":\"fresh\"")
-    );
+    assert!(world.shelf.saved().contains("\"access_token\":\"fresh\""));
 }
 
 const EXPIRED: &str =
     r#"{"providers":{"listed":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
 
 fn asked_limit(world: &World, saved: &str) -> Result<String, String> {
-    world.disk.write(CONFIG, saved).unwrap();
+    world.shelf.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     session.models();
@@ -759,7 +752,7 @@ fn the_output_limit_comes_from_the_model_then_from_the_settings_and_is_never_gue
 #[test]
 fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let world = World::default();
-    world.disk.write(CONFIG, EXPIRED).unwrap();
+    world.shelf.configure(EXPIRED);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
@@ -768,14 +761,14 @@ fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let (models, problems) = session.models();
     assert!(problems.is_empty());
     assert_eq!(models[0].id, "listed:m1");
-    let saved = world.disk.read(CONFIG).unwrap();
+    let saved = world.shelf.saved();
     assert!(saved.contains("\"access_token\":\"fresh\""));
 }
 
 #[test]
 fn a_sign_in_still_refused_after_renewal_is_named_by_its_provider() {
     let world = World::default();
-    world.disk.write(CONFIG, EXPIRED).unwrap();
+    world.shelf.configure(EXPIRED);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
@@ -1058,13 +1051,7 @@ fn a_chosen_style_shapes_the_main_prompt_and_reminds_every_turn_and_is_saved() {
             .contains("default, brief")
     );
     session.set_style("brief").unwrap();
-    assert!(
-        world
-            .disk
-            .read(CONFIG)
-            .unwrap()
-            .contains("\"style\":\"brief\"")
-    );
+    assert!(world.shelf.saved().contains("\"style\":\"brief\""));
     world.done();
     session.send("hi", None).unwrap();
     let asked = world.bench.requests().last().cloned().unwrap_or_default();
@@ -1309,13 +1296,7 @@ fn the_advisor_is_offered_only_when_on_and_reviews_the_whole_transcript() {
     let off = world.bench.requests().last().cloned().unwrap_or_default();
     assert!(!off.contains("\"advisor\""), "{off}");
     session.set_advisor(true).unwrap();
-    assert!(
-        world
-            .disk
-            .read(CONFIG)
-            .unwrap()
-            .contains("\"advisor\":true")
-    );
+    assert!(world.shelf.saved().contains("\"advisor\":true"));
     world.call("advisor", "{}");
     world.bench.answer(
         200,
@@ -1388,13 +1369,7 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
     assert!(asked.contains("\"tools\":[]") && asked.contains(PROMPTS.suggester));
     session.set_suggesting(false).unwrap();
     assert!(!session.suggesting());
-    assert!(
-        world
-            .disk
-            .read(CONFIG)
-            .unwrap()
-            .contains("\"suggest\":false")
-    );
+    assert!(world.shelf.saved().contains("\"suggest\":false"));
 }
 
 #[test]
@@ -1423,13 +1398,7 @@ fn an_insight_is_kept_until_understood_and_its_switch_is_saved() {
     );
     assert_eq!(session.last_insight(), None);
     session.set_insightful(true).unwrap();
-    assert!(
-        world
-            .disk
-            .read(CONFIG)
-            .unwrap()
-            .contains("\"insights\":true")
-    );
+    assert!(world.shelf.saved().contains("\"insights\":true"));
 }
 
 #[test]
@@ -1475,13 +1444,7 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     assert!(session.set_role_model("huge", "lines:m9").is_err());
     session.set_role_model("small", "lines:m9").unwrap();
     assert_eq!(session.role_model("small"), "lines:m9");
-    assert!(
-        world
-            .disk
-            .read(CONFIG)
-            .unwrap()
-            .contains("\"small_model\":\"lines:m9\"")
-    );
+    assert!(world.shelf.saved().contains("\"small_model\":\"lines:m9\""));
     world.call(
         "agent",
         r#"{"agent":"scout","label":"Look","prompt":"look"}"#,

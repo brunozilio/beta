@@ -4,5 +4,6 @@ pub mod hooks;
 pub mod modes;
 pub mod prompts;
 pub mod skills;
+pub mod store;
 pub mod styles;
 pub mod tools;

@@ -61,8 +61,13 @@ pub fn run() -> Result<(), String> {
         real: &machine.browser,
         screen: &screen,
     };
+    let store = builtin::store::JsonFiles {
+        files: &machine.files,
+        home: home.clone(),
+    };
     let host = Host {
         files: &machine.files,
+        store: &store,
         shell: &machine.shell,
         front: &screen,
         http: &machine.http,

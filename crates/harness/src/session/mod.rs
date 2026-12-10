@@ -20,7 +20,7 @@ use crate::gate::Gate;
 use crate::log::Log;
 use crate::mail::Mail;
 use crate::saved::Saved;
-use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
+use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell, Store};
 use sdk::{Front, Info, Message, Model, Platform};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -31,6 +31,7 @@ const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a mo
 
 pub struct Host<'a> {
     pub files: &'a dyn Files,
+    pub store: &'a dyn Store,
     pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
     pub http: &'a dyn Http,
@@ -79,7 +80,7 @@ fn split(model: &str) -> Result<(&str, &str), String> {
 impl<'a> Session<'a> {
     pub fn open(parts: Parts, host: &'a Host<'a>) -> Result<Self, String> {
         parts.check()?;
-        let saved = Saved::load(host.files, &format!("{}/config.json", host.home))?;
+        let saved = Saved::load(host.store)?;
         let mut session = Session {
             parts,
             host,
@@ -99,14 +100,12 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn save(&self) -> Result<(), String> {
-        self.saved
-            .save(self.host.files, &format!("{}/config.json", self.host.home))
+        self.saved.save(self.host.store)
     }
 
     pub(super) fn log(&self) -> Log<'a> {
         Log {
-            files: self.host.files,
-            folder: format!("{}/sessions", self.host.home),
+            store: self.host.store,
         }
     }
 
