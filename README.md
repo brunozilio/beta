@@ -189,6 +189,26 @@ Com um servidor de linguagem configurado, o agente ganha a ferramenta `code_nav`
 
 Sem `lsp`, a ferramenta não aparece. Cada servidor sobe na primeira pergunta sobre um arquivo da sua linguagem e fica de pé até a sessão acabar, com o índice quente; `timeout_ms` (padrão 60000) é a espera por resposta. O servidor recebe o mesmo ambiente limpo dos comandos: uma variável de que ele precise e que não passa por padrão entra em `environment`. Enquanto um servidor roda, cada `edit_file` ou `write_file` num arquivo dele volta com os erros que o servidor achou, para o agente corrigir na mesma rodada.
 
+## Telemetria
+
+Desligada até você configurar. Com `"telemetry"` no `~/.beta/config.json` (nunca no repositório), cada mensagem sua vira um trace OpenTelemetry com as convenções GenAI, enviado por OTLP/HTTP em JSON para `<endpoint>/v1/traces`. Com o Datadog Agent na máquina:
+
+```json
+{
+  "telemetry": {
+    "endpoint": "http://localhost:4318",
+    "attributes": { "team": "payments", "cost_center": "cc-123", "repository": "billing-api" }
+  }
+}
+```
+
+No Agent, ligue o receptor OTLP em `datadog.yaml` (`otlp_config.receiver.protocols.http.endpoint: localhost:4318`) ou com `DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_HTTP_ENDPOINT=localhost:4318`, e reinicie. Para um coletor interno, use `https://` e, se ele pedir, `"headers": { "dd-api-key": "$DD_API_KEY" }`: um texto fixo, ou `$NOME` para o valor de uma variável de ambiente. Um endereço `http://` só vale para `localhost` ou `127.0.0.1`. Como nos conectores, a variável de um cabeçalho nunca chega aos comandos que o agente roda.
+
+- A mensagem é um span `invoke_agent main`; abaixo dele, um `chat <modelo>` por chamada ao modelo (`gen_ai.provider.name`, `gen_ai.request.model`, tokens de entrada, saída e cache, `gen_ai.response.finish_reasons` e, no Kiro, os créditos em `beta.usage.credits`), um `execute_tool <ferramenta>` por ferramenta (`error.type` quando falha) e um `invoke_agent <agente>` por subagente, com as chamadas dele dentro. Todos levam `gen_ai.conversation.id`, o id da conversa.
+- Os `attributes` vão como atributos do recurso, junto com `service.name: beta`.
+- Nunca vão o texto das mensagens, os argumentos nem a saída das ferramentas.
+- Os spans ficam na memória e saem ao fim de cada mensagem e ao fechar o `beta`, com limite de 2 segundos. Se o envio falha, aparece uma nota apagada e a resposta segue normal; os spans daquela mensagem são descartados.
+
 ## Estrutura
 
 | Onde | O que é |
