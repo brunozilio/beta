@@ -127,6 +127,7 @@ impl Engine<'_> {
             rules: &rules,
             helpers,
             skills: &self.parts.skills,
+            delegated: !main,
         };
         let system = crate::prompt::system(agent, self.mode(), &prompt);
         let job = Job {
