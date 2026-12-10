@@ -1,7 +1,7 @@
 use super::Grok;
 use crate::jv::Jv;
 use crate::support::limits::{instant, number, pick, titled, window};
-use crate::support::pair;
+use crate::support::with_accept_json;
 use crate::wires::expect_object;
 use json::Value;
 use sdk::{Call, Config, Ctx, Plan, PlanLimits, Provider};
@@ -44,15 +44,9 @@ impl PlanLimits for Grok {
         if config.keyed() {
             return None;
         }
-        let mut headers: Vec<(String, String)> = self
-            .headers(ctx, config)
-            .into_iter()
-            .filter(|(name, _)| name != "accept")
-            .collect();
-        headers.push(pair("accept", "application/json"));
         Some(Call {
             url: ctx.settings.get("usage_url").to_string(),
-            headers,
+            headers: with_accept_json(self.headers(ctx, config)),
             body: None,
         })
     }

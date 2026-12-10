@@ -3,7 +3,7 @@ use super::encode::{region, signed};
 use crate::jv::{Jv, parse};
 use crate::obj;
 use crate::support::limits::{epoch, instant, monthly, number, pick, titled, window};
-use crate::support::{pair, regional, text_field};
+use crate::support::{regional, text_field, with_accept_json};
 use crate::wires::expect_object;
 use json::Value;
 use sdk::{Account, Call, Config, Ctx, Plan, PlanLimits, Tokens, Window};
@@ -176,9 +176,7 @@ pub fn person(ctx: &Ctx, auth: &Tokens) -> (Option<String>, Option<String>) {
 impl PlanLimits for Kiro {
     fn limits(&self, ctx: &Ctx, config: &Config) -> Option<Call> {
         let arn = config.account();
-        let mut headers = signed(ctx, config.access_token(), USAGE);
-        headers.retain(|(name, _)| name != "accept");
-        headers.push(pair("accept", "application/json"));
+        let headers = with_accept_json(signed(ctx, config.access_token(), USAGE));
         Some(Call {
             url: regional(ctx.settings.get("q_url"), &region(ctx, arn)),
             headers,

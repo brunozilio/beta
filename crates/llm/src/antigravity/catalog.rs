@@ -3,7 +3,7 @@ use super::{ID, text_of};
 use crate::jv::Jv;
 use crate::obj;
 use crate::support::oauth::component;
-use crate::support::{items, pair, root};
+use crate::support::{items, root, with_accept_json};
 use crate::wires::catalog::positive;
 use json::Value;
 use sdk::{Call, Capabilities, Config, Ctx, Model, Page};
@@ -58,11 +58,7 @@ pub fn call(ctx: &Ctx, config: &Config, after: &str) -> Call {
         } else {
             format!("pageSize=1000&pageToken={}", component(after))
         };
-        let mut headers: Vec<(String, String)> = key_headers(config)
-            .into_iter()
-            .filter(|(name, _)| name != "accept")
-            .collect();
-        headers.push(pair("accept", "application/json"));
+        let headers = with_accept_json(key_headers(config));
         return Call {
             url: format!(
                 "{}/models?{query}",
