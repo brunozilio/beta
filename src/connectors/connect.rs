@@ -1,7 +1,7 @@
 use super::listing::{offered, summary};
 use super::preset::address_title;
 use super::server::addressed;
-use super::{USAGE, others, text, variable};
+use super::{USAGE, save, text, variable};
 use crate::app::App;
 use crate::catalog;
 use crate::screen::lock;
@@ -125,12 +125,6 @@ pub fn connect<W: Write + Send>(
     service.grant = grant;
     service.store = store.clone();
     grant::keep(host.files, &store, name, service.grant.as_ref())?;
-    let mut saved = others(app, name);
-    saved.push(entry);
-    app.session.set_connectors(saved)?;
-    let mut services = app.services.borrow_mut();
-    services.retain(|each| each.name != name);
-    services.push(service);
-    drop(services);
+    save(app, entry, service)?;
     app.screen.notice(&said)
 }
