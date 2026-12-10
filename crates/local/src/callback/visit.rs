@@ -3,14 +3,17 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 const HEAD_LIMIT: usize = 8192;
+const BODY_LIMIT: usize = 16_384;
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const STATE_REFUSED: &str = "the state does not match this sign-in; start the sign-in again";
 
 pub(super) struct Visit {
-    method: String,
-    path: String,
+    pub(super) method: String,
+    pub(super) path: String,
     pub(super) query: String,
-    host: String,
+    pub(super) host: String,
+    pub(super) origin: String,
+    pub(super) length: usize,
 }
 
 fn decode(text: &str) -> String {
@@ -66,20 +69,33 @@ pub(super) fn parse(head: &str) -> Option<Visit> {
     let mut first = lines.next()?.split(' ');
     let (method, target) = (first.next()?, first.next()?);
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let host = lines
-        .filter_map(|line| line.split_once(':'))
-        .find(|(name, _)| name.eq_ignore_ascii_case("host"))
-        .map(|(_, value)| value.trim().to_string())
-        .unwrap_or_default();
+    let headers: Vec<(&str, &str)> = lines.filter_map(|line| line.split_once(':')).collect();
+    let header = |wanted: &str| {
+        let found = headers
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(wanted));
+        found.map_or(String::new(), |(_, value)| value.trim().to_string())
+    };
     Some(Visit {
         method: method.to_string(),
         path: path.to_string(),
         query: query.to_string(),
-        host,
+        host: header("host"),
+        origin: header("origin"),
+        length: header("content-length").parse().unwrap_or(0),
     })
 }
 
-fn loopback(host: &str) -> bool {
+pub(super) fn read_body(stream: &mut TcpStream, length: usize) -> Option<String> {
+    if length > BODY_LIMIT {
+        return None;
+    }
+    let mut body = vec![0u8; length];
+    stream.read_exact(&mut body).ok()?;
+    String::from_utf8(body).ok()
+}
+
+pub(super) fn loopback(host: &str) -> bool {
     let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
     ["localhost", "127.0.0.1", "[::1]"].contains(&name)
 }

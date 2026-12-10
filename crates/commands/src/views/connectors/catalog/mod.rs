@@ -16,9 +16,20 @@ pub struct Ask {
     pub secret: bool,
 }
 
+pub struct Handed {
+    pub ports: (u16, u16),
+    pub opens: &'static str,
+    pub query: (&'static str, &'static str),
+    pub status: &'static str,
+    pub told: &'static str,
+    pub path: &'static str,
+    pub field: &'static str,
+}
+
 pub enum Signin {
     None,
     Mcp(&'static [(&'static str, &'static str)]),
+    Handed(&'static Handed),
 }
 
 pub struct Preset {
@@ -105,6 +116,12 @@ mod tests {
                 .iter()
                 .filter_map(|(_, value)| value.strip_prefix('$'));
             assert!(named.into_iter().all(hidden));
+        }
+    }
+
+    #[test]
+    fn every_sign_in_names_its_way_and_where_it_signs_in() {
+        for preset in &CATALOG {
             let fixed = preset.places.iter().filter(|(_, url)| !url.is_empty());
             match preset.signin {
                 Signin::None => assert!(preset.signin_label.is_empty()),
@@ -113,6 +130,12 @@ mod tests {
                     let served = |place: &str| servers.iter().any(|(api, _)| *api == place);
                     assert!(fixed.clone().all(|(_, url)| served(url)));
                     assert!(servers.iter().all(|(_, url)| url.starts_with("https://")));
+                }
+                Signin::Handed(handed) => {
+                    assert!(!preset.signin_label.is_empty() && handed.ports.0 <= handed.ports.1);
+                    let paths = [handed.opens, handed.status, handed.path];
+                    assert!(paths.iter().all(|path| path.starts_with('/')));
+                    assert!(json::parse(&handed.told.replace("{name}", "beta")).is_ok());
                 }
             }
         }
