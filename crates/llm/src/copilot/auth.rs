@@ -1,12 +1,9 @@
 use super::encode::user_agent;
 use crate::jv::{Jv, parse};
-use crate::support::oauth::form;
-use crate::support::{bearer, integer, pair, text_field};
-use json::Value;
-use sdk::{Config, Ctx, Tokens};
-
-const GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
-const MAX_INTERVAL: u64 = 60;
+use crate::support::device_code::{self, Device, GRANT};
+use crate::support::oauth::form_request;
+use crate::support::{bearer, pair, text_field};
+use sdk::{Config, Ctx, Form, Tokens};
 
 pub fn user_headers(ctx: &Ctx, token: &str) -> Vec<(String, String)> {
     vec![
@@ -17,84 +14,25 @@ pub fn user_headers(ctx: &Ctx, token: &str) -> Vec<(String, String)> {
     ]
 }
 
-struct DeviceCode {
-    device_code: String,
-    user_code: String,
-    verification_uri: String,
-    interval: u64,
-    expires_in: u64,
+fn poll(ctx: &Ctx, device_code: &str) -> Form {
+    form_request(
+        ctx.settings.get("token_url"),
+        &[
+            ("client_id", ctx.settings.get("client_id")),
+            ("device_code", device_code),
+            ("grant_type", GRANT),
+        ],
+    )
 }
 
-fn device(status: u16, body: &str) -> Result<DeviceCode, String> {
-    let failed = || format!("GitHub refused the device sign-in (HTTP {status}); try again");
-    if status != 200 {
-        return Err(failed());
-    }
-    let value = parse(body).ok_or_else(failed)?;
-    Ok(DeviceCode {
-        device_code: text_field(&value, "device_code").ok_or_else(failed)?,
-        user_code: text_field(&value, "user_code").ok_or_else(failed)?,
-        verification_uri: text_field(&value, "verification_uri").ok_or_else(failed)?,
-        interval: integer(&value, "interval").unwrap_or(5).max(1),
-        expires_in: integer(&value, "expires_in").unwrap_or(900),
-    })
-}
-
-enum Poll {
-    Token(String),
-    Pending,
-    Slow(Option<u64>),
-}
-
-fn polled(status: u16, body: &str) -> Result<Poll, String> {
-    let value = parse(body).unwrap_or(Value::Null);
-    if let Some(token) = text_field(&value, "access_token") {
-        return Ok(Poll::Token(token));
-    }
-    match value.text("error") {
-        "authorization_pending" => Ok(Poll::Pending),
-        "slow_down" => Ok(Poll::Slow(integer(&value, "interval"))),
-        "" => Err(format!("GitHub sign-in failed (HTTP {status}); try again")),
-        error => Err(text_field(&value, "error_description").unwrap_or_else(|| error.to_string())),
-    }
-}
-
-fn wait(ctx: &Ctx, code: &DeviceCode) -> Result<String, String> {
-    let body = form(&[
-        ("client_id", ctx.settings.get("client_id")),
-        ("device_code", &code.device_code),
-        ("grant_type", GRANT),
-    ]);
-    let headers = vec![
-        pair("content-type", "application/x-www-form-urlencoded"),
-        pair("accept", "application/json"),
-    ];
-    let mut pause = (code.interval * 6).div_ceil(5);
-    let (mut slowed, mut waited) = (0, 0);
-    loop {
-        if waited >= code.expires_in {
-            return Err(
-                "the GitHub code expired before it was approved; sign in again".to_string(),
-            );
-        }
-        ctx.clock.sleep(pause);
-        waited += pause;
-        let Ok(reached) = ctx
-            .http
-            .post(ctx.settings.get("token_url"), &headers, &body)
-        else {
-            continue;
-        };
-        match polled(reached.status, &reached.body)? {
-            Poll::Token(token) => return Ok(token),
-            Poll::Pending => {}
-            Poll::Slow(interval) => {
-                slowed += 1;
-                pause = (interval.unwrap_or(code.interval) + 5 * slowed).min(MAX_INTERVAL);
-            }
-        }
-    }
-}
+const DEVICE: Device = Device {
+    provider: "GitHub",
+    open: &["verification_uri"],
+    min_expiry: 0,
+    first: |interval| (interval * 6).div_ceil(5),
+    slowed: |slowed| slowed.told.unwrap_or(slowed.interval) + 5 * slowed.times,
+    poll,
+};
 
 fn api_base(ctx: &Ctx, status: u16, body: &str) -> Result<String, String> {
     if [401, 403, 404].contains(&status) {
@@ -116,21 +54,10 @@ fn api_base(ctx: &Ctx, status: u16, body: &str) -> Result<String, String> {
 
 pub fn sign_in(ctx: &Ctx) -> Result<Config, String> {
     let settings = ctx.settings;
-    let headers = vec![
-        pair("content-type", "application/x-www-form-urlencoded"),
-        pair("accept", "application/json"),
-    ];
-    let body = form(&[
-        ("client_id", settings.get("client_id")),
-        ("scope", settings.get("scopes")),
-    ]);
-    let reached = ctx
-        .http
-        .post(settings.get("device_code_url"), &headers, &body)?;
-    let code = device(reached.status, &reached.body)?;
-    ctx.browser
-        .open(&code.verification_uri, Some(&code.user_code))?;
-    let token = wait(ctx, &code)?;
+    let granted = device_code::sign_in(ctx, &DEVICE)?;
+    let token = parse(&granted.body)
+        .and_then(|value| text_field(&value, "access_token"))
+        .ok_or("GitHub granted the sign-in without a token; sign in again")?;
     let user = ctx
         .http
         .get(settings.get("user_url"), &user_headers(ctx, &token))?;
