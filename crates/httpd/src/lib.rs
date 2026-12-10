@@ -1,4 +1,4 @@
-use std::io::{Read, Write};
+use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -6,32 +6,16 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 pub mod files;
+mod request;
+mod responder;
+
+pub use request::Request;
+use request::{MAX_HEAD, Refusal, read_request};
+pub use responder::Responder;
+use responder::Stage;
 
 const IDLE: Duration = Duration::from_secs(30);
 const LINGER: Duration = Duration::from_millis(500);
-const MAX_HEAD: usize = 16 * 1024;
-const MAX_BODY: usize = 32 * 1024 * 1024;
-const TEXT: (&str, &str) = ("Content-Type", "text/plain; charset=utf-8");
-
-pub struct Request {
-    pub method: String,
-    pub path: String,
-    pub query: String,
-    pub headers: Vec<(String, String)>,
-    pub body: Vec<u8>,
-}
-
-#[derive(PartialEq)]
-enum Stage {
-    Waiting,
-    Streaming,
-    Finished,
-}
-
-pub struct Responder {
-    socket: TcpStream,
-    stage: Stage,
-}
 
 pub type Handler = Arc<dyn Fn(&Request, &mut Responder) -> Result<(), String> + Send + Sync>;
 
@@ -40,143 +24,6 @@ pub struct Server {
     address: SocketAddr,
     stop: Arc<AtomicBool>,
     workers: Vec<JoinHandle<()>>,
-}
-
-struct Refusal {
-    status: u16,
-    text: String,
-}
-
-impl Request {
-    pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.as_str())
-    }
-}
-
-impl Responder {
-    pub fn send(
-        &mut self,
-        status: u16,
-        headers: &[(&str, &str)],
-        body: &[u8],
-    ) -> Result<(), String> {
-        let length = body.len().to_string();
-        self.start(
-            status,
-            headers,
-            ("Content-Length", &length),
-            Stage::Finished,
-        )?;
-        self.write(body)
-    }
-
-    pub fn text(&mut self, status: u16, text: &str) -> Result<(), String> {
-        self.send(status, &[TEXT], text.as_bytes())
-    }
-
-    pub fn pipe(
-        &mut self,
-        status: u16,
-        headers: &[(&str, &str)],
-        length: u64,
-        source: &mut dyn Read,
-    ) -> Result<(), String> {
-        let length = length.to_string();
-        self.start(
-            status,
-            headers,
-            ("Content-Length", &length),
-            Stage::Finished,
-        )?;
-        std::io::copy(source, &mut self.socket)
-            .map(|_| ())
-            .map_err(|e| format!("the client went away: {e}"))
-    }
-
-    pub fn upgrade(&mut self, headers: &[(&str, &str)]) -> Result<TcpStream, String> {
-        if self.stage != Stage::Waiting {
-            return Err("the reply was already started".to_string());
-        }
-        let mut head = String::from("HTTP/1.1 101 Switching Protocols\r\n");
-        for (key, value) in headers {
-            if value.contains(['\r', '\n']) || key.contains(['\r', '\n', ':']) {
-                return Err(format!("header {key} has a line break; remove it"));
-            }
-            head.push_str(&format!("{key}: {value}\r\n"));
-        }
-        head.push_str("\r\n");
-        self.stage = Stage::Finished;
-        self.write(head.as_bytes())?;
-        let socket = self
-            .socket
-            .try_clone()
-            .map_err(|e| format!("cannot keep the connection: {e}"))?;
-        socket
-            .set_read_timeout(None)
-            .and_then(|_| socket.set_write_timeout(None))
-            .map_err(|e| format!("cannot keep the connection: {e}"))?;
-        Ok(socket)
-    }
-
-    pub fn begin(&mut self, status: u16, headers: &[(&str, &str)]) -> Result<(), String> {
-        self.start(
-            status,
-            headers,
-            ("Transfer-Encoding", "chunked"),
-            Stage::Streaming,
-        )
-    }
-
-    pub fn chunk(&mut self, data: &[u8]) -> Result<(), String> {
-        if self.stage != Stage::Streaming {
-            return Err("call begin before chunk".to_string());
-        }
-        if data.is_empty() {
-            return Ok(());
-        }
-        self.write(format!("{:x}\r\n", data.len()).as_bytes())?;
-        self.write(data)?;
-        self.write(b"\r\n")
-    }
-
-    pub fn end(&mut self) -> Result<(), String> {
-        if self.stage != Stage::Streaming {
-            return Ok(());
-        }
-        self.stage = Stage::Finished;
-        self.write(b"0\r\n\r\n")
-    }
-
-    fn start(
-        &mut self,
-        status: u16,
-        headers: &[(&str, &str)],
-        framing: (&str, &str),
-        next: Stage,
-    ) -> Result<(), String> {
-        if self.stage != Stage::Waiting {
-            return Err("the reply was already started".to_string());
-        }
-        let mut head = format!("HTTP/1.1 {status} {}\r\n", reason(status));
-        for (key, value) in headers.iter().chain([&framing]) {
-            if value.contains(['\r', '\n']) || key.contains(['\r', '\n', ':']) {
-                return Err(format!("header {key} has a line break; remove it"));
-            }
-            head.push_str(&format!("{key}: {value}\r\n"));
-        }
-        head.push_str("Connection: close\r\n\r\n");
-        self.stage = next;
-        self.write(head.as_bytes())
-    }
-
-    fn write(&mut self, data: &[u8]) -> Result<(), String> {
-        self.socket
-            .write_all(data)
-            .map_err(|e| format!("the client went away: {e}"))
-    }
 }
 
 impl Server {
@@ -282,110 +129,6 @@ fn drain(socket: &mut TcpStream) {
             Ok(0) | Err(_) => return,
             Ok(n) => left = left.saturating_sub(n),
         }
-    }
-}
-
-fn read_request(socket: &mut TcpStream) -> Result<Request, Refusal> {
-    let (head, mut body) = read_head(socket)?;
-    let mut request = parse_head(&head)?;
-    if request.header("transfer-encoding").is_some() {
-        return Err(refuse(411, "send the body with Content-Length"));
-    }
-    let length = match request.header("content-length") {
-        Some(text) => text
-            .trim()
-            .parse::<usize>()
-            .map_err(|_| refuse(400, "Content-Length must be a number"))?,
-        None => 0,
-    };
-    if length > MAX_BODY {
-        return Err(refuse(413, "the body is over 32 MiB; send less"));
-    }
-    if request.header("expect").is_some() && body.len() < length {
-        let _ = socket.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
-    }
-    let have = body.len().min(length);
-    body.resize(length, 0);
-    socket
-        .read_exact(&mut body[have..])
-        .map_err(|_| refuse(400, "the body ended early; send it again"))?;
-    request.body = body;
-    Ok(request)
-}
-
-fn read_head(socket: &mut TcpStream) -> Result<(String, Vec<u8>), Refusal> {
-    let mut seen = Vec::new();
-    let mut buffer = [0u8; 4096];
-    loop {
-        let end = seen.windows(4).position(|w| w == b"\r\n\r\n");
-        if end.unwrap_or(seen.len()) > MAX_HEAD {
-            return Err(refuse(431, "the request headers are over 16 KiB"));
-        }
-        if let Some(end) = end {
-            let rest = seen.split_off(end + 4);
-            return Ok((String::from_utf8_lossy(&seen).into_owned(), rest));
-        }
-        match socket.read(&mut buffer) {
-            Ok(0) | Err(_) => return Err(refuse(400, "the request ended before its headers")),
-            Ok(n) => seen.extend_from_slice(&buffer[..n]),
-        }
-    }
-}
-
-fn parse_head(head: &str) -> Result<Request, Refusal> {
-    let mut lines = head.split("\r\n");
-    let mut parts = lines.next().unwrap_or("").split(' ');
-    let (Some(method), Some(target), Some(_)) = (parts.next(), parts.next(), parts.next()) else {
-        return Err(refuse(
-            400,
-            "the request line must be METHOD TARGET VERSION",
-        ));
-    };
-    if !target.starts_with('/') {
-        return Err(refuse(400, "the request target must start with /"));
-    }
-    let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let headers = lines
-        .filter_map(|line| line.split_once(':'))
-        .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
-        .collect();
-    Ok(Request {
-        method: method.to_string(),
-        path: path.to_string(),
-        query: query.to_string(),
-        headers,
-        body: Vec::new(),
-    })
-}
-
-fn refuse(status: u16, text: &str) -> Refusal {
-    Refusal {
-        status,
-        text: text.to_string(),
-    }
-}
-
-fn reason(status: u16) -> &'static str {
-    match status {
-        200 => "OK",
-        201 => "Created",
-        204 => "No Content",
-        302 => "Found",
-        304 => "Not Modified",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        403 => "Forbidden",
-        404 => "Not Found",
-        405 => "Method Not Allowed",
-        409 => "Conflict",
-        411 => "Length Required",
-        413 => "Content Too Large",
-        429 => "Too Many Requests",
-        431 => "Request Header Fields Too Large",
-        500 => "Internal Server Error",
-        502 => "Bad Gateway",
-        503 => "Service Unavailable",
-        _ => "Status",
     }
 }
 

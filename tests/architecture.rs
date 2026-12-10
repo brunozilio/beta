@@ -66,7 +66,6 @@ const OVERSIZED: [&str; 25] = [
     "crates/browser/src/host.rs",
     "crates/browser/src/hub.rs",
     "crates/browser/src/spec.rs",
-    "crates/httpd/src/lib.rs",
     "crates/llm/src/antigravity.rs",
     "crates/llm/src/chatgpt.rs",
     "crates/llm/src/claude.rs",
