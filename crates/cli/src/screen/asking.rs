@@ -119,8 +119,11 @@ fn step(question: &Question) -> Step {
         header: question.header.to_string(),
         title: question.text.to_string(),
         choices: question.choices.to_vec(),
-        field: Field::Open {
-            multi: question.multi,
+        field: match question.choices.is_empty() {
+            true => Field::Text,
+            false => Field::Open {
+                multi: question.multi,
+            },
         },
         needs: None,
     }
@@ -143,4 +146,29 @@ fn diff_prompt<W: Write>(
         "Edit file"
     };
     (title, body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn asked(choices: &[(String, String)]) -> Step {
+        step(&Question {
+            header: "Name",
+            text: "What name?",
+            choices,
+            multi: true,
+        })
+    }
+
+    #[test]
+    fn a_question_without_choices_becomes_a_text_field() {
+        assert_eq!(asked(&[]).field, Field::Text);
+    }
+
+    #[test]
+    fn a_question_with_choices_keeps_other_and_its_multi_flag() {
+        let choices = [("Scrum".to_string(), String::new())];
+        assert_eq!(asked(&choices).field, Field::Open { multi: true });
+    }
 }
