@@ -4,7 +4,7 @@ struct MarkdownView: View {
     let source: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(MarkdownParser.parse(source).enumerated()), id: \.offset) { _, block in
                 MarkdownBlockView(block: block)
             }
@@ -19,15 +19,12 @@ private struct MarkdownBlockView: View {
     var body: some View {
         switch block {
         case .heading(let level, let text):
-            Text(InlineMarkdown.render(text))
-                .font(headingFont(level))
-                .foregroundStyle(Color.white)
-                .padding(.top, 4)
+            Text(InlineMarkdown.render(text, size: headingSize(level)))
+                .font(.system(size: headingSize(level), weight: .semibold))
+                .foregroundStyle(Theme.foreground)
+                .padding(.top, 2)
         case .paragraph(let text):
-            Text(InlineMarkdown.render(text))
-                .font(Theme.body)
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
+            BodyText(text: text)
         case .list(let items):
             MarkdownListView(items: items)
         case .code(let language, let text):
@@ -35,24 +32,35 @@ private struct MarkdownBlockView: View {
         case .table(let header, let rows):
             MarkdownTableView(header: header, rows: rows)
         case .quote(let text):
-            Text(InlineMarkdown.render(text))
-                .font(Theme.body)
-                .foregroundStyle(Theme.dim)
+            BodyText(text: text, color: Theme.secondary)
                 .padding(.leading, 10)
                 .overlay(alignment: .leading) {
-                    Rectangle().fill(Theme.cardBorder).frame(width: 2)
+                    Rectangle().fill(Theme.inputBorder).frame(width: 2)
                 }
         case .rule:
-            Rectangle().fill(Theme.border).frame(height: 1)
+            Rectangle().fill(Theme.inputBorder).frame(height: 1)
         }
     }
 
-    private func headingFont(_ level: Int) -> Font {
+    private func headingSize(_ level: Int) -> CGFloat {
         switch level {
-        case 1: .title3.weight(.semibold)
-        case 2: .headline
-        default: .callout.weight(.semibold)
+        case 1: Theme.bodySize * 1.25
+        case 2: Theme.bodySize * 1.12
+        default: Theme.bodySize
         }
+    }
+}
+
+struct BodyText: View {
+    let text: String
+    var color: Color = Theme.foreground
+
+    var body: some View {
+        Text(InlineMarkdown.render(text))
+            .font(Theme.body)
+            .foregroundStyle(color)
+            .lineSpacing(Theme.lineSpacing)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -60,17 +68,14 @@ private struct MarkdownListView: View {
     let items: [MarkdownListItem]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(item.marker)
                         .font(Theme.body)
-                        .foregroundStyle(Theme.dim)
-                        .frame(minWidth: 12, alignment: .trailing)
-                    Text(InlineMarkdown.render(item.text))
-                        .font(Theme.body)
-                        .foregroundStyle(Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(width: 16, alignment: .trailing)
+                    BodyText(text: item.text)
                 }
                 .padding(.leading, CGFloat(item.depth) * 18)
             }

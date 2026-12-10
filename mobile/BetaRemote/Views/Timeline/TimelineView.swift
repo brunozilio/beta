@@ -13,14 +13,17 @@ struct TimelineView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(timeline.items.enumerated()), id: \.element.id) { index, item in
-                            TimelineRow(
-                                item: item,
-                                previous: index > 0 ? timeline.items[index - 1] : nil,
-                                next: index + 1 < timeline.items.count ? timeline.items[index + 1] : nil,
-                                live: timeline.busy
-                            )
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        ForEach(Turn.group(timeline.items)) { turn in
+                            if let prompt = turn.prompt {
+                                Section {
+                                    rows(of: turn)
+                                } header: {
+                                    PromptHeader(item: prompt)
+                                }
+                            } else {
+                                rows(of: turn)
+                            }
                         }
                         if timeline.busy {
                             WorkingIndicator()
@@ -28,9 +31,8 @@ struct TimelineView: View {
                     }
                     Color.clear.frame(height: 1).id(bottomID)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 16)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { track($0) }
             }
             .coordinateSpace(.named(space))
@@ -48,7 +50,7 @@ struct TimelineView: View {
                     proxy.scrollTo(bottomID, anchor: .bottom)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .bottom) {
                 if !following {
                     Button {
                         following = true
@@ -57,17 +59,24 @@ struct TimelineView: View {
                         }
                     } label: {
                         Image(systemName: "arrow.down")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .frame(width: 36, height: 36)
-                            .background(Theme.surface, in: Circle())
-                            .overlay(Circle().strokeBorder(Theme.cardBorder, lineWidth: 1))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.foreground)
+                            .frame(width: 28, height: 28)
+                            .background(Theme.input, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.inputBorder, lineWidth: 1))
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Scroll to the latest")
-                    .padding(14)
+                    .padding(10)
                     .transition(.opacity)
                 }
             }
+        }
+    }
+
+    private func rows(of turn: Turn) -> some View {
+        ForEach(Array(turn.items.enumerated()), id: \.element.id) { index, item in
+            TimelineRow(item: item, stamped: index == 0 && Stamp.differs(item.date, from: turn.prompt?.date), live: timeline.busy)
         }
     }
 
@@ -80,5 +89,37 @@ struct TimelineView: View {
             following = true
         }
         lastOffset = offset
+    }
+}
+
+private struct PromptHeader: View {
+    let item: Item
+
+    var body: some View {
+        if case .user(let text, let files) = item.body {
+            VStack(alignment: .leading, spacing: 2) {
+                Stamp(date: item.date)
+                UserMessageView(text: text, files: files)
+            }
+            .padding(.top, 6)
+            .padding(.bottom, 6)
+            .background(Theme.page)
+        }
+    }
+}
+
+struct Stamp: View {
+    let date: Date
+
+    static func differs(_ date: Date, from other: Date?) -> Bool {
+        guard let other else { return true }
+        return !Calendar.current.isDate(date, equalTo: other, toGranularity: .minute)
+    }
+
+    var body: some View {
+        Text(date.formatted(date: .omitted, time: .shortened))
+            .font(.system(size: Theme.scaled(10)))
+            .foregroundStyle(Theme.secondary.opacity(0.7))
+            .frame(maxWidth: .infinity, alignment: .trailing)
     }
 }

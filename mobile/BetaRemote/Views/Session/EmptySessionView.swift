@@ -5,21 +5,21 @@ struct EmptySessionView: View {
     let workspace: String
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Text(name)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.white)
+                .font(Theme.title)
+                .foregroundStyle(Theme.foreground)
             if !workspace.isEmpty {
                 Text(workspace)
-                    .font(.footnote.monospaced())
-                    .foregroundStyle(Theme.dim)
+                    .font(Theme.mono)
+                    .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Text("Send a message to start")
-                .font(Theme.body)
-                .foregroundStyle(Theme.dim)
-                .padding(.top, 10)
+                .font(Theme.secondaryText)
+                .foregroundStyle(Theme.secondary)
+                .padding(.top, 8)
         }
         .multilineTextAlignment(.center)
         .padding(24)

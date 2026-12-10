@@ -2,109 +2,154 @@ import SwiftUI
 
 struct Composer: View {
     @Binding var text: String
-    let busy: Bool
-    let model: String
-    let context: Int
+    let context: ComposerContext
     let onSend: () -> Void
     let onInterrupt: () -> Void
+    let onCommand: (String) -> Void
+    let onMode: (String) -> Void
+    @Environment(\.demoScene) private var demoScene
     @FocusState private var focused: Bool
-    @State private var showingCommands = false
+    @State private var open: ComposerPopover?
 
     private var isEmpty: Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var showsStop: Bool {
-        busy && isEmpty
+        context.busy && isEmpty
+    }
+
+    private var suggestions: [SlashCompletion.Suggestion] {
+        SlashCompletion.suggestions(for: text, in: context.menu)
+    }
+
+    private var showsPalette: Bool {
+        !suggestions.isEmpty || (text.hasPrefix("/") && !text.contains(" ") && !text.contains("\n"))
+    }
+
+    private var border: Color {
+        if context.busy { return Theme.busyBorder }
+        return focused ? Theme.secondary.opacity(0.55) : Theme.inputBorder
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField("Message", text: $text, prompt: Text(busy ? "Queue another message…" : "Message beta…").foregroundStyle(Theme.dim), axis: .vertical)
-                .lineLimit(1...6)
+        VStack(spacing: 6) {
+            if showsPalette {
+                CommandPalette(text: text, suggestions: suggestions, onPick: pick)
+                    .transition(.opacity)
+            }
+            box
+        }
+        .animation(.snappy(duration: 0.15), value: showsPalette)
+        .onAppear(perform: stage)
+    }
+
+    private var box: some View {
+        VStack(spacing: 0) {
+            field
+            ComposerToolbar(
+                context: context,
+                open: $open,
+                showsStop: showsStop,
+                canSend: !isEmpty,
+                onSlash: slash,
+                onMention: mention,
+                onCommand: command,
+                onMode: mode,
+                onAction: act
+            )
+        }
+        .background(Theme.input, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(border, lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+    }
+
+    private var field: some View {
+        let mentioned = !Mentions.ranges(in: text).isEmpty
+        return ZStack(alignment: .topLeading) {
+            if mentioned {
+                Text(highlighted)
+                    .font(Theme.body)
+                    .lineSpacing(Theme.lineSpacing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            TextField("Message", text: $text, prompt: Text(context.busy ? "Queue another message…" : "Message beta…").foregroundStyle(Theme.secondary.opacity(0.8)), axis: .vertical)
+                .lineLimit(1...8)
                 .font(Theme.body)
-                .foregroundStyle(Theme.text)
+                .lineSpacing(Theme.lineSpacing)
+                .foregroundStyle(mentioned ? Color.clear : Theme.foreground)
+                .tint(Theme.orange)
                 .focused($focused)
-            HStack(spacing: 6) {
-                slashButton
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) {
-                        Pill(text: "Remote Control", fill: Theme.indigo)
-                        modelPill
-                        Pill(text: "\(context)%")
-                    }
-                    HStack(spacing: 6) {
-                        Pill(text: "Remote Control", fill: Theme.indigo)
-                        Pill(text: "\(context)%")
-                    }
-                    Pill(text: "\(context)%")
-                }
-                Spacer(minLength: 4)
-                actionButton
-            }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 12)
-        .padding(.bottom, 9)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.accent, lineWidth: 1.5))
-        .contentShape(Rectangle())
-        .onTapGesture { focused = true }
+        .padding(.horizontal, 10)
+        .padding(.top, 9)
+        .padding(.bottom, 7)
     }
 
-    @ViewBuilder
-    private var modelPill: some View {
-        if !model.isEmpty {
-            Pill(text: ModelName.display(model))
+    private var highlighted: AttributedString {
+        var styled = AttributedString(text)
+        styled.foregroundColor = Theme.foreground
+        for range in Mentions.ranges(in: text) {
+            let start = text.distance(from: text.startIndex, to: range.lowerBound)
+            let length = text.distance(from: range.lowerBound, to: range.upperBound)
+            let lower = styled.characters.index(styled.startIndex, offsetBy: start)
+            let upper = styled.characters.index(lower, offsetBy: length)
+            styled[lower..<upper].foregroundColor = Theme.link
+        }
+        return styled
+    }
+
+    private func stage() {
+        switch demoScene {
+        case .palette: text = "/"
+        case .mention: text = "@crates/remote/src/link/mod.rs split the requests out"
+        case .models: open = .model
+        case .modes: open = .mode
+        case .agents: open = .agents
+        case .plus: open = .plus
+        case .chat: break
         }
     }
 
-    private var slashButton: some View {
-        Button {
-            if text.isEmpty {
-                text = "/"
-            }
-            showingCommands = true
-        } label: {
-            Text("/")
-                .font(.system(.callout, design: .monospaced).weight(.semibold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 26, height: 24)
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.cardBorder, lineWidth: 1))
+    private func slash() {
+        if !text.hasPrefix("/") {
+            text = "/"
         }
-        .accessibilityLabel("Commands")
-        .popover(isPresented: $showingCommands, arrowEdge: .bottom) {
-            CommandMenu { command in
-                text = command + " "
-                showingCommands = false
-                focused = true
-            }
-            .presentationCompactAdaptation(.popover)
+        focused = true
+    }
+
+    private func mention() {
+        open = nil
+        text = Mentions.inserting(into: text)
+        focused = true
+    }
+
+    private func pick(_ suggestion: SlashCompletion.Suggestion) {
+        text = suggestion.completedText
+        if suggestion.sendsAtOnce {
+            onSend()
+        } else {
+            focused = true
         }
     }
 
-    private var actionButton: some View {
-        Button {
-            if showsStop {
-                onInterrupt()
-            } else {
-                onSend()
-            }
-        } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7)
-                    .fill(Theme.accent.opacity(showsStop || !isEmpty ? 1 : 0.35))
-                if showsStop {
-                    RoundedRectangle(cornerRadius: 2).fill(Color.white).frame(width: 10, height: 10)
-                } else {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.white.opacity(isEmpty ? 0.6 : 1))
-                }
-            }
-            .frame(width: 30, height: 30)
+    private func command(_ line: String) {
+        open = nil
+        onCommand(line)
+    }
+
+    private func mode(_ name: String) {
+        open = nil
+        onMode(name)
+    }
+
+    private func act() {
+        if showsStop {
+            onInterrupt()
+        } else {
+            onSend()
         }
-        .disabled(!showsStop && isEmpty)
-        .accessibilityLabel(showsStop ? "Stop" : "Send")
     }
 }

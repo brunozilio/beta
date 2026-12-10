@@ -12,7 +12,7 @@ struct ScannerView: View {
             scanner.ignoresSafeArea()
             HStack {
                 Text("Scan the QR code shown by /remote-control")
-                    .font(Theme.small.weight(.medium))
+                    .font(Theme.secondaryText.weight(.medium))
                     .foregroundStyle(Color.white)
                 Spacer(minLength: 8)
                 Button(action: onCancel) {
@@ -49,7 +49,7 @@ struct ScannerView: View {
     private func unavailable(_ message: String) -> some View {
         Text(message)
             .font(Theme.body)
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(Theme.foreground)
             .multilineTextAlignment(.center)
             .padding(32)
     }

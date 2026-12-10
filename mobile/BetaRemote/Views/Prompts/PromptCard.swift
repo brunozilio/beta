@@ -4,57 +4,53 @@ struct PromptCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             content
         }
-        .padding(14)
+        .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.cardBorder, lineWidth: 1))
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+        .background(Theme.input, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(Theme.inputBorder, lineWidth: 1))
     }
 }
 
-struct PromptButton: View {
-    enum Style {
-        case primary
-        case secondary
-        case destructive
-    }
-
+struct PromptOption: View {
+    let number: Int?
     let title: String
-    let style: Style
+    var focused = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(Theme.body.weight(.medium))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(foreground)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .padding(.horizontal, 10)
-                .background(background, in: RoundedRectangle(cornerRadius: 10))
-                .overlay {
-                    if style != .primary {
-                        RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.cardBorder, lineWidth: 1)
-                    }
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if let number {
+                    Text("\(number)")
+                        .opacity(0.6)
                 }
+                Text(title)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: Theme.bodySize, weight: focused ? .bold : .medium))
+            .foregroundStyle(focused ? Color.white : Theme.foreground)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .background(focused ? Theme.focus : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSmall))
+            .overlay {
+                if !focused {
+                    RoundedRectangle(cornerRadius: Theme.radiusSmall).strokeBorder(Theme.innerBorder, lineWidth: 1)
+                }
+            }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedFill())
     }
+}
 
-    private var foreground: Color {
-        switch style {
-        case .primary: .white
-        case .secondary: Theme.text
-        case .destructive: Theme.accent
-        }
-    }
-
-    private var background: Color {
-        style == .primary ? Theme.accent : Theme.surface
+struct PressedFill: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Theme.listHover : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSmall))
     }
 }
 

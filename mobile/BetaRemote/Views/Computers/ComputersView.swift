@@ -8,25 +8,31 @@ struct ComputersView: View {
     @State private var scanError: String?
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if app.store.computers.isEmpty {
-                    emptyHint
-                } else {
-                    list
-                }
-                actions
-            }
-            .background(Theme.background)
-            .navigationTitle("Computers")
-            .toolbar {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Computers")
+                    .font(Theme.title)
+                    .foregroundStyle(Theme.foreground)
+                Spacer()
                 if let onClose {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done", action: onClose)
-                    }
+                    Button("Done", action: onClose)
+                        .font(Theme.secondaryText)
+                        .foregroundStyle(Theme.link)
                 }
             }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Theme.inputBorder).frame(height: 0.5)
+            }
+            if app.store.computers.isEmpty {
+                emptyHint
+            } else {
+                list
+            }
+            actions
         }
+        .background(Theme.page)
         .fullScreenCover(isPresented: $scanning) {
             ScannerView(onScan: handleScan) { scanning = false }
         }
@@ -46,9 +52,10 @@ struct ComputersView: View {
                 } label: {
                     ComputerRow(computer: computer, current: app.remote?.computer.id == computer.id)
                 }
-                .buttonStyle(.plain)
-                .listRowBackground(Theme.background)
-                .listRowSeparatorTint(Theme.border)
+                .buttonStyle(PressedFill())
+                .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Theme.page)
                 .swipeActions(edge: .trailing) {
                     Button("Forget", role: .destructive) { app.forget(computer) }
                 }
@@ -56,19 +63,21 @@ struct ComputersView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+        .padding(.top, 6)
     }
 
     private var emptyHint: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             Image(systemName: "laptopcomputer.and.iphone")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(Theme.accent)
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(Theme.secondary)
             Text("No computers yet")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.white)
+                .font(Theme.title)
+                .foregroundStyle(Theme.foreground)
             Text("Run /remote-control in beta on your computer, then scan the QR code it shows. Your phone must be on the same Wi-Fi or VPN.")
-                .font(Theme.body)
-                .foregroundStyle(Theme.dim)
+                .font(Theme.secondaryText)
+                .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
         }
         .padding(32)
@@ -76,11 +85,11 @@ struct ComputersView: View {
     }
 
     private var actions: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 6) {
             if let scanError {
                 Text(scanError)
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.failure)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.error)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Button {
@@ -88,25 +97,27 @@ struct ComputersView: View {
                 scanning = true
             } label: {
                 Label("Scan QR code", systemImage: "qrcode.viewfinder")
-                    .font(Theme.body.weight(.semibold))
-                    .foregroundStyle(Color.white)
+                    .font(.system(size: Theme.bodySize, weight: .medium))
+                    .foregroundStyle(Theme.ivory)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12))
+                    .frame(height: 34)
+                    .background(Theme.clay, in: RoundedRectangle(cornerRadius: Theme.toolRadius))
             }
+            .buttonStyle(.plain)
             Button {
                 scanError = nil
                 enteringLink = true
             } label: {
                 Text("Enter link")
-                    .font(Theme.body.weight(.medium))
-                    .foregroundStyle(Theme.text)
+                    .font(.system(size: Theme.bodySize, weight: .medium))
+                    .foregroundStyle(Theme.foreground)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.cardBorder, lineWidth: 1))
+                    .frame(height: 34)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.toolRadius).strokeBorder(Theme.innerBorder, lineWidth: 1))
             }
+            .buttonStyle(.plain)
         }
-        .padding(16)
+        .padding(12)
     }
 
     private func handleScan(_ code: String) {

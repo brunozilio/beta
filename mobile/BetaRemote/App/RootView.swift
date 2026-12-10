@@ -29,12 +29,13 @@ struct RootView: View {
         if let remote = app.remote {
             Group {
                 if remote.state.openSession != nil {
-                    SessionView(remote: remote) { app.showingComputers = true }
+                    SessionView(remote: remote)
                 } else {
                     SessionsView(remote: remote) { app.showingComputers = true }
                 }
             }
             .id(ObjectIdentifier(remote))
+            .environment(\.demoScene, app.demoScene)
         } else {
             ComputersView(app: app, onClose: nil)
         }

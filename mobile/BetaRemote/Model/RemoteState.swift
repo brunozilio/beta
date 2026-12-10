@@ -16,6 +16,7 @@ struct Notice: Equatable, Sendable {
 struct RemoteState: Equatable, Sendable {
     private(set) var sessions: [SessionSummary] = []
     private(set) var workspaces: [String] = []
+    private(set) var computerName: String?
     private(set) var openSession: String?
     private(set) var timeline = Timeline()
     private(set) var starting = false
@@ -45,12 +46,17 @@ struct RemoteState: Equatable, Sendable {
         timeline.settle(id)
     }
 
+    mutating func dismissNote() {
+        timeline.dismissNote()
+    }
+
     @discardableResult
     mutating func apply(_ message: ServerMessage, at date: Date) -> ClientMessage? {
         switch message {
         case .sessions(let list):
             sessions = list.sessions
             workspaces = list.workspaces
+            computerName = list.computer ?? computerName
         case .started(let id):
             starting = false
             open(id)

@@ -13,15 +13,18 @@ struct ExpandedSheet<Content: View>: View {
                     .padding(16)
                     .textSelection(.enabled)
             }
-            .background(Theme.background)
+            .background(Theme.page)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.page, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .foregroundStyle(Theme.link)
                 }
             }
         }
         .presentationDragIndicator(.visible)
+        .presentationBackground(Theme.page)
     }
 }

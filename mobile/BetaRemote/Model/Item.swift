@@ -58,13 +58,14 @@ struct Thought: Equatable, Sendable {
 }
 
 enum ItemBody: Equatable, Sendable {
-    case user(String)
+    case user(String, files: [String] = [])
     case text(String)
     case thinking(Thought)
     case call(ToolCall)
     case agent(AgentRun)
     case note(String)
     case error(String)
+    case divider(String)
 }
 
 struct Item: Identifiable, Equatable, Sendable {
@@ -74,14 +75,36 @@ struct Item: Identifiable, Equatable, Sendable {
 
     var isStep: Bool {
         switch body {
-        case .user, .note, .error: false
+        case .user, .note, .error, .divider: false
         default: true
         }
+    }
+
+    var isNote: Bool {
+        switch body {
+        case .note, .error, .divider: true
+        default: false
+        }
+    }
+
+    var isUser: Bool {
+        if case .user = body { return true }
+        return false
+    }
+
+    var isAgent: Bool {
+        if case .agent = body { return true }
+        return false
     }
 
     var callID: Int? {
         guard case .call(let call) = body else { return nil }
         return call.id
+    }
+
+    var isRunningAgent: Bool {
+        guard case .agent(let run) = body else { return false }
+        return run.outcome == nil
     }
 
     func runningAgent(_ id: String) -> Bool {

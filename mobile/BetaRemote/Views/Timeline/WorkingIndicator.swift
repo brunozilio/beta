@@ -1,19 +1,22 @@
 import SwiftUI
 
 struct WorkingIndicator: View {
-    private static let verbs = ["Mulling…", "Thinking…", "Working…"]
+    private static let verbs = ["Mulling…", "Brewing…", "Creating…", "Honking…", "Spelunking…", "Unraveling…", "Percolating…", "Contemplating…", "Reticulating…", "Hatching…"]
 
     var body: some View {
-        HStack(spacing: 10) {
-            WorkingDots()
-            SwiftUI.TimelineView(.periodic(from: .now, by: 3)) { context in
-                Text(Self.verbs[Int(context.date.timeIntervalSinceReferenceDate / 3) % Self.verbs.count])
+        HStack(spacing: 0) {
+            WorkingDots(size: 3.5, color: Theme.stop)
+                .frame(width: Theme.gutter, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, -4)
+            SwiftUI.TimelineView(.periodic(from: .now, by: 4)) { context in
+                Text(Self.verbs[Int(context.date.timeIntervalSinceReferenceDate / 4) % Self.verbs.count])
                     .font(Theme.body)
-                    .foregroundStyle(Color.white)
-                    .contentTransition(.opacity)
+                    .foregroundStyle(Theme.foreground)
             }
         }
-        .padding(.vertical, 12)
+        .frame(height: Theme.bodySize * 1.85)
+        .padding(.top, 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Working")
     }

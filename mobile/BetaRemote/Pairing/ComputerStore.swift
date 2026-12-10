@@ -24,7 +24,8 @@ final class ComputerStore {
     }
 
     func save(_ link: PairingLink) -> Computer {
-        let computer = Computer(host: link.host, port: link.port, name: link.name)
+        let known = computers.first { $0.address == Computer(host: link.host, port: link.port, name: "").address }
+        let computer = Computer(host: link.host, port: link.port, name: link.name != link.host ? link.name : known?.name ?? link.host)
         keychain.set(link.key, for: computer.id)
         computers.removeAll { $0.id == computer.id }
         computers.insert(computer, at: 0)
@@ -49,9 +50,12 @@ final class ComputerStore {
         defaults.set(computer.id, forKey: Self.lastUsedKey)
     }
 
-    func markSeen(_ computer: Computer) {
+    func markSeen(_ computer: Computer, named name: String?) {
         guard let index = computers.firstIndex(where: { $0.id == computer.id }) else { return }
         computers[index].lastSeen = .now
+        if let name {
+            computers[index].name = name
+        }
         persist()
     }
 

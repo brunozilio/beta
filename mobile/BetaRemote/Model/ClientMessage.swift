@@ -13,13 +13,14 @@ enum ClientMessage: Equatable, Sendable {
     case send(String)
     case answer(id: Int, answer: ApprovalAnswer)
     case reply(id: Int, choices: [String]?)
+    case mode(String)
     case interrupt
     case stopAgent(id: String)
 }
 
 extension ClientMessage: Encodable {
     private enum Key: String, CodingKey {
-        case type, session, workspace, text, id, answer, choices
+        case type, session, workspace, text, id, answer, choices, mode
     }
 
     func encode(to encoder: Encoder) throws {
@@ -49,6 +50,9 @@ extension ClientMessage: Encodable {
             } else {
                 try container.encodeNil(forKey: .choices)
             }
+        case .mode(let name):
+            try container.encode("mode", forKey: .type)
+            try container.encode(name, forKey: .mode)
         case .interrupt:
             try container.encode("interrupt", forKey: .type)
         case .stopAgent(let id):

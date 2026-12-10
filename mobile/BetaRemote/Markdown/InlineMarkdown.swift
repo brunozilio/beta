@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum InlineMarkdown {
-    static func render(_ text: String) -> AttributedString {
+    static func render(_ text: String, size: CGFloat = Theme.bodySize) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
         var attributed = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
         var codeRanges: [Range<AttributedString.Index>] = []
@@ -15,8 +15,9 @@ enum InlineMarkdown {
             }
         }
         for range in codeRanges {
-            attributed[range].backgroundColor = Theme.codeBackground
-            attributed[range].foregroundColor = Color.white
+            attributed[range].font = .system(size: size * 0.9, design: .monospaced)
+            attributed[range].backgroundColor = Theme.inlineCode
+            attributed[range].foregroundColor = Theme.inlineCodeText
         }
         for range in linkRanges {
             attributed[range].foregroundColor = Theme.link
