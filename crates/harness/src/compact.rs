@@ -23,11 +23,12 @@ pub fn shrink(
     let Some(cut) = cut(messages, plan.keep) else {
         return Ok(false);
     };
+    let older = &messages[..cut];
     let summary = if plan.shared {
-        let asked = instructions(plan, messages.len() - cut);
-        summarized(&asked, &mut |text| ask(messages, text))?
+        let asked = instructions(plan);
+        summarized(&asked, &mut |text| ask(older, text))?
     } else {
-        let asked = prompt(&messages[..cut], plan);
+        let asked = prompt(older, plan);
         summarized(&asked, &mut |text| ask(&[], text))?
     };
     let mut next = vec![Message {
@@ -113,12 +114,8 @@ fn prompt(older: &[Message], plan: &Plan) -> String {
     text
 }
 
-fn instructions(plan: &Plan, kept: usize) -> String {
-    let noun = if kept == 1 { "message" } else { "messages" };
-    let mut text = format!(
-        "{}\n\n{}\n\nThe summary replaces the conversation above except its last {kept} {noun}, which the agent still sees verbatim after it.",
-        plan.texts.summarizer, plan.texts.summarize
-    );
+fn instructions(plan: &Plan) -> String {
+    let mut text = format!("{}\n\n{}", plan.texts.summarizer, plan.texts.summarize);
     focused(&mut text, plan);
     text
 }
@@ -398,34 +395,50 @@ mod tests {
         assert!(asked.borrow().contains("7000 more bytes"));
     }
 
+    fn shared(plan: Plan<'static>) -> Plan<'static> {
+        Plan {
+            shared: true,
+            ..plan
+        }
+    }
+
+    fn conversation() -> Vec<Message> {
+        vec![
+            user("one"),
+            call("look"),
+            result("seen"),
+            answer("two"),
+            user("three"),
+            answer("four"),
+        ]
+    }
+
     #[test]
-    fn a_shared_request_sends_the_whole_conversation_and_only_the_instructions_as_text() {
-        let mut messages = vec![user("one"), answer("two"), user("three"), answer("four")];
+    fn a_shared_request_sends_only_the_messages_before_the_kept_ones_and_the_instructions() {
+        let mut messages = conversation();
         let whole = messages.clone();
         let seen = RefCell::new(Vec::new());
         let asked = RefCell::new(String::new());
-        let shared = Plan {
+        let plan = Plan {
             focus: Some("the names"),
-            shared: true,
-            ..plan(0)
+            ..shared(plan(4))
         };
-        shrink(&mut messages, &shared, &mut |history, text| {
+        shrink(&mut messages, &plan, &mut |history, text| {
             seen.replace(history.to_vec());
             asked.replace(text.to_string());
             Ok("<analysis>a</analysis><summary>s</summary>".to_string())
         })
         .unwrap();
-        assert_eq!(*seen.borrow(), whole);
+        let kept = &whole[3..];
+        assert_eq!(*seen.borrow(), whole[..3]);
+        assert!(seen.borrow().iter().all(|message| !kept.contains(message)));
+        assert_eq!(seen.borrow().last().map(|last| last.role), Some(Role::User));
         let asked = asked.borrow();
-        assert!(
-            asked.starts_with("summarizer text\n\nsummarize text"),
-            "{asked}"
+        assert_eq!(
+            *asked,
+            "summarizer text\n\nsummarize text\n\nThe user asked the summary to focus on: the names"
         );
-        assert!(asked.contains("except its last 1 message,"), "{asked}");
-        assert!(asked.ends_with("focus on: the names"), "{asked}");
-        assert!(!asked.contains("user: one"), "{asked}");
-        assert_eq!(messages.len(), 2);
-        assert_eq!(messages[1], answer("four"));
+        assert_eq!(messages[1..], *kept);
     }
 
     #[test]

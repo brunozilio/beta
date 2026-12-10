@@ -1356,7 +1356,7 @@ fn a_nearly_full_window_is_compacted_before_the_next_message() {
     let requests = world.bench.requests();
     assert_eq!(requests.len(), 3);
     same_prefix(&requests[0], &requests[1]);
-    assert!(requests[1].contains("\"messages\":3"), "{}", requests[1]);
+    assert!(requests[1].contains("\"messages\":1"), "{}", requests[1]);
     assert!(
         world
             .screen
@@ -1379,6 +1379,12 @@ fn compacting_on_request_keeps_only_the_last_answer_and_rewrites_the_saved_conve
     assert_eq!(session.compact("the file names"), Ok(true));
     assert!(summarized(&session));
     assert_eq!(session.messages().len(), 2);
+    let requests = world.bench.requests();
+    assert_eq!(requests.len(), 3);
+    assert_eq!(
+        field(&requests[1], "messages"),
+        field(&requests[2], "messages")
+    );
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
     later.resume(&id).unwrap();
@@ -1442,6 +1448,7 @@ fn a_compaction_whose_shared_call_asks_for_a_tool_summarizes_the_transcript_inst
     let requests = world.bench.requests();
     assert_eq!(requests.len(), 4);
     same_prefix(&requests[0], &requests[2]);
+    assert!(requests[2].contains("\"messages\":3"), "{}", requests[2]);
     assert_eq!(field(&requests[3], "tools"), "[]");
     assert!(world.disk.read("/work/a.txt").is_err());
 }

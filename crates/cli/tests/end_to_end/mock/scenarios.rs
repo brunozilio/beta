@@ -160,8 +160,7 @@ pub fn reply(turn: &Turn) -> Reply {
         .messages
         .last()
         .map_or(&[][..], |message| &message.blocks[..]);
-    let summarizing =
-        |block: &Block| matches!(block, Block::Text(text) if text.starts_with(texts.summarizer));
+    let summarizing = |block: &Block| matches!(block, Block::Reminder(text) if text.starts_with(texts.summarizer));
     if last.iter().any(summarizing) {
         return SUMMARY;
     }
