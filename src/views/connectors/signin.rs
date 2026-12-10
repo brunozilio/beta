@@ -1,7 +1,7 @@
+use builtin::ai_providers::support::oauth::{challenge, form};
 use builtin::tools::grant::{self, Grant};
 use harness::Host;
 use json::Value;
-use llm::support::oauth::{challenge, form};
 use sdk::ports::Http;
 
 const NAME: &str = "beta";

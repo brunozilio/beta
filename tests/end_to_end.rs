@@ -131,7 +131,7 @@ mod tests {
             home: home.to_string_lossy().into_owned(),
         };
         let parts = Parts {
-            providers: llm::registry::registry(),
+            providers: builtin::ai_providers::registry::registry(),
             tools: builtin::tools::all(),
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),

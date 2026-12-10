@@ -27,7 +27,7 @@ pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     Parts {
-        providers: llm::registry::registry(),
+        providers: builtin::ai_providers::registry::registry(),
         tools,
         agents: builtin::agents::all(),
         skills: builtin::skills::all(),
