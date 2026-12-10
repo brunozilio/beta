@@ -1,7 +1,11 @@
 use sdk::{Attempt, Guardrail, Past};
 
+fn key(past: &Past) -> (&str, &str) {
+    (&past.tool, &past.args)
+}
+
 fn same(attempt: &Attempt, past: &Past, args: &str) -> bool {
-    past.tool == attempt.tool && past.args == args
+    key(past) == (attempt.tool, args)
 }
 
 pub struct Loop {
@@ -47,9 +51,32 @@ impl Guardrail for Retry {
     }
 }
 
+pub struct Cycle;
+
+impl Guardrail for Cycle {
+    fn name(&self) -> &'static str {
+        "cycle"
+    }
+
+    fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
+        let args = attempt.args.to_json();
+        let Some([first, other, again, last]) = past.last_chunk::<4>() else {
+            return Ok(());
+        };
+        let repeats = same(attempt, first, &args) && same(attempt, again, &args);
+        if !repeats || key(other) != key(last) || same(attempt, other, &args) {
+            return Ok(());
+        }
+        Err(
+            "the last calls alternate between the same two calls and this one starts the cycle again; stop repeating them and try a different approach"
+                .to_string(),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Loop, Retry};
+    use super::{Cycle, Loop, Retry};
     use crate::hooks::guardrails::testing::{attempt, past};
     use sdk::Guardrail;
 
@@ -98,5 +125,51 @@ mod tests {
         let fixed_between = [past("bash", ARGS, false), past("edit", "{}", true)];
         assert!(Retry.check(&next.get(), &fixed_between).is_ok());
         assert!(Retry.check(&next.get(), &[]).is_ok());
+    }
+
+    #[test]
+    fn two_calls_alternating_twice_cannot_start_a_third_round() {
+        let cycle = [
+            past("read", ARGS, true),
+            past("grep", "{}", true),
+            past("read", ARGS, true),
+            past("grep", "{}", true),
+        ];
+        let again = attempt("read", ARGS, &[]);
+        assert!(Cycle.check(&again.get(), &cycle).is_err());
+        assert!(Cycle.check(&again.get(), &cycle[..3]).is_ok());
+        let other = attempt("read", r#"{"path":"b.rs"}"#, &[]);
+        assert!(Cycle.check(&other.get(), &cycle).is_ok());
+    }
+
+    #[test]
+    fn a_different_call_inside_the_cycle_breaks_it() {
+        let next = attempt("read", ARGS, &[]);
+        let broken = [
+            past("read", ARGS, true),
+            past("grep", "{}", true),
+            past("read", ARGS, true),
+            past("list", "{}", true),
+        ];
+        assert!(Cycle.check(&next.get(), &broken).is_ok());
+        let same_call = [
+            past("read", ARGS, true),
+            past("read", ARGS, true),
+            past("read", ARGS, true),
+            past("read", ARGS, true),
+        ];
+        assert!(Cycle.check(&next.get(), &same_call).is_ok());
+    }
+
+    #[test]
+    fn a_refused_cycle_stays_refused_until_another_call_is_made() {
+        let next = attempt("grep", "{}", &[]);
+        let refused = [
+            past("grep", "{}", true),
+            past("read", ARGS, true),
+            past("grep", "{}", true),
+            past("read", ARGS, false),
+        ];
+        assert!(Cycle.check(&next.get(), &refused).is_err());
     }
 }
