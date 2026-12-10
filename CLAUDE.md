@@ -9,6 +9,7 @@ The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All three must pass before a change is done.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits.
 - `.claude/settings.json` wires the Claude Code hooks in `.claude/hooks/`: `start.sh` turns on the git hooks when a session starts, `guard.sh` refuses an edit to the main checkout, `format.sh` runs `rustfmt` on a Rust file after each edit, and `check.sh` runs `make check` in every worktree with uncommitted changes before a turn ends.
+- `make compile` builds in release and installs or replaces the binary at `~/.local/bin/beta` (`BINDIR` overrides the folder), copying to a temporary name and renaming so a running `beta` is not overwritten in place.
 - `make run` opens the screen. `BETA_HOME` chooses where settings, sign-ins and conversations live (default `~/.beta`).
 
 ## Principles

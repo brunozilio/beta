@@ -1,7 +1,16 @@
-.PHONY: run check hooks
+.PHONY: run check hooks compile
+
+BINDIR ?= $(HOME)/.local/bin
 
 run:
 	cargo run --release
+
+compile:
+	cargo build --release --bin beta
+	mkdir -p "$(BINDIR)"
+	cp target/release/beta "$(BINDIR)/.beta.new"
+	mv -f "$(BINDIR)/.beta.new" "$(BINDIR)/beta"
+	@echo "beta -> $(BINDIR)/beta"
 
 check:
 	cargo fmt --check
