@@ -184,7 +184,7 @@ fn open(started: Started) -> Result<(), String> {
     );
     let mut repl = Repl::new(ui, &screen, app);
     match started {
-        Started::Phone => phone::join(&remote, &repl.app)?,
+        Started::Phone => phone::join(&remote, &mut repl.app)?,
         _ => repl.welcome(&host.root)?,
     }
     repl.repl()

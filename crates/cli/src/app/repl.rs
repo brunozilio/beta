@@ -20,6 +20,9 @@ impl<W: Write + Send> Repl<'_, W> {
                 self.screen.remote.error(&message);
                 lock(&self.ui).print(&format!("error: {message}"))?;
             }
+            self.app
+                .remote
+                .status(commands::views::remote::status(&self.app));
             if self.app.leaving {
                 return Ok(());
             }

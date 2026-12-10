@@ -9,15 +9,10 @@ pub struct Status {
     pub context: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pairing {
-    pub link: String,
-    pub address: String,
-}
-
 pub trait Remote {
-    fn start(&self, session: &str, messages: &[Message], status: Status)
-    -> Result<Pairing, String>;
+    fn start(&self, session: &str, messages: &[Message], status: Status) -> Result<String, String>;
+
+    fn watchers(&self) -> usize;
 
     fn leave(&self);
 

@@ -18,6 +18,7 @@ pub struct Daemon<'a> {
     pub home: &'a Path,
     pub phone_address: &'a str,
     pub agent_address: &'a str,
+    pub computer: &'a str,
     pub launch: Launch,
 }
 
@@ -25,7 +26,7 @@ const PHONE_WORKERS: usize = 4;
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
     let key = files::key(daemon.home)?;
-    let router = Router::new(daemon.home);
+    let router = Router::new(daemon.home, daemon.computer);
     let listener = TcpListener::bind(daemon.agent_address).map_err(|e| {
         format!(
             "cannot listen on {}: {e}. Is another daemon running?",

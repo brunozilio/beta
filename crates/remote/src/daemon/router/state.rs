@@ -23,6 +23,7 @@ pub(super) struct Phone {
 
 #[derive(Default)]
 pub(super) struct State {
+    pub(super) computer: String,
     pub(super) home: PathBuf,
     pub(super) agents: Vec<Agent>,
     pub(super) phones: HashMap<u64, Phone>,
@@ -58,6 +59,7 @@ impl State {
         let workspaces = self.workspaces.iter().map(|path| string(path.as_str()));
         object(vec![
             ("type", string("sessions")),
+            ("computer", string(self.computer.as_str())),
             ("sessions", Value::Array(sessions.collect())),
             ("workspaces", Value::Array(workspaces.collect())),
         ])

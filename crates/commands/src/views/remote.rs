@@ -1,12 +1,13 @@
 use crate::app::App;
-use crate::console::Tone;
+use crate::console::Seen;
 use crate::remote::Status;
+use crate::slash::BACK;
 use std::sync::atomic::Ordering;
 
 const USAGE: &str = "Use /remote-control to show the code, /remote-control off to take this session off the phone, or /remote-control stop to stop the daemon.";
-const LEFT: &str =
-    "This session is off the phone. The daemon keeps running; /remote-control stop stops it.";
-const STOPPED: &str = "The remote daemon stopped. Sessions started from the phone ended with it.";
+const LEFT: &str = "This session is off the phone";
+const STOPPED: &str = "The remote daemon stopped";
+const JOINED: &str = "The phone is following this session";
 
 pub fn status(app: &App) -> Status {
     let session = &app.session;
@@ -28,30 +29,33 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         "" => start(app),
         "off" => {
             app.remote.leave();
-            app.console.notice(LEFT)
+            app.console.brief(LEFT)
         }
         "stop" => {
             app.remote.stop()?;
-            app.console.notice(STOPPED)
+            app.console.brief(STOPPED)
         }
         _ => Err(USAGE.to_string()),
     }
 }
 
+pub fn offer_models(app: &mut App) {
+    let (models, _) = app.session.models();
+    let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
+    app.menus(&ids);
+}
+
 fn start(app: &mut App) -> Result<(), String> {
+    offer_models(app);
     let session = app.session.id().to_string();
-    let pairing = app
+    let link = app
         .remote
         .start(&session, app.session.messages(), status(app))?;
-    app.console.code(&pairing.link)?;
-    let lines = [
-        "Scan it with the Beta Remote app, on the same Wi-Fi or VPN.".to_string(),
-        format!(
-            "The daemon runs at {} and stays up: the phone sees this session and can start new ones.",
-            pairing.address
-        ),
-        "/remote-control off takes this session off the phone; /remote-control stop stops the daemon.".to_string(),
-        app.console.tone(Tone::Dim, &pairing.link),
-    ];
-    app.console.notice(&lines.join("\n"))
+    let (console, remote) = (app.console, app.remote);
+    let before = remote.watchers();
+    let seen = console.code(&link, &[BACK], &mut || remote.watchers() > before)?;
+    match seen {
+        Seen::Changed => console.brief(JOINED),
+        Seen::Picked(_) | Seen::Closed => Ok(()),
+    }
 }

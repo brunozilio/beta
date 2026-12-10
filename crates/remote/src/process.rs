@@ -69,6 +69,7 @@ pub fn serve(home: &Path) -> Result<(), String> {
         home,
         phone_address: PHONE_ADDRESS,
         agent_address: AGENT_ADDRESS,
+        computer: &crate::address::computer(),
         launch: launcher(home),
     })
 }

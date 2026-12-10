@@ -106,5 +106,10 @@ pub trait Console {
 
     fn suggest(&self, next: &str) -> Result<(), String>;
 
-    fn code(&self, text: &str) -> Result<(), String>;
+    fn code(
+        &self,
+        code: &str,
+        choices: &[&str],
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Seen, String>;
 }
