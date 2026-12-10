@@ -69,7 +69,7 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Agent | `sdk::Agent` | `src/agents/` |
 | Skill | `sdk::Skill` | `src/skills/` |
 | Permission mode | `sdk::Mode` | `src/modes/` |
-| AI provider | `sdk::Provider` | `crates/llm/src/` |
+| AI provider | `sdk::Provider` | `crates/llm/src/<provider>/` |
 
 The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration.
 
@@ -97,6 +97,7 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - Required: `info`, `settings`, `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`. The test in `crates/sdk/src/provider.rs` is the smallest provider that compiles.
 - Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`), `Account` (`account`). `routing` and `pricing` have empty defaults.
 - `encode` fails with a `Refusal`, whose `kind` tells the core whether to wait, sign in again or give up; a plain error text converts to `Kind::Provider`.
+- Each provider is a folder with the same file names, only the ones it needs: `mod.rs` (the `Provider` impl and `info`), `encode.rs` (the hooks and headers that build a request), `frames.rs` (naming a refused answer when the wire's own `classify` is not enough), `auth.rs` or `auth/` (sign-in and `Session`), `catalog.rs` (the model list), `account.rs` (`PlanLimits`, `Account`), `search.rs` (`WebSearch`) and `testing.rs` (fixtures its tests share).
 - Wire formats shared by providers live in `crates/llm/src/wires/`; reuse one before writing another.
 - A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` at the repository root, one table per provider id, built into the program by `crates/llm/src/support/defaults.rs`. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
 - Register the provider in `crates/llm/src/registry.rs` and give it a table in `config.toml`.
