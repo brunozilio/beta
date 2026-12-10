@@ -13,6 +13,7 @@ pub(super) struct Agent {
     pub(super) workspace: String,
     pub(super) model: String,
     pub(super) busy: bool,
+    pub(super) shown: String,
     pub(super) outbox: Sender<String>,
 }
 
@@ -53,6 +54,7 @@ impl State {
                 ("workspace", string(agent.workspace.as_str())),
                 ("model", string(agent.model.as_str())),
                 ("busy", Value::Bool(agent.busy)),
+                ("state", string(agent.shown.as_str())),
                 ("origin", string(agent.origin.as_str())),
             ])
         });

@@ -38,6 +38,7 @@ fn linked(status: Status) -> remote::Status {
         title: status.title,
         workspace: status.workspace,
         model: status.model,
+        effort: status.effort,
         mode: status.mode,
         context: status.context,
     }

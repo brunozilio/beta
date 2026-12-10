@@ -2,7 +2,9 @@ mod agents;
 mod asking;
 mod background;
 mod console;
+mod keys;
 mod panel;
+mod phone;
 mod signin;
 mod zone;
 

@@ -5,6 +5,7 @@ pub struct Status {
     pub title: String,
     pub workspace: String,
     pub model: String,
+    pub effort: String,
     pub mode: String,
     pub context: u64,
 }

@@ -123,6 +123,7 @@ impl Router {
             workspace,
             model: text(hello, "model").to_string(),
             busy: false,
+            shown: "idle".to_string(),
             outbox,
         });
         if let Some(phone) = state.tickets.remove(text(hello, "ticket")) {
@@ -144,6 +145,12 @@ impl Router {
                     agent.title = text(message, "title").to_string();
                     agent.model = text(message, "model").to_string();
                     agent.busy = message.get("busy") == Some(&Value::Bool(true));
+                    agent.shown = match text(message, "state") {
+                        "waiting" => "waiting",
+                        "working" => "working",
+                        _ => "idle",
+                    }
+                    .to_string();
                 }
                 state.announce();
             }

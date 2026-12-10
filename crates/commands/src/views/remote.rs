@@ -17,6 +17,7 @@ pub fn status(app: &App) -> Status {
         title: app.host.store.title(session.id()).unwrap_or_default(),
         workspace: app.host.root.clone(),
         model: session.model().to_string(),
+        effort: session.effort().to_string(),
         mode: mode
             .map(|(name, _)| (*name).to_string())
             .unwrap_or_default(),

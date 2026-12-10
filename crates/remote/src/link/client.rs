@@ -77,7 +77,7 @@ pub struct Joining<'a> {
 impl Link {
     pub fn connect(&self, joining: &Joining, status: Status) -> Result<(), String> {
         let (socket, key) = dial(joining.home)?;
-        let mut register = meta(&status, false);
+        let mut register = meta(&status, "idle");
         if let Value::Object(fields) = &mut register {
             fields[0].1 = string("register");
             fields.push(("key".to_string(), string(key)));

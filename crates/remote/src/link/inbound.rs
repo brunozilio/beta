@@ -72,6 +72,7 @@ impl Link {
                 let words = text(body, "text").trim();
                 if !words.is_empty() && words.len() <= LONGEST_MESSAGE {
                     self.state().inbox.push_back(words.to_string());
+                    self.queued();
                 }
             }
             "answer" | "reply" => {
@@ -84,6 +85,7 @@ impl Link {
                 }
             }
             "interrupt" => self.0.interrupt.store(true, Ordering::SeqCst),
+            "mode" => self.choose_mode(text(body, "mode")),
             "stop_agent" => {
                 let id = text(body, "id");
                 let mut state = self.state();
