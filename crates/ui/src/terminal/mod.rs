@@ -28,6 +28,7 @@ mod draw;
 mod editing;
 mod input;
 mod input_box;
+pub(crate) use input_box::composer;
 mod lend;
 mod reader;
 mod selection;
@@ -124,6 +125,8 @@ const FALLBACK_ROWS: usize = 24;
 const WHEEL_ROWS: usize = 3;
 
 const BASE_ROWS: usize = 3;
+
+pub(crate) const BOTTOM_ROWS: usize = 1;
 
 const IDLE_FOOTER: &str = "/ for commands · @ for files · ! for shell · shift+tab for modes";
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::editor::Line;
 use crate::theme::{Level, Theme, strip};
 
 fn row(id: &str, group: Group, current: bool, live: bool) -> Row {
@@ -99,7 +100,7 @@ fn ctrl_x_asks_to_remove_the_chosen_session() {
 }
 
 #[test]
-fn the_frame_groups_the_sessions_and_keeps_the_composer_and_keys_at_the_bottom() {
+fn the_frame_groups_the_sessions_and_ends_with_the_chat_composer_and_its_keys() {
     let theme = Theme::new(Level::Plain);
     let view = View {
         theme: &theme,
@@ -107,20 +108,48 @@ fn the_frame_groups_the_sessions_and_keeps_the_composer_and_keys_at_the_bottom()
         rows: 16,
         tick: 0,
     };
-    let frame = strip(&Fleet::default().frame(&view, &rows()));
-    let lines: Vec<&str> = frame.split("\r\n").collect();
+    let (frame, cursor) = Fleet::default().frame(&view, &rows());
+    let lines: Vec<String> = frame.iter().map(|line| strip(line)).collect();
     assert_eq!(lines.len(), 16);
     let heads: Vec<usize> = ["Needs input", "Working", "Completed"]
         .iter()
         .map(|head| lines.iter().position(|line| line.contains(head)).unwrap())
         .collect();
     assert!(heads.windows(2).all(|pair| pair[0] < pair[1]));
+    assert_eq!(heads[0], 1);
+    assert!(lines[heads[0]].starts_with("  Needs input"));
     assert!(lines[heads[0] + 1].starts_with("❯ ✻ title here"));
     assert!(lines[heads[2] + 1].contains("· title old"));
     assert!(lines[heads[2] + 1].trim_end().ends_with("3m"));
-    assert!(lines[13].contains("describe a task for a new session"));
-    assert!(lines[15].contains("enter to return"));
-    assert!(lines.iter().all(|line| strip(line).chars().count() <= 80));
+    assert!(lines[11].starts_with("╭"));
+    assert!(lines[12].starts_with("│ ❯  describe a task for a new session"));
+    assert!(lines[13].starts_with("╰"));
+    assert!(lines[14].starts_with("  enter to return"));
+    assert!(lines[15].is_empty());
+    assert_eq!(cursor, Some((12, 4)));
+    assert!(lines.iter().all(|line| line.chars().count() <= 79));
+}
+
+#[test]
+fn the_composer_is_the_one_the_chat_draws() {
+    let theme = Theme::new(Level::Plain);
+    let view = View {
+        theme: &theme,
+        columns: 60,
+        rows: 12,
+        tick: 0,
+    };
+    let fleet = Fleet {
+        line: Line::of("fix it"),
+        ..Fleet::default()
+    };
+    let (frame, cursor) = fleet.frame(&view, &rows());
+    let (chat, at) = crate::terminal::composer(&theme, &fleet.line, "", 59);
+    assert_eq!(frame[frame.len() - 5..frame.len() - 2], chat[..]);
+    assert_eq!(
+        cursor.map(|(_, column)| column),
+        at.map(|(_, column)| column)
+    );
 }
 
 #[test]
@@ -139,6 +168,10 @@ fn a_long_list_scrolls_to_keep_the_chosen_session_in_view() {
         selected: Some("17".into()),
         ..Fleet::default()
     };
-    let frame = strip(&fleet.frame(&view, &many));
-    assert!(frame.contains("❯ · title 17"));
+    let (frame, _) = fleet.frame(&view, &many);
+    assert!(
+        frame
+            .iter()
+            .any(|line| strip(line).starts_with("❯ · title 17"))
+    );
 }
