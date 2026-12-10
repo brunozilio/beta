@@ -59,7 +59,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Adapters | `ui`, `local`, `browser`, `remote` | `sdk` and leaves |
 | Test support | `testkit` | `sdk`, `json`; only as a dev-dependency of the core |
 | Domain | `src/` (`builtin`) | `sdk`, leaves and `toml` |
-| Commands | `commands` | `builtin`, `harness`, `sdk`, `json`, `sys`; never `ui` or an adapter |
+| Commands | `commands` | `builtin`, `harness`, `sdk`, `json`, `sys`, `encoding`; never `ui` or an adapter |
 | Front and program | `cli` | everything, `builtin` and `commands` included |
 
 Adding a crate means adding it to `LAYERS` in `tests/architecture.rs` first.
@@ -88,6 +88,8 @@ Adding a crate means adding it to `LAYERS` in `tests/architecture.rs` first.
 | `src/app.rs`, `src/turn.rs` | `App`, what every command is handed, and one turn, a compaction, a side question or a wake-up |
 | `src/slash/` | one slash command per file, only its name, description and a call into a view; `registry.rs` lists them, `menu.rs` builds the menus |
 | `src/views/` | what a command opens: one file per view, a folder when it needs more than one |
+
+A message with images pasted in the terminal (`Console::pictures`, a `Picture` each) carries them to the model as image blocks after its text (`Session::send_with`), and `crates/commands/src/pasted.rs` keeps each one in the workspace at `.beta/pasted/<time>-<n>.<ext>` through the `Files` port (writing `.beta/.gitignore` with `*` when missing), naming the paths in a note with the message, so an image can be read again or attached to a task with `connector_attach`.
 
 `crates/cli` is the terminal front, the only place that knows about the screen:
 

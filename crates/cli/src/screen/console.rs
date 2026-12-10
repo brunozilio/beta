@@ -1,5 +1,5 @@
 use super::{Screen, Signing, lock, panel, signing, zone};
-use commands::{Console, Entry, Meter, Seen, Tab, Tone, Zone};
+use commands::{Console, Entry, Meter, Picture, Seen, Tab, Tone, Zone};
 use sdk::ports::Callback;
 use std::io::Write;
 
@@ -209,6 +209,15 @@ impl<W: Write + Send> Console for Screen<W> {
 
     fn zone(&self) -> Zone {
         zone::local()
+    }
+
+    fn pictures(&self) -> Vec<Picture> {
+        let taken = lock(&self.ui).take_images();
+        let picture = |image: ui::attach::Image| Picture {
+            media_type: image.media_type.to_string(),
+            bytes: image.bytes,
+        };
+        taken.into_iter().map(picture).collect()
     }
 
     fn menu(&self, menu: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>) {

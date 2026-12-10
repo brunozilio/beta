@@ -9,6 +9,7 @@ path = "src/lib.rs"
 
 [dependencies]
 builtin = { path = "../.." }
+encoding = { path = "../encoding" }
 harness = { path = "../harness" }
 json = { path = "../json" }
 sdk = { path = "../sdk" }

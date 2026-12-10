@@ -39,6 +39,12 @@ pub enum Tone {
     Accent,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Picture {
+    pub media_type: String,
+    pub bytes: Vec<u8>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Zone {
     pub name: String,
@@ -99,6 +105,8 @@ pub trait Console {
     fn gauge(&self, meter: &Meter) -> Vec<String>;
 
     fn zone(&self) -> Zone;
+
+    fn pictures(&self) -> Vec<Picture>;
 
     fn menu(&self, entries: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>);
 

@@ -22,7 +22,9 @@ const LAYERS: [(&str, &[&str]); 17] = [
     ("ui", &["encoding", "json", "sdk", "sys"]),
     (
         "commands",
-        &["builtin", "harness", "json", "sdk", "sys", "testkit"],
+        &[
+            "builtin", "encoding", "harness", "json", "sdk", "sys", "testkit",
+        ],
     ),
     (
         "cli",
