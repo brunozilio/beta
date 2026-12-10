@@ -12,7 +12,8 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e escolha o modelo com `/model`. Na sessão:
 
 - `/connect` abre a lista de provedores, com ✓ nos conectados: escolher um não conectado faz o login, escolher um conectado abre o painel com Disconnect e Back; `/connect <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/connect <provedor> key` pede uma chave de API num campo que não mostra o que é digitado (ou deixe a chave na variável `<PROVEDOR>_API_KEY`); `/connect <provedor> off` desconecta. Uma chave digitada direto no comando é recusada, para não ficar na tela.
-- `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/recap` diz em uma ou duas frases onde a conversa está e o próximo passo (e aparece sozinho ao retomar uma conversa), `/resume` retoma uma conversa (listada pelo título que o modelo pequeno dá depois da primeira troca, ou pelo que você der com `/rename <título>`), `/clear` começa outra, `/skills` lista as skills; digite `/` para ver todos os comandos.
+- `/model` escolhe o modelo principal, o pequeno (título, recap, sugestão e agente `explore`) ou o grande (advisor), ou direto com `/model small <id>` e `/model large off`. Sem pequeno ou grande definidos, vale o padrão do provedor, e o principal quando a conta não tem esse modelo.
+- `/effort` escolhe o esforço, `/status` e `/context` mostram o estado, `/recap` diz em uma ou duas frases onde a conversa está e o próximo passo (e aparece sozinho ao retomar uma conversa), `/resume` retoma uma conversa (listada pelo título que o modelo pequeno dá depois da primeira troca, ou pelo que você der com `/rename <título>`), `/clear` começa outra, `/skills` lista as skills; digite `/` para ver todos os comandos.
 - `/style` escolhe como o agente responde: `default`, `concise` (direto ao resultado), `proactive` (age sem parar para perguntar o rotineiro, mas confirma o que apaga ou mexe em sistema compartilhado), `explanatory` (explica as escolhas e os padrões do código) ou `learning` (pede que você escreva pequenos trechos de código). A escolha fica no `config.json`.
 - `/advisor on` deixa o agente consultar um modelo mais forte do mesmo provedor (no Kiro, o Opus), que lê a conversa inteira e aconselha antes de começar, quando ele empaca e antes de dar por pronto; fica desligado por padrão porque cada consulta custa uma chamada ao modelo grande.
 - O agente `fork` herda a conversa inteira e faz uma tarefa paralela, reportando uma vez; os outros agentes começam do zero.
@@ -174,12 +175,13 @@ O comando recebe na variável `BETA_HOOK_EVENT` o caminho de um JSON com o event
 | `crates/runtime` | O laço do agente: chama o modelo, lê o stream, roda as ferramentas |
 | `crates/toml` | Leitor do subconjunto de TOML usado no `config.toml` |
 | `crates/harness` | A sessão: configuração, histórico, o portão, os hooks do `config.json`, subagentes, skills |
-| `crates/llm` | Os provedores de IA |
 | `crates/local` | As portas nesta máquina: disco, shell, HTTP (curl), navegador e o retorno do login |
 | `crates/ui` | A tela do terminal |
 | `crates/testkit` | Dublês de teste compartilhados |
-| `src/tools`, `agents`, `skills`, `modes`, `hooks` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs`; `hooks` traz os guardrails e os reminders |
-| `src/app.rs`, `commands.rs`, `screen.rs` | A montagem: liga tudo, os comandos e a tela como `Front` |
-| `src/mock.rs` | Só nos testes: um modelo roteirizado que exercita a montagem sem conta nem rede |
+| `src/ai_providers` | Os provedores de IA, seus formatos de fio e os valores padrão |
+| `src/tools`, `agents`, `skills`, `modes`, `styles`, `hooks` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs`; `hooks` traz os guardrails e os reminders |
+| `crates/browser`, `httpd`, `ws` | As ferramentas de browser: a extensão, o hub local e o WebSocket |
+| `crates/cli` | A tela do terminal: o laço de leitura, um turno, os comandos e o que cada um abre |
+| `crates/cli/tests/end_to_end` | Só nos testes: um modelo roteirizado (`mock`) que exercita a montagem sem conta nem rede |
 
 As regras e a arquitetura estão em `CLAUDE.md`.
