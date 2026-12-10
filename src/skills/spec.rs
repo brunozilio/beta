@@ -7,7 +7,7 @@ const INSTRUCTIONS: &str = "Write the change spec for one task and stop for appr
 3. Read before you write: the repository's rules file (`AGENTS.md` at its root), the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet.
 4. Write `specs/changes/<task id>.md` inside the worktree with these sections, in this order:
    - Intent: what the person asking wants and why, in two or three sentences.
-   - Acceptance criteria: numbered, each one checkable by a test or a command.
+   - Acceptance criteria: numbered, each one checkable by a test or a command, starting from the story's own; never drop one, and changing one is an open question for the person who owns the product.
    - Contract: every API, message or schema that crosses a service boundary, with field names and types. Write `none` when the change stays inside one service.
    - Services: each repository touched, what changes there, and the order to merge them.
    - Test scenarios: numbered, each tied to the criteria it proves, failure paths included.

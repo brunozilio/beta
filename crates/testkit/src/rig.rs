@@ -148,6 +148,10 @@ impl Http for ScriptedHttp {
         self.post(url, headers, &format!("PUT {body}"))
     }
 
+    fn post_bytes(&self, url: &str, headers: &Headers, body: &[u8]) -> Result<Reply, String> {
+        self.post(url, headers, &String::from_utf8_lossy(body))
+    }
+
     fn stream(
         &self,
         url: &str,

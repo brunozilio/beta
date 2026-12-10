@@ -1,9 +1,46 @@
 use crate::curl::{self, Call};
 use sdk::ports::{self, Chunks, Head, Headers, Reply};
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const MOST: usize = 32 * 1024 * 1024;
 
 pub struct Http;
+
+struct Spilled {
+    path: String,
+}
+
+impl Spilled {
+    fn new(bytes: &[u8]) -> Result<Spilled, String> {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_nanos());
+        let name = format!("beta-upload-{}-{stamp}", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let text = path.to_string_lossy().into_owned();
+        let failed = |error: std::io::Error| {
+            format!("could not keep the file to send: {error}; check the temporary folder")
+        };
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)
+            .map_err(failed)?;
+        let spilled = Spilled { path: text };
+        file.write_all(bytes).map_err(failed)?;
+        Ok(spilled)
+    }
+}
+
+impl Drop for Spilled {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
 
 fn collect(call: &Call) -> Result<Reply, String> {
     let mut body = Vec::new();
@@ -29,6 +66,7 @@ impl ports::Http for Http {
             url,
             headers,
             body: Some(body),
+            upload: None,
             seconds: None,
         })
     }
@@ -39,6 +77,19 @@ impl ports::Http for Http {
             url,
             headers,
             body: Some(body),
+            upload: None,
+            seconds: None,
+        })
+    }
+
+    fn post_bytes(&self, url: &str, headers: &Headers, body: &[u8]) -> Result<Reply, String> {
+        let spilled = Spilled::new(body)?;
+        collect(&Call {
+            method: "POST",
+            url,
+            headers,
+            body: None,
+            upload: Some(&spilled.path),
             seconds: None,
         })
     }
@@ -55,6 +106,7 @@ impl ports::Http for Http {
             url,
             headers,
             body: Some(body),
+            upload: None,
             seconds: Some(seconds),
         })
     }
@@ -65,6 +117,7 @@ impl ports::Http for Http {
             url,
             headers,
             body: None,
+            upload: None,
             seconds: None,
         })
     }
@@ -82,6 +135,7 @@ impl ports::Http for Http {
                 url,
                 headers,
                 body: Some(body),
+                upload: None,
                 seconds: None,
             },
             chunks,
@@ -119,6 +173,25 @@ mod tests {
         let reply = Http.post(&server.url("/p"), &[], body).unwrap();
         assert_eq!(reply.status, 200);
         assert!(server.requests().remove(0).ends_with(body));
+    }
+
+    #[test]
+    fn bytes_are_posted_whole_with_nul_and_invalid_text_and_leave_no_file_behind() {
+        let server = Server::start(vec![Server::reply(200, "ok")]);
+        let body = b"--b\r\nfile\0with\xffbytes\r\n--b--\r\n";
+        let reply = Http.post_bytes(&server.url("/u"), &[], body).unwrap();
+        assert_eq!(reply.status, 200);
+        let seen = server.requests().remove(0);
+        assert!(
+            seen.ends_with("--b\r\nfile\0with\u{FFFD}bytes\r\n--b--\r\n"),
+            "{seen:?}"
+        );
+        let mark = format!("beta-upload-{}-", std::process::id());
+        let left = std::fs::read_dir(std::env::temp_dir())
+            .unwrap()
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().starts_with(&mark));
+        assert!(!left);
     }
 
     #[test]

@@ -12,6 +12,7 @@ pub struct Call<'a> {
     pub url: &'a str,
     pub headers: &'a Headers,
     pub body: Option<&'a str>,
+    pub upload: Option<&'a str>,
     pub seconds: Option<u64>,
 }
 
@@ -81,6 +82,10 @@ fn exchange_config(call: &Call) -> Result<String, String> {
             return Err("the request body has a NUL byte; send text only".to_string());
         }
         config.push_str(&format!("data-binary = {}\n", quote(body)));
+    }
+    if let Some(path) = call.upload {
+        plain("upload path", path)?;
+        config.push_str(&format!("data-binary = {}\n", quote(&format!("@{path}"))));
     }
     Ok(config)
 }
