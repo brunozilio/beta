@@ -5,7 +5,6 @@ use sdk::ports::Files;
 use sdk::{Attempt, Guardrail, Past};
 
 const WORKTREES: &str = "/.beta/worktrees/";
-const CHANGES: &str = "specs/changes";
 const LIST: &str = ".frozen";
 
 pub struct Frozen;
@@ -17,18 +16,20 @@ struct Lock {
 }
 
 impl Lock {
-    fn read(files: &dyn Files, root: &str, list: String) -> Option<Lock> {
+    fn of(files: &dyn Files, path: &str) -> Option<Lock> {
+        let start = path.find(WORKTREES)? + WORKTREES.len();
+        let after = &path[start..];
+        let name = after.split('/').next().unwrap_or(after);
+        let id = name.strip_suffix(LIST).unwrap_or(name);
+        let root = format!("{}{id}", &path[..start]);
+        let list = format!("{root}{LIST}");
         let text = files.read(&list).ok()?;
         let paths = text
             .lines()
             .map(|line| line.trim().trim_start_matches("./").to_string())
             .filter(|line| !line.is_empty())
             .collect();
-        Some(Lock {
-            root: root.to_string(),
-            list,
-            paths,
-        })
+        Some(Lock { root, list, paths })
     }
 
     fn holds(&self, path: &str) -> bool {
@@ -49,23 +50,14 @@ impl Lock {
     }
 }
 
-fn locks(files: &dyn Files, path: &str, root: &str) -> Vec<Lock> {
-    if let Some(at) = path.find(WORKTREES) {
-        let after = &path[at + WORKTREES.len()..];
-        let id = after.split('/').next().unwrap_or(after);
-        let worktree = &path[..at + WORKTREES.len() + id.len()];
-        let list = format!("{worktree}/{CHANGES}/{id}{LIST}");
-        return Lock::read(files, worktree, list).into_iter().collect();
-    }
-    let folder = format!("{root}/{CHANGES}");
-    let listed = files.list(&folder).unwrap_or_default();
-    listed
-        .into_iter()
-        .filter(|entry| !entry.folder && entry.path.ends_with(LIST))
-        .filter_map(|entry| {
-            let list = resolve(&folder, &entry.path);
-            Lock::read(files, root, list)
-        })
+fn mentioned(files: &dyn Files, command: &str, folder: &str) -> Vec<Lock> {
+    let named = command
+        .split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '=' | ';' | '&' | '|'))
+        .filter(|word| word.contains(&WORKTREES[1..]))
+        .map(|word| resolve(folder, word));
+    std::iter::once(folder.to_string())
+        .chain(named)
+        .filter_map(|path| Lock::of(files, &path))
         .collect()
 }
 
@@ -86,23 +78,23 @@ impl Guardrail for Frozen {
         }
         let root = resolve(attempt.root, "");
         if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
+            if !writes(command) {
+                return Ok(());
+            }
             let folder = attempt
                 .paths
                 .first()
                 .map_or(root.clone(), |path| resolve(&root, path));
-            let named = locks(attempt.files, &folder, &root)
+            return match mentioned(attempt.files, command, &folder)
                 .into_iter()
-                .find(|lock| writes(command) && lock.named_in(command));
-            return match named {
+                .find(|lock| lock.named_in(command))
+            {
                 Some(lock) => Err(refused(&lock.list)),
                 None => Ok(()),
             };
         }
         for path in attempt.paths.iter().map(|path| resolve(&root, path)) {
-            if locks(attempt.files, &path, &root)
-                .iter()
-                .any(|lock| lock.holds(&path))
-            {
+            if Lock::of(attempt.files, &path).is_some_and(|lock| lock.holds(&path)) {
                 return Err(refused(&path));
             }
         }
@@ -120,7 +112,7 @@ mod tests {
 
     fn list() -> (String, String) {
         (
-            format!("{TREE}/specs/changes/ABC-1.frozen"),
+            format!("{TREE}.frozen"),
             "src/test/OrderIT.java\ncypress/e2e/orders/\n".to_string(),
         )
     }
@@ -138,11 +130,8 @@ mod tests {
                 .check(&frozen("cypress/e2e/orders/new.cy.ts").get(), &[])
                 .is_err()
         );
-        assert!(
-            Frozen
-                .check(&frozen("specs/changes/ABC-1.frozen").get(), &[])
-                .is_err()
-        );
+        let list = edit(&[&path]).with_file(&path, &text);
+        assert!(Frozen.check(&list.get(), &[]).is_err());
         assert!(
             Frozen
                 .check(&frozen("src/main/Order.java").get(), &[])
@@ -156,7 +145,7 @@ mod tests {
     fn before_the_list_exists_the_tests_are_free_to_write() {
         let free = edit(&[&format!("{TREE}/src/test/OrderIT.java")]);
         assert!(Frozen.check(&free.get(), &[]).is_ok());
-        let first = edit(&[&format!("{TREE}/specs/changes/ABC-1.frozen")]);
+        let first = edit(&[&format!("{TREE}.frozen")]);
         assert!(Frozen.check(&first.get(), &[]).is_ok());
     }
 
@@ -177,11 +166,7 @@ mod tests {
                 .check(&run("sed -i s/1/2/ src/test/OrderIT.java").get(), &[])
                 .is_err()
         );
-        assert!(
-            Frozen
-                .check(&run("rm specs/changes/ABC-1.frozen").get(), &[])
-                .is_err()
-        );
+        assert!(Frozen.check(&run("rm ../ABC-1.frozen").get(), &[]).is_err());
         assert!(
             Frozen
                 .check(&run("cat src/test/OrderIT.java").get(), &[])
@@ -195,9 +180,37 @@ mod tests {
     }
 
     #[test]
-    fn a_session_opened_in_the_worktree_reads_the_lists_at_its_root() {
-        let path = "/work/app/specs/changes/ABC-1.frozen";
-        let held = edit(&["src/test/OrderIT.java"]).with_file(path, "src/test/OrderIT.java\n");
-        assert!(Frozen.check(&held.get(), &[]).is_err());
+    fn a_command_run_above_the_worktree_is_held_by_the_paths_it_names() {
+        let (path, text) = list();
+        let run = |command: &str| {
+            attempt(
+                "bash",
+                &format!(r#"{{"command":"{command}","folder":"/work"}}"#),
+                &["/work"],
+            )
+            .with_file(&path, &text)
+        };
+        let tree = "app/.beta/worktrees/ABC-1";
+        assert!(
+            Frozen
+                .check(
+                    &run(&format!("sed -i s/1/2/ {tree}/src/test/OrderIT.java")).get(),
+                    &[]
+                )
+                .is_err()
+        );
+        assert!(
+            Frozen
+                .check(&run(&format!("rm {tree}.frozen")).get(), &[])
+                .is_err()
+        );
+        assert!(
+            Frozen
+                .check(
+                    &run(&format!("sed -i s/1/2/ {tree}/src/main/Order.java")).get(),
+                    &[]
+                )
+                .is_ok()
+        );
     }
 }

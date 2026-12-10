@@ -22,7 +22,7 @@ const GIT: [&str; 8] = [
     "rev-parse",
     "remote",
 ];
-const SUBMODULE: [&str; 2] = ["--init", "--recursive"];
+const SUBMODULE: [&str; 3] = ["--init", "--recursive", "--remote"];
 const SHELL: [char; 9] = [';', '&', '|', '<', '>', '$', '`', '\n', '\\'];
 
 pub struct Worktrees {
@@ -88,7 +88,7 @@ impl Guardrail for Worktrees {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init command runs; pass `folder` with the task's worktree ({FOLDER}/<task id>), after creating it with `git worktree add {FOLDER}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote command runs; pass `folder` with the task's worktree ({FOLDER}/<task id>), after creating it with `git worktree add {FOLDER}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {
@@ -207,6 +207,7 @@ mod tests {
             "git submodule status",
             "git submodule update --init",
             "git submodule update --init --recursive pay-api",
+            "git submodule update --init --remote",
         ] {
             assert!(ran(command, None).is_ok(), "{command}");
         }

@@ -3,7 +3,7 @@ use sdk::Skill;
 const INSTRUCTIONS: &str = "Take one task from the tracker to open pull requests by following the flow skills in order. Load each one with the skill tool when its turn comes and follow it whole.
 
 0. story: only when the task is not in the tracker yet, or its story has no testable acceptance criteria. Gate: the person who owns the product approves the story.
-1. spec: write the change spec, with its CIRK score and the policy it gives. Gate: the developer approves the spec.
+1. spec: write the change spec, once, in the specs repository, with its CIRK score and the policy it gives. Gate: the developer approves the spec.
 2. scenarios: write the test cases. Gate: the QA approves them; under the Autonomous policy the spec's approval covers them.
 3. automate: write the automated acceptance tests from the approved scenarios before any code, prove that they fail, and freeze them.
 4. implement: build the spec in the task's worktrees until the frozen tests pass, with unit tests and evidence. Under the Draft-first and Supervised policies a plan is approved first.

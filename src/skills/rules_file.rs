@@ -2,14 +2,14 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at its root, from what the repository shows. The agent reads it at the start of every session opened in the repository, and the flow skills read it to run the tests, find the automation and reach the environments.
 
-1. Work in a worktree, never in the main checkout: `git worktree add .beta/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `.beta/.gitignore` with `*` if it is missing.
+1. Work in a worktree, never in the main checkout: `git worktree add .beta/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `.beta/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`.
 2. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything.
 3. Write `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
    - What it is: one paragraph on what the service does and which services and queues it talks to.
    - Run: build, unit tests and integration tests, one command each, and what they need running (a database, LocalStack, Docker).
    - Automation: where the API scenarios live (JUnit) and the screen scenarios (Cypress), how to run each against an environment, and how a scenario is named after its test case.
    - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
-   - Conventions: the branch is the task id, the integration branch and the release branch, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md`).
+   - Conventions: the branch is the task id, the integration branch and the release branch, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md` in the specs repository, the one at the root of the workspace when there is one).
    - Never: secrets in code or logs, changes to the pipeline files (owned by DevSecOps), merges and promotions between environments.
 4. Keep it under 100 lines: a map with the commands, the rules that may never be broken and where the longer documents are, not a manual. A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Write a rule only when the repository, a failure or the team asks for it.
 5. Write only what the repository shows or the person tells you. Where something is not found, write `Ask the team:` and the question, instead of guessing.
