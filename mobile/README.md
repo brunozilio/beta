@@ -1,48 +1,28 @@
 # Beta Remote
 
-The iPhone client for beta's remote control. `/remote-control` in a beta terminal session starts a daemon on the computer and shows a QR code. The phone, on the same Wi-Fi or VPN, scans it and can then:
+The iPhone client for beta's remote control. `/remote-control` in a beta terminal session starts a daemon on the computer and shows a QR code. The phone, on the same Wi-Fi or VPN, scans it and then shows exactly the CLI: the session screen is the session's own terminal UI, drawn by the session at the phone's size and streamed as terminal output. Every other screen (computers, sessions, new session, pairing) is drawn in the same terminal style, as a beta dialog.
 
-- see every session linked to that computer and start new ones in a recent or typed folder;
-- follow an open session live: the streamed answer, thinking, tool calls with their input and output, diffs, subagents and their transcripts, the todo list;
-- send messages and slash commands, pick the model, effort and permission mode, approve or deny tool calls, answer questions and command panels, interrupt.
-
-SwiftUI only, iOS 17 or later, iPhone, no third-party packages.
+UIKit and SwiftUI, iOS 17 or later, iPhone, no third-party packages. The only bundled asset is the JetBrains Mono font.
 
 ## Pairing
 
 1. Run `/remote-control` in beta on the computer.
-2. In the app, tap **Scan QR code** and point the camera at the code. Scanning it with the system Camera also works, since the app registers the `beta://` scheme. **Enter link** takes the same link pasted as text.
+2. In the app, pick **Scan QR code** and point the camera at the code. Scanning it with the system Camera also works, since the app registers the `beta://` scheme. **Enter link** takes the same link pasted or typed.
 
-The QR code holds the short link `beta://r?h=<ip>&p=<port>&k=<32 hex>`. The long form `beta://remote?host=<ip>&port=<port>&key=<32 hex>&name=<computer name>` is still accepted. The app checks the host, the port (1 to 65535) and the key (exactly 32 hexadecimal characters) before saving it. The key is kept in the Keychain. The host, port, name and last-seen time are kept in UserDefaults. The name shows the host until the daemon sends `computer` in its `sessions` message. Swipe a computer in the list to forget it.
+The QR code holds the short link `beta://r?h=<ip>&p=<port>&k=<32 hex>`. The long form `beta://remote?host=<ip>&port=<port>&key=<32 hex>&name=<computer name>` is still accepted. The app checks the host, the port (1 to 65535) and the key (exactly 32 hexadecimal characters) before saving it. The key is kept in the Keychain. The host, port, name and last-seen time are kept in UserDefaults. The name shows the host until the daemon sends `computer` in its `sessions` message. Hold a computer in the list to forget it.
 
 ## Screens
 
-- **Computers**: the paired computers. Opens from the laptop button on the Sessions header.
-- **Sessions**: the start screen once a computer is paired, styled after the extension's session history. Each row shows the title, the folder shortened with `~` and the state on the right: Working, Needs you or Idle. **New session** starts one in a folder. Swipe to end a session started from the phone.
-- **Session**: the conversation, styled after the Claude Code extension for VS Code. The header shows the title, the lines added and removed by the session's edits, the session list (clock) and a new session. The person's last message stays pinned at the top while the reply scrolls under it. Below the input sit the queued messages and the toolbar: mention a file (`+`), the command palette (`/`), the context ring, the agents, the model and effort, the permission mode and send or stop.
+All screens share a one-line top bar: `‹ sessions · <title>` on the left while a session is open, the connection state on the right (`● online`, `● connecting…`, `● reconnecting…`, `● offline`, `● key refused`).
 
-Typing `/` opens the command palette above the input, filtered as you type. Picking a command fills `/name `; when the command has arguments the palette lists them, and picking one sends `/name argument`. The model chip opens the model list with an effort slider; picking sends `/model <id>` or `/effort <level>`. The mode chip lists the modes the session sent and sends `mode`.
+- **Session**: the remote terminal, full screen.
+- **Sessions**: a beta dialog listing **New session**, every session of the computer and **Computers**. Each session row shows the title, the folder dimmed and shortened with `~`, and on the right `✻ working` (accent), `needs you` (yellow) or `idle` (dim). Hold a session started from the phone to end it. While the computer can't be reached the dialog offers **Retry**, and **Scan QR code** when the key was refused.
+- **New session**: a folder line to type a path, then the recent folders.
+- **Computers**: the paired computers, **Scan QR code** and **Enter link**.
+- **Scan QR code**: the camera inside an accent frame.
+- **Enter link**: a link line, **Connect**, **Paste from clipboard** and **Back**.
 
-## Design tokens
-
-Measured from the extension's `webview/index.css` with the VS Code Dark Modern values. All of them live in `BetaRemote/Views/Common/Theme.swift`.
-
-| Token | Value |
-|---|---|
-| page, editor, input | `#181818`, `#1F1F1F`, `#313131` |
-| foreground, secondary | `#CCCCCC`, `#9D9D9D` |
-| input border, inner border | `#3C3C3C`, white 10% |
-| accent orange, clay, ivory | `#D97757`, `#C6613F`, `#FAF9F5` |
-| stop and working border | `#E5534B` |
-| dot success, failure, busy | `#74C991`, `#C74E39`, `#89D185` |
-| warning text, background | `#E5A54B`, same at 14% |
-| link and mention | `#4DAAFC` |
-| focus (permission option, effort) | `#0078D4` |
-| body, secondary, meta, mono | 13, 12, 11, 11 CSS px, times 14/13 and Dynamic Type |
-| line spacing | 4 |
-| radius small, tool, medium, large | 4, 5, 6, 8 |
-| gutter, dot | 30, 7 |
-| IN and OUT | 3 mono lines, then a fade |
+The local dialogs follow `crates/ui/src/dialog/draw.rs`: a two-column gutter, an accent `╭─╮` frame of width columns − 3, a bold title, `❯ 1. label` in accent on the selected row, dim hints and notes, a dim footer such as `↑↓ to move · enter to open` below the frame, the dialog at the bottom of the screen and the `✻ beta remote` welcome lines at the top. A tap picks a row, a hold opens the row's confirmation, ↑↓ and enter work from a hardware keyboard, digits pick directly and esc goes back.
 
 ## Protocol
 
@@ -50,41 +30,67 @@ One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text fra
 
 Daemon to app:
 
-- `sessions` with `computer`, `workspaces` and `sessions`; each session has `id`, `title`, `workspace`, `model`, `busy`, `origin` and `state` (`working`, `waiting` or `idle`; without it, `busy` decides);
-- `started`, `closed`, `error`;
-- the messages of the open session, each carrying `session`; messages for any other session are ignored:
-  - `hello`: `title`, `workspace`, `model`, `effort`, `mode`, `context`, `busy`, `items`, `pending` (approvals, questions and panels still open), `menu` (or null), `modes` and `queue`;
-  - `event`, `busy`, `status` (`title`, `model`, `effort`, `mode`, `context`; a change of mode or model shows a "Switched to" divider), `approve`, `ask`, `settled`;
-  - `menu`: `commands` and `arguments`, replacing the stored menu; the models are the entries of the `model` argument and the effort levels those of `effort`;
-  - `queue`: `items`, the phone's messages still waiting for the session;
-  - `panel`: `id`, `title`, `lines`, `choices` and `input` (null or `"text"`), only while a command sent from the phone runs. A panel with choices or text opens a sheet; id 0 is a note shown above the input.
-- A `user` event may carry `files`, shown as chips on the message.
-- A subagent's events (`agent_start`, `agent_step`, `agent_text`, `agent_result`, `agent_done`) carry its thread `id`; the app keeps each one's transcript, shows it from the agent's LOG row and offers Stop while it runs.
+- `sessions` with `computer`, `workspaces` and `sessions`; each session has `id`, `title`, `workspace`, `model`, `origin` and `state` (`working`, `waiting` or `idle`; without it, `busy` decides);
+- `started` (the app opens that session), `closed` (back to the list with a notice when it was the open one), `error`;
+- `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored.
 
-App to daemon: `open`, `start`, `end`, `send`, `answer`, `reply` (`id` and `choices`; an empty list closes a panel), `mode` (`mode`), `interrupt`, `stop_agent` (with the agent's `id`, stops that subagent alone).
+App to daemon:
 
-The decoding lives in `BetaRemote/Model/ServerMessage.swift`, `SessionMessage.swift`, `Panel.swift` and `Event.swift`, the encoding in `ClientMessage.swift`. `RemoteState` routes daemon messages and `Timeline` applies a session's messages to the items shown. Both are pure and unit-tested.
+- `open` with `session`, `columns` and `rows`, sent on opening a session, on `started` and after every reconnect;
+- `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
+- `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
+- `close`, sent on going back to the list, so the session stops drawing for this phone;
+- `start` with `workspace`, `end` with `session`.
 
-Connection behaviour (`BetaRemote/Connection/Connection.swift`):
+Every other message type is decoded as unknown and dropped.
 
-- reconnects with a backoff of 1, 2, 4, 8 and then 15 seconds, and reopens the open session afterwards;
+## Terminal
+
+`BetaRemote/Terminal` holds the pure model, unit-tested:
+
+- `TerminalScreen` feeds output into a `TerminalGrid`. Escapes split across messages are carried over to the next one.
+- Synchronized output `\x1b[?2026h` … `\x1b[?2026l`: the state shows the grid only when an update is complete, so a frame is drawn once.
+- CSI `H`/`f`, `K`, `J`, `A` `B` `C` `D` `G` `d`, `?25h`/`?25l` (cursor) and `m`. Every other CSI, ESC, DCS, APC, PM and SOS sequence is skipped.
+- SGR 0, 1, 2, 3, 7, 22, 23, 27, 30–37, 90–97, 39, 40–47, 100–107, 49, `38;5;n`/`48;5;n` and `38;2;r;g;b`/`48;2;r;g;b`, several per sequence.
+- OSC 8 links (with or without params, BEL or ST) tag their cells; a tap on one opens the URL. OSC 52 copies to the pasteboard.
+- One Unicode scalar takes one column, whatever it is. Text past the last column is dropped, never wrapped.
+- `TerminalPalette`: background `#1e2327`, foreground `#d1d5da`, the 16 colours of the brief, the xterm 256-colour cube and greys, dim as 60% toward the background, reverse after resolving defaults.
+
+Drawing (`BetaRemote/Views/TerminalView.swift`, `GridPainter.swift`, `TerminalFont.swift`) uses Core Text glyphs placed cell by cell at a fixed advance. A glyph missing from JetBrains Mono comes from a fallback font, a text font before the emoji font, shrunk to one cell when wider. The cursor is a blinking block that shows the cell under it in reverse. The grid is `floor(width / cell width)` by `floor(height / line height)` of the area under the top bar and above the keyboard; at 12 pt on an iPhone 17 that is 54 × 46, and 54 × 26 with the keyboard open.
+
+## Input
+
+- A tap on the input box (the rows from the second-to-last to the last rule of `─` near the bottom, dialog frames excluded) opens the keyboard. Anywhere else a tap is a mouse click: `\x1b[<0;COL;ROWM` then `\x1b[<0;COL;ROWm`, 1-based.
+- Hold then drag: press, `\x1b[<32;COL;ROWM` for every new cell, release. The CLI copies the selection back through OSC 52.
+- A vertical pan sends wheel up `\x1b[<64;COL;ROWM` or down `\x1b[<65;COL;ROWM`, one per three line heights, with momentum.
+- Pinch sets the font size from 9 to 18 pt in half points (default 12, kept in UserDefaults) and resends `size`.
+- The keyboard: text as UTF-8, return `\r`, delete `\x7f`, paste `\x1b[200~TEXT\x1b[201~`; autocorrection, smart quotes and dashes, spell checking and autocapitalisation are off. A hardware keyboard adds the arrows, esc, page up and down, home, end, shift+tab, option+return, ctrl+c and ctrl+o.
+- The shortcut bar above the keyboard, in the CLI style: esc, mode (`\x1b[Z`), tab, ↑ ↓ ← →, `/`, `@`, `!`, ctrl+c, ctrl+o, ⏎ newline (`\x1b\r`), pgup, pgdn, home, end, paste, and a pinned **hide** that closes the keyboard.
+
+## Connection
+
+`BetaRemote/Connection/Connection.swift`:
+
+- reconnects with a backoff of 1, 2, 4, 8 and then 15 seconds, and reopens the open session at the current size afterwards;
 - closes the socket in the background and reconnects on returning to the foreground;
 - pings every 20 seconds;
-- shows "Reconnecting…", then "Offline" with a Retry button;
-- refuses a message typed while offline with a notice and keeps it in the box.
+- shows reconnecting and then offline in the top bar and on the Sessions dialog, with Retry.
 
 ## Layout
 
 | Folder | Holds |
 |---|---|
-| `BetaRemote/App` | entry point, `AppModel` (paired computers, the open connection), `RemoteModel` (one computer's connection and state), `RootView` |
-| `BetaRemote/Model` | wire messages, timeline items, the `Timeline` and `RemoteState` reducers, slash completion, mentions, name helpers |
+| `BetaRemote/App` | entry point, `AppModel` (screens, paired computers, font size, grid size), `RemoteModel` (one computer's connection and state), `Menus` (the local dialogs and their actions), `RootView` |
+| `BetaRemote/Terminal` | the output parser, grid, palette, key and mouse encodings, grid sizing, wheel steps, input box detection |
+| `BetaRemote/Dialog` | the beta dialog layout and styled text used by the local screens |
+| `BetaRemote/Protocol` | wire messages, `RemoteState` (routing, open and size, synchronized display, copy) |
 | `BetaRemote/Connection` | the WebSocket with reconnect and ping |
 | `BetaRemote/Pairing` | link parsing, the computer store, the Keychain wrapper |
-| `BetaRemote/Markdown` | a small block parser (headings, paragraphs, lists, fenced code, tables, quotes, rules) and its views; inline styles come from `AttributedString(markdown:)` |
-| `BetaRemote/Views` | one view per component: timeline rows, tool calls, agents, thinking, approval, question and panel cards, composer, palette and menus, tasks, sessions, computers, scanner |
-| `BetaRemote/Demo` | canned data for the `-demo` launch arguments, used for screenshots only |
-| `BetaRemoteTests` | XCTest: reducers, routing, message coding, panels, link parsing, slash completion, Markdown parser, tool summaries |
+| `BetaRemote/Views` | the terminal view, cursor, shortcut bar, top bar, scanner screen, font and painter |
+| `BetaRemote/Scanner` | the VisionKit and AVFoundation QR scanners |
+| `BetaRemote/Resources/Fonts` | JetBrains Mono Regular, Bold, Italic and Bold Italic, with `JetBrainsMono-OFL.txt` (SIL Open Font License 1.1) |
+| `BetaRemote/Demo` | real CLI recordings and canned sessions for the `-demo` launch arguments, used for screenshots only |
+| `BetaRemoteTests` | XCTest: the parser, the one-scalar-one-column rule, SGR, OSC 8 and 52, palette, key, mouse and wheel encodings, grid sizing, input box, font fallback, dialog layout, menus, message coding, state routing, link parsing |
 
 ## Build
 
@@ -114,14 +120,14 @@ xcrun devicectl device install app --device <device id> build/Build/Products/Deb
 xcrun simctl launch booted ai.sofik.beta.remote -demo
 ```
 
-None of these connects to anything:
+The recordings in `BetaRemote/Demo` are the exact `screen` data a session sends, captured from the real CLI. A file named `<name>-<columns>x<rows>.ans` is fed at that size, so it fills an iPhone 17 exactly. None of these connects to anything:
 
 | Argument | Shows |
 |---|---|
-| `-demo` | a working session |
-| `-demo-idle` | the same session after it finished |
-| `-demo-list` | the session list |
-| `-demo-approval` | a pending approval |
-| `-demo-panel` | a command panel sheet |
-| `-demo-queue` | queued messages and a note |
-| `-demo-palette`, `-demo-models`, `-demo-modes`, `-demo-agents`, `-demo-plus`, `-demo-mention` | the command palette, the model, mode, agent and add menus, a mention in the input |
+| `-demo` | a session mid-turn: spinner, tasks and a diff (`screen-54x46.ans`) |
+| `-demo-keyboard` | the same session with typed text, the keyboard and the shortcut bar (`keyboard-54x26.ans`) |
+| `-demo-menu` | the `/` menu (`menu-54x46.ans`) |
+| `-demo-dialog` | an approval dialog (`dialog-54x46.ans`) |
+| `-demo-list` | the Sessions dialog |
+| `-demo-computers` | the Computers dialog |
+| `-demo-new` | the New session dialog with a typed folder |
