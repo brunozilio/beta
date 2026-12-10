@@ -11,7 +11,7 @@ mod worktrees;
 use budget::Budget;
 use failures::Failures;
 use foreground::Foreground;
-use repeat::{Loop, Retry};
+use repeat::{Cycle, Loop, Retry};
 use sdk::Guardrail;
 use secrets::Secrets;
 use workspace::Workspace;
@@ -25,6 +25,7 @@ pub fn all(checkouts: Vec<String>) -> Vec<Box<dyn Guardrail>> {
         Box::new(Failures { limit: 5 }),
         Box::new(Retry),
         Box::new(Loop { limit: 3 }),
+        Box::new(Cycle),
         Box::new(Budget { limit: 50 }),
         Box::new(Worktrees { checkouts }),
     ]
