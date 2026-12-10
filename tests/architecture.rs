@@ -33,10 +33,11 @@ const LAYERS: [(&str, &[&str]); 16] = [
         ],
     ),
 ];
-const CORE: [&str; 11] = [
+const CORE: [&str; 12] = [
     "src/ai_providers",
     "src/prompts",
     "src/store",
+    "src/telemetry",
     "crates/sdk",
     "crates/runtime",
     "src/hooks",

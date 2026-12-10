@@ -1,10 +1,11 @@
 use super::Repl;
 use crate::screen::{Announced, Screen};
+use builtin::telemetry::Exporter;
 use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts, Session};
-use sdk::Platform;
-use sdk::ports::{Files, Store};
+use sdk::ports::{Files, Http, Store};
+use sdk::{Platform, Tracer};
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -64,6 +65,12 @@ fn variables() -> Vec<(String, String)> {
     text.collect()
 }
 
+pub fn tracer<'a>(store: &dyn Store, http: &'a dyn Http) -> Result<Option<Exporter<'a>>, String> {
+    let variable = commands::views::connectors::variable;
+    let telemetry = builtin::telemetry::settings(store.config()?.as_ref(), &variable)?;
+    Ok(telemetry.map(|telemetry| Exporter::new(telemetry, http)))
+}
+
 pub fn run() -> Result<(), String> {
     sys::brand::detect();
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
@@ -76,6 +83,7 @@ pub fn run() -> Result<(), String> {
         home: home.clone(),
     };
     let machine = local::Machine::new(environment(&store, variables())?);
+    let exporter = tracer(&store, &machine.http)?;
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
     let browser = Announced {
@@ -92,7 +100,7 @@ pub fn run() -> Result<(), String> {
         random: &machine.random,
         browser: &browser,
         callback: &machine.callback,
-        tracer: None,
+        tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
         platform: Platform {
             os: env::consts::OS.to_string(),
             arch: env::consts::ARCH.to_string(),

@@ -5,9 +5,10 @@ mod commands;
 mod connectors;
 mod mock;
 mod scenarios;
+mod telemetry;
 
 use ::commands::{App, handle};
-use cli::app::startup::parts;
+use cli::app::startup::{parts, tracer};
 use cli::screen::Screen;
 use harness::{Host, Session};
 use mock::{Mock, Offline, Tape};
@@ -16,7 +17,7 @@ use std::io::{self, Write};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use testkit::{Bench, Memory};
+use testkit::{Bench, Memory, ScriptedHttp};
 use ui::terminal::Terminal;
 use ui::theme::strip;
 
@@ -49,6 +50,7 @@ struct World {
     disk: Memory,
     sink: Sink,
     tape: Tape,
+    collector: ScriptedHttp,
 }
 
 fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>> {
@@ -72,6 +74,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         files: &world.disk,
         home: "/home".to_string(),
     };
+    let exporter = tracer(&store, &world.collector).unwrap();
     let host = Host {
         files: &world.disk,
         store: &store,
@@ -82,7 +85,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         random: &world.bench,
         browser: &world.bench,
         callback: &world.bench,
-        tracer: None,
+        tracer: exporter.as_ref().map(|each| each as &dyn sdk::Tracer),
         platform: Platform {
             os: "macos".to_string(),
             arch: "aarch64".to_string(),

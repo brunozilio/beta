@@ -6,4 +6,5 @@ pub mod prompts;
 pub mod skills;
 pub mod store;
 pub mod styles;
+pub mod telemetry;
 pub mod tools;
