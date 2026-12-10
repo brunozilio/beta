@@ -77,6 +77,7 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
             edits: true,
             paths: &paths,
             root: "/work",
+            files: &world.disk,
         };
         rails.iter().any(|each| each.check(&attempt, &[]).is_err())
     };

@@ -72,6 +72,7 @@ impl<'j> Job<'j> {
             edits: tool.edits() && !paths.is_empty(),
             paths: &paths,
             root: &root,
+            files,
         };
         self.ctx.front.show(&Show::Call {
             name,

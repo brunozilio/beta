@@ -249,5 +249,6 @@ pub fn decide(mode: &dyn Mode, read_only: bool, edits: bool) -> Decision {
         edits,
         paths: &[],
         root: "/work",
+        files: &Memory::default(),
     })
 }
