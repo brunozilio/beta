@@ -8,12 +8,14 @@ use sdk::{Message, Refusal, Show};
 impl<'a> Session<'a> {
     pub fn compact(&mut self, focus: &str) -> Result<bool, Refusal> {
         let texts = self.parts.prompts;
+        let front = self.host.front;
         let plan = Plan {
             keep: 0,
             budget: self.budget(),
             focus: Some(focus),
             texts: &texts,
             shared: true,
+            cancelled: &|| front.cancelled(),
         };
         let mut messages = std::mem::take(&mut self.messages);
         let done = self.with_engine(|engine| shrunk(engine, &mut messages, &plan));
@@ -54,6 +56,7 @@ pub(super) fn fitted(
         focus: None,
         texts: &engine.parts.prompts,
         shared,
+        cancelled: &|| engine.host.front.cancelled(),
     };
     let front = engine.host.front;
     match shrunk(engine, messages, &plan) {

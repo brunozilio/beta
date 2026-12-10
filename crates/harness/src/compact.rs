@@ -3,6 +3,8 @@ use sdk::{Block, Message, Prompts, Refusal, Role};
 const BYTES_PER_TOKEN: u64 = 4;
 const IMAGE_TOKENS: u64 = 1_500;
 const RESULT_BYTES: usize = 2_000;
+const CANCELLED: &str =
+    "the compaction was cancelled and the conversation is unchanged; run /compact to try again";
 
 pub type Summarizer<'s> = dyn FnMut(&[Message], &str) -> Result<String, Refusal> + 's;
 
@@ -13,6 +15,7 @@ pub struct Plan<'a> {
     pub focus: Option<&'a str>,
     pub texts: &'a Prompts,
     pub shared: bool,
+    pub cancelled: &'a dyn Fn() -> bool,
 }
 
 pub fn shrink(
@@ -161,12 +164,21 @@ pub(crate) fn head(text: &str, bytes: usize) -> String {
     format!("{} ... [{} more bytes]", &text[..end], text.len() - end)
 }
 
+fn going(plan: &Plan) -> Result<(), Refusal> {
+    if (plan.cancelled)() {
+        return Err(Refusal::from(CANCELLED.to_string()));
+    }
+    Ok(())
+}
+
 fn summarized(older: &[Message], plan: &Plan, ask: &mut Summarizer) -> Result<String, Refusal> {
+    going(plan)?;
     let first = if plan.shared {
         ask(older, &instructions(plan))
     } else {
         ask(&[], &prompt(older, plan))
     };
+    going(plan)?;
     let problem = match first.map(|reply| summary(&reply)) {
         Ok(Ok(summary)) => return Ok(summary),
         Ok(Err(problem)) => Some(problem),
@@ -222,7 +234,7 @@ mod tests {
     use super::{Plan, estimate, shrink, summary};
     use json::Value;
     use sdk::{Block, Message, Refusal, Role};
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use testkit::PROMPTS;
 
     fn plan(keep: u64) -> Plan<'static> {
@@ -232,6 +244,7 @@ mod tests {
             focus: None,
             texts: &PROMPTS,
             shared: false,
+            cancelled: &|| false,
         }
     }
 
@@ -364,8 +377,7 @@ mod tests {
             keep: 0,
             budget: 300,
             focus: Some("keep the file names"),
-            texts: &PROMPTS,
-            shared: false,
+            ..plan(0)
         };
         shrink(&mut messages, &plan, &mut |_, prompt| {
             asked.replace(prompt.to_string());
@@ -493,6 +505,43 @@ mod tests {
         assert_eq!(asked.len(), 2);
         assert_eq!(asked[1].0, 0);
         assert!(!asked[1].1.contains("rejected"), "{}", asked[1].1);
+    }
+
+    #[test]
+    fn a_compaction_cancelled_during_its_first_call_makes_no_second_one() {
+        let mut messages = conversation();
+        let before = messages.clone();
+        let stopped = Cell::new(false);
+        let mut calls = 0;
+        let plan = Plan {
+            cancelled: &|| stopped.get(),
+            ..shared(plan(0))
+        };
+        let failed = shrink(&mut messages, &plan, &mut |_, _| {
+            calls += 1;
+            stopped.set(true);
+            Ok("<summary>".to_string())
+        })
+        .unwrap_err();
+        assert!(failed.message.contains("cancelled"), "{failed}");
+        assert_eq!(calls, 1);
+        assert_eq!(messages, before);
+    }
+
+    #[test]
+    fn a_compaction_cancelled_before_it_starts_makes_no_call() {
+        let mut messages = conversation();
+        let mut calls = 0;
+        let plan = Plan {
+            cancelled: &|| true,
+            ..plan(0)
+        };
+        let failed = shrink(&mut messages, &plan, &mut |_, _| {
+            calls += 1;
+            Ok("<summary>s</summary>".to_string())
+        });
+        assert!(failed.is_err());
+        assert_eq!(calls, 0);
     }
 
     #[test]
