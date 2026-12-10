@@ -1,6 +1,6 @@
 use super::catalog::Preset;
 use super::listing::choose;
-use super::{connect, save, text, variable};
+use super::{connect, save, text};
 use crate::app::App;
 use crate::slash::BACK;
 use crate::views::browser;
@@ -64,7 +64,7 @@ fn typable(app: &App, preset: &Preset) -> bool {
         && preset.user.is_empty()
         && preset.scheme.is_empty()
         && !preset.headers.iter().any(from_variable)
-        && variable(preset.token).is_none()
+        && app.host.env.var(preset.token).is_none()
 }
 
 pub fn address_title(preset: &Preset) -> String {
@@ -89,7 +89,7 @@ fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
     ];
     let owned = |(key, value): &(&str, &str)| ((*key).to_string(), text(value));
     let entry = Value::Object(fields.iter().map(owned).collect());
-    let service = connector::service(&entry, &|_| None)?;
+    let service = connector::service(&entry, app.host.env)?;
     save(app, entry, service)?;
     app.console.notice(&format!(
         "Connected {} through the browser. The agent opens its links in your signed-in session; if the extension was installed just now, start beta again so the browser tools load.",

@@ -33,10 +33,6 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     }
 }
 
-pub fn variable(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|found| !found.is_empty())
-}
-
 pub fn text(value: &str) -> Value {
     Value::String(value.to_string())
 }

@@ -2,6 +2,7 @@ pub mod browser;
 pub mod callback;
 pub mod clock;
 mod curl;
+pub mod environment;
 pub mod files;
 pub mod http;
 mod jobs;
@@ -22,6 +23,7 @@ pub struct Machine {
     pub random: random::Random,
     pub browser: browser::Browser,
     pub callback: callback::Callback,
+    pub env: environment::Environment,
 }
 
 impl Machine {
@@ -34,6 +36,7 @@ impl Machine {
             random: random::Random,
             browser: browser::Browser,
             callback: callback::Callback::new(SIGN_IN_WAIT),
+            env: environment::Environment,
         }
     }
 }
@@ -69,6 +72,7 @@ mod tests {
         let _: &dyn ports::Random = &machine.random;
         let _: &dyn ports::Browser = &machine.browser;
         let _: &dyn ports::Callback = &machine.callback;
+        let _: &dyn ports::Environment = &machine.env;
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use super::config::load;
 use super::{Service, tools};
 use sdk::Tool;
-use testkit::{Rig, args};
+use testkit::{Memory, Rig, args};
 
 pub const CONFIG: &str = r#"{"model":"m","connectors":[
     {"name":"jira","url":"https://jira.test/","token":"JIRA_TOKEN","about":"The tracker."},
@@ -11,18 +11,17 @@ pub const CONFIG: &str = r#"{"model":"m","connectors":[
     {"name":"zephyr","url":"https://zephyr.test","token":"ZEPHYR_TOKEN"},
     {"name":"atlas","kind":"mcp","url":"https://mcp.test/mcp","token":"JIRA_TOKEN","about":"Jira by MCP."}]}"#;
 
-pub fn variable(name: &str) -> Option<String> {
-    match name {
-        "JIRA_TOKEN" => Some("s3cret".to_string()),
-        "JIRA_USER" => Some("ana@corp.test".to_string()),
-        "FIGMA_TOKEN" => Some("fig".to_string()),
-        _ => None,
-    }
+pub fn variable() -> Memory {
+    let env = Memory::default();
+    env.set_var("JIRA_TOKEN", "s3cret");
+    env.set_var("JIRA_USER", "ana@corp.test");
+    env.set_var("FIGMA_TOKEN", "fig");
+    env
 }
 
 pub fn loaded(config: &str) -> Result<Vec<Service>, String> {
     let rig = Rig::new().with_file("/home/config.json", config);
-    load(&rig.files, "/home/config.json", &variable)
+    load(&rig.files, "/home/config.json", &variable())
 }
 
 pub fn offered_tools() -> Vec<Box<dyn Tool>> {
@@ -47,16 +46,18 @@ pub const SIGNED: &str = r#"{"connectors":[
     {"name":"github","url":"https://api.github.test","token":"JIRA_TOKEN",
      "headers":{"Accept":"application/vnd.github+json","X-Second":"$JIRA_USER"}}]}"#;
 
-pub fn more(name: &str) -> Option<String> {
-    match name {
-        "VERA_ID" => Some("vera01ei-3ddaeeb10ca690df3fee5e3bd1c329fa".to_string()),
-        "VERA_KEY" => Some(format!("vera01es-{}", "0123456789abcdef".repeat(8))),
-        other => variable(other),
-    }
+pub fn more() -> Memory {
+    let env = variable();
+    env.set_var("VERA_ID", "vera01ei-3ddaeeb10ca690df3fee5e3bd1c329fa");
+    env.set_var(
+        "VERA_KEY",
+        &format!("vera01es-{}", "0123456789abcdef".repeat(8)),
+    );
+    env
 }
 
 pub fn signed_tools() -> Vec<Box<dyn Tool>> {
     let rig = Rig::new().with_file("/home/config.json", SIGNED);
-    let services = load(&rig.files, "/home/config.json", &more).unwrap();
+    let services = load(&rig.files, "/home/config.json", &more()).unwrap();
     tools(&super::Shared::new(services))
 }

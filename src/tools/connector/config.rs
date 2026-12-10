@@ -2,7 +2,7 @@ use super::veracode::keys;
 use super::{Kind, Service, field};
 use crate::tools::connector::grant;
 use json::Value;
-use sdk::ports::Files;
+use sdk::ports::{Environment, Files};
 
 const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 
@@ -12,13 +12,10 @@ fn named(name: &str) -> bool {
     !name.is_empty() && name.chars().all(plain)
 }
 
-fn headers(
-    value: &Value,
-    variable: &dyn Fn(&str) -> Option<String>,
-) -> Result<Vec<(String, String)>, String> {
+fn headers(value: &Value, env: &dyn Environment) -> Result<Vec<(String, String)>, String> {
     let read = |key: &str| match field(value, key) {
         "" => Ok(None),
-        name => match variable(name).filter(|found| !found.is_empty()) {
+        name => match env.var(name) {
             Some(found) => Ok(Some(found)),
             None => Err(format!(
                 "the {name} variable is not set; set it and start again"
@@ -31,8 +28,8 @@ fn headers(
         let given = given.as_str().unwrap_or("");
         let sent = match given.strip_prefix('$') {
             None => given.to_string(),
-            Some(name) => variable(name)
-                .filter(|found| !found.is_empty())
+            Some(name) => env
+                .var(name)
                 .ok_or_else(|| format!("the {name} variable is not set; set it and start again"))?,
         };
         extra.push((name.clone(), sent));
@@ -70,10 +67,7 @@ pub fn variables(value: &Value) -> Vec<String> {
         .collect()
 }
 
-pub fn service(
-    value: &Value,
-    variable: &dyn Fn(&str) -> Option<String>,
-) -> Result<Service, String> {
+pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> {
     let (name, url) = (field(value, "name"), field(value, "url"));
     let kind = match field(value, "kind") {
         "" | "rest" => Kind::Rest,
@@ -101,8 +95,8 @@ pub fn service(
         kind,
         url: url.trim_end_matches('/').to_string(),
         about: field(value, "about").to_string(),
-        headers: headers(value, variable).and_then(|found| keys(value, variable).map(|_| found)),
-        keys: keys(value, variable).ok().flatten(),
+        headers: headers(value, env).and_then(|found| keys(value, env).map(|_| found)),
+        keys: keys(value, env).ok().flatten(),
         signs_in: field(value, "auth") == "grant",
         header: field(value, "header").to_string(),
         grant: None,
@@ -110,11 +104,7 @@ pub fn service(
     })
 }
 
-pub fn load(
-    files: &dyn Files,
-    path: &str,
-    variable: &dyn Fn(&str) -> Option<String>,
-) -> Result<Vec<Service>, String> {
+pub fn load(files: &dyn Files, path: &str, env: &dyn Environment) -> Result<Vec<Service>, String> {
     if !files.exists(path) {
         return Ok(Vec::new());
     }
@@ -127,7 +117,7 @@ pub fn load(
     };
     let store = grant::store(path);
     let services = listed.iter().map(|each| {
-        let mut service = service(each, variable)?;
+        let mut service = service(each, env)?;
         if service.signs_in {
             service.grant = grant::of(files, &store, &service.name)?;
             service.store = store.clone();

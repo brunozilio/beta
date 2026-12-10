@@ -1,6 +1,7 @@
 use super::field;
 use encoding::hmac::hmac_sha256;
 use json::Value;
+use sdk::ports::Environment;
 
 const VERACODE: &str = "VERACODE-HMAC-SHA-256";
 const VERACODE_VERSION: &str = "vcode_request_version_1";
@@ -39,16 +40,13 @@ fn unprefixed(text: &str) -> &str {
     text.split_once('-').map_or(text, |(_, rest)| rest)
 }
 
-pub fn keys(
-    value: &Value,
-    variable: &dyn Fn(&str) -> Option<String>,
-) -> Result<Option<Keys>, String> {
+pub fn keys(value: &Value, env: &dyn Environment) -> Result<Option<Keys>, String> {
     if field(value, "scheme") != "veracode" {
         return Ok(None);
     }
     let read = |key: &str| {
         let name = field(value, key);
-        let found = variable(name).filter(|found| !found.is_empty());
+        let found = env.var(name);
         found.ok_or_else(|| format!("the {name} variable is not set; set it and start again"))
     };
     let (id, key) = (read("user")?, read("token")?);
@@ -100,7 +98,7 @@ mod tests {
                 .1
                 .contains(&("Authorization".into(), expected.into()))
         );
-        let services = load(&Rig::new().with_file("/c", SIGNED).files, "/c", &more).unwrap();
+        let services = load(&Rig::new().with_file("/c", SIGNED).files, "/c", &more()).unwrap();
         assert!(!format!("{:?}", services[0].keys).contains("0123"));
     }
 }

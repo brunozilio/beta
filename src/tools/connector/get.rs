@@ -126,7 +126,7 @@ mod tests {
         };
         grant::keep(&rig.files, "/home/grants.json", "sonar", Some(&held)).unwrap();
         let rig = rig.http_says(200, "{}");
-        let services = load(&rig.files, "/home/config.json", &variable).unwrap();
+        let services = load(&rig.files, "/home/config.json", &variable()).unwrap();
         let tools = tools(&super::super::Shared::new(services));
         let said = tools[0]
             .run(&rig.ctx(), &args(r#"{"service":"figma"}"#))

@@ -23,7 +23,7 @@ use crate::mail::Mail;
 use crate::saved::Saved;
 use crate::spend::Spend;
 use crate::trace::{Scope, Trace};
-use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell, Store};
+use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Store};
 use sdk::{Front, Info, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -43,6 +43,7 @@ pub struct Host<'a> {
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
     pub tracer: Option<&'a dyn Tracer>,
+    pub env: &'a dyn Environment,
     pub platform: Platform,
     pub root: String,
     pub home: String,

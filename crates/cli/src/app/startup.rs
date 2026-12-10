@@ -4,7 +4,7 @@ use builtin::telemetry::Exporter;
 use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts, Session};
-use sdk::ports::{Files, Http, Store};
+use sdk::ports::{Environment, Files, Http, Store};
 use sdk::{Platform, Tracer};
 use std::env;
 use std::io::IsTerminal;
@@ -65,9 +65,12 @@ fn variables() -> Vec<(String, String)> {
     text.collect()
 }
 
-pub fn tracer<'a>(store: &dyn Store, http: &'a dyn Http) -> Result<Option<Exporter<'a>>, String> {
-    let variable = commands::views::connectors::variable;
-    let telemetry = builtin::telemetry::settings(store.config()?.as_ref(), &variable)?;
+pub fn tracer<'a>(
+    store: &dyn Store,
+    http: &'a dyn Http,
+    env: &dyn Environment,
+) -> Result<Option<Exporter<'a>>, String> {
+    let telemetry = builtin::telemetry::settings(store.config()?.as_ref(), env)?;
     Ok(telemetry.map(|telemetry| Exporter::new(telemetry, http)))
 }
 
@@ -83,7 +86,7 @@ pub fn run() -> Result<(), String> {
         home: home.clone(),
     };
     let machine = local::Machine::new(environment(&store, variables())?);
-    let exporter = tracer(&store, &machine.http)?;
+    let exporter = tracer(&store, &machine.http, &machine.env)?;
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
     let browser = Announced {
@@ -101,6 +104,7 @@ pub fn run() -> Result<(), String> {
         browser: &browser,
         callback: &machine.callback,
         tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+        env: &machine.env,
         platform: Platform {
             os: env::consts::OS.to_string(),
             arch: env::consts::ARCH.to_string(),
@@ -109,9 +113,8 @@ pub fn run() -> Result<(), String> {
         home,
     };
     browser::configure(Path::new(&host.home));
-    let variable = commands::views::connectors::variable;
     let config = format!("{}/config.json", host.home);
-    let services = connector::Shared::new(connector::load(host.files, &config, &variable)?);
+    let services = connector::Shared::new(connector::load(host.files, &config, host.env)?);
     let mut parts = parts(&services, &host);
     let servers = lsp::Servers::new(lsp::load(host.files, &config)?);
     parts.tools.extend(lsp::tools(&servers));

@@ -394,6 +394,7 @@ impl World {
             browser: &self.bench,
             callback: &self.bench,
             tracer: None,
+            env: &self.disk,
             platform: Platform {
                 os: "macos".to_string(),
                 arch: "aarch64".to_string(),
