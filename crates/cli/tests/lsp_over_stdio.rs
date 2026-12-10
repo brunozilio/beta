@@ -73,7 +73,7 @@ done
             vault: &Shelf::default(),
         };
         let servers = lsp::Servers::new(lsp::load(&config).unwrap());
-        let tools = lsp::tools(&servers);
+        let tools = lsp::tools(&servers, false);
         let asked = json::parse(
             r#"{"action":"definition","path":"src/Shop.java","line":3,"symbol":"total"}"#,
         )
@@ -87,7 +87,7 @@ done
             args: r#"{"path":"src/Shop.java"}"#.to_string(),
             ok: true,
         };
-        let reminder = reminders::diagnostics(&servers).unwrap();
+        let reminder = reminders::diagnostics(&servers, false).unwrap();
         let said = reminder.after(&ctx, &edited, true).unwrap();
         assert!(
             said.ends_with("src/Shop.java:5:27 error: ';' expected"),

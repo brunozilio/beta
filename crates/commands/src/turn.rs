@@ -22,6 +22,9 @@ impl<'a> App<'a> {
             }
             Ok(outcome)
         })?;
+        if interactive && later.finished {
+            crate::views::lsp::offer(self)?;
+        }
         if let Some(insight) = later.insight {
             self.console.notice(&format!(
                 "{} · {}  /learn reads more, /learn known if you know it",
@@ -82,6 +85,7 @@ const INSIGHT_EVERY: usize = 3;
 
 #[derive(Default)]
 struct Later {
+    finished: bool,
     insight: Option<Insight>,
     next: Option<String>,
 }
@@ -102,7 +106,11 @@ fn afterwards(session: &mut Session, first: bool) -> Later {
         .suggesting()
         .then(|| session.suggest().ok().flatten())
         .flatten();
-    Later { insight, next }
+    Later {
+        finished: true,
+        insight,
+        next,
+    }
 }
 
 fn advice(refusal: &Refusal) -> String {

@@ -32,6 +32,9 @@ name = "builtin"
 version.workspace = true
 edition.workspace = true
 
+[features]
+bundled = []
+
 [lib]
 name = "builtin"
 path = "src/lib.rs"
@@ -50,3 +53,6 @@ ui = { path = "crates/ui" }
 
 [lints]
 workspace = true
+
+[profile.dev.package.encoding]
+opt-level = 3

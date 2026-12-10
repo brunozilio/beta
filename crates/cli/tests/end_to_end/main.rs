@@ -3,12 +3,13 @@
 mod caching;
 mod commands;
 mod connectors;
+mod lsp;
 mod mock;
 mod scenarios;
 mod telemetry;
 
 use ::commands::{App, handle};
-use cli::app::startup::{parts, tracer};
+use cli::app::startup::{languages, parts, tracer};
 use cli::app::{Hub, Phone};
 use cli::screen::Screen;
 use harness::{Host, Session};
@@ -52,6 +53,7 @@ struct World {
     sink: Sink,
     tape: Tape,
     collector: ScriptedHttp,
+    bundles: Vec<builtin::tools::lsp::bundle::Bundle>,
 }
 
 fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>> {
@@ -102,6 +104,8 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
     };
     let services = builtin::tools::connector::Shared::default();
     let mut scripted = parts(&services, &host);
+    let servers = builtin::tools::lsp::Servers::default();
+    let languages = languages(&mut scripted, servers, world.bundles.clone());
     scripted.providers.push(Box::new(Mock {
         tape: Arc::clone(&world.tape),
     }));
@@ -112,7 +116,13 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         session.set_model(mock::MODEL).unwrap();
     }
     let remote = Phone::new(&screen.remote, "/home");
-    let mut app = App::new(&screen, &host, (&Hub, &remote), (session, services), false);
+    let mut app = App::new(
+        &screen,
+        &host,
+        (&Hub, &remote),
+        (session, services, languages),
+        false,
+    );
     app.session.mode().store(mode, Ordering::SeqCst);
     act(&mut app)
 }

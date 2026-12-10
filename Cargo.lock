@@ -35,6 +35,7 @@ dependencies = [
  "browser",
  "builtin",
  "commands",
+ "encoding",
  "harness",
  "json",
  "local",

@@ -2,6 +2,7 @@ use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Screen, Ui, Work, lock};
 use builtin::telemetry::Exporter;
+use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts, Session};
@@ -44,6 +45,20 @@ pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
     }
 }
 
+pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>) -> Bundled {
+    let bundled = !bundles.is_empty();
+    let languages = Bundled {
+        servers,
+        bundles,
+        touched: Default::default(),
+    };
+    let reminders = builtin::hooks::reminders::diagnostics(&languages.servers, bundled);
+    let touches = builtin::hooks::reminders::touches(&languages.touched, &languages.bundles);
+    parts.tools.extend(lsp::tools(&languages.servers, bundled));
+    parts.reminders.extend(reminders.into_iter().chain(touches));
+    languages
+}
+
 pub fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
     let root = files.real(root);
     let inside = files.list(&root).unwrap_or_default();
@@ -83,18 +98,15 @@ fn everything(
     services: &connector::Shared,
     host: &Host,
     config: &json::Value,
-) -> Result<Parts, String> {
+) -> Result<(Parts, Bundled), String> {
     let mut parts = parts(services, host);
     let servers = lsp::Servers::new(lsp::load(config)?);
-    parts.tools.extend(lsp::tools(&servers));
-    parts
-        .reminders
-        .extend(builtin::hooks::reminders::diagnostics(&servers));
+    let languages = languages(&mut parts, servers, lsp::bundle::carried());
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
         browser::start();
     }
-    Ok(parts)
+    Ok((parts, languages))
 }
 
 pub fn run() -> Result<(), String> {
@@ -159,14 +171,15 @@ fn open(started: Started) -> Result<(), String> {
     browser::configure(Path::new(&host.home));
     let config = host.store.config()?.unwrap_or(json::Value::Null);
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
-    let session = Session::open(everything(&services, &host, &config)?, &host)?;
+    let (parts, languages) = everything(&services, &host, &config)?;
+    let session = Session::open(parts, &host)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen.remote, &host.home);
     let app = App::new(
         &screen,
         &host,
         (&Hub, &remote),
-        (session, services),
+        (session, services, languages),
         interactive,
     );
     let mut repl = Repl::new(ui, &screen, app);

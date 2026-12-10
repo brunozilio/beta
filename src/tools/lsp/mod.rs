@@ -1,3 +1,4 @@
+pub mod bundle;
 mod config;
 mod format;
 mod frame;
@@ -43,6 +44,13 @@ impl Servers {
         !self.held().entries.is_empty()
     }
 
+    pub fn set(&self, entries: Vec<Entry>) {
+        let mut pool = self.held();
+        pool.running
+            .retain(|server| entries.contains(&server.entry));
+        pool.entries = entries;
+    }
+
     fn held(&self) -> MutexGuard<'_, Pool> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -50,6 +58,9 @@ impl Servers {
     fn chosen(entries: &[Entry], root: &str, path: Option<&str>) -> Result<Entry, String> {
         let served = |path| entries.iter().find(|entry| entry.serves(path)).cloned();
         match (path, entries) {
+            (_, []) => Err(
+                "no language server is installed; use grep and read_file instead".to_string(),
+            ),
             (None, [only]) => Ok(only.clone()),
             (None, _) => Err(format!(
                 "several language servers are configured: {}; pass a path so the right one answers",
@@ -118,8 +129,8 @@ fn reported(ctx: &ToolCtx, server: &mut Server, path: &str) -> Result<Option<Str
     }))
 }
 
-pub fn tools(servers: &Servers) -> Vec<Box<dyn Tool>> {
-    if !servers.configured() {
+pub fn tools(servers: &Servers, bundled: bool) -> Vec<Box<dyn Tool>> {
+    if !servers.configured() && !bundled {
         return Vec::new();
     }
     vec![Box::new(tool::CodeNav {

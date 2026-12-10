@@ -316,10 +316,12 @@ mod tests {
             tool.paths(&args(r#"{"action":"symbols","path":"../x.java"}"#)),
             vec!["../x.java"]
         );
-        assert!(crate::tools::lsp::tools(&Servers::default()).is_empty());
+        assert!(crate::tools::lsp::tools(&Servers::default(), false).is_empty());
         assert_eq!(
-            crate::tools::lsp::tools(&tool.servers)[0].name(),
+            crate::tools::lsp::tools(&tool.servers, false)[0].name(),
             "code_nav"
         );
+        let bundled = crate::tools::lsp::tools(&Servers::default(), true);
+        assert_eq!(bundled[0].name(), "code_nav");
     }
 }

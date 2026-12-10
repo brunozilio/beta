@@ -3,10 +3,10 @@
 BINDIR ?= $(HOME)/.local/bin
 
 run:
-	cargo run --release --bin beta
+	cargo run --release -p cli --bin beta --features bundled
 
 compile:
-	cargo build --release --bin beta
+	cargo build --release -p cli --bin beta --features bundled
 	mkdir -p "$(BINDIR)"
 	cp target/release/beta "$(BINDIR)/.beta.new"
 	mv -f "$(BINDIR)/.beta.new" "$(BINDIR)/beta"

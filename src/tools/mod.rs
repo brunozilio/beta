@@ -43,7 +43,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
 pub fn with_configured() -> Vec<Box<dyn Tool>> {
     let mut tools = all();
     let servers = lsp::Servers::new(vec![lsp::testing::entry("java", ".java")]);
-    tools.extend(lsp::tools(&servers));
+    tools.extend(lsp::tools(&servers, false));
     tools
 }
 

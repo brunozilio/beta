@@ -9,6 +9,7 @@ mod exit;
 mod insights;
 mod labels;
 mod learn;
+mod lsp;
 mod menu;
 mod model;
 mod quiet;
