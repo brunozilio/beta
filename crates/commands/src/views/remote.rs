@@ -4,7 +4,7 @@ use crate::remote::Status;
 use crate::slash::BACK;
 use sys::figures::plural;
 
-const USAGE: &str = "Use /remote-control to put this session on the phone, /remote-control code to show the code, /remote-control off to take this session off the phone, or /remote-control stop to stop the daemon.";
+const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control code to show the code, /remote-control off to take this session off the phone, or /remote-control stop to stop the daemon.";
 const LEFT: &str = "This session is off the phone";
 const STOPPED: &str = "The remote daemon stopped";
 const JOINED: &str = "The phone is following this session";
@@ -25,7 +25,7 @@ pub fn status(app: &App) -> Status {
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     match args {
-        "" => start(app),
+        "" | "start" => start(app),
         "code" => {
             let link = link(app)?;
             code(app, &link)
