@@ -20,6 +20,10 @@ pub trait Agent: Send + Sync {
         None
     }
 
+    fn effort(&self) -> Option<&'static str> {
+        None
+    }
+
     fn inherits(&self) -> bool {
         false
     }

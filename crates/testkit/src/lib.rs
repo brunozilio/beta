@@ -506,6 +506,10 @@ impl Provider for Lines {
                 Value::Number(input.turn.max_tokens as f64),
             ),
             (
+                "effort".to_string(),
+                Value::String(input.turn.effort.clone()),
+            ),
+            (
                 "system".to_string(),
                 Value::String(input.turn.system.clone()),
             ),

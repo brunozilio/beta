@@ -135,7 +135,7 @@ impl Provider for Listed {
 
     fn routing(&self) -> Routing {
         Routing {
-            tier_models: vec![("small", "m2")],
+            tier_models: vec![("small", "m2"), ("execute", "m2")],
             ..Routing::default()
         }
     }
@@ -186,6 +186,30 @@ impl Agent for Scout {
 
     fn read_only(&self) -> bool {
         true
+    }
+}
+
+struct Builder;
+
+impl Agent for Builder {
+    fn name(&self) -> &'static str {
+        "builder"
+    }
+
+    fn description(&self) -> &'static str {
+        "Builds what the brief says"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "You build."
+    }
+
+    fn tier(&self) -> Option<&'static str> {
+        Some("execute")
+    }
+
+    fn effort(&self) -> Option<&'static str> {
+        Some("low")
     }
 }
 
@@ -333,7 +357,12 @@ fn parts() -> Parts {
     Parts {
         providers: vec![Box::new(Lines), Box::new(Listed)],
         tools: vec![Box::new(Note), Box::new(Look)],
-        agents: vec![Box::new(Main), Box::new(Scout), Box::new(Twin)],
+        agents: vec![
+            Box::new(Main),
+            Box::new(Scout),
+            Box::new(Twin),
+            Box::new(Builder),
+        ],
         skills: vec![Box::new(Tidy)],
         modes: vec![Box::new(Open), Box::new(Closed)],
         guardrails: vec![Box::new(Inside)],
@@ -1505,4 +1534,46 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     session.send("again", None).unwrap();
     let inner = &world.bench.requests()[4];
     assert!(inner.contains("\"model\":\"m1\""), "{inner}");
+}
+
+fn build_once(world: &World, session: &mut Session) -> (String, String) {
+    world.call(
+        "agent",
+        r#"{"agent":"builder","label":"Build","prompt":"build"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("build it", None).unwrap();
+    let requests = world.bench.requests();
+    let turns: Vec<&String> = requests
+        .iter()
+        .filter(|r| r.contains("\"tools\""))
+        .collect();
+    let last = turns.len() - 1;
+    (turns[last - 2].clone(), turns[last - 1].clone())
+}
+
+#[test]
+fn an_agent_s_own_effort_reaches_its_turn_and_an_unlisted_tier_falls_back_to_the_main_model() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    session.set_effort("max").unwrap();
+    let (main, builder) = build_once(&world, &mut session);
+    assert!(main.contains("\"effort\":\"max\""), "{main}");
+    assert!(builder.contains("\"effort\":\"low\""), "{builder}");
+    assert!(builder.contains("\"model\":\"m1\""), "{builder}");
+}
+
+#[test]
+fn the_execute_tier_runs_on_the_model_the_provider_lists_for_it() {
+    let world = World::default();
+    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    world.disk.write(CONFIG, saved).unwrap();
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    world.bench.reply(200, "{}");
+    let (main, builder) = build_once(&world, &mut session);
+    assert!(main.contains("\"model\":\"m1\""), "{main}");
+    assert!(builder.contains("\"model\":\"m2\""), "{builder}");
 }
