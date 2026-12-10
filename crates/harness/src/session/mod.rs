@@ -23,7 +23,7 @@ use crate::mail::Mail;
 use crate::saved::Saved;
 use crate::spend::Spend;
 use crate::trace::{Scope, Trace};
-use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Store};
+use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Store, Vault};
 use sdk::{Front, Info, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -35,6 +35,7 @@ const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a mo
 pub struct Host<'a> {
     pub files: &'a dyn Files,
     pub store: &'a dyn Store,
+    pub vault: &'a dyn Vault,
     pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
     pub http: &'a dyn Http,

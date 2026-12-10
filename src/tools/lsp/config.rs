@@ -1,5 +1,4 @@
 use json::Value;
-use sdk::ports::Files;
 
 const TIMEOUT_MS: u64 = 60_000;
 
@@ -78,33 +77,27 @@ fn entry(language: &str, value: &Value) -> Result<Entry, String> {
     })
 }
 
-pub fn load(files: &dyn Files, path: &str) -> Result<Vec<Entry>, String> {
-    if !files.exists(path) {
-        return Ok(Vec::new());
-    }
-    let config = json::parse(&files.read(path)?)
-        .map_err(|error| format!("{path} is not valid JSON ({error}); fix or delete it"))?;
+pub fn load(config: &Value) -> Result<Vec<Entry>, String> {
     let listed = match config.get("lsp") {
         None | Some(Value::Null) => return Ok(Vec::new()),
         Some(Value::Object(listed)) => listed,
-        Some(_) => return Err(format!("{path}: `lsp` must map a language to its server")),
+        Some(_) => {
+            return Err("the `lsp` setting must map a language to its server; fix it".to_string());
+        }
     };
     listed
         .iter()
         .map(|(language, value)| entry(language, value))
         .collect::<Result<Vec<Entry>, String>>()
-        .map_err(|error| format!("{path}: {error}"))
+        .map_err(|error| format!("in the `lsp` setting, {error}"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use testkit::Memory;
 
     fn loaded(text: &str) -> Result<Vec<Entry>, String> {
-        let files = Memory::default();
-        files.write("/home/config.json", text).unwrap();
-        load(&files, "/home/config.json")
+        load(&json::parse(text).unwrap())
     }
 
     #[test]
@@ -124,10 +117,7 @@ mod tests {
 
     #[test]
     fn no_file_or_no_lsp_section_means_no_server() {
-        assert_eq!(
-            load(&Memory::default(), "/home/config.json"),
-            Ok(Vec::new())
-        );
+        assert_eq!(load(&Value::Null), Ok(Vec::new()));
         assert_eq!(loaded(r#"{"theme":"dark"}"#), Ok(Vec::new()));
     }
 

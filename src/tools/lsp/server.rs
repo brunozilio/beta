@@ -105,13 +105,13 @@ impl Server {
         let (language, ms) = (&self.entry.language, self.entry.timeout_ms);
         match failure {
             Failure::Silent => format!(
-                "the {language} language server did not answer {method} within {ms} ms; it may still be indexing the project, so try again in a moment, or raise lsp.{language}.timeout_ms in config.json"
+                "the {language} language server did not answer {method} within {ms} ms; it may still be indexing the project, so try again in a moment, or raise lsp.{language}.timeout_ms in the settings"
             ),
             Failure::Refused(said) => said,
             Failure::Broken(said) => {
                 self.broken = true;
                 format!(
-                    "the {language} language server stopped ({said}); check that `{}` is installed and runs from the workspace, or fix lsp.{language} in config.json",
+                    "the {language} language server stopped ({said}); check that `{}` is installed and runs from the workspace, or fix lsp.{language} in the settings",
                     self.entry.program
                 )
             }

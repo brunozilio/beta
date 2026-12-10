@@ -126,7 +126,7 @@ impl<'a> Session<'a> {
         self.save()
     }
 
-    pub fn config_path(&self) -> String {
-        format!("{}/config.json", self.host.home)
+    pub fn settings_location(&self) -> String {
+        self.host.store.location()
     }
 }

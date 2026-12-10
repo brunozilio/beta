@@ -57,7 +57,7 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
     use std::time::{Duration, Instant};
-    use testkit::{Bench, Lines, Memory, Screen, said};
+    use testkit::{Bench, Lines, Memory, Screen, Shelf, said};
 
     const PATIENCE: Duration = Duration::from_millis(300);
 
@@ -142,6 +142,7 @@ mod tests {
             http: &bench,
             clock: &bench,
             random: &bench,
+            vault: &Shelf::default(),
         };
         let job = Job {
             link: Link {

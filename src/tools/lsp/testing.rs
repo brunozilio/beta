@@ -4,7 +4,7 @@ use json::Value;
 use sdk::ToolCtx;
 use sdk::ports::{Job, Output, Process, Progress, Shell};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use testkit::{Bench, Memory, Screen};
+use testkit::{Bench, Memory, Screen, Shelf};
 
 #[derive(Default)]
 struct State {
@@ -88,6 +88,7 @@ pub struct Machine {
     pub disk: Memory,
     pub screen: Screen,
     pub bench: Bench,
+    pub shelf: Shelf,
     pub opened: Mutex<Vec<(String, String)>>,
 }
 
@@ -101,6 +102,7 @@ impl Machine {
             http: &self.bench,
             clock: &self.bench,
             random: &self.bench,
+            vault: &self.shelf,
         }
     }
 

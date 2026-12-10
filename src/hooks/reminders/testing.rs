@@ -1,11 +1,12 @@
 use sdk::{Past, ToolCtx};
-use testkit::{Bench, Memory, Screen};
+use testkit::{Bench, Memory, Screen, Shelf};
 
 #[derive(Default)]
 pub struct Bed {
     pub disk: Memory,
     pub screen: Screen,
     pub bench: Bench,
+    pub shelf: Shelf,
 }
 
 impl Bed {
@@ -18,6 +19,7 @@ impl Bed {
             http: &self.bench,
             clock: &self.bench,
             random: &self.bench,
+            vault: &self.shelf,
         }
     }
 }

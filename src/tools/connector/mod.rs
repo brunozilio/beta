@@ -60,7 +60,6 @@ pub struct Service {
     pub signs_in: bool,
     pub header: String,
     pub grant: Option<Grant>,
-    pub store: String,
 }
 
 fn field<'a>(value: &'a Value, key: &str) -> &'a str {

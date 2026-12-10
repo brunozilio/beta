@@ -50,7 +50,7 @@ impl Tracer for Exporter<'_> {
         let reply = reply.map_err(|error| format!("Telemetry was not sent: {error}"))?;
         if !(200..300).contains(&reply.status) {
             return Err(format!(
-                "Telemetry was not sent: {url} answered {}; check the collector and telemetry in config.json",
+                "Telemetry was not sent: {url} answered {}; check the collector and the telemetry setting",
                 reply.status
             ));
         }

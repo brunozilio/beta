@@ -159,4 +159,10 @@ pub trait Store: Send + Sync {
     fn conversations(&self) -> Vec<String>;
     fn spend(&self, id: &str, call: &json::Value) -> Result<(), String>;
     fn spending(&self, id: &str) -> Vec<json::Value>;
+    fn location(&self) -> String;
+}
+
+pub trait Vault: Send + Sync {
+    fn get(&self, name: &str) -> Result<Option<json::Value>, String>;
+    fn put(&self, name: &str, value: Option<&json::Value>) -> Result<(), String>;
 }

@@ -66,7 +66,7 @@ fn added(config: &Value) -> Result<Vec<String>, String> {
         Some(Value::Array(listed)) => listed,
         Some(_) => {
             return Err(format!(
-                "config.json: `{KEY}` must be a list of variable names; fix it or remove it"
+                "the `{KEY}` setting must be a list of variable names; fix it or remove it"
             ));
         }
     };
@@ -78,7 +78,7 @@ fn added(config: &Value) -> Result<Vec<String>, String> {
             Ok(name.to_string())
         } else {
             Err(format!(
-                "config.json: `{KEY}` lists `{name}`; give a variable name such as MAVEN_OPTS or a prefix such as LC_*"
+                "the `{KEY}` setting lists `{name}`; give a variable name such as MAVEN_OPTS or a prefix such as LC_*"
             ))
         }
     };

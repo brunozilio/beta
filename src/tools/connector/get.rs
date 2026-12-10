@@ -119,14 +119,15 @@ mod tests {
         let config = r#"{"connectors":[
             {"name":"figma","kind":"browser","url":"https://www.figma.com","about":"Open the file link."},
             {"name":"sonar","url":"https://sonar.test","auth":"grant","header":"X-Key"}]}"#;
-        let rig = Rig::new().with_file("/home/config.json", config);
+        let config = json::parse(config).unwrap();
+        let rig = Rig::new();
         let held = Grant {
             access: "typed".to_string(),
             ..Grant::default()
         };
-        grant::keep(&rig.files, "/home/grants.json", "sonar", Some(&held)).unwrap();
+        grant::keep(&rig.vault, "sonar", Some(&held)).unwrap();
         let rig = rig.http_says(200, "{}");
-        let services = load(&rig.files, "/home/config.json", &variable()).unwrap();
+        let services = load(&config, &variable(), &rig.vault).unwrap();
         let tools = tools(&super::super::Shared::new(services));
         let said = tools[0]
             .run(&rig.ctx(), &args(r#"{"service":"figma"}"#))

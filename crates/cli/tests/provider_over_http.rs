@@ -118,9 +118,11 @@ mod tests {
             files: &machine.files,
             home: home.to_string_lossy().into_owned(),
         };
+        let vault = testkit::Shelf::default();
         let host = Host {
             files: &machine.files,
             store: &store,
+            vault: &vault,
             shell: &machine.shell,
             front: &heard,
             http: &machine.http,

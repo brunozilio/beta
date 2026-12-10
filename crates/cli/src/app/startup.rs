@@ -74,6 +74,24 @@ pub fn tracer<'a>(
     Ok(telemetry.map(|telemetry| Exporter::new(telemetry, http)))
 }
 
+fn everything(
+    services: &connector::Shared,
+    host: &Host,
+    config: &json::Value,
+) -> Result<Parts, String> {
+    let mut parts = parts(services, host);
+    let servers = lsp::Servers::new(lsp::load(config)?);
+    parts.tools.extend(lsp::tools(&servers));
+    parts
+        .reminders
+        .extend(builtin::hooks::reminders::diagnostics(&servers));
+    if browser::enabled() {
+        parts.tools.extend(browser::tools(None));
+        browser::start();
+    }
+    Ok(parts)
+}
+
 pub fn run() -> Result<(), String> {
     sys::brand::detect();
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
@@ -82,6 +100,10 @@ pub fn run() -> Result<(), String> {
     let root = env::current_dir()
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
     let store = builtin::store::JsonFiles {
+        files: &local::files::Files,
+        home: home.clone(),
+    };
+    let vault = builtin::store::JsonVault {
         files: &local::files::Files,
         home: home.clone(),
     };
@@ -96,6 +118,7 @@ pub fn run() -> Result<(), String> {
     let host = Host {
         files: &machine.files,
         store: &store,
+        vault: &vault,
         shell: &machine.shell,
         front: &screen,
         http: &machine.http,
@@ -113,19 +136,9 @@ pub fn run() -> Result<(), String> {
         home,
     };
     browser::configure(Path::new(&host.home));
-    let config = format!("{}/config.json", host.home);
-    let services = connector::Shared::new(connector::load(host.files, &config, host.env)?);
-    let mut parts = parts(&services, &host);
-    let servers = lsp::Servers::new(lsp::load(host.files, &config)?);
-    parts.tools.extend(lsp::tools(&servers));
-    parts
-        .reminders
-        .extend(builtin::hooks::reminders::diagnostics(&servers));
-    if browser::enabled() {
-        parts.tools.extend(browser::tools(None));
-        browser::start();
-    }
-    let session = Session::open(parts, &host)?;
+    let config = host.store.config()?.unwrap_or(json::Value::Null);
+    let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
+    let session = Session::open(everything(&services, &host, &config)?, &host)?;
     screen.follow(session.mode());
     let app = App::new(&screen, &host, &Hub, (session, services), interactive);
     let mut repl = Repl::new(ui, &screen, app);

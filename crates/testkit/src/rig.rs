@@ -1,4 +1,4 @@
-use crate::{Memory, held};
+use crate::{Memory, Shelf, held};
 use json::{Value, parse};
 use sdk::ports::{
     Chunks, Clock, Files, Head, Headers, Http, Job, Output, Progress, Random, Reply, Shell,
@@ -190,6 +190,7 @@ pub struct Rig {
     pub shell: ScriptedShell,
     pub front: RecordingFront,
     pub http: ScriptedHttp,
+    pub vault: Shelf,
 }
 
 impl Rig {
@@ -226,6 +227,7 @@ impl Rig {
             http: &self.http,
             clock: &Fixed,
             random: &Fixed,
+            vault: &self.vault,
         }
     }
 

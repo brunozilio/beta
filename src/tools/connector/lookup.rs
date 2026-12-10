@@ -45,7 +45,7 @@ pub fn current(
     let fresh = grant::renewed(ctx.http, &held, now).map_err(|why| {
         format!("the sign-in of {name} ended ({why}); the person connects it again with /tools")
     })?;
-    grant::keep(ctx.files, &service.store, name, Some(&fresh))?;
+    grant::keep(ctx.vault, name, Some(&fresh))?;
     service.grant = Some(fresh);
     let mut all = services.held();
     if let Some(kept) = all.iter_mut().find(|each| each.name == name) {
@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn with_no_connector_the_tools_say_how_to_connect_one_and_see_one_added_later() {
         let rig = Rig::new();
-        let none = load(&rig.files, "/home/config.json", &variable()).unwrap();
+        let none = load(&json::Value::Null, &variable(), &rig.vault).unwrap();
         assert!(none.is_empty() && loaded(r#"{"model":"m"}"#).unwrap().is_empty());
         let shared = super::super::Shared::new(none);
         let tools = tools(&shared);
@@ -95,8 +95,9 @@ mod tests {
     #[test]
     fn a_signed_in_service_sends_its_token_renews_it_when_it_ends_and_keeps_the_new_one() {
         let config = r#"{"connectors":[{"name":"docs","kind":"mcp","url":"https://mcp.test/mcp","auth":"grant"}]}"#;
-        let rig = Rig::new().with_file("/home/config.json", config);
-        let missing = load(&rig.files, "/home/config.json", &variable()).unwrap();
+        let config = json::parse(config).unwrap();
+        let rig = Rig::new();
+        let missing = load(&config, &variable(), &rig.vault).unwrap();
         let tools_without = tools(&super::super::Shared::new(missing));
         let list = args(r#"{"service":"docs"}"#);
         let error = tools_without[0].run(&rig.ctx(), &list).unwrap_err();
@@ -109,13 +110,13 @@ mod tests {
             client_id: "c1".to_string(),
             client_secret: String::new(),
         };
-        grant::keep(&rig.files, "/home/grants.json", "docs", Some(&held)).unwrap();
+        grant::keep(&rig.vault, "docs", Some(&held)).unwrap();
         let rig = rig
             .http_says(200, r#"{"access_token":"new","expires_in":3600}"#)
             .http_says(200, READY)
             .http_says(202, "")
             .http_says(200, r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}"#);
-        let services = load(&rig.files, "/home/config.json", &variable()).unwrap();
+        let services = load(&config, &variable(), &rig.vault).unwrap();
         tools(&super::super::Shared::new(services))[0]
             .run(&rig.ctx(), &list)
             .unwrap();
@@ -126,9 +127,7 @@ mod tests {
                 .1
                 .contains(&("Authorization".into(), "Bearer new".into()))
         );
-        let kept = grant::of(&rig.files, "/home/grants.json", "docs")
-            .unwrap()
-            .unwrap();
+        let kept = grant::of(&rig.vault, "docs").unwrap().unwrap();
         assert_eq!(kept.access, "new");
     }
 }

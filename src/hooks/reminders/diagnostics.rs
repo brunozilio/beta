@@ -34,16 +34,15 @@ mod tests {
         {"range":{"start":{"line":0,"character":10}},"severity":1,"message":"';' expected"},
         {"range":{"start":{"line":0,"character":0}},"severity":2,"message":"unused"}]}}"#;
 
-    fn servers(machine: &Machine) -> Servers {
-        machine.file("/home/config.json", CONFIG);
-        Servers::new(load(&machine.disk, "/home/config.json").unwrap())
+    fn servers() -> Servers {
+        Servers::new(load(&json::parse(CONFIG).unwrap()).unwrap())
     }
 
     #[test]
     fn an_edit_to_a_file_a_running_server_serves_brings_back_its_errors_only() {
         let machine = Machine::default();
         machine.wire.answers("initialize", "{}");
-        let servers = servers(&machine);
+        let servers = servers();
         let reminder = Diagnostics {
             servers: servers.clone(),
         };
@@ -72,9 +71,7 @@ mod tests {
     #[test]
     fn nothing_is_said_without_a_running_server_or_after_other_calls() {
         let machine = Machine::default();
-        let reminder = Diagnostics {
-            servers: servers(&machine),
-        };
+        let reminder = Diagnostics { servers: servers() };
         machine.file("/work/A.java", "class A {}");
         let ctx = machine.ctx();
         assert_eq!(
