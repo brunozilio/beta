@@ -1,5 +1,6 @@
 mod background;
 mod context;
+mod diagnostics;
 mod files;
 mod long;
 mod rules;
@@ -8,8 +9,10 @@ mod testing;
 mod todo;
 mod verify;
 
+use crate::tools::lsp::Servers;
 use background::Background;
 use context::Context;
+use diagnostics::Diagnostics;
 use files::Changed;
 use long::Long;
 use rules::Rules;
@@ -31,6 +34,15 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Rules::default()),
         Box::new(Verify::default()),
     ]
+}
+
+pub fn diagnostics(servers: &Servers) -> Option<Box<dyn Reminder>> {
+    let reminder = Diagnostics {
+        servers: servers.clone(),
+    };
+    servers
+        .configured()
+        .then(|| Box::new(reminder) as Box<dyn Reminder>)
 }
 
 fn held<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
