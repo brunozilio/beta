@@ -24,6 +24,7 @@ pub const PROMPTS: Prompts = Prompts {
     advisor_guidance: "advisor guidance text",
     advisor_off: "advisor off text",
     mode: "mode text",
+    language: "language text",
     advisor: "advisor text",
     namer: "namer text",
     recap: "recap text",

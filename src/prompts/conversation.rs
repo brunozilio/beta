@@ -43,3 +43,5 @@ pub const SKILLS_HEADING: &str =
 pub const SHELL_RAN: &str = "The user ran a shell command in the project root.";
 
 pub const MODE: &str = "From this message on, the permission mode is the one named here; what an earlier mode asked of you no longer applies. Mode:";
+
+pub const LANGUAGE: &str = "Write every reply and every question to the person in the language named here, whatever language they write in. Code, identifiers, commands, paths and quoted text stay as written; files, commits and what goes to other services follow the project's own conventions. Language:";

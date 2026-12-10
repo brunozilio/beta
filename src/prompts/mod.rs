@@ -30,6 +30,7 @@ pub fn standard() -> Prompts {
         advisor_guidance: advisor::ADVISOR_GUIDANCE,
         advisor_off: advisor::ADVISOR_OFF,
         mode: conversation::MODE,
+        language: conversation::LANGUAGE,
         advisor: advisor::ADVISOR,
         namer: small_model::NAMER,
         recap: small_model::RECAP,

@@ -23,6 +23,7 @@ pub struct Prompts {
     pub advisor_guidance: &'static str,
     pub advisor_off: &'static str,
     pub mode: &'static str,
+    pub language: &'static str,
     pub advisor: &'static str,
     pub namer: &'static str,
     pub recap: &'static str,
