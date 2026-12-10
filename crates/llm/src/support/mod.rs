@@ -102,8 +102,12 @@ pub fn number(text: &str) -> Option<f64> {
     text.trim().parse::<f64>().ok().filter(|n| n.is_finite())
 }
 
+pub fn text_value(value: &Value) -> Option<String> {
+    Some(value.as_text().trim().to_string()).filter(|text| !text.is_empty())
+}
+
 pub fn text_field(value: &Value, key: &str) -> Option<String> {
-    Some(value.text(key).trim().to_string()).filter(|text| !text.is_empty())
+    text_value(value.at(key))
 }
 
 pub fn integer(value: &Value, key: &str) -> Option<u64> {
@@ -127,4 +131,25 @@ pub fn nearest(levels: &[String], effort: &str) -> String {
 
 pub fn regional(template: &str, region: &str) -> String {
     template.replace("{region}", region)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{text_field, text_value};
+    use crate::jv::parse;
+    use json::Value;
+
+    #[test]
+    fn a_text_value_is_the_trimmed_string_and_nothing_when_blank_or_not_a_string() {
+        let value = parse(r#"{"name":"  Ada ","blank":"  ","count":3}"#).unwrap_or(Value::Null);
+        assert_eq!(
+            text_value(&Value::String(" x ".into())),
+            Some("x".to_string())
+        );
+        assert_eq!(text_field(&value, "name"), Some("Ada".to_string()));
+        assert_eq!(text_field(&value, "blank"), None);
+        assert_eq!(text_field(&value, "count"), None);
+        assert_eq!(text_field(&value, "missing"), None);
+        assert_eq!(text_value(&value), None);
+    }
 }

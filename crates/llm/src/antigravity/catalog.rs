@@ -1,9 +1,9 @@
+use super::ID;
 use super::encode::{key_headers, signed};
-use super::{ID, text_of};
 use crate::jv::Jv;
 use crate::obj;
 use crate::support::oauth::component;
-use crate::support::{items, root, with_accept_json};
+use crate::support::{items, root, text_field, with_accept_json};
 use crate::wires::catalog::positive;
 use json::Value;
 use sdk::{Call, Capabilities, Config, Ctx, Model, Page};
@@ -18,7 +18,7 @@ fn model_of(given: &str, item: &Value) -> Option<Model> {
     if id.is_empty() || id.starts_with("chat_") || id.starts_with("tab_") || id.contains("image") {
         return None;
     }
-    let label = text_of(item.at("displayName")).unwrap_or_else(|| id.to_string());
+    let label = text_field(item, "displayName").unwrap_or_else(|| id.to_string());
     let mut found = Model::new(ID, id, &label);
     found.window = positive(item.at("maxTokens")).or_else(|| positive(item.at("inputTokenLimit")));
     found.capabilities = Some(Capabilities {
@@ -40,7 +40,7 @@ fn generating(item: &Value) -> Option<Model> {
     if !id.starts_with("gemini-") || !streams || NOT_TEXT.iter().any(|part| id.contains(part)) {
         return None;
     }
-    let label = text_of(item.at("displayName")).unwrap_or_else(|| id.to_string());
+    let label = text_field(item, "displayName").unwrap_or_else(|| id.to_string());
     let mut found = Model::new(ID, id, &label);
     found.window = positive(item.at("inputTokenLimit"));
     found.capabilities = Some(Capabilities {
@@ -82,7 +82,7 @@ pub fn page(config: &Config, value: &Value) -> Result<Page, String> {
     if config.keyed() {
         let listed = items(value, "models")
             .map_err(|_| "the Gemini model list has no models; check the key".to_string())?;
-        let next = text_of(value.at("nextPageToken"));
+        let next = text_field(value, "nextPageToken");
         let models = listed.iter().filter_map(generating).collect();
         return Ok(Page { models, next });
     }

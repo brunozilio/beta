@@ -1,10 +1,10 @@
+use super::Antigravity;
 use super::encode::user_agent;
-use super::{Antigravity, text_of};
 use crate::jv::{Jv, parse};
 use crate::obj;
 use crate::support::flow::{self, Browser};
 use crate::support::oauth::{self, Reply, form, form_request};
-use crate::support::{bearer, pair};
+use crate::support::{bearer, pair, text_field, text_value};
 use json::Value;
 use sdk::{Config, Ctx, Form, Session, TokenAnswer, Tokens};
 
@@ -15,7 +15,7 @@ const ONBOARD_WAIT: u64 = 5;
 
 fn project_of(value: &Value) -> Option<String> {
     let project = value.at("cloudaicompanionProject");
-    text_of(project).or_else(|| text_of(project.at("id")))
+    text_value(project).or_else(|| text_field(project, "id"))
 }
 
 fn tier_of(value: &Value) -> String {
@@ -115,7 +115,7 @@ impl Antigravity {
         if reached.status != 200 {
             return None;
         }
-        let email = text_of(parse(&reached.body)?.at("email"))?;
+        let email = text_field(&parse(&reached.body)?, "email")?;
         (email.contains('@') && email.len() <= 254).then_some(email)
     }
 }

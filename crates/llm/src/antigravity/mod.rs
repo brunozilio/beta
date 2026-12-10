@@ -21,14 +21,6 @@ const TIERS: [&str; 4] = ["minimal", "low", "medium", "high"];
 
 pub struct Antigravity;
 
-fn text_of(value: &Value) -> Option<String> {
-    value
-        .as_str()
-        .map(str::trim)
-        .filter(|text| !text.is_empty())
-        .map(str::to_string)
-}
-
 impl Provider for Antigravity {
     fn info(&self) -> Info {
         Info {
