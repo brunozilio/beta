@@ -1,4 +1,5 @@
 use crate::jobs::Jobs;
+use crate::process::Opened;
 use sdk::ports::{self, Job, Output, Progress};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
@@ -10,6 +11,13 @@ use std::time::{Duration, Instant};
 const LIMIT: u64 = 1_000_000;
 const POLL: Duration = Duration::from_millis(10);
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
+const KEEP: &str = "eval \"$1\"";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Streams {
+    Merged,
+    Talking,
+}
 
 #[derive(Default)]
 pub struct Shell {
@@ -25,7 +33,13 @@ impl Shell {
         }
     }
 
-    fn spawn(&self, command: &str, folder: &str, env: &[(&str, &str)]) -> Result<Child, String> {
+    fn spawn(
+        &self,
+        command: &str,
+        folder: &str,
+        env: &[(&str, &str)],
+        streams: Streams,
+    ) -> Result<Child, String> {
         if command.trim().is_empty() || command.contains('\0') {
             return Err("the command is empty or has a NUL byte; give a command line".to_string());
         }
@@ -34,13 +48,17 @@ impl Shell {
                 "{folder} is not a folder; run the command in an existing folder"
             ));
         }
+        let (script, stdin) = match streams {
+            Streams::Merged => (MERGE, Stdio::null()),
+            Streams::Talking => (KEEP, Stdio::piped()),
+        };
         Command::new("/bin/sh")
-            .args(["-c", MERGE, "sh", command])
+            .args(["-c", script, "sh", command])
             .current_dir(folder)
             .env_clear()
             .envs(self.environment.iter().cloned())
             .envs(env.iter().copied())
-            .stdin(Stdio::null())
+            .stdin(stdin)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .process_group(0)
@@ -90,7 +108,7 @@ impl ports::Shell for Shell {
         timeout_ms: u64,
         env: &[(&str, &str)],
     ) -> Result<Output, String> {
-        let mut child = self.spawn(command, folder, env)?;
+        let mut child = self.spawn(command, folder, env, Streams::Merged)?;
         let reader = collect(&mut child)?;
         let status = wait(&mut child, timeout_ms);
         if status.is_none() {
@@ -110,7 +128,8 @@ impl ports::Shell for Shell {
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
-        self.jobs.add(command, self.spawn(command, folder, &[])?)
+        self.jobs
+            .add(command, self.spawn(command, folder, &[], Streams::Merged)?)
     }
 
     fn read(&self, id: &str) -> Result<Progress, String> {
@@ -127,6 +146,11 @@ impl ports::Shell for Shell {
 
     fn jobs(&self) -> Vec<Job> {
         self.jobs.list()
+    }
+
+    fn open(&self, command: &str, folder: &str) -> Result<Box<dyn ports::Process>, String> {
+        let child = self.spawn(command, folder, &[], Streams::Talking)?;
+        Ok(Box::new(Opened::new(child)?))
     }
 }
 
