@@ -1,3 +1,4 @@
+mod extension;
 mod repl;
 pub mod startup;
 
@@ -6,6 +7,7 @@ use commands::App;
 use std::io::Write;
 use ui::theme::STAR;
 
+pub use extension::Hub;
 pub use startup::run;
 
 pub struct Repl<'a, W: Write + Send> {

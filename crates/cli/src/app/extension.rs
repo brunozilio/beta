@@ -1,0 +1,72 @@
+use browser::setup;
+use commands::{Chromium, Extension, Overview};
+
+pub struct Hub;
+
+fn found(chromium: &Chromium) -> Result<setup::Chromium, String> {
+    let installed = setup::installed().into_iter();
+    let mut same = installed.filter(|each| each.name == chromium.name);
+    same.next().ok_or_else(|| {
+        format!(
+            "{} is no longer installed; open chrome://extensions in it yourself",
+            chromium.name
+        )
+    })
+}
+
+impl Extension for Hub {
+    fn connected(&self) -> Result<Vec<String>, String> {
+        browser::connected()
+    }
+
+    fn status(&self) -> Result<String, String> {
+        browser::status()
+    }
+
+    fn overview(&self) -> Result<Overview, String> {
+        let overview = browser::overview()?;
+        Ok(Overview {
+            role: overview.role,
+            folder: overview.folder.to_string_lossy().into_owned(),
+            browsers: overview
+                .browsers
+                .into_iter()
+                .map(|each| each.name)
+                .collect(),
+            paused: overview.paused,
+        })
+    }
+
+    fn offered(&self) -> bool {
+        browser::offered()
+    }
+
+    fn disconnect(&self) -> Result<(), String> {
+        browser::disconnect()
+    }
+
+    fn reconnect(&self) -> Result<(), String> {
+        browser::reconnect()
+    }
+
+    fn folder(&self) -> Result<String, String> {
+        Ok(browser::folder()?.to_string_lossy().into_owned())
+    }
+
+    fn installed(&self) -> Vec<Chromium> {
+        let installed = setup::installed().into_iter();
+        let plain = |each: setup::Chromium| Chromium {
+            name: each.name.to_string(),
+            default: each.default,
+        };
+        installed.map(plain).collect()
+    }
+
+    fn open(&self, chromium: &Chromium) -> Result<(), String> {
+        setup::open_extensions(&found(chromium)?)
+    }
+
+    fn copy(&self, text: &str) -> bool {
+        setup::copy(text)
+    }
+}

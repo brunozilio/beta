@@ -1,4 +1,5 @@
 use crate::console::{Console, Tone};
+use crate::extension::Extension;
 use crate::slash;
 use builtin::tools::connector;
 use harness::{Host, Session};
@@ -7,6 +8,7 @@ use std::collections::VecDeque;
 pub struct App<'a> {
     pub console: &'a dyn Console,
     pub host: &'a Host<'a>,
+    pub extension: &'a dyn Extension,
     pub session: Session<'a>,
     pub services: connector::Shared,
     pub interactive: bool,
@@ -18,12 +20,14 @@ impl<'a> App<'a> {
     pub fn new(
         console: &'a dyn Console,
         host: &'a Host<'a>,
+        extension: &'a dyn Extension,
         (session, services): (Session<'a>, connector::Shared),
         interactive: bool,
     ) -> Self {
         let app = App {
             console,
             host,
+            extension,
             session,
             services,
             interactive,
