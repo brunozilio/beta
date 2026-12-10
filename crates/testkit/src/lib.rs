@@ -1,5 +1,7 @@
+mod prompts;
 mod rig;
 
+pub use prompts::PROMPTS;
 pub use rig::{
     Asked, Fixed, NOW_MS, RecordingFront, Rig, ScriptedHttp, ScriptedShell, Sent, UUID, args,
     decide,

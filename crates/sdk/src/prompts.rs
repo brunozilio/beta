@@ -1,0 +1,22 @@
+#[derive(Debug, Clone, Copy)]
+pub struct Prompts {
+    pub delegated: &'static str,
+    pub forked: &'static str,
+    pub read_only: &'static str,
+    pub aside: &'static str,
+    pub woken: &'static str,
+    pub full: &'static str,
+    pub overflowed: &'static str,
+    pub agents_heading: &'static str,
+    pub skills_heading: &'static str,
+    pub shell_ran: &'static str,
+    pub summarizer: &'static str,
+    pub summarize: &'static str,
+    pub continues: &'static str,
+    pub advisor_guidance: &'static str,
+    pub advisor: &'static str,
+    pub namer: &'static str,
+    pub recap: &'static str,
+    pub suggester: &'static str,
+    pub observer: &'static str,
+}

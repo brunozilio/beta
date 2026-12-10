@@ -5,8 +5,6 @@ use json::Value;
 use runtime::{Control, held};
 use sdk::{Attempt, Block, Decision, Message, Past};
 
-const READ_ONLY: &str = "this agent only reads; report what should change instead of changing it";
-
 const SEEING: [&str; 2] = ["advisor", "agent"];
 
 pub struct Rules<'a> {
@@ -46,7 +44,7 @@ impl Rules<'_> {
 impl Control for Rules<'_> {
     fn judge(&mut self, attempt: &Attempt) -> Decision {
         if self.read_only && !attempt.read_only {
-            return Decision::Deny(READ_ONLY.to_string());
+            return Decision::Deny(self.engine.parts.prompts.read_only.to_string());
         }
         let engine = self.engine;
         let decision = held(engine.gate).judge(&engine.parts.guardrails, engine.mode(), attempt);

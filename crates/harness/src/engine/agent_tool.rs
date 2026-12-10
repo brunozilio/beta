@@ -52,15 +52,13 @@ impl Tool for AgentTool<'_> {
         let agent = engine.helper(name)?;
         let mut thread = held(engine.threads).open(agent.name(), label);
         if agent.inherits() {
-            thread.messages = inherited(&held(&engine.seen));
+            thread.messages = inherited(&held(&engine.seen), engine.parts.prompts.forked);
         }
         engine.talk(ctx.front, thread, prompt, args)
     }
 }
 
-const FORKED: &str = "The conversation continues in a fork from here.";
-
-fn inherited(seen: &[Message]) -> Vec<Message> {
+fn inherited(seen: &[Message], forked: &str) -> Vec<Message> {
     let mut messages = seen.to_vec();
     let calls = |message: &Message| {
         let mut blocks = message.blocks.iter();
@@ -75,7 +73,7 @@ fn inherited(seen: &[Message]) -> Vec<Message> {
     {
         messages.push(Message {
             role: Role::Assistant,
-            blocks: vec![Block::Text(FORKED.to_string())],
+            blocks: vec![Block::Text(forked.to_string())],
         });
     }
     messages
@@ -104,10 +102,10 @@ mod tests {
             said(Role::User, Block::Text("fix the proxy".to_string())),
             said(Role::Assistant, call),
         ];
-        let forked = inherited(&seen);
+        let forked = inherited(&seen, "forked");
         assert_eq!(forked.len(), 2);
         assert_eq!(forked[0], seen[0]);
         assert_eq!(forked[1].role, Role::Assistant);
-        assert!(inherited(&[]).is_empty());
+        assert!(inherited(&[], "forked").is_empty());
     }
 }
