@@ -9,11 +9,12 @@ const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the c
 5. Plan the steps first, yourself or with the plan agent. Hand each mechanical, well-specified step to the implementer agent with a brief: the worktree folder, the files, the exact change, the tests to run and when it is done. Do a small or ambiguous step yourself. Never take its report on trust: read its diff and run its tests again.
 6. Make the frozen acceptance tests pass without touching them, and write unit tests for the logic you add. Every acceptance criterion needs a test that failed before the change. On a screen, use the selectors of the contract exactly.
 7. A frozen test that contradicts the spec, or cannot pass without breaking another criterion, is not yours to change: stop and tell the person which criterion and which test, with what you saw. Never work around it, skip it or turn it off.
-8. Load the run_and_check skill and follow it: run the project's checks and the change itself, and read the whole output. No criterion is done without the command you ran and what it printed.
-9. When the change alters what a service does, update its living description `specs/<service>.md` in the specs repository, on the task branch.
-10. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code.
-11. Commit in small Conventional Commits, in each repository on its task branch. Do not push and do not open the pull request: review comes first.
-12. Finish with a report: each acceptance criterion, the test that proves it and the evidence you saw.";
+8. Load the mutation skill and follow it on the lines you changed: every mutant that survives there is killed by a unit test or written down as equivalent with its reason.
+9. Load the run_and_check skill and follow it: run the project's checks and the change itself, and read the whole output. No criterion is done without the command you ran and what it printed.
+10. When the change alters what a service does, update its living description `specs/<service>.md` in the specs repository, on the task branch.
+11. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code.
+12. Commit in small Conventional Commits, in each repository on its task branch. Do not push and do not open the pull request: review comes first.
+13. Finish with a report: each acceptance criterion, the test that proves it and the evidence you saw.";
 
 pub struct Implement;
 
@@ -52,5 +53,6 @@ mod tests {
         assert!(text.contains("Never take its report on trust"));
         assert!(text.contains("is not yours to change"));
         assert!(text.contains(".plan.md"));
+        assert!(text.find("Load the mutation skill") < text.find("Load the run_and_check skill"));
     }
 }

@@ -6,7 +6,7 @@ const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at
 2. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything.
 3. Write `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
    - What it is: one paragraph on what the service does and which services and queues it talks to.
-   - Run: build, unit tests and integration tests, one command each, and what they need running (a database, LocalStack, Docker).
+   - Run: build, unit tests and integration tests, one command each, and what they need running (a database, LocalStack, Docker); and mutation testing on given files (PIT, StrykerJS or the tool of the stack), with how long the whole base takes.
    - Automation: where the API scenarios live (JUnit) and the screen scenarios (Cypress), how to run each against an environment, and how a scenario is named after its test case.
    - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
    - Conventions: the branch is the task id, the integration branch and the release branch, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md` in the specs repository, the one at the root of the workspace when there is one).
