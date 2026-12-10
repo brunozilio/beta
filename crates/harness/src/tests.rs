@@ -1337,3 +1337,38 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
             .contains("\"suggest\":false")
     );
 }
+
+#[test]
+fn an_insight_is_kept_until_understood_and_its_switch_is_saved() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(!session.insightful());
+    world.done();
+    session.send("move sign-in behind the proxy", None).unwrap();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"learn: none\"}\n{\"done\":true}\n"]);
+    assert_eq!(session.insight(), Ok(None));
+    let said = "learn: The refresh call skips the proxy.\\ntag: Heads up\\nexplain:\\n**Refresh skips the proxy**\\nIt goes straight out.";
+    world.bench.answer(
+        200,
+        &[&format!("{{\"text\":\"{said}\"}}\n{{\"done\":true}}\n")],
+    );
+    let found = session.insight().unwrap().unwrap();
+    assert_eq!(found.tag, "Heads up");
+    assert_eq!(session.last_insight(), Some(&found));
+    assert_eq!(
+        session.understood().as_deref(),
+        Some("The refresh call skips the proxy.")
+    );
+    assert_eq!(session.last_insight(), None);
+    session.set_insightful(true).unwrap();
+    assert!(
+        world
+            .disk
+            .read(CONFIG)
+            .unwrap()
+            .contains("\"insights\":true")
+    );
+}
