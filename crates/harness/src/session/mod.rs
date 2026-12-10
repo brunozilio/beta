@@ -2,6 +2,7 @@ mod catalog;
 mod compaction;
 mod exchange;
 mod history;
+mod naming;
 mod parts;
 mod providers;
 mod room;

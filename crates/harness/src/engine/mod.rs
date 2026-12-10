@@ -70,6 +70,13 @@ impl Part {
     }
 }
 
+pub struct Quick<'a> {
+    pub tier: Option<&'a str>,
+    pub system: &'a str,
+    pub messages: Vec<Message>,
+    pub label: &'a str,
+}
+
 pub struct Engine<'a> {
     pub parts: &'a Parts,
     pub host: &'a Host<'a>,
@@ -102,10 +109,10 @@ impl Engine<'_> {
             .collect()
     }
 
-    pub(crate) fn model_for(&self, agent: &dyn Agent) -> (Option<&Model>, &str) {
+    pub(crate) fn model_for(&self, tier: Option<&str>) -> (Option<&Model>, &str) {
         let provider = self.provider.info().id;
         let routing = self.provider.routing();
-        let wanted = agent.tier().and_then(|tier| {
+        let wanted = tier.and_then(|tier| {
             let found = routing.tier_models.iter().find(|(name, _)| *name == tier);
             found.map(|(_, id)| *id)
         });
@@ -152,7 +159,7 @@ impl Engine<'_> {
             delegated: !main,
         };
         let system = crate::prompt::system(agent, self.mode(), &prompt);
-        let (model, model_id) = self.model_for(agent);
+        let (model, model_id) = self.model_for(agent.tier());
         let job = Job {
             link: Link {
                 provider: self.provider,
@@ -178,16 +185,27 @@ impl Engine<'_> {
     }
 
     pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
+        let quick = Quick {
+            tier: None,
+            system: crate::compact::SUMMARIZER,
+            messages: vec![user(vec![Block::Text(prompt.to_string())])],
+            label: "compact",
+        };
+        self.once(quick)
+    }
+
+    pub fn once(&self, quick: Quick) -> Result<String, Refusal> {
         let ctx = ctx(self.host, &self.settings);
+        let (model, model_id) = self.model_for(quick.tier);
         let link = Link {
             provider: self.provider,
             ctx: &ctx,
-            model: self.model,
+            model,
         };
         let turn = Turn {
-            model: self.model_id.to_string(),
-            system: crate::compact::SUMMARIZER.to_string(),
-            messages: vec![user(vec![Block::Text(prompt.to_string())])],
+            model: model_id.to_string(),
+            system: quick.system.to_string(),
+            messages: quick.messages,
             tools: Vec::new(),
             effort: self.effort.to_string(),
             max_tokens: MAX_TOKENS,
@@ -197,7 +215,7 @@ impl Engine<'_> {
             }),
             conversation: String::new(),
         };
-        let quiet = Inner::new(self.host.front, "compact");
+        let quiet = Inner::new(self.host.front, quick.label);
         let reply = ask(&link, &self.config, &turn, &quiet)?;
         let texts = reply.blocks.iter().filter_map(|block| match block {
             Block::Text(text) => Some(text.as_str()),

@@ -937,3 +937,25 @@ fn a_failed_compaction_leaves_the_conversation_as_it_was() {
     assert!(session.compact("").is_err());
     assert_eq!(session.messages(), before);
 }
+
+#[test]
+fn a_conversation_is_named_by_the_model_or_by_the_person_and_listed_by_that_name() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.name(None).unwrap_err().contains("nothing to name"));
+    world.done();
+    session
+        .send("the kiro sign-in fails behind the proxy", None)
+        .unwrap();
+    world.bench.answer(
+        200,
+        &["{\"text\":\"{\\\"title\\\": \\\"Kiro sign-in proxy\\\"}\"}\n{\"done\":true}\n"],
+    );
+    assert_eq!(session.name(None).unwrap(), "Kiro sign-in proxy");
+    let asked = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(asked.contains("\"tools\":[]"), "{asked}");
+    assert_eq!(session.sessions()[0].title, "Kiro sign-in proxy");
+    session.name(Some("Proxy notes")).unwrap();
+    assert_eq!(session.sessions()[0].title, "Proxy notes");
+}
