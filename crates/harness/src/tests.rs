@@ -7,8 +7,9 @@ use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
     Agent, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event, Frame,
-    Guardrail, Kind, Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder,
-    Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
+    Guardrail, Kind, Mode, Model, Page, Past, Plan, PlanLimits, Platform, Provider, Refusal,
+    Refused, Reminder, Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool,
+    ToolCtx, Window,
 };
 use sdk::{Span, Tracer, Work};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -143,6 +144,34 @@ impl Provider for Listed {
 
     fn session(&self) -> Option<&dyn Renewal> {
         Lines.session()
+    }
+
+    fn plan_limits(&self) -> Option<&dyn PlanLimits> {
+        Some(self)
+    }
+}
+
+impl PlanLimits for Listed {
+    fn limits(&self, _ctx: &Ctx, _config: &Config) -> Option<Call> {
+        Some(Call {
+            url: "test://listed/usage".to_string(),
+            headers: Vec::new(),
+            body: None,
+        })
+    }
+
+    fn windows(&self, _ctx: &Ctx, value: &Value, _language: &str) -> Result<Plan, String> {
+        let used = value.get("week").and_then(Value::as_f64).ok_or("no week")?;
+        Ok(Plan {
+            plan: None,
+            windows: vec![Window {
+                id: "week".to_string(),
+                label: "Week".to_string(),
+                used_percent: used,
+                resets_at: None,
+                starts_at: None,
+            }],
+        })
     }
 }
 
@@ -1859,4 +1888,27 @@ fn calls_outside_a_message_start_their_own_trace() {
     assert_eq!(operation(named), "chat");
     assert!(named.parent.is_empty());
     assert_ne!(named.trace, kept[0].trace);
+}
+
+#[test]
+fn the_plan_limits_of_the_current_provider_are_read_or_their_refusal_is_named() {
+    let world = World::default();
+    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    world.shelf.configure(saved);
+    let host = world.host();
+    let session = Session::open(parts(), &host).unwrap();
+    world.bench.reply(200, r#"{"week":99.1}"#);
+    let plan = session.plan_limits().unwrap();
+    assert_eq!(plan.windows[0].used_percent, 99.1);
+    world.bench.reply(500, "down");
+    assert!(session.plan_limits().unwrap_err().contains("HTTP 500"));
+    let other = World::default();
+    let host = other.host();
+    let plain = ready(&host);
+    assert!(
+        plain
+            .plan_limits()
+            .unwrap_err()
+            .contains("does not report plan limits")
+    );
 }
