@@ -3,7 +3,7 @@ mod rank;
 mod render;
 
 use super::args;
-use super::walk::{looks_binary, walk};
+use super::walk::{looks_binary, readable};
 use declarations::Declaration;
 use json::Value;
 use json::schema::{Schema, optional};
@@ -105,9 +105,9 @@ fn terms(root: &str, focus: Option<&str>) -> Vec<String> {
 
 fn gather(ctx: &ToolCtx, folder: &str) -> Result<(Vec<Source>, Vec<String>), String> {
     let inside = format!("{}/", ctx.root.trim_end_matches('/'));
-    let mut paths: Vec<String> = walk(ctx.files, ctx.root, folder, MAX_DEPTH)?
+    let mut paths: Vec<String> = readable(ctx.files, ctx.root, folder, MAX_DEPTH)?
         .into_iter()
-        .filter(|entry| !entry.folder && declarations::supported(&entry.path))
+        .filter(|entry| declarations::supported(&entry.path))
         .map(|entry| entry.path)
         .collect();
     let mut notes = Vec::new();
@@ -221,6 +221,20 @@ mod tests {
         let out = RepoMap.run(&rig.ctx(), &args(r#"{"tokens":200}"#)).unwrap();
         assert!(out.len() <= 200 * CHARS_PER_TOKEN, "{}", out.len());
         assert!(out.contains("more files ranked lower"));
+    }
+
+    #[test]
+    fn files_that_hold_credentials_are_never_read() {
+        let rig = Rig::new()
+            .with_file("/work/app.py", "def handler():\n    pass\n")
+            .with_file("/work/deploy/signing.key", "def leaked():\n")
+            .with_file("/work/.aws/lambda.py", "def aws_secret():\n    pass\n");
+        let out = RepoMap.run(&rig.ctx(), &args("{}")).unwrap();
+        assert!(out.contains("def handler()"), "{out}");
+        assert!(
+            !out.contains("leaked") && !out.contains("aws_secret"),
+            "{out}"
+        );
     }
 
     #[test]
