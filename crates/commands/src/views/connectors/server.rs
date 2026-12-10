@@ -1,4 +1,4 @@
-use super::connect::connect;
+use super::connect::{Secret, connect};
 use super::listing::choose;
 use super::signin;
 use crate::app::App;
@@ -40,11 +40,11 @@ pub fn guided(app: &mut App) -> Result<(), String> {
         .console
         .choose("How the server authenticates", &[], &AUTHENTICATIONS)?;
     let url = addressed(&url);
-    let grant = match picked {
+    let secret = match picked {
         None => return Ok(()),
-        Some(0) => None,
+        Some(0) => Secret::Open,
         Some(1) => match app.console.secret(TOKEN)? {
-            Some(access) => Some(Grant {
+            Some(access) => Secret::Grant(Grant {
                 access,
                 ..Grant::default()
             }),
@@ -53,7 +53,7 @@ pub fn guided(app: &mut App) -> Result<(), String> {
         Some(2) => return signed(app, &named(&url), &url),
         Some(_) => return choose(app),
     };
-    connect(app, &named(&url), (&url, ""), grant)
+    connect(app, &named(&url), (&url, ""), secret)
 }
 
 pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
@@ -66,8 +66,8 @@ pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     });
     app.console.withdraw()?;
     match (finished?, grant) {
-        (true, Some(grant)) => connect(app, name, (&url, ""), Some(grant?)),
-        _ => app.console.brief("Sign-in cancelled."),
+        (true, Some(grant)) => connect(app, name, (&url, ""), Secret::Grant(grant?)),
+        _ => Ok(()),
     }
 }
 

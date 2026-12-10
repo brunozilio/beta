@@ -1,13 +1,43 @@
 use super::catalog;
 use super::listing::{offered, summary};
-use super::preset::address_title;
 use super::server::addressed;
 use super::{USAGE, save, text};
 use crate::app::App;
 use builtin::tools::connector::grant::{self, Grant};
+use builtin::tools::connector::kept::{self, Kept, Values};
 use builtin::tools::connector::{self, Service};
 use json::Value;
 use sdk::ports::Environment;
+
+pub enum Secret {
+    Open,
+    Grant(Grant),
+    Kept(Values),
+}
+
+impl Secret {
+    fn auth(&self) -> Option<&'static str> {
+        match self {
+            Secret::Open => None,
+            Secret::Grant(_) => Some("grant"),
+            Secret::Kept(_) => Some("kept"),
+        }
+    }
+
+    fn grant(&self) -> Option<Grant> {
+        match self {
+            Secret::Grant(grant) => Some(grant.clone()),
+            _ => None,
+        }
+    }
+
+    fn values(&self) -> Values {
+        match self {
+            Secret::Kept(values) => values.clone(),
+            _ => Vec::new(),
+        }
+    }
+}
 
 fn entry(
     name: &str,
@@ -41,7 +71,8 @@ fn entry(
         return Ok(entry.into_iter().map(owned).collect());
     };
     let signed = !preset.scheme.is_empty();
-    if signed || env.var(preset.user).is_some() {
+    let user = env.var(preset.user).is_some_and(|user| !user.is_empty());
+    if signed || user {
         entry.push(("user", preset.user));
     }
     let given = [("header", preset.header), ("scheme", preset.scheme)];
@@ -56,7 +87,7 @@ fn entry(
 }
 
 pub fn add(app: &mut App, name: &str, url: &str, token: &str) -> Result<(), String> {
-    connect(app, name, (url, token), None)
+    connect(app, name, (url, token), Secret::Open)
 }
 
 fn reached(app: &App, name: &str, probe: &Service) -> Result<(String, Option<String>), String> {
@@ -72,7 +103,15 @@ fn reached(app: &App, name: &str, probe: &Service) -> Result<(String, Option<Str
         random: app.host.random,
     };
     connector::reach(&wire, probe, preset.probe).map_err(|why| {
-        format!("{name} did not accept the call ({why}); check the address and the token variable")
+        let refused = ["answered 401", "answered 403"]
+            .iter()
+            .any(|code| why.contains(code));
+        match refused {
+            true => format!(
+                "{name} did not accept the credentials; check them and connect again. {why}"
+            ),
+            false => format!("{name} did not answer: {why}"),
+        }
     })?;
     let said =
         format!("Connected {name}. The agent reaches it with connector_get and connector_post.");
@@ -83,7 +122,7 @@ pub fn connect(
     app: &mut App,
     name: &str,
     (url, token): (&str, &str),
-    grant: Option<Grant>,
+    secret: Secret,
 ) -> Result<(), String> {
     let host = app.host;
     let plain =
@@ -94,25 +133,24 @@ pub fn connect(
                 .to_string(),
         );
     }
-    let asked = match catalog::find(name) {
-        Some(preset) if url.is_empty() && preset.url.is_empty() => {
-            app.console.text(&address_title(preset))?
-        }
-        _ => None,
+    let env = Kept {
+        env: host.env,
+        values: secret.values(),
     };
-    let url = addressed(asked.as_deref().unwrap_or(url));
-    let mut entry = entry(name, &url, token, host.env)?;
-    if grant.is_some() {
-        entry.push(("auth".to_string(), text("grant")));
-    }
-    let mut probe = connector::service(&Value::Object(entry.clone()), host.env)?;
-    probe.grant = grant.clone();
+    let mut entry = entry(name, &addressed(url), token, &env)?;
+    let auth = secret.auth().map(|auth| ("auth".to_string(), text(auth)));
+    entry.extend(auth);
+    let mut probe = connector::service(&Value::Object(entry.clone()), &env)?;
+    probe.grant = secret.grant();
     let (said, about) = reached(app, name, &probe)?;
     entry.extend(about.map(|about| ("about".to_string(), text(&about))));
     let entry = Value::Object(entry);
-    let mut service = connector::service(&entry, host.env)?;
-    service.grant = grant;
-    grant::keep(host.vault, name, service.grant.as_ref())?;
+    let mut service = connector::service(&entry, &env)?;
+    service.grant = secret.grant();
+    match &secret {
+        Secret::Kept(values) => kept::keep(host.vault, name, values)?,
+        _ => grant::keep(host.vault, name, service.grant.as_ref())?,
+    }
     save(app, entry, service)?;
-    app.console.notice(&said)
+    app.console.brief(&said)
 }

@@ -1,6 +1,7 @@
 use super::veracode::keys;
 use super::{Kind, Service, field};
 use crate::tools::connector::grant;
+use crate::tools::connector::kept::{self, Kept};
 use json::Value;
 use sdk::ports::{Environment, Vault};
 
@@ -12,14 +13,18 @@ fn named(name: &str) -> bool {
     !name.is_empty() && name.chars().all(plain)
 }
 
+pub fn missing(name: &str) -> String {
+    format!(
+        "{name} is not known; connect the service again with /tools, or set the {name} variable"
+    )
+}
+
 fn headers(value: &Value, env: &dyn Environment) -> Result<Vec<(String, String)>, String> {
     let read = |key: &str| match field(value, key) {
         "" => Ok(None),
         name => match env.var(name) {
             Some(found) => Ok(Some(found)),
-            None => Err(format!(
-                "the {name} variable is not set; set it and start again"
-            )),
+            None => Err(missing(name)),
         },
     };
     let mut extra = Vec::new();
@@ -28,9 +33,7 @@ fn headers(value: &Value, env: &dyn Environment) -> Result<Vec<(String, String)>
         let given = given.as_str().unwrap_or("");
         let sent = match given.strip_prefix('$') {
             None => given.to_string(),
-            Some(name) => env
-                .var(name)
-                .ok_or_else(|| format!("the {name} variable is not set; set it and start again"))?,
+            Some(name) => env.var(name).ok_or_else(|| missing(name))?,
         };
         extra.push((name.clone(), sent));
     }
@@ -114,7 +117,13 @@ pub fn load(
         Some(_) => return Err("the `connectors` setting must be a list; fix it".to_string()),
     };
     let services = listed.iter().map(|each| {
-        let mut service = service(each, env)?;
+        let mut service = match field(each, "auth") {
+            "kept" => {
+                let values = kept::of(vault, field(each, "name"))?;
+                service(each, &Kept { env, values })?
+            }
+            _ => service(each, env)?,
+        };
         if service.signs_in {
             service.grant = grant::of(vault, &service.name)?;
         }
@@ -127,8 +136,36 @@ pub fn load(
 
 #[cfg(test)]
 mod tests {
+    use crate::tools::connector::kept;
     use crate::tools::connector::testing::{CONFIG, loaded, signed_tools};
-    use testkit::{Rig, args};
+    use testkit::{Memory, Rig, Shelf, args};
+
+    #[test]
+    fn a_kept_entry_signs_with_what_was_typed_and_a_missing_value_says_to_connect_again() {
+        let vault = Shelf::default();
+        let typed = [("JIRA_USER", "bot@corp.test"), ("JIRA_TOKEN", "typed")];
+        let typed: Vec<(String, String)> = typed
+            .iter()
+            .map(|(key, value)| (key.to_string(), value.to_string()))
+            .collect();
+        kept::keep(&vault, "jira", &typed).unwrap();
+        let config = json::parse(
+            r#"{"connectors":[
+            {"name":"jira","url":"https://api.atlassian.com/ex/jira/a1","token":"JIRA_TOKEN","user":"JIRA_USER","auth":"kept"},
+            {"name":"datadog","url":"https://api.datadoghq.com","token":"DD_API_KEY","header":"DD-API-KEY",
+             "headers":{"DD-APPLICATION-KEY":"$DD_APP_KEY"},"auth":"kept"}]}"#,
+        )
+        .unwrap();
+        let services = super::load(&config, &Memory::default(), &vault).unwrap();
+        let basic = encoding::base64::encode(b"bot@corp.test:typed");
+        let signed = vec![("Authorization".to_string(), format!("Basic {basic}"))];
+        assert_eq!(services[0].headers, Ok(signed));
+        let missing = services[1].headers.clone().unwrap_err();
+        assert!(
+            missing.contains("DD_APP_KEY") && missing.contains("/tools"),
+            "{missing}"
+        );
+    }
 
     #[test]
     fn each_service_is_signed_the_way_its_entry_says() {

@@ -91,7 +91,11 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains(r#""token":"BETA_TEST_TOKEN""#) && saved.contains("/testcases"));
     assert!(!saved.contains("figma"));
-    assert!(results[5].as_ref().unwrap_err().contains("did not accept"));
+    let failed = results[5].as_ref().unwrap_err();
+    assert!(
+        failed.contains("did not answer") && failed.contains("jira"),
+        "{failed}"
+    );
 }
 
 #[test]
