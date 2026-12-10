@@ -1,4 +1,5 @@
-use super::text::{clip, plural};
+use super::plural;
+use super::text::clip;
 use super::wrap::wrap;
 use super::{BRANCH, BRANCH_INDENT, BULLET, EXPAND_HINT, Theme};
 use json::Value;

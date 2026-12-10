@@ -1,6 +1,7 @@
-use super::App;
+use super::Repl;
 use crate::screen::{Announced, Screen};
 use builtin::tools::connector;
+use commands::App;
 use harness::{Host, Parts, Session};
 use sdk::Platform;
 use sdk::ports::{Files, Store};
@@ -52,7 +53,7 @@ pub fn environment(
     variables: Vec<(String, String)>,
 ) -> Result<Vec<(String, String)>, String> {
     let value = store.config()?.unwrap_or(json::Value::Null);
-    let withheld = crate::views::connectors::secrets();
+    let withheld = commands::views::connectors::secrets();
     builtin::tools::environment::passed(&value, &withheld, variables)
 }
 
@@ -99,7 +100,7 @@ pub fn run() -> Result<(), String> {
         home,
     };
     browser::configure(Path::new(&host.home));
-    let variable = crate::views::connectors::variable;
+    let variable = commands::views::connectors::variable;
     let config = format!("{}/config.json", host.home);
     let services = connector::Shared::new(connector::load(host.files, &config, &variable)?);
     let mut parts = parts(&services, &host);
@@ -108,9 +109,10 @@ pub fn run() -> Result<(), String> {
         browser::start();
     }
     let session = Session::open(parts, &host)?;
-    let mut app = App::new(ui, &screen, &host, (session, services), interactive);
-    app.welcome(&host.root)?;
-    app.repl()
+    let app = App::new(&screen, &host, (session, services), interactive);
+    let mut repl = Repl::new(ui, &screen, app);
+    repl.welcome(&host.root)?;
+    repl.repl()
 }
 
 #[cfg(test)]

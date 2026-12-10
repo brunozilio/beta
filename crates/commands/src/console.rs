@@ -1,0 +1,99 @@
+use harness::Usage;
+use sdk::ports::Callback;
+use std::collections::VecDeque;
+use std::sync::atomic::AtomicUsize;
+
+pub type Tab = (String, Vec<String>);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub description: String,
+}
+
+impl Entry {
+    pub fn new(name: &str, description: &str) -> Entry {
+        Entry {
+            name: name.to_string(),
+            description: description.to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seen {
+    Picked(usize),
+    Closed,
+    Changed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Dim,
+    Bold,
+}
+
+pub trait Console {
+    fn signing(
+        &self,
+        title: &str,
+        callback: &dyn Callback,
+        work: &mut (dyn FnMut() + Send),
+    ) -> Result<bool, String>;
+
+    fn notice(&self, text: &str) -> Result<(), String>;
+
+    fn notice_for_now(&self, text: &str) -> Result<(), String>;
+
+    fn brief(&self, text: &str) -> Result<(), String>;
+
+    fn withdraw(&self) -> Result<(), String>;
+
+    fn print(&self, text: &str) -> Result<(), String>;
+
+    fn clear(&self) -> Result<(), String>;
+
+    fn tone(&self, tone: Tone, text: &str) -> String;
+
+    fn choose(&self, title: &str, body: &[&str], choices: &[&str])
+    -> Result<Option<usize>, String>;
+
+    fn pick(&self, title: &str, choices: &[&str]) -> Result<Option<usize>, String>;
+
+    fn watch(
+        &self,
+        title: &str,
+        body: &[&str],
+        choices: &[&str],
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Seen, String>;
+
+    fn text(&self, title: &str) -> Result<Option<String>, String>;
+
+    fn secret(&self, title: &str) -> Result<Option<String>, String>;
+
+    fn tabs(&self, tabs: Vec<Tab>) -> Result<bool, String>;
+
+    fn slide(&self, title: &str, levels: &[&str], selected: usize)
+    -> Result<Option<usize>, String>;
+
+    fn fields(
+        &self,
+        title: &str,
+        fields: &[(&str, String)],
+        choices: &[&str],
+    ) -> Result<Option<usize>, String>;
+
+    fn gauge(&self, model: &str, usage: &Usage) -> Vec<String>;
+
+    fn menu(&self, entries: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>);
+
+    fn working(
+        &self,
+        queue: &mut VecDeque<String>,
+        mode: &AtomicUsize,
+        work: &mut dyn FnMut(),
+    ) -> Result<(), String>;
+
+    fn suggest(&self, next: &str) -> Result<(), String>;
+}

@@ -157,6 +157,10 @@ impl<W: Write> Terminal<W> {
     pub fn theme(&self) -> &Theme {
         &self.theme
     }
+
+    pub fn interactive(&self) -> bool {
+        self.interactive
+    }
 }
 
 impl<W: Write> Drop for Terminal<W> {

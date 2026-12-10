@@ -1,0 +1,22 @@
+[package]
+name = "commands"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "commands"
+path = "src/lib.rs"
+
+[dependencies]
+browser = { path = "../browser" }
+builtin = { path = "../.." }
+harness = { path = "../harness" }
+json = { path = "../json" }
+sdk = { path = "../sdk" }
+sys = { path = "../sys" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

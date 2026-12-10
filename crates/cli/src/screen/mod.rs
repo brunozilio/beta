@@ -1,6 +1,8 @@
-pub mod panel;
+mod console;
+mod panel;
 mod signin;
 
+pub use console::POLL;
 pub use signin::{Announced, Signing, signing};
 
 use json::Value;

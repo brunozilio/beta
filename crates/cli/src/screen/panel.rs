@@ -1,10 +1,5 @@
-use crate::app::App;
-use crate::commands::BACK;
-use crate::screen::lock;
-use std::io::Write;
 use ui::theme;
 
-const DISCONNECT: &str = "Disconnect";
 const LABEL: usize = 12;
 const EDGES: usize = 6;
 
@@ -22,22 +17,6 @@ pub fn body(fields: &[(&str, String)], columns: usize) -> Vec<String> {
         }
     }
     lines
-}
-
-pub fn disconnect<W: Write + Send>(
-    app: &App<W>,
-    title: &str,
-    fields: &[(&str, String)],
-) -> Result<bool, String> {
-    let mut term = lock(&app.ui);
-    let lines = body(fields, term.columns());
-    if !app.interactive {
-        drop(term);
-        app.screen.notice(&format!("{title}{}", lines.join("\n")))?;
-        return Ok(false);
-    }
-    let rows: Vec<&str> = lines.iter().map(String::as_str).collect();
-    Ok(term.choose(title, &rows, &[DISCONNECT, BACK])? == Some(0))
 }
 
 #[cfg(test)]

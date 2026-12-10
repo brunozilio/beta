@@ -5,9 +5,8 @@ mod connectors;
 mod mock;
 mod scenarios;
 
-use cli::app::App;
+use ::commands::{App, handle};
 use cli::app::startup::parts;
-use cli::commands::handle;
 use cli::screen::Screen;
 use harness::{Host, Session};
 use mock::{Mock, Offline};
@@ -60,18 +59,9 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
     })
 }
 
-fn with_app<T>(
-    world: &World,
-    mode: usize,
-    model: bool,
-    act: impl FnOnce(&mut App<'_, Sink>) -> T,
-) -> T {
-    let ui = Arc::new(Mutex::new(Terminal::new(
-        world.sink.clone(),
-        Vec::new(),
-        false,
-    )));
-    let screen = Screen::new(Arc::clone(&ui));
+fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut App<'_>) -> T) -> T {
+    let terminal = Terminal::new(world.sink.clone(), Vec::new(), false);
+    let screen = Screen::new(Arc::new(Mutex::new(terminal)));
     let http = Offline {
         real: &world.bench,
         pace: Duration::ZERO,
@@ -106,7 +96,7 @@ fn with_app<T>(
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let mut app = App::new(ui, &screen, &host, (session, services), false);
+    let mut app = App::new(&screen, &host, (session, services), false);
     app.session.mode().store(mode, Ordering::SeqCst);
     act(&mut app)
 }
