@@ -18,11 +18,11 @@ pub(super) fn suggestion_of(reply: &str) -> Option<String> {
 
 impl Session<'_> {
     pub fn suggesting(&self) -> bool {
-        !self.saved.unsuggested
+        self.saved.suggest
     }
 
     pub fn set_suggesting(&mut self, on: bool) -> Result<(), String> {
-        self.saved.unsuggested = !on;
+        self.saved.suggest = on;
         self.save()
     }
 

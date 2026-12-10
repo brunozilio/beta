@@ -1426,6 +1426,8 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
+    assert!(!session.suggesting());
+    session.set_suggesting(true).unwrap();
     assert!(session.suggesting());
     assert_eq!(session.suggest(), Ok(None));
     world.done();
@@ -1441,6 +1443,15 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
     session.set_suggesting(false).unwrap();
     assert!(!session.suggesting());
     assert!(world.shelf.saved().contains("\"suggest\":false"));
+}
+
+#[test]
+fn suggestions_start_off_and_a_saved_choice_to_have_them_is_honoured() {
+    let world = World::default();
+    let host = world.host();
+    assert!(!Session::open(parts(), &host).unwrap().suggesting());
+    world.shelf.configure("{\"suggest\":true}");
+    assert!(Session::open(parts(), &host).unwrap().suggesting());
 }
 
 #[test]

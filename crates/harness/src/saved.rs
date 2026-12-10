@@ -13,7 +13,7 @@ pub struct Saved {
     pub large_model: String,
     pub advisor: bool,
     pub insights: bool,
-    pub unsuggested: bool,
+    pub suggest: bool,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     settings: Option<Value>,
@@ -47,7 +47,7 @@ impl Saved {
             large_model: text(&value, "large_model").to_string(),
             advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
-            unsuggested: matches!(value.get("suggest"), Some(Value::Bool(false))),
+            suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
             providers: providers(&value),
             hooks: hooks::parse(raw_hooks.as_ref())
                 .map_err(|error| format!("the hooks in the configuration: {error}"))?,
@@ -69,7 +69,7 @@ impl Saved {
             ("large_model", string(&self.large_model)),
             ("advisor", Value::Bool(self.advisor)),
             ("insights", Value::Bool(self.insights)),
-            ("suggest", Value::Bool(!self.unsuggested)),
+            ("suggest", Value::Bool(self.suggest)),
             ("providers", Value::Object(providers.collect())),
             (
                 "settings",
