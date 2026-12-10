@@ -482,6 +482,10 @@ impl Provider for Lines {
             ),
             ("tools".to_string(), Value::Array(tools)),
             ("model".to_string(), Value::String(input.turn.model.clone())),
+            (
+                "system".to_string(),
+                Value::String(input.turn.system.clone()),
+            ),
         ]);
         Ok(Request {
             url: format!("{}/turn", input.base),

@@ -75,12 +75,18 @@ pub struct Prompt<'a> {
     pub helpers: &'a [Box<dyn Agent>],
     pub skills: &'a [Box<dyn Skill>],
     pub delegated: bool,
+    pub style: &'a str,
 }
 
 pub fn system(agent: &dyn Agent, mode: &dyn Mode, prompt: &Prompt) -> String {
     format!(
-        "{}{}{}{}{}",
+        "{}{}{}{}{}{}",
         base(agent, mode, prompt.root),
+        if prompt.style.is_empty() {
+            String::new()
+        } else {
+            format!("\n\n{}", prompt.style)
+        },
         prompt.rules,
         self::helpers(prompt.helpers),
         self::skills(prompt.skills),
@@ -149,6 +155,7 @@ mod tests {
             helpers: &[],
             skills: &[],
             delegated: false,
+            style: "",
         };
         assert!(!system(&agent, &mode, &prompt).contains(DELEGATED));
         prompt.delegated = true;
