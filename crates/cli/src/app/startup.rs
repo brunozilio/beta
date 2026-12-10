@@ -40,7 +40,10 @@ pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
         agents: builtin::agents::all(),
         skills: builtin::skills::all(),
         modes: builtin::modes::all(),
-        guardrails: builtin::hooks::guardrails::all(checkouts(host.files, &host.root)),
+        guardrails: builtin::hooks::guardrails::all(
+            checkouts(host.files, &host.root),
+            &host.env.var("HOME").unwrap_or_default(),
+        ),
         reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
