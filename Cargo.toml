@@ -28,7 +28,7 @@ cognitive_complexity = "warn"
 excessive_nesting = "warn"
 
 [package]
-name = "beta"
+name = "builtin"
 version.workspace = true
 edition.workspace = true
 
@@ -36,23 +36,16 @@ edition.workspace = true
 name = "builtin"
 path = "src/lib.rs"
 
-[[bin]]
-name = "beta"
-path = "src/main.rs"
-
 [dependencies]
-browser = { path = "crates/browser" }
 encoding = { path = "crates/encoding" }
-harness = { path = "crates/harness" }
 json = { path = "crates/json" }
-local = { path = "crates/local" }
 sdk = { path = "crates/sdk" }
 sys = { path = "crates/sys" }
 toml = { path = "crates/toml" }
-ui = { path = "crates/ui" }
 
 [dev-dependencies]
 testkit = { path = "crates/testkit" }
+ui = { path = "crates/ui" }
 
 [lints]
 workspace = true

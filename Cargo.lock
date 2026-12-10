@@ -3,22 +3,6 @@
 version = 4
 
 [[package]]
-name = "beta"
-version = "0.1.0"
-dependencies = [
- "browser",
- "encoding",
- "harness",
- "json",
- "local",
- "sdk",
- "sys",
- "testkit",
- "toml",
- "ui",
-]
-
-[[package]]
 name = "browser"
 version = "0.1.0"
 dependencies = [
@@ -28,6 +12,34 @@ dependencies = [
  "sdk",
  "sys",
  "ws",
+]
+
+[[package]]
+name = "builtin"
+version = "0.1.0"
+dependencies = [
+ "encoding",
+ "json",
+ "sdk",
+ "sys",
+ "testkit",
+ "toml",
+ "ui",
+]
+
+[[package]]
+name = "cli"
+version = "0.1.0"
+dependencies = [
+ "browser",
+ "builtin",
+ "harness",
+ "json",
+ "local",
+ "sdk",
+ "sys",
+ "testkit",
+ "ui",
 ]
 
 [[package]]

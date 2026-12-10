@@ -1,5 +1,5 @@
 use super::{World, all_ok, played, with_app};
-use crate::commands::handle;
+use cli::commands::handle;
 use sdk::ports::Files;
 
 #[test]
@@ -132,10 +132,10 @@ fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
         "/model x",
         "/effort low",
     ] {
-        assert!(crate::commands::quiet(input), "{input}");
+        assert!(cli::commands::quiet(input), "{input}");
     }
     for input in ["/context", "/status", "hello /model", "/models", "/login"] {
-        assert!(!crate::commands::quiet(input), "{input}");
+        assert!(!cli::commands::quiet(input), "{input}");
     }
 }
 

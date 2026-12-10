@@ -1,5 +1,5 @@
 use super::{BYPASS, NOTES, World, all_ok, opened, played};
-use crate::app::startup::checkouts;
+use cli::app::startup::checkouts;
 use sdk::ports::Files;
 
 #[test]
