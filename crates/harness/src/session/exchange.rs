@@ -43,6 +43,7 @@ impl<'a> Session<'a> {
             settings: self.saved.settings(id, provider.settings()),
             model: self.models.iter().find(|model| model.id == chosen),
             model_id,
+            models: &self.models,
             effort: effort_of(&self.saved),
             conversation: &self.id,
             hooks: &self.saved.hooks,

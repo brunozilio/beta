@@ -6,7 +6,7 @@ use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
     Agent, Attempt, Block, Call, Config, Ctx, Decision, EncodeInput, Event, Frame, Guardrail, Kind,
-    Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder, Request,
+    Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder, Request, Routing,
     Session as Renewal, Setting, Skill, State, Tool, ToolCtx,
 };
 use std::sync::atomic::Ordering;
@@ -116,9 +116,19 @@ impl Provider for Listed {
 
     fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
         Ok(Page {
-            models: vec![Model::new("listed", "m1", "m1")],
+            models: vec![
+                Model::new("listed", "m1", "m1"),
+                Model::new("listed", "m2", "m2"),
+            ],
             next: None,
         })
+    }
+
+    fn routing(&self) -> Routing {
+        Routing {
+            tier_models: vec![("small", "m2")],
+            ..Routing::default()
+        }
     }
 
     fn session(&self) -> Option<&dyn Renewal> {
@@ -159,6 +169,10 @@ impl Agent for Scout {
 
     fn tools(&self) -> Option<&'static [&'static str]> {
         Some(&["look", "note"])
+    }
+
+    fn tier(&self) -> Option<&'static str> {
+        Some("small")
     }
 
     fn read_only(&self) -> bool {
@@ -428,6 +442,31 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     );
     let inner = &world.bench.requests()[1];
     assert!(inner.contains("\"look\"") && !inner.contains("\"agent\""));
+    assert!(inner.contains("\"model\":\"m1\""), "{inner}");
+}
+
+#[test]
+fn an_agent_with_a_tier_runs_on_the_model_its_provider_lists_for_it() {
+    let world = World::default();
+    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    world.disk.write(CONFIG, saved).unwrap();
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    world.bench.reply(200, "{}");
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("check", None).unwrap();
+    let requests = world.bench.requests();
+    let turns: Vec<&String> = requests
+        .iter()
+        .filter(|r| r.contains("\"tools\""))
+        .collect();
+    assert!(turns[0].contains("\"model\":\"m1\""), "{}", turns[0]);
+    assert!(turns[1].contains("\"model\":\"m2\""), "{}", turns[1]);
 }
 
 #[test]
