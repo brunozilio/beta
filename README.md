@@ -82,6 +82,16 @@ Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector
 
 O agente tem três ferramentas: `connector_get`, que só lê (lista os conectores, lista as ferramentas de um servidor MCP, ou faz um GET num serviço REST), `connector_post`, que cria ou altera num serviço REST, e `connector_call`, que roda uma ferramenta de um servidor MCP. As duas últimas passam pelo modo de permissão como qualquer mudança. Num serviço REST o caminho é sempre relativo ao serviço, e num servidor MCP a chamada vai sempre para o endereço do conector: o agente não consegue apontar a credencial para outro lugar.
 
+## Browser
+
+O agente pode usar o seu Chrome para validar uma mudança de tela como uma pessoa faria: abrir a página, seguir os passos do cenário, ler a página, o console e a rede, e tirar screenshots. Ele trabalha num grupo de abas próprio, com os seus logins.
+
+1. Rode `/browser`. Ele grava a extensão em `~/.beta/browser/extension` e mostra o caminho.
+2. No Chrome, abra `chrome://extensions`, ligue o modo de desenvolvedor, clique em "Load unpacked" e escolha essa pasta.
+3. Abra o `beta` de novo: as ferramentas de browser entram a partir da próxima sessão. `/browser` mostra os browsers conectados.
+
+Ler uma página e tirar screenshot não pedem aprovação; clicar, digitar, navegar e rodar script passam pelo modo de permissão. As skills `run_and_check` e `validate` usam o browser quando ele está disponível.
+
 ## Configuração dos provedores
 
 O [config.toml](config.toml) na raiz guarda os valores de que cada provedor parte: client id do OAuth, endereços, portas, versões e escopos, uma tabela por provedor. Ele é embutido no programa na compilação, então mudar um valor ali vale a partir do próximo `make run`.

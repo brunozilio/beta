@@ -6,6 +6,7 @@ version = 4
 name = "beta"
 version = "0.1.0"
 dependencies = [
+ "browser",
  "encoding",
  "guardrails",
  "harness",
@@ -16,6 +17,18 @@ dependencies = [
  "sys",
  "testkit",
  "ui",
+]
+
+[[package]]
+name = "browser"
+version = "0.1.0"
+dependencies = [
+ "encoding",
+ "httpd",
+ "json",
+ "sdk",
+ "sys",
+ "ws",
 ]
 
 [[package]]
@@ -40,6 +53,10 @@ dependencies = [
  "sdk",
  "testkit",
 ]
+
+[[package]]
+name = "httpd"
+version = "0.1.0"
 
 [[package]]
 name = "json"
@@ -104,4 +121,11 @@ dependencies = [
  "encoding",
  "json",
  "sys",
+]
+
+[[package]]
+name = "ws"
+version = "0.1.0"
+dependencies = [
+ "encoding",
 ]

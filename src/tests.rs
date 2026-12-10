@@ -460,3 +460,10 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
     assert!(saved.contains(r#""token":"PATH""#) && saved.contains("/testcases"));
     assert!(!saved.contains("figma"));
 }
+
+#[test]
+fn browser_without_a_settings_folder_says_so_instead_of_writing_anywhere() {
+    let world = World::default();
+    let results = played(&world, 0, &["/browser"]);
+    assert!(results[0].as_ref().unwrap_err().contains("settings folder"));
+}

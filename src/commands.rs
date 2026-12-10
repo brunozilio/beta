@@ -8,7 +8,7 @@ use ui::theme;
 const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
-pub const COMMANDS: [(&str, &str); 14] = [
+pub const COMMANDS: [(&str, &str); 15] = [
     ("help", "list the commands"),
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
@@ -27,6 +27,10 @@ pub const COMMANDS: [(&str, &str); 14] = [
     (
         "connector",
         "list the connected services and connect a known service or an MCP server: /connector add <name> [url] [TOKEN_VARIABLE]",
+    ),
+    (
+        "browser",
+        "install the Chrome extension and show the connected browsers",
     ),
     ("resume", "continue an earlier conversation"),
     ("skills", "list the skills"),
@@ -70,6 +74,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "login" => login(app, args),
         "logout" => logout(app, args),
         "connector" => connectors::handle(app, args),
+        "browser" => app.screen.notice(&browser::status()?),
         "resume" => resume(app, args),
         "skills" => table(app, &app.session.skills()),
         "btw" if args.is_empty() => Err("ask something: /btw <question>".to_string()),
