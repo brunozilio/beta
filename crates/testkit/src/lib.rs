@@ -24,7 +24,7 @@ use sdk::{
 };
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 const UNUSED: &str = "this test does not use that port";
@@ -153,10 +153,15 @@ pub struct Bench {
     replies: Mutex<VecDeque<(u16, String)>>,
     requests: Mutex<Vec<String>>,
     slept: AtomicU64,
+    now: AtomicI64,
     settings: Settings,
 }
 
 impl Bench {
+    pub fn at(&self, ms: i64) {
+        self.now.store(ms, Ordering::SeqCst);
+    }
+
     pub fn ctx(&self) -> Ctx<'_> {
         const PLATFORM: &Platform = &Platform {
             os: String::new(),
@@ -226,7 +231,7 @@ impl Http for Bench {
 
 impl Clock for Bench {
     fn now_ms(&self) -> i64 {
-        0
+        self.now.load(Ordering::SeqCst)
     }
 
     fn sleep(&self, seconds: u64) {

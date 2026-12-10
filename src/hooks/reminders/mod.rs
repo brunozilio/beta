@@ -3,6 +3,7 @@ mod context;
 mod diagnostics;
 mod files;
 mod long;
+mod monitor;
 mod rules;
 #[cfg(test)]
 mod testing;
@@ -15,6 +16,7 @@ use context::Context;
 use diagnostics::Diagnostics;
 use files::Changed;
 use long::Long;
+pub use monitor::Monitor;
 use rules::Rules;
 use sdk::{Platform, Reminder};
 use std::sync::{Mutex, MutexGuard, PoisonError};

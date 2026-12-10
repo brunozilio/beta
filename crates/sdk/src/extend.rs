@@ -109,4 +109,8 @@ pub trait Reminder: Send + Sync {
     fn stopping(&self, _ctx: &ToolCtx, _answer: &str) -> Option<String> {
         None
     }
+
+    fn waiting(&self, _ctx: &ToolCtx) -> bool {
+        false
+    }
 }
