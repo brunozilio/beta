@@ -73,8 +73,9 @@ impl Control for Rules<'_> {
         let main = self.main;
         let said = main.then(|| self.hooked(&past, text)).flatten();
         let reminded = engine.remind(|reminder, ctx| reminder.after(ctx, &past, main));
+        let letters = if main { engine.letters() } else { Vec::new() };
         engine.gate.borrow_mut().record(past);
-        let notes: Vec<String> = said.into_iter().chain(reminded).collect();
+        let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
     }
 

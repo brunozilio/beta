@@ -1,20 +1,27 @@
 mod agent_tool;
+mod agents_tool;
 mod hooked;
 mod inner;
+mod message_tool;
 mod rules;
 mod skill_tool;
+mod threads;
 
 pub use inner::Inner;
+pub use threads::Threads;
 
 use crate::gate::Gate;
 use crate::hooks::Hook;
+use crate::mail::Mail;
 use crate::session::{Host, Parts};
 use agent_tool::AgentTool;
+use agents_tool::AgentsTool;
+use message_tool::MessageTool;
 use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
 use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
-    Reminder, Role, Settings, Style, ToolCtx, Turn,
+    Reminder, Role, Settings, Show, Style, Tool, ToolCtx, Turn,
 };
 use skill_tool::SkillTool;
 use std::cell::RefCell;
@@ -92,6 +99,44 @@ pub struct Engine<'a> {
     pub gate: &'a RefCell<Gate>,
     pub mode: &'a AtomicUsize,
     pub config: RefCell<Config>,
+    pub threads: &'a RefCell<Threads>,
+}
+
+struct Kit<'e> {
+    helper: AgentTool<'e>,
+    message: MessageTool<'e>,
+    agents: AgentsTool<'e>,
+    skill: SkillTool<'e>,
+}
+
+impl<'e> Kit<'e> {
+    fn new(engine: &'e Engine<'e>) -> Self {
+        Kit {
+            helper: AgentTool { engine },
+            message: MessageTool { engine },
+            agents: AgentsTool { engine },
+            skill: SkillTool {
+                parts: engine.parts,
+            },
+        }
+    }
+
+    fn add<'k>(&'k self, tools: &mut Vec<&'k dyn Tool>, part: Part, engine: &Engine) {
+        if part == Part::Aside {
+            tools.clear();
+            return;
+        }
+        if part == Part::Main {
+            if !engine.parts.helpers().is_empty() {
+                tools.push(&self.helper);
+            }
+            tools.push(&self.message);
+            tools.push(&self.agents);
+        }
+        if !engine.parts.skills.is_empty() {
+            tools.push(&self.skill);
+        }
+    }
 }
 
 impl Engine<'_> {
@@ -108,6 +153,24 @@ impl Engine<'_> {
         reminders
             .filter_map(|reminder| each(reminder.as_ref(), &ctx))
             .collect()
+    }
+
+    pub(crate) fn mail(&self) -> Mail<'_> {
+        Mail {
+            files: self.host.files,
+            home: &self.host.home,
+        }
+    }
+
+    pub(crate) fn letters(&self) -> Vec<String> {
+        let letters = self.mail().take(self.conversation);
+        for letter in &letters {
+            self.host.front.show(&Show::Note(&format!(
+                "A message arrived from session {}",
+                letter.from
+            )));
+        }
+        letters.iter().map(|letter| letter.note()).collect()
     }
 
     pub(crate) fn model_for(&self, tier: Option<&str>) -> (Option<&Model>, &str) {
@@ -139,18 +202,10 @@ impl Engine<'_> {
         let host = self.host;
         let ctx = ctx(host, &self.settings);
         let tool_ctx = tool_ctx(host, front);
-        let (helper, skill) = (AgentTool { engine: self }, SkillTool { parts: self.parts });
+        let kit = Kit::new(self);
         let mut tools = self.parts.offered(agent);
-        if part == Part::Aside {
-            tools.clear();
-        }
+        kit.add(&mut tools, part, self);
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
-        if !helpers.is_empty() {
-            tools.push(&helper);
-        }
-        if !self.parts.skills.is_empty() && part != Part::Aside {
-            tools.push(&skill);
-        }
         let rules = crate::prompt::rules(host.files, &host.root);
         let prompt = crate::prompt::Prompt {
             root: &host.root,

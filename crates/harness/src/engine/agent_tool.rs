@@ -1,8 +1,8 @@
-use super::{Engine, Inner, Part, user};
+use super::Engine;
 use json::Value;
 use json::schema::{Schema, required};
 use sdk::tool::text;
-use sdk::{Block, Show, Tool, ToolCtx};
+use sdk::{Tool, ToolCtx};
 
 pub struct AgentTool<'a> {
     pub engine: &'a Engine<'a>,
@@ -15,7 +15,8 @@ impl Tool for AgentTool<'_> {
 
     fn description(&self) -> &'static str {
         "Hands a task to another agent, which works on its own and reports back. \
-         It starts with no memory of this conversation, so the prompt must carry everything it needs."
+         It starts with no memory of this conversation, so the prompt must carry everything it needs. \
+         The report ends with the agent's id; send_message to that id continues it with what it already knows."
     }
 
     fn schema(&self) -> Schema {
@@ -44,35 +45,10 @@ impl Tool for AgentTool<'_> {
 
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
         let (name, label) = (text(args, "agent")?, text(args, "label")?);
-        let helpers = self.engine.parts.helpers();
-        let agent = helpers
-            .iter()
-            .find(|agent| agent.name() == name)
-            .ok_or_else(|| {
-                let known: Vec<&str> = helpers.iter().map(|agent| agent.name()).collect();
-                format!(
-                    "there is no agent named {name}; use one of: {}",
-                    known.join(", ")
-                )
-            })?;
-        ctx.front.show(&Show::AgentStart {
-            agent: name,
-            label,
-            args,
-        });
-        let quiet = Inner::new(ctx.front, label);
-        let mut messages = vec![user(vec![Block::Text(text(args, "prompt")?.to_string())])];
-        let done = self
-            .engine
-            .work(agent.as_ref(), &quiet, &mut messages, Part::Helper);
-        let done = done
-            .map(|outcome| outcome.text)
-            .map_err(|refusal| refusal.message);
-        let (ok, said) = match &done {
-            Ok(said) => (true, said.as_str()),
-            Err(said) => (false, said.as_str()),
-        };
-        ctx.front.show(&Show::AgentDone { ok, text: said });
-        done
+        let prompt = text(args, "prompt")?;
+        let engine = self.engine;
+        let agent = engine.helper(name)?;
+        let thread = engine.threads.borrow_mut().open(agent.name(), label);
+        engine.talk(ctx.front, thread, prompt, args)
     }
 }

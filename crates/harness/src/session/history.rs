@@ -9,7 +9,7 @@ impl<'a> Session<'a> {
 
     pub fn resume(&mut self, id: &str) -> Result<(), String> {
         self.messages = self.log().load(id)?;
-        self.id = id.to_string();
+        self.rename(id.to_string());
         self.used = 0;
         self.parts.begin();
         Ok(())

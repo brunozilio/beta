@@ -4,6 +4,7 @@ mod engine;
 mod gate;
 mod hooks;
 mod log;
+mod mail;
 mod prompt;
 mod saved;
 mod session;
