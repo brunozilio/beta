@@ -1,30 +1,13 @@
 use sdk::ports::Shell;
+use sdk::price::day;
 use sdk::{Reminder, ToolCtx};
 
 const GIT_WAIT_MS: u64 = 10_000;
 const GIT_LINES: usize = 40;
-const DAY_MS: i64 = 86_400_000;
 
 pub struct Context {
     pub os: String,
     pub arch: String,
-}
-
-fn date(now_ms: i64) -> String {
-    let days = now_ms.div_euclid(DAY_MS) + 719_468;
-    let era = days.div_euclid(146_097);
-    let of_era = days - era * 146_097;
-    let year_of_era = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted = (5 * of_year + 2) / 153;
-    let day = of_year - (153 * shifted + 2) / 5 + 1;
-    let month = if shifted < 10 {
-        shifted + 3
-    } else {
-        shifted - 9
-    };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    format!("{year:04}-{month:02}-{day:02}")
 }
 
 fn git(shell: &dyn Shell, root: &str, command: &str) -> Option<String> {
@@ -37,7 +20,7 @@ impl Context {
     fn describe(&self, ctx: &ToolCtx) -> String {
         let mut text = format!(
             "Context of this session, gathered by the harness when it began:\n- Today is {}.\n- The workspace is {} on {} ({}).",
-            date(ctx.clock.now_ms()),
+            day(ctx.clock.now_ms()),
             ctx.root,
             self.os,
             self.arch
@@ -64,7 +47,7 @@ impl Reminder for Context {
 
 #[cfg(test)]
 mod tests {
-    use super::{Context, DAY_MS, date};
+    use super::Context;
     use crate::hooks::reminders::testing::Bed;
     use sdk::Reminder;
     use sdk::ports::Files;
@@ -74,14 +57,6 @@ mod tests {
             os: "macos".to_string(),
             arch: "aarch64".to_string(),
         }
-    }
-
-    #[test]
-    fn a_date_is_read_from_the_clock_in_utc() {
-        assert_eq!(date(0), "1970-01-01");
-        assert_eq!(date(1_700_000_000_123), "2023-11-14");
-        assert_eq!(date(951_782_400_000), "2000-02-29");
-        assert_eq!(date(-DAY_MS), "1969-12-31");
     }
 
     #[test]
