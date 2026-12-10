@@ -18,7 +18,7 @@ fn fingerprint(text: &str) -> u64 {
     })
 }
 
-fn absolute(root: &str, path: &str) -> String {
+pub(super) fn absolute(root: &str, path: &str) -> String {
     match path.starts_with('/') {
         true => path.to_string(),
         false => format!(
