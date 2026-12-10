@@ -10,10 +10,11 @@ impl<W: Write + Send> Command<W> for Exit {
     }
 
     fn description(&self) -> &'static str {
-        "leave"
+        "end the session and quit"
     }
 
-    fn run(&self, _app: &mut App<'_, W>, _args: &str) -> Result<(), String> {
+    fn run(&self, app: &mut App<'_, W>, _args: &str) -> Result<(), String> {
+        app.leaving = true;
         Ok(())
     }
 }
