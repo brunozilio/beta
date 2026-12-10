@@ -16,6 +16,7 @@ struct SessionView: View {
                     EmptySessionView(name: remote.computer.name, workspace: workspace)
                 } else {
                     TimelineView(timeline: timeline)
+                        .environment(\.stopAgent) { remote.stopAgent($0) }
                 }
                 bottomBar(maxCardHeight: geometry.size.height * 0.45)
             }

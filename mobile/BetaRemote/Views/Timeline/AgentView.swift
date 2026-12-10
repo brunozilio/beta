@@ -1,9 +1,22 @@
 import SwiftUI
 
+private struct StopAgentKey: EnvironmentKey {
+    static let defaultValue: @MainActor (String) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    var stopAgent: @MainActor (String) -> Void {
+        get { self[StopAgentKey.self] }
+        set { self[StopAgentKey.self] = newValue }
+    }
+}
+
 struct AgentView: View {
     let run: AgentRun
     let running: Bool
+    @Environment(\.stopAgent) private var stopAgent
     @State private var showingPrompt = false
+    @State private var showingTranscript = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -13,6 +26,12 @@ struct AgentView: View {
             IOBox {
                 IORow(label: "IN", onExpand: { showingPrompt = true }) {
                     MonoText(text: run.prompt, lineLimit: 4)
+                }
+                if !run.entries.isEmpty {
+                    IODivider()
+                    IORow(label: "LOG", onExpand: { showingTranscript = true }) {
+                        MonoText(text: AgentTranscript.summary(of: run), lineLimit: 2, color: Theme.dim)
+                    }
                 }
             }
             if let outcome = run.outcome {
@@ -24,11 +43,19 @@ struct AgentView: View {
                         .font(Theme.small)
                         .foregroundStyle(Theme.dim)
                         .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Button("Stop") { stopAgent(run.id) }
+                        .font(Theme.small.weight(.medium))
+                        .foregroundStyle(Theme.failure)
+                        .buttonStyle(.plain)
                 }
             }
         }
         .sheet(isPresented: $showingPrompt) {
             ExpandedSheet(title: run.label) { MonoText(text: run.prompt) }
+        }
+        .sheet(isPresented: $showingTranscript) {
+            ExpandedSheet(title: run.label) { AgentTranscript(run: run) }
         }
     }
 

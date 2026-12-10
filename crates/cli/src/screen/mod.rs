@@ -201,6 +201,6 @@ impl<W: Write + Send> Front for Screen<W> {
     }
 
     fn stopped(&self, id: &str) -> bool {
-        lock(&self.halted).iter().any(|each| each == id)
+        lock(&self.halted).iter().any(|each| each == id) || self.remote.stopped(id)
     }
 }

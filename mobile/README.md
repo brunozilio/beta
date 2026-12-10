@@ -26,7 +26,8 @@ The link is `beta://remote?host=<ip>&port=<port>&key=<32 hex>&name=<computer nam
 One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401 and the app asks for a new scan.
 
 - Daemon to app: `sessions`, `started`, `closed`, `error`, plus the messages of the open session (`hello`, `event`, `busy`, `status`, `approve`, `ask`, `settled`), each carrying `session`. Messages for any other session are ignored.
-- App to daemon: `open`, `start`, `end`, `send`, `answer`, `reply`, `interrupt`.
+- App to daemon: `open`, `start`, `end`, `send`, `answer`, `reply`, `interrupt`, `stop_agent` (with the agent's `id`, stops that subagent alone).
+- A subagent's events (`agent_start`, `agent_step`, `agent_text`, `agent_result`, `agent_done`) carry its thread `id`; the app keeps each one's transcript, shows it from the agent's LOG row and offers Stop while it runs.
 
 The decoding lives in `BetaRemote/Model/ServerMessage.swift`, `SessionMessage.swift` and `Event.swift`, the encoding in `ClientMessage.swift`. `RemoteState` routes daemon messages and `Timeline` applies a session's messages to the items shown. Both are pure and unit-tested.
 

@@ -58,16 +58,32 @@ final class TimelineTests: XCTestCase {
         XCTAssertTrue(result.items.isEmpty)
     }
 
-    func testAgentStepsAndDoneUpdateTheRunningAgentWithThatLabel() {
+    func testAgentStepsAndDoneUpdateTheRunningAgentWithThatID() {
         let result = timeline([
-            .agentStart(agent: "explore", label: "map", prompt: "go"),
-            .agentStep(label: "map", step: "Grep", tokens: 120),
-            .agentDone(label: "map", ok: true, text: "report"),
+            .agentStart(id: "explore-1", agent: "explore", label: "map", prompt: "go"),
+            .agentStep(id: "explore-1", step: "Grep", tokens: 120),
+            .agentDone(id: "explore-1", ok: true, text: "report"),
         ])
         guard case .agent(let run) = result.items.first?.body else { return XCTFail("expected agent") }
         XCTAssertEqual(run.step, "Grep")
         XCTAssertEqual(run.tokens, 120)
         XCTAssertEqual(run.outcome, AgentOutcome(ok: true, text: "report"))
+    }
+
+    func testTwoAgentsWithOneLabelKeepTheirOwnTranscripts() {
+        let result = timeline([
+            .agentStart(id: "explore-1", agent: "explore", label: "map", prompt: "a"),
+            .agentStart(id: "explore-2", agent: "explore", label: "map", prompt: "b"),
+            .agentText(id: "explore-1", text: "Fo"),
+            .agentStep(id: "explore-2", step: "Grep", tokens: 5),
+            .agentText(id: "explore-1", text: "und"),
+            .agentResult(id: "explore-2", ok: false, text: "boom"),
+        ])
+        guard case .agent(let first) = result.items[0].body, case .agent(let second) = result.items[1].body else {
+            return XCTFail("expected two agents")
+        }
+        XCTAssertEqual(first.entries, [.text("Found")])
+        XCTAssertEqual(second.entries, [.step("Grep"), .result(ok: false, text: "boom")])
     }
 
     func testHelloReplacesTheTimelineAndPendingPrompts() {

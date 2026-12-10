@@ -70,15 +70,20 @@ struct Timeline: Equatable, Sendable {
             append(.note(text), at: date)
         case .tasks(let list):
             tasks = list
-        case .agentStart(let agent, let label, let prompt):
-            append(.agent(AgentRun(agent: agent, label: label, prompt: prompt)), at: date)
-        case .agentStep(let label, let step, let tokens):
-            updateAgent(labelled: label) { run in
+        case .agentStart(let id, let agent, let label, let prompt):
+            append(.agent(AgentRun(id: id, agent: agent, label: label, prompt: prompt)), at: date)
+        case .agentStep(let id, let step, let tokens):
+            updateAgent(id) { run in
                 run.step = step
-                run.tokens = tokens
+                run.tokens += tokens
+                run.record(.step(step))
             }
-        case .agentDone(let label, let ok, let text):
-            updateAgent(labelled: label) { run in
+        case .agentText(let id, let text):
+            updateAgent(id) { $0.record(.text(text)) }
+        case .agentResult(let id, let ok, let text):
+            updateAgent(id) { $0.record(.result(ok: ok, text: text)) }
+        case .agentDone(let id, let ok, let text):
+            updateAgent(id) { run in
                 run.outcome = AgentOutcome(ok: ok, text: text)
             }
         case .error(let text):
@@ -112,8 +117,8 @@ struct Timeline: Equatable, Sendable {
         items[items.count - 1].body = .thinking(thought)
     }
 
-    private mutating func updateAgent(labelled label: String, _ change: (inout AgentRun) -> Void) {
-        guard let index = items.lastIndex(where: { $0.runningAgent(labelled: label) }), case .agent(var run) = items[index].body else { return }
+    private mutating func updateAgent(_ id: String, _ change: (inout AgentRun) -> Void) {
+        guard let index = items.lastIndex(where: { $0.runningAgent(id) }), case .agent(var run) = items[index].body else { return }
         change(&run)
         items[index].body = .agent(run)
     }

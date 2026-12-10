@@ -48,5 +48,15 @@ final class MessageCodingTests: XCTestCase {
         XCTAssertEqual(try encode(.open(session: "a"))["session"] as? String, "a")
         XCTAssertEqual(try encode(.start(workspace: "/w"))["workspace"] as? String, "/w")
         XCTAssertEqual(try encode(.interrupt)["type"] as? String, "interrupt")
+        let stop = try encode(.stopAgent(id: "explore-1"))
+        XCTAssertEqual(stop["type"] as? String, "stop_agent")
+        XCTAssertEqual(stop["id"] as? String, "explore-1")
+    }
+
+    func testAgentEventsDecodeWithTheirIDAndFallBackToTheLabel() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(Event.self, from: Data(json.utf8)) }
+        XCTAssertEqual(try decode(#"{"kind":"agent_text","id":"explore-1","text":"hi"}"#), .agentText(id: "explore-1", text: "hi"))
+        XCTAssertEqual(try decode(#"{"kind":"agent_result","id":"explore-1","ok":false,"text":"x"}"#), .agentResult(id: "explore-1", ok: false, text: "x"))
+        XCTAssertEqual(try decode(#"{"kind":"agent_done","label":"map","ok":true}"#), .agentDone(id: "map", ok: true, text: ""))
     }
 }

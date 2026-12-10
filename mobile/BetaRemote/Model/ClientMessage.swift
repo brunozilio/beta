@@ -14,6 +14,7 @@ enum ClientMessage: Equatable, Sendable {
     case answer(id: Int, answer: ApprovalAnswer)
     case reply(id: Int, choices: [String]?)
     case interrupt
+    case stopAgent(id: String)
 }
 
 extension ClientMessage: Encodable {
@@ -50,6 +51,9 @@ extension ClientMessage: Encodable {
             }
         case .interrupt:
             try container.encode("interrupt", forKey: .type)
+        case .stopAgent(let id):
+            try container.encode("stop_agent", forKey: .type)
+            try container.encode(id, forKey: .id)
         }
     }
 }
