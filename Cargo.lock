@@ -90,6 +90,16 @@ name = "regex"
 version = "0.1.0"
 
 [[package]]
+name = "remote"
+version = "0.1.0"
+dependencies = [
+ "httpd",
+ "json",
+ "sdk",
+ "ws",
+]
+
+[[package]]
 name = "runtime"
 version = "0.1.0"
 dependencies = [
