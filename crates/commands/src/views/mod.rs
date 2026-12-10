@@ -7,5 +7,4 @@ pub(crate) mod providers;
 pub mod remote;
 pub(crate) mod status;
 pub(crate) mod tasks;
-pub mod trust;
 mod usage;
