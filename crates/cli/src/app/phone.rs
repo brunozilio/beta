@@ -98,6 +98,10 @@ impl Remote for Phone<'_> {
         self.link.linked()
     }
 
+    fn paired(&self) -> bool {
+        files::paired(&self.home)
+    }
+
     fn headless(&self) -> bool {
         self.link.headless()
     }

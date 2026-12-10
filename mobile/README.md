@@ -1,6 +1,6 @@
 # Beta Remote
 
-The iPhone client for beta's remote control. `/remote-control` in a beta terminal session starts a daemon on the computer and shows a QR code. The phone, on the same Wi-Fi or VPN, scans it and then shows exactly the CLI: the session screen is the session's own terminal UI, drawn by the session at the phone's size and streamed as terminal output. Every other screen (computers, sessions, new session, pairing) is drawn in the same terminal style, as a beta dialog.
+The iPhone client for beta's remote control. `/remote-control` in a beta terminal session starts a daemon on the computer and, until a phone has paired, shows a QR code (`/remote-control code` shows it again). The phone, on the same Wi-Fi or VPN, scans it and then shows exactly the CLI: the session screen is the session's own terminal UI, drawn by the session at the phone's size and streamed as terminal output. Every other screen (computers, sessions, new session, pairing) is drawn in the same terminal style, as a beta dialog.
 
 UIKit and SwiftUI, iOS 17 or later, iPhone, no third-party packages. The only bundled asset is the JetBrains Mono font.
 

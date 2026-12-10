@@ -16,6 +16,8 @@ pub trait Remote {
 
     fn linked(&self) -> bool;
 
+    fn paired(&self) -> bool;
+
     fn headless(&self) -> bool;
 
     fn busy(&self, busy: bool);
