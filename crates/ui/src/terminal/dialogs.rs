@@ -1,5 +1,5 @@
 use super::{Input, Terminal};
-use crate::dialog::Dialog;
+use crate::dialog::{Dialog, Tab};
 use crate::keys::Key;
 use std::io::Write;
 
@@ -72,13 +72,13 @@ impl<W: Write> Terminal<W> {
         self.show_dialog(Dialog::new(title, &[], choices).searchable(previews))
     }
 
-    pub fn panel(&mut self, title: &str, body: &[String]) -> Result<bool, String> {
-        if !self.interactive {
+    pub fn panel(&mut self, tabs: Vec<Tab>) -> Result<bool, String> {
+        if !self.interactive || tabs.is_empty() {
             return Ok(false);
         }
         self.start()?;
         self.end_stream()?;
-        self.show_dialog(Dialog::panel(title, body))?;
+        self.show_dialog(Dialog::panel(tabs))?;
         Ok(true)
     }
 

@@ -107,7 +107,9 @@ fn a_first_run_has_no_model_and_a_prompt_says_to_connect_one() {
             .unwrap_err()
             .contains("connect a provider")
     );
-    assert!(!world.sink.text().contains("mock"));
+    let shown = world.sink.text();
+    assert!(shown.contains("model      no model chosen"), "{shown}");
+    assert!(!shown.contains("mock:"), "{shown}");
 }
 
 #[test]

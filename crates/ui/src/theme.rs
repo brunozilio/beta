@@ -186,6 +186,10 @@ impl Theme {
         self.sgr("1", "22", text)
     }
 
+    pub fn inverse(&self, text: &str) -> String {
+        self.sgr("7", "27", text)
+    }
+
     pub fn italic(&self, text: &str) -> String {
         self.sgr("3", "23", text)
     }
