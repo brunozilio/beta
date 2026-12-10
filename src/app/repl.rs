@@ -4,8 +4,10 @@ use crate::screen::lock;
 use std::io::Write;
 use std::sync::atomic::Ordering;
 use std::thread;
+use std::time::{Duration, Instant};
 use ui::terminal::Event;
 
+const MAIL_EVERY: Duration = Duration::from_secs(1);
 const NO_REWIND: &str = "There is nothing to rewind.";
 const REWOUND: &str =
     "Rewound: your last message is back in the box. Files it changed stay as they are.";
@@ -43,7 +45,9 @@ impl<W: Write + Send> App<'_, W> {
         }
         self.list_files()?;
         lock(&self.ui).prompt(&self.hint())?;
+        let mut checked = Some(Instant::now());
         loop {
+            checked = self.mail(checked)?;
             let event = lock(&self.ui).poll_event()?;
             match event {
                 Event::Line(text) => {
@@ -56,6 +60,27 @@ impl<W: Write + Send> App<'_, W> {
                 Event::Eof | Event::Interrupt => return Ok(None),
                 Event::CycleMode(mode) => self.session.mode().store(mode, Ordering::SeqCst),
                 Event::Unqueue | Event::Tick => thread::sleep(POLL),
+            }
+        }
+    }
+
+    fn mail(&mut self, checked: Option<Instant>) -> Result<Option<Instant>, String> {
+        let Some(when) = checked else {
+            return Ok(None);
+        };
+        if when.elapsed() < MAIL_EVERY {
+            return Ok(Some(when));
+        }
+        if !self.session.waiting() {
+            return Ok(Some(Instant::now()));
+        }
+        let woken = self.wake();
+        lock(&self.ui).prompt(&self.hint())?;
+        match woken {
+            Ok(()) => Ok(Some(Instant::now())),
+            Err(message) => {
+                lock(&self.ui).print(&format!("error: {message}"))?;
+                Ok(None)
             }
         }
     }

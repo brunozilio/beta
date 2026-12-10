@@ -36,6 +36,10 @@ impl<'a, W: Write + Send> App<'a, W> {
         self.screen.notice(said)
     }
 
+    pub fn wake(&mut self) -> Result<(), String> {
+        self.run(|session| session.wake())
+    }
+
     pub fn aside(&mut self, question: &str) -> Result<(), String> {
         self.run(|session| session.aside(question))
     }
