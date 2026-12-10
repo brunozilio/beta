@@ -9,11 +9,13 @@ const MULTI_FOOTER: &str = "space or 1-9 to toggle · enter to submit · ↑↓ 
 const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
 const FIELD_FOOTER: &str = "type your answer · ←→ to move · enter to submit · esc to cancel";
 const PANEL_FOOTER: &str = "esc to close";
+const TABS_FOOTER: &str = "←→ or tab to switch";
 const PANEL_CHROME: usize = 3;
 const PANEL_PAGE: usize = 10;
 const OTHER: &str = "Other";
 
 pub type Answer = Option<Option<usize>>;
+pub type Tab = (String, Vec<String>);
 
 pub struct Dialog {
     pub title: String,
@@ -28,6 +30,8 @@ pub struct Dialog {
     pub panel: bool,
     pub scroll: usize,
     pub secret: bool,
+    tabs: Vec<Tab>,
+    tab: usize,
     caret: usize,
 }
 
@@ -46,15 +50,55 @@ impl Dialog {
             panel: false,
             scroll: 0,
             secret: false,
+            tabs: Vec::new(),
+            tab: 0,
             caret: 0,
         }
     }
 
-    pub fn panel(title: &str, body: &[String]) -> Dialog {
-        let mut dialog = Dialog::new(title, &[], &[]);
-        dialog.body = body.to_vec();
+    pub fn panel(tabs: Vec<Tab>) -> Dialog {
+        let (title, body) = tabs.first().cloned().unwrap_or_default();
+        let mut dialog = Dialog::new(&title, &[], &[]);
+        dialog.body = body;
         dialog.panel = true;
+        dialog.tabs = tabs;
         dialog
+    }
+
+    fn turn_to(&mut self, step: isize) {
+        let count = self.tabs.len();
+        if count < 2 {
+            return;
+        }
+        self.tab = (self.tab as isize + step).rem_euclid(count as isize) as usize;
+        if let Some((title, body)) = self.tabs.get(self.tab) {
+            self.title = title.clone();
+            self.body = body.clone();
+        }
+        self.scroll = 0;
+    }
+
+    fn heading(&self, theme: &Theme, room: usize) -> Vec<String> {
+        if self.tabs.len() < 2 {
+            return theme::wrap(&self.title, room)
+                .iter()
+                .map(|row| theme.bold(row))
+                .collect();
+        }
+        let names: Vec<String> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(at, (name, _))| match at == self.tab {
+                true => theme.inverse(&theme.bold(&format!(" {name} "))),
+                false => format!(" {name} "),
+            })
+            .collect();
+        vec![format!(
+            "{}  {}",
+            names.join(" "),
+            theme.dim(&format!("({TABS_FOOTER})"))
+        )]
     }
 
     pub fn open_ended(mut self, hints: &[&str], multi: bool) -> Dialog {
@@ -304,10 +348,7 @@ impl Dialog {
 
     pub fn panel_lines(&self, theme: &Theme, columns: usize, rows: usize) -> Vec<String> {
         let room = columns.saturating_sub(5).max(1);
-        let mut inner: Vec<String> = theme::wrap(&self.title, room)
-            .iter()
-            .map(|row| theme.bold(row))
-            .collect();
+        let mut inner = self.heading(theme, room);
         inner.push(String::new());
         let height = rows.saturating_sub(inner.len() + PANEL_CHROME).max(1);
         let top = self.scroll.min(self.body.len().saturating_sub(height));
@@ -337,6 +378,14 @@ impl Dialog {
             Key::PageDown => (self.scroll + PANEL_PAGE).min(last),
             Key::Home => 0,
             Key::End => last,
+            Key::Right | Key::Tab => {
+                self.turn_to(1);
+                return None;
+            }
+            Key::Left | Key::BackTab => {
+                self.turn_to(-1);
+                return None;
+            }
             Key::Escape | Key::Enter | Key::Interrupt | Key::Eof => return Some(None),
             _ => self.scroll,
         };
@@ -574,7 +623,10 @@ mod tests {
     #[test]
     fn a_panel_shows_its_body_and_closes_on_escape_or_enter() {
         let theme = Theme::new(Level::Plain);
-        let mut panel = Dialog::panel("Status", &["  Model     alpha".to_string()]);
+        let mut panel = Dialog::panel(vec![(
+            "Status".to_string(),
+            vec!["  Model     alpha".to_string()],
+        )]);
         let text = panel.lines(&theme, 60).join("\n");
         assert!(text.contains("Model     alpha"), "{text}");
         assert!(text.contains("esc to close"), "{text}");
@@ -589,7 +641,7 @@ mod tests {
     fn a_tall_panel_scrolls_and_says_where_it_is() {
         let theme = Theme::new(Level::Plain);
         let body: Vec<String> = (1..=30).map(|n| format!("row {n}")).collect();
-        let mut panel = Dialog::panel("Help", &body);
+        let mut panel = Dialog::panel(vec![("Help".to_string(), body)]);
         let text = panel.panel_lines(&theme, 60, 12).join("\n");
         assert!(text.contains("Help") && text.contains("row 1 "), "{text}");
         assert!(text.contains("1–7 of 30"), "{text}");
@@ -600,6 +652,33 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("24–30 of 30"), "{text}");
+    }
+
+    #[test]
+    fn a_panel_with_tabs_switches_pages_with_the_arrows_and_tab() {
+        let theme = Theme::new(Level::Plain);
+        let page = |name: &str, row: &str| (name.to_string(), vec![row.to_string()]);
+        let mut panel = Dialog::panel(vec![page("Status", "alpha"), page("Context", "beta")]);
+        let text = panel.panel_lines(&theme, 60, 12).join("\n");
+        assert!(text.contains(" Status   Context "), "{text}");
+        assert!(text.contains("alpha") && !text.contains("beta"), "{text}");
+        assert_eq!(panel.answer(&Key::Right), None);
+        let text = panel.panel_lines(&theme, 60, 12).join("\n");
+        assert!(text.contains("beta") && !text.contains("alpha"), "{text}");
+        panel.answer(&Key::Tab);
+        assert!(
+            panel
+                .panel_lines(&theme, 60, 12)
+                .join("\n")
+                .contains("alpha")
+        );
+        panel.answer(&Key::Left);
+        assert!(
+            panel
+                .panel_lines(&theme, 60, 12)
+                .join("\n")
+                .contains("beta")
+        );
     }
 
     #[test]

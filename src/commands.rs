@@ -2,10 +2,8 @@ use crate::app::App;
 use crate::browsing;
 use crate::connectors;
 use crate::screen::lock;
+use crate::status;
 use std::io::Write;
-use std::sync::atomic::Ordering;
-use ui::gauge::{self, Gauge, Slice};
-use ui::theme::Theme;
 
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
@@ -67,7 +65,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
         "clear" => clear(app),
         "context" => context(app),
         "compact" => app.compact(args),
-        "status" => status(app),
+        "status" => status::show(app),
         "model" => model(app, args),
         "effort" => effort(app, args),
         "login" => login(app, args),
@@ -97,71 +95,7 @@ fn clear<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
 }
 
 fn context<W: Write + Send>(app: &App<W>) -> Result<(), String> {
-    let usage = app.session.usage();
-    let slices = [
-        Slice {
-            label: "System prompt",
-            tokens: usage.system,
-            paint: Theme::dim,
-        },
-        Slice {
-            label: "System tools",
-            tokens: usage.tools,
-            paint: Theme::cyan,
-        },
-        Slice {
-            label: "Agents",
-            tokens: usage.agents,
-            paint: Theme::blue_bright,
-        },
-        Slice {
-            label: "Skills",
-            tokens: usage.skills,
-            paint: Theme::accent,
-        },
-        Slice {
-            label: "Messages",
-            tokens: usage.messages,
-            paint: Theme::green,
-        },
-    ];
-    let model = app.session.model();
-    let gauge = Gauge {
-        model: if model.is_empty() {
-            "no model chosen"
-        } else {
-            model
-        },
-        slices: &slices,
-        buffer: usage.buffer,
-        window: usage.window,
-    };
-    let theme = *lock(&app.ui).theme();
-    app.screen.notice(&gauge::render(&theme, &gauge).join("\n"))
-}
-
-fn status<W: Write + Send>(app: &App<W>) -> Result<(), String> {
-    let session = &app.session;
-    let modes = session.modes();
-    let mode = session.mode().load(Ordering::SeqCst) % modes.len().max(1);
-    let connected: Vec<&str> = session
-        .providers()
-        .iter()
-        .filter(|each| each.connected)
-        .map(|each| each.info.id)
-        .collect();
-    let lines = [
-        format!("model      {}", session.model()),
-        format!("effort     {}", session.effort()),
-        format!(
-            "mode       {}",
-            modes.get(mode).map_or("", |(name, _)| name)
-        ),
-        format!("session    {}", session.id()),
-        format!("connected  {}", connected.join(", ")),
-        format!("settings   {}", session.config_path()),
-    ];
-    app.screen.notice(&lines.join("\n"))
+    app.screen.notice(&status::context(app).join("\n"))
 }
 
 fn model<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {

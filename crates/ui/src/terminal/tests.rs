@@ -295,7 +295,10 @@ fn dragging_backwards_copies_the_same_text_and_a_click_copies_nothing() {
 #[test]
 fn text_in_an_open_panel_can_be_selected_and_copied() {
     let mut term = full(60, 12);
-    term.dialog = Some(Dialog::panel("Status", &["Model     alpha".to_string()]));
+    term.dialog = Some(Dialog::panel(vec![(
+        "Status".to_string(),
+        vec!["Model     alpha".to_string()],
+    )]));
     let row = term
         .frame()
         .iter()
