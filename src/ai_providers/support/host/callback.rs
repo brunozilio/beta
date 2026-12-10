@@ -1,5 +1,6 @@
 use super::FakeHost;
 use sdk::ports::{Arrival, Browser, Callback, Listening};
+use std::sync::atomic::Ordering;
 
 impl Browser for FakeHost {
     fn open(&self, url: &str, code: Option<&str>) -> Result<(), String> {
@@ -63,6 +64,14 @@ impl Callback for FakeHost {
             .borrow_mut()
             .push(error.map_or("done".to_string(), |text| format!("failed {text}")));
         Ok(())
+    }
+
+    fn cancel(&self, cancelled: bool) {
+        self.stopped.store(cancelled, Ordering::SeqCst);
+    }
+
+    fn cancelled(&self) -> bool {
+        self.stopped.load(Ordering::SeqCst)
     }
 }
 

@@ -1,9 +1,12 @@
 pub mod panel;
+mod signin;
+
+pub use signin::{Announced, Signing, signing};
 
 use json::Value;
 use sdk::front::Request;
-use sdk::ports::Browser;
 use sdk::{Answer, Front, Question, Show, Task};
+use signin::Offer;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -29,6 +32,7 @@ pub struct Screen<W: Write> {
     ui: Ui<W>,
     cancel: AtomicBool,
     passing: Mutex<Option<usize>>,
+    signing: Mutex<Option<Option<Offer>>>,
 }
 
 impl<W: Write> Screen<W> {
@@ -37,6 +41,7 @@ impl<W: Write> Screen<W> {
             ui,
             cancel: AtomicBool::new(false),
             passing: Mutex::new(None),
+            signing: Mutex::new(None),
         }
     }
 
@@ -268,23 +273,6 @@ impl<W: Write + Send> Front for Screen<W> {
 
     fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::SeqCst)
-    }
-}
-
-pub struct Announced<'a, W: Write> {
-    pub real: &'a dyn Browser,
-    pub screen: &'a Screen<W>,
-}
-
-impl<W: Write + Send> Browser for Announced<'_, W> {
-    fn open(&self, url: &str, code: Option<&str>) -> Result<(), String> {
-        let code = code
-            .map(|code| format!("\nEnter this code there: {code}"))
-            .unwrap_or_default();
-        let link = lock(&self.screen.ui).theme().link(url);
-        self.screen
-            .notice_for_now(&format!("Opening the browser to sign in:\n{link}{code}"))?;
-        self.real.open(url, None)
     }
 }
 

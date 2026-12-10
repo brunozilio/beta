@@ -3,7 +3,7 @@ use super::listing::choose;
 use super::signin;
 use crate::app::App;
 use crate::commands::BACK;
-use crate::screen::lock;
+use crate::screen::{Signing, lock, signing};
 use builtin::tools::connector::grant::Grant;
 use std::io::Write;
 
@@ -56,11 +56,19 @@ pub fn guided<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
 
 pub fn signed<W: Write + Send>(app: &mut App<W>, name: &str, url: &str) -> Result<(), String> {
     let url = addressed(url);
-    app.screen
-        .notice_for_now("Sign in on the browser; this waits for you to finish there.")?;
-    let signed = signin::mcp(app.host, &url);
+    let on = Signing {
+        ui: &app.ui,
+        screen: app.screen,
+        callback: app.host.callback,
+        interactive: app.interactive,
+    };
+    let host = app.host;
+    let signed = signing(&on, &format!("Connect {name}"), || signin::mcp(host, &url));
     app.screen.withdraw()?;
-    connect(app, name, (&url, ""), Some(signed?))
+    match signed? {
+        Some(grant) => connect(app, name, (&url, ""), Some(grant)),
+        None => app.screen.brief("Sign-in cancelled."),
+    }
 }
 
 pub fn addressed(url: &str) -> String {

@@ -99,6 +99,12 @@ fn wait(ctx: &Ctx, flow: &Device, code: &DeviceCode) -> Result<Reply, String> {
         }
         ctx.clock.sleep(pause);
         waited += pause;
+        if ctx.callback.cancelled() {
+            return Err(format!(
+                "the {} sign-in was cancelled; start it again when you are ready",
+                flow.provider
+            ));
+        }
         let Ok(reached) = post(ctx, &step) else {
             continue;
         };
@@ -219,6 +225,20 @@ mod tests {
         assert_eq!(sent[0].url, "https://id.test/device");
         assert_eq!(sent[0].body, "client_id=c1&scope=read");
         assert!(sent[1].body.starts_with("device_code=dc&grant_type="));
+    }
+
+    #[test]
+    fn a_cancelled_sign_in_stops_polling_after_the_pause_it_was_in() {
+        let host = FakeHost::default()
+            .reply(200, &start(900))
+            .reply(200, r#"{"access_token":"at"}"#);
+        host.stopped
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let env = Env::new(&SCHEMA, host);
+        let error = sign_in(&env.ctx(), &FLOW).err().unwrap_or_default();
+        assert!(error.contains("Test sign-in was cancelled"));
+        assert_eq!(*env.host.waits.borrow(), vec![6]);
+        assert_eq!(env.host.sent.borrow().len(), 1);
     }
 
     #[test]

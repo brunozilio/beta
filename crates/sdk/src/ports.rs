@@ -118,6 +118,10 @@ pub trait Callback: Send + Sync {
     fn code(&self, answer: usize) -> Result<String, String>;
     fn redirect(&self, answer: usize, to: &str) -> Result<(), String>;
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String>;
+    fn cancel(&self, _cancelled: bool) {}
+    fn cancelled(&self) -> bool {
+        false
+    }
 }
 
 pub trait Store: Send + Sync {

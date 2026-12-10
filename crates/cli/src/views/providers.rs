@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::commands::{BACK, CONNECTED};
-use crate::screen::lock;
 use crate::screen::panel;
+use crate::screen::{Signing, lock, signing};
 use std::io::Write;
 
 pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
@@ -47,7 +47,10 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
         };
         let id = found.info.id;
         if !found.connected {
-            return sign_in(app, id);
+            match signed_in(app, id)? {
+                true => return Ok(()),
+                false => continue,
+            }
         }
         let fields = [
             ("Status", format!("{CONNECTED} connected")),
@@ -60,6 +63,10 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
 }
 
 pub fn sign_in<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
+    signed_in(app, args).map(|_| ())
+}
+
+fn signed_in<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<bool, String> {
     let (id, key) = args.split_once(' ').unwrap_or((args, ""));
     let variable = variable(id);
     let key = match key {
@@ -72,14 +79,28 @@ pub fn sign_in<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), Stri
         }
     };
     let fields = [("key".to_string(), key)];
-    let connected = app.session.connect(id, &fields);
+    let on = Signing {
+        ui: &app.ui,
+        screen: app.screen,
+        callback: app.host.callback,
+        interactive: app.interactive,
+    };
+    let session = &mut app.session;
+    let connected = signing(&on, &format!("Connect {id}"), || {
+        session.connect(id, &fields)
+    });
     app.screen.withdraw()?;
-    connected.map_err(|error| {
+    let connected = connected.map_err(|error| {
         format!("{error} (an API key can also come from the {variable} variable)")
     })?;
+    if connected.is_none() {
+        app.screen.brief("Sign-in cancelled.")?;
+        return Ok(false);
+    }
     refresh(app);
     app.screen
-        .brief(&format!("Connected {id}. Choose a model with /model."))
+        .brief(&format!("Connected {id}. Choose a model with /model."))?;
+    Ok(true)
 }
 
 fn turn_off<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
