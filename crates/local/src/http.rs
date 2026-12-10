@@ -29,6 +29,7 @@ impl ports::Http for Http {
             url,
             headers,
             body: Some(body),
+            seconds: None,
         })
     }
 
@@ -38,6 +39,23 @@ impl ports::Http for Http {
             url,
             headers,
             body: Some(body),
+            seconds: None,
+        })
+    }
+
+    fn post_within(
+        &self,
+        url: &str,
+        headers: &Headers,
+        body: &str,
+        seconds: u64,
+    ) -> Result<Reply, String> {
+        collect(&Call {
+            method: "POST",
+            url,
+            headers,
+            body: Some(body),
+            seconds: Some(seconds),
         })
     }
 
@@ -47,6 +65,7 @@ impl ports::Http for Http {
             url,
             headers,
             body: None,
+            seconds: None,
         })
     }
 
@@ -63,6 +82,7 @@ impl ports::Http for Http {
                 url,
                 headers,
                 body: Some(body),
+                seconds: None,
             },
             chunks,
         )
@@ -142,6 +162,17 @@ mod tests {
             .unwrap();
         assert_eq!((head.status, calls), (200, 1));
         assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_post_within_a_time_limit_gives_up_when_the_server_is_slow() {
+        let server = Server::start(vec![vec![Step::send("HTTP/1.1 200 OK\r\n\r\nlate", 5000)]]);
+        let started = Instant::now();
+        let error = Http
+            .post_within(&server.url("/v1/traces"), &[], "{}", 1)
+            .unwrap_err();
+        assert!(error.contains("timed out"), "{error}");
+        assert!(started.elapsed() < Duration::from_secs(4));
     }
 
     #[test]
