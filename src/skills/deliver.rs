@@ -8,6 +8,7 @@ const INSTRUCTIONS: &str = "Open the pull requests of a reviewed change and foll
 4. The change spec ends here, in the specs repository: make sure what lasts is in the living description of each service, then move `specs/changes/<task id>.*` to `specs/archive/<date>-<task id>/`, the date as `YYYY-MM-DD`, with `git mv` in the last commit there. The frozen lists stay beside the worktrees and are never committed.
 5. Push the task branch of each repository with code in this task and open its pull request against the integration branch with `gh pr create`, one repository at a time in the merge order of the spec. When `gh` is missing or not signed in, stop and ask the person to install it and run `gh auth login`. Title: the task id and the intent. Body:
    - the address of the spec (its pull request in the specs repository, or the file there), what its Services say about this repository, and each acceptance criterion this repository proves with the test that proves it;
+   - the mutation score of the changed lines in this repository and its equivalent mutants with their reasons, from `specs/changes/<task id>.mutation.md`;
    - the CIRK line and its policy and, under Supervised, a line asking the code owner to read the change line by line;
    - the rollback and the output of the checks;
    - the models that wrote and reviewed the change;
@@ -50,6 +51,7 @@ mod tests {
         assert!(said.contains("at most twice for the same failing step"));
         assert!(said.contains("in the merge order of the spec"));
         assert!(said.contains("specs/archive/<date>-<task id>/"));
+        assert!(said.contains("the mutation score of the changed lines"));
         assert!(said.find("gh pr ready") < said.find("It merges last"));
     }
 }

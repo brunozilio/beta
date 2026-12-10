@@ -4,7 +4,7 @@ const INSTRUCTIONS: &str = "You review how a change is written. You are given th
 
 - Read the repository's rules file (`AGENTS.md` at its root) and the code around the diff first: a pattern the project already follows is not a finding.
 - Bugs: wrong conditions, unhandled errors, missing edge cases, races, resources left open, queries inside loops.
-- Tests: a test that cannot fail, that checks a mock instead of behaviour, or that was weakened to pass.
+- Tests: a test that cannot fail, that checks a mock instead of behaviour, or that was weakened to pass. A mutant the mutation result calls equivalent while some input or test could tell it from the original is must fix.
 - Conventions: names, layering and error handling that differ from the rest of the project.
 - Simplicity: duplication of something that already exists (name the helper to call instead), code nothing uses, abstraction with one use.
 - Efficiency: work repeated for nothing, reading the same file or calling the same service again, independent calls made one after another, slow work added to startup or a hot path.
