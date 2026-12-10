@@ -66,6 +66,11 @@ pub struct Progress {
     pub exit: Option<i32>,
 }
 
+pub trait Process: Send + Sync {
+    fn write(&self, bytes: &[u8]) -> Result<(), String>;
+    fn read(&self, wait_ms: u64) -> Result<Vec<u8>, String>;
+}
+
 pub trait Shell: Send + Sync {
     fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String> {
         self.run_with(command, folder, timeout_ms, &[])
@@ -82,6 +87,12 @@ pub trait Shell: Send + Sync {
     fn stop(&self, id: &str) -> Result<Progress, String>;
     fn log(&self, id: &str) -> Result<String, String>;
     fn jobs(&self) -> Vec<Job>;
+    fn open(&self, _command: &str, _folder: &str) -> Result<Box<dyn Process>, String> {
+        Err(
+            "this machine does not keep a process open; use a shell that runs commands locally"
+                .to_string(),
+        )
+    }
 }
 
 pub trait Clock: Send + Sync {

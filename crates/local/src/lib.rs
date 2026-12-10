@@ -5,6 +5,7 @@ mod curl;
 pub mod files;
 pub mod http;
 mod jobs;
+mod process;
 pub mod random;
 pub mod shell;
 
