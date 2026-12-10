@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Da história ao pull request: o fluxo com agentes</title>
+<style>
+:root{
+  --bg:#F6F5F1;--paper:#FFFFFF;--ink:#16181D;--muted:#5B6170;--line:#DDD9CF;
+  --agent:#2F5BEA;--agent-soft:#E9EEFF;--agent-lane:#F1F4FF;
+  --human:#D97706;--human-soft:#FFF1DC;--human-lane:#FFF8EE;
+  --sys:#4B5563;--sys-soft:#ECEEF1;--sys-lane:#F4F5F7;
+  --ok:#1F8A5B;--no:#B42318;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0E1014;overflow:hidden;font-family:"Inter","SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center}
+.slide{position:absolute;inset:0;display:none;background:var(--bg);padding:72px 80px 64px;overflow:hidden}
+.slide.on{display:block}
+.kicker{font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--agent);margin:0 0 18px}
+h1{font-size:76px;line-height:1.04;letter-spacing:-.025em;margin:0;font-weight:750}
+h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-weight:720;max-width:1300px}
+.lead{font-size:26px;line-height:1.4;color:var(--muted);margin:0;max-width:1200px}
+.foot{position:absolute;left:80px;right:80px;bottom:30px;display:flex;justify-content:space-between;font-size:15px;color:#9096A3}
+.human{color:var(--human)}.agent{color:var(--agent)}
+.grid{display:grid;gap:22px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:30px 30px 28px}
+.card h3{font-size:28px;margin:0 0 12px;letter-spacing:-.01em}
+.card p{font-size:21px;line-height:1.45;margin:0;color:#3A3F4B}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.pill.a{background:var(--agent-soft);color:var(--agent)}
+.pill.h{background:var(--human-soft);color:#A75A00}
+.pill.s{background:var(--sys-soft);color:var(--sys)}
+.dia{display:inline-block;width:12px;height:12px;background:var(--human);transform:rotate(45deg);border-radius:2px}
+.note{font-size:22px;line-height:1.45;color:#3A3F4B;margin:0}
+.bar{display:flex;align-items:center;gap:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px 26px}
+
+.cover{background:#12151C;color:#F4F4F1}
+.cover .kicker{color:#8FA8FF}
+.cover h1{color:#FFFFFF;max-width:1180px;margin-top:150px}
+.cover .lead{color:#AEB4C2;margin-top:30px;font-size:30px}
+.cover .foot{color:#6C7383}
+.rail{position:absolute;left:80px;right:80px;bottom:150px;height:40px}
+.rail::before{content:"";position:absolute;left:0;right:0;top:19px;height:2px;background:linear-gradient(90deg,#2F5BEA,#5C7CF0 60%,#2F5BEA)}
+.rail i{position:absolute;top:8px;width:24px;height:24px;transform:rotate(45deg);background:#F59E0B;border-radius:4px;box-shadow:0 0 0 6px #12151C}
+.rail b{position:absolute;top:13px;width:14px;height:14px;border-radius:50%;background:#8FA8FF;box-shadow:0 0 0 6px #12151C}
+
+.goals{grid-template-columns:repeat(3,1fr);margin-top:56px}
+.goals .card{padding:36px 34px;min-height:330px}
+.goals .num{font-size:20px;font-weight:700;color:var(--agent);margin-bottom:22px}
+.goals .card:last-child .num{color:var(--human)}
+
+.line{display:flex;align-items:stretch;gap:0;margin-top:80px;position:relative}
+.line::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#B9BCC6}
+.stage{flex:1;position:relative;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--agent);border-radius:16px;padding:26px 20px 22px;min-height:250px}
+.stage .n{font-size:16px;font-weight:700;color:var(--agent);letter-spacing:.08em}
+.stage h4{font-size:28px;margin:12px 0 12px;letter-spacing:-.01em}
+.stage p{font-size:20px;line-height:1.4;margin:0;color:#4A505C}
+.join{width:22px;align-self:center;height:2px;background:#B9BCC6;flex:none}
+.gate{flex:none;position:relative;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.gate .d{width:50px;height:50px;background:var(--human);transform:rotate(45deg);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.gate .d span{transform:rotate(-45deg);color:#fff;font-weight:800;font-size:22px}
+.gate small{position:absolute;top:calc(50% + 40px);font-size:15px;font-weight:650;color:#A75A00;text-align:center;line-height:1.2;background:var(--bg);padding:0 4px}
+.legend{display:flex;gap:40px;margin-top:90px;align-items:center}
+.legend div{display:flex;align-items:center;gap:12px;font-size:21px;color:#3A3F4B}
+.sw{width:28px;height:8px;border-radius:4px;background:var(--agent)}
+
+.flow{margin-top:30px}
+.flow svg{display:block;width:1440px;height:560px}
+.flow .lane-p{fill:var(--human-lane)}.flow .lane-a{fill:var(--agent-lane)}.flow .lane-s{fill:var(--sys-lane)}
+.flow .sep{stroke:var(--line);stroke-width:1.5}
+.flow .bx-p{fill:#fff;stroke:var(--human);stroke-width:2}
+.flow .bx-g{fill:var(--human-soft);stroke:var(--human);stroke-width:3}
+.flow .bx-a{fill:#fff;stroke:var(--agent);stroke-width:2}
+.flow .bx-s{fill:#fff;stroke:var(--sys);stroke-width:2}
+.flow .bx-f{fill:#fff;stroke:#9AA1AD;stroke-width:2;stroke-dasharray:7 6}
+.flow .ref{fill:#fff;stroke:#B7BCC6;stroke-width:1.5}
+.flow .arrow{fill:none;stroke:var(--ink);stroke-width:2.4}
+.flow .dash{fill:none;stroke:#9AA1AD;stroke-width:1.8;stroke-dasharray:5 6}
+.lbl{height:100%;display:flex;flex-direction:column;justify-content:center;padding-left:22px;font-size:21px;font-weight:700}
+.lbl small{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:4px;letter-spacing:.02em}
+.bx{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 10px;font-size:17px;line-height:1.25;font-weight:560;color:var(--ink)}
+.bx .tag{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#A75A00;margin-bottom:5px}
+.bx .loop{font-size:13px;font-weight:650;color:var(--agent);margin-top:6px}
+.bx.faded{color:#6B7280}
+.bx.r{font-size:15px;font-weight:600;color:var(--sys)}
+.caption{display:flex;gap:16px;align-items:flex-start;margin-top:22px;font-size:22px;line-height:1.4;color:#3A3F4B;max-width:1380px}
+.caption b{color:var(--ink)}
+
+.agents{grid-template-columns:repeat(4,1fr);margin-top:40px;gap:18px}
+.agents .card{padding:24px 24px 22px;display:flex;flex-direction:column;gap:10px}
+.agents h3{font-size:24px;margin:0}
+.agents .pill,.three .pill,.triage .pill{align-self:flex-start}
+.agents p{font-size:18px;line-height:1.4}
+.agents .never{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line);font-size:16px;line-height:1.35;color:var(--no)}
+.agents .never::before{content:"Nunca: ";font-weight:700}
+.agents .help{background:transparent;border-style:dashed}
+.agents .help .never{color:var(--muted)}
+.agents .help .never::before{content:""}
+
+.spec{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;margin-top:40px}
+.sections{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sections div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 20px;font-size:20px;font-weight:600}
+.sections div span{display:block;font-size:16px;font-weight:450;color:var(--muted);margin-top:4px;line-height:1.35}
+.triage{display:flex;flex-direction:column;gap:20px}
+.triage .card{padding:26px 28px}
+.scale{display:flex;gap:10px;margin-top:16px}
+.scale span{flex:1;text-align:center;padding:10px 0;border-radius:10px;font-size:18px;font-weight:700}
+
+.three{grid-template-columns:repeat(3,1fr);margin-top:40px}
+.three .card{border-top:6px solid var(--agent);min-height:250px}
+.steps{display:flex;gap:14px;margin-top:30px;align-items:stretch}
+.steps div{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 20px;font-size:19px;line-height:1.35}
+.steps div b{display:block;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--agent);margin-bottom:6px}
+.steps div.h b{color:var(--human)}
+
+.rails{grid-template-columns:repeat(4,1fr);margin-top:40px;gap:18px}
+.rails .card{padding:24px 24px}
+.rails h3{font-size:23px;margin-bottom:10px}
+.rails p{font-size:18px}
+.rails .ico{width:42px;height:42px;border-radius:12px;background:var(--agent-soft);color:var(--agent);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
+
+.tools{margin-top:38px;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.tools .row{display:grid;grid-template-columns:360px 1fr 190px;align-items:center;border-top:1px solid var(--line);padding:19px 30px;font-size:21px}
+.tools .row:first-child{border-top:none}
+.tools .row b{font-size:23px}
+.tools .row span{color:#3A3F4B;line-height:1.35}
+.tools .row em{font-style:normal;justify-self:end}
+
+.roles{grid-template-columns:repeat(4,1fr);margin-top:44px}
+.roles .card{min-height:420px;display:flex;flex-direction:column;gap:12px}
+.roles .who{font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--human)}
+.roles h3{font-size:30px;margin:0}
+.roles .gates{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+
+.next{grid-template-columns:repeat(2,1fr);margin-top:44px}
+.next .card{display:flex;gap:22px;align-items:flex-start;padding:30px}
+.next .k{flex:none;width:52px;height:52px;border-radius:14px;background:var(--agent);color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+
+.end{background:#12151C;color:#fff;display:none;flex-direction:column;justify-content:center}
+.end.on{display:flex}
+.end h1{font-size:84px}
+.end h1 span{display:block}
+.end .lead{color:#AEB4C2;margin-top:40px;font-size:30px}
+
+.chrome{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08);z-index:5}
+.chrome i{display:block;height:100%;width:0;background:#5C7CF0;transition:width .25s ease}
+.nav{position:fixed;right:18px;top:16px;display:flex;gap:6px;align-items:center;z-index:6;opacity:0;transition:opacity .2s}
+.nav:hover{opacity:1}
+.nav button{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(20,22,28,.85);color:#fff;font-size:18px;cursor:pointer}
+.nav output{min-width:64px;text-align:center;font-size:14px;color:#C9CDD6;font-variant-numeric:tabular-nums;background:rgba(20,22,28,.85);border-radius:10px;padding:10px 8px}
+
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  #deck{position:static;transform:none!important;width:1600px;height:auto}
+  .slide,.end{display:block!important;position:relative;width:1600px;height:900px;break-after:page;page-break-after:always}
+  .end{display:flex!important}
+  .chrome,.nav{display:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){.chrome i{transition:none}}
+</style>
+</head>
+<body>
+<main id="deck">
+
+<section class="slide cover" data-title="Capa">
+  <p class="kicker">Engenharia com agentes de IA</p>
+  <h1>Da história ao pull request, com agentes fazendo o trabalho e pessoas no comando</h1>
+  <p class="lead">Como os agentes trabalham, em que ordem, e onde as pessoas decidem.</p>
+  <div class="rail" aria-hidden="true">
+    <b style="left:0"></b><b style="left:9%"></b><i style="left:16%"></i><b style="left:24%"></b><i style="left:32%"></i><b style="left:41%"></b><b style="left:51%"></b><b style="left:61%"></b><i style="left:70%"></i><b style="left:79%"></b><i style="left:88%"></i><b style="left:calc(100% - 14px)"></b>
+  </div>
+  <div class="foot"><span>Workshop · Área de IA</span><span>2026</span></div>
+</section>
+
+<section class="slide" data-title="Objetivo">
+  <p class="kicker">O objetivo</p>
+  <h2>Tirar o trabalho repetitivo das pessoas, sem tirar a decisão delas</h2>
+  <div class="grid goals">
+    <div class="card"><div class="num">01 · Velocidade</div><h3>O time revisa em vez de digitar</h3><p>Os agentes escrevem a spec, os casos de teste, o código, a automação e o pull request.</p></div>
+    <div class="card"><div class="num">02 · Qualidade</div><h3>Prova antes de “pronto”</h3><p>Testes combinados antes do código, três revisões independentes e uma evidência para cada critério de aceite.</p></div>
+    <div class="card"><div class="num">03 · Controle</div><h3>Pessoas decidem</h3><p>Quatro portões humanos. O agente nunca aprova, nunca faz merge e nunca promove entre ambientes.</p></div>
+  </div>
+  <div class="foot"><span>Tudo nas ferramentas de sempre: Jira, Zephyr e GitHub</span><span>2</span></div>
+</section>
+
+<section class="slide" data-title="Visão geral">
+  <p class="kicker">Visão geral</p>
+  <h2>Seis etapas, quatro portões humanos</h2>
+  <p class="lead">Um comando leva a tarefa do Jira até o pull request, parando em cada portão. Cada etapa também pode rodar sozinha.</p>
+  <div class="line">
+    <div class="stage"><div class="n">1</div><h4>Entender</h4><p>A história vira uma spec</p></div>
+    <div class="gate"><div class="d"><span>1</span></div><small>Spec</small></div>
+    <div class="stage"><div class="n">2</div><h4>Combinar testes</h4><p>A spec vira cenários de teste</p></div>
+    <div class="gate"><div class="d"><span>2</span></div><small>Cenários</small></div>
+    <div class="stage"><div class="n">3</div><h4>Construir</h4><p>Código, testes e automação</p></div>
+    <div class="join"></div>
+    <div class="stage"><div class="n">4</div><h4>Revisar</h4><p>Três revisores independentes</p></div>
+    <div class="join"></div>
+    <div class="stage"><div class="n">5</div><h4>Entregar</h4><p>Pull request e esteira</p></div>
+    <div class="gate"><div class="d"><span>3</span></div><small>Merge</small></div>
+    <div class="stage"><div class="n">6</div><h4>Validar</h4><p>Cenários rodados em HINT</p></div>
+    <div class="gate"><div class="d"><span>4</span></div><small>QA aprova</small></div>
+  </div>
+  <div class="legend">
+    <div><span class="sw"></span>Etapa feita pelos agentes</div>
+    <div><span class="dia"></span>Portão humano: o fluxo só segue com o “sim” de uma pessoa</div>
+  </div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>3</span></div>
+</section>
+
+<section class="slide" data-title="Fluxo 1">
+  <p class="kicker">Fluxo de negócio · 1 de 3</p>
+  <h2>Entender e combinar, antes de qualquer código</h2>
+  <div class="flow" data-flow="entender"></div>
+  <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>O time concorda com <b>o que</b> vai ser feito, e o QA concorda com <b>como</b> vai ser testado. Só depois disso alguém escreve código.</span></p>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>4</span></div>
+</section>
+
+<section class="slide" data-title="Fluxo 2">
+  <p class="kicker">Fluxo de negócio · 2 de 3</p>
+  <h2>Construir, revisar e entregar</h2>
+  <div class="flow" data-flow="construir"></div>
+  <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>Entre os portões, os agentes trabalham sozinhos. Spec errada ou incompleta? Eles <b>param e perguntam</b>.</span></p>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>5</span></div>
+</section>
+
+<section class="slide" data-title="Fluxo 3">
+  <p class="kicker">Fluxo de negócio · 3 de 3</p>
+  <h2>Liberar e validar em homologação</h2>
+  <div class="flow" data-flow="validar"></div>
+  <p class="caption"><span class="dia" style="margin-top:9px;flex:none"></span><span>O agente roda e registra; <b>quem aprova é o QA</b>. Uma falha volta para a tarefa de origem, nunca é corrigida direto na release.</span></p>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>6</span></div>
+</section>
+
+<section class="slide" data-title="Os agentes">
+  <p class="kicker">Os agentes</p>
+  <h2>Cada agente tem um papel, e limites claros</h2>
+  <div class="grid agents">
+    <div class="card"><span class="pill a">Etapa 1</span><h3>Especificador</h3><p>Lê a história, a wiki e o design e escreve a spec da mudança.</p><div class="never">preencher lacuna com palpite. Lacuna vira pergunta.</div></div>
+    <div class="card"><span class="pill a">Etapa 2</span><h3>Analista de testes</h3><p>Escreve os cenários em Dado, Quando, Então e registra no Zephyr.</p><div class="never">deixar o código começar antes do “sim” do QA.</div></div>
+    <div class="card"><span class="pill a">Etapa 3</span><h3>Construtor</h3><p>Planeja, implementa com testes e delega os passos mecânicos a um executor, conferindo cada um.</p><div class="never">adaptar a spec para caber no código.</div></div>
+    <div class="card"><span class="pill a">Etapa 3</span><h3>Automatizador</h3><p>Escreve um teste de API ou de tela para cada cenário aprovado.</p><div class="never">enfraquecer um cenário para o teste passar.</div></div>
+    <div class="card"><span class="pill a">Etapa 4</span><h3>Revisores</h3><p>Três agentes independentes: aderência à spec, qualidade e segurança.</p><div class="never">ver a conversa de quem escreveu o código.</div></div>
+    <div class="card"><span class="pill a">Etapa 5</span><h3>Entregador</h3><p>Atualiza a branch, roda os checks, abre o pull request e corrige o que a esteira aponta.</p><div class="never">aprovar ou fazer merge.</div></div>
+    <div class="card"><span class="pill a">Etapa 6</span><h3>Validador</h3><p>Roda os cenários em HINT, registra os resultados e entrega as evidências ao QA.</p><div class="never">aprovar a release.</div></div>
+    <div class="card help"><span class="pill s">Apoio</span><h3>Explorador e Planejador</h3><p>Um pesquisa o código rápido e barato; o outro desenha o plano antes de construir.</p><div class="never">Só leem: não alteram nada.</div></div>
+  </div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>7</span></div>
+</section>
+
+<section class="slide" data-title="A spec">
+  <p class="kicker">Portão 1</p>
+  <h2>A spec é o contrato entre o pedido e o código</h2>
+  <div class="spec">
+    <div class="sections">
+      <div>Intenção<span>O que se quer e por quê</span></div>
+      <div>Critérios de aceite<span>Cada um verificável por um teste</span></div>
+      <div>Contrato entre serviços<span>APIs e mensagens, campo a campo</span></div>
+      <div>Serviços e ordem de merge<span>Cada repositório afetado</span></div>
+      <div>Cenários de teste<span>Incluindo os caminhos de erro</span></div>
+      <div>O que a mudança toca<span>Para achar tarefas que se cruzam</span></div>
+      <div>Classe de risco<span>Baixo, médio ou alto</span></div>
+      <div>Perguntas em aberto<span>O que só uma pessoa responde</span></div>
+    </div>
+    <div class="triage">
+      <div class="card"><span class="pill a">Triagem 1</span><h3 style="margin-top:14px">Pronta para um agente?</h3><p>Só quando todo critério é testável, o contrato está completo e nenhuma pergunta ficou aberta.</p></div>
+      <div class="card"><span class="pill h">Triagem 2</span><h3 style="margin-top:14px">Qual o risco?</h3><p>Dinheiro, dados pessoais, autenticação e contratos entre serviços nunca são risco baixo.</p>
+        <div class="scale"><span style="background:#E3F4EA;color:var(--ok)">Baixo</span><span style="background:var(--human-soft);color:#A75A00">Médio</span><span style="background:#FDE7E5;color:var(--no)">Alto</span></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>A spec termina no merge; o que permanece vira a descrição viva do serviço, no próprio repositório</span><span>8</span></div>
+</section>
+
+<section class="slide" data-title="Revisores">
+  <p class="kicker">Etapa 4 · Revisão</p>
+  <h2>Três revisores que não conversam entre si</h2>
+  <p class="lead">Cada um recebe só a spec e a mudança. Sem a conversa de quem escreveu, ninguém revisa o próprio raciocínio.</p>
+  <div class="grid three">
+    <div class="card"><span class="pill a">Spec</span><h3 style="margin-top:16px">Fez o que foi pedido?</h3><p>Nada a mais, nada a menos. Cada critério de aceite tem um teste que o prova.</p></div>
+    <div class="card"><span class="pill a">Qualidade</span><h3 style="margin-top:16px">Está bem feito?</h3><p>Claro, testado, no padrão do código. Corrige a causa, não só o sintoma.</p></div>
+    <div class="card"><span class="pill a">Segurança</span><h3 style="margin-top:16px">Está seguro?</h3><p>Dados pessoais, acessos, segredos e entradas sem validação.</p></div>
+  </div>
+  <div class="steps">
+    <div><b>1 · Apontam</b>O que precisa ser corrigido</div>
+    <div><b>2 · Corrige</b>O agente corrige e roda os checks</div>
+    <div><b>3 · Revisam de novo</b>Até todos aprovarem</div>
+    <div class="h"><b>Senão · Pessoa decide</b>Se discordarem ou passarem de três rodadas</div>
+  </div>
+  <div class="foot"><span>O pull request chega limpo para a revisão humana</span><span>9</span></div>
+</section>
+
+<section class="slide" data-title="Harness">
+  <p class="kicker">O harness</p>
+  <h2>O modelo de IA é o motor. O harness é o volante, o freio e o cinto.</h2>
+  <p class="lead">É a estrutura em volta dos agentes: dá o caminho, impõe os limites e registra tudo.</p>
+  <div class="grid rails">
+    <div class="card"><div class="ico">⌂</div><h3>Espaço isolado</h3><p>Cada tarefa na sua própria cópia de trabalho. A principal nunca é tocada, e um dev toca 3 ou 4 tarefas ao mesmo tempo.</p></div>
+    <div class="card"><div class="ico">◆</div><h3>Pessoas decidem</h3><p>Aprovação só vale quando a pessoa diz. O agente nunca deduz um “sim”.</p></div>
+    <div class="card"><div class="ico">⚿</div><h3>Permissões</h3><p>Ler é livre. Mudar arquivo, rodar comando ou escrever no Jira e no Zephyr passa pela permissão.</p></div>
+    <div class="card"><div class="ico">✱</div><h3>Segredos protegidos</h3><p>Credenciais nunca aparecem na conversa nem chegam aos comandos que o agente roda.</p></div>
+    <div class="card"><div class="ico">■</div><h3>Freios automáticos</h3><p>O agente para sozinho depois de falhas seguidas, de excesso de passos ou quando entra em repetição.</p></div>
+    <div class="card"><div class="ico">✓</div><h3>Prova antes de “pronto”</h3><p>Mudou código e não rodou os testes? Ele é cobrado antes de responder.</p></div>
+    <div class="card"><div class="ico">≡</div><h3>Regras do repositório</h3><p>Cada repositório diz como testar, onde fica a automação e o que nunca fazer.</p></div>
+    <div class="card"><div class="ico">◔</div><h3>Rastreável</h3><p>Cada passo fica registrado: custo, tempo e quem fez o quê, agente por agente.</p></div>
+  </div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>10</span></div>
+</section>
+
+<section class="slide" data-title="Ferramentas">
+  <p class="kicker">Integrações</p>
+  <h2>Nas ferramentas que o time já usa</h2>
+  <div class="tools">
+    <div class="row"><b>Jira</b><span>Lê a história, comenta e muda o status</span><em class="pill a">Lê e escreve</em></div>
+    <div class="row"><b>Zephyr</b><span>Cria os casos de teste, liga à história e registra os resultados</span><em class="pill a">Lê e escreve</em></div>
+    <div class="row"><b>GitHub</b><span>Abre o pull request, lê a esteira e os comentários</span><em class="pill a">Lê e escreve</em></div>
+    <div class="row"><b>Confluence e Figma</b><span>Lê as páginas e as telas citadas na história</span><em class="pill s">Só lê</em></div>
+    <div class="row"><b>Sonar, Veracode, Datadog</b><span>Consulta qualidade, segurança e observabilidade</span><em class="pill s">Só lê</em></div>
+    <div class="row"><b>Navegador</b><span>Valida uma tela como uma pessoa faria, com prints, console e rede</span><em class="pill h">Pede permissão</em></div>
+  </div>
+  <div class="foot"><span>As credenciais ficam com cada pessoa; o agente usa, mas nunca as vê nem as mostra</span><span>11</span></div>
+</section>
+
+<section class="slide" data-title="Papéis">
+  <p class="kicker">No dia a dia</p>
+  <h2>O que muda para cada papel</h2>
+  <div class="grid roles">
+    <div class="card"><div class="who">Produto</div><h3>PO</h3><p>Escreve a história como hoje. Responde as perguntas em aberto que a spec levantar.</p><div class="gates"><span class="pill h"><span class="dia"></span>Dúvidas da spec</span></div></div>
+    <div class="card"><div class="who">Engenharia</div><h3>Dev</h3><p>Aprova a spec, acompanha os agentes, revisa o pull request e faz o merge. Toca várias tarefas em paralelo.</p><div class="gates"><span class="pill h"><span class="dia"></span>Portão 1</span><span class="pill h"><span class="dia"></span>Portão 3</span></div></div>
+    <div class="card"><div class="who">Qualidade</div><h3>QA</h3><p>Aprova os cenários antes do código. Em HINT, recebe resultados e evidências e decide. Segue dono dos testes manuais.</p><div class="gates"><span class="pill h"><span class="dia"></span>Portão 2</span><span class="pill h"><span class="dia"></span>Portão 4</span></div></div>
+    <div class="card"><div class="who">Plataforma</div><h3>DevSecOps</h3><p>Nada muda na esteira. Qualidade, segurança e revisão automática continuam iguais; o agente só lê e corrige o que ela aponta.</p><div class="gates"><span class="pill s">Esteira intacta</span></div></div>
+  </div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>12</span></div>
+</section>
+
+<section class="slide" data-title="Próximos passos">
+  <p class="kicker">Próximos passos</p>
+  <h2>Onde o fluxo vai crescer</h2>
+  <div class="grid next">
+    <div class="card"><div class="k">1</div><div><h3>Até produção</h3><p>Abrir a mudança no Helix e seguir para HEXT e PROD, com o mesmo cuidado de portões.</p></div></div>
+    <div class="card"><div class="k">2</div><div><h3>Evidências em arquivo</h3><p>Anexar prints e relatórios às tarefas e às execuções de teste, além do resultado em texto.</p></div></div>
+    <div class="card"><div class="k">3</div><div><h3>Portões pelo risco</h3><p>Menos paradas para mudanças de risco baixo, mais para as de risco alto.</p></div></div>
+    <div class="card"><div class="k">4</div><div><h3>Piloto e métricas</h3><p>Um time, medindo o tempo do pedido ao pull request, o retrabalho e as falhas achadas em HINT.</p></div></div>
+  </div>
+  <div class="foot"><span>Fluxo de entrega com agentes</span><span>13</span></div>
+</section>
+
+<section class="slide end" data-title="Encerramento">
+  <p class="kicker" style="color:#8FA8FF">Em resumo</p>
+  <h1><span>Pessoas decidem.</span><span style="color:#8FA8FF">Agentes executam.</span><span>Tudo fica registrado.</span></h1>
+  <p class="lead">Perguntas?</p>
+  <div class="foot" style="color:#6C7383"><span>Fluxo de entrega com agentes</span><span>14</span></div>
+</section>
+
+</main>
+
+<div class="chrome" aria-hidden="true"><i></i></div>
+<nav class="nav" aria-label="Navegação dos slides">
+  <button type="button" data-go="-1" aria-label="Slide anterior">‹</button>
+  <output aria-live="polite"></output>
+  <button type="button" data-go="1" aria-label="Próximo slide">›</button>
+  <button type="button" data-full aria-label="Tela cheia">⤢</button>
+</nav>
+
+<script>
+const FLOWS = {
+  entender: {
+    steps: [
+      {c:0, l:"p", t:"PO escreve a história"},
+      {c:1, l:"a", t:"Lê a história, a wiki e o design"},
+      {c:2, l:"a", t:"Escreve a spec: intenção, critérios e riscos"},
+      {c:3, l:"p", t:"Time aprova a spec", g:"Portão 1"},
+      {c:4, l:"a", t:"Transforma a spec em cenários de teste"},
+      {c:5, l:"p", t:"QA aprova os cenários", g:"Portão 2"},
+      {c:6, l:"a", t:"Registra os casos e liga à história"}
+    ],
+    refs: [{c:0, t:"Jira"}, {c:1, t:"Jira · Wiki · Design"}, {c:6, t:"Zephyr"}]
+  },
+  construir: {
+    steps: [
+      {c:0, l:"a", t:"Abre um espaço isolado para a tarefa"},
+      {c:1, l:"a", t:"Implementa com testes e prova que funciona"},
+      {c:2, l:"a", t:"Automatiza os cenários aprovados"},
+      {c:3, l:"a", t:"Três revisores independentes avaliam", loop:"↻ corrige até aprovar"},
+      {c:4, l:"a", t:"Abre o pull request e acompanha a esteira"},
+      {c:5, l:"p", t:"Dev revisa e faz o merge", g:"Portão 3"},
+      {c:6, l:"s", t:"Publicado em DEV"}
+    ],
+    refs: [{c:2, t:"Testes de API e de tela"}, {c:4, t:"GitHub · Esteira"}]
+  },
+  validar: {
+    steps: [
+      {c:0, l:"p", t:"Time escolhe as tarefas da release"},
+      {c:1, l:"a", t:"Abre o PR da release e acompanha os checks"},
+      {c:2, l:"p", t:"Pessoa faz o merge da release", g:"Portão 3"},
+      {c:3, l:"s", t:"Publicado em HINT"},
+      {c:4, l:"a", t:"Roda os cenários e junta as evidências"},
+      {c:5, l:"p", t:"QA avalia e aprova", g:"Portão 4"},
+      {c:6, l:"s", t:"Helix → HEXT → PROD", f:"próxima fase"}
+    ],
+    refs: [{c:1, t:"GitHub"}, {c:4, t:"Zephyr"}]
+  }
+};
+
+const LANES = [["p", "Pessoas", "decidem"], ["a", "Agentes", "executam"], ["s", "Sistemas", "registram"]];
+const W = 1440, H = 560, L = 160, LH = H / 3, N = 7, CW = (W - L) / N, BW = 150, BH = 112, RW = 150, RH = 58;
+
+function esc(text) {
+  return text.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));
+}
+function laneIndex(l) { return LANES.findIndex(lane => lane[0] === l); }
+function cx(c) { return L + CW * (c + 0.5); }
+function cy(l) { return laneIndex(l) * LH + LH / 2; }
+
+function box(step) {
+  const x = cx(step.c) - BW / 2, y = cy(step.l) - BH / 2;
+  const kind = step.f ? "f" : step.g ? "g" : step.l;
+  const tag = step.g ? `<span class="tag">◆ ${esc(step.g)}</span>` : step.f ? `<span class="tag" style="color:#6B7280">${esc(step.f)}</span>` : "";
+  const loop = step.loop ? `<span class="loop">${esc(step.loop)}</span>` : "";
+  return `<rect class="bx-${kind}" x="${x}" y="${y}" width="${BW}" height="${BH}" rx="14"/>` +
+    `<foreignObject x="${x}" y="${y}" width="${BW}" height="${BH}"><div xmlns="http://www.w3.org/1999/xhtml" class="bx${step.f ? " faded" : ""}">${tag}<span>${esc(step.t)}</span>${loop}</div></foreignObject>`;
+}
+
+function arrow(from, to) {
+  const x1 = cx(from.c) + BW / 2, y1 = cy(from.l);
+  const x2 = cx(to.c) - BW / 2 - 3, y2 = cy(to.l);
+  if (y1 === y2) return `<path class="arrow" d="M${x1} ${y1}H${x2}" marker-end="url(#ah)"/>`;
+  const xm = (x1 + x2 + 3) / 2;
+  return `<path class="arrow" d="M${x1} ${y1}H${xm}V${y2}H${x2}" marker-end="url(#ah)"/>`;
+}
+
+function ref(item, steps) {
+  const owner = steps.find(step => step.c === item.c);
+  const x = cx(item.c) - RW / 2, y = cy("s") - RH / 2;
+  const line = owner ? `<path class="dash" d="M${cx(item.c)} ${cy(owner.l) + BH / 2}V${y}"/>` : "";
+  return line + `<rect class="ref" x="${x}" y="${y}" width="${RW}" height="${RH}" rx="29"/>` +
+    `<foreignObject x="${x}" y="${y}" width="${RW}" height="${RH}"><div xmlns="http://www.w3.org/1999/xhtml" class="bx r">${esc(item.t)}</div></foreignObject>`;
+}
+
+function lanes() {
+  return LANES.map(([key, name, verb], i) =>
+    `<rect class="lane-${key}" x="0" y="${i * LH}" width="${W}" height="${LH}"/>` +
+    (i ? `<line class="sep" x1="0" y1="${i * LH}" x2="${W}" y2="${i * LH}"/>` : "") +
+    `<foreignObject x="0" y="${i * LH}" width="${L}" height="${LH}"><div xmlns="http://www.w3.org/1999/xhtml" class="lbl ${key === "p" ? "human" : key === "a" ? "agent" : ""}">${name}<small>${verb}</small></div></foreignObject>`
+  ).join("") + `<line class="sep" x1="${L}" y1="0" x2="${L}" y2="${H}"/>`;
+}
+
+function render(host, flow) {
+  const arrows = flow.steps.slice(1).map((step, i) => arrow(flow.steps[i], step)).join("");
+  const refs = flow.refs.map(item => ref(item, flow.steps)).join("");
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fluxo em raias: pessoas, agentes e sistemas">` +
+    `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181D"/></marker></defs>` +
+    `<rect x="0" y="0" width="${W}" height="${H}" rx="18" fill="#fff"/>` + lanes() + refs + arrows + flow.steps.map(box).join("") +
+    `<rect x="0.75" y="0.75" width="${W - 1.5}" height="${H - 1.5}" rx="18" fill="none" stroke="#DDD9CF" stroke-width="1.5"/></svg>`;
+}
+
+document.querySelectorAll("[data-flow]").forEach(host => render(host, FLOWS[host.dataset.flow]));
+
+const deck = document.getElementById("deck");
+const slides = [...document.querySelectorAll(".slide")];
+const counter = document.querySelector(".nav output");
+const progress = document.querySelector(".chrome i");
+let current = 0;
+
+function fit() {
+  const scale = Math.min(innerWidth / 1600, innerHeight / 900);
+  deck.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+
+function show(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => slide.classList.toggle("on", i === current));
+  counter.textContent = `${current + 1} / ${slides.length}`;
+  progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+  document.title = `${slides[current].dataset.title} · Fluxo com agentes`;
+  if (location.hash !== `#${current + 1}`) history.replaceState(null, "", `#${current + 1}`);
+}
+
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+}
+
+addEventListener("keydown", event => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(event.key)) { event.preventDefault(); show(current + 1); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+  else if (event.key === "Home") show(0);
+  else if (event.key === "End") show(slides.length - 1);
+  else if (event.key === "f" || event.key === "F") toggleFull();
+});
+
+document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => show(current + Number(button.dataset.go))));
+document.querySelector("[data-full]").addEventListener("click", toggleFull);
+
+let touchX = null;
+addEventListener("touchstart", event => { touchX = event.touches[0].clientX; }, {passive: true});
+addEventListener("touchend", event => {
+  if (touchX === null) return;
+  const dx = event.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+  touchX = null;
+});
+
+addEventListener("resize", fit);
+addEventListener("hashchange", () => show(Number(location.hash.slice(1)) - 1 || 0));
+fit();
+show(Number(location.hash.slice(1)) - 1 || 0);
+</script>
+</body>
+</html>
