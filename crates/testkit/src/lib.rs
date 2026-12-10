@@ -422,6 +422,19 @@ impl Shell for Memory {
         }))
     }
 
+    fn start_with(
+        &self,
+        command: &str,
+        folder: &str,
+        env: &[(&str, &str)],
+    ) -> Result<String, String> {
+        let pairs = env
+            .iter()
+            .map(|(key, value)| (key.to_string(), value.to_string()));
+        held(&self.environments).push(pairs.collect());
+        self.start(command, folder)
+    }
+
     fn start(&self, command: &str, _folder: &str) -> Result<String, String> {
         held(&self.commands).push(command.to_string());
         let mut jobs = held(&self.jobs);

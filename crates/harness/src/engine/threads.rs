@@ -1,4 +1,4 @@
-use super::{Engine, Inner, Part, user};
+use super::{Engine, Inner, Part, Task, user};
 use crate::codec::{object, string};
 use json::Value;
 use runtime::held;
@@ -71,22 +71,16 @@ impl Engine<'_> {
         })
     }
 
-    pub(crate) fn alone(
-        &self,
-        id: &str,
-        agent: &str,
-        label: &str,
-        prompt: &str,
-    ) -> Result<String, String> {
-        let agent = self.helper(agent)?;
+    pub(crate) fn alone(&self, front: &dyn Front, task: Task) -> Result<String, String> {
+        let agent = self.helper(&task.agent)?;
         let thread = Thread {
-            id: id.to_string(),
+            id: task.id,
             agent: agent.name(),
-            label: label.to_string(),
-            messages: Vec::new(),
+            label: task.label,
+            messages: task.history,
         };
-        let args = object(vec![("prompt", string(prompt))]);
-        self.ran(self.host.front, thread, prompt, &args).0
+        let args = object(vec![("prompt", string(&task.prompt))]);
+        self.ran(front, thread, &task.prompt, &args).0
     }
 
     fn ran(

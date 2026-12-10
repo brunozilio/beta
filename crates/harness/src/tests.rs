@@ -6,8 +6,8 @@ use sdk::ports::Random;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
-    Agent, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event, Frame,
-    Guardrail, Kind, Mode, Model, Page, Past, Plan, PlanLimits, Platform, Provider, Refusal,
+    Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event,
+    Frame, Guardrail, Kind, Mode, Model, Page, Past, Plan, PlanLimits, Platform, Provider, Refusal,
     Refused, Reminder, Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool,
     ToolCtx, Window,
 };
@@ -315,6 +315,26 @@ impl Mode for Open {
     }
 }
 
+struct Careful;
+
+impl Mode for Careful {
+    fn name(&self) -> &'static str {
+        "careful"
+    }
+
+    fn footer(&self) -> &'static str {
+        "careful"
+    }
+
+    fn decide(&self, attempt: &Attempt) -> Decision {
+        if attempt.read_only {
+            Decision::Allow
+        } else {
+            Decision::Ask
+        }
+    }
+}
+
 struct Closed;
 
 impl Mode for Closed {
@@ -397,7 +417,7 @@ fn parts() -> Parts {
             Box::new(Builder),
         ],
         skills: vec![Box::new(Tidy)],
-        modes: vec![Box::new(Open), Box::new(Closed)],
+        modes: vec![Box::new(Open), Box::new(Closed), Box::new(Careful)],
         guardrails: vec![Box::new(Inside)],
         reminders: vec![Box::new(Nudge)],
         styles: vec![Box::new(Brief)],
@@ -663,7 +683,7 @@ fn a_background_agent_is_launched_with_its_task_and_the_call_returns_at_once() {
 }
 
 #[test]
-fn a_fork_cannot_run_in_the_background() {
+fn a_fork_in_the_background_takes_the_conversation_with_it() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -674,11 +694,112 @@ fn a_fork_cannot_run_in_the_background() {
     world.done();
     session.send("check", None).unwrap();
     let (said, failed) = result(&session, 2);
+    assert!(!failed && said.starts_with("Started twin-1"), "{said}");
+    let name = format!("twin-1-{}", session.id());
+    let task = world
+        .disk
+        .read(&format!("/home/agents/tasks/{name}.json"))
+        .unwrap();
+    let value = json::parse(&task).unwrap();
+    let history = value.get("history").and_then(Value::as_array).unwrap();
+    assert_eq!(history.len(), 2, "{task}");
+    let mut child = ready(&host);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"done again\"}\n{\"done\":true}\n"]);
+    child.detached(&name).unwrap();
+    let sent = world.bench.requests().last().cloned().unwrap();
     assert!(
-        failed && said.contains("cannot run in the background"),
-        "{said}"
+        sent.contains("\"messages\":3") && sent.contains("You are a fork."),
+        "{sent}"
     );
-    assert!(world.disk.commands().is_empty());
+}
+
+fn background_task(world: &World, parent: &str, name: &str) {
+    let task = format!(
+        r#"{{"parent":"{parent}","id":"builder-4","agent":"builder","label":"Build","prompt":"write","mode":2}}"#
+    );
+    world
+        .disk
+        .write(&format!("/home/agents/tasks/{name}.json"), &task)
+        .unwrap();
+}
+
+#[test]
+fn a_background_agent_asks_the_session_that_started_it_and_follows_its_answer() {
+    let world = World::default();
+    let host = world.host();
+    let parent = ready(&host);
+    let mut child = ready(&host);
+    background_task(&world, parent.id(), "builder-4-x");
+    world
+        .disk
+        .write(
+            "/home/agents/answers/builder-4-x-1.json",
+            r#"{"answer":"yes"}"#,
+        )
+        .unwrap();
+    world.call("note", r#"{"path":"n.txt"}"#);
+    world.done();
+    child.detached("builder-4-x").unwrap();
+    assert_eq!(world.disk.read("/work/n.txt"), Ok("noted".to_string()));
+    let asked = format!("/home/agents/asks/{}/builder-4-x-1.json", parent.id());
+    let ask = world.disk.read(&asked).unwrap();
+    assert!(
+        ask.contains("\"tool\":\"note\"") && ask.contains("\"agent\":\"builder-4\""),
+        "{ask}"
+    );
+    assert!(!world.disk.exists("/home/agents/answers/builder-4-x-1.json"));
+}
+
+#[test]
+fn a_background_agent_whose_session_closed_is_refused_instead_of_waiting() {
+    let world = World::default();
+    let host = world.host();
+    let mut child = ready(&host);
+    background_task(&world, "gone-1", "builder-4-y");
+    world.call("note", r#"{"path":"n.txt"}"#);
+    world.done();
+    assert!(child.detached("builder-4-y").is_err());
+    assert!(!world.disk.exists("/work/n.txt"));
+    assert!(
+        !world
+            .disk
+            .exists("/home/agents/asks/gone-1/builder-4-y-1.json")
+    );
+}
+
+#[test]
+fn the_session_answers_a_background_agents_requests_with_its_own_dialogs() {
+    let world = World::default();
+    let host = world.host();
+    let session = ready(&host);
+    let folder = format!("/home/agents/asks/{}", session.id());
+    let approval = r#"{"kind":"approve","agent":"builder-4","label":"Build","tool":"note","args":{"path":"n.txt"},"preview":null}"#;
+    let question = r#"{"kind":"ask","agent":"builder-4","label":"Build","text":"Which?","choices":[{"label":"a","hint":""}],"multi":false}"#;
+    let disk = &world.disk;
+    disk.write(&format!("{folder}/builder-4-x-1.json"), approval)
+        .unwrap();
+    disk.write(&format!("{folder}/builder-4-x-2.json"), question)
+        .unwrap();
+    world.screen.answer(Answer::Always);
+    assert_eq!(session.relay_asks(), 2);
+    assert_eq!(session.relay_asks(), 0);
+    let first = disk
+        .read("/home/agents/answers/builder-4-x-1.json")
+        .unwrap();
+    let second = disk
+        .read("/home/agents/answers/builder-4-x-2.json")
+        .unwrap();
+    assert_eq!(first, r#"{"answer":"always"}"#);
+    assert_eq!(second, r#"{"picked":null}"#);
+    let notes = world.screen.notes();
+    assert!(
+        notes
+            .iter()
+            .all(|note| note == "The background agent builder-4 (Build) asks:")
+    );
+    assert_eq!(notes.len(), 2);
 }
 
 #[test]

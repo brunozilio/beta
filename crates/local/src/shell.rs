@@ -128,8 +128,17 @@ impl ports::Shell for Shell {
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
+        self.start_with(command, folder, &[])
+    }
+
+    fn start_with(
+        &self,
+        command: &str,
+        folder: &str,
+        env: &[(&str, &str)],
+    ) -> Result<String, String> {
         self.jobs
-            .add(command, self.spawn(command, folder, &[], Streams::Merged)?)
+            .add(command, self.spawn(command, folder, env, Streams::Merged)?)
     }
 
     fn read(&self, id: &str) -> Result<Progress, String> {
@@ -197,6 +206,17 @@ mod tests {
         assert_eq!(out.text, "yes/none");
         let id = shell.start(line, &folder.text()).unwrap();
         assert_eq!(settled(&shell, &id).text, "yes/none");
+    }
+
+    #[test]
+    fn a_background_command_can_be_handed_variables_outside_its_command_line() {
+        let folder = Folder::new("shell-start-env");
+        let shell = Shell::default();
+        let given = [("BETA_SECRET", "it's kept")];
+        let line = "printf %s \"$BETA_SECRET\"";
+        let id = shell.start_with(line, &folder.text(), &given).unwrap();
+        assert_eq!(settled(&shell, &id).text, "it's kept");
+        assert!(!shell.jobs()[0].command.contains("kept"));
     }
 
     #[test]

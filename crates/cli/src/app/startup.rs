@@ -1,4 +1,4 @@
-use super::launcher::Detacher;
+use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Screen, Ui, Work, lock};
@@ -174,6 +174,7 @@ fn open(started: Started) -> Result<(), String> {
         program: program()?,
         home: home.clone(),
         root: root.to_string_lossy().into_owned(),
+        environment: launcher::inherited(),
     };
     let browser = Announced {
         real: &machine.browser,

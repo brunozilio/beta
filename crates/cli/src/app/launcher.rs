@@ -1,4 +1,6 @@
+use remote::process::TICKET;
 use sdk::ports::{Launcher, Shell};
+use std::env;
 
 pub const AGENT_RUN: &str = "agent-run";
 
@@ -7,6 +9,11 @@ pub struct Detacher<'a> {
     pub program: String,
     pub home: String,
     pub root: String,
+    pub environment: Vec<(String, String)>,
+}
+
+pub fn inherited() -> Vec<(String, String)> {
+    env::vars().filter(|(name, _)| name != TICKET).collect()
 }
 
 fn quoted(text: &str) -> String {
@@ -33,7 +40,13 @@ impl Detacher<'_> {
 
 impl Launcher for Detacher<'_> {
     fn agent(&self, task: &str) -> Result<String, String> {
-        self.shell.start(&self.command(task)?, &self.root)
+        let pairs: Vec<(&str, &str)> = self
+            .environment
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        self.shell
+            .start_with(&self.command(task)?, &self.root, &pairs)
     }
 }
 
@@ -55,6 +68,7 @@ mod tests {
             program: "/Apps/My Beta/beta".to_string(),
             home: "/Users/o'neil/.beta".to_string(),
             root: "/work".to_string(),
+            environment: vec![("JIRA_TOKEN".to_string(), "secret".to_string())],
         };
         assert_eq!(detacher.agent("explore-1-abc"), Ok("bg_1".to_string()));
         assert_eq!(
@@ -63,6 +77,11 @@ mod tests {
                 "BETA_HOME='/Users/o'\\''neil/.beta' exec '/Apps/My Beta/beta' agent-run explore-1-abc"
             ]
         );
+        assert_eq!(
+            shell.environments(),
+            [vec![("JIRA_TOKEN".to_string(), "secret".to_string())]]
+        );
+        assert!(!shell.commands()[0].contains("secret"));
         assert!(detacher.agent("x; rm -rf /").is_err());
         assert!(detacher.agent("").is_err());
     }

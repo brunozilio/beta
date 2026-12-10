@@ -109,9 +109,13 @@ impl Mail<'_> {
         peers
     }
 
+    pub fn open(&self, id: &str) -> bool {
+        valid(id) && self.files.exists(&self.badge(id))
+    }
+
     pub fn send(&self, letter: &Letter, to: &str, name: &str) -> Result<(), String> {
         let to = checked(to)?;
-        if !self.files.exists(&self.badge(to)) {
+        if !self.open(to) {
             return Err(format!(
                 "no open session is called {to}; list_agents shows the agents and sessions you can reach"
             ));

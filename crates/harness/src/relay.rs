@@ -1,0 +1,191 @@
+use crate::codec::{object, string, text};
+use crate::log::valid;
+use json::Value;
+use sdk::front::Request;
+use sdk::ports::Files;
+use sdk::{Answer, Front, Question, Show};
+
+pub struct Relay<'a> {
+    pub files: &'a dyn Files,
+    pub home: &'a str,
+}
+
+pub struct Asker<'a> {
+    pub id: &'a str,
+    pub label: &'a str,
+}
+
+fn answer_word(answer: Answer) -> &'static str {
+    match answer {
+        Answer::Yes => "yes",
+        Answer::Always => "always",
+        Answer::No => "no",
+    }
+}
+
+pub fn answer_from(value: &Value) -> Answer {
+    match text(value, "answer") {
+        "yes" => Answer::Yes,
+        "always" => Answer::Always,
+        _ => Answer::No,
+    }
+}
+
+pub fn picked_from(value: &Value) -> Option<Vec<String>> {
+    let picked = value.get("picked")?.as_array()?;
+    Some(
+        picked
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect(),
+    )
+}
+
+pub fn approval(asker: &Asker, request: &Request) -> Value {
+    let preview = request.preview.map_or(Value::Null, string);
+    object(vec![
+        ("kind", string("approve")),
+        ("agent", string(asker.id)),
+        ("label", string(asker.label)),
+        ("tool", string(request.tool)),
+        ("args", request.args.clone()),
+        ("preview", preview),
+    ])
+}
+
+pub fn question(asker: &Asker, question: &Question) -> Value {
+    let choice = |(label, hint): &(String, String)| {
+        object(vec![("label", string(label)), ("hint", string(hint))])
+    };
+    object(vec![
+        ("kind", string("ask")),
+        ("agent", string(asker.id)),
+        ("label", string(asker.label)),
+        ("text", string(question.text)),
+        (
+            "choices",
+            Value::Array(question.choices.iter().map(choice).collect()),
+        ),
+        ("multi", Value::Bool(question.multi)),
+    ])
+}
+
+fn choices_of(value: &Value) -> Vec<(String, String)> {
+    let listed = value.get("choices").and_then(Value::as_array);
+    let pair = |choice: &Value| {
+        (
+            text(choice, "label").to_string(),
+            text(choice, "hint").to_string(),
+        )
+    };
+    listed.unwrap_or_default().iter().map(pair).collect()
+}
+
+fn answered(ask: &Value, front: &dyn Front) -> Option<Value> {
+    front.show(&Show::Note(&format!(
+        "The background agent {} ({}) asks:",
+        text(ask, "agent"),
+        text(ask, "label")
+    )));
+    match text(ask, "kind") {
+        "approve" => {
+            let preview = ask.get("preview").and_then(Value::as_str);
+            let args = ask.get("args").cloned().unwrap_or(Value::Null);
+            let request = Request {
+                tool: text(ask, "tool"),
+                args: &args,
+                preview,
+            };
+            let said = answer_word(front.approve(&request));
+            Some(object(vec![("answer", string(said))]))
+        }
+        "ask" => {
+            let choices = choices_of(ask);
+            let question = Question {
+                text: text(ask, "text"),
+                choices: &choices,
+                multi: ask.get("multi") == Some(&Value::Bool(true)),
+            };
+            let picked = front.ask(&question).map(|picked| {
+                let picked = picked.iter().map(|label| string(label));
+                Value::Array(picked.collect())
+            });
+            Some(object(vec![("picked", picked.unwrap_or(Value::Null))]))
+        }
+        _ => None,
+    }
+}
+
+impl Relay<'_> {
+    fn asks(&self, to: &str) -> String {
+        format!("{}/agents/asks/{to}", self.home)
+    }
+
+    fn answer_path(&self, name: &str) -> String {
+        format!("{}/agents/answers/{name}.json", self.home)
+    }
+
+    fn waiting_asks(&self, to: &str) -> Vec<String> {
+        if !valid(to) {
+            return Vec::new();
+        }
+        let entries = self.files.list(&self.asks(to)).unwrap_or_default();
+        let wanted = entries
+            .into_iter()
+            .filter(|entry| !entry.folder && entry.path.ends_with(".json"));
+        let mut paths: Vec<String> = wanted.map(|entry| entry.path).collect();
+        paths.sort();
+        paths
+    }
+
+    pub fn post(&self, to: &str, name: &str, ask: &Value) -> Result<(), String> {
+        if !valid(to) || !valid(name) {
+            return Err("the background agent's request has no valid name".to_string());
+        }
+        let path = format!("{}/{name}.json", self.asks(to));
+        self.files.write(&path, &ask.to_json())
+    }
+
+    pub fn withdraw(&self, to: &str, name: &str) {
+        let path = format!("{}/{name}.json", self.asks(to));
+        if valid(to) && valid(name) && self.files.exists(&path) {
+            let _ = self.files.remove(&path);
+        }
+    }
+
+    pub fn answer(&self, name: &str) -> Option<Value> {
+        let path = self.answer_path(name);
+        if !valid(name) || !self.files.exists(&path) {
+            return None;
+        }
+        let read = self.files.read(&path).ok()?;
+        let _ = self.files.remove(&path);
+        json::parse(&read).ok()
+    }
+
+    pub fn serve(&self, me: &str, front: &dyn Front) -> usize {
+        let mut served = 0;
+        for path in self.waiting_asks(me) {
+            let read = self.files.read(&path);
+            if self.files.remove(&path).is_err() {
+                continue;
+            }
+            let name = path.rsplit('/').next().unwrap_or_default();
+            let name = name.trim_end_matches(".json");
+            let ask = read.ok().and_then(|read| json::parse(&read).ok());
+            let Some(said) = ask.and_then(|ask| answered(&ask, front)) else {
+                continue;
+            };
+            if valid(name)
+                && self
+                    .files
+                    .write(&self.answer_path(name), &said.to_json())
+                    .is_ok()
+            {
+                served += 1;
+            }
+        }
+        served
+    }
+}

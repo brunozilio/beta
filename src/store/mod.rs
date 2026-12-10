@@ -1,10 +1,9 @@
-mod messages;
 mod vault;
 
 use json::Value;
-use messages::{message_from, message_json};
 use sdk::Message;
 use sdk::ports::{Files, Store};
+use sdk::transcript::{message_from, message_json};
 
 pub use vault::JsonVault;
 

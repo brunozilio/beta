@@ -97,6 +97,17 @@ pub trait Shell: Send + Sync {
         env: &[(&str, &str)],
     ) -> Result<Output, String>;
     fn start(&self, command: &str, folder: &str) -> Result<String, String>;
+    fn start_with(
+        &self,
+        _command: &str,
+        _folder: &str,
+        _env: &[(&str, &str)],
+    ) -> Result<String, String> {
+        Err(
+            "this machine cannot hand variables to a background command; use a shell that runs commands locally"
+                .to_string(),
+        )
+    }
     fn read(&self, id: &str) -> Result<Progress, String>;
     fn stop(&self, id: &str) -> Result<Progress, String>;
     fn log(&self, id: &str) -> Result<String, String>;
