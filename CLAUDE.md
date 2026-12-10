@@ -64,6 +64,8 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 
 Adding a crate means adding it to `LAYERS` in `tests/architecture.rs` first.
 
+`sys` is the small text toolbox every other layer may share, with no dependency and no state beyond the program name: the brand (`brand.rs`, the name the program was started as), stripping ANSI sequences (`ansi.rs`), the line diff behind `edit_file`, `write_file` and the diff view (`diff.rs`), and the number formats any front shows the same way (`figures.rs`: token counts, plurals, percentages), used by `ui` and `commands`.
+
 `src/` is the domain: the implementations of the `sdk`, with no screen, no terminal and no machine access. It has one folder per concern and no loose file besides `lib.rs`:
 
 | Folder | Holds |
