@@ -10,7 +10,12 @@ use runtime::Outcome;
 use sdk::{Block, Kind, Message, Refusal};
 use std::cell::RefCell;
 
-const ASIDE: &str = "This is a side question. Answer it briefly from what you already know; you have no tools here and the answer is not kept in the conversation.";
+const ASIDE: &str = "This is a side question from the person. Answer it directly, in one reply.
+
+- The main work is not interrupted and goes on without you; do not speak of being interrupted or of what you were doing before.
+- You have no tools here: you cannot read files, run commands or search. Do not write tool calls or their output as text, and do not promise to check anything. If the answer needs that, say it cannot be checked from a side question and suggest asking in the main conversation.
+- Answer only from what the conversation already holds. If you do not know, say so.
+- The answer is not kept in the conversation and there is no follow-up.";
 const FULL: &str = "The context window was nearly full; the older conversation was summarized.";
 const OVERFLOWED: &str =
     "The context window filled up; the older conversation was summarized and the turn carried on.";

@@ -1,6 +1,7 @@
 mod explore;
 mod general_purpose;
 mod main;
+mod plan;
 mod quality_reviewer;
 mod security_reviewer;
 mod spec_reviewer;
@@ -11,6 +12,7 @@ pub fn all() -> Vec<Box<dyn Agent>> {
     vec![
         Box::new(main::Main),
         Box::new(explore::Explore),
+        Box::new(plan::Plan),
         Box::new(general_purpose::GeneralPurpose),
         Box::new(spec_reviewer::SpecReviewer),
         Box::new(quality_reviewer::QualityReviewer),

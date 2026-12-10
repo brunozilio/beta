@@ -13,7 +13,8 @@ Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e 
 
 - `/connect` abre a lista de provedores, com ✓ nos conectados: escolher um não conectado faz o login, escolher um conectado abre o painel com Disconnect e Back; `/connect <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/connect <provedor> key` pede uma chave de API num campo que não mostra o que é digitado (ou deixe a chave na variável `<PROVEDOR>_API_KEY`); `/connect <provedor> off` desconecta. Uma chave digitada direto no comando é recusada, para não ficar na tela.
 - `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills; digite `/` para ver todos os comandos.
-- `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa.
+- `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa; se a resposta pedir ler arquivo ou rodar comando, ele diz isso em vez de prometer.
+- No modo plano (`shift+tab`), o agente só lê: entende o pedido, passa as buscas ao agente `explore` e o desenho ao agente `plan`, confere os arquivos principais, pergunta o que não dá para decidir pelo código e apresenta um plano (contexto, a abordagem recomendada, os arquivos, o que reaproveitar e como verificar) para você aprovar.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
 
 As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
