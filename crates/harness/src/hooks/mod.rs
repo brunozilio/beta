@@ -34,6 +34,7 @@ pub struct Hook {
     pub when: When,
     pub tool: Option<String>,
     pub action: Action,
+    pub folder: Option<String>,
 }
 
 impl Hook {

@@ -281,6 +281,7 @@ impl Callback for Bench {
 pub struct Memory {
     files: Mutex<BTreeMap<String, String>>,
     commands: Mutex<Vec<String>>,
+    folders: Mutex<Vec<String>>,
     environments: Mutex<Vec<Vec<(String, String)>>>,
     outputs: Mutex<VecDeque<Output>>,
     jobs: Mutex<Vec<Job>>,
@@ -291,6 +292,10 @@ pub struct Memory {
 impl Memory {
     pub fn commands(&self) -> Vec<String> {
         held(&self.commands).clone()
+    }
+
+    pub fn folders(&self) -> Vec<String> {
+        held(&self.folders).clone()
     }
 
     pub fn environments(&self) -> Vec<Vec<(String, String)>> {
@@ -402,11 +407,12 @@ impl Shell for Memory {
     fn run_with(
         &self,
         command: &str,
-        _folder: &str,
+        folder: &str,
         _timeout_ms: u64,
         env: &[(&str, &str)],
     ) -> Result<Output, String> {
         held(&self.commands).push(command.to_string());
+        held(&self.folders).push(folder.to_string());
         let pairs = env
             .iter()
             .map(|(key, value)| (key.to_string(), value.to_string()));

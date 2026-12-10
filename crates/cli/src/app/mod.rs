@@ -3,6 +3,7 @@ pub mod launcher;
 mod phone;
 mod repl;
 pub mod startup;
+mod workspace;
 
 use crate::screen::{Screen, Ui};
 use commands::App;

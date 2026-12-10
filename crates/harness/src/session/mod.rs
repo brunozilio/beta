@@ -164,6 +164,13 @@ impl<'a> Session<'a> {
         self.announce();
     }
 
+    pub fn add_hooks(&mut self, listed: &json::Value) -> Result<(), String> {
+        let more = crate::hooks::parse(Some(listed))
+            .map_err(|error| format!("the hooks of the workspace: {error}"))?;
+        self.saved.hooks.extend(more);
+        Ok(())
+    }
+
     pub fn clear(&mut self) {
         let host = self.host;
         let id = format!(

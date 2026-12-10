@@ -1,10 +1,10 @@
 use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
+use super::workspace::{self, Prepared, decided, prepare};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Board, Outlet, PhoneOut, Screen, Ui, Work, lock};
 use builtin::project::{self, Found};
 use builtin::telemetry::Exporter;
-use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
@@ -89,12 +89,6 @@ fn submodule(files: &dyn Files, folder: &str) -> bool {
     gitdir.contains(".git/modules/") && parent != Some("worktrees")
 }
 
-pub fn environment(store: &dyn Store, variables: Vec<(String, String)>) -> Result<Passed, String> {
-    let value = store.config()?.unwrap_or(json::Value::Null);
-    let withheld = commands::views::connectors::secrets();
-    builtin::tools::environment::passed(&value, &withheld, variables)
-}
-
 fn proxy_note(held: &[String], home: &str) -> Option<String> {
     let names = held.join(", ");
     let quoted: Vec<String> = held.iter().map(|name| format!("\"{name}\"")).collect();
@@ -111,13 +105,6 @@ fn proxy_note(held: &[String], home: &str) -> Option<String> {
     })
 }
 
-fn variables() -> Vec<(String, String)> {
-    let all = env::vars_os();
-    let text =
-        all.filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
-    text.collect()
-}
-
 pub fn tracer<'a>(
     store: &dyn Store,
     http: &'a dyn Http,
@@ -132,7 +119,7 @@ fn everything(
     host: &Host,
     config: &json::Value,
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
-    let mut own = project::found(host.files, &host.root);
+    let mut own = project::gathered(host.files, &workspace::folders(host.files, &host.root));
     let problems = std::mem::take(&mut own.problems);
     let mut parts = parts(services, host, own);
     let servers = lsp::Servers::new(lsp::load(config)?);
@@ -193,6 +180,20 @@ fn platform() -> Platform {
     }
 }
 
+fn detacher<'a>(
+    machine: &'a local::Machine,
+    home: &str,
+    root: &str,
+) -> Result<Detacher<'a>, String> {
+    Ok(Detacher {
+        shell: &machine.shell,
+        program: program()?,
+        home: home.to_string(),
+        root: root.to_string(),
+        environment: launcher::inherited(),
+    })
+}
+
 fn program() -> Result<String, String> {
     let path = env::current_exe().map_err(|error| {
         format!("cannot find this program to start a background agent: {error}")
@@ -203,21 +204,17 @@ fn program() -> Result<String, String> {
 fn open(started: Started) -> Result<(), String> {
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let home = home()?;
-    local::private_folder(Path::new(&home))?;
-    let root = env::current_dir()
-        .map_err(|error| format!("the current folder is not readable: {error}"))?;
     let (store, vault) = stores(&home);
-    let passed = environment(&store, variables())?;
+    let Prepared {
+        root,
+        user,
+        settled,
+        passed,
+    } = prepare(&store, &home)?;
     let machine = Arc::new(local::Machine::new(passed.variables));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let (ui, screen) = front(&machine);
-    let detacher = Detacher {
-        shell: &machine.shell,
-        program: program()?,
-        home: home.clone(),
-        root: root.to_string_lossy().into_owned(),
-        environment: launcher::inherited(),
-    };
+    let detacher = detacher(&machine, &home, &root)?;
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
@@ -237,14 +234,17 @@ fn open(started: Started) -> Result<(), String> {
         launcher: Some(&detacher),
         env: &machine.env,
         platform: platform(),
-        root: root.to_string_lossy().into_owned(),
+        root,
         home,
     };
     browser::configure(Path::new(&host.home));
-    let config = host.store.config()?.unwrap_or(json::Value::Null);
+    let asking = interactive && started == Started::Terminal;
+    let decided = decided(settled, &host, &screen, asking);
+    let config = decided.config(&user);
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
     let (parts, languages, problems) = everything(&services, &host, &config)?;
-    let session = Session::open(parts, &host)?;
+    let mut session = Session::open(parts, &host)?;
+    session.add_hooks(&decided.hooks())?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen.remote, &host.home);
     let app = App::new(
@@ -254,6 +254,7 @@ fn open(started: Started) -> Result<(), String> {
         (session, services, languages),
         interactive,
     );
+    let problems = problems.into_iter().chain(decided.notes).collect();
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     begin(
         Repl::new(ui, &screen, app),
@@ -287,9 +288,14 @@ fn begin(
 
 #[cfg(test)]
 mod tests {
-    use super::{environment, proxy_note};
-    use sdk::ports::Shell;
+    use super::proxy_note;
+    use crate::app::workspace::environment;
+    use sdk::ports::{Shell, Store};
     use testkit::Shelf;
+
+    fn config(store: &Shelf) -> json::Value {
+        store.config().unwrap().unwrap_or(json::Value::Null)
+    }
 
     #[test]
     fn a_connector_token_never_reaches_a_command_and_an_allowed_variable_does() {
@@ -302,7 +308,7 @@ mod tests {
             ("JIRA_TOKEN".to_string(), "s3cret".to_string()),
             ("MAVEN_OPTS".to_string(), "-Xmx1g".to_string()),
         ];
-        let passed = environment(&store, variables).unwrap();
+        let passed = environment(&config(&store), variables, &[]).unwrap();
         let shell = local::shell::Shell::new(passed.variables);
         let folder = std::env::temp_dir().to_string_lossy().into_owned();
         let out = shell.run("env", &folder, 5000).unwrap();
@@ -316,7 +322,7 @@ mod tests {
             ("PATH".to_string(), "/bin".to_string()),
             ("BETA_HOME".to_string(), "/tmp/beta".to_string()),
         ];
-        let passed = environment(&Shelf::default(), variables).unwrap();
+        let passed = environment(&json::Value::Null, variables, &[]).unwrap();
         assert_eq!(
             passed.variables,
             vec![("PATH".to_string(), "/bin".to_string())]
@@ -333,7 +339,7 @@ mod tests {
             ),
             ("NO_PROXY".to_string(), "localhost".to_string()),
         ];
-        let passed = environment(&store, variables).unwrap();
+        let passed = environment(&config(&store), variables, &[]).unwrap();
         assert_eq!(
             passed.variables,
             vec![("NO_PROXY".to_string(), "localhost".to_string())]
