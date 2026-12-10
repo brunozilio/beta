@@ -121,11 +121,15 @@ fn read(link: &Link, reader: BufReader<TcpStream>) {
 }
 
 pub fn running(home: &Path) -> bool {
-    let Ok((socket, key)) = dial(home) else {
-        return false;
-    };
+    built(home).is_some()
+}
+
+pub fn built(home: &Path) -> Option<u64> {
+    let (socket, key) = dial(home).ok()?;
     let ping = object(vec![("type", string("ping")), ("key", string(key))]);
-    exchange(&socket, &ping).is_ok()
+    let (pong, _) = exchange(&socket, &ping).ok()?;
+    let built = pong.get("built").and_then(Value::as_f64).unwrap_or(0.0);
+    Some(built as u64)
 }
 
 pub fn stop(home: &Path) -> Result<(), String> {

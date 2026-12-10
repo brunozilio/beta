@@ -1,6 +1,8 @@
 mod decode;
+mod encode;
 
 use decode::read_key;
+pub use encode::encode;
 
 const ESC: char = '\x1b';
 const PASTE_START: &str = "\x1b[200~";

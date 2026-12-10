@@ -26,6 +26,7 @@ mod draw;
 mod editing;
 mod input;
 mod input_box;
+mod lend;
 mod reader;
 mod selection;
 mod setup;

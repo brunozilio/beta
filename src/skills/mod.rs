@@ -16,7 +16,6 @@ mod spec;
 mod story;
 mod task;
 mod validate;
-mod watch;
 
 use sdk::Skill;
 
@@ -38,7 +37,6 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(validate::Validate),
         Box::new(retro::Retro),
         Box::new(incident::Incident),
-        Box::new(watch::Watch),
         Box::new(browser_tools::BrowserTools),
         Box::new(rules_file::RulesFile),
     ]

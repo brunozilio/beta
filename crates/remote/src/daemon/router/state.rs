@@ -20,6 +20,7 @@ pub(super) struct Agent {
 pub(super) struct Phone {
     pub(super) outbox: Sender<String>,
     pub(super) open: Option<String>,
+    pub(super) local: bool,
 }
 
 #[derive(Default)]

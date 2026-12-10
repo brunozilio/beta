@@ -197,10 +197,10 @@ html,body{height:auto;overflow:visible;background:#fff}
 
 <section class="slide" data-title="Operação">
   <p class="tracker">Operação</p>
-  <h2>Em produção, o agente vigia e investiga; quem está de plantão decide</h2>
+  <h2>Em produção, cada alerta vira uma investigação; quem está de plantão decide</h2>
   <div class="rule"></div>
   <div class="flow" data-flow="operar"></div>
-  <div class="foot"><span>Nota: o agente nunca corrige, reinicia, escala, faz rollback ou roda runbook. O bug segue o fluxo normal a partir da etapa 1.</span><span class="pg"></span></div>
+  <div class="foot"><span>Nota: roda sem terminal aberto e se abre pelo /watch. O agente nunca corrige, reinicia, escala ou faz rollback.</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Agentes">
@@ -308,7 +308,7 @@ html,body{height:auto;overflow:visible;background:#fff}
       <ul class="list">
         <li>Skills, agentes e conectores do time, versionados</li>
         <li>A spec de cada tarefa, uma vez só, e o arquivo das entregues</li>
-        <li>A descrição viva de cada serviço e as faixas de produção</li>
+        <li>A descrição viva de cada serviço</li>
         <li>O AGENTS.md com as regras que todos seguem</li>
       </ul>
     </div>
@@ -376,7 +376,7 @@ html,body{height:auto;overflow:visible;background:#fff}
     <tr><td class="n">1</td><td class="k">Medir a linha de base com o /retro</td><td>As quatro semanas antes do piloto como comparação</td></tr>
     <tr><td class="n">2</td><td class="k">Piloto: uma tarefa nos 5 repositórios do produto</td><td>Fluxo de ponta a ponta com vários PRs em ordem</td></tr>
     <tr><td class="n">3</td><td class="k">Retrospectiva semanal de harness</td><td>Cada erro repetido vira teste, linter ou regra</td></tr>
-    <tr><td class="n">4</td><td class="k">Definir as faixas e ligar o vigia</td><td>Incidentes viram bugs com teste de regressão</td></tr>
+    <tr><td class="n">4</td><td class="k">Ligar o vigia de alertas do Datadog</td><td>Incidentes viram bugs com teste de regressão</td></tr>
     <tr><td class="n">5</td><td class="k">Helix, HEXT, PROD e sandbox em contêiner</td><td>Fluxo completo até produção, na próxima fase</td></tr>
     <tr><td class="n">6</td><td class="k">Escalar só com critérios</td><td>Métricas estáveis e onde o agente erra conhecido</td></tr>
   </table>
@@ -444,8 +444,8 @@ const FLOWS = {
   },
   operar: {
     steps: [
-      {c:0, l:"s", t:"Sinais de produção"},
-      {c:1, l:"a", t:"Vigia compara com as faixas"},
+      {c:0, l:"s", t:"Alerta de produção"},
+      {c:1, l:"s", t:"Daemon abre uma execução"},
       {c:2, l:"a", t:"Investiga só lendo"},
       {c:3, l:"a", t:"Escreve o bug e o teste de regressão"},
       {c:4, l:"p", t:"Plantão aprova", g:"Portão do incidente"},

@@ -10,6 +10,8 @@ use json::Value;
 
 const LONGEST_NAME: usize = 40;
 
+pub const ALERT: &str = "An alert is firing in production; its details are below. Load the incident skill and follow it: hand the investigation to the sre agent, check its evidence yourself, and when it points to a defect write the bug and ask the person on call before anything reaches the tracker. When the alert is noise or its bug is already tracked, say so in one short paragraph and stop. Never fix, restart, scale or roll back anything.";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Trigger {
     Clock,

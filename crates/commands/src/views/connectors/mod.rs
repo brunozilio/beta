@@ -1,4 +1,4 @@
-mod catalog;
+pub(crate) mod catalog;
 mod connect;
 mod listing;
 mod preset;
@@ -35,9 +35,10 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
 
 fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     match catalog::find(name) {
-        Some(preset) => preset::steps(app, preset, url),
-        None => connect::add(app, name, url, ""),
+        Some(preset) => preset::steps(app, preset, url)?,
+        None => connect::add(app, name, url, "")?,
     }
+    crate::views::watch::offer(app, name)
 }
 
 fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> {

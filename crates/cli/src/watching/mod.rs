@@ -1,13 +1,17 @@
 mod scheduler;
+mod view;
 
+use crate::app::Repl;
 use builtin::watches::{self, Shelf};
 use commands::App;
 use sdk::ports::Files;
 use std::env;
 use std::path::Path;
 use std::time::Duration;
+use ui::terminal::Out;
 
 pub use scheduler::start;
+pub use view::{replay, view};
 
 pub const RUN: &str = "BETA_WATCH_RUN";
 pub const RUN_IDLE: Duration = Duration::from_secs(30 * 60);
@@ -24,6 +28,55 @@ pub fn awaken(files: &dyn Files, home: &str) -> Option<String> {
     remote::process::ensure(Path::new(home))
         .err()
         .map(|problem| format!("the watches are not running: {problem}"))
+}
+
+pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
+    let shelf = Shelf {
+        files: app.host.files,
+        home: &app.host.home,
+    };
+    let all = shelf.all().0;
+    if all.is_empty() {
+        return Vec::new();
+    }
+    let running = app.remote.sessions();
+    let waiting = |session: &str| {
+        running
+            .iter()
+            .any(|each| each.id == session && each.state == "waiting")
+    };
+    let mut notes = Vec::new();
+    for watch in all {
+        for run in shelf.runs(&watch.name) {
+            if run.session.is_empty() || told.contains(&run.session) || !waiting(&run.session) {
+                continue;
+            }
+            told.push(run.session.clone());
+            notes.push(format!(
+                "{} needs you: {} · open it with /watch {}",
+                watch.name, run.title, watch.name
+            ));
+        }
+    }
+    notes
+}
+
+pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
+    if let Ok(session) = env::var(remote::process::RESUME) {
+        repl.app.session.resume(&session)?;
+        repl.leave_idle = Some(RUN_IDLE);
+    }
+    Ok(())
+}
+
+pub fn opened(repl: &mut Repl<'_, Out>) -> Result<(), String> {
+    if repl.leave_idle.is_some() {
+        return replay(repl.screen, repl.app.session.messages());
+    }
+    match named() {
+        Some((name, id)) => repl.watched((&name, &id)),
+        None => Ok(()),
+    }
 }
 
 pub fn named() -> Option<(String, String)> {

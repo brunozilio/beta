@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use json::Value;
 
+use super::Launch;
 use super::gate::Gate;
 use super::router::Router;
 use crate::files::same;
@@ -20,6 +21,8 @@ pub struct Agents {
     pub key: String,
     pub stop: Sender<()>,
     pub gate: Gate,
+    pub launch: Launch,
+    pub built: u64,
 }
 
 pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
@@ -61,7 +64,11 @@ fn serve(agents: &Agents, socket: TcpStream) {
     }
     match kind(&hello) {
         "ping" => {
-            reply(&socket, &object(vec![("type", string("pong"))]));
+            let pong = object(vec![
+                ("type", string("pong")),
+                ("built", number(agents.built)),
+            ]);
+            reply(&socket, &pong);
         }
         "stop" => {
             reply(&socket, &object(vec![("type", string("stopping"))]));
@@ -72,6 +79,9 @@ fn serve(agents: &Agents, socket: TcpStream) {
         }
         "register" if socket.set_read_timeout(None).is_ok() => {
             session(agents, &socket, &hello, lines);
+        }
+        "view" if socket.set_read_timeout(None).is_ok() => {
+            viewer(agents, &socket, lines);
         }
         _ => {}
     }
@@ -122,6 +132,32 @@ fn session(
         }
     }
     agents.router.agent_unlink(&id);
+    let _ = socket.shutdown(Shutdown::Both);
+}
+
+fn viewer(agents: &Agents, socket: &TcpStream, lines: std::io::Lines<BufReader<TcpStream>>) {
+    let Ok(writer) = socket.try_clone() else {
+        return;
+    };
+    let (outbox, inbox) = channel();
+    let viewer = agents.router.viewer_link(outbox);
+    thread::spawn(move || write(writer, &inbox));
+    for line in lines {
+        let Ok(line) = line else {
+            break;
+        };
+        let Ok(body) = json::parse(&line) else {
+            continue;
+        };
+        let Some(start) = agents.router.phone_said(viewer, &body) else {
+            continue;
+        };
+        if let Err(problem) = (agents.launch)(&start) {
+            let refused = object(vec![("type", string("error")), ("text", string(problem))]);
+            agents.router.tell_phone(viewer, &refused);
+        }
+    }
+    agents.router.phone_unlink(viewer);
     let _ = socket.shutdown(Shutdown::Both);
 }
 

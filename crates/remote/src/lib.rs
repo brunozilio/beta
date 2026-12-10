@@ -5,5 +5,6 @@ mod link;
 pub mod process;
 mod value;
 
-pub use link::client::{Joining, phones, running, stop};
+pub use link::client::{Joining, built, phones, running, stop};
+pub use link::viewer::{Listed, Seen, Viewer};
 pub use link::{Link, Origin, Phone, Status, Watcher};

@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use ui::terminal::Event;
 
 const MAIL_EVERY: Duration = Duration::from_secs(1);
+const WATCHES_EVERY: Duration = Duration::from_secs(10);
 const FAILED: &str = "Error";
 const NO_REWIND: &str = "There is nothing to rewind.";
 const REWOUND: &str =
@@ -69,6 +70,9 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         let mut quiet = Instant::now();
         loop {
             checked = self.mail(checked)?;
+            if !headless {
+                self.heed()?;
+            }
             if headless && self.screen.remote.ended() {
                 return Ok(None);
             }
@@ -120,6 +124,17 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 Ok(None)
             }
         }
+    }
+
+    fn heed(&mut self) -> Result<(), String> {
+        if self.heeded.elapsed() < WATCHES_EVERY {
+            return Ok(());
+        }
+        self.heeded = Instant::now();
+        for note in crate::watching::needing(&self.app, &mut self.told) {
+            self.screen.notice(&note)?;
+        }
+        Ok(())
     }
 
     fn list_files(&self) -> Result<(), String> {

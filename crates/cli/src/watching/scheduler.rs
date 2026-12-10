@@ -11,6 +11,7 @@ use std::time::Duration;
 
 const TICK: Duration = Duration::from_secs(20);
 const MOST_RUNS: usize = 5;
+const READY_WAIT: Duration = Duration::from_millis(200);
 
 pub struct Ports<'a> {
     pub files: &'a dyn Files,
@@ -37,6 +38,9 @@ pub fn start(home: &str) {
             let pair = format!("{}/{run}", watch.name);
             remote::process::session(Path::new(&home), &watch.folder, &[(RUN, &pair)])
         };
+        while !remote::running(Path::new(&home)) {
+            thread::sleep(READY_WAIT);
+        }
         loop {
             check(&ports, &home, &launch);
             thread::sleep(TICK);

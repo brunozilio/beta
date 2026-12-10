@@ -19,6 +19,7 @@ pub struct Start {
     pub phone: u64,
     pub workspace: String,
     pub ticket: String,
+    pub resume: String,
 }
 
 impl Router {
@@ -39,12 +40,27 @@ impl Router {
     }
 
     pub fn phone_link(&self, outbox: Sender<String>) -> u64 {
+        self.linked(outbox, false)
+    }
+
+    pub fn viewer_link(&self, outbox: Sender<String>) -> u64 {
+        self.linked(outbox, true)
+    }
+
+    fn linked(&self, outbox: Sender<String>, local: bool) -> u64 {
         let mut state = self.state();
         state.next += 1;
         let id = state.next;
-        files::pair(&state.home);
+        if !local {
+            files::pair(&state.home);
+        }
         send(&outbox, &state.listing());
-        state.phones.insert(id, Phone { outbox, open: None });
+        let phone = Phone {
+            outbox,
+            open: None,
+            local,
+        };
+        state.phones.insert(id, phone);
         id
     }
 
@@ -60,7 +76,7 @@ impl Router {
         match kind(body) {
             "open" => state.open(phone, body),
             "close" => state.leave(phone),
-            "start" => return start(&mut state, phone, text(body, "workspace")),
+            "start" => return start(&mut state, phone, body),
             "end" => {
                 let session = text(body, "session");
                 let ends = state
@@ -190,14 +206,15 @@ impl Router {
 
     pub fn drop_phones(&self) {
         let mut state = self.state();
-        let phones: Vec<u64> = state.phones.keys().copied().collect();
-        for phone in phones {
+        let remote = state.phones.iter().filter(|(_, entry)| !entry.local);
+        let phones: Vec<u64> = remote.map(|(phone, _)| *phone).collect();
+        for phone in phones.iter().copied() {
             state.leave(phone);
             if let Some(entry) = state.phones.remove(&phone) {
                 let _ = entry.outbox.send(CLOSE.to_string());
             }
         }
-        state.tickets.clear();
+        state.tickets.retain(|_, waiting| !phones.contains(waiting));
     }
 
     pub fn stop(&self) {
@@ -209,14 +226,28 @@ impl Router {
     }
 }
 
-fn start(state: &mut State, phone: u64, workspace: &str) -> Option<Start> {
+fn plain(id: &str) -> bool {
+    id.len() <= 200
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start> {
+    let (workspace, resume) = (text(body, "workspace"), text(body, "resume"));
     let folder = Path::new(workspace);
-    if !folder.is_absolute() || !folder.is_dir() {
-        let refused = error(&format!(
+    let refused = if !folder.is_absolute() || !folder.is_dir() {
+        Some(format!(
             "{workspace} is not a folder on this computer; give its full path."
-        ));
+        ))
+    } else if !plain(resume) {
+        Some(format!("{resume} is not a session id."))
+    } else {
+        None
+    };
+    if let Some(problem) = refused {
         if let Some(entry) = state.phones.get(&phone) {
-            send(&entry.outbox, &refused);
+            send(&entry.outbox, &error(&problem));
         }
         return None;
     }
@@ -227,6 +258,7 @@ fn start(state: &mut State, phone: u64, workspace: &str) -> Option<Start> {
         phone,
         workspace: workspace.to_string(),
         ticket,
+        resume: resume.to_string(),
     })
 }
 

@@ -25,6 +25,7 @@ mod suggest;
 mod tasks;
 mod tools;
 mod usage;
+mod watch;
 
 use crate::app::App;
 use crate::console::Entry;

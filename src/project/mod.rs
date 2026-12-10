@@ -9,7 +9,7 @@ pub use own::{agent_file, skill_file};
 
 pub const SKILLS: &str = ".beta/skills";
 pub const AGENTS: &str = ".beta/agents";
-pub const FLOW: [&str; 19] = [
+pub const FLOW: [&str; 18] = [
     "story",
     "task",
     "spec",
@@ -24,7 +24,6 @@ pub const FLOW: [&str; 19] = [
     "validate",
     "retro",
     "incident",
-    "watch",
     "spec_reviewer",
     "quality_reviewer",
     "security_reviewer",

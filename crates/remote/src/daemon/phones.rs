@@ -58,7 +58,7 @@ fn serve(router: &Router, launch: &Launch, socket: TcpStream) {
         let Some(start) = router.phone_said(phone, &body) else {
             continue;
         };
-        if let Err(problem) = launch(&start.workspace, &start.ticket) {
+        if let Err(problem) = launch(&start) {
             let refused = object(vec![("type", string("error")), ("text", string(problem))]);
             router.tell_phone(start.phone, &refused);
         }

@@ -1,5 +1,6 @@
 pub mod client;
 mod inbound;
+pub mod viewer;
 
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
