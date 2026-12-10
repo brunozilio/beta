@@ -2,7 +2,7 @@
 
 A small agent harness for a workshop, in Rust. Minimum features, nothing coupled to one front end or one machine.
 
-The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `guardrails`, `harness`), the adapters (`crates/ui`, `llm`, `local`) and the assembly with the built-ins (`src/`). A `mock` provider (`src/mock.rs`) exists only in the tests: it plays scripted answers through the real loop, so the assembly is tested without an account. The program itself offers only real providers.
+The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `guardrails`, `harness`), the adapters (`crates/ui`, `llm`, `local`) and the assembly with the built-ins (`src/`). A `mock` provider (`src/mock/`) exists only in the tests: it plays scripted answers through the real loop, so the assembly is tested without an account. The program itself offers only real providers.
 
 ## Commands
 
@@ -75,7 +75,7 @@ Extension points, each one file implementing one trait plus one line in the regi
 
 The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration.
 
-A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard()`. A scripted test scenario is an entry in `SCENARIOS` in `src/mock.rs`.
+A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard()`. A scripted test scenario is an entry in `SCENARIOS` in `src/mock/scenarios.rs`.
 
 ### Core
 
