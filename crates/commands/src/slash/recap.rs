@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use crate::views::panel;
 
 pub struct Recap;
 
@@ -14,6 +15,6 @@ impl Command for Recap {
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
         let said = app.session.recap()?;
-        app.console.notice(&format!("Recap · {said}"))
+        panel::show(app, "Recap", &[&said])
     }
 }

@@ -61,8 +61,6 @@ pub trait Console {
 
     fn notice(&self, text: &str) -> Result<(), String>;
 
-    fn notice_for_now(&self, text: &str) -> Result<(), String>;
-
     fn brief(&self, text: &str) -> Result<(), String>;
 
     fn withdraw(&self) -> Result<(), String>;

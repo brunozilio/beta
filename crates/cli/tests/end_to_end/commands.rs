@@ -271,24 +271,20 @@ fn status_shows_what_the_session_spent_in_total_and_by_part() {
 #[test]
 fn changing_the_model_of_a_conversation_under_way_says_the_cache_does_not_follow() {
     let world = World::default();
-    let note = "reads the whole conversation again on mock:other";
+    let note = "Model set to mock:other; the next turn reads the conversation again";
     all_ok(&played(
         &world,
         0,
         &["/model mock:other", "/model mock:demo"],
     ));
-    assert!(!world.sink.text().contains("reads the whole conversation"));
+    assert!(!world.sink.text().contains("without cache"));
     all_ok(&played(
         &world,
         0,
         &["hello", "/model mock:demo", "/model mock:other"],
     ));
     let shown = world.sink.text();
-    assert_eq!(
-        shown.matches("reads the whole conversation").count(),
-        1,
-        "{shown}"
-    );
+    assert_eq!(shown.matches("without cache").count(), 1, "{shown}");
     assert!(shown.contains(note), "{shown}");
 }
 

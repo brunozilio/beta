@@ -17,6 +17,6 @@ impl Command for Rename {
             .session
             .name(Some(args).filter(|args| !args.trim().is_empty()))?;
         app.console
-            .notice(&format!("This conversation is now named {title}."))
+            .brief(&format!("This conversation is now named {title}."))
     }
 }

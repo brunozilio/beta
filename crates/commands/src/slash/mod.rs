@@ -28,6 +28,7 @@ mod usage;
 
 use crate::app::App;
 use crate::console::Entry;
+use crate::views::panel;
 
 pub use labels::{BACK, CONNECTED};
 pub use menu::menus;
@@ -59,16 +60,30 @@ pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
     let args = args.trim();
     let commands = registry::all();
     match commands.iter().find(|command| command.name() == name) {
-        Some(command) => command.run(app, args),
+        Some(command) => command
+            .run(app, args)
+            .or_else(|problem| failed(app, name, &problem)),
         None => skill(app, name, args),
     }
 }
 
+fn failed(app: &App, name: &str, problem: &str) -> Result<(), String> {
+    if !app.interactive {
+        return Err(problem.to_string());
+    }
+    let mut letters = problem.chars();
+    let said: String = letters
+        .next()
+        .map(|first| first.to_uppercase().chain(letters).collect())
+        .unwrap_or_default();
+    let lines: Vec<&str> = said.lines().collect();
+    panel::show(app, &format!("/{name}"), &lines)
+}
+
 fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
     let Some(instructions) = app.session.skill(name).map(str::to_string) else {
-        return Err(format!(
-            "unknown command /{name}. Type / to see the commands."
-        ));
+        let unknown = format!("unknown command /{name}. Type / to see the commands.");
+        return failed(app, name, &unknown);
     };
     let text = if args.is_empty() {
         format!("Use the {name} skill.")

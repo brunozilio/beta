@@ -4,6 +4,7 @@ mod recommend;
 pub use recommend::offer;
 
 use crate::app::App;
+use crate::views::panel;
 use builtin::tools::lsp::bundle::{self, Bundle, IGNORED, NEVER, PLATFORM, RECOMMENDATIONS, State};
 use builtin::tools::lsp::load;
 use json::Value;
@@ -16,7 +17,7 @@ const NOT_CARRIED: &str =
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     if app.languages.bundles.is_empty() {
-        return app.console.notice(NOT_CARRIED);
+        return panel::show(app, "Language servers", &[NOT_CARRIED]);
     }
     let words: Vec<&str> = args.split_whitespace().collect();
     match words.as_slice() {
@@ -81,22 +82,21 @@ pub fn install(app: &mut App, bundle: &Bundle) -> Result<(), String> {
             ));
         }
         State::Installed(version) if version == manifest.version => {
-            return app.console.notice(&format!(
+            return app.console.brief(&format!(
                 "The {label} language server is already installed ({named})."
             ));
         }
         _ => {}
     }
-    app.console.notice_for_now(&format!(
+    app.console.brief(&format!(
         "Installing the {label} language server ({named})…"
     ))?;
     let host = app.host;
     let done = bundle::install((host.files, host.shell), bundle, &host.home, PLATFORM);
-    app.console.withdraw()?;
     let mut listed = others(app, bundle.language);
     listed.push((bundle.language.to_string(), done?.entry));
     keep(app, listed)?;
-    app.console.notice(&format!(
+    app.console.brief(&format!(
         "Installed the {label} language server ({named}). code_nav answers for {} files now.",
         bundle.extensions.join(" ")
     ))
@@ -112,5 +112,5 @@ pub fn remove(app: &mut App, bundle: &Bundle) -> Result<(), String> {
     bundle::remove(app.host.shell, bundle, &app.host.home)?;
     keep(app, others(app, bundle.language))?;
     app.console
-        .notice(&format!("Removed the {} language server.", bundle.label))
+        .brief(&format!("Removed the {} language server.", bundle.label))
 }

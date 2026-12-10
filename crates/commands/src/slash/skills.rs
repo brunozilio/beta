@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use crate::views::panel;
 use builtin::project::{self, Copied, FLOW};
 
 pub struct Skills;
@@ -23,13 +24,14 @@ impl Command for Skills {
                 named
             };
             let copied = project::copy(app.host.files, &app.host.root, &names)?;
-            return app.console.notice_for_now(&said(&copied));
+            return panel::show(app, "Skills copied", &[&said(&copied)]);
         }
         let rows = app.session.skills();
         let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
         let line = |(name, about): &(&str, &str)| format!("/{name:<width$}  {about}");
-        app.console
-            .notice(&rows.iter().map(line).collect::<Vec<_>>().join("\n"))
+        let lines: Vec<String> = rows.iter().map(line).collect();
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        panel::show(app, "Skills", &lines)
     }
 }
 

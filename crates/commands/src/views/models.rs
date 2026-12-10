@@ -181,12 +181,13 @@ fn pick_effort(app: &App, role: Role) -> Result<Option<&'static str>, String> {
 fn set_main(app: &mut App, id: &str) -> Result<(), String> {
     let changed = app.session.model() != id && !app.session.messages().is_empty();
     app.session.set_model(id)?;
-    if changed {
-        app.console.notice(&format!(
-            "The next turn reads the whole conversation again on {id}: the cache does not carry over to another model."
-        ))?;
-    }
-    app.console.brief(&format!("Model set to {id}"))
+    let said = match changed {
+        true => {
+            format!("Model set to {id}; the next turn reads the conversation again without cache")
+        }
+        false => format!("Model set to {id}"),
+    };
+    app.console.brief(&said)
 }
 
 fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
