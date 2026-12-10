@@ -53,7 +53,10 @@ mod tests {
 
     #[test]
     fn every_listed_tool_is_a_registered_tool() {
-        let registered: Vec<&str> = tools::all().iter().map(|tool| tool.name()).collect();
+        let registered: Vec<&str> = tools::with_configured()
+            .iter()
+            .map(|tool| tool.name())
+            .collect();
         for agent in all() {
             for name in agent.tools().unwrap_or_default() {
                 assert!(registered.contains(name), "{} lists {name}", agent.name());
