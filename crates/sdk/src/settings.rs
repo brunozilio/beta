@@ -1,3 +1,5 @@
+pub const MAX_OUTPUT_TOKENS: &str = "max_output_tokens";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Setting {
     pub key: &'static str,

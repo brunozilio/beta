@@ -18,14 +18,13 @@ use crate::mail::Mail;
 use crate::session::{Host, Parts};
 use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
+use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
     Reminder, Role, Settings, Show, Style, ToolCtx, Turn,
 };
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-
-const MAX_TOKENS: u64 = 32_000;
 
 pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
     Ctx {
@@ -213,7 +212,7 @@ impl Engine<'_> {
             model: model_id,
             system: &system,
             effort: self.effort,
-            max_tokens: MAX_TOKENS,
+            max_tokens: self.output_limit(model)?,
             conversation: self.conversation,
             cache: part.cache(),
             tools: &tools,
@@ -221,6 +220,19 @@ impl Engine<'_> {
         };
         let mut rules = Rules::new(self, main, agent.read_only());
         run(&job, &self.config, messages, &mut rules)
+    }
+
+    fn output_limit(&self, model: Option<&Model>) -> Result<u64, Refusal> {
+        let declared = model
+            .and_then(|found| found.capabilities.as_ref())
+            .and_then(|caps| caps.max_output_tokens);
+        let configured = || self.settings.get(MAX_OUTPUT_TOKENS).parse().ok();
+        declared.or_else(configured).ok_or_else(|| {
+            Refusal::from(format!(
+                "the model declares no output limit; set {MAX_OUTPUT_TOKENS} under settings for {} in config.json",
+                self.provider.info().id
+            ))
+        })
     }
 
     fn context(&self, ctx: &ToolCtx) -> String {
@@ -258,7 +270,7 @@ impl Engine<'_> {
             messages: quick.messages,
             tools: Vec::new(),
             effort: self.effort.to_string(),
-            max_tokens: MAX_TOKENS,
+            max_tokens: self.output_limit(model)?,
             intent: Some(Intent {
                 cache: Some(Cache::None),
                 key: None,

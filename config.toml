@@ -1,4 +1,5 @@
 [claude]
+max_output_tokens = "32000"
 client_id = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
 anthropic_beta = "claude-code-20250219,oauth-2025-04-20"
 client_platform = "claude_code_cli"
@@ -18,6 +19,7 @@ cache_long = "1h"
 cache_short = "5m"
 
 [openai]
+max_output_tokens = "32000"
 client_id = "app_EMoamEEZ73f0CkXaXp7hrann"
 authorize_url = "https://auth.openai.com/oauth/authorize"
 token_url = "https://auth.openai.com/oauth/token"
@@ -33,6 +35,7 @@ user_agent = "codex_cli_rs/0.172.0 (Mac OS 26.2.0; arm64) Apple_Terminal/464"
 instructions = "You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer."
 
 [copilot]
+max_output_tokens = "32000"
 client_id = "Ov23ctDVkRmgkPke0Mmm"
 device_code_url = "https://github.com/login/device/code"
 token_url = "https://github.com/login/oauth/access_token"
@@ -44,6 +47,7 @@ api_version = "2026-06-01"
 integration = "copilot-developer-cli"
 
 [grok]
+max_output_tokens = "32000"
 client_id = "b1a00492-073a-47ea-816f-4c329264a828"
 device_code_url = "https://auth.x.ai/oauth2/device/code"
 token_url = "https://auth.x.ai/oauth2/token"
@@ -52,6 +56,7 @@ usage_url = "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
 scopes = "openid profile email offline_access grok-cli:access api:access"
 
 [antigravity]
+max_output_tokens = "32000"
 client_id = "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com"
 client_secret = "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"
 authorize_url = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -68,6 +73,7 @@ default_project = "rising-fact-p41fc"
 fallback_models = "gemini-4-argon-high gemini-3.8-flash-high gemini-3.8-flash-medium gemini-3.8-flash-low claude-opus-5-5-high claude-sonnet-5-5-high gpt-oss-120b-medium"
 
 [kiro]
+max_output_tokens = "32000"
 user_agent_streaming = "aws-sdk-rust/1.10.0 ua/2.1 api/codewhispererstreaming/0.1.19636 os/macos lang/rust/1.94.1 md/appVersion-3.6.0 app/AmazonQ-For-CLI"
 user_agent_runtime = "aws-sdk-rust/1.10.0 ua/2.1 api/codewhispererruntime/0.1.19636 os/macos lang/rust/1.94.1 md/appVersion-3.6.0 app/AmazonQ-For-CLI"
 portal_url = "https://app.kiro.dev/signin"

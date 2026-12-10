@@ -6,9 +6,9 @@ use sdk::ports::Random;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
-    Agent, Attempt, Block, Call, Config, Ctx, Decision, EncodeInput, Event, Frame, Guardrail, Kind,
-    Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder, Request, Routing,
-    Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
+    Agent, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event, Frame,
+    Guardrail, Kind, Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder,
+    Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Lines, Memory, PROMPTS, Screen};
@@ -118,7 +118,13 @@ impl Provider for Listed {
     fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
         Ok(Page {
             models: vec![
-                Model::new("listed", "m1", "m1"),
+                Model {
+                    capabilities: Some(Capabilities {
+                        max_output_tokens: Some(64),
+                        ..Capabilities::default()
+                    }),
+                    ..Model::new("listed", "m1", "m1")
+                },
                 Model::new("listed", "m2", "m2"),
             ],
             next: None,
@@ -721,6 +727,34 @@ fn a_sign_in_renewed_during_a_turn_is_saved() {
 
 const EXPIRED: &str =
     r#"{"providers":{"listed":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
+
+fn asked_limit(world: &World, saved: &str) -> Result<String, String> {
+    world.disk.write(CONFIG, saved).unwrap();
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    session.models();
+    world.done();
+    let sent = session.send("hi", None).map_err(|refusal| refusal.message);
+    sent.map(|_| world.bench.requests().last().cloned().unwrap_or_default())
+}
+
+#[test]
+fn the_output_limit_comes_from_the_model_then_from_the_settings_and_is_never_guessed() {
+    let lines = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"api_key":"k"}}}"#;
+    let asked = asked_limit(&World::default(), &format!("{lines}}}")).unwrap();
+    assert!(asked.contains("\"max_tokens\":1000"), "{asked}");
+    let set = format!(r#"{lines},"settings":{{"lines":{{"max_output_tokens":"500"}}}}}}"#);
+    let asked = asked_limit(&World::default(), &set).unwrap();
+    assert!(asked.contains("\"max_tokens\":500"), "{asked}");
+    let listed = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    let world = World::default();
+    world.bench.reply(200, "{}");
+    let asked = asked_limit(&world, listed).unwrap();
+    assert!(asked.contains("\"max_tokens\":64"), "{asked}");
+    let unset = format!(r#"{lines},"settings":{{"lines":{{"max_output_tokens":""}}}}}}"#);
+    let refused = asked_limit(&World::default(), &unset).unwrap_err();
+    assert!(refused.contains("set max_output_tokens"), "{refused}");
+}
 
 #[test]
 fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {

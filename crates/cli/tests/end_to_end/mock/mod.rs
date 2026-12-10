@@ -32,7 +32,10 @@ impl Provider for Mock {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &[]
+        &[Setting {
+            key: sdk::settings::MAX_OUTPUT_TOKENS,
+            default: "1000",
+        }]
     }
 
     fn base(&self, _ctx: &Ctx, _config: &Config) -> String {

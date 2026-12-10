@@ -130,6 +130,7 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - `encode` fails with a `Refusal`, whose `kind` tells the core whether to wait, sign in again or give up; a plain error text converts to `Kind::Provider`.
 - Each provider is a folder with the same file names, only the ones it needs: `mod.rs` (the `Provider` impl and `info`), `encode.rs` (the hooks and headers that build a request), `frames.rs` (naming a refused answer when the wire's own `classify` is not enough), `auth.rs` or `auth/` (sign-in and `Session`), `catalog.rs` (the model list), `account.rs` (`PlanLimits`, `Account`), `search.rs` (`WebSearch`) and `testing.rs` (fixtures its tests share).
 - Wire formats shared by providers live in `src/ai_providers/wires/`; reuse one before writing another.
+- A turn asks for as many output tokens as the model declares (`Capabilities::max_output_tokens`); when it declares none, the provider's `max_output_tokens` setting (`sdk::settings::MAX_OUTPUT_TOKENS`, in its `config.toml` table, overridable in `config.json`) decides, and without either the turn is refused with what to set.
 - A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` at the repository root, one table per provider id, built into the program by `src/ai_providers/support/defaults.rs`. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
 - Register the provider in `src/ai_providers/registry.rs` and give it a table in `config.toml`.
 
