@@ -1,7 +1,7 @@
 use super::catalog::{Preset, Signin};
 use super::connect::{self, Secret};
 use super::server::{self, addressed};
-use super::{connecting, filled, handed, save, text};
+use super::{app_session, connecting, filled, handed, save, text};
 use crate::app::App;
 use crate::console::Step;
 use crate::views::{browser, panel};
@@ -215,6 +215,7 @@ pub fn address_title(preset: &Preset) -> String {
 fn signed(app: &mut App, preset: &Preset, place: &str) -> Result<(), String> {
     match preset.signin {
         Signin::Handed(handed) => handed::signed(app, preset, handed, &addressed(place)),
+        Signin::Session(session) => app_session::signed(app, preset, session),
         _ => server::signed(app, preset.name, signs_in_at(preset, place)?),
     }
 }
@@ -363,7 +364,12 @@ mod tests {
 
     #[test]
     fn figma_keeps_the_browser_and_the_token_and_jira_asks_no_way() {
-        assert_eq!(shown("figma")[0].1, [BROWSER, TOKEN]);
+        let figma = find("figma").unwrap();
+        assert_eq!(
+            shown("figma")[0].1,
+            [figma.signin_label, BROWSER, figma.token_label]
+        );
+        assert!(!TOKEN.is_empty());
         assert!(shown("jira").iter().all(|(header, _, _)| header != "How"));
     }
 }

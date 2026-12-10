@@ -1,5 +1,6 @@
 mod asked;
 mod batch;
+mod capture;
 mod extension;
 mod files;
 mod find;
@@ -14,6 +15,7 @@ mod status;
 mod tools;
 mod value;
 
+pub use capture::{Capture, capture};
 pub use extension::{configure, enabled};
 pub use host::{offered, start};
 pub use session::Ask;

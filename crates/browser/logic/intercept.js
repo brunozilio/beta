@@ -22,6 +22,7 @@ const REASONS = [
   "BlockedByResponse",
 ];
 const rules = new Map();
+const catches = new Map();
 const tops = new Map();
 const recent = new Map();
 let counter = 0;
@@ -149,12 +150,13 @@ function described(rule) {
 
 async function apply(tabId) {
   const list = rules.get(tabId) || [];
-  if (list.length === 0) {
+  const caught = catches.get(tabId);
+  if (list.length === 0 && !caught) {
     if (isAttached(tabId)) await send(tabId, "Fetch.disable").catch(() => {});
     return;
   }
   const seen = new Set();
-  const patterns = [];
+  const patterns = caught ? [{ urlPattern: caught.urlPattern, requestStage: "Response" }] : [];
   for (const rule of list) {
     const key = `${rule.stage} ${rule.urlPattern}`;
     if (seen.has(key)) continue;
@@ -245,7 +247,32 @@ function logged(tabId, rule, params, outcome) {
   recent.set(tabId, log);
 }
 
+async function took(tabId, params) {
+  const caught = catches.get(tabId);
+  const code = params.responseStatusCode;
+  if (!caught || !(code >= 200 && code < 300) || !caught.matcher.test(params.request?.url || "")) return false;
+  catches.delete(tabId);
+  const answer = await send(tabId, "Fetch.getResponseBody", { requestId: params.requestId });
+  caught.done(answer.base64Encoded ? new TextDecoder().decode(fromBase64(answer.body)) : answer.body);
+  await resume(tabId, params.requestId);
+  await apply(tabId).catch(() => {});
+  return true;
+}
+
+export function catchResponse(tabId, urlPattern) {
+  return new Promise((done) => {
+    catches.set(tabId, { urlPattern, matcher: wildcard(urlPattern), done });
+    apply(tabId).catch(() => {});
+  });
+}
+
+export function forget(tabId) {
+  catches.delete(tabId);
+  return apply(tabId).catch(() => {});
+}
+
 async function paused(tabId, params) {
+  if (await took(tabId, params)) return;
   const atResponse = params.responseStatusCode !== undefined || params.responseErrorReason !== undefined;
   const code = params.responseStatusCode;
   const passing = params.responseErrorReason !== undefined || (code >= 300 && code < 400);
@@ -261,10 +288,11 @@ onEvent((tabId, method, params) => {
   if (method === "Fetch.requestPaused") paused(tabId, params).catch(() => resume(tabId, params.requestId));
 });
 
-onAttach((tabId) => ((rules.get(tabId) || []).length > 0 ? apply(tabId) : undefined));
+onAttach((tabId) => ((rules.get(tabId) || []).length > 0 || catches.has(tabId) ? apply(tabId) : undefined));
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   rules.delete(tabId);
+  catches.delete(tabId);
   tops.delete(tabId);
   recent.delete(tabId);
 });

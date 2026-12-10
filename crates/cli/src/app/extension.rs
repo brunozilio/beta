@@ -1,5 +1,10 @@
 use browser::setup;
-use commands::{Chromium, Extension, Overview};
+use commands::{Catch, Chromium, Extension, Overview};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
+use std::time::Duration;
+
+const STOP_POLL: Duration = Duration::from_millis(100);
 
 pub struct Hub;
 
@@ -68,5 +73,30 @@ impl Extension for Hub {
 
     fn copy(&self, text: &str) -> bool {
         setup::copy(text)
+    }
+
+    fn capture(
+        &self,
+        asked: &Catch,
+        stopped: &(dyn Fn() -> bool + Sync),
+    ) -> Result<String, String> {
+        let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
+        let wanted = browser::Capture {
+            url: &asked.url,
+            pattern: &asked.pattern,
+            renames: &asked.renames,
+            seconds: asked.seconds,
+        };
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                while !done.load(Ordering::SeqCst) {
+                    cancel.fetch_or(stopped(), Ordering::SeqCst);
+                    thread::sleep(STOP_POLL);
+                }
+            });
+            let caught = browser::capture(&wanted, &cancel);
+            done.store(true, Ordering::SeqCst);
+            caught
+        })
     }
 }

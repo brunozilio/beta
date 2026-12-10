@@ -9,6 +9,6 @@ pub mod views;
 
 pub use app::App;
 pub use console::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
-pub use extension::{Chromium, Extension, Overview};
+pub use extension::{Catch, Chromium, Extension, Overview};
 pub use remote::{Remote, Running, Status};
 pub use slash::{BACK, CONNECTED, Command, failed, handle, menus, quiet};

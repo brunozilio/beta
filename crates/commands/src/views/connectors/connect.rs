@@ -217,3 +217,30 @@ fn joined(
     save(app, entry, service)?;
     Ok(said)
 }
+
+pub fn session(
+    app: &mut App,
+    preset: &Preset,
+    headers: &[(&str, &str)],
+    values: Values,
+) -> Result<(), String> {
+    let owned = |(key, value): (&str, &str)| (key.to_string(), text(value));
+    let fields = [
+        ("name", preset.name),
+        ("kind", "rest"),
+        ("url", preset.url),
+        ("auth", "kept"),
+        ("about", preset.about),
+    ];
+    let mut entry: Vec<(String, Value)> = fields.into_iter().map(owned).collect();
+    let sent = headers.iter().copied().map(owned).collect();
+    entry.push(("headers".to_string(), Value::Object(sent)));
+    let entry = Value::Object(entry);
+    let env = Kept {
+        env: app.host.env,
+        values: values.clone(),
+    };
+    let service = connector::service(&entry, &env)?;
+    kept::keep(app.host.vault, preset.name, &values)?;
+    save(app, entry, service)
+}
