@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::browsing;
 use crate::catalog::{self, CATALOG, Preset};
+use crate::commands::BACK;
 use crate::screen::lock;
 use crate::signin;
 use builtin::tools::connector::{self, Kind, Service};
@@ -16,10 +17,11 @@ const GITHUB_VARIABLE: &str = "GITHUB_TOKEN";
 const GITHUB_COMMAND: &str = "gh auth token";
 const GITHUB_WAIT_MS: u64 = 10_000;
 const TOKEN: &str = "Token of the server";
-const AUTHENTICATIONS: [&str; 3] = [
+const AUTHENTICATIONS: [&str; 4] = [
     "No authentication",
     "Authorization: a token sent with each call",
     "OAuth: sign in on the browser",
+    BACK,
 ];
 
 pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
@@ -96,10 +98,14 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
     let mut names: Vec<String> = services.iter().map(line).collect();
     names.extend(presets.iter().map(|each| format!("Connect {}", each.label)));
     names.push(CONNECT.to_string());
+    names.push(BACK.to_string());
     let labels: Vec<&str> = names.iter().map(String::as_str).collect();
     let picked = lock(&app.ui).pick("Connectors", &labels, Vec::new())?;
-    let Some(at) = picked else {
-        return app.screen.notice(&listed(&services));
+    let at = match picked {
+        Some(at) if at + 1 < labels.len() => at,
+        Some(_) => return Ok(()),
+        None if app.interactive => return Ok(()),
+        None => return app.screen.notice(&listed(&services)),
     };
     if let Some(service) = services.get(at) {
         return check(app, service);
@@ -115,21 +121,27 @@ fn steps<W: Write + Send>(app: &mut App<W>, preset: &Preset) -> Result<(), Strin
         let ways = [
             "Through the browser: your own signed-in session",
             "With a token: the REST API",
+            BACK,
         ];
         let title = format!("How to reach {}", preset.label);
         let picked = lock(&app.ui).choose(&title, &[], &ways)?;
         match picked {
             Some(0) => return through_browser(app, preset),
-            Some(_) => {}
+            Some(1) => {}
+            Some(_) => return choose(app),
             None if app.interactive => return Ok(()),
             None => {}
         }
     }
     let mut url = String::new();
     if !preset.places.is_empty() {
-        let labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
+        let mut labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
+        labels.push(BACK);
         let title = format!("Where your {} runs", preset.label);
         let picked = lock(&app.ui).choose(&title, &[], &labels)?;
+        if picked == Some(preset.places.len()) {
+            return choose(app);
+        }
         match picked.and_then(|at| preset.places.get(at)) {
             Some((_, "")) => match lock(&app.ui).text(&address_title(preset))? {
                 Some(typed) => url = typed,
@@ -232,7 +244,8 @@ fn guided<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
             }),
             None => return Ok(()),
         },
-        Some(_) => return signed(app, &named(&url), &url),
+        Some(2) => return signed(app, &named(&url), &url),
+        Some(_) => return choose(app),
     };
     connect(app, &named(&url), (&url, ""), grant)
 }

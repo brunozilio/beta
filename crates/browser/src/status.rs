@@ -4,6 +4,15 @@ use std::sync::atomic::AtomicBool;
 use crate::extension::{self, PORT};
 use crate::host::{self, Link};
 
+pub use crate::hub::BrowserInfo;
+
+pub struct Overview {
+    pub role: String,
+    pub folder: PathBuf,
+    pub browsers: Vec<BrowserInfo>,
+    pub paused: bool,
+}
+
 pub fn folder() -> Result<PathBuf, String> {
     Ok(extension::install_now()?.folder)
 }
@@ -13,31 +22,51 @@ pub fn connected() -> Result<Vec<String>, String> {
     Ok(browsers.into_iter().map(|each| each.name).collect())
 }
 
-pub fn status() -> Result<String, String> {
-    let first = !extension::enabled();
+pub fn overview() -> Result<Overview, String> {
     let folder = extension::install_now()?.folder;
     let link = host::link()?;
-    let cancel = AtomicBool::new(false);
-    let browsers = link.browsers(&cancel)?;
+    let browsers = link.browsers(&AtomicBool::new(false))?;
     let role = match link {
-        Link::Local(_) => format!("This session hosts the browser link on 127.0.0.1:{PORT}."),
+        Link::Local(_) => format!("this session, on 127.0.0.1:{PORT}"),
         Link::Remote { .. } => format!(
-            "Another {} session hosts the browser link on 127.0.0.1:{PORT}.",
+            "another {} session, on 127.0.0.1:{PORT}",
             sys::brand::title()
         ),
     };
-    let mut lines = vec![role, format!("Extension: {}", folder.display())];
-    match browsers.as_slice() {
+    Ok(Overview {
+        role,
+        folder,
+        browsers,
+        paused: extension::paused(),
+    })
+}
+
+pub fn disconnect() -> Result<(), String> {
+    extension::pause(true)?;
+    host::link()?.drop_all(&AtomicBool::new(false))
+}
+
+pub fn reconnect() -> Result<(), String> {
+    extension::pause(false)?;
+    host::link()?.drop_all(&AtomicBool::new(false))
+}
+
+pub fn status() -> Result<String, String> {
+    let first = !extension::enabled();
+    let overview = overview()?;
+    let folder = overview.folder.display();
+    let mut lines = vec![
+        format!("Browser link: {}.", overview.role),
+        format!("Extension: {folder}"),
+    ];
+    match overview.browsers.as_slice() {
+        _ if overview.paused => lines.push(crate::hub::paused()),
         [] => lines.push(format!(
-            "No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}. Reload it there after updating {}.",
-            folder.display(),
-            sys::brand::title()
+            "No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {folder}."
         )),
-        _ => {
+        browsers => {
             lines.push("Connected browsers:".to_string());
-            lines.extend(browsers.iter().map(|browser| {
-                format!("  {} ({}, {})", browser.name, browser.platform, browser.device_id)
-            }));
+            lines.extend(browsers.iter().map(described));
         }
     }
     if first {
@@ -47,4 +76,11 @@ pub fn status() -> Result<String, String> {
         ));
     }
     Ok(lines.join("\n"))
+}
+
+pub fn described(browser: &BrowserInfo) -> String {
+    format!(
+        "  {} ({}, {})",
+        browser.name, browser.platform, browser.device_id
+    )
 }

@@ -815,3 +815,25 @@ fn a_flash_shows_under_the_input_box_and_stays_out_of_the_history() {
             .any(|line| line.contains("Model set to x"))
     );
 }
+
+#[test]
+fn a_watched_dialog_closes_when_its_condition_changes_and_answers_a_pick_before() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    let mut checks = 0;
+    let mut changed = || {
+        checks += 1;
+        checks > 2
+    };
+    let watched = term.watch("Browser", &["waiting"], &["Back"], &mut changed);
+    assert_eq!(watched, Ok(Watched::Changed));
+    assert!(term.dialog.is_none());
+    sender.send(Key::Down).unwrap();
+    sender.send(Key::Enter).unwrap();
+    let watched = term.watch("Browser", &[], &["Copy", "Back"], &mut || false);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+    sender.send(Key::Escape).unwrap();
+    let watched = term.watch("Browser", &[], &["Back"], &mut || false);
+    assert_eq!(watched, Ok(Watched::Closed));
+}

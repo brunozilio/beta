@@ -15,7 +15,9 @@ mod tools;
 mod value;
 
 pub use extension::{configure, enabled};
-pub use host::start;
+pub use host::{offered, start};
 pub use session::Ask;
-pub use status::{connected, folder, status};
+pub use status::{
+    BrowserInfo, Overview, connected, described, disconnect, folder, overview, reconnect, status,
+};
 pub use tools::tools;

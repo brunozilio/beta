@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 use encoding::base64;
 
 pub const PORT: u16 = 47_475;
+const OFF: &str = "off";
 
 static HOME: OnceLock<PathBuf> = OnceLock::new();
 
@@ -68,6 +69,32 @@ pub fn folder() -> Result<PathBuf, String> {
 
 pub fn enabled() -> bool {
     folder().is_ok_and(|folder| folder.join("manifest.json").is_file())
+}
+
+pub fn paused() -> bool {
+    home().is_ok_and(|home| marked(&home))
+}
+
+pub fn pause(off: bool) -> Result<(), String> {
+    mark(&home()?, off)
+}
+
+fn marked(home: &Path) -> bool {
+    home.join(OFF).is_file()
+}
+
+fn mark(home: &Path, off: bool) -> Result<(), String> {
+    let path = home.join(OFF);
+    let done = match off {
+        true => return write_private(&path, b""),
+        false => fs::remove_file(&path),
+    };
+    match done {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("{}: {error}", path.display()))
+        }
+        _ => Ok(()),
+    }
 }
 
 pub fn install_now() -> Result<Installed, String> {
@@ -231,5 +258,16 @@ mod tests {
             .filter(|path| !FILES.iter().any(|(known, _)| known == path))
             .collect();
         assert!(missing.is_empty(), "not installed: {missing:?}");
+    }
+
+    #[test]
+    fn a_disconnect_is_remembered_until_the_reconnect_and_reconnecting_twice_is_harmless() {
+        let home = temp("pause");
+        assert!(!marked(&home));
+        mark(&home, true).unwrap();
+        assert!(marked(&home));
+        mark(&home, false).unwrap();
+        mark(&home, false).unwrap();
+        assert!(!marked(&home));
     }
 }

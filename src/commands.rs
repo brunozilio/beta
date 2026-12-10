@@ -7,6 +7,7 @@ use std::io::Write;
 use ui::slider::Slider;
 
 pub const CONNECTED: &str = "✓";
+pub const BACK: &str = "Back";
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
 pub const COMMANDS: [(&str, &str); 14] = [
@@ -200,10 +201,14 @@ fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String>
         .iter()
         .map(|each| format!("{} {}", each.info.label, mark(each)))
         .collect();
-    let labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
+    let mut labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
+    labels.push(BACK);
     let picked = lock(&app.ui).pick("Connect a provider", &labels, Vec::new())?;
     if let Some(found) = picked.and_then(|at| providers.get(at)) {
         return Ok(Some(found.info.id.to_string()));
+    }
+    if app.interactive {
+        return Ok(None);
     }
     let lines: Vec<String> = providers
         .iter()
@@ -236,10 +241,14 @@ fn connected<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String
         .iter()
         .map(|each| format!("{:<16} {}", each.info.label, each.info.id))
         .collect();
-    let labels: Vec<&str> = names.iter().map(String::as_str).collect();
+    let mut labels: Vec<&str> = names.iter().map(String::as_str).collect();
+    labels.push(BACK);
     let picked = lock(&app.ui).pick("Disconnect a provider", &labels, Vec::new())?;
     if let Some(found) = picked.and_then(|at| providers.get(at)) {
         return Ok(Some(found.info.id.to_string()));
+    }
+    if app.interactive {
+        return Ok(None);
     }
     app.screen.notice(&format!(
         "{}\nDisconnect one with /logout <provider>.",

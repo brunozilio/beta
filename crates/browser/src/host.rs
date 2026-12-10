@@ -11,7 +11,7 @@ use httpd::{Handler, Request, Responder, Server};
 use json::Value;
 
 use crate::extension::{self, PORT};
-use crate::hub::{BrowserInfo, Hub, Resolved};
+use crate::hub::{self, BrowserInfo, Hub, Resolved};
 use crate::value::{number, object, string, text, whole};
 use crate::{logic, socket};
 
@@ -86,8 +86,15 @@ pub fn link() -> Result<Link, String> {
     }
 }
 
+static OFFERED: AtomicBool = AtomicBool::new(false);
+
 pub fn start() {
+    OFFERED.store(true, Ordering::SeqCst);
     let _ = link();
+}
+
+pub fn offered() -> bool {
+    OFFERED.load(Ordering::SeqCst)
 }
 
 pub fn handler(hub: Hub, key: Vec<u8>) -> Handler {
@@ -107,6 +114,9 @@ fn upgrade(hub: &Hub, request: &Request, responder: &mut Responder) -> Result<()
         .is_some_and(|origin| origin.starts_with("chrome-extension://"));
     if !from_extension {
         return responder.text(403, "only the browser extension connects here");
+    }
+    if extension::paused() {
+        return responder.text(403, &hub::paused());
     }
     let Some(asked) = request.header("sec-websocket-key") else {
         return responder.text(400, "send a WebSocket upgrade");
@@ -165,6 +175,10 @@ fn local_op(hub: &Hub, asked: &Value) -> Value {
     match text(asked, "op") {
         "browsers" => browsers_json(&hub.browsers()),
         "resolve" => resolved_json(&hub.resolve(session)),
+        "drop" => {
+            hub.drop_all();
+            Value::Null
+        }
         "chosen" => hub.chosen(session).map_or(Value::Null, string),
         "choose" => Value::Bool(hub.choose(session, text(asked, "device"))),
         "pair" => answered(hub.pair(session, wait).map(|info| info.to_json())),
@@ -301,6 +315,16 @@ impl Link {
                 ];
                 unanswered(self.remote("call", fields, cancel)?)
             }
+        }
+    }
+
+    pub fn drop_all(&self, cancel: &AtomicBool) -> Result<(), String> {
+        match self {
+            Link::Local(hub) => {
+                hub.drop_all();
+                Ok(())
+            }
+            Link::Remote { .. } => unanswered(self.remote("drop", vec![], cancel)?).map(|_| ()),
         }
     }
 

@@ -7,6 +7,7 @@ use json::Value;
 
 use crate::value::{number, object, set, string, text};
 
+pub const CLOSE: &str = "\u{0}close";
 pub const DISCONNECTED: &str = "The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,8 +77,18 @@ struct State {
 pub struct Hub(Arc<Mutex<State>>);
 
 pub fn no_browser() -> String {
+    if crate::extension::paused() {
+        return paused();
+    }
     format!(
         "The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.",
+        sys::brand::title()
+    )
+}
+
+pub fn paused() -> String {
+    format!(
+        "{} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.",
         sys::brand::title()
     )
 }
@@ -112,6 +123,14 @@ impl Hub {
             self.fail_pending(old);
         }
         connection
+    }
+
+    pub fn drop_all(&self) {
+        let gone = std::mem::take(&mut self.state().browsers);
+        for linked in gone {
+            let _ = linked.outbox.send(CLOSE.to_string());
+            self.fail_pending(linked.connection);
+        }
     }
 
     pub fn unlink(&self, connection: u64) {
@@ -418,5 +437,22 @@ mod tests {
             Ok("Work laptop".to_string())
         );
         assert_eq!(hub.chosen("s"), Some("a".to_string()));
+    }
+
+    #[test]
+    fn dropping_all_browsers_closes_their_sockets_and_fails_their_calls() {
+        let hub = Hub::default();
+        let (outbox, inbox) = channel();
+        hub.link(info("a"), outbox);
+        let calling = hub.clone();
+        let worker = std::thread::spawn(move || {
+            let call = object(vec![("type", string("call"))]);
+            calling.call("a", call, Duration::from_secs(5))
+        });
+        let _ = sent(&inbox);
+        hub.drop_all();
+        assert_eq!(worker.join().unwrap(), Err(DISCONNECTED.to_string()));
+        assert_eq!(inbox.recv().unwrap(), CLOSE);
+        assert!(hub.browsers().is_empty());
     }
 }
