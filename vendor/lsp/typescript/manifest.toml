@@ -1,0 +1,29 @@
+server = "typescript"
+version = "7.0.2"
+license = "Apache-2.0"
+homepage = "https://github.com/microsoft/TypeScript"
+verified = "each archive is the npm package @typescript/typescript-<platform>@7.0.2, an optional dependency of typescript@7.0.2; its sha512 matches dist.integrity in the npm registry and the registry signature over it verifies with the npm public key SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U; each file is kept as <platform>.tar.gz"
+
+[[archive]]
+platform = "darwin-arm64"
+url = "https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.0.2.tgz"
+sha256 = "902e2fe1cf0799198ef902c6b8c310a450fef629a6baba41d45641ef75c04ebd"
+program = "package/lib/tsc"
+
+[[archive]]
+platform = "darwin-x64"
+url = "https://registry.npmjs.org/@typescript/typescript-darwin-x64/-/typescript-darwin-x64-7.0.2.tgz"
+sha256 = "eba158cb54050f723d5ff781438f33de5640054440bb4f2bd170cfe9bc2eb551"
+program = "package/lib/tsc"
+
+[[archive]]
+platform = "linux-x64"
+url = "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.0.2.tgz"
+sha256 = "7ecad6f67377e831856367ab062ef394f21506a611405bf8ac0ff039348637d3"
+program = "package/lib/tsc"
+
+[[archive]]
+platform = "linux-arm64"
+url = "https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.0.2.tgz"
+sha256 = "c83d931ac9dd7549cde6e71246aa9d6a9812843023df3e277fe3b5dcf41dd0ea"
+program = "package/lib/tsc"

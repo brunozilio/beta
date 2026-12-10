@@ -1,0 +1,29 @@
+server = "ty"
+version = "1.3.0"
+license = "MIT"
+homepage = "https://github.com/astral-sh/ty"
+verified = "each archive is kept as <platform>.tar.gz; each sha256 matches the .sha256 file published with the GitHub release 1.3.0, and gh attestation verify confirms each archive was built by .github/workflows/release.yml of astral-sh/ty"
+
+[[archive]]
+platform = "darwin-arm64"
+url = "https://github.com/astral-sh/ty/releases/download/1.3.0/ty-aarch64-apple-darwin.tar.gz"
+sha256 = "19aa0440f0c143d710f49f9eaed76c2c595c91022f56f8322ef4906bea30dee1"
+program = "ty-aarch64-apple-darwin/ty"
+
+[[archive]]
+platform = "darwin-x64"
+url = "https://github.com/astral-sh/ty/releases/download/1.3.0/ty-x86_64-apple-darwin.tar.gz"
+sha256 = "57155186abc5128c9f026dc754a25a7960b3d4aaa3486d2dbe030c84e4d1f5d0"
+program = "ty-x86_64-apple-darwin/ty"
+
+[[archive]]
+platform = "linux-x64"
+url = "https://github.com/astral-sh/ty/releases/download/1.3.0/ty-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "117063670da3369154612c5d6a3519d502b30a8329e4d9069224fb05395e2501"
+program = "ty-x86_64-unknown-linux-musl/ty"
+
+[[archive]]
+platform = "linux-arm64"
+url = "https://github.com/astral-sh/ty/releases/download/1.3.0/ty-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "4438e34587ae97ecf74f8b5f815a190edd4bcad4914e3ef9496d4f8cf3e4205e"
+program = "ty-aarch64-unknown-linux-musl/ty"
