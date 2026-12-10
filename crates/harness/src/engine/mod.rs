@@ -14,7 +14,7 @@ use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
 use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
-    Reminder, Role, Settings, ToolCtx, Turn,
+    Reminder, Role, Settings, Style, ToolCtx, Turn,
 };
 use skill_tool::SkillTool;
 use std::cell::RefCell;
@@ -86,6 +86,7 @@ pub struct Engine<'a> {
     pub model_id: &'a str,
     pub models: &'a [Model],
     pub effort: &'a str,
+    pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
     pub gate: &'a RefCell<Gate>,
@@ -157,6 +158,10 @@ impl Engine<'_> {
             helpers,
             skills: &self.parts.skills,
             delegated: !main,
+            style: self
+                .style
+                .filter(|_| main)
+                .map_or("", |style| style.instructions()),
         };
         let system = crate::prompt::system(agent, self.mode(), &prompt);
         let (model, model_id) = self.model_for(agent.tier());

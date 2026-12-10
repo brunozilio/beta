@@ -7,7 +7,7 @@ use sdk::tool::text;
 use sdk::{
     Agent, Attempt, Block, Call, Config, Ctx, Decision, EncodeInput, Event, Frame, Guardrail, Kind,
     Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder, Request, Routing,
-    Session as Renewal, Setting, Skill, State, Tool, ToolCtx,
+    Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
 };
 use std::sync::atomic::Ordering;
 use testkit::{Bench, Lines, Memory, Screen};
@@ -196,6 +196,26 @@ impl Skill for Tidy {
     }
 }
 
+struct Brief;
+
+impl Style for Brief {
+    fn name(&self) -> &'static str {
+        "brief"
+    }
+
+    fn description(&self) -> &'static str {
+        "Short answers"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "Answer in one line."
+    }
+
+    fn reminder(&self) -> &'static str {
+        "Stay brief."
+    }
+}
+
 struct Open;
 
 impl Mode for Open {
@@ -285,6 +305,7 @@ fn parts() -> Parts {
         modes: vec![Box::new(Open), Box::new(Closed)],
         guardrails: vec![Box::new(Inside)],
         reminders: vec![Box::new(Nudge)],
+        styles: vec![Box::new(Brief)],
     }
 }
 
@@ -958,4 +979,34 @@ fn a_conversation_is_named_by_the_model_or_by_the_person_and_listed_by_that_name
     assert_eq!(session.sessions()[0].title, "Kiro sign-in proxy");
     session.name(Some("Proxy notes")).unwrap();
     assert_eq!(session.sessions()[0].title, "Proxy notes");
+}
+
+#[test]
+fn a_chosen_style_shapes_the_main_prompt_and_reminds_every_turn_and_is_saved() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert_eq!(session.style(), "default");
+    assert!(
+        session
+            .set_style("loud")
+            .unwrap_err()
+            .contains("default, brief")
+    );
+    session.set_style("brief").unwrap();
+    assert!(
+        world
+            .disk
+            .read(CONFIG)
+            .unwrap()
+            .contains("\"style\":\"brief\"")
+    );
+    world.done();
+    session.send("hi", None).unwrap();
+    let asked = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(asked.contains("Answer in one line."), "{asked}");
+    let first = format!("{:?}", session.messages()[0].blocks);
+    assert!(first.contains("Stay brief."), "{first}");
+    session.set_style("default").unwrap();
+    assert_eq!(session.style(), "default");
 }

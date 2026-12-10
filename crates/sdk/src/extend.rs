@@ -71,6 +71,18 @@ pub trait Guardrail: Send + Sync {
     fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String>;
 }
 
+pub trait Style: Send + Sync {
+    fn name(&self) -> &'static str;
+
+    fn description(&self) -> &'static str;
+
+    fn instructions(&self) -> &'static str;
+
+    fn reminder(&self) -> &'static str {
+        ""
+    }
+}
+
 pub trait Reminder: Send + Sync {
     fn begin(&self) {}
 

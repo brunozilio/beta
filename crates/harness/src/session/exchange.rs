@@ -45,6 +45,7 @@ impl<'a> Session<'a> {
             model_id,
             models: &self.models,
             effort: effort_of(&self.saved),
+            style: self.parts.style(&self.saved.style),
             conversation: &self.id,
             hooks: &self.saved.hooks,
             gate: &self.gate,
@@ -123,6 +124,10 @@ fn converse(
     blocks.extend(ran.drain(..).map(Block::Reminder));
     let reminded = engine.remind(|reminder, ctx| reminder.message(ctx, first));
     blocks.extend(reminded.into_iter().map(Block::Reminder));
+    let style = engine.style.map_or("", |style| style.reminder());
+    if !style.is_empty() {
+        blocks.push(Block::Reminder(style.to_string()));
+    }
     let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
     messages.push(user(blocks));
     let mut result = engine.reply(messages, Part::Main);

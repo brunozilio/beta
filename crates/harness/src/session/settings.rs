@@ -1,4 +1,6 @@
 use super::{Session, effort_of, split};
+
+const DEFAULT_STYLE: &str = "default";
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
@@ -34,6 +36,37 @@ impl<'a> Session<'a> {
 
     pub fn effort(&self) -> &str {
         effort_of(&self.saved)
+    }
+
+    pub fn styles(&self) -> Vec<(&'static str, &'static str)> {
+        let styles = self.parts.styles.iter();
+        styles
+            .map(|style| (style.name(), style.description()))
+            .collect()
+    }
+
+    pub fn style(&self) -> &str {
+        match self.parts.style(&self.saved.style) {
+            Some(style) => style.name(),
+            None => DEFAULT_STYLE,
+        }
+    }
+
+    pub fn set_style(&mut self, name: &str) -> Result<(), String> {
+        if name != DEFAULT_STYLE && self.parts.style(name).is_none() {
+            let mut known = vec![DEFAULT_STYLE];
+            known.extend(self.parts.styles.iter().map(|style| style.name()));
+            return Err(format!(
+                "there is no style named {name}; use one of: {}",
+                known.join(", ")
+            ));
+        }
+        self.saved.style = if name == DEFAULT_STYLE {
+            String::new()
+        } else {
+            name.to_string()
+        };
+        self.save()
     }
 
     pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {

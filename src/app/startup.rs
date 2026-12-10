@@ -34,6 +34,7 @@ pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
         modes: builtin::modes::all(),
         guardrails: builtin::hooks::guardrails::all(checkouts(host.files, &host.root)),
         reminders: builtin::hooks::reminders::all(&host.platform),
+        styles: builtin::styles::all(),
     }
 }
 

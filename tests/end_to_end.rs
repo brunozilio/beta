@@ -138,6 +138,7 @@ mod tests {
             modes: builtin::modes::all(),
             guardrails: builtin::hooks::guardrails::all(Vec::new()),
             reminders: builtin::hooks::reminders::all(&host.platform),
+            styles: builtin::styles::all(),
         };
         let mut session = Session::open(parts, &host).unwrap();
         let outcome = session.send("hello", None).unwrap();

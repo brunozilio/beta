@@ -1,4 +1,4 @@
-use sdk::{Agent, Guardrail, Mode, Provider, Reminder, Skill, Tool};
+use sdk::{Agent, Guardrail, Mode, Provider, Reminder, Skill, Style, Tool};
 
 pub struct Parts {
     pub providers: Vec<Box<dyn Provider>>,
@@ -8,6 +8,7 @@ pub struct Parts {
     pub modes: Vec<Box<dyn Mode>>,
     pub guardrails: Vec<Box<dyn Guardrail>>,
     pub reminders: Vec<Box<dyn Reminder>>,
+    pub styles: Vec<Box<dyn Style>>,
 }
 
 impl Parts {
@@ -24,6 +25,11 @@ impl Parts {
                 known.join(", ")
             )
         })
+    }
+
+    pub(crate) fn style(&self, name: &str) -> Option<&dyn Style> {
+        let found = self.styles.iter().find(|style| style.name() == name);
+        found.map(|style| style.as_ref())
     }
 
     pub(crate) fn mode_at(&self, at: usize) -> &dyn Mode {

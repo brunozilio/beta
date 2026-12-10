@@ -8,6 +8,7 @@ use sdk::{Config, Setting, Settings};
 pub struct Saved {
     pub model: String,
     pub effort: String,
+    pub style: String,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     settings: Option<Value>,
@@ -37,6 +38,7 @@ impl Saved {
         Ok(Saved {
             model: text(&value, "model").to_string(),
             effort: text(&value, "effort").to_string(),
+            style: text(&value, "style").to_string(),
             providers: providers(&value),
             hooks: hooks::parse(raw_hooks.as_ref()).map_err(|error| format!("{path}: {error}"))?,
             settings: value.get("settings").cloned(),
@@ -51,6 +53,7 @@ impl Saved {
         let value = object(vec![
             ("model", string(&self.model)),
             ("effort", string(&self.effort)),
+            ("style", string(&self.style)),
             ("providers", Value::Object(providers.collect())),
             (
                 "settings",
