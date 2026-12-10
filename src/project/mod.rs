@@ -9,7 +9,7 @@ pub use own::{agent_file, skill_file};
 
 pub const SKILLS: &str = ".beta/skills";
 pub const AGENTS: &str = ".beta/agents";
-pub const FLOW: [&str; 16] = [
+pub const FLOW: [&str; 18] = [
     "story",
     "task",
     "spec",
@@ -23,9 +23,11 @@ pub const FLOW: [&str; 16] = [
     "release",
     "validate",
     "retro",
+    "incident",
     "spec_reviewer",
     "quality_reviewer",
     "security_reviewer",
+    "sre",
 ];
 const LARGEST: usize = 256 * 1024;
 const SKILL_FILE: &str = "SKILL.md";

@@ -1,4 +1,5 @@
 use super::args;
+use super::reading::reads_only;
 use json::Value;
 use json::schema::{Field, Schema, optional, required};
 use sdk::{Tool, ToolCtx};
@@ -33,6 +34,13 @@ impl Tool for Bash {
 
     fn read_only(&self) -> bool {
         false
+    }
+
+    fn read_only_for(&self, input: &Value) -> bool {
+        input
+            .get("command")
+            .and_then(Value::as_str)
+            .is_some_and(reads_only)
     }
 
     fn edits(&self) -> bool {

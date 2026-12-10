@@ -1,4 +1,4 @@
-mod lexer;
+pub(crate) mod lexer;
 mod reads;
 
 use crate::hooks::guardrails::workspace::resolve;

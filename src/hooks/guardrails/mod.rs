@@ -3,7 +3,7 @@ mod failures;
 mod foreground;
 mod frozen;
 mod repeat;
-mod secrets;
+pub(crate) mod secrets;
 #[cfg(test)]
 mod testing;
 mod workspace;

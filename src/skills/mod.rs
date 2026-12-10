@@ -4,6 +4,7 @@ mod commit;
 mod cross_specs;
 mod deliver;
 mod implement;
+mod incident;
 mod mutation;
 mod release;
 mod retro;
@@ -35,6 +36,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(release::Release),
         Box::new(validate::Validate),
         Box::new(retro::Retro),
+        Box::new(incident::Incident),
         Box::new(browser_tools::BrowserTools),
         Box::new(rules_file::RulesFile),
     ]

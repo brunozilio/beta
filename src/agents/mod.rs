@@ -7,6 +7,7 @@ mod plan;
 mod quality_reviewer;
 mod security_reviewer;
 mod spec_reviewer;
+mod sre;
 
 use sdk::Agent;
 
@@ -21,6 +22,7 @@ pub fn all() -> Vec<Box<dyn Agent>> {
         Box::new(spec_reviewer::SpecReviewer),
         Box::new(quality_reviewer::QualityReviewer),
         Box::new(security_reviewer::SecurityReviewer),
+        Box::new(sre::Sre),
     ]
 }
 
