@@ -3,7 +3,7 @@ use super::encode::{region, signed};
 use crate::jv::{Jv, parse};
 use crate::obj;
 use crate::support::limits::{epoch, instant, monthly, number, pick, titled, window};
-use crate::support::{regional, text_field, with_accept_json};
+use crate::support::{email, regional, text_field, with_accept_json};
 use crate::wires::expect_object;
 use json::Value;
 use sdk::{Account, Call, Config, Ctx, Plan, PlanLimits, Tokens, Window};
@@ -168,9 +168,7 @@ pub fn person(ctx: &Ctx, auth: &Tokens) -> (Option<String>, Option<String>) {
     let Some(info) = info else {
         return (None, None);
     };
-    let email =
-        text_field(&info, "email").filter(|email| email.contains('@') && email.len() <= 254);
-    (email, text_field(&info, "userId"))
+    (email(info.text("email")), text_field(&info, "userId"))
 }
 
 impl PlanLimits for Kiro {

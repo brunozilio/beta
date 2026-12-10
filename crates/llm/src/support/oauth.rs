@@ -98,11 +98,6 @@ pub fn claims(jwt: &str) -> Option<Value> {
     parse(&String::from_utf8(bytes).ok()?)
 }
 
-fn email_in(text: &str) -> Option<String> {
-    let trimmed = text.trim();
-    (trimmed.contains('@') && trimmed.len() <= 254).then(|| trimmed.to_string())
-}
-
 pub fn account_label(body: &str) -> Option<String> {
     let value = parse(body)?;
     let id = claims(value.text("id_token"));
@@ -110,7 +105,7 @@ pub fn account_label(body: &str) -> Option<String> {
     [Some(&value), id.as_ref(), access.as_ref()]
         .into_iter()
         .flatten()
-        .find_map(|found| email_in(found.text("email")))
+        .find_map(|found| super::email(found.text("email")))
 }
 
 fn account_subject(body: &str) -> Option<String> {

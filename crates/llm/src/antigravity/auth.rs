@@ -4,7 +4,7 @@ use crate::jv::{Jv, parse};
 use crate::obj;
 use crate::support::flow::{self, Browser};
 use crate::support::oauth::{self, Reply, form, form_request};
-use crate::support::{bearer, pair, text_field, text_value};
+use crate::support::{bearer, email, pair, text_field, text_value};
 use json::Value;
 use sdk::{Config, Ctx, Form, Session, TokenAnswer, Tokens};
 
@@ -115,8 +115,7 @@ impl Antigravity {
         if reached.status != 200 {
             return None;
         }
-        let email = text_field(&parse(&reached.body)?, "email")?;
-        (email.contains('@') && email.len() <= 254).then_some(email)
+        email(parse(&reached.body)?.text("email"))
     }
 }
 
