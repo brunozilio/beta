@@ -21,7 +21,13 @@ impl Claude {
             .map(|(key, value)| ((*key).to_string(), value.jx()))
             .collect();
         body.push(("client_id".to_string(), ctx.settings.get("client_id").jx()));
-        oauth::json_request(ctx.settings.get("token_url"), Value::Object(body))
+        let mut form = oauth::json_request(ctx.settings.get("token_url"), Value::Object(body));
+        let agent = ctx.settings.get("user_agent");
+        if !agent.is_empty() {
+            form.headers
+                .push(("user-agent".to_string(), agent.to_string()));
+        }
+        form
     }
 
     fn authorize(&self, ctx: &Ctx, challenge: &str, state: &str, redirect: &str) -> String {
@@ -118,6 +124,11 @@ mod tests {
         assert!(form.body.contains("\"grant_type\":\"refresh_token\""));
         assert!(form.body.contains("\"refresh_token\":\"r0\""));
         assert!(form.body.contains("\"client_id\""));
+        assert!(
+            form.headers
+                .iter()
+                .any(|(name, value)| name == "user-agent" && !value.is_empty())
+        );
         assert!(Claude.refresh(&env.ctx(), &Tokens::default()).is_none());
         assert!(Claude.session().is_some());
     }
@@ -139,6 +150,8 @@ mod tests {
         assert!(url.contains("scope=user%3Aprofile+user%3Ainference&"));
         let first = env.host.first();
         assert_eq!(first.url, "https://platform.claude.com/v1/oauth/token");
+        let agent = first.headers.iter().find(|(name, _)| name == "user-agent");
+        assert!(agent.is_some_and(|(_, value)| value.starts_with("claude-cli/")));
         let body = json::parse(&first.body).unwrap_or(Value::Null);
         assert_eq!(
             (

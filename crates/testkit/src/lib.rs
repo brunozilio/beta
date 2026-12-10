@@ -588,6 +588,7 @@ impl Session for Lines {
             url: "test://lines/token".to_string(),
             content_type: "application/x-www-form-urlencoded",
             body: format!("refresh_token={}", previous.refresh_token),
+            headers: Vec::new(),
         })
     }
 

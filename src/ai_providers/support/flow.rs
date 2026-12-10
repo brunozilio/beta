@@ -3,10 +3,11 @@ use sdk::ports::Reply;
 use sdk::{Ctx, Form, TokenAnswer, Tokens};
 
 pub fn post(ctx: &Ctx, form: &Form) -> Result<Reply, String> {
-    let headers = vec![
+    let mut headers = vec![
         ("content-type".to_string(), form.content_type.to_string()),
         ("accept".to_string(), "application/json".to_string()),
     ];
+    headers.extend(form.headers.iter().cloned());
     ctx.http.post(&form.url, &headers, &form.body)
 }
 
