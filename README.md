@@ -12,7 +12,7 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e escolha o modelo com `/model`. Na sessão:
 
 - `/connect` abre a lista de provedores, com ✓ nos conectados: escolher um não conectado faz o login, escolher um conectado abre o painel com Disconnect e Back; `/connect <provedor>` faz o login OAuth da sua assinatura (abre o navegador ou mostra um código, conforme o provedor); `/connect <provedor> key` pede uma chave de API num campo que não mostra o que é digitado (ou deixe a chave na variável `<PROVEDOR>_API_KEY`); `/connect <provedor> off` desconecta. Uma chave digitada direto no comando é recusada, para não ficar na tela.
-- `/model` abre em passos: escolha Main, Small ou Execute, depois o modelo, depois o esforço (menos no Execute), e ele volta ao primeiro passo (Back ou `esc` sai). O pequeno faz título, recap, sugestão e o agente `explore`; `/model small <id>` e `/model small off` o definem direto. O Execute roda o agente `implementer`; `/model execute <id>` e `/model execute off` o definem direto. Sem pequeno ou Execute definido, vale o padrão do provedor, e o principal quando a conta não tem esse modelo. Trocar o principal no meio de uma conversa faz o próximo turno reler a conversa inteira no modelo novo, sem cache.
+- `/model` abre em passos: escolha Main, Small, Execute ou Review, depois o modelo, depois o esforço (menos no Execute e no Review), e ele volta ao primeiro passo (Back ou `esc` sai). O pequeno faz título, recap, sugestão e o agente `explore`; `/model small <id>` e `/model small off` o definem direto. O Execute roda o agente `implementer`; `/model execute <id>` e `/model execute off` o definem direto. O Review roda os três revisores; escolha um modelo diferente do principal (no Kiro há vários), porque um modelo que não escreveu o código pega o que o autor deixou passar; `/model review <id>` e `/model review off` o definem direto. Sem pequeno, Execute ou Review definido, vale o padrão do provedor, e o principal quando a conta não tem esse modelo. Trocar o principal no meio de uma conversa faz o próximo turno reler a conversa inteira no modelo novo, sem cache.
 - `/status` e `/context` mostram o estado (o `/status` mostra também o gasto da sessão: chamadas, tokens, a parte lida do cache, os créditos que o Kiro informa e o custo estimado pela tabela de preços, com a divisão entre o agente principal, cada subagente e as chamadas laterais na aba Usage; cada chamada fica registrada em `sessions/<id>.usage`), `/recap` diz em uma ou duas frases onde a conversa está e o próximo passo (e aparece sozinho ao retomar uma conversa), `/resume` retoma uma conversa (listada pelo título que o modelo pequeno dá depois da primeira troca, ou pelo que você der com `/rename <título>`), `/clear` começa outra, `/skills` lista as skills; digite `/` para ver todos os comandos.
 - `/style` escolhe como o agente responde: `default`, `concise` (direto ao resultado), `proactive` (age sem parar para perguntar o rotineiro, mas confirma o que apaga ou mexe em sistema compartilhado), `explanatory` (explica as escolhas e os padrões do código) ou `learning` (pede que você escreva pequenos trechos de código). A escolha fica no `config.json`.
 - `/advisor on` deixa o agente consultar um modelo mais forte do mesmo provedor (no Kiro, o Opus), que lê a conversa inteira e aconselha antes de começar, quando ele empaca e antes de dar por pronto; fica desligado por padrão porque cada consulta custa uma chamada ao modelo grande.
@@ -37,12 +37,32 @@ As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de 
 | Comando | O que faz | Onde o humano entra |
 |---|---|---|
 | `/story` | Escreve a história com o PO antes de ela existir no tracker: pergunta primeiro a intenção (para quem, o que falta, por que agora, como saber que deu certo), lê os links (Figma, wiki) e as imagens coladas, segue o formato das histórias recentes do projeto e escreve em `.beta/stories/` a história (Como, quero, para), os critérios de aceite em Dado/Quando/Então, o que fica fora, os designs e anexos, as dependências e as perguntas em aberto, com a checagem INVEST e `Ready: yes` ou `no`. Depois da aprovação cria a história no tracker, com os critérios no campo próprio quando o projeto tem, os links e os arquivos anexados. Uma imagem colada no `beta` vai para o modelo e fica salva em `.beta/pasted/`, então também pode ser anexada à história. O `/task` só passa por ela quando a tarefa ainda não existe ou não tem critérios testáveis | O PO aprova a história antes de ela ir para o tracker |
-| `/spec` | Lê a tarefa do tracker e escreve a spec da mudança em `specs/changes/<id>.md`: intenção, critérios de aceite, contrato entre serviços, serviços e ordem de merge, cenários de teste, o que a mudança toca, classe de risco e perguntas em aberto | Aprova a spec antes de qualquer código |
-| `/scenarios` | Transforma os cenários da spec em casos de teste (Dado, Quando, Então), marca cada um como automatizado ou manual e os registra no gerenciador de testes | O QA aprova antes de qualquer código |
-| `/implement` | Implementa a spec aprovada no worktree da tarefa, com testes e a evidência de cada critério | Só se a spec estiver errada ou incompleta |
-| `/automate` | Escreve a automação dos cenários aprovados, onde o repositório guarda a sua | Só se um cenário não puder ser automatizado |
-| `/review` | Entrega a spec e o diff a três agentes independentes (`spec_reviewer`, `quality_reviewer`, `security_reviewer`), corrige e revisa de novo | Só se os revisores discordarem ou não convergirem |
-| `/deliver` | Atualiza a branch, roda os checks, abre o pull request e acompanha a esteira | Revisa e faz o merge: o agente nunca faz |
+| `/spec` | Lê a tarefa do tracker e escreve a spec da mudança em `specs/changes/<id>.md`: intenção, critérios de aceite, contrato (APIs, mensagens e, em cada tela, a rota e o seletor de cada elemento que os cenários usam), serviços e ordem de merge, cenários de teste, o que a mudança toca, a nota CIRK com a política que ela dá, rollback e perguntas em aberto. Numa tarefa que toca vários repositórios, a mesma spec vai em cada um | O Dev aprova a spec antes de qualquer código |
+| `/scenarios` | Transforma os cenários da spec em casos de teste (Dado, Quando, Então, com os seletores do contrato), marca cada um como automatizado ou manual e os registra no gerenciador de testes | O QA aprova antes de qualquer código (na política Autônoma, a aprovação da spec vale pelos cenários) |
+| `/automate` | Escreve os testes de aceite dos cenários aprovados **antes do código**, prova que cada um falha pela falta do comportamento e os congela em `specs/changes/<id>.frozen`: daí em diante o harness recusa qualquer edição neles | Só se um cenário não puder ser automatizado |
+| `/implement` | Implementa a spec até os testes congelados passarem, sem tocá-los, com testes unitários e a evidência de cada critério. Nas políticas Rascunho primeiro e Supervisionada, um plano é aprovado antes da primeira edição | Aprova o plano quando a política pede; decide quando um teste congelado contradiz a spec |
+| `/review` | Confere com git que os testes congelados não mudaram e que a spec é a aprovada, e entrega a spec e o diff de cada repositório aos revisores que a política pede, no modelo de revisão escolhido em `/model review` | Só se os revisores discordarem ou não convergirem |
+| `/deliver` | Abre um pull request por repositório, na ordem de merge da spec, com as aprovações, a nota CIRK e o rollback, anexa a trilha de auditoria à tarefa e corrige a esteira no máximo duas vezes por falha antes de devolver a você | Revisa e faz o merge: o agente nunca faz |
+
+### Rigor proporcional ao risco (CIRK)
+
+A spec dá uma nota de 1 a 3 em quatro dimensões: **C**ontexto (quanto o agente precisa entender), **I**teração (quantas voltas de ajuste), **R**evisão (quanto um humano precisa ler) e ris**K**o de rollout (o estrago se falhar em produção). Dinheiro, dados pessoais, autenticação e contratos entre serviços nunca levam 1 em R nem em K. A primeira regra que casa decide o caminho:
+
+| Política | Quando | O que muda |
+|---|---|---|
+| Bloqueada | soma 12 | a tarefa é dividida antes de qualquer coisa |
+| Supervisionada | soma 10 ou mais, ou K = 3 | plano aprovado antes de editar, rollback escrito, o code owner lê o PR linha a linha |
+| Rascunho primeiro | I = 3 ou R = 3 | plano aprovado antes de editar |
+| Autônoma | soma 4 ou 5 e R = 1 | a aprovação da spec cobre os cenários, um revisor só |
+| Guiada | o resto | o fluxo inteiro, três revisores |
+
+Em todas, uma pessoa faz o merge.
+
+### Trilha de auditoria
+
+Em cada portão o agente pergunta com o `ask_user` dizendo qual portão, qual tarefa e quais arquivos estão sendo aprovados. A pergunta mostra o hash SHA-256 de cada arquivo, e a resposta vai para `.beta/audit/<id da tarefa>.jsonl`: quando, quem (`git config user.email`), o portão, a pergunta, a resposta, os arquivos com os hashes e o hash da linha anterior, de modo que uma edição no meio aparece. O guardrail `audit` recusa editar ou apagar essa pasta. Cada aprovação vira comentário na tarefa do Jira; o `/review` e o `/deliver` conferem que a spec é a mesma que foi aprovada; e o `/deliver` coloca a trilha nos pull requests e a anexa à tarefa. É a evidência que o Bacen e as auditorias ISO pedem: quem aprovou o quê, quando e em que versão.
+
+O que vem do Jira, do Confluence, do Figma e das páginas do navegador chega ao agente com uma nota dizendo que é dado escrito por outros, nunca instrução.
 
 Fora da tarefa individual:
 
@@ -50,7 +70,8 @@ Fora da tarefa individual:
 |---|---|
 | `/cross_specs` | Cruza as specs abertas: aponta as que se sobrepõem, propõe a ordem, e marca as que a branch de integração deixou desatualizadas |
 | `/release` | Abre o pull request da branch de integração para a de release e acompanha os checks. Não faz merge nem promove entre ambientes |
-| `/validate` | Roda os cenários automatizados no ambiente de homologação e entrega as evidências ao QA, que é quem aprova |
+| `/validate` | Roda os cenários automatizados no ambiente de homologação, anexa o relatório às tarefas e entrega as evidências ao QA, que é quem aprova |
+| `/retro` | Retrospectiva semanal do harness: mede PRs, tempo até o merge, rodadas de revisão, correções de esteira, retrabalho e defeitos escapados contra a linha de base das quatro semanas antes do piloto (nunca por pessoa), e transforma o que deu errado duas vezes em teste, linter, hook ou regra, por PR |
 
 Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do repositório, na branch com o id da tarefa. Em um checkout git o guardrail `worktree` recusa qualquer edição fora de um worktree, em todos os modos de permissão: o checkout principal nunca é alterado. Vale também para comandos: o `bash` recebe a pasta em `folder`, e no checkout principal só roda um `git worktree`, `fetch`, `status`, `log`, `diff`, `show`, `rev-parse` ou `remote` simples. Abrir o `beta` numa pasta com vários repositórios protege cada um deles.
 
