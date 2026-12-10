@@ -1,90 +1,27 @@
 use super::Grok;
-use crate::jv::{Jv, parse};
-use crate::support::flow::post;
-use crate::support::oauth::{self, Reply, form, form_request};
-use crate::support::{integer, text_field};
-use json::Value;
+use crate::support::device_code::{self, Device, GRANT};
+use crate::support::oauth::{self, Reply, form_request};
 use sdk::{Config, Ctx, Form, Session, TokenAnswer, Tokens};
 
-const GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
-
-const MAX_INTERVAL: u64 = 60;
-
-struct DeviceCode {
-    device_code: String,
-    user_code: String,
-    open: String,
-    interval: u64,
-    expires_in: u64,
-}
-
-fn device(status: u16, body: &str) -> Result<DeviceCode, String> {
-    let failed = || format!("xAI refused the device sign-in (HTTP {status}); try again");
-    if status != 200 {
-        return Err(failed());
-    }
-    let value = parse(body).ok_or_else(failed)?;
-    let open = text_field(&value, "verification_uri_complete")
-        .or_else(|| text_field(&value, "verification_uri"))
-        .ok_or_else(failed)?;
-    if !open.starts_with("https://") {
-        return Err(failed());
-    }
-    Ok(DeviceCode {
-        device_code: text_field(&value, "device_code").ok_or_else(failed)?,
-        user_code: text_field(&value, "user_code").ok_or_else(failed)?,
-        open,
-        interval: integer(&value, "interval").unwrap_or(5).max(1),
-        expires_in: integer(&value, "expires_in").unwrap_or(900).max(60),
-    })
-}
-
-enum Poll {
-    Granted,
-    Pending,
-    Slow,
-}
-
-fn polled(status: u16, body: &str) -> Result<Poll, String> {
-    let value = parse(body).unwrap_or(Value::Null);
-    if status == 200 && text_field(&value, "access_token").is_some() {
-        return Ok(Poll::Granted);
-    }
-    match value.at("error").as_str() {
-        Some("authorization_pending") => Ok(Poll::Pending),
-        Some("slow_down") => Ok(Poll::Slow),
-        Some(error) => Err(text_field(&value, "error_description").unwrap_or(error.to_string())),
-        None => Err(format!("xAI sign-in failed (HTTP {status}); try again")),
-    }
-}
-
-fn wait(ctx: &Ctx, code: &DeviceCode) -> Result<(u16, String), String> {
-    let step = Form {
-        url: ctx.settings.get("token_url").to_string(),
-        content_type: "application/x-www-form-urlencoded",
-        body: form(&[
+fn poll(ctx: &Ctx, device_code: &str) -> Form {
+    form_request(
+        ctx.settings.get("token_url"),
+        &[
             ("grant_type", GRANT),
             ("client_id", ctx.settings.get("client_id")),
-            ("device_code", &code.device_code),
-        ]),
-    };
-    let (mut pause, mut waited) = (code.interval, 0);
-    loop {
-        if waited >= code.expires_in {
-            return Err("the xAI code expired before it was approved; sign in again".to_string());
-        }
-        ctx.clock.sleep(pause);
-        waited += pause;
-        let Ok(reached) = post(ctx, &step) else {
-            continue;
-        };
-        match polled(reached.status, &reached.body)? {
-            Poll::Granted => return Ok((reached.status, reached.body)),
-            Poll::Pending => {}
-            Poll::Slow => pause = (pause + 5).min(MAX_INTERVAL),
-        }
-    }
+            ("device_code", device_code),
+        ],
+    )
 }
+
+const DEVICE: Device = Device {
+    provider: "xAI",
+    open: &["verification_uri_complete", "verification_uri"],
+    min_expiry: 60,
+    first: |interval| interval,
+    slowed: |slowed| slowed.pause + 5,
+    poll,
+};
 
 impl Session for Grok {
     fn retries_after_refresh(&self, status: u16) -> bool {
@@ -117,23 +54,12 @@ impl Session for Grok {
 }
 
 pub fn sign_in(ctx: &Ctx) -> Result<Config, String> {
-    let start = Form {
-        url: ctx.settings.get("device_code_url").to_string(),
-        content_type: "application/x-www-form-urlencoded",
-        body: form(&[
-            ("client_id", ctx.settings.get("client_id")),
-            ("scope", ctx.settings.get("scopes")),
-        ]),
-    };
-    let reached = post(ctx, &start)?;
-    let code = device(reached.status, &reached.body)?;
-    ctx.browser.open(&code.open, Some(&code.user_code))?;
-    let (status, body) = wait(ctx, &code)?;
+    let granted = device_code::sign_in(ctx, &DEVICE)?;
     let auth = Grok.tokens(
         ctx,
         &TokenAnswer {
-            status,
-            body: &body,
+            status: granted.status,
+            body: &granted.body,
             previous: None,
             now_ms: ctx.clock.now_ms(),
         },

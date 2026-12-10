@@ -1,4 +1,5 @@
 pub mod defaults;
+pub mod device_code;
 pub mod flow;
 pub mod limits;
 pub mod oauth;
