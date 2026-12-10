@@ -121,7 +121,7 @@ fn prompt(older: &[Message], plan: &Plan) -> String {
     text
 }
 
-fn rendered(message: &Message) -> (bool, String) {
+pub(crate) fn rendered(message: &Message) -> (bool, String) {
     let asked = message.role == Role::User
         && message
             .blocks

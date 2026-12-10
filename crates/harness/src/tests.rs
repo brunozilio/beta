@@ -181,6 +181,26 @@ impl Agent for Scout {
     }
 }
 
+struct Twin;
+
+impl Agent for Twin {
+    fn name(&self) -> &'static str {
+        "twin"
+    }
+
+    fn description(&self) -> &'static str {
+        "Carries on in parallel"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "You are a fork."
+    }
+
+    fn inherits(&self) -> bool {
+        true
+    }
+}
+
 struct Tidy;
 
 impl Skill for Tidy {
@@ -301,7 +321,7 @@ fn parts() -> Parts {
     Parts {
         providers: vec![Box::new(Lines), Box::new(Listed)],
         tools: vec![Box::new(Note), Box::new(Look)],
-        agents: vec![Box::new(Main), Box::new(Scout)],
+        agents: vec![Box::new(Main), Box::new(Scout), Box::new(Twin)],
         skills: vec![Box::new(Tidy)],
         modes: vec![Box::new(Open), Box::new(Closed)],
         guardrails: vec![Box::new(Inside)],
@@ -1218,4 +1238,74 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     let seen = blocks(&receiver, 0);
     assert!(seen.contains("no message from the person") && seen.contains("review is done"));
     assert_eq!(receiver.rewind().unwrap(), None);
+}
+
+#[test]
+fn the_advisor_is_offered_only_when_on_and_reviews_the_whole_transcript() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("plan the proxy change", None).unwrap();
+    let off = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(!off.contains("\"advisor\""), "{off}");
+    session.set_advisor(true).unwrap();
+    assert!(
+        world
+            .disk
+            .read(CONFIG)
+            .unwrap()
+            .contains("\"advisor\":true")
+    );
+    world.call("advisor", "{}");
+    world.bench.answer(
+        200,
+        &["{\"text\":\"Verify the proxy also covers the refresh call.\"}\n{\"done\":true}\n"],
+    );
+    world.done();
+    session.send("go on", None).unwrap();
+    let requests = world.bench.requests();
+    let asked = requests
+        .iter()
+        .find(|r| r.contains("reviewing an agent's work"))
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        asked.contains("\"tools\":[]") && asked.contains("\"messages\":1"),
+        "{asked}"
+    );
+    assert!(
+        requests
+            .iter()
+            .any(|r| r.contains("stronger reviewer model"))
+    );
+    assert_eq!(
+        result(&session, 4),
+        (
+            "Verify the proxy also covers the refresh call.".to_string(),
+            false
+        )
+    );
+}
+
+#[test]
+fn a_fork_starts_from_the_conversation_and_a_plain_agent_from_nothing() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"twin","label":"Carry on","prompt":"do the tests"}"#,
+    );
+    world.done();
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("fix the proxy", None).unwrap();
+    let requests = world.bench.requests();
+    assert!(requests[1].contains("\"messages\":3"), "{}", requests[1]);
+    assert!(requests[3].contains("\"messages\":1"), "{}", requests[3]);
 }

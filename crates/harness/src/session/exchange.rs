@@ -67,6 +67,8 @@ impl<'a> Session<'a> {
             mode: &self.mode,
             config: RefCell::new(config.clone()),
             threads: &self.threads,
+            seen: RefCell::new(Vec::new()),
+            advisor: self.saved.advisor,
         };
         let done = work(&engine);
         let renewed = engine.config.into_inner();

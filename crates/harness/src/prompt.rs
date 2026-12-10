@@ -76,11 +76,12 @@ pub struct Prompt<'a> {
     pub skills: &'a [Box<dyn Skill>],
     pub delegated: bool,
     pub style: &'a str,
+    pub advisor: bool,
 }
 
 pub fn system(agent: &dyn Agent, mode: &dyn Mode, prompt: &Prompt) -> String {
     format!(
-        "{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}",
         base(agent, mode, prompt.root),
         if prompt.style.is_empty() {
             String::new()
@@ -90,6 +91,11 @@ pub fn system(agent: &dyn Agent, mode: &dyn Mode, prompt: &Prompt) -> String {
         prompt.rules,
         self::helpers(prompt.helpers),
         self::skills(prompt.skills),
+        if prompt.advisor {
+            format!("\n\n{}", crate::engine::ADVISOR_GUIDANCE)
+        } else {
+            String::new()
+        },
         if prompt.delegated { DELEGATED } else { "" }
     )
 }
@@ -156,6 +162,7 @@ mod tests {
             skills: &[],
             delegated: false,
             style: "",
+            advisor: false,
         };
         assert!(!system(&agent, &mode, &prompt).contains(DELEGATED));
         prompt.delegated = true;

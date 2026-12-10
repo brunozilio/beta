@@ -2,7 +2,7 @@ use super::Engine;
 use json::Value;
 use json::schema::{Schema, required};
 use sdk::tool::text;
-use sdk::{Tool, ToolCtx};
+use sdk::{Block, Message, Role, Tool, ToolCtx};
 
 pub struct AgentTool<'a> {
     pub engine: &'a Engine<'a>,
@@ -15,7 +15,8 @@ impl Tool for AgentTool<'_> {
 
     fn description(&self) -> &'static str {
         "Hands a task to another agent, which works on its own and reports back. \
-         It starts with no memory of this conversation, so the prompt must carry everything it needs. \
+         It starts with no memory of this conversation, so the prompt must carry everything it needs, \
+         except an agent that inherits the conversation (fork), which only needs the directive. \
          The report ends with the agent's id; send_message to that id continues it with what it already knows."
     }
 
@@ -48,7 +49,64 @@ impl Tool for AgentTool<'_> {
         let prompt = text(args, "prompt")?;
         let engine = self.engine;
         let agent = engine.helper(name)?;
-        let thread = engine.threads.borrow_mut().open(agent.name(), label);
+        let mut thread = engine.threads.borrow_mut().open(agent.name(), label);
+        if agent.inherits() {
+            thread.messages = inherited(&engine.seen.borrow());
+        }
         engine.talk(ctx.front, thread, prompt, args)
+    }
+}
+
+const FORKED: &str = "The conversation continues in a fork from here.";
+
+fn inherited(seen: &[Message]) -> Vec<Message> {
+    let mut messages = seen.to_vec();
+    let calls = |message: &Message| {
+        let mut blocks = message.blocks.iter();
+        blocks.any(|block| matches!(block, Block::ToolUse { .. }))
+    };
+    if messages.last().is_some_and(calls) {
+        messages.pop();
+    }
+    if messages
+        .last()
+        .is_some_and(|message| message.role == Role::User)
+    {
+        messages.push(Message {
+            role: Role::Assistant,
+            blocks: vec![Block::Text(FORKED.to_string())],
+        });
+    }
+    messages
+}
+
+#[cfg(test)]
+mod tests {
+    use super::inherited;
+    use sdk::{Block, Message, Role};
+
+    fn said(role: Role, block: Block) -> Message {
+        Message {
+            role,
+            blocks: vec![block],
+        }
+    }
+
+    #[test]
+    fn a_fork_inherits_the_conversation_without_the_call_that_started_it() {
+        let call = Block::ToolUse {
+            id: "c1".to_string(),
+            name: "agent".to_string(),
+            input: json::Value::Null,
+        };
+        let seen = vec![
+            said(Role::User, Block::Text("fix the proxy".to_string())),
+            said(Role::Assistant, call),
+        ];
+        let forked = inherited(&seen);
+        assert_eq!(forked.len(), 2);
+        assert_eq!(forked[0], seen[0]);
+        assert_eq!(forked[1].role, Role::Assistant);
+        assert!(inherited(&[]).is_empty());
     }
 }

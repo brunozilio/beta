@@ -3,9 +3,11 @@ use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
 use runtime::Control;
-use sdk::{Attempt, Decision, Past};
+use sdk::{Attempt, Block, Decision, Message, Past};
 
 const READ_ONLY: &str = "this agent only reads; report what should change instead of changing it";
+
+const SEEING: [&str; 2] = ["advisor", "agent"];
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
@@ -77,6 +79,16 @@ impl Control for Rules<'_> {
         engine.gate.borrow_mut().record(past);
         let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
+    }
+
+    fn calling(&mut self, messages: &[Message]) {
+        let wanted = |block: &Block| matches!(block, Block::ToolUse { name, .. } if SEEING.contains(&name.as_str()));
+        let last = messages
+            .last()
+            .map_or(&[][..], |message| &message.blocks[..]);
+        if self.main && last.iter().any(wanted) {
+            self.engine.seen.replace(messages.to_vec());
+        }
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {
