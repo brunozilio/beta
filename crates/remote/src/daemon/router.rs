@@ -188,6 +188,18 @@ impl Router {
         state.announce();
     }
 
+    pub fn drop_phones(&self) {
+        let mut state = self.state();
+        let phones: Vec<u64> = state.phones.keys().copied().collect();
+        for phone in phones {
+            state.leave(phone);
+            if let Some(entry) = state.phones.remove(&phone) {
+                let _ = entry.outbox.send(CLOSE.to_string());
+            }
+        }
+        state.tickets.clear();
+    }
+
     pub fn stop(&self) {
         let state = self.state();
         let agents = state.agents.iter().map(|agent| &agent.outbox);

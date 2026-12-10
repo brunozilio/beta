@@ -133,3 +133,15 @@ pub fn stop(home: &Path) -> Result<(), String> {
     let stop = object(vec![("type", string("stop")), ("key", string(key))]);
     exchange(&socket, &stop).map(|_| ())
 }
+
+pub fn phones(home: &Path, on: bool) -> Result<u16, String> {
+    let (socket, key) = dial(home)?;
+    let asked = object(vec![
+        ("type", string("phones")),
+        ("key", string(key)),
+        ("on", Value::Bool(on)),
+    ]);
+    let (reply, _) = exchange(&socket, &asked)?;
+    let port = reply.get("port").and_then(Value::as_f64).unwrap_or(0.0);
+    u16::try_from(port as u64).map_err(|_| "the remote daemon gave no phone port".to_string())
+}

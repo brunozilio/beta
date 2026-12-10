@@ -4,15 +4,15 @@ use crate::remote::Status;
 use crate::slash::BACK;
 use sys::figures::plural;
 
-const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to stop the daemon.";
+const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.";
 const LEFT: &str = "This session is disconnected from the phone";
-const STOPPED: &str = "The remote daemon stopped";
+const STOPPED: &str = "Remote control is off; no phone can connect";
 const JOINED: &str = "The phone is following this session";
 const ON: &str = "This session is on the phone · /remote-control connect adds another phone";
 const TITLE: &str = "Remote control";
 const CONNECT: &str = "Connect a phone";
 const DISCONNECT: &str = "Disconnect this session";
-const STOP: &str = "Stop the remote daemon";
+const STOP: &str = "Turn remote control off";
 
 pub fn status(app: &App) -> Status {
     let session = &app.session;

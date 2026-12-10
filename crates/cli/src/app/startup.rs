@@ -274,14 +274,23 @@ fn begin(
     mut repl: Repl<'_, Out>,
     started: Started,
     remote: &Phone,
-    (root, notes): (&str, Vec<String>),
+    (root, mut notes): (&str, Vec<String>),
 ) -> Result<(), String> {
     match started {
         Started::Agent => return repl.app.session.detached(&phone::task()),
         Started::Phone => phone::join(remote, &mut repl.app)?,
-        _ => {}
+        Started::Terminal => {
+            notes.extend(crate::watching::awaken(
+                repl.app.host.files,
+                &repl.app.host.home,
+            ));
+        }
+        Started::Daemon => {}
     }
     repl.welcome(root, &notes)?;
+    if let (Started::Phone, Some((name, id))) = (started, crate::watching::named()) {
+        repl.watched((&name, &id))?;
+    }
     repl.repl()
 }
 

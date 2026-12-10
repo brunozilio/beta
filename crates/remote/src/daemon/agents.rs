@@ -7,10 +7,11 @@ use std::time::Duration;
 
 use json::Value;
 
+use super::gate::Gate;
 use super::router::Router;
 use crate::files::same;
 use crate::link::CLOSE;
-use crate::value::{kind, object, string, text};
+use crate::value::{kind, number, object, string, text};
 
 const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
 
@@ -18,6 +19,7 @@ pub struct Agents {
     pub router: Router,
     pub key: String,
     pub stop: Sender<()>,
+    pub gate: Gate,
 }
 
 pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
@@ -65,10 +67,25 @@ fn serve(agents: &Agents, socket: TcpStream) {
             reply(&socket, &object(vec![("type", string("stopping"))]));
             let _ = agents.stop.send(());
         }
+        "phones" => {
+            reply(&socket, &phones(&agents.gate, &hello));
+        }
         "register" if socket.set_read_timeout(None).is_ok() => {
             session(agents, &socket, &hello, lines);
         }
         _ => {}
+    }
+}
+
+fn phones(gate: &Gate, hello: &Value) -> Value {
+    let opened = if hello.get("on") == Some(&Value::Bool(true)) {
+        gate.open().map(u64::from)
+    } else {
+        gate.close().map(|()| 0)
+    };
+    match opened {
+        Ok(port) => object(vec![("type", string("phones")), ("port", number(port))]),
+        Err(problem) => object(vec![("type", string("error")), ("text", string(problem))]),
     }
 }
 

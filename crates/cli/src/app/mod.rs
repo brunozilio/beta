@@ -3,11 +3,12 @@ pub mod launcher;
 mod phone;
 mod repl;
 pub mod startup;
-mod workspace;
+pub(crate) mod workspace;
 
 use crate::screen::{Screen, Ui};
 use commands::App;
 use std::io::Write;
+use std::time::Duration;
 
 pub use extension::Hub;
 pub use phone::Phone;
@@ -17,6 +18,7 @@ pub struct Repl<'a, W: Write + Send + 'static> {
     pub ui: Ui<W>,
     pub screen: &'a Screen<W>,
     pub app: App<'a>,
+    pub leave_idle: Option<Duration>,
 }
 
 impl<'a, W: Write + Send + 'static> Repl<'a, W> {
@@ -24,7 +26,12 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
         let modes = app.session.modes();
         let footers = modes.iter().map(|(_, footer)| (*footer).to_string());
         let _ = screen.modes(footers.collect());
-        Repl { ui, screen, app }
+        Repl {
+            ui,
+            screen,
+            app,
+            leave_idle: None,
+        }
     }
 
     pub fn welcome(&self, root: &str, notes: &[String]) -> Result<(), String> {
