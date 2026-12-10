@@ -18,6 +18,8 @@ pub trait Control {
 
     fn stopping(&mut self, text: &str) -> Option<String>;
 
+    fn turn(&mut self, made: usize) -> Result<(), String>;
+
     fn calling(&mut self, _messages: &[Message]) {}
 }
 
@@ -49,11 +51,18 @@ pub fn run(
 ) -> Result<Outcome, Refusal> {
     let front = job.ctx.front;
     let mut outcome = Outcome::default();
+    let mut made = 0;
     loop {
         if front.cancelled() {
             outcome.cancelled = true;
             return Ok(outcome);
         }
+        if let Err(note) = control.turn(made) {
+            front.show(&Show::Note(&note));
+            outcome.text = note;
+            return Ok(outcome);
+        }
+        made += 1;
         let reply = ask(&job.link, config, &job.turn(messages), front)?;
         outcome.input = reply.input;
         outcome.output += reply.output;
@@ -179,6 +188,7 @@ mod tests {
         always: Vec<String>,
         past: Vec<Past>,
         keep_going: Vec<String>,
+        turns: Option<usize>,
     }
 
     impl Control for Rules {
@@ -200,6 +210,13 @@ mod tests {
 
         fn stopping(&mut self, _text: &str) -> Option<String> {
             self.keep_going.pop()
+        }
+
+        fn turn(&mut self, made: usize) -> Result<(), String> {
+            match self.turns {
+                Some(limit) if made >= limit => Err("too many turns".to_string()),
+                _ => Ok(()),
+            }
         }
     }
 
@@ -398,5 +415,39 @@ mod tests {
         assert!(outcome.cancelled);
         assert_eq!(bench.requests().len(), 1);
         assert!(messages.len() <= 3);
+    }
+
+    #[test]
+    fn the_run_ends_with_the_controls_note_once_it_refuses_another_turn() {
+        let bench = Bench::default();
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[DONE]);
+        let screen = Screen::default();
+        let mut rules = Rules {
+            turns: Some(2),
+            ..Rules::default()
+        };
+        let (outcome, messages) = ran(&bench, &screen, &mut rules);
+        assert_eq!(outcome.text, "too many turns");
+        assert_eq!(bench.requests().len(), 2);
+        assert_eq!(messages.len(), 5);
+        assert_eq!(screen.notes(), vec!["too many turns".to_string()]);
+    }
+
+    #[test]
+    fn turns_sent_back_by_the_stop_check_count_toward_the_limit() {
+        let bench = Bench::default();
+        bench.answer(200, &[DONE]);
+        bench.answer(200, &[DONE]);
+        bench.answer(200, &[DONE]);
+        let mut rules = Rules {
+            keep_going: vec!["again".to_string(), "again".to_string()],
+            turns: Some(2),
+            ..Rules::default()
+        };
+        let (outcome, _) = ran(&bench, &Screen::default(), &mut rules);
+        assert_eq!(outcome.text, "too many turns");
+        assert_eq!(bench.requests().len(), 2);
     }
 }

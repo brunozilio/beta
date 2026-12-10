@@ -1577,3 +1577,17 @@ fn the_execute_tier_runs_on_the_model_the_provider_lists_for_it() {
     assert!(main.contains("\"model\":\"m1\""), "{main}");
     assert!(builder.contains("\"model\":\"m2\""), "{builder}");
 }
+
+#[test]
+fn a_message_ends_with_a_note_after_a_hundred_model_turns() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    for _ in 0..101 {
+        world.call("look", "{}");
+    }
+    let outcome = session.send("look forever", None).unwrap();
+    assert_eq!(outcome.text, "turns text");
+    assert_eq!(world.bench.requests().len(), 100);
+    assert!(world.screen.notes().contains(&"turns text".to_string()));
+}
