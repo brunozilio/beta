@@ -9,6 +9,7 @@ use crate::value::{number, object, string, whole};
 
 const KEY_BYTES: usize = 16;
 const KEPT_WORKSPACES: usize = 20;
+const PAIRED: &str = "paired";
 
 pub fn folder(home: &Path) -> PathBuf {
     home.join("remote")
@@ -44,8 +45,22 @@ pub fn key(home: &Path) -> Result<String, String> {
         .and_then(|mut random| random.read_exact(&mut bytes))
         .map_err(|e| format!("cannot read random bytes for the remote key: {e}"))?;
     let key: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    let _ = fs::remove_file(folder(home).join(PAIRED));
     private(&path, &key)?;
     Ok(key)
+}
+
+pub fn paired(home: &Path) -> bool {
+    folder(home).join(PAIRED).exists()
+}
+
+pub fn pair(home: &Path) {
+    if paired(home) {
+        return;
+    }
+    if let Ok(folder) = ensure(home) {
+        let _ = private(&folder.join(PAIRED), "");
+    }
 }
 
 pub fn is_key(text: &str) -> bool {
@@ -131,6 +146,19 @@ mod tests {
             std::os::unix::fs::PermissionsExt::mode(&mode) & 0o777,
             0o600
         );
+    }
+
+    #[test]
+    fn a_phone_stays_paired_until_a_new_key_is_made() {
+        let home = scratch("paired");
+        key(&home).unwrap();
+        assert!(!paired(&home));
+        pair(&home);
+        key(&home).unwrap();
+        assert!(paired(&home));
+        fs::remove_file(folder(&home).join("key")).unwrap();
+        key(&home).unwrap();
+        assert!(!paired(&home));
     }
 
     #[test]

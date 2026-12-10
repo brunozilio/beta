@@ -42,6 +42,7 @@ impl Router {
         let mut state = self.state();
         state.next += 1;
         let id = state.next;
+        files::pair(&state.home);
         send(&outbox, &state.listing());
         state.phones.insert(id, Phone { outbox, open: None });
         id

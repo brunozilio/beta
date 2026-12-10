@@ -36,6 +36,7 @@ fn a_phone_sees_the_list_and_opening_a_session_joins_it() {
     let agent = register(&router, "s1", "terminal", "");
     let (outbox, phone_inbox) = channel();
     let phone = router.phone_link(outbox);
+    assert!(files::paired(&router.state().home));
     let listed = drain(&phone_inbox);
     assert_eq!(kinds(&listed), ["sessions"]);
     assert_eq!(
