@@ -1,4 +1,3 @@
-use harness::Usage;
 use sdk::ports::Callback;
 use std::collections::VecDeque;
 use std::sync::atomic::AtomicUsize;
@@ -18,6 +17,14 @@ impl Entry {
             description: description.to_string(),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Meter {
+    pub title: String,
+    pub window: u64,
+    pub buffer: u64,
+    pub slices: Vec<(String, u64)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +91,7 @@ pub trait Console {
         choices: &[&str],
     ) -> Result<Option<usize>, String>;
 
-    fn gauge(&self, model: &str, usage: &Usage) -> Vec<String>;
+    fn gauge(&self, meter: &Meter) -> Vec<String>;
 
     fn menu(&self, entries: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>);
 
