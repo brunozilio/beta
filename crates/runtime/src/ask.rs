@@ -3,13 +3,14 @@ use crate::frames::Framer;
 use sdk::ports::Head;
 use sdk::{
     Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Show, State,
-    TokenAnswer, Turn,
+    TokenAnswer, Tokens, Turn,
 };
 use std::cell::RefCell;
 
 const RETRIES: u32 = 3;
 const LONGEST_WAIT: u64 = 30;
 const REFUSED_BODY: usize = 64 * 1024;
+const NO_RENEWAL: &str = "this sign-in cannot be renewed; sign in again";
 const ENDED_EARLY: &str = "the answer stopped before it finished; send the message again";
 
 pub struct Link<'a> {
@@ -73,21 +74,24 @@ fn pause(link: &Link, refusal: &Refusal, waits: u32, front: &dyn Front) -> bool 
 }
 
 fn renew(link: &Link, config: &RefCell<Config>) -> Result<(), String> {
-    const NO_RENEWAL: &str = "this sign-in cannot be renewed; sign in again";
-    let session = link.provider.session().ok_or(NO_RENEWAL)?;
     let previous = config.borrow().auth.clone().ok_or(NO_RENEWAL)?;
-    let form = session.refresh(link.ctx, &previous).ok_or(NO_RENEWAL)?;
+    let tokens = renewed(link.provider, link.ctx, &previous)?;
+    config.borrow_mut().auth = Some(tokens);
+    Ok(())
+}
+
+pub fn renewed(provider: &dyn Provider, ctx: &Ctx, previous: &Tokens) -> Result<Tokens, String> {
+    let session = provider.session().ok_or(NO_RENEWAL)?;
+    let form = session.refresh(ctx, previous).ok_or(NO_RENEWAL)?;
     let headers = [("content-type".to_string(), form.content_type.to_string())];
-    let reply = link.ctx.http.post(&form.url, &headers, &form.body)?;
+    let reply = ctx.http.post(&form.url, &headers, &form.body)?;
     let answer = TokenAnswer {
         status: reply.status,
         body: &reply.body,
-        previous: Some(&previous),
-        now_ms: link.ctx.clock.now_ms(),
+        previous: Some(previous),
+        now_ms: ctx.clock.now_ms(),
     };
-    let tokens = session.tokens(link.ctx, &answer)?;
-    config.borrow_mut().auth = Some(tokens);
-    Ok(())
+    session.tokens(ctx, &answer)
 }
 
 fn base_of(link: &Link, config: &Config) -> String {

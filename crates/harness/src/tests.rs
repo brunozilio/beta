@@ -2,8 +2,13 @@ use crate::{Host, Parts, Session};
 use json::Value;
 use json::schema::{Schema, required};
 use sdk::ports::Files;
+use sdk::provider::Info;
 use sdk::tool::text;
-use sdk::{Agent, Attempt, Block, Decision, Kind, Mode, Platform, Skill, Tool, ToolCtx};
+use sdk::{
+    Agent, Attempt, Block, Call, Config, Ctx, Decision, EncodeInput, Event, Frame, Kind, Mode,
+    Model, Page, Platform, Provider, Refusal, Refused, Request, Session as Renewal, Setting, Skill,
+    State, Tool, ToolCtx,
+};
 use std::sync::atomic::Ordering;
 use testkit::{Bench, Lines, Memory, Screen};
 
@@ -61,6 +66,63 @@ impl Tool for Look {
 
     fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
         Ok("seen".to_string())
+    }
+}
+
+struct Listed;
+
+impl Provider for Listed {
+    fn info(&self) -> Info {
+        Info {
+            id: "listed",
+            ..Lines.info()
+        }
+    }
+
+    fn settings(&self) -> &'static [Setting] {
+        Lines.settings()
+    }
+
+    fn base(&self, ctx: &Ctx, config: &Config) -> String {
+        Lines.base(ctx, config)
+    }
+
+    fn headers(&self, ctx: &Ctx, config: &Config) -> Vec<(String, String)> {
+        Lines.headers(ctx, config)
+    }
+
+    fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        Lines.encode(ctx, input)
+    }
+
+    fn frame(&self, state: &mut State, frames: &[Frame], end: bool) -> Result<Vec<Event>, String> {
+        Lines.frame(state, frames, end)
+    }
+
+    fn classify(&self, refused: &Refused) -> Refusal {
+        Lines.classify(refused)
+    }
+
+    fn catalog(&self, _ctx: &Ctx, config: &Config, _after: &str) -> Option<Call> {
+        Some(Call {
+            url: "test://listed/models".to_string(),
+            headers: vec![(
+                "authorization".to_string(),
+                config.access_token().to_string(),
+            )],
+            body: None,
+        })
+    }
+
+    fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
+        Ok(Page {
+            models: vec![Model::new("listed", "m1", "m1")],
+            next: None,
+        })
+    }
+
+    fn session(&self) -> Option<&dyn Renewal> {
+        Lines.session()
     }
 }
 
@@ -162,7 +224,7 @@ impl Mode for Closed {
 
 fn parts() -> Parts {
     Parts {
-        providers: vec![Box::new(Lines)],
+        providers: vec![Box::new(Lines), Box::new(Listed)],
         tools: vec![Box::new(Note), Box::new(Look)],
         agents: vec![Box::new(Main), Box::new(Scout)],
         skills: vec![Box::new(Tidy)],
@@ -480,6 +542,41 @@ fn a_sign_in_renewed_during_a_turn_is_saved() {
             .unwrap()
             .contains("\"access_token\":\"fresh\"")
     );
+}
+
+const EXPIRED: &str =
+    r#"{"providers":{"listed":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
+
+#[test]
+fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
+    let world = World::default();
+    world.disk.write(CONFIG, EXPIRED).unwrap();
+    let host = world.host();
+    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    world.bench.reply(401, "Invalid token");
+    world.bench.reply(200, "fresh");
+    world.bench.reply(200, "{}");
+    let (models, problems) = session.models();
+    assert!(problems.is_empty());
+    assert_eq!(models[0].id, "listed:m1");
+    let saved = world.disk.read(CONFIG).unwrap();
+    assert!(saved.contains("\"access_token\":\"fresh\""));
+}
+
+#[test]
+fn a_sign_in_still_refused_after_renewal_is_named_by_its_provider() {
+    let world = World::default();
+    world.disk.write(CONFIG, EXPIRED).unwrap();
+    let host = world.host();
+    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    world.bench.reply(401, "Invalid token");
+    world.bench.reply(200, "renewed");
+    world.bench.reply(401, "Invalid token");
+    let (models, problems) = session.models();
+    assert!(models.is_empty());
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].0, "listed");
+    assert!(problems[0].1.contains("Invalid token"));
 }
 
 #[test]
