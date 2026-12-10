@@ -1,0 +1,67 @@
+use super::{Session, effort_of, split};
+use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+
+impl<'a> Session<'a> {
+    pub fn mode(&self) -> Arc<AtomicUsize> {
+        Arc::clone(&self.mode)
+    }
+
+    pub fn modes(&self) -> Vec<(&'static str, &'static str)> {
+        self.parts
+            .modes
+            .iter()
+            .map(|mode| (mode.name(), mode.footer()))
+            .collect()
+    }
+
+    pub fn skills(&self) -> Vec<(&'static str, &'static str)> {
+        self.parts
+            .skills
+            .iter()
+            .map(|skill| (skill.name(), skill.description()))
+            .collect()
+    }
+
+    pub fn skill(&self, name: &str) -> Option<&'static str> {
+        let found = self.parts.skills.iter().find(|skill| skill.name() == name);
+        found.map(|skill| skill.instructions())
+    }
+
+    pub fn model(&self) -> &str {
+        &self.saved.model
+    }
+
+    pub fn effort(&self) -> &str {
+        effort_of(&self.saved)
+    }
+
+    pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {
+        self.saved.effort = effort.to_string();
+        self.save()
+    }
+
+    pub fn set_model(&mut self, model: &str) -> Result<(), String> {
+        let (provider, _) = split(model)
+            .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
+        self.parts.provider(provider)?;
+        if self.saved.config(provider).is_none() {
+            return Err(format!("{provider} is not connected yet; connect it first"));
+        }
+        self.saved.model = model.to_string();
+        self.save()
+    }
+
+    pub fn connectors(&self) -> &[json::Value] {
+        self.saved.connectors()
+    }
+
+    pub fn set_connectors(&mut self, connectors: Vec<json::Value>) -> Result<(), String> {
+        self.saved.set_connectors(connectors);
+        self.save()
+    }
+
+    pub fn config_path(&self) -> String {
+        format!("{}/config.json", self.host.home)
+    }
+}

@@ -1,0 +1,33 @@
+use super::Session;
+use crate::log::Summary;
+use sdk::{Block, Message, Role};
+
+impl<'a> Session<'a> {
+    pub fn sessions(&self) -> Vec<Summary> {
+        self.log().list()
+    }
+
+    pub fn resume(&mut self, id: &str) -> Result<(), String> {
+        self.messages = self.log().load(id)?;
+        self.id = id.to_string();
+        self.used = 0;
+        Ok(())
+    }
+
+    pub fn rewind(&mut self) -> Result<Option<String>, String> {
+        let asked = |message: &Message| match message.blocks.first() {
+            Some(Block::Text(text)) if message.role == Role::User => Some(text.clone()),
+            _ => None,
+        };
+        let found = self.messages.iter().enumerate().rev();
+        let Some((at, text)) = found
+            .filter_map(|(at, message)| Some((at, asked(message)?)))
+            .next()
+        else {
+            return Ok(None);
+        };
+        self.messages.truncate(at);
+        self.log().rewrite(&self.id, &self.messages)?;
+        Ok(Some(text))
+    }
+}
