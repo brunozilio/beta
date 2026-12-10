@@ -1,5 +1,5 @@
 use super::listing::choose;
-use super::{connect, others, text, variable};
+use super::{connect, save, text, variable};
 use crate::app::App;
 use crate::browsing;
 use crate::catalog::Preset;
@@ -92,13 +92,7 @@ fn through_browser<W: Write + Send>(app: &mut App<W>, preset: &Preset) -> Result
     let owned = |(key, value): &(&str, &str)| ((*key).to_string(), text(value));
     let entry = Value::Object(fields.iter().map(owned).collect());
     let service = connector::service(&entry, &|_| None)?;
-    let mut saved = others(app, preset.name);
-    saved.push(entry);
-    app.session.set_connectors(saved)?;
-    let mut services = app.services.borrow_mut();
-    services.retain(|each| each.name != preset.name);
-    services.push(service);
-    drop(services);
+    save(app, entry, service)?;
     app.screen.notice(&format!(
         "Connected {} through the browser. The agent opens its links in your signed-in session; if the extension was installed just now, start beta again so the browser tools load.",
         preset.label

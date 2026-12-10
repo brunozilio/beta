@@ -5,6 +5,7 @@ pub mod server;
 
 use crate::app::App;
 use crate::catalog;
+use builtin::tools::connector::Service;
 use builtin::tools::grant;
 use json::Value;
 use std::io::Write;
@@ -38,10 +39,24 @@ pub fn text(value: &str) -> Value {
     Value::String(value.to_string())
 }
 
-pub fn others<W: Write + Send>(app: &App<W>, name: &str) -> Vec<Value> {
+fn others<W: Write + Send>(app: &App<W>, name: &str) -> Vec<Value> {
     let named = |each: &&Value| each.get("name").and_then(Value::as_str) != Some(name);
     let kept = app.session.connectors().iter().filter(named);
     kept.cloned().collect()
+}
+
+pub fn save<W: Write + Send>(
+    app: &mut App<W>,
+    entry: Value,
+    service: Service,
+) -> Result<(), String> {
+    let mut saved = others(app, &service.name);
+    saved.push(entry);
+    app.session.set_connectors(saved)?;
+    let mut services = app.services.borrow_mut();
+    services.retain(|each| each.name != service.name);
+    services.push(service);
+    Ok(())
 }
 
 pub fn remove<W: Write + Send>(app: &mut App<W>, name: &str) -> Result<(), String> {
