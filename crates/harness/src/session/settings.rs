@@ -83,14 +83,28 @@ impl<'a> Session<'a> {
     }
 
     pub fn set_small_model(&mut self, model: &str) -> Result<(), String> {
-        if !model.is_empty() {
-            let (provider, _) = split(model).map_err(|_| {
-                format!("`{model}` is not a model id; they look like provider:model")
-            })?;
-            self.parts.provider(provider)?;
-        }
+        self.check_tiered(model)?;
         self.saved.small_model = model.to_string();
         self.save()
+    }
+
+    pub fn execute_model(&self) -> &str {
+        &self.saved.execute_model
+    }
+
+    pub fn set_execute_model(&mut self, model: &str) -> Result<(), String> {
+        self.check_tiered(model)?;
+        self.saved.execute_model = model.to_string();
+        self.save()
+    }
+
+    fn check_tiered(&self, model: &str) -> Result<(), String> {
+        if model.is_empty() {
+            return Ok(());
+        }
+        let (provider, _) = split(model)
+            .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
+        self.parts.provider(provider).map(|_| ())
     }
 
     pub fn small_effort(&self) -> &str {

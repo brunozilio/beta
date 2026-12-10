@@ -4,12 +4,13 @@ use json::Value;
 use sdk::ports::Store;
 use sdk::{Config, Setting, Settings};
 
-const OWN: [&str; 14] = [
+const OWN: [&str; 15] = [
     "model",
     "effort",
     "style",
     "small_model",
     "small_effort",
+    "execute_model",
     "advisor",
     "insights",
     "suggest",
@@ -28,6 +29,7 @@ pub struct Saved {
     pub style: String,
     pub small_model: String,
     pub small_effort: String,
+    pub execute_model: String,
     pub advisor: bool,
     pub insights: bool,
     pub suggest: bool,
@@ -71,6 +73,7 @@ impl Saved {
             style: text(&value, "style").to_string(),
             small_model: text(&value, "small_model").to_string(),
             small_effort: text(&value, "small_effort").to_string(),
+            execute_model: text(&value, "execute_model").to_string(),
             advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
@@ -95,6 +98,7 @@ impl Saved {
             ("style", string(&self.style)),
             ("small_model", string(&self.small_model)),
             ("small_effort", string(&self.small_effort)),
+            ("execute_model", string(&self.execute_model)),
             ("advisor", Value::Bool(self.advisor)),
             ("insights", Value::Bool(self.insights)),
             ("suggest", Value::Bool(self.suggest)),
@@ -220,6 +224,23 @@ mod tests {
         assert_eq!(
             again.config("lines").map(|config| config.api_key.as_str()),
             Some("k")
+        );
+    }
+
+    #[test]
+    fn the_chosen_small_and_execute_models_are_saved_and_read_back() {
+        let files = Shelf::default();
+        let saved = Saved {
+            small_model: "lines:m2".to_string(),
+            execute_model: "lines:m3".to_string(),
+            ..Saved::default()
+        };
+        saved.save(&files).unwrap();
+        assert!(files.saved().contains(r#""execute_model":"lines:m3""#));
+        let again = Saved::load(&files).unwrap();
+        assert_eq!(
+            (again.small_model.as_str(), again.execute_model.as_str()),
+            ("lines:m2", "lines:m3")
         );
     }
 

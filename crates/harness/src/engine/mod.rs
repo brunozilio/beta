@@ -80,6 +80,7 @@ pub struct Engine<'a> {
     pub model_id: &'a str,
     pub models: &'a [Model],
     pub small: &'a str,
+    pub execute: &'a str,
     pub effort: &'a str,
     pub small_effort: &'a str,
     pub style: Option<&'a dyn Style>,
@@ -149,6 +150,7 @@ impl Engine<'_> {
         let provider = self.provider.info().id;
         let chosen = match tier {
             Some("small" | "explore") => self.small,
+            Some("execute") => self.execute,
             _ => "",
         };
         if let Some(found) = self.chosen(provider, chosen) {
