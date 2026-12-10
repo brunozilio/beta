@@ -1176,3 +1176,24 @@ fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
     session.send("again", None).unwrap();
     assert!(result(&session, 2).1);
 }
+
+#[test]
+fn a_recap_is_asked_of_the_small_model_without_tools() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.recap().unwrap_err().contains("nothing to recap"));
+    world.done();
+    session.send("move the sign-in to the proxy", None).unwrap();
+    world.bench.answer(
+        200,
+        &["{\"text\":\"Moving the sign-in behind the proxy; next, run the tests.\"}\n{\"done\":true}\n"],
+    );
+    let said = session.recap().unwrap();
+    assert!(said.starts_with("Moving the sign-in"), "{said}");
+    let asked = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(
+        asked.contains("\"tools\":[]") && asked.contains("stepped away"),
+        "{asked}"
+    );
+}

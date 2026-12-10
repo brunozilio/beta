@@ -5,6 +5,7 @@ mod history;
 mod naming;
 mod parts;
 mod providers;
+mod recap;
 mod room;
 mod settings;
 mod shell;
