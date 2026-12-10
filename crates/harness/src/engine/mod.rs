@@ -118,8 +118,14 @@ impl Engine<'_> {
         if !self.parts.skills.is_empty() && part != Part::Aside {
             tools.push(&skill);
         }
-        let system =
-            crate::prompt::system(agent, self.mode(), &host.root, helpers, &self.parts.skills);
+        let rules = crate::prompt::rules(host.files, &host.root);
+        let prompt = crate::prompt::Prompt {
+            root: &host.root,
+            rules: &rules,
+            helpers,
+            skills: &self.parts.skills,
+        };
+        let system = crate::prompt::system(agent, self.mode(), &prompt);
         let job = Job {
             link: Link {
                 provider: self.provider,

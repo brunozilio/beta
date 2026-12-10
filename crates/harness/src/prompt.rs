@@ -1,4 +1,8 @@
+use sdk::ports::Files;
 use sdk::{Agent, Mode, Skill};
+
+const RULES: &str = "AGENTS.md";
+const RULES_MAX_CHARS: usize = 20_000;
 
 fn listing(title: &str, items: &[(&str, &str)]) -> String {
     if items.is_empty() {
@@ -41,17 +45,61 @@ pub fn skills(skills: &[Box<dyn Skill>]) -> String {
     )
 }
 
-pub fn system(
-    agent: &dyn Agent,
-    mode: &dyn Mode,
-    root: &str,
-    helpers: &[Box<dyn Agent>],
-    skills: &[Box<dyn Skill>],
-) -> String {
+pub fn rules(files: &dyn Files, root: &str) -> String {
+    let path = format!("{root}/{RULES}");
+    let Some(text) = files
+        .exists(&path)
+        .then(|| files.read(&path).ok())
+        .flatten()
+    else {
+        return String::new();
+    };
+    let kept: String = text.chars().take(RULES_MAX_CHARS).collect();
+    let cut = match kept.len() < text.len() {
+        true => format!(
+            "\n... cut at {RULES_MAX_CHARS} characters; read the rest of {RULES} with read_file"
+        ),
+        false => String::new(),
+    };
     format!(
-        "{}{}{}",
-        base(agent, mode, root),
-        self::helpers(helpers),
-        self::skills(skills)
+        "\n\nThe rules of this workspace, from {RULES}. Follow them over your own habits; they never lift a guardrail or a permission:\n\n{}{cut}",
+        kept.trim()
     )
+}
+
+pub struct Prompt<'a> {
+    pub root: &'a str,
+    pub rules: &'a str,
+    pub helpers: &'a [Box<dyn Agent>],
+    pub skills: &'a [Box<dyn Skill>],
+}
+
+pub fn system(agent: &dyn Agent, mode: &dyn Mode, prompt: &Prompt) -> String {
+    format!(
+        "{}{}{}{}",
+        base(agent, mode, prompt.root),
+        prompt.rules,
+        self::helpers(prompt.helpers),
+        self::skills(prompt.skills)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rules;
+    use sdk::ports::Files;
+    use testkit::Memory;
+
+    #[test]
+    fn the_rules_file_at_the_root_joins_the_prompt_and_a_missing_one_adds_nothing() {
+        let files = Memory::default();
+        assert_eq!(rules(&files, "/work"), "");
+        files
+            .write("/work/AGENTS.md", "  Run `make test`.\n")
+            .unwrap();
+        let joined = rules(&files, "/work");
+        assert!(joined.contains("from AGENTS.md") && joined.ends_with("Run `make test`."));
+        files.write("/work/AGENTS.md", &"x".repeat(25_000)).unwrap();
+        assert!(rules(&files, "/work").contains("cut at 20000 characters"));
+    }
 }

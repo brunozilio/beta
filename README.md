@@ -43,6 +43,10 @@ Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do 
 
 A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
 
+## Regras do repositório
+
+Cada repositório tem um `AGENTS.md` na raiz: o que o serviço é, como rodar os testes, onde fica a automação (JUnit e Cypress), os endereços de DEV e HINT, as convenções e o que nunca fazer. O `beta` carrega o `AGENTS.md` da pasta em que foi aberto no começo de cada sessão, e as skills do fluxo leem o de cada repositório que a tarefa toca. A skill `rules_file` escreve o arquivo a partir do que o repositório mostra, num worktree, deixa como pergunta o que não achou e abre o PR depois que você aprova.
+
 ## Conectores
 
 Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Há dois tipos: um servidor MCP, ou a API REST do serviço.
