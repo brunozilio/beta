@@ -30,27 +30,30 @@ struct SessionsView: View {
             Button {
                 creating = true
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 14, weight: .semibold))
                     Text("New session")
-                        .font(.system(size: Theme.bodySize, weight: .medium))
+                        .font(.system(size: Theme.scaled(14), weight: .semibold))
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(Theme.foreground)
-                .padding(.horizontal, 10)
-                .frame(height: 36)
+                .foregroundStyle(Theme.ivory)
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.clay))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PressedFill())
+            .buttonStyle(.plain)
             .sessionRowStyle()
+            .padding(.top, 10)
+            .padding(.bottom, 6)
             if remote.state.sessions.isEmpty {
-                Text("No sessions yet. Run /remote-control in a terminal session, or start one here.")
+                Text("No sessions")
                     .font(Theme.secondaryText)
                     .foregroundStyle(Theme.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
                     .sessionRowStyle()
             } else {
                 Text("Sessions")
