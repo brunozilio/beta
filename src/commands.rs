@@ -210,6 +210,34 @@ fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String>
     Ok(None)
 }
 
+fn connected<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
+    let providers: Vec<harness::Listed> = app
+        .session
+        .providers()
+        .into_iter()
+        .filter(|each| each.connected)
+        .collect();
+    if providers.is_empty() {
+        app.screen
+            .notice("No provider is connected. Connect one with /login.")?;
+        return Ok(None);
+    }
+    let names: Vec<String> = providers
+        .iter()
+        .map(|each| format!("{:<16} {}", each.info.label, each.info.id))
+        .collect();
+    let labels: Vec<&str> = names.iter().map(String::as_str).collect();
+    let picked = lock(&app.ui).pick("Disconnect a provider", &labels, Vec::new())?;
+    if let Some(found) = picked.and_then(|at| providers.get(at)) {
+        return Ok(Some(found.info.id.to_string()));
+    }
+    app.screen.notice(&format!(
+        "{}\nDisconnect one with /logout <provider>.",
+        names.join("\n")
+    ))?;
+    Ok(None)
+}
+
 fn variable(id: &str) -> String {
     let upper = |letter: char| match letter.is_ascii_alphanumeric() {
         true => letter.to_ascii_uppercase(),
@@ -226,9 +254,15 @@ fn typed_key<W: Write + Send>(app: &App<W>, id: &str, variable: &str) -> Result<
 
 fn logout<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
     if id.is_empty() {
-        return Err("name the provider: /logout <provider>".to_string());
+        return match connected(app)? {
+            Some(picked) => logout(app, &picked),
+            None => Ok(()),
+        };
     }
     app.session.disconnect(id)?;
+    let (models, _) = app.session.models();
+    let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
+    app.menus(&ids);
     app.screen.brief(&format!("Disconnected {id}."))
 }
 
