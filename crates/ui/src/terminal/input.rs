@@ -49,6 +49,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn poll_event(&mut self) -> Result<Event, String> {
+        self.follows = false;
         self.start()?;
         if self.quit && self.turn.is_none() {
             return Ok(Event::Eof);

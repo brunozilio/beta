@@ -1629,10 +1629,9 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert!(session.set_role_model("small", "nowhere:m").is_err());
-    assert!(session.set_role_model("huge", "lines:m9").is_err());
-    session.set_role_model("small", "lines:m9").unwrap();
-    assert_eq!(session.role_model("small"), "lines:m9");
+    assert!(session.set_small_model("nowhere:m").is_err());
+    session.set_small_model("lines:m9").unwrap();
+    assert_eq!(session.small_model(), "lines:m9");
     assert!(world.shelf.saved().contains("\"small_model\":\"lines:m9\""));
     world.call(
         "agent",
@@ -1642,7 +1641,7 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     world.done();
     session.send("check", None).unwrap();
     assert!(world.bench.requests()[1].contains("\"model\":\"m9\""));
-    session.set_role_model("small", "listed:m2").unwrap();
+    session.set_small_model("listed:m2").unwrap();
     world.call(
         "agent",
         r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
@@ -1681,6 +1680,35 @@ fn an_agent_s_own_effort_reaches_its_turn_and_an_unlisted_tier_falls_back_to_the
     assert!(main.contains("\"effort\":\"max\""), "{main}");
     assert!(builder.contains("\"effort\":\"low\""), "{builder}");
     assert!(builder.contains("\"model\":\"m1\""), "{builder}");
+}
+
+#[test]
+fn the_small_tier_thinks_with_the_small_effort_and_the_main_agent_with_its_own() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert_eq!(session.small_effort(), "low");
+    session.set_effort("high").unwrap();
+    session.set_small_effort("medium").unwrap();
+    assert!(world.shelf.saved().contains("\"small_effort\":\"medium\""));
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("check", None).unwrap();
+    let requests = world.bench.requests();
+    assert!(
+        requests[0].contains("\"effort\":\"high\""),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[1].contains("\"effort\":\"medium\""),
+        "{}",
+        requests[1]
+    );
 }
 
 #[test]

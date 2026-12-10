@@ -5,7 +5,6 @@ mod clear;
 mod compact;
 mod connect;
 mod context;
-mod effort;
 mod exit;
 mod insights;
 mod labels;

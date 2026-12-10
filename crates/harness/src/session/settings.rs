@@ -1,4 +1,4 @@
-use super::{Session, effort_of, split};
+use super::{Session, effort_of, small_effort_of, split};
 
 const DEFAULT_STYLE: &str = "default";
 use std::sync::Arc;
@@ -78,26 +78,27 @@ impl<'a> Session<'a> {
         self.save()
     }
 
-    pub fn role_model(&self, role: &str) -> &str {
-        match role {
-            "small" => &self.saved.small_model,
-            "large" => &self.saved.large_model,
-            _ => &self.saved.model,
-        }
+    pub fn small_model(&self) -> &str {
+        &self.saved.small_model
     }
 
-    pub fn set_role_model(&mut self, role: &str, model: &str) -> Result<(), String> {
+    pub fn set_small_model(&mut self, model: &str) -> Result<(), String> {
         if !model.is_empty() {
             let (provider, _) = split(model).map_err(|_| {
                 format!("`{model}` is not a model id; they look like provider:model")
             })?;
             self.parts.provider(provider)?;
         }
-        match role {
-            "small" => self.saved.small_model = model.to_string(),
-            "large" => self.saved.large_model = model.to_string(),
-            other => return Err(format!("there is no {other} model; use small or large")),
-        }
+        self.saved.small_model = model.to_string();
+        self.save()
+    }
+
+    pub fn small_effort(&self) -> &str {
+        small_effort_of(&self.saved)
+    }
+
+    pub fn set_small_effort(&mut self, effort: &str) -> Result<(), String> {
+        self.saved.small_effort = effort.to_string();
         self.save()
     }
 

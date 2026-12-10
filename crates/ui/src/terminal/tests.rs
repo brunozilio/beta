@@ -793,6 +793,27 @@ fn a_watched_dialog_closes_when_its_condition_changes_and_answers_a_pick_before(
 }
 
 #[test]
+fn a_dialog_that_follows_another_opens_at_once_and_the_next_command_opens_with_motion() {
+    let mut term = full(60, 20);
+    term.motion = true;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(Key::Enter).unwrap();
+    assert_eq!(
+        term.pick("Which model?", &["Main", "Back"], Vec::new()),
+        Ok(Some(0))
+    );
+    term.dialog = Some(Dialog::new("Choose a model", &[], &["m1", "Back"]));
+    term.refresh().unwrap();
+    assert!(term.reveal.is_none());
+    term.dialog = None;
+    term.poll_event().unwrap();
+    term.dialog = Some(Dialog::new("Which model?", &[], &["Main", "Back"]));
+    term.refresh().unwrap();
+    assert!(term.reveal.is_some());
+}
+
+#[test]
 fn a_suggestion_shows_in_the_empty_box_and_tab_takes_it() {
     let mut term = quiet();
     term.suggest("run the tests").unwrap();

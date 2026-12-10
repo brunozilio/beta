@@ -47,7 +47,7 @@ impl<W: Write> Terminal<W> {
         self.screen.resize(columns, rows);
         let open = self.dialog.is_some() || self.completion().is_some();
         self.reveal = match (open, self.reveal) {
-            (true, None) if self.motion => Some(Instant::now()),
+            (true, None) if self.motion && !self.follows => Some(Instant::now()),
             (true, since) => since,
             (false, _) => None,
         };
