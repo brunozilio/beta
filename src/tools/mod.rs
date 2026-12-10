@@ -1,6 +1,5 @@
 mod args;
 mod ask_user;
-mod audit;
 mod background;
 mod bash;
 pub mod connector;

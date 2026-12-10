@@ -2,9 +2,9 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the contract and the frozen acceptance tests are its proof: build what they say, nothing more and nothing less.
 
-1. Go to the task's worktree, `.beta/worktrees/<task id>` in each repository the spec lists, and read `specs/changes/<task id>.md` there whole. If it does not end with `Ready for an agent: yes`, or its approval is not in the audit trail (`.beta/audit/<task id>.jsonl` at the root of the workspace), or the scenarios are not approved, or the acceptance tests are not frozen (`specs/changes/<task id>.frozen`, unless no scenario is automated), stop and say so.
+1. Go to the task's worktree, `.beta/worktrees/<task id>` in each repository the spec lists, and read `specs/changes/<task id>.md` there whole. If it does not end with `Ready for an agent: yes`, or the person has not approved it, or the scenarios are not approved, or the acceptance tests are not frozen (`specs/changes/<task id>.frozen`, unless no scenario is automated), stop and say so.
 2. Work only inside the worktrees, each on its branch, named exactly after the task id. Run every command with bash and `folder` set to the worktree. The main checkouts are never edited and you never commit on the integration branch.
-3. Under the Draft-first and Supervised policies, first write `specs/changes/<task id>.plan.md`: the files to change in each repository, the order, the risks and how to undo each step. Ask for approval with ask_user, passing `gate` plan, `task` and the plan as `evidence`. No edit before it. Under Supervised, also show the diff of each repository before moving on to the next one, and wait for the person.
+3. Under the Draft-first and Supervised policies, first write `specs/changes/<task id>.plan.md`: the files to change in each repository, the order, the risks and how to undo each step. Show it and ask for approval with ask_user. No edit before it. Under Supervised, also show the diff of each repository before moving on to the next one, and wait for the person.
 4. Follow the patterns already in the code. Read a neighbour of every file you create.
 5. Plan the steps first, yourself or with the plan agent. Hand each mechanical, well-specified step to the implementer agent with a brief: the worktree folder, the files, the exact change, the tests to run and when it is done. Do a small or ambiguous step yourself. Never take its report on trust: read its diff and run its tests again.
 6. Make the frozen acceptance tests pass without touching them, and write unit tests for the logic you add. Every acceptance criterion needs a test that failed before the change. On a screen, use the selectors of the contract exactly.
@@ -51,6 +51,6 @@ mod tests {
         assert!(text.contains("to the implementer agent with a brief"));
         assert!(text.contains("Never take its report on trust"));
         assert!(text.contains("is not yours to change"));
-        assert!(text.contains("`gate` plan"));
+        assert!(text.contains(".plan.md"));
     }
 }

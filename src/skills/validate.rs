@@ -10,7 +10,7 @@ const INSTRUCTIONS: &str = "Validate a release in the internal homologation envi
 6. Register the results in the test manager with connector_post, or connector_call when it is an MCP service, when one is connected, following what its description says.
 7. Report a failure with its task, its scenario, what was expected and what was seen. Do not fix it here: it goes back to the task.
 8. Write the report to `.beta/validations/<release>.md`: the results per task, the failures, and the manual scenarios still to be done, the riskiest first. When the tracker is connected, attach it to each task of the release with connector_attach.
-9. Hand the QA the report. When the QA gives the verdict in this conversation, ask it with ask_user, passing `gate` validation, `task` for each task and the report as `evidence`, so it is kept in the audit trail.";
+9. Hand the QA the report. The verdict is the QA's, given in this conversation or in the test manager.";
 
 pub struct Validate;
 

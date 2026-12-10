@@ -1,5 +1,4 @@
 use super::args;
-use super::audit::{self, Gate};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::{Question, Tool, ToolCtx};
@@ -12,7 +11,7 @@ impl Tool for AskUser {
     }
 
     fn description(&self) -> &'static str {
-        "Ask the person a question with a few choices when you cannot decide without them. At a gate of the task flow pass `gate`, `task` and `evidence`: the files are hashed and shown with the question, and the answer is kept in the task's audit trail."
+        "Ask the person a question with a few choices when you cannot decide without them."
     }
 
     fn schema(&self) -> Schema {
@@ -28,17 +27,6 @@ impl Tool for AskUser {
                 "The options to offer",
             ),
             optional("multi", Schema::Boolean, "Allow more than one choice"),
-            optional(
-                "gate",
-                Schema::String,
-                "The gate this question is: story, spec, scenarios, plan or another name the flow gives",
-            ),
-            optional("task", Schema::String, "The task id, required with gate"),
-            optional(
-                "evidence",
-                Schema::List(Box::new(Schema::String), 0, 20),
-                "The files being approved, required with gate",
-            ),
         ])
     }
 
@@ -47,72 +35,18 @@ impl Tool for AskUser {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let asked = args::filled(input, "question")?;
+        let text = args::filled(input, "question")?;
         let choices = choices(input)?;
-        let gate = input
-            .get("gate")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .trim();
-        let (task, hashes) = match gate {
-            "" => ("", Vec::new()),
-            _ => gated(ctx, input)?,
-        };
-        let shown = shown(asked, &hashes);
         let question = Question {
-            text: &shown,
+            text,
             choices: &choices,
             multi: args::flag(input, "multi"),
         };
-        let picked = match ctx.front.ask(&question) {
-            Some(picked) if !picked.is_empty() => picked,
-            _ => return Err("the person did not answer; continue with your best judgement or stop and say what you need".into()),
-        };
-        let chose = format!("The person chose: {}", picked.join(", "));
-        if gate.is_empty() {
-            return Ok(chose);
+        match ctx.front.ask(&question) {
+            Some(picked) if !picked.is_empty() => Ok(format!("The person chose: {}", picked.join(", "))),
+            _ => Err("the person did not answer; continue with your best judgement or stop and say what you need".into()),
         }
-        let kept = audit::record(
-            ctx,
-            &Gate {
-                gate,
-                task,
-                question: &shown,
-                answer: &picked,
-                evidence: &hashes,
-            },
-        )?;
-        Ok(format!("{chose}. Kept in the audit trail, {kept}."))
     }
-}
-
-type Hashes = Vec<(String, String)>;
-
-fn gated<'a>(ctx: &ToolCtx, input: &'a Value) -> Result<(&'a str, Hashes), String> {
-    let task = audit::task_id(input.get("task").and_then(Value::as_str).unwrap_or(""))?;
-    let paths: Vec<String> = input
-        .get("evidence")
-        .and_then(Value::as_array)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(Value::as_str)
-        .map(str::to_string)
-        .collect();
-    if paths.is_empty() {
-        return Err("a gate needs evidence: pass the paths of the files being approved".into());
-    }
-    Ok((task, audit::evidence(ctx, &paths)?))
-}
-
-fn shown(asked: &str, hashes: &[(String, String)]) -> String {
-    let mut text = asked.to_string();
-    for (path, hash) in hashes {
-        text.push_str(&format!(
-            "\n{path}  sha256 {}",
-            hash.get(..12).unwrap_or(hash)
-        ));
-    }
-    text
 }
 
 fn choices(input: &Value) -> Result<Vec<(String, String)>, String> {
@@ -137,7 +71,6 @@ fn choices(input: &Value) -> Result<Vec<(String, String)>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sdk::ports::Files;
     use testkit::{Rig, args};
 
     const INPUT: &str = r#"{"question":"Which?","choices":[{"label":"A","description":"first"},{"label":"B","description":"second"}],"multi":true}"#;
@@ -151,46 +84,6 @@ mod tests {
         assert_eq!(asked[0].0, "Which?");
         assert_eq!(asked[0].1[1], ("B".to_string(), "second".to_string()));
         assert!(asked[0].2);
-    }
-
-    #[test]
-    fn a_gate_shows_the_hash_of_each_file_and_keeps_the_answer_in_the_audit_trail() {
-        let rig = Rig::new()
-            .with_file("/work/spec.md", "spec")
-            .person_answers(Some(vec!["Approve".into()]));
-        let input = args(
-            r#"{"question":"Approve?","choices":[{"label":"Approve","description":""}],"gate":"spec","task":"ABC-1","evidence":["spec.md"]}"#,
-        );
-        let out = AskUser.run(&rig.ctx(), &input).unwrap();
-        assert!(
-            out.ends_with("Kept in the audit trail, .beta/audit/ABC-1.jsonl."),
-            "{out}"
-        );
-        let asked = rig.front.questions.lock().unwrap();
-        let hash = encoding::sha256::sha256_hex(b"spec");
-        assert_eq!(
-            asked[0].0,
-            format!("Approve?\nspec.md  sha256 {}", &hash[..12])
-        );
-        let kept = rig.files.read("/work/.beta/audit/ABC-1.jsonl").unwrap();
-        assert!(
-            kept.contains(&hash) && kept.contains(r#""answer":["Approve"]"#),
-            "{kept}"
-        );
-    }
-
-    #[test]
-    fn a_gate_without_a_task_or_files_is_refused_before_asking() {
-        let rig = Rig::new().person_answers(Some(vec!["A".into()]));
-        let base = r#""question":"Q","choices":[{"label":"A","description":""}],"gate":"spec""#;
-        let missing = AskUser.run(
-            &rig.ctx(),
-            &args(&format!("{{{base},\"evidence\":[\"x\"]}}")),
-        );
-        assert!(missing.unwrap_err().contains("not a task id"));
-        let empty = AskUser.run(&rig.ctx(), &args(&format!("{{{base},\"task\":\"T-1\"}}")));
-        assert!(empty.unwrap_err().contains("needs evidence"));
-        assert!(rig.front.questions.lock().unwrap().is_empty());
     }
 
     #[test]

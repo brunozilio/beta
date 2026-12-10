@@ -30,7 +30,7 @@ const INSTRUCTIONS: &str = "Write the change spec for one task and stop for appr
 7. Never fill a gap with a guess. A missing rule is an open question.
 8. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed, CIRK is scored and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
 9. When the task touches more than one repository, write the same file in the worktree of each one, byte for byte, so each pull request carries it; a change to one is made to all.
-10. Show the spec, with the CIRK line and its policy, and ask for approval with ask_user, passing `gate` spec, `task` and every copy of the spec as `evidence`. Nothing is implemented until the person approves. After the approval, add a comment to the task in the tracker with the gate, who approved, when and the hash of the spec, copied from the audit trail.";
+10. Show the spec, with the CIRK line and its policy, and ask for approval with ask_user. Nothing is implemented until the person approves.";
 
 pub struct Spec;
 
@@ -74,6 +74,9 @@ mod tests {
             assert!(text.contains(&format!("{policy}:")), "{policy}");
         }
         assert!(text.find("Supervised:") < text.find("Autonomous:"));
-        assert!(text.contains("`gate` spec") && text.contains("data-testid"));
+        assert!(
+            text.contains("Nothing is implemented until the person approves")
+                && text.contains("data-testid")
+        );
     }
 }

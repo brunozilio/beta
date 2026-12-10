@@ -10,7 +10,7 @@ const INSTRUCTIONS: &str = "Take one task from the tracker to open pull requests
 5. review: the reviewers the policy asks for, fix, review again.
 6. deliver: open the pull requests in the merge order of the spec and follow their checks. Gate: a person reviews and merges each one.
 
-The policy comes from the CIRK line of the spec: Autonomous, Guided, Draft-first, Supervised or Blocked. Blocked means the task is split before anything else goes on. Stop at every gate and wait: an approval is only what the person says in this conversation, asked with ask_user and its `gate`, `task` and `evidence`, so that it is kept in the audit trail, never something you infer. Between gates carry on without asking, unless a skill tells you to stop. When a step fails, say which step, what you saw and what you need, and stop there. Never skip a step and never reorder them. Say which step you are on each time you start one.";
+The policy comes from the CIRK line of the spec: Autonomous, Guided, Draft-first, Supervised or Blocked. Blocked means the task is split before anything else goes on. Stop at every gate and wait: an approval is only what the person says in this conversation, asked with ask_user, never something you infer. Between gates carry on without asking, unless a skill tells you to stop. When a step fails, say which step, what you saw and what you need, and stop there. Never skip a step and never reorder them. Say which step you are on each time you start one.";
 
 pub struct Task;
 
