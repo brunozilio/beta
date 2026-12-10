@@ -20,6 +20,7 @@ version = "0.1.0"
 dependencies = [
  "encoding",
  "json",
+ "regex",
  "sdk",
  "sys",
  "testkit",

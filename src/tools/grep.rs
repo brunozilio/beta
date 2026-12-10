@@ -45,7 +45,7 @@ impl Tool for Grep {
         );
         let ignore_case = args::flag(input, "case_insensitive");
         let mut found = Vec::new();
-        for entry in walk(ctx.files, &folder, MAX_DEPTH)?
+        for entry in walk(ctx.files, ctx.root, &folder, MAX_DEPTH)?
             .iter()
             .filter(|e| !e.folder)
         {

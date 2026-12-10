@@ -1,3 +1,4 @@
+use super::ignore::{self, Ignore};
 use sdk::ports::{Entry, Files};
 
 const SKIPPED: [&str; 4] = [".git", ".beta", "target", "node_modules"];
@@ -13,7 +14,7 @@ fn name(path: &str) -> &str {
 
 pub fn workspace_files(files: &dyn Files, root: &str) -> Result<Vec<String>, String> {
     let inside = format!("{}/", root.trim_end_matches('/'));
-    let entries = walk(files, root, MAX_DEPTH)?;
+    let entries = walk(files, root, root, MAX_DEPTH)?;
     Ok(entries
         .into_iter()
         .filter(|entry| !entry.folder)
@@ -21,12 +22,47 @@ pub fn workspace_files(files: &dyn Files, root: &str) -> Result<Vec<String>, Str
         .collect())
 }
 
-pub fn walk(files: &dyn Files, folder: &str, depth: usize) -> Result<Vec<Entry>, String> {
+fn above(root: &str, folder: &str) -> Vec<String> {
+    let root = root.trim_end_matches('/');
+    let Some(rest) = folder
+        .trim_end_matches('/')
+        .strip_prefix(&format!("{root}/"))
+    else {
+        return Vec::new();
+    };
+    let mut current = root.to_string();
+    let mut found = vec![current.clone()];
+    let parts: Vec<&str> = rest.split('/').collect();
+    for part in parts.iter().take(parts.len().saturating_sub(1)) {
+        current = format!("{current}/{part}");
+        found.push(current.clone());
+    }
+    found
+}
+
+pub fn walk(
+    files: &dyn Files,
+    root: &str,
+    folder: &str,
+    depth: usize,
+) -> Result<Vec<Entry>, String> {
+    let mut ignore = Ignore::default();
+    for parent in above(root, folder) {
+        ignore.load(files, &parent);
+    }
     let mut found = Vec::new();
     let mut pending = vec![(folder.to_string(), 1)];
     while let Some((current, level)) = pending.pop() {
         let mut entries = files.list(&current)?;
-        entries.retain(|entry| !SKIPPED.contains(&name(&entry.path)));
+        if entries
+            .iter()
+            .any(|entry| !entry.folder && name(&entry.path) == ignore::FILE)
+        {
+            ignore.load(files, &current);
+        }
+        entries.retain(|entry| {
+            !SKIPPED.contains(&name(&entry.path)) && !ignore.ignores(&entry.path, entry.folder)
+        });
         for entry in entries {
             if entry.folder && level < depth {
                 pending.push((entry.path.clone(), level + 1));
@@ -67,13 +103,62 @@ mod tests {
             disk.write(path, "").unwrap();
         }
         let paths = |folder: &str| -> Vec<String> {
-            let found = walk(&disk, folder, 9).unwrap();
+            let found = walk(&disk, "/work", folder, 9).unwrap();
             found.into_iter().map(|entry| entry.path).collect()
         };
         assert_eq!(paths("/work"), vec!["/work/src", "/work/src/main.rs"]);
         assert!(
             paths("/work/.beta/worktrees/ABC-1")
                 .contains(&"/work/.beta/worktrees/ABC-1/src/main.rs".to_string())
+        );
+    }
+
+    fn paths_under(disk: &Memory, folder: &str) -> Vec<String> {
+        let found = walk(disk, "/work", folder, 9).unwrap();
+        found.into_iter().map(|entry| entry.path).collect()
+    }
+
+    #[test]
+    fn the_gitignore_files_hide_what_they_name_and_nested_ones_add_rules() {
+        let disk = Memory::default();
+        for (path, text) in [
+            ("/work/.gitignore", "build/\n*.log\n"),
+            ("/work/app/.gitignore", "generated\n"),
+            ("/work/app/Main.java", ""),
+            ("/work/app/build/Main.class", ""),
+            ("/work/app/generated/Api.java", ""),
+            ("/work/app/run.log", ""),
+            ("/work/web/generated/api.ts", ""),
+        ] {
+            disk.write(path, text).unwrap();
+        }
+        assert_eq!(
+            paths_under(&disk, "/work"),
+            vec![
+                "/work/.gitignore",
+                "/work/app",
+                "/work/app/.gitignore",
+                "/work/app/Main.java",
+                "/work/web",
+                "/work/web/generated",
+                "/work/web/generated/api.ts",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_search_inside_a_subfolder_still_follows_the_rules_above_it() {
+        let disk = Memory::default();
+        for (path, text) in [
+            ("/work/.gitignore", "*.class\n"),
+            ("/work/app/src/A.java", ""),
+            ("/work/app/src/A.class", ""),
+        ] {
+            disk.write(path, text).unwrap();
+        }
+        assert_eq!(
+            paths_under(&disk, "/work/app/src"),
+            vec!["/work/app/src/A.java"]
         );
     }
 }
