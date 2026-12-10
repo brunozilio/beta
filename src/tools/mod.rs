@@ -9,6 +9,7 @@ mod glob;
 mod grep;
 mod ignore;
 mod list_files;
+pub mod lsp;
 mod read_file;
 mod repo_map;
 mod todo_write;
