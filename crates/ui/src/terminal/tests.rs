@@ -814,6 +814,39 @@ fn a_dialog_that_follows_another_opens_at_once_and_the_next_command_opens_with_m
 }
 
 #[test]
+fn a_list_opened_again_in_the_same_command_keeps_its_row_and_the_next_command_starts_at_the_top() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    let rows = ["Advisor  off", "Insights  off", "Back"];
+    for key in [Key::Down, Key::Enter, Key::Enter] {
+        sender.send(key).unwrap();
+    }
+    assert_eq!(term.pick("Settings", &rows, Vec::new()), Ok(Some(1)));
+    let toggled = ["Advisor  off", "Insights  on", "Back"];
+    assert_eq!(term.pick("Settings", &toggled, Vec::new()), Ok(Some(1)));
+    term.poll_event().unwrap();
+    sender.send(Key::Enter).unwrap();
+    assert_eq!(term.pick("Settings", &rows, Vec::new()), Ok(Some(0)));
+}
+
+#[test]
+fn an_approval_always_opens_on_its_first_choice() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    let choices = ["Yes", "Always allow bash in this session", "No"];
+    for key in [Key::Down, Key::Enter, Key::Enter] {
+        sender.send(key).unwrap();
+    }
+    let title = "Allow this tool call?";
+    let first = term.watch(title, &[], &choices, &mut || false);
+    assert_eq!(first, Ok(Watched::Picked(1)));
+    let second = term.watch(title, &[], &choices, &mut || false);
+    assert_eq!(second, Ok(Watched::Picked(0)));
+}
+
+#[test]
 fn a_suggestion_shows_in_the_empty_box_and_tab_takes_it() {
     let mut term = quiet();
     term.suggest("run the tests").unwrap();
