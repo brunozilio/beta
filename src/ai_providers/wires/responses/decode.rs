@@ -51,7 +51,7 @@ fn usage(fold: &Fold, given: &Value, out: &mut Vec<Event>) {
         cache_write: Some(written),
         cache_writes,
         searches: Some(fold.searches),
-        modalities: Vec::new(),
+        ..Usage::default()
     }));
 }
 

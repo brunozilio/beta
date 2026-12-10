@@ -166,6 +166,7 @@ pub struct Counted {
     pub cache_read: u64,
     pub cache_write: u64,
     pub searches: u64,
+    pub credits: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -270,6 +271,9 @@ fn counted(folded: &mut Folded, usage: &sdk::Usage) {
     set(&mut folded.usage.cache_read, usage.cache_read);
     set(&mut folded.usage.cache_write, usage.cache_write);
     set(&mut folded.usage.searches, usage.searches);
+    if usage.credits.is_some() {
+        folded.usage.credits = usage.credits;
+    }
 }
 
 pub fn fold(events: Vec<Event>, folded: &mut Folded, open: &mut bool) {

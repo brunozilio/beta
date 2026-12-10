@@ -24,6 +24,7 @@ pub struct Fold {
     stop: Option<StopReason>,
     context: Option<f64>,
     window: Option<u64>,
+    credits: Option<f64>,
 }
 
 impl Fold {
@@ -115,6 +116,15 @@ fn tool(fold: &mut Fold, given: &Value, out: &mut Vec<Event>) -> Step {
     Ok(())
 }
 
+fn metering(fold: &mut Fold, given: &Value) {
+    let Some(spent) = given.number("usage") else {
+        return;
+    };
+    if given.text("unit") == "credit" && spent.is_finite() && spent >= 0.0 {
+        fold.credits = Some(fold.credits.unwrap_or(0.0) + spent);
+    }
+}
+
 fn stop_reason(reason: &str) -> StopReason {
     match reason {
         "TOOL_USE" => StopReason::ToolUse,
@@ -145,6 +155,7 @@ fn event(fold: &mut Fold, kind: &str, payload: &Value, out: &mut Vec<Event>) -> 
                 fold.context = Some(percent);
             }
         }
+        "meteringEvent" => metering(fold, payload),
         "invalidStateEvent" => return fail(Kind::Provider, payload.text("message")),
         _ => {}
     }
@@ -204,8 +215,7 @@ pub fn end(fold: &mut Fold, out: &mut Vec<Event>) -> Step {
     out.push(Event::Usage(Usage {
         input: Some(input),
         output: Some(fold.chars.div_ceil(4)),
-        cache_read: Some(0),
-        cache_write: Some(0),
+        credits: fold.credits,
         ..Usage::default()
     }));
     out.push(Event::Stop(stop));
@@ -299,6 +309,25 @@ mod tests {
             (folded.stop, folded.usage.input, folded.served.as_deref()),
             (StopReason::EndTurn, 0, Some("claude-haiku-4.5"))
         );
+    }
+
+    #[test]
+    fn the_credits_kiro_meters_are_the_usage_of_the_call() {
+        let recorded = decode(binary_fixture("text.bin"), None).usage.credits;
+        assert_eq!(recorded, Some(0.00423527416252073));
+        let called = decode(binary_fixture("tool_use.bin"), None).usage.credits;
+        assert_eq!(called, Some(0.008436525572139305));
+        let bytes = [
+            event("assistantResponseEvent", r#"{"content":"ok"}"#),
+            event("meteringEvent", r#"{"unit":"credit","usage":0.5}"#),
+            event("meteringEvent", r#"{"unit":"credit","usage":0.25}"#),
+            event("meteringEvent", r#"{"unit":"token","usage":900}"#),
+            event("meteringEvent", r#"{"unit":"credit","usage":"lots"}"#),
+        ]
+        .concat();
+        assert_eq!(decode(&bytes, None).usage.credits, Some(0.75));
+        let unmetered = event("assistantResponseEvent", r#"{"content":"ok"}"#);
+        assert_eq!(decode(&unmetered, None).usage.credits, None);
     }
 
     #[test]
