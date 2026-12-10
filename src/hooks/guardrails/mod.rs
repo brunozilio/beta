@@ -19,10 +19,12 @@ use worktrees::Worktrees;
 
 pub use secrets::protected;
 
-pub fn all(checkouts: Vec<String>) -> Vec<Box<dyn Guardrail>> {
+pub fn all(checkouts: Vec<String>, home: &str) -> Vec<Box<dyn Guardrail>> {
     vec![
         Box::new(Workspace),
-        Box::new(Secrets),
+        Box::new(Secrets {
+            home: home.to_string(),
+        }),
         Box::new(Foreground),
         Box::new(Failures { limit: 5 }),
         Box::new(Retry),
@@ -39,7 +41,10 @@ mod tests {
 
     #[test]
     fn every_guardrail_has_its_own_name() {
-        let mut names: Vec<&str> = all(Vec::new()).iter().map(|each| each.name()).collect();
+        let mut names: Vec<&str> = all(Vec::new(), "/home/me")
+            .iter()
+            .map(|each| each.name())
+            .collect();
         let count = names.len();
         names.sort_unstable();
         names.dedup();

@@ -146,7 +146,7 @@ mod tests {
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
             modes: builtin::modes::all(),
-            guardrails: builtin::hooks::guardrails::all(Vec::new()),
+            guardrails: builtin::hooks::guardrails::all(Vec::new(), &host.home),
             reminders: builtin::hooks::reminders::all(&host.platform),
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
