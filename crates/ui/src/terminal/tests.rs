@@ -1,5 +1,6 @@
 use super::*;
-use crate::theme::{Level, TodoStatus};
+use crate::clipboard;
+use crate::theme::{self, Level, TodoStatus};
 
 fn menu() -> Vec<MenuEntry> {
     ["help", "hello", "exit"]
@@ -558,20 +559,6 @@ fn without_a_terminal_there_is_no_dialog_and_no_answer() {
     assert_eq!(term.poll_event().expect("event"), Event::Eof);
 }
 
-#[test]
-fn plain_answers_skip_blank_lines_and_trim() {
-    let mut input: &[u8] = b"\n  hi  \r\nrest";
-    assert_eq!(
-        plain_answer(&mut input).expect("first"),
-        Some("hi".to_string())
-    );
-    assert_eq!(
-        plain_answer(&mut input).expect("second"),
-        Some("rest".to_string())
-    );
-    assert_eq!(plain_answer(&mut input).expect("end"), None);
-}
-
 fn image() -> Result<Option<Image>, String> {
     Ok(Some(Image {
         media_type: "image/png",
@@ -681,35 +668,6 @@ fn command_arguments_are_offered_and_enter_sends_them() {
 }
 
 #[test]
-fn echo_marks_the_first_row_and_indents_the_rest() {
-    let theme = Theme::new(Level::Plain);
-    assert_eq!(echo_text(&theme, "a\nb", 10), "❯ a\n  b");
-}
-
-#[test]
-fn editor_rows_report_where_the_cursor_is() {
-    let line = Line {
-        text: "abc".to_string(),
-        cursor: 1,
-    };
-    assert_eq!(
-        editor_rows(&line, 20),
-        (vec!["abc".to_string()], Some((0, 1)))
-    );
-    let second = Line::of("ab\ncd");
-    assert_eq!(editor_rows(&second, 20).1, Some((1, 2)));
-}
-
-#[test]
-fn input_box_keeps_only_the_last_rows() {
-    let text = "x\n".repeat(20);
-    let line = Line::of(&text);
-    let (rows, at) = editor_rows(&line, 20);
-    assert_eq!(rows.len(), INPUT_ROWS);
-    assert_eq!(at, Some((INPUT_ROWS - 1, 0)));
-}
-
-#[test]
 fn real_cursor_sits_in_the_input_box_and_hides_under_a_dialog() {
     let mut term = full(60, 12);
     type_text(&mut term, "hi");
@@ -771,13 +729,6 @@ fn a_running_subagent_shows_its_latest_steps_above_the_status() {
         Some("Done (1 tool use · 0 tokens · 0s)")
     );
     assert!(!term.frame().iter().any(|line| line.contains("read_file")));
-}
-
-#[test]
-fn spinner_advances_every_frame() {
-    assert_eq!(spinner_frame(Duration::from_millis(0)), "·");
-    assert_eq!(spinner_frame(Duration::from_millis(130)), "✢");
-    assert_eq!(spinner_frame(Duration::from_millis(1200)), "·");
 }
 
 #[test]

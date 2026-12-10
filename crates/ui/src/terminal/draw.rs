@@ -1,18 +1,12 @@
-use super::tty;
+use super::reader::spawn_reader;
+use super::selection::ordered;
 use super::{
-    ASK_BACKGROUND, BASE_ROWS, BUSY_FOOTER, FLASH, GUTTER, IDLE_FOOTER, INPUT_HINT, MENU_ROWS,
-    OBSERVER_ICON, OBSERVER_NAME, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS, SHINE_REST,
-    SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS, TICK, Terminal, Turn,
-    editor_rows, ordered, overlay, prefix, spawn_reader, spinner_frame,
+    ASK_BACKGROUND, BASE_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS, THOUGHT_ROWS, TICK,
+    Terminal,
 };
-use crate::editor::MenuEntry;
-use crate::markdown::inline;
 use crate::screen::ENTER;
 use crate::theme;
-use crate::theme::POINTER;
-use crate::theme::STAR;
-use crate::theme::TodoStatus;
-use crate::theme::Tone;
+use crate::tty;
 use std::io::Write;
 use std::time::Duration;
 use std::time::Instant;
@@ -188,211 +182,16 @@ impl<W: Write> Terminal<W> {
         let end = self.transcript.len().saturating_sub(keep).max(first);
         first..end
     }
+}
 
-    pub(super) fn scroll_hint(&self) -> String {
-        if let Some((text, _)) = self.flash.as_ref().filter(|(_, at)| at.elapsed() < FLASH) {
-            return self.theme.dim(&format!("  {text}"));
-        }
-        if self.scroll == 0 {
-            return String::new();
-        }
-        let below = theme::plural(self.scroll, "row");
-        self.theme
-            .dim(&format!("  ↓ {below} below · page down to follow"))
-    }
-
-    pub(super) fn queued_rows(&self) -> Vec<String> {
-        let room = self.columns().saturating_sub(16);
-        self.queued
-            .iter()
-            .map(|text| {
-                let first = text.lines().next().unwrap_or("");
-                self.theme
-                    .dim(&format!("  ⏵ queued · {}", theme::clip(first, room)))
-            })
-            .collect()
-    }
-
-    pub(super) fn observer_rows(&self) -> Vec<String> {
-        let names = self
-            .observing
-            .as_ref()
-            .map_or_else(Vec::new, |probe| probe());
-        let room = self.columns().saturating_sub(theme::BRANCH_INDENT);
-        let mut rows = Vec::new();
-        for (name, thought) in &names {
-            let label = match name.as_str() {
-                OBSERVER_NAME => format!("{OBSERVER_ICON} Observer reviewing…"),
-                _ => format!("{OBSERVER_ICON} Observer · {name} reviewing…"),
-            };
-            rows.push(self.theme.cyan(&label));
-            let wrapped: Vec<String> = thought
-                .iter()
-                .flat_map(|line| theme::wrap(line, room))
-                .collect();
-            let tail = &wrapped[wrapped.len().saturating_sub(THOUGHT_ROWS)..];
-            let lines: Vec<String> = tail.iter().map(|line| self.theme.thought(line)).collect();
-            if !lines.is_empty() {
-                rows.extend(
-                    theme::branch(&self.theme, &lines)
-                        .split('\n')
-                        .map(str::to_string),
-                );
-            }
-        }
-        rows
-    }
-
-    pub(super) fn status_row(&self) -> String {
-        self.turn
-            .as_ref()
-            .map_or(String::new(), |turn| self.status_line(turn))
-    }
-
-    pub(super) fn partial_line(&self) -> Option<String> {
-        let stream = &self.stream;
-        if !stream.open || stream.partial.is_empty() {
-            return None;
-        }
-        let shown = if stream.thinking {
-            self.theme.thought(&stream.partial)
-        } else {
-            inline(&self.theme, &stream.partial)
-        };
-        Some(format!("{}{shown}", prefix(stream.first)))
-    }
-
-    pub(super) fn task_rows(&self) -> Vec<String> {
-        if self.turn.is_none() || self.tasks.is_empty() {
-            return Vec::new();
-        }
-        let mut lines = theme::todo_lines(&self.theme, &self.tasks);
-        let hidden = lines.len().saturating_sub(TASK_ROWS);
-        lines.truncate(TASK_ROWS);
-        if hidden > 0 {
-            lines.push(self.theme.dim(&format!("… +{hidden} more")));
-        }
-        theme::branch(&self.theme, &lines)
-            .split('\n')
-            .map(str::to_string)
-            .collect()
-    }
-
-    pub(super) fn status_line(&self, turn: &Turn) -> String {
-        let elapsed = turn.started.elapsed();
-        let tokens = if turn.tokens > 0 {
-            format!(" · ↓ {} tokens", theme::format_tokens(turn.tokens))
-        } else {
-            String::new()
-        };
-        let current = self
-            .tasks
-            .iter()
-            .find(|task| task.status == TodoStatus::InProgress)
-            .map(|task| task.content.as_str());
-        let shown = if turn.label == THINKING {
-            current.unwrap_or(turn.verb)
-        } else {
-            turn.label.as_str()
-        };
-        let spinner = if self.motion {
-            spinner_frame(elapsed)
-        } else {
-            STAR
-        };
-        let status = format!("{spinner} {shown}…");
-        let counter = format!("({}s{tokens} · {BUSY_FOOTER})", elapsed.as_secs());
-        format!(
-            "{} {}",
-            self.shine(&status, elapsed),
-            self.theme.dim(&counter)
-        )
-    }
-
-    pub(super) fn shine(&self, text: &str, elapsed: Duration) -> String {
-        if !self.motion {
-            return self.theme.accent(text);
-        }
-        let chars: Vec<char> = text.chars().collect();
-        let step = (elapsed.as_millis() / SHINE_STEP_MS) as usize;
-        let from = (step % (chars.len() + SHINE_REST)).min(chars.len());
-        let to = (from + SHINE_WIDTH).min(chars.len());
-        let part = |from: usize, to: usize| chars[from..to].iter().collect::<String>();
-        format!(
-            "{}{}{}",
-            self.theme.accent(&part(0, from)),
-            self.theme.bold(&self.theme.accent(&part(from, to))),
-            self.theme.accent(&part(to, chars.len()))
-        )
-    }
-
-    pub(super) fn input_box(&self) -> Vec<String> {
-        self.input().0
-    }
-
-    pub(super) fn input(&self) -> (Vec<String>, Option<(usize, usize)>) {
-        let columns = self.columns().saturating_sub(1);
-        let (rows, at) = editor_rows(&self.line, columns.saturating_sub(6));
-        let placeholder = if self.line.text.is_empty() && self.turn.is_some() {
-            let hint = theme::clip(INPUT_HINT, columns.saturating_sub(9));
-            self.theme.dim(&format!(" {hint}"))
-        } else {
-            String::new()
-        };
-        let lines: Vec<String> = rows
-            .iter()
-            .enumerate()
-            .map(|(index, row)| {
-                let marker = if index == 0 {
-                    self.theme.accent(&self.theme.bold(POINTER))
-                } else {
-                    " ".to_string()
-                };
-                format!("{marker} {row}{placeholder}")
-            })
-            .collect();
-        let framed = theme::frame(&self.theme, &lines, columns, Tone::Dim);
-        (framed, at.map(|(row, column)| (row + 1, column + 4)))
-    }
-
-    pub(super) fn footer(&self) -> String {
-        let named = self
-            .modes
-            .get(self.mode)
-            .map_or(IDLE_FOOTER, String::as_str);
-        let left = match (self.mode, self.turn.is_some()) {
-            (0, true) => self.theme.dim(&format!("  {BUSY_FOOTER}")),
-            (0, false) => self.theme.dim(&format!("  {named}")),
-            _ => format!("  {}", self.theme.accent(named)),
-        };
-        let right = self.theme.dim(&format!("{}  ", self.hint));
-        theme::spread(&left, &right, self.columns().saturating_sub(1))
-    }
-
-    pub(super) fn menu_block(&self) -> Vec<String> {
-        let Some(found) = self.completion() else {
-            return Vec::new();
-        };
-        let rule = "─".repeat(self.columns().saturating_sub(1));
-        let mut lines = vec![self.theme.dim(&rule)];
-        lines.extend(self.menu_lines(&found.entries));
-        lines
-    }
-
-    pub(super) fn menu_lines(&self, entries: &[MenuEntry]) -> Vec<String> {
-        let room = self.columns().saturating_sub(30).max(10);
-        theme::window_around(entries.len(), self.menu_index, MENU_ROWS)
-            .map(|row| {
-                let entry = &entries[row];
-                let name = format!("{:<23}", entry.name);
-                let about = theme::clip(&entry.description, room);
-                if row == self.menu_index {
-                    let text = format!("{POINTER} {name} {about}");
-                    self.theme.accent(&self.theme.bold(&text))
-                } else {
-                    format!("  {name} {}", self.theme.dim(&about))
-                }
-            })
-            .collect()
+fn overlay(frame: &mut [String], end: usize, lines: Vec<String>) {
+    let end = end.min(frame.len());
+    let skip = lines.len().saturating_sub(end);
+    let start = end - (lines.len() - skip);
+    for (slot, line) in frame[start..end]
+        .iter_mut()
+        .zip(lines.into_iter().skip(skip))
+    {
+        *slot = line;
     }
 }

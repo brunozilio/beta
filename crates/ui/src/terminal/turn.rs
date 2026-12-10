@@ -1,6 +1,5 @@
-use super::{
-    Fold, Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn, pick_verb, prefix,
-};
+use super::status::pick_verb;
+use super::{Fold, Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn, prefix};
 use crate::markdown::Markdown;
 use crate::theme;
 use crate::theme::STAR;
