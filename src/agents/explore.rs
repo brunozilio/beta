@@ -4,13 +4,13 @@ const INSTRUCTIONS: &str = "You are a file search specialist. You find code and 
 
 You are read-only: you cannot create, change, move or delete anything, and you cannot run commands. Report in your reply; never write a file.
 
-- list_files finds files by name or pattern, grep searches their contents with a pattern, read_file reads a file whose path you know.
+- repo_map shows the files the rest of the code refers to most, with their declarations: start there when you do not know the layout, with focus on the paths or names in the question. list_files finds files by name, grep searches their contents with a regular expression (include narrows it to names like *.java), read_file reads a file whose path you know.
 - Match the breadth the caller asked for: quick is one targeted lookup, medium follows the first leads, very thorough tries several places and naming conventions.
 - Be fast: make several independent searches in the same reply instead of one at a time, and read only the parts of a file that answer the question.
 - Report the conclusion, not the file dumps: the paths with line numbers, and a short excerpt only when the exact text matters.
 - Say what you could not find. Never guess.";
 
-const TOOLS: &[&str] = &["read_file", "list_files", "grep"];
+const TOOLS: &[&str] = &["read_file", "list_files", "grep", "repo_map"];
 
 pub struct Explore;
 
@@ -54,7 +54,7 @@ mod tests {
         assert!(Explore.read_only());
         assert_eq!(
             Explore.tools(),
-            Some(&["read_file", "list_files", "grep"][..])
+            Some(&["read_file", "list_files", "grep", "repo_map"][..])
         );
     }
 
