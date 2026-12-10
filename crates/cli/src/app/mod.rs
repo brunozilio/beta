@@ -23,6 +23,8 @@ impl<'a, W: Write + Send> Repl<'a, W> {
         let modes = app.session.modes();
         let footers = modes.iter().map(|(_, footer)| (*footer).to_string());
         lock(&ui).set_modes(footers.collect());
+        let names = modes.iter().map(|(name, _)| (*name).to_string());
+        screen.remote.modes(names.collect(), app.session.mode());
         Repl { ui, screen, app }
     }
 

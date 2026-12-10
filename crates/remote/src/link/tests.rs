@@ -1,4 +1,8 @@
 use super::*;
+use sdk::front::Request;
+use sdk::{Answer, Question};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 
 fn linked(headless: bool) -> (Link, Receiver<String>) {
@@ -150,4 +154,123 @@ fn the_command_menu_is_kept_for_a_joining_phone_and_sent_when_it_changes() {
     assert_eq!(crate::value::text(&listed[0], "name"), "model");
     let options = menu.get("arguments").and_then(Value::as_array).unwrap();
     assert_eq!(crate::value::text(&options[0], "command"), "model");
+}
+
+fn lines(inbox: &Receiver<String>) -> Vec<Value> {
+    inbox
+        .try_iter()
+        .filter_map(|line| json::parse(&line).ok())
+        .collect()
+}
+
+fn phone_sends(link: &Link, text: &str) {
+    link.receive(&format!(
+        r#"{{"type":"in","phone":1,"body":{{"type":"send","text":"{text}"}}}}"#
+    ));
+}
+
+#[test]
+fn a_panel_reaches_the_phone_only_for_a_command_the_phone_sent() {
+    let (link, inbox) = linked(true);
+    assert_eq!(link.panel("Model", &[], &["opus"], Input::Choice), None);
+    assert!(
+        bodies(&inbox)
+            .iter()
+            .all(|body| crate::value::kind(body) != "panel")
+    );
+    phone_sends(&link, "/model");
+    assert_eq!(link.take(), Some("/model".to_string()));
+    assert!(link.commanding());
+    let id = link
+        .panel(
+            "Model",
+            &["pick one".to_string()],
+            &["opus", "haiku"],
+            Input::Choice,
+        )
+        .unwrap();
+    let panel = bodies(&inbox).pop().unwrap();
+    assert_eq!(crate::value::kind(&panel), "panel");
+    assert_eq!(panel.get("input"), Some(&Value::Null));
+    link.receive(&format!(
+        r#"{{"type":"in","phone":1,"body":{{"type":"reply","id":{id},"choices":["haiku"]}}}}"#
+    ));
+    assert_eq!(link.wait_choice(id, &["opus", "haiku"]), Some(1));
+    link.handled();
+    assert!(!link.commanding());
+}
+
+#[test]
+fn a_panel_with_nothing_to_answer_is_sent_once_without_waiting() {
+    let (link, inbox) = linked(true);
+    phone_sends(&link, "/status");
+    link.take();
+    assert_eq!(
+        link.panel("Status", &["ok".to_string()], &[], Input::Choice),
+        None
+    );
+    let panel = bodies(&inbox).pop().unwrap();
+    assert_eq!(panel.get("id"), Some(&crate::value::number(0)));
+    let id = link.panel("Rename", &[], &[], Input::Text).unwrap();
+    link.receive(&format!(
+        r#"{{"type":"in","phone":1,"body":{{"type":"reply","id":{id},"choices":["New title"]}}}}"#
+    ));
+    assert_eq!(link.wait_text(id), Some("New title".to_string()));
+}
+
+#[test]
+fn the_phone_picks_a_permission_mode_the_session_follows() {
+    let (link, inbox) = linked(true);
+    let current = Arc::new(AtomicUsize::new(0));
+    link.modes(
+        vec!["default".to_string(), "plan".to_string()],
+        Arc::clone(&current),
+    );
+    link.receive(r#"{"type":"in","phone":1,"body":{"type":"mode","mode":"unknown"}}"#);
+    assert_eq!(current.load(Ordering::SeqCst), 0);
+    link.receive(r#"{"type":"in","phone":1,"body":{"type":"mode","mode":"plan"}}"#);
+    assert_eq!(current.load(Ordering::SeqCst), 1);
+    let status = bodies(&inbox).pop().unwrap();
+    assert_eq!(crate::value::text(&status, "mode"), "plan");
+}
+
+#[test]
+fn the_phone_sees_its_queued_messages_until_the_session_takes_them() {
+    let (link, inbox) = linked(true);
+    phone_sends(&link, "first");
+    let queue = bodies(&inbox).pop().unwrap();
+    assert_eq!(crate::value::kind(&queue), "queue");
+    assert_eq!(
+        queue.get("items").and_then(Value::as_array).unwrap().len(),
+        1
+    );
+    link.take();
+    let queue = bodies(&inbox).pop().unwrap();
+    assert!(
+        queue
+            .get("items")
+            .and_then(Value::as_array)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn the_session_state_says_working_waiting_or_idle() {
+    let (link, inbox) = linked(true);
+    let states = |inbox: &Receiver<String>| -> Vec<String> {
+        lines(inbox)
+            .iter()
+            .filter(|line| crate::value::kind(line) == "meta")
+            .map(|line| crate::value::text(line, "state").to_string())
+            .collect()
+    };
+    link.busy(true);
+    assert_eq!(states(&inbox).last().map(String::as_str), Some("working"));
+    let args = Value::Null;
+    let id = link.approve(&request(&args)).unwrap();
+    assert_eq!(states(&inbox).last().map(String::as_str), Some("waiting"));
+    link.settle(id);
+    link.busy(false);
+    assert_eq!(states(&inbox).last().map(String::as_str), Some("idle"));
 }

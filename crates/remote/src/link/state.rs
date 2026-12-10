@@ -17,7 +17,26 @@ impl State {
         let Some(outbox) = &self.outbox else {
             return;
         };
-        let _ = outbox.send(meta(&self.status, self.busy).to_json());
+        let shown = if !self.pending.is_empty() {
+            "waiting"
+        } else if self.busy {
+            "working"
+        } else {
+            "idle"
+        };
+        let _ = outbox.send(meta(&self.status, shown).to_json());
+    }
+
+    pub(super) fn status_message(&self) -> Value {
+        let shown = &self.status;
+        object(vec![
+            ("type", string("status")),
+            ("title", string(shown.title.as_str())),
+            ("model", string(shown.model.as_str())),
+            ("effort", string(shown.effort.as_str())),
+            ("mode", string(shown.mode.as_str())),
+            ("context", number(shown.context)),
+        ])
     }
 
     pub(super) fn reachable(&self) -> bool {
@@ -33,12 +52,31 @@ impl State {
             ("workspace", string(status.workspace.as_str())),
             ("title", string(status.title.as_str())),
             ("model", string(status.model.as_str())),
+            ("effort", string(status.effort.as_str())),
             ("mode", string(status.mode.as_str())),
             ("context", number(status.context)),
             ("busy", Value::Bool(self.busy)),
             ("items", Value::Array(self.history.clone())),
             ("pending", Value::Array(pending.collect())),
             ("menu", self.menu.clone().unwrap_or(Value::Null)),
+            (
+                "modes",
+                Value::Array(
+                    self.modes
+                        .iter()
+                        .map(|mode| string(mode.as_str()))
+                        .collect(),
+                ),
+            ),
+            (
+                "queue",
+                Value::Array(
+                    self.inbox
+                        .iter()
+                        .map(|text| string(text.as_str()))
+                        .collect(),
+                ),
+            ),
         ])
     }
 }
@@ -49,13 +87,14 @@ fn folder_name(path: &str) -> &str {
         .unwrap_or(path)
 }
 
-pub(super) fn meta(status: &Status, busy: bool) -> Value {
+pub(super) fn meta(status: &Status, shown: &str) -> Value {
     object(vec![
         ("type", string("meta")),
         ("title", string(status.title.as_str())),
         ("workspace", string(status.workspace.as_str())),
         ("model", string(status.model.as_str())),
-        ("busy", Value::Bool(busy)),
+        ("busy", Value::Bool(shown == "working")),
+        ("state", string(shown)),
     ])
 }
 

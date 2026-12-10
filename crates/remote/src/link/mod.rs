@@ -1,20 +1,22 @@
 pub mod client;
+mod console;
 mod inbound;
+mod requests;
 mod state;
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
 use json::Value;
-use sdk::front::Request;
-use sdk::{Answer, Question, Show};
+use sdk::Show;
 
 use crate::events::{self, Calls};
-use crate::value::{number, object, string};
+use crate::value::{object, string};
 
 pub use client::Origin;
+pub use console::Input;
 use state::meta;
 
 pub const CLOSE: &str = "\u{0}close";
@@ -25,6 +27,7 @@ pub struct Status {
     pub title: String,
     pub workspace: String,
     pub model: String,
+    pub effort: String,
     pub mode: String,
     pub context: u64,
 }
@@ -44,6 +47,9 @@ struct State {
     stopped: Vec<String>,
     status: Status,
     menu: Option<Value>,
+    commanding: bool,
+    modes: Vec<String>,
+    mode: Option<Arc<AtomicUsize>>,
     busy: bool,
     ended: bool,
 }
@@ -153,14 +159,7 @@ impl Link {
     pub fn status(&self, status: Status) {
         let mut state = self.state();
         state.status = status;
-        let shown = &state.status;
-        let body = object(vec![
-            ("type", string("status")),
-            ("title", string(shown.title.as_str())),
-            ("model", string(shown.model.as_str())),
-            ("mode", string(shown.mode.as_str())),
-            ("context", number(shown.context)),
-        ]);
+        let body = state.status_message();
         state.send(None, body);
         state.meta();
     }
@@ -180,102 +179,23 @@ impl Link {
         state.stopped.len() != before
     }
 
-    fn open(&self, build: impl FnOnce(u64) -> Value) -> Option<u64> {
-        let mut state = self.state();
-        if !state.reachable() {
-            return None;
-        }
-        state.next += 1;
-        let id = state.next;
-        let message = build(id);
-        state.send(None, message.clone());
-        state.pending.push((id, message));
-        Some(id)
-    }
-
-    pub fn approve(&self, request: &Request) -> Option<u64> {
-        self.open(|id| {
-            object(vec![
-                ("type", string("approve")),
-                ("id", number(id)),
-                ("tool", string(request.tool)),
-                ("args", request.args.clone()),
-                ("preview", request.preview.map_or(Value::Null, string)),
-            ])
-        })
-    }
-
-    pub fn ask(&self, question: &Question) -> Option<u64> {
-        let choices = question.choices.iter().map(|(label, hint)| {
-            object(vec![
-                ("label", string(label.as_str())),
-                ("hint", string(hint.as_str())),
-            ])
-        });
-        let choices = Value::Array(choices.collect());
-        self.open(|id| {
-            object(vec![
-                ("type", string("ask")),
-                ("id", number(id)),
-                ("text", string(question.text)),
-                ("choices", choices),
-                ("multi", Value::Bool(question.multi)),
-            ])
-        })
-    }
-
-    pub fn answer(&self, id: u64) -> Option<Answer> {
-        self.state().answers.get(&id).map(inbound::answer_of)
-    }
-
-    pub fn reply(&self, id: u64) -> Option<Option<Vec<String>>> {
-        self.state().answers.get(&id).map(inbound::reply_of)
-    }
-
-    fn wait<T>(&self, mut ready: impl FnMut(&mut State) -> Option<T>, gone: T) -> T {
-        let mut state = self.state();
-        loop {
-            if let Some(found) = ready(&mut state) {
-                return found;
-            }
-            if state.ended || state.outbox.is_none() {
-                return gone;
-            }
-            state = self
-                .0
-                .changed
-                .wait(state)
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-        }
-    }
-
-    pub fn wait_answer(&self, id: u64) -> Answer {
-        self.wait(
-            |state| state.answers.get(&id).map(inbound::answer_of),
-            Answer::No,
-        )
-    }
-
-    pub fn wait_reply(&self, id: u64) -> Option<Vec<String>> {
-        self.wait(|state| state.answers.get(&id).map(inbound::reply_of), None)
-    }
-
-    pub fn settle(&self, id: u64) {
-        let mut state = self.state();
-        state.pending.retain(|(open, _)| *open != id);
-        state.answers.remove(&id);
-        state.send(
-            None,
-            object(vec![("type", string("settled")), ("id", number(id))]),
-        );
-    }
-
     pub fn take(&self) -> Option<String> {
-        self.state().inbox.pop_front()
+        let taken = {
+            let mut state = self.state();
+            let taken = state.inbox.pop_front();
+            state.commanding |= taken.is_some();
+            taken
+        };
+        if taken.is_some() {
+            self.queued();
+        }
+        taken
     }
 
     pub fn wait_message(&self) -> Option<String> {
-        self.wait(|state| state.inbox.pop_front().map(Some), None)
+        let ready = |state: &mut State| (!state.inbox.is_empty()).then_some(Some(()));
+        self.wait(ready, None)?;
+        self.take()
     }
 
     pub fn unlink(&self) {

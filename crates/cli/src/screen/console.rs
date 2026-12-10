@@ -2,14 +2,14 @@ use super::{Screen, Signing, lock, panel, signing, zone};
 use commands::{Console, Entry, Meter, Seen, Tab, Tone, Zone};
 use sdk::ports::Callback;
 use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 use ui::editor::MenuEntry;
 use ui::gauge::{self, Gauge, Paint, Slice};
 use ui::slider::Slider;
-use ui::terminal::{Event, Watched};
+use ui::terminal::Watched;
 use ui::theme::Theme;
 
 pub const POLL: Duration = Duration::from_millis(8);
@@ -53,14 +53,17 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn notice(&self, text: &str) -> Result<(), String> {
+        self.phone_note("", text);
         Screen::notice(self, text)
     }
 
     fn notice_for_now(&self, text: &str) -> Result<(), String> {
+        self.phone_note("", text);
         Screen::notice_for_now(self, text)
     }
 
     fn brief(&self, text: &str) -> Result<(), String> {
+        self.phone_note(text, "");
         Screen::brief(self, text)
     }
 
@@ -69,6 +72,7 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn print(&self, text: &str) -> Result<(), String> {
+        self.phone_note("", text);
         lock(&self.ui).print(text)
     }
 
@@ -91,10 +95,17 @@ impl<W: Write + Send> Console for Screen<W> {
         body: &[&str],
         choices: &[&str],
     ) -> Result<Option<usize>, String> {
+        let lines: Vec<String> = body.iter().map(|line| (*line).to_string()).collect();
+        if let Some(picked) = self.phone_choice(title, &lines, choices) {
+            return Ok(picked);
+        }
         lock(&self.ui).choose(title, body, choices)
     }
 
     fn pick(&self, title: &str, choices: &[&str]) -> Result<Option<usize>, String> {
+        if let Some(picked) = self.phone_choice(title, &[], choices) {
+            return Ok(picked);
+        }
         lock(&self.ui).pick(title, choices, Vec::new())
     }
 
@@ -105,6 +116,10 @@ impl<W: Write + Send> Console for Screen<W> {
         choices: &[&str],
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String> {
+        let lines: Vec<String> = body.iter().map(|line| (*line).to_string()).collect();
+        if let Some(picked) = self.phone_choice(title, &lines, choices) {
+            return Ok(picked.map_or(Seen::Closed, Seen::Picked));
+        }
         let watched = lock(&self.ui).watch(title, body, choices, changed)?;
         Ok(match watched {
             Watched::Picked(at) => Seen::Picked(at),
@@ -114,6 +129,9 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn text(&self, title: &str) -> Result<Option<String>, String> {
+        if let Some(typed) = self.phone_text(title) {
+            return Ok(typed);
+        }
         lock(&self.ui).text(title)
     }
 
@@ -122,6 +140,12 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
+        let sections = tabs
+            .iter()
+            .map(|(title, lines)| format!("{title}\n{}", lines.join("\n")));
+        if self.phone_note("", &sections.collect::<Vec<_>>().join("\n\n")) {
+            return Ok(true);
+        }
         lock(&self.ui).panel(tabs, opened)
     }
 
@@ -131,6 +155,10 @@ impl<W: Write + Send> Console for Screen<W> {
         levels: &[&str],
         selected: usize,
     ) -> Result<Option<usize>, String> {
+        let now = levels.get(selected).map(|level| format!("Now: {level}"));
+        if let Some(picked) = self.phone_choice(title, &Vec::from_iter(now), levels) {
+            return Ok(picked);
+        }
         lock(&self.ui).slide(Slider::new(title, levels, selected))
     }
 
@@ -140,6 +168,13 @@ impl<W: Write + Send> Console for Screen<W> {
         fields: &[(&str, String)],
         choices: &[&str],
     ) -> Result<Option<usize>, String> {
+        let shown: Vec<String> = fields
+            .iter()
+            .map(|(label, value)| format!("{label}: {value}"))
+            .collect();
+        if let Some(picked) = self.phone_choice(title, &shown, choices) {
+            return Ok(picked);
+        }
         let mut term = lock(&self.ui);
         let lines = panel::body(fields, term.columns());
         if !term.interactive() {
@@ -233,81 +268,5 @@ impl<W: Write + Send> Console for Screen<W> {
         let lines = ui::qr::lines(code)?;
         let body: Vec<&str> = lines.iter().map(String::as_str).collect();
         self.watch(CODE_TITLE, &body, choices, changed)
-    }
-}
-
-impl<W: Write> Screen<W> {
-    pub fn follow(&self, mode: Arc<AtomicUsize>) {
-        let _ = self.mode.set(mode);
-    }
-
-    pub fn cycle(&self, chosen: usize) {
-        if let Some(mode) = self.mode.get() {
-            mode.store(chosen, Ordering::SeqCst);
-        }
-    }
-
-    pub fn queued(&self) -> Result<Option<String>, String> {
-        let mut queue = lock(&self.queue);
-        let Some(next) = queue.pop_front() else {
-            return Ok(None);
-        };
-        lock(&self.ui).set_queued(queue.iter().cloned().collect())?;
-        Ok(Some(next))
-    }
-
-    fn pump(&self, done: &AtomicBool) -> Result<(), String> {
-        while !done.load(Ordering::SeqCst) {
-            let event = lock(&self.ui).poll_event();
-            let event = event.inspect_err(|_| self.cancel(true))?;
-            match event {
-                Event::Line(text) => {
-                    let mut queue = lock(&self.queue);
-                    queue.push_back(text);
-                    lock(&self.ui).set_queued(queue.iter().cloned().collect())?;
-                }
-                Event::Unqueue => {
-                    lock(&self.queue).pop_back();
-                }
-                Event::Interrupt => self.cancel(true),
-                Event::CycleMode(chosen) => self.cycle(chosen),
-                Event::Eof | Event::Rewind | Event::Tick => thread::sleep(POLL),
-            }
-        }
-        Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Mutex;
-    use ui::terminal::Terminal;
-
-    fn screen() -> Screen<Vec<u8>> {
-        Screen::new(Arc::new(Mutex::new(Terminal::new(
-            Vec::new(),
-            Vec::new(),
-            false,
-        ))))
-    }
-
-    #[test]
-    fn lines_typed_during_a_turn_come_back_in_order() {
-        let screen = screen();
-        lock(&screen.queue).extend(["first".to_string(), "second".to_string()]);
-        assert_eq!(screen.queued(), Ok(Some("first".to_string())));
-        assert_eq!(screen.queued(), Ok(Some("second".to_string())));
-        assert_eq!(screen.queued(), Ok(None));
-    }
-
-    #[test]
-    fn the_mode_key_moves_the_mode_the_screen_follows_and_nothing_before() {
-        let screen = screen();
-        screen.cycle(2);
-        let mode = Arc::new(AtomicUsize::new(0));
-        screen.follow(Arc::clone(&mode));
-        screen.cycle(1);
-        assert_eq!(mode.load(Ordering::SeqCst), 1);
     }
 }
