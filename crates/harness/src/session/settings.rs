@@ -127,6 +127,15 @@ impl<'a> Session<'a> {
         self.save()
     }
 
+    pub fn section(&self, key: &str) -> Option<&json::Value> {
+        self.saved.section(key)
+    }
+
+    pub fn set_section(&mut self, key: &str, value: Option<json::Value>) -> Result<(), String> {
+        self.saved.set_section(key, value)?;
+        self.save()
+    }
+
     pub fn settings_location(&self) -> String {
         self.host.store.location()
     }

@@ -4,6 +4,23 @@ use json::Value;
 use sdk::ports::Store;
 use sdk::{Config, Setting, Settings};
 
+const OWN: [&str; 14] = [
+    "model",
+    "effort",
+    "style",
+    "small_model",
+    "small_effort",
+    "advisor",
+    "insights",
+    "suggest",
+    "providers",
+    "settings",
+    "hooks",
+    "connectors",
+    "environment",
+    "telemetry",
+];
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Saved {
     pub model: String,
@@ -21,6 +38,7 @@ pub struct Saved {
     connectors: Option<Value>,
     environment: Option<Value>,
     telemetry: Option<Value>,
+    sections: Vec<(String, Value)>,
 }
 
 fn providers(value: &Value) -> Vec<(String, Config)> {
@@ -31,6 +49,13 @@ fn providers(value: &Value) -> Vec<(String, Config)> {
     listed
         .iter()
         .map(|(id, config)| (id.clone(), config_from(config)))
+        .collect()
+}
+
+fn sections(value: &Value) -> Vec<(String, Value)> {
+    let all = value.as_object().unwrap_or_default().iter();
+    all.filter(|(key, _)| !OWN.contains(&key.as_str()))
+        .cloned()
         .collect()
 }
 
@@ -57,6 +82,7 @@ impl Saved {
             connectors: value.get("connectors").cloned(),
             telemetry: value.get("telemetry").cloned(),
             environment: value.get("environment").cloned(),
+            sections: sections(&value),
         })
     }
 
@@ -91,6 +117,8 @@ impl Saved {
             ),
         ];
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
+        let sections = self.sections.iter();
+        fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         store.save_config(&object(fields))
     }
 
@@ -115,6 +143,23 @@ impl Saved {
 
     pub fn set_connectors(&mut self, connectors: Vec<Value>) {
         self.connectors = Some(Value::Array(connectors));
+    }
+
+    pub fn section(&self, key: &str) -> Option<&Value> {
+        let found = self.sections.iter().find(|(name, _)| name == key);
+        found.map(|(_, value)| value)
+    }
+
+    pub fn set_section(&mut self, key: &str, value: Option<Value>) -> Result<(), String> {
+        if OWN.contains(&key) {
+            return Err(format!(
+                "{key} is kept by its own setting in config.json; change it with its command"
+            ));
+        }
+        self.sections.retain(|(name, _)| name != key);
+        self.sections
+            .extend(value.map(|value| (key.to_string(), value)));
+        Ok(())
     }
 
     pub fn settings(&self, provider: &str, schema: &[Setting]) -> Settings {
@@ -176,6 +221,32 @@ mod tests {
             again.config("lines").map(|config| config.api_key.as_str()),
             Some("k")
         );
+    }
+
+    #[test]
+    fn a_section_this_code_does_not_know_survives_a_save_and_can_be_replaced() {
+        let files = Shelf::default();
+        files.configure(
+            r#"{"model":"lines:m1","lsp":{"java":{"command":"jdtls","extensions":[".java"]}}}"#,
+        );
+        let mut saved = Saved::load(&files).unwrap();
+        saved.save(&files).unwrap();
+        assert!(
+            files.saved().contains(r#""lsp":{"java""#),
+            "{}",
+            files.saved()
+        );
+        let declined = json::parse(r#"["java"]"#).unwrap();
+        saved.set_section("lsp_declined", Some(declined)).unwrap();
+        saved.set_section("lsp", None).unwrap();
+        saved.save(&files).unwrap();
+        let again = Saved::load(&files).unwrap();
+        assert_eq!(again.section("lsp"), None);
+        assert_eq!(
+            again.section("lsp_declined").map(json::Value::to_json),
+            Some(r#"["java"]"#.to_string())
+        );
+        assert!(saved.set_section("model", None).is_err());
     }
 
     #[test]
