@@ -170,21 +170,41 @@ fn model<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> 
         return app.screen.brief(&format!("Model set to {wanted}"));
     }
     let (models, problems) = app.session.models();
-    for problem in &problems {
-        app.screen
-            .notice(&format!("Could not list models: {problem}"))?;
-    }
     let ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
     app.menus(&ids);
-    let labels: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let reconnects: Vec<String> = problems
+        .iter()
+        .map(|(id, problem)| format!("Reconnect {id}  {problem}"))
+        .collect();
+    let labels: Vec<&str> = reconnects.iter().chain(&ids).map(String::as_str).collect();
     let picked = lock(&app.ui).pick("Choose a model", &labels, Vec::new())?;
-    match picked.and_then(|at| ids.get(at)) {
-        Some(id) => model(app, id),
-        None => app.screen.notice(&format!(
-            "Models: {}. Pick one with /model <id>.",
-            ids.join(", ")
-        )),
+    let Some(at) = picked else {
+        return unpicked(app, &ids, &problems);
+    };
+    if let Some((id, _)) = problems.get(at) {
+        login(app, id)?;
+        return model(app, "");
     }
+    match ids.get(at - problems.len()) {
+        Some(id) => model(app, id),
+        None => Ok(()),
+    }
+}
+
+fn unpicked<W: Write + Send>(
+    app: &App<W>,
+    ids: &[String],
+    problems: &[(String, String)],
+) -> Result<(), String> {
+    for (id, problem) in problems {
+        app.screen.notice(&format!(
+            "Could not list models: {id}: {problem}. Sign in again with /login {id}."
+        ))?;
+    }
+    app.screen.notice(&format!(
+        "Models: {}. Pick one with /model <id>.",
+        ids.join(", ")
+    ))
 }
 
 fn effort<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
