@@ -23,7 +23,9 @@ impl<W: Write> Terminal<W> {
         }
         self.start()?;
         self.end_stream()?;
-        self.show_dialog(Dialog::new(title, body, choices))
+        let mut dialog = Dialog::new(title, body, choices);
+        self.closed.restore(&mut dialog);
+        self.show_dialog(dialog)
     }
 
     pub fn watch(
@@ -112,7 +114,9 @@ impl<W: Write> Terminal<W> {
         }
         self.start()?;
         self.end_stream()?;
-        self.show_dialog(Dialog::new(title, &[], choices).searchable(previews))
+        let mut dialog = Dialog::new(title, &[], choices).searchable(previews);
+        self.closed.restore(&mut dialog);
+        self.show_dialog(dialog)
     }
 
     pub fn panel(&mut self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
@@ -134,9 +138,9 @@ impl<W: Write> Terminal<W> {
     }
 
     fn close_dialog(&mut self) -> Result<(), String> {
-        self.follows = true;
         self.reveal = None;
         let closed = self.dialog.take();
+        self.closed.remember(closed.as_ref());
         if self.turn.is_some() {
             return self.refresh();
         }

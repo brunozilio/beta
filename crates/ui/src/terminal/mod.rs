@@ -22,6 +22,7 @@ use std::time::Instant;
 mod dialogs;
 pub use crate::dialog::{Field, Filled, Step};
 pub use dialogs::Watched;
+mod closed;
 mod draw;
 mod editing;
 mod input;
@@ -199,7 +200,6 @@ pub struct Terminal<W: Write> {
     dumped: usize,
     motion: bool,
     reveal: Option<Instant>,
-    follows: bool,
     selection: Option<(Point, Point)>,
     flash: Option<(String, Instant)>,
     outbox: String,
@@ -220,6 +220,7 @@ pub struct Terminal<W: Write> {
     stream: Stream,
     dialog: Option<Dialog>,
     kept: Option<Dialog>,
+    closed: closed::Closed,
     tracker: Tracker,
     diffs: VecDeque<(String, String)>,
     keys: Option<Receiver<Key>>,

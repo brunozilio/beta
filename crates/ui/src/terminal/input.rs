@@ -53,7 +53,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn poll_event(&mut self) -> Result<Event, String> {
-        self.follows = false;
+        self.closed.forget();
         self.start()?;
         if self.kept.take().is_some() {
             self.refresh()?;
