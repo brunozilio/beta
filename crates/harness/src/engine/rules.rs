@@ -37,6 +37,15 @@ impl<'a> Rules<'a> {
 }
 
 impl Rules<'_> {
+    fn heard(&self) -> Option<String> {
+        let heard = self.engine.host.front.heard(self.who);
+        if heard.is_empty() {
+            return None;
+        }
+        let words = heard.join("\n\n");
+        Some(format!("{}\n\n{words}", self.engine.parts.prompts.heard))
+    }
+
     fn hooked(&self, past: &Past, text: &str) -> Option<String> {
         let args = json::parse(&past.args).unwrap_or(Value::Null);
         let fields = vec![
@@ -84,7 +93,11 @@ impl Control for Rules<'_> {
         if main {
             engine.relay_asks();
         }
-        let letters = if main { engine.letters() } else { Vec::new() };
+        let letters = if main {
+            engine.letters()
+        } else {
+            self.heard().into_iter().collect()
+        };
         held(engine.gate).record(past);
         let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
@@ -117,7 +130,7 @@ impl Control for Rules<'_> {
 
     fn stopping(&mut self, text: &str) -> Option<String> {
         if !self.main {
-            return None;
+            return self.heard();
         }
         let reminded = self
             .engine

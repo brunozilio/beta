@@ -1,4 +1,3 @@
-use super::input_box::echo_text;
 use super::reader::plain_answer;
 use super::{Event, Input, TEXT_INDENT, Terminal, WHEEL_ROWS};
 use crate::attach::Image;
@@ -44,7 +43,7 @@ impl<W: Write> Terminal<W> {
             Some((sent, shown)) if sent == text => shown,
             _ => text.to_string(),
         };
-        let echo = echo_text(
+        let echo = crate::theme::echo(
             &self.theme,
             &shown,
             self.columns().saturating_sub(TEXT_INDENT),
@@ -93,6 +92,16 @@ impl<W: Write> Terminal<W> {
         let room = self.room(self.input_box().len());
         let page = room.saturating_sub(1).max(1);
         let most = self.transcript.len().saturating_sub(room);
+        let delta = match key {
+            Key::PageUp => page as isize,
+            Key::WheelUp => WHEEL_ROWS as isize,
+            Key::PageDown => -(page as isize),
+            Key::WheelDown => -(WHEEL_ROWS as isize),
+            _ => return false,
+        };
+        if self.agent_scrolled(room, delta) {
+            return true;
+        }
         self.scroll = match key {
             Key::PageUp => (self.scroll + page).min(most),
             Key::WheelUp => (self.scroll + WHEEL_ROWS).min(most),
@@ -129,7 +138,7 @@ impl<W: Write> Terminal<W> {
             return event;
         }
         if !pointer(&key)
-            && let Some(event) = self.board_key(&key)
+            && let Some(event) = self.board_key(&key).or_else(|| self.focus_key(&key))
         {
             return event;
         }

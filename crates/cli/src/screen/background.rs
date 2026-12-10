@@ -9,9 +9,12 @@ const LOG_LINES: usize = 400;
 
 pub type Halted = Arc<Mutex<Vec<String>>>;
 
+pub type Told = Arc<Mutex<Vec<(String, String)>>>;
+
 pub struct Work {
     pub machine: Arc<Machine>,
     pub halted: Halted,
+    pub told: Told,
 }
 
 fn tail(text: &str, count: usize) -> String {
@@ -21,12 +24,15 @@ fn tail(text: &str, count: usize) -> String {
 
 impl Background for Work {
     fn jobs(&self) -> Vec<Job> {
-        let shown = |job: sdk::ports::Job| Job {
-            running: job.exit.is_none(),
-            state: builtin::tools::state(job.exit),
-            command: crate::app::launcher::shown(&job.command)
-                .unwrap_or_else(|| strip(&job.command)),
-            id: job.id,
+        let shown = |job: sdk::ports::Job| {
+            let agent = crate::app::launcher::shown(&job.command);
+            Job {
+                running: job.exit.is_none(),
+                state: builtin::tools::state(job.exit),
+                agent: agent.is_some(),
+                command: agent.unwrap_or_else(|| strip(&job.command)),
+                id: job.id,
+            }
         };
         self.machine.shell.jobs().into_iter().map(shown).collect()
     }
@@ -48,6 +54,10 @@ impl Background for Work {
             halted.push(id.to_string());
         }
     }
+
+    fn tell_agent(&self, id: &str, text: &str) {
+        lock(&self.told).push((id.to_string(), text.to_string()));
+    }
 }
 
 #[cfg(test)]
@@ -58,6 +68,7 @@ mod tests {
         Work {
             machine: Arc::new(Machine::new(Vec::new())),
             halted: Halted::default(),
+            told: Told::default(),
         }
     }
 
@@ -91,6 +102,20 @@ mod tests {
         work.stop_agent("explore-1");
         work.stop_agent("explore-1");
         assert_eq!(*lock(&work.halted), ["explore-1"]);
+    }
+
+    #[test]
+    fn what_the_person_tells_an_agent_waits_for_it_in_order() {
+        let work = work();
+        work.tell_agent("explore-1", "first");
+        work.tell_agent("explore-1", "second");
+        assert_eq!(
+            *lock(&work.told),
+            [
+                ("explore-1".to_string(), "first".to_string()),
+                ("explore-1".to_string(), "second".to_string())
+            ]
+        );
     }
 
     #[test]

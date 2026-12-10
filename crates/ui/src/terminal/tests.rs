@@ -863,9 +863,11 @@ fn a_suggestion_shows_in_the_empty_box_and_tab_takes_it() {
     assert!(!term.frame().iter().any(|line| line.contains("commit this")));
 }
 
+type Said = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
+
 #[derive(Default)]
 struct Bench {
-    stopped: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    said: Said,
 }
 
 impl crate::board::Background for Bench {
@@ -875,6 +877,7 @@ impl crate::board::Background for Bench {
             command: "npm start".to_string(),
             state: "running".to_string(),
             running: true,
+            agent: false,
         }]
     }
 
@@ -883,63 +886,98 @@ impl crate::board::Background for Bench {
     }
 
     fn stop_job(&self, id: &str) -> Result<(), String> {
-        self.stopped.lock().expect("stopped").push(id.to_string());
+        self.said.lock().expect("said").push(format!("stop {id}"));
         Ok(())
     }
 
     fn stop_agent(&self, id: &str) {
-        self.stopped.lock().expect("stopped").push(id.to_string());
+        self.said.lock().expect("said").push(format!("stop {id}"));
+    }
+
+    fn tell_agent(&self, id: &str, text: &str) {
+        self.said
+            .lock()
+            .expect("said")
+            .push(format!("tell {id}: {text}"));
     }
 }
 
-fn with_tasks() -> (
-    Terminal<Vec<u8>>,
-    std::sync::Arc<std::sync::Mutex<Vec<String>>>,
-) {
+fn with_tasks() -> (Terminal<Vec<u8>>, Said) {
     let mut term = full(70, 24);
     let bench = Bench::default();
-    let stopped = std::sync::Arc::clone(&bench.stopped);
+    let said = std::sync::Arc::clone(&bench.said);
     term.set_background(Box::new(bench));
     term.poll_jobs();
     term.live
         .start("explore-1", "explore", "Look around", "find the proxy");
-    (term, stopped)
+    (term, said)
+}
+
+fn text_of(term: &Terminal<Vec<u8>>) -> String {
+    term.frame().join("\n")
 }
 
 #[test]
-fn the_footer_counts_running_shells_and_agents_and_down_opens_the_board() {
-    let (mut term, _) = with_tasks();
+fn the_footer_names_the_background_tasks_and_lists_the_agents_below_it() {
+    let (term, _) = with_tasks();
     let frame = term.frame();
+    let footer = frame
+        .iter()
+        .position(|line| line.contains("1 shell · ↓ to manage"))
+        .expect("footer");
     assert!(
-        frame[23].contains("1 shell · 1 agent · ↓ to view"),
+        frame[footer + 2].trim_start().starts_with("● main"),
         "{frame:?}"
     );
+    let agent = frame[footer + 3].trim_start();
+    assert!(agent.starts_with("○ explore  Look around"), "{agent}");
+    assert!(agent.ends_with("0s · ↓ 0 tokens"), "{agent}");
+}
+
+#[test]
+fn down_focuses_the_pill_and_enter_opens_the_background_dialog() {
+    let (mut term, _) = with_tasks();
     assert_eq!(term.on_key(Key::Down), None);
-    let text = term.frame().join("\n");
-    assert!(text.contains("Background tasks · 2 running"), "{text}");
-    assert!(text.contains("❯ npm start · running"));
-    assert!(text.contains("Look around (explore) · running"));
+    assert!(text_of(&term).contains("1 shell · enter to view tasks"));
+    assert_eq!(term.on_key(Key::Enter), None);
+    let text = text_of(&term);
+    assert!(
+        text.contains("Background\n1 background task\n\n  Shells"),
+        "{text}"
+    );
+    assert!(text.contains("  Shells\n❯ ● npm start"), "{text}");
+    assert!(text.contains("Earlier in this session (0)"), "{text}");
 }
 
 #[test]
 fn down_with_text_in_the_box_or_nothing_running_keeps_the_box() {
     let mut term = full(70, 24);
     term.on_key(Key::Down);
-    assert!(term.tracker.board.is_none());
+    assert!(!term.tracker.open());
     let (mut term, _) = with_tasks();
     type_text(&mut term, "hi");
     term.on_key(Key::Down);
-    assert!(term.tracker.board.is_none());
+    assert!(!term.tracker.open());
 }
 
 #[test]
-fn enter_shows_the_live_log_and_escape_goes_back_without_interrupting_the_turn() {
+fn a_typed_key_leaves_the_pill_for_the_box() {
+    let (mut term, _) = with_tasks();
+    term.on_key(Key::Down);
+    type_text(&mut term, "h");
+    assert!(!term.tracker.open());
+    assert_eq!(term.line.text, "h");
+}
+
+#[test]
+fn enter_on_a_shell_shows_its_live_log_and_escape_goes_back_without_interrupting_the_turn() {
     let (mut term, _) = with_tasks();
     busy(&mut term, "Thinking");
     term.on_key(Key::Down);
     term.on_key(Key::Enter);
+    term.on_key(Key::Enter);
     term.poll_jobs();
-    let text = term.frame().join("\n");
+    let text = text_of(&term);
     assert!(text.contains("job-1 listening on 3000"), "{text}");
     assert_eq!(term.on_key(Key::Escape), None);
     assert!(
@@ -954,31 +992,49 @@ fn enter_shows_the_live_log_and_escape_goes_back_without_interrupting_the_turn()
 }
 
 #[test]
-fn x_stops_the_selected_shell_or_agent() {
-    let (mut term, stopped) = with_tasks();
+fn x_stops_the_selected_shell() {
+    let (mut term, said) = with_tasks();
     term.on_key(Key::Down);
+    term.on_key(Key::Enter);
     term.on_key(Key::Text("x".to_string()));
-    term.on_key(Key::Down);
-    term.on_key(Key::Text("x".to_string()));
-    assert_eq!(*stopped.lock().expect("stopped"), ["job-1", "explore-1"]);
-    assert!(term.frame().join("\n").contains("Stopping Look around…"));
+    assert_eq!(*said.lock().expect("said"), ["stop job-1"]);
+    assert!(text_of(&term).contains("Stopped job-1"));
 }
 
 #[test]
-fn clicking_an_agent_in_the_board_opens_its_transcript() {
-    let (mut term, _) = with_tasks();
+fn selecting_an_agent_shows_its_conversation_and_a_message_goes_to_it() {
+    let (mut term, said) = with_tasks();
     term.live.step("explore-1", "grep proxy");
     term.on_key(Key::Down);
-    let row = term
-        .frame()
-        .iter()
-        .position(|line| line.contains("Look around (explore)"))
-        .expect("agent row");
-    term.on_key(Key::Press(row, 6));
-    term.on_key(Key::Release(row, 6));
-    let text = term.frame().join("\n");
-    assert!(text.contains("> find the proxy"), "{text}");
-    assert!(text.contains("⏺ grep proxy"));
+    term.on_key(Key::Down);
+    assert!(text_of(&term).contains("↑/↓ to select"));
+    term.on_key(Key::Down);
+    let text = text_of(&term);
+    assert!(text.contains("> From main\n"), "{text}");
+    assert!(text.contains("❯ find the proxy"), "{text}");
+    assert!(text.contains("⏺ grep proxy"), "{text}");
+    assert!(text.contains("❯ ● explore  Look around"), "{text}");
+    term.on_key(Key::Enter);
+    let text = text_of(&term);
+    assert!(text.contains("Message @explore…"), "{text}");
+    assert!(text.contains(" Look around ─╮"), "{text}");
+    type_text(&mut term, "only src");
+    assert_eq!(term.on_key(Key::Enter), None);
+    assert_eq!(*said.lock().expect("said"), ["tell explore-1: only src"]);
+    assert!(text_of(&term).contains("❯ only src"));
+    assert_eq!(term.on_key(Key::Escape), None);
+    assert!(!text_of(&term).contains("> From main"));
+}
+
+#[test]
+fn a_finished_agent_takes_no_message() {
+    let (mut term, said) = with_tasks();
+    term.view_agent(Some(1));
+    term.live.finish("explore-1", crate::live::End::Done);
+    type_text(&mut term, "more");
+    assert_eq!(term.on_key(Key::Enter), None);
+    assert!(said.lock().expect("said").is_empty());
+    assert!(text_of(&term).contains("Look around has finished"));
 }
 
 fn row_of(term: &Terminal<Vec<u8>>, text: &str) -> usize {

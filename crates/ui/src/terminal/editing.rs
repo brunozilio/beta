@@ -74,7 +74,10 @@ impl<W: Write> Terminal<W> {
             Key::Eof => (self.turn.is_none() && self.line.text.is_empty()).then_some(Event::Eof),
             Key::Enter => {
                 let text = self.line.text.clone();
-                self.submit(&text)
+                match self.tell(&text) {
+                    Some(told) => told,
+                    None => self.submit(&text),
+                }
             }
             Key::Up
                 if self.turn.is_some() && self.line.text.is_empty() && !self.queued.is_empty() =>
@@ -87,7 +90,7 @@ impl<W: Write> Terminal<W> {
                 let found = self.history.older(&self.line.text);
                 self.recall(found)
             }
-            Key::Down if self.line.text.is_empty() && self.open_board() => None,
+            Key::Down if self.line.text.is_empty() && self.focus_down() => None,
             Key::Down => {
                 let found = self.history.newer();
                 self.recall(found)
@@ -132,6 +135,9 @@ impl<W: Write> Terminal<W> {
     pub(super) fn escape(&mut self) -> Option<Event> {
         if self.completion().is_some() {
             self.menu_dismissed = true;
+            return None;
+        }
+        if self.leave_agent() {
             return None;
         }
         if self.turn.is_some() {

@@ -131,12 +131,11 @@ fn the_guardrails_scenario_is_stopped_four_times_even_in_bypass_mode() {
 fn the_background_scenario_starts_reads_and_stops_a_server_that_bash_refused() {
     let world = World::default();
     world.disk.output(0, "listening on 3000");
-    all_ok(&played(&world, BYPASS, &["demo background", "/tasks"]));
+    all_ok(&played(&world, BYPASS, &["demo background"]));
     let shown = world.sink.text();
     assert!(shown.contains("the foreground guardrail"), "{shown}");
     assert!(shown.contains("Started bg_1"), "{shown}");
     assert!(shown.contains("listening on 3000"), "{shown}");
-    assert!(shown.contains("bg_1  npm start · stopped"), "{shown}");
     assert_eq!(world.disk.commands(), vec!["npm start"]);
 }
 

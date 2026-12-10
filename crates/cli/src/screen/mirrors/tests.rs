@@ -44,6 +44,8 @@ impl Background for Idle {
     }
 
     fn stop_agent(&self, _: &str) {}
+
+    fn tell_agent(&self, _: &str, _: &str) {}
 }
 
 const PHONE: u64 = 7;

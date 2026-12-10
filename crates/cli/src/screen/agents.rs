@@ -1,5 +1,5 @@
 use super::ops::Op;
-use super::{AGENT_TOOL, Halted, Screen, lock};
+use super::{AGENT_TOOL, Halted, Screen, Told, lock};
 use json::Value;
 use sdk::Show;
 use std::io::Write;
@@ -13,6 +13,10 @@ const REPORT_HINT: &str = "(click or ctrl+o to read the report)";
 impl<W: Write + Send + 'static> Screen<W> {
     pub fn halted(&self) -> Halted {
         Arc::clone(&self.halted)
+    }
+
+    pub fn told(&self) -> Told {
+        Arc::clone(&self.told)
     }
 
     fn release(&self, id: &str) -> bool {

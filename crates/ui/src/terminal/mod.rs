@@ -22,6 +22,7 @@ use std::time::Instant;
 mod dialogs;
 pub use crate::dialog::{Field, Filled, Step};
 pub use dialogs::Watched;
+mod agents;
 mod closed;
 mod draw;
 mod editing;

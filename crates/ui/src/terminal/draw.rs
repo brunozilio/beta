@@ -103,7 +103,8 @@ impl<W: Write> Terminal<W> {
             return None;
         }
         let (lines, at) = self.input();
-        let top = self.screen.rows().checked_sub(lines.len() + 1)?;
+        let below = 1 + self.agent_list().len();
+        let top = self.screen.rows().checked_sub(lines.len() + below)?;
         at.map(|(row, column)| (top + row, column))
     }
 
@@ -114,7 +115,8 @@ impl<W: Write> Terminal<W> {
                 + self.queued.len()
                 + self.live.height(self.columns().saturating_sub(1))
                 + self.observer_rows().len()
-                + self.task_rows().len(),
+                + self.task_rows().len()
+                + self.agent_list().len(),
         )
     }
 
@@ -134,7 +136,8 @@ impl<W: Write> Terminal<W> {
     pub(super) fn layout(&self) -> Vec<String> {
         let rows = self.screen.rows();
         let input = self.input_box();
-        let menu_end = rows.saturating_sub(input.len() + 1);
+        let agents = self.agent_list();
+        let menu_end = rows.saturating_sub(input.len() + 1 + agents.len());
         let mut frame = self.history_rows(self.room(input.len()));
         let filled = frame.len();
         frame.resize(rows, String::new());
@@ -162,6 +165,7 @@ impl<W: Write> Terminal<W> {
         base.extend(self.queued_rows());
         let mut bottom = input;
         bottom.push(self.footer());
+        bottom.extend(agents);
         let live_end = (filled + base.len()).min(rows.saturating_sub(bottom.len()));
         overlay(&mut frame, live_end, base);
         overlay(&mut frame, rows, bottom);
@@ -170,6 +174,9 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn history_rows(&self, room: usize) -> Vec<String> {
+        if let Some(rows) = self.agent_history(room) {
+            return rows;
+        }
         let partial = self.partial_line();
         let hidden = self.hidden_thought(partial.is_some());
         let shown: Vec<&String> = self.transcript[..hidden.start]

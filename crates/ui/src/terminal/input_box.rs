@@ -7,7 +7,6 @@ use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::theme;
 use crate::theme::POINTER;
-use crate::theme::Theme;
 use crate::theme::Tone;
 use std::io::Write;
 
@@ -20,7 +19,9 @@ impl<W: Write> Terminal<W> {
         let columns = self.columns().saturating_sub(1);
         let (rows, at) = editor_rows(&self.line, columns.saturating_sub(6));
         let empty = self.line.text.is_empty();
-        let placeholder = if empty && self.turn.is_some() {
+        let placeholder = if let Some(text) = self.placeholder().filter(|_| empty) {
+            self.theme.dim(&format!(" {text}"))
+        } else if empty && self.turn.is_some() {
             let hint = theme::clip(INPUT_HINT, columns.saturating_sub(9));
             self.theme.dim(&format!(" {hint}"))
         } else if empty && !self.suggestion.is_empty() {
@@ -44,7 +45,10 @@ impl<W: Write> Terminal<W> {
                 format!("{marker} {row}{placeholder}")
             })
             .collect();
-        let framed = theme::frame(&self.theme, &lines, columns, Tone::Dim);
+        let mut framed = theme::frame(&self.theme, &lines, columns, Tone::Dim);
+        if let Some(top) = framed.first_mut() {
+            *top = self.titled(top);
+        }
         (framed, at.map(|(row, column)| (row + 1, column + 4)))
     }
 
@@ -58,8 +62,11 @@ impl<W: Write> Terminal<W> {
             (0, false) => self.theme.dim(&format!("  {named}")),
             _ => format!("  {}", self.theme.accent(named)),
         };
-        let left = match self.pill() {
-            Some(pill) => format!("{left}{}", self.theme.dim(&format!(" · {pill}"))),
+        if let Some(hint) = self.select_hint() {
+            return hint;
+        }
+        let left = match self.pill_shown() {
+            Some(pill) => format!("{left}{pill}"),
             None => left,
         };
         let right = self.theme.dim(&format!("{}  ", self.hint));
@@ -82,7 +89,7 @@ impl<W: Write> Terminal<W> {
         let end = self
             .screen
             .rows()
-            .saturating_sub(self.input_box().len() + 1);
+            .saturating_sub(self.input_box().len() + 1 + self.agent_list().len());
         let window = theme::window_around(found.entries.len(), self.menu_index, MENU_ROWS);
         let first = end.checked_sub(window.len())?;
         let at = row.checked_sub(first).filter(|at| *at < window.len())?;
@@ -109,20 +116,6 @@ impl<W: Write> Terminal<W> {
     }
 }
 
-pub(super) fn echo_text(theme: &Theme, text: &str, columns: usize) -> String {
-    let marker = theme.accent(&theme.bold(POINTER));
-    text.split('\n')
-        .flat_map(|row| theme::wrap(row, columns))
-        .enumerate()
-        .map(|(index, row)| match index {
-            0 => format!("{marker} {row}"),
-            _ => format!("  {row}"),
-        })
-        .map(|row| theme.band(&row, columns + 2))
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
 fn editor_rows(line: &Line, columns: usize) -> (Vec<String>, Option<(usize, usize)>) {
     let mut marked = String::with_capacity(line.text.len() + CURSOR_MARK.len_utf8());
     marked.push_str(&line.text[..line.cursor]);
@@ -147,16 +140,9 @@ fn editor_rows(line: &Line, columns: usize) -> (Vec<String>, Option<(usize, usiz
 
 #[cfg(test)]
 mod tests {
-    use super::{echo_text, editor_rows};
+    use super::editor_rows;
     use crate::editor::Line;
     use crate::terminal::INPUT_ROWS;
-    use crate::theme::{Level, Theme};
-
-    #[test]
-    fn echo_marks_the_first_row_and_indents_the_rest() {
-        let theme = Theme::new(Level::Plain);
-        assert_eq!(echo_text(&theme, "a\nb", 10), "❯ a\n  b");
-    }
 
     #[test]
     fn editor_rows_report_where_the_cursor_is() {

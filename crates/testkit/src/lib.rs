@@ -62,6 +62,7 @@ pub struct Screen {
     cancelled: AtomicBool,
     cancel_at: AtomicUsize,
     halted: Mutex<Vec<String>>,
+    told: Mutex<Vec<(String, String)>>,
 }
 
 impl Screen {
@@ -101,6 +102,10 @@ impl Screen {
 
     pub fn stop(&self, id: &str) {
         held(&self.halted).push(id.to_string());
+    }
+
+    pub fn tell(&self, id: &str, text: &str) {
+        held(&self.told).push((id.to_string(), text.to_string()));
     }
 
     pub fn cancel_after_shows(&self, count: usize) {
@@ -144,6 +149,15 @@ impl Front for Screen {
 
     fn stopped(&self, id: &str) -> bool {
         held(&self.halted).iter().any(|each| each == id)
+    }
+
+    fn heard(&self, id: &str) -> Vec<String> {
+        let mut told = held(&self.told);
+        let (heard, kept) = std::mem::take(&mut *told)
+            .into_iter()
+            .partition(|(to, _)| to == id);
+        *told = kept;
+        heard.into_iter().map(|(_, text)| text).collect()
     }
 }
 

@@ -8,6 +8,5 @@ pub(crate) mod providers;
 pub mod remote;
 pub(crate) mod status;
 pub(crate) mod styles;
-pub(crate) mod tasks;
 mod usage;
 pub(crate) mod watch;

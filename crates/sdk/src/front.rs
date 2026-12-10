@@ -91,4 +91,8 @@ pub trait Front: Send + Sync {
     fn stopped(&self, _id: &str) -> bool {
         false
     }
+
+    fn heard(&self, _id: &str) -> Vec<String> {
+        Vec::new()
+    }
 }

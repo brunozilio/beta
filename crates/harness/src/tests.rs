@@ -712,6 +712,31 @@ fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
 }
 
 #[test]
+fn what_the_person_tells_a_running_agent_reaches_it_before_it_ends() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.screen.tell("scout-1", "look only in src");
+    world.screen.tell("explore-9", "not for scout");
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    world.done();
+    session.send("check", None).unwrap();
+    let requests = world.bench.requests();
+    assert_eq!(requests.len(), 4);
+    assert!(requests[2].contains("\"messages\":3") && requests[2].contains("-scout\""));
+    assert!(sdk::Front::heard(&world.screen, "scout-1").is_empty());
+    assert_eq!(
+        sdk::Front::heard(&world.screen, "explore-9"),
+        ["not for scout"]
+    );
+}
+
+#[test]
 fn a_background_agent_is_launched_with_its_task_and_the_call_returns_at_once() {
     let world = World::default();
     let host = world.host();

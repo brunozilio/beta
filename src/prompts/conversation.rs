@@ -30,6 +30,8 @@ pub const TURNS: &str = "The work stopped here: this message used as many model 
 
 pub const STOPPED: &str = "The person stopped this agent before it finished. Do not start it again unless they ask; what it said before stopping follows, if anything.\n\n";
 
+pub const HEARD: &str = "The person wrote to you while you worked. Their words follow; take them into account and carry on with your task.";
+
 pub const DETACHED: &str = "It works on its own in a separate process and cannot ask the person, so any call that needs approval is refused. Its report arrives later as a message from another session, also when this session is waiting; carry on meanwhile, and do not start it again. Stop it with bash_kill and its job id.";
 
 pub const DETACHED_REPORT: &str =
