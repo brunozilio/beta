@@ -1,0 +1,47 @@
+use sdk::{Agent, Mode, Provider, Skill, Tool};
+
+pub struct Parts {
+    pub providers: Vec<Box<dyn Provider>>,
+    pub tools: Vec<Box<dyn Tool>>,
+    pub agents: Vec<Box<dyn Agent>>,
+    pub skills: Vec<Box<dyn Skill>>,
+    pub modes: Vec<Box<dyn Mode>>,
+}
+
+impl Parts {
+    pub(crate) fn helpers(&self) -> &[Box<dyn Agent>] {
+        self.agents.get(1..).unwrap_or_default()
+    }
+
+    pub(crate) fn provider(&self, id: &str) -> Result<&dyn Provider, String> {
+        let found = self.providers.iter().find(|each| each.info().id == id);
+        found.map(|each| each.as_ref()).ok_or_else(|| {
+            let known: Vec<&str> = self.providers.iter().map(|each| each.info().id).collect();
+            format!(
+                "there is no provider named {id}; use one of: {}",
+                known.join(", ")
+            )
+        })
+    }
+
+    pub(crate) fn mode_at(&self, at: usize) -> &dyn Mode {
+        self.modes[at % self.modes.len().max(1)].as_ref()
+    }
+
+    pub(crate) fn offered(&self, agent: &dyn Agent) -> Vec<&dyn Tool> {
+        let wanted = |tool: &&dyn Tool| {
+            agent
+                .tools()
+                .is_none_or(|names| names.contains(&tool.name()))
+        };
+        let own = self.tools.iter().map(|tool| tool.as_ref());
+        own.filter(wanted).collect()
+    }
+
+    pub(crate) fn check(&self) -> Result<(), String> {
+        if self.agents.is_empty() || self.modes.is_empty() {
+            return Err("the harness needs at least one agent and one permission mode".to_string());
+        }
+        Ok(())
+    }
+}

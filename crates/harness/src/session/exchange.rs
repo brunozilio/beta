@@ -1,0 +1,126 @@
+use super::compaction::fitted;
+use super::room::Room;
+use super::{Session, effort_of, split};
+use crate::codec::string;
+use crate::compact;
+use crate::engine::{Engine, Part, user};
+use crate::hooks::{self, Said, When};
+use runtime::Outcome;
+use sdk::{Block, Kind, Message, Refusal};
+use std::cell::RefCell;
+
+const ASIDE: &str = "This is a side question. Answer it briefly from what you already know; you have no tools here and the answer is not kept in the conversation.";
+const FULL: &str = "The context window was nearly full; the older conversation was summarized.";
+const OVERFLOWED: &str =
+    "The context window filled up; the older conversation was summarized and the turn carried on.";
+
+impl<'a> Session<'a> {
+    pub fn send(&mut self, text: &str, extra: Option<&str>) -> Result<Outcome, Refusal> {
+        self.exchange(text, extra, Part::Main)
+    }
+
+    pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
+        self.exchange(question, Some(ASIDE), Part::Aside)
+    }
+
+    pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
+        let chosen = self.saved.model.clone();
+        let (id, model_id) = split(&chosen)?;
+        let config = self.saved.config(id).cloned();
+        let mut config =
+            config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;
+        self.learn(id, &mut config);
+        let provider = self.parts.provider(id)?;
+        let engine = Engine {
+            parts: &self.parts,
+            host: self.host,
+            provider,
+            settings: self.saved.settings(id, provider.settings()),
+            model: self.models.iter().find(|model| model.id == chosen),
+            model_id,
+            effort: effort_of(&self.saved),
+            conversation: &self.id,
+            hooks: &self.saved.hooks,
+            gate: &self.gate,
+            mode: &self.mode,
+            config: RefCell::new(config.clone()),
+        };
+        let done = work(&engine);
+        let renewed = engine.config.into_inner();
+        if renewed != config {
+            self.saved.connect(id, renewed);
+            self.save()?;
+        }
+        Ok(done)
+    }
+
+    pub(super) fn exchange(
+        &mut self,
+        text: &str,
+        extra: Option<&str>,
+        part: Part,
+    ) -> Result<Outcome, Refusal> {
+        let mut blocks = vec![Block::Text(text.to_string())];
+        blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
+        if part == Part::Aside {
+            let mut side = self.messages.clone();
+            side.push(user(blocks));
+            return self.with_engine(|engine| engine.reply(&mut side, part))?;
+        }
+        let room = self.room();
+        let from = self.messages.len();
+        let mut messages = std::mem::take(&mut self.messages);
+        let mut ran = std::mem::take(&mut self.ran);
+        let done =
+            self.with_engine(|engine| converse(engine, &mut messages, blocks, &mut ran, &room));
+        self.messages = messages;
+        self.ran = ran;
+        let turned = done??;
+        if turned.compacted {
+            self.log().rewrite(&self.id, &self.messages)?;
+        } else {
+            self.log().append(&self.id, &self.messages[from..])?;
+        }
+        self.used = match &turned.result {
+            Ok(outcome) => outcome.input,
+            Err(_) if turned.compacted => compact::estimate(&self.messages),
+            Err(_) => self.used,
+        };
+        turned.result
+    }
+}
+
+struct Turned {
+    result: Result<Outcome, Refusal>,
+    compacted: bool,
+}
+
+fn converse(
+    engine: &Engine,
+    messages: &mut Vec<Message>,
+    blocks: Vec<Block>,
+    ran: &mut Vec<String>,
+    room: &Room,
+) -> Result<Turned, Refusal> {
+    engine.gate.borrow_mut().begin();
+    let text = match blocks.first() {
+        Some(Block::Text(text)) => text.clone(),
+        _ => String::new(),
+    };
+    let mut blocks = blocks;
+    match hooks::run(engine, When::Prompt, None, vec![("prompt", string(&text))]) {
+        Said::Blocked(reason) => return Err(Refusal::from(reason)),
+        Said::Context(context) => blocks.push(Block::Reminder(context)),
+        Said::Quiet => {}
+    }
+    blocks.extend(ran.drain(..).map(Block::Reminder));
+    let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
+    messages.push(user(blocks));
+    let mut result = engine.reply(messages, Part::Main);
+    let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
+    if overflowed && fitted(engine, messages, room, OVERFLOWED) {
+        compacted = true;
+        result = engine.reply(messages, Part::Main);
+    }
+    Ok(Turned { result, compacted })
+}
