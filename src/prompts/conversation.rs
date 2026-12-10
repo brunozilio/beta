@@ -26,6 +26,8 @@ pub const HIDDEN: &str = "hidden to save room; run the call again if you need it
 
 pub const TURNS: &str = "The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.";
 
+pub const STOPPED: &str = "The person stopped this agent before it finished. Do not start it again unless they ask; what it said before stopping follows, if anything.\n\n";
+
 pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `agent` tool:";
 
 pub const SKILLS_HEADING: &str =

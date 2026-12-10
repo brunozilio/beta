@@ -1,3 +1,4 @@
+use super::tasks::Tracker;
 use super::{
     FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, IDLE_FOOTER, PASTE_OFF, REMEMBERED_DIFFS,
     REMOTE_CONSOLE, Stream, Terminal,
@@ -87,6 +88,7 @@ impl<W: Write> Terminal<W> {
             calls: Vec::new(),
             stream: Stream::default(),
             dialog: None,
+            tracker: Tracker::default(),
             diffs: VecDeque::new(),
             keys: None,
             raw: None,

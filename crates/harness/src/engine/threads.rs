@@ -77,8 +77,9 @@ impl Engine<'_> {
         let done = self.invoked(id, thread.agent, || {
             self.work(agent, &quiet, &mut thread.messages, Part::Helper, id)
         });
+        let stopped = self.parts.prompts.stopped;
         let done = done
-            .map(|outcome| outcome.text)
+            .map(|outcome| reported(outcome, stopped))
             .map_err(|refusal| refusal.message);
         let (ok, said) = match &done {
             Ok(said) => (true, said.as_str()),
@@ -97,5 +98,13 @@ impl Engine<'_> {
         done.map(|said| {
             format!("{said}\n\n[agent {id}: send_message to {id} continues it with what it already knows]")
         })
+    }
+}
+
+fn reported(outcome: runtime::Outcome, stopped: &str) -> String {
+    if outcome.cancelled {
+        format!("{stopped}{}", outcome.text)
+    } else {
+        outcome.text
     }
 }

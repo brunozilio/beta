@@ -29,6 +29,8 @@ mod reader;
 mod selection;
 mod setup;
 mod status;
+mod tasks;
+use tasks::Tracker;
 mod transcript;
 mod turn;
 
@@ -209,6 +211,7 @@ pub struct Terminal<W: Write> {
     calls: Vec<(String, usize)>,
     stream: Stream,
     dialog: Option<Dialog>,
+    tracker: Tracker,
     diffs: VecDeque<(String, String)>,
     keys: Option<Receiver<Key>>,
     raw: Option<tty::RawMode>,

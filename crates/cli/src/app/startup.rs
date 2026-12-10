@@ -1,6 +1,6 @@
 use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
-use crate::screen::{Announced, Screen};
+use crate::screen::{Announced, Screen, Ui, Work, lock};
 use builtin::telemetry::Exporter;
 use builtin::tools::{connector, lsp};
 use commands::App;
@@ -8,7 +8,7 @@ use harness::{Host, Parts, Session};
 use sdk::ports::{Environment, Files, Http, Store};
 use sdk::{Platform, Tracer};
 use std::env;
-use std::io::IsTerminal;
+use std::io::{IsTerminal, Stdout};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use ui::terminal::Terminal;
@@ -101,6 +101,16 @@ pub fn run() -> Result<(), String> {
     }
 }
 
+fn front(machine: &Arc<local::Machine>) -> (Ui<Stdout>, Screen<Stdout>) {
+    let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
+    let screen = Screen::new(Arc::clone(&ui));
+    lock(&ui).set_background(Box::new(Work {
+        machine: Arc::clone(machine),
+        halted: screen.halted(),
+    }));
+    (ui, screen)
+}
+
 fn open(started: Started) -> Result<(), String> {
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let home = home()?;
@@ -115,10 +125,9 @@ fn open(started: Started) -> Result<(), String> {
         files: &local::files::Files,
         home: home.clone(),
     };
-    let machine = local::Machine::new(environment(&store, variables())?);
+    let machine = Arc::new(local::Machine::new(environment(&store, variables())?));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
-    let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
-    let screen = Screen::new(Arc::clone(&ui));
+    let (ui, screen) = front(&machine);
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,

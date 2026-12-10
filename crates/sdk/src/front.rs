@@ -38,6 +38,15 @@ pub enum Show<'a> {
         step: &'a str,
         tokens: u64,
     },
+    AgentText {
+        label: &'a str,
+        text: &'a str,
+    },
+    AgentResult {
+        label: &'a str,
+        ok: bool,
+        text: &'a str,
+    },
     AgentDone {
         label: &'a str,
         ok: bool,
@@ -74,4 +83,8 @@ pub trait Front: Send + Sync {
     fn ask(&self, question: &Question) -> Option<Vec<String>>;
 
     fn cancelled(&self) -> bool;
+
+    fn stopped(&self, _label: &str) -> bool {
+        false
+    }
 }
