@@ -27,7 +27,7 @@ fn register(router: &Router, id: &str, origin: &str, ticket: &str) -> Receiver<S
 
 fn scratch() -> Router {
     let home = std::env::temp_dir().join(format!("remote-router-{}", std::process::id()));
-    Router::new(&home)
+    Router::new(&home, "Test Mac")
 }
 
 #[test]

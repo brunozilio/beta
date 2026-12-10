@@ -22,9 +22,10 @@ pub struct Start {
 }
 
 impl Router {
-    pub fn new(home: &Path) -> Router {
+    pub fn new(home: &Path, computer: &str) -> Router {
         let state = State {
             home: home.to_path_buf(),
+            computer: computer.to_string(),
             workspaces: files::workspaces(home),
             ..State::default()
         };

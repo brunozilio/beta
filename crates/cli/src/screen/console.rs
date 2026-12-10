@@ -13,6 +13,7 @@ use ui::terminal::{Event, Watched};
 use ui::theme::Theme;
 
 pub const POLL: Duration = Duration::from_millis(8);
+const CODE_TITLE: &str = "Remote control";
 
 const PAINTS: [Paint; 5] = [
     Theme::dim,
@@ -176,6 +177,13 @@ impl<W: Write + Send> Console for Screen<W> {
     }
 
     fn menu(&self, menu: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>) {
+        let pair = |each: &Entry| (each.name.clone(), each.description.clone());
+        let commands: Vec<(String, String)> = menu.iter().map(pair).collect();
+        let options: Vec<(String, Vec<(String, String)>)> = arguments
+            .iter()
+            .map(|(name, each)| (name.clone(), each.iter().map(pair).collect()))
+            .collect();
+        self.remote.menu(&commands, &options);
         let arguments = arguments
             .into_iter()
             .map(|(name, each)| (name, entries(each)))
@@ -216,9 +224,15 @@ impl<W: Write + Send> Console for Screen<W> {
         lock(&self.ui).suggest(next)
     }
 
-    fn code(&self, text: &str) -> Result<(), String> {
-        let lines = ui::qr::lines(text)?;
-        lock(&self.ui).print(&lines.join("\n"))
+    fn code(
+        &self,
+        code: &str,
+        choices: &[&str],
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Seen, String> {
+        let lines = ui::qr::lines(code)?;
+        let body: Vec<&str> = lines.iter().map(String::as_str).collect();
+        self.watch(CODE_TITLE, &body, choices, changed)
     }
 }
 

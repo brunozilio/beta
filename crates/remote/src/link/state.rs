@@ -38,6 +38,7 @@ impl State {
             ("busy", Value::Bool(self.busy)),
             ("items", Value::Array(self.history.clone())),
             ("pending", Value::Array(pending.collect())),
+            ("menu", self.menu.clone().unwrap_or(Value::Null)),
         ])
     }
 }
@@ -55,5 +56,31 @@ pub(super) fn meta(status: &Status, busy: bool) -> Value {
         ("workspace", string(status.workspace.as_str())),
         ("model", string(status.model.as_str())),
         ("busy", Value::Bool(busy)),
+    ])
+}
+
+fn entries(list: &[(String, String)]) -> Value {
+    let each = list.iter().map(|(name, description)| {
+        object(vec![
+            ("name", string(name.as_str())),
+            ("description", string(description.as_str())),
+        ])
+    });
+    Value::Array(each.collect())
+}
+
+pub(super) fn menu(
+    commands: &[(String, String)],
+    arguments: &[(String, Vec<(String, String)>)],
+) -> Value {
+    let arguments = arguments.iter().map(|(command, list)| {
+        object(vec![
+            ("command", string(command.as_str())),
+            ("entries", entries(list)),
+        ])
+    });
+    object(vec![
+        ("commands", entries(commands)),
+        ("arguments", Value::Array(arguments.collect())),
     ])
 }

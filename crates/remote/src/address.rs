@@ -21,12 +21,8 @@ pub fn computer() -> String {
         .unwrap_or_else(|| "This computer".to_string())
 }
 
-pub fn pairing(host: &str, port: u16, key: &str, name: &str) -> String {
-    format!(
-        "beta://remote?host={}&port={port}&key={key}&name={}",
-        escape(host),
-        escape(name)
-    )
+pub fn pairing(host: &str, port: u16, key: &str) -> String {
+    format!("beta://r?h={}&p={port}&k={key}", escape(host))
 }
 
 fn escape(text: &str) -> String {
@@ -54,12 +50,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_pairing_link_escapes_the_name() {
-        let link = pairing("10.0.0.5", 47476, "ab", "Mac · super-ui");
-        assert_eq!(
-            link,
-            "beta://remote?host=10.0.0.5&port=47476&key=ab&name=Mac%20%C2%B7%20super-ui"
-        );
+    fn the_pairing_link_is_short_enough_for_a_small_code() {
+        let key = "0123456789abcdef0123456789abcdef";
+        let link = pairing("192.168.100.200", 47476, key);
+        assert_eq!(link, format!("beta://r?h=192.168.100.200&p=47476&k={key}"));
+        assert!(link.len() <= 78);
     }
 
     #[test]

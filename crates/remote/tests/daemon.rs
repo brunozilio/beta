@@ -44,6 +44,7 @@ mod tests {
                 home: &home,
                 phone_address: "127.0.0.1:0",
                 agent_address: "127.0.0.1:0",
+                computer: "Test Mac",
                 launch,
             })
             .unwrap();

@@ -43,6 +43,7 @@ struct State {
     inbox: VecDeque<String>,
     stopped: Vec<String>,
     status: Status,
+    menu: Option<Value>,
     busy: bool,
     ended: bool,
 }
@@ -80,6 +81,10 @@ impl Link {
         self.state().outbox.is_some()
     }
 
+    pub fn watchers(&self) -> usize {
+        self.state().watchers
+    }
+
     pub fn headless(&self) -> bool {
         self.state().headless
     }
@@ -105,6 +110,24 @@ impl Link {
 
     pub fn note(&self, text: &str) {
         self.record(events::note(text));
+    }
+
+    pub fn menu(
+        &self,
+        commands: &[(String, String)],
+        arguments: &[(String, Vec<(String, String)>)],
+    ) {
+        let mut state = self.state();
+        let menu = state::menu(commands, arguments);
+        let mut body = vec![("type", string("menu"))];
+        if let Value::Object(fields) = &menu {
+            for (key, value) in fields {
+                body.push((key.as_str(), value.clone()));
+            }
+        }
+        let body = object(body);
+        state.send(None, body);
+        state.menu = Some(menu);
     }
 
     pub fn error(&self, text: &str) {

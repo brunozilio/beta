@@ -131,3 +131,23 @@ fn ending_or_unlinking_releases_every_wait() {
     assert!(!other.linked());
     assert_eq!(other.wait_answer(1), Answer::No);
 }
+
+#[test]
+fn the_command_menu_is_kept_for_a_joining_phone_and_sent_when_it_changes() {
+    let (link, inbox) = linked(true);
+    let commands = vec![("model".to_string(), "pick the model".to_string())];
+    let arguments = vec![(
+        "model".to_string(),
+        vec![("opus".to_string(), String::new())],
+    )];
+    link.menu(&commands, &arguments);
+    let sent = bodies(&inbox).pop().unwrap();
+    assert_eq!(crate::value::kind(&sent), "menu");
+    link.receive(r#"{"type":"join","phone":1}"#);
+    let hello = bodies(&inbox).pop().unwrap();
+    let menu = hello.get("menu").unwrap();
+    let listed = menu.get("commands").and_then(Value::as_array).unwrap();
+    assert_eq!(crate::value::text(&listed[0], "name"), "model");
+    let options = menu.get("arguments").and_then(Value::as_array).unwrap();
+    assert_eq!(crate::value::text(&options[0], "command"), "model");
+}

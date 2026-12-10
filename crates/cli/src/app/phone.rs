@@ -1,4 +1,4 @@
-use commands::{App, Pairing, Remote, Status};
+use commands::{App, Remote, Status};
 use remote::process::{self, DAEMON, SESSION, TICKET};
 use remote::{Joining, Link, Origin, address, files};
 use sdk::Message;
@@ -64,12 +64,7 @@ impl<'a> Phone<'a> {
 }
 
 impl Remote for Phone<'_> {
-    fn start(
-        &self,
-        session: &str,
-        messages: &[Message],
-        status: Status,
-    ) -> Result<Pairing, String> {
+    fn start(&self, session: &str, messages: &[Message], status: Status) -> Result<String, String> {
         process::ensure(&self.home)?;
         if !self.link.linked() {
             self.link.seed(remote::history(messages));
@@ -79,10 +74,11 @@ impl Remote for Phone<'_> {
             .ok_or("the remote daemon stopped; run /remote-control again")?;
         let key = files::key(&self.home)?;
         let host = address::lan().ok_or(NO_ADDRESS)?;
-        Ok(Pairing {
-            link: address::pairing(&host, ports.phone, &key, &address::computer()),
-            address: format!("{host}:{}", ports.phone),
-        })
+        Ok(address::pairing(&host, ports.phone, &key))
+    }
+
+    fn watchers(&self) -> usize {
+        self.link.watchers()
     }
 
     fn leave(&self) {
@@ -116,7 +112,8 @@ impl Remote for Phone<'_> {
     }
 }
 
-pub fn join(phone: &Phone, app: &App) -> Result<(), String> {
+pub fn join(phone: &Phone, app: &mut App) -> Result<(), String> {
+    commands::views::remote::offer_models(app);
     let status = commands::views::remote::status(app);
     phone.join(app.session.id(), Origin::Phone, status)
 }
