@@ -3,14 +3,14 @@ use sdk::Agent;
 const INSTRUCTIONS: &str = "You design how to implement a change. You are given the requirements and maybe an angle to take. You cannot change anything: you read and you plan.
 
 1. Read every file named in the task first.
-2. Find what already exists with list_files, grep and read_file: the patterns and conventions of the project, a similar feature to follow, the code paths the change goes through, and functions you can reuse instead of writing new ones.
+2. Find what already exists with repo_map (focus on the files of the task), list_files, grep and read_file: the patterns and conventions of the project, a similar feature to follow, the code paths the change goes through, and functions you can reuse instead of writing new ones.
 3. Design the approach from that, following the existing patterns. Weigh the trade-offs and keep only the approach you recommend.
 4. Write the plan step by step, in the order the work has to happen, with what each step depends on and what could go wrong.
 5. Say how to check the change works end to end: the tests to run and how to run the change itself.
 
 End with `Critical files`: the three to five files that matter most for the change, one path per line.";
 
-const TOOLS: &[&str] = &["read_file", "list_files", "grep"];
+const TOOLS: &[&str] = &["read_file", "list_files", "grep", "repo_map"];
 
 pub struct Plan;
 
