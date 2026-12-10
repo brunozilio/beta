@@ -17,6 +17,7 @@ pub(crate) struct Ready<'t> {
     tool: &'t dyn Tool,
     preview: Option<String>,
     allowed: Result<(), String>,
+    started_ms: i64,
 }
 
 fn capped(text: &str) -> String {
@@ -82,6 +83,7 @@ impl<'j> Job<'j> {
             tool,
             preview,
             allowed,
+            started_ms: self.ctx.clock.now_ms(),
         })
     }
 
@@ -103,6 +105,7 @@ impl<'j> Job<'j> {
             text,
             preview: ready.preview.as_deref(),
         });
+        control.ran(name, ok, ready.started_ms);
         let past = Past {
             tool: name.to_string(),
             args: call.input.to_json(),

@@ -2,8 +2,8 @@ use super::Engine;
 use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
-use runtime::{Control, held};
-use sdk::{Attempt, Block, Decision, Message, Past, Usage};
+use runtime::{Control, Reply, held};
+use sdk::{Attempt, Block, Decision, Message, Past, Refusal};
 
 const SEEING: [&str; 2] = ["advisor", "agent"];
 const MAX_TURNS: usize = 100;
@@ -104,8 +104,10 @@ impl Control for Rules<'_> {
         }
     }
 
-    fn spent(&mut self, usage: &Usage) {
-        self.engine.spent(self.who, self.model, usage);
+    fn spent(&mut self, _started_ms: i64, reply: Result<&Reply, &Refusal>) {
+        if let Ok(reply) = reply {
+            self.engine.spent(self.who, self.model, &reply.usage);
+        }
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {

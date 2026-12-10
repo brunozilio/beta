@@ -1,9 +1,10 @@
 use crate::ask::{Link, ask};
 use crate::batch::results;
 use crate::call::Call;
+use crate::fold::Reply;
 use sdk::{
     Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
-    StopReason, Tool, ToolCtx, ToolSpec, Turn, Usage,
+    StopReason, Tool, ToolCtx, ToolSpec, Turn,
 };
 use std::sync::Mutex;
 
@@ -22,7 +23,9 @@ pub trait Control {
 
     fn calling(&mut self, _messages: &[Message]) {}
 
-    fn spent(&mut self, _usage: &Usage) {}
+    fn spent(&mut self, _started_ms: i64, _reply: Result<&Reply, &Refusal>) {}
+
+    fn ran(&mut self, _tool: &str, _ok: bool, _started_ms: i64) {}
 }
 
 pub struct Job<'a> {
@@ -65,8 +68,10 @@ pub fn run(
             return Ok(outcome);
         }
         made += 1;
-        let reply = ask(&job.link, config, &job.turn(messages), front)?;
-        control.spent(&reply.usage);
+        let started = job.ctx.clock.now_ms();
+        let asked = ask(&job.link, config, &job.turn(messages), front);
+        control.spent(started, asked.as_ref());
+        let reply = asked?;
         outcome.input = reply.input;
         outcome.output += reply.output;
         front.show(&Show::Usage {
@@ -151,10 +156,12 @@ impl Job<'_> {
 mod tests {
     use super::{Control, Job, Outcome, run};
     use crate::ask::Link;
+    use crate::fold::Reply;
     use json::Value;
     use json::schema::{Schema, required};
     use sdk::{
-        Answer, Attempt, Block, Cache, Config, Decision, Message, Past, Tool, ToolCtx, Usage,
+        Answer, Attempt, Block, Cache, Config, Decision, Kind, Message, Past, Refusal, Tool,
+        ToolCtx, Usage,
     };
     use std::sync::Mutex;
     use testkit::{Bench, Lines, Memory, Screen, said};
@@ -194,7 +201,8 @@ mod tests {
         past: Vec<Past>,
         keep_going: Vec<String>,
         turns: Option<usize>,
-        spent: Vec<Usage>,
+        spent: Vec<Result<Usage, Kind>>,
+        ran: Vec<(String, bool)>,
     }
 
     impl Control for Rules {
@@ -225,8 +233,13 @@ mod tests {
             }
         }
 
-        fn spent(&mut self, usage: &Usage) {
-            self.spent.push(usage.clone());
+        fn spent(&mut self, _started_ms: i64, reply: Result<&Reply, &Refusal>) {
+            let usage = reply.map(|reply| reply.usage.clone());
+            self.spent.push(usage.map_err(|refusal| refusal.kind));
+        }
+
+        fn ran(&mut self, tool: &str, ok: bool, _started_ms: i64) {
+            self.ran.push((tool.to_string(), ok));
         }
     }
 
@@ -336,9 +349,34 @@ mod tests {
         assert_eq!(result_of(&messages, 2), ("HI".to_string(), false));
         assert_eq!(rules.past.len(), 1);
         assert_eq!(screen.results(), vec!["shout:true:HI"]);
-        let outputs: Vec<Option<u64>> = rules.spent.iter().map(|each| each.output).collect();
+        let output = |each: &Result<Usage, Kind>| each.as_ref().ok().and_then(|usage| usage.output);
+        let outputs: Vec<Option<u64>> = rules.spent.iter().map(output).collect();
         assert_eq!(outputs, vec![None, Some(5)]);
+        assert_eq!(rules.ran, vec![("shout".to_string(), true)]);
         assert!(bench.requests()[0].contains("shout"));
+    }
+
+    #[test]
+    fn a_refused_model_call_is_reported_before_the_run_fails() {
+        let bench = Bench::default();
+        bench.answer(400, &["bad request"]);
+        let ctx = bench.ctx();
+        let disk = Memory::default();
+        let screen = Screen::default();
+        let tool_ctx = ToolCtx {
+            root: "/work",
+            files: &disk,
+            shell: &disk,
+            front: &screen,
+            http: &bench,
+            clock: &bench,
+            random: &bench,
+        };
+        let mut rules = Rules::default();
+        let config = Mutex::new(Config::default());
+        let job = job(&ctx, &tool_ctx, "c1", Cache::Long);
+        assert!(run(&job, &config, &mut vec![said("hi")], &mut rules).is_err());
+        assert_eq!(rules.spent, vec![Err(Kind::Provider)]);
     }
 
     #[test]
