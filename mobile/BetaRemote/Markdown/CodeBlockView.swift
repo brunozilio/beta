@@ -5,25 +5,24 @@ struct CodeBlockView: View {
     let code: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !language.isEmpty {
-                Text(language)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(Theme.dim)
-                    .padding(.horizontal, 10)
-                    .padding(.top, 7)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(code)
-                    .font(Theme.code)
-                    .foregroundStyle(Theme.text)
-                    .fixedSize(horizontal: true, vertical: true)
-                    .padding(10)
-            }
+        ScrollView(.horizontal, showsIndicators: false) {
+            Text(code)
+                .font(Theme.code)
+                .foregroundStyle(Theme.foreground)
+                .fixedSize(horizontal: true, vertical: true)
+                .padding(8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.well, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.border, lineWidth: 1))
+        .background(Theme.codeBlock, in: RoundedRectangle(cornerRadius: Theme.radiusSmall))
+        .overlay(alignment: .topTrailing) {
+            if !language.isEmpty {
+                Text(language)
+                    .font(.system(size: Theme.scaled(9.5), design: .monospaced))
+                    .foregroundStyle(Theme.secondary.opacity(0.7))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+            }
+        }
         .textSelection(.enabled)
     }
 }

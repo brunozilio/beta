@@ -6,16 +6,16 @@ struct ConnectionDot: View {
     var body: some View {
         Circle()
             .fill(color)
-            .frame(width: 8, height: 8)
+            .frame(width: 6, height: 6)
             .accessibilityLabel(label)
     }
 
     private var color: Color {
         switch phase {
-        case .online: Theme.success
+        case .online: Theme.dotSuccess
         case .connecting, .reconnecting: Theme.warning
-        case .offline: Theme.dim
-        case .rejected: Theme.failure
+        case .offline: Theme.secondary.opacity(0.4)
+        case .rejected: Theme.error
         }
     }
 

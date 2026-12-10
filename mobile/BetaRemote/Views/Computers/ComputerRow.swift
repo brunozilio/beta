@@ -5,36 +5,35 @@ struct ComputerRow: View {
     let current: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Image(systemName: "laptopcomputer")
-                .font(.system(size: 20))
-                .foregroundStyle(current ? Theme.accent : Theme.dim)
-                .frame(width: 30)
-            VStack(alignment: .leading, spacing: 3) {
+                .font(.system(size: 13))
+                .foregroundStyle(current ? Theme.orange : Theme.secondary)
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(computer.name)
-                    .font(Theme.body.weight(.semibold))
-                    .foregroundStyle(Color.white)
+                    .font(.system(size: Theme.bodySize, weight: current ? .semibold : .regular))
+                    .foregroundStyle(Theme.foreground)
                     .lineLimit(1)
                 Text(computer.address)
-                    .font(.footnote.monospaced())
-                    .foregroundStyle(Theme.dim)
-                Text(lastSeen)
-                    .font(.caption)
-                    .foregroundStyle(Theme.dim)
+                    .font(Theme.mono)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
             }
-            Spacer(minLength: 0)
-            if current {
-                Image(systemName: "checkmark")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.accent)
-            }
+            Spacer(minLength: 8)
+            Text(lastSeen)
+                .font(Theme.meta)
+                .foregroundStyle(Theme.secondary)
+                .opacity(0.7)
+                .lineLimit(1)
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .contentShape(Rectangle())
     }
 
     private var lastSeen: String {
-        guard let date = computer.lastSeen else { return "Never connected" }
-        return "Last seen \(date.formatted(.relative(presentation: .named)))"
+        guard let date = computer.lastSeen else { return "Never" }
+        return date.formatted(.relative(presentation: .named))
     }
 }

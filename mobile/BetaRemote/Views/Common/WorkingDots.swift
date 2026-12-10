@@ -1,17 +1,18 @@
 import SwiftUI
 
 struct WorkingDots: View {
-    var size: CGFloat = 6
+    var size: CGFloat = 4
+    var color: Color = Theme.orange
 
     var body: some View {
         SwiftUI.TimelineView(.animation(minimumInterval: 1 / 30)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: size * 0.6) {
+            HStack(spacing: size * 0.8) {
                 ForEach(0..<3, id: \.self) { index in
                     Circle()
-                        .fill(Theme.accent)
+                        .fill(color)
                         .frame(width: size, height: size)
-                        .opacity(0.25 + 0.75 * Self.pulse(time, index))
+                        .opacity(0.3 + 0.7 * Self.pulse(time, index))
                 }
             }
         }
@@ -19,6 +20,6 @@ struct WorkingDots: View {
     }
 
     private static func pulse(_ time: TimeInterval, _ index: Int) -> Double {
-        (sin((time * 1.6 - Double(index) * 0.22) * 2 * .pi) + 1) / 2
+        (sin((time * 1.4 - Double(index) * 0.2) * 2 * .pi) + 1) / 2
     }
 }

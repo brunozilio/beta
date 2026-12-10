@@ -8,12 +8,12 @@ final class AppModel {
     private(set) var remote: RemoteModel?
     var showingComputers = false
     var pairingError: String?
+    private(set) var demoScene = DemoScene.chat
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
-        if arguments.contains("-demo-list") {
-            remote = DemoData.remote(openSession: false)
-        } else if arguments.contains("-demo") {
-            remote = DemoData.remote(openSession: true)
+        if let setup = DemoSetup.from(arguments) {
+            remote = DemoData.remote(setup)
+            demoScene = setup.scene
         } else if let computer = store.lastUsed {
             connect(to: computer)
         }
@@ -27,7 +27,7 @@ final class AppModel {
         remote?.deactivate()
         store.markUsed(computer)
         let store = store
-        let remote = RemoteModel(computer: computer, endpoint: endpoint) { store.markSeen(computer) }
+        let remote = RemoteModel(computer: computer, endpoint: endpoint) { name in store.markSeen(computer, named: name) }
         self.remote = remote
         showingComputers = false
         remote.activate()

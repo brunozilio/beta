@@ -20,8 +20,7 @@ struct MarkdownTableView: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.border, lineWidth: 1))
+            .overlay(Rectangle().strokeBorder(Theme.inputBorder, lineWidth: 1))
         }
     }
 }
@@ -32,14 +31,13 @@ private struct TableCell: View {
 
     var body: some View {
         Text(InlineMarkdown.render(text))
-            .font(isHeader ? Theme.small.weight(.semibold) : Theme.small)
-            .foregroundStyle(isHeader ? Color.white : Theme.text)
+            .font(isHeader ? Theme.bodyBold : Theme.body)
+            .foregroundStyle(Theme.foreground)
             .frame(maxWidth: 220, maxHeight: .infinity, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
             .frame(maxHeight: .infinity, alignment: .topLeading)
-            .background(isHeader ? Theme.surface : Color.clear)
-            .border(Theme.border, width: 0.5)
+            .border(Theme.inputBorder, width: 0.5)
     }
 }

@@ -13,24 +13,22 @@ struct ToolCallView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             ToolHeader(name: ToolSummary.displayName(call.name), detail: ToolSummary.detail(tool: call.name, args: call.args))
             IOBox {
                 if let diff = call.diff {
-                    DiffView(diff: diff, lineLimit: 14)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 4)
+                    DiffView(diff: diff, lineLimit: 8)
+                        .padding(.vertical, 4)
                         .contentShape(Rectangle())
                         .onTapGesture { expanded = .diff }
                 } else {
                     IORow(label: "IN", onExpand: { expanded = .input }) {
-                        MonoText(text: input, lineLimit: 6)
+                        ClippedMono(text: input)
                     }
                 }
                 if let result = call.result {
-                    IODivider()
-                    IORow(label: "OUT", onExpand: { expanded = .output }) {
-                        MonoText(text: result.text, lineLimit: 8, color: result.ok ? Theme.text : Theme.failure)
+                    IORow(label: "OUT", divided: true, shaded: true, onExpand: { expanded = .output }) {
+                        ClippedMono(text: result.text, color: result.ok ? Theme.foreground : Theme.error)
                     }
                 }
             }
@@ -38,8 +36,8 @@ struct ToolCallView: View {
         .sheet(item: $expanded) { kind in
             ExpandedSheet(title: ToolSummary.displayName(call.name)) {
                 switch kind {
-                case .input: MonoText(text: input)
-                case .output: MonoText(text: call.result?.text ?? "")
+                case .input: SheetMono(text: input)
+                case .output: SheetMono(text: call.result?.text ?? "")
                 case .diff: DiffView(diff: call.diff ?? "")
                 }
             }
@@ -56,8 +54,20 @@ struct ToolHeader: View {
     let detail: String
 
     var body: some View {
-        Text("\(Text(name).bold().foregroundStyle(Color.white))  \(Text(detail).foregroundStyle(Theme.dim))")
+        Text("\(Text(name).fontWeight(.semibold).foregroundStyle(Theme.foreground))  \(Text(detail).foregroundStyle(Theme.secondary))")
             .font(Theme.body)
             .lineLimit(2)
+    }
+}
+
+struct SheetMono: View {
+    let text: String
+    var color: Color = Theme.foreground
+
+    var body: some View {
+        Text(text.isEmpty ? "(empty)" : text)
+            .font(Theme.mono)
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

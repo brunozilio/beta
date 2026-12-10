@@ -9,37 +9,33 @@ struct TasksCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Button {
                 withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "checklist")
-                        .foregroundStyle(Theme.dim)
+                HStack(spacing: 6) {
                     Text("Tasks")
-                        .font(Theme.small.weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Theme.foreground)
                     Text("\(finished)/\(tasks.count)")
-                        .font(Theme.small)
-                        .foregroundStyle(Theme.dim)
+                        .foregroundStyle(Theme.secondary)
                     if !expanded, let current = tasks.first(where: { $0.status == .running }) {
                         Text(current.content)
-                            .font(Theme.small)
-                            .foregroundStyle(Theme.text)
+                            .foregroundStyle(Theme.secondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Theme.dim)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
                         .rotationEffect(.degrees(expanded ? 0 : -90))
                 }
+                .font(Theme.secondaryText)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if expanded {
-                ScrollingBody(maxHeight: 150) {
-                    VStack(alignment: .leading, spacing: 6) {
+                ScrollingBody(maxHeight: 120) {
+                    VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(tasks.enumerated()), id: \.offset) { _, task in
                             TaskRow(task: task)
                         }
@@ -47,10 +43,10 @@ struct TasksCard: View {
                 }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.border, lineWidth: 1))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Theme.editor, in: RoundedRectangle(cornerRadius: Theme.radiusMedium))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusMedium).strokeBorder(Theme.inputBorder, lineWidth: 0.5))
     }
 }
 
@@ -60,13 +56,14 @@ private struct TaskRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: symbol)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(task.status == .running ? Theme.accent : Theme.dim)
-                .frame(width: 14)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(task.status == .running ? Theme.orange : Theme.secondary)
+                .frame(width: 12)
             Text(task.content)
-                .font(Theme.small)
-                .strikethrough(task.status == .finished, color: Theme.dim)
-                .foregroundStyle(task.status == .finished ? Theme.dim : Theme.text)
+                .font(Theme.secondaryText)
+                .strikethrough(task.status == .finished)
+                .foregroundStyle(Theme.foreground)
+                .opacity(task.status == .finished ? 0.5 : 1)
         }
     }
 

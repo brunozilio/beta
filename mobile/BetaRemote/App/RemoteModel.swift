@@ -8,9 +8,9 @@ final class RemoteModel {
     private(set) var state = RemoteState()
     private(set) var phase: Connection.Phase
     @ObservationIgnored private let connection: Connection?
-    @ObservationIgnored private let onSeen: @MainActor () -> Void
+    @ObservationIgnored private let onSeen: @MainActor (String?) -> Void
 
-    init(computer: Computer, endpoint: URL, onSeen: @escaping @MainActor () -> Void) {
+    init(computer: Computer, endpoint: URL, onSeen: @escaping @MainActor (String?) -> Void) {
         self.computer = computer
         self.onSeen = onSeen
         phase = .connecting
@@ -25,10 +25,12 @@ final class RemoteModel {
         self.state = state
         phase = .online
         connection = nil
-        onSeen = {}
+        onSeen = { _ in }
     }
 
     var timeline: Timeline { state.timeline }
+
+    var computerName: String { state.computerName ?? computer.name }
 
     func activate() {
         connection?.resume()
@@ -75,6 +77,20 @@ final class RemoteModel {
         }
     }
 
+    func reply(to panel: Panel, with choice: String?) {
+        if deliver(.reply(id: panel.id, choices: choice.map { [$0] } ?? [])) {
+            state.settle(panel.id)
+        }
+    }
+
+    func choose(mode: String) {
+        _ = deliver(.mode(mode))
+    }
+
+    func dismissNote() {
+        state.dismissNote()
+    }
+
     func interrupt() {
         _ = deliver(.interrupt)
     }
@@ -102,12 +118,15 @@ final class RemoteModel {
         if let followUp = state.apply(message, at: .now) {
             _ = connection?.send(followUp)
         }
+        if case .sessions(let list) = message, let name = list.computer {
+            onSeen(name)
+        }
     }
 
     private func change(to phase: Connection.Phase) {
         self.phase = phase
         guard phase == .online else { return }
-        onSeen()
+        onSeen(state.computerName)
         if state.notice == .offline {
             state.notice = nil
         }

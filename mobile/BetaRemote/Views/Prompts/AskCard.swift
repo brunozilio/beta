@@ -9,9 +9,12 @@ struct AskCard: View {
     var body: some View {
         PromptCard {
             ScrollingBody(maxHeight: maxBodyHeight) {
-                VStack(alignment: .leading, spacing: 12) {
-                    MarkdownView(source: question.text)
-                    VStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(InlineMarkdown.render(question.text, size: Theme.bodySize * 1.05))
+                        .font(.system(size: Theme.bodySize * 1.05, weight: .bold))
+                        .foregroundStyle(Theme.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 6) {
                         ForEach(question.choices, id: \.label) { choice in
                             ChoiceRow(choice: choice, multi: question.multi, selected: selected.contains(choice.label)) {
                                 choose(choice.label)
@@ -20,16 +23,17 @@ struct AskCard: View {
                     }
                 }
             }
-            HStack(spacing: 8) {
-                PromptButton(title: "Dismiss", style: .secondary) { onReply(nil) }
+            VStack(spacing: 4) {
                 if question.multi {
-                    PromptButton(title: "Send", style: .primary) {
-                        onReply(question.choices.map(\.label).filter(selected.contains))
+                    PromptOption(number: nil, title: selected.isEmpty ? "Pick at least one" : "Send", focused: !selected.isEmpty) {
+                        if !selected.isEmpty {
+                            onReply(question.choices.map(\.label).filter(selected.contains))
+                        }
                     }
-                    .disabled(selected.isEmpty)
-                    .opacity(selected.isEmpty ? 0.5 : 1)
                 }
+                PromptOption(number: nil, title: "Dismiss") { onReply(nil) }
             }
+            .padding(.top, 8)
         }
     }
 
@@ -54,28 +58,28 @@ private struct ChoiceRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
                 if multi {
                     Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(selected ? Theme.accent : Theme.dim)
-                        .font(.system(size: 17))
+                        .font(.system(size: 14))
+                        .foregroundStyle(selected ? Theme.activeBorder : Theme.secondary)
                 }
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(choice.label)
-                        .font(Theme.body.weight(.medium))
-                        .foregroundStyle(Color.white)
+                        .font(.system(size: Theme.bodySize, weight: .medium))
+                        .foregroundStyle(Theme.foreground)
                     if let hint = choice.hint, !hint.isEmpty {
                         Text(hint)
-                            .font(Theme.small)
-                            .foregroundStyle(Theme.dim)
+                            .font(Theme.secondaryText)
+                            .foregroundStyle(Theme.secondary)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .padding(10)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Theme.accent : Theme.cardBorder, lineWidth: 1))
+            .padding(8)
+            .background(selected ? Theme.listHover : Theme.editor, in: RoundedRectangle(cornerRadius: Theme.radiusSmall))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusSmall).strokeBorder(selected ? Theme.activeBorder : Theme.inputBorder, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

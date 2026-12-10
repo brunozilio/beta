@@ -5,7 +5,7 @@ struct AgentTranscript: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            MonoText(text: "> \(run.prompt)", color: Theme.dim)
+            SheetMono(text: "> \(run.prompt)", color: Theme.secondary)
             ForEach(Array(run.entries.enumerated()), id: \.offset) { _, entry in
                 row(entry)
             }
@@ -17,16 +17,17 @@ struct AgentTranscript: View {
         switch entry {
         case .step(let step):
             HStack(alignment: .top, spacing: 6) {
-                Circle().fill(Theme.success).frame(width: 6, height: 6).padding(.top, 6)
-                MonoText(text: step)
+                Circle().fill(Theme.dotSuccess).frame(width: 6, height: 6).padding(.top, 4)
+                SheetMono(text: step)
             }
         case .text(let text):
             Text(text)
                 .font(Theme.body)
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.foreground)
+                .lineSpacing(Theme.lineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
         case .result(let ok, let text):
-            MonoText(text: text, lineLimit: 6, color: ok ? Theme.dim : Theme.failure)
+            ClippedMono(text: text, color: ok ? Theme.secondary : Theme.error, lines: 6)
                 .padding(.leading, 12)
         }
     }

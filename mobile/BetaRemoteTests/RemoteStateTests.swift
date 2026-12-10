@@ -68,6 +68,6 @@ final class RemoteStateTests: XCTestCase {
     }
 
     private func summary(_ id: String) -> SessionSummary {
-        SessionSummary(id: id, title: "", workspace: "/w", model: "m", busy: false, origin: "phone")
+        SessionSummary(id: id, title: "", workspace: "/w", model: "m", state: .idle, origin: "phone")
     }
 }

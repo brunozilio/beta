@@ -6,14 +6,37 @@ struct Timeline: Equatable, Sendable {
     private(set) var tasks: [TaskEntry] = []
     private(set) var prompts: [Prompt] = []
     private(set) var busy = false
+    private(set) var menu = SlashMenu()
+    private(set) var modes: [String] = []
+    private(set) var queue: [String] = []
+    private(set) var note: Panel?
     private(set) var revision = 0
     private var nextID = 0
+
+    var runningAgents: Int {
+        guard busy else { return 0 }
+        return items.filter(\.isRunningAgent).count
+    }
+
+    var agents: Int {
+        items.filter(\.isAgent).count
+    }
+
+    var changes: DiffCount {
+        items.reduce(into: DiffCount()) { total, item in
+            guard case .call(let call) = item.body, let diff = call.diff else { return }
+            total.add(DiffCount(diff: diff))
+        }
+    }
 
     mutating func apply(_ message: SessionMessage, at date: Date) {
         revision += 1
         switch message {
         case .hello(let hello):
             info = hello.info
+            menu = hello.menu
+            modes = hello.modes
+            queue = hello.queue
             items = []
             tasks = []
             prompts = []
@@ -25,8 +48,11 @@ struct Timeline: Equatable, Sendable {
         case .busy(let value):
             setBusy(value, at: date)
         case .status(let status):
+            announce(from: info.mode, to: status.mode, at: date) { "Switched to \(ModeName.display($0))" }
+            announce(from: info.model, to: status.model, at: date) { "Switched to \($0)" }
             info.title = status.title ?? info.title
             info.model = status.model ?? info.model
+            info.effort = status.effort ?? info.effort
             info.mode = status.mode ?? info.mode
             info.context = status.context ?? info.context
         case .approve(let approval):
@@ -35,6 +61,16 @@ struct Timeline: Equatable, Sendable {
             enqueue(.question(question))
         case .settled(let id):
             settle(id)
+        case .menu(let value):
+            menu = value
+        case .panel(let panel):
+            if panel.isNote {
+                note = panel
+            } else {
+                enqueue(.panel(panel))
+            }
+        case .queue(let items):
+            queue = items
         }
     }
 
@@ -43,10 +79,19 @@ struct Timeline: Equatable, Sendable {
         revision += 1
     }
 
+    mutating func dismissNote() {
+        note = nil
+    }
+
+    private mutating func announce(from old: String, to new: String?, at date: Date, _ text: (String) -> String) {
+        guard let new, !new.isEmpty, !old.isEmpty, new != old else { return }
+        append(.divider(text(new)), at: date)
+    }
+
     private mutating func apply(_ event: Event, at date: Date) {
         switch event {
-        case .user(let text):
-            append(.user(text), at: date)
+        case .user(let text, let files):
+            append(.user(text, files: files), at: date)
         case .text(let piece):
             if case .text(let current) = items.last?.body {
                 items[items.count - 1].body = .text(current + piece)

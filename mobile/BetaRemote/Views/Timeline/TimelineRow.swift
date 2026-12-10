@@ -2,69 +2,47 @@ import SwiftUI
 
 struct TimelineRow: View {
     let item: Item
-    let previous: Item?
-    let next: Item?
+    let stamped: Bool
     let live: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if showsTime {
-                Text(item.date.formatted(date: .omitted, time: .shortened))
-                    .font(.caption2)
-                    .foregroundStyle(Theme.dim)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 10)
+        VStack(alignment: .leading, spacing: 0) {
+            if stamped && item.isStep {
+                Stamp(date: item.date)
+                    .padding(.top, 6)
             }
             content
-        }
-    }
-
-    private var showsTime: Bool {
-        if case .user = item.body { return true }
-        return item.isStep && !(previous?.isStep ?? false) && !isAfterNote
-    }
-
-    private var isAfterNote: Bool {
-        switch previous?.body {
-        case .note, .error: true
-        default: false
         }
     }
 
     @ViewBuilder
     private var content: some View {
         switch item.body {
-        case .user(let text):
-            UserMessageView(text: text)
-                .padding(.vertical, 6)
+        case .user(let text, let files):
+            UserMessageView(text: text, files: files)
+                .padding(.vertical, 4)
         case .note(let text):
             NoteView(text: text)
-        case .text(let text):
-            step(Theme.dim) { AssistantTextView(text: text) }
-        case .thinking(let thought):
-            step(Theme.dim) { ThinkingView(thought: thought) }
-        case .call(let call):
-            step(color(ok: call.result?.ok), pulsing: running(call.result == nil)) { ToolCallView(call: call) }
-        case .agent(let run):
-            step(color(ok: run.outcome?.ok), pulsing: running(run.outcome == nil)) { AgentView(run: run, running: running(run.outcome == nil)) }
         case .error(let text):
-            ErrorNoteView(text: text)
+            NoteView(text: text, color: Theme.error)
+        case .divider(let text):
+            SwitchDivider(text: text)
+        case .text(let text):
+            StepRow(dot: .text) { AssistantTextView(text: text) }
+        case .thinking(let thought):
+            StepRow(dot: .text) { ThinkingView(thought: thought) }
+        case .call(let call):
+            StepRow(dot: state(ok: call.result?.ok)) { ToolCallView(call: call) }
+        case .agent(let run):
+            StepRow(dot: state(ok: run.outcome?.ok)) { AgentView(run: run, running: live && run.outcome == nil) }
         }
     }
 
-    private func step<Content: View>(_ bullet: Color, pulsing: Bool = false, @ViewBuilder content: () -> Content) -> some View {
-        StepRow(bullet: bullet, pulsing: pulsing, lineAbove: previous?.isStep ?? false, lineBelow: next?.isStep ?? false, content: content)
-    }
-
-    private func running(_ unfinished: Bool) -> Bool {
-        unfinished && live
-    }
-
-    private func color(ok: Bool?) -> Color {
+    private func state(ok: Bool?) -> StepDot {
         switch ok {
-        case .some(true): Theme.success
-        case .some(false): Theme.failure
-        case .none: Theme.dim
+        case .some(true): .success
+        case .some(false): .failure
+        case .none: live ? .progress : .text
         }
     }
 }

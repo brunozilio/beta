@@ -6,25 +6,26 @@ struct ConnectionBanner: View {
 
     var body: some View {
         if let message {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 if phase == .connecting || phase == .reconnecting {
-                    ProgressView().controlSize(.mini).tint(Theme.dim)
+                    ProgressView().controlSize(.mini).tint(Theme.secondary)
                 }
                 Text(message)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(phase == .rejected ? Theme.failure : Theme.text)
+                    .font(Theme.meta)
+                    .foregroundStyle(phase == .rejected ? Theme.error : Theme.secondary)
+                    .lineLimit(2)
                 Spacer(minLength: 0)
                 if phase == .offline || phase == .rejected {
                     Button("Retry", action: onRetry)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
+                        .font(Theme.meta.weight(.medium))
+                        .foregroundStyle(Theme.link)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(Theme.raised)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 24)
+            .background(Theme.editor)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Theme.border).frame(height: 1)
+                Rectangle().fill(Theme.line).frame(height: 0.5)
             }
         }
     }

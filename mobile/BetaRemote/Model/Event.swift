@@ -12,7 +12,7 @@ struct TaskEntry: Decodable, Equatable, Sendable {
 }
 
 enum Event: Equatable, Sendable {
-    case user(String)
+    case user(String, files: [String] = [])
     case text(String)
     case thinking(String)
     case call(id: Int, name: String, args: JSONValue, preview: String?)
@@ -30,7 +30,7 @@ enum Event: Equatable, Sendable {
 
 extension Event: Decodable {
     private enum Key: String, CodingKey {
-        case kind, text, id, name, args, preview, ok, tasks, agent, label, prompt, step, tokens
+        case kind, text, id, name, args, preview, ok, tasks, agent, label, prompt, step, tokens, files
     }
 
     init(from decoder: Decoder) throws {
@@ -42,7 +42,7 @@ extension Event: Decodable {
         }
         switch try container.decode(String.self, forKey: .kind) {
         case "user":
-            self = .user(try text())
+            self = .user(try text(), files: try container.decodeIfPresent([String].self, forKey: .files) ?? [])
         case "text":
             self = .text(try text())
         case "thinking":
