@@ -3,6 +3,7 @@ mod ask_user;
 mod bash;
 pub mod connector;
 mod edit_file;
+pub mod grant;
 mod grep;
 mod list_files;
 mod mcp;

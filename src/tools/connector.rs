@@ -1,4 +1,5 @@
 use super::args;
+use super::grant::{self, Grant};
 use super::mcp::{self, Conn};
 use encoding::hmac::hmac_sha256;
 use json::Value;
@@ -67,6 +68,9 @@ pub struct Service {
     pub about: String,
     pub headers: Result<Vec<(String, String)>, String>,
     pub keys: Option<Keys>,
+    pub signs_in: bool,
+    pub grant: Option<Grant>,
+    pub store: String,
 }
 
 fn field<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -104,7 +108,7 @@ fn headers(
         };
         extra.push((name.clone(), sent));
     }
-    if field(value, "scheme") == "veracode" {
+    if field(value, "scheme") == "veracode" || field(value, "auth") == "grant" {
         return Ok(extra);
     }
     let Some(token) = read("token")? else {
@@ -220,6 +224,9 @@ pub fn service(
         about: field(value, "about").to_string(),
         headers: headers(value, variable).and_then(|found| keys(value, variable).map(|_| found)),
         keys: keys(value, variable).ok().flatten(),
+        signs_in: field(value, "auth") == "grant",
+        grant: None,
+        store: String::new(),
     })
 }
 
@@ -238,7 +245,15 @@ pub fn load(
         Some(Value::Array(listed)) => listed,
         Some(_) => return Err(format!("{path}: `connectors` must be a list")),
     };
-    let services = listed.iter().map(|each| service(each, variable));
+    let store = grant::store(path);
+    let services = listed.iter().map(|each| {
+        let mut service = service(each, variable)?;
+        if service.signs_in {
+            service.grant = grant::of(files, &store, &service.name)?;
+            service.store = store.clone();
+        }
+        Ok(service)
+    });
     services
         .collect::<Result<Vec<Service>, String>>()
         .map_err(|error| format!("{path}: {error}"))
@@ -282,6 +297,24 @@ fn found(services: &Shared, name: &str, kind: Kind) -> Result<Service, String> {
         true => Ok(service.clone()),
         false => Err(format!("{name} does not take this call; {other}")),
     }
+}
+
+fn current(ctx: &ToolCtx, services: &Shared, name: &str, kind: Kind) -> Result<Service, String> {
+    let mut service = found(services, name, kind)?;
+    let now = ctx.clock.now_ms();
+    let Some(held) = service.grant.clone().filter(|held| grant::stale(held, now)) else {
+        return Ok(service);
+    };
+    let fresh = grant::renewed(ctx.http, &held, now).map_err(|why| {
+        format!("the sign-in of {name} ended ({why}); the person connects it again with /connector")
+    })?;
+    grant::keep(ctx.files, &service.store, name, Some(&fresh))?;
+    service.grant = Some(fresh);
+    let mut all = services.borrow_mut();
+    if let Some(kept) = all.iter_mut().find(|each| each.name == name) {
+        *kept = service.clone();
+    }
+    Ok(service)
 }
 
 pub fn offered(http: &dyn Http, service: &Service) -> Result<Vec<Value>, String> {
@@ -333,6 +366,21 @@ fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, Stri
         .headers
         .clone()
         .map_err(|why| format!("{} cannot be reached: {why}", service.name))?;
+    match (&service.grant, service.signs_in) {
+        (Some(grant), true) => {
+            headers.push((
+                "Authorization".to_string(),
+                format!("Bearer {}", grant.access),
+            ));
+        }
+        (None, true) => {
+            return Err(format!(
+                "{} is not signed in; the person connects it again with /connector",
+                service.name
+            ));
+        }
+        _ => {}
+    }
     for (name, value) in extra {
         if !headers
             .iter()
@@ -396,7 +444,7 @@ impl Tool for ConnectorGet {
         if name.is_empty() {
             return Ok(listing(&self.services.borrow()));
         }
-        if let Ok(server) = found(&self.services, name, Kind::Mcp) {
+        if let Ok(server) = current(ctx, &self.services, name, Kind::Mcp) {
             let tools = offered(ctx.http, &server)?;
             let lines: Vec<String> = tools.iter().map(mcp::described).collect();
             return Ok(clip(&format!(
@@ -404,7 +452,7 @@ impl Tool for ConnectorGet {
                 lines.join("\n")
             )));
         }
-        let service = found(&self.services, name, Kind::Rest)?;
+        let service = current(ctx, &self.services, name, Kind::Rest)?;
         let url = address(&service, args::filled(input, "path")?)?;
         let accept = [("Accept", "application/json")];
         let headers = sealed(&Wire::of(ctx), &service, ("GET", &url), &accept)?;
@@ -442,7 +490,12 @@ impl Tool for ConnectorPost {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let service = found(&self.services, args::filled(input, "service")?, Kind::Rest)?;
+        let service = current(
+            ctx,
+            &self.services,
+            args::filled(input, "service")?,
+            Kind::Rest,
+        )?;
         let url = address(&service, args::filled(input, "path")?)?;
         let body = args::filled(input, "body")?;
         json::parse(body).map_err(|error| format!("body is not valid JSON: {error}"))?;
@@ -483,7 +536,12 @@ impl Tool for ConnectorCall {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let service = found(&self.services, args::filled(input, "service")?, Kind::Mcp)?;
+        let service = current(
+            ctx,
+            &self.services,
+            args::filled(input, "service")?,
+            Kind::Mcp,
+        )?;
         let tool = args::filled(input, "tool")?;
         let arguments = match field(input, "arguments") {
             "" => Value::Object(Vec::new()),
@@ -805,5 +863,45 @@ mod tests {
                 .unwrap_err()
                 .contains("NOPE")
         );
+    }
+
+    #[test]
+    fn a_signed_in_service_sends_its_token_renews_it_when_it_ends_and_keeps_the_new_one() {
+        let config = r#"{"connectors":[{"name":"docs","kind":"mcp","url":"https://mcp.test/mcp","auth":"grant"}]}"#;
+        let rig = Rig::new().with_file("/home/config.json", config);
+        let missing = load(&rig.files, "/home/config.json", &variable).unwrap();
+        let tools_without = tools(&Rc::new(RefCell::new(missing)));
+        let list = args(r#"{"service":"docs"}"#);
+        let error = tools_without[0].run(&rig.ctx(), &list).unwrap_err();
+        assert!(error.contains("/connector") && rig.http.calls.lock().unwrap().is_empty());
+        let held = Grant {
+            access: "old".to_string(),
+            refresh: "again".to_string(),
+            expires_ms: 1,
+            token_url: "https://as.test/token".to_string(),
+            client_id: "c1".to_string(),
+            client_secret: String::new(),
+        };
+        grant::keep(&rig.files, "/home/grants.json", "docs", Some(&held)).unwrap();
+        let rig = rig
+            .http_says(200, r#"{"access_token":"new","expires_in":3600}"#)
+            .http_says(200, READY)
+            .http_says(202, "")
+            .http_says(200, r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}"#);
+        let services = load(&rig.files, "/home/config.json", &variable).unwrap();
+        tools(&Rc::new(RefCell::new(services)))[0]
+            .run(&rig.ctx(), &list)
+            .unwrap();
+        let calls = rig.http.calls.lock().unwrap();
+        assert_eq!(calls[0].0, "https://as.test/token");
+        assert!(
+            calls[1]
+                .1
+                .contains(&("Authorization".into(), "Bearer new".into()))
+        );
+        let kept = grant::of(&rig.files, "/home/grants.json", "docs")
+            .unwrap()
+            .unwrap();
+        assert_eq!(kept.access, "new");
     }
 }
