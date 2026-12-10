@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::console::Tone;
 use crate::slash::BACK;
+use crate::views::panel;
 use builtin::tools::state;
 use sdk::ports::Job;
 use sys::ansi::strip;
@@ -32,7 +33,7 @@ fn label(job: &Job) -> String {
 pub fn handle(app: &mut App) -> Result<(), String> {
     let jobs = app.host.shell.jobs();
     if jobs.is_empty() {
-        return app.console.notice(NONE);
+        return panel::show(app, TITLE, &[NONE]);
     }
     let names: Vec<String> = jobs.iter().map(label).collect();
     if !app.interactive {
@@ -59,7 +60,7 @@ fn manage(app: &mut App, job: &Job) -> Result<(), String> {
         Some(SHOW) => show(app, job),
         Some(STOP) => {
             app.host.shell.stop(&job.id)?;
-            app.console.notice(&format!("Stopped {}.", job.id))
+            app.console.brief(&format!("Stopped {}.", job.id))
         }
         _ => Ok(()),
     }
@@ -70,12 +71,16 @@ fn show(app: &App, job: &Job) -> Result<(), String> {
     let dim = |line: &str| app.console.tone(Tone::Dim, line);
     let lines: Vec<&str> = log.lines().collect();
     let tail = lines.get(lines.len().saturating_sub(LOG_LINES)..);
-    let mut shown = vec![label(job)];
-    shown.extend(tail.unwrap_or_default().iter().map(|line| dim(line)));
-    if shown.len() == 1 {
+    let mut shown: Vec<String> = tail
+        .unwrap_or_default()
+        .iter()
+        .map(|line| dim(line))
+        .collect();
+    if shown.is_empty() {
         shown.push(dim("(no output yet)"));
     }
-    app.console.notice(&shown.join("\n"))
+    let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
+    panel::show(app, &label(job), &shown)
 }
 
 #[cfg(test)]

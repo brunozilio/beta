@@ -54,7 +54,7 @@ impl<'a> App<'a> {
         } else {
             NOTHING_TO_COMPACT
         };
-        self.console.notice(said)
+        self.console.brief(said)
     }
 
     pub fn wake(&mut self) -> Result<(), String> {

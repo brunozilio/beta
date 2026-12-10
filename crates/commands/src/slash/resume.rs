@@ -1,6 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::console::Entry;
+use crate::views::panel;
 
 pub struct Resume;
 
@@ -39,6 +40,7 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
         let picked = app.console.pick("Resume a conversation", &labels)?;
         match picked.and_then(|at| sessions.get(at)) {
             Some(found) => found.id.clone(),
+            None if app.interactive => return Ok(()),
             None => {
                 return app
                     .console
@@ -50,14 +52,12 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
     };
     app.session.resume(&id)?;
     let count = app.session.messages().len();
-    app.console.notice(&format!(
-        "Resumed {id}: {count} messages are back in context."
-    ))?;
+    let resumed = format!("Resumed {id}: {count} messages are back in context.");
     if !app.interactive {
-        return Ok(());
+        return app.console.notice(&resumed);
     }
     match app.session.recap() {
-        Ok(said) => app.console.notice(&format!("Recap · {said}")),
-        Err(_) => Ok(()),
+        Ok(said) => panel::show(app, &resumed, &[&said]),
+        Err(_) => app.console.brief(&resumed),
     }
 }

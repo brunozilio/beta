@@ -2,7 +2,7 @@ pub(crate) mod browser;
 pub mod connectors;
 pub(crate) mod lsp;
 pub(crate) mod models;
-mod panel;
+pub(crate) mod panel;
 pub(crate) mod providers;
 pub mod remote;
 pub(crate) mod status;

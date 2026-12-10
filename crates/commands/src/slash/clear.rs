@@ -16,6 +16,6 @@ impl Command for Clear {
         app.session.clear();
         app.console.clear()?;
         app.menus(&[]);
-        app.console.notice("Started a new conversation.")
+        app.console.brief("Started a new conversation.")
     }
 }

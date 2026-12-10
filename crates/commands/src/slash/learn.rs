@@ -2,7 +2,9 @@ use super::Command;
 use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
+use crate::views::panel;
 
+const TITLE: &str = "Learn";
 const NOTHING: &str =
     "There is nothing to learn about yet. Turn on /insights to be told when something matters.";
 
@@ -27,13 +29,14 @@ impl Command for Learn {
                 Some(learn) => app
                     .console
                     .brief(&format!("It will not come up again: {learn}")),
-                None => app.console.notice(NOTHING),
+                None => panel::show(app, TITLE, &[NOTHING]),
             };
         }
         let Some(insight) = app.session.last_insight() else {
-            return app.console.notice(NOTHING);
+            return panel::show(app, TITLE, &[NOTHING]);
         };
-        let shown = format!("{} · {}\n\n{}", insight.tag, insight.learn, insight.explain);
-        app.console.print(&shown)
+        let title = format!("{} · {}", insight.tag, insight.learn);
+        let lines: Vec<&str> = insight.explain.lines().collect();
+        panel::show(app, &title, &lines)
     }
 }

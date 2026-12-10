@@ -3,6 +3,13 @@ use crate::slash::BACK;
 
 const DISCONNECT: &str = "Disconnect";
 
+pub fn show(app: &App, title: &str, body: &[&str]) -> Result<(), String> {
+    if !app.interactive {
+        return app.console.notice(&body.join("\n"));
+    }
+    app.console.choose(title, body, &[BACK]).map(drop)
+}
+
 pub fn disconnect(app: &App, title: &str, fields: &[(&str, String)]) -> Result<bool, String> {
     let picked = app.console.fields(title, fields, &[DISCONNECT, BACK])?;
     Ok(picked == Some(0))

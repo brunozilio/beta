@@ -57,10 +57,6 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         Screen::notice(self, text)
     }
 
-    fn notice_for_now(&self, text: &str) -> Result<(), String> {
-        Screen::notice_for_now(self, text)
-    }
-
     fn brief(&self, text: &str) -> Result<(), String> {
         Screen::brief(self, text)
     }
