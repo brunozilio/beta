@@ -61,7 +61,7 @@ const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflo
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
 const TEST_ONLY_FOLDER: &str = "crates/testkit/";
-const OVERSIZED: [&str; 18] = [
+const OVERSIZED: [&str; 17] = [
     "crates/llm/src/antigravity.rs",
     "crates/llm/src/chatgpt.rs",
     "crates/llm/src/claude.rs",
@@ -75,7 +75,6 @@ const OVERSIZED: [&str; 18] = [
     "crates/ui/src/terminal/draw.rs",
     "crates/ui/src/terminal/input.rs",
     "crates/ui/src/terminal/mod.rs",
-    "crates/ui/src/theme.rs",
     "src/app.rs",
     "src/connectors.rs",
     "src/mock.rs",
