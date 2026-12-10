@@ -1,14 +1,16 @@
+mod page;
+mod visit;
+
+use page::respond;
 use sdk::ports::{self, Arrival, Listening};
-use std::io::{ErrorKind, Read, Write};
+use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
+use visit::{judge, parse, read_head, value_of};
 
-const HEAD_LIMIT: usize = 8192;
-const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(20);
-const STATE_REFUSED: &str = "the state does not match this sign-in; start the sign-in again";
 
 pub struct Callback {
     wait: Duration,
@@ -19,13 +21,6 @@ pub struct Callback {
 struct Inner {
     listeners: Vec<(TcpListener, String)>,
     answers: Vec<Option<(TcpStream, String)>>,
-}
-
-struct Visit {
-    method: String,
-    path: String,
-    query: String,
-    host: String,
 }
 
 impl Callback {
@@ -41,104 +36,6 @@ impl Callback {
             .lock()
             .map_err(|_| "the callback listener broke; restart the sign-in".to_string())
     }
-}
-
-fn decode(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while at < bytes.len() {
-        let hex = bytes
-            .get(at + 1..at + 3)
-            .and_then(|pair| std::str::from_utf8(pair).ok())
-            .and_then(|pair| u8::from_str_radix(pair, 16).ok());
-        match (bytes[at], hex) {
-            (b'%', Some(byte)) => {
-                out.push(byte);
-                at += 3;
-            }
-            (b'+', _) => {
-                out.push(b' ');
-                at += 1;
-            }
-            (byte, _) => {
-                out.push(byte);
-                at += 1;
-            }
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-fn value_of(query: &str, name: &str) -> Option<String> {
-    query
-        .split('&')
-        .filter_map(|pair| pair.split_once('='))
-        .find(|(key, _)| decode(key) == name)
-        .map(|(_, value)| decode(value))
-}
-
-fn read_head(stream: &mut TcpStream) -> Option<String> {
-    stream.set_nonblocking(false).ok()?;
-    stream.set_read_timeout(Some(READ_TIMEOUT)).ok()?;
-    let mut data = Vec::new();
-    let mut byte = [0u8; 1];
-    while !data.ends_with(b"\r\n\r\n") && data.len() < HEAD_LIMIT {
-        stream.read_exact(&mut byte).ok()?;
-        data.push(byte[0]);
-    }
-    data.ends_with(b"\r\n\r\n")
-        .then(|| String::from_utf8_lossy(&data).into_owned())
-}
-
-fn parse(head: &str) -> Option<Visit> {
-    let mut lines = head.split("\r\n");
-    let mut first = lines.next()?.split(' ');
-    let (method, target) = (first.next()?, first.next()?);
-    let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let host = lines
-        .filter_map(|line| line.split_once(':'))
-        .find(|(name, _)| name.eq_ignore_ascii_case("host"))
-        .map(|(_, value)| value.trim().to_string())
-        .unwrap_or_default();
-    Some(Visit {
-        method: method.to_string(),
-        path: path.to_string(),
-        query: query.to_string(),
-        host,
-    })
-}
-
-fn loopback(host: &str) -> bool {
-    let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
-    ["localhost", "127.0.0.1", "[::1]"].contains(&name)
-}
-
-fn escape(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            '&' => "&amp;".to_string(),
-            '<' => "&lt;".to_string(),
-            '>' => "&gt;".to_string(),
-            '"' => "&quot;".to_string(),
-            '\'' => "&#39;".to_string(),
-            other if other.is_control() => " ".to_string(),
-            other => other.to_string(),
-        })
-        .collect()
-}
-
-fn respond(stream: &mut TcpStream, status: &str, extra: &str, text: &str) {
-    let body = format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>Sign-in</title><p>{}</p>",
-        escape(text)
-    );
-    let reply = format!(
-        "HTTP/1.1 {status}\r\n{extra}content-type: text/html; charset=utf-8\r\ncontent-length: {}\r\ncache-control: no-store\r\nconnection: close\r\n\r\n{body}",
-        body.len()
-    );
-    let _ = stream.write_all(reply.as_bytes());
-    let _ = stream.flush();
 }
 
 fn accept(listener: &TcpListener, deadline: Instant) -> Result<TcpStream, String> {
@@ -160,26 +57,6 @@ fn accept(listener: &TcpListener, deadline: Instant) -> Result<TcpStream, String
                 ));
             }
         }
-    }
-}
-
-fn judge(
-    visit: &Visit,
-    path: &str,
-    state: &str,
-    others: &[&str],
-) -> Result<(), (&'static str, &'static str)> {
-    if visit.method != "GET" || visit.path != path {
-        return Err(("404 Not Found", "Not found."));
-    }
-    if !loopback(&visit.host) {
-        return Err(("400 Bad Request", "Use the address the sign-in gave you."));
-    }
-    let given = value_of(&visit.query, "state").unwrap_or_default();
-    if !given.is_empty() && (given == state || others.contains(&given.as_str())) {
-        Ok(())
-    } else {
-        Err(("400 Bad Request", STATE_REFUSED))
     }
 }
 
@@ -327,6 +204,7 @@ impl ports::Callback for Callback {
 mod tests {
     use super::*;
     use ports::Callback as _;
+    use std::io::{Read, Write};
 
     fn callback() -> Callback {
         Callback::new(Duration::from_secs(5))
