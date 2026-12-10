@@ -129,6 +129,10 @@ impl Mail<'_> {
         self.files.write(&path, &body.to_json())
     }
 
+    pub fn waiting(&self, id: &str) -> bool {
+        valid(id) && !self.json_files(&self.inbox(id)).is_empty()
+    }
+
     pub fn take(&self, id: &str) -> Vec<Letter> {
         if !valid(id) {
             return Vec::new();
@@ -208,9 +212,11 @@ mod tests {
             home: "/home",
         };
         mail.present("200-bbbbbb", "/work/b", 0).unwrap();
+        assert!(!mail.waiting("200-bbbbbb"));
         mail.send(&letter("hello"), "200-bbbbbb", "1-x").unwrap();
+        assert!(mail.waiting("200-bbbbbb"));
         assert_eq!(mail.take("200-bbbbbb"), vec![letter("hello")]);
-        assert!(mail.take("200-bbbbbb").is_empty());
+        assert!(mail.take("200-bbbbbb").is_empty() && !mail.waiting("200-bbbbbb"));
     }
 
     #[test]

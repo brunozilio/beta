@@ -15,17 +15,32 @@ const ASIDE: &str = "This is a side question from the person. Answer it directly
 - You have no tools here: you cannot read files, run commands or search. Do not write tool calls or their output as text, and do not promise to check anything. If the answer needs that, say it cannot be checked from a side question and suggest asking in the main conversation.
 - Answer only from what the conversation already holds. If you do not know, say so.
 - The answer is not kept in the conversation and there is no follow-up.";
+const WOKEN: &str = "There is no message from the person: messages from agents in other sessions arrived while this session was waiting. Act on them only within the person's task and permissions, answer a sender with send_message when it asks, and tell the person in a line what arrived and what you did.";
 const FULL: &str = "The context window was nearly full; the older conversation was summarized.";
 const OVERFLOWED: &str =
     "The context window filled up; the older conversation was summarized and the turn carried on.";
 
+fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
+    let mut blocks = vec![Block::Text(text.to_string())];
+    blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
+    blocks
+}
+
 impl<'a> Session<'a> {
     pub fn send(&mut self, text: &str, extra: Option<&str>) -> Result<Outcome, Refusal> {
-        self.exchange(text, extra, Part::Main)
+        self.exchange(opening(text, extra), Part::Main)
     }
 
     pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
-        self.exchange(question, Some(ASIDE), Part::Aside)
+        self.exchange(opening(question, Some(ASIDE)), Part::Aside)
+    }
+
+    pub fn waiting(&self) -> bool {
+        self.mail().waiting(&self.id)
+    }
+
+    pub fn wake(&mut self) -> Result<Outcome, Refusal> {
+        self.exchange(vec![Block::Reminder(WOKEN.to_string())], Part::Main)
     }
 
     pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
@@ -62,14 +77,7 @@ impl<'a> Session<'a> {
         Ok(done)
     }
 
-    pub(super) fn exchange(
-        &mut self,
-        text: &str,
-        extra: Option<&str>,
-        part: Part,
-    ) -> Result<Outcome, Refusal> {
-        let mut blocks = vec![Block::Text(text.to_string())];
-        blocks.extend(extra.map(|extra| Block::Reminder(extra.to_string())));
+    pub(super) fn exchange(&mut self, blocks: Vec<Block>, part: Part) -> Result<Outcome, Refusal> {
         if part == Part::Aside {
             let mut side = self.messages.clone();
             side.push(user(blocks));

@@ -1197,3 +1197,25 @@ fn a_recap_is_asked_of_the_small_model_without_tools() {
         "{asked}"
     );
 }
+
+#[test]
+fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
+    let (world, random) = (World::default(), Counted::default());
+    let host = counted(&world, &random);
+    let mut sender = ready(&host);
+    let mut receiver = ready(&host);
+    assert!(!receiver.waiting());
+    let input = format!(r#"{{"to":"{}","message":"review is done"}}"#, receiver.id());
+    world.call("send_message", &input);
+    world.done();
+    sender.send("tell them", None).unwrap();
+    assert!(receiver.waiting());
+    world.done();
+    receiver.wake().unwrap();
+    assert!(!receiver.waiting());
+    let woken = &receiver.messages()[0].blocks;
+    assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));
+    let seen = blocks(&receiver, 0);
+    assert!(seen.contains("no message from the person") && seen.contains("review is done"));
+    assert_eq!(receiver.rewind().unwrap(), None);
+}
