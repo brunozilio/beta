@@ -10,11 +10,11 @@ dependencies = [
  "encoding",
  "harness",
  "json",
- "llm",
  "local",
  "sdk",
  "sys",
  "testkit",
+ "toml",
  "ui",
 ]
 
@@ -51,16 +51,6 @@ version = "0.1.0"
 [[package]]
 name = "json"
 version = "0.1.0"
-
-[[package]]
-name = "llm"
-version = "0.1.0"
-dependencies = [
- "encoding",
- "json",
- "sdk",
- "toml",
-]
 
 [[package]]
 name = "local"

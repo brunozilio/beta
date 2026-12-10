@@ -45,10 +45,10 @@ browser = { path = "crates/browser" }
 encoding = { path = "crates/encoding" }
 harness = { path = "crates/harness" }
 json = { path = "crates/json" }
-llm = { path = "crates/llm" }
 local = { path = "crates/local" }
 sdk = { path = "crates/sdk" }
 sys = { path = "crates/sys" }
+toml = { path = "crates/toml" }
 ui = { path = "crates/ui" }
 
 [dev-dependencies]

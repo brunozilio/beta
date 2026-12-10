@@ -2,7 +2,7 @@
 
 A small agent harness for a workshop, in Rust. Minimum features, nothing coupled to one front end or one machine.
 
-The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `harness`), the adapters (`crates/ui`, `llm`, `local`) and the assembly with the built-ins (`src/`). A `mock` provider (`src/mock/`) exists only in the tests: it plays scripted answers through the real loop, so the assembly is tested without an account. The program itself offers only real providers.
+The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `harness`), the adapters (`crates/ui`, `local`, `browser`) and, in `src/`, the domain: every implementation of the `sdk` (AI providers, agents, skills, hooks, modes, styles, tools). A `mock` provider (`src/tests/mock/`) exists only in the tests: it plays scripted answers through the real loop, so the assembly is tested without an account. The program itself offers only real providers.
 
 ## Commands
 
@@ -56,7 +56,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Formats | `toml` | `json` |
 | Contracts | `sdk` | `json` |
 | Core | `runtime`, `harness` | `sdk`, `json`, and `harness` on `runtime` |
-| Adapters | `ui`, `llm`, `local`, `browser` | `sdk` and leaves; `llm` also `toml` |
+| Adapters | `ui`, `local`, `browser` | `sdk` and leaves |
 | Test support | `testkit` | `sdk`, `json`; only as a dev-dependency of the core |
 | Assembly | `src/` | everything |
 
@@ -66,7 +66,7 @@ The assembly in `src/` has one folder per concern and no loose files besides `ma
 
 | Folder | Holds |
 |---|---|
-| `agents/`, `modes/`, `skills/`, `tools/`, `hooks/` | the built-ins, exported by `lib.rs` |
+| `ai_providers/`, `agents/`, `modes/`, `skills/`, `tools/`, `hooks/` | the built-ins, exported by `lib.rs` |
 | `app/` | startup, the read loop and one turn |
 | `screen/` | the terminal `Front` and the panels every view shares |
 | `commands/` | one slash command per file, only its name, description and a call into a view |
@@ -87,7 +87,7 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Guardrail | `sdk::Guardrail` | `src/hooks/guardrails/` |
 | Reminder | `sdk::Reminder` | `src/hooks/reminders/` |
 | Slash command | `commands::Command` | `src/commands/`, listed in `registry.rs` |
-| AI provider | `sdk::Provider` | `crates/llm/src/<provider>/` |
+| AI provider | `sdk::Provider` | `src/ai_providers/<provider>/` |
 
 The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration. `implement` proves its work with `run_and_check`, which runs the tests and then the change itself where a person or a program meets it, tries one thing around it and ends with PASS, FAIL, BLOCKED or SKIP; `quality_reviewer` also looks at wasted work and at fixes that patch a symptom instead of the cause.
 
@@ -118,9 +118,9 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`), `Account` (`account`). `routing` and `pricing` have empty defaults.
 - `encode` fails with a `Refusal`, whose `kind` tells the core whether to wait, sign in again or give up; a plain error text converts to `Kind::Provider`.
 - Each provider is a folder with the same file names, only the ones it needs: `mod.rs` (the `Provider` impl and `info`), `encode.rs` (the hooks and headers that build a request), `frames.rs` (naming a refused answer when the wire's own `classify` is not enough), `auth.rs` or `auth/` (sign-in and `Session`), `catalog.rs` (the model list), `account.rs` (`PlanLimits`, `Account`), `search.rs` (`WebSearch`) and `testing.rs` (fixtures its tests share).
-- Wire formats shared by providers live in `crates/llm/src/wires/`; reuse one before writing another.
-- A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` at the repository root, one table per provider id, built into the program by `crates/llm/src/support/defaults.rs`. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
-- Register the provider in `crates/llm/src/registry.rs` and give it a table in `config.toml`.
+- Wire formats shared by providers live in `src/ai_providers/wires/`; reuse one before writing another.
+- A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` at the repository root, one table per provider id, built into the program by `src/ai_providers/support/defaults.rs`. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
+- Register the provider in `src/ai_providers/registry.rs` and give it a table in `config.toml`.
 
 `/connect` (`src/views/providers.rs`) replaces login and logout: it lists the providers with ✓ on the connected ones; picking one not connected signs in (`/connect <provider>`, or `/connect <provider> key` for an API key in the hidden field; `/connect <provider> off` disconnects), picking a connected one opens the panel in `src/screen/panel.rs` with Disconnect and Back, the same panel `/connector` opens for a connected service.
 
