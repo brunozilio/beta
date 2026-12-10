@@ -4,6 +4,7 @@ use crate::engine::{Engine, Part, Said, ctx, user};
 use crate::hooks::When;
 use crate::log::{Log, Summary};
 use crate::saved::Saved;
+use crate::usage::{self, Measure, Usage};
 use guardrails::Gate;
 use runtime::Outcome;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
@@ -13,7 +14,7 @@ use sdk::{
 };
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const PAGES: usize = 20;
 const DEFAULT_EFFORT: &str = "medium";
@@ -50,6 +51,20 @@ impl Parts {
                 known.join(", ")
             )
         })
+    }
+
+    pub(crate) fn mode_at(&self, at: usize) -> &dyn Mode {
+        self.modes[at % self.modes.len().max(1)].as_ref()
+    }
+
+    pub(crate) fn offered(&self, agent: &dyn Agent) -> Vec<&dyn Tool> {
+        let wanted = |tool: &&dyn Tool| {
+            agent
+                .tools()
+                .is_none_or(|names| names.contains(&tool.name()))
+        };
+        let own = self.tools.iter().map(|tool| tool.as_ref());
+        own.filter(wanted).collect()
     }
 
     fn check(&self) -> Result<(), String> {
@@ -225,6 +240,19 @@ impl<'a> Session<'a> {
             self.parts
                 .provider(provider)
                 .map_or(0, |found| found.info().window)
+        })
+    }
+
+    pub fn usage(&self) -> Usage {
+        let window = self.window();
+        usage::measure(&Measure {
+            parts: &self.parts,
+            mode: self.mode.load(Ordering::SeqCst),
+            root: &self.host.root,
+            messages: &self.messages,
+            reported: self.used,
+            window,
+            limit: self.room().limit.min(window),
         })
     }
 

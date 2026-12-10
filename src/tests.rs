@@ -236,7 +236,6 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
         &world,
         0,
         &[
-            "/help",
             "/status",
             "/skills",
             "/context",
@@ -249,16 +248,16 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
             "/logout",
         ],
     );
-    all_ok(&results[..7]);
+    all_ok(&results[..6]);
     assert!(
-        results[7]
+        results[6]
             .as_ref()
             .unwrap_err()
             .contains("low, medium, high")
     );
-    assert!(results[8].as_ref().unwrap_err().contains("/help"));
-    assert!(results[9].as_ref().unwrap_err().contains("use one of"));
-    assert!(results[10].is_err());
+    assert!(results[7].as_ref().unwrap_err().contains("Type /"));
+    assert!(results[8].as_ref().unwrap_err().contains("use one of"));
+    assert!(results[9].is_err());
     let shown = world.sink.text();
     for expected in [
         "/commit",
@@ -266,6 +265,9 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
         "effort     medium",
         "copilot",
         "Effort set to high",
+        "Context usage",
+        "System prompt:",
+        "Free space:",
     ] {
         assert!(shown.contains(expected), "{expected}: {shown}");
     }
@@ -343,7 +345,7 @@ fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
     ] {
         assert!(crate::commands::quiet(input), "{input}");
     }
-    for input in ["/help", "/status", "hello /model", "/models"] {
+    for input in ["/context", "/status", "hello /model", "/models"] {
         assert!(!crate::commands::quiet(input), "{input}");
     }
 }

@@ -4,13 +4,12 @@ use crate::connectors;
 use crate::screen::lock;
 use std::io::Write;
 use std::sync::atomic::Ordering;
-use ui::theme;
+use ui::gauge::{self, Gauge, Slice};
+use ui::theme::Theme;
 
-const METER_CELLS: usize = 30;
 pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
-pub const COMMANDS: [(&str, &str); 15] = [
-    ("help", "list the commands"),
+pub const COMMANDS: [(&str, &str); 14] = [
     ("clear", "start a new conversation"),
     ("context", "show how full the context window is"),
     (
@@ -65,7 +64,6 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, input: &str) -> Result<(), Stri
     let (name, args) = command.split_once(' ').unwrap_or((command, ""));
     let args = args.trim();
     match name {
-        "help" => help(app),
         "clear" => clear(app),
         "context" => context(app),
         "compact" => app.compact(args),
@@ -91,12 +89,6 @@ fn table<W: Write + Send>(app: &App<W>, rows: &[(&str, &str)]) -> Result<(), Str
         .notice(&rows.iter().map(line).collect::<Vec<_>>().join("\n"))
 }
 
-fn help<W: Write + Send>(app: &App<W>) -> Result<(), String> {
-    let mut rows = COMMANDS.to_vec();
-    rows.extend(app.session.skills());
-    table(app, &rows)
-}
-
 fn clear<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
     app.session.clear();
     lock(&app.ui).clear()?;
@@ -105,14 +97,47 @@ fn clear<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
 }
 
 fn context<W: Write + Send>(app: &App<W>) -> Result<(), String> {
-    let (used, window) = (app.session.used(), app.session.window());
+    let usage = app.session.usage();
+    let slices = [
+        Slice {
+            label: "System prompt",
+            tokens: usage.system,
+            paint: Theme::dim,
+        },
+        Slice {
+            label: "System tools",
+            tokens: usage.tools,
+            paint: Theme::cyan,
+        },
+        Slice {
+            label: "Agents",
+            tokens: usage.agents,
+            paint: Theme::blue_bright,
+        },
+        Slice {
+            label: "Skills",
+            tokens: usage.skills,
+            paint: Theme::accent,
+        },
+        Slice {
+            label: "Messages",
+            tokens: usage.messages,
+            paint: Theme::green,
+        },
+    ];
+    let model = app.session.model();
+    let gauge = Gauge {
+        model: if model.is_empty() {
+            "no model chosen"
+        } else {
+            model
+        },
+        slices: &slices,
+        buffer: usage.buffer,
+        window: usage.window,
+    };
     let theme = *lock(&app.ui).theme();
-    let meter = theme::meter(&theme, used, window, METER_CELLS);
-    let (used, window) = (theme::format_tokens(used), theme::format_tokens(window));
-    app.screen.notice(&format!(
-        "{meter} {used} of {window} tokens · {}%",
-        app.context_percent()
-    ))
+    app.screen.notice(&gauge::render(&theme, &gauge).join("\n"))
 }
 
 fn status<W: Write + Send>(app: &App<W>) -> Result<(), String> {
@@ -283,7 +308,7 @@ fn resume<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String>
 fn skill<W: Write + Send>(app: &mut App<W>, name: &str, args: &str) -> Result<(), String> {
     let Some(instructions) = app.session.skill(name) else {
         return Err(format!(
-            "unknown command /{name}. Type /help to list the commands."
+            "unknown command /{name}. Type / to see the commands."
         ));
     };
     let text = if args.is_empty() {

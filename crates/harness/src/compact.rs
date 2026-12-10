@@ -65,6 +65,10 @@ fn tokens(block: &Block) -> u64 {
         Block::Thinking { text, .. } => text.len(),
         Block::Native { item, .. } => item.to_json().len(),
     };
+    text_tokens(bytes)
+}
+
+pub fn text_tokens(bytes: usize) -> u64 {
     (bytes as u64).div_ceil(BYTES_PER_TOKEN)
 }
 
