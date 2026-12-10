@@ -1,5 +1,6 @@
 mod agent_tool;
 mod background;
+mod hooked;
 mod inner;
 mod rules;
 mod skill_tool;

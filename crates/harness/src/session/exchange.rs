@@ -4,7 +4,7 @@ use super::{Session, effort_of, split};
 use crate::codec::string;
 use crate::compact;
 use crate::engine::{Engine, Part, user};
-use crate::hooks::{self, Said, When};
+use crate::hooks::{Said, When};
 use crate::reminders;
 use runtime::Outcome;
 use sdk::{Block, Kind, Message, Refusal};
@@ -129,7 +129,7 @@ fn converse(
         _ => String::new(),
     };
     let mut blocks = blocks;
-    match hooks::run(engine, When::Prompt, None, vec![("prompt", string(&text))]) {
+    match engine.hooks(When::Prompt, None, vec![("prompt", string(&text))]) {
         Said::Blocked(reason) => return Err(Refusal::from(reason)),
         Said::Context(context) => blocks.push(Block::Reminder(context)),
         Said::Quiet => {}
