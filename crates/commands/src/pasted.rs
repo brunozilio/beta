@@ -1,4 +1,5 @@
 use crate::console::Picture;
+use builtin::hooks::guardrails::IGNORED;
 use sdk::Image;
 use sdk::ports::Files;
 
@@ -18,8 +19,9 @@ pub fn keep(files: &dyn Files, root: &str, stamp: i64, pictures: Vec<Picture>) -
     }
     let root = root.trim_end_matches('/');
     let ignore = format!("{root}/{IGNORE}");
-    if !files.exists(&ignore) {
-        let _ = files.write(&ignore, "*\n");
+    let stale = files.read(&ignore).is_ok_and(|text| text.trim() == "*");
+    if stale || !files.exists(&ignore) {
+        let _ = files.write(&ignore, IGNORED);
     }
     let mut lines = vec![NOTE.to_string()];
     let mut images = Vec::new();
@@ -55,7 +57,7 @@ fn extension(media_type: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::keep;
+    use super::{IGNORED, keep};
     use crate::console::Picture;
     use sdk::ports::Files;
     use testkit::Memory;
@@ -74,7 +76,7 @@ mod tests {
         let kept = keep(&files, "/work/", 1700, pictures);
         assert_eq!(files.read("/work/.beta/pasted/1700-1.png").unwrap(), "one");
         assert_eq!(files.read("/work/.beta/pasted/1700-2.jpg").unwrap(), "two");
-        assert_eq!(files.read("/work/.beta/.gitignore").unwrap(), "*\n");
+        assert_eq!(files.read("/work/.beta/.gitignore").unwrap(), IGNORED);
         let note = kept.note.unwrap();
         assert!(note.contains("connector_attach"));
         assert!(
@@ -93,5 +95,21 @@ mod tests {
         let kept = keep(&files, "/work", 1, Vec::new());
         assert!(kept.note.is_none() && kept.images.is_empty());
         assert!(!files.exists("/work/.beta/.gitignore"));
+    }
+
+    #[test]
+    fn an_ignore_file_that_hides_everything_is_replaced_and_one_of_the_team_is_kept() {
+        let files = Memory::default();
+        files.write("/work/.beta/.gitignore", "*\n").unwrap();
+        keep(&files, "/work", 1, vec![picture("image/png", b"one")]);
+        assert_eq!(files.read("/work/.beta/.gitignore").unwrap(), IGNORED);
+        files
+            .write("/work/.beta/.gitignore", "/*\n!/hooks\n")
+            .unwrap();
+        keep(&files, "/work", 2, vec![picture("image/png", b"two")]);
+        assert_eq!(
+            files.read("/work/.beta/.gitignore").unwrap(),
+            "/*\n!/hooks\n"
+        );
     }
 }
