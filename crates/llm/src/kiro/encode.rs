@@ -6,7 +6,7 @@ use crate::wires::{Hooks, Wire};
 use json::Value;
 use sdk::{Config, Ctx, Model, Provider, Turn};
 
-fn region_name(text: &str) -> bool {
+pub fn region_name(text: &str) -> bool {
     !text.is_empty()
         && text
             .bytes()
