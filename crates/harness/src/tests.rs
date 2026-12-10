@@ -2,6 +2,7 @@ use crate::{Host, Parts, Session};
 use json::Value;
 use json::schema::{Schema, required};
 use sdk::ports::Files;
+use sdk::ports::Random;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
@@ -9,7 +10,7 @@ use sdk::{
     Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder, Request, Routing,
     Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
 };
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Lines, Memory, Screen};
 
 const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
@@ -452,7 +453,8 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
         .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
     world.done();
     session.send("check", None).unwrap();
-    assert_eq!(result(&session, 2), ("all clear".to_string(), false));
+    let (said, failed) = result(&session, 2);
+    assert!(said.starts_with("all clear\n\n[agent scout-1:") && !failed);
     assert_eq!(
         world.screen.agents(),
         vec![
@@ -463,6 +465,7 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     );
     let inner = &world.bench.requests()[1];
     assert!(inner.contains("\"look\"") && !inner.contains("\"agent\""));
+    assert!(!inner.contains("\"send_message\"") && !inner.contains("\"list_agents\""));
     assert!(inner.contains("\"model\":\"m1\""), "{inner}");
 }
 
@@ -664,7 +667,7 @@ fn a_helper_agent_s_calls_reach_the_reminders_as_not_main() {
     world.done();
     world.done();
     session.send("explore", None).unwrap();
-    assert_eq!(result(&session, 2).0, "done");
+    assert!(result(&session, 2).0.starts_with("done\n\n[agent scout-1:"));
     assert_eq!(
         world.disk.read("/work/nudged").unwrap(),
         "looked (main: false)"
@@ -1009,4 +1012,167 @@ fn a_chosen_style_shapes_the_main_prompt_and_reminds_every_turn_and_is_saved() {
     assert!(first.contains("Stay brief."), "{first}");
     session.set_style("default").unwrap();
     assert_eq!(session.style(), "default");
+}
+
+#[derive(Default)]
+struct Counted(AtomicUsize);
+
+impl Random for Counted {
+    fn token(&self, length: usize) -> String {
+        let count = self.0.fetch_add(1, Ordering::SeqCst);
+        format!("{count:0length$}")
+    }
+
+    fn uuid(&self) -> String {
+        self.token(32)
+    }
+}
+
+fn counted<'a>(world: &'a World, random: &'a Counted) -> Host<'a> {
+    Host {
+        random,
+        ..world.host()
+    }
+}
+
+fn blocks(session: &Session, at: usize) -> String {
+    format!("{:?}", session.messages()[at].blocks)
+}
+
+#[test]
+fn send_message_continues_an_agent_with_what_it_already_knows() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"find the door"}"#,
+    );
+    world
+        .bench
+        .answer(200, &["{\"text\":\"the door is red\"}\n{\"done\":true}\n"]);
+    world.done();
+    session.send("look", None).unwrap();
+    world.call(
+        "send_message",
+        r#"{"to":"scout-1","message":"and the window?"}"#,
+    );
+    world
+        .bench
+        .answer(200, &["{\"text\":\"blue\"}\n{\"done\":true}\n"]);
+    world.done();
+    session.send("more", None).unwrap();
+    assert!(world.bench.requests()[4].contains("\"messages\":3"));
+    assert!(result(&session, 6).0.starts_with("blue\n\n[agent scout-1:"));
+}
+
+#[test]
+fn list_agents_names_this_session_its_agents_and_the_other_open_sessions() {
+    let (world, random) = (World::default(), Counted::default());
+    let host = counted(&world, &random);
+    let other = ready(&host);
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.call("list_agents", "{}");
+    world.done();
+    session.send("who", None).unwrap();
+    let listed = result(&session, 4).0;
+    assert!(listed.contains(&format!("This session is {}", session.id())));
+    assert!(listed.contains("- scout-1 (scout): Look"));
+    assert!(listed.contains(&format!("- {} in /work", other.id())));
+    let gone = other.id().to_string();
+    drop(other);
+    world.call("list_agents", "{}");
+    world.done();
+    session.send("again", None).unwrap();
+    assert!(!result(&session, 8).0.contains(&gone));
+}
+
+#[test]
+fn a_message_to_another_session_arrives_with_its_next_message_marked_as_no_approval() {
+    let (world, random) = (World::default(), Counted::default());
+    let host = counted(&world, &random);
+    let mut sender = ready(&host);
+    let mut receiver = ready(&host);
+    let input = format!(
+        r#"{{"to":"{}","message":"tests are green"}}"#,
+        receiver.id()
+    );
+    world.call("send_message", &input);
+    world.done();
+    sender.send("tell them", None).unwrap();
+    assert!(result(&sender, 2).0.starts_with("sent to session"));
+    world.done();
+    receiver.send("anything new?", None).unwrap();
+    let asked = blocks(&receiver, 0);
+    assert!(asked.contains("tests are green") && asked.contains("not the person"));
+    assert!(asked.contains(&format!("send_message to {}", sender.id())));
+    world.done();
+    receiver.send("and now?", None).unwrap();
+    assert!(!blocks(&receiver, 2).contains("tests are green"));
+}
+
+#[test]
+fn a_message_reaches_the_main_agent_after_its_next_tool_call() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let input = format!(r#"{{"to":"{}","message":"stop and wait"}}"#, session.id());
+    world.call("send_message", &input);
+    world.done();
+    session.send("work", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert!(!failed && said.contains("sent to session") && said.contains("stop and wait"));
+    assert!(
+        world
+            .screen
+            .notes()
+            .iter()
+            .any(|note| note.contains(session.id()))
+    );
+}
+
+#[test]
+fn a_message_to_an_unknown_target_says_how_to_find_one() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call("send_message", r#"{"to":"scout-9","message":"hi"}"#);
+    world.done();
+    session.send("go", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert!(failed && said.contains("list_agents"));
+}
+
+#[test]
+fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
+    let (world, random) = (World::default(), Counted::default());
+    let host = counted(&world, &random);
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("look", None).unwrap();
+    let old = session.id().to_string();
+    session.clear();
+    assert!(!world.disk.exists(&format!("/home/agents/live/{old}.json")));
+    assert!(
+        world
+            .disk
+            .exists(&format!("/home/agents/live/{}.json", session.id()))
+    );
+    world.call(
+        "send_message",
+        r#"{"to":"scout-1","message":"still there?"}"#,
+    );
+    world.done();
+    session.send("again", None).unwrap();
+    assert!(result(&session, 2).1);
 }

@@ -51,6 +51,7 @@ impl<'a> Session<'a> {
             gate: &self.gate,
             mode: &self.mode,
             config: RefCell::new(config.clone()),
+            threads: &self.threads,
         };
         let done = work(&engine);
         let renewed = engine.config.into_inner();
@@ -74,6 +75,7 @@ impl<'a> Session<'a> {
             side.push(user(blocks));
             return self.with_engine(|engine| engine.reply(&mut side, part))?;
         }
+        self.announce();
         let room = self.room();
         let from = self.messages.len();
         let mut messages = std::mem::take(&mut self.messages);
@@ -128,6 +130,7 @@ fn converse(
     if !style.is_empty() {
         blocks.push(Block::Reminder(style.to_string()));
     }
+    blocks.extend(engine.letters().into_iter().map(Block::Reminder));
     let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
     messages.push(user(blocks));
     let mut result = engine.reply(messages, Part::Main);

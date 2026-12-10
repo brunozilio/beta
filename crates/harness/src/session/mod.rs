@@ -11,8 +11,10 @@ mod shell;
 
 pub use parts::Parts;
 
+use crate::engine::Threads;
 use crate::gate::Gate;
 use crate::log::Log;
+use crate::mail::Mail;
 use crate::saved::Saved;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
 use sdk::{Front, Info, Message, Model, Platform};
@@ -54,6 +56,7 @@ pub struct Session<'a> {
     id: String,
     used: u64,
     ran: Vec<String>,
+    threads: RefCell<Threads>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -83,6 +86,7 @@ impl<'a> Session<'a> {
             id: String::new(),
             used: 0,
             ran: Vec::new(),
+            threads: RefCell::new(Threads::default()),
         };
         session.clear();
         Ok(session)
@@ -100,13 +104,33 @@ impl<'a> Session<'a> {
         }
     }
 
+    pub(super) fn mail(&self) -> Mail<'a> {
+        Mail {
+            files: self.host.files,
+            home: &self.host.home,
+        }
+    }
+
+    pub(super) fn announce(&self) {
+        let now = self.host.clock.now_ms();
+        let _ = self.mail().present(&self.id, &self.host.root, now);
+    }
+
+    pub(super) fn rename(&mut self, id: String) {
+        self.mail().absent(&self.id);
+        self.id = id;
+        self.threads.replace(Threads::default());
+        self.announce();
+    }
+
     pub fn clear(&mut self) {
         let host = self.host;
-        self.id = format!(
+        let id = format!(
             "{:013}-{}",
             host.clock.now_ms().max(0),
             host.random.token(6)
         );
+        self.rename(id);
         self.messages.clear();
         self.used = 0;
         self.ran.clear();
@@ -123,5 +147,11 @@ impl<'a> Session<'a> {
 
     pub fn used(&self) -> u64 {
         self.used
+    }
+}
+
+impl Drop for Session<'_> {
+    fn drop(&mut self) {
+        self.mail().absent(&self.id);
     }
 }
