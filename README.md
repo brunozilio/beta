@@ -162,16 +162,15 @@ O comando recebe na variável `BETA_HOOK_EVENT` o caminho de um JSON com o event
 | Onde | O que é |
 |---|---|
 | `crates/json`, `encoding`, `sys` | Folhas: JSON, base64/SHA-256, ANSI e diff |
-| `crates/sdk` | Os contratos: `Provider`, `Tool`, `Agent`, `Skill`, `Mode`, `Guardrail`, `Front` e as portas |
+| `crates/sdk` | Os contratos: `Provider`, `Tool`, `Agent`, `Skill`, `Mode`, `Guardrail`, `Reminder`, `Front` e as portas |
 | `crates/runtime` | O laço do agente: chama o modelo, lê o stream, roda as ferramentas |
-| `crates/guardrails` | O portão e os guardrails |
 | `crates/toml` | Leitor do subconjunto de TOML usado no `config.toml` |
-| `crates/harness` | A sessão: configuração, histórico, hooks, subagentes, skills |
+| `crates/harness` | A sessão: configuração, histórico, o portão, os hooks do `config.json`, subagentes, skills |
 | `crates/llm` | Os provedores de IA |
 | `crates/local` | As portas nesta máquina: disco, shell, HTTP (curl), navegador e o retorno do login |
 | `crates/ui` | A tela do terminal |
 | `crates/testkit` | Dublês de teste compartilhados |
-| `src/tools`, `agents`, `skills`, `modes` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs` |
+| `src/tools`, `agents`, `skills`, `modes`, `hooks` | O que vem de fábrica: um arquivo por item e uma linha no `mod.rs`; `hooks` traz os guardrails e os reminders |
 | `src/app.rs`, `commands.rs`, `screen.rs` | A montagem: liga tudo, os comandos e a tela como `Front` |
 | `src/mock.rs` | Só nos testes: um modelo roteirizado que exercita a montagem sem conta nem rede |
 
