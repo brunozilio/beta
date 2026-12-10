@@ -202,10 +202,9 @@ impl Engine<'_> {
                 .style
                 .filter(|_| main)
                 .map_or("", |style| style.instructions()),
-            advisor: main && self.advisor,
             texts: &self.parts.prompts,
         };
-        let system = crate::prompt::system(agent, self.mode(), &prompt);
+        let system = crate::prompt::system(agent, &prompt);
         let (model, model_id) = self.model_for(agent.tier());
         let job = Job {
             link: Link {

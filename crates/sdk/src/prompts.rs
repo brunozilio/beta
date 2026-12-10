@@ -17,6 +17,8 @@ pub struct Prompts {
     pub summarize: &'static str,
     pub continues: &'static str,
     pub advisor_guidance: &'static str,
+    pub advisor_off: &'static str,
+    pub mode: &'static str,
     pub advisor: &'static str,
     pub namer: &'static str,
     pub recap: &'static str,

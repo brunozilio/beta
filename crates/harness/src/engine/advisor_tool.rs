@@ -14,7 +14,7 @@ impl Tool for AdvisorTool<'_> {
     }
 
     fn description(&self) -> &'static str {
-        "Asks a stronger reviewer model for advice; it sees this whole conversation, so it takes no parameters."
+        "Asks a stronger reviewer model for advice; it sees this whole conversation, so it takes no parameters. It answers only while the person has the advisor turned on."
     }
 
     fn schema(&self) -> Schema {
@@ -26,6 +26,9 @@ impl Tool for AdvisorTool<'_> {
     }
 
     fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        if !self.engine.advisor {
+            return Err(self.engine.parts.prompts.advisor_off.to_string());
+        }
         let seen = runtime::held(&self.engine.seen);
         if seen.is_empty() {
             return Err("there is no transcript to review yet".to_string());

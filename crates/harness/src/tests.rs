@@ -1403,14 +1403,17 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
 }
 
 #[test]
-fn the_advisor_is_offered_only_when_on_and_reviews_the_whole_transcript() {
+fn the_advisor_is_always_offered_answers_only_when_on_and_reviews_the_whole_transcript() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
+    world.call("advisor", "{}");
     world.done();
     session.send("plan the proxy change", None).unwrap();
     let off = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(!off.contains("\"advisor\""), "{off}");
+    assert!(off.contains("\"advisor\""), "{off}");
+    assert_eq!(result(&session, 2), (PROMPTS.advisor_off.to_string(), true));
+    assert!(!blocks(&session, 0).contains(PROMPTS.advisor_guidance));
     session.set_advisor(true).unwrap();
     assert!(world.shelf.saved().contains("\"advisor\":true"));
     world.call("advisor", "{}");
@@ -1430,18 +1433,23 @@ fn the_advisor_is_offered_only_when_on_and_reviews_the_whole_transcript() {
         asked.contains("\"tools\":[]") && asked.contains("\"messages\":1"),
         "{asked}"
     );
+    assert!(blocks(&session, 4).contains(PROMPTS.advisor_guidance));
     assert!(
-        requests
+        !requests
             .iter()
             .any(|r| r.contains(PROMPTS.advisor_guidance))
     );
     assert_eq!(
-        result(&session, 4),
+        result(&session, 6),
         (
             "Verify the proxy also covers the refresh call.".to_string(),
             false
         )
     );
+    session.set_advisor(false).unwrap();
+    world.done();
+    session.send("thanks", None).unwrap();
+    assert!(blocks(&session, 8).contains(PROMPTS.advisor_off));
 }
 
 #[test]
@@ -1646,4 +1654,55 @@ fn a_message_ends_with_a_note_after_a_hundred_model_turns() {
     assert_eq!(outcome.text, "turns text");
     assert_eq!(world.bench.requests().len(), 100);
     assert!(world.screen.notes().contains(&"turns text".to_string()));
+}
+
+#[test]
+fn a_mode_change_is_a_note_on_the_next_message_and_never_touches_the_system_prompt() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    for _ in 0..4 {
+        world.done();
+    }
+    session.send("first", None).unwrap();
+    assert!(!blocks(&session, 0).contains(PROMPTS.mode));
+    session.mode().store(1, Ordering::SeqCst);
+    session.send("second", None).unwrap();
+    let told = blocks(&session, 2);
+    assert!(
+        told.contains(&format!("{} closed.\\n\\nOnly read.", PROMPTS.mode)),
+        "{told}"
+    );
+    session.send("third", None).unwrap();
+    assert!(!blocks(&session, 4).contains(PROMPTS.mode));
+    session.mode().store(0, Ordering::SeqCst);
+    session.send("fourth", None).unwrap();
+    assert!(blocks(&session, 6).contains(&format!("{} open.", PROMPTS.mode)));
+    let requests = world.bench.requests();
+    let system = |at: usize| json::parse(&requests[at]).unwrap().get("system").cloned();
+    assert!((1..4).all(|at| system(at) == system(0)));
+    assert!(!requests.iter().any(|r| r.contains("Only read.")));
+}
+
+#[test]
+fn a_resumed_conversation_is_told_the_mode_again_and_a_cleared_one_only_when_it_is_not_the_default()
+{
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    world.done();
+    world.done();
+    session.mode().store(1, Ordering::SeqCst);
+    session.send("first", None).unwrap();
+    assert!(blocks(&session, 0).contains("closed"));
+    let id = session.id().to_string();
+    session.mode().store(0, Ordering::SeqCst);
+    session.clear();
+    session.send("fresh", None).unwrap();
+    assert!(!blocks(&session, 0).contains(PROMPTS.mode));
+    session.resume(&id).unwrap();
+    session.send("back again", None).unwrap();
+    let last = session.messages().len() - 2;
+    assert!(blocks(&session, last).contains(&format!("{} open.", PROMPTS.mode)));
 }

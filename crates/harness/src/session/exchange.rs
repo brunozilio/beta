@@ -85,6 +85,8 @@ impl<'a> Session<'a> {
             return self.with_engine(|engine| engine.reply(&mut side, part))?;
         }
         self.announce();
+        let mut blocks = blocks;
+        blocks.extend(self.settled().into_iter().map(Block::Reminder));
         let room = self.room();
         let from = self.messages.len();
         let mut messages = std::mem::take(&mut self.messages);

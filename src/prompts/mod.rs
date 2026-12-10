@@ -24,6 +24,8 @@ pub fn standard() -> Prompts {
         summarize: compaction::SUMMARIZE,
         continues: compaction::CONTINUES,
         advisor_guidance: advisor::ADVISOR_GUIDANCE,
+        advisor_off: advisor::ADVISOR_OFF,
+        mode: conversation::MODE,
         advisor: advisor::ADVISOR,
         namer: small_model::NAMER,
         recap: small_model::RECAP,
