@@ -168,19 +168,24 @@ fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
     let service = connector::service(&entry, app.host.env)?;
     save(app, entry, service)?;
     let title = format!("Connected {} through the browser", preset.label);
-    panel::show(
-        app,
-        &title,
-        &[
-            "The agent opens its links in your signed-in session.",
-            "If the extension was installed just now, start beta again so the browser tools load.",
-        ],
-    )
+    match restart(preset.label, app.extension.offered()) {
+        None => app.console.brief(&format!("{title}.")),
+        Some(note) => panel::show(app, &title, &[&note]),
+    }
+}
+
+fn restart(label: &str, offered: bool) -> Option<String> {
+    (!offered).then(|| {
+        format!(
+            "The browser tools load when {} starts: start it again before asking the agent to open {label}.",
+            sys::brand::name()
+        )
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::cloud;
+    use super::{cloud, restart};
     use sdk::ports::Reply;
 
     fn reply(status: u16, body: &str) -> Reply {
@@ -198,5 +203,15 @@ mod tests {
         assert_eq!(cloud(&reply(200, r#"{"cloudId":"../admin"}"#)), None);
         assert_eq!(cloud(&reply(200, r#"{"cloudId":""}"#)), None);
         assert_eq!(cloud(&reply(200, "<html>")), None);
+    }
+
+    #[test]
+    fn a_restart_is_asked_only_when_the_browser_tools_did_not_load_at_start() {
+        assert_eq!(restart("Figma", true), None);
+        let note = restart("Figma", false).unwrap_or_default();
+        assert!(
+            note.contains("start it again") && note.contains("Figma"),
+            "{note}"
+        );
     }
 }
