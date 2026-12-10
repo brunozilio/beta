@@ -15,6 +15,7 @@ Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e 
 - `/model` escolhe o modelo, `/effort` o esforço, `/status` e `/context` mostram o estado, `/resume` retoma uma conversa, `/clear` começa outra, `/skills` lista as skills; digite `/` para ver todos os comandos.
 - `/btw <pergunta>` responde uma pergunta à parte, sem ferramentas e sem entrar na conversa; se a resposta pedir ler arquivo ou rodar comando, ele diz isso em vez de prometer.
 - No modo plano (`shift+tab`), o agente só lê: entende o pedido, passa as buscas ao agente `explore` e o desenho ao agente `plan`, confere os arquivos principais, pergunta o que não dá para decidir pelo código e apresenta um plano (contexto, a abordagem recomendada, os arquivos, o que reaproveitar e como verificar) para você aprovar.
+- O agente `explore` faz as pesquisas no código num modelo pequeno do mesmo provedor (no Kiro, `claude-haiku-4.5`), mais rápido e barato. Se a sua conta não lista esse modelo, ele usa o modelo que você escolheu.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
 
 As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.

@@ -15,6 +15,10 @@ pub trait Agent: Send + Sync {
     fn read_only(&self) -> bool {
         false
     }
+
+    fn tier(&self) -> Option<&'static str> {
+        None
+    }
 }
 
 pub trait Skill: Send + Sync {

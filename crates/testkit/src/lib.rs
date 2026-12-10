@@ -481,6 +481,7 @@ impl Provider for Lines {
                 Value::Number(input.turn.messages.len() as f64),
             ),
             ("tools".to_string(), Value::Array(tools)),
+            ("model".to_string(), Value::String(input.turn.model.clone())),
         ]);
         Ok(Request {
             url: format!("{}/turn", input.base),

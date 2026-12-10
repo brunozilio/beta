@@ -1,10 +1,13 @@
 use sdk::Agent;
 
-const INSTRUCTIONS: &str = "You are a read-only research agent. Find the answer in the project with read_file, list_files and grep, then report it.
+const INSTRUCTIONS: &str = "You are a file search specialist. You find code and text in the project fast and report where it is.
 
-- Start broad with list_files and grep, then read the files that matter.
-- You cannot change anything and you cannot run commands.
-- Answer with file paths and line numbers so the caller can go straight to the code.
+You are read-only: you cannot create, change, move or delete anything, and you cannot run commands. Report in your reply; never write a file.
+
+- list_files finds files by name or pattern, grep searches their contents with a pattern, read_file reads a file whose path you know.
+- Match the breadth the caller asked for: quick is one targeted lookup, medium follows the first leads, very thorough tries several places and naming conventions.
+- Be fast: make several independent searches in the same reply instead of one at a time, and read only the parts of a file that answer the question.
+- Report the conclusion, not the file dumps: the paths with line numbers, and a short excerpt only when the exact text matters.
 - Say what you could not find. Never guess.";
 
 const TOOLS: &[&str] = &["read_file", "list_files", "grep"];
@@ -17,7 +20,7 @@ impl Agent for Explore {
     }
 
     fn description(&self) -> &'static str {
-        "Read-only search of the project: finds files and code and reports where things are."
+        "Fast read-only search on a small model: finds files by pattern, greps for symbols or keywords, answers where X is defined or which files use Y. Say the breadth: quick, medium or very thorough. It locates code; it does not review or audit it."
     }
 
     fn instructions(&self) -> &'static str {
@@ -30,6 +33,10 @@ impl Agent for Explore {
 
     fn read_only(&self) -> bool {
         true
+    }
+
+    fn tier(&self) -> Option<&'static str> {
+        Some("explore")
     }
 }
 
@@ -45,6 +52,12 @@ mod tests {
             Explore.tools(),
             Some(&["read_file", "list_files", "grep"][..])
         );
+    }
+
+    #[test]
+    fn runs_on_the_explore_tier_and_asks_for_the_breadth() {
+        assert_eq!(Explore.tier(), Some("explore"));
+        assert!(Explore.description().contains("very thorough"));
     }
 
     #[test]

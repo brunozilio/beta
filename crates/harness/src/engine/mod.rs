@@ -77,6 +77,7 @@ pub struct Engine<'a> {
     pub settings: Settings,
     pub model: Option<&'a Model>,
     pub model_id: &'a str,
+    pub models: &'a [Model],
     pub effort: &'a str,
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
@@ -99,6 +100,24 @@ impl Engine<'_> {
         reminders
             .filter_map(|reminder| each(reminder.as_ref(), &ctx))
             .collect()
+    }
+
+    pub(crate) fn model_for(&self, agent: &dyn Agent) -> (Option<&Model>, &str) {
+        let provider = self.provider.info().id;
+        let routing = self.provider.routing();
+        let wanted = agent.tier().and_then(|tier| {
+            let found = routing.tier_models.iter().find(|(name, _)| *name == tier);
+            found.map(|(_, id)| *id)
+        });
+        let listed = wanted.and_then(|id| {
+            self.models
+                .iter()
+                .find(|model| model.provider == provider && model.bare_id() == id)
+        });
+        match listed {
+            Some(model) => (Some(model), model.bare_id()),
+            None => (self.model, self.model_id),
+        }
     }
 
     pub fn work(
@@ -133,13 +152,14 @@ impl Engine<'_> {
             delegated: !main,
         };
         let system = crate::prompt::system(agent, self.mode(), &prompt);
+        let (model, model_id) = self.model_for(agent);
         let job = Job {
             link: Link {
                 provider: self.provider,
                 ctx: &ctx,
-                model: self.model,
+                model,
             },
-            model: self.model_id,
+            model: model_id,
             system: &system,
             effort: self.effort,
             max_tokens: MAX_TOKENS,
