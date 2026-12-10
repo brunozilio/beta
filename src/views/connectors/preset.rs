@@ -6,7 +6,7 @@ use crate::commands::BACK;
 use crate::screen::lock;
 use crate::views::browser;
 use builtin::tools::connector;
-use builtin::tools::grant::Grant;
+use builtin::tools::connector::grant::Grant;
 use json::Value;
 use std::io::Write;
 

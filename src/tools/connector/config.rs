@@ -1,6 +1,6 @@
 use super::veracode::keys;
 use super::{Kind, Service, field};
-use crate::tools::grant;
+use crate::tools::connector::grant;
 use json::Value;
 use sdk::ports::Files;
 

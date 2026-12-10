@@ -4,7 +4,7 @@ use super::signin;
 use crate::app::App;
 use crate::commands::BACK;
 use crate::screen::lock;
-use builtin::tools::grant::Grant;
+use builtin::tools::connector::grant::Grant;
 use std::io::Write;
 
 const TOKEN: &str = "Token of the server";

@@ -2,7 +2,7 @@ use super::lookup::current;
 use super::wire::{clip, signed};
 use super::{Kind, Shared, field};
 use crate::tools::args;
-use crate::tools::mcp::Conn;
+use crate::tools::connector::mcp::Conn;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::{Tool, ToolCtx};

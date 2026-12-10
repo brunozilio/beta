@@ -1,5 +1,5 @@
 use super::{Kind, Service, Shared};
-use crate::tools::grant;
+use crate::tools::connector::grant;
 use sdk::ToolCtx;
 
 pub fn listing(services: &[Service]) -> String {
@@ -55,9 +55,9 @@ pub fn current(
 }
 #[cfg(test)]
 mod tests {
+    use crate::tools::connector::grant::{self, Grant};
     use crate::tools::connector::testing::{CONFIG, READY, get, loaded, variable};
     use crate::tools::connector::{config::load, tools};
-    use crate::tools::grant::{self, Grant};
     use std::cell::RefCell;
     use std::rc::Rc;
     use testkit::{Rig, args};

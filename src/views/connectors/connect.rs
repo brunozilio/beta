@@ -5,8 +5,8 @@ use super::server::addressed;
 use super::{USAGE, save, text, variable};
 use crate::app::App;
 use crate::screen::lock;
+use builtin::tools::connector::grant::{self, Grant};
 use builtin::tools::connector::{self, Service};
-use builtin::tools::grant::{self, Grant};
 use json::Value;
 use std::io::Write;
 

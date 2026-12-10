@@ -1,14 +1,16 @@
 mod call;
 mod config;
 mod get;
+pub mod grant;
 mod lookup;
+mod mcp;
 mod post;
 #[cfg(test)]
 mod testing;
 mod veracode;
 mod wire;
 
-use super::grant::Grant;
+use grant::Grant;
 use json::Value;
 use sdk::Tool;
 use std::cell::RefCell;

@@ -1,5 +1,5 @@
 use builtin::ai_providers::support::oauth::{challenge, form};
-use builtin::tools::grant::{self, Grant};
+use builtin::tools::connector::grant::{self, Grant};
 use harness::Host;
 use json::Value;
 use sdk::ports::Http;

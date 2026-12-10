@@ -2,7 +2,7 @@ use super::lookup::{current, found, listing};
 use super::wire::{Wire, address, answer, clip, offered, sealed};
 use super::{Kind, Shared, field};
 use crate::tools::args;
-use crate::tools::mcp;
+use crate::tools::connector::mcp;
 use json::Value;
 use json::schema::{Schema, optional};
 use sdk::{Tool, ToolCtx};
@@ -63,9 +63,9 @@ impl Tool for ConnectorGet {
 }
 #[cfg(test)]
 mod tests {
+    use crate::tools::connector::grant::{self, Grant};
     use crate::tools::connector::testing::{get, variable};
     use crate::tools::connector::{config::load, tools};
-    use crate::tools::grant::{self, Grant};
     use std::cell::RefCell;
     use std::rc::Rc;
     use testkit::{Rig, args};
