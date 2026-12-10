@@ -1,4 +1,5 @@
 mod app;
+mod browsing;
 mod catalog;
 mod commands;
 mod connectors;

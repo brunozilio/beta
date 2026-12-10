@@ -86,8 +86,8 @@ O agente tem três ferramentas: `connector_get`, que só lê (lista os conectore
 
 O agente pode usar o seu Chrome para validar uma mudança de tela como uma pessoa faria: abrir a página, seguir os passos do cenário, ler a página, o console e a rede, e tirar screenshots. Ele trabalha num grupo de abas próprio, com os seus logins.
 
-1. Rode `/browser`. Ele grava a extensão em `~/.beta/browser/extension` e mostra o caminho.
-2. No Chrome, abra `chrome://extensions`, ligue o modo de desenvolvedor, clique em "Load unpacked" e escolha essa pasta.
+1. Rode `/browser`. Ele grava a extensão em `~/.beta/browser/extension` e lista os browsers Chromium instalados (Chrome, Dia, Arc, Edge, Brave, Chromium, Vivaldi), com o browser padrão primeiro.
+2. Escolha um: ele abre na página de extensões e o caminho da pasta vai para a área de transferência. Ligue o modo de desenvolvedor, clique em "Load unpacked" e cole o caminho. O `beta` espera a extensão conectar e avisa.
 3. Abra o `beta` de novo: as ferramentas de browser entram a partir da próxima sessão. `/browser` mostra os browsers conectados.
 
 Ler uma página e tirar screenshot não pedem aprovação; clicar, digitar, navegar e rodar script passam pelo modo de permissão. As skills `run_and_check` e `validate` usam o browser quando ele está disponível.

@@ -1,7 +1,17 @@
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 use crate::extension::{self, PORT};
 use crate::host::{self, Link};
+
+pub fn folder() -> Result<PathBuf, String> {
+    Ok(extension::install_now()?.folder)
+}
+
+pub fn connected() -> Result<Vec<String>, String> {
+    let browsers = host::link()?.browsers(&AtomicBool::new(false))?;
+    Ok(browsers.into_iter().map(|each| each.name).collect())
+}
 
 pub fn status() -> Result<String, String> {
     let first = !extension::enabled();

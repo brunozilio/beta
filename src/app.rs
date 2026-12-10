@@ -313,6 +313,15 @@ impl<'a, W: Write + Send> App<'a, W> {
         self.screen.notice(said)
     }
 
+    pub fn waiting(&mut self, work: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+        let mut result = Ok(());
+        self.run(|_| {
+            result = work();
+            Ok(Outcome::default())
+        })?;
+        result
+    }
+
     pub fn aside(&mut self, question: &str) -> Result<(), String> {
         self.run(|session| session.aside(question))
     }

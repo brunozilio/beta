@@ -14,7 +14,7 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), Strin
     match words.as_slice() {
         [] => choose(app),
         ["add", name] => add(app, name, "", ""),
-        ["add", name, second] if second.contains("://") => add(app, name, second, ""),
+        ["add", name, second] if second.contains(['.', ':']) => add(app, name, second, ""),
         ["add", name, token] => add(app, name, "", token),
         ["add", name, url, token] => add(app, name, url, token),
         ["remove", name] => remove(app, name),
@@ -183,7 +183,12 @@ fn add<W: Write + Send>(
         }
         _ => None,
     };
-    let mut entry = entry(name, asked.as_deref().unwrap_or(url), token)?;
+    let url = asked.as_deref().unwrap_or(url);
+    let url = match url.is_empty() || url.contains("://") {
+        true => url.to_string(),
+        false => format!("https://{url}"),
+    };
+    let mut entry = entry(name, &url, token)?;
     let probe = connector::service(&Value::Object(entry.clone()), &variable)?;
     let said = match catalog::find(name) {
         Some(preset) => {
