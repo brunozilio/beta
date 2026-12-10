@@ -79,6 +79,9 @@ impl<W: Write + Send> Repl<'_, W> {
         if when.elapsed() < MAIL_EVERY {
             return Ok(Some(when));
         }
+        if self.app.session.relay_asks() > 0 {
+            lock(&self.ui).prompt(&self.hint())?;
+        }
         if !self.app.session.waiting() {
             return Ok(Some(Instant::now()));
         }

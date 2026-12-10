@@ -81,6 +81,9 @@ impl Control for Rules<'_> {
         let main = self.main;
         let said = main.then(|| self.hooked(&past, text)).flatten();
         let reminded = engine.remind(|reminder, ctx| reminder.after(ctx, &past, main));
+        if main {
+            engine.relay_asks();
+        }
         let letters = if main { engine.letters() } else { Vec::new() };
         held(engine.gate).record(past);
         let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();

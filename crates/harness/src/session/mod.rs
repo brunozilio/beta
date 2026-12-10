@@ -9,6 +9,7 @@ mod naming;
 mod parts;
 mod providers;
 mod recap;
+mod relayed;
 mod room;
 mod settings;
 mod shell;
@@ -22,6 +23,7 @@ use crate::engine::Threads;
 use crate::gate::Gate;
 use crate::log::Log;
 use crate::mail::Mail;
+use crate::relay::Relay;
 use crate::saved::Saved;
 use crate::spend::Spend;
 use crate::trace::{Scope, Trace};
@@ -137,6 +139,13 @@ impl<'a> Session<'a> {
 
     pub(super) fn mail(&self) -> Mail<'a> {
         Mail {
+            files: self.host.files,
+            home: &self.host.home,
+        }
+    }
+
+    pub(super) fn relay(&self) -> Relay<'a> {
+        Relay {
             files: self.host.files,
             home: &self.host.home,
         }

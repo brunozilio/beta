@@ -7,6 +7,7 @@ mod log;
 mod mail;
 mod mask;
 mod prompt;
+mod relay;
 mod saved;
 mod session;
 mod spend;

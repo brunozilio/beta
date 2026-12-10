@@ -1,7 +1,9 @@
 use super::Session;
+use super::relayed::Relayed;
 use crate::engine::{Task, task_path};
 use crate::mail::Letter;
-use std::sync::atomic::Ordering;
+use crate::relay::Asker;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 impl Session<'_> {
     pub fn detached(&mut self, name: &str) -> Result<(), String> {
@@ -10,12 +12,26 @@ impl Session<'_> {
         let _ = self.host.files.remove(&path);
         let value = json::parse(&read)
             .map_err(|problem| format!("the task file is not JSON: {problem}"))?;
-        let task = Task::read(&value);
+        let task = Task::read(&value)?;
         if task.mode < self.parts.modes.len() {
             self.mode.store(task.mode, Ordering::SeqCst);
         }
-        let done = self
-            .with_engine(|engine| engine.alone(&task.id, &task.agent, &task.label, &task.prompt));
+        let (parent, id, label) = (task.parent.clone(), task.id.clone(), task.label.clone());
+        let host = self.host;
+        let front = Relayed {
+            outer: host.front,
+            relay: self.relay(),
+            mail: self.mail(),
+            clock: host.clock,
+            parent: &parent,
+            task: name,
+            asker: Asker {
+                id: &id,
+                label: &label,
+            },
+            asked: AtomicUsize::new(0),
+        };
+        let done = self.with_engine(|engine| engine.alone(&front, task));
         let report = match done {
             Ok(Ok(said)) => said,
             Ok(Err(problem)) => format!("It failed: {problem}"),
@@ -24,11 +40,15 @@ impl Session<'_> {
         let letter = Letter {
             from: self.id.clone(),
             text: format!(
-                "{}\n\n[{}: {}]\n\n{report}",
-                self.parts.prompts.detached_report, task.id, task.label
+                "{}\n\n[{id}: {label}]\n\n{report}",
+                self.parts.prompts.detached_report
             ),
         };
-        let name = format!("{}-{}", task.id, self.host.clock.now_ms());
-        self.mail().send(&letter, &task.parent, &name)
+        let name = format!("{id}-{}", self.host.clock.now_ms());
+        self.mail().send(&letter, &parent, &name)
+    }
+
+    pub fn relay_asks(&self) -> usize {
+        self.relay().serve(&self.id, self.host.front)
     }
 }

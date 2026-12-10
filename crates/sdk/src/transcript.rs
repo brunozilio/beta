@@ -1,6 +1,6 @@
+use crate::turn::Image;
+use crate::{Block, Message, Role};
 use json::Value;
-use sdk::turn::Image;
-use sdk::{Block, Message, Role};
 
 fn object(fields: Vec<(&str, Value)>) -> Value {
     let named = |(name, value): (&str, Value)| (name.to_string(), value);
@@ -163,8 +163,8 @@ pub fn message_from(value: &Value) -> Result<Message, String> {
 #[cfg(test)]
 mod tests {
     use super::{message_from, message_json};
-    use sdk::turn::Image;
-    use sdk::{Block, Message, Role};
+    use crate::turn::Image;
+    use crate::{Block, Message, Role};
 
     fn every_block() -> Vec<Block> {
         let image = Image {

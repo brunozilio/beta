@@ -10,6 +10,7 @@ pub mod provider;
 pub mod settings;
 pub mod tool;
 pub mod trace;
+pub mod transcript;
 pub mod turn;
 
 pub use cut::cut;

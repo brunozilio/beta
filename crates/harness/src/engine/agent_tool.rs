@@ -56,12 +56,12 @@ impl Tool for AgentTool<'_> {
         let prompt = text(args, "prompt")?;
         let engine = self.engine;
         let agent = engine.helper(name)?;
-        if matches!(args.get("background"), Some(Value::Bool(true))) {
-            return engine.detach(agent, label, prompt);
-        }
         let mut thread = held(engine.threads).open(agent.name(), label);
         if agent.inherits() {
             thread.messages = inherited(&held(&engine.seen), engine.parts.prompts.forked);
+        }
+        if matches!(args.get("background"), Some(Value::Bool(true))) {
+            return engine.detach(thread, prompt);
         }
         engine.talk(ctx.front, thread, prompt, args)
     }
