@@ -36,6 +36,12 @@ impl ports::Files for Files {
         fs::write(target, text).map_err(|error| failed("write", path, &error))
     }
 
+    fn write_bytes(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
+        let target = checked(path)?;
+        parents(target, path)?;
+        fs::write(target, bytes).map_err(|error| failed("write", path, &error))
+    }
+
     fn append(&self, path: &str, text: &str) -> Result<(), String> {
         let target = checked(path)?;
         parents(target, path)?;
@@ -137,6 +143,14 @@ mod tests {
         Files.append(&path, "one ").unwrap();
         Files.append(&path, "two").unwrap();
         assert_eq!(Files.read(&path).unwrap(), "one two");
+    }
+
+    #[test]
+    fn bytes_that_are_not_text_are_written_as_they_are() {
+        let folder = Folder::new("files-bytes");
+        let path = folder.join("deep/archive.tar.gz");
+        Files.write_bytes(&path, &[0x1f, 0x8b, 0xff, 0x00]).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), vec![0x1f, 0x8b, 0xff, 0x00]);
     }
 
     #[test]

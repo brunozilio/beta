@@ -47,6 +47,11 @@ pub struct Entry {
 pub trait Files: Send + Sync {
     fn read(&self, path: &str) -> Result<String, String>;
     fn write(&self, path: &str, text: &str) -> Result<(), String>;
+    fn write_bytes(&self, path: &str, _bytes: &[u8]) -> Result<(), String> {
+        Err(format!(
+            "this file system keeps only text, so {path} cannot be written; use one that stores files on this machine"
+        ))
+    }
     fn append(&self, path: &str, text: &str) -> Result<(), String>;
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String>;
     fn exists(&self, path: &str) -> bool;
