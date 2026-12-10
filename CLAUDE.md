@@ -70,6 +70,7 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Agent | `sdk::Agent` | `src/agents/` |
 | Skill | `sdk::Skill` | `src/skills/` |
 | Permission mode | `sdk::Mode` | `src/modes/` |
+| Slash command | `commands::Command` | `src/commands/`, listed in `registry.rs` |
 | AI provider | `sdk::Provider` | `crates/llm/src/<provider>/` |
 
 The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration.

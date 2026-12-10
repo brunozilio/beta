@@ -1,0 +1,44 @@
+use super::Command;
+use super::{
+    browser, btw, clear, compact, connect, connector, context, effort, exit, model, resume, skills,
+    status, tasks,
+};
+use std::io::Write;
+
+pub fn all<W: Write + Send>() -> Vec<Box<dyn Command<W>>> {
+    vec![
+        Box::new(clear::Clear),
+        Box::new(context::Context),
+        Box::new(compact::Compact),
+        Box::new(status::Status),
+        Box::new(model::Model),
+        Box::new(effort::Effort),
+        Box::new(connect::Connect),
+        Box::new(connector::Connector),
+        Box::new(browser::Browser),
+        Box::new(resume::Resume),
+        Box::new(skills::Skills),
+        Box::new(tasks::Tasks),
+        Box::new(btw::Btw),
+        Box::new(exit::Exit),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::all;
+
+    #[test]
+    fn every_command_has_a_unique_name_and_a_description() {
+        let commands = all::<Vec<u8>>();
+        let mut names: Vec<&str> = commands.iter().map(|command| command.name()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), commands.len());
+        assert!(
+            commands
+                .iter()
+                .all(|command| !command.description().is_empty())
+        );
+    }
+}

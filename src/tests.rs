@@ -1,4 +1,5 @@
-use crate::app::{App, parts, rails};
+use crate::app::App;
+use crate::app::startup::{parts, rails};
 use crate::commands::handle;
 use crate::mock::Offline;
 use crate::mock::{self, Mock};
