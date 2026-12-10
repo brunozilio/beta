@@ -1,3 +1,5 @@
+use sys::figures::percent;
+
 use crate::theme::{Theme, format_tokens};
 
 const COLUMNS: usize = 10;
@@ -29,19 +31,6 @@ impl Gauge<'_> {
 
     fn free(&self) -> u64 {
         self.window.saturating_sub(self.used() + self.buffer)
-    }
-}
-
-pub fn percent(part: u64, whole: u64) -> String {
-    if whole == 0 {
-        return "0%".to_string();
-    }
-    let share = part as f64 * 100.0 / whole as f64;
-    match share {
-        0.0 => "0%".to_string(),
-        tiny if tiny < 0.1 => "<0.1%".to_string(),
-        small if small < 1.0 => format!("{small:.1}%"),
-        large => format!("{}%", large.round()),
     }
 }
 
@@ -142,15 +131,6 @@ mod tests {
             tokens,
             paint: Theme::dim,
         }
-    }
-
-    #[test]
-    fn percent_keeps_small_shares_readable() {
-        assert_eq!(percent(0, 100), "0%");
-        assert_eq!(percent(1, 10_000), "<0.1%");
-        assert_eq!(percent(4, 1_000), "0.4%");
-        assert_eq!(percent(93, 100), "93%");
-        assert_eq!(percent(5, 0), "0%");
     }
 
     #[test]

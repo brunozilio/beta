@@ -7,9 +7,8 @@ mod wrap;
 pub use blocks::{TodoLine, TodoStatus, box_text, frame, todo_lines};
 pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
 pub use palette::{DiffCodes, Side};
-pub use text::{
-    clip, fit, format_tokens, highlight, pad, plural, spread, strip, width, window_around,
-};
+pub use sys::figures::{format_tokens, plural};
+pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
 pub use wrap::{fold, hang, wrap};
 
 pub const BULLET: &str = "⏺";

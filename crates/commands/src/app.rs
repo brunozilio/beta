@@ -1,0 +1,60 @@
+use crate::console::{Console, Tone};
+use crate::slash;
+use builtin::tools::connector;
+use harness::{Host, Session};
+use std::collections::VecDeque;
+
+pub struct App<'a> {
+    pub console: &'a dyn Console,
+    pub host: &'a Host<'a>,
+    pub session: Session<'a>,
+    pub services: connector::Shared,
+    pub interactive: bool,
+    pub queue: VecDeque<String>,
+    pub leaving: bool,
+}
+
+impl<'a> App<'a> {
+    pub fn new(
+        console: &'a dyn Console,
+        host: &'a Host<'a>,
+        (session, services): (Session<'a>, connector::Shared),
+        interactive: bool,
+    ) -> Self {
+        let app = App {
+            console,
+            host,
+            session,
+            services,
+            interactive,
+            queue: VecDeque::new(),
+            leaving: false,
+        };
+        app.menus(&[]);
+        app
+    }
+
+    pub fn menus(&self, models: &[String]) {
+        slash::menus(self, models);
+    }
+
+    pub fn shell(&mut self, command: &str) -> Result<(), String> {
+        let output = self.session.shell(command)?;
+        let shown = if output.is_empty() {
+            "(no output)"
+        } else {
+            &output
+        };
+        self.console.print(&format!(
+            "{} {}\n{}",
+            self.console.tone(Tone::Bold, "!"),
+            command.trim(),
+            self.console.tone(Tone::Dim, shown)
+        ))
+    }
+
+    pub fn context_percent(&self) -> u64 {
+        let window = self.session.window().max(1);
+        (self.session.used() * 100 / window).min(100)
+    }
+}

@@ -33,6 +33,7 @@ version = "0.1.0"
 dependencies = [
  "browser",
  "builtin",
+ "commands",
  "harness",
  "json",
  "local",
@@ -40,6 +41,19 @@ dependencies = [
  "sys",
  "testkit",
  "ui",
+]
+
+[[package]]
+name = "commands"
+version = "0.1.0"
+dependencies = [
+ "browser",
+ "builtin",
+ "harness",
+ "json",
+ "sdk",
+ "sys",
+ "testkit",
 ]
 
 [[package]]

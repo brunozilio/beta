@@ -102,7 +102,7 @@ fn browser_without_a_settings_folder_says_so_instead_of_writing_anywhere() {
 
 #[test]
 fn an_mcp_server_is_named_after_its_address() {
-    use cli::views::connectors::server::named;
+    use ::commands::views::connectors::server::named;
     assert_eq!(named("https://mcp.deepwiki.com/mcp"), "deepwiki");
     assert_eq!(named("mcp.my-team.example.com:8443/v1"), "example");
     assert_eq!(named("localhost:3000/mcp"), "localhost");
