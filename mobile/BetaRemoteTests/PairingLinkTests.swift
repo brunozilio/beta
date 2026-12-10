@@ -9,6 +9,11 @@ final class PairingLinkTests: XCTestCase {
         XCTAssertEqual(result, .success(PairingLink(host: "192.168.1.20", port: 47476, key: key, name: "MacBook · super-ui")))
     }
 
+    func testShortLinkIsParsed() {
+        let result = PairingLink.parse("beta://r?h=10.20.0.8&p=47476&k=\(key)")
+        XCTAssertEqual(result, .success(PairingLink(host: "10.20.0.8", port: 47476, key: key, name: "10.20.0.8")))
+    }
+
     func testMissingNameFallsBackToTheHost() {
         let result = PairingLink.parse("  beta://remote?host=10.0.0.2&port=1&key=\(key)\n")
         XCTAssertEqual(result, .success(PairingLink(host: "10.0.0.2", port: 1, key: key, name: "10.0.0.2")))
