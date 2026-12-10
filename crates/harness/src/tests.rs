@@ -273,6 +273,10 @@ impl World {
     fn done(&self) {
         self.bench.answer(200, &[DONE]);
     }
+
+    fn started(&self, command: &str) -> String {
+        sdk::ports::Shell::start(&self.disk, command, "/work").unwrap()
+    }
 }
 
 fn ready<'a>(host: &'a Host<'a>) -> Session<'a> {
@@ -521,6 +525,55 @@ fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_be_the_hook() {
         session.messages()[2].blocks,
         vec![Block::Reminder("run the tests".to_string())]
     );
+    assert_eq!(world.bench.requests().len(), 3);
+}
+
+#[test]
+fn a_background_command_that_ended_by_itself_is_told_to_the_model_once() {
+    let world = World::default();
+    world.hooks(r#"[{"on":"after_tool","command":"./lint"}]"#);
+    let host = world.host();
+    let mut session = ready(&host);
+    let first = world.started("npm run build -- --watch");
+    world.disk.end(&first, 2);
+    world.done();
+    session.send("how is the build?", None).unwrap();
+    let notice = "Background command bg_1 (npm run build -- --watch) exited with status 2. Read its output with bash_output if needed.";
+    assert_eq!(
+        session.messages()[0].blocks[1],
+        Block::Reminder(notice.to_string())
+    );
+    assert_eq!(world.screen.notes(), vec![notice.to_string()]);
+    let second = world.started("npm start");
+    world.disk.end_when_a_command_runs(&second, 1);
+    world.call("look", "{}");
+    world.done();
+    session.send("go on", None).unwrap();
+    assert_eq!(session.messages()[2].blocks.len(), 1);
+    assert_eq!(
+        result(&session, 4).0,
+        "seen\n\nBackground command bg_2 (npm start) exited with status 1. Read its output with bash_output if needed."
+    );
+}
+
+#[test]
+fn a_reply_that_points_to_localhost_with_no_server_running_is_sent_back_once() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let says = "{\"text\":\"Open http://localhost:3000\"}\n{\"done\":true}\n";
+    world.bench.answer(200, &[says]);
+    world.bench.answer(200, &[says]);
+    let outcome = session.send("start the app", None).unwrap();
+    assert_eq!(outcome.text, "Open http://localhost:3000");
+    assert!(matches!(
+        &session.messages()[2].blocks[0],
+        Block::Reminder(text) if text.contains("bash_background")
+    ));
+    assert_eq!(world.bench.requests().len(), 2);
+    world.started("npm start");
+    world.bench.answer(200, &[says]);
+    session.send("again", None).unwrap();
     assert_eq!(world.bench.requests().len(), 3);
 }
 

@@ -1,4 +1,5 @@
 mod agent_tool;
+mod background;
 mod inner;
 mod rules;
 mod skill_tool;
@@ -13,7 +14,7 @@ use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
 use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal, Role,
-    Settings, ToolCtx, Turn,
+    Settings, Show, ToolCtx, Turn,
 };
 use skill_tool::SkillTool;
 use std::cell::RefCell;
@@ -68,6 +69,7 @@ pub struct Engine<'a> {
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
     pub gate: &'a RefCell<Gate>,
+    pub announced: &'a RefCell<Vec<String>>,
     pub mode: &'a AtomicUsize,
     pub config: RefCell<Config>,
 }
@@ -75,6 +77,14 @@ pub struct Engine<'a> {
 impl Engine<'_> {
     pub(crate) fn mode(&self) -> &dyn Mode {
         self.parts.mode_at(self.mode.load(Ordering::SeqCst))
+    }
+
+    pub(crate) fn finished(&self) -> Vec<String> {
+        let notices = background::finished(self.host.shell, self.announced);
+        for notice in &notices {
+            self.host.front.show(&Show::Note(notice));
+        }
+        notices
     }
 
     pub fn work(
