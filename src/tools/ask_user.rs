@@ -20,7 +20,7 @@ impl Tool for AskUser {
     }
 
     fn description(&self) -> &'static str {
-        "Ask the person one to four questions at once, each with a few choices, when you cannot decide without them. They answer each on its own tab, may type an answer of their own, and submit them together."
+        "Ask the person one to four questions at once when you need something from them to go on: a decision, offered as a few choices, or something only they know, such as a name or a key, with no choices so they type it. They answer each on its own tab, may type an answer of their own, and submit them together."
     }
 
     fn schema(&self) -> Schema {
@@ -35,10 +35,10 @@ impl Tool for AskUser {
                 Schema::String,
                 "The name of its tab, up to 12 characters, such as Library or Auth",
             ),
-            required(
+            optional(
                 "choices",
                 Schema::List(Box::new(choice), 1, 8),
-                "The options to offer",
+                "The options to offer; leave it out when the person should type the answer",
             ),
             optional("multi", Schema::Boolean, "Allow more than one choice"),
         ]);
@@ -85,7 +85,7 @@ fn questions(input: &Value) -> Result<Vec<Asked>, String> {
         .get("questions")
         .and_then(Value::as_array)
         .filter(|items| !items.is_empty())
-        .ok_or("questions is missing; pass one to four {question, header, choices}")?;
+        .ok_or("questions is missing; pass one to four {question, header, choices}, leaving choices out when the person should type the answer")?;
     if items.len() > MOST {
         return Err(format!(
             "{} questions is too many; ask at most {MOST} at once and the rest after the answers",
@@ -109,8 +109,7 @@ fn choices(input: &Value) -> Result<Vec<(String, String)>, String> {
     let items = input
         .get("choices")
         .and_then(Value::as_array)
-        .filter(|items| !items.is_empty())
-        .ok_or("choices is missing; pass at least one {label, description}")?;
+        .unwrap_or_default();
     items
         .iter()
         .map(|item| {
@@ -169,16 +168,22 @@ mod tests {
     }
 
     #[test]
-    fn missing_choices_or_too_many_questions_say_what_to_pass() {
-        let rig = Rig::new();
-        let err = AskUser
+    fn a_question_without_choices_is_typed_and_its_text_comes_back() {
+        let rig = Rig::new().person_answers(answers(&[&["Portal do Cliente"]]));
+        let out = AskUser
             .run(
                 &rig.ctx(),
-                &args(r#"{"questions":[{"header":"Q","question":"Q"}]}"#),
+                &args(r#"{"questions":[{"header":"Name","question":"What name?"}]}"#),
             )
-            .unwrap_err();
-        assert!(err.contains("pass at least one"));
-        let one = r#"{"header":"Q","question":"Q","choices":[{"label":"A"}]}"#;
+            .unwrap();
+        assert_eq!(out, "The person answered:\nWhat name? → Portal do Cliente");
+        assert!(rig.front.questions.lock().unwrap()[0].2.is_empty());
+    }
+
+    #[test]
+    fn too_many_questions_or_none_say_what_to_pass() {
+        let rig = Rig::new();
+        let one = r#"{"header":"Q","question":"Q"}"#;
         let five = format!(r#"{{"questions":[{}]}}"#, [one; 5].join(","));
         let err = AskUser.run(&rig.ctx(), &args(&five)).unwrap_err();
         assert!(err.contains("at most 4"), "{err}");
