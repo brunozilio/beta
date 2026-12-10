@@ -20,6 +20,7 @@ use crate::gate::Gate;
 use crate::log::Log;
 use crate::mail::Mail;
 use crate::saved::Saved;
+use crate::spend::Spend;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell, Store};
 use sdk::{Front, Info, Message, Model, Platform};
 use std::sync::Arc;
@@ -62,6 +63,7 @@ pub struct Session<'a> {
     used: u64,
     ran: Vec<String>,
     threads: Mutex<Threads>,
+    spend: Mutex<Spend>,
     insights: insights::Insights,
 }
 
@@ -93,6 +95,7 @@ impl<'a> Session<'a> {
             used: 0,
             ran: Vec::new(),
             threads: Mutex::new(Threads::default()),
+            spend: Mutex::new(Spend::default()),
             insights: insights::Insights::default(),
         };
         session.clear();
@@ -123,6 +126,7 @@ impl<'a> Session<'a> {
 
     pub(super) fn rename(&mut self, id: String) {
         self.mail().absent(&self.id);
+        *runtime::held(&self.spend) = Spend::new(self.log().spending(&id));
         self.id = id;
         *runtime::held(&self.threads) = Threads::default();
         self.announce();
@@ -152,6 +156,10 @@ impl<'a> Session<'a> {
 
     pub fn used(&self) -> u64 {
         self.used
+    }
+
+    pub fn spend(&self) -> Spend {
+        runtime::held(&self.spend).clone()
     }
 }
 

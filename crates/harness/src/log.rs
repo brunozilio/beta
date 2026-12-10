@@ -1,3 +1,4 @@
+use crate::spend::{Call, call_from, call_json};
 use sdk::ports::Store;
 use sdk::{Block, Message, Role};
 
@@ -55,6 +56,17 @@ impl Log<'_> {
         let text = self.store.title(id)?;
         let line = text.lines().next()?.trim().to_string();
         (!line.is_empty()).then_some(line)
+    }
+
+    pub fn spent(&self, id: &str, call: &Call) -> Result<(), String> {
+        self.store.spend(checked(id)?, &call_json(call))
+    }
+
+    pub fn spending(&self, id: &str) -> Vec<Call> {
+        let Ok(id) = checked(id) else {
+            return Vec::new();
+        };
+        self.store.spending(id).iter().map(call_from).collect()
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {

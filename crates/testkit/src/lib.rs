@@ -15,6 +15,7 @@ use sdk::ports::{
     Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Job, Listening,
     Output, Progress, Random, Reply, Shell,
 };
+use sdk::price::{CacheWrite, Dated, Price, Prices, Rates};
 use sdk::provider::Access;
 use sdk::{
     Answer, Block, Call, Config, Ctx, EncodeInput, Event, Form, Frame, Framing, Front, Info, Kind,
@@ -450,6 +451,11 @@ fn event(frame: &Frame) -> Vec<Event> {
         return vec![Event::Usage(Usage {
             input: Some(input.map_or(10, |input| input as u64)),
             output: Some(output as u64),
+            cache_read: value
+                .get("cache_read")
+                .and_then(Value::as_f64)
+                .map(|n| n as u64),
+            credits: value.get("credits").and_then(Value::as_f64),
             ..Usage::default()
         })];
     }
@@ -481,6 +487,25 @@ impl Provider for Lines {
 
     fn base(&self, _ctx: &Ctx, _config: &Config) -> String {
         "test://lines".to_string()
+    }
+
+    fn pricing(&self) -> sdk::Pricing {
+        let price = Price {
+            rates: Rates {
+                input: 1.0,
+                output: 2.0,
+                cache_read: 0.1,
+                cache_write: CacheWrite::Flat(1.25),
+            },
+            tiers: Vec::new(),
+            audio: None,
+            search: None,
+        };
+        let dated = vec![Dated { from: None, price }];
+        sdk::Pricing {
+            prices: Prices(vec![("m1".to_string(), dated)]),
+            ..sdk::Pricing::default()
+        }
     }
 
     fn headers(&self, _ctx: &Ctx, config: &Config) -> Vec<(String, String)> {

@@ -84,7 +84,11 @@ fn a_side_question_is_answered_and_not_saved() {
             .contains("A side answer from the mock model")
     );
     let saved = world.disk.list("/home/sessions").unwrap_or_default();
-    assert!(saved.is_empty());
+    let paths: Vec<&str> = saved.iter().map(|entry| entry.path.as_str()).collect();
+    assert!(
+        paths.iter().all(|path| path.ends_with(".usage")),
+        "{paths:?}"
+    );
 }
 
 #[test]

@@ -500,6 +500,51 @@ fn the_main_agent_gets_every_tool_plus_agent_and_skill() {
     }
 }
 
+fn near(found: Option<f64>, wanted: f64) -> bool {
+    found.is_some_and(|found| (found - wanted).abs() < 1e-12)
+}
+
+#[test]
+fn every_call_is_accounted_by_part_and_kept_beside_the_conversation() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let scout = r#"{"agent":"scout","label":"Look","prompt":"look"}"#;
+    let called = format!("{{\"call\":\"agent\",\"input\":{scout}}}\n{{\"output\":1}}\n");
+    world.bench.answer(200, &[&called, "{\"done\":true}\n"]);
+    world.bench.answer(
+        200,
+        &["{\"text\":\"all clear\"}\n{\"output\":4,\"input\":100,\"cache_read\":300}\n{\"done\":true}\n"],
+    );
+    world.bench.answer(
+        200,
+        &["{\"text\":\"done\"}\n{\"output\":6,\"input\":50,\"credits\":0.5}\n{\"done\":true}\n"],
+    );
+    session.send("check", None).unwrap();
+    world.bench.answer(
+        200,
+        &["{\"text\":\"run the tests\"}\n{\"output\":2}\n{\"done\":true}\n"],
+    );
+    session.suggest().unwrap();
+    let spend = session.spend();
+    let parts = spend.parts();
+    let named: Vec<&str> = parts.iter().map(|spent| spent.part.as_str()).collect();
+    assert_eq!(named, vec!["main", "scout-1", "suggestion"]);
+    let (main, scout, suggestion) = (&parts[0], &parts[1], &parts[2]);
+    assert_eq!((main.calls, main.input, main.output), (2, 60, 7));
+    assert_eq!(main.credits, Some(0.5));
+    assert!(near(main.cost, 12e-6));
+    assert_eq!((scout.prompt(), scout.hit_rate()), (400, Some(0.75)));
+    assert!(near(scout.cost, 138e-6));
+    assert!(near(suggestion.cost, 14e-6));
+    assert_eq!(spend.total().calls, 4);
+    let id = session.id().to_string();
+    drop(session);
+    let mut again = ready(&host);
+    again.resume(&id).unwrap();
+    assert_eq!(again.spend(), spend);
+}
+
 #[test]
 fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     let world = World::default();

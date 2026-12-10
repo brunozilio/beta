@@ -73,7 +73,8 @@ impl Engine<'_> {
             .messages
             .push(user(vec![Block::Text(text.to_string())]));
         let quiet = Inner::new(front, &thread.label);
-        let done = self.work(agent, &quiet, &mut thread.messages, Part::Helper);
+        let id = thread.id.as_str();
+        let done = self.work(agent, &quiet, &mut thread.messages, Part::Helper, id);
         let done = done
             .map(|outcome| outcome.text)
             .map_err(|refusal| refusal.message);

@@ -3,7 +3,7 @@ use crate::batch::results;
 use crate::call::Call;
 use sdk::{
     Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
-    StopReason, Tool, ToolCtx, ToolSpec, Turn,
+    StopReason, Tool, ToolCtx, ToolSpec, Turn, Usage,
 };
 use std::sync::Mutex;
 
@@ -21,6 +21,8 @@ pub trait Control {
     fn turn(&mut self, made: usize) -> Result<(), String>;
 
     fn calling(&mut self, _messages: &[Message]) {}
+
+    fn spent(&mut self, _usage: &Usage) {}
 }
 
 pub struct Job<'a> {
@@ -64,6 +66,7 @@ pub fn run(
         }
         made += 1;
         let reply = ask(&job.link, config, &job.turn(messages), front)?;
+        control.spent(&reply.usage);
         outcome.input = reply.input;
         outcome.output += reply.output;
         front.show(&Show::Usage {
@@ -150,7 +153,9 @@ mod tests {
     use crate::ask::Link;
     use json::Value;
     use json::schema::{Schema, required};
-    use sdk::{Answer, Attempt, Block, Cache, Config, Decision, Message, Past, Tool, ToolCtx};
+    use sdk::{
+        Answer, Attempt, Block, Cache, Config, Decision, Message, Past, Tool, ToolCtx, Usage,
+    };
     use std::sync::Mutex;
     use testkit::{Bench, Lines, Memory, Screen, said};
 
@@ -189,6 +194,7 @@ mod tests {
         past: Vec<Past>,
         keep_going: Vec<String>,
         turns: Option<usize>,
+        spent: Vec<Usage>,
     }
 
     impl Control for Rules {
@@ -217,6 +223,10 @@ mod tests {
                 Some(limit) if made >= limit => Err("too many turns".to_string()),
                 _ => Ok(()),
             }
+        }
+
+        fn spent(&mut self, usage: &Usage) {
+            self.spent.push(usage.clone());
         }
     }
 
@@ -326,6 +336,8 @@ mod tests {
         assert_eq!(result_of(&messages, 2), ("HI".to_string(), false));
         assert_eq!(rules.past.len(), 1);
         assert_eq!(screen.results(), vec!["shout:true:HI"]);
+        let outputs: Vec<Option<u64>> = rules.spent.iter().map(|each| each.output).collect();
+        assert_eq!(outputs, vec![None, Some(5)]);
         assert!(bench.requests()[0].contains("shout"));
     }
 

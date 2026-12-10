@@ -41,6 +41,10 @@ impl JsonFiles<'_> {
     fn title_path(&self, id: &str) -> Result<String, String> {
         Ok(format!("{}/{SESSIONS}/{}.title", self.home, safe(id)?))
     }
+
+    fn usage_path(&self, id: &str) -> Result<String, String> {
+        Ok(format!("{}/{SESSIONS}/{}.usage", self.home, safe(id)?))
+    }
 }
 
 impl Store for JsonFiles<'_> {
@@ -102,6 +106,20 @@ impl Store for JsonFiles<'_> {
             .filter_map(|entry| id_of(&entry.path))
             .collect()
     }
+
+    fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
+        self.files
+            .append(&self.usage_path(id)?, &(call.to_json() + "\n"))
+    }
+
+    fn spending(&self, id: &str) -> Vec<Value> {
+        let Ok(path) = self.usage_path(id) else {
+            return Vec::new();
+        };
+        let text = self.files.read(&path).unwrap_or_default();
+        let lines = text.lines().filter(|line| !line.trim().is_empty());
+        lines.filter_map(|line| json::parse(line).ok()).collect()
+    }
 }
 
 #[cfg(test)]
@@ -137,6 +155,22 @@ mod tests {
         assert_eq!(store.conversations(), vec!["0001-a".to_string()]);
         store.rewrite("0001-a", &[]).unwrap();
         assert!(store.conversations().is_empty());
+    }
+
+    #[test]
+    fn the_usage_of_each_call_is_a_line_of_json_beside_its_conversation() {
+        let files = Memory::default();
+        let store = store(&files);
+        assert!(store.spending("0001-a").is_empty());
+        let call = json::parse(r#"{"part":"main","input":12}"#).unwrap();
+        store.spend("0001-a", &call).unwrap();
+        store.spend("0001-a", &call).unwrap();
+        files
+            .append("/home/sessions/0001-a.usage", "{cut\n")
+            .unwrap();
+        assert_eq!(store.spending("0001-a"), vec![call.clone(), call.clone()]);
+        assert!(store.conversations().is_empty());
+        assert!(store.spend("../x", &call).is_err());
     }
 
     #[test]
