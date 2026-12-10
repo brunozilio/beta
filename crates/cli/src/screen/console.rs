@@ -1,6 +1,6 @@
 use super::ops::Op;
 use super::{Screen, Signing, lock, panel, signing, zone};
-use commands::{Console, Entry, Meter, Picture, Seen, Tab, Tone, Zone};
+use commands::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 use sdk::ports::Callback;
 use std::io::Write;
 
@@ -116,6 +116,10 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
 
     fn secret(&self, title: &str) -> Result<Option<String>, String> {
         lock(&self.ui).secret(title)
+    }
+
+    fn form(&self, steps: &[Step], submit: &str, back: bool) -> Result<Filled, String> {
+        self.filled(steps, submit, back)
     }
 
     fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {

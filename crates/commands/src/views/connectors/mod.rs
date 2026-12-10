@@ -8,10 +8,12 @@ mod signin;
 pub use catalog::secrets;
 
 use crate::app::App;
+use crate::console::{Filled, Step};
 use builtin::tools::connector::Service;
 use builtin::tools::connector::grant;
 use json::Value;
 
+const CONNECT: &str = "Connect";
 const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | oauth]";
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
@@ -34,6 +36,14 @@ fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     match catalog::find(name) {
         Some(preset) => preset::steps(app, preset, url),
         None => connect::add(app, name, url, ""),
+    }
+}
+
+fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> {
+    match app.console.form(steps, CONNECT, true)? {
+        Filled::Done(answers) => Ok(Some(answers)),
+        Filled::Back => listing::choose(app).map(|()| None),
+        Filled::Left => Ok(None),
     }
 }
 

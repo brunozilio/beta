@@ -1,9 +1,14 @@
 mod draw;
+mod form;
 mod input;
+mod tabs;
 mod touch;
+
+pub use form::{Field, Filled, Step};
 
 use super::keys::Key;
 use super::slider::Slider;
+use form::Form;
 use std::cell::Cell;
 
 const OTHER: &str = "Other";
@@ -30,6 +35,7 @@ pub struct Dialog {
     tabs: Vec<Tab>,
     tab: usize,
     slider: Option<Slider>,
+    form: Option<Box<Form>>,
     caret: usize,
     view: Cell<usize>,
     spot: Cell<Option<(usize, usize)>>,
@@ -53,6 +59,7 @@ impl Dialog {
             tabs: Vec::new(),
             tab: 0,
             slider: None,
+            form: None,
             caret: 0,
             view: Cell::new(0),
             spot: Cell::new(None),
@@ -152,6 +159,9 @@ impl Dialog {
     }
 
     pub fn answer(&mut self, key: &Key) -> Answer {
+        if let Some(form) = self.form.as_mut() {
+            return form.answer(key);
+        }
         if let Some(slider) = self.slider.as_mut() {
             return slider.answer(key);
         }

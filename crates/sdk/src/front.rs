@@ -73,6 +73,7 @@ pub enum Answer {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Question<'a> {
+    pub header: &'a str,
     pub text: &'a str,
     pub choices: &'a [(String, String)],
     pub multi: bool,
@@ -83,7 +84,7 @@ pub trait Front: Send + Sync {
 
     fn approve(&self, request: &Request) -> Answer;
 
-    fn ask(&self, question: &Question) -> Option<Vec<String>>;
+    fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>>;
 
     fn cancelled(&self) -> bool;
 

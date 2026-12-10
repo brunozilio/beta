@@ -20,6 +20,7 @@ use std::time::Duration;
 use std::time::Instant;
 
 mod dialogs;
+pub use crate::dialog::{Field, Filled, Step};
 pub use dialogs::Watched;
 mod draw;
 mod editing;

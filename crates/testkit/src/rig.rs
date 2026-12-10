@@ -67,13 +67,13 @@ impl Shell for ScriptedShell {
     }
 }
 
-pub type Asked = (String, Vec<(String, String)>, bool);
+pub type Asked = (String, String, Vec<(String, String)>, bool);
 
 #[derive(Default)]
 pub struct RecordingFront {
     pub tasks: Mutex<Vec<Vec<(String, Task)>>>,
     pub questions: Mutex<Vec<Asked>>,
-    answers: Mutex<VecDeque<Option<Vec<String>>>>,
+    answers: Mutex<VecDeque<Option<Vec<Vec<String>>>>>,
     approvals: Mutex<VecDeque<Answer>>,
 }
 
@@ -88,12 +88,15 @@ impl Front for RecordingFront {
         held(&self.approvals).pop_front().unwrap_or(Answer::No)
     }
 
-    fn ask(&self, question: &Question) -> Option<Vec<String>> {
-        held(&self.questions).push((
-            question.text.into(),
-            question.choices.to_vec(),
-            question.multi,
-        ));
+    fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        held(&self.questions).extend(questions.iter().map(|question| {
+            (
+                question.header.into(),
+                question.text.into(),
+                question.choices.to_vec(),
+                question.multi,
+            )
+        }));
         held(&self.answers).pop_front().flatten()
     }
 
@@ -217,7 +220,7 @@ impl Rig {
         self
     }
 
-    pub fn person_answers(self, answer: Option<Vec<String>>) -> Self {
+    pub fn person_answers(self, answer: Option<Vec<Vec<String>>>) -> Self {
         held(&self.front.answers).push_back(answer);
         self
     }

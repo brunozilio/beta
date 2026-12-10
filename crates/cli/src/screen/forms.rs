@@ -1,0 +1,47 @@
+use super::{Screen, lock};
+use commands::{Filled, Step};
+use std::io::Write;
+use std::sync::Arc;
+use ui::terminal::{self, Field};
+
+impl<W: Write + Send + 'static> Screen<W> {
+    pub(super) fn filled(
+        &self,
+        steps: &[Step],
+        submit: &str,
+        back: bool,
+    ) -> Result<Filled, String> {
+        let view = match steps.iter().any(|step| step.secret) {
+            true => Arc::clone(&self.ui),
+            false => self.commanding(),
+        };
+        let steps = steps.iter().map(step).collect();
+        let filled = lock(&view).form(steps, submit, back, &mut || false)?;
+        Ok(match filled {
+            terminal::Filled::Done(answers) => {
+                Filled::Done(answers.iter().map(|picked| picked.join(", ")).collect())
+            }
+            terminal::Filled::Back => Filled::Back,
+            terminal::Filled::Left => Filled::Left,
+        })
+    }
+}
+
+fn step(step: &Step) -> terminal::Step {
+    let field = match (step.secret, step.choices.is_empty()) {
+        (true, _) => Field::Secret,
+        (false, true) => Field::Text,
+        (false, false) => Field::Pick,
+    };
+    terminal::Step {
+        header: step.header.clone(),
+        title: step.title.clone(),
+        choices: step
+            .choices
+            .iter()
+            .map(|choice| (choice.clone(), String::new()))
+            .collect(),
+        field,
+        needs: step.needs.clone(),
+    }
+}

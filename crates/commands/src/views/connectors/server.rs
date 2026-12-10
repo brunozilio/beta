@@ -1,16 +1,15 @@
 use super::connect::{Secret, connect};
-use super::listing::choose;
-use super::signin;
+use super::{filled, signin};
 use crate::app::App;
-use crate::slash::BACK;
+use crate::console::Step;
 use builtin::tools::connector::grant::Grant;
 
-const TOKEN: &str = "Token of the server";
-const AUTHENTICATIONS: [&str; 4] = [
+const ADDRESS: &str = "Address of the MCP server, such as mcp.example.com/mcp";
+const TOKEN: &str = "Token of the server, kept hidden";
+const AUTHENTICATIONS: [&str; 3] = [
     "No authentication",
     "Authorization: a token sent with each call",
     "OAuth: sign in on the browser",
-    BACK,
 ];
 
 pub fn named(url: &str) -> String {
@@ -30,28 +29,40 @@ pub fn named(url: &str) -> String {
 }
 
 pub fn guided(app: &mut App) -> Result<(), String> {
-    let asked = app
-        .console
-        .text("Address of the MCP server, such as mcp.example.com/mcp")?;
-    let Some(url) = asked else {
+    let steps = [
+        Step {
+            header: "Address".to_string(),
+            title: ADDRESS.to_string(),
+            ..Step::default()
+        },
+        Step {
+            header: "Sign-in".to_string(),
+            title: "How the server authenticates".to_string(),
+            choices: AUTHENTICATIONS.iter().map(|way| way.to_string()).collect(),
+            ..Step::default()
+        },
+        Step {
+            header: "Token".to_string(),
+            title: TOKEN.to_string(),
+            secret: true,
+            needs: Some((1, AUTHENTICATIONS[1].to_string())),
+            ..Step::default()
+        },
+    ];
+    let Some(answers) = filled(app, &steps)? else {
         return Ok(());
     };
-    let picked = app
-        .console
-        .choose("How the server authenticates", &[], &AUTHENTICATIONS)?;
-    let url = addressed(&url);
-    let secret = match picked {
-        None => return Ok(()),
-        Some(0) => Secret::Open,
-        Some(1) => match app.console.secret(TOKEN)? {
-            Some(access) => Secret::Grant(Grant {
-                access,
-                ..Grant::default()
-            }),
-            None => return Ok(()),
-        },
-        Some(2) => return signed(app, &named(&url), &url),
-        Some(_) => return choose(app),
+    let [url, how, token] = answers.as_slice() else {
+        return Ok(());
+    };
+    let url = addressed(url.trim());
+    let secret = match how.as_str() {
+        way if way == AUTHENTICATIONS[1] => Secret::Grant(Grant {
+            access: token.trim().to_string(),
+            ..Grant::default()
+        }),
+        way if way == AUTHENTICATIONS[2] => return signed(app, &named(&url), &url),
+        _ => Secret::Open,
     };
     connect(app, &named(&url), (&url, ""), secret)
 }

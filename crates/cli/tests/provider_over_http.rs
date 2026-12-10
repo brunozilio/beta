@@ -40,7 +40,7 @@ mod tests {
             Answer::No
         }
 
-        fn ask(&self, _question: &Question) -> Option<Vec<String>> {
+        fn ask(&self, _questions: &[Question]) -> Option<Vec<Vec<String>>> {
             None
         }
 

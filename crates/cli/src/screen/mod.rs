@@ -2,6 +2,7 @@ mod agents;
 mod asking;
 mod background;
 mod console;
+mod forms;
 mod keys;
 mod mirrors;
 mod ops;
@@ -182,8 +183,8 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
         self.settle(answer, Answer::No)
     }
 
-    fn ask(&self, question: &Question) -> Option<Vec<String>> {
-        let answer = self.question(question);
+    fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        let answer = self.question(questions);
         self.settle(answer, None)
     }
 

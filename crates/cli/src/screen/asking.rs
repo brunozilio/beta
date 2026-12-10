@@ -8,10 +8,11 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 use ui::diffview;
-use ui::terminal::{Terminal, Watched};
+use ui::terminal::{Field, Filled, Step, Terminal, Watched};
 use ui::theme;
 
 const LOOK: Duration = Duration::from_millis(50);
+const SUBMIT: &str = "Submit";
 
 type Asked<'a, W, R> =
     &'a (dyn Fn(&mut Terminal<W>, &mut dyn FnMut() -> bool) -> Result<R, String> + Sync);
@@ -53,21 +54,21 @@ impl<W: Write + Send + 'static> Screen<W> {
         Ok(answer)
     }
 
-    pub(super) fn question(&self, question: &Question) -> Result<Option<Vec<String>>, String> {
-        let labels: Vec<&str> = question
-            .choices
-            .iter()
-            .map(|(label, _)| label.as_str())
-            .collect();
-        let hints: Vec<&str> = question
-            .choices
-            .iter()
-            .map(|(_, hint)| hint.as_str())
-            .collect();
+    pub(super) fn question(
+        &self,
+        questions: &[Question],
+    ) -> Result<Option<Vec<Vec<String>>>, String> {
+        let steps: Vec<Step> = questions.iter().map(step).collect();
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.ask(question.text, &labels, &hints, question.multi, changed)
+            term.form(steps.clone(), SUBMIT, false, changed)
         };
-        self.race(&asked).map_or(Ok(None), |(_, typed)| typed)
+        let Some((_, filled)) = self.race(&asked) else {
+            return Ok(None);
+        };
+        Ok(match filled? {
+            Filled::Done(answers) => Some(answers),
+            Filled::Back | Filled::Left => None,
+        })
     }
 
     fn race<R: Send>(&self, asked: Asked<W, R>) -> Won<R> {
@@ -110,6 +111,18 @@ fn answer<W: Write, R>(view: View<W>, asked: Asked<W, R>, fired: &AtomicBool, wo
     let answer = asked(&mut lock(&ui), &mut || fired.load(Ordering::SeqCst));
     if !gone.load(Ordering::SeqCst) && !fired.swap(true, Ordering::SeqCst) {
         *lock(won) = Some((who, answer));
+    }
+}
+
+fn step(question: &Question) -> Step {
+    Step {
+        header: question.header.to_string(),
+        title: question.text.to_string(),
+        choices: question.choices.to_vec(),
+        field: Field::Open {
+            multi: question.multi,
+        },
+        needs: None,
     }
 }
 

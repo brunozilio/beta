@@ -1,5 +1,5 @@
 use super::{Input, Terminal};
-use crate::dialog::{Dialog, Tab};
+use crate::dialog::{Dialog, Filled, Step, Tab};
 use crate::keys::Key;
 use crate::slider::Slider;
 use std::io::Write;
@@ -46,19 +46,26 @@ impl<W: Write> Terminal<W> {
         answer
     }
 
-    pub fn ask(
+    pub fn form(
         &mut self,
-        title: &str,
-        choices: &[&str],
-        hints: &[&str],
-        multi: bool,
+        steps: Vec<Step>,
+        submit: &str,
+        back: bool,
         changed: &mut dyn FnMut() -> bool,
-    ) -> Result<Option<Vec<String>>, String> {
-        if !self.interactive || choices.is_empty() {
-            return Ok(None);
+    ) -> Result<Filled, String> {
+        if !self.interactive || steps.is_empty() {
+            return Ok(Filled::Left);
         }
-        let dialog = Dialog::new(title, &[], choices).open_ended(hints, multi);
-        self.typed(dialog, changed)
+        self.start()?;
+        self.end_stream()?;
+        self.dialog = Some(Dialog::form(steps, submit, back));
+        self.refresh()?;
+        let answer = self.dialog_answer(changed);
+        let finished = matches!(answer, Ok(Watched::Picked(_)));
+        let filled = self.dialog.take().map(|dialog| dialog.filled(finished));
+        self.close_dialog()?;
+        answer?;
+        Ok(filled.unwrap_or(Filled::Left))
     }
 
     pub fn secret(&mut self, title: &str) -> Result<Option<String>, String> {

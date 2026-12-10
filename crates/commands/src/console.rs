@@ -39,6 +39,22 @@ pub enum Tone {
     Accent,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Step {
+    pub header: String,
+    pub title: String,
+    pub choices: Vec<String>,
+    pub secret: bool,
+    pub needs: Option<(usize, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Filled {
+    Done(Vec<String>),
+    Back,
+    Left,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picture {
     pub media_type: String,
@@ -87,6 +103,8 @@ pub trait Console {
     fn text(&self, title: &str) -> Result<Option<String>, String>;
 
     fn secret(&self, title: &str) -> Result<Option<String>, String>;
+
+    fn form(&self, steps: &[Step], submit: &str, back: bool) -> Result<Filled, String>;
 
     fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String>;
 

@@ -77,7 +77,7 @@ pub const SCENARIOS: [Scenario; 6] = [
         replies: &[
             &[Part::Call(
                 "ask_user",
-                r#"{"question":"Which part should I explain first?","choices":[{"label":"Tools","description":"What the agent can do"},{"label":"Modes","description":"When it has to ask"},{"label":"Guardrails","description":"What it may never do"}]}"#,
+                r#"{"questions":[{"header":"Part","question":"Which part should I explain first?","choices":[{"label":"Tools","description":"What the agent can do"},{"label":"Modes","description":"When it has to ask"},{"label":"Guardrails","description":"What it may never do"}]},{"header":"Depth","question":"How deep should I go?","choices":[{"label":"Overview","description":"A few lines"},{"label":"Details","description":"With the files to read"}]}]}"#,
             )],
             &[Part::Say(
                 "Thanks. In a real session the model would continue from your choice.",

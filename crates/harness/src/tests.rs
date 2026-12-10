@@ -835,7 +835,7 @@ fn the_session_answers_a_background_agents_requests_with_its_own_dialogs() {
     let session = ready(&host);
     let folder = format!("/home/agents/asks/{}", session.id());
     let approval = r#"{"kind":"approve","agent":"builder-4","label":"Build","tool":"note","args":{"path":"n.txt"},"preview":null}"#;
-    let question = r#"{"kind":"ask","agent":"builder-4","label":"Build","text":"Which?","choices":[{"label":"a","hint":""}],"multi":false}"#;
+    let question = r#"{"kind":"ask","agent":"builder-4","label":"Build","questions":[{"header":"Pick","text":"Which?","choices":[{"label":"a","hint":""}],"multi":false}]}"#;
     let disk = &world.disk;
     disk.write(&format!("{folder}/builder-4-x-1.json"), approval)
         .unwrap();
