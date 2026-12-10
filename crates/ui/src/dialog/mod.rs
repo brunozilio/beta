@@ -4,6 +4,7 @@ mod touch;
 
 use super::keys::Key;
 use super::slider::Slider;
+use std::cell::Cell;
 
 const OTHER: &str = "Other";
 
@@ -28,6 +29,7 @@ pub struct Dialog {
     tab: usize,
     slider: Option<Slider>,
     caret: usize,
+    view: Cell<usize>,
 }
 
 impl Dialog {
@@ -49,6 +51,7 @@ impl Dialog {
             tab: 0,
             slider: None,
             caret: 0,
+            view: Cell::new(0),
         }
     }
 
@@ -458,5 +461,53 @@ mod tests {
         let drawn = dialog.lines(&Theme::new(Level::Plain), 60).join("\n");
         assert!(drawn.contains("i▏ra.tés"), "{drawn}");
         assert_eq!(dialog.picked(), vec!["ira.tés".to_string()]);
+    }
+
+    fn typed_row(dialog: &Dialog) -> String {
+        let drawn = dialog.lines(&Theme::new(Level::Plain), 40);
+        let row = drawn.iter().find(|row| row.contains('▏'));
+        row.cloned().unwrap_or_default()
+    }
+
+    #[test]
+    fn a_long_answer_scrolls_inside_the_field_and_keeps_the_caret_in_sight() {
+        let mut dialog = Dialog::new("Address", &[], &[]).open_ended(&[], false);
+        let long: String = ('a'..='z').chain('A'..='Z').collect();
+        dialog.answer(&Key::Text(long.clone()));
+        let end = typed_row(&dialog);
+        assert!(
+            end.contains("XYZ▏") && !end.contains('…') && !end.contains("abc"),
+            "{end}"
+        );
+        dialog.answer(&Key::Left);
+        dialog.answer(&Key::Left);
+        let moved = typed_row(&dialog);
+        assert!(
+            moved.contains("X▏YZ") && moved.find('X') == end.find('X'),
+            "{moved}"
+        );
+        dialog.answer(&Key::Home);
+        let start = typed_row(&dialog);
+        assert!(start.contains("▏abc") && !start.contains("XYZ"), "{start}");
+        dialog.answer(&Key::Right);
+        let still = typed_row(&dialog);
+        assert!(
+            still.contains("a▏bc") && still.find('a') == start.find('▏'),
+            "{still}"
+        );
+        assert_eq!(dialog.picked(), vec![long]);
+    }
+
+    #[test]
+    fn a_long_body_line_wraps_inside_the_box() {
+        let line = "jira did not accept the call; check the address and the credentials again";
+        let dialog = Dialog::new("/tools", &[line], &["Back"]);
+        let drawn = dialog.lines(&Theme::new(Level::Plain), 40);
+        let fits = |row: &String| crate::theme::width(row) <= 40;
+        assert!(drawn.iter().all(fits), "{drawn:?}");
+        let whole = |words: &str| drawn.iter().any(|row| row.contains(words));
+        assert!(whole("│ jira did not accept the call; check"), "{drawn:?}");
+        assert!(whole("│ the address and the credentials "), "{drawn:?}");
+        assert!(whole("│ again "), "{drawn:?}");
     }
 }

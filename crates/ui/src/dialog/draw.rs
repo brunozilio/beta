@@ -12,6 +12,13 @@ const PANEL_FOOTER: &str = "esc to close";
 const TABS_FOOTER: &str = "←→ or tab to switch";
 const PANEL_CHROME: usize = 3;
 
+fn body_rows(line: &str, room: usize) -> Vec<String> {
+    match line.contains('\x1b') {
+        true => theme::hang(line, room),
+        false => theme::wrap(line, room),
+    }
+}
+
 impl Dialog {
     pub fn lines(&self, theme: &Theme, columns: usize) -> Vec<String> {
         if let Some(slider) = &self.slider {
@@ -25,7 +32,7 @@ impl Dialog {
         if self.panel {
             return self.panel_lines(theme, columns, usize::MAX);
         }
-        inner.extend(self.body.iter().cloned());
+        inner.extend(self.body.iter().flat_map(|line| body_rows(line, room)));
         if let Some(query) = &self.search {
             inner.push(format!("{} {query}▏", theme.dim("Search:")));
         }
@@ -121,16 +128,15 @@ impl Dialog {
         let selected = row == self.selected;
         let key = key.filter(|_| !(selected && self.on_other()));
         let key = key.map_or(String::new(), |key| format!(" ({key})"));
-        let label = match self.field() {
-            true => self.label(index, selected),
-            false => format!(
-                "{}. {}{}",
-                row + 1,
-                self.mark(index),
-                self.label(index, selected)
-            ),
-        };
         let room = columns.saturating_sub(9);
+        let label = match self.field() {
+            true => self.label(index, selected, room),
+            false => {
+                let number = format!("{}. {}", row + 1, self.mark(index));
+                let room = room.saturating_sub(number.chars().count());
+                format!("{number}{}", self.label(index, selected, room))
+            }
+        };
         let text = theme::fit(&label, room.saturating_sub(key.len()));
         let line = if selected {
             let key = theme.dim(&key);
@@ -155,28 +161,34 @@ impl Dialog {
         }
     }
 
-    fn label(&self, index: usize, selected: bool) -> String {
+    fn label(&self, index: usize, selected: bool, room: usize) -> String {
+        let other = format!("{OTHER}: ");
         match self.typed.as_deref() {
             Some("") if index + 1 == self.choices.len() && !selected => {
                 format!("{OTHER} (type your answer)")
             }
-            Some(typed) if self.secret => {
-                let hidden = "•".repeat(typed.chars().count());
-                let at = "•".len() * self.caret.min(self.length());
-                format!("{}▏{}", &hidden[..at], &hidden[at..])
-            }
-            Some(typed) if self.field() => self.shown(typed),
+            Some(typed) if self.secret => self.shown(&"•".repeat(typed.chars().count()), room),
+            Some(typed) if self.field() => self.shown(typed, room),
             Some(typed) if index + 1 == self.choices.len() && selected => {
-                format!("{OTHER}: {}", self.shown(typed))
+                let room = room.saturating_sub(other.chars().count());
+                format!("{other}{}", self.shown(typed, room))
             }
-            Some(typed) if index + 1 == self.choices.len() => format!("{OTHER}: {typed}"),
+            Some(typed) if index + 1 == self.choices.len() => format!("{other}{typed}"),
             _ => self.choices[index].clone(),
         }
     }
 
-    fn shown(&self, typed: &str) -> String {
-        let at = self.at(self.caret);
-        format!("{}▏{}", &typed[..at], &typed[at..])
+    fn shown(&self, typed: &str, room: usize) -> String {
+        let chars: Vec<char> = typed.chars().collect();
+        let caret = self.caret.min(chars.len());
+        let visible = room.saturating_sub(1).max(1);
+        let mut start = self.view.get().min(chars.len().saturating_sub(visible));
+        start = start.min(caret).max(caret.saturating_sub(visible));
+        self.view.set(start);
+        let end = chars.len().min(start + visible);
+        let before: String = chars[start..caret].iter().collect();
+        let after: String = chars[caret..end].iter().collect();
+        format!("{before}▏{after}")
     }
 
     fn preview(&self, theme: &Theme, columns: usize) -> Vec<String> {
