@@ -428,6 +428,9 @@ impl Reminder for Nudge {
     fn waiting(&self, ctx: &ToolCtx) -> bool {
         ctx.files.exists("/work/nudge-message")
     }
+    fn task(&self) -> Option<String> {
+        Some("ABC-1".to_string())
+    }
 }
 
 fn parts() -> Parts {
@@ -646,6 +649,11 @@ fn every_call_is_accounted_by_part_and_kept_beside_the_conversation() {
     assert!(near(scout.cost, 138e-6));
     assert!(near(suggestion.cost, 14e-6));
     assert_eq!(spend.total().calls, 4);
+    let tasks = spend.tasks();
+    assert_eq!(
+        (tasks.len(), tasks[0].part.as_str(), tasks[0].calls),
+        (1, "ABC-1", 4)
+    );
     let id = session.id().to_string();
     drop(session);
     let mut again = ready(&host);

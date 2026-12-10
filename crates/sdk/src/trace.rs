@@ -24,6 +24,7 @@ pub struct Span {
     pub id: String,
     pub parent: String,
     pub conversation: String,
+    pub task: Option<String>,
     pub work: Work,
     pub start_ms: i64,
     pub end_ms: i64,

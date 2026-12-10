@@ -76,24 +76,34 @@ pub fn parts(spend: &Spend) -> Vec<String> {
     if parts.is_empty() {
         return vec![summary(&Spent::default())];
     }
-    let width = parts
+    let mut lines = table(&parts);
+    let tasks = spend.tasks();
+    if !tasks.is_empty() {
+        lines.push(String::new());
+        lines.push("By task".to_string());
+        lines.extend(table(&tasks));
+    }
+    lines.push(String::new());
+    lines.push(ESTIMATE.to_string());
+    lines
+}
+
+fn table(groups: &[Spent]) -> Vec<String> {
+    let width = groups
         .iter()
         .map(|spent| spent.part.len())
         .max()
         .unwrap_or(0);
     let line = |spent: &Spent| format!("{:<width$}  {}", spent.part, summary(spent));
-    let mut lines: Vec<String> = parts.iter().map(line).collect();
-    lines.push(String::new());
-    lines.push(ESTIMATE.to_string());
-    lines
+    groups.iter().map(line).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::{drawn, parts, summary, title};
     use crate::console::{Tone, Zone};
-    use harness::{Spend, Spent};
-    use sdk::{Plan, Window};
+    use harness::{Call, Spend, Spent};
+    use sdk::{Plan, Usage, Window};
 
     #[test]
     fn each_plan_window_is_a_title_a_bar_the_share_used_and_the_local_reset() {
@@ -157,5 +167,30 @@ mod tests {
     #[test]
     fn a_session_without_calls_says_so_in_one_line() {
         assert_eq!(parts(&Spend::default()), vec!["no calls yet"]);
+    }
+
+    #[test]
+    fn the_calls_made_on_a_task_add_up_under_its_id() {
+        let call = |part: &str, task: Option<&str>| Call {
+            part: part.to_string(),
+            model: "kiro:claude-sonnet".to_string(),
+            at: 0,
+            usage: Usage {
+                credits: Some(0.5),
+                ..Usage::default()
+            },
+            cost: None,
+            task: task.map(str::to_string),
+        };
+        let spend = Spend::new(vec![
+            call("main", None),
+            call("main", Some("ABC-1")),
+            call("implementer-1", Some("ABC-1")),
+        ]);
+        let lines = parts(&spend);
+        let at = lines.iter().position(|line| line == "By task").unwrap();
+        assert!(lines[at + 1].starts_with("ABC-1  2 calls"), "{lines:?}");
+        assert!(lines[at + 1].contains("1.000 credits"), "{lines:?}");
+        assert!(!parts(&Spend::new(vec![call("main", None)])).contains(&"By task".to_string()));
     }
 }

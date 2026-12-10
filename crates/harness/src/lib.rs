@@ -17,7 +17,7 @@ mod usage;
 pub use log::Summary;
 pub use runtime::Outcome;
 pub use session::{Host, Insight, Listed, Parts, Session};
-pub use spend::{Spend, Spent};
+pub use spend::{Call, Spend, Spent};
 pub use usage::Usage;
 
 #[cfg(test)]

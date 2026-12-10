@@ -78,6 +78,7 @@ mod tests {
             id: "00f067aa0ba902b7".to_string(),
             parent: String::new(),
             conversation: "0001-abc".to_string(),
+            task: None,
             work: Work::Tool {
                 name: "read_file".to_string(),
             },
