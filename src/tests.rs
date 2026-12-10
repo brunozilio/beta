@@ -513,3 +513,21 @@ fn an_mcp_server_is_named_after_its_address() {
     assert_eq!(named("localhost:3000/mcp"), "localhost");
     assert_eq!(named(""), "mcp");
 }
+
+#[test]
+fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
+    let world = World::default();
+    world.bench.reply(200, "{}");
+    let inputs = [
+        "/connector add sonarqube",
+        "/connector add sonarqube sonarcloud.io PATH",
+        "/connector add figma",
+    ];
+    let results = played(&world, 0, &inputs);
+    let asked = results[0].as_ref().unwrap_err();
+    assert!(asked.contains("/connector add sonarqube https://sonar.example.com"));
+    assert_eq!(results[1], Ok(()));
+    assert!(results[2].as_ref().unwrap_err().contains("FIGMA_TOKEN"));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains(r#""url":"https://sonarcloud.io""#));
+}

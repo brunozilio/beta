@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::browsing;
 use crate::catalog::{self, CATALOG, Preset};
 use crate::screen::lock;
 use crate::signin;
@@ -25,7 +26,10 @@ pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), Strin
     let words: Vec<&str> = args.split_whitespace().collect();
     match words.as_slice() {
         [] => choose(app),
-        ["add", name] => add(app, name, "", ""),
+        ["add", name] => match catalog::find(name) {
+            Some(preset) => steps(app, preset),
+            None => add(app, name, "", ""),
+        },
         ["add", name, second] if second.contains(['.', ':']) => add(app, name, second, ""),
         ["add", name, token] => add(app, name, "", token),
         ["add", name, url, "oauth"] => signed(app, name, url),
@@ -101,9 +105,98 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
         return check(app, service);
     }
     match presets.get(at - services.len()) {
-        Some(preset) => add(app, preset.name, "", ""),
+        Some(preset) => steps(app, preset),
         None => guided(app),
     }
+}
+
+fn steps<W: Write + Send>(app: &mut App<W>, preset: &Preset) -> Result<(), String> {
+    if !preset.browser.is_empty() {
+        let ways = [
+            "Through the browser: your own signed-in session",
+            "With a token: the REST API",
+        ];
+        let title = format!("How to reach {}", preset.label);
+        let picked = lock(&app.ui).choose(&title, &[], &ways)?;
+        match picked {
+            Some(0) => return through_browser(app, preset),
+            Some(_) => {}
+            None if app.interactive => return Ok(()),
+            None => {}
+        }
+    }
+    let mut url = String::new();
+    if !preset.places.is_empty() {
+        let labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
+        let title = format!("Where your {} runs", preset.label);
+        let picked = lock(&app.ui).choose(&title, &[], &labels)?;
+        match picked.and_then(|at| preset.places.get(at)) {
+            Some((_, "")) => match lock(&app.ui).text(&address_title(preset))? {
+                Some(typed) => url = typed,
+                None => return Ok(()),
+            },
+            Some((_, fixed)) => url = (*fixed).to_string(),
+            None if app.interactive => return Ok(()),
+            None => {}
+        }
+    }
+    let typed = match typable(app, preset) {
+        true => lock(&app.ui).secret(&format!(
+            "{} token; it stays hidden (setting {} works too)",
+            preset.label, preset.token
+        ))?,
+        false => None,
+    };
+    let grant = typed.map(|access| Grant {
+        access,
+        ..Grant::default()
+    });
+    connect(app, preset.name, (&url, ""), grant)
+}
+
+fn typable<W: Write + Send>(app: &App<W>, preset: &Preset) -> bool {
+    let from_variable = |(_, value): &(&str, &str)| value.starts_with('$');
+    app.interactive
+        && preset.user.is_empty()
+        && preset.scheme.is_empty()
+        && !preset.headers.iter().any(from_variable)
+        && variable(app.host.shell, preset.token).is_none()
+}
+
+fn address_title(preset: &Preset) -> String {
+    format!(
+        "Address of your {}, such as {}",
+        preset.label, preset.example
+    )
+}
+
+fn through_browser<W: Write + Send>(app: &mut App<W>, preset: &Preset) -> Result<(), String> {
+    if !browsing::ready(app)? {
+        return app.screen.notice(&format!(
+            "{} through the browser needs the browser extension connected; run /connector again once it is.",
+            preset.label
+        ));
+    }
+    let fields = [
+        ("name", preset.name),
+        ("kind", "browser"),
+        ("url", preset.site),
+        ("about", preset.browser),
+    ];
+    let owned = |(key, value): &(&str, &str)| ((*key).to_string(), text(value));
+    let entry = Value::Object(fields.iter().map(owned).collect());
+    let service = connector::service(&entry, &|_| None)?;
+    let mut saved = others(app, preset.name);
+    saved.push(entry);
+    app.session.set_connectors(saved)?;
+    let mut services = app.services.borrow_mut();
+    services.retain(|each| each.name != preset.name);
+    services.push(service);
+    drop(services);
+    app.screen.notice(&format!(
+        "Connected {} through the browser. The agent opens its links in your signed-in session; if the extension was installed just now, start beta again so the browser tools load.",
+        preset.label
+    ))
 }
 
 pub fn named(url: &str) -> String {
@@ -176,7 +269,7 @@ fn summary(tools: &[String]) -> String {
 }
 
 fn check<W: Write + Send>(app: &App<W>, service: &Service) -> Result<(), String> {
-    if service.kind == Kind::Rest {
+    if service.kind != Kind::Mcp {
         return app
             .screen
             .notice(&format!("{}\n{}", line(service), service.about));
@@ -291,11 +384,7 @@ fn connect<W: Write + Send>(
     }
     let asked = match catalog::find(name) {
         Some(preset) if url.is_empty() && preset.url.is_empty() => {
-            let title = format!(
-                "Address of your {}, such as {}",
-                preset.label, preset.example
-            );
-            lock(&app.ui).text(&title)?
+            lock(&app.ui).text(&address_title(preset))?
         }
         _ => None,
     };

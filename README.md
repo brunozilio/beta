@@ -53,13 +53,13 @@ O `/connector` abre uma lista com três partes: os conectores já conectados e o
 | `jira` | o da empresa | `JIRA_TOKEN`, e `JIRA_USER` no Atlassian Cloud |
 | `confluence` | o da empresa | `CONFLUENCE_TOKEN`, e `CONFLUENCE_USER` no Atlassian Cloud |
 | `zephyr` | fixo (Zephyr Scale Cloud) | `ZEPHYR_TOKEN` |
-| `figma` | fixo | `FIGMA_TOKEN` |
+| `figma` | pelo browser (sua sessão) ou fixo com token | nenhuma pelo browser; `FIGMA_TOKEN` pela API |
 | `github` | fixo; outro para GitHub Enterprise | `GITHUB_TOKEN`; sem ela, usa o login do `gh` (`gh auth token`) |
-| `sonarqube` | o da empresa, ou `sonarcloud.io` | `SONAR_TOKEN` |
+| `sonarqube` | SonarQube Cloud, Cloud US ou Self-hosted (pede o endereço) | `SONAR_TOKEN` |
 | `veracode` | fixo | `VERACODE_API_ID` e `VERACODE_API_KEY`; cada chamada é assinada |
 | `datadog` | fixo | `DD_API_KEY` e `DD_APP_KEY` |
 
-Escolher um serviço conhecido pergunta o endereço quando ele é da empresa, faz uma chamada para conferir endereço e credencial, e só então salva. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação, e dá ao conector o nome do domínio:
+Escolher um serviço conhecido segue os passos dele: o SonarQube pergunta se é Cloud ou Self-hosted, e no Self-hosted pede o endereço; o Figma pergunta se vai pelo browser (com a sua sessão logada, configurando o `/browser` antes se faltar) ou por token. Quando a variável do token não está definida, o token é pedido num campo oculto e guardado em `~/.beta/grants.json`. Depois disso o `beta` pergunta o endereço quando ele é da empresa, faz uma chamada para conferir endereço e credencial, e só então salva. Escolher "Connect an MCP server" pede o endereço, depois o tipo de autenticação, e dá ao conector o nome do domínio:
 
 - **No authentication**: conecta direto.
 - **Authorization**: você digita o token num campo oculto.

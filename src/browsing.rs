@@ -10,6 +10,14 @@ const WAIT: Duration = Duration::from_secs(180);
 const POLL: Duration = Duration::from_millis(300);
 const LATER: &str = "No browser connected yet. Run /browser again after you load the extension.";
 
+pub fn ready<W: Write + Send>(app: &mut App<W>) -> Result<bool, String> {
+    if !browser::connected()?.is_empty() {
+        return Ok(true);
+    }
+    handle(app)?;
+    Ok(!browser::connected()?.is_empty())
+}
+
 pub fn handle<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
     let status = browser::status()?;
     let found = setup::installed();
