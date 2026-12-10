@@ -6,8 +6,9 @@ use json::Value;
 use sdk::provider::Access;
 use sdk::{
     Call, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Kind, Model, Page, Provider,
-    Refusal, Refused, Request, Setting, State,
+    Refusal, Refused, Request, Setting, State, Turn,
 };
+use std::sync::{Arc, Mutex};
 use wire::{events, line, lines};
 
 pub use offline::Offline;
@@ -16,7 +17,11 @@ pub const ID: &str = "mock";
 pub const MODEL: &str = "mock:demo";
 const SCHEME: &str = "mock://";
 
-pub struct Mock;
+pub type Tape = Arc<Mutex<Vec<Turn>>>;
+
+pub struct Mock {
+    pub tape: Tape,
+}
 
 impl Provider for Mock {
     fn info(&self) -> Info {
@@ -47,6 +52,7 @@ impl Provider for Mock {
     }
 
     fn encode(&self, _ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        self.tape.lock().unwrap().push(input.turn.clone());
         Ok(Request {
             url: format!("{}/turn", input.base),
             headers: Vec::new(),

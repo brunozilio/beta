@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod caching;
 mod commands;
 mod connectors;
 mod mock;
@@ -9,7 +10,7 @@ use ::commands::{App, handle};
 use cli::app::startup::parts;
 use cli::screen::Screen;
 use harness::{Host, Session};
-use mock::{Mock, Offline};
+use mock::{Mock, Offline, Tape};
 use sdk::Platform;
 use std::io::{self, Write};
 use std::sync::atomic::Ordering;
@@ -47,6 +48,7 @@ struct World {
     bench: Bench,
     disk: Memory,
     sink: Sink,
+    tape: Tape,
 }
 
 fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>> {
@@ -89,7 +91,9 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
     };
     let services = builtin::tools::connector::Shared::default();
     let mut scripted = parts(&services, &host);
-    scripted.providers.push(Box::new(Mock));
+    scripted.providers.push(Box::new(Mock {
+        tape: Arc::clone(&world.tape),
+    }));
     let mut session = Session::open(scripted, &host).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];
