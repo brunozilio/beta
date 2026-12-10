@@ -8,9 +8,7 @@ const RESET: &str = "\u{1b}[0m";
 pub fn lines(text: &str) -> Result<Vec<String>, String> {
     let code = qr::encode(text.as_bytes())?;
     let side = code.size + 2 * QUIET;
-    let dark = |x: usize, y: usize| {
-        x >= QUIET && y >= QUIET && code.dark(x - QUIET, y - QUIET)
-    };
+    let dark = |x: usize, y: usize| x >= QUIET && y >= QUIET && code.dark(x - QUIET, y - QUIET);
     let colour = |is_dark: bool| if is_dark { DARK } else { LIGHT };
     let rows = (0..side).step_by(2).map(|y| {
         let cells = (0..side).map(|x| {

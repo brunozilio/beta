@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -9,30 +8,9 @@ use crate::files;
 use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text, whole};
 
-struct Agent {
-    id: String,
-    origin: String,
-    title: String,
-    workspace: String,
-    model: String,
-    busy: bool,
-    outbox: Sender<String>,
-}
+mod state;
 
-struct Phone {
-    outbox: Sender<String>,
-    open: Option<String>,
-}
-
-#[derive(Default)]
-struct State {
-    home: PathBuf,
-    agents: Vec<Agent>,
-    phones: HashMap<u64, Phone>,
-    next: u64,
-    tickets: HashMap<String, u64>,
-    workspaces: Vec<String>,
-}
+use state::{Agent, Phone, State, error, send};
 
 #[derive(Clone, Default)]
 pub struct Router(Arc<Mutex<State>>);
@@ -41,76 +19,6 @@ pub struct Start {
     pub phone: u64,
     pub workspace: String,
     pub ticket: String,
-}
-
-fn send(outbox: &Sender<String>, value: &Value) {
-    let _ = outbox.send(value.to_json());
-}
-
-fn error(text: &str) -> Value {
-    object(vec![("type", string("error")), ("text", string(text))])
-}
-
-impl State {
-    fn agent(&self, id: &str) -> Option<&Agent> {
-        self.agents.iter().find(|agent| agent.id == id)
-    }
-
-    fn listing(&self) -> Value {
-        let sessions = self.agents.iter().map(|agent| {
-            object(vec![
-                ("id", string(agent.id.as_str())),
-                ("title", string(agent.title.as_str())),
-                ("workspace", string(agent.workspace.as_str())),
-                ("model", string(agent.model.as_str())),
-                ("busy", Value::Bool(agent.busy)),
-                ("origin", string(agent.origin.as_str())),
-            ])
-        });
-        let workspaces = self.workspaces.iter().map(|path| string(path.as_str()));
-        object(vec![
-            ("type", string("sessions")),
-            ("sessions", Value::Array(sessions.collect())),
-            ("workspaces", Value::Array(workspaces.collect())),
-        ])
-    }
-
-    fn announce(&self) {
-        let listing = self.listing();
-        for phone in self.phones.values() {
-            send(&phone.outbox, &listing);
-        }
-    }
-
-    fn tell_agent(&self, id: &str, value: &Value) {
-        if let Some(agent) = self.agent(id) {
-            send(&agent.outbox, value);
-        }
-    }
-
-    fn open(&mut self, phone: u64, session: &str) {
-        let Some(outbox) = self.phones.get(&phone).map(|phone| phone.outbox.clone()) else {
-            return;
-        };
-        if self.agent(session).is_none() {
-            send(&outbox, &error("That session is gone; pick another one."));
-            return;
-        }
-        self.leave(phone);
-        if let Some(entry) = self.phones.get_mut(&phone) {
-            entry.open = Some(session.to_string());
-        }
-        let join = object(vec![("type", string("join")), ("phone", number(phone))]);
-        self.tell_agent(session, &join);
-    }
-
-    fn leave(&mut self, phone: u64) {
-        let Some(old) = self.phones.get_mut(&phone).and_then(|entry| entry.open.take()) else {
-            return;
-        };
-        let leave = object(vec![("type", string("leave")), ("phone", number(phone))]);
-        self.tell_agent(&old, &leave);
-    }
 }
 
 impl Router {
@@ -152,13 +60,18 @@ impl Router {
             "start" => return start(&mut state, phone, text(body, "workspace")),
             "end" => {
                 let session = text(body, "session");
-                let ends = state.agent(session).is_some_and(|agent| agent.origin == "phone");
+                let ends = state
+                    .agent(session)
+                    .is_some_and(|agent| agent.origin == "phone");
                 if ends {
                     state.tell_agent(session, &object(vec![("type", string("end"))]));
                 }
             }
             "send" | "answer" | "reply" | "interrupt" => {
-                let open = state.phones.get(&phone).and_then(|entry| entry.open.clone());
+                let open = state
+                    .phones
+                    .get(&phone)
+                    .and_then(|entry| entry.open.clone());
                 let message = object(vec![
                     ("type", string("in")),
                     ("phone", number(phone)),
@@ -194,7 +107,11 @@ impl Router {
         if let Some(old) = state.agents.iter().position(|agent| agent.id == id) {
             let _ = state.agents.remove(old).outbox.send(CLOSE.to_string());
         }
-        let origin = if text(hello, "origin") == "phone" { "phone" } else { "terminal" };
+        let origin = if text(hello, "origin") == "phone" {
+            "phone"
+        } else {
+            "terminal"
+        };
         let workspace = text(hello, "workspace").to_string();
         let home = state.home.clone();
         files::remember(&home, &mut state.workspaces, &workspace);
@@ -208,9 +125,11 @@ impl Router {
             outbox,
         });
         if let Some(phone) = state.tickets.remove(text(hello, "ticket")) {
-            let started = object(vec![("type", string("started")), ("session", string(id.as_str()))]);
+            let started = object(vec![
+                ("type", string("started")),
+                ("session", string(id.as_str())),
+            ]);
             self.tell_phone_locked(&state, phone, &started);
-            state.open(phone, &id);
         }
         state.announce();
         Ok(id)
@@ -271,7 +190,9 @@ impl Router {
 fn start(state: &mut State, phone: u64, workspace: &str) -> Option<Start> {
     let folder = Path::new(workspace);
     if !folder.is_absolute() || !folder.is_dir() {
-        let refused = error(&format!("{workspace} is not a folder on this computer; give its full path."));
+        let refused = error(&format!(
+            "{workspace} is not a folder on this computer; give its full path."
+        ));
         if let Some(entry) = state.phones.get(&phone) {
             send(&entry.outbox, &refused);
         }

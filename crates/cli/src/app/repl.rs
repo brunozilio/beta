@@ -17,6 +17,7 @@ impl<W: Write + Send> Repl<'_, W> {
                 return Ok(());
             };
             if let Err(message) = commands::handle(&mut self.app, text.trim()) {
+                self.screen.remote.error(&message);
                 lock(&self.ui).print(&format!("error: {message}"))?;
             }
             if self.app.leaving {
@@ -36,6 +37,9 @@ impl<W: Write + Send> Repl<'_, W> {
     }
 
     fn read(&mut self) -> Result<Option<String>, String> {
+        if self.screen.remote.headless() {
+            return Ok(self.screen.remote.wait_message());
+        }
         if !self.app.interactive {
             return lock(&self.ui).read_line();
         }
@@ -44,6 +48,10 @@ impl<W: Write + Send> Repl<'_, W> {
         let mut checked = Some(Instant::now());
         loop {
             checked = self.mail(checked)?;
+            if let Some(text) = self.screen.remote.take() {
+                lock(&self.ui).echo(&text)?;
+                return Ok(Some(text));
+            }
             let event = lock(&self.ui).poll_event()?;
             match event {
                 Event::Line(text) => {

@@ -27,7 +27,10 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
     let key = files::key(daemon.home)?;
     let router = Router::new(daemon.home);
     let listener = TcpListener::bind(daemon.agent_address).map_err(|e| {
-        format!("cannot listen on {}: {e}. Is another daemon running?", daemon.agent_address)
+        format!(
+            "cannot listen on {}: {e}. Is another daemon running?",
+            daemon.agent_address
+        )
     })?;
     let agent_port = listener
         .local_addr()

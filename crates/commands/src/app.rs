@@ -1,5 +1,6 @@
 use crate::console::{Console, Tone};
 use crate::extension::Extension;
+use crate::remote::Remote;
 use crate::slash;
 use builtin::tools::connector;
 use harness::{Host, Session};
@@ -8,6 +9,7 @@ pub struct App<'a> {
     pub console: &'a dyn Console,
     pub host: &'a Host<'a>,
     pub extension: &'a dyn Extension,
+    pub remote: &'a dyn Remote,
     pub session: Session<'a>,
     pub services: connector::Shared,
     pub interactive: bool,
@@ -18,7 +20,7 @@ impl<'a> App<'a> {
     pub fn new(
         console: &'a dyn Console,
         host: &'a Host<'a>,
-        extension: &'a dyn Extension,
+        (extension, remote): (&'a dyn Extension, &'a dyn Remote),
         (session, services): (Session<'a>, connector::Shared),
         interactive: bool,
     ) -> Self {
@@ -26,6 +28,7 @@ impl<'a> App<'a> {
             console,
             host,
             extension,
+            remote,
             session,
             services,
             interactive,

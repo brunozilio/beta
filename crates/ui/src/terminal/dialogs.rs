@@ -52,18 +52,20 @@ impl<W: Write> Terminal<W> {
         choices: &[&str],
         hints: &[&str],
         multi: bool,
+        changed: &mut dyn FnMut() -> bool,
     ) -> Result<Option<Vec<String>>, String> {
         if !self.interactive || choices.is_empty() {
             return Ok(None);
         }
-        self.typed(Dialog::new(title, &[], choices).open_ended(hints, multi))
+        let dialog = Dialog::new(title, &[], choices).open_ended(hints, multi);
+        self.typed(dialog, changed)
     }
 
     pub fn secret(&mut self, title: &str) -> Result<Option<String>, String> {
         if !self.interactive {
             return Ok(None);
         }
-        let typed = self.typed(Dialog::secret(title))?;
+        let typed = self.typed(Dialog::secret(title), &mut || false)?;
         Ok(typed.and_then(|mut answers| answers.pop()))
     }
 
@@ -71,16 +73,23 @@ impl<W: Write> Terminal<W> {
         if !self.interactive {
             return Ok(None);
         }
-        let typed = self.typed(Dialog::new(title, &[], &[]).open_ended(&[], false))?;
+        let typed = self.typed(
+            Dialog::new(title, &[], &[]).open_ended(&[], false),
+            &mut || false,
+        )?;
         Ok(typed.and_then(|mut answers| answers.pop()))
     }
 
-    pub(super) fn typed(&mut self, dialog: Dialog) -> Result<Option<Vec<String>>, String> {
+    pub(super) fn typed(
+        &mut self,
+        dialog: Dialog,
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Option<Vec<String>>, String> {
         self.start()?;
         self.end_stream()?;
         self.dialog = Some(dialog);
         self.refresh()?;
-        let answer = self.dialog_answer(&mut || false).map(Watched::picked);
+        let answer = self.dialog_answer(changed).map(Watched::picked);
         let picked = self.dialog.take().map(|dialog| dialog.picked());
         self.refresh()?;
         Ok(answer?.and(picked))

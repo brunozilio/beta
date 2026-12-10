@@ -28,8 +28,7 @@ fn private(path: &Path, text: &str) -> Result<(), String> {
 
 fn ensure(home: &Path) -> Result<PathBuf, String> {
     let folder = folder(home);
-    fs::create_dir_all(&folder)
-        .map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
+    fs::create_dir_all(&folder).map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
     Ok(folder)
 }
 
@@ -125,8 +124,13 @@ mod tests {
         let first = key(&home).unwrap();
         assert!(is_key(&first));
         assert_eq!(key(&home).unwrap(), first);
-        let mode = fs::metadata(folder(&home).join("key")).unwrap().permissions();
-        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&mode) & 0o777, 0o600);
+        let mode = fs::metadata(folder(&home).join("key"))
+            .unwrap()
+            .permissions();
+        assert_eq!(
+            std::os::unix::fs::PermissionsExt::mode(&mode) & 0o777,
+            0o600
+        );
     }
 
     #[test]
@@ -139,10 +143,7 @@ mod tests {
     #[test]
     fn ports_and_workspaces_survive_a_restart() {
         let home = scratch("ports");
-        let ports = Ports {
-            phone: 1,
-            agent: 2,
-        };
+        let ports = Ports { phone: 1, agent: 2 };
         write_ports(&home, ports).unwrap();
         assert_eq!(read_ports(&home), Some(ports));
         let mut list = Vec::new();

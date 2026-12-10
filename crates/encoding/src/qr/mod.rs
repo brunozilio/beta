@@ -52,8 +52,8 @@ impl Grid {
     fn functions(&mut self, version: usize) {
         let size = self.size;
         for at in 0..size {
-            self.set(6, at, at % 2 == 0);
-            self.set(at, 6, at % 2 == 0);
+            self.set(6, at, at.is_multiple_of(2));
+            self.set(at, 6, at.is_multiple_of(2));
         }
         self.finder(0, 0);
         self.finder(size - 7, 0);
@@ -117,34 +117,15 @@ impl Grid {
     }
 
     fn place(&mut self, codewords: &[u8]) {
-        let size = self.size as i32;
-        let total = codewords.len() * 8;
-        let mut next = 0;
-        let mut right = size - 1;
-        while right >= 1 {
-            if right == 6 {
-                right = 5;
-            }
-            for vertical in 0..size {
-                for step in 0..2 {
-                    let x = (right - step) as usize;
-                    let upward = (right + 1) & 2 == 0;
-                    let y = if upward {
-                        size - 1 - vertical
-                    } else {
-                        vertical
-                    } as usize;
-                    let at = y * self.size + x;
-                    if self.fixed[at] {
-                        continue;
-                    }
-                    if next < total {
-                        self.dark[at] = (codewords[next / 8] >> (7 - next % 8)) & 1 == 1;
-                        next += 1;
-                    }
-                }
-            }
-            right -= 2;
+        let bits = codewords
+            .iter()
+            .flat_map(|byte| (0..8).rev().map(move |at| (byte >> at) & 1 == 1));
+        let free: Vec<usize> = zigzag(self.size)
+            .into_iter()
+            .filter(|at| !self.fixed[*at])
+            .collect();
+        for (at, dark) in free.into_iter().zip(bits) {
+            self.dark[at] = dark;
         }
     }
 
@@ -167,16 +148,38 @@ impl Grid {
     }
 }
 
+fn zigzag(size: usize) -> Vec<usize> {
+    let mut order = Vec::with_capacity(size * size);
+    let mut right = size as i32 - 1;
+    while right >= 1 {
+        if right == 6 {
+            right = 5;
+        }
+        let upward = (right + 1) & 2 == 0;
+        for vertical in 0..size {
+            let y = if upward {
+                size - 1 - vertical
+            } else {
+                vertical
+            };
+            order.push(y * size + right as usize);
+            order.push(y * size + right as usize - 1);
+        }
+        right -= 2;
+    }
+    order
+}
+
 fn flips(mask: usize, x: usize, y: usize) -> bool {
     match mask {
-        0 => (x + y) % 2 == 0,
-        1 => y % 2 == 0,
-        2 => x % 3 == 0,
-        3 => (x + y) % 3 == 0,
-        4 => (x / 3 + y / 2) % 2 == 0,
+        0 => (x + y).is_multiple_of(2),
+        1 => y.is_multiple_of(2),
+        2 => x.is_multiple_of(3),
+        3 => (x + y).is_multiple_of(3),
+        4 => (x / 3 + y / 2).is_multiple_of(2),
         5 => x * y % 2 + x * y % 3 == 0,
-        6 => (x * y % 2 + x * y % 3) % 2 == 0,
-        _ => ((x + y) % 2 + x * y % 3) % 2 == 0,
+        6 => (x * y % 2 + x * y % 3).is_multiple_of(2),
+        _ => ((x + y) % 2 + x * y % 3).is_multiple_of(2),
     }
 }
 

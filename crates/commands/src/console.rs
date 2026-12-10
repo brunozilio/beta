@@ -96,4 +96,6 @@ pub trait Console {
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String>;
 
     fn suggest(&self, next: &str) -> Result<(), String>;
+
+    fn code(&self, text: &str) -> Result<(), String>;
 }

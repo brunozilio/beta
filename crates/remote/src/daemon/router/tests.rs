@@ -2,11 +2,17 @@ use super::*;
 use std::sync::mpsc::{Receiver, channel};
 
 fn drain(inbox: &Receiver<String>) -> Vec<Value> {
-    inbox.try_iter().filter_map(|line| json::parse(&line).ok()).collect()
+    inbox
+        .try_iter()
+        .filter_map(|line| json::parse(&line).ok())
+        .collect()
 }
 
 fn kinds(messages: &[Value]) -> Vec<String> {
-    messages.iter().map(|message| kind(message).to_string()).collect()
+    messages
+        .iter()
+        .map(|message| kind(message).to_string())
+        .collect()
 }
 
 fn register(router: &Router, id: &str, origin: &str, ticket: &str) -> Receiver<String> {
@@ -32,8 +38,17 @@ fn a_phone_sees_the_list_and_opening_a_session_joins_it() {
     let phone = router.phone_link(outbox);
     let listed = drain(&phone_inbox);
     assert_eq!(kinds(&listed), ["sessions"]);
-    assert_eq!(text(&listed[0].get("sessions").unwrap().as_array().unwrap()[0], "id"), "s1");
-    router.phone_said(phone, &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap());
+    assert_eq!(
+        text(
+            &listed[0].get("sessions").unwrap().as_array().unwrap()[0],
+            "id"
+        ),
+        "s1"
+    );
+    router.phone_said(
+        phone,
+        &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
+    );
     let joined = drain(&agent);
     assert_eq!(kinds(&joined), ["join"]);
     assert_eq!(whole(&joined[0], "phone"), Some(phone));
@@ -47,10 +62,16 @@ fn session_output_reaches_only_the_phones_watching_it_and_names_the_session() {
     let (idle, idle_inbox) = channel();
     let first = router.phone_link(watching);
     router.phone_link(idle);
-    router.phone_said(first, &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap());
+    router.phone_said(
+        first,
+        &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
+    );
     drain(&watching_inbox);
     drain(&idle_inbox);
-    router.agent_said("s1", &json::parse(r#"{"type":"out","to":null,"body":{"type":"busy","busy":true}}"#).unwrap());
+    router.agent_said(
+        "s1",
+        &json::parse(r#"{"type":"out","to":null,"body":{"type":"busy","busy":true}}"#).unwrap(),
+    );
     let got = drain(&watching_inbox);
     assert_eq!(kinds(&got), ["busy"]);
     assert_eq!(text(&got[0], "session"), "s1");
@@ -64,11 +85,13 @@ fn a_started_session_is_announced_and_opened_for_the_phone_that_asked() {
     let phone = router.phone_link(outbox);
     let folder = std::env::temp_dir();
     let asked = format!(r#"{{"type":"start","workspace":"{}"}}"#, folder.display());
-    let start = router.phone_said(phone, &json::parse(&asked).unwrap()).unwrap();
+    let start = router
+        .phone_said(phone, &json::parse(&asked).unwrap())
+        .unwrap();
     drain(&phone_inbox);
     let agent = register(&router, "s2", "phone", &start.ticket);
     assert_eq!(kinds(&drain(&phone_inbox)), ["started", "sessions"]);
-    assert_eq!(kinds(&drain(&agent)), ["join"]);
+    assert!(drain(&agent).is_empty());
 }
 
 #[test]
@@ -79,7 +102,11 @@ fn a_relative_or_missing_folder_is_refused() {
     drain(&phone_inbox);
     for folder in ["relative/path", "/no/such/folder/anywhere"] {
         let asked = format!(r#"{{"type":"start","workspace":"{folder}"}}"#);
-        assert!(router.phone_said(phone, &json::parse(&asked).unwrap()).is_none());
+        assert!(
+            router
+                .phone_said(phone, &json::parse(&asked).unwrap())
+                .is_none()
+        );
     }
     assert_eq!(kinds(&drain(&phone_inbox)), ["error", "error"]);
 }
@@ -105,7 +132,10 @@ fn a_session_that_leaves_closes_on_the_phones_watching_it() {
     let _agent = register(&router, "s1", "terminal", "");
     let (outbox, phone_inbox) = channel();
     let phone = router.phone_link(outbox);
-    router.phone_said(phone, &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap());
+    router.phone_said(
+        phone,
+        &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
+    );
     drain(&phone_inbox);
     router.agent_unlink("s1");
     assert_eq!(kinds(&drain(&phone_inbox)), ["closed", "sessions"]);

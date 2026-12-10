@@ -1,4 +1,5 @@
 mod extension;
+mod phone;
 mod repl;
 pub mod startup;
 
@@ -8,6 +9,7 @@ use std::io::Write;
 use ui::theme::STAR;
 
 pub use extension::Hub;
+pub use phone::Phone;
 pub use startup::run;
 
 pub struct Repl<'a, W: Write + Send> {
@@ -35,8 +37,13 @@ impl<'a, W: Write + Send> Repl<'a, W> {
     }
 
     fn hint(&self) -> String {
+        let remote = if self.screen.remote.linked() {
+            " · remote control"
+        } else {
+            ""
+        };
         format!(
-            "{} · {}% context",
+            "{} · {}% context{remote}",
             self.app.session.model(),
             self.app.context_percent()
         )

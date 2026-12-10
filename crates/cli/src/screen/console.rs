@@ -210,6 +210,11 @@ impl<W: Write + Send> Console for Screen<W> {
     fn suggest(&self, next: &str) -> Result<(), String> {
         lock(&self.ui).suggest(next)
     }
+
+    fn code(&self, text: &str) -> Result<(), String> {
+        let lines = ui::qr::lines(text)?;
+        lock(&self.ui).print(&lines.join("\n"))
+    }
 }
 
 impl<W: Write> Screen<W> {

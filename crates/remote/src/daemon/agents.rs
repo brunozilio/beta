@@ -48,7 +48,13 @@ fn serve(agents: &Agents, socket: TcpStream) {
     };
     let hello = json::parse(&first).unwrap_or(Value::Null);
     if !same(text(&hello, "key"), &agents.key) {
-        reply(&socket, &object(vec![("type", string("error")), ("text", string("wrong remote key"))]));
+        reply(
+            &socket,
+            &object(vec![
+                ("type", string("error")),
+                ("text", string("wrong remote key")),
+            ]),
+        );
         return;
     }
     match kind(&hello) {
@@ -59,10 +65,8 @@ fn serve(agents: &Agents, socket: TcpStream) {
             reply(&socket, &object(vec![("type", string("stopping"))]));
             let _ = agents.stop.send(());
         }
-        "register" => {
-            if socket.set_read_timeout(None).is_ok() {
-                session(agents, &socket, &hello, lines);
-            }
+        "register" if socket.set_read_timeout(None).is_ok() => {
+            session(agents, &socket, &hello, lines);
         }
         _ => {}
     }
@@ -84,7 +88,10 @@ fn session(
     let id = match agents.router.agent_register(hello, outbox) {
         Ok(id) => id,
         Err(problem) => {
-            reply(socket, &object(vec![("type", string("error")), ("text", string(problem))]));
+            reply(
+                socket,
+                &object(vec![("type", string("error")), ("text", string(problem))]),
+            );
             return;
         }
     };

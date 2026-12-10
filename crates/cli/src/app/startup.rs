@@ -1,3 +1,4 @@
+use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Screen};
 use builtin::telemetry::Exporter;
@@ -94,6 +95,13 @@ fn everything(
 
 pub fn run() -> Result<(), String> {
     sys::brand::detect();
+    match phone::started() {
+        Started::Daemon => phone::daemon(&home()?),
+        started => open(started),
+    }
+}
+
+fn open(started: Started) -> Result<(), String> {
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let home = home()?;
     local::private_folder(Path::new(&home))?;
@@ -140,9 +148,19 @@ pub fn run() -> Result<(), String> {
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
     let session = Session::open(everything(&services, &host, &config)?, &host)?;
     screen.follow(session.mode());
-    let app = App::new(&screen, &host, &Hub, (session, services), interactive);
+    let remote = Phone::new(&screen.remote, &host.home);
+    let app = App::new(
+        &screen,
+        &host,
+        (&Hub, &remote),
+        (session, services),
+        interactive,
+    );
     let mut repl = Repl::new(ui, &screen, app);
-    repl.welcome(&host.root)?;
+    match started {
+        Started::Phone => phone::join(&remote, &repl.app)?,
+        _ => repl.welcome(&host.root)?,
+    }
     repl.repl()
 }
 

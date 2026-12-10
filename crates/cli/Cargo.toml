@@ -18,6 +18,7 @@ commands = { path = "../commands" }
 harness = { path = "../harness" }
 json = { path = "../json" }
 local = { path = "../local" }
+remote = { path = "../remote" }
 sdk = { path = "../sdk" }
 sys = { path = "../sys" }
 ui = { path = "../ui" }

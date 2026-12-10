@@ -1,5 +1,6 @@
 pub mod client;
 mod inbound;
+mod state;
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,6 +15,7 @@ use crate::events::{self, Calls};
 use crate::value::{number, object, string};
 
 pub use client::Origin;
+use state::meta;
 
 pub const CLOSE: &str = "\u{0}close";
 const KEPT_EVENTS: usize = 4000;
@@ -54,59 +56,6 @@ struct Shared {
 #[derive(Clone, Default)]
 pub struct Link(Arc<Shared>);
 
-impl State {
-    fn send(&self, to: Option<u64>, body: Value) {
-        let Some(outbox) = &self.outbox else {
-            return;
-        };
-        let to = to.map_or(Value::Null, number);
-        let line = object(vec![("type", string("out")), ("to", to), ("body", body)]);
-        let _ = outbox.send(line.to_json());
-    }
-
-    fn meta(&self) {
-        let Some(outbox) = &self.outbox else {
-            return;
-        };
-        let _ = outbox.send(meta(&self.status, self.busy).to_json());
-    }
-
-    fn reachable(&self) -> bool {
-        self.outbox.is_some() && (self.watchers > 0 || self.headless)
-    }
-
-    fn hello(&self) -> Value {
-        let status = &self.status;
-        let pending = self.pending.iter().map(|(_, message)| message.clone());
-        object(vec![
-            ("type", string("hello")),
-            ("name", string(folder_name(&status.workspace))),
-            ("workspace", string(status.workspace.as_str())),
-            ("title", string(status.title.as_str())),
-            ("model", string(status.model.as_str())),
-            ("mode", string(status.mode.as_str())),
-            ("context", number(status.context)),
-            ("busy", Value::Bool(self.busy)),
-            ("items", Value::Array(self.history.clone())),
-            ("pending", Value::Array(pending.collect())),
-        ])
-    }
-}
-
-fn folder_name(path: &str) -> &str {
-    path.rsplit('/').find(|part| !part.is_empty()).unwrap_or(path)
-}
-
-fn meta(status: &Status, busy: bool) -> Value {
-    object(vec![
-        ("type", string("meta")),
-        ("title", string(status.title.as_str())),
-        ("workspace", string(status.workspace.as_str())),
-        ("model", string(status.model.as_str())),
-        ("busy", Value::Bool(busy)),
-    ])
-}
-
 impl Link {
     fn state(&self) -> MutexGuard<'_, State> {
         self.0
@@ -117,7 +66,10 @@ impl Link {
 
     fn record(&self, event: Value) {
         let mut state = self.state();
-        state.send(None, object(vec![("type", string("event")), ("event", event.clone())]));
+        state.send(
+            None,
+            object(vec![("type", string("event")), ("event", event.clone())]),
+        );
         events::merge(&mut state.history, event);
         let over = state.history.len().saturating_sub(KEPT_EVENTS);
         state.history.drain(..over);
@@ -125,6 +77,10 @@ impl Link {
 
     pub fn linked(&self) -> bool {
         self.state().outbox.is_some()
+    }
+
+    pub fn headless(&self) -> bool {
+        self.state().headless
     }
 
     pub fn session(&self) -> String {
@@ -150,13 +106,23 @@ impl Link {
         self.record(events::note(text));
     }
 
+    pub fn error(&self, text: &str) {
+        self.record(object(vec![
+            ("kind", string("error")),
+            ("text", string(text)),
+        ]));
+    }
+
     pub fn busy(&self, busy: bool) {
         if busy {
             self.0.interrupt.store(false, Ordering::SeqCst);
         }
         let mut state = self.state();
         state.busy = busy;
-        state.send(None, object(vec![("type", string("busy")), ("busy", Value::Bool(busy))]));
+        state.send(
+            None,
+            object(vec![("type", string("busy")), ("busy", Value::Bool(busy))]),
+        );
         state.meta();
     }
 
@@ -206,7 +172,10 @@ impl Link {
 
     pub fn ask(&self, question: &Question) -> Option<u64> {
         let choices = question.choices.iter().map(|(label, hint)| {
-            object(vec![("label", string(label.as_str())), ("hint", string(hint.as_str()))])
+            object(vec![
+                ("label", string(label.as_str())),
+                ("hint", string(hint.as_str())),
+            ])
         });
         let choices = Value::Array(choices.collect());
         self.open(|id| {
@@ -246,7 +215,10 @@ impl Link {
     }
 
     pub fn wait_answer(&self, id: u64) -> Answer {
-        self.wait(|state| state.answers.get(&id).map(inbound::answer_of), Answer::No)
+        self.wait(
+            |state| state.answers.get(&id).map(inbound::answer_of),
+            Answer::No,
+        )
     }
 
     pub fn wait_reply(&self, id: u64) -> Option<Vec<String>> {
@@ -257,7 +229,10 @@ impl Link {
         let mut state = self.state();
         state.pending.retain(|(open, _)| *open != id);
         state.answers.remove(&id);
-        state.send(None, object(vec![("type", string("settled")), ("id", number(id))]));
+        state.send(
+            None,
+            object(vec![("type", string("settled")), ("id", number(id))]),
+        );
     }
 
     pub fn take(&self) -> Option<String> {

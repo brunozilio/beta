@@ -49,8 +49,18 @@ fn a_joining_phone_gets_the_history_and_the_open_approvals() {
     link.receive(r#"{"type":"join","phone":7}"#);
     let hello = bodies(&inbox).pop().unwrap();
     assert_eq!(crate::value::kind(&hello), "hello");
-    assert_eq!(hello.get("items").and_then(Value::as_array).unwrap().len(), 2);
-    assert_eq!(hello.get("pending").and_then(Value::as_array).unwrap().len(), 1);
+    assert_eq!(
+        hello.get("items").and_then(Value::as_array).unwrap().len(),
+        2
+    );
+    assert_eq!(
+        hello
+            .get("pending")
+            .and_then(Value::as_array)
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 #[test]

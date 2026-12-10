@@ -1,0 +1,27 @@
+use super::Command;
+use crate::app::App;
+use crate::console::Entry;
+use crate::views::remote;
+
+pub struct RemoteControl;
+
+impl Command for RemoteControl {
+    fn name(&self) -> &'static str {
+        "remote-control"
+    }
+
+    fn description(&self) -> &'static str {
+        "follow and drive sessions from the phone app"
+    }
+
+    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+        Some(vec![
+            Entry::new("off", "take this session off the phone"),
+            Entry::new("stop", "stop the remote daemon"),
+        ])
+    }
+
+    fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
+        remote::handle(app, args.trim())
+    }
+}
