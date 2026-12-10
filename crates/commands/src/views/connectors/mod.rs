@@ -12,7 +12,7 @@ use builtin::tools::connector::Service;
 use builtin::tools::connector::grant;
 use json::Value;
 
-const USAGE: &str = "/connector add <name> <url> [TOKEN_VARIABLE | oauth]";
+const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | oauth]";
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let words: Vec<&str> = args.split_whitespace().collect();
@@ -28,7 +28,7 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         ["add", name, url, token] => connect::add(app, name, url, token),
         ["remove", name] => remove(app, name),
         _ => Err(format!(
-            "use /connector to list, {USAGE} to connect, or /connector remove <name>"
+            "use /tools to list, {USAGE} to connect, or /tools remove <name>"
         )),
     }
 }
@@ -61,7 +61,7 @@ pub fn remove(app: &mut App, name: &str) -> Result<(), String> {
     let known = app.services.held().iter().any(|each| each.name == name);
     if !known {
         return Err(format!(
-            "there is no connector named {name}; list them with /connector"
+            "there is no connector named {name}; list them with /tools"
         ));
     }
     let kept = others(app, name);

@@ -77,7 +77,7 @@ pub fn address_title(preset: &Preset) -> String {
 fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
     if !browser::ready(app)? {
         return app.console.notice(&format!(
-            "{} through the browser needs the browser extension connected; run /connector again once it is.",
+            "{} through the browser needs the browser extension connected; run /tools again once it is.",
             preset.label
         ));
     }
