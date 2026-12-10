@@ -79,6 +79,10 @@ final class RemoteModel {
         _ = deliver(.interrupt)
     }
 
+    func stopAgent(_ id: String) {
+        _ = deliver(.stopAgent(id: id))
+    }
+
     func dismissNotice() {
         state.notice = nil
     }

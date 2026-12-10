@@ -67,7 +67,7 @@ impl Router {
                     state.tell_agent(session, &object(vec![("type", string("end"))]));
                 }
             }
-            "send" | "answer" | "reply" | "interrupt" => {
+            "send" | "answer" | "reply" | "interrupt" | "stop_agent" => {
                 let open = state
                     .phones
                     .get(&phone)

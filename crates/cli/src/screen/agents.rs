@@ -18,7 +18,8 @@ impl<W: Write> Screen<W> {
         let mut halted = lock(&self.halted);
         let before = halted.len();
         halted.retain(|each| each != id);
-        halted.len() != before
+        let phone = self.remote.release(id);
+        halted.len() != before || phone
     }
 
     pub(super) fn agent(&self, event: &Show) -> Result<(), String> {

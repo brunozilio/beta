@@ -6,6 +6,12 @@ use super::Link;
 use crate::value::{kind, text, whole};
 
 const LONGEST_MESSAGE: usize = 100_000;
+const LONGEST_AGENT_ID: usize = 64;
+
+fn agent_id(text: &str) -> bool {
+    let allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    !text.is_empty() && text.len() <= LONGEST_AGENT_ID && text.chars().all(allowed)
+}
 
 pub fn answer_of(body: &Value) -> Answer {
     match text(body, "answer") {
@@ -78,6 +84,13 @@ impl Link {
                 }
             }
             "interrupt" => self.0.interrupt.store(true, Ordering::SeqCst),
+            "stop_agent" => {
+                let id = text(body, "id");
+                let mut state = self.state();
+                if agent_id(id) && !state.stopped.iter().any(|each| each == id) {
+                    state.stopped.push(id.to_string());
+                }
+            }
             _ => {}
         }
     }

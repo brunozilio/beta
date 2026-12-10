@@ -41,6 +41,7 @@ struct State {
     pending: Vec<(u64, Value)>,
     answers: HashMap<u64, Value>,
     inbox: VecDeque<String>,
+    stopped: Vec<String>,
     status: Status,
     busy: bool,
     ended: bool,
@@ -143,6 +144,17 @@ impl Link {
 
     pub fn interrupted(&self) -> bool {
         self.0.interrupt.load(Ordering::SeqCst)
+    }
+
+    pub fn stopped(&self, agent: &str) -> bool {
+        self.state().stopped.iter().any(|each| each == agent)
+    }
+
+    pub fn release(&self, agent: &str) -> bool {
+        let mut state = self.state();
+        let before = state.stopped.len();
+        state.stopped.retain(|each| each != agent);
+        state.stopped.len() != before
     }
 
     fn open(&self, build: impl FnOnce(u64) -> Value) -> Option<u64> {

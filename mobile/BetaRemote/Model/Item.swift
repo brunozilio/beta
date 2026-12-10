@@ -21,13 +21,34 @@ struct AgentOutcome: Equatable, Sendable {
     let text: String
 }
 
+enum AgentEntry: Equatable, Sendable {
+    case step(String)
+    case text(String)
+    case result(ok: Bool, text: String)
+}
+
 struct AgentRun: Equatable, Sendable {
+    static let keptEntries = 400
+
+    let id: String
     let agent: String
     let label: String
     let prompt: String
     var step: String?
     var tokens = 0
+    var entries: [AgentEntry] = []
     var outcome: AgentOutcome?
+
+    mutating func record(_ entry: AgentEntry) {
+        if case .text(let piece) = entry, case .text(let current) = entries.last {
+            entries[entries.count - 1] = .text(current + piece)
+        } else {
+            entries.append(entry)
+        }
+        if entries.count > Self.keptEntries {
+            entries.removeFirst(entries.count - Self.keptEntries)
+        }
+    }
 }
 
 struct Thought: Equatable, Sendable {
@@ -63,8 +84,8 @@ struct Item: Identifiable, Equatable, Sendable {
         return call.id
     }
 
-    func runningAgent(labelled label: String) -> Bool {
+    func runningAgent(_ id: String) -> Bool {
         guard case .agent(let run) = body else { return false }
-        return run.label == label && run.outcome == nil
+        return run.id == id && run.outcome == nil
     }
 }

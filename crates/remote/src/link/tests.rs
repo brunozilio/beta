@@ -108,6 +108,20 @@ fn phone_messages_queue_and_an_interrupt_is_cleared_by_the_next_turn() {
 }
 
 #[test]
+fn a_phone_stops_one_agent_by_its_id_until_the_session_releases_it() {
+    let (link, _inbox) = linked(true);
+    link.receive(r#"{"type":"in","phone":1,"body":{"type":"stop_agent","id":"explore-1"}}"#);
+    link.receive(r#"{"type":"in","phone":1,"body":{"type":"stop_agent","id":"explore-1"}}"#);
+    link.receive(r#"{"type":"in","phone":1,"body":{"type":"stop_agent","id":"../x y"}}"#);
+    assert!(link.stopped("explore-1"));
+    assert!(!link.stopped("explore-2") && !link.stopped("../x y"));
+    assert!(!link.interrupted());
+    assert!(link.release("explore-1"));
+    assert!(!link.release("explore-1"));
+    assert!(!link.stopped("explore-1"));
+}
+
+#[test]
 fn ending_or_unlinking_releases_every_wait() {
     let (link, _inbox) = linked(true);
     link.receive(r#"{"type":"end"}"#);
