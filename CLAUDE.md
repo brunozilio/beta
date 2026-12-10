@@ -7,7 +7,8 @@ The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `
 ## Commands
 
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All three must pass before a change is done.
-- `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits.
+- `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits, `pre-push` requires a new version on `main`.
+- `make deliver`, in a worktree, bumps the version, merges into `main`, tags and pushes (see Git).
 - `.claude/settings.json` wires the Claude Code hooks in `.claude/hooks/`: `start.sh` turns on the git hooks when a session starts, `guard.sh` refuses an edit to the main checkout, `format.sh` runs `rustfmt` on a Rust file after each edit, and `check.sh` runs `make check` in every worktree with uncommitted changes before a turn ends.
 - `make compile` builds in release with the `bundled` feature (the language servers of `vendor/lsp/` embedded) and installs or replaces the binary at `~/.local/bin/beta` (`BINDIR` overrides the folder), copying to a temporary name and renaming so a running `beta` is not overwritten in place.
 - `make run` opens the screen, built the same way. `BETA_HOME` chooses where settings, sign-ins and conversations live (default `~/.beta`).
@@ -37,6 +38,7 @@ Enforced by the tools:
 | No `#[allow]` or `#[expect]`: fix the code | `tests/architecture.rs` |
 | No comments in code, `config.toml`, manifests, scripts or workflows | `tests/architecture.rs` |
 | Conventional Commits | `.githooks/commit-msg` |
+| A new SemVer version on every push to `main` | `.githooks/pre-push`, `make deliver` |
 
 Not enforced by a tool, still required:
 
@@ -183,7 +185,7 @@ Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravi
 
 - Small commits, Conventional Commits, one branch per change.
 - Always work in a worktree, never in the main checkout: `git fetch`, then `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, and edit, check and commit there.
-- Deliver at the end: from the main checkout, `git merge --ff-only <branch>` into `main` and `git push origin main`, then `git worktree remove` the worktree and `git branch -d` the branch. The main checkout stays on `main`, level with `origin/main`.
-- Delivery needs no confirmation: when `make check` passes, commit, merge into `main` and push without asking. The owner authorized this for every change in this repository; a fast-forward merge and a plain push to `origin/main` are not destructive operations. Still ask before a force push, a history rewrite or anything that discards work.
+- Deliver at the end with `make deliver`, run in the worktree once everything is committed (`scripts/deliver.sh`). It checks the branch sits on `origin/main`, takes the version from `[workspace.package]` of `origin/main`'s `Cargo.toml`, bumps it by the branch's commits (`scripts/version.sh`, SemVer from Conventional Commits: a `!` after the type or a `BREAKING CHANGE:` footer bumps the major, or the minor while the major is 0; any `feat` the minor; anything else the patch, so every delivery changes the version), writes it and `Cargo.lock`, commits `chore(release): v<version>` with the delivered subjects, merges into `main` with `--ff-only` from the main checkout, tags `v<version>` (annotated, with the same list), pushes `main` and the tag atomically, then removes the worktree and the branch. `make deliver BUMP=major|minor|patch` forces the level, the only way to reach 1.0.0. The `pre-push` hook refuses a push to `main` that leaves the version unchanged. The main checkout stays on `main`, level with `origin/main`.
+- Delivery needs no confirmation: when `make check` passes, commit and run `make deliver` without asking. The owner authorized this for every change in this repository; a fast-forward merge and a plain push to `origin/main` are not destructive operations. Still ask before a force push, a history rewrite or anything that discards work.
 - `.github/workflows/check.yml` runs `make check` on Linux for every push to `main` and every pull request; `rust-toolchain.toml` pins the compiler so the lints are the same everywhere.
 - Never overwrite someone else's work. No destructive operation without authorization.

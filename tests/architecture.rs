@@ -71,7 +71,7 @@ const PLAIN_FILES: [&str; 7] = [
     "Makefile",
     ".gitignore",
 ];
-const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflows"];
+const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflows", "scripts"];
 
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];

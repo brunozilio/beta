@@ -1,0 +1,110 @@
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+    use std::process::{Command, Output, Stdio};
+
+    const SEPARATOR: char = '\u{1f}';
+
+    fn run(current: &str, commits: &[&str], bump: Option<&str>) -> Output {
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/scripts/version.sh");
+        let mut command = Command::new("sh");
+        command
+            .arg(script)
+            .arg(current)
+            .env_remove("BUMP")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(level) = bump {
+            command.env("BUMP", level);
+        }
+        let mut child = command.spawn().unwrap();
+        let log: String = commits
+            .iter()
+            .map(|commit| format!("{SEPARATOR}{commit}\n"))
+            .collect();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(log.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+
+    fn next(current: &str, commits: &[&str]) -> String {
+        next_with(current, commits, None)
+    }
+
+    fn next_with(current: &str, commits: &[&str], bump: Option<&str>) -> String {
+        let output = run(current, commits, bump);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap().trim().to_string()
+    }
+
+    #[test]
+    fn a_fix_bumps_the_patch() {
+        assert_eq!(next("0.4.2", &["fix(ui): keep the cursor"]), "0.4.3");
+    }
+
+    #[test]
+    fn any_other_type_bumps_the_patch_so_every_delivery_changes_the_version() {
+        assert_eq!(
+            next(
+                "1.2.3",
+                &["docs: explain the flow", "refactor(tools): split walk"]
+            ),
+            "1.2.4"
+        );
+    }
+
+    #[test]
+    fn a_feature_bumps_the_minor_and_resets_the_patch() {
+        assert_eq!(
+            next("1.2.3", &["fix: one", "feat(watch): poll Datadog"]),
+            "1.3.0"
+        );
+    }
+
+    #[test]
+    fn a_breaking_change_bumps_the_major() {
+        assert_eq!(next("1.2.3", &["feat(api)!: drop v1"]), "2.0.0");
+        assert_eq!(
+            next(
+                "1.2.3",
+                &["refactor: rename\n\nBREAKING CHANGE: the port moved"]
+            ),
+            "2.0.0"
+        );
+    }
+
+    #[test]
+    fn a_breaking_change_before_one_bumps_the_minor() {
+        assert_eq!(next("0.4.2", &["fix!: change the reply"]), "0.5.0");
+    }
+
+    #[test]
+    fn a_type_in_the_body_is_not_a_header() {
+        assert_eq!(next("0.4.2", &["fix: one\n\nfeat: mentioned"]), "0.4.3");
+    }
+
+    #[test]
+    fn bump_overrides_the_commits() {
+        assert_eq!(next_with("0.9.4", &["fix: one"], Some("major")), "1.0.0");
+    }
+
+    #[test]
+    fn refuses_a_version_that_is_not_semver() {
+        assert!(!run("1.2", &["fix: one"], None).status.success());
+        assert!(!run("01.2.3", &["fix: one"], None).status.success());
+    }
+
+    #[test]
+    fn refuses_an_unknown_bump() {
+        assert!(!run("1.2.3", &["fix: one"], Some("huge")).status.success());
+    }
+}
