@@ -82,6 +82,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         random: &world.bench,
         browser: &world.bench,
         callback: &world.bench,
+        tracer: None,
         platform: Platform {
             os: "macos".to_string(),
             arch: "aarch64".to_string(),

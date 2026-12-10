@@ -20,6 +20,7 @@ pub struct Saved {
     raw_hooks: Option<Value>,
     connectors: Option<Value>,
     environment: Option<Value>,
+    telemetry: Option<Value>,
 }
 
 fn providers(value: &Value) -> Vec<(String, Config)> {
@@ -54,6 +55,7 @@ impl Saved {
             settings: value.get("settings").cloned(),
             raw_hooks,
             connectors: value.get("connectors").cloned(),
+            telemetry: value.get("telemetry").cloned(),
             environment: value.get("environment").cloned(),
         })
     }
@@ -61,7 +63,7 @@ impl Saved {
     pub fn save(&self, store: &dyn Store) -> Result<(), String> {
         let providers = self.providers.iter();
         let providers = providers.map(|(id, config)| (id.clone(), config_json(config)));
-        let value = object(vec![
+        let mut fields = vec![
             ("model", string(&self.model)),
             ("effort", string(&self.effort)),
             ("style", string(&self.style)),
@@ -87,8 +89,9 @@ impl Saved {
                 "environment",
                 self.environment.clone().unwrap_or(Value::Array(Vec::new())),
             ),
-        ]);
-        store.save_config(&value)
+        ];
+        fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
+        store.save_config(&object(fields))
     }
 
     pub fn config(&self, provider: &str) -> Option<&Config> {
@@ -147,6 +150,7 @@ mod tests {
             "settings":{"lines":{"api":"http://local"}},
             "hooks":[{"on":"stop","command":"make check"}],
             "connectors":[{"name":"jira","url":"https://jira.test","token":"JIRA_TOKEN"}],
+            "telemetry":{"endpoint":"http://localhost:4318"},
             "environment":["ORACLE_HOME"]}"#;
         files.configure(text);
         let mut saved = Saved::load(&files).unwrap();
@@ -162,6 +166,7 @@ mod tests {
         assert_eq!(again, saved);
         assert_eq!(again.hooks.len(), 1);
         assert!(files.saved().contains("JIRA_TOKEN"));
+        assert!(files.saved().contains("localhost:4318"));
         assert!(files.saved().contains("ORACLE_HOME"));
         assert_eq!(again.connectors().len(), 1);
         saved.set_connectors(Vec::new());

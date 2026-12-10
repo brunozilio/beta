@@ -104,10 +104,12 @@ impl Control for Rules<'_> {
         }
     }
 
-    fn spent(&mut self, _started_ms: i64, reply: Result<&Reply, &Refusal>) {
-        if let Ok(reply) = reply {
-            self.engine.spent(self.who, self.model, &reply.usage);
-        }
+    fn spent(&mut self, started_ms: i64, reply: Result<&Reply, &Refusal>) {
+        self.engine.metered(self.who, self.model, started_ms, reply);
+    }
+
+    fn ran(&mut self, tool: &str, ok: bool, started_ms: i64) {
+        self.engine.tool(self.who, tool, ok, started_ms);
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {

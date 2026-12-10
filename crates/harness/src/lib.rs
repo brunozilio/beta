@@ -10,6 +10,7 @@ mod prompt;
 mod saved;
 mod session;
 mod spend;
+mod trace;
 mod usage;
 
 pub use log::Summary;

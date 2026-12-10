@@ -22,8 +22,9 @@ use crate::log::Log;
 use crate::mail::Mail;
 use crate::saved::Saved;
 use crate::spend::Spend;
+use crate::trace::{Scope, Trace};
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell, Store};
-use sdk::{Front, Info, Message, Model, Platform};
+use sdk::{Front, Info, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
@@ -41,6 +42,7 @@ pub struct Host<'a> {
     pub random: &'a dyn Random,
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
+    pub tracer: Option<&'a dyn Tracer>,
     pub platform: Platform,
     pub root: String,
     pub home: String,
@@ -67,6 +69,7 @@ pub struct Session<'a> {
     spend: Mutex<Spend>,
     insights: insights::Insights,
     told: told::Told,
+    message: Scope,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -100,6 +103,7 @@ impl<'a> Session<'a> {
             spend: Mutex::new(Spend::default()),
             insights: insights::Insights::default(),
             told: told::Told::fresh(),
+            message: Scope::default(),
         };
         session.clear();
         Ok(session)
@@ -170,5 +174,6 @@ impl<'a> Session<'a> {
 impl Drop for Session<'_> {
     fn drop(&mut self) {
         self.mail().absent(&self.id);
+        let _ = Trace::new(self.host, &self.id).export();
     }
 }
