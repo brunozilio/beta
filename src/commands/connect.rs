@@ -13,7 +13,7 @@ impl<W: Write + Send> Command<W> for Connect {
     }
 
     fn description(&self) -> &'static str {
-        "connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key"
+        "connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects"
     }
 
     fn arguments(&self, app: &App<'_, W>, _models: &[String]) -> Option<Vec<MenuEntry>> {

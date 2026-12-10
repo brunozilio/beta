@@ -367,7 +367,13 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
 
 #[test]
 fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
-    for input in ["/connect", "/connect kiro", "/model x", "/effort low"] {
+    for input in [
+        "/connect",
+        "/connect kiro",
+        "/connect kiro off",
+        "/model x",
+        "/effort low",
+    ] {
         assert!(crate::commands::quiet(input), "{input}");
     }
     for input in ["/context", "/status", "hello /model", "/models", "/login"] {
@@ -526,4 +532,20 @@ fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
     assert!(results[2].as_ref().unwrap_err().contains("FIGMA_TOKEN"));
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains(r#""url":"https://sonarcloud.io""#));
+}
+
+#[test]
+fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
+    let world = World::default();
+    let results = played(&world, 0, &["/connect mock off", "/connect kiro off"]);
+    assert_eq!(results[0], Ok(()));
+    assert!(
+        results[1]
+            .as_ref()
+            .unwrap_err()
+            .contains("kiro is not connected")
+    );
+    assert!(world.sink.text().contains("Disconnected mock."));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(!saved.contains("\"mock\""), "{saved}");
 }
