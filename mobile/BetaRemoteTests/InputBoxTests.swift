@@ -3,7 +3,7 @@ import XCTest
 
 final class InputBoxTests: XCTestCase {
     private func grid(_ lines: [String], dialog: Bool = false) -> TerminalGrid {
-        var screen = TerminalScreen(columns: 12, rows: lines.count)
+        var screen = TerminalScreen(columns: 30, rows: lines.count)
         let color = dialog ? "38;2;215;119;87" : "38;2;140;140;140"
         for (row, line) in lines.enumerated() {
             let framed = line.unicodeScalars.contains { "─│╭╮╰╯".unicodeScalars.contains($0) }
@@ -12,25 +12,31 @@ final class InputBoxTests: XCTestCase {
         return screen.grid
     }
 
-    func testTheBoxSpansItsTwoRules() {
-        let grid = grid(["⏺ hi", "", "  ╭──────╮", "  │ ❯ ab │", "  │      │", "  ╰──────╯", "  footer"])
-        XCTAssertEqual(InputBox.rows(in: grid), 2...5)
+    func testAnyTapTypesWhileTheInputBoxShows() {
+        let grid = grid(["⏺ hi", "", "  ╭──────╮", "  │ ❯ ab │", "  ╰──────╯", "  footer"])
+        XCTAssertEqual(InputBox.tapToType(in: grid), 0...5)
+        XCTAssertFalse(InputBox.dialogShown(in: grid))
     }
 
-    func testTheLastTwoRulesWin() {
-        let grid = grid(["  ──────────", "  / help", "  ╭──────╮", "  │ ❯ /  │", "  ╰──────╯", "  footer"])
-        XCTAssertEqual(InputBox.rows(in: grid), 2...4)
+    func testAnAccentBoxInTheConversationIsNoDialog() {
+        let grid = grid(["  ╭──────╮", "  │ beta │", "  ╰──────╯", "", "  footer"], dialog: true)
+        XCTAssertFalse(InputBox.dialogShown(in: grid))
+        XCTAssertEqual(InputBox.tapToType(in: grid), 0...4)
     }
 
-    func testDialogFramesAreNotTheInputBox() {
-        let grid = grid(["", "  ╭──────╮", "  │ pick │", "  ╰──────╯", "  footer"], dialog: true)
-        XCTAssertNil(InputBox.rows(in: grid))
+    func testTapsOnAChoiceDialogPickInsteadOfTyping() {
+        let grid = grid(["", "  ╭──────╮", "  │ pick │", "  ╰──────╯", "  enter to select"], dialog: true)
+        XCTAssertTrue(InputBox.dialogShown(in: grid))
+        XCTAssertNil(InputBox.tapToType(in: grid))
     }
 
-    func testRowsWithTextAreNotRules() {
-        let grid = grid(["── a ──", "─────", "x"])
-        XCTAssertFalse(InputBox.isRule(row: 0, in: grid))
-        XCTAssertTrue(InputBox.isRule(row: 1, in: grid))
-        XCTAssertNil(InputBox.rows(in: grid))
+    func testADialogWaitingForAnAnswerOpensTheKeyboardAnywhere() {
+        let grid = grid(["", "  ╭──────╮", "  │ name │", "  ╰──────╯", "  type your answer"], dialog: true)
+        XCTAssertEqual(InputBox.tapToType(in: grid), 0...4)
+    }
+
+    func testASearchableDialogTypesOnlyOnItsSearchRow() {
+        let grid = grid(["  ╭──────╮", "  │ Search: │", "  │ a    │", "  ╰──────╯", "  type to search"], dialog: true)
+        XCTAssertEqual(InputBox.tapToType(in: grid), 1...1)
     }
 }

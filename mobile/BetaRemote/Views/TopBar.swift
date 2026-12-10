@@ -13,7 +13,7 @@ struct TopBar: View {
                 .accessibilityLabel("Back to sessions")
             }
             Spacer(minLength: 12)
-            if let remote = app.remote {
+            if let remote = app.remote, remote.phase != .online {
                 [Menus.status(remote.phase)].text(size: app.fontSize)
                     .lineLimit(1)
                     .fixedSize()

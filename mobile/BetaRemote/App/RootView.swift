@@ -30,7 +30,7 @@ struct RootView: View {
                 grid: remote.state.display,
                 fontSize: app.fontSize,
                 focused: app.focusOnOpen,
-                keyboardRows: InputBox.rows(in:),
+                keyboardRows: InputBox.tapToType(in:),
                 onInput: remote.send,
                 onTap: { cell in
                     remote.send(.mouse(.press, cell))

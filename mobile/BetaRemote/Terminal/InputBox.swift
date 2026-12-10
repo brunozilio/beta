@@ -1,33 +1,31 @@
 import Foundation
 
 enum InputBox {
-    static let reach = 14
-    private static let frame: Set<Unicode.Scalar> = ["─", "╭", "╮", "╰", "╯", "┌", "┐", "└", "┘"]
-
-    static func rows(in grid: TerminalGrid) -> ClosedRange<Int>? {
-        let bottom = grid.rows - 1
-        let top = max(grid.rows - reach, 0)
-        let rules = (top...bottom).reversed().filter { isRule(row: $0, in: grid) }
-        guard rules.count >= 2 else { return nil }
-        let lower = rules[0]
-        let upper = rules[1]
-        return upper...lower
+    static func tapToType(in grid: TerminalGrid) -> ClosedRange<Int>? {
+        guard grid.rows > 0 else { return nil }
+        let all = 0...(grid.rows - 1)
+        guard dialogShown(in: grid) else { return all }
+        let footer = text(row: grid.rows - 1, in: grid)
+        if footer.contains("type your answer") {
+            return all
+        }
+        if footer.contains("type to search"), let row = all.first(where: { text(row: $0, in: grid).contains("Search:") }) {
+            return row...row
+        }
+        return nil
     }
 
-    static func isRule(row: Int, in grid: TerminalGrid) -> Bool {
-        var dashes = 0
-        var seen = false
-        for column in 0..<grid.columns {
-            let cell = grid[row, column]
-            if cell.scalar == " " {
-                continue
-            }
-            guard frame.contains(cell.scalar), !TerminalPalette.isAccent(cell.style.foreground) else { return false }
-            seen = true
-            if cell.scalar == "─" {
-                dashes += 1
-            }
-        }
-        return seen && dashes >= 3
+    static func dialogShown(in grid: TerminalGrid) -> Bool {
+        guard grid.rows >= 2 else { return false }
+        let row = grid.rows - 2
+        let corner = (0..<grid.columns).lazy.map { grid[row, $0] }.first { $0.scalar != " " }
+        guard let corner else { return false }
+        return corner.scalar == "╰" && TerminalPalette.isAccent(corner.style.foreground)
+    }
+
+    private static func text(row: Int, in grid: TerminalGrid) -> String {
+        var scalars = String.UnicodeScalarView()
+        scalars.append(contentsOf: (0..<grid.columns).map { grid[row, $0].scalar })
+        return String(scalars)
     }
 }
