@@ -29,13 +29,14 @@ impl<'a, W: Write + Send> Repl<'a, W> {
         Repl { ui, screen, app }
     }
 
-    pub fn welcome(&self, root: &str) -> Result<(), String> {
+    pub fn welcome(&self, root: &str, note: &Option<String>) -> Result<(), String> {
         let mut term = lock(&self.ui);
         let theme = *term.theme();
-        let lines = [
+        let mut lines = vec![
             format!("{} {}", theme.accent(STAR), theme.bold(sys::brand::name())),
             theme.dim(&format!("  {root}")),
         ];
+        lines.extend(note.iter().map(|note| theme.dim(&format!("  {note}"))));
         term.print(&lines.join("\n"))
     }
 

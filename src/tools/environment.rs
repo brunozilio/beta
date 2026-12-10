@@ -27,12 +27,28 @@ const PASSED: [&str; 23] = [
     "AWS_DEFAULT_REGION",
     "GH_HOST",
 ];
+const PROXIES: [&str; 8] = [
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "ALL_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "no_proxy",
+    "all_proxy",
+];
+
+#[derive(Debug)]
+pub struct Passed {
+    pub variables: Vec<(String, String)>,
+    pub held: Vec<String>,
+}
 
 pub fn passed(
     config: &Value,
     withheld: &[&str],
     variables: Vec<(String, String)>,
-) -> Result<Vec<(String, String)>, String> {
+) -> Result<Passed, String> {
     let added = added(config)?;
     let listed = config.get("connectors").and_then(Value::as_array);
     let telemetry = config.get("telemetry").into_iter();
@@ -42,15 +58,33 @@ pub fn passed(
     let allowed = |name: &str| {
         let mut patterns = PASSED
             .iter()
+            .chain(PROXIES.iter())
             .copied()
             .chain(added.iter().map(String::as_str));
         patterns.any(|pattern| matches(pattern, name))
             && !secrets.iter().any(|secret| secret == name)
     };
-    Ok(variables
-        .into_iter()
-        .filter(|(name, _)| allowed(name))
-        .collect())
+    let held = |name: &str, value: &str| {
+        PROXIES.contains(&name) && signed_in(value) && !added.iter().any(|each| each == name)
+    };
+    let mut passed = Passed {
+        variables: Vec::new(),
+        held: Vec::new(),
+    };
+    for (name, value) in variables.into_iter().filter(|(name, _)| allowed(name)) {
+        if held(&name, &value) {
+            passed.held.push(name);
+        } else {
+            passed.variables.push((name, value));
+        }
+    }
+    Ok(passed)
+}
+
+fn signed_in(address: &str) -> bool {
+    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    authority.contains('@')
 }
 
 fn matches(pattern: &str, name: &str) -> bool {
@@ -99,7 +133,7 @@ mod tests {
     fn names(config: &str, withheld: &[&str], variables: &[&str]) -> Vec<String> {
         let config = json::parse(config).unwrap();
         let kept = passed(&config, withheld, given(variables)).unwrap();
-        kept.into_iter().map(|(name, _)| name).collect()
+        kept.variables.into_iter().map(|(name, _)| name).collect()
     }
 
     #[test]
@@ -158,5 +192,60 @@ mod tests {
         assert!(wrong(r#"{"environment":["*"]}"#).contains("LC_*"));
         assert!(wrong(r#"{"environment":["A B"]}"#).contains("`A B`"));
         assert!(wrong(r#"{"environment":[3]}"#).contains("MAVEN_OPTS"));
+    }
+
+    fn proxied(config: &str, variables: &[(&str, &str)]) -> (Vec<String>, Vec<String>) {
+        let config = json::parse(config).unwrap();
+        let pairs = variables
+            .iter()
+            .map(|(name, value)| (name.to_string(), value.to_string()));
+        let kept = passed(&config, &[], pairs.collect()).unwrap();
+        let names = kept.variables.into_iter().map(|(name, _)| name);
+        (names.collect(), kept.held)
+    }
+
+    #[test]
+    fn a_plain_proxy_and_its_exceptions_reach_a_command_in_either_case() {
+        let (kept, held) = proxied(
+            "{}",
+            &[
+                ("HTTPS_PROXY", "http://proxy.corp:8080"),
+                ("http_proxy", "proxy.corp:8080"),
+                ("NO_PROXY", "localhost,.corp,10.0.0.0/8"),
+                ("all_proxy", "socks5://proxy.corp:1080/"),
+            ],
+        );
+        assert_eq!(
+            kept,
+            vec!["HTTPS_PROXY", "http_proxy", "NO_PROXY", "all_proxy"]
+        );
+        assert!(held.is_empty());
+    }
+
+    #[test]
+    fn a_proxy_that_carries_a_password_is_withheld_and_named() {
+        let (kept, held) = proxied(
+            r#"{"environment":["HTTP_*","https_*"]}"#,
+            &[
+                ("HTTPS_PROXY", "http://bruno:s3cret@proxy.corp:8080"),
+                ("https_proxy", "token@proxy.corp:8080"),
+                ("HTTP_PROXY", "http://proxy.corp:8080/@path"),
+            ],
+        );
+        assert_eq!(kept, vec!["HTTP_PROXY"]);
+        assert_eq!(held, vec!["HTTPS_PROXY", "https_proxy"]);
+    }
+
+    #[test]
+    fn a_proxy_with_a_password_passes_when_the_person_names_it() {
+        let (kept, held) = proxied(
+            r#"{"environment":["HTTPS_PROXY"]}"#,
+            &[
+                ("HTTPS_PROXY", "http://bruno:s3cret@proxy.corp:8080"),
+                ("http_proxy", "http://bruno:s3cret@proxy.corp:8080"),
+            ],
+        );
+        assert_eq!(kept, vec!["HTTPS_PROXY"]);
+        assert_eq!(held, vec!["http_proxy"]);
     }
 }

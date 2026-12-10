@@ -3,6 +3,7 @@ use super::phone::{self, Phone, Started};
 use super::{Hub, Repl};
 use crate::screen::{Announced, Screen, Ui, Work, lock};
 use builtin::telemetry::Exporter;
+use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
@@ -70,13 +71,26 @@ pub fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
         .collect()
 }
 
-pub fn environment(
-    store: &dyn Store,
-    variables: Vec<(String, String)>,
-) -> Result<Vec<(String, String)>, String> {
+pub fn environment(store: &dyn Store, variables: Vec<(String, String)>) -> Result<Passed, String> {
     let value = store.config()?.unwrap_or(json::Value::Null);
     let withheld = commands::views::connectors::secrets();
     builtin::tools::environment::passed(&value, &withheld, variables)
+}
+
+fn proxy_note(held: &[String], home: &str) -> Option<String> {
+    let names = held.join(", ");
+    let quoted: Vec<String> = held.iter().map(|name| format!("\"{name}\"")).collect();
+    let (its, it) = if held.len() == 1 {
+        ("its address holds", "it")
+    } else {
+        ("their addresses hold", "them")
+    };
+    (!held.is_empty()).then(|| {
+        format!(
+            "commands start without {names} because {its} a user and password; list {} under \"environment\" in {home}/config.json to pass {it}",
+            quoted.join(", ")
+        )
+    })
 }
 
 fn variables() -> Vec<(String, String)> {
@@ -166,7 +180,8 @@ fn open(started: Started) -> Result<(), String> {
     let root = env::current_dir()
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
     let (store, vault) = stores(&home);
-    let machine = Arc::new(local::Machine::new(environment(&store, variables())?));
+    let passed = environment(&store, variables())?;
+    let machine = Arc::new(local::Machine::new(passed.variables));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let (ui, screen) = front(&machine);
     let detacher = Detacher {
@@ -216,14 +231,14 @@ fn open(started: Started) -> Result<(), String> {
     match started {
         Started::Agent => return repl.app.session.detached(&phone::task()),
         Started::Phone => phone::join(&remote, &mut repl.app)?,
-        _ => repl.welcome(&host.root)?,
+        _ => repl.welcome(&host.root, &proxy_note(&passed.held, &host.home))?,
     }
     repl.repl()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::environment;
+    use super::{environment, proxy_note};
     use sdk::ports::Shell;
     use testkit::Shelf;
 
@@ -239,7 +254,7 @@ mod tests {
             ("MAVEN_OPTS".to_string(), "-Xmx1g".to_string()),
         ];
         let passed = environment(&store, variables).unwrap();
-        let shell = local::shell::Shell::new(passed);
+        let shell = local::shell::Shell::new(passed.variables);
         let folder = std::env::temp_dir().to_string_lossy().into_owned();
         let out = shell.run("env", &folder, 5000).unwrap();
         assert!(out.text.contains("MAVEN_OPTS=-Xmx1g"));
@@ -253,6 +268,33 @@ mod tests {
             ("BETA_HOME".to_string(), "/tmp/beta".to_string()),
         ];
         let passed = environment(&Shelf::default(), variables).unwrap();
-        assert_eq!(passed, vec![("PATH".to_string(), "/bin".to_string())]);
+        assert_eq!(
+            passed.variables,
+            vec![("PATH".to_string(), "/bin".to_string())]
+        );
+    }
+
+    #[test]
+    fn a_proxy_with_a_password_is_named_once_without_its_value() {
+        let store = Shelf::default();
+        let variables = vec![
+            (
+                "HTTPS_PROXY".to_string(),
+                "http://bruno:s3cret@proxy.corp:8080".to_string(),
+            ),
+            ("NO_PROXY".to_string(), "localhost".to_string()),
+        ];
+        let passed = environment(&store, variables).unwrap();
+        assert_eq!(
+            passed.variables,
+            vec![("NO_PROXY".to_string(), "localhost".to_string())]
+        );
+        let note = proxy_note(&passed.held, "/home/bruno/.beta").unwrap();
+        assert!(note.starts_with("commands start without HTTPS_PROXY because its address"));
+        assert!(note.ends_with(
+            "list \"HTTPS_PROXY\" under \"environment\" in /home/bruno/.beta/config.json to pass it"
+        ));
+        assert!(!note.contains("s3cret"));
+        assert_eq!(proxy_note(&[], "/home/bruno/.beta"), None);
     }
 }
