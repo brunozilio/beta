@@ -128,17 +128,25 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
 }
 
 #[test]
-fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
+fn commands_stay_out_of_the_conversation_and_messages_and_skills_are_shown() {
     for input in [
         "/connect",
-        "/connect kiro",
         "/connect kiro off",
         "/model x",
-        "/effort low",
+        "/context",
+        "/status",
+        "/tools add jira",
+        "/btw why",
+        "/clear",
     ] {
         assert!(::commands::quiet(input), "{input}");
     }
-    for input in ["/context", "/status", "hello /model", "/models", "/login"] {
+    for input in [
+        "hello /model",
+        "look at @src/lib.rs",
+        "/task PROJ-1",
+        "/models",
+    ] {
         assert!(!::commands::quiet(input), "{input}");
     }
 }

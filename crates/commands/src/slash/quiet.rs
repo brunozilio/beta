@@ -1,9 +1,9 @@
-const QUIET: [&str; 3] = ["model", "effort", "connect"];
+use super::registry;
 
 pub fn quiet(input: &str) -> bool {
     let Some(command) = input.trim().strip_prefix('/') else {
         return false;
     };
     let name = command.split(' ').next().unwrap_or_default();
-    QUIET.contains(&name)
+    registry::all().iter().any(|each| each.name() == name)
 }
