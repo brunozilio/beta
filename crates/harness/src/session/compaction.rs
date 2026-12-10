@@ -32,20 +32,12 @@ pub(super) fn shrunk(
     messages: &mut Vec<Message>,
     plan: &Plan,
 ) -> Result<bool, Refusal> {
-    if plan.shared {
-        let shared = compact::shrink(messages, plan, &mut |history, instructions| {
-            engine.summarize_shared(history, instructions)
-        });
-        if shared.is_ok() {
-            return shared;
+    compact::shrink(messages, plan, &mut |older, asked| {
+        if older.is_empty() {
+            engine.summarize(asked)
+        } else {
+            engine.summarize_shared(older, asked)
         }
-    }
-    let rendered = Plan {
-        shared: false,
-        ..*plan
-    };
-    compact::shrink(messages, &rendered, &mut |_, transcript| {
-        engine.summarize(transcript)
     })
 }
 

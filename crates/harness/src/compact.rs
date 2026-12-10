@@ -23,14 +23,7 @@ pub fn shrink(
     let Some(cut) = cut(messages, plan.keep) else {
         return Ok(false);
     };
-    let older = &messages[..cut];
-    let summary = if plan.shared {
-        let asked = instructions(plan);
-        summarized(&asked, &mut |text| ask(older, text))?
-    } else {
-        let asked = prompt(older, plan);
-        summarized(&asked, &mut |text| ask(&[], text))?
-    };
+    let summary = summarized(&messages[..cut], plan, ask)?;
     let mut next = vec![Message {
         role: Role::User,
         blocks: vec![Block::Reminder(format!(
@@ -168,18 +161,26 @@ pub(crate) fn head(text: &str, bytes: usize) -> String {
     format!("{} ... [{} more bytes]", &text[..end], text.len() - end)
 }
 
-fn summarized(
-    asked: &str,
-    ask: &mut dyn FnMut(&str) -> Result<String, Refusal>,
-) -> Result<String, Refusal> {
-    let problem = match summary(&ask(asked)?) {
-        Ok(summary) => return Ok(summary),
-        Err(problem) => problem,
+fn summarized(older: &[Message], plan: &Plan, ask: &mut Summarizer) -> Result<String, Refusal> {
+    let first = if plan.shared {
+        ask(older, &instructions(plan))
+    } else {
+        ask(&[], &prompt(older, plan))
     };
-    let again = format!(
-        "{asked}\n\nYour previous reply was rejected: {problem}. Write the whole summary again, complete, inside <summary></summary>."
-    );
-    summary(&ask(&again)?).map_err(|problem| {
+    let problem = match first.map(|reply| summary(&reply)) {
+        Ok(Ok(summary)) => return Ok(summary),
+        Ok(Err(problem)) => Some(problem),
+        Err(_) if plan.shared => None,
+        Err(refusal) => return Err(refusal),
+    };
+    let transcript = prompt(older, plan);
+    let again = match problem {
+        Some(problem) => format!(
+            "{transcript}\n\nYour previous reply was rejected: {problem}. Write the whole summary again, complete, inside <summary></summary>."
+        ),
+        None => transcript,
+    };
+    summary(&ask(&[], &again)?).map_err(|problem| {
         Refusal::from(format!(
             "the conversation could not be compacted: {problem}; try /compact again"
         ))
@@ -402,6 +403,21 @@ mod tests {
         }
     }
 
+    fn scripted(
+        replies: Vec<Result<&'static str, &'static str>>,
+        asked: &RefCell<Vec<(usize, String)>>,
+    ) -> impl FnMut(&[Message], &str) -> Result<String, Refusal> {
+        let mut replies = replies.into_iter();
+        move |history, text| {
+            asked.borrow_mut().push((history.len(), text.to_string()));
+            match replies.next() {
+                Some(Ok(reply)) => Ok(reply.to_string()),
+                Some(Err(refused)) => Err(Refusal::from(refused.to_string())),
+                None => Err(Refusal::from("no reply left".to_string())),
+            }
+        }
+    }
+
     fn conversation() -> Vec<Message> {
         vec![
             user("one"),
@@ -439,6 +455,74 @@ mod tests {
             "summarizer text\n\nsummarize text\n\nThe user asked the summary to focus on: the names"
         );
         assert_eq!(messages[1..], *kept);
+    }
+
+    #[test]
+    fn a_shared_summary_that_succeeds_costs_one_call() {
+        let mut messages = conversation();
+        let asked = RefCell::new(Vec::new());
+        let mut ask = scripted(vec![Ok("<summary>s</summary>")], &asked);
+        assert_eq!(shrink(&mut messages, &shared(plan(0)), &mut ask), Ok(true));
+        assert_eq!(asked.borrow().len(), 1);
+        assert_eq!(asked.borrow()[0].0, 5);
+    }
+
+    #[test]
+    fn a_malformed_shared_summary_is_asked_once_more_of_the_transcript_with_the_reason() {
+        let mut messages = conversation();
+        let asked = RefCell::new(Vec::new());
+        let replies = vec![Ok("<summary>half"), Ok("<summary>whole</summary>")];
+        let mut ask = scripted(replies, &asked);
+        assert_eq!(shrink(&mut messages, &shared(plan(0)), &mut ask), Ok(true));
+        let asked = asked.borrow();
+        assert_eq!(asked.len(), 2);
+        assert_eq!(asked[1].0, 0);
+        assert!(asked[1].1.starts_with("user: one"), "{}", asked[1].1);
+        assert!(asked[1].1.contains("rejected: the summary was cut off"));
+        assert!(matches!(&messages[0].blocks[0], Block::Reminder(text) if text.contains("whole")));
+    }
+
+    #[test]
+    fn a_shared_call_that_fails_is_followed_by_one_transcript_call_without_a_reason() {
+        let mut messages = conversation();
+        let asked = RefCell::new(Vec::new());
+        let replies = vec![Err("the summary called a tool"), Ok("<summary>s</summary>")];
+        let mut ask = scripted(replies, &asked);
+        assert_eq!(shrink(&mut messages, &shared(plan(0)), &mut ask), Ok(true));
+        let asked = asked.borrow();
+        assert_eq!(asked.len(), 2);
+        assert_eq!(asked[1].0, 0);
+        assert!(!asked[1].1.contains("rejected"), "{}", asked[1].1);
+    }
+
+    #[test]
+    fn two_failed_calls_end_the_compaction_and_leave_the_conversation_alone() {
+        let mut messages = conversation();
+        let before = messages.clone();
+        let asked = RefCell::new(Vec::new());
+        let replies = vec![
+            Err("the summary called a tool"),
+            Ok("  "),
+            Ok("<summary>s</summary>"),
+        ];
+        let mut ask = scripted(replies, &asked);
+        let failed = shrink(&mut messages, &shared(plan(0)), &mut ask).unwrap_err();
+        assert!(failed.message.contains("try /compact again"), "{failed}");
+        assert_eq!(asked.borrow().len(), 2);
+        assert_eq!(messages, before);
+    }
+
+    #[test]
+    fn a_rendered_compaction_makes_at_most_two_calls() {
+        let mut messages = conversation();
+        let before = messages.clone();
+        let asked = RefCell::new(Vec::new());
+        let replies = vec![Ok("<summary>"), Ok("<summary>"), Ok("<summary>s</summary>")];
+        let mut ask = scripted(replies, &asked);
+        assert!(shrink(&mut messages, &plan(0), &mut ask).is_err());
+        assert_eq!(asked.borrow().len(), 2);
+        assert!(asked.borrow().iter().all(|(history, _)| *history == 0));
+        assert_eq!(messages, before);
     }
 
     #[test]
