@@ -1035,3 +1035,37 @@ fn a_tap_in_a_form_answers_its_step_without_closing_the_form() {
     let want = vec![vec!["Go".to_string()], vec!["SQLite".to_string()]];
     assert_eq!(filled, Ok(Filled::Done(want)));
 }
+
+#[test]
+fn a_closed_dialog_stays_drawn_until_the_next_one_or_the_box_takes_keys_again() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(Key::Enter).unwrap();
+    assert_eq!(term.choose("Which model?", &[], &["Main"]), Ok(Some(0)));
+    term.flash("Model set").unwrap();
+    assert!(term.frame().iter().any(|row| row.contains("Which model?")));
+    term.loading("Main model", "Loading models").unwrap();
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("Loading models") && !frame.contains("Which model?"));
+    term.loaded().unwrap();
+    assert!(
+        term.frame()
+            .iter()
+            .any(|row| row.contains("Loading models"))
+    );
+    drop(sender);
+    term.poll_event().unwrap();
+    assert!(!term.frame().iter().any(|row| row.contains("Main model")));
+}
+
+#[test]
+fn a_dialog_answered_during_a_turn_goes_away_at_once() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    term.begin_turn().unwrap();
+    sender.send(Key::Enter).unwrap();
+    assert_eq!(term.choose("Allow?", &[], &["Yes", "No"]), Ok(Some(0)));
+    assert!(!term.frame().iter().any(|row| row.contains("Allow?")));
+}

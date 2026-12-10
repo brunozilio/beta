@@ -1,6 +1,7 @@
 mod draw;
 mod form;
 mod input;
+mod loading;
 mod tabs;
 mod touch;
 
@@ -10,6 +11,7 @@ use super::keys::Key;
 use super::slider::Slider;
 use form::Form;
 use std::cell::Cell;
+use std::time::Instant;
 
 const OTHER: &str = "Other";
 
@@ -36,6 +38,7 @@ pub struct Dialog {
     tab: usize,
     slider: Option<Slider>,
     form: Option<Box<Form>>,
+    since: Option<Instant>,
     caret: usize,
     view: Cell<usize>,
     spot: Cell<Option<(usize, usize)>>,
@@ -60,6 +63,7 @@ impl Dialog {
             tab: 0,
             slider: None,
             form: None,
+            since: None,
             caret: 0,
             view: Cell::new(0),
             spot: Cell::new(None),

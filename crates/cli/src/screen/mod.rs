@@ -4,6 +4,7 @@ mod background;
 mod console;
 mod forms;
 mod keys;
+mod loading;
 mod mirrors;
 mod ops;
 mod panel;

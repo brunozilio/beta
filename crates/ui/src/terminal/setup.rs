@@ -97,6 +97,7 @@ impl<W: Write> Terminal<W> {
             calls: Vec::new(),
             stream: Stream::default(),
             dialog: None,
+            kept: None,
             tracker: Tracker::default(),
             diffs: VecDeque::new(),
             keys: None,

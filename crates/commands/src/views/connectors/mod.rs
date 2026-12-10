@@ -14,6 +14,7 @@ use builtin::tools::connector::grant;
 use json::Value;
 
 const CONNECT: &str = "Connect";
+const CHECKING: &str = "Checking the address and the credentials";
 const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | oauth]";
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
@@ -45,6 +46,23 @@ fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> 
         Filled::Back => listing::choose(app).map(|()| None),
         Filled::Left => Ok(None),
     }
+}
+
+fn connecting(
+    app: &mut App,
+    label: &str,
+    work: impl FnOnce(&mut App) -> Result<(), String>,
+) -> Result<(), String> {
+    let console = app.console;
+    let mut work = Some(work);
+    let mut outcome = Ok(());
+    let title = format!("Connect {label}");
+    console.loading(&title, CHECKING, &mut || {
+        if let Some(work) = work.take() {
+            outcome = work(app);
+        }
+    })?;
+    outcome
 }
 
 pub fn text(value: &str) -> Value {

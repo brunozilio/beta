@@ -318,8 +318,9 @@ mod tests {
     fn a_form_shows_its_steps_as_tabs_and_an_answer_moves_to_the_next() {
         let mut form = stack_and_name();
         let text = drawn(&form);
-        assert!(text.contains("← ") && text.contains(" →"), "{text}");
-        assert!(text.contains("☐ Stack   ☐ Name   ✔ Submit"), "{text}");
+        assert!(text.contains("│  ☐ Stack   ☐ Name   ✔ Submit  "), "{text}");
+        let top = text.lines().nth(1).unwrap_or_default();
+        assert!(!top.contains('←') && !top.contains('→'), "{top}");
         assert!(text.contains("←→ or tab to switch"), "{text}");
         assert_eq!(form.answer(&Key::Text("2".into())), None);
         let text = drawn(&form);

@@ -122,6 +122,10 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         self.filled(steps, submit, back)
     }
 
+    fn loading(&self, title: &str, text: &str, work: &mut dyn FnMut()) -> Result<(), String> {
+        self.loaded_while(title, text, work)
+    }
+
     fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
         lock(&self.commanding()).panel(tabs, opened)
     }

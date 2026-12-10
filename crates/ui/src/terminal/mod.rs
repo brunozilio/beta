@@ -218,6 +218,7 @@ pub struct Terminal<W: Write> {
     calls: Vec<(String, usize)>,
     stream: Stream,
     dialog: Option<Dialog>,
+    kept: Option<Dialog>,
     tracker: Tracker,
     diffs: VecDeque<(String, String)>,
     keys: Option<Receiver<Key>>,

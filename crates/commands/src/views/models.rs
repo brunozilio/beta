@@ -1,6 +1,9 @@
 use crate::app::App;
 use crate::slash::BACK;
 use crate::views::providers;
+use sdk::Model;
+
+type Listed = (Vec<Model>, Vec<(String, String)>);
 
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 const DEFAULT: &str = "provider default";
@@ -9,6 +12,7 @@ const EXECUTE_USE: &str = "the implementer agent";
 const REVIEW_USE: &str =
     "the three reviewers; another model than the author's catches what it misses";
 const CURRENT: &str = "  (current)";
+const LOADING: &str = "Loading models";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Role {
@@ -118,7 +122,7 @@ fn step(app: &mut App, role: Role) -> Result<(), String> {
 
 fn pick_main(app: &mut App) -> Result<Option<String>, String> {
     loop {
-        let (models, problems) = app.session.models();
+        let (models, problems) = listed(app, "Main model")?;
         let ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
         app.menus(&ids);
         let current = app.session.model().to_string();
@@ -143,7 +147,8 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
 fn pick_tiered(app: &mut App, role: Role) -> Result<Option<String>, String> {
     let main = app.session.model().to_string();
     let provider = main.split(':').next().unwrap_or_default().to_string();
-    let (models, _) = app.session.models();
+    let title = format!("{} model, from {provider}", role.name());
+    let (models, _) = listed(app, &title)?;
     let current = tiered(app, role);
     let mut ids = vec![String::new()];
     ids.extend(
@@ -158,9 +163,16 @@ fn pick_tiered(app: &mut App, role: Role) -> Result<Option<String>, String> {
         .collect();
     labels.push(BACK.to_string());
     let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let title = format!("{} model, from {provider}", role.name());
     let picked = app.console.pick(&title, &labels)?;
     Ok(picked.and_then(|at| ids.get(at).cloned()))
+}
+
+fn listed(app: &mut App, title: &str) -> Result<Listed, String> {
+    let mut found = None;
+    let session = &mut app.session;
+    app.console
+        .loading(title, LOADING, &mut || found = Some(session.models()))?;
+    Ok(found.unwrap_or_default())
 }
 
 fn marked(name: &str, id: &str, current: &str) -> String {

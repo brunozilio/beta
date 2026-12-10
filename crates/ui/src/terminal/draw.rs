@@ -99,7 +99,7 @@ impl<W: Write> Terminal<W> {
             let top = (self.screen.rows() + row).checked_sub(lines.len())?;
             return Some((top, column));
         }
-        if self.dialog.is_some() || self.tracker.open() {
+        if self.dialog.is_some() || self.kept.is_some() || self.tracker.open() {
             return None;
         }
         let (lines, at) = self.input();
@@ -138,7 +138,7 @@ impl<W: Write> Terminal<W> {
         let mut frame = self.history_rows(self.room(input.len()));
         let filled = frame.len();
         frame.resize(rows, String::new());
-        if let Some(dialog) = &self.dialog {
+        if let Some(dialog) = self.dialog.as_ref().or(self.kept.as_ref()) {
             let lines = if dialog.panel {
                 dialog.panel_lines(&self.theme, self.columns(), rows)
             } else {
