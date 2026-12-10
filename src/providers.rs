@@ -5,8 +5,9 @@ use crate::screen::lock;
 use std::io::Write;
 
 pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
-    match args {
-        "" => choose(app),
+    match args.split_whitespace().collect::<Vec<_>>().as_slice() {
+        [] => choose(app),
+        [id, "off"] => turn_off(app, id),
         _ => sign_in(app, args),
     }
 }
@@ -79,6 +80,19 @@ pub fn sign_in<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), Stri
     refresh(app);
     app.screen
         .brief(&format!("Connected {id}. Choose a model with /model."))
+}
+
+fn turn_off<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
+    let providers = app.session.providers();
+    let connected = providers
+        .iter()
+        .any(|each| each.connected && each.info.id == id);
+    if !connected {
+        return Err(format!(
+            "{id} is not connected; /connect lists the providers"
+        ));
+    }
+    disconnect(app, id)
 }
 
 fn disconnect<W: Write + Send>(app: &mut App<W>, id: &str) -> Result<(), String> {
