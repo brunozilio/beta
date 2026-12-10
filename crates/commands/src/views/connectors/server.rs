@@ -1,5 +1,5 @@
 use super::connect::{Secret, connect};
-use super::{filled, signin};
+use super::{connecting, filled, signin};
 use crate::app::App;
 use crate::console::Step;
 use builtin::tools::connector::grant::Grant;
@@ -64,7 +64,8 @@ pub fn guided(app: &mut App) -> Result<(), String> {
         way if way == AUTHENTICATIONS[2] => return signed(app, &named(&url), &url),
         _ => Secret::Open,
     };
-    connect(app, &named(&url), (&url, ""), secret)
+    let name = named(&url);
+    connecting(app, &name, |app| connect(app, &name, (&url, ""), secret))
 }
 
 pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {

@@ -41,7 +41,6 @@ impl<W: Write> Terminal<W> {
         self.dialog = Some(Dialog::new(title, body, choices));
         self.refresh()?;
         let answer = self.dialog_answer(changed);
-        self.dialog = None;
         self.close_dialog()?;
         answer
     }
@@ -62,7 +61,7 @@ impl<W: Write> Terminal<W> {
         self.refresh()?;
         let answer = self.dialog_answer(changed);
         let finished = matches!(answer, Ok(Watched::Picked(_)));
-        let filled = self.dialog.take().map(|dialog| dialog.filled(finished));
+        let filled = self.dialog.as_ref().map(|dialog| dialog.filled(finished));
         self.close_dialog()?;
         answer?;
         Ok(filled.unwrap_or(Filled::Left))
@@ -97,7 +96,7 @@ impl<W: Write> Terminal<W> {
         self.dialog = Some(dialog);
         self.refresh()?;
         let answer = self.dialog_answer(changed).map(Watched::picked);
-        let picked = self.dialog.take().map(|dialog| dialog.picked());
+        let picked = self.dialog.as_ref().map(Dialog::picked);
         self.close_dialog()?;
         Ok(answer?.and(picked))
     }
@@ -130,14 +129,37 @@ impl<W: Write> Terminal<W> {
         self.dialog = Some(dialog);
         self.refresh()?;
         let answer = self.dialog_answer(&mut || false);
-        self.dialog = None;
         self.close_dialog()?;
         answer.map(Watched::picked)
     }
 
     fn close_dialog(&mut self) -> Result<(), String> {
         self.follows = true;
+        self.reveal = None;
+        let closed = self.dialog.take();
+        if self.turn.is_some() {
+            return self.refresh();
+        }
+        self.kept = closed;
+        Ok(())
+    }
+
+    pub fn loading(&mut self, title: &str, text: &str) -> Result<(), String> {
+        if !self.interactive {
+            return Ok(());
+        }
+        self.start()?;
+        self.end_stream()?;
+        self.dialog = Some(Dialog::loading(title, text));
         self.refresh()
+    }
+
+    pub fn animate(&mut self) -> Result<(), String> {
+        self.refresh()
+    }
+
+    pub fn loaded(&mut self) -> Result<(), String> {
+        self.close_dialog()
     }
 
     pub fn slide(&mut self, slider: Slider) -> Result<Option<usize>, String> {

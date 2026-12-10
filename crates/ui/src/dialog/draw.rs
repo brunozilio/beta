@@ -43,6 +43,9 @@ impl Dialog {
         if let Some(slider) = &self.slider {
             return slider.lines(theme, columns);
         }
+        if let Some(since) = self.since {
+            return self.loading_lines(theme, columns, since);
+        }
         if self.panel {
             return self.panel_lines(theme, columns, usize::MAX);
         }

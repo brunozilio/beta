@@ -114,6 +114,7 @@ impl<W: Write> Terminal<W> {
 
     pub fn begin_turn(&mut self) -> Result<(), String> {
         self.start()?;
+        self.kept = None;
         self.calls.clear();
         if self
             .tasks

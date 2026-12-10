@@ -106,6 +106,8 @@ pub trait Console {
 
     fn form(&self, steps: &[Step], submit: &str, back: bool) -> Result<Filled, String>;
 
+    fn loading(&self, title: &str, text: &str, work: &mut dyn FnMut()) -> Result<(), String>;
+
     fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String>;
 
     fn slide(&self, title: &str, levels: &[&str], selected: usize)

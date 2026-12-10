@@ -1,7 +1,7 @@
 use super::catalog::Preset;
 use super::connect::{self, Secret};
 use super::server::addressed;
-use super::{filled, save, text};
+use super::{connecting, filled, save, text};
 use crate::app::App;
 use crate::console::Step;
 use crate::views::{browser, panel};
@@ -43,7 +43,7 @@ pub fn steps(app: &mut App, preset: &Preset, given: &str) -> Result<(), String> 
         .zip(typed)
         .map(|(ask, typed)| (ask.key.to_string(), typed.trim().to_string()))
         .collect();
-    reach(app, preset, &url, values)
+    connecting(app, preset.label, |app| reach(app, preset, &url, values))
 }
 
 fn plan(preset: &Preset, given: &str) -> Plan {

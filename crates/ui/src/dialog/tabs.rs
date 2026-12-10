@@ -5,7 +5,7 @@ use crate::theme::{self, Theme};
 const FORM_PICK: &str = "enter to select · ←→ or tab to switch · esc to cancel";
 const FORM_TYPE: &str = "type your answer · enter to continue · tab to switch · esc to cancel";
 const FORM_MULTI: &str = "space to toggle · enter to continue · ←→ to switch · esc to cancel";
-const ARROWS: usize = 6;
+const ELLIPSES: usize = 2;
 
 impl Form {
     pub(super) fn heading(&self, theme: &Theme, room: usize) -> Vec<String> {
@@ -18,21 +18,16 @@ impl Form {
             .iter()
             .position(|&index| index == self.at)
             .unwrap_or(0);
-        let (start, end) = window(&names, at, room.saturating_sub(ARROWS));
+        let (start, end) = window(&names, at, room.saturating_sub(ELLIPSES));
         let shown: Vec<String> = (start..end)
             .map(|place| match place == at {
                 true => theme.inverse(&theme.bold(&format!(" {} ", names[place]))),
                 false => format!(" {} ", names[place]),
             })
             .collect();
-        let before = if start > 0 { "…" } else { " " };
-        let after = if end < names.len() { "…" } else { " " };
-        let line = format!(
-            "{}{before}{}{after}{}",
-            theme.dim("←"),
-            shown.join(" "),
-            theme.dim("→")
-        );
+        let before = if start > 0 { "…" } else { "" };
+        let after = if end < names.len() { "…" } else { "" };
+        let line = format!("{before}{}{after}", shown.join(" "));
         vec![line, String::new()]
     }
 
