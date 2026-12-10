@@ -51,6 +51,7 @@ fn tool_ctx<'a>(host: &'a Host<'a>, front: &'a dyn Front) -> ToolCtx<'a> {
         http: host.http,
         clock: host.clock,
         random: host.random,
+        vault: host.vault,
     }
 }
 
@@ -219,7 +220,7 @@ impl Engine<'_> {
         let configured = || self.settings.get(MAX_OUTPUT_TOKENS).parse().ok();
         declared.or_else(configured).ok_or_else(|| {
             Refusal::from(format!(
-                "the model declares no output limit; set {MAX_OUTPUT_TOKENS} under settings for {} in config.json",
+                "the model declares no output limit; set {MAX_OUTPUT_TOKENS} under settings for {} in the settings file /status names",
                 self.provider.info().id
             ))
         })

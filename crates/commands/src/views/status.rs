@@ -41,7 +41,7 @@ fn overview(app: &App) -> Vec<String> {
             "usage      {}",
             usage::summary(&app.session.spend().total())
         ),
-        format!("settings   {}", session.config_path()),
+        format!("settings   {}", session.settings_location()),
     ]
 }
 

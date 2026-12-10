@@ -1,9 +1,12 @@
 mod messages;
+mod vault;
 
 use json::Value;
 use messages::{message_from, message_json};
 use sdk::Message;
 use sdk::ports::{Files, Store};
+
+pub use vault::JsonVault;
 
 const CONFIG: &str = "config.json";
 const SESSIONS: &str = "sessions";
@@ -119,6 +122,10 @@ impl Store for JsonFiles<'_> {
         let text = self.files.read(&path).unwrap_or_default();
         let lines = text.lines().filter(|line| !line.trim().is_empty());
         lines.filter_map(|line| json::parse(line).ok()).collect()
+    }
+
+    fn location(&self) -> String {
+        self.config_path()
     }
 }
 

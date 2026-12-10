@@ -62,8 +62,7 @@ pub fn remove(app: &mut App, name: &str) -> Result<(), String> {
     }
     let kept = others(app, name);
     app.session.set_connectors(kept)?;
-    let store = grant::store(&app.session.config_path());
-    grant::keep(app.host.files, &store, name, None)?;
+    grant::keep(app.host.vault, name, None)?;
     app.services.held().retain(|each| each.name != name);
     app.console.brief(&format!("Removed the connector {name}."))
 }

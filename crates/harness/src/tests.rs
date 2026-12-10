@@ -386,6 +386,7 @@ impl World {
         Host {
             files: &self.disk,
             store: &self.shelf,
+            vault: &self.shelf,
             shell: &self.disk,
             front: &self.screen,
             http: &self.bench,

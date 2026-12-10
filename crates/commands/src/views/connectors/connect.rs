@@ -86,7 +86,6 @@ pub fn connect(
     grant: Option<Grant>,
 ) -> Result<(), String> {
     let host = app.host;
-    let store = grant::store(&app.session.config_path());
     let plain =
         |letter: char| letter.is_ascii_uppercase() || letter.is_ascii_digit() || letter == '_';
     if !token.chars().all(plain) {
@@ -113,8 +112,7 @@ pub fn connect(
     let entry = Value::Object(entry);
     let mut service = connector::service(&entry, host.env)?;
     service.grant = grant;
-    service.store = store.clone();
-    grant::keep(host.files, &store, name, service.grant.as_ref())?;
+    grant::keep(host.vault, name, service.grant.as_ref())?;
     save(app, entry, service)?;
     app.console.notice(&said)
 }

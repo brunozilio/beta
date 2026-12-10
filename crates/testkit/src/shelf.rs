@@ -1,6 +1,6 @@
 use json::Value;
 use sdk::Message;
-use sdk::ports::Store;
+use sdk::ports::{Store, Vault};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -10,6 +10,7 @@ pub struct Shelf {
     conversations: Mutex<BTreeMap<String, Vec<Message>>>,
     titles: Mutex<BTreeMap<String, String>>,
     spent: Mutex<BTreeMap<String, Vec<Value>>>,
+    secrets: Mutex<BTreeMap<String, Value>>,
 }
 
 fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -83,5 +84,24 @@ impl Store for Shelf {
 
     fn spending(&self, id: &str) -> Vec<Value> {
         held(&self.spent).get(id).cloned().unwrap_or_default()
+    }
+
+    fn location(&self) -> String {
+        "memory".to_string()
+    }
+}
+
+impl Vault for Shelf {
+    fn get(&self, name: &str) -> Result<Option<Value>, String> {
+        Ok(held(&self.secrets).get(name).cloned())
+    }
+
+    fn put(&self, name: &str, value: Option<&Value>) -> Result<(), String> {
+        let mut all = held(&self.secrets);
+        match value {
+            Some(value) => all.insert(name.to_string(), value.clone()),
+            None => all.remove(name),
+        };
+        Ok(())
     }
 }

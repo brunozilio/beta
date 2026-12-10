@@ -1,8 +1,7 @@
 use crate::ai_providers::support::oauth::form;
 use json::Value;
-use sdk::ports::{Files, Http};
+use sdk::ports::{Http, Vault};
 
-const FILE: &str = "grants.json";
 const EARLY_MS: i64 = 60_000;
 
 #[derive(Clone, PartialEq, Eq, Default)]
@@ -19,11 +18,6 @@ impl std::fmt::Debug for Grant {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         out.write_str("Grant")
     }
-}
-
-pub fn store(config: &str) -> String {
-    let folder = config.rsplit_once('/').map_or("", |(folder, _)| folder);
-    format!("{folder}/{FILE}")
 }
 
 fn text(value: &Value, key: &str) -> String {
@@ -60,34 +54,12 @@ fn written(grant: &Grant) -> Value {
     ])
 }
 
-fn held(files: &dyn Files, path: &str) -> Result<Vec<(String, Value)>, String> {
-    if !files.exists(path) {
-        return Ok(Vec::new());
-    }
-    let parsed = json::parse(&files.read(path)?).map_err(|error| {
-        format!("{path} is not valid JSON ({error}); delete it and sign in again")
-    })?;
-    Ok(parsed.as_object().unwrap_or_default().to_vec())
+pub fn of(vault: &dyn Vault, name: &str) -> Result<Option<Grant>, String> {
+    Ok(vault.get(name)?.as_ref().map(read))
 }
 
-pub fn of(files: &dyn Files, path: &str, name: &str) -> Result<Option<Grant>, String> {
-    let all = held(files, path)?;
-    let found = all.iter().find(|(key, _)| key == name);
-    Ok(found.map(|(_, value)| read(value)))
-}
-
-pub fn keep(
-    files: &dyn Files,
-    path: &str,
-    name: &str,
-    grant: Option<&Grant>,
-) -> Result<(), String> {
-    let mut all = held(files, path)?;
-    all.retain(|(key, _)| key != name);
-    if let Some(grant) = grant {
-        all.push((name.to_string(), written(grant)));
-    }
-    files.write(path, &Value::Object(all).to_json())
+pub fn keep(vault: &dyn Vault, name: &str, grant: Option<&Grant>) -> Result<(), String> {
+    vault.put(name, grant.map(written).as_ref())
 }
 
 pub fn stale(grant: &Grant, now_ms: i64) -> bool {
@@ -140,7 +112,7 @@ pub fn renewed(http: &dyn Http, grant: &Grant, now_ms: i64) -> Result<Grant, Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use testkit::Rig;
+    use testkit::{Rig, Shelf};
 
     fn grant() -> Grant {
         Grant {
@@ -155,16 +127,14 @@ mod tests {
 
     #[test]
     fn a_grant_is_kept_by_connector_name_read_back_and_removed() {
-        let rig = Rig::new();
-        let path = store("/home/config.json");
-        assert_eq!(path, "/home/grants.json");
-        assert_eq!(of(&rig.files, &path, "docs"), Ok(None));
-        keep(&rig.files, &path, "docs", Some(&grant())).unwrap();
-        keep(&rig.files, &path, "wiki", Some(&Grant::default())).unwrap();
-        assert_eq!(of(&rig.files, &path, "docs"), Ok(Some(grant())));
-        keep(&rig.files, &path, "docs", None).unwrap();
-        assert_eq!(of(&rig.files, &path, "docs"), Ok(None));
-        assert!(of(&rig.files, &path, "wiki").unwrap().is_some());
+        let vault = Shelf::default();
+        assert_eq!(of(&vault, "docs"), Ok(None));
+        keep(&vault, "docs", Some(&grant())).unwrap();
+        keep(&vault, "wiki", Some(&Grant::default())).unwrap();
+        assert_eq!(of(&vault, "docs"), Ok(Some(grant())));
+        keep(&vault, "docs", None).unwrap();
+        assert_eq!(of(&vault, "docs"), Ok(None));
+        assert!(of(&vault, "wiki").unwrap().is_some());
         assert!(!format!("{:?}", grant()).contains("old"));
     }
 

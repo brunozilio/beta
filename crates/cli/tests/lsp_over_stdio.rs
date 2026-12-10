@@ -4,7 +4,7 @@ mod tests {
     use builtin::tools::lsp;
     use sdk::{Past, ToolCtx};
     use std::path::{Path, PathBuf};
-    use testkit::Screen;
+    use testkit::{Screen, Shelf};
 
     const SERVER: &str = r#"cr=$(printf '\r')
 reply() { printf 'Content-Length: %s\r\n\r\n%s' "${#1}" "$1"; }
@@ -42,18 +42,16 @@ done
         path
     }
 
-    fn configured(root: &Path) -> String {
+    fn configured(root: &Path) -> json::Value {
         let script = root.join("server.sh");
         let body = format!("ROOT='{}'\n{SERVER}", root.display());
         std::fs::write(&script, body).unwrap();
         std::fs::write(root.join("src/Shop.java"), SOURCE).unwrap();
-        let config = root.join("config.json");
         let entry = format!(
             r#"{{"lsp":{{"java":{{"command":"sh","args":["{}"],"extensions":[".java"],"timeout_ms":10000}}}}}}"#,
             script.display()
         );
-        std::fs::write(&config, entry).unwrap();
-        config.to_string_lossy().into_owned()
+        json::parse(&entry).unwrap()
     }
 
     #[test]
@@ -72,8 +70,9 @@ done
             http: &machine.http,
             clock: &machine.clock,
             random: &machine.random,
+            vault: &Shelf::default(),
         };
-        let servers = lsp::Servers::new(lsp::load(&machine.files, &config).unwrap());
+        let servers = lsp::Servers::new(lsp::load(&config).unwrap());
         let tools = lsp::tools(&servers);
         let asked = json::parse(
             r#"{"action":"definition","path":"src/Shop.java","line":3,"symbol":"total"}"#,

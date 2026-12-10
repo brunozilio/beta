@@ -1,7 +1,7 @@
 use super::config::load;
 use super::{Service, tools};
 use sdk::Tool;
-use testkit::{Memory, Rig, args};
+use testkit::{Memory, Rig, Shelf, args};
 
 pub const CONFIG: &str = r#"{"model":"m","connectors":[
     {"name":"jira","url":"https://jira.test/","token":"JIRA_TOKEN","about":"The tracker."},
@@ -20,8 +20,8 @@ pub fn variable() -> Memory {
 }
 
 pub fn loaded(config: &str) -> Result<Vec<Service>, String> {
-    let rig = Rig::new().with_file("/home/config.json", config);
-    load(&rig.files, "/home/config.json", &variable())
+    let config = json::parse(config).map_err(|error| error.to_string())?;
+    load(&config, &variable(), &Shelf::default())
 }
 
 pub fn offered_tools() -> Vec<Box<dyn Tool>> {
@@ -57,7 +57,7 @@ pub fn more() -> Memory {
 }
 
 pub fn signed_tools() -> Vec<Box<dyn Tool>> {
-    let rig = Rig::new().with_file("/home/config.json", SIGNED);
-    let services = load(&rig.files, "/home/config.json", &more()).unwrap();
+    let config = json::parse(SIGNED).unwrap();
+    let services = load(&config, &more(), &Shelf::default()).unwrap();
     tools(&super::Shared::new(services))
 }

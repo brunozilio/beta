@@ -76,9 +76,14 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         home: "/home".to_string(),
     };
     let exporter = tracer(&store, &world.collector, &world.disk).unwrap();
+    let vault = builtin::store::JsonVault {
+        files: &world.disk,
+        home: "/home".to_string(),
+    };
     let host = Host {
         files: &world.disk,
         store: &store,
+        vault: &vault,
         shell: &world.disk,
         front: &screen,
         http: &http,

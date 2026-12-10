@@ -83,7 +83,7 @@ pub fn veracode(keys: &Keys, method: &str, url: &str, millis: i64, nonce: &str) 
 mod tests {
     use crate::tools::connector::testing::signed_tools;
     use crate::tools::connector::{config::load, testing::SIGNED, testing::more};
-    use testkit::{Rig, args};
+    use testkit::{Rig, Shelf, args};
 
     #[test]
     fn a_veracode_call_is_signed_with_the_key_chain_and_the_keys_never_show() {
@@ -98,7 +98,8 @@ mod tests {
                 .1
                 .contains(&("Authorization".into(), expected.into()))
         );
-        let services = load(&Rig::new().with_file("/c", SIGNED).files, "/c", &more()).unwrap();
+        let config = json::parse(SIGNED).unwrap();
+        let services = load(&config, &more(), &Shelf::default()).unwrap();
         assert!(!format!("{:?}", services[0].keys).contains("0123"));
     }
 }

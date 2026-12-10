@@ -2,7 +2,7 @@ use super::veracode::keys;
 use super::{Kind, Service, field};
 use crate::tools::connector::grant;
 use json::Value;
-use sdk::ports::{Environment, Files};
+use sdk::ports::{Environment, Vault};
 
 const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 
@@ -100,34 +100,31 @@ pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> 
         signs_in: field(value, "auth") == "grant",
         header: field(value, "header").to_string(),
         grant: None,
-        store: String::new(),
     })
 }
 
-pub fn load(files: &dyn Files, path: &str, env: &dyn Environment) -> Result<Vec<Service>, String> {
-    if !files.exists(path) {
-        return Ok(Vec::new());
-    }
-    let config = json::parse(&files.read(path)?)
-        .map_err(|error| format!("{path} is not valid JSON ({error}); fix or delete it"))?;
+pub fn load(
+    config: &Value,
+    env: &dyn Environment,
+    vault: &dyn Vault,
+) -> Result<Vec<Service>, String> {
     let listed = match config.get("connectors") {
         None | Some(Value::Null) => return Ok(Vec::new()),
         Some(Value::Array(listed)) => listed,
-        Some(_) => return Err(format!("{path}: `connectors` must be a list")),
+        Some(_) => return Err("the `connectors` setting must be a list; fix it".to_string()),
     };
-    let store = grant::store(path);
     let services = listed.iter().map(|each| {
         let mut service = service(each, env)?;
         if service.signs_in {
-            service.grant = grant::of(files, &store, &service.name)?;
-            service.store = store.clone();
+            service.grant = grant::of(vault, &service.name)?;
         }
         Ok(service)
     });
     services
         .collect::<Result<Vec<Service>, String>>()
-        .map_err(|error| format!("{path}: {error}"))
+        .map_err(|error| format!("in the `connectors` setting, {error}"))
 }
+
 #[cfg(test)]
 mod tests {
     use crate::tools::connector::testing::{CONFIG, loaded, signed_tools};
