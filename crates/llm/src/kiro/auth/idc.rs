@@ -1,4 +1,5 @@
 use crate::jv::{Jv, parse};
+use crate::kiro::encode::region_name;
 use crate::obj;
 use crate::support::oauth::{form, json_request, later, query_value};
 use crate::support::{integer, regional, text_field};
@@ -30,13 +31,8 @@ pub enum Portal {
     Organization { start_url: String, region: String },
 }
 
-fn region_name(text: &str) -> bool {
-    !text.is_empty()
-        && text.len() <= 32
-        && text.contains('-')
-        && text
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+fn aws_region(text: &str) -> bool {
+    text.len() <= 32 && text.contains('-') && region_name(text)
 }
 
 pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, String> {
@@ -67,7 +63,7 @@ pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, Strin
         let region = region.ok_or(
             "Kiro's portal did not say the organization's AWS region (no idc_region); try again",
         )?;
-        if !region_name(&region) {
+        if !aws_region(&region) {
             return Err(format!("`{region}` is not an AWS region"));
         }
         return Ok(Portal::Organization { start_url, region });
