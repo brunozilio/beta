@@ -2,6 +2,7 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Take one task from the tracker to an open pull request by following the flow skills in order. Load each one with the skill tool when its turn comes and follow it whole.
 
+0. story: only when the task is not in the tracker yet, or its story has no testable acceptance criteria. Gate: the person who owns the product approves the story.
 1. spec: write the change spec. Gate: the person approves the spec.
 2. scenarios: write the test cases. Gate: the QA approves them.
 3. implement: build the spec in the task's worktree, with tests and evidence.

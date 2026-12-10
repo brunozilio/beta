@@ -1,3 +1,4 @@
+mod attach;
 mod call;
 mod config;
 mod get;
@@ -75,6 +76,9 @@ pub fn tools(services: &Shared) -> Vec<Box<dyn Tool>> {
             services: services.clone(),
         }),
         Box::new(call::ConnectorCall {
+            services: services.clone(),
+        }),
+        Box::new(attach::ConnectorAttach {
             services: services.clone(),
         }),
     ]

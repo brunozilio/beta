@@ -10,6 +10,7 @@ mod rules_file;
 mod run_and_check;
 mod scenarios;
 mod spec;
+mod story;
 mod task;
 mod validate;
 
@@ -20,6 +21,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(run_and_check::RunAndCheck),
         Box::new(commit::Commit),
         Box::new(task::Task),
+        Box::new(story::Story),
         Box::new(spec::Spec),
         Box::new(scenarios::Scenarios),
         Box::new(implement::Implement),
@@ -55,6 +57,7 @@ mod tests {
         let names: Vec<&str> = all().iter().map(|skill| skill.name()).collect();
         let mut last = 0;
         for name in [
+            "story",
             "spec",
             "scenarios",
             "implement",

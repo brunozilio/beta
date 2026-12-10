@@ -20,6 +20,9 @@ pub trait Http: Send + Sync {
     fn put(&self, _url: &str, _headers: &Headers, _body: &str) -> Result<Reply, String> {
         Err("this connection does not send PUT".to_string())
     }
+    fn post_bytes(&self, _url: &str, _headers: &Headers, _body: &[u8]) -> Result<Reply, String> {
+        Err("this connection does not send files".to_string())
+    }
     fn post_within(
         &self,
         url: &str,
@@ -51,6 +54,9 @@ pub trait Files: Send + Sync {
         Err(format!(
             "this file system keeps only text, so {path} cannot be written; use one that stores files on this machine"
         ))
+    }
+    fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        self.read(path).map(String::into_bytes)
     }
     fn append(&self, path: &str, text: &str) -> Result<(), String>;
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String>;

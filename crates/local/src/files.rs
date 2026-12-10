@@ -30,6 +30,10 @@ impl ports::Files for Files {
         fs::read_to_string(checked(path)?).map_err(|error| failed("read", path, &error))
     }
 
+    fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        fs::read(checked(path)?).map_err(|error| failed("read", path, &error))
+    }
+
     fn write(&self, path: &str, text: &str) -> Result<(), String> {
         let target = checked(path)?;
         parents(target, path)?;
