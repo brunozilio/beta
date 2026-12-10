@@ -43,13 +43,17 @@ const PASTE_OFF: &str = "\x1b[?2004l";
 
 const ASK_BACKGROUND: &str = "\x1b]11;?\x1b\\";
 
-const CURSOR_MARK: char = '\u{1}';
+const CURSOR_MARK: char = crate::dialog::CARET;
 
 const FRAME_MS: u64 = 120;
 
 const TICK: Duration = Duration::from_millis(60);
 
 const FLASH: Duration = Duration::from_secs(2);
+
+const FLASH_LONGEST: Duration = Duration::from_secs(10);
+
+const FLASH_PER_CHAR: Duration = Duration::from_millis(60);
 
 const QUICK: Duration = Duration::from_millis(16);
 

@@ -93,6 +93,12 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn cursor(&self) -> Option<(usize, usize)> {
+        if let Some(dialog) = self.dialog.as_ref().filter(|dialog| !dialog.panel) {
+            let lines = self.revealed(dialog.lines(&self.theme, self.columns()));
+            let (row, column) = dialog.cursor().filter(|(row, _)| *row < lines.len())?;
+            let top = (self.screen.rows() + row).checked_sub(lines.len())?;
+            return Some((top, column));
+        }
         if self.dialog.is_some() || self.tracker.open() {
             return None;
         }
