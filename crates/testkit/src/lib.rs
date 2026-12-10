@@ -1,3 +1,10 @@
+mod rig;
+
+pub use rig::{
+    Asked, Fixed, NOW_MS, RecordingFront, Rig, ScriptedHttp, ScriptedShell, Sent, UUID, args,
+    decide,
+};
+
 use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
@@ -18,7 +25,7 @@ use std::sync::{Mutex, MutexGuard};
 
 const UNUSED: &str = "this test does not use that port";
 
-fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -307,6 +314,9 @@ impl Files for Memory {
         let mut entries: Vec<Entry> = files.keys().filter_map(entry).collect();
         entries.sort_by(|a, b| a.path.cmp(&b.path));
         entries.dedup();
+        if entries.is_empty() {
+            return Err(format!("{folder} is not a folder with files"));
+        }
         Ok(entries)
     }
 

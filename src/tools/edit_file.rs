@@ -99,7 +99,7 @@ fn plan(ctx: &ToolCtx, input: &Value) -> Result<Change, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     fn rig() -> Rig {
         Rig::new().with_file("/work/a.txt", "one\ntwo\ntwo\n")

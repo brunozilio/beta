@@ -68,7 +68,7 @@ impl Tool for ConnectorPost {
 #[cfg(test)]
 mod tests {
     use crate::tools::connector::testing::offered_tools;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     #[test]
     fn post_sends_valid_json_and_is_not_read_only() {

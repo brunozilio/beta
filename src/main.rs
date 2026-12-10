@@ -4,8 +4,6 @@ mod catalog;
 mod commands;
 mod connectors;
 mod jobs;
-#[cfg(test)]
-mod mock;
 mod panel;
 mod providers;
 mod screen;

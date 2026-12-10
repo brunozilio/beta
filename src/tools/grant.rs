@@ -140,7 +140,7 @@ pub fn renewed(http: &dyn Http, grant: &Grant, now_ms: i64) -> Result<Grant, Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::Rig;
+    use testkit::Rig;
 
     fn grant() -> Grant {
         Grant {

@@ -1,9 +1,9 @@
 use super::config::load;
 use super::{Service, tools};
-use crate::tools::testing::{Rig, args};
 use sdk::Tool;
 use std::cell::RefCell;
 use std::rc::Rc;
+use testkit::{Rig, args};
 
 pub const CONFIG: &str = r#"{"model":"m","connectors":[
     {"name":"jira","url":"https://jira.test/","token":"JIRA_TOKEN","about":"The tracker."},

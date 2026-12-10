@@ -83,7 +83,7 @@ fn render(tasks: &[(String, Task)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     const INPUT: &str = r#"{"todos":[{"content":"read","status":"completed"},{"content":"edit","status":"in_progress"},{"content":"test","status":"pending"}]}"#;
 

@@ -66,9 +66,9 @@ mod tests {
     use crate::tools::connector::testing::{get, variable};
     use crate::tools::connector::{config::load, tools};
     use crate::tools::grant::{self, Grant};
-    use crate::tools::testing::{Rig, args};
     use std::cell::RefCell;
     use std::rc::Rc;
+    use testkit::{Rig, args};
 
     #[test]
     fn get_reads_a_path_with_the_credentials_and_never_shows_them() {

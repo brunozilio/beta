@@ -2,8 +2,6 @@ mod accept_edits;
 mod bypass;
 mod default;
 mod plan;
-#[cfg(test)]
-mod testing;
 
 use sdk::Mode;
 

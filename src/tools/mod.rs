@@ -9,8 +9,6 @@ mod grep;
 mod list_files;
 mod mcp;
 mod read_file;
-#[cfg(test)]
-mod testing;
 mod todo_write;
 mod walk;
 mod write_file;

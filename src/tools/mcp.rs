@@ -218,7 +218,7 @@ pub fn described(tool: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::ScriptedHttp;
+    use testkit::ScriptedHttp;
 
     const READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18"}}"#;
 

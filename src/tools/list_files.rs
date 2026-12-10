@@ -70,7 +70,7 @@ impl Tool for ListFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     fn rig() -> Rig {
         Rig::new()

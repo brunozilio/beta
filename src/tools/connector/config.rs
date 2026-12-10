@@ -130,7 +130,7 @@ pub fn load(
 #[cfg(test)]
 mod tests {
     use crate::tools::connector::testing::{CONFIG, loaded, signed_tools};
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     #[test]
     fn each_service_is_signed_the_way_its_entry_says() {

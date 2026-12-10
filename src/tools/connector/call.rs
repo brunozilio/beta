@@ -63,7 +63,7 @@ impl Tool for ConnectorCall {
 #[cfg(test)]
 mod tests {
     use crate::tools::connector::testing::{get, loaded, mcp_rig, offered_tools};
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     #[test]
     fn an_mcp_service_lists_its_tools_and_runs_one_with_the_credentials() {
