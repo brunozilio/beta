@@ -6,11 +6,13 @@ mod inner;
 mod kit;
 mod message_tool;
 mod meter;
+mod part;
 mod rules;
 mod skill_tool;
 mod threads;
 
 pub use inner::Inner;
+pub use part::Part;
 pub use threads::Threads;
 
 use crate::gate::Gate;
@@ -56,23 +58,6 @@ pub fn user(blocks: Vec<Block>) -> Message {
     Message {
         role: Role::User,
         blocks,
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Part {
-    Main,
-    Helper,
-    Aside,
-}
-
-impl Part {
-    fn cache(self) -> Cache {
-        match self {
-            Part::Main => Cache::Long,
-            Part::Helper => Cache::Short,
-            Part::Aside => Cache::None,
-        }
     }
 }
 
@@ -205,6 +190,7 @@ impl Engine<'_> {
             texts: &self.parts.prompts,
         };
         let system = crate::prompt::system(agent, &prompt);
+        let conversation = part.key(self.conversation, agent.name());
         let (model, model_id) = self.model_for(agent.tier());
         let job = Job {
             link: Link {
@@ -216,7 +202,7 @@ impl Engine<'_> {
             system: &system,
             effort: agent.effort().unwrap_or(self.effort),
             max_tokens: self.output_limit(model)?,
-            conversation: self.conversation,
+            conversation: &conversation,
             cache: part.cache(),
             tools: &tools,
             ctx: &tool_ctx,
@@ -289,18 +275,5 @@ impl Engine<'_> {
             _ => None,
         });
         Ok(texts.collect::<Vec<_>>().join("\n"))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Part;
-    use sdk::Cache;
-
-    #[test]
-    fn the_main_conversation_caches_long_helpers_short_and_an_aside_not_at_all() {
-        assert_eq!(Part::Main.cache(), Cache::Long);
-        assert_eq!(Part::Helper.cache(), Cache::Short);
-        assert_eq!(Part::Aside.cache(), Cache::None);
     }
 }
