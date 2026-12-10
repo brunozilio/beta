@@ -1,0 +1,106 @@
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::mpsc::Sender;
+
+use json::Value;
+
+use crate::value::{number, object, string};
+
+pub(super) struct Agent {
+    pub(super) id: String,
+    pub(super) origin: String,
+    pub(super) title: String,
+    pub(super) workspace: String,
+    pub(super) model: String,
+    pub(super) busy: bool,
+    pub(super) outbox: Sender<String>,
+}
+
+pub(super) struct Phone {
+    pub(super) outbox: Sender<String>,
+    pub(super) open: Option<String>,
+}
+
+#[derive(Default)]
+pub(super) struct State {
+    pub(super) home: PathBuf,
+    pub(super) agents: Vec<Agent>,
+    pub(super) phones: HashMap<u64, Phone>,
+    pub(super) next: u64,
+    pub(super) tickets: HashMap<String, u64>,
+    pub(super) workspaces: Vec<String>,
+}
+
+pub(super) fn send(outbox: &Sender<String>, value: &Value) {
+    let _ = outbox.send(value.to_json());
+}
+
+pub(super) fn error(text: &str) -> Value {
+    object(vec![("type", string("error")), ("text", string(text))])
+}
+
+impl State {
+    pub(super) fn agent(&self, id: &str) -> Option<&Agent> {
+        self.agents.iter().find(|agent| agent.id == id)
+    }
+
+    pub(super) fn listing(&self) -> Value {
+        let sessions = self.agents.iter().map(|agent| {
+            object(vec![
+                ("id", string(agent.id.as_str())),
+                ("title", string(agent.title.as_str())),
+                ("workspace", string(agent.workspace.as_str())),
+                ("model", string(agent.model.as_str())),
+                ("busy", Value::Bool(agent.busy)),
+                ("origin", string(agent.origin.as_str())),
+            ])
+        });
+        let workspaces = self.workspaces.iter().map(|path| string(path.as_str()));
+        object(vec![
+            ("type", string("sessions")),
+            ("sessions", Value::Array(sessions.collect())),
+            ("workspaces", Value::Array(workspaces.collect())),
+        ])
+    }
+
+    pub(super) fn announce(&self) {
+        let listing = self.listing();
+        for phone in self.phones.values() {
+            send(&phone.outbox, &listing);
+        }
+    }
+
+    pub(super) fn tell_agent(&self, id: &str, value: &Value) {
+        if let Some(agent) = self.agent(id) {
+            send(&agent.outbox, value);
+        }
+    }
+
+    pub(super) fn open(&mut self, phone: u64, session: &str) {
+        let Some(outbox) = self.phones.get(&phone).map(|phone| phone.outbox.clone()) else {
+            return;
+        };
+        if self.agent(session).is_none() {
+            send(&outbox, &error("That session is gone; pick another one."));
+            return;
+        }
+        self.leave(phone);
+        if let Some(entry) = self.phones.get_mut(&phone) {
+            entry.open = Some(session.to_string());
+        }
+        let join = object(vec![("type", string("join")), ("phone", number(phone))]);
+        self.tell_agent(session, &join);
+    }
+
+    pub(super) fn leave(&mut self, phone: u64) {
+        let Some(old) = self
+            .phones
+            .get_mut(&phone)
+            .and_then(|entry| entry.open.take())
+        else {
+            return;
+        };
+        let leave = object(vec![("type", string("leave")), ("phone", number(phone))]);
+        self.tell_agent(&old, &leave);
+    }
+}

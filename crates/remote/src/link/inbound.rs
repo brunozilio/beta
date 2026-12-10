@@ -38,7 +38,7 @@ impl Link {
             }
             "in" => {
                 if let Some(body) = message.get("body") {
-                    self.from_phone(body);
+                    self.phone_said(body);
                 }
             }
             "end" => {
@@ -60,7 +60,7 @@ impl Link {
         state.send(Some(phone), hello);
     }
 
-    fn from_phone(&self, body: &Value) {
+    fn phone_said(&self, body: &Value) {
         match kind(body) {
             "send" => {
                 let words = text(body, "text").trim();

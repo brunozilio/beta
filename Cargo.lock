@@ -38,6 +38,7 @@ dependencies = [
  "harness",
  "json",
  "local",
+ "remote",
  "sdk",
  "sys",
  "testkit",

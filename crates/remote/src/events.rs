@@ -50,7 +50,9 @@ impl Calls {
             ]),
             Show::Note(text) => note(text),
             Show::Tasks(tasks) => tasks_of(tasks),
-            Show::AgentStart { agent, label, args } => agent_start(agent, label, text(args, "prompt")),
+            Show::AgentStart { agent, label, args } => {
+                agent_start(agent, label, text(args, "prompt"))
+            }
             Show::AgentStep {
                 label,
                 step,
@@ -72,7 +74,10 @@ pub fn user(text: &str) -> Value {
 }
 
 pub fn note(text: &str) -> Value {
-    object(vec![("kind", string("note")), ("text", string(plain(text)))])
+    object(vec![
+        ("kind", string("note")),
+        ("text", string(plain(text))),
+    ])
 }
 
 fn piece_of(kind: &str, piece: &str) -> Value {
@@ -144,7 +149,9 @@ pub fn merge(history: &mut Vec<Value>, event: Value) {
     let streamed = kind == "text" || kind == "thinking";
     if let Some(Value::Object(last)) = history.last_mut()
         && streamed
-        && last.iter().any(|(key, value)| key == "kind" && value.as_str() == Some(kind))
+        && last
+            .iter()
+            .any(|(key, value)| key == "kind" && value.as_str() == Some(kind))
         && let Some((_, Value::String(joined))) = last.iter_mut().find(|(key, _)| key == "text")
     {
         joined.push_str(text(&event, "text"));

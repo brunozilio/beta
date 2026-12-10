@@ -58,10 +58,7 @@ fn a_saved_conversation_replays_as_events() {
     let messages = vec![
         Message {
             role: Role::User,
-            blocks: vec![
-                Block::Reminder("hidden".into()),
-                Block::Text("list".into()),
-            ],
+            blocks: vec![Block::Reminder("hidden".into()), Block::Text("list".into())],
         },
         Message {
             role: Role::Assistant,

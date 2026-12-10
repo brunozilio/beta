@@ -1,0 +1,74 @@
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use crate::daemon::{self, Daemon, Launch};
+use crate::link::client::running;
+
+pub const DAEMON: &str = "remote-daemon";
+pub const SESSION: &str = "remote-session";
+pub const TICKET: &str = "BETA_REMOTE_TICKET";
+const HOME: &str = "BETA_HOME";
+const PHONE_ADDRESS: &str = "0.0.0.0:47476";
+const AGENT_ADDRESS: &str = "127.0.0.1:47477";
+const START_WAIT: Duration = Duration::from_secs(5);
+const POLL: Duration = Duration::from_millis(100);
+
+fn program() -> Result<PathBuf, String> {
+    std::env::current_exe().map_err(|e| format!("cannot find the running program: {e}"))
+}
+
+fn detached(home: &Path, argument: &str) -> Result<Command, String> {
+    let mut command = Command::new(program()?);
+    command
+        .arg(argument)
+        .env(HOME, home)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+    Ok(command)
+}
+
+pub fn ensure(home: &Path) -> Result<(), String> {
+    if running(home) {
+        return Ok(());
+    }
+    detached(home, DAEMON)?
+        .spawn()
+        .map_err(|e| format!("cannot start the remote daemon: {e}"))?;
+    let start = Instant::now();
+    while start.elapsed() < START_WAIT {
+        if running(home) {
+            return Ok(());
+        }
+        thread::sleep(POLL);
+    }
+    Err(format!(
+        "the remote daemon did not start; check that ports {PHONE_ADDRESS} and {AGENT_ADDRESS} are free"
+    ))
+}
+
+fn launcher(home: &Path) -> Launch {
+    let home = home.to_path_buf();
+    Arc::new(move |workspace: &str, ticket: &str| {
+        let mut command = detached(&home, SESSION)?;
+        command.current_dir(workspace).env(TICKET, ticket);
+        command
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("cannot start a session in {workspace}: {e}"))
+    })
+}
+
+pub fn serve(home: &Path) -> Result<(), String> {
+    daemon::run(Daemon {
+        home,
+        phone_address: PHONE_ADDRESS,
+        agent_address: AGENT_ADDRESS,
+        launch: launcher(home),
+    })
+}

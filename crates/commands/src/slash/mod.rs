@@ -15,6 +15,7 @@ mod model;
 mod quiet;
 mod recap;
 mod registry;
+mod remote_control;
 mod rename;
 mod resume;
 mod skills;

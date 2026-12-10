@@ -1,0 +1,70 @@
+import Foundation
+
+struct ToolResult: Equatable, Sendable {
+    let ok: Bool
+    let text: String
+    let preview: String?
+}
+
+struct ToolCall: Equatable, Sendable {
+    let id: Int
+    let name: String
+    let args: JSONValue
+    let preview: String?
+    var result: ToolResult?
+
+    var diff: String? { preview ?? result?.preview }
+}
+
+struct AgentOutcome: Equatable, Sendable {
+    let ok: Bool
+    let text: String
+}
+
+struct AgentRun: Equatable, Sendable {
+    let agent: String
+    let label: String
+    let prompt: String
+    var step: String?
+    var tokens = 0
+    var outcome: AgentOutcome?
+}
+
+struct Thought: Equatable, Sendable {
+    var text: String
+    let started: Date
+    var ended: Date?
+}
+
+enum ItemBody: Equatable, Sendable {
+    case user(String)
+    case text(String)
+    case thinking(Thought)
+    case call(ToolCall)
+    case agent(AgentRun)
+    case note(String)
+    case error(String)
+}
+
+struct Item: Identifiable, Equatable, Sendable {
+    let id: Int
+    let date: Date
+    var body: ItemBody
+
+    var isStep: Bool {
+        switch body {
+        case .user, .note, .error: false
+        default: true
+        }
+    }
+
+    var callID: Int? {
+        guard case .call(let call) = body else { return nil }
+        return call.id
+    }
+
+    func runningAgent(labelled label: String) -> Bool {
+        guard case .agent(let run) = body else { return false }
+        return run.label == label && run.outcome == nil
+    }
+}

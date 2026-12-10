@@ -9,12 +9,16 @@ const NOTHING_TO_COMPACT: &str = "There is nothing to compact yet.";
 impl<'a> App<'a> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
         let interactive = self.interactive;
+        let headless = self.remote.headless();
         let mut later = Later::default();
+        self.remote.said(text);
         self.run(|session| {
             let first = session.messages().is_empty();
             let outcome = session.send(text, extra)?;
             if interactive && !outcome.cancelled {
                 later = afterwards(session, first);
+            } else if headless && first {
+                let _ = session.name(None);
             }
             Ok(outcome)
         })?;
@@ -59,9 +63,13 @@ impl<'a> App<'a> {
         let (console, session) = (self.console, &mut self.session);
         let mut work = Some(work);
         let mut result = None;
-        console.working(&mut || {
+        self.remote.busy(true);
+        let worked = console.working(&mut || {
             result = work.take().map(|work| work(session));
-        })?;
+        });
+        self.remote.busy(false);
+        self.remote.status(crate::views::remote::status(self));
+        worked?;
         match result {
             Some(Ok(outcome)) if outcome.cancelled => self.console.print(INTERRUPTED),
             Some(Ok(_)) | None => Ok(()),

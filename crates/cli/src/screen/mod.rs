@@ -1,3 +1,4 @@
+mod asking;
 mod console;
 mod panel;
 mod signin;
@@ -38,6 +39,7 @@ pub struct Screen<W: Write> {
     signing: Mutex<Option<Option<Offer>>>,
     queue: Mutex<VecDeque<String>>,
     mode: OnceLock<Arc<AtomicUsize>>,
+    pub remote: remote::Link,
 }
 
 impl<W: Write> Screen<W> {
@@ -49,6 +51,7 @@ impl<W: Write> Screen<W> {
             signing: Mutex::new(None),
             queue: Mutex::new(VecDeque::new()),
             mode: OnceLock::new(),
+            remote: remote::Link::default(),
         }
     }
 
@@ -205,26 +208,6 @@ impl<W: Write> Screen<W> {
         }
     }
 
-    fn approval(&self, request: &Request) -> Result<Answer, String> {
-        let mut term = lock(&self.ui);
-        let always = format!("Always allow {} in this session", request.tool);
-        let choices = ["Yes", always.as_str(), "No"];
-        let (title, body) = match request.preview {
-            Some(diff) => diff_prompt(&term, diff, choices.len()),
-            None => {
-                let columns = term.columns().saturating_sub(DIALOG_EDGES);
-                let body = theme::call_fields(term.theme(), request.tool, request.args, columns);
-                ("Allow this tool call?", body)
-            }
-        };
-        let body: Vec<&str> = body.iter().map(String::as_str).collect();
-        Ok(match term.choose(title, &body, &choices)? {
-            Some(0) => Answer::Yes,
-            Some(1) => Answer::Always,
-            _ => Answer::No,
-        })
-    }
-
     fn settle<T>(&self, result: Result<T, String>, fallback: T) -> T {
         result.unwrap_or_else(|_| {
             self.cancel(true);
@@ -233,27 +216,9 @@ impl<W: Write> Screen<W> {
     }
 }
 
-fn diff_prompt<W: Write>(
-    term: &Terminal<W>,
-    diff: &str,
-    choices: usize,
-) -> (&'static str, Vec<String>) {
-    let theme = term.theme();
-    let view = diffview::render(theme, diff, term.columns().saturating_sub(DIALOG_EDGES));
-    let room = term.rows().saturating_sub(DIALOG_CHROME + choices);
-    let mut body = view.capped(theme, room.max(DIALOG_MIN_ROWS), Vec::new(), "");
-    body.push(String::new());
-    body.push(view.question());
-    let title = if view.created {
-        "Create file"
-    } else {
-        "Edit file"
-    };
-    (title, body)
-}
-
 impl<W: Write + Send> Front for Screen<W> {
     fn show(&self, event: &Show) {
+        self.remote.show(event);
         let shown = self.shown(event);
         self.settle(shown, ());
     }
@@ -264,22 +229,12 @@ impl<W: Write + Send> Front for Screen<W> {
     }
 
     fn ask(&self, question: &Question) -> Option<Vec<String>> {
-        let labels: Vec<&str> = question
-            .choices
-            .iter()
-            .map(|(label, _)| label.as_str())
-            .collect();
-        let hints: Vec<&str> = question
-            .choices
-            .iter()
-            .map(|(_, hint)| hint.as_str())
-            .collect();
-        let answer = lock(&self.ui).ask(question.text, &labels, &hints, question.multi);
+        let answer = self.question(question);
         self.settle(answer, None)
     }
 
     fn cancelled(&self) -> bool {
-        self.cancel.load(Ordering::SeqCst)
+        self.cancel.load(Ordering::SeqCst) || self.remote.interrupted()
     }
 }
 
