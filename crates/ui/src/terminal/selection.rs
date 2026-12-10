@@ -58,8 +58,12 @@ impl<W: Write> Terminal<W> {
             self.selection = None;
             return;
         }
-        (self.copy)(&text);
-        self.outbox.push_str(&clipboard::osc52(&text));
+        self.copy(&text);
+    }
+
+    pub fn copy(&mut self, text: &str) {
+        (self.copy)(text);
+        self.outbox.push_str(&clipboard::osc52(text));
         let count = theme::plural(text.chars().count(), "character");
         self.flash = Some((format!("Copied {count}"), Instant::now()));
     }
