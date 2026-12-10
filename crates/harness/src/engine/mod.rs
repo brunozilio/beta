@@ -211,7 +211,7 @@ impl Engine<'_> {
             },
             model: model_id,
             system: &system,
-            effort: self.effort,
+            effort: agent.effort().unwrap_or(self.effort),
             max_tokens: self.output_limit(model)?,
             conversation: self.conversation,
             cache: part.cache(),
