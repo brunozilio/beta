@@ -200,7 +200,7 @@ impl<W: Write + Send> Front for Screen<W> {
         self.cancel.load(Ordering::SeqCst) || self.remote.interrupted()
     }
 
-    fn stopped(&self, label: &str) -> bool {
-        lock(&self.halted).iter().any(|each| each == label)
+    fn stopped(&self, id: &str) -> bool {
+        lock(&self.halted).iter().any(|each| each == id)
     }
 }

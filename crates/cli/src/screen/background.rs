@@ -41,10 +41,10 @@ impl Background for Work {
         self.machine.shell.stop(id).map(|_| ())
     }
 
-    fn stop_agent(&self, label: &str) {
+    fn stop_agent(&self, id: &str) {
         let mut halted = lock(&self.halted);
-        if !halted.iter().any(|each| each == label) {
-            halted.push(label.to_string());
+        if !halted.iter().any(|each| each == id) {
+            halted.push(id.to_string());
         }
     }
 }
@@ -85,11 +85,11 @@ mod tests {
     }
 
     #[test]
-    fn stopping_an_agent_marks_its_label_once() {
+    fn stopping_an_agent_marks_its_id_once() {
         let work = work();
-        work.stop_agent("Look");
-        work.stop_agent("Look");
-        assert_eq!(*lock(&work.halted), ["Look"]);
+        work.stop_agent("explore-1");
+        work.stop_agent("explore-1");
+        assert_eq!(*lock(&work.halted), ["explore-1"]);
     }
 
     #[test]

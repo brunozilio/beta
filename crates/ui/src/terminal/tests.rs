@@ -714,9 +714,9 @@ fn status_shines_only_when_motion_is_on() {
 #[test]
 fn a_running_subagent_shows_its_latest_steps_above_the_status() {
     let mut term = full(60, 12);
-    term.agent_start("explore", "Explore code", "")
+    term.agent_start("explore-1", "explore", "Explore code", "")
         .expect("start");
-    term.agent_step("Explore code", "read_file(a.txt)")
+    term.agent_step("explore-1", "read_file(a.txt)")
         .expect("step");
     let frame = term.frame();
     let head = frame
@@ -727,7 +727,7 @@ fn a_running_subagent_shows_its_latest_steps_above_the_status() {
         .position(|line| line == "  ⎿  read_file(a.txt)");
     assert_eq!(head.map(|at| at + 1), step);
     assert_eq!(
-        term.agent_done("Explore code", crate::live::End::Done)
+        term.agent_done("explore-1", crate::live::End::Done)
             .as_deref(),
         Some("Done (1 tool use · 0 tokens · 0s)")
     );
@@ -833,11 +833,8 @@ impl crate::board::Background for Bench {
         Ok(())
     }
 
-    fn stop_agent(&self, label: &str) {
-        self.stopped
-            .lock()
-            .expect("stopped")
-            .push(label.to_string());
+    fn stop_agent(&self, id: &str) {
+        self.stopped.lock().expect("stopped").push(id.to_string());
     }
 }
 
@@ -850,7 +847,8 @@ fn with_tasks() -> (
     let stopped = std::sync::Arc::clone(&bench.stopped);
     term.set_background(Box::new(bench));
     term.poll_jobs();
-    term.live.start("explore", "Look around", "find the proxy");
+    term.live
+        .start("explore-1", "explore", "Look around", "find the proxy");
     (term, stopped)
 }
 
@@ -908,14 +906,14 @@ fn x_stops_the_selected_shell_or_agent() {
     term.on_key(Key::Text("x".to_string()));
     term.on_key(Key::Down);
     term.on_key(Key::Text("x".to_string()));
-    assert_eq!(*stopped.lock().expect("stopped"), ["job-1", "Look around"]);
+    assert_eq!(*stopped.lock().expect("stopped"), ["job-1", "explore-1"]);
     assert!(term.frame().join("\n").contains("Stopping Look around…"));
 }
 
 #[test]
 fn clicking_an_agent_in_the_board_opens_its_transcript() {
     let (mut term, _) = with_tasks();
-    term.live.step("Look around", "grep proxy");
+    term.live.step("explore-1", "grep proxy");
     term.on_key(Key::Down);
     let row = term
         .frame()

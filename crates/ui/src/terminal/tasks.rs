@@ -102,7 +102,7 @@ impl<W: Write> Terminal<W> {
             }
             Pick::Agent(serial) => match self.live.find(*serial).filter(|run| run.running()) {
                 Some(run) => {
-                    background.stop_agent(&run.label);
+                    background.stop_agent(&run.id);
                     Ok(format!("Stopping {}…", run.label))
                 }
                 None => return,

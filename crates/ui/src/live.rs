@@ -32,6 +32,7 @@ impl End {
 
 pub struct Run {
     pub serial: usize,
+    pub id: String,
     pub agent: String,
     pub label: String,
     pub prompt: String,
@@ -43,9 +44,10 @@ pub struct Run {
 }
 
 impl Run {
-    fn new(serial: usize, agent: &str, label: &str, prompt: &str) -> Run {
+    fn new(serial: usize, id: &str, agent: &str, label: &str, prompt: &str) -> Run {
         Run {
             serial,
+            id: id.to_string(),
             agent: agent.to_string(),
             label: label.to_string(),
             prompt: prompt.to_string(),
@@ -100,9 +102,10 @@ pub struct Live {
 }
 
 impl Live {
-    pub fn start(&mut self, agent: &str, label: &str, prompt: &str) {
+    pub fn start(&mut self, id: &str, agent: &str, label: &str, prompt: &str) {
         self.made += 1;
-        self.runs.push(Run::new(self.made, agent, label, prompt));
+        self.runs
+            .push(Run::new(self.made, id, agent, label, prompt));
         if self.runs.len() > KEPT_RUNS
             && let Some(old) = self.runs.iter().position(|run| !run.running())
         {
@@ -110,29 +113,29 @@ impl Live {
         }
     }
 
-    fn run(&mut self, label: &str) -> &mut Run {
+    fn run(&mut self, id: &str) -> &mut Run {
         let found = self
             .runs
             .iter()
-            .rposition(|run| run.running() && run.label == label);
+            .rposition(|run| run.running() && run.id == id);
         let at = match found {
             Some(at) => at,
             None => {
-                self.start("", label, "");
+                self.start(id, "", id, "");
                 self.runs.len() - 1
             }
         };
         &mut self.runs[at]
     }
 
-    pub fn step(&mut self, label: &str, step: &str) {
-        let run = self.run(label);
+    pub fn step(&mut self, id: &str, step: &str) {
+        let run = self.run(id);
         run.count += 1;
         run.record(Entry::Step(step.to_string()));
     }
 
-    pub fn said(&mut self, label: &str, text: &str) {
-        let run = self.run(label);
+    pub fn said(&mut self, id: &str, text: &str) {
+        let run = self.run(id);
         if let Some(Entry::Text(last)) = run.entries.last_mut() {
             last.push_str(text);
             return;
@@ -140,22 +143,22 @@ impl Live {
         run.record(Entry::Text(text.to_string()));
     }
 
-    pub fn result(&mut self, label: &str, ok: bool, text: &str) {
+    pub fn result(&mut self, id: &str, ok: bool, text: &str) {
         let text = text.to_string();
-        self.run(label).record(Entry::Result { ok, text });
+        self.run(id).record(Entry::Result { ok, text });
     }
 
-    pub fn tokens(&mut self, label: &str, count: u64) {
-        let run = self.run(label);
+    pub fn tokens(&mut self, id: &str, count: u64) {
+        let run = self.run(id);
         run.tokens = run.tokens.saturating_add(count);
     }
 
-    pub fn finish(&mut self, label: &str, end: End) -> Option<String> {
+    pub fn finish(&mut self, id: &str, end: End) -> Option<String> {
         let running = |run: &Run| run.running();
         let at = self
             .runs
             .iter()
-            .rposition(|run| running(run) && run.label == label)
+            .rposition(|run| running(run) && run.id == id)
             .or_else(|| self.runs.iter().position(running))?;
         let run = &mut self.runs[at];
         run.ended = Some((end, run.started.elapsed().as_secs()));
@@ -246,7 +249,7 @@ mod tests {
     #[test]
     fn steps_keep_the_last_three_and_count_all() {
         let mut live = Live::default();
-        live.start("explore", "Explore code", "look");
+        live.start("Explore code", "explore", "Explore code", "look");
         for step in ["a", "b", "c", "d"] {
             live.step("Explore code", step);
         }
@@ -260,7 +263,7 @@ mod tests {
     #[test]
     fn long_steps_wrap_instead_of_being_cut() {
         let mut live = Live::default();
-        live.start("explore", "run", "");
+        live.start("run", "explore", "run", "");
         live.step("run", "bash(aaaa bbbb)");
         let lines = live.lines(&plain(), 16);
         assert_eq!(&lines[1..], ["  ⎿  bash(aaaa", "     bbbb)"]);
@@ -270,7 +273,7 @@ mod tests {
     #[test]
     fn finish_closes_the_run_with_that_label_even_when_another_started_first() {
         let mut live = Live::default();
-        live.start("explore", "one", "");
+        live.start("one", "explore", "one", "");
         live.step("two", "read(x)");
         live.step("two", "grep(y)");
         assert_eq!(
@@ -289,7 +292,7 @@ mod tests {
     #[test]
     fn a_finished_run_is_kept_with_what_it_said_and_how_it_ended() {
         let mut live = Live::default();
-        live.start("explore", "Look", "find the proxy");
+        live.start("Look", "explore", "Look", "find the proxy");
         live.said("Look", "Found ");
         live.said("Look", "it.");
         live.step("Look", "grep proxy");
@@ -315,14 +318,14 @@ mod tests {
     #[test]
     fn a_new_run_with_a_finished_label_starts_apart_and_old_runs_are_dropped_past_the_limit() {
         let mut live = Live::default();
-        live.start("explore", "Look", "");
+        live.start("Look", "explore", "Look", "");
         live.finish("Look", End::Done);
-        live.start("explore", "Look", "");
+        live.start("Look", "explore", "Look", "");
         live.step("Look", "read a");
         assert_eq!(live.runs().len(), 2);
         assert!(live.runs()[0].entries.is_empty());
         for _ in 0..KEPT_RUNS {
-            live.start("explore", "More", "");
+            live.start("More", "explore", "More", "");
         }
         assert_eq!(live.runs().len(), KEPT_RUNS + 1);
         assert_eq!(live.runs()[0].serial, 2);

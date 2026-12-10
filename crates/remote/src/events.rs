@@ -32,7 +32,6 @@ impl Calls {
             Show::Call { name, .. } | Show::Result { name, .. } if *name == AGENT_TOOL => {
                 return None;
             }
-            Show::AgentText { .. } | Show::AgentResult { .. } => return None,
             Show::Call {
                 name,
                 args,
@@ -51,20 +50,11 @@ impl Calls {
             ]),
             Show::Note(text) => note(text),
             Show::Tasks(tasks) => tasks_of(tasks),
-            Show::AgentStart { agent, label, args } => {
-                agent_start(agent, label, text(args, "prompt"))
-            }
-            Show::AgentStep {
-                label,
-                step,
-                tokens,
-            } => object(vec![
-                ("kind", string("agent_step")),
-                ("label", string(*label)),
-                ("step", string(*step)),
-                ("tokens", number(*tokens)),
-            ]),
-            Show::AgentDone { label, ok, text } => agent_done(label, *ok, text),
+            Show::AgentStart { .. }
+            | Show::AgentStep { .. }
+            | Show::AgentText { .. }
+            | Show::AgentResult { .. }
+            | Show::AgentDone { .. } => agent(show)?,
         };
         Some(event)
     }
@@ -109,18 +99,62 @@ fn result(id: u64, ok: bool, text: &str, preview: Option<&str>) -> Value {
     ])
 }
 
-fn agent_start(agent: &str, label: &str, prompt: &str) -> Value {
+fn agent(show: &Show) -> Option<Value> {
+    let event = match show {
+        Show::AgentStart {
+            id,
+            agent,
+            label,
+            args,
+        } => agent_start(id, agent, label, text(args, "prompt")),
+        Show::AgentStep {
+            id,
+            label,
+            step,
+            tokens,
+        } => object(vec![
+            ("kind", string("agent_step")),
+            ("id", string(*id)),
+            ("label", string(*label)),
+            ("step", string(*step)),
+            ("tokens", number(*tokens)),
+        ]),
+        Show::AgentText { id, text } => object(vec![
+            ("kind", string("agent_text")),
+            ("id", string(*id)),
+            ("text", string(*text)),
+        ]),
+        Show::AgentResult { id, ok, text } => object(vec![
+            ("kind", string("agent_result")),
+            ("id", string(*id)),
+            ("ok", Value::Bool(*ok)),
+            ("text", string(*text)),
+        ]),
+        Show::AgentDone {
+            id,
+            label,
+            ok,
+            text,
+        } => agent_done(id, label, *ok, text),
+        _ => return None,
+    };
+    Some(event)
+}
+
+fn agent_start(id: &str, agent: &str, label: &str, prompt: &str) -> Value {
     object(vec![
         ("kind", string("agent_start")),
+        ("id", string(id)),
         ("agent", string(agent)),
         ("label", string(label)),
         ("prompt", string(prompt)),
     ])
 }
 
-fn agent_done(label: &str, ok: bool, text: &str) -> Value {
+fn agent_done(id: &str, label: &str, ok: bool, text: &str) -> Value {
     object(vec![
         ("kind", string("agent_done")),
+        ("id", string(id)),
         ("label", string(label)),
         ("ok", Value::Bool(ok)),
         ("text", string(text)),
@@ -147,12 +181,13 @@ fn tasks_of(tasks: &[(String, Task)]) -> Value {
 
 pub fn merge(history: &mut Vec<Value>, event: Value) {
     let kind = text(&event, "kind");
-    let streamed = kind == "text" || kind == "thinking";
-    if let Some(Value::Object(last)) = history.last_mut()
-        && streamed
-        && last
-            .iter()
-            .any(|(key, value)| key == "kind" && value.as_str() == Some(kind))
+    let streamed = matches!(kind, "text" | "thinking" | "agent_text");
+    let joins = history
+        .last()
+        .is_some_and(|last| text(last, "kind") == kind && text(last, "id") == text(&event, "id"));
+    if streamed
+        && joins
+        && let Some(Value::Object(last)) = history.last_mut()
         && let Some((_, Value::String(joined))) = last.iter_mut().find(|(key, _)| key == "text")
     {
         joined.push_str(text(&event, "text"));
@@ -184,8 +219,8 @@ fn replayed(role: Role, block: &Block, calls: &mut Vec<(String, u64, bool)>) -> 
             let agent = name == AGENT_TOOL;
             calls.push((id.clone(), number, agent));
             Some(if agent {
-                let label = text(input, "description");
-                agent_start(text(input, "agent"), label, text(input, "prompt"))
+                let label = text(input, "label");
+                agent_start(id, text(input, "agent"), label, text(input, "prompt"))
             } else {
                 call(number, name, input, None)
             })
@@ -198,7 +233,7 @@ fn replayed(role: Role, block: &Block, calls: &mut Vec<(String, u64, bool)>) -> 
         } => {
             let (_, number, agent) = calls.iter().find(|(call, ..)| call == id)?;
             Some(if *agent {
-                agent_done("", !is_error, content)
+                agent_done(id, "", !is_error, content)
             } else {
                 result(*number, !is_error, content, None)
             })

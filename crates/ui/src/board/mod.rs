@@ -20,7 +20,7 @@ pub trait Background: Send {
     fn jobs(&self) -> Vec<Job>;
     fn log(&self, id: &str) -> String;
     fn stop_job(&self, id: &str) -> Result<(), String>;
-    fn stop_agent(&self, label: &str);
+    fn stop_agent(&self, id: &str);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -136,8 +136,8 @@ mod tests {
     #[test]
     fn shells_come_first_and_then_the_newest_agents() {
         let mut live = Live::default();
-        live.start("explore", "one", "");
-        live.start("explore", "two", "");
+        live.start("one", "explore", "one", "");
+        live.start("two", "explore", "two", "");
         let job = Job {
             id: "job-1".to_string(),
             command: "npm start".to_string(),

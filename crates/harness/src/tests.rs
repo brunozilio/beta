@@ -599,10 +599,10 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
         world.screen.agents(),
         vec![
             "start:scout:Look around",
-            "step:look",
-            "result:true:seen",
-            "text:all clear",
-            "done:true:all clear"
+            "step:scout-1:look",
+            "result:scout-1:true:seen",
+            "text:scout-1:all clear",
+            "done:scout-1:true:all clear"
         ]
     );
     let inner = &world.bench.requests()[1];
@@ -616,7 +616,7 @@ fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    world.screen.stop("Look around");
+    world.screen.stop("scout-1");
     world.call(
         "agent",
         r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
@@ -1614,12 +1614,12 @@ fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
     assert_eq!(
         agents,
         vec![
-            "done:true:done",
-            "done:true:done",
+            "done:scout-1:true:done",
+            "done:scout-2:true:done",
             "start:scout:North",
             "start:scout:South",
-            "text:done",
-            "text:done"
+            "text:scout-1:done",
+            "text:scout-2:done"
         ]
     );
 }
