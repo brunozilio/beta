@@ -88,7 +88,7 @@ fn numbered(text: &str, offset: usize, limit: usize) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     fn rig() -> Rig {
         Rig::new().with_file("/work/a.txt", "one\ntwo\nthree\n")

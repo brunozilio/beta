@@ -23,7 +23,7 @@ impl Mode for AcceptEdits {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modes::testing::decide;
+    use testkit::decide;
 
     #[test]
     fn reads_and_edits_are_allowed_and_other_calls_ask() {

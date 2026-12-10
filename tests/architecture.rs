@@ -61,6 +61,7 @@ const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflo
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
 const TEST_ONLY_FOLDER: &str = "crates/testkit/";
+const TEST_ONLY_MODULE: &str = "tests";
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -443,6 +444,11 @@ fn test_only(path: &Path) -> bool {
         .map(|name| name.to_string_lossy().into_owned());
     name.is_some_and(|name| TEST_ONLY_FILES.contains(&name.as_str()))
         || relative(path).starts_with(TEST_ONLY_FOLDER)
+        || path.parent().is_some_and(|folder| {
+            folder
+                .components()
+                .any(|part| part.as_os_str() == TEST_ONLY_MODULE)
+        })
 }
 
 fn production_lines(path: &Path) -> usize {

@@ -58,9 +58,9 @@ mod tests {
     use crate::tools::connector::testing::{CONFIG, READY, get, loaded, variable};
     use crate::tools::connector::{config::load, tools};
     use crate::tools::grant::{self, Grant};
-    use crate::tools::testing::{Rig, args};
     use std::cell::RefCell;
     use std::rc::Rc;
+    use testkit::{Rig, args};
 
     #[test]
     fn with_no_connector_the_tools_say_how_to_connect_one_and_see_one_added_later() {

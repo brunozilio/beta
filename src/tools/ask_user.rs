@@ -71,7 +71,7 @@ fn choices(input: &Value) -> Result<Vec<(String, String)>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     const INPUT: &str = r#"{"question":"Which?","choices":[{"label":"A","description":"first"},{"label":"B","description":"second"}],"multi":true}"#;
 

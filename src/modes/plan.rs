@@ -29,7 +29,7 @@ impl Mode for Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modes::testing::decide;
+    use testkit::decide;
 
     #[test]
     fn reads_are_allowed_and_changes_are_denied_with_a_reason() {

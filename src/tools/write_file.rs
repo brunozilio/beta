@@ -62,7 +62,7 @@ impl Tool for WriteFile {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     #[test]
     fn writes_a_new_file_under_the_root() {

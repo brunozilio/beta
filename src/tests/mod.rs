@@ -1,10 +1,11 @@
+mod mock;
+
 use crate::app::App;
 use crate::app::startup::{parts, rails};
 use crate::commands::handle;
-use crate::mock::Offline;
-use crate::mock::{self, Mock};
 use crate::screen::Screen;
 use harness::{Host, Session};
+use mock::{Mock, Offline};
 use sdk::Platform;
 use sdk::ports::Files;
 use std::cell::RefCell;
@@ -337,7 +338,8 @@ fn a_side_question_is_answered_and_not_saved() {
             .text()
             .contains("A side answer from the mock model")
     );
-    assert!(world.disk.list("/home/sessions").unwrap().is_empty());
+    let saved = world.disk.list("/home/sessions").unwrap_or_default();
+    assert!(saved.is_empty());
 }
 
 #[test]

@@ -124,7 +124,7 @@ impl Tool for BashKill {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
+    use testkit::{Rig, args};
 
     fn progress(text: &str, exit: Option<i32>) -> Result<Progress, String> {
         Ok(Progress {

@@ -19,7 +19,7 @@ impl Mode for Bypass {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modes::testing::decide;
+    use testkit::decide;
 
     #[test]
     fn everything_is_allowed() {

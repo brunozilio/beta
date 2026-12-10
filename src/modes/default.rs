@@ -23,7 +23,7 @@ impl Mode for Default {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modes::testing::decide;
+    use testkit::decide;
 
     #[test]
     fn reads_are_allowed_and_everything_else_asks() {

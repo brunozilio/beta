@@ -86,8 +86,8 @@ pub fn clip(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::testing::{Rig, args};
     use sdk::ports::Output;
+    use testkit::{Rig, args};
 
     fn says(status: i32, text: &str) -> Result<Output, String> {
         Ok(Output {
