@@ -1,6 +1,6 @@
 use super::Repl;
 use crate::screen::{Announced, Screen};
-use builtin::tools::connector;
+use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts, Session};
 use sdk::Platform;
@@ -104,6 +104,11 @@ pub fn run() -> Result<(), String> {
     let config = format!("{}/config.json", host.home);
     let services = connector::Shared::new(connector::load(host.files, &config, &variable)?);
     let mut parts = parts(&services, &host);
+    let servers = lsp::Servers::new(lsp::load(host.files, &config)?);
+    parts.tools.extend(lsp::tools(&servers));
+    parts
+        .reminders
+        .extend(builtin::hooks::reminders::diagnostics(&servers));
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
         browser::start();
