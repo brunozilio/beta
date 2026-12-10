@@ -35,7 +35,13 @@ fn model(app: &mut App, wanted: &str) -> Result<(), String> {
         return role_model(app, role, rest.trim());
     }
     if !wanted.is_empty() {
+        let changed = app.session.model() != wanted && !app.session.messages().is_empty();
         app.session.set_model(wanted)?;
+        if changed {
+            app.console.notice(&format!(
+                "The next turn reads the whole conversation again on {wanted}: the cache does not carry over to another model."
+            ))?;
+        }
         return app.console.brief(&format!("Model set to {wanted}"));
     }
     let shown = |id: &str| {
