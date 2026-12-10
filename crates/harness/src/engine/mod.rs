@@ -42,7 +42,7 @@ pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
     }
 }
 
-fn tool_ctx<'a>(host: &'a Host<'a>, front: &'a dyn Front) -> ToolCtx<'a> {
+pub(crate) fn tool_ctx<'a>(host: &'a Host<'a>, front: &'a dyn Front) -> ToolCtx<'a> {
     ToolCtx {
         root: &host.root,
         files: host.files,

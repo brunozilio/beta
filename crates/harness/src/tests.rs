@@ -381,6 +381,9 @@ impl Reminder for Nudge {
     fn stopping(&self, ctx: &ToolCtx, answer: &str) -> Option<String> {
         nudged(ctx, "stop").map(|text| format!("{text} after {answer}"))
     }
+    fn waiting(&self, ctx: &ToolCtx) -> bool {
+        ctx.files.exists("/work/nudge-message")
+    }
 }
 
 fn parts() -> Parts {
@@ -1452,6 +1455,27 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     let seen = blocks(&receiver, 0);
     assert!(seen.contains(PROMPTS.woken) && seen.contains("review is done"));
     assert_eq!(receiver.rewind().unwrap(), None);
+}
+
+#[test]
+fn a_reminder_with_something_to_say_wakes_a_waiting_session_and_says_it() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(!session.waiting());
+    world
+        .disk
+        .write("/work/nudge-message", "build finished")
+        .unwrap();
+    assert!(session.waiting());
+    world.done();
+    session.wake().unwrap();
+    assert!(!session.waiting());
+    let seen = blocks(&session, 0);
+    assert!(
+        seen.contains(PROMPTS.woken) && seen.contains("build finished"),
+        "{seen}"
+    );
 }
 
 #[test]

@@ -3,7 +3,7 @@ use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
 use crate::compact;
-use crate::engine::{Engine, Part, user};
+use crate::engine::{Engine, Part, tool_ctx, user};
 use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace, Trail, failed};
 use runtime::Outcome;
@@ -30,7 +30,9 @@ impl<'a> Session<'a> {
     }
 
     pub fn waiting(&self) -> bool {
-        self.mail().waiting(&self.id)
+        let ctx = tool_ctx(self.host, self.host.front);
+        let mut reminders = self.parts.reminders.iter();
+        self.mail().waiting(&self.id) || reminders.any(|reminder| reminder.waiting(&ctx))
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {

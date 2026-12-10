@@ -27,6 +27,10 @@ fn home() -> Result<String, String> {
 pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
+    let (monitor, heard) = builtin::tools::monitor::pair();
+    tools.push(monitor);
+    let mut reminders = builtin::hooks::reminders::all(&host.platform);
+    reminders.push(heard);
     Parts {
         providers: builtin::ai_providers::registry::registry(),
         tools,
@@ -34,7 +38,7 @@ pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
         skills: builtin::skills::all(),
         modes: builtin::modes::all(),
         guardrails: builtin::hooks::guardrails::all(checkouts(host.files, &host.root)),
-        reminders: builtin::hooks::reminders::all(&host.platform),
+        reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
     }
