@@ -1322,6 +1322,7 @@ fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
     assert_eq!(outcome.text, "done");
     assert!(summarized(&session));
     assert_eq!(session.messages().len(), 4);
+    assert_eq!(world.bench.requests().len(), 4);
     let transcript = &world.bench.requests()[2];
     assert_eq!(field(transcript, "tools"), "[]");
     assert_eq!(field(transcript, "system"), "\"summarizer text\"");
@@ -1469,14 +1470,10 @@ fn a_failed_compaction_leaves_the_conversation_as_it_was() {
     world
         .bench
         .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
-    world
-        .bench
-        .answer(200, &["{\"text\":\"  \"}\n{\"done\":true}\n"]);
-    world
-        .bench
-        .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
-    assert!(session.compact("").is_err());
-    assert_eq!(world.bench.requests().len(), 6);
+    summary(&world);
+    let failed = session.compact("").unwrap_err();
+    assert!(failed.message.contains("try /compact again"), "{failed}");
+    assert_eq!(world.bench.requests().len(), 4);
     assert_eq!(session.messages(), before);
 }
 
