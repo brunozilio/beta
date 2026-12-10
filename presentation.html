@@ -27,7 +27,7 @@ b{color:var(--ink)}
 .cover .meta{position:absolute;left:80px;bottom:56px;font-size:16px;color:#8796A5;letter-spacing:.04em}
 
 .summary{display:grid;grid-template-columns:340px 1fr;margin-top:-10px}
-.summary div{padding:34px 0;border-bottom:1px solid var(--rule);font-size:26px;line-height:1.4}
+.summary div{padding:26px 0;border-bottom:1px solid var(--rule);font-size:26px;line-height:1.4}
 .summary div:nth-child(odd){font-weight:700;color:var(--ink);padding-right:30px}
 
 .matrix{display:grid;grid-template-columns:190px repeat(7,1fr);column-gap:6px}
@@ -112,9 +112,10 @@ html,body{height:auto;overflow:visible;background:#fff}
   <div class="rule"></div>
   <div class="summary">
     <div>Um fluxo único</div><div>Sete etapas levam a demanda da ideia ao pull request e à validação em homologação.</div>
-    <div>Cinco portões humanos</div><div>PO, Dev e QA aprovam história, spec, cenários, merge e homologação.</div>
-    <div>Qualidade antes do PR</div><div>Testes acordados antes do código e três revisões independentes.</div>
-    <div>Limites garantidos</div><div>O agente não aprova, não faz merge e não acessa credenciais.</div>
+    <div>Rigor pelo risco</div><div>A nota CIRK de cada tarefa define portões e revisores; o merge é sempre de uma pessoa.</div>
+    <div>Qualidade antes do PR</div><div>Testes escritos e travados antes do código; revisores independentes em outro modelo.</div>
+    <div>Auditável</div><div>Cada aprovação fica registrada com quem, quando e o hash do que foi aprovado.</div>
+    <div>Limites garantidos</div><div>O agente não aprova, não faz merge, não altera testes aprovados e não vê credenciais.</div>
     <div>Ferramentas atuais</div><div>Jira, Zephyr e GitHub. A esteira de DevSecOps não muda.</div>
   </div>
   <div class="foot"><span></span><span class="pg"></span></div>
@@ -122,7 +123,7 @@ html,body{height:auto;overflow:visible;background:#fff}
 
 <section class="slide" data-title="Visão geral">
   <p class="tracker">Visão geral</p>
-  <h2>O fluxo tem sete etapas e cinco portões de decisão humana</h2>
+  <h2>O fluxo tem sete etapas; os portões e revisores dependem do risco da tarefa</h2>
   <div class="rule"></div>
   <div class="matrix">
     <div></div>
@@ -135,17 +136,17 @@ html,body{height:auto;overflow:visible;background:#fff}
     <div class="chev"><small>ETAPA 6</small><span>Validação</span></div>
     <div class="rowlbl">Agentes fazem</div>
     <div class="cell">Redigem a história com o PO</div>
-    <div class="cell">Escrevem a spec</div>
-    <div class="cell">Escrevem os casos de teste</div>
-    <div class="cell">Código, testes e automação</div>
-    <div class="cell">Três revisores independentes</div>
+    <div class="cell">Escrevem a spec e dão a nota de risco</div>
+    <div class="cell">Escrevem os casos e os testes, que falham antes do código</div>
+    <div class="cell">Fazem os testes travados passarem</div>
+    <div class="cell">Revisores em outro modelo</div>
     <div class="cell">Abrem o PR e tratam a esteira</div>
     <div class="cell">Rodam os cenários em HINT</div>
     <div class="rowlbl">Pessoas decidem</div>
     <div class="cell h"><span class="dia"></span>PO aprova</div>
     <div class="cell h"><span class="dia"></span>Dev aprova</div>
     <div class="cell h"><span class="dia"></span>QA aprova</div>
-    <div class="cell none">–</div>
+    <div class="cell h"><span class="dia"></span>Dev aprova o plano no risco alto</div>
     <div class="cell none">–</div>
     <div class="cell h"><span class="dia"></span>Dev faz o merge</div>
     <div class="cell h"><span class="dia"></span>QA aprova</div>
@@ -171,7 +172,7 @@ html,body{height:auto;overflow:visible;background:#fff}
 
 <section class="slide" data-title="Etapas 1 e 2">
   <p class="tracker">Fluxo · Etapas 1–2</p>
-  <h2>Escopo e testes são aprovados antes de qualquer linha de código</h2>
+  <h2>Escopo, risco e testes são definidos antes de qualquer linha de código</h2>
   <div class="rule"></div>
   <div class="flow" data-flow="entender"></div>
   <div class="foot"><span></span><span class="pg"></span></div>
@@ -182,7 +183,7 @@ html,body{height:auto;overflow:visible;background:#fff}
   <h2>Entre os portões, os agentes constroem e revisam sozinhos até o merge</h2>
   <div class="rule"></div>
   <div class="flow" data-flow="construir"></div>
-  <div class="foot"><span>Nota: se a spec estiver errada ou incompleta, o agente para e pergunta.</span><span class="pg"></span></div>
+  <div class="foot"><span>Nota: se um teste travado contradiz a spec, o agente para e pergunta; só uma pessoa muda um teste aprovado.</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Etapa 6">
@@ -202,9 +203,9 @@ html,body{height:auto;overflow:visible;background:#fff}
     <tr><td class="n">0</td><td class="k">Redator de histórias</td><td>Redige a história com o PO</td><td class="no">Envia ao Jira sem aprovação</td></tr>
     <tr><td class="n">1</td><td class="k">Especificador</td><td>Escreve a spec da mudança</td><td class="no">Preenche lacunas com suposições</td></tr>
     <tr><td class="n">2</td><td class="k">Analista de testes</td><td>Escreve e registra os cenários</td><td class="no">Libera código sem o QA</td></tr>
-    <tr><td class="n">3</td><td class="k">Construtor</td><td>Implementa com testes</td><td class="no">Adapta a spec ao código</td></tr>
-    <tr><td class="n">3</td><td class="k">Automatizador</td><td>Automatiza cada cenário</td><td class="no">Enfraquece um cenário</td></tr>
-    <tr><td class="n">4</td><td class="k">Revisores (3)</td><td>Revisam spec, qualidade e segurança</td><td class="no">Veem a conversa do autor</td></tr>
+    <tr><td class="n">2</td><td class="k">Automatizador</td><td>Escreve os testes antes do código e prova que falham</td><td class="no">Enfraquece um cenário</td></tr>
+    <tr><td class="n">3</td><td class="k">Construtor</td><td>Faz os testes travados passarem</td><td class="no">Altera um teste aprovado</td></tr>
+    <tr><td class="n">4</td><td class="k">Revisores (1 a 3)</td><td>Revisam spec, qualidade e segurança, em outro modelo</td><td class="no">Veem a conversa do autor</td></tr>
     <tr><td class="n">5</td><td class="k">Entregador</td><td>Abre o PR e corrige a esteira</td><td class="no">Aprova ou faz merge</td></tr>
     <tr><td class="n">6</td><td class="k">Validador</td><td>Roda os cenários em HINT</td><td class="no">Aprova a release</td></tr>
   </table>
@@ -220,10 +221,27 @@ html,body{height:auto;overflow:visible;background:#fff}
     <tr><td class="n">0</td><td class="k">PO</td><td>A história expressa o que o negócio precisa?</td><td>Antes do Jira</td></tr>
     <tr><td class="n">1</td><td class="k">Dev</td><td>A spec está correta e completa?</td><td>Antes do código</td></tr>
     <tr><td class="n">2</td><td class="k">QA</td><td>Os cenários cobrem o risco?</td><td>Antes do código</td></tr>
+    <tr><td class="n">P</td><td class="k">Dev</td><td>O plano é seguro e reversível?</td><td>Antes de editar, só no risco alto</td></tr>
     <tr><td class="n">3</td><td class="k">Dev</td><td>O pull request pode entrar?</td><td>Antes de DEV</td></tr>
     <tr><td class="n">4</td><td class="k">QA</td><td>A release está validada?</td><td>Em HINT</td></tr>
   </table>
-  <div class="foot"><span>Nota: uma aprovação só vale quando dita pela pessoa; o agente nunca a presume.</span><span class="pg"></span></div>
+  <div class="foot"><span>Nota: cada aprovação fica registrada com quem, quando e o hash do arquivo aprovado, para o Bacen e as auditorias ISO.</span><span class="pg"></span></div>
+</section>
+
+<section class="slide" data-title="Risco">
+  <p class="tracker">Rigor proporcional ao risco</p>
+  <h2>A nota CIRK de cada tarefa decide o caminho, em vez de um fluxo único para tudo</h2>
+  <div class="rule"></div>
+  <p class="def" style="margin-bottom:30px"><b>CIRK:</b> nota de 1 a 3 em Contexto, Iteração, Revisão e risco de rollout (K). Dinheiro, dados pessoais, autenticação e contratos entre serviços nunca levam 1 em R nem K.</p>
+  <table>
+    <tr><th>Política</th><th>Quando</th><th>O que muda</th></tr>
+    <tr><td class="k">Bloqueada</td><td>Soma 12</td><td>A tarefa é dividida antes de qualquer coisa</td></tr>
+    <tr><td class="k">Supervisionada</td><td>Soma ≥ 10 ou K = 3</td><td>Plano aprovado, rollback escrito, code owner lê o PR linha a linha</td></tr>
+    <tr><td class="k">Rascunho primeiro</td><td>I = 3 ou R = 3</td><td>Plano aprovado antes de editar</td></tr>
+    <tr><td class="k">Guiada</td><td>Os demais casos</td><td>Fluxo completo e três revisores</td></tr>
+    <tr><td class="k">Autônoma</td><td>Soma 4–5 e R = 1</td><td>A aprovação da spec cobre os cenários; um revisor</td></tr>
+  </table>
+  <div class="foot"><span>Nota: em todas as políticas uma pessoa faz o merge.</span><span class="pg"></span></div>
 </section>
 
 <section class="slide" data-title="Qualidade">
@@ -235,9 +253,9 @@ html,body{height:auto;overflow:visible;background:#fff}
       <h3>Spec testável</h3>
       <ul class="list">
         <li>Cada critério de aceite é verificável por teste</li>
-        <li>Risco classificado como baixo, médio ou alto</li>
+        <li>A nota CIRK define portões e revisores</li>
+        <li>Testes escritos antes do código e travados</li>
         <li>Lacunas viram perguntas, não suposições</li>
-        <li>Só segue sem perguntas em aberto</li>
       </ul>
     </div>
     <div>
@@ -245,7 +263,7 @@ html,body{height:auto;overflow:visible;background:#fff}
       <div class="reviewers"><span>Spec</span><span>Qualidade</span><span>Segurança</span></div>
       <ul class="list">
         <li>Revisores recebem só a spec e a mudança</li>
-        <li>O agente corrige até todos aprovarem</li>
+        <li>Rodam em outro modelo, escolhido no /model</li>
         <li>Sem consenso em três rodadas, uma pessoa decide</li>
       </ul>
     </div>
@@ -260,11 +278,11 @@ html,body{height:auto;overflow:visible;background:#fff}
   <p class="def"><b>Harness:</b> a estrutura em volta do modelo de IA que define o caminho, os limites e o registro.</p>
   <div class="grid3">
     <div><h3>Isolamento</h3><p>Cada tarefa em uma cópia própria; o código principal não é tocado.</p></div>
-    <div><h3>Permissões</h3><p>Alterar arquivos ou sistemas exige autorização.</p></div>
+    <div><h3>Permissões</h3><p>Alterar arquivos ou sistemas exige autorização; texto externo é tratado como dado.</p></div>
     <div><h3>Credenciais</h3><p>Nunca aparecem na conversa nem nos comandos.</p></div>
     <div><h3>Freios</h3><p>Para após falhas seguidas, excesso de passos ou repetição.</p></div>
-    <div><h3>Verificação</h3><p>Só declara “pronto” depois de rodar os testes.</p></div>
-    <div><h3>Rastreabilidade</h3><p>Custo, tempo e autor de cada passo ficam registrados.</p></div>
+    <div><h3>Verificação</h3><p>Testes aprovados ficam travados; só declara “pronto” depois de rodá-los.</p></div>
+    <div><h3>Rastreabilidade</h3><p>Aprovações com hash, custo, tempo e autor de cada passo ficam registrados.</p></div>
   </div>
   <div class="foot"><span></span><span class="pg"></span></div>
 </section>
@@ -284,16 +302,42 @@ html,body{height:auto;overflow:visible;background:#fff}
   <div class="foot"><span>Nota: no Zephyr, as evidências são registradas em texto; a API do Zephyr Cloud não aceita anexos.</span><span class="pg"></span></div>
 </section>
 
+<section class="slide" data-title="Expectativas">
+  <p class="tracker">Expectativas e métricas</p>
+  <h2>A meta é um ganho medido contra a linha de base, não uma percepção de velocidade</h2>
+  <div class="rule"></div>
+  <div class="cols">
+    <div>
+      <h3>O que a evidência mostra</h3>
+      <ul class="list">
+        <li>Ganho líquido de 10% a 30% no primeiro ano, não 10x</li>
+        <li>Sem travas de qualidade, a revisão fica 56% mais longa e os incidentes sobem</li>
+        <li>Desenvolvedores se sentiram 20% mais rápidos e foram 19% mais lentos</li>
+      </ul>
+    </div>
+    <div>
+      <h3>O que vamos medir</h3>
+      <ul class="list">
+        <li>Tempo do primeiro commit ao merge</li>
+        <li>Rodadas de revisão, correções de esteira e retrabalho</li>
+        <li>Defeitos escapados em HINT, nunca por pessoa</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Fonte: estudo AI-DLC e Squads Agênticas (dados de Chen &amp; Stratton/Harvard 2026, DORA 2025 e METR 2025–2026).</span><span class="pg"></span></div>
+</section>
+
 <section class="slide" data-title="Próximos passos">
   <p class="tracker">Próximos passos</p>
-  <h2>Próximos passos: chegar até produção e medir o ganho em um piloto</h2>
+  <h2>Próximos passos: medir a base, pilotar em vários repositórios e chegar à produção</h2>
   <div class="rule"></div>
   <table>
     <tr><th>#</th><th>Ação</th><th>Resultado esperado</th></tr>
-    <tr><td class="n">1</td><td class="k">Integrar Helix, HEXT e PROD</td><td>Fluxo completo até produção</td></tr>
-    <tr><td class="n">2</td><td class="k">Anexar evidências da validação no Jira</td><td>Auditoria sem trabalho manual</td></tr>
-    <tr><td class="n">3</td><td class="k">Ajustar os portões ao risco</td><td>Menos espera em mudanças simples</td></tr>
-    <tr><td class="n">4</td><td class="k">Rodar um piloto com um time</td><td>Medir tempo até o PR, retrabalho e falhas em HINT</td></tr>
+    <tr><td class="n">1</td><td class="k">Medir a linha de base com o /retro</td><td>As quatro semanas antes do piloto como comparação</td></tr>
+    <tr><td class="n">2</td><td class="k">Piloto: uma tarefa nos 5 repositórios do produto</td><td>Fluxo de ponta a ponta com vários PRs em ordem</td></tr>
+    <tr><td class="n">3</td><td class="k">Retrospectiva semanal de harness</td><td>Cada erro repetido vira teste, linter ou regra</td></tr>
+    <tr><td class="n">4</td><td class="k">Integrar Helix, HEXT e PROD</td><td>Fluxo completo até produção</td></tr>
+    <tr><td class="n">5</td><td class="k">Escalar só com critérios</td><td>Métricas estáveis e onde o agente erra conhecido</td></tr>
   </table>
   <div class="foot"><span></span><span class="pg"></span></div>
 </section>
@@ -324,22 +368,22 @@ const FLOWS = {
   entender: {
     steps: [
       {c:0, l:"s", t:"História no Jira"},
-      {c:1, l:"a", t:"Lê história, wiki e design"},
-      {c:2, l:"a", t:"Escreve a spec"},
-      {c:3, l:"p", t:"Dev aprova a spec", g:"Portão 1"},
-      {c:4, l:"a", t:"Escreve os cenários de teste"},
-      {c:5, l:"p", t:"QA aprova os cenários", g:"Portão 2"},
-      {c:6, l:"a", t:"Registra os casos"}
+      {c:1, l:"a", t:"Escreve a spec e a nota CIRK"},
+      {c:2, l:"p", t:"Dev aprova a spec", g:"Portão 1"},
+      {c:3, l:"a", t:"Escreve os cenários"},
+      {c:4, l:"p", t:"QA aprova os cenários", g:"Portão 2"},
+      {c:5, l:"a", t:"Escreve os testes e prova que falham"},
+      {c:6, l:"a", t:"Trava os testes"}
     ],
-    refs: [{c:1, t:"Wiki · Figma"}, {c:6, t:"Zephyr"}]
+    refs: [{c:1, t:"Wiki · Figma"}, {c:3, t:"Zephyr"}, {c:6, t:"Repositório"}]
   },
   construir: {
     steps: [
       {c:0, l:"a", t:"Cria espaço isolado"},
-      {c:1, l:"a", t:"Implementa e testa"},
-      {c:2, l:"a", t:"Automatiza os cenários"},
-      {c:3, l:"a", t:"Três revisores avaliam", loop:"repete até aprovar"},
-      {c:4, l:"a", t:"Abre o PR e trata a esteira"},
+      {c:1, l:"p", t:"Dev aprova o plano", g:"Só risco alto"},
+      {c:2, l:"a", t:"Implementa até os testes passarem"},
+      {c:3, l:"a", t:"Revisores em outro modelo", loop:"repete até aprovar"},
+      {c:4, l:"a", t:"Abre os PRs e trata a esteira"},
       {c:5, l:"p", t:"Dev faz o merge", g:"Portão 3"},
       {c:6, l:"s", t:"Deploy em DEV"}
     ],
