@@ -23,6 +23,15 @@ fn selected_text(lines: &[String], from: Point, to: Point) -> String {
 }
 
 impl<W: Write> Terminal<W> {
+    pub(super) fn tapped_row(&self, key: &Key) -> Option<usize> {
+        let Key::Release(row, column) = *key else {
+            return None;
+        };
+        let (anchor, _) = self.selection?;
+        let at = column.saturating_sub(GUTTER);
+        (anchor.0 == row && anchor.1.abs_diff(at) <= CLICK_SLACK).then_some(row)
+    }
+
     pub(super) fn selected(&mut self, key: &Key) -> bool {
         let inside = |column: &usize| column.saturating_sub(GUTTER);
         match (key, self.selection) {
