@@ -4,6 +4,7 @@ mod agents_tool;
 mod detach;
 mod hooked;
 mod inner;
+mod job;
 mod kit;
 mod message_tool;
 mod meter;
@@ -23,7 +24,7 @@ use crate::mail::Mail;
 use crate::session::{Host, Parts};
 use crate::spend::Spend;
 use rules::Rules;
-use runtime::{Job, Link, Outcome, ask, run};
+use runtime::{Link, Outcome, ask, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
@@ -181,46 +182,10 @@ impl Engine<'_> {
         who: &str,
     ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
-        let host = self.host;
-        let ctx = ctx(host, &self.settings);
-        let tool_ctx = tool_ctx(host, front);
-        let kit = kit::Kit::new(self);
-        let mut tools = self.parts.offered(agent);
-        kit.add(&mut tools, part, self);
-        let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
-        let context = self.context(&tool_ctx);
-        let prompt = crate::prompt::Prompt {
-            root: &host.root,
-            context: &context,
-            helpers,
-            skills: &self.parts.skills,
-            delegated: !main,
-            style: self
-                .style
-                .filter(|_| main)
-                .map_or("", |style| style.instructions()),
-            texts: &self.parts.prompts,
-        };
-        let system = crate::prompt::system(agent, &prompt);
-        let conversation = part.key(self.conversation, agent.name());
-        let (model, model_id) = self.model_for(agent.tier());
-        let job = Job {
-            link: Link {
-                provider: self.provider,
-                ctx: &ctx,
-                model,
-            },
-            model: model_id,
-            system: &system,
-            effort: self.effort_for(agent.tier(), agent.effort()),
-            max_tokens: self.output_limit(model)?,
-            conversation: &conversation,
-            cache: part.cache(),
-            tools: &tools,
-            ctx: &tool_ctx,
-        };
-        let mut rules = Rules::new(self, main, agent.read_only(), who, model_id);
-        run(&job, &self.config, messages, &mut rules)
+        self.with_job(agent, front, part, |job| {
+            let mut rules = Rules::new(self, main, agent.read_only(), who, job.model);
+            run(job, &self.config, messages, &mut rules)
+        })?
     }
 
     fn output_limit(&self, model: Option<&Model>) -> Result<u64, Refusal> {
