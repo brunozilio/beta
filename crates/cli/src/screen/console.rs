@@ -1,5 +1,5 @@
-use super::{Screen, Signing, lock, panel, signing};
-use commands::{Console, Entry, Meter, Seen, Tab, Tone};
+use super::{Screen, Signing, lock, panel, signing, zone};
+use commands::{Console, Entry, Meter, Seen, Tab, Tone, Zone};
 use sdk::ports::Callback;
 use std::io::Write;
 use std::sync::Arc;
@@ -80,6 +80,7 @@ impl<W: Write + Send> Console for Screen<W> {
         match tone {
             Tone::Dim => theme.dim(text),
             Tone::Bold => theme.bold(text),
+            Tone::Accent => theme.accent(text),
         }
     }
 
@@ -168,6 +169,10 @@ impl<W: Write + Send> Console for Screen<W> {
         };
         let theme = *lock(&self.ui).theme();
         gauge::render(&theme, &gauge)
+    }
+
+    fn zone(&self) -> Zone {
+        zone::local()
     }
 
     fn menu(&self, menu: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>) {

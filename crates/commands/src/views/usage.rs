@@ -1,5 +1,7 @@
+use crate::console::{Console, Tone, Zone};
 use harness::{Spend, Spent};
 use sdk::Plan;
+use sys::calendar::{instant_seconds, spoken};
 use sys::figures::{format_tokens, percent, plural};
 
 const ESTIMATE: &str =
@@ -25,43 +27,48 @@ pub fn summary(spent: &Spent) -> String {
     said.join(" · ")
 }
 
-const BAR: usize = 20;
+const BAR: usize = 50;
 
-pub fn plan(read: &Result<Plan, String>) -> Vec<String> {
-    let plan = match read {
-        Ok(plan) if !plan.windows.is_empty() => plan,
-        Ok(_) => return vec!["Plan limits: the provider reported none".to_string()],
-        Err(problem) => return vec![format!("Plan limits: {problem}")],
-    };
-    let width = plan
-        .windows
-        .iter()
-        .map(|each| each.label.chars().count())
-        .max()
-        .unwrap_or(0);
-    let mut lines = vec!["Plan limits".to_string()];
+pub fn limits(console: &dyn Console, read: &Result<Plan, String>) -> Vec<String> {
+    let paint = |tone: Tone, text: &str| console.tone(tone, text);
+    match read {
+        Ok(plan) if !plan.windows.is_empty() => drawn(plan, &console.zone(), &paint),
+        Ok(_) => vec![paint(Tone::Dim, "The provider reports no plan limits.")],
+        Err(problem) => vec![paint(Tone::Dim, problem)],
+    }
+}
+
+fn drawn(plan: &Plan, zone: &Zone, paint: &dyn Fn(Tone, &str) -> String) -> Vec<String> {
+    let mut lines = Vec::new();
     for each in &plan.windows {
+        if !lines.is_empty() {
+            lines.push(String::new());
+        }
+        lines.push(paint(Tone::Bold, &title(&each.label)));
         let used = each.used_percent.clamp(0.0, 100.0);
-        let filled = ((used / 100.0) * BAR as f64).round() as usize;
-        let bar = format!(
-            "{}{}",
-            "█".repeat(filled),
-            "░".repeat(BAR - filled.min(BAR))
-        );
-        let resets = each.resets_at.as_deref().map(when).unwrap_or_default();
-        lines.push(
-            format!("  {:<width$}  {bar} {used:>5.1}%  {resets}", each.label)
-                .trim_end()
-                .to_string(),
-        );
+        let filled = (((used / 100.0) * BAR as f64).round() as usize).min(BAR);
+        lines.push(format!(
+            "{}{}  {}% used",
+            paint(Tone::Accent, &"█".repeat(filled)),
+            paint(Tone::Dim, &"█".repeat(BAR - filled)),
+            used.round()
+        ));
+        if let Some(reset) = each.resets_at.as_deref().and_then(instant_seconds) {
+            let said = format!("Resets {} ({})", spoken(reset + zone.offset), zone.name);
+            lines.push(paint(Tone::Dim, &said));
+        }
     }
     lines
 }
 
-fn when(instant: &str) -> String {
-    let day = instant.get(..10).unwrap_or(instant);
-    let time = instant.get(11..16).unwrap_or_default();
-    format!("resets {day} {time} UTC").replace("  ", " ")
+fn title(label: &str) -> String {
+    match label {
+        "Week" => "Current week (all models)".to_string(),
+        "Session (5 h)" => "Current session".to_string(),
+        other => other
+            .strip_prefix("Week (")
+            .map_or_else(|| other.to_string(), |rest| format!("Current week ({rest}")),
+    }
 }
 
 pub fn parts(spend: &Spend) -> Vec<String> {
@@ -83,38 +90,42 @@ pub fn parts(spend: &Spend) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parts, plan, summary};
+    use super::{drawn, parts, summary, title};
+    use crate::console::{Tone, Zone};
     use harness::{Spend, Spent};
     use sdk::{Plan, Window};
 
     #[test]
-    fn plan_limits_show_a_bar_the_percent_and_the_reset_or_say_why_they_are_missing() {
-        let week = Window {
-            id: "seven_day_fable".to_string(),
-            label: "Week (Fable)".to_string(),
-            used_percent: 99.1,
+    fn each_plan_window_is_a_title_a_bar_the_share_used_and_the_local_reset() {
+        let window = |label: &str, used_percent: f64| Window {
+            id: String::new(),
+            label: label.to_string(),
+            used_percent,
             resets_at: Some("2026-12-11T01:00:00.382Z".to_string()),
             starts_at: None,
         };
-        let shown = plan(&Ok(Plan {
+        let plan = Plan {
             plan: None,
-            windows: vec![week],
-        }));
-        assert_eq!(shown[0], "Plan limits");
-        assert!(
-            shown[1].starts_with("  Week (Fable)  ████████████████████"),
-            "{}",
-            shown[1]
-        );
-        assert!(
-            shown[1].ends_with(" 99.1%  resets 2026-12-11 01:00 UTC"),
-            "{}",
-            shown[1]
-        );
-        assert_eq!(
-            plan(&Err("kiro does not report plan limits".to_string())),
-            vec!["Plan limits: kiro does not report plan limits"]
-        );
+            windows: vec![window("Week", 81.0), window("Week (Fable)", 99.1)],
+        };
+        let zone = Zone {
+            name: "America/Sao_Paulo".to_string(),
+            offset: -10_800,
+        };
+        let paint = |tone: Tone, text: &str| match tone {
+            Tone::Accent => format!("[{}]", text.chars().count()),
+            Tone::Dim => format!("<{text}>"),
+            Tone::Bold => format!("*{text}*"),
+        };
+        let shown = drawn(&plan, &zone, &paint);
+        let dim = "█".repeat(9);
+        assert_eq!(shown[0], "*Current week (all models)*");
+        assert_eq!(shown[1], format!("[41]<{dim}>  81% used"));
+        assert_eq!(shown[2], "<Resets Dec 10 at 10pm (America/Sao_Paulo)>");
+        assert_eq!(shown[3], "");
+        assert_eq!(shown[4], "*Current week (Fable)*");
+        assert_eq!(shown[5], "[50]<>  99% used");
+        assert_eq!(title("Session (5 h)"), "Current session");
     }
 
     #[test]
