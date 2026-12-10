@@ -1,6 +1,6 @@
 use super::args;
 use super::glob::Glob;
-use super::walk::{looks_binary, walk};
+use super::walk::{looks_binary, readable};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use regex::{Regex, escape};
@@ -17,7 +17,7 @@ impl Tool for Grep {
     }
 
     fn description(&self) -> &'static str {
-        "Search file contents with a regular expression, line by line. Prints path:line:text. Supports . [a-z] [^a-z] \\d \\w \\s (and \\D \\W \\S), \\b, ^ $, * + ? {m,n}, | and ( ); escape other special characters with \\, or pass literal: true for plain text. Skips binary files, .git, target, node_modules and what the .gitignore files ignore. include limits the search to file names like *.java."
+        "Search file contents with a regular expression, line by line. Prints path:line:text. Supports . [a-z] [^a-z] \\d \\w \\s (and \\D \\W \\S), \\b, ^ $, * + ? {m,n}, | and ( ); escape other special characters with \\, or pass literal: true for plain text. Skips binary files, files that usually hold credentials (.env, keys), .git, target, node_modules and what the .gitignore files ignore. include limits the search to file names like *.java."
     }
 
     fn schema(&self) -> Schema {
@@ -63,9 +63,9 @@ impl Tool for Grep {
         };
         let inside = format!("{}/", folder.trim_end_matches('/'));
         let mut found = Vec::new();
-        for entry in walk(ctx.files, ctx.root, &folder, MAX_DEPTH)? {
+        for entry in readable(ctx.files, ctx.root, &folder, MAX_DEPTH)? {
             let relative = entry.path.strip_prefix(&inside).unwrap_or(&entry.path);
-            if entry.folder || include.as_ref().is_some_and(|glob| !glob.matches(relative)) {
+            if include.as_ref().is_some_and(|glob| !glob.matches(relative)) {
                 continue;
             }
             if let Ok(text) = ctx.files.read(&entry.path)
@@ -207,6 +207,21 @@ mod tests {
             .run(&rig.ctx(), &args(r#"{"pattern":"token"}"#))
             .unwrap();
         assert_eq!(out, "/work/Main.java:1:token");
+    }
+
+    #[test]
+    fn files_that_hold_credentials_are_never_searched() {
+        let rig = Rig::new()
+            .with_file("/work/.env", "API_KEY=s3cret\n")
+            .with_file("/work/.env.example", "API_KEY=\n")
+            .with_file("/work/src/app.js", "process.env.API_KEY\n");
+        let out = Grep
+            .run(&rig.ctx(), &args(r#"{"pattern":"API_KEY"}"#))
+            .unwrap();
+        assert_eq!(
+            out,
+            "/work/.env.example:1:API_KEY=\n/work/src/app.js:1:process.env.API_KEY"
+        );
     }
 
     #[test]

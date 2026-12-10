@@ -17,6 +17,8 @@ use secrets::Secrets;
 use workspace::Workspace;
 use worktrees::Worktrees;
 
+pub use secrets::protected;
+
 pub fn all(checkouts: Vec<String>) -> Vec<Box<dyn Guardrail>> {
     vec![
         Box::new(Workspace),

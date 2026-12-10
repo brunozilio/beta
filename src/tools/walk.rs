@@ -1,4 +1,5 @@
 use super::ignore::{self, Ignore};
+use crate::hooks::guardrails::protected;
 use sdk::ports::{Entry, Files};
 
 const SKIPPED: [&str; 4] = [".git", ".beta", "target", "node_modules"];
@@ -43,6 +44,19 @@ fn above(root: &str, folder: &str) -> Vec<String> {
         found.push(current.clone());
     }
     found
+}
+
+pub fn readable(
+    files: &dyn Files,
+    root: &str,
+    folder: &str,
+    depth: usize,
+) -> Result<Vec<Entry>, String> {
+    let entries = walk(files, root, folder, depth)?;
+    let kept = entries.into_iter();
+    Ok(kept
+        .filter(|entry| !entry.folder && !protected(&entry.path))
+        .collect())
 }
 
 pub fn walk(
@@ -116,6 +130,23 @@ mod tests {
             paths("/work/.beta/worktrees/ABC-1")
                 .contains(&"/work/.beta/worktrees/ABC-1/src/main.rs".to_string())
         );
+    }
+
+    #[test]
+    fn the_files_to_read_leave_out_folders_and_files_that_hold_credentials() {
+        let disk = Memory::default();
+        for path in [
+            "/work/src/main.rs",
+            "/work/.env",
+            "/work/.env.sample",
+            "/work/deploy/server.key",
+            "/work/.ssh/config",
+        ] {
+            disk.write(path, "").unwrap();
+        }
+        let found = readable(&disk, "/work", "/work", 9).unwrap();
+        let paths: Vec<String> = found.into_iter().map(|entry| entry.path).collect();
+        assert_eq!(paths, vec!["/work/.env.sample", "/work/src/main.rs"]);
     }
 
     fn paths_under(disk: &Memory, folder: &str) -> Vec<String> {
