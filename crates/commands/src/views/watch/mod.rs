@@ -68,8 +68,13 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         return app.console.notice(&listing(app));
     }
     if !args.is_empty() {
-        return runs::show(app, args);
+        let note = runs::show(app, args)?;
+        if note.is_empty() {
+            return Ok(());
+        }
+        return app.console.brief(&note);
     }
+    let mut note = String::new();
     loop {
         let (all, problems) = shelf(app).all();
         let running = app.remote.sessions();
@@ -83,11 +88,14 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         if all.is_empty() {
             body.push(NONE);
         }
-        match app.console.choose(TITLE, &body, &choices)? {
+        if !note.is_empty() {
+            body.push(&note);
+        }
+        note = match app.console.choose(TITLE, &body, &choices)? {
             Some(at) if at < all.len() => runs::show(app, &all[at].name)?,
             Some(at) if at == all.len() => create::create(app)?,
             _ => return Ok(()),
-        }
+        };
     }
 }
 
