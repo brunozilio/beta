@@ -28,7 +28,7 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Changed::default()),
         Box::new(Long::default()),
         Box::new(Todo::default()),
-        Box::new(Rules),
+        Box::new(Rules::default()),
         Box::new(Verify::default()),
     ]
 }
