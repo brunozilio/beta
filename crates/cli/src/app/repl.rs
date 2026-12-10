@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use ui::terminal::Event;
 
 const MAIL_EVERY: Duration = Duration::from_secs(1);
+const FAILED: &str = "Error";
 const NO_REWIND: &str = "There is nothing to rewind.";
 const REWOUND: &str =
     "Rewound: your last message is back in the box. Files it changed stay as they are.";
@@ -16,7 +17,10 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             let Some(text) = self.next_input()? else {
                 return Ok(());
             };
-            if let Err(message) = commands::handle(&mut self.app, text.trim()) {
+            let done = commands::handle(&mut self.app, text.trim());
+            if let Err(message) =
+                done.or_else(|problem| commands::failed(&self.app, FAILED, &problem))
+            {
                 self.screen.print(&format!("error: {message}"))?;
             }
             self.app
@@ -87,7 +91,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         }
         let woken = self.app.wake();
         self.screen.prompt(&self.hint())?;
-        match woken {
+        match woken.or_else(|problem| commands::failed(&self.app, FAILED, &problem)) {
             Ok(()) => Ok(Some(Instant::now())),
             Err(message) => {
                 self.screen.print(&format!("error: {message}"))?;
@@ -101,7 +105,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             Ok(files) => self.screen.files(files),
             Err(problem) => self
                 .screen
-                .notice(&format!("@ cannot suggest files: {problem}")),
+                .brief(&format!("@ cannot suggest files: {problem}")),
         }
     }
 
@@ -109,9 +113,9 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         match self.app.session.rewind()? {
             Some(text) => {
                 self.screen.set_line(who, &text);
-                self.screen.notice(REWOUND)
+                self.screen.brief(REWOUND)
             }
-            None => self.screen.notice(NO_REWIND),
+            None => self.screen.brief(NO_REWIND),
         }
     }
 }

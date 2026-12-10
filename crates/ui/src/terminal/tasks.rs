@@ -1,4 +1,4 @@
-use super::{Event, FLASH, Terminal};
+use super::{Event, Terminal};
 use crate::board::{self, Act, Background, Board, Job, Pick, View};
 use crate::keys::Key;
 use crate::theme;
@@ -115,7 +115,7 @@ impl<W: Write> Terminal<W> {
 
     fn view(&self) -> View<'_> {
         let rows = self.screen.rows();
-        let notice = self.flash.as_ref().filter(|(_, at)| at.elapsed() < FLASH);
+        let notice = self.flashing();
         View {
             theme: &self.theme,
             columns: self.columns(),
@@ -123,7 +123,7 @@ impl<W: Write> Terminal<W> {
             jobs: &self.tracker.jobs,
             live: &self.live,
             log: &self.tracker.log,
-            notice: notice.map(|(text, _)| text.as_str()),
+            notice,
         }
     }
 

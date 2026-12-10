@@ -32,8 +32,8 @@ impl<'a> App<'a> {
             crate::views::lsp::offer(self)?;
         }
         if let Some(insight) = later.insight {
-            self.console.notice(&format!(
-                "{} · {}  /learn reads more, /learn known if you know it",
+            self.console.brief(&format!(
+                "{} · {} · /learn reads more",
                 insight.tag, insight.learn
             ))?;
         }
@@ -80,7 +80,7 @@ impl<'a> App<'a> {
         self.remote.status(crate::views::remote::status(self));
         worked?;
         match result {
-            Some(Ok(outcome)) if outcome.cancelled => self.console.print(INTERRUPTED),
+            Some(Ok(outcome)) if outcome.cancelled => self.console.brief(INTERRUPTED),
             Some(Ok(_)) | None => Ok(()),
             Some(Err(refusal)) => Err(advice(&refusal)),
         }

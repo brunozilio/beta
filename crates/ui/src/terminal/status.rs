@@ -1,6 +1,7 @@
 use super::{
-    BUSY_FOOTER, FLASH, FRAME_MS, FRAMES, OBSERVER_ICON, OBSERVER_NAME, SHINE_REST, SHINE_STEP_MS,
-    SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS, Terminal, Turn, VERBS, prefix,
+    BUSY_FOOTER, FLASH, FLASH_LONGEST, FLASH_PER_CHAR, FRAME_MS, FRAMES, OBSERVER_ICON,
+    OBSERVER_NAME, SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS,
+    Terminal, Turn, VERBS, prefix,
 };
 use crate::markdown::inline;
 use crate::theme;
@@ -12,9 +13,18 @@ use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
 impl<W: Write> Terminal<W> {
+    pub(super) fn flashing(&self) -> Option<&str> {
+        let (text, at) = self.flash.as_ref()?;
+        let chars = u32::try_from(text.chars().count()).unwrap_or(u32::MAX);
+        let lasts = FLASH.max(FLASH_PER_CHAR.saturating_mul(chars));
+        (at.elapsed() < lasts.min(FLASH_LONGEST)).then_some(text.as_str())
+    }
+
     pub(super) fn scroll_hint(&self) -> String {
-        if let Some((text, _)) = self.flash.as_ref().filter(|(_, at)| at.elapsed() < FLASH) {
-            return self.theme.dim(&format!("  {text}"));
+        if let Some(text) = self.flashing() {
+            let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            let line = theme::clip(&line, self.columns().saturating_sub(3));
+            return self.theme.dim(&format!("  {line}"));
         }
         if self.scroll == 0 {
             return String::new();

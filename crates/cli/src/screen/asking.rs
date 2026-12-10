@@ -44,7 +44,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             _ => Answer::No,
         };
         if who.is_some() && lock(&self.ui).interactive() {
-            self.notice(match answer {
+            self.brief(match answer {
                 Answer::Yes => "Allowed on the phone.",
                 Answer::Always => "Always allowed on the phone.",
                 Answer::No => "Denied on the phone.",
