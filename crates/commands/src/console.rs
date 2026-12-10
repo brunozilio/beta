@@ -36,6 +36,13 @@ pub enum Seen {
 pub enum Tone {
     Dim,
     Bold,
+    Accent,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Zone {
+    pub name: String,
+    pub offset: i64,
 }
 
 pub trait Console {
@@ -90,6 +97,8 @@ pub trait Console {
     ) -> Result<Option<usize>, String>;
 
     fn gauge(&self, meter: &Meter) -> Vec<String>;
+
+    fn zone(&self) -> Zone;
 
     fn menu(&self, entries: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>);
 

@@ -4,6 +4,7 @@ mod background;
 mod console;
 mod panel;
 mod signin;
+mod zone;
 
 pub use background::{Halted, Work};
 pub use console::POLL;

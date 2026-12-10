@@ -1,6 +1,5 @@
 use crate::app::App;
 use crate::console::Meter;
-use crate::slash::CONNECTED;
 use crate::views::usage;
 use std::sync::atomic::Ordering;
 
@@ -11,7 +10,6 @@ pub fn show(app: &App) -> Result<(), String> {
         ("Status".to_string(), overview(app)),
         ("Usage".to_string(), spent(app)),
         ("Context".to_string(), context(app)),
-        ("Providers".to_string(), providers(app)),
     ];
     if app.console.tabs(tabs.clone())? {
         return Ok(());
@@ -21,7 +19,7 @@ pub fn show(app: &App) -> Result<(), String> {
 }
 
 fn spent(app: &App) -> Vec<String> {
-    let mut lines = usage::plan(&app.session.plan_limits());
+    let mut lines = usage::limits(app.console, &app.session.plan_limits());
     lines.push(String::new());
     lines.extend(usage::parts(&app.session.spend()));
     lines
@@ -50,19 +48,6 @@ fn overview(app: &App) -> Vec<String> {
         ),
         format!("settings   {}", session.settings_location()),
     ]
-}
-
-fn providers(app: &App) -> Vec<String> {
-    let line = |each: &harness::Listed| {
-        let mark = if each.connected { CONNECTED } else { "" };
-        format!("{:<12} {} {mark}", each.info.id, each.info.label)
-            .trim_end()
-            .to_string()
-    };
-    let mut lines: Vec<String> = app.session.providers().iter().map(line).collect();
-    lines.push(String::new());
-    lines.push("Connect one with /connect <provider>.".to_string());
-    lines
 }
 
 pub fn context(app: &App) -> Vec<String> {
