@@ -57,15 +57,16 @@ fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_an
 #[test]
 fn connector_offers_the_known_services_and_connects_one_after_the_service_accepts_the_token() {
     let world = World::default();
+    world.disk.set_var("BETA_TEST_TOKEN", "s3cret");
     world.bench.reply(200, "{}");
     world.bench.reply(401, "bad token");
     let inputs = [
         "/tools",
-        "/tools add zephyr PATH",
+        "/tools add zephyr BETA_TEST_TOKEN",
         "/tools add jira",
-        "/tools add figma PATH",
+        "/tools add figma BETA_TEST_TOKEN",
         "/tools",
-        "/tools add jira jira.test PATH",
+        "/tools add jira jira.test BETA_TEST_TOKEN",
     ];
     let results = played(&world, 0, &inputs);
     assert_eq!(
@@ -88,7 +89,7 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
         shown.contains("Not connected yet: jira, confluence, figma, sonarqube, veracode, datadog.")
     );
     let saved = world.disk.read("/home/config.json").unwrap();
-    assert!(saved.contains(r#""token":"PATH""#) && saved.contains("/testcases"));
+    assert!(saved.contains(r#""token":"BETA_TEST_TOKEN""#) && saved.contains("/testcases"));
     assert!(!saved.contains("figma"));
     assert!(results[5].as_ref().unwrap_err().contains("did not accept"));
 }
@@ -112,10 +113,11 @@ fn an_mcp_server_is_named_after_its_address() {
 #[test]
 fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
     let world = World::default();
+    world.disk.set_var("BETA_TEST_TOKEN", "s3cret");
     world.bench.reply(200, "{}");
     let inputs = [
         "/tools add sonarqube",
-        "/tools add sonarqube sonarcloud.io PATH",
+        "/tools add sonarqube sonarcloud.io BETA_TEST_TOKEN",
         "/tools add figma",
     ];
     let results = played(&world, 0, &inputs);

@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn with_no_connector_the_tools_say_how_to_connect_one_and_see_one_added_later() {
         let rig = Rig::new();
-        let none = load(&rig.files, "/home/config.json", &variable).unwrap();
+        let none = load(&rig.files, "/home/config.json", &variable()).unwrap();
         assert!(none.is_empty() && loaded(r#"{"model":"m"}"#).unwrap().is_empty());
         let shared = super::super::Shared::new(none);
         let tools = tools(&shared);
@@ -96,7 +96,7 @@ mod tests {
     fn a_signed_in_service_sends_its_token_renews_it_when_it_ends_and_keeps_the_new_one() {
         let config = r#"{"connectors":[{"name":"docs","kind":"mcp","url":"https://mcp.test/mcp","auth":"grant"}]}"#;
         let rig = Rig::new().with_file("/home/config.json", config);
-        let missing = load(&rig.files, "/home/config.json", &variable).unwrap();
+        let missing = load(&rig.files, "/home/config.json", &variable()).unwrap();
         let tools_without = tools(&super::super::Shared::new(missing));
         let list = args(r#"{"service":"docs"}"#);
         let error = tools_without[0].run(&rig.ctx(), &list).unwrap_err();
@@ -115,7 +115,7 @@ mod tests {
             .http_says(200, READY)
             .http_says(202, "")
             .http_says(200, r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}"#);
-        let services = load(&rig.files, "/home/config.json", &variable).unwrap();
+        let services = load(&rig.files, "/home/config.json", &variable()).unwrap();
         tools(&super::super::Shared::new(services))[0]
             .run(&rig.ctx(), &list)
             .unwrap();

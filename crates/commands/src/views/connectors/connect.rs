@@ -2,17 +2,18 @@ use super::catalog;
 use super::listing::{offered, summary};
 use super::preset::address_title;
 use super::server::addressed;
-use super::{USAGE, save, text, variable};
+use super::{USAGE, save, text};
 use crate::app::App;
 use builtin::tools::connector::grant::{self, Grant};
 use builtin::tools::connector::{self, Service};
 use json::Value;
+use sdk::ports::Environment;
 
 fn entry(
     name: &str,
     url: &str,
     token: &str,
-    variable: &dyn Fn(&str) -> Option<String>,
+    env: &dyn Environment,
 ) -> Result<Vec<(String, Value)>, String> {
     let preset = catalog::find(name);
     let url = match (url, preset) {
@@ -40,7 +41,7 @@ fn entry(
         return Ok(entry.into_iter().map(owned).collect());
     };
     let signed = !preset.scheme.is_empty();
-    if signed || variable(preset.user).is_some_and(|user| !user.is_empty()) {
+    if signed || env.var(preset.user).is_some() {
         entry.push(("user", preset.user));
     }
     let given = [("header", preset.header), ("scheme", preset.scheme)];
@@ -101,16 +102,16 @@ pub fn connect(
         _ => None,
     };
     let url = addressed(asked.as_deref().unwrap_or(url));
-    let mut entry = entry(name, &url, token, &variable)?;
+    let mut entry = entry(name, &url, token, host.env)?;
     if grant.is_some() {
         entry.push(("auth".to_string(), text("grant")));
     }
-    let mut probe = connector::service(&Value::Object(entry.clone()), &variable)?;
+    let mut probe = connector::service(&Value::Object(entry.clone()), host.env)?;
     probe.grant = grant.clone();
     let (said, about) = reached(app, name, &probe)?;
     entry.extend(about.map(|about| ("about".to_string(), text(&about))));
     let entry = Value::Object(entry);
-    let mut service = connector::service(&entry, &variable)?;
+    let mut service = connector::service(&entry, host.env)?;
     service.grant = grant;
     service.store = store.clone();
     grant::keep(host.files, &store, name, service.grant.as_ref())?;

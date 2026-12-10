@@ -1,4 +1,5 @@
 use json::Value;
+use sdk::ports::Environment;
 
 const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 
@@ -14,12 +15,12 @@ fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
         return Ok(Vec::new());
     };
     let fields = found.as_object().ok_or_else(|| {
-        format!("telemetry.{key} in config.json must be an object of texts; fix it")
+        format!("telemetry.{key} in the settings must be an object of texts; fix it")
     })?;
     let text = |(name, value): &(String, Value)| match value.as_str() {
         Some(text) => Ok((name.clone(), text.to_string())),
         None => Err(format!(
-            "telemetry.{key}.{name} in config.json must be a text; fix it"
+            "telemetry.{key}.{name} in the settings must be a text; fix it"
         )),
     };
     fields.iter().map(text).collect()
@@ -27,23 +28,20 @@ fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
 
 fn resolved(
     headers: Vec<(String, String)>,
-    variable: &dyn Fn(&str) -> Option<String>,
+    env: &dyn Environment,
 ) -> Result<Vec<(String, String)>, String> {
     let resolve = |(name, given): (String, String)| match given.strip_prefix('$') {
         None => Ok((name, given)),
-        Some(wanted) => variable(wanted)
-            .filter(|found| !found.is_empty())
-            .map(|found| (name, found))
-            .ok_or_else(|| {
-                format!("the {wanted} variable for telemetry is not set; set it and start again")
-            }),
+        Some(wanted) => env.var(wanted).map(|found| (name, found)).ok_or_else(|| {
+            format!("the {wanted} variable for telemetry is not set; set it and start again")
+        }),
     };
     headers.into_iter().map(resolve).collect()
 }
 
 pub fn settings(
     config: Option<&Value>,
-    variable: &dyn Fn(&str) -> Option<String>,
+    env: &dyn Environment,
 ) -> Result<Option<Telemetry>, String> {
     let Some(entry) = config.and_then(|config| config.get("telemetry")) else {
         return Ok(None);
@@ -61,7 +59,7 @@ pub fn settings(
     }
     Ok(Some(Telemetry {
         endpoint: endpoint.trim_end_matches('/').to_string(),
-        headers: resolved(texts(entry, "headers")?, variable)?,
+        headers: resolved(texts(entry, "headers")?, env)?,
         attributes: texts(entry, "attributes")?,
     }))
 }
@@ -69,20 +67,23 @@ pub fn settings(
 #[cfg(test)]
 mod tests {
     use super::{Telemetry, settings};
+    use testkit::Memory;
 
-    fn variable(name: &str) -> Option<String> {
-        (name == "DD_API_KEY").then(|| "s3cret".to_string())
+    fn variable() -> Memory {
+        let env = Memory::default();
+        env.set_var("DD_API_KEY", "s3cret");
+        env
     }
 
     fn read(text: &str) -> Result<Option<Telemetry>, String> {
-        settings(Some(&json::parse(text).unwrap()), &variable)
+        settings(Some(&json::parse(text).unwrap()), &variable())
     }
 
     #[test]
     fn without_a_telemetry_entry_nothing_is_set_up() {
         assert_eq!(read(r#"{"model":"a:b"}"#), Ok(None));
         assert_eq!(read(r#"{"telemetry":null}"#), Ok(None));
-        assert_eq!(settings(None, &variable), Ok(None));
+        assert_eq!(settings(None, &variable()), Ok(None));
     }
 
     #[test]

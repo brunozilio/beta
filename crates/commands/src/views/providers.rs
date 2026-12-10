@@ -68,7 +68,7 @@ fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
     let (id, key) = args.split_once(' ').unwrap_or((args, ""));
     let variable = variable(id);
     let key = match key {
-        "" => std::env::var(&variable).unwrap_or_default(),
+        "" => app.host.env.var(&variable).unwrap_or_default(),
         "key" => typed_key(app, id, &variable)?,
         _ => {
             return Err(format!(

@@ -74,7 +74,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         files: &world.disk,
         home: "/home".to_string(),
     };
-    let exporter = tracer(&store, &world.collector).unwrap();
+    let exporter = tracer(&store, &world.collector, &world.disk).unwrap();
     let host = Host {
         files: &world.disk,
         store: &store,
@@ -86,6 +86,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         browser: &world.bench,
         callback: &world.bench,
         tracer: exporter.as_ref().map(|each| each as &dyn sdk::Tracer),
+        env: &world.disk,
         platform: Platform {
             os: "macos".to_string(),
             arch: "aarch64".to_string(),

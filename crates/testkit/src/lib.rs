@@ -12,8 +12,8 @@ pub use shelf::Shelf;
 use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
-    Arrival, Browser, Callback, Chunks, Clock, Entry, Files, Head, Headers, Http, Job, Listening,
-    Output, Progress, Random, Reply, Shell,
+    Arrival, Browser, Callback, Chunks, Clock, Entry, Environment, Files, Head, Headers, Http, Job,
+    Listening, Output, Progress, Random, Reply, Shell,
 };
 use sdk::price::{CacheWrite, Dated, Price, Prices, Rates};
 use sdk::provider::Access;
@@ -269,6 +269,7 @@ pub struct Memory {
     outputs: Mutex<VecDeque<Output>>,
     jobs: Mutex<Vec<Job>>,
     endings: Mutex<Vec<(String, i32)>>,
+    variables: Mutex<BTreeMap<String, String>>,
 }
 
 impl Memory {
@@ -280,11 +281,22 @@ impl Memory {
         held(&self.environments).clone()
     }
 
+    pub fn set_var(&self, name: &str, value: &str) {
+        held(&self.variables).insert(name.to_string(), value.to_string());
+    }
+
     pub fn output(&self, status: i32, text: &str) {
         held(&self.outputs).push_back(Output {
             status,
             text: text.to_string(),
         });
+    }
+}
+
+impl Environment for Memory {
+    fn var(&self, name: &str) -> Option<String> {
+        let found = held(&self.variables).get(name).cloned();
+        found.filter(|value| !value.is_empty())
     }
 }
 

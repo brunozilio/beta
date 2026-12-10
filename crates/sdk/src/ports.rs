@@ -114,6 +114,10 @@ pub trait Random: Send + Sync {
     fn uuid(&self) -> String;
 }
 
+pub trait Environment: Send + Sync {
+    fn var(&self, name: &str) -> Option<String>;
+}
+
 pub trait Browser: Send + Sync {
     fn open(&self, url: &str, code: Option<&str>) -> Result<(), String>;
 }
