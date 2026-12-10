@@ -54,6 +54,7 @@ impl Control for Rules<'_> {
 
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
         let args = json::parse(&past.args).unwrap_or(Value::Null);
+        let path = args.get("path").and_then(Value::as_str).map(str::to_string);
         let fields = vec![
             ("tool", string(&past.tool)),
             ("args", args),
@@ -61,6 +62,14 @@ impl Control for Rules<'_> {
             ("result", string(text)),
         ];
         let tool = past.tool.clone();
+        let engine = self.engine;
+
+        let mut watch = engine.watch.borrow_mut();
+        if past.ok {
+            watch.ran(engine.host.files, &engine.host.root, &tool, path.as_deref());
+        }
+        let step = watch.step(&tool).filter(|_| self.main);
+        drop(watch);
         self.engine.gate.borrow_mut().record(past);
         if !self.main {
             return None;
@@ -69,7 +78,11 @@ impl Control for Rules<'_> {
             Said::Blocked(said) | Said::Context(said) => vec![said],
             Said::Quiet => Vec::new(),
         };
-        let notes: Vec<String> = said.into_iter().chain(self.engine.finished()).collect();
+        let notes: Vec<String> = said
+            .into_iter()
+            .chain(self.engine.finished())
+            .chain(step)
+            .collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
     }
 

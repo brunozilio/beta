@@ -47,6 +47,15 @@ A spec da mudança termina no merge: o que permanece vai para a descrição viva
 
 Cada repositório tem um `AGENTS.md` na raiz: o que o serviço é, como rodar os testes, onde fica a automação (JUnit e Cypress), os endereços de DEV e HINT, as convenções e o que nunca fazer. O `beta` carrega o `AGENTS.md` da pasta em que foi aberto no começo de cada sessão, e as skills do fluxo leem o de cada repositório que a tarefa toca. A skill `rules_file` escreve o arquivo a partir do que o repositório mostra, num worktree, deixa como pergunta o que não achou e abre o PR depois que você aprova.
 
+## Lembretes ao agente
+
+O `beta` manda ao modelo, junto das mensagens, quatro lembretes que ele não mostra na tela:
+
+- Na primeira mensagem da conversa: a data, a pasta, o sistema e, se a pasta for um checkout git, o `git status` e os últimos cinco commits.
+- Quando um arquivo que o agente leu ou escreveu muda fora dele, o nome do arquivo, para ele ler de novo antes de editar.
+- Quando o agente já usou a lista de tarefas e passou dez chamadas de ferramenta sem atualizá-la, um pedido para atualizá-la.
+- A cada quarenta mensagens, um pedido para conferir se ainda está no rumo do que foi pedido.
+
 ## Conectores
 
 Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Há dois tipos: um servidor MCP, ou a API REST do serviço.
