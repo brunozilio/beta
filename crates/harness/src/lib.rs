@@ -6,10 +6,12 @@ mod log;
 mod prompt;
 mod saved;
 mod session;
+mod usage;
 
 pub use log::Summary;
 pub use runtime::Outcome;
 pub use session::{Host, Listed, Parts, Session};
+pub use usage::Usage;
 
 #[cfg(test)]
 mod tests;

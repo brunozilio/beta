@@ -331,6 +331,9 @@ pub fn fit(text: &str, columns: usize) -> String {
 pub fn format_tokens(tokens: u64) -> String {
     if tokens < 1000 {
         tokens.to_string()
+    } else if tokens >= 1_000_000 {
+        let millions = format!("{:.1}", tokens as f64 / 1_000_000.0);
+        format!("{}m", millions.trim_end_matches(".0"))
     } else {
         format!("{:.1}k", tokens as f64 / 1000.0)
     }
@@ -351,20 +354,6 @@ pub fn box_text(theme: &Theme, lines: &[&str]) -> String {
     }
     out.push(theme.accent(&format!("╰{}╯", "─".repeat(inner + 2))));
     out.join("\n")
-}
-
-pub fn meter(theme: &Theme, used: u64, total: u64, cells: usize) -> String {
-    let ratio = if total == 0 {
-        0.0
-    } else {
-        used as f64 / total as f64
-    };
-    let filled = ((ratio * cells as f64).round() as usize).min(cells);
-    format!(
-        "{}{}",
-        theme.accent(&"█".repeat(filled)),
-        theme.dim(&"░".repeat(cells - filled))
-    )
 }
 
 fn arg_text(value: &Value) -> String {
@@ -842,6 +831,8 @@ mod tests {
     fn tokens_and_plurals() {
         assert_eq!(format_tokens(999), "999");
         assert_eq!(format_tokens(1500), "1.5k");
+        assert_eq!(format_tokens(1_000_000), "1m");
+        assert_eq!(format_tokens(1_250_000), "1.2m");
         assert_eq!(plural(1, "line"), "1 line");
         assert_eq!(plural(2, "file"), "2 files");
     }
@@ -852,13 +843,6 @@ mod tests {
             box_text(&plain(), &["ab", "c"]),
             "╭────╮\n│ ab │\n│ c  │\n╰────╯"
         );
-    }
-
-    #[test]
-    fn meter_fills_by_ratio() {
-        assert_eq!(meter(&plain(), 1, 2, 4), "██░░");
-        assert_eq!(meter(&plain(), 1, 0, 4), "░░░░");
-        assert_eq!(meter(&plain(), 9, 2, 4), "████");
     }
 
     #[test]

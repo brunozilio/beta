@@ -79,9 +79,7 @@ pub struct Engine<'a> {
 
 impl Engine<'_> {
     fn mode(&self) -> &dyn Mode {
-        let modes = &self.parts.modes;
-        let at = self.mode.load(Ordering::SeqCst) % modes.len().max(1);
-        modes[at].as_ref()
+        self.parts.mode_at(self.mode.load(Ordering::SeqCst))
     }
 
     pub fn work(
@@ -104,13 +102,7 @@ impl Engine<'_> {
             random: host.random,
         };
         let (helper, skill) = (AgentTool { engine: self }, SkillTool { parts: self.parts });
-        let wanted = |tool: &&dyn Tool| {
-            agent
-                .tools()
-                .is_none_or(|names| names.contains(&tool.name()))
-        };
-        let own = self.parts.tools.iter().map(|tool| tool.as_ref());
-        let mut tools: Vec<&dyn Tool> = own.filter(wanted).collect();
+        let mut tools = self.parts.offered(agent);
         if part == Part::Aside {
             tools.clear();
         }
