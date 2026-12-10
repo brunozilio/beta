@@ -3,51 +3,122 @@ use std::time::Instant;
 use super::theme::{self, BRANCH, STAR, Theme};
 
 const SHOWN_STEPS: usize = 3;
+const KEPT_ENTRIES: usize = 400;
+const KEPT_RUNS: usize = 20;
 
-struct Run {
-    label: String,
-    steps: Vec<String>,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Entry {
+    Step(String),
+    Text(String),
+    Result { ok: bool, text: String },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum End {
+    Done,
+    Failed,
+    Stopped,
+}
+
+impl End {
+    pub fn word(self) -> &'static str {
+        match self {
+            End::Done => "Done",
+            End::Failed => "Failed",
+            End::Stopped => "Stopped",
+        }
+    }
+}
+
+pub struct Run {
+    pub serial: usize,
+    pub agent: String,
+    pub label: String,
+    pub prompt: String,
+    pub entries: Vec<Entry>,
+    pub ended: Option<(End, u64)>,
     count: usize,
     tokens: u64,
     started: Instant,
 }
 
 impl Run {
-    fn new(label: &str) -> Run {
+    fn new(serial: usize, agent: &str, label: &str, prompt: &str) -> Run {
         Run {
+            serial,
+            agent: agent.to_string(),
             label: label.to_string(),
-            steps: Vec::new(),
+            prompt: prompt.to_string(),
+            entries: Vec::new(),
+            ended: None,
             count: 0,
             tokens: 0,
             started: Instant::now(),
         }
     }
 
-    fn stats(&self) -> String {
+    pub fn running(&self) -> bool {
+        self.ended.is_none()
+    }
+
+    fn seconds(&self) -> u64 {
+        self.ended
+            .map_or_else(|| self.started.elapsed().as_secs(), |(_, at)| at)
+    }
+
+    pub fn stats(&self) -> String {
         format!(
             "{} · {} tokens · {}s",
             theme::plural(self.count, "tool use"),
             theme::format_tokens(self.tokens),
-            self.started.elapsed().as_secs()
+            self.seconds()
         )
+    }
+
+    fn last_steps(&self) -> Vec<&str> {
+        let steps = self.entries.iter().rev().filter_map(|entry| match entry {
+            Entry::Step(step) => Some(step.as_str()),
+            _ => None,
+        });
+        let mut last: Vec<&str> = steps.take(SHOWN_STEPS).collect();
+        last.reverse();
+        last
+    }
+
+    fn record(&mut self, entry: Entry) {
+        self.entries.push(entry);
+        if self.entries.len() > KEPT_ENTRIES {
+            self.entries.remove(0);
+        }
     }
 }
 
 #[derive(Default)]
 pub struct Live {
     runs: Vec<Run>,
+    made: usize,
 }
 
 impl Live {
-    pub fn start(&mut self, label: &str) {
-        self.runs.push(Run::new(label));
+    pub fn start(&mut self, agent: &str, label: &str, prompt: &str) {
+        self.made += 1;
+        self.runs.push(Run::new(self.made, agent, label, prompt));
+        if self.runs.len() > KEPT_RUNS
+            && let Some(old) = self.runs.iter().position(|run| !run.running())
+        {
+            self.runs.remove(old);
+        }
     }
 
     fn run(&mut self, label: &str) -> &mut Run {
-        let at = match self.runs.iter().position(|run| run.label == label) {
+        let found = self
+            .runs
+            .iter()
+            .rposition(|run| run.running() && run.label == label);
+        let at = match found {
             Some(at) => at,
             None => {
-                self.runs.push(Run::new(label));
+                self.start("", label, "");
                 self.runs.len() - 1
             }
         };
@@ -57,10 +128,21 @@ impl Live {
     pub fn step(&mut self, label: &str, step: &str) {
         let run = self.run(label);
         run.count += 1;
-        run.steps.push(step.to_string());
-        if run.steps.len() > SHOWN_STEPS {
-            run.steps.remove(0);
+        run.record(Entry::Step(step.to_string()));
+    }
+
+    pub fn said(&mut self, label: &str, text: &str) {
+        let run = self.run(label);
+        if let Some(Entry::Text(last)) = run.entries.last_mut() {
+            last.push_str(text);
+            return;
         }
+        run.record(Entry::Text(text.to_string()));
+    }
+
+    pub fn result(&mut self, label: &str, ok: bool, text: &str) {
+        let text = text.to_string();
+        self.run(label).record(Entry::Result { ok, text });
     }
 
     pub fn tokens(&mut self, label: &str, count: u64) {
@@ -68,26 +150,42 @@ impl Live {
         run.tokens = run.tokens.saturating_add(count);
     }
 
-    pub fn finish(&mut self, label: &str) -> Option<String> {
-        if self.runs.is_empty() {
-            return None;
-        }
-        let at = self.runs.iter().position(|run| run.label == label);
-        let run = self.runs.remove(at.unwrap_or(0));
-        Some(format!("Done ({})", run.stats()))
+    pub fn finish(&mut self, label: &str, end: End) -> Option<String> {
+        let running = |run: &Run| run.running();
+        let at = self
+            .runs
+            .iter()
+            .rposition(|run| running(run) && run.label == label)
+            .or_else(|| self.runs.iter().position(running))?;
+        let run = &mut self.runs[at];
+        run.ended = Some((end, run.started.elapsed().as_secs()));
+        Some(format!("{} ({})", end.word(), run.stats()))
     }
 
-    pub fn clear(&mut self) {
-        self.runs.clear();
+    pub fn settle(&mut self) {
+        for run in self.runs.iter_mut().filter(|run| run.running()) {
+            run.ended = Some((End::Stopped, run.started.elapsed().as_secs()));
+        }
+    }
+
+    pub fn runs(&self) -> &[Run] {
+        &self.runs
+    }
+
+    pub fn running(&self) -> usize {
+        self.runs.iter().filter(|run| run.running()).count()
+    }
+
+    pub fn find(&self, serial: usize) -> Option<&Run> {
+        self.runs.iter().find(|run| run.serial == serial)
     }
 
     pub fn height(&self, columns: usize) -> usize {
         let room = step_room(columns);
-        self.runs
-            .iter()
+        self.active()
             .map(|run| {
                 1 + run
-                    .steps
+                    .last_steps()
                     .iter()
                     .map(|s| wrap_step(s, room).len())
                     .sum::<usize>()
@@ -98,16 +196,20 @@ impl Live {
     pub fn lines(&self, theme: &Theme, columns: usize) -> Vec<String> {
         let room = step_room(columns);
         let mut out = Vec::new();
-        for run in &self.runs {
+        for run in self.active() {
             let stats = theme.dim(&format!("· {}", run.stats()));
             let head = format!("{} {} {stats}", theme.accent(STAR), theme.bold(&run.label));
             out.push(theme::fit(&head, columns));
-            for (index, step) in run.steps.iter().enumerate() {
+            for (index, step) in run.last_steps().iter().enumerate() {
                 let lead = if index == 0 { BRANCH } else { " " };
                 out.extend(step_rows(theme, step, lead, room));
             }
         }
         out
+    }
+
+    fn active(&self) -> impl Iterator<Item = &Run> {
+        self.runs.iter().filter(|run| run.running())
     }
 }
 
@@ -144,7 +246,7 @@ mod tests {
     #[test]
     fn steps_keep_the_last_three_and_count_all() {
         let mut live = Live::default();
-        live.start("Explore code");
+        live.start("explore", "Explore code", "look");
         for step in ["a", "b", "c", "d"] {
             live.step("Explore code", step);
         }
@@ -158,7 +260,7 @@ mod tests {
     #[test]
     fn long_steps_wrap_instead_of_being_cut() {
         let mut live = Live::default();
-        live.start("run");
+        live.start("explore", "run", "");
         live.step("run", "bash(aaaa bbbb)");
         let lines = live.lines(&plain(), 16);
         assert_eq!(&lines[1..], ["  ⎿  bash(aaaa", "     bbbb)"]);
@@ -168,19 +270,61 @@ mod tests {
     #[test]
     fn finish_closes_the_run_with_that_label_even_when_another_started_first() {
         let mut live = Live::default();
-        live.start("one");
+        live.start("explore", "one", "");
         live.step("two", "read(x)");
         live.step("two", "grep(y)");
         assert_eq!(
-            live.finish("two"),
+            live.finish("two", End::Done),
             Some("Done (2 tool uses · 0 tokens · 0s)".to_string())
         );
         assert_eq!(
             live.lines(&plain(), 80)[0],
             "✻ one · 0 tool uses · 0 tokens · 0s"
         );
-        live.clear();
-        assert_eq!(live.finish("one"), None);
+        live.settle();
+        assert_eq!(live.finish("one", End::Done), None);
         assert!(live.lines(&plain(), 80).is_empty());
+    }
+
+    #[test]
+    fn a_finished_run_is_kept_with_what_it_said_and_how_it_ended() {
+        let mut live = Live::default();
+        live.start("explore", "Look", "find the proxy");
+        live.said("Look", "Found ");
+        live.said("Look", "it.");
+        live.step("Look", "grep proxy");
+        live.result("Look", true, "src/proxy.rs");
+        assert_eq!(live.running(), 1);
+        live.finish("Look", End::Stopped);
+        assert_eq!(live.running(), 0);
+        let run = live.find(1).expect("kept");
+        assert_eq!(run.ended.map(|(end, _)| end), Some(End::Stopped));
+        assert_eq!(
+            run.entries,
+            [
+                Entry::Text("Found it.".to_string()),
+                Entry::Step("grep proxy".to_string()),
+                Entry::Result {
+                    ok: true,
+                    text: "src/proxy.rs".to_string()
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn a_new_run_with_a_finished_label_starts_apart_and_old_runs_are_dropped_past_the_limit() {
+        let mut live = Live::default();
+        live.start("explore", "Look", "");
+        live.finish("Look", End::Done);
+        live.start("explore", "Look", "");
+        live.step("Look", "read a");
+        assert_eq!(live.runs().len(), 2);
+        assert!(live.runs()[0].entries.is_empty());
+        for _ in 0..KEPT_RUNS {
+            live.start("explore", "More", "");
+        }
+        assert_eq!(live.runs().len(), KEPT_RUNS + 1);
+        assert_eq!(live.runs()[0].serial, 2);
     }
 }

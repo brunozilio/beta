@@ -47,6 +47,15 @@ impl Front for Inner<'_> {
             Show::Usage { output, .. } => {
                 self.tokens.fetch_add(*output, Ordering::SeqCst);
             }
+            Show::Text(text) => self.outer.show(&Show::AgentText {
+                label: self.label,
+                text,
+            }),
+            Show::Result { ok, text, .. } => self.outer.show(&Show::AgentResult {
+                label: self.label,
+                ok: *ok,
+                text,
+            }),
             _ => {}
         }
     }
@@ -60,6 +69,6 @@ impl Front for Inner<'_> {
     }
 
     fn cancelled(&self) -> bool {
-        self.outer.cancelled()
+        self.outer.cancelled() || self.outer.stopped(self.label)
     }
 }

@@ -61,6 +61,7 @@ pub struct Screen {
     answers: Mutex<VecDeque<Answer>>,
     cancelled: AtomicBool,
     cancel_at: AtomicUsize,
+    halted: Mutex<Vec<String>>,
 }
 
 impl Screen {
@@ -98,6 +99,10 @@ impl Screen {
         held(&self.answers).push_back(answer);
     }
 
+    pub fn stop(&self, label: &str) {
+        held(&self.halted).push(label.to_string());
+    }
+
     pub fn cancel_after_shows(&self, count: usize) {
         self.cancel_at.store(count, Ordering::SeqCst);
     }
@@ -112,6 +117,8 @@ impl Front for Screen {
             Show::Result { name, ok, text, .. } => format!("result:{name}:{ok}:{text}"),
             Show::AgentStart { agent, label, .. } => format!("agent:start:{agent}:{label}"),
             Show::AgentStep { step, .. } => format!("agent:step:{step}"),
+            Show::AgentText { text, .. } => format!("agent:text:{text}"),
+            Show::AgentResult { ok, text, .. } => format!("agent:result:{ok}:{text}"),
             Show::AgentDone { ok, text, .. } => format!("agent:done:{ok}:{text}"),
             _ => "other:".to_string(),
         };
@@ -133,6 +140,10 @@ impl Front for Screen {
 
     fn cancelled(&self) -> bool {
         self.cancelled.load(Ordering::SeqCst)
+    }
+
+    fn stopped(&self, label: &str) -> bool {
+        held(&self.halted).iter().any(|each| each == label)
     }
 }
 

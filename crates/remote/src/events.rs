@@ -32,6 +32,7 @@ impl Calls {
             Show::Call { name, .. } | Show::Result { name, .. } if *name == AGENT_TOOL => {
                 return None;
             }
+            Show::AgentText { .. } | Show::AgentResult { .. } => return None,
             Show::Call {
                 name,
                 args,

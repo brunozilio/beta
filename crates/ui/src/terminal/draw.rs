@@ -41,6 +41,7 @@ impl<W: Write> Terminal<W> {
         if self.keys.is_none() {
             return Ok(());
         }
+        self.poll_jobs();
         self.drawn = Instant::now();
         let (columns, rows) = tty::size();
         self.screen.resize(columns, rows);
@@ -90,7 +91,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn cursor(&self) -> Option<(usize, usize)> {
-        if self.dialog.is_some() {
+        if self.dialog.is_some() || self.tracker.open() {
             return None;
         }
         let (lines, at) = self.input();
@@ -136,6 +137,10 @@ impl<W: Write> Terminal<W> {
                 dialog.lines(&self.theme, self.columns())
             };
             overlay(&mut frame, rows, self.revealed(lines));
+            return frame;
+        }
+        if let Some((lines, _)) = self.board_rows() {
+            overlay(&mut frame, rows, lines);
             return frame;
         }
         let mut base = vec![self.scroll_hint()];

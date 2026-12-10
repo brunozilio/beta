@@ -1,8 +1,11 @@
+mod agents;
 mod asking;
+mod background;
 mod console;
 mod panel;
 mod signin;
 
+pub use background::{Halted, Work};
 pub use console::POLL;
 pub use signin::{Announced, Signing, signing};
 
@@ -19,7 +22,6 @@ use ui::terminal::{THINKING, Terminal};
 use ui::theme::{self, BRANCH_INDENT, TodoLine, TodoStatus};
 
 const AGENT_TOOL: &str = "agent";
-const REPORT_HINT: &str = "(click or ctrl+o to read the report)";
 const DIALOG_EDGES: usize = 5;
 const DIALOG_CHROME: usize = 9;
 const DIALOG_MIN_ROWS: usize = 6;
@@ -40,6 +42,7 @@ pub struct Screen<W: Write> {
     queue: Mutex<VecDeque<String>>,
     mode: OnceLock<Arc<AtomicUsize>>,
     pub remote: remote::Link,
+    halted: Halted,
 }
 
 impl<W: Write> Screen<W> {
@@ -52,6 +55,7 @@ impl<W: Write> Screen<W> {
             queue: Mutex::new(VecDeque::new()),
             mode: OnceLock::new(),
             remote: remote::Link::default(),
+            halted: Halted::default(),
         }
     }
 
@@ -133,46 +137,6 @@ impl<W: Write> Screen<W> {
         lock(&self.ui).set_tasks(tasks.iter().map(line).collect());
     }
 
-    fn agent_start(&self, agent: &str, label: &str, args: &Value) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let columns = term.columns();
-        term.agent_start(label)?;
-        term.set_label(label)?;
-        let prompt = args.get("prompt").cloned().unwrap_or(Value::Null);
-        let shown = Value::Object(vec![
-            ("description".to_string(), Value::String(label.to_string())),
-            ("prompt".to_string(), prompt),
-        ]);
-        term.print_call(
-            &agent_key(label),
-            &theme::call_line(&theme, agent, &shown, columns),
-        )
-    }
-
-    fn agent_step(&self, label: &str, step: &str, tokens: u64) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        term.agent_step(label, step)?;
-        term.agent_tokens(label, tokens);
-        Ok(())
-    }
-
-    fn agent_done(&self, label: &str, ok: bool, text: &str) -> Result<(), String> {
-        let mut term = lock(&self.ui);
-        let theme = *term.theme();
-        let mut full = theme::result_full(&theme, text, !ok);
-        let short = match term.agent_done(label) {
-            Some(done) => {
-                full.insert(0, done.clone());
-                vec![done, theme.dim(REPORT_HINT)]
-            }
-            None => theme::result_preview(&theme, text, !ok, term.columns()),
-        };
-        let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
-        term.attach_result(&agent_key(label), &short, &full)?;
-        term.set_label(THINKING)
-    }
-
     fn shown(&self, event: &Show) -> Result<(), String> {
         match event {
             Show::Text(piece) => lock(&self.ui).stream(piece, false),
@@ -198,13 +162,11 @@ impl<W: Write> Screen<W> {
                 self.tasks(tasks);
                 Ok(())
             }
-            Show::AgentStart { agent, label, args } => self.agent_start(agent, label, args),
-            Show::AgentStep {
-                label,
-                step,
-                tokens,
-            } => self.agent_step(label, step, *tokens),
-            Show::AgentDone { label, ok, text } => self.agent_done(label, *ok, text),
+            Show::AgentStart { .. }
+            | Show::AgentStep { .. }
+            | Show::AgentText { .. }
+            | Show::AgentResult { .. }
+            | Show::AgentDone { .. } => self.agent(event),
         }
     }
 
@@ -236,8 +198,8 @@ impl<W: Write + Send> Front for Screen<W> {
     fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::SeqCst) || self.remote.interrupted()
     }
-}
 
-fn agent_key(label: &str) -> String {
-    format!("{AGENT_TOOL}:{label}")
+    fn stopped(&self, label: &str) -> bool {
+        lock(&self.halted).iter().any(|each| each == label)
+    }
 }

@@ -119,6 +119,11 @@ impl<W: Write> Terminal<W> {
         if let Some(event) = self.special_key(&key) {
             return event;
         }
+        if !pointer(&key)
+            && let Some(event) = self.board_key(&key)
+        {
+            return event;
+        }
         if self.scrolled(&key) || self.selected(&key) {
             return None;
         }
@@ -130,4 +135,11 @@ impl<W: Write> Terminal<W> {
             _ => self.prompt_key(key),
         }
     }
+}
+
+fn pointer(key: &Key) -> bool {
+    matches!(
+        key,
+        Key::Press(..) | Key::Drag(..) | Key::Release(..) | Key::WheelUp | Key::WheelDown
+    )
 }

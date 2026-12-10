@@ -600,6 +600,8 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
         vec![
             "start:scout:Look around",
             "step:look",
+            "result:true:seen",
+            "text:all clear",
             "done:true:all clear"
         ]
     );
@@ -607,6 +609,23 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     assert!(inner.contains("\"look\"") && !inner.contains("\"agent\""));
     assert!(!inner.contains("\"send_message\"") && !inner.contains("\"list_agents\""));
     assert!(inner.contains("\"model\":\"m1\""), "{inner}");
+}
+
+#[test]
+fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.screen.stop("Look around");
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+    );
+    world.done();
+    session.send("check", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert!(said.starts_with("stopped text") && !failed, "{said}");
+    assert_eq!(world.bench.requests().len(), 2);
 }
 
 #[test]
@@ -1598,7 +1617,9 @@ fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
             "done:true:done",
             "done:true:done",
             "start:scout:North",
-            "start:scout:South"
+            "start:scout:South",
+            "text:done",
+            "text:done"
         ]
     );
 }

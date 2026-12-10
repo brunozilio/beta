@@ -17,6 +17,7 @@ pub fn standard() -> Prompts {
         masked: conversation::MASKED,
         hidden: conversation::HIDDEN,
         turns: conversation::TURNS,
+        stopped: conversation::STOPPED,
         agents_heading: conversation::AGENTS_HEADING,
         skills_heading: conversation::SKILLS_HEADING,
         shell_ran: conversation::SHELL_RAN,

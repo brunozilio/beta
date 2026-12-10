@@ -11,6 +11,7 @@ pub const PROMPTS: Prompts = Prompts {
     masked: "masked text",
     hidden: "hidden text",
     turns: "turns text",
+    stopped: "stopped text",
     agents_heading: "agents heading text",
     skills_heading: "skills heading text",
     shell_ran: "shell ran text",

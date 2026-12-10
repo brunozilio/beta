@@ -87,6 +87,7 @@ impl<W: Write> Terminal<W> {
                 let found = self.history.older(&self.line.text);
                 self.recall(found)
             }
+            Key::Down if self.line.text.is_empty() && self.open_board() => None,
             Key::Down => {
                 let found = self.history.newer();
                 self.recall(found)

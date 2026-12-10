@@ -37,7 +37,8 @@ impl<W: Write> Terminal<W> {
                 let at = (*row, inside(column));
                 self.selection = Some((anchor, at));
                 let click = anchor.0 == at.0 && anchor.1.abs_diff(at.1) <= CLICK_SLACK;
-                if click && self.dialog.is_none() && self.expand_clicked(*row) {
+                let hit = |term: &mut Self| term.board_clicked(*row) || term.expand_clicked(*row);
+                if click && self.dialog.is_none() && hit(self) {
                     self.selection = None;
                     return true;
                 }

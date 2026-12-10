@@ -57,6 +57,10 @@ impl<W: Write> Terminal<W> {
             (0, false) => self.theme.dim(&format!("  {named}")),
             _ => format!("  {}", self.theme.accent(named)),
         };
+        let left = match self.pill() {
+            Some(pill) => format!("{left}{}", self.theme.dim(&format!(" · {pill}"))),
+            None => left,
+        };
         let right = self.theme.dim(&format!("{}  ", self.hint));
         theme::spread(&left, &right, self.columns().saturating_sub(1))
     }

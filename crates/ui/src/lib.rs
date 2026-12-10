@@ -1,4 +1,5 @@
 pub mod attach;
+pub mod board;
 mod clipboard;
 pub mod complete;
 mod dialog;
@@ -6,7 +7,7 @@ pub mod diffview;
 pub mod editor;
 pub mod gauge;
 pub mod keys;
-mod live;
+pub mod live;
 pub mod markdown;
 pub mod qr;
 pub mod screen;

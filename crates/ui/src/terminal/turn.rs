@@ -1,5 +1,6 @@
 use super::status::pick_verb;
 use super::{Fold, Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn, prefix};
+use crate::live::End;
 use crate::markdown::Markdown;
 use crate::theme;
 use crate::theme::STAR;
@@ -132,7 +133,7 @@ impl<W: Write> Terminal<W> {
 
     pub fn end_turn(&mut self) -> Result<(), String> {
         self.end_stream()?;
-        self.live.clear();
+        self.live.settle();
         self.turn = None;
         self.refresh()
     }
@@ -145,9 +146,17 @@ impl<W: Write> Terminal<W> {
         self.refresh()
     }
 
-    pub fn agent_start(&mut self, label: &str) -> Result<(), String> {
-        self.live.start(label);
+    pub fn agent_start(&mut self, agent: &str, label: &str, prompt: &str) -> Result<(), String> {
+        self.live.start(agent, label, prompt);
         self.refresh()
+    }
+
+    pub fn agent_said(&mut self, label: &str, text: &str) {
+        self.live.said(label, text);
+    }
+
+    pub fn agent_result(&mut self, label: &str, ok: bool, text: &str) {
+        self.live.result(label, ok, text);
     }
 
     pub fn agent_step(&mut self, label: &str, step: &str) -> Result<(), String> {
@@ -160,8 +169,8 @@ impl<W: Write> Terminal<W> {
         self.add_tokens(count);
     }
 
-    pub fn agent_done(&mut self, label: &str) -> Option<String> {
-        self.live.finish(label)
+    pub fn agent_done(&mut self, label: &str, end: End) -> Option<String> {
+        self.live.finish(label, end)
     }
 
     pub fn add_tokens(&mut self, count: u64) {
