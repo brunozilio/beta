@@ -1,15 +1,12 @@
 use crate::ask::{Link, ask};
-use json::Value;
-use sdk::front::Request;
+use crate::batch::results;
+use crate::call::Call;
 use sdk::{
-    Answer, Attempt, Block, Cache, Config, Decision, Intent, Message, Output, Past, Refusal, Role,
-    Show, StopReason, Tool, ToolCtx, ToolSpec, Turn,
+    Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
+    StopReason, Tool, ToolCtx, ToolSpec, Turn,
 };
-use std::cell::RefCell;
+use std::sync::Mutex;
 
-const LONGEST_RESULT: usize = 60_000;
-const CANCELLED: &str = "the person cancelled before this call ran";
-const DECLINED: &str = "the person declined this call; ask what to do instead";
 const OUT_OF_ROOM: &str = "The answer hit the output limit and was cut.";
 
 pub trait Control {
@@ -44,15 +41,9 @@ pub struct Outcome {
     pub cancelled: bool,
 }
 
-struct Call {
-    id: String,
-    name: String,
-    input: Value,
-}
-
 pub fn run(
     job: &Job,
-    config: &RefCell<Config>,
+    config: &Mutex<Config>,
     messages: &mut Vec<Message>,
     control: &mut dyn Control,
 ) -> Result<Outcome, Refusal> {
@@ -80,8 +71,7 @@ pub fn run(
         }
         if !calls.is_empty() {
             control.calling(messages);
-            let results = calls.iter().map(|call| job.result(call, control));
-            messages.push(message(Role::User, results.collect()));
+            messages.push(message(Role::User, results(job, &calls, control)));
             continue;
         }
         if front.cancelled() {
@@ -123,21 +113,6 @@ fn text_of(blocks: &[Block]) -> String {
     said.join("\n")
 }
 
-fn capped(text: String) -> String {
-    if text.len() <= LONGEST_RESULT {
-        return text;
-    }
-    let mut end = LONGEST_RESULT;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    let left = text.len() - end;
-    format!(
-        "{}\n... {left} more bytes were cut; ask for a smaller piece",
-        &text[..end]
-    )
-}
-
 impl Job<'_> {
     fn turn(&self, messages: &[Message]) -> Turn {
         let spec = |tool: &&dyn Tool| ToolSpec {
@@ -159,122 +134,7 @@ impl Job<'_> {
             conversation: self.conversation.to_string(),
         }
     }
-
-    fn result(&self, call: &Call, control: &mut dyn Control) -> Block {
-        let (content, is_error, images) = match self.attempt(call, control) {
-            Ok(output) => (output.text, false, output.images),
-            Err(text) => (text, true, Vec::new()),
-        };
-        Block::ToolResult {
-            id: call.id.clone(),
-            content: capped(content),
-            is_error,
-            images: (!images.is_empty()).then_some(images),
-        }
-    }
-
-    fn attempt(&self, call: &Call, control: &mut dyn Control) -> Result<Output, String> {
-        let front = self.ctx.front;
-        if front.cancelled() {
-            return Err(CANCELLED.to_string());
-        }
-        let name = call.name.as_str();
-        let tool = self.tool(name)?;
-        let valid = tool.schema().validate(&call.input);
-        valid.map_err(|error| format!("the arguments of {name} are invalid: {error}"))?;
-        let files = self.ctx.files;
-        let root = files.real(self.ctx.root);
-        let real = |path: &String| match path.starts_with(['/', '~']) {
-            true => files.real(path),
-            false => files.real(&format!("{root}/{path}")),
-        };
-        let paths: Vec<String> = tool.paths(&call.input).iter().map(real).collect();
-        let preview = tool.preview(self.ctx, &call.input);
-        let read_only = tool.read_only_for(&call.input);
-        let attempt = Attempt {
-            tool: name,
-            args: &call.input,
-            read_only,
-            edits: tool.edits() && !paths.is_empty(),
-            paths: &paths,
-            root: &root,
-        };
-        let preview = preview.as_deref();
-        front.show(&Show::Call {
-            name,
-            args: &call.input,
-            preview,
-        });
-        let outcome = self
-            .permit(&attempt, preview, control)
-            .and_then(|()| tool.run_output(self.ctx, &call.input));
-        let (ok, text) = match &outcome {
-            Ok(output) => (true, output.text.as_str()),
-            Err(text) => (false, text.as_str()),
-        };
-        front.show(&Show::Result {
-            name,
-            ok,
-            text,
-            preview,
-        });
-        let past = Past {
-            tool: name.to_string(),
-            args: call.input.to_json(),
-            ok,
-        };
-        let Some(extra) = control.after(past, text) else {
-            return outcome;
-        };
-        let joined = format!("{text}\n\n{extra}");
-        match outcome {
-            Ok(output) => Ok(Output {
-                text: joined,
-                images: output.images,
-            }),
-            Err(_) => Err(joined),
-        }
-    }
-
-    fn tool(&self, name: &str) -> Result<&dyn Tool, String> {
-        let found = self.tools.iter().find(|tool| tool.name() == name);
-        found.copied().ok_or_else(|| {
-            let known: Vec<&str> = self.tools.iter().map(|tool| tool.name()).collect();
-            format!(
-                "there is no tool named {name}; use one of: {}",
-                known.join(", ")
-            )
-        })
-    }
-
-    fn permit(
-        &self,
-        attempt: &Attempt,
-        preview: Option<&str>,
-        control: &mut dyn Control,
-    ) -> Result<(), String> {
-        match control.judge(attempt) {
-            Decision::Allow => Ok(()),
-            Decision::Deny(reason) => Err(reason),
-            Decision::Ask => {
-                let request = Request {
-                    tool: attempt.tool,
-                    args: attempt.args,
-                    preview,
-                };
-                match self.ctx.front.approve(&request) {
-                    Answer::Yes => Ok(()),
-                    Answer::Always => {
-                        control.always(attempt.tool);
-                        Ok(())
-                    }
-                    Answer::No => Err(DECLINED.to_string()),
-                }
-            }
-        }
-    }
 }
-
 #[cfg(test)]
 mod tests {
     use super::{Control, Job, Outcome, run};
@@ -282,7 +142,7 @@ mod tests {
     use json::Value;
     use json::schema::{Schema, required};
     use sdk::{Answer, Attempt, Block, Cache, Config, Decision, Message, Past, Tool, ToolCtx};
-    use std::cell::RefCell;
+    use std::sync::Mutex;
     use testkit::{Bench, Lines, Memory, Screen, said};
 
     struct Shout;
@@ -383,7 +243,7 @@ mod tests {
         };
         let job = job(&ctx, &tool_ctx, "c1", Cache::Long);
         let mut messages = vec![said("hello")];
-        let outcome = run(&job, &RefCell::new(Config::default()), &mut messages, rules).unwrap();
+        let outcome = run(&job, &Mutex::new(Config::default()), &mut messages, rules).unwrap();
         (outcome, messages)
     }
 
@@ -538,12 +398,5 @@ mod tests {
         assert!(outcome.cancelled);
         assert_eq!(bench.requests().len(), 1);
         assert!(messages.len() <= 3);
-    }
-
-    #[test]
-    fn a_long_result_is_cut_with_a_note() {
-        let long = "é".repeat(40_000);
-        let cut = super::capped(long);
-        assert!(cut.len() < 61_000 && cut.contains("more bytes were cut"));
     }
 }

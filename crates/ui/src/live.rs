@@ -68,11 +68,12 @@ impl Live {
         run.tokens = run.tokens.saturating_add(count);
     }
 
-    pub fn finish(&mut self) -> Option<String> {
+    pub fn finish(&mut self, label: &str) -> Option<String> {
         if self.runs.is_empty() {
             return None;
         }
-        let run = self.runs.remove(0);
+        let at = self.runs.iter().position(|run| run.label == label);
+        let run = self.runs.remove(at.unwrap_or(0));
         Some(format!("Done ({})", run.stats()))
     }
 
@@ -165,21 +166,21 @@ mod tests {
     }
 
     #[test]
-    fn finish_closes_the_oldest_run_with_a_summary() {
+    fn finish_closes_the_run_with_that_label_even_when_another_started_first() {
         let mut live = Live::default();
         live.start("one");
         live.step("two", "read(x)");
-        live.step("one", "grep(y)");
+        live.step("two", "grep(y)");
         assert_eq!(
-            live.finish(),
-            Some("Done (1 tool use · 0 tokens · 0s)".to_string())
+            live.finish("two"),
+            Some("Done (2 tool uses · 0 tokens · 0s)".to_string())
         );
         assert_eq!(
             live.lines(&plain(), 80)[0],
-            "✻ two · 1 tool use · 0 tokens · 0s"
+            "✻ one · 0 tool uses · 0 tokens · 0s"
         );
         live.clear();
-        assert_eq!(live.finish(), None);
+        assert_eq!(live.finish("one"), None);
         assert!(live.lines(&plain(), 80).is_empty());
     }
 }

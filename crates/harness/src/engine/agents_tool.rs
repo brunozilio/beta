@@ -1,6 +1,7 @@
 use super::Engine;
 use json::Value;
 use json::schema::Schema;
+use runtime::held;
 use sdk::{Tool, ToolCtx};
 
 const MINUTE_MS: i64 = 60_000;
@@ -30,9 +31,7 @@ impl Tool for AgentsTool<'_> {
         let engine = self.engine;
         let me = engine.conversation;
         let now = ctx.clock.now_ms();
-        let agents: Vec<String> = engine
-            .threads
-            .borrow()
+        let agents: Vec<String> = held(engine.threads)
             .listed()
             .into_iter()
             .map(|(id, agent, label)| format!("- {id} ({agent}): {label}"))

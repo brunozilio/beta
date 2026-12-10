@@ -6,8 +6,9 @@ use crate::compact;
 use crate::engine::{Engine, Part, user};
 use crate::hooks::{Said, When};
 use runtime::Outcome;
+use runtime::{held, inner};
 use sdk::{Block, Kind, Message, Refusal};
-use std::cell::RefCell;
+use std::sync::Mutex;
 
 const ASIDE: &str = "This is a side question from the person. Answer it directly, in one reply.
 
@@ -65,13 +66,13 @@ impl<'a> Session<'a> {
             hooks: &self.saved.hooks,
             gate: &self.gate,
             mode: &self.mode,
-            config: RefCell::new(config.clone()),
+            config: Mutex::new(config.clone()),
             threads: &self.threads,
-            seen: RefCell::new(Vec::new()),
+            seen: Mutex::new(Vec::new()),
             advisor: self.saved.advisor,
         };
         let done = work(&engine);
-        let renewed = engine.config.into_inner();
+        let renewed = inner(engine.config);
         if renewed != config {
             self.saved.connect(id, renewed);
             self.save()?;
@@ -121,7 +122,7 @@ fn converse(
     ran: &mut Vec<String>,
     room: &Room,
 ) -> Result<Turned, Refusal> {
-    engine.gate.borrow_mut().begin();
+    held(engine.gate).begin();
     let text = match blocks.first() {
         Some(Block::Text(text)) => text.clone(),
         _ => String::new(),

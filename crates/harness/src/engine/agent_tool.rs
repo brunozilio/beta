@@ -1,6 +1,7 @@
 use super::Engine;
 use json::Value;
 use json::schema::{Schema, required};
+use runtime::held;
 use sdk::tool::text;
 use sdk::{Block, Message, Role, Tool, ToolCtx};
 
@@ -49,9 +50,9 @@ impl Tool for AgentTool<'_> {
         let prompt = text(args, "prompt")?;
         let engine = self.engine;
         let agent = engine.helper(name)?;
-        let mut thread = engine.threads.borrow_mut().open(agent.name(), label);
+        let mut thread = held(engine.threads).open(agent.name(), label);
         if agent.inherits() {
-            thread.messages = inherited(&engine.seen.borrow());
+            thread.messages = inherited(&held(&engine.seen));
         }
         engine.talk(ctx.front, thread, prompt, args)
     }

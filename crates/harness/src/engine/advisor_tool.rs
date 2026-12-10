@@ -50,7 +50,7 @@ impl Tool for AdvisorTool<'_> {
     }
 
     fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
-        let seen = self.engine.seen.borrow();
+        let seen = runtime::held(&self.engine.seen);
         if seen.is_empty() {
             return Err("there is no transcript to review yet".to_string());
         }

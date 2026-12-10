@@ -86,7 +86,7 @@ pub struct Form {
     pub body: String,
 }
 
-pub trait Provider {
+pub trait Provider: Send + Sync {
     fn info(&self) -> Info;
 
     fn settings(&self) -> &'static [Setting];

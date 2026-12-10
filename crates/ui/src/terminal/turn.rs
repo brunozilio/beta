@@ -160,8 +160,8 @@ impl<W: Write> Terminal<W> {
         self.add_tokens(count);
     }
 
-    pub fn agent_done(&mut self) -> Option<String> {
-        self.live.finish()
+    pub fn agent_done(&mut self, label: &str) -> Option<String> {
+        self.live.finish(label)
     }
 
     pub fn add_tokens(&mut self, count: u64) {

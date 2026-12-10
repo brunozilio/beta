@@ -4,8 +4,9 @@ mod env;
 pub use env::{Env, classified, encode, header, keyed, model_of, subscription, turn_of};
 
 use sdk::ports::{Chunks, Clock, Head, Http, Random, Reply};
-use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicI64, AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sent {
@@ -16,17 +17,30 @@ pub struct Sent {
 }
 
 #[derive(Default)]
+pub struct Locked<T>(Mutex<T>);
+
+impl<T> Locked<T> {
+    pub fn borrow(&self) -> MutexGuard<'_, T> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn borrow_mut(&self) -> MutexGuard<'_, T> {
+        self.borrow()
+    }
+}
+
+#[derive(Default)]
 pub struct FakeHost {
-    replies: RefCell<VecDeque<(u16, String)>>,
-    visits: RefCell<VecDeque<(String, String)>>,
-    answers: RefCell<Vec<Option<(String, String)>>>,
-    listeners: RefCell<Vec<(u16, String)>>,
-    pub sent: RefCell<Vec<Sent>>,
-    pub opened: RefCell<Vec<(String, Option<String>)>>,
-    pub waits: RefCell<Vec<u64>>,
-    pub answered: RefCell<Vec<String>>,
-    now: Cell<i64>,
-    count: Cell<u32>,
+    replies: Locked<VecDeque<(u16, String)>>,
+    visits: Locked<VecDeque<(String, String)>>,
+    answers: Locked<Vec<Option<(String, String)>>>,
+    listeners: Locked<Vec<(u16, String)>>,
+    pub sent: Locked<Vec<Sent>>,
+    pub opened: Locked<Vec<(String, Option<String>)>>,
+    pub waits: Locked<Vec<u64>>,
+    pub answered: Locked<Vec<String>>,
+    now: AtomicI64,
+    count: AtomicU32,
 }
 
 impl FakeHost {
@@ -45,7 +59,7 @@ impl FakeHost {
     }
 
     pub fn at(self, now_ms: i64) -> Self {
-        self.now.set(now_ms);
+        self.now.store(now_ms, Ordering::SeqCst);
         self
     }
 
@@ -112,7 +126,7 @@ impl Http for FakeHost {
 
 impl Clock for FakeHost {
     fn now_ms(&self) -> i64 {
-        self.now.get()
+        self.now.load(Ordering::SeqCst)
     }
 
     fn sleep(&self, seconds: u64) {
@@ -122,8 +136,8 @@ impl Clock for FakeHost {
 
 impl Random for FakeHost {
     fn token(&self, length: usize) -> String {
-        self.count.set(self.count.get() + 1);
-        format!("r{}x{length}", self.count.get())
+        let count = self.count.fetch_add(1, Ordering::SeqCst) + 1;
+        format!("r{count}x{length}")
     }
 
     fn uuid(&self) -> String {

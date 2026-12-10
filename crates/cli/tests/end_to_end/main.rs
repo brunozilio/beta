@@ -12,9 +12,7 @@ use cli::screen::Screen;
 use harness::{Host, Session};
 use mock::{Mock, Offline};
 use sdk::Platform;
-use std::cell::RefCell;
 use std::io::{self, Write};
-use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -94,7 +92,7 @@ fn with_app<T>(
         root: "/work".to_string(),
         home: "/home".to_string(),
     };
-    let services = Rc::new(RefCell::new(Vec::new()));
+    let services = builtin::tools::connector::Shared::default();
     let mut scripted = parts(&services, &host);
     scripted.providers.push(Box::new(Mock));
     let mut session = Session::open(scripted, &host).unwrap();

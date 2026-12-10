@@ -29,7 +29,7 @@ impl From<String> for Output {
     }
 }
 
-pub trait Tool {
+pub trait Tool: Send + Sync {
     fn name(&self) -> &'static str;
 
     fn description(&self) -> &'static str;

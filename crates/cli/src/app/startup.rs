@@ -4,11 +4,9 @@ use builtin::tools::connector;
 use harness::{Host, Parts, Session};
 use sdk::Platform;
 use sdk::ports::Files;
-use std::cell::RefCell;
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use ui::terminal::Terminal;
 
@@ -81,9 +79,7 @@ pub fn run() -> Result<(), String> {
     browser::configure(Path::new(&host.home));
     let variable = crate::views::connectors::variable;
     let config = format!("{}/config.json", host.home);
-    let services = Rc::new(RefCell::new(connector::load(
-        host.files, &config, &variable,
-    )?));
+    let services = connector::Shared::new(connector::load(host.files, &config, &variable)?);
     let mut parts = parts(&services, &host);
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
