@@ -1,21 +1,13 @@
+mod draw;
+mod input;
+
 use super::keys::Key;
 use super::slider::Slider;
-use super::theme::{self, POINTER, Theme, Tone};
 
-const DIALOG_ROWS: usize = 10;
-const PREVIEW_ROWS: usize = 8;
-const PICK_FOOTER: &str = "enter to select · ↑↓ · 1-9 or letter · esc to cancel";
-const SEARCH_FOOTER: &str = "type to search · enter · ↑↓ · esc to cancel";
-const MULTI_FOOTER: &str = "space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel";
-const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
-const FIELD_FOOTER: &str = "type your answer · ←→ to move · enter to submit · esc to cancel";
-const PANEL_FOOTER: &str = "esc to close";
-const TABS_FOOTER: &str = "←→ or tab to switch";
-const PANEL_CHROME: usize = 3;
-const PANEL_PAGE: usize = 10;
 const OTHER: &str = "Other";
 
 pub type Answer = Option<Option<usize>>;
+
 pub type Tab = (String, Vec<String>);
 
 pub struct Dialog {
@@ -74,42 +66,6 @@ impl Dialog {
         dialog
     }
 
-    fn turn_to(&mut self, step: isize) {
-        let count = self.tabs.len();
-        if count < 2 {
-            return;
-        }
-        self.tab = (self.tab as isize + step).rem_euclid(count as isize) as usize;
-        if let Some((title, body)) = self.tabs.get(self.tab) {
-            self.title = title.clone();
-            self.body = body.clone();
-        }
-        self.scroll = 0;
-    }
-
-    fn heading(&self, theme: &Theme, room: usize) -> Vec<String> {
-        if self.tabs.len() < 2 {
-            return theme::wrap(&self.title, room)
-                .iter()
-                .map(|row| theme.bold(row))
-                .collect();
-        }
-        let names: Vec<String> = self
-            .tabs
-            .iter()
-            .enumerate()
-            .map(|(at, (name, _))| match at == self.tab {
-                true => theme.inverse(&theme.bold(&format!(" {name} "))),
-                false => format!(" {name} "),
-            })
-            .collect();
-        vec![format!(
-            "{}  {}",
-            names.join(" "),
-            theme.dim(&format!("({TABS_FOOTER})"))
-        )]
-    }
-
     pub fn open_ended(mut self, hints: &[&str], multi: bool) -> Dialog {
         self.hints = hints.iter().map(|hint| hint.to_string()).collect();
         if multi {
@@ -126,11 +82,17 @@ impl Dialog {
         dialog
     }
 
-    fn field(&self) -> bool {
+    pub fn searchable(mut self, previews: Vec<Vec<String>>) -> Dialog {
+        self.previews = previews;
+        self.search = Some(String::new());
+        self
+    }
+
+    pub(super) fn field(&self) -> bool {
         self.typed.is_some() && self.choices.len() == 1
     }
 
-    fn on_other(&self) -> bool {
+    pub(super) fn on_other(&self) -> bool {
         self.typed.is_some() && self.selected + 1 == self.choices.len()
     }
 
@@ -160,103 +122,6 @@ impl Dialog {
             .collect();
         out.extend(typed);
         out
-    }
-
-    fn open_key(&mut self, key: &Key) -> Option<Answer> {
-        let typing = self.on_other();
-        match key {
-            Key::Text(text) | Key::Paste(text) if typing => {
-                let (text, at) = (text.replace('\n', " "), self.at(self.caret));
-                self.typed.as_mut()?.insert_str(at, &text);
-                self.caret += text.chars().count();
-                Some(None)
-            }
-            Key::Backspace if typing && self.caret > 0 => {
-                self.caret -= 1;
-                let at = self.at(self.caret);
-                self.typed.as_mut()?.remove(at);
-                Some(None)
-            }
-            Key::Delete if typing && self.caret < self.length() => {
-                let at = self.at(self.caret);
-                self.typed.as_mut()?.remove(at);
-                Some(None)
-            }
-            Key::Backspace | Key::Delete if typing => Some(None),
-            Key::Left | Key::Right | Key::Home | Key::End if typing => {
-                self.caret = match key {
-                    Key::Left => self.caret.saturating_sub(1),
-                    Key::Right => (self.caret + 1).min(self.length()),
-                    Key::Home => 0,
-                    _ => self.length(),
-                };
-                Some(None)
-            }
-            Key::Text(text) if text == " " && self.marked.is_some() => {
-                self.toggle(self.selected);
-                Some(None)
-            }
-            Key::Text(text) => Some(self.shortcut(text).and_then(|index| self.jump(index))),
-            Key::Enter => Some((!self.picked().is_empty()).then_some(Some(self.selected))),
-            _ => None,
-        }
-    }
-
-    fn length(&self) -> usize {
-        self.typed
-            .as_deref()
-            .map_or(0, |typed| typed.chars().count())
-    }
-
-    fn at(&self, caret: usize) -> usize {
-        let typed = self.typed.as_deref().unwrap_or("");
-        let found = typed.char_indices().nth(caret);
-        found.map_or(typed.len(), |(at, _)| at)
-    }
-
-    fn shown(&self, typed: &str) -> String {
-        let at = self.at(self.caret);
-        format!("{}▏{}", &typed[..at], &typed[at..])
-    }
-
-    fn jump(&mut self, index: usize) -> Answer {
-        self.selected = index;
-        if self.on_other() {
-            return None;
-        }
-        if self.marked.is_some() {
-            self.toggle(index);
-            return None;
-        }
-        Some(Some(index))
-    }
-
-    fn toggle(&mut self, index: usize) {
-        if let Some(on) = self
-            .marked
-            .as_mut()
-            .and_then(|marked| marked.get_mut(index))
-        {
-            *on = !*on;
-        }
-    }
-
-    fn shortcut(&self, text: &str) -> Option<usize> {
-        let first = text.chars().next()?;
-        if let Some(digit) = first.to_digit(10) {
-            let digit = digit as usize;
-            return (1..=self.choices.len()).contains(&digit).then(|| digit - 1);
-        }
-        let wanted = first.to_ascii_lowercase();
-        shortcuts(&self.choices)
-            .iter()
-            .position(|key| *key == Some(wanted))
-    }
-
-    pub fn searchable(mut self, previews: Vec<Vec<String>>) -> Dialog {
-        self.previews = previews;
-        self.search = Some(String::new());
-        self
     }
 
     pub fn visible(&self) -> Vec<usize> {
@@ -306,205 +171,6 @@ impl Dialog {
             _ => None,
         }
     }
-
-    fn typed(&mut self, text: &str, visible: &[usize]) -> Answer {
-        if let Some(query) = self.search.as_mut() {
-            query.push_str(text);
-            self.selected = 0;
-            return None;
-        }
-        let first = text.chars().next()?;
-        if let Some(digit) = first.to_digit(10) {
-            let digit = digit as usize;
-            return (1..=visible.len())
-                .contains(&digit)
-                .then(|| Some(visible[digit - 1]));
-        }
-        let keys = shortcuts(&self.choices);
-        let wanted = first.to_ascii_lowercase();
-        keys.iter().position(|key| *key == Some(wanted)).map(Some)
-    }
-
-    pub fn lines(&self, theme: &Theme, columns: usize) -> Vec<String> {
-        if let Some(slider) = &self.slider {
-            return slider.lines(theme, columns);
-        }
-        let room = columns.saturating_sub(5).max(1);
-        let mut inner: Vec<String> = theme::wrap(&self.title, room)
-            .iter()
-            .map(|row| theme.bold(row))
-            .collect();
-        if self.panel {
-            return self.panel_lines(theme, columns, usize::MAX);
-        }
-        inner.extend(self.body.iter().cloned());
-        if let Some(query) = &self.search {
-            inner.push(format!("{} {query}▏", theme.dim("Search:")));
-        }
-        inner.push(String::new());
-        inner.extend(self.rows(theme, columns));
-        inner.extend(self.preview(theme, columns));
-        let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
-        let footer = if self.search.is_some() {
-            SEARCH_FOOTER
-        } else if self.field() {
-            FIELD_FOOTER
-        } else if self.on_other() {
-            TYPE_FOOTER
-        } else if self.marked.is_some() {
-            MULTI_FOOTER
-        } else {
-            PICK_FOOTER
-        };
-        let footer = theme::clip(footer, columns.saturating_sub(4));
-        lines.push(theme.dim(&format!("  {footer}")));
-        lines
-    }
-
-    pub fn panel_lines(&self, theme: &Theme, columns: usize, rows: usize) -> Vec<String> {
-        let room = columns.saturating_sub(5).max(1);
-        let mut inner = self.heading(theme, room);
-        inner.push(String::new());
-        let height = rows.saturating_sub(inner.len() + PANEL_CHROME).max(1);
-        let top = self.scroll.min(self.body.len().saturating_sub(height));
-        inner.extend(self.body.iter().skip(top).take(height).cloned());
-        let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
-        let footer = if self.body.len() > height {
-            let last = (top + height).min(self.body.len());
-            format!(
-                "{}–{last} of {} · ↑↓ to scroll · {PANEL_FOOTER}",
-                top + 1,
-                self.body.len()
-            )
-        } else {
-            PANEL_FOOTER.to_string()
-        };
-        let footer = theme::clip(&footer, columns.saturating_sub(4));
-        lines.push(theme.dim(&format!("  {footer}")));
-        lines
-    }
-
-    fn scroll_panel(&mut self, key: &Key) -> Answer {
-        let last = self.body.len().saturating_sub(1);
-        self.scroll = match key {
-            Key::Up | Key::WheelUp => self.scroll.saturating_sub(1),
-            Key::Down | Key::WheelDown => (self.scroll + 1).min(last),
-            Key::PageUp => self.scroll.saturating_sub(PANEL_PAGE),
-            Key::PageDown => (self.scroll + PANEL_PAGE).min(last),
-            Key::Home => 0,
-            Key::End => last,
-            Key::Right | Key::Tab => {
-                self.turn_to(1);
-                return None;
-            }
-            Key::Left | Key::BackTab => {
-                self.turn_to(-1);
-                return None;
-            }
-            Key::Escape | Key::Enter | Key::Interrupt | Key::Eof => return Some(None),
-            _ => self.scroll,
-        };
-        None
-    }
-
-    fn rows(&self, theme: &Theme, columns: usize) -> Vec<String> {
-        let visible = self.visible();
-        if visible.is_empty() {
-            return vec![theme.dim("  No matches")];
-        }
-        let keys = if self.search.is_some() {
-            vec![None; self.choices.len()]
-        } else {
-            shortcuts(&self.choices)
-        };
-        theme::window_around(visible.len(), self.selected, DIALOG_ROWS)
-            .flat_map(|row| self.row(theme, columns, row, visible[row], keys[visible[row]]))
-            .collect()
-    }
-
-    fn row(
-        &self,
-        theme: &Theme,
-        columns: usize,
-        row: usize,
-        index: usize,
-        key: Option<char>,
-    ) -> Vec<String> {
-        let selected = row == self.selected;
-        let key = key.filter(|_| !(selected && self.on_other()));
-        let key = key.map_or(String::new(), |key| format!(" ({key})"));
-        let label = match self.field() {
-            true => self.label(index, selected),
-            false => format!(
-                "{}. {}{}",
-                row + 1,
-                self.mark(index),
-                self.label(index, selected)
-            ),
-        };
-        let room = columns.saturating_sub(9);
-        let text = theme::fit(&label, room.saturating_sub(key.len()));
-        let line = if selected {
-            let key = theme.dim(&key);
-            format!("{}{key}", theme.accent(&format!("{POINTER} {text}")))
-        } else {
-            format!("  {text}{}", theme.dim(&key))
-        };
-        let hint = self.hints.get(index).filter(|hint| !hint.is_empty());
-        let mut lines = vec![line];
-        lines.extend(hint.map(|hint| {
-            let hint = theme::fit(hint, columns.saturating_sub(12));
-            theme.dim(&format!("     {hint}"))
-        }));
-        lines
-    }
-
-    fn mark(&self, index: usize) -> &'static str {
-        match self.marked.as_ref().and_then(|marked| marked.get(index)) {
-            Some(true) => "[x] ",
-            Some(false) => "[ ] ",
-            None => "",
-        }
-    }
-
-    fn label(&self, index: usize, selected: bool) -> String {
-        match self.typed.as_deref() {
-            Some("") if index + 1 == self.choices.len() && !selected => {
-                format!("{OTHER} (type your answer)")
-            }
-            Some(typed) if self.secret => {
-                let hidden = "•".repeat(typed.chars().count());
-                let at = "•".len() * self.caret.min(self.length());
-                format!("{}▏{}", &hidden[..at], &hidden[at..])
-            }
-            Some(typed) if self.field() => self.shown(typed),
-            Some(typed) if index + 1 == self.choices.len() && selected => {
-                format!("{OTHER}: {}", self.shown(typed))
-            }
-            Some(typed) if index + 1 == self.choices.len() => format!("{OTHER}: {typed}"),
-            _ => self.choices[index].clone(),
-        }
-    }
-
-    fn preview(&self, theme: &Theme, columns: usize) -> Vec<String> {
-        let visible = self.visible();
-        let Some(lines) = visible
-            .get(self.selected)
-            .and_then(|&index| self.previews.get(index))
-            .filter(|lines| !lines.is_empty())
-        else {
-            return Vec::new();
-        };
-        let rule = "─".repeat(columns.saturating_sub(8));
-        let mut out = vec![String::new(), theme.dim(&rule)];
-        out.extend(
-            lines
-                .iter()
-                .take(PREVIEW_ROWS)
-                .map(|line| theme.dim(&theme::fit(line, columns.saturating_sub(9)))),
-        );
-        out
-    }
 }
 
 pub fn shortcuts(choices: &[String]) -> Vec<Option<char>> {
@@ -529,7 +195,7 @@ pub fn shortcuts(choices: &[String]) -> Vec<Option<char>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::Level;
+    use crate::theme::{Level, Theme};
 
     fn text(value: &str) -> Key {
         Key::Text(value.into())
