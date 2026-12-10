@@ -173,6 +173,22 @@ Em `~/.beta/config.json`, cada hook roda um comando ou um agente num evento (`pr
 
 O comando recebe na variável `BETA_HOOK_EVENT` o caminho de um JSON com o evento (`event`, `tool`, `args`, `result`, `prompt` ou `answer`). Um comando que sai com erro bloqueia (a saída vira o motivo); um agente bloqueia quando responde começando com `BLOCK`. Os hooks ficam só no arquivo do usuário, nunca no repositório, para um projeto clonado não executar comandos por conta própria.
 
+## Navegação de código (LSP)
+
+Com um servidor de linguagem configurado, o agente ganha a ferramenta `code_nav`, que pergunta ao servidor em vez de procurar texto: onde um símbolo é definido (`definition`), quem o usa (`references`), os símbolos de um arquivo ou do workspace (`symbols`), o tipo e a documentação (`hover`) e os erros de compilação de um arquivo (`diagnostics`). A resposta é curta: `caminho:linha:coluna` e a linha do código, com um limite e um aviso do que ficou de fora. Os servidores ficam só no `~/.beta/config.json`, nunca no repositório:
+
+```json
+{
+  "lsp": {
+    "java": { "command": "jdtls", "args": ["-data", "/tmp/jdtls-workspace"], "extensions": [".java"] },
+    "python": { "command": "pyright-langserver", "args": ["--stdio"], "extensions": [".py"] },
+    "typescript": { "command": "typescript-language-server", "args": ["--stdio"], "extensions": [".ts", ".tsx", ".js", ".jsx"], "timeout_ms": 30000 }
+  }
+}
+```
+
+Sem `lsp`, a ferramenta não aparece. Cada servidor sobe na primeira pergunta sobre um arquivo da sua linguagem e fica de pé até a sessão acabar, com o índice quente; `timeout_ms` (padrão 60000) é a espera por resposta. O servidor recebe o mesmo ambiente limpo dos comandos: uma variável de que ele precise e que não passa por padrão entra em `environment`. Enquanto um servidor roda, cada `edit_file` ou `write_file` num arquivo dele volta com os erros que o servidor achou, para o agente corrigir na mesma rodada.
+
 ## Estrutura
 
 | Onde | O que é |
