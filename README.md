@@ -60,12 +60,15 @@ Cada repositório tem um `AGENTS.md` na raiz: o que o serviço é, como rodar os
 
 ## Lembretes ao agente
 
-O `beta` manda ao modelo, junto das mensagens, quatro lembretes que ele não mostra na tela:
+O `beta` manda ao modelo, junto das mensagens, cinco lembretes que ele não mostra na tela:
 
 - Na primeira mensagem da conversa: a data, a pasta, o sistema e, se a pasta for um checkout git, o `git status` e os últimos cinco commits.
 - Quando um arquivo que o agente leu ou escreveu muda fora dele, o nome do arquivo, para ele ler de novo antes de editar.
 - Quando o agente já usou a lista de tarefas e passou dez chamadas de ferramenta sem atualizá-la, um pedido para atualizá-la.
 - A cada quarenta mensagens, um pedido para conferir se ainda está no rumo do que foi pedido.
+- Quando o agente alterou arquivos e não rodou nenhum comando depois da última alteração, a resposta final volta uma vez por mensagem, pedindo que rode o build ou os testes, ou diga por que não pode.
+
+O agente também tem limites por mensagem: para de chamar ferramentas depois de cinco falhas seguidas, de 50 chamadas, ou quando alterna duas vezes entre as mesmas duas chamadas, e a mensagem termina com um aviso depois de 100 voltas ao modelo.
 
 ## Conectores
 

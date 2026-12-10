@@ -6,6 +6,7 @@ mod rules;
 #[cfg(test)]
 mod testing;
 mod todo;
+mod verify;
 
 use background::Background;
 use context::Context;
@@ -15,6 +16,7 @@ use rules::Rules;
 use sdk::{Platform, Reminder};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use todo::Todo;
+use verify::Verify;
 
 pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
     vec![
@@ -27,6 +29,7 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Long::default()),
         Box::new(Todo::default()),
         Box::new(Rules),
+        Box::new(Verify::default()),
     ]
 }
 
