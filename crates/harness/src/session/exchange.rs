@@ -42,6 +42,7 @@ impl<'a> Session<'a> {
             conversation: &self.id,
             hooks: &self.saved.hooks,
             gate: &self.gate,
+            announced: &self.announced,
             mode: &self.mode,
             config: RefCell::new(config.clone()),
         };
@@ -114,6 +115,7 @@ fn converse(
         Said::Quiet => {}
     }
     blocks.extend(ran.drain(..).map(Block::Reminder));
+    blocks.extend(engine.finished().into_iter().map(Block::Reminder));
     let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
     messages.push(user(blocks));
     let mut result = engine.reply(messages, Part::Main);

@@ -258,6 +258,7 @@ pub struct Memory {
     commands: Mutex<Vec<String>>,
     outputs: Mutex<VecDeque<Output>>,
     jobs: Mutex<Vec<Job>>,
+    endings: Mutex<Vec<(String, i32)>>,
 }
 
 impl Memory {
@@ -320,6 +321,17 @@ impl Files for Memory {
 }
 
 impl Memory {
+    pub fn end(&self, id: &str, status: i32) {
+        let mut jobs = held(&self.jobs);
+        for job in jobs.iter_mut().filter(|job| job.id == id) {
+            job.exit = Some(status);
+        }
+    }
+
+    pub fn end_when_a_command_runs(&self, id: &str, status: i32) {
+        held(&self.endings).push((id.to_string(), status));
+    }
+
     fn job(&self, id: &str, stop: bool) -> Result<Progress, String> {
         let mut jobs = held(&self.jobs);
         let job = jobs
@@ -340,6 +352,10 @@ impl Memory {
 impl Shell for Memory {
     fn run(&self, command: &str, _folder: &str, _timeout_ms: u64) -> Result<Output, String> {
         held(&self.commands).push(command.to_string());
+        let endings = std::mem::take(&mut *held(&self.endings));
+        for (id, status) in endings {
+            self.end(&id, status);
+        }
         let scripted = held(&self.outputs).pop_front();
         Ok(scripted.unwrap_or(Output {
             status: 0,

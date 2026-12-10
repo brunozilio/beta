@@ -1,4 +1,5 @@
 use super::Engine;
+use super::background::{UNVERIFIED_SERVER, unverified};
 use crate::codec::string;
 use crate::hooks::{self, Said, When};
 use json::Value;
@@ -12,6 +13,7 @@ pub struct Rules<'a> {
     main: bool,
     read_only: bool,
     stopped: bool,
+    reminded: bool,
 }
 
 impl<'a> Rules<'a> {
@@ -21,6 +23,7 @@ impl<'a> Rules<'a> {
             main,
             read_only,
             stopped: false,
+            reminded: false,
         }
     }
 }
@@ -62,14 +65,23 @@ impl Control for Rules<'_> {
         if !self.main {
             return None;
         }
-        match hooks::run(self.engine, When::AfterTool, Some(&tool), fields) {
-            Said::Blocked(said) | Said::Context(said) => Some(said),
-            Said::Quiet => None,
-        }
+        let said = match hooks::run(self.engine, When::AfterTool, Some(&tool), fields) {
+            Said::Blocked(said) | Said::Context(said) => vec![said],
+            Said::Quiet => Vec::new(),
+        };
+        let notes: Vec<String> = said.into_iter().chain(self.engine.finished()).collect();
+        (!notes.is_empty()).then(|| notes.join("\n\n"))
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {
-        if !self.main || self.stopped {
+        if !self.main {
+            return None;
+        }
+        if !self.reminded && unverified(self.engine.host.shell, text) {
+            self.reminded = true;
+            return Some(UNVERIFIED_SERVER.to_string());
+        }
+        if self.stopped {
             return None;
         }
         match hooks::run(

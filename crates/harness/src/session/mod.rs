@@ -53,6 +53,7 @@ pub struct Session<'a> {
     id: String,
     used: u64,
     ran: Vec<String>,
+    announced: RefCell<Vec<String>>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -86,6 +87,7 @@ impl<'a> Session<'a> {
             id: String::new(),
             used: 0,
             ran: Vec::new(),
+            announced: RefCell::new(Vec::new()),
         };
         session.clear();
         Ok(session)
