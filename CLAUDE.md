@@ -73,7 +73,7 @@ Extension points, each one file implementing one trait plus one line in the regi
 | Slash command | `commands::Command` | `src/commands/`, listed in `registry.rs` |
 | AI provider | `sdk::Provider` | `crates/llm/src/<provider>/` |
 
-The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration.
+The task flow is the skills `task`, `spec`, `scenarios`, `implement`, `automate`, `review`, `deliver`, `cross_specs`, `release` and `validate`, with the reviewer agents `spec_reviewer`, `quality_reviewer` and `security_reviewer`. A skill names tools, files and gates, never a product: which tracker or test manager is behind a connector is the person's configuration. `implement` proves its work with `run_and_check`, which runs the tests and then the change itself where a person or a program meets it, tries one thing around it and ends with PASS, FAIL, BLOCKED or SKIP; `quality_reviewer` also looks at wasted work and at fixes that patch a symptom instead of the cause.
 
 A guardrail is `sdk::Guardrail` in `crates/guardrails/src/`, listed in `standard()`. A scripted test scenario is an entry in `SCENARIOS` in `src/mock/scenarios.rs`.
 

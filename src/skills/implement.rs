@@ -6,7 +6,7 @@ const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the c
 2. Work only inside the worktree, on its branch, which is named exactly after the task id. Run every command with bash and `folder` set to the worktree. The main checkout is never edited and you never commit on the integration branch.
 3. Follow the patterns already in the code. Read a neighbour of every file you create.
 4. Write the tests with the code: unit tests for the logic and an integration test for each contract in the spec. Every acceptance criterion needs a test that fails without the change.
-5. Run the project's checks with bash and read the whole output. No criterion is done without the command you ran and what it printed.
+5. Load the run_and_check skill and follow it: run the project's checks and the change itself, and read the whole output. No criterion is done without the command you ran and what it printed.
 6. When the change alters what a service does, update its living description `specs/<service>.md` on the same branch.
 7. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code.
 8. Commit in small Conventional Commits. Do not push and do not open the pull request: review comes first.

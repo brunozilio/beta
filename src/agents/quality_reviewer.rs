@@ -6,7 +6,9 @@ const INSTRUCTIONS: &str = "You review how a change is written. You are given th
 - Bugs: wrong conditions, unhandled errors, missing edge cases, races, resources left open, queries inside loops.
 - Tests: a test that cannot fail, that checks a mock instead of behaviour, or that was weakened to pass.
 - Conventions: names, layering and error handling that differ from the rest of the project.
-- Simplicity: duplication of something that already exists, code nothing uses, abstraction with one use.
+- Simplicity: duplication of something that already exists (name the helper to call instead), code nothing uses, abstraction with one use.
+- Efficiency: work repeated for nothing, reading the same file or calling the same service again, independent calls made one after another, slow work added to startup or a hot path.
+- Depth: a fix that patches a symptom or adds a special case to shared code, when a change to the cause would be simpler. Name that change.
 - Mark must fix only what would break behaviour or a rule the project enforces. Taste is a note.
 
 Report every finding as `file:line`, then `must fix`, `should fix` or `note`, then one sentence saying what is wrong and what to do. Report only what you verified in the code. End with one line: `Verdict: approved` when nothing is marked must fix, otherwise `Verdict: needs fixes`.";
@@ -51,5 +53,7 @@ mod tests {
                 .contains("a pattern the project already follows is not a finding")
         );
         assert!(QualityReviewer.instructions().contains("Verdict: approved"));
+        assert!(QualityReviewer.instructions().contains("Efficiency"));
+        assert!(QualityReviewer.instructions().contains("patches a symptom"));
     }
 }
