@@ -1,7 +1,7 @@
 use super::Copilot;
 use crate::jv::{Jv, Jx};
 use crate::obj;
-use crate::support::{bearer, nearest, pair};
+use crate::support::{EFFORTS, bearer, effort_index, nearest, pair};
 use crate::wires::messages::cache_marks;
 use crate::wires::responses::cache_key;
 use crate::wires::{Hooks, Wire};
@@ -9,8 +9,6 @@ use json::Value;
 use sdk::{Capabilities, Config, Ctx, Model, Provider, Turn};
 
 const BUDGET_FLOOR: u64 = 1024;
-const ORDER: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
-
 fn wire_of(model: Option<&Model>) -> Wire {
     let endpoints = model
         .and_then(|found| found.capabilities.as_ref())
@@ -27,8 +25,7 @@ fn wire_of(model: Option<&Model>) -> Wire {
 
 fn level(levels: &[String], effort: &str) -> String {
     if levels.is_empty() {
-        let asked = ORDER.iter().position(|known| *known == effort).unwrap_or(1);
-        return ORDER[asked.min(2)].to_string();
+        return EFFORTS[effort_index(effort).unwrap_or(1).min(2)].to_string();
     }
     nearest(levels, effort)
 }
