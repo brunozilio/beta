@@ -1,10 +1,11 @@
+mod catalog;
 mod connect;
 mod listing;
 mod preset;
 pub mod server;
+mod signin;
 
 use crate::app::App;
-use crate::catalog;
 use builtin::tools::connector::Service;
 use builtin::tools::grant;
 use json::Value;

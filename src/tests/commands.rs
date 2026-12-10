@@ -1,0 +1,195 @@
+use super::{World, all_ok, played, with_app};
+use crate::commands::handle;
+use sdk::ports::Files;
+
+#[test]
+fn commands_answer_and_wrong_input_says_what_to_type() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/status",
+            "/skills",
+            "/context",
+            "/effort high",
+            "/connect",
+            "/clear",
+            "/effort ultra",
+            "/nope",
+            "/model nobody:x",
+            "/status",
+        ],
+    );
+    all_ok(&results[..6]);
+    assert!(
+        results[6]
+            .as_ref()
+            .unwrap_err()
+            .contains("low, medium, high, xhigh, max")
+    );
+    assert!(results[7].as_ref().unwrap_err().contains("Type /"));
+    assert!(results[8].as_ref().unwrap_err().contains("use one of"));
+    all_ok(&results[9..]);
+    let shown = world.sink.text();
+    for expected in [
+        "/commit",
+        "mock:demo",
+        "effort     medium",
+        "copilot",
+        "Effort set to high",
+        "Context usage",
+        "System prompt:",
+        "Free space:",
+    ] {
+        assert!(shown.contains(expected), "{expected}: {shown}");
+    }
+}
+
+#[test]
+fn effort_without_a_level_keeps_the_current_one_when_nothing_is_picked() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/effort xhigh", "/effort"]));
+    assert!(world.sink.text().contains("Effort set to xhigh"));
+    assert!(
+        world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("xhigh")
+    );
+}
+
+#[test]
+fn a_skill_typed_as_a_command_reaches_the_model_with_its_instructions() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/commit"]));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains("mock"));
+    let sessions = world.disk.list("/home/sessions").unwrap();
+    let log = world.disk.read(&sessions[0].path).unwrap();
+    assert!(log.contains("\"type\":\"reminder\"") && log.contains("Conventional Commit"));
+}
+
+#[test]
+fn a_side_question_is_answered_and_not_saved() {
+    let world = World::default();
+    let results = played(&world, 0, &["/btw what is this?", "/btw"]);
+    assert_eq!(results[0], Ok(()));
+    assert!(results[1].is_err());
+    assert!(
+        world
+            .sink
+            .text()
+            .contains("A side answer from the mock model")
+    );
+    let saved = world.disk.list("/home/sessions").unwrap_or_default();
+    assert!(saved.is_empty());
+}
+
+#[test]
+fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connected_marked() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/connect"]));
+    let shown = world.sink.text();
+    let starts = |name: &str| {
+        shown
+            .lines()
+            .any(|line| line.trim_start().starts_with(name))
+    };
+    assert!(shown.contains("Connect one with /connect <provider>."));
+    assert!(starts("kiro "), "{shown}");
+    assert!(!shown.contains("copilot ✓"), "{shown}");
+}
+
+#[test]
+fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
+    let world = World::default();
+    let results = played(&world, 0, &["/connect grok sk-typed", "/connect grok key"]);
+    let refused = results[0].as_ref().unwrap_err();
+    assert!(refused.contains("/connect grok key") && refused.contains("GROK_API_KEY"));
+    assert!(
+        results[1]
+            .as_ref()
+            .unwrap_err()
+            .contains("no key was given")
+    );
+    assert!(
+        !world
+            .disk
+            .read("/home/config.json")
+            .unwrap()
+            .contains("sk-typed")
+    );
+}
+
+#[test]
+fn setting_commands_stay_out_of_the_conversation_and_the_rest_are_shown() {
+    for input in [
+        "/connect",
+        "/connect kiro",
+        "/connect kiro off",
+        "/model x",
+        "/effort low",
+    ] {
+        assert!(crate::commands::quiet(input), "{input}");
+    }
+    for input in ["/context", "/status", "hello /model", "/models", "/login"] {
+        assert!(!crate::commands::quiet(input), "{input}");
+    }
+}
+
+#[test]
+fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_do() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &["/compact", "hello", "hello again", "/compact the names"],
+    );
+    all_ok(&results);
+    let shown = world.sink.text();
+    assert!(shown.contains("nothing to compact"), "{shown}");
+    assert!(
+        shown.contains("older conversation was summarized"),
+        "{shown}"
+    );
+    let sessions = world.disk.list("/home/sessions").unwrap();
+    let log = world.disk.read(&sessions[0].path).unwrap();
+    assert!(
+        log.lines()
+            .next()
+            .unwrap()
+            .contains("summarized to save context"),
+        "{log}"
+    );
+    assert_eq!(log.lines().count(), 2, "{log}");
+}
+
+#[test]
+fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
+    let world = World::default();
+    let results = played(&world, 0, &["/connect mock off", "/connect kiro off"]);
+    assert_eq!(results[0], Ok(()));
+    assert!(
+        results[1]
+            .as_ref()
+            .unwrap_err()
+            .contains("kiro is not connected")
+    );
+    assert!(world.sink.text().contains("Disconnected mock."));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(!saved.contains("\"mock\""), "{saved}");
+}
+
+#[test]
+fn exit_ends_the_session_and_nothing_else_asks_to_leave() {
+    let world = World::default();
+    let left = with_app(&world, 0, true, |app| {
+        handle(app, "/status").unwrap();
+        let before = app.leaving;
+        handle(app, "/exit").unwrap();
+        (before, app.leaving)
+    });
+    assert_eq!(left, (false, true));
+}

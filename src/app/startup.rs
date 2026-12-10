@@ -84,7 +84,7 @@ pub fn run() -> Result<(), String> {
         home,
     };
     browser::configure(Path::new(&host.home));
-    let variable = crate::connectors::variable;
+    let variable = crate::views::connectors::variable;
     let config = format!("{}/config.json", host.home);
     let services = Rc::new(RefCell::new(connector::load(
         host.files, &config, &variable,

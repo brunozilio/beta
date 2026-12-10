@@ -1,3 +1,5 @@
+pub mod panel;
+
 use json::Value;
 use sdk::front::Request;
 use sdk::ports::Browser;

@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::commands::{BACK, CONNECTED};
-use crate::panel;
 use crate::screen::lock;
+use crate::screen::panel;
 use std::io::Write;
 
 pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {

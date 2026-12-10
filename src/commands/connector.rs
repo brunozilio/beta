@@ -1,7 +1,7 @@
 use super::Command;
 use super::menu::plain;
 use crate::app::App;
-use crate::connectors;
+use crate::views::connectors;
 use std::io::Write;
 use ui::editor::MenuEntry;
 
