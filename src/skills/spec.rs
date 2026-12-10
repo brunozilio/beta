@@ -26,7 +26,7 @@ const INSTRUCTIONS: &str = "Write the change spec for one task and stop for appr
    - Blocked: the sum is 12. Propose how to split the task into smaller ones and stop.
    - Supervised: the sum is 10 or more, or K is 3. A plan is approved before any edit, the rollback is written, and the code owner reads each pull request line by line.
    - Draft-first: I or R is 3. A plan is approved before any edit.
-   - Autonomous: the sum is 4 or 5 and R is 1. The spec's approval covers the scenarios, and one reviewer reads the change.
+   - Autonomous: the sum is 4 or 5 and R is 1. One reviewer reads the change.
    - Guided: anything else. The whole flow and three reviewers.
 8. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed, each safe to merge alone, CIRK is scored and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
 9. The spec is written once, in the specs repository. Never copy it into another repository: each pull request of the task points to it.

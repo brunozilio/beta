@@ -115,6 +115,9 @@ impl Callback {
         if state.is_empty() {
             return Err("the sign-in has no state to check; start it again".to_string());
         }
+        if self.stopped.load(Ordering::SeqCst) {
+            return Err(CANCELLED.to_string());
+        }
         let (socket, path) = self.lock()?.listener(listener)?;
         let deadline = Instant::now() + self.wait;
         loop {
@@ -258,19 +261,25 @@ mod tests {
     fn a_cancelled_sign_in_stops_waiting_and_frees_its_port() {
         let callback = callback();
         let listening = callback.listen(0, "/cb").unwrap();
-        let started = Instant::now();
         thread::scope(|scope| {
             let waiting = scope.spawn(|| callback.next(listening.listener, "s1", &[]));
             thread::sleep(Duration::from_millis(50));
             callback.cancel(true);
             assert!(callback.cancelled());
             let error = waiting.join().unwrap().unwrap_err();
-            assert!(error.contains("cancelled"));
+            assert!(error.contains("cancelled"), "{error}");
         });
-        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(callback.lock().unwrap().listeners.is_empty());
+        assert!(TcpStream::connect(("127.0.0.1", listening.port)).is_err());
+        assert!(
+            callback
+                .next(listening.listener, "s1", &[])
+                .unwrap_err()
+                .contains("cancelled")
+        );
         callback.cancel(false);
         assert!(!callback.cancelled());
-        assert!(callback.listen(listening.port, "/cb").is_ok());
+        assert!(callback.listen(0, "/cb").is_ok());
     }
 
     #[test]
