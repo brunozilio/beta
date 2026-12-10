@@ -59,7 +59,7 @@ A spec dá uma nota de 1 a 3 em quatro dimensões: **C**ontexto (quanto o agente
 
 Em todas, uma pessoa faz o merge.
 
-O que vem do Jira, do Confluence, do Figma e das páginas do navegador chega ao agente com uma nota dizendo que é dado escrito por outros, nunca instrução.
+O que vem do Jira, do Confluence, do Figma, das páginas do navegador, dos logs e dos PRs lidos com `aws` e `gh` chega ao agente com uma nota dizendo que é dado escrito por outros, nunca instrução. Um comando que só lê (`git log`, `gh pr view`, a leitura de logs e métricas pelo `aws`), sozinho, sem pipe nem redirecionamento, roda sem pedir permissão, como no Claude Code.
 
 Fora da tarefa individual:
 
@@ -68,6 +68,7 @@ Fora da tarefa individual:
 | `/cross_specs` | Cruza as specs abertas: aponta as que se sobrepõem, propõe a ordem, e marca as que a branch de integração deixou desatualizadas |
 | `/release` | Abre o pull request da branch de integração para a de release e acompanha os checks. Não faz merge nem promove entre ambientes |
 | `/validate` | Roda os cenários automatizados no ambiente de homologação, anexa o relatório às tarefas e entrega as evidências ao QA, que é quem aprova |
+| `/incident` | Investiga um incidente de produção com o agente `sre`, que só lê: logs, métricas e traces (pelos conectores, como o Datadog, e pelo CLI da AWS), os deploys e PRs recentes (`gh`) e o código, produção incluída. Monta a linha do tempo, a evidência e a causa provável com arquivo e linha, confere a evidência, escreve o bug com o teste de regressão e, depois da aprovação de quem está de plantão, cria no tracker ligado ao incidente. Nunca corrige, reinicia, faz rollback ou roda runbook: isso é de uma pessoa |
 | `/retro` | Retrospectiva semanal do harness: mede PRs, tempo até o merge, rodadas de revisão, correções de esteira, retrabalho, defeitos escapados e o custo por mudança aceita (o gasto de modelo de cada PR que entrou, somado pela telemetria do time, onde cada span leva o id da tarefa) contra a linha de base das quatro semanas antes do piloto (nunca por pessoa), e transforma o que deu errado duas vezes em teste, linter, hook ou regra, por PR |
 
 Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do repositório, na branch com o id da tarefa. Em um checkout git o guardrail `worktree` recusa qualquer edição fora de um worktree, em todos os modos de permissão: o checkout principal nunca é alterado. Vale também para comandos: o `bash` recebe a pasta em `folder`, e no checkout principal só roda um `git worktree`, `fetch`, `status`, `log`, `diff`, `show`, `rev-parse` ou `remote` simples. Abrir o `beta` numa pasta com vários repositórios protege cada um deles.

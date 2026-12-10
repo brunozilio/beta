@@ -12,6 +12,7 @@ mod list_files;
 pub mod lsp;
 pub mod monitor;
 mod read_file;
+mod reading;
 mod repo_map;
 mod todo_write;
 mod walk;
@@ -44,6 +45,7 @@ pub fn with_configured() -> Vec<Box<dyn Tool>> {
     let mut tools = all();
     let servers = lsp::Servers::new(vec![lsp::testing::entry("java", ".java")]);
     tools.extend(lsp::tools(&servers, false));
+    tools.extend(connector::tools(&connector::Shared::new(Vec::new())));
     tools
 }
 
