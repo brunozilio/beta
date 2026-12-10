@@ -259,7 +259,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
     );
     assert!(results[7].as_ref().unwrap_err().contains("Type /"));
     assert!(results[8].as_ref().unwrap_err().contains("use one of"));
-    assert!(results[9].is_err());
+    all_ok(&results[9..]);
     let shown = world.sink.text();
     for expected in [
         "/commit",
@@ -313,6 +313,19 @@ fn login_without_a_name_and_nobody_to_pick_lists_the_providers() {
     };
     assert!(shown.contains("Connect one with /login <provider>."));
     assert!(starts("kiro "), "{shown}");
+}
+
+#[test]
+fn logout_without_a_name_lists_only_the_connected_providers() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/logout"]));
+    let shown = world.sink.text();
+    assert!(
+        shown.contains("Disconnect one with /logout <provider>."),
+        "{shown}"
+    );
+    assert!(shown.contains("mock"), "{shown}");
+    assert!(!shown.contains("copilot"), "{shown}");
 }
 
 #[test]

@@ -180,6 +180,7 @@ impl<'a, W: Write + Send> App<'a, W> {
             listed(
                 providers
                     .iter()
+                    .filter(|each| each.connected)
                     .map(|each| entry(each.info.id, each.info.label))
                     .collect(),
                 "logout",
