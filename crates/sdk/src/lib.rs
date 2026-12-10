@@ -9,6 +9,7 @@ pub mod prompts;
 pub mod provider;
 pub mod settings;
 pub mod tool;
+pub mod trace;
 pub mod turn;
 
 pub use cut::cut;
@@ -25,4 +26,5 @@ pub use provider::{
 };
 pub use settings::{Platform, Setting, Settings};
 pub use tool::{Output, Tool, ToolCtx};
+pub use trace::{Span, Tracer, Work};
 pub use turn::{Block, Cache, Image, Intent, Message, Role, ToolSpec, Turn};

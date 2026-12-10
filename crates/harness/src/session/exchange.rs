@@ -5,9 +5,10 @@ use crate::codec::string;
 use crate::compact;
 use crate::engine::{Engine, Part, user};
 use crate::hooks::{Said, When};
+use crate::trace::{Scope, Trace, Trail, failed};
 use runtime::Outcome;
 use runtime::{held, inner};
-use sdk::{Block, Kind, Message, Refusal};
+use sdk::{Block, Kind, Message, Refusal, Show, Work};
 use std::sync::Mutex;
 
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
@@ -67,6 +68,7 @@ impl<'a> Session<'a> {
             threads: &self.threads,
             spend: &self.spend,
             seen: Mutex::new(Vec::new()),
+            trail: Trail::new(self.message.clone()),
             advisor: self.saved.advisor,
         };
         let done = work(&engine);
@@ -79,6 +81,20 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn exchange(&mut self, blocks: Vec<Block>, part: Part) -> Result<Outcome, Refusal> {
+        let opened = Trace::new(self.host, &self.id).open(&Scope::default());
+        self.message = opened.scope.clone();
+        let done = self.answer(blocks, part);
+        self.message = Scope::default();
+        let name = self.parts.agents[0].name().to_string();
+        let trace = Trace::new(self.host, &self.id);
+        trace.close(opened, Work::Agent { name }, failed(&done));
+        if let Some(problem) = trace.export() {
+            self.host.front.show(&Show::Note(&problem));
+        }
+        done
+    }
+
+    fn answer(&mut self, blocks: Vec<Block>, part: Part) -> Result<Outcome, Refusal> {
         if part == Part::Aside {
             let mut side = self.messages.clone();
             side.push(user(blocks));

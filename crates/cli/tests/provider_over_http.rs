@@ -128,6 +128,7 @@ mod tests {
             random: &machine.random,
             browser: &machine.browser,
             callback: &machine.callback,
+            tracer: None,
             platform: Platform {
                 os: std::env::consts::OS.to_string(),
                 arch: std::env::consts::ARCH.to_string(),

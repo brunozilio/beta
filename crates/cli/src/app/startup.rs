@@ -92,6 +92,7 @@ pub fn run() -> Result<(), String> {
         random: &machine.random,
         browser: &browser,
         callback: &machine.callback,
+        tracer: None,
         platform: Platform {
             os: env::consts::OS.to_string(),
             arch: env::consts::ARCH.to_string(),

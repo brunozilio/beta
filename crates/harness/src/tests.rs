@@ -10,6 +10,7 @@ use sdk::{
     Guardrail, Kind, Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder,
     Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
 };
+use sdk::{Span, Tracer, Work};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Lines, Memory, PROMPTS, Screen, Shelf};
 
@@ -392,6 +393,7 @@ impl World {
             random: &self.bench,
             browser: &self.bench,
             callback: &self.bench,
+            tracer: None,
             platform: Platform {
                 os: "macos".to_string(),
                 arch: "aarch64".to_string(),
@@ -1705,4 +1707,154 @@ fn a_resumed_conversation_is_told_the_mode_again_and_a_cleared_one_only_when_it_
     session.send("back again", None).unwrap();
     let last = session.messages().len() - 2;
     assert!(blocks(&session, last).contains(&format!("{} open.", PROMPTS.mode)));
+}
+
+#[derive(Default)]
+struct Spans {
+    kept: std::sync::Mutex<Vec<Span>>,
+    exports: AtomicUsize,
+    broken: bool,
+}
+
+impl Tracer for Spans {
+    fn record(&self, span: Span) {
+        self.kept.lock().unwrap().push(span);
+    }
+
+    fn export(&self) -> Result<(), String> {
+        self.exports.fetch_add(1, Ordering::SeqCst);
+        match self.broken {
+            true => Err("telemetry could not reach the collector".to_string()),
+            false => Ok(()),
+        }
+    }
+}
+
+fn traced<'a>(world: &'a World, random: &'a Counted, spans: &'a Spans) -> Host<'a> {
+    Host {
+        tracer: Some(spans),
+        ..counted(world, random)
+    }
+}
+
+fn operation(span: &Span) -> String {
+    match &span.work {
+        Work::Agent { name } => format!("invoke_agent {name}"),
+        Work::Chat { .. } => "chat".to_string(),
+        Work::Tool { name } => format!("execute_tool {name}"),
+    }
+}
+
+#[test]
+fn a_message_records_its_model_calls_tools_and_agents_under_one_span() {
+    let (world, random, spans) = (World::default(), Counted::default(), Spans::default());
+    let host = traced(&world, &random, &spans);
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"find the door"}"#,
+    );
+    world.bench.answer(
+        200,
+        &["{\"text\":\"red\"}\n{\"output\":4}\n{\"done\":true}\n"],
+    );
+    world.call("look", "{}");
+    world.done();
+    session.send("look around", None).unwrap();
+    let kept = spans.kept.lock().unwrap().clone();
+    let names: Vec<String> = kept.iter().map(operation).collect();
+    assert_eq!(
+        names,
+        vec![
+            "chat",
+            "chat",
+            "invoke_agent scout",
+            "execute_tool agent",
+            "chat",
+            "execute_tool look",
+            "chat",
+            "invoke_agent main",
+        ]
+    );
+    let message = &kept[7];
+    assert!(message.parent.is_empty());
+    assert!(kept.iter().all(|span| span.trace == message.trace));
+    assert!(kept.iter().all(|span| span.conversation == session.id()));
+    assert_eq!(kept[1].parent, kept[2].id);
+    for at in [0, 2, 3, 4, 5, 6] {
+        assert_eq!(kept[at].parent, message.id, "{:?}", kept[at]);
+    }
+    let mut ids: Vec<&str> = kept.iter().map(|span| span.id.as_str()).collect();
+    ids.dedup();
+    assert_eq!(ids.len(), kept.len());
+    assert!(matches!(&kept[1].work, Work::Chat { output: 4, provider, .. } if provider == "lines"));
+    assert_eq!(spans.exports.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_failed_tool_call_and_a_refused_model_call_are_marked_as_errors() {
+    let (world, random, spans) = (World::default(), Counted::default(), Spans::default());
+    let host = traced(&world, &random, &spans);
+    let mut session = ready(&host);
+    world.call("note", r#"{"path":"../outside"}"#);
+    world.bench.answer(400, &["bad request"]);
+    assert!(session.send("note it", None).is_err());
+    let kept = spans.kept.lock().unwrap().clone();
+    let errors: Vec<(String, Option<String>)> = kept
+        .iter()
+        .map(|span| (operation(span), span.error.clone()))
+        .collect();
+    assert_eq!(
+        errors,
+        vec![
+            ("chat".to_string(), None),
+            (
+                "execute_tool note".to_string(),
+                Some("tool_error".to_string())
+            ),
+            ("chat".to_string(), Some("provider".to_string())),
+            (
+                "invoke_agent main".to_string(),
+                Some("provider".to_string())
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_failed_export_shows_one_note_and_the_turn_still_answers() {
+    let world = World::default();
+    let random = Counted::default();
+    let spans = Spans {
+        broken: true,
+        ..Spans::default()
+    };
+    let host = traced(&world, &random, &spans);
+    let mut session = ready(&host);
+    world.done();
+    assert_eq!(session.send("hi", None).unwrap().text, "done");
+    let notes = world.screen.notes();
+    let about: Vec<&String> = notes
+        .iter()
+        .filter(|note| note.contains("telemetry"))
+        .collect();
+    assert_eq!(about.len(), 1);
+}
+
+#[test]
+fn calls_outside_a_message_start_their_own_trace() {
+    let (world, random, spans) = (World::default(), Counted::default(), Spans::default());
+    let host = traced(&world, &random, &spans);
+    let mut session = ready(&host);
+    world.done();
+    session.send("hi", None).unwrap();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"Greeting\"}\n{\"done\":true}\n"]);
+    let _ = session.name(None);
+    let kept = spans.kept.lock().unwrap().clone();
+    let named = kept.last().unwrap();
+    assert_eq!(operation(named), "chat");
+    assert!(named.parent.is_empty());
+    assert_ne!(named.trace, kept[0].trace);
 }

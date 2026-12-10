@@ -74,7 +74,9 @@ impl Engine<'_> {
             .push(user(vec![Block::Text(text.to_string())]));
         let quiet = Inner::new(front, &thread.label);
         let id = thread.id.as_str();
-        let done = self.work(agent, &quiet, &mut thread.messages, Part::Helper, id);
+        let done = self.invoked(id, thread.agent, || {
+            self.work(agent, &quiet, &mut thread.messages, Part::Helper, id)
+        });
         let done = done
             .map(|outcome| outcome.text)
             .map_err(|refusal| refusal.message);

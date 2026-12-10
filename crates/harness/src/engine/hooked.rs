@@ -28,7 +28,10 @@ impl Engine<'_> {
         let quiet = Inner::new(front, name);
         let mut messages = vec![user(vec![Block::Text(text.to_string())])];
         let who = format!("hook {name}");
-        match self.work(agent.as_ref(), &quiet, &mut messages, Part::Helper, &who) {
+        let done = self.invoked(&who, name, || {
+            self.work(agent.as_ref(), &quiet, &mut messages, Part::Helper, &who)
+        });
+        match done {
             Err(refusal) => {
                 front.show(&Show::Note(&format!(
                     "The hook agent {name} failed: {refusal}"

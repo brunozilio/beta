@@ -89,6 +89,7 @@ pub struct Engine<'a> {
     pub spend: &'a Mutex<Spend>,
     pub seen: Mutex<Vec<Message>>,
     pub advisor: bool,
+    pub trail: crate::trace::Trail,
 }
 
 impl Engine<'_> {
@@ -268,8 +269,9 @@ impl Engine<'_> {
             conversation: String::new(),
         };
         let quiet = Inner::new(self.host.front, quick.label);
-        let reply = ask(&link, &self.config, &turn, &quiet)?;
-        self.spent(quick.label, model_id, &reply.usage);
+        let reply = self.called(quick.label, model_id, || {
+            ask(&link, &self.config, &turn, &quiet)
+        })?;
         let texts = reply.blocks.iter().filter_map(|block| match block {
             Block::Text(text) => Some(text.as_str()),
             _ => None,
