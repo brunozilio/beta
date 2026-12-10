@@ -11,7 +11,7 @@ const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the c
 7. A frozen test that contradicts the spec, or cannot pass without breaking another criterion, is not yours to change: stop and tell the person which criterion and which test, with what you saw. Never work around it, skip it or turn it off.
 8. Load the mutation skill and follow it on the lines you changed: every mutant that survives there is killed by a unit test or written down as equivalent with its reason.
 9. Load the run_and_check skill and follow it: run the project's checks and the change itself, and read the whole output. No criterion is done without the command you ran and what it printed.
-10. When the change alters what a service does, update its living description `specs/<service>.md` in the specs repository, on the task branch.
+10. When the change alters what a service does, update its living description `specs/<service>.md` in the specs repository, on the task branch, and its signals in `specs/bands.md` when the change adds one or moves its normal values.
 11. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code.
 12. Commit in small Conventional Commits, in each repository on its task branch. Do not push and do not open the pull request: review comes first.
 13. Finish with a report: each acceptance criterion, the test that proves it and the evidence you saw.";
