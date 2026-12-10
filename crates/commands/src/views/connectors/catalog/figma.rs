@@ -1,4 +1,4 @@
-use super::{Ask, Preset, Signin};
+use super::{AppSession, Ask, Preset, Signin};
 
 pub const PRESET: Preset = Preset {
     name: "figma",
@@ -19,9 +19,32 @@ pub const PRESET: Preset = Preset {
         title: "Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope",
         secret: true,
     }],
-    signin: Signin::None,
-    signin_label: "",
-    token_label: "",
+    signin: Signin::Session(&AppSession {
+        site: "https://www.figma.com",
+        start: "/api/session/app_auth",
+        asked: r#"{"app_type":"desktop"}"#,
+        grant: "/app_auth/{id}/grant?desktop_protocol=figma",
+        caught: "/api/session/app_auth/{id}/grant*",
+        redeem: "/api/session/app_auth/redeem",
+        state: "/api/session/state",
+        user: "/api/user/state?fuid={fuid}",
+        renames: &[
+            (
+                "(?:o )?aplicativo (?:para |de )?(?:desktop|computador)",
+                "o {name}",
+            ),
+            ("(?:la )?aplicaci[oó]n de escritorio", "{name}"),
+            ("(?:the )?(?:Figma )?desktop app", "{name}"),
+        ],
+        key: "FIGMA_SESSION",
+        headers: &[
+            ("Cookie", "$FIGMA_SESSION"),
+            ("X-Csrf-Bypass", "yes"),
+            ("Accept", "application/json"),
+        ],
+    }),
+    signin_label: "Sign in with Figma: your own account, as Figma's desktop app does",
+    token_label: "Use a personal access token",
     gateway: "",
     probes: &[("/v1/me", "")],
     about: "The design tool (Figma REST API). A file is GET /v1/files/<key>. Some frames of it are GET /v1/files/<key>/nodes?ids=<ids>. The comments are GET /v1/files/<key>/comments.",

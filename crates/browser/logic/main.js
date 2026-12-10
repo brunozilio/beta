@@ -1,4 +1,5 @@
 import { attach } from "./cdp.js";
+import { capture } from "./capture.js";
 import { computer, shot, viewport } from "./computer.js";
 import { contextOf, frameMatch, frameOf } from "./frame.js";
 import { intercept } from "./intercept.js";
@@ -178,6 +179,10 @@ async function networkTool({ session, input, sites }) {
   return ok(readNetwork(tab, input));
 }
 
+async function captureTool({ session, input }) {
+  return capture(session, input);
+}
+
 async function interceptTool({ session, input, sites }) {
   const tab = await onPage(session, input, sites);
   return ok(await intercept(tab, input));
@@ -270,6 +275,7 @@ const TOOLS = {
   read_console_messages: consoleTool,
   read_network_requests: networkTool,
   network_intercept: interceptTool,
+  capture_response: captureTool,
   resize_window: resizeTool,
   upload_image: uploadImageTool,
   file_upload: fileUploadTool,

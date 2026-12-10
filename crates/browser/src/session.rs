@@ -50,7 +50,7 @@ impl Session<'_> {
         answer.unwrap_or_else(|message| text_result(message, true))
     }
 
-    fn device(&self) -> Result<String, String> {
+    pub(crate) fn device(&self) -> Result<String, String> {
         let deadline = Instant::now() + self.connect_wait;
         let mut resolved = self.link.resolve(self.key, self.cancel)?;
         while resolved == Resolved::NoneConnected
@@ -94,6 +94,26 @@ impl Session<'_> {
         input: &Value,
         standalone: bool,
     ) -> Result<Value, String> {
+        self.sent(device, (tool, input), standalone, CALL_WAIT)
+    }
+
+    pub(crate) fn ask_within(
+        &self,
+        device: &str,
+        tool: &str,
+        input: &Value,
+        wait: Duration,
+    ) -> Result<Value, String> {
+        self.sent(device, (tool, input), true, wait)
+    }
+
+    fn sent(
+        &self,
+        device: &str,
+        (tool, input): (&str, &Value),
+        standalone: bool,
+        wait: Duration,
+    ) -> Result<Value, String> {
         let message = object(vec![
             ("type", string("call")),
             ("session", string(self.key)),
@@ -102,7 +122,7 @@ impl Session<'_> {
             ("standalone", Value::Bool(standalone)),
             ("sites", Value::Array(vec![string("*")])),
         ]);
-        let mut answer = self.link.call(device, message, CALL_WAIT, self.cancel)?;
+        let mut answer = self.link.call(device, message, wait, self.cancel)?;
         take(&mut answer, "tabs");
         Ok(answer)
     }

@@ -26,10 +26,25 @@ pub struct Handed {
     pub field: &'static str,
 }
 
+pub struct AppSession {
+    pub site: &'static str,
+    pub start: &'static str,
+    pub asked: &'static str,
+    pub grant: &'static str,
+    pub caught: &'static str,
+    pub redeem: &'static str,
+    pub state: &'static str,
+    pub user: &'static str,
+    pub renames: &'static [(&'static str, &'static str)],
+    pub key: &'static str,
+    pub headers: &'static [(&'static str, &'static str)],
+}
+
 pub enum Signin {
     None,
     Mcp(&'static [(&'static str, &'static str)]),
     Handed(&'static Handed),
+    Session(&'static AppSession),
 }
 
 pub struct Preset {
@@ -68,8 +83,17 @@ pub fn find(name: &str) -> Option<&'static Preset> {
     CATALOG.iter().find(|each| each.name == name)
 }
 
+fn session_key(preset: &Preset) -> &'static str {
+    match preset.signin {
+        Signin::Session(session) => session.key,
+        _ => "",
+    }
+}
+
 pub fn secrets() -> Vec<&'static str> {
-    let named = CATALOG.iter().flat_map(|each| [each.token, each.user]);
+    let named = CATALOG
+        .iter()
+        .flat_map(|each| [each.token, each.user, session_key(each)]);
     let headers = CATALOG.iter().flat_map(|each| each.headers.iter());
     let headers = headers.filter_map(|(_, value)| value.strip_prefix('$'));
     named
@@ -86,7 +110,7 @@ mod tests {
     fn the_secrets_are_every_variable_a_preset_reads() {
         let all = secrets();
         assert!(
-            ["JIRA_TOKEN", "JIRA_USER", "DD_APP_KEY"]
+            ["JIRA_TOKEN", "JIRA_USER", "DD_APP_KEY", "FIGMA_SESSION"]
                 .iter()
                 .all(|name| all.contains(name))
         );
@@ -130,6 +154,19 @@ mod tests {
                     let served = |place: &str| servers.iter().any(|(api, _)| *api == place);
                     assert!(fixed.clone().all(|(_, url)| served(url)));
                     assert!(servers.iter().all(|(_, url)| url.starts_with("https://")));
+                }
+                Signin::Session(session) => {
+                    assert!(
+                        !preset.signin_label.is_empty() && session.site.starts_with("https://")
+                    );
+                    let sent = session.headers.iter().map(|(_, value)| *value);
+                    let named = sent.filter_map(|value| value.strip_prefix('$'));
+                    assert!(named.into_iter().all(|key| key == session.key));
+                    assert!(
+                        [session.grant, session.caught]
+                            .iter()
+                            .all(|path| path.contains("{id}"))
+                    );
                 }
                 Signin::Handed(handed) => {
                     assert!(!preset.signin_label.is_empty() && handed.ports.0 <= handed.ports.1);

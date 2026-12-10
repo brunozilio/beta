@@ -1,3 +1,4 @@
+mod app_session;
 pub(crate) mod catalog;
 mod connect;
 mod handed;

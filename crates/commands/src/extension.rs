@@ -12,7 +12,15 @@ pub struct Chromium {
     pub default: bool,
 }
 
-pub trait Extension {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Catch {
+    pub url: String,
+    pub pattern: String,
+    pub renames: Vec<(String, String)>,
+    pub seconds: u64,
+}
+
+pub trait Extension: Send + Sync {
     fn connected(&self) -> Result<Vec<String>, String>;
 
     fn status(&self) -> Result<String, String>;
@@ -32,4 +40,7 @@ pub trait Extension {
     fn open(&self, chromium: &Chromium) -> Result<(), String>;
 
     fn copy(&self, text: &str) -> bool;
+
+    fn capture(&self, asked: &Catch, stopped: &(dyn Fn() -> bool + Sync))
+    -> Result<String, String>;
 }
