@@ -41,8 +41,8 @@ As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de 
 | `/scenarios` | Transforma os cenários da spec em casos de teste (Dado, Quando, Então, com os seletores do contrato), marca cada um como automatizado ou manual e os registra no gerenciador de testes | O QA aprova antes de qualquer código (na política Autônoma, a aprovação da spec vale pelos cenários) |
 | `/automate` | Escreve os testes de aceite dos cenários aprovados **antes do código**, prova que cada um falha pela falta do comportamento e os congela em `specs/changes/<id>.frozen`: daí em diante o harness recusa qualquer edição neles | Só se um cenário não puder ser automatizado |
 | `/implement` | Implementa a spec até os testes congelados passarem, sem tocá-los, com testes unitários e a evidência de cada critério. Nas políticas Rascunho primeiro e Supervisionada, um plano é aprovado antes da primeira edição | Aprova o plano quando a política pede; decide quando um teste congelado contradiz a spec |
-| `/review` | Confere com git que os testes congelados não mudaram e que a spec é a aprovada, e entrega a spec e o diff de cada repositório aos revisores que a política pede, no modelo de revisão escolhido em `/model review` | Só se os revisores discordarem ou não convergirem |
-| `/deliver` | Abre um pull request por repositório, na ordem de merge da spec, com as aprovações, a nota CIRK e o rollback, anexa a trilha de auditoria à tarefa e corrige a esteira no máximo duas vezes por falha antes de devolver a você | Revisa e faz o merge: o agente nunca faz |
+| `/review` | Confere com git que os testes congelados não mudaram e entrega a spec e o diff de cada repositório aos revisores que a política pede, no modelo de revisão escolhido em `/model review` | Só se os revisores discordarem ou não convergirem |
+| `/deliver` | Abre um pull request por repositório, na ordem de merge da spec, com a spec, a nota CIRK e o rollback, e corrige a esteira no máximo duas vezes por falha antes de devolver a você | Revisa e faz o merge: o agente nunca faz |
 
 ### Rigor proporcional ao risco (CIRK)
 
@@ -57,10 +57,6 @@ A spec dá uma nota de 1 a 3 em quatro dimensões: **C**ontexto (quanto o agente
 | Guiada | o resto | o fluxo inteiro, três revisores |
 
 Em todas, uma pessoa faz o merge.
-
-### Trilha de auditoria
-
-Em cada portão o agente pergunta com o `ask_user` dizendo qual portão, qual tarefa e quais arquivos estão sendo aprovados. A pergunta mostra o hash SHA-256 de cada arquivo, e a resposta vai para `.beta/audit/<id da tarefa>.jsonl`: quando, quem (`git config user.email`), o portão, a pergunta, a resposta, os arquivos com os hashes e o hash da linha anterior, de modo que uma edição no meio aparece. O guardrail `audit` recusa editar ou apagar essa pasta. Cada aprovação vira comentário na tarefa do Jira; o `/review` e o `/deliver` conferem que a spec é a mesma que foi aprovada; e o `/deliver` coloca a trilha nos pull requests e a anexa à tarefa. É a evidência que o Bacen e as auditorias ISO pedem: quem aprovou o quê, quando e em que versão.
 
 O que vem do Jira, do Confluence, do Figma e das páginas do navegador chega ao agente com uma nota dizendo que é dado escrito por outros, nunca instrução.
 

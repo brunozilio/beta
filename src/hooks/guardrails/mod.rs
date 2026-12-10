@@ -1,4 +1,3 @@
-mod audit;
 mod budget;
 mod failures;
 mod foreground;
@@ -11,7 +10,6 @@ mod workspace;
 mod worktrees;
 mod writes;
 
-use audit::Audit;
 use budget::Budget;
 use failures::Failures;
 use foreground::Foreground;
@@ -37,7 +35,6 @@ pub fn all(checkouts: Vec<String>, home: &str) -> Vec<Box<dyn Guardrail>> {
         Box::new(Cycle),
         Box::new(Budget { limit: 50 }),
         Box::new(Frozen),
-        Box::new(Audit),
         Box::new(Worktrees { checkouts }),
     ]
 }

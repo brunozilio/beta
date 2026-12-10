@@ -4,7 +4,6 @@ const INSTRUCTIONS: &str = "Have the change reviewed by independent agents befor
 
 1. Check first what a machine can check, with bash and `folder` set to each worktree of the task. Any failure stops the review: say what differs.
    - The frozen acceptance tests are untouched: `git log --format=%H -1 -- specs/changes/<task id>.frozen` gives the commit that froze them, and `git diff <that commit> HEAD -- <each path of the list>` prints nothing.
-   - The spec is the one approved: `shasum -a 256 specs/changes/<task id>.md` matches the hash of the last spec approval in `.beta/audit/<task id>.jsonl`, in every repository.
    - The project's checks pass.
 2. Collect the text of the spec and the diff of each task branch against its integration branch (`git diff origin/<integration branch>...HEAD`).
 3. The policy of the spec decides who reviews: Autonomous, quality_reviewer alone; Guided and Draft-first, spec_reviewer, quality_reviewer and security_reviewer; Supervised, the same three, and the pull requests will ask the code owner to read them line by line.
