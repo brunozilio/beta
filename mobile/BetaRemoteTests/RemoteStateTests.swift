@@ -2,72 +2,114 @@ import XCTest
 @testable import BetaRemote
 
 final class RemoteStateTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_000)
+    private let size = GridSize(columns: 10, rows: 4)
 
-    func testSessionsMessageReplacesTheListAndWorkspaces() {
-        var state = RemoteState()
-        state.apply(.sessions(SessionList(sessions: [summary("a")], workspaces: ["/w"])), at: now)
-        XCTAssertEqual(state.sessions.map(\.id), ["a"])
-        XCTAssertEqual(state.workspaces, ["/w"])
+    private func summary(_ id: String) -> SessionSummary {
+        SessionSummary(id: id, title: "T", workspace: "/w", model: "m", state: .idle, origin: "phone")
     }
 
-    func testMessagesForAnotherSessionAreIgnored() {
-        var state = RemoteState()
-        state.open("a")
-        state.apply(.session("b", .event(.text("other"))), at: now)
-        state.apply(.session("a", .event(.text("mine"))), at: now)
-        XCTAssertEqual(state.timeline.items.map(\.body), [.text("mine")])
+    func testSessionsReplaceTheListAndKeepTheComputerName() {
+        var state = RemoteState(size: size)
+        _ = state.apply(.sessions(SessionList(computer: "Mac", sessions: [summary("a")], workspaces: ["/w"])))
+        _ = state.apply(.sessions(SessionList(computer: nil, sessions: [], workspaces: [])))
+        XCTAssertEqual(state.computerName, "Mac")
+        XCTAssertTrue(state.sessions.isEmpty)
     }
 
-    func testSessionMessagesAreIgnoredWhenNoneIsOpen() {
-        var state = RemoteState()
-        state.apply(.session("a", .event(.text("x"))), at: now)
-        XCTAssertTrue(state.timeline.items.isEmpty)
+    func testOpeningSendsOpenWithTheGrid() {
+        var state = RemoteState(size: size)
+        XCTAssertEqual(state.open("a"), [.send(.open(session: "a", size: size))])
+        XCTAssertEqual(state.openSession, "a")
+        XCTAssertEqual(state.display.columns, 10)
+        XCTAssertEqual(state.reopen(), [.send(.open(session: "a", size: size))])
     }
 
-    func testStartedOpensTheSessionAndAsksToJoinIt() {
-        var state = RemoteState()
-        state.beginStart()
-        let followUp = state.apply(.started("new"), at: now)
-        XCTAssertEqual(followUp, .open(session: "new"))
-        XCTAssertEqual(state.openSession, "new")
-        XCTAssertFalse(state.starting)
-    }
-
-    func testClosedReturnsToTheListWithANote() {
-        var state = RemoteState()
-        state.open("a")
-        state.apply(.session("a", .event(.text("x"))), at: now)
-        state.apply(.closed("a"), at: now)
+    func testLeavingClosesTheOpenSessionOnce() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        XCTAssertEqual(state.leave(), [.send(.close)])
         XCTAssertNil(state.openSession)
-        XCTAssertTrue(state.timeline.items.isEmpty)
+        XCTAssertEqual(state.leave(), [])
+    }
+
+    func testReopenWithoutASessionSendsNothing() {
+        var state = RemoteState(size: size)
+        XCTAssertEqual(state.reopen(), [])
+    }
+
+    func testStartedOpensTheNewSession() {
+        var state = RemoteState(size: size)
+        state.beginStart()
+        XCTAssertTrue(state.starting)
+        XCTAssertEqual(state.apply(.started("n")), [.send(.open(session: "n", size: size))])
+        XCTAssertFalse(state.starting)
+        XCTAssertEqual(state.openSession, "n")
+    }
+
+    func testResizeSendsSizeOnlyWhileASessionIsOpenAndOnlyOnChange() {
+        var state = RemoteState(size: size)
+        let bigger = GridSize(columns: 20, rows: 8)
+        XCTAssertEqual(state.resize(bigger), [])
+        XCTAssertEqual(state.size, bigger)
+        _ = state.open("a")
+        XCTAssertEqual(state.resize(bigger), [])
+        XCTAssertEqual(state.resize(size), [.send(.size(size))])
+        XCTAssertEqual(state.display.rows, 4)
+    }
+
+    func testResizeKeepsTheCellsThatStillFit() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        _ = state.apply(.screen(session: "a", data: "\u{1b}[1;1Hhello"))
+        _ = state.resize(GridSize(columns: 3, rows: 2))
+        XCTAssertEqual(state.display.text(ofRow: 0), "hel")
+    }
+
+    func testScreenForTheOpenSessionDraws() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        XCTAssertEqual(state.apply(.screen(session: "a", data: "\u{1b}[2;1H\u{1b}[2Kok")), [])
+        XCTAssertEqual(state.display.text(ofRow: 1), "ok        ")
+    }
+
+    func testScreenForAnotherSessionIsIgnored() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        _ = state.apply(.screen(session: "b", data: "\u{1b}[1;1Hx"))
+        XCTAssertEqual(state.display.text(ofRow: 0), "          ")
+    }
+
+    func testSynchronizedUpdateShowsOnlyWhenComplete() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        _ = state.apply(.screen(session: "a", data: "\u{1b}[?2026h\u{1b}[1;1Hone"))
+        XCTAssertEqual(state.display.text(ofRow: 0), "          ")
+        _ = state.apply(.screen(session: "a", data: "\u{1b}[2;1Htwo\u{1b}[?2026l"))
+        XCTAssertEqual(state.display.text(ofRow: 0), "one       ")
+        XCTAssertEqual(state.display.text(ofRow: 1), "two       ")
+    }
+
+    func testCopyBecomesAReaction() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        XCTAssertEqual(state.apply(.screen(session: "a", data: "\u{1b}]52;c;aGVsbG8=\u{07}")), [.copy("hello")])
+    }
+
+    func testClosingTheOpenSessionLeavesWithANotice() {
+        var state = RemoteState(size: size)
+        _ = state.open("a")
+        _ = state.apply(.closed("b"))
+        XCTAssertEqual(state.openSession, "a")
+        _ = state.apply(.closed("a"))
+        XCTAssertNil(state.openSession)
         XCTAssertEqual(state.notice, .sessionEnded)
     }
 
-    func testClosedForAnotherSessionKeepsTheOpenOne() {
-        var state = RemoteState()
-        state.open("a")
-        state.apply(.closed("b"), at: now)
-        XCTAssertEqual(state.openSession, "a")
-    }
-
-    func testOpeningAnotherSessionStartsAFreshTimeline() {
-        var state = RemoteState()
-        state.open("a")
-        state.apply(.session("a", .event(.text("x"))), at: now)
-        state.open("b")
-        XCTAssertTrue(state.timeline.items.isEmpty)
-    }
-
-    func testDaemonErrorStopsStartingAndShowsANotice() {
-        var state = RemoteState()
+    func testErrorStopsStartingAndShowsANotice() {
+        var state = RemoteState(size: size)
         state.beginStart()
-        state.apply(.error("No such folder"), at: now)
+        _ = state.apply(.error("no folder"))
         XCTAssertFalse(state.starting)
-        XCTAssertEqual(state.notice, Notice(text: "No such folder", tone: .error))
-    }
-
-    private func summary(_ id: String) -> SessionSummary {
-        SessionSummary(id: id, title: "", workspace: "/w", model: "m", state: .idle, origin: "phone")
+        XCTAssertEqual(state.notice, Notice(text: "no folder", tone: .error))
     }
 }

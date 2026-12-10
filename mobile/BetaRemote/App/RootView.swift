@@ -1,47 +1,72 @@
 import SwiftUI
 
 struct RootView: View {
-    @Bindable var app: AppModel
+    let app: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        content
-            .sheet(isPresented: $app.showingComputers) {
-                ComputersView(app: app) { app.showingComputers = false }
+        VStack(spacing: 0) {
+            TopBar(app: app)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(TerminalPalette.background.color.ignoresSafeArea())
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active: app.remote?.activate()
+            case .background: app.remote?.deactivate()
+            default: break
             }
-            .alert("Can’t pair", isPresented: showingError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(app.pairingError ?? "")
-            }
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .active: app.remote?.activate()
-                case .background: app.remote?.deactivate()
-                default: break
-                }
-            }
-            .onOpenURL { app.open($0) }
+        }
+        .onOpenURL { app.open($0) }
     }
 
     @ViewBuilder
     private var content: some View {
-        if let remote = app.remote {
-            Group {
-                if remote.state.openSession != nil {
-                    SessionView(remote: remote)
-                } else {
-                    SessionsView(remote: remote) { app.showingComputers = true }
-                }
-            }
-            .id(ObjectIdentifier(remote))
-            .environment(\.demoScene, app.demoScene)
+        if app.screen == .scan {
+            ScannerScreen(fontSize: app.fontSize, onScan: app.pair) { app.show(.computers) }
+        } else if let remote = app.remote, app.inSession {
+            TerminalSurface(
+                grid: remote.state.display,
+                fontSize: app.fontSize,
+                focused: app.focusOnOpen,
+                keyboardRows: InputBox.rows(in:),
+                onInput: remote.send,
+                onTap: { cell in
+                    remote.send(.mouse(.press, cell))
+                    remote.send(.mouse(.release, cell))
+                },
+                onResize: app.resize,
+                onFontSize: app.setFontSize
+            )
+            .id(remote.state.openSession)
         } else {
-            ComputersView(app: app, onClose: nil)
+            dialog
         }
     }
 
-    private var showingError: Binding<Bool> {
-        Binding(get: { app.pairingError != nil }, set: { if !$0 { app.pairingError = nil } })
+    private var dialog: some View {
+        let layout = app.menu.dialog.layout(columns: app.gridSize.columns, rows: app.gridSize.rows)
+        return TerminalSurface(
+            grid: layout.grid,
+            fontSize: app.fontSize,
+            pressMode: .hold,
+            showsShortcuts: false,
+            keyboardRows: { _ in layout.fieldRow.map { $0...$0 } },
+            onInput: app.type,
+            onTap: { cell in
+                if let index = layout.choiceRows[cell.row] {
+                    app.choose(index)
+                }
+            },
+            onHold: { cell in
+                if let index = layout.choiceRows[cell.row] {
+                    app.hold(index)
+                }
+            },
+            onResize: app.resize,
+            onFontSize: app.setFontSize,
+            onFocus: app.focus
+        )
     }
 }

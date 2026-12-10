@@ -11,52 +11,64 @@ final class MessageCodingTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
-    func testHelloWithHistoryAndPendingDecodes() throws {
-        let message = try decode("""
-        {"type":"hello","session":"s1","name":"Mac","workspace":"/w","title":"T","model":"m","mode":"default","context":12,"busy":false,
-         "items":[{"kind":"user","text":"hi"},{"kind":"call","id":1,"name":"bash","args":{"command":"ls"},"preview":null},{"kind":"usage","input":1,"output":2}],
-         "pending":[{"type":"ask","session":"s1","id":3,"text":"Pick","choices":[{"label":"A","hint":"first"}],"multi":false}]}
-        """)
-        guard case .session("s1", .hello(let hello)) = message else { return XCTFail("expected hello") }
-        XCTAssertEqual(hello.info.context, 12)
-        XCTAssertEqual(hello.items, [.user("hi"), .call(id: 1, name: "bash", args: .object(["command": .string("ls")]), preview: nil), .unknown])
-        XCTAssertEqual(hello.pending.map(\.id), [3])
+    func testScreenDecodesWithItsSessionAndData() throws {
+        let message = try decode(#"{"type":"screen","session":"s1","data":"\u001b[1;1H\u001b[2Khi"}"#)
+        XCTAssertEqual(message, .screen(session: "s1", data: "\u{1b}[1;1H\u{1b}[2Khi"))
     }
 
     func testDaemonMessagesDecode() throws {
-        let list = try decode(#"{"type":"sessions","sessions":[{"id":"a","title":"","workspace":"/w","model":"m","busy":true,"origin":"phone"}],"workspaces":["/w"]}"#)
+        let list = try decode(#"{"type":"sessions","computer":"Mac","sessions":[{"id":"a","title":"","workspace":"/w","model":"m","busy":true,"origin":"phone"}],"workspaces":["/w"]}"#)
         guard case .sessions(let sessions) = list else { return XCTFail("expected sessions") }
+        XCTAssertEqual(sessions.computer, "Mac")
         XCTAssertEqual(sessions.sessions.first?.startedOnPhone, true)
+        XCTAssertEqual(sessions.sessions.first?.state, .working)
+        XCTAssertEqual(sessions.workspaces, ["/w"])
         XCTAssertEqual(try decode(#"{"type":"started","session":"a"}"#), .started("a"))
         XCTAssertEqual(try decode(#"{"type":"closed","session":"a"}"#), .closed("a"))
         XCTAssertEqual(try decode(#"{"type":"error","text":"nope"}"#), .error("nope"))
-        XCTAssertEqual(try decode(#"{"type":"busy","session":"a","busy":true}"#), .session("a", .busy(true)))
     }
 
-    func testSessionMessageWithoutSessionIsUnknown() throws {
-        XCTAssertEqual(try decode(#"{"type":"busy","busy":true}"#), .unknown)
+    func testSessionStateWinsOverBusy() throws {
+        let list = try decode(#"{"type":"sessions","sessions":[{"id":"a","busy":true,"state":"waiting"},{"id":"b","state":"odd"}]}"#)
+        guard case .sessions(let sessions) = list else { return XCTFail("expected sessions") }
+        XCTAssertEqual(sessions.sessions.map(\.state), [.waiting, .idle])
+        XCTAssertNil(sessions.computer)
     }
 
-    func testReplyWithoutChoicesSendsNull() throws {
-        let object = try encode(.reply(id: 4, choices: nil))
-        XCTAssertEqual(object["type"] as? String, "reply")
-        XCTAssertTrue(object["choices"] is NSNull)
+    func testRetiredMessagesAreUnknown() throws {
+        for type in ["hello", "event", "busy", "status", "approve", "ask", "settled", "menu", "queue", "panel"] {
+            XCTAssertEqual(try decode(#"{"type":"\#(type)","session":"a"}"#), .unknown)
+        }
     }
 
-    func testClientMessagesEncode() throws {
-        XCTAssertEqual(try encode(.answer(id: 2, answer: .always))["answer"] as? String, "always")
-        XCTAssertEqual(try encode(.open(session: "a"))["session"] as? String, "a")
-        XCTAssertEqual(try encode(.start(workspace: "/w"))["workspace"] as? String, "/w")
-        XCTAssertEqual(try encode(.interrupt)["type"] as? String, "interrupt")
-        let stop = try encode(.stopAgent(id: "explore-1"))
-        XCTAssertEqual(stop["type"] as? String, "stop_agent")
-        XCTAssertEqual(stop["id"] as? String, "explore-1")
+    func testOpenCarriesTheGrid() throws {
+        let json = try encode(.open(session: "s1", size: GridSize(columns: 54, rows: 47)))
+        XCTAssertEqual(json["type"] as? String, "open")
+        XCTAssertEqual(json["session"] as? String, "s1")
+        XCTAssertEqual(json["columns"] as? Int, 54)
+        XCTAssertEqual(json["rows"] as? Int, 47)
+        XCTAssertEqual(json.count, 4)
     }
 
-    func testAgentEventsDecodeWithTheirIDAndFallBackToTheLabel() throws {
-        let decode = { (json: String) in try JSONDecoder().decode(Event.self, from: Data(json.utf8)) }
-        XCTAssertEqual(try decode(#"{"kind":"agent_text","id":"explore-1","text":"hi"}"#), .agentText(id: "explore-1", text: "hi"))
-        XCTAssertEqual(try decode(#"{"kind":"agent_result","id":"explore-1","ok":false,"text":"x"}"#), .agentResult(id: "explore-1", ok: false, text: "x"))
-        XCTAssertEqual(try decode(#"{"kind":"agent_done","label":"map","ok":true}"#), .agentDone(id: "map", ok: true, text: ""))
+    func testSizeKeysStartAndEndEncode() throws {
+        let size = try encode(.size(GridSize(columns: 40, rows: 20)))
+        XCTAssertEqual(size["type"] as? String, "size")
+        XCTAssertEqual(size["columns"] as? Int, 40)
+        XCTAssertEqual(size["rows"] as? Int, 20)
+        let keys = try encode(.keys("\u{1b}[A"))
+        XCTAssertEqual(keys["type"] as? String, "keys")
+        XCTAssertEqual(keys["data"] as? String, "\u{1b}[A")
+        let start = try encode(.start(workspace: "/w"))
+        XCTAssertEqual(start["type"] as? String, "start")
+        XCTAssertEqual(start["workspace"] as? String, "/w")
+        let end = try encode(.end(session: "s1"))
+        XCTAssertEqual(end["type"] as? String, "end")
+        XCTAssertEqual(end["session"] as? String, "s1")
+        XCTAssertEqual(try encode(.close)["type"] as? String, "close")
+    }
+
+    func testKeysCarryControlBytesIntact() throws {
+        let bytes = "\u{03}\u{7f}\u{1b}[<0;1;1M\u{1b}[200~é\n\u{1b}[201~"
+        XCTAssertEqual(try encode(.keys(bytes))["data"] as? String, bytes)
     }
 }

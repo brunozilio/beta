@@ -8,7 +8,7 @@ struct BetaRemoteApp: App {
         WindowGroup {
             RootView(app: app)
                 .preferredColorScheme(.dark)
-                .tint(Theme.orange)
+                .tint(TerminalPalette.accent.color)
         }
     }
 }
