@@ -12,6 +12,7 @@ pub struct Call<'a> {
     pub url: &'a str,
     pub headers: &'a Headers,
     pub body: Option<&'a str>,
+    pub seconds: Option<u64>,
 }
 
 fn quote(text: &str) -> String {
@@ -71,6 +72,9 @@ fn setup(url: &str, headers: &Headers) -> Result<String, String> {
 fn exchange_config(call: &Call) -> Result<String, String> {
     let mut config = setup(call.url, call.headers)?;
     config.push_str("include\nno-buffer\n");
+    if let Some(seconds) = call.seconds {
+        config.push_str(&format!("max-time = {seconds}\n"));
+    }
     config.push_str(&format!("request = {}\n", quote(call.method)));
     if let Some(body) = call.body {
         if body.contains('\0') {

@@ -20,6 +20,15 @@ pub trait Http: Send + Sync {
     fn put(&self, _url: &str, _headers: &Headers, _body: &str) -> Result<Reply, String> {
         Err("this connection does not send PUT".to_string())
     }
+    fn post_within(
+        &self,
+        url: &str,
+        headers: &Headers,
+        body: &str,
+        _seconds: u64,
+    ) -> Result<Reply, String> {
+        self.post(url, headers, body)
+    }
     fn stream(
         &self,
         url: &str,
