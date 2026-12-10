@@ -142,11 +142,12 @@ pub fn run() -> Result<(), String> {
 fn front(machine: &Arc<local::Machine>) -> (Ui<Out>, Screen<Out>) {
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
-    let (machine, halted) = (Arc::clone(machine), screen.halted());
+    let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
     let board: Board = Box::new(move || {
         Box::new(Work {
             machine: Arc::clone(&machine),
             halted: Arc::clone(&halted),
+            told: Arc::clone(&told),
         })
     });
     lock(&ui).set_background(board());

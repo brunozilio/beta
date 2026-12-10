@@ -7,20 +7,33 @@ use std::time::{Duration, Instant};
 
 const JOBS_EVERY: Duration = Duration::from_millis(500);
 const BOARD_MIN_ROWS: usize = 10;
-const OPEN_HINT: &str = "↓ to view";
+const MANAGE_HINT: &str = "↓ to manage";
+const VIEW_HINT: &str = "enter to view tasks";
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Focus {
+    #[default]
+    Input,
+    Pill,
+    Agents,
+}
 
 #[derive(Default)]
 pub(super) struct Tracker {
     pub(super) board: Option<Board>,
-    background: Option<Box<dyn Background>>,
-    jobs: Vec<Job>,
+    pub(super) focus: Focus,
+    pub(super) viewing: Option<usize>,
+    pub(super) chosen: usize,
+    pub(super) scroll: usize,
+    pub(super) background: Option<Box<dyn Background>>,
+    pub(super) jobs: Vec<Job>,
     log: String,
     polled: Option<Instant>,
 }
 
 impl Tracker {
     pub(super) fn open(&self) -> bool {
-        self.board.is_some()
+        self.board.is_some() || self.focus != Focus::Input
     }
 }
 
@@ -43,27 +56,18 @@ impl<W: Write> Terminal<W> {
         }
         self.tracker.polled = Some(Instant::now());
         self.tracker.jobs = background.jobs();
-        self.tracker.log = match self
-            .tracker
-            .board
-            .as_ref()
-            .and_then(|board| board.open.as_ref())
-        {
-            Some(Pick::Shell(id)) => background.log(id),
-            _ => String::new(),
-        };
+        let open = self.tracker.board.as_ref().and_then(|b| b.open.as_ref());
+        self.tracker.log = open.map_or_else(String::new, |id| background.log(id));
     }
 
     fn picks(&self) -> Vec<Pick> {
         board::items(&self.tracker.jobs, &self.live)
     }
 
-    pub(super) fn open_board(&mut self) -> bool {
-        if self.picks().is_empty() {
-            return false;
-        }
+    pub(super) fn open_board(&mut self) {
         self.tracker.board = Some(Board::default());
-        true
+        self.tracker.focus = Focus::Input;
+        self.tracker.polled = None;
     }
 
     pub(super) fn board_key(&mut self, key: &Key) -> Option<Option<Event>> {
@@ -77,13 +81,21 @@ impl<W: Write> Terminal<W> {
             .as_ref()
             .map(|board| board.most(&self.view()))?;
         let act = self.tracker.board.as_mut()?.key(key, &picks, most);
+        self.act(act);
+        Some(None)
+    }
+
+    fn act(&mut self, act: Act) {
         match act {
             Act::Nothing => {}
             Act::Close => self.tracker.board = None,
             Act::Stop(pick) => self.stop(&pick),
+            Act::View(serial) => {
+                self.tracker.board = None;
+                self.view_agent(Some(serial));
+            }
         }
         self.tracker.polled = None;
-        Some(None)
     }
 
     fn stop(&mut self, pick: &Pick) {
@@ -91,13 +103,7 @@ impl<W: Write> Terminal<W> {
             return;
         };
         let said = match pick {
-            Pick::Shell(id)
-                if self
-                    .tracker
-                    .jobs
-                    .iter()
-                    .any(|job| &job.id == id && job.running) =>
-            {
+            Pick::Shell(id) if self.tracker.jobs.iter().any(|j| &j.id == id && j.running) => {
                 background.stop_job(id).map(|()| format!("Stopped {id}"))
             }
             Pick::Agent(serial) => match self.live.find(*serial).filter(|run| run.running()) {
@@ -115,7 +121,6 @@ impl<W: Write> Terminal<W> {
 
     fn view(&self) -> View<'_> {
         let rows = self.screen.rows();
-        let notice = self.flashing();
         View {
             theme: &self.theme,
             columns: self.columns(),
@@ -123,7 +128,7 @@ impl<W: Write> Terminal<W> {
             jobs: &self.tracker.jobs,
             live: &self.live,
             log: &self.tracker.log,
-            notice,
+            notice: self.flashing(),
         }
     }
 
@@ -142,27 +147,38 @@ impl<W: Write> Terminal<W> {
             return false;
         };
         let picks = self.picks();
-        if let Some(board) = self.tracker.board.as_mut() {
-            board.open_at(at, &picks);
+        if let Some(act) = self.tracker.board.as_mut().map(|b| b.open_at(at, &picks)) {
+            self.act(act);
         }
-        self.tracker.polled = None;
         true
     }
 
     pub(super) fn pill(&self) -> Option<String> {
-        let shells = self.tracker.jobs.iter().filter(|job| job.running).count();
-        let agents = self.live.running();
-        let mut parts = Vec::new();
-        if shells > 0 {
-            parts.push(theme::plural(shells, "shell"));
-        }
-        if agents > 0 {
-            parts.push(theme::plural(agents, "agent"));
-        }
-        if parts.is_empty() {
-            return None;
-        }
-        parts.push(OPEN_HINT.to_string());
-        Some(parts.join(" · "))
+        let running = |agent: bool| {
+            let jobs = self.tracker.jobs.iter();
+            jobs.filter(|job| job.running && job.agent == agent).count()
+        };
+        let (shells, agents) = (running(false), running(true));
+        Some(match (shells, agents) {
+            (0, 0) => return None,
+            (_, 0) => theme::plural(shells, "shell"),
+            (0, _) => theme::plural(agents, "background agent"),
+            _ => theme::plural(shells + agents, "background task"),
+        })
+    }
+
+    pub(super) fn pill_shown(&self) -> Option<String> {
+        let pill = self.pill()?;
+        let focused = self.tracker.focus == Focus::Pill;
+        let (pill, hint) = if focused {
+            (self.theme.inverse(&pill), VIEW_HINT)
+        } else {
+            (self.theme.dim(&pill), MANAGE_HINT)
+        };
+        Some(format!(
+            "{}{pill}{}",
+            self.theme.dim(" · "),
+            self.theme.dim(&format!(" · {hint}"))
+        ))
     }
 }

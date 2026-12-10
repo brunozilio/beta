@@ -8,6 +8,7 @@ const KEPT_RUNS: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
+    Person(String),
     Step(String),
     Text(String),
     Result { ok: bool, text: String },
@@ -63,7 +64,11 @@ impl Run {
         self.ended.is_none()
     }
 
-    fn seconds(&self) -> u64 {
+    pub fn tokens(&self) -> u64 {
+        self.tokens
+    }
+
+    pub fn seconds(&self) -> u64 {
         self.ended
             .map_or_else(|| self.started.elapsed().as_secs(), |(_, at)| at)
     }
@@ -146,6 +151,12 @@ impl Live {
     pub fn result(&mut self, id: &str, ok: bool, text: &str) {
         let text = text.to_string();
         self.run(id).record(Entry::Result { ok, text });
+    }
+
+    pub fn told(&mut self, serial: usize, text: &str) {
+        if let Some(run) = self.runs.iter_mut().find(|run| run.serial == serial) {
+            run.record(Entry::Person(text.to_string()));
+        }
     }
 
     pub fn tokens(&mut self, id: &str, count: u64) {
@@ -312,6 +323,18 @@ mod tests {
                     text: "src/proxy.rs".to_string()
                 }
             ]
+        );
+    }
+
+    #[test]
+    fn what_the_person_tells_a_run_is_kept_in_its_entries() {
+        let mut live = Live::default();
+        live.start("Look", "explore", "Look", "");
+        live.told(1, "only src");
+        live.told(9, "nobody");
+        assert_eq!(
+            live.find(1).map(|run| run.entries.clone()),
+            Some(vec![Entry::Person("only src".to_string())])
         );
     }
 

@@ -23,7 +23,6 @@ mod skills;
 mod status;
 mod style;
 mod suggest;
-mod tasks;
 mod tools;
 mod usage;
 mod watch;

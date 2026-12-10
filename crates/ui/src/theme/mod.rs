@@ -4,7 +4,7 @@ mod palette;
 mod text;
 mod wrap;
 
-pub use blocks::{TodoLine, TodoStatus, box_text, frame, todo_lines};
+pub use blocks::{TodoLine, TodoStatus, box_text, echo, frame, todo_lines};
 pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
 pub use palette::{DiffCodes, Side};
 pub use sys::figures::{format_tokens, plural};

@@ -1,5 +1,20 @@
 use super::text::{pad, width};
-use super::{Theme, Tone};
+use super::wrap::wrap;
+use super::{POINTER, Theme, Tone};
+
+pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
+    let marker = theme.accent(&theme.bold(POINTER));
+    text.split('\n')
+        .flat_map(|row| wrap(row, columns))
+        .enumerate()
+        .map(|(index, row)| match index {
+            0 => format!("{marker} {row}"),
+            _ => format!("  {row}"),
+        })
+        .map(|row| theme.band(&row, columns + 2))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 pub fn box_text(theme: &Theme, lines: &[&str]) -> String {
     let inner = lines.iter().map(|line| width(line)).max().unwrap_or(0);
@@ -60,6 +75,11 @@ mod tests {
 
     fn plain() -> Theme {
         Theme::new(Level::Plain)
+    }
+
+    #[test]
+    fn echo_marks_the_first_row_and_indents_the_rest() {
+        assert_eq!(echo(&plain(), "a\nb", 10), "❯ a\n  b");
     }
 
     #[test]

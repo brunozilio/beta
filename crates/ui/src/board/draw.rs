@@ -1,11 +1,15 @@
 use super::{Board, Job, Pick};
-use crate::live::{Entry, Live, Run};
-use crate::theme::{self, BULLET, POINTER, Theme};
+use crate::live::{Live, Run};
+use crate::theme::{self, POINTER, Theme};
 
-const TITLE: &str = "Background tasks";
-const LIST_KEYS: &str = "↑↓ select · enter or click to view · x stop · esc close";
-const RUNNING_KEYS: &str = "← back · ↑↓ scroll · x stop · esc back";
-const ENDED_KEYS: &str = "← back · ↑↓ scroll · esc back";
+const TITLE: &str = "Background";
+const SHELLS: &str = "Shells";
+const AGENTS: &str = "Background agents";
+const EARLIER: &str = "Earlier in this session";
+const DOT: &str = "●";
+const LIST_KEYS: &str = "↑/↓ to navigate · x to stop · enter to view · esc to close";
+const RUNNING_KEYS: &str = "↑/↓ to scroll · x to stop · esc to go back";
+const ENDED_KEYS: &str = "↑/↓ to scroll · esc to go back";
 const NO_OUTPUT: &str = "(no output yet)";
 const CHROME: usize = 6;
 const MARGIN: usize = 2;
@@ -20,20 +24,29 @@ pub struct View<'a> {
     pub notice: Option<&'a str>,
 }
 
-enum Opened<'a> {
-    Shell(&'a Job),
-    Agent(&'a Run),
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Section {
+    Shells,
+    Agents,
+    Earlier,
 }
 
+enum Found<'a> {
+    Job(&'a Job),
+    Run(&'a Run),
+}
+
+type Rows = (Vec<String>, Vec<Option<usize>>);
+
 impl View<'_> {
-    fn opened(&self, pick: &Pick) -> Option<Opened<'_>> {
+    fn job(&self, id: &str) -> Option<&Job> {
+        self.jobs.iter().find(|job| job.id == id)
+    }
+
+    fn found(&self, pick: &Pick) -> Option<Found<'_>> {
         match pick {
-            Pick::Shell(id) => self
-                .jobs
-                .iter()
-                .find(|job| &job.id == id)
-                .map(Opened::Shell),
-            Pick::Agent(serial) => self.live.find(*serial).map(Opened::Agent),
+            Pick::Shell(id) => self.job(id).map(Found::Job),
+            Pick::Agent(serial) => self.live.find(*serial).map(Found::Run),
         }
     }
 
@@ -52,14 +65,17 @@ impl View<'_> {
     fn keys(&self, keys: &str) -> String {
         self.theme.dim(self.notice.unwrap_or(keys))
     }
+
+    fn running(&self) -> usize {
+        self.jobs.iter().filter(|job| job.running).count()
+    }
 }
 
 impl Board {
-    pub fn lines(&self, view: &View, items: &[Pick]) -> (Vec<String>, Vec<Option<usize>>) {
-        let opened = self.open.as_ref().and_then(|pick| view.opened(pick));
-        match opened {
-            Some(opened) => {
-                let lines = self.detail(view, &opened);
+    pub fn lines(&self, view: &View, items: &[Pick]) -> Rows {
+        match self.open.as_deref().and_then(|id| view.job(id)) {
+            Some(job) => {
+                let lines = self.detail(view, job);
                 let rows = vec![None; lines.len()];
                 (lines, rows)
             }
@@ -68,43 +84,34 @@ impl Board {
     }
 
     pub fn most(&self, view: &View) -> usize {
-        let opened = self.open.as_ref().and_then(|pick| view.opened(pick));
-        opened.map_or(0, |opened| {
-            body(view, &opened).len().saturating_sub(view.room())
-        })
+        let open = self.open.as_deref().and_then(|id| view.job(id));
+        open.map_or(0, |_| log(view).len().saturating_sub(view.room()))
     }
 
-    fn list(&self, view: &View, items: &[Pick]) -> (Vec<String>, Vec<Option<usize>>) {
+    fn list(&self, view: &View, items: &[Pick]) -> Rows {
         let theme = view.theme;
-        let mut rows: Vec<(String, Option<usize>)> = Vec::new();
-        let mut heading = "";
-        for (at, pick) in items.iter().enumerate() {
-            let (group, line) = match view.opened(pick) {
-                Some(Opened::Shell(job)) => ("Shells", shell_row(job)),
-                Some(Opened::Agent(run)) => ("Agents", agent_row(run)),
-                None => continue,
-            };
-            if group != heading {
-                heading = group;
-                rows.push((theme.dim(group), None));
-            }
-            let line = theme::clip(&line, view.width().saturating_sub(2));
-            let shown = if at == self.selected {
-                theme.accent(&theme.bold(&format!("{POINTER} {line}")))
-            } else {
-                format!("  {line}")
-            };
-            rows.push((shown, Some(at)));
+        let mut rows = section_rows(view, items, self.selected);
+        let earlier = items
+            .iter()
+            .filter(|pick| section(view, pick) == Some(Section::Earlier))
+            .count();
+        if earlier == 0 {
+            rows.push((String::new(), None));
+            rows.push((format!("  {EARLIER} (0)"), None));
         }
         let selected = rows
             .iter()
             .position(|(_, at)| *at == Some(self.selected))
             .unwrap_or(0);
         let window = theme::window_around(rows.len(), selected, view.room());
-        let running = view.jobs.iter().filter(|job| job.running).count() + view.live.running();
-        let count = theme.dim(&format!(" · {running} running"));
-        let mut lines = vec![view.rule(), format!("{}{count}", theme.bold(TITLE))];
-        let mut map = vec![None, None];
+        let count = theme::plural(view.running(), "background task");
+        let mut lines = vec![
+            view.rule(),
+            theme.bold(TITLE),
+            theme.dim(&count),
+            String::new(),
+        ];
+        let mut map = vec![None; lines.len()];
         for (line, at) in &rows[window] {
             lines.push(line.clone());
             map.push(*at);
@@ -114,55 +121,88 @@ impl Board {
         (lines, map)
     }
 
-    fn detail(&self, view: &View, opened: &Opened) -> Vec<String> {
+    fn detail(&self, view: &View, job: &Job) -> Vec<String> {
         let theme = view.theme;
-        let (title, about, running) = match opened {
-            Opened::Shell(job) => (
-                job.command.clone(),
-                format!("{} · {}", job.id, job.state),
-                job.running,
-            ),
-            Opened::Agent(run) => (
-                format!("{} · {}", run.label, agent_name(run)),
-                format!("{} · {}", status(run), run.stats()),
-                run.running(),
-            ),
-        };
-        let body = body(view, opened);
+        let body = log(view);
         let room = view.room();
         let end = body.len() - self.scroll.min(body.len().saturating_sub(room));
         let mut lines = vec![
             view.rule(),
-            theme::fit(&theme.bold(&title), view.width()),
-            theme.dim(&about),
+            theme::fit(&theme.bold(&job.command), view.width()),
+            theme.dim(&format!("{} · {}", job.id, job.state)),
             String::new(),
         ];
         lines.extend(body[end.saturating_sub(room)..end].iter().cloned());
-        let keys = if running { RUNNING_KEYS } else { ENDED_KEYS };
+        let keys = if job.running {
+            RUNNING_KEYS
+        } else {
+            ENDED_KEYS
+        };
         lines.extend([String::new(), view.keys(keys)]);
         lines
     }
 }
 
-fn shell_row(job: &Job) -> String {
-    format!("{} · {}", job.command.replace('\n', " "), job.state)
+fn section(view: &View, pick: &Pick) -> Option<Section> {
+    Some(match view.found(pick)? {
+        Found::Job(job) if job.running && job.agent => Section::Agents,
+        Found::Job(job) if job.running => Section::Shells,
+        Found::Job(_) | Found::Run(_) => Section::Earlier,
+    })
 }
 
-fn agent_row(run: &Run) -> String {
-    format!(
-        "{} ({}) · {} · {}",
-        run.label,
-        agent_name(run),
-        status(run),
-        run.stats()
-    )
+fn heading(view: &View, group: Section, items: &[Pick]) -> String {
+    let title = match group {
+        Section::Shells => SHELLS.to_string(),
+        Section::Agents => AGENTS.to_string(),
+        Section::Earlier => {
+            let count = items
+                .iter()
+                .filter(|pick| section(view, pick) == Some(Section::Earlier))
+                .count();
+            return format!("  {EARLIER} ({count})");
+        }
+    };
+    format!("  {}", view.theme.bold(&title))
 }
 
-fn agent_name(run: &Run) -> &str {
-    if run.agent.is_empty() {
-        "agent"
-    } else {
-        &run.agent
+fn section_rows(view: &View, items: &[Pick], selected: usize) -> Vec<(String, Option<usize>)> {
+    let mut rows: Vec<(String, Option<usize>)> = Vec::new();
+    let mut current = None;
+    for (at, pick) in items.iter().enumerate() {
+        let (Some(found), Some(group)) = (view.found(pick), section(view, pick)) else {
+            continue;
+        };
+        if current != Some(group) {
+            if current.is_some() {
+                rows.push((String::new(), None));
+            }
+            current = Some(group);
+            rows.push((heading(view, group, items), None));
+        }
+        rows.push((row(view, &found, at == selected), Some(at)));
+    }
+    rows
+}
+
+fn row(view: &View, found: &Found, selected: bool) -> String {
+    let theme = view.theme;
+    let (name, state, running) = match found {
+        Found::Job(job) => (
+            job.command.replace('\n', " "),
+            job.state.clone(),
+            job.running,
+        ),
+        Found::Run(run) => (run.label.clone(), status(run), run.running()),
+    };
+    let width = view.width().saturating_sub(4);
+    let state_width = theme::width(&state) + 2;
+    let name = theme::clip(&name, width.saturating_sub(state_width).max(1));
+    let line = theme::spread(&format!("{DOT} {name}"), &state, width);
+    match (selected, running) {
+        (true, _) => theme.accent(&theme.bold(&format!("{POINTER} {line}"))),
+        (false, true) => format!("  {line}"),
+        (false, false) => format!("  {}", theme.dim(&line)),
     }
 }
 
@@ -173,43 +213,15 @@ fn status(run: &Run) -> String {
     )
 }
 
-fn body(view: &View, opened: &Opened) -> Vec<String> {
-    match opened {
-        Opened::Shell(_) if view.log.trim().is_empty() => vec![view.theme.dim(NO_OUTPUT)],
-        Opened::Shell(_) => wrapped(view.log.trim_end(), view.width()),
-        Opened::Agent(run) => transcript(view, run),
+fn log(view: &View) -> Vec<String> {
+    if view.log.trim().is_empty() {
+        return vec![view.theme.dim(NO_OUTPUT)];
     }
-}
-
-fn wrapped(text: &str, columns: usize) -> Vec<String> {
-    text.split('\n')
-        .flat_map(|line| theme::wrap(line, columns))
+    view.log
+        .trim_end()
+        .split('\n')
+        .flat_map(|line| theme::wrap(line, view.width()))
         .collect()
-}
-
-fn transcript(view: &View, run: &Run) -> Vec<String> {
-    let theme = view.theme;
-    let columns = view.width();
-    let mut out: Vec<String> = wrapped(&format!("> {}", run.prompt.trim()), columns)
-        .iter()
-        .map(|line| theme.dim(line))
-        .collect();
-    for entry in &run.entries {
-        out.push(String::new());
-        match entry {
-            Entry::Step(step) => {
-                let line = format!("{} {step}", theme.green(BULLET));
-                out.extend(wrapped(&line, columns));
-            }
-            Entry::Text(text) => out.extend(wrapped(text.trim(), columns)),
-            Entry::Result { ok, text } => {
-                let preview = theme::result_preview(theme, text, !ok, columns);
-                let branched = theme::branch(theme, &preview);
-                out.extend(branched.split('\n').map(str::to_string));
-            }
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -222,12 +234,13 @@ mod tests {
         Theme::new(Level::Plain)
     }
 
-    fn job(running: bool) -> Job {
+    fn job(id: &str, command: &str, running: bool, agent: bool) -> Job {
         Job {
-            id: "job-1".to_string(),
-            command: "npm start".to_string(),
+            id: id.to_string(),
+            command: command.to_string(),
             state: if running { "running" } else { "stopped" }.to_string(),
             running,
+            agent,
         }
     }
 
@@ -235,7 +248,7 @@ mod tests {
         View {
             theme,
             columns: 60,
-            height: 12,
+            height: 20,
             jobs,
             live,
             log,
@@ -244,71 +257,71 @@ mod tests {
     }
 
     #[test]
-    fn the_list_groups_shells_and_agents_and_maps_each_row_to_its_item() {
+    fn the_list_groups_shells_background_agents_and_what_ended_earlier() {
         let theme = plain();
         let mut live = Live::default();
-        live.start("Look", "explore", "Look", "find it");
-        live.finish("Look", End::Done);
-        let jobs = [job(true)];
+        live.start("explore-1", "explore", "Look", "find it");
+        live.finish("explore-1", End::Done);
+        let jobs = [
+            job("bg_1", "npm start", true, false),
+            job("bg_2", "background agent scout-1", true, true),
+            job("bg_3", "make test", false, false),
+        ];
         let shown = view(&theme, &jobs, &live, "");
         let picks = super::super::items(&jobs, &live);
         let (lines, rows) = Board::default().lines(&shown, &picks);
-        assert_eq!(lines[1], "Background tasks · 1 running");
-        assert_eq!(lines[2], "Shells");
-        assert_eq!(lines[3], "❯ npm start · running");
-        assert_eq!(lines[4], "Agents");
-        assert!(lines[5].starts_with("  Look (explore) · done · 0 tool uses"));
-        assert_eq!(rows[3], Some(0));
-        assert_eq!(rows[5], Some(1));
+        let text: Vec<&str> = lines.iter().map(|line| line.trim_end()).collect();
+        assert_eq!(text[1], "Background");
+        assert_eq!(text[2], "2 background tasks");
+        assert_eq!(text[4], "  Shells");
+        assert!(text[5].starts_with("❯ ● npm start") && text[5].ends_with("running"));
+        assert_eq!(text[7], "  Background agents");
+        assert!(text[8].starts_with("  ● background agent scout-1"));
+        assert_eq!(text[10], "  Earlier in this session (2)");
+        assert!(text[11].starts_with("  ● make test") && text[11].ends_with("stopped"));
+        assert!(text[12].starts_with("  ● Look") && text[12].ends_with("done"));
+        assert_eq!(text[14], LIST_KEYS);
+        assert_eq!(rows[5], Some(0));
+        assert_eq!(rows[12], Some(3));
         assert_eq!(rows.len(), lines.len());
+    }
+
+    #[test]
+    fn with_nothing_earlier_the_list_still_says_so() {
+        let theme = plain();
+        let live = Live::default();
+        let jobs = [job("bg_1", "npm start", true, false)];
+        let shown = view(&theme, &jobs, &live, "");
+        let picks = super::super::items(&jobs, &live);
+        let (lines, _) = Board::default().lines(&shown, &picks);
+        assert!(
+            lines
+                .iter()
+                .any(|line| line == "  Earlier in this session (0)")
+        );
     }
 
     #[test]
     fn an_open_shell_shows_the_end_of_its_log_and_scrolls_back() {
         let theme = plain();
         let live = Live::default();
-        let jobs = [job(true)];
+        let jobs = [job("bg_1", "npm start", true, false)];
         let log: String = (1..=20).map(|n| format!("line {n}\n")).collect();
-        let shown = view(&theme, &jobs, &live, &log);
+        let shown = View {
+            height: 12,
+            ..view(&theme, &jobs, &live, &log)
+        };
         let picks = super::super::items(&jobs, &live);
         let mut board = Board::default();
         board.open_at(0, &picks);
         let (lines, _) = board.lines(&shown, &picks);
         assert_eq!(lines[1], "npm start");
-        assert_eq!(lines[2], "job-1 · running");
+        assert_eq!(lines[2], "bg_1 · running");
         assert_eq!(lines[lines.len() - 3], "line 20");
+        assert_eq!(lines[lines.len() - 1], RUNNING_KEYS);
         assert_eq!(board.most(&shown), 14);
         board.scroll = 14;
         let (lines, _) = board.lines(&shown, &picks);
         assert_eq!(lines[4], "line 1");
-    }
-
-    #[test]
-    fn an_open_agent_shows_its_prompt_steps_text_and_results() {
-        let theme = plain();
-        let mut live = Live::default();
-        live.start("Look", "explore", "Look", "find the proxy");
-        live.step("Look", "grep proxy");
-        live.result("Look", true, "src/proxy.rs");
-        live.said("Look", "It is in src/proxy.rs.");
-        let shown = View {
-            height: 20,
-            ..view(&theme, &[], &live, "")
-        };
-        let mut board = Board::default();
-        board.open_at(0, &[Pick::Agent(1)]);
-        let (lines, _) = board.lines(&shown, &[Pick::Agent(1)]);
-        let text = lines.join("\n");
-        assert!(lines[1].starts_with("Look · explore"));
-        assert!(lines[2].starts_with("running · 1 tool use"));
-        for part in [
-            "> find the proxy",
-            "⏺ grep proxy",
-            "⎿  src/proxy.rs",
-            "It is in src/proxy.rs.",
-        ] {
-            assert!(text.contains(part), "{part} missing in {text}");
-        }
-        assert!(text.ends_with(RUNNING_KEYS));
     }
 }

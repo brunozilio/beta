@@ -14,7 +14,7 @@ mod signin;
 mod views;
 mod zone;
 
-pub use background::{Halted, Work};
+pub use background::{Halted, Told, Work};
 pub use console::POLL;
 pub use mirrors::{Board, Outlet};
 pub use phone::PhoneOut;
@@ -55,6 +55,7 @@ pub struct Screen<W: Write> {
     mode: OnceLock<Arc<AtomicUsize>>,
     pub remote: remote::Link,
     halted: Halted,
+    told: Told,
 }
 
 impl<W: Write + Send + 'static> Screen<W> {
@@ -69,6 +70,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             mode: OnceLock::new(),
             remote: remote::Link::default(),
             halted: Halted::default(),
+            told: Told::default(),
         }
     }
 
@@ -196,5 +198,14 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
 
     fn stopped(&self, id: &str) -> bool {
         lock(&self.halted).iter().any(|each| each == id)
+    }
+
+    fn heard(&self, id: &str) -> Vec<String> {
+        let mut told = lock(&self.told);
+        let (heard, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut *told)
+            .into_iter()
+            .partition(|(to, _)| to == id);
+        *told = kept;
+        heard.into_iter().map(|(_, text)| text).collect()
     }
 }
