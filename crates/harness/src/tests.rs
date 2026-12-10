@@ -1372,3 +1372,37 @@ fn an_insight_is_kept_until_understood_and_its_switch_is_saved() {
             .contains("\"insights\":true")
     );
 }
+
+#[test]
+fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let one = r#"{"call":"agent","input":{"agent":"scout","label":"North","prompt":"go north"}}"#;
+    let two = r#"{"call":"agent","input":{"agent":"scout","label":"South","prompt":"go south"}}"#;
+    world.bench.answer(
+        200,
+        &[
+            &format!("{one}\n"),
+            &format!("{two}\n"),
+            "{\"done\":true}\n",
+        ],
+    );
+    world.done();
+    world.done();
+    world.done();
+    session.send("look both ways", None).unwrap();
+    let reported = blocks(&session, 2);
+    assert!(reported.contains("[agent scout-1:") && reported.contains("[agent scout-2:"));
+    let mut agents = world.screen.agents();
+    agents.sort();
+    assert_eq!(
+        agents,
+        vec![
+            "done:true:done",
+            "done:true:done",
+            "start:scout:North",
+            "start:scout:South"
+        ]
+    );
+}

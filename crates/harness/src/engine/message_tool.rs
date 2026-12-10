@@ -2,6 +2,7 @@ use super::Engine;
 use crate::mail::Letter;
 use json::Value;
 use json::schema::{Schema, required};
+use runtime::held;
 use sdk::tool::text;
 use sdk::{Tool, ToolCtx};
 
@@ -42,7 +43,7 @@ impl Tool for MessageTool<'_> {
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
         let (to, message) = (text(args, "to")?, text(args, "message")?);
         let engine = self.engine;
-        let thread = engine.threads.borrow_mut().take(to);
+        let thread = held(engine.threads).take(to);
         if let Some(thread) = thread {
             return engine.talk(ctx.front, thread, message, args);
         }

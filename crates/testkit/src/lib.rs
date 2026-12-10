@@ -17,10 +17,9 @@ use sdk::{
     Message, Page, Platform, Provider, Question, Refusal, Refused, Request, Role, Session, Setting,
     Settings, Show, State, StopReason, TokenAnswer, Tokens, Turn, Usage,
 };
-use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 const UNUSED: &str = "this test does not use that port";
@@ -108,7 +107,7 @@ impl Front for Screen {
             Show::Result { name, ok, text, .. } => format!("result:{name}:{ok}:{text}"),
             Show::AgentStart { agent, label, .. } => format!("agent:start:{agent}:{label}"),
             Show::AgentStep { step, .. } => format!("agent:step:{step}"),
-            Show::AgentDone { ok, text } => format!("agent:done:{ok}:{text}"),
+            Show::AgentDone { ok, text, .. } => format!("agent:done:{ok}:{text}"),
             _ => "other:".to_string(),
         };
         let mut shown = held(&self.shown);
@@ -134,10 +133,10 @@ impl Front for Screen {
 
 #[derive(Default)]
 pub struct Bench {
-    answers: RefCell<VecDeque<(u16, Vec<String>)>>,
-    replies: RefCell<VecDeque<(u16, String)>>,
-    requests: RefCell<Vec<String>>,
-    slept: Cell<u64>,
+    answers: Mutex<VecDeque<(u16, Vec<String>)>>,
+    replies: Mutex<VecDeque<(u16, String)>>,
+    requests: Mutex<Vec<String>>,
+    slept: AtomicU64,
     settings: Settings,
 }
 
@@ -160,27 +159,25 @@ impl Bench {
 
     pub fn answer(&self, status: u16, chunks: &[&str]) {
         let chunks = chunks.iter().map(|chunk| (*chunk).to_string()).collect();
-        self.answers.borrow_mut().push_back((status, chunks));
+        held(&self.answers).push_back((status, chunks));
     }
 
     pub fn reply(&self, status: u16, body: &str) {
-        self.replies
-            .borrow_mut()
-            .push_back((status, body.to_string()));
+        held(&self.replies).push_back((status, body.to_string()));
     }
 
     pub fn requests(&self) -> Vec<String> {
-        self.requests.borrow().clone()
+        held(&self.requests).clone()
     }
 
     pub fn slept(&self) -> u64 {
-        self.slept.get()
+        self.slept.load(Ordering::SeqCst)
     }
 }
 
 impl Http for Bench {
     fn post(&self, _url: &str, _headers: &Headers, _body: &str) -> Result<Reply, String> {
-        let (status, body) = self.replies.borrow_mut().pop_front().ok_or(UNUSED)?;
+        let (status, body) = held(&self.replies).pop_front().ok_or(UNUSED)?;
         Ok(Reply { status, body })
     }
 
@@ -195,8 +192,8 @@ impl Http for Bench {
         body: &str,
         chunks: Chunks,
     ) -> Result<Head, String> {
-        self.requests.borrow_mut().push(body.to_string());
-        let next = self.answers.borrow_mut().pop_front();
+        held(&self.requests).push(body.to_string());
+        let next = held(&self.answers).pop_front();
         let (status, pieces) = next.ok_or("the connection dropped; check the network")?;
         let head = Head {
             status,
@@ -217,7 +214,7 @@ impl Clock for Bench {
     }
 
     fn sleep(&self, seconds: u64) {
-        self.slept.set(self.slept.get() + seconds);
+        self.slept.fetch_add(seconds, Ordering::SeqCst);
     }
 }
 

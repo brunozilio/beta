@@ -1,5 +1,6 @@
 use super::{Engine, Inner, Part, user};
 use json::Value;
+use runtime::held;
 use sdk::{Agent, Block, Front, Message, Show};
 
 pub struct Thread {
@@ -80,12 +81,16 @@ impl Engine<'_> {
             Ok(said) => (true, said.as_str()),
             Err(said) => (false, said.as_str()),
         };
-        front.show(&Show::AgentDone { ok, text: said });
+        front.show(&Show::AgentDone {
+            label: &thread.label,
+            ok,
+            text: said,
+        });
         if done.is_err() {
             thread.messages.truncate(before);
         }
         let id = thread.id.clone();
-        self.threads.borrow_mut().keep(thread);
+        held(self.threads).keep(thread);
         done.map(|said| {
             format!("{said}\n\n[agent {id}: send_message to {id} continues it with what it already knows]")
         })

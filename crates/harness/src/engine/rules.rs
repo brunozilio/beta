@@ -2,7 +2,7 @@ use super::Engine;
 use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
-use runtime::Control;
+use runtime::{Control, held};
 use sdk::{Attempt, Block, Decision, Message, Past};
 
 const READ_ONLY: &str = "this agent only reads; report what should change instead of changing it";
@@ -49,10 +49,7 @@ impl Control for Rules<'_> {
             return Decision::Deny(READ_ONLY.to_string());
         }
         let engine = self.engine;
-        let decision = engine
-            .gate
-            .borrow()
-            .judge(&engine.parts.guardrails, engine.mode(), attempt);
+        let decision = held(engine.gate).judge(&engine.parts.guardrails, engine.mode(), attempt);
         if !self.main || matches!(decision, Decision::Deny(_)) {
             return decision;
         }
@@ -67,7 +64,7 @@ impl Control for Rules<'_> {
     }
 
     fn always(&mut self, tool: &str) {
-        self.engine.gate.borrow_mut().always(tool);
+        held(self.engine.gate).always(tool);
     }
 
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
@@ -76,7 +73,7 @@ impl Control for Rules<'_> {
         let said = main.then(|| self.hooked(&past, text)).flatten();
         let reminded = engine.remind(|reminder, ctx| reminder.after(ctx, &past, main));
         let letters = if main { engine.letters() } else { Vec::new() };
-        engine.gate.borrow_mut().record(past);
+        held(engine.gate).record(past);
         let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
     }
@@ -87,7 +84,7 @@ impl Control for Rules<'_> {
             .last()
             .map_or(&[][..], |message| &message.blocks[..]);
         if self.main && last.iter().any(wanted) {
-            self.engine.seen.replace(messages.to_vec());
+            *held(&self.engine.seen) = messages.to_vec();
         }
     }
 

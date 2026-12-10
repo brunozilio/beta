@@ -23,7 +23,7 @@ use sdk::{
     Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
     Reminder, Role, Settings, Show, Style, ToolCtx, Turn,
 };
-use std::cell::RefCell;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 const MAX_TOKENS: u64 = 32_000;
@@ -95,11 +95,11 @@ pub struct Engine<'a> {
     pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
-    pub gate: &'a RefCell<Gate>,
+    pub gate: &'a Mutex<Gate>,
     pub mode: &'a AtomicUsize,
-    pub config: RefCell<Config>,
-    pub threads: &'a RefCell<Threads>,
-    pub seen: RefCell<Vec<Message>>,
+    pub config: Mutex<Config>,
+    pub threads: &'a Mutex<Threads>,
+    pub seen: Mutex<Vec<Message>>,
     pub advisor: bool,
 }
 

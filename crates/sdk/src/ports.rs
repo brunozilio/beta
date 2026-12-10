@@ -14,7 +14,7 @@ pub struct Head {
 
 pub type Chunks<'a> = &'a mut dyn FnMut(&Head, &[u8]) -> bool;
 
-pub trait Http {
+pub trait Http: Send + Sync {
     fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String>;
     fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String>;
     fn put(&self, _url: &str, _headers: &Headers, _body: &str) -> Result<Reply, String> {
@@ -75,17 +75,17 @@ pub trait Shell: Send + Sync {
     fn jobs(&self) -> Vec<Job>;
 }
 
-pub trait Clock {
+pub trait Clock: Send + Sync {
     fn now_ms(&self) -> i64;
     fn sleep(&self, seconds: u64);
 }
 
-pub trait Random {
+pub trait Random: Send + Sync {
     fn token(&self, length: usize) -> String;
     fn uuid(&self) -> String;
 }
 
-pub trait Browser {
+pub trait Browser: Send + Sync {
     fn open(&self, url: &str, code: Option<&str>) -> Result<(), String>;
 }
 
@@ -103,7 +103,7 @@ pub struct Arrival {
     pub query: String,
 }
 
-pub trait Callback {
+pub trait Callback: Send + Sync {
     fn listen(&self, port: u16, path: &str) -> Result<Listening, String>;
     fn next(&self, listener: usize, state: &str, others: &[&str]) -> Result<Arrival, String>;
     fn code(&self, answer: usize) -> Result<String, String>;

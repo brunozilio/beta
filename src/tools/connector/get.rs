@@ -38,7 +38,7 @@ impl Tool for ConnectorGet {
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let name = field(input, "service");
         if name.is_empty() {
-            return Ok(listing(&self.services.borrow()));
+            return Ok(listing(&self.services.held()));
         }
         if let Ok(place) = found(&self.services, name, Kind::Browser) {
             return Ok(format!(
@@ -66,8 +66,6 @@ mod tests {
     use crate::tools::connector::grant::{self, Grant};
     use crate::tools::connector::testing::{get, variable};
     use crate::tools::connector::{config::load, tools};
-    use std::cell::RefCell;
-    use std::rc::Rc;
     use testkit::{Rig, args};
 
     #[test]
@@ -129,7 +127,7 @@ mod tests {
         grant::keep(&rig.files, "/home/grants.json", "sonar", Some(&held)).unwrap();
         let rig = rig.http_says(200, "{}");
         let services = load(&rig.files, "/home/config.json", &variable).unwrap();
-        let tools = tools(&Rc::new(RefCell::new(services)));
+        let tools = tools(&super::super::Shared::new(services));
         let said = tools[0]
             .run(&rig.ctx(), &args(r#"{"service":"figma"}"#))
             .unwrap();

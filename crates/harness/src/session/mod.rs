@@ -22,8 +22,8 @@ use crate::mail::Mail;
 use crate::saved::Saved;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
 use sdk::{Front, Info, Message, Model, Platform};
-use std::cell::RefCell;
 use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 
 const DEFAULT_EFFORT: &str = "medium";
@@ -53,14 +53,14 @@ pub struct Session<'a> {
     parts: Parts,
     host: &'a Host<'a>,
     saved: Saved,
-    gate: RefCell<Gate>,
+    gate: Mutex<Gate>,
     mode: Arc<AtomicUsize>,
     messages: Vec<Message>,
     models: Vec<Model>,
     id: String,
     used: u64,
     ran: Vec<String>,
-    threads: RefCell<Threads>,
+    threads: Mutex<Threads>,
     insights: insights::Insights,
 }
 
@@ -84,14 +84,14 @@ impl<'a> Session<'a> {
             parts,
             host,
             saved,
-            gate: RefCell::new(Gate::default()),
+            gate: Mutex::new(Gate::default()),
             mode: Arc::new(AtomicUsize::new(0)),
             messages: Vec::new(),
             models: Vec::new(),
             id: String::new(),
             used: 0,
             ran: Vec::new(),
-            threads: RefCell::new(Threads::default()),
+            threads: Mutex::new(Threads::default()),
             insights: insights::Insights::default(),
         };
         session.clear();
@@ -125,7 +125,7 @@ impl<'a> Session<'a> {
     pub(super) fn rename(&mut self, id: String) {
         self.mail().absent(&self.id);
         self.id = id;
-        self.threads.replace(Threads::default());
+        *runtime::held(&self.threads) = Threads::default();
         self.announce();
     }
 

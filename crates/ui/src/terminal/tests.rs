@@ -725,7 +725,7 @@ fn a_running_subagent_shows_its_latest_steps_above_the_status() {
         .position(|line| line == "  ⎿  read_file(a.txt)");
     assert_eq!(head.map(|at| at + 1), step);
     assert_eq!(
-        term.agent_done().as_deref(),
+        term.agent_done("Explore code").as_deref(),
         Some("Done (1 tool use · 0 tokens · 0s)")
     );
     assert!(!term.frame().iter().any(|line| line.contains("read_file")));

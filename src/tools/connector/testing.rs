@@ -1,8 +1,6 @@
 use super::config::load;
 use super::{Service, tools};
 use sdk::Tool;
-use std::cell::RefCell;
-use std::rc::Rc;
 use testkit::{Rig, args};
 
 pub const CONFIG: &str = r#"{"model":"m","connectors":[
@@ -28,7 +26,7 @@ pub fn loaded(config: &str) -> Result<Vec<Service>, String> {
 }
 
 pub fn offered_tools() -> Vec<Box<dyn Tool>> {
-    tools(&Rc::new(RefCell::new(loaded(CONFIG).unwrap())))
+    tools(&super::Shared::new(loaded(CONFIG).unwrap()))
 }
 
 pub fn get(rig: &Rig, input: &str) -> Result<String, String> {
@@ -60,5 +58,5 @@ pub fn more(name: &str) -> Option<String> {
 pub fn signed_tools() -> Vec<Box<dyn Tool>> {
     let rig = Rig::new().with_file("/home/config.json", SIGNED);
     let services = load(&rig.files, "/home/config.json", &more).unwrap();
-    tools(&Rc::new(RefCell::new(services)))
+    tools(&super::Shared::new(services))
 }

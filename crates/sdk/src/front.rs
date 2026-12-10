@@ -39,6 +39,7 @@ pub enum Show<'a> {
         tokens: u64,
     },
     AgentDone {
+        label: &'a str,
         ok: bool,
         text: &'a str,
     },

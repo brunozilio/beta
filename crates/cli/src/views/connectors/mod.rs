@@ -54,14 +54,14 @@ pub fn save<W: Write + Send>(
     let mut saved = others(app, &service.name);
     saved.push(entry);
     app.session.set_connectors(saved)?;
-    let mut services = app.services.borrow_mut();
+    let mut services = app.services.held();
     services.retain(|each| each.name != service.name);
     services.push(service);
     Ok(())
 }
 
 pub fn remove<W: Write + Send>(app: &mut App<W>, name: &str) -> Result<(), String> {
-    let known = app.services.borrow().iter().any(|each| each.name == name);
+    let known = app.services.held().iter().any(|each| each.name == name);
     if !known {
         return Err(format!(
             "there is no connector named {name}; list them with /connector"
@@ -71,6 +71,6 @@ pub fn remove<W: Write + Send>(app: &mut App<W>, name: &str) -> Result<(), Strin
     app.session.set_connectors(kept)?;
     let store = grant::store(&app.session.config_path());
     grant::keep(app.host.files, &store, name, None)?;
-    app.services.borrow_mut().retain(|each| each.name != name);
+    app.services.held().retain(|each| each.name != name);
     app.screen.brief(&format!("Removed the connector {name}."))
 }

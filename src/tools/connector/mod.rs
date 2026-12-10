@@ -13,8 +13,7 @@ mod wire;
 use grant::Grant;
 use json::Value;
 use sdk::Tool;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service};
 pub use veracode::Keys;
@@ -37,7 +36,18 @@ impl Kind {
     }
 }
 
-pub type Shared = Rc<RefCell<Vec<Service>>>;
+#[derive(Clone, Default)]
+pub struct Shared(Arc<Mutex<Vec<Service>>>);
+
+impl Shared {
+    pub fn new(services: Vec<Service>) -> Self {
+        Shared(Arc::new(Mutex::new(services)))
+    }
+
+    pub fn held(&self) -> MutexGuard<'_, Vec<Service>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Service {
@@ -60,13 +70,13 @@ fn field<'a>(value: &'a Value, key: &str) -> &'a str {
 pub fn tools(services: &Shared) -> Vec<Box<dyn Tool>> {
     vec![
         Box::new(get::ConnectorGet {
-            services: Rc::clone(services),
+            services: services.clone(),
         }),
         Box::new(post::ConnectorPost {
-            services: Rc::clone(services),
+            services: services.clone(),
         }),
         Box::new(call::ConnectorCall {
-            services: Rc::clone(services),
+            services: services.clone(),
         }),
     ]
 }

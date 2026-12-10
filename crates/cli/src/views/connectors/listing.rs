@@ -50,7 +50,7 @@ fn listed(services: &[Service]) -> String {
 }
 
 pub fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
-    let services = app.services.borrow().clone();
+    let services = app.services.held().clone();
     let presets = missing(&services);
     let mut names: Vec<String> = services.iter().map(line).collect();
     names.extend(presets.iter().map(|each| format!("Connect {}", each.label)));

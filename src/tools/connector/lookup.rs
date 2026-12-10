@@ -12,7 +12,7 @@ pub fn listing(services: &[Service]) -> String {
 }
 
 pub fn found(services: &Shared, name: &str, kind: Kind) -> Result<Service, String> {
-    let services = services.borrow();
+    let services = services.held();
     let known = services.iter().find(|each| each.name == name);
     let service =
         known.ok_or_else(|| format!("there is no service named {name}. {}", listing(&services)))?;
@@ -47,7 +47,7 @@ pub fn current(
     })?;
     grant::keep(ctx.files, &service.store, name, Some(&fresh))?;
     service.grant = Some(fresh);
-    let mut all = services.borrow_mut();
+    let mut all = services.held();
     if let Some(kept) = all.iter_mut().find(|each| each.name == name) {
         *kept = service.clone();
     }
@@ -58,8 +58,6 @@ mod tests {
     use crate::tools::connector::grant::{self, Grant};
     use crate::tools::connector::testing::{CONFIG, READY, get, loaded, variable};
     use crate::tools::connector::{config::load, tools};
-    use std::cell::RefCell;
-    use std::rc::Rc;
     use testkit::{Rig, args};
 
     #[test]
@@ -67,7 +65,7 @@ mod tests {
         let rig = Rig::new();
         let none = load(&rig.files, "/home/config.json", &variable).unwrap();
         assert!(none.is_empty() && loaded(r#"{"model":"m"}"#).unwrap().is_empty());
-        let shared = Rc::new(RefCell::new(none));
+        let shared = super::super::Shared::new(none);
         let tools = tools(&shared);
         assert!(
             tools[0]
@@ -75,7 +73,7 @@ mod tests {
                 .unwrap()
                 .contains("/connector")
         );
-        shared.borrow_mut().extend(loaded(CONFIG).unwrap());
+        shared.held().extend(loaded(CONFIG).unwrap());
         assert!(
             tools[0]
                 .run(&rig.ctx(), &args("{}"))
@@ -99,7 +97,7 @@ mod tests {
         let config = r#"{"connectors":[{"name":"docs","kind":"mcp","url":"https://mcp.test/mcp","auth":"grant"}]}"#;
         let rig = Rig::new().with_file("/home/config.json", config);
         let missing = load(&rig.files, "/home/config.json", &variable).unwrap();
-        let tools_without = tools(&Rc::new(RefCell::new(missing)));
+        let tools_without = tools(&super::super::Shared::new(missing));
         let list = args(r#"{"service":"docs"}"#);
         let error = tools_without[0].run(&rig.ctx(), &list).unwrap_err();
         assert!(error.contains("/connector") && rig.http.calls.lock().unwrap().is_empty());
@@ -118,7 +116,7 @@ mod tests {
             .http_says(202, "")
             .http_says(200, r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}"#);
         let services = load(&rig.files, "/home/config.json", &variable).unwrap();
-        tools(&Rc::new(RefCell::new(services)))[0]
+        tools(&super::super::Shared::new(services))[0]
             .run(&rig.ctx(), &list)
             .unwrap();
         let calls = rig.http.calls.lock().unwrap();

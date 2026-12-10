@@ -117,7 +117,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
 - The rules of a repository live in `AGENTS.md` at its root. `harness::prompt::rules` puts the one at the workspace root into the system prompt (capped at 20,000 characters), the flow skills name it for each repository they touch, and the `rules_file` skill writes it.
 - The runtime resolves every path a tool declares through `Files::real` before the guardrails see it, so a link that leaves the workspace is caught.
 - The default settings folder is `~/.beta`; `~/.super` belongs to the original Super and must never be touched.
-- The engine is single-threaded: the turn runs on the main thread and the terminal is pumped on a second one. Only `Front`, `Files` and `Shell` must be `Send + Sync`.
+- The turn runs on the main thread and the terminal is pumped on a second one. When every call of one reply only reads (`Tool::read_only_for`), `runtime::batch` judges them one by one, runs them at the same time on scoped threads and records them in order; `agent` counts as reading, so several agents asked for in one reply work in parallel, each with its own `Rules` and the shared gate. A reply with any other call runs its calls one at a time. That is why every port, `Tool` and `Provider` is `Send + Sync`, and the engine keeps its gate, configuration and threads behind a `Mutex` (`runtime::held`). `Show::AgentDone` names the label, so the screen closes the right agent.
 
 ### Providers
 

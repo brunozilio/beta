@@ -130,7 +130,7 @@ impl<W: Write> Screen<W> {
             ("prompt".to_string(), prompt),
         ]);
         term.print_call(
-            AGENT_TOOL,
+            &agent_key(label),
             &theme::call_line(&theme, agent, &shown, columns),
         )
     }
@@ -142,11 +142,11 @@ impl<W: Write> Screen<W> {
         Ok(())
     }
 
-    fn agent_done(&self, ok: bool, text: &str) -> Result<(), String> {
+    fn agent_done(&self, label: &str, ok: bool, text: &str) -> Result<(), String> {
         let mut term = lock(&self.ui);
         let theme = *term.theme();
         let mut full = theme::result_full(&theme, text, !ok);
-        let short = match term.agent_done() {
+        let short = match term.agent_done(label) {
             Some(done) => {
                 full.insert(0, done.clone());
                 vec![done, theme.dim(REPORT_HINT)]
@@ -154,7 +154,7 @@ impl<W: Write> Screen<W> {
             None => theme::result_preview(&theme, text, !ok, term.columns()),
         };
         let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
-        term.attach_result(AGENT_TOOL, &short, &full)?;
+        term.attach_result(&agent_key(label), &short, &full)?;
         term.set_label(THINKING)
     }
 
@@ -189,7 +189,7 @@ impl<W: Write> Screen<W> {
                 step,
                 tokens,
             } => self.agent_step(label, step, *tokens),
-            Show::AgentDone { ok, text } => self.agent_done(*ok, text),
+            Show::AgentDone { label, ok, text } => self.agent_done(label, *ok, text),
         }
     }
 
@@ -276,7 +276,7 @@ pub struct Announced<'a, W: Write> {
     pub screen: &'a Screen<W>,
 }
 
-impl<W: Write> Browser for Announced<'_, W> {
+impl<W: Write + Send> Browser for Announced<'_, W> {
     fn open(&self, url: &str, code: Option<&str>) -> Result<(), String> {
         let code = code
             .map(|code| format!("\nEnter this code there: {code}"))
@@ -285,4 +285,8 @@ impl<W: Write> Browser for Announced<'_, W> {
             .notice_for_now(&format!("Opening the browser to sign in:\n{url}{code}"))?;
         self.real.open(url, None)
     }
+}
+
+fn agent_key(label: &str) -> String {
+    format!("{AGENT_TOOL}:{label}")
 }
