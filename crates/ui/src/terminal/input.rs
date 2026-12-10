@@ -26,6 +26,11 @@ impl<W: Write> Terminal<W> {
         self.refresh()
     }
 
+    pub fn suggest(&mut self, text: &str) -> Result<(), String> {
+        self.suggestion = text.to_string();
+        self.refresh()
+    }
+
     pub fn take_images(&mut self) -> Vec<Image> {
         std::mem::take(&mut self.images)
     }

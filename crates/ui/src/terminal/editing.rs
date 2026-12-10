@@ -91,6 +91,10 @@ impl<W: Write> Terminal<W> {
                 let found = self.history.newer();
                 self.recall(found)
             }
+            Key::Tab if self.line.text.is_empty() && !self.suggestion.is_empty() => {
+                self.line = Line::of(&std::mem::take(&mut self.suggestion));
+                None
+            }
             Key::Tab => None,
             other => {
                 edit(&mut self.line, &other);
@@ -152,6 +156,7 @@ impl<W: Write> Terminal<W> {
     pub(super) fn submit(&mut self, text: &str) -> Option<Event> {
         let value = text.trim().to_string();
         self.line = Line::default();
+        self.suggestion.clear();
         self.menu_index = 0;
         self.menu_dismissed = false;
         if value.is_empty() {

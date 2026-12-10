@@ -16,8 +16,16 @@ impl<'a, W: Write + Send> App<'a, W> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
         let first = self.session.messages().is_empty();
         self.run(|session| session.send(text, extra))?;
-        if first && self.interactive {
+        if !self.interactive {
+            return Ok(());
+        }
+        if first {
             let _ = self.session.name(None);
+        }
+        if self.session.suggesting()
+            && let Ok(Some(next)) = self.session.suggest()
+        {
+            lock(&self.ui).suggest(&next)?;
         }
         Ok(())
     }

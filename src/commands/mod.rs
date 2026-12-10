@@ -19,6 +19,7 @@ mod resume;
 mod skills;
 mod status;
 mod style;
+mod suggest;
 mod tasks;
 
 use crate::app::App;
