@@ -8,7 +8,6 @@ version = "0.1.0"
 dependencies = [
  "browser",
  "encoding",
- "guardrails",
  "harness",
  "json",
  "llm",
@@ -36,18 +35,9 @@ name = "encoding"
 version = "0.1.0"
 
 [[package]]
-name = "guardrails"
-version = "0.1.0"
-dependencies = [
- "json",
- "sdk",
-]
-
-[[package]]
 name = "harness"
 version = "0.1.0"
 dependencies = [
- "guardrails",
  "json",
  "runtime",
  "sdk",

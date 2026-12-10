@@ -5,7 +5,6 @@ use crate::codec::string;
 use crate::compact;
 use crate::engine::{Engine, Part, user};
 use crate::hooks::{Said, When};
-use crate::reminders;
 use runtime::Outcome;
 use sdk::{Block, Kind, Message, Refusal};
 use std::cell::RefCell;
@@ -48,8 +47,6 @@ impl<'a> Session<'a> {
             conversation: &self.id,
             hooks: &self.saved.hooks,
             gate: &self.gate,
-            announced: &self.announced,
-            watch: &self.watch,
             mode: &self.mode,
             config: RefCell::new(config.clone()),
         };
@@ -103,24 +100,6 @@ struct Turned {
     compacted: bool,
 }
 
-fn noticed(engine: &Engine, first: bool) -> Vec<String> {
-    let host = engine.host;
-    let mut notes = Vec::new();
-    if first {
-        let place = reminders::Place {
-            root: &host.root,
-            os: &host.platform.os,
-            arch: &host.platform.arch,
-            now_ms: host.clock.now_ms(),
-        };
-        notes.push(reminders::context(host.files, host.shell, &place));
-    }
-    let mut watch = engine.watch.borrow_mut();
-    notes.extend(watch.changed(host.files));
-    notes.extend(watch.turn());
-    notes
-}
-
 fn converse(
     engine: &Engine,
     messages: &mut Vec<Message>,
@@ -139,13 +118,10 @@ fn converse(
         Said::Context(context) => blocks.push(Block::Reminder(context)),
         Said::Quiet => {}
     }
+    let first = messages.is_empty();
     blocks.extend(ran.drain(..).map(Block::Reminder));
-    blocks.extend(engine.finished().into_iter().map(Block::Reminder));
-    blocks.extend(
-        noticed(engine, messages.is_empty())
-            .into_iter()
-            .map(Block::Reminder),
-    );
+    let reminded = engine.remind(|reminder, ctx| reminder.message(ctx, first));
+    blocks.extend(reminded.into_iter().map(Block::Reminder));
     let mut compacted = room.used >= room.limit && fitted(engine, messages, room, FULL);
     messages.push(user(blocks));
     let mut result = engine.reply(messages, Part::Main);

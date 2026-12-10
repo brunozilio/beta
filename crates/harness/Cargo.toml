@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-guardrails = { path = "../guardrails" }
 json = { path = "../json" }
 runtime = { path = "../runtime" }
 sdk = { path = "../sdk" }

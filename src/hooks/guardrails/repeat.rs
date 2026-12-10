@@ -50,7 +50,7 @@ impl Guardrail for Retry {
 #[cfg(test)]
 mod tests {
     use super::{Loop, Retry};
-    use crate::testing::{attempt, past};
+    use crate::hooks::guardrails::testing::{attempt, past};
     use sdk::Guardrail;
 
     const ARGS: &str = r#"{"path":"a.rs"}"#;

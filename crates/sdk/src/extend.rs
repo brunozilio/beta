@@ -1,3 +1,4 @@
+use crate::tool::ToolCtx;
 use json::Value;
 
 pub trait Agent: Send + Sync {
@@ -64,4 +65,20 @@ pub trait Guardrail: Send + Sync {
     fn name(&self) -> &'static str;
 
     fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String>;
+}
+
+pub trait Reminder: Send + Sync {
+    fn begin(&self) {}
+
+    fn message(&self, _ctx: &ToolCtx, _first: bool) -> Option<String> {
+        None
+    }
+
+    fn after(&self, _ctx: &ToolCtx, _past: &Past, _main: bool) -> Option<String> {
+        None
+    }
+
+    fn stopping(&self, _ctx: &ToolCtx, _answer: &str) -> Option<String> {
+        None
+    }
 }

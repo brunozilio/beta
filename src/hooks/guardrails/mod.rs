@@ -1,6 +1,5 @@
 mod budget;
 mod foreground;
-mod gate;
 mod repeat;
 mod secrets;
 #[cfg(test)]
@@ -8,17 +7,15 @@ mod testing;
 mod workspace;
 mod worktrees;
 
-pub use budget::Budget;
-pub use foreground::Foreground;
-pub use gate::Gate;
-pub use repeat::{Loop, Retry};
-pub use secrets::Secrets;
-pub use workspace::Workspace;
-pub use worktrees::Worktrees;
-
+use budget::Budget;
+use foreground::Foreground;
+use repeat::{Loop, Retry};
 use sdk::Guardrail;
+use secrets::Secrets;
+use workspace::Workspace;
+use worktrees::Worktrees;
 
-pub fn standard() -> Vec<Box<dyn Guardrail>> {
+pub fn all(checkouts: Vec<String>) -> Vec<Box<dyn Guardrail>> {
     vec![
         Box::new(Workspace),
         Box::new(Secrets),
@@ -26,16 +23,17 @@ pub fn standard() -> Vec<Box<dyn Guardrail>> {
         Box::new(Retry),
         Box::new(Loop { limit: 3 }),
         Box::new(Budget { limit: 50 }),
+        Box::new(Worktrees { checkouts }),
     ]
 }
 
 #[cfg(test)]
 mod tests {
-    use super::standard;
+    use super::all;
 
     #[test]
-    fn every_standard_guardrail_has_its_own_name() {
-        let mut names: Vec<&str> = standard().iter().map(|each| each.name()).collect();
+    fn every_guardrail_has_its_own_name() {
+        let mut names: Vec<&str> = all(Vec::new()).iter().map(|each| each.name()).collect();
         let count = names.len();
         names.sort_unstable();
         names.dedup();

@@ -5,9 +5,9 @@ use sdk::ports::Files;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
-    Agent, Attempt, Block, Call, Config, Ctx, Decision, EncodeInput, Event, Frame, Kind, Mode,
-    Model, Page, Platform, Provider, Refusal, Refused, Request, Session as Renewal, Setting, Skill,
-    State, Tool, ToolCtx,
+    Agent, Attempt, Block, Call, Config, Ctx, Decision, EncodeInput, Event, Frame, Guardrail, Kind,
+    Mode, Model, Page, Past, Platform, Provider, Refusal, Refused, Reminder, Request,
+    Session as Renewal, Setting, Skill, State, Tool, ToolCtx,
 };
 use std::sync::atomic::Ordering;
 use testkit::{Bench, Lines, Memory, Screen};
@@ -222,6 +222,46 @@ impl Mode for Closed {
     }
 }
 
+struct Inside;
+
+impl Guardrail for Inside {
+    fn name(&self) -> &'static str {
+        "workspace"
+    }
+
+    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+        match attempt.paths.iter().any(|path| path.contains("..")) {
+            true => Err("stay inside".to_string()),
+            false => Ok(()),
+        }
+    }
+}
+
+struct Nudge;
+
+fn nudged(ctx: &ToolCtx, event: &str) -> Option<String> {
+    let path = format!("/work/nudge-{event}");
+    let text = ctx.files.read(&path).ok()?;
+    ctx.files.remove(&path).ok()?;
+    Some(text)
+}
+
+impl Reminder for Nudge {
+    fn message(&self, ctx: &ToolCtx, first: bool) -> Option<String> {
+        nudged(ctx, "message").map(|text| format!("{text} (first: {first})"))
+    }
+
+    fn after(&self, ctx: &ToolCtx, past: &Past, main: bool) -> Option<String> {
+        let said = format!("{} (main: {main})", nudged(ctx, &past.tool)?);
+        ctx.files.write("/work/nudged", &said).ok()?;
+        Some(said)
+    }
+
+    fn stopping(&self, ctx: &ToolCtx, answer: &str) -> Option<String> {
+        nudged(ctx, "stop").map(|text| format!("{text} after {answer}"))
+    }
+}
+
 fn parts() -> Parts {
     Parts {
         providers: vec![Box::new(Lines), Box::new(Listed)],
@@ -229,6 +269,8 @@ fn parts() -> Parts {
         agents: vec![Box::new(Main), Box::new(Scout)],
         skills: vec![Box::new(Tidy)],
         modes: vec![Box::new(Open), Box::new(Closed)],
+        guardrails: vec![Box::new(Inside)],
+        reminders: vec![Box::new(Nudge)],
     }
 }
 
@@ -273,14 +315,10 @@ impl World {
     fn done(&self) {
         self.bench.answer(200, &[DONE]);
     }
-
-    fn started(&self, command: &str) -> String {
-        sdk::ports::Shell::start(&self.disk, command, "/work").unwrap()
-    }
 }
 
 fn ready<'a>(host: &'a Host<'a>) -> Session<'a> {
-    let mut session = Session::open(parts(), guardrails::standard(), host).unwrap();
+    let mut session = Session::open(parts(), host).unwrap();
     let key = [("key".to_string(), "sk-test".to_string())];
     session.connect("lines", &key).unwrap();
     session.set_model("lines:m1").unwrap();
@@ -300,7 +338,7 @@ fn result(session: &Session, at: usize) -> (String, bool) {
 fn sending_needs_a_model_and_a_connected_provider_and_says_so() {
     let world = World::default();
     let host = world.host();
-    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut session = Session::open(parts(), &host).unwrap();
     assert!(
         session
             .send("hi", None)
@@ -340,7 +378,7 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     let id = session.id().to_string();
     assert_eq!(session.sessions()[0].title, "hello there");
 
-    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut later = Session::open(parts(), &host).unwrap();
     assert_eq!(later.model(), "lines:m1");
     assert!(later.providers()[0].connected);
     later.resume(&id).unwrap();
@@ -529,52 +567,48 @@ fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_be_the_hook() {
 }
 
 #[test]
-fn a_background_command_that_ended_by_itself_is_told_to_the_model_once() {
+fn reminders_speak_with_the_message_after_a_tool_and_before_the_main_agent_stops() {
     let world = World::default();
-    world.hooks(r#"[{"on":"after_tool","command":"./lint"}]"#);
     let host = world.host();
     let mut session = ready(&host);
-    let first = world.started("npm run build -- --watch");
-    world.disk.end(&first, 2);
-    world.done();
-    session.send("how is the build?", None).unwrap();
-    let notice = "Background command bg_1 (npm run build -- --watch) exited with status 2. Read its output with bash_output if needed.";
-    assert_eq!(
-        session.messages()[0].blocks[1],
-        Block::Reminder(notice.to_string())
-    );
-    assert_eq!(world.screen.notes(), vec![notice.to_string()]);
-    let second = world.started("npm start");
-    world.disk.end_when_a_command_runs(&second, 1);
+    world.disk.write("/work/nudge-message", "a note").unwrap();
+    world.disk.write("/work/nudge-look", "looked").unwrap();
+    world.disk.write("/work/nudge-stop", "check again").unwrap();
     world.call("look", "{}");
     world.done();
-    session.send("go on", None).unwrap();
-    assert_eq!(session.messages()[2].blocks.len(), 1);
+    world.done();
+    session.send("go", None).unwrap();
     assert_eq!(
-        result(&session, 4).0,
-        "seen\n\nBackground command bg_2 (npm start) exited with status 1. Read its output with bash_output if needed."
+        session.messages()[0].blocks[1],
+        Block::Reminder("a note (first: true)".to_string())
     );
+    assert_eq!(result(&session, 2).0, "seen\n\nlooked (main: true)");
+    assert_eq!(
+        session.messages()[4].blocks,
+        vec![Block::Reminder("check again after done".to_string())]
+    );
+    assert_eq!(world.bench.requests().len(), 3);
 }
 
 #[test]
-fn a_reply_that_points_to_localhost_with_no_server_running_is_sent_back_once() {
+fn a_helper_agent_s_calls_reach_the_reminders_as_not_main() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    let says = "{\"text\":\"Open http://localhost:3000\"}\n{\"done\":true}\n";
-    world.bench.answer(200, &[says]);
-    world.bench.answer(200, &[says]);
-    let outcome = session.send("start the app", None).unwrap();
-    assert_eq!(outcome.text, "Open http://localhost:3000");
-    assert!(matches!(
-        &session.messages()[2].blocks[0],
-        Block::Reminder(text) if text.contains("bash_background")
-    ));
-    assert_eq!(world.bench.requests().len(), 2);
-    world.started("npm start");
-    world.bench.answer(200, &[says]);
-    session.send("again", None).unwrap();
-    assert_eq!(world.bench.requests().len(), 3);
+    world.disk.write("/work/nudge-look", "looked").unwrap();
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+    );
+    world.call("look", "{}");
+    world.done();
+    world.done();
+    session.send("explore", None).unwrap();
+    assert_eq!(result(&session, 2).0, "done");
+    assert_eq!(
+        world.disk.read("/work/nudged").unwrap(),
+        "looked (main: false)"
+    );
 }
 
 #[test]
@@ -583,7 +617,7 @@ fn a_sign_in_renewed_during_a_turn_is_saved() {
     let saved = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
     world.disk.write(CONFIG, saved).unwrap();
     let host = world.host();
-    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut session = Session::open(parts(), &host).unwrap();
     world.bench.answer(401, &["expired"]);
     world.bench.reply(200, "fresh");
     world.done();
@@ -605,7 +639,7 @@ fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let world = World::default();
     world.disk.write(CONFIG, EXPIRED).unwrap();
     let host = world.host();
-    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
     world.bench.reply(200, "fresh");
     world.bench.reply(200, "{}");
@@ -621,7 +655,7 @@ fn a_sign_in_still_refused_after_renewal_is_named_by_its_provider() {
     let world = World::default();
     world.disk.write(CONFIG, EXPIRED).unwrap();
     let host = world.host();
-    let mut session = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
     world.bench.reply(200, "renewed");
     world.bench.reply(401, "Invalid token");
@@ -676,7 +710,7 @@ fn rewinding_drops_the_last_exchange_from_memory_and_from_the_saved_conversation
     assert_eq!(session.rewind(), Ok(Some("second".to_string())));
     assert_eq!(session.messages().len(), 2);
     let id = session.id().to_string();
-    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut later = Session::open(parts(), &host).unwrap();
     later.resume(&id).unwrap();
     assert_eq!(later.messages().len(), 2);
     assert_eq!(session.rewind(), Ok(Some("first".to_string())));
@@ -793,7 +827,7 @@ fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
             .any(|note| note.contains("filled up"))
     );
     let id = session.id().to_string();
-    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut later = Session::open(parts(), &host).unwrap();
     later.resume(&id).unwrap();
     assert_eq!(later.messages(), session.messages());
 }
@@ -838,7 +872,7 @@ fn compacting_on_request_keeps_only_the_last_answer_and_rewrites_the_saved_conve
     assert!(summarized(&session));
     assert_eq!(session.messages().len(), 2);
     let id = session.id().to_string();
-    let mut later = Session::open(parts(), Vec::new(), &host).unwrap();
+    let mut later = Session::open(parts(), &host).unwrap();
     later.resume(&id).unwrap();
     assert_eq!(later.messages(), session.messages());
     session.clear();
@@ -863,41 +897,4 @@ fn a_failed_compaction_leaves_the_conversation_as_it_was() {
         .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
     assert!(session.compact("").is_err());
     assert_eq!(session.messages(), before);
-}
-
-#[test]
-fn the_first_message_carries_the_context_of_the_session_and_later_ones_do_not() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world
-        .disk
-        .write("/work/.git", "gitdir: /repo/.git")
-        .unwrap();
-    world.done();
-    world.done();
-    session.send("first", None).unwrap();
-    session.send("second", None).unwrap();
-    let reminders = |at: usize| -> Vec<String> {
-        let blocks = &session.messages()[at].blocks;
-        let notes = blocks.iter().filter_map(|block| match block {
-            Block::Reminder(text) => Some(text.clone()),
-            _ => None,
-        });
-        notes.collect()
-    };
-    let first = reminders(0);
-    assert!(
-        first
-            .iter()
-            .any(|note| note.contains("Context of this session"))
-    );
-    let second_at = session.messages().len() - 2;
-    assert!(reminders(second_at).is_empty());
-    assert!(
-        world
-            .disk
-            .commands()
-            .contains(&"git status --short --branch".to_string())
-    );
 }

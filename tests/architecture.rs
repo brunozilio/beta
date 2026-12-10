@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 15] = [
+const LAYERS: [(&str, &[&str]); 14] = [
     ("json", &[]),
     ("encoding", &[]),
     ("sys", &[]),
@@ -9,11 +9,7 @@ const LAYERS: [(&str, &[&str]); 15] = [
     ("sdk", &["json"]),
     ("testkit", &["json", "sdk"]),
     ("runtime", &["json", "sdk", "testkit"]),
-    ("guardrails", &["json", "sdk"]),
-    (
-        "harness",
-        &["guardrails", "json", "runtime", "sdk", "testkit"],
-    ),
+    ("harness", &["json", "runtime", "sdk", "testkit"]),
     ("llm", &["encoding", "json", "sdk", "toml"]),
     ("local", &["sdk"]),
     ("ws", &["encoding"]),
@@ -27,7 +23,7 @@ const LAYERS: [(&str, &[&str]); 15] = [
 const CORE: [&str; 8] = [
     "crates/sdk",
     "crates/runtime",
-    "crates/guardrails",
+    "src/hooks",
     "crates/harness",
     "src/tools",
     "src/agents",

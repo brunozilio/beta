@@ -2,8 +2,8 @@ use super::App;
 use crate::screen::{Announced, Screen};
 use builtin::tools::connector;
 use harness::{Host, Parts, Session};
+use sdk::Platform;
 use sdk::ports::Files;
-use sdk::{Guardrail, Platform};
 use std::cell::RefCell;
 use std::env;
 use std::io::IsTerminal;
@@ -23,7 +23,7 @@ fn home() -> Result<String, String> {
     Ok(format!("{home}/.beta"))
 }
 
-pub fn parts(services: &connector::Shared) -> Parts {
+pub fn parts(services: &connector::Shared, host: &Host) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     Parts {
@@ -32,10 +32,12 @@ pub fn parts(services: &connector::Shared) -> Parts {
         agents: builtin::agents::all(),
         skills: builtin::skills::all(),
         modes: builtin::modes::all(),
+        guardrails: builtin::hooks::guardrails::all(checkouts(host.files, &host.root)),
+        reminders: builtin::hooks::reminders::all(&host.platform),
     }
 }
 
-fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
+pub fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
     let root = files.real(root);
     let inside = files.list(&root).unwrap_or_default();
     let folders = inside.into_iter().filter(|each| each.folder);
@@ -43,14 +45,6 @@ fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
         .chain(folders.map(|each| each.path))
         .filter(|folder| files.exists(&format!("{folder}/.git/HEAD")))
         .collect()
-}
-
-pub fn rails(files: &dyn Files, root: &str) -> Vec<Box<dyn Guardrail>> {
-    let mut rails = guardrails::standard();
-    rails.push(Box::new(guardrails::Worktrees {
-        checkouts: checkouts(files, root),
-    }));
-    rails
 }
 
 pub fn run() -> Result<(), String> {
@@ -89,12 +83,12 @@ pub fn run() -> Result<(), String> {
     let services = Rc::new(RefCell::new(connector::load(
         host.files, &config, &variable,
     )?));
-    let mut parts = parts(&services);
+    let mut parts = parts(&services, &host);
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
         browser::start();
     }
-    let session = Session::open(parts, rails(host.files, &host.root), &host)?;
+    let session = Session::open(parts, &host)?;
     let mut app = App::new(ui, &screen, &host, (session, services), interactive);
     app.welcome(&host.root)?;
     app.repl()

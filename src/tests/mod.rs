@@ -4,7 +4,7 @@ mod mock;
 mod scenarios;
 
 use crate::app::App;
-use crate::app::startup::{parts, rails};
+use crate::app::startup::parts;
 use crate::commands::handle;
 use crate::screen::Screen;
 use harness::{Host, Session};
@@ -93,9 +93,9 @@ fn with_app<T>(
         home: "/home".to_string(),
     };
     let services = Rc::new(RefCell::new(Vec::new()));
-    let mut scripted = parts(&services);
+    let mut scripted = parts(&services, &host);
     scripted.providers.push(Box::new(Mock));
-    let mut session = Session::open(scripted, rails(&world.disk, "/work"), &host).unwrap();
+    let mut session = Session::open(scripted, &host).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];
         session.connect(mock::ID, &key).unwrap();
