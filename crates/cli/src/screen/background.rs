@@ -24,7 +24,8 @@ impl Background for Work {
         let shown = |job: sdk::ports::Job| Job {
             running: job.exit.is_none(),
             state: builtin::tools::state(job.exit),
-            command: strip(&job.command),
+            command: crate::app::launcher::shown(&job.command)
+                .unwrap_or_else(|| strip(&job.command)),
             id: job.id,
         };
         self.machine.shell.jobs().into_iter().map(shown).collect()

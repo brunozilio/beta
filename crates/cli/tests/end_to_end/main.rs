@@ -94,6 +94,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         browser: &world.bench,
         callback: &world.bench,
         tracer: exporter.as_ref().map(|each| each as &dyn sdk::Tracer),
+        launcher: None,
         env: &world.disk,
         platform: Platform {
             os: "macos".to_string(),

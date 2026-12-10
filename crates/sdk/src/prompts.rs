@@ -11,6 +11,8 @@ pub struct Prompts {
     pub hidden: &'static str,
     pub turns: &'static str,
     pub stopped: &'static str,
+    pub detached: &'static str,
+    pub detached_report: &'static str,
     pub agents_heading: &'static str,
     pub skills_heading: &'static str,
     pub shell_ran: &'static str,

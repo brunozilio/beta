@@ -1,0 +1,79 @@
+use sdk::ports::{Launcher, Shell};
+
+pub const AGENT_RUN: &str = "agent-run";
+
+pub struct Detacher<'a> {
+    pub shell: &'a dyn Shell,
+    pub program: String,
+    pub home: String,
+    pub root: String,
+}
+
+fn quoted(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+fn plain(task: &str) -> bool {
+    let allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    !task.is_empty() && task.chars().all(allowed)
+}
+
+impl Detacher<'_> {
+    fn command(&self, task: &str) -> Result<String, String> {
+        if !plain(task) {
+            return Err(format!("`{task}` is not a background task name"));
+        }
+        Ok(format!(
+            "BETA_HOME={} exec {} {AGENT_RUN} {task}",
+            quoted(&self.home),
+            quoted(&self.program)
+        ))
+    }
+}
+
+impl Launcher for Detacher<'_> {
+    fn agent(&self, task: &str) -> Result<String, String> {
+        self.shell.start(&self.command(task)?, &self.root)
+    }
+}
+
+pub fn shown(command: &str) -> Option<String> {
+    let (_, task) = command.rsplit_once(&format!(" {AGENT_RUN} "))?;
+    Some(format!("background agent {task}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use testkit::Memory;
+
+    #[test]
+    fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name() {
+        let shell = Memory::default();
+        let detacher = Detacher {
+            shell: &shell,
+            program: "/Apps/My Beta/beta".to_string(),
+            home: "/Users/o'neil/.beta".to_string(),
+            root: "/work".to_string(),
+        };
+        assert_eq!(detacher.agent("explore-1-abc"), Ok("bg_1".to_string()));
+        assert_eq!(
+            shell.commands(),
+            [
+                "BETA_HOME='/Users/o'\\''neil/.beta' exec '/Apps/My Beta/beta' agent-run explore-1-abc"
+            ]
+        );
+        assert!(detacher.agent("x; rm -rf /").is_err());
+        assert!(detacher.agent("").is_err());
+    }
+
+    #[test]
+    fn a_background_agent_job_is_named_for_the_board() {
+        let command = "BETA_HOME='/h' exec '/b' agent-run explore-1-abc";
+        assert_eq!(
+            shown(command),
+            Some("background agent explore-1-abc".to_string())
+        );
+        assert_eq!(shown("npm start"), None);
+    }
+}

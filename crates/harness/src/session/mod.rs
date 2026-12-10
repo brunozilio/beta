@@ -1,5 +1,6 @@
 mod catalog;
 mod compaction;
+mod detached;
 mod exchange;
 mod history;
 mod insights;
@@ -24,7 +25,9 @@ use crate::mail::Mail;
 use crate::saved::Saved;
 use crate::spend::Spend;
 use crate::trace::{Scope, Trace};
-use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Store, Vault};
+use sdk::ports::{
+    Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Store, Vault,
+};
 use sdk::{Front, Info, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -46,6 +49,7 @@ pub struct Host<'a> {
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
     pub tracer: Option<&'a dyn Tracer>,
+    pub launcher: Option<&'a dyn Launcher>,
     pub env: &'a dyn Environment,
     pub platform: Platform,
     pub root: String,

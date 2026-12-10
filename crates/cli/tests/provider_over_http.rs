@@ -131,6 +131,7 @@ mod tests {
             browser: &machine.browser,
             callback: &machine.callback,
             tracer: None,
+            launcher: None,
             env: &machine.env,
             platform: Platform {
                 os: std::env::consts::OS.to_string(),

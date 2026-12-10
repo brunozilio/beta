@@ -1,3 +1,4 @@
+use super::launcher::AGENT_RUN;
 use commands::{App, Remote, Status};
 use remote::process::{self, DAEMON, SESSION, TICKET};
 use remote::{Joining, Link, Origin, address, files};
@@ -13,14 +14,20 @@ pub enum Started {
     Terminal,
     Daemon,
     Phone,
+    Agent,
 }
 
 pub fn started() -> Started {
     match env::args().nth(1).as_deref() {
         Some(DAEMON) => Started::Daemon,
         Some(SESSION) => Started::Phone,
+        Some(AGENT_RUN) => Started::Agent,
         _ => Started::Terminal,
     }
+}
+
+pub fn task() -> String {
+    env::args().nth(2).unwrap_or_default()
 }
 
 pub fn daemon(home: &str) -> Result<(), String> {

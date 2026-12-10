@@ -18,6 +18,8 @@ pub fn standard() -> Prompts {
         hidden: conversation::HIDDEN,
         turns: conversation::TURNS,
         stopped: conversation::STOPPED,
+        detached: conversation::DETACHED,
+        detached_report: conversation::DETACHED_REPORT,
         agents_heading: conversation::AGENTS_HEADING,
         skills_heading: conversation::SKILLS_HEADING,
         shell_ran: conversation::SHELL_RAN,
