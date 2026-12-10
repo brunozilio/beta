@@ -30,7 +30,7 @@ pub const CATALOG: [Preset; 7] = [
         site: "",
         browser: "",
         probe: "/rest/api/2/myself",
-        about: "The tracker (Jira REST API v2). A task is GET /rest/api/2/issue/<id>. A search is GET /rest/api/2/search?jql=<query>. A comment is POST /rest/api/2/issue/<id>/comment with {\"body\":\"...\"}.",
+        about: "The tracker (Jira REST API v2). A task is GET /rest/api/2/issue/<id>. A search is GET /rest/api/2/search?jql=<query>. A comment is POST /rest/api/2/issue/<id>/comment with {\"body\":\"...\"}. A field is changed with method PUT on /rest/api/2/issue/<id> with {\"fields\":{...}}. A status change lists the moves with GET /rest/api/2/issue/<id>/transitions, then POST /rest/api/2/issue/<id>/transitions with {\"transition\":{\"id\":\"...\"}}.",
     },
     Preset {
         name: "zephyr",
@@ -46,7 +46,7 @@ pub const CATALOG: [Preset; 7] = [
         site: "",
         browser: "",
         probe: "/healthcheck",
-        about: "The test manager (Zephyr Scale Cloud API v2). Test cases of a project are GET /testcases?projectKey=<key>. A test case is created with POST /testcases with {\"projectKey\":\"...\",\"name\":\"...\"}, and linked to a task with POST /testcases/<key>/links/issues with {\"issueId\":<number>}. A result is POST /testexecutions with {\"projectKey\":\"...\",\"testCaseKey\":\"...\",\"testCycleKey\":\"...\",\"statusName\":\"Pass\"}.",
+        about: "The test manager (Zephyr Scale Cloud API v2). Test cases of a project are GET /testcases?projectKey=<key>. A test case is created with POST /testcases with {\"projectKey\":\"...\",\"name\":\"...\"}, and linked to a task with POST /testcases/<key>/links/issues with {\"issueId\":<number>}. A result is POST /testexecutions with {\"projectKey\":\"...\",\"testCaseKey\":\"...\",\"testCycleKey\":\"...\",\"statusName\":\"Pass\"}. A test case or an execution is changed with method PUT on /testcases/<key> or /testexecutions/<key>, sending the whole object read before with the fields changed.",
     },
     Preset {
         name: "confluence",

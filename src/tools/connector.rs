@@ -485,7 +485,7 @@ impl Tool for ConnectorPost {
     }
 
     fn description(&self) -> &'static str {
-        "Create or change something on a REST service the person connected, with an HTTP POST of a JSON body. Use connector_get with no arguments to list the services. The credentials are added for you and never shown."
+        "Create or change something on a REST service the person connected, with an HTTP POST, or a PUT when `method` says so, of a JSON body. Use connector_get with no arguments to list the services. The credentials are added for you and never shown."
     }
 
     fn schema(&self) -> Schema {
@@ -497,6 +497,11 @@ impl Tool for ConnectorPost {
                 "Path on the service, starting with /",
             ),
             required("body", Schema::String, "The JSON body to send, as text"),
+            optional(
+                "method",
+                Schema::String,
+                "POST (the default) or PUT, as the service's description says",
+            ),
         ])
     }
 
@@ -516,8 +521,17 @@ impl Tool for ConnectorPost {
         json::parse(body).map_err(|error| format!("body is not valid JSON: {error}"))?;
         let json = ("Content-Type", "application/json");
         let sent = [("Accept", "application/json"), json];
-        let headers = sealed(&Wire::of(ctx), &service, ("POST", &url), &sent)?;
-        answer(&ctx.http.post(&url, &headers, body)?)
+        let method = match field(input, "method") {
+            "" | "POST" | "post" => "POST",
+            "PUT" | "put" => "PUT",
+            other => return Err(format!("method `{other}` is not sent; use POST or PUT")),
+        };
+        let headers = sealed(&Wire::of(ctx), &service, (method, &url), &sent)?;
+        let reply = match method {
+            "PUT" => ctx.http.put(&url, &headers, body)?,
+            _ => ctx.http.post(&url, &headers, body)?,
+        };
+        answer(&reply)
     }
 }
 
@@ -953,5 +967,24 @@ mod tests {
         let calls = rig.http.calls.lock().unwrap();
         assert!(calls[0].1.contains(&("X-Key".into(), "typed".into())));
         assert_eq!(calls.len(), 1);
+    }
+
+    #[test]
+    fn a_change_can_be_sent_as_put_and_another_method_is_refused() {
+        let rig = Rig::new().http_says(204, "");
+        let tools = offered_tools();
+        let put = args(
+            r#"{"service":"jira","path":"/rest/api/2/issue/ABC-1","body":"{}","method":"PUT"}"#,
+        );
+        assert_eq!(tools[1].run(&rig.ctx(), &put).unwrap(), "(empty answer)");
+        let calls = rig.http.calls.lock().unwrap();
+        assert_eq!(calls[0].2, "PUT {}");
+        let patch = args(r#"{"service":"jira","path":"/x","body":"{}","method":"DELETE"}"#);
+        assert!(
+            tools[1]
+                .run(&rig.ctx(), &patch)
+                .unwrap_err()
+                .contains("POST or PUT")
+        );
     }
 }

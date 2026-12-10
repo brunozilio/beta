@@ -205,6 +205,10 @@ impl Http for ScriptedHttp {
         self.post(url, headers, "")
     }
 
+    fn put(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
+        self.post(url, headers, &format!("PUT {body}"))
+    }
+
     fn stream(
         &self,
         url: &str,
