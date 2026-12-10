@@ -100,13 +100,7 @@ pub fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, 
 }
 
 pub fn clip(text: &str) -> String {
-    if text.chars().count() <= MAX_CHARS {
-        return text.to_string();
-    }
-    let kept: String = text.chars().take(MAX_CHARS).collect();
-    format!(
-        "{kept}\n... answer cut at {MAX_CHARS} characters; ask for fewer fields or a smaller page"
-    )
+    sdk::cut(text, MAX_CHARS, "ask for fewer fields or a smaller page")
 }
 
 pub fn answer(reply: &Reply) -> Result<String, String> {

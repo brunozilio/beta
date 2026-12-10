@@ -1,3 +1,4 @@
+pub mod cut;
 pub mod event;
 pub mod extend;
 pub mod front;
@@ -10,6 +11,7 @@ pub mod settings;
 pub mod tool;
 pub mod turn;
 
+pub use cut::cut;
 pub use event::{
     CacheWrites, Event, Frame, Framing, Kind, Modal, Refusal, State, StopReason, Usage,
 };
