@@ -17,6 +17,9 @@ pub type Chunks<'a> = &'a mut dyn FnMut(&Head, &[u8]) -> bool;
 pub trait Http {
     fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String>;
     fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String>;
+    fn put(&self, _url: &str, _headers: &Headers, _body: &str) -> Result<Reply, String> {
+        Err("this connection does not send PUT".to_string())
+    }
     fn stream(
         &self,
         url: &str,

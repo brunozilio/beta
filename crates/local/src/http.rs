@@ -32,6 +32,15 @@ impl ports::Http for Http {
         })
     }
 
+    fn put(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
+        collect(&Call {
+            method: "PUT",
+            url,
+            headers,
+            body: Some(body),
+        })
+    }
+
     fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String> {
         collect(&Call {
             method: "GET",

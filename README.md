@@ -108,7 +108,7 @@ Os conectores ficam no `~/.beta/config.json`, nunca no repositório. Um conector
 - `"scheme": "veracode"` assina cada chamada com `user` (a variável do API ID) e `token` (a variável da API key).
 - A `url` precisa ser `https://`.
 
-O agente tem três ferramentas: `connector_get`, que só lê (lista os conectores, lista as ferramentas de um servidor MCP, ou faz um GET num serviço REST), `connector_post`, que cria ou altera num serviço REST, e `connector_call`, que roda uma ferramenta de um servidor MCP. As duas últimas passam pelo modo de permissão como qualquer mudança. Num serviço REST o caminho é sempre relativo ao serviço, e num servidor MCP a chamada vai sempre para o endereço do conector: o agente não consegue apontar a credencial para outro lugar.
+O agente tem três ferramentas: `connector_get`, que só lê (lista os conectores, lista as ferramentas de um servidor MCP, ou faz um GET num serviço REST), `connector_post`, que cria ou altera num serviço REST com POST ou PUT, e `connector_call`, que roda uma ferramenta de um servidor MCP. As duas últimas passam pelo modo de permissão como qualquer mudança. Num serviço REST o caminho é sempre relativo ao serviço, e num servidor MCP a chamada vai sempre para o endereço do conector: o agente não consegue apontar a credencial para outro lugar.
 
 ## Browser
 
