@@ -6,6 +6,7 @@ use runtime::{Control, held};
 use sdk::{Attempt, Block, Decision, Message, Past};
 
 const SEEING: [&str; 2] = ["advisor", "agent"];
+const MAX_TURNS: usize = 100;
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
@@ -74,6 +75,13 @@ impl Control for Rules<'_> {
         held(engine.gate).record(past);
         let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
+    }
+
+    fn turn(&mut self, made: usize) -> Result<(), String> {
+        if made < MAX_TURNS {
+            return Ok(());
+        }
+        Err(self.engine.parts.prompts.turns.to_string())
     }
 
     fn calling(&mut self, messages: &[Message]) {

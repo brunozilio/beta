@@ -117,6 +117,10 @@ mod tests {
         fn stopping(&mut self, _text: &str) -> Option<String> {
             None
         }
+
+        fn turn(&mut self, _made: usize) -> Result<(), String> {
+            Ok(())
+        }
     }
 
     fn played(tools: &[&dyn Tool], calls: &[&str]) -> (Vec<(String, String)>, Vec<String>) {
