@@ -11,6 +11,7 @@ impl<'a> Session<'a> {
         self.messages = self.log().load(id)?;
         self.id = id.to_string();
         self.used = 0;
+        self.watch.borrow_mut().clear();
         Ok(())
     }
 

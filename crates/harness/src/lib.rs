@@ -4,6 +4,7 @@ mod engine;
 mod hooks;
 mod log;
 mod prompt;
+mod reminders;
 mod saved;
 mod session;
 mod usage;

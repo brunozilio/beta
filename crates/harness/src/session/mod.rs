@@ -11,6 +11,7 @@ mod shell;
 pub use parts::Parts;
 
 use crate::log::Log;
+use crate::reminders::Watch;
 use crate::saved::Saved;
 use guardrails::Gate;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
@@ -54,6 +55,7 @@ pub struct Session<'a> {
     used: u64,
     ran: Vec<String>,
     announced: RefCell<Vec<String>>,
+    watch: RefCell<Watch>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -88,6 +90,7 @@ impl<'a> Session<'a> {
             used: 0,
             ran: Vec::new(),
             announced: RefCell::new(Vec::new()),
+            watch: RefCell::new(Watch::default()),
         };
         session.clear();
         Ok(session)
@@ -115,6 +118,7 @@ impl<'a> Session<'a> {
         self.messages.clear();
         self.used = 0;
         self.ran.clear();
+        self.watch.borrow_mut().clear();
     }
 
     pub fn id(&self) -> &str {

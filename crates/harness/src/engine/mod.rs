@@ -7,6 +7,7 @@ mod skill_tool;
 pub use inner::Inner;
 
 use crate::hooks::Hook;
+use crate::reminders::Watch;
 use crate::session::{Host, Parts};
 use agent_tool::AgentTool;
 use guardrails::Gate;
@@ -70,6 +71,7 @@ pub struct Engine<'a> {
     pub hooks: &'a [Hook],
     pub gate: &'a RefCell<Gate>,
     pub announced: &'a RefCell<Vec<String>>,
+    pub watch: &'a RefCell<Watch>,
     pub mode: &'a AtomicUsize,
     pub config: RefCell<Config>,
 }

@@ -753,7 +753,8 @@ fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
     session.clear();
     world.done();
     session.send("hi", None).unwrap();
-    assert_eq!(session.messages()[0].blocks.len(), 1);
+    let first = format!("{:?}", session.messages()[0].blocks);
+    assert!(!first.contains("bash-input"), "{first}");
 }
 
 fn summary(world: &World) {
@@ -862,4 +863,41 @@ fn a_failed_compaction_leaves_the_conversation_as_it_was() {
         .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
     assert!(session.compact("").is_err());
     assert_eq!(session.messages(), before);
+}
+
+#[test]
+fn the_first_message_carries_the_context_of_the_session_and_later_ones_do_not() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world
+        .disk
+        .write("/work/.git", "gitdir: /repo/.git")
+        .unwrap();
+    world.done();
+    world.done();
+    session.send("first", None).unwrap();
+    session.send("second", None).unwrap();
+    let reminders = |at: usize| -> Vec<String> {
+        let blocks = &session.messages()[at].blocks;
+        let notes = blocks.iter().filter_map(|block| match block {
+            Block::Reminder(text) => Some(text.clone()),
+            _ => None,
+        });
+        notes.collect()
+    };
+    let first = reminders(0);
+    assert!(
+        first
+            .iter()
+            .any(|note| note.contains("Context of this session"))
+    );
+    let second_at = session.messages().len() - 2;
+    assert!(reminders(second_at).is_empty());
+    assert!(
+        world
+            .disk
+            .commands()
+            .contains(&"git status --short --branch".to_string())
+    );
 }
