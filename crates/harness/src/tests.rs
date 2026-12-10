@@ -542,6 +542,32 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
 }
 
 #[test]
+fn pasted_images_go_with_the_text_before_the_notes_and_are_kept_on_resume() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    let image = sdk::Image {
+        media_type: "image/png".to_string(),
+        data: "b25l".to_string(),
+    };
+    session
+        .send_with("see this", Some("saved as a.png"), vec![image.clone()])
+        .unwrap();
+    let blocks = &session.messages()[0].blocks;
+    assert_eq!(blocks[0], Block::Text("see this".to_string()));
+    assert_eq!(blocks[1], Block::Image(image));
+    assert!(matches!(&blocks[2], Block::Reminder(note) if note.contains("saved as a.png")));
+    let id = session.id().to_string();
+    let mut later = Session::open(parts(), &host).unwrap();
+    later.resume(&id).unwrap();
+    assert_eq!(
+        later.messages()[0].blocks[1],
+        session.messages()[0].blocks[1]
+    );
+}
+
+#[test]
 fn the_main_agent_gets_every_tool_plus_agent_and_skill() {
     let world = World::default();
     let host = world.host();

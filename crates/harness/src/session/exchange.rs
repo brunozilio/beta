@@ -8,7 +8,7 @@ use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace, Trail, failed};
 use runtime::Outcome;
 use runtime::{held, inner};
-use sdk::{Block, Kind, Message, Refusal, Show, Work};
+use sdk::{Block, Image, Kind, Message, Refusal, Show, Work};
 use std::sync::Mutex;
 
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
@@ -19,7 +19,18 @@ fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
 
 impl<'a> Session<'a> {
     pub fn send(&mut self, text: &str, extra: Option<&str>) -> Result<Outcome, Refusal> {
-        let blocks = opening(text, extra);
+        self.send_with(text, extra, Vec::new())
+    }
+
+    pub fn send_with(
+        &mut self,
+        text: &str,
+        extra: Option<&str>,
+        images: Vec<Image>,
+    ) -> Result<Outcome, Refusal> {
+        let mut blocks = opening(text, extra);
+        let at = 1.min(blocks.len());
+        blocks.splice(at..at, images.into_iter().map(Block::Image));
         self.exchange(|session| session.answer(blocks))
     }
 

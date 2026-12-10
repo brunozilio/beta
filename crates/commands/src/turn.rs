@@ -12,9 +12,16 @@ impl<'a> App<'a> {
         let headless = self.remote.headless();
         let mut later = Later::default();
         self.remote.said(text);
+        let host = self.host;
+        let pictures = self.console.pictures();
+        let kept = crate::pasted::keep(host.files, &host.root, host.clock.now_ms(), pictures);
+        let told = match (extra, kept.note.as_deref()) {
+            (Some(extra), Some(note)) => Some(format!("{extra}\n\n{note}")),
+            (extra, note) => extra.or(note).map(str::to_string),
+        };
         self.run(|session| {
             let first = session.messages().is_empty();
-            let outcome = session.send(text, extra)?;
+            let outcome = session.send_with(text, told.as_deref(), kept.images)?;
             if interactive && !outcome.cancelled {
                 later = afterwards(session, first);
             } else if headless && first {
