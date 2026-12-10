@@ -59,6 +59,22 @@ impl Log<'_> {
         self.files.write(&path, &lines.collect::<String>())
     }
 
+    pub fn title(&self, id: &str, title: &str) -> Result<(), String> {
+        self.path(id)?;
+        self.files
+            .write(&format!("{}/{id}.title", self.folder), title)
+    }
+
+    fn named(&self, id: &str) -> Option<String> {
+        let path = format!("{}/{id}.title", self.folder);
+        let text = self
+            .files
+            .exists(&path)
+            .then(|| self.files.read(&path).ok())??;
+        let line = text.lines().next()?.trim().to_string();
+        (!line.is_empty()).then_some(line)
+    }
+
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
         let text = self.files.read(&self.path(id)?)?;
         let lines = text.lines().filter(|line| !line.trim().is_empty());
@@ -79,7 +95,8 @@ impl Log<'_> {
             .collect();
         ids.sort_unstable_by(|a, b| b.cmp(a));
         let summary = |id: String| {
-            let title = title(&self.load(&id).ok()?);
+            let messages = self.load(&id).ok()?;
+            let title = self.named(&id).unwrap_or_else(|| title(&messages));
             Some(Summary { id, title })
         };
         ids.into_iter().filter_map(summary).collect()
@@ -106,6 +123,9 @@ mod tests {
         let listed = log.list();
         assert_eq!(listed[0].id, "0002-b");
         assert_eq!(listed[1].title, "first question");
+        log.title("0001-a", "Kiro sign-in\n").unwrap();
+        assert_eq!(log.list()[1].title, "Kiro sign-in");
+        assert!(log.title("../x", "t").is_err());
     }
 
     #[test]

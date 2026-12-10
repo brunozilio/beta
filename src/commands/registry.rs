@@ -1,7 +1,7 @@
 use super::Command;
 use super::{
-    browser, btw, clear, compact, connect, connector, context, effort, exit, model, resume, skills,
-    status, tasks,
+    browser, btw, clear, compact, connect, connector, context, effort, exit, model, rename, resume,
+    skills, status, tasks,
 };
 use std::io::Write;
 
@@ -17,6 +17,7 @@ pub fn all<W: Write + Send>() -> Vec<Box<dyn Command<W>>> {
         Box::new(connector::Connector),
         Box::new(browser::Browser),
         Box::new(resume::Resume),
+        Box::new(rename::Rename),
         Box::new(skills::Skills),
         Box::new(tasks::Tasks),
         Box::new(btw::Btw),

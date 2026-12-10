@@ -12,6 +12,7 @@ mod menu;
 mod model;
 mod quiet;
 mod registry;
+mod rename;
 mod resume;
 mod skills;
 mod status;

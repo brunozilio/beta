@@ -14,7 +14,12 @@ const NOTHING_TO_COMPACT: &str = "There is nothing to compact yet.";
 
 impl<'a, W: Write + Send> App<'a, W> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
-        self.run(|session| session.send(text, extra))
+        let first = self.session.messages().is_empty();
+        self.run(|session| session.send(text, extra))?;
+        if first && self.interactive {
+            let _ = self.session.name(None);
+        }
+        Ok(())
     }
 
     pub fn compact(&mut self, focus: &str) -> Result<(), String> {
