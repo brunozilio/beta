@@ -1,5 +1,6 @@
 use crate::front::Front;
 use crate::ports::{Files, Http, Shell};
+use crate::turn::Image;
 use json::Value;
 use json::schema::Schema;
 
@@ -11,6 +12,21 @@ pub struct ToolCtx<'a> {
     pub http: &'a dyn Http,
 }
 
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Output {
+    pub text: String,
+    pub images: Vec<Image>,
+}
+
+impl From<String> for Output {
+    fn from(text: String) -> Output {
+        Output {
+            text,
+            images: Vec::new(),
+        }
+    }
+}
+
 pub trait Tool {
     fn name(&self) -> &'static str;
 
@@ -20,11 +36,19 @@ pub trait Tool {
 
     fn read_only(&self) -> bool;
 
+    fn read_only_for(&self, _args: &Value) -> bool {
+        self.read_only()
+    }
+
     fn edits(&self) -> bool {
         !self.read_only()
     }
 
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String>;
+
+    fn run_output(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
+        self.run(ctx, args).map(Output::from)
+    }
 
     fn paths(&self, _args: &Value) -> Vec<String> {
         Vec::new()

@@ -106,12 +106,18 @@ pub fn run() -> Result<(), String> {
         root: root.to_string_lossy().into_owned(),
         home,
     };
+    browser::configure(Path::new(&host.home));
     let variable = |name: &str| env::var(name).ok();
     let config = format!("{}/config.json", host.home);
     let services = Rc::new(RefCell::new(connector::load(
         host.files, &config, &variable,
     )?));
-    let session = Session::open(parts(&services), rails(host.files, &host.root), &host)?;
+    let mut parts = parts(&services);
+    if browser::enabled() {
+        parts.tools.extend(browser::tools(None));
+        browser::start();
+    }
+    let session = Session::open(parts, rails(host.files, &host.root), &host)?;
     let mut app = App::new(ui, &screen, &host, (session, services), interactive);
     app.welcome(&host.root)?;
     app.repl()

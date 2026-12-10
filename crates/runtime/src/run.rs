@@ -2,8 +2,8 @@ use crate::ask::{Link, ask};
 use json::Value;
 use sdk::front::Request;
 use sdk::{
-    Answer, Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
-    StopReason, Tool, ToolCtx, ToolSpec, Turn,
+    Answer, Attempt, Block, Cache, Config, Decision, Intent, Message, Output, Past, Refusal, Role,
+    Show, StopReason, Tool, ToolCtx, ToolSpec, Turn,
 };
 use std::cell::RefCell;
 
@@ -158,19 +158,19 @@ impl Job<'_> {
     }
 
     fn result(&self, call: &Call, control: &mut dyn Control) -> Block {
-        let (content, is_error) = match self.attempt(call, control) {
-            Ok(text) => (text, false),
-            Err(text) => (text, true),
+        let (content, is_error, images) = match self.attempt(call, control) {
+            Ok(output) => (output.text, false, output.images),
+            Err(text) => (text, true, Vec::new()),
         };
         Block::ToolResult {
             id: call.id.clone(),
             content: capped(content),
             is_error,
-            images: None,
+            images: (!images.is_empty()).then_some(images),
         }
     }
 
-    fn attempt(&self, call: &Call, control: &mut dyn Control) -> Result<String, String> {
+    fn attempt(&self, call: &Call, control: &mut dyn Control) -> Result<Output, String> {
         let front = self.ctx.front;
         if front.cancelled() {
             return Err(CANCELLED.to_string());
@@ -187,7 +187,7 @@ impl Job<'_> {
         };
         let paths: Vec<String> = tool.paths(&call.input).iter().map(real).collect();
         let preview = tool.preview(self.ctx, &call.input);
-        let read_only = tool.read_only();
+        let read_only = tool.read_only_for(&call.input);
         let attempt = Attempt {
             tool: name,
             args: &call.input,
@@ -204,9 +204,9 @@ impl Job<'_> {
         });
         let outcome = self
             .permit(&attempt, preview, control)
-            .and_then(|()| tool.run(self.ctx, &call.input));
+            .and_then(|()| tool.run_output(self.ctx, &call.input));
         let (ok, text) = match &outcome {
-            Ok(text) => (true, text.as_str()),
+            Ok(output) => (true, output.text.as_str()),
             Err(text) => (false, text.as_str()),
         };
         front.show(&Show::Result {
@@ -224,7 +224,13 @@ impl Job<'_> {
             return outcome;
         };
         let joined = format!("{text}\n\n{extra}");
-        if ok { Ok(joined) } else { Err(joined) }
+        match outcome {
+            Ok(output) => Ok(Output {
+                text: joined,
+                images: output.images,
+            }),
+            Err(_) => Err(joined),
+        }
     }
 
     fn tool(&self, name: &str) -> Result<&dyn Tool, String> {

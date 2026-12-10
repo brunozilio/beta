@@ -20,5 +20,5 @@ pub use provider::{
     Routing, Session, TokenAnswer, WebSearch,
 };
 pub use settings::{Platform, Setting, Settings};
-pub use tool::{Tool, ToolCtx};
+pub use tool::{Output, Tool, ToolCtx};
 pub use turn::{Block, Cache, Image, Intent, Message, Role, ToolSpec, Turn};

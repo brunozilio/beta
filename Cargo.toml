@@ -41,6 +41,7 @@ name = "beta"
 path = "src/main.rs"
 
 [dependencies]
+browser = { path = "crates/browser" }
 encoding = { path = "crates/encoding" }
 guardrails = { path = "crates/guardrails" }
 harness = { path = "crates/harness" }

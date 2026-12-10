@@ -1,4 +1,5 @@
 mod automate;
+mod browser_tools;
 mod commit;
 mod cross_specs;
 mod deliver;
@@ -27,6 +28,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(cross_specs::CrossSpecs),
         Box::new(release::Release),
         Box::new(validate::Validate),
+        Box::new(browser_tools::BrowserTools),
     ]
 }
 

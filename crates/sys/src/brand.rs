@@ -16,6 +16,14 @@ pub fn name() -> &'static str {
     NAME.get().map_or(DEFAULT, String::as_str)
 }
 
+pub fn title() -> String {
+    let mut letters = name().chars();
+    match letters.next() {
+        Some(first) => first.to_uppercase().chain(letters).collect(),
+        None => String::new(),
+    }
+}
+
 fn stem(program: &str) -> Option<&str> {
     Path::new(program)
         .file_stem()?
