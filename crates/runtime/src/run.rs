@@ -375,6 +375,8 @@ mod tests {
             shell: &disk,
             front: screen,
             http: bench,
+            clock: bench,
+            random: bench,
         };
         let job = job(&ctx, &tool_ctx, "c1", Cache::Long);
         let mut messages = vec![said("hello")];
@@ -402,6 +404,8 @@ mod tests {
             shell: &disk,
             front: &Screen::default(),
             http: &bench,
+            clock: &bench,
+            random: &bench,
         };
         let turn = job(&ctx, &tool_ctx, "c1", Cache::Short).turn(&[]);
         assert_eq!(turn.cache(), Cache::Short);
@@ -420,6 +424,8 @@ mod tests {
             shell: &disk,
             front: &Screen::default(),
             http: &bench,
+            clock: &bench,
+            random: &bench,
         };
         let turn = job(&ctx, &tool_ctx, "", Cache::None).turn(&[]);
         assert_eq!(turn.cache(), Cache::None);

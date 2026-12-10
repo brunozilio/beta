@@ -1,5 +1,5 @@
 use json::{Value, parse};
-use sdk::ports::{Chunks, Entry, Files, Head, Headers, Http, Output, Reply, Shell};
+use sdk::ports::{Chunks, Clock, Entry, Files, Head, Headers, Http, Output, Random, Reply, Shell};
 use sdk::{Answer, Front, Question, Show, Task, ToolCtx};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
@@ -175,6 +175,29 @@ impl Http for ScriptedHttp {
     }
 }
 
+pub const NOW_MS: i64 = 1_700_000_000_123;
+pub const UUID: &str = "00010203-0405-0607-0809-0a0b0c0d0e0f";
+
+pub struct Fixed;
+
+impl Clock for Fixed {
+    fn now_ms(&self) -> i64 {
+        NOW_MS
+    }
+
+    fn sleep(&self, _seconds: u64) {}
+}
+
+impl Random for Fixed {
+    fn token(&self, length: usize) -> String {
+        "t".repeat(length)
+    }
+
+    fn uuid(&self) -> String {
+        UUID.to_string()
+    }
+}
+
 pub struct Rig {
     pub files: MemoryFiles,
     pub shell: ScriptedShell,
@@ -219,6 +242,8 @@ impl Rig {
             shell: &self.shell,
             front: &self.front,
             http: &self.http,
+            clock: &Fixed,
+            random: &Fixed,
         }
     }
 

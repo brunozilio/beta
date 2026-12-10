@@ -100,6 +100,8 @@ impl Engine<'_> {
             shell: host.shell,
             front,
             http: host.http,
+            clock: host.clock,
+            random: host.random,
         };
         let (helper, skill) = (AgentTool { engine: self }, SkillTool { parts: self.parts });
         let wanted = |tool: &&dyn Tool| {

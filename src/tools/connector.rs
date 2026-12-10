@@ -1,8 +1,9 @@
 use super::args;
 use super::mcp::{self, Conn};
+use encoding::hmac::hmac_sha256;
 use json::Value;
 use json::schema::{Schema, optional, required};
-use sdk::ports::{Files, Http, Reply};
+use sdk::ports::{Clock, Files, Http, Random, Reply};
 use sdk::{Tool, ToolCtx};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -27,6 +28,37 @@ impl Kind {
 
 pub type Shared = Rc<RefCell<Vec<Service>>>;
 
+const VERACODE: &str = "VERACODE-HMAC-SHA-256";
+const VERACODE_VERSION: &str = "vcode_request_version_1";
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Keys {
+    id: String,
+    key: Vec<u8>,
+}
+
+impl std::fmt::Debug for Keys {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str("Keys")
+    }
+}
+
+pub struct Wire<'a> {
+    pub http: &'a dyn Http,
+    pub clock: &'a dyn Clock,
+    pub random: &'a dyn Random,
+}
+
+impl<'a> Wire<'a> {
+    fn of(ctx: &'a ToolCtx) -> Wire<'a> {
+        Wire {
+            http: ctx.http,
+            clock: ctx.clock,
+            random: ctx.random,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Service {
     pub name: String,
@@ -34,6 +66,7 @@ pub struct Service {
     pub url: String,
     pub about: String,
     pub headers: Result<Vec<(String, String)>, String>,
+    pub keys: Option<Keys>,
 }
 
 fn field<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -59,8 +92,23 @@ fn headers(
             )),
         },
     };
+    let mut extra = Vec::new();
+    let named = value.get("headers").and_then(Value::as_object);
+    for (name, given) in named.unwrap_or_default() {
+        let given = given.as_str().unwrap_or("");
+        let sent = match given.strip_prefix('$') {
+            None => given.to_string(),
+            Some(name) => variable(name)
+                .filter(|found| !found.is_empty())
+                .ok_or_else(|| format!("the {name} variable is not set; set it and start again"))?,
+        };
+        extra.push((name.clone(), sent));
+    }
+    if field(value, "scheme") == "veracode" {
+        return Ok(extra);
+    }
     let Some(token) = read("token")? else {
-        return Ok(Vec::new());
+        return Ok(extra);
     };
     let header = match field(value, "header") {
         "" => "Authorization",
@@ -74,7 +122,70 @@ fn headers(
         (None, "Authorization") => format!("Bearer {token}"),
         (None, _) => token,
     };
-    Ok(vec![(header.to_string(), secret)])
+    extra.insert(0, (header.to_string(), secret));
+    Ok(extra)
+}
+
+fn unhex(text: &str) -> Option<Vec<u8>> {
+    let digits: Option<Vec<u8>> = text
+        .chars()
+        .map(|each| each.to_digit(16).map(|digit| digit as u8))
+        .collect();
+    let digits = digits.filter(|digits| digits.len() % 2 == 0)?;
+    Some(
+        digits
+            .chunks(2)
+            .map(|pair| pair[0] * 16 + pair[1])
+            .collect(),
+    )
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn unprefixed(text: &str) -> &str {
+    text.split_once('-').map_or(text, |(_, rest)| rest)
+}
+
+fn keys(value: &Value, variable: &dyn Fn(&str) -> Option<String>) -> Result<Option<Keys>, String> {
+    if field(value, "scheme") != "veracode" {
+        return Ok(None);
+    }
+    let read = |key: &str| {
+        let name = field(value, key);
+        let found = variable(name).filter(|found| !found.is_empty());
+        found.ok_or_else(|| format!("the {name} variable is not set; set it and start again"))
+    };
+    let (id, key) = (read("user")?, read("token")?);
+    let key = unhex(unprefixed(key.trim())).ok_or_else(|| {
+        format!(
+            "the {} variable is not a Veracode API key; copy it again",
+            field(value, "token")
+        )
+    })?;
+    Ok(Some(Keys {
+        id: unprefixed(id.trim()).to_string(),
+        key,
+    }))
+}
+
+fn veracode(keys: &Keys, method: &str, url: &str, millis: i64, nonce: &str) -> Option<String> {
+    let rest = url.split_once("://")?.1;
+    let (host, path) = rest.split_at(rest.find('/')?);
+    let data = format!(
+        "id={}&host={}&url={path}&method={method}",
+        keys.id.to_lowercase(),
+        host.to_lowercase()
+    );
+    let by_nonce = hmac_sha256(&keys.key, &unhex(nonce)?);
+    let by_date = hmac_sha256(&by_nonce, millis.to_string().as_bytes());
+    let by_version = hmac_sha256(&by_date, VERACODE_VERSION.as_bytes());
+    let signature = hex(&hmac_sha256(&by_version, data.as_bytes()));
+    Some(format!(
+        "{VERACODE} id={},ts={millis},nonce={nonce},sig={signature}",
+        keys.id
+    ))
 }
 
 pub fn service(
@@ -107,7 +218,8 @@ pub fn service(
         kind,
         url: url.trim_end_matches('/').to_string(),
         about: field(value, "about").to_string(),
-        headers: headers(value, variable),
+        headers: headers(value, variable).and_then(|found| keys(value, variable).map(|_| found)),
+        keys: keys(value, variable).ok().flatten(),
     })
 }
 
@@ -177,10 +289,32 @@ pub fn offered(http: &dyn Http, service: &Service) -> Result<Vec<Value>, String>
     Conn::open(http, &service.url, &headers)?.tools()
 }
 
-pub fn reach(http: &dyn Http, service: &Service, path: &str) -> Result<(), String> {
+pub fn reach(wire: &Wire, service: &Service, path: &str) -> Result<(), String> {
     let url = address(service, path)?;
-    let headers = signed(service, &[("Accept", "application/json")])?;
-    answer(&http.get(&url, &headers)?).map(|_| ())
+    let headers = sealed(
+        wire,
+        service,
+        ("GET", &url),
+        &[("Accept", "application/json")],
+    )?;
+    answer(&wire.http.get(&url, &headers)?).map(|_| ())
+}
+
+fn sealed(
+    wire: &Wire,
+    service: &Service,
+    (method, url): (&str, &str),
+    extra: &[(&str, &str)],
+) -> Result<Vec<(String, String)>, String> {
+    let mut headers = signed(service, extra)?;
+    let Some(keys) = &service.keys else {
+        return Ok(headers);
+    };
+    let nonce = wire.random.uuid().replace('-', "");
+    let signature = veracode(keys, method, url, wire.clock.now_ms(), &nonce);
+    let signature = signature.ok_or("the request could not be signed; try again")?;
+    headers.push(("Authorization".to_string(), signature));
+    Ok(headers)
 }
 
 fn address(service: &Service, path: &str) -> Result<String, String> {
@@ -199,8 +333,14 @@ fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, Stri
         .headers
         .clone()
         .map_err(|why| format!("{} cannot be reached: {why}", service.name))?;
-    let owned = |(name, value): &(&str, &str)| ((*name).to_string(), (*value).to_string());
-    headers.extend(extra.iter().map(owned));
+    for (name, value) in extra {
+        if !headers
+            .iter()
+            .any(|(sent, _)| sent.eq_ignore_ascii_case(name))
+        {
+            headers.push(((*name).to_string(), (*value).to_string()));
+        }
+    }
     Ok(headers)
 }
 
@@ -266,7 +406,8 @@ impl Tool for ConnectorGet {
         }
         let service = found(&self.services, name, Kind::Rest)?;
         let url = address(&service, args::filled(input, "path")?)?;
-        let headers = signed(&service, &[("Accept", "application/json")])?;
+        let accept = [("Accept", "application/json")];
+        let headers = sealed(&Wire::of(ctx), &service, ("GET", &url), &accept)?;
         answer(&ctx.http.get(&url, &headers)?)
     }
 }
@@ -306,7 +447,8 @@ impl Tool for ConnectorPost {
         let body = args::filled(input, "body")?;
         json::parse(body).map_err(|error| format!("body is not valid JSON: {error}"))?;
         let json = ("Content-Type", "application/json");
-        let headers = signed(&service, &[("Accept", "application/json"), json])?;
+        let sent = [("Accept", "application/json"), json];
+        let headers = sealed(&Wire::of(ctx), &service, ("POST", &url), &sent)?;
         answer(&ctx.http.post(&url, &headers, body)?)
     }
 }
@@ -599,5 +741,69 @@ mod tests {
                 .is_err()
         );
         assert!(rig.http.calls.lock().unwrap().is_empty());
+    }
+
+    const SIGNED: &str = r#"{"connectors":[
+        {"name":"veracode","url":"https://api.veracode.com","scheme":"veracode","user":"VERA_ID","token":"VERA_KEY"},
+        {"name":"github","url":"https://api.github.test","token":"JIRA_TOKEN",
+         "headers":{"Accept":"application/vnd.github+json","X-Second":"$JIRA_USER"}}]}"#;
+
+    fn more(name: &str) -> Option<String> {
+        match name {
+            "VERA_ID" => Some("vera01ei-3ddaeeb10ca690df3fee5e3bd1c329fa".to_string()),
+            "VERA_KEY" => Some(format!("vera01es-{}", "0123456789abcdef".repeat(8))),
+            other => variable(other),
+        }
+    }
+
+    fn signed_tools() -> Vec<Box<dyn Tool>> {
+        let rig = Rig::new().with_file("/home/config.json", SIGNED);
+        let services = load(&rig.files, "/home/config.json", &more).unwrap();
+        tools(&Rc::new(RefCell::new(services)))
+    }
+
+    #[test]
+    fn a_veracode_call_is_signed_with_the_key_chain_and_the_keys_never_show() {
+        let rig = Rig::new().http_says(200, "{}");
+        let input =
+            args(r#"{"service":"veracode","path":"/appsec/v1/applications?page=0&size=100"}"#);
+        signed_tools()[0].run(&rig.ctx(), &input).unwrap();
+        let calls = rig.http.calls.lock().unwrap();
+        let expected = "VERACODE-HMAC-SHA-256 id=3ddaeeb10ca690df3fee5e3bd1c329fa,ts=1700000000123,nonce=000102030405060708090a0b0c0d0e0f,sig=70efdd004ee88f27c06d7e38b108c0b1a71f2629a76a2976751bf85d142e4ad3";
+        assert!(
+            calls[0]
+                .1
+                .contains(&("Authorization".into(), expected.into()))
+        );
+        let services = load(&Rig::new().with_file("/c", SIGNED).files, "/c", &more).unwrap();
+        assert!(!format!("{:?}", services[0].keys).contains("0123"));
+    }
+
+    #[test]
+    fn extra_headers_are_sent_from_text_or_a_variable_and_replace_the_default_of_the_same_name() {
+        let rig = Rig::new().http_says(200, "{}");
+        let input = args(r#"{"service":"github","path":"/user"}"#);
+        signed_tools()[0].run(&rig.ctx(), &input).unwrap();
+        let calls = rig.http.calls.lock().unwrap();
+        let sent = &calls[0].1;
+        assert!(sent.contains(&("Authorization".into(), "Bearer s3cret".into())));
+        assert!(sent.contains(&("X-Second".into(), "ana@corp.test".into())));
+        let accepts: Vec<_> = sent.iter().filter(|(name, _)| name == "Accept").collect();
+        assert_eq!(
+            accepts,
+            [&(
+                "Accept".to_string(),
+                "application/vnd.github+json".to_string()
+            )]
+        );
+        let missing =
+            r#"{"connectors":[{"name":"a","url":"https://a.test","headers":{"X":"$NOPE"}}]}"#;
+        assert!(
+            loaded(missing).unwrap()[0]
+                .headers
+                .clone()
+                .unwrap_err()
+                .contains("NOPE")
+        );
     }
 }

@@ -8,6 +8,14 @@ use std::io::Write;
 const NAMED: usize = 8;
 const USAGE: &str = "/connector add <name> <url> [TOKEN_VARIABLE]";
 const CONNECT: &str = "Connect an MCP server";
+const AUTHENTICATIONS: [&str; 3] = [
+    "No authentication",
+    "Authorization: a token sent with each call",
+    "OAuth: sign in on the browser",
+];
+const TOKEN_VARIABLE: &str =
+    "Name of the environment variable that holds the token, such as DOCS_TOKEN";
+const NO_OAUTH: &str = "the OAuth sign-in for MCP servers is not built yet; connect a server that takes no authentication or a token";
 
 pub fn handle<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
     let words: Vec<&str> = args.split_whitespace().collect();
@@ -82,13 +90,42 @@ fn choose<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
     }
     match presets.get(at - services.len()) {
         Some(preset) => add(app, preset.name, "", ""),
-        None => {
-            lock(&app.ui).set_line("/connector add ");
-            app.screen.notice(&format!(
-                "Type the name, the address and, when the server asks for a token, the name of the environment variable that holds it: {USAGE}"
-            ))
-        }
+        None => guided(app),
     }
+}
+
+pub fn named(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let host = rest.split(['/', ':', '?']).next().unwrap_or("");
+    let labels: Vec<&str> = host.split('.').filter(|label| !label.is_empty()).collect();
+    let label = match labels.len() {
+        0 => "mcp",
+        1 => labels[0],
+        count => labels[count - 2],
+    };
+    let plain = |letter: char| match letter.to_ascii_lowercase() {
+        kept if kept.is_ascii_lowercase() || kept.is_ascii_digit() => kept,
+        _ => '_',
+    };
+    label.chars().map(plain).collect()
+}
+
+fn guided<W: Write + Send>(app: &mut App<W>) -> Result<(), String> {
+    let asked = lock(&app.ui).text("Address of the MCP server, such as mcp.example.com/mcp")?;
+    let Some(url) = asked else {
+        return Ok(());
+    };
+    let picked = lock(&app.ui).choose("How the server authenticates", &[], &AUTHENTICATIONS)?;
+    let token = match picked {
+        None => return Ok(()),
+        Some(0) => String::new(),
+        Some(1) => match lock(&app.ui).text(TOKEN_VARIABLE)? {
+            Some(variable) => variable,
+            None => return Ok(()),
+        },
+        Some(_) => return Err(NO_OAUTH.to_string()),
+    };
+    add(app, &named(&url), &url, &token)
 }
 
 fn offered<W: Write + Send>(app: &App<W>, service: &Service) -> Result<Vec<String>, String> {
@@ -142,21 +179,27 @@ fn entry(name: &str, url: &str, token: &str) -> Result<Vec<(String, Value)>, Str
         (token, _) => token,
     };
     let kind = if preset.is_some() { "rest" } else { "mcp" };
+    let owned = |(key, value): (&str, &str)| (key.to_string(), text(value));
     let mut entry = vec![("name", name), ("kind", kind), ("url", url)];
     if !token.is_empty() {
         entry.push(("token", token));
     }
-    if let Some(preset) = preset {
-        if variable(preset.user).is_some_and(|user| !user.is_empty()) {
-            entry.push(("user", preset.user));
-        }
-        if !preset.header.is_empty() {
-            entry.push(("header", preset.header));
-        }
-        entry.push(("about", preset.about));
+    let Some(preset) = preset else {
+        return Ok(entry.into_iter().map(owned).collect());
+    };
+    let signed = !preset.scheme.is_empty();
+    if signed || variable(preset.user).is_some_and(|user| !user.is_empty()) {
+        entry.push(("user", preset.user));
     }
-    let owned = |(key, value): (&str, &str)| (key.to_string(), text(value));
-    Ok(entry.into_iter().map(owned).collect())
+    let given = [("header", preset.header), ("scheme", preset.scheme)];
+    entry.extend(given.into_iter().filter(|(_, value)| !value.is_empty()));
+    entry.push(("about", preset.about));
+    let mut entry: Vec<(String, Value)> = entry.into_iter().map(owned).collect();
+    if !preset.headers.is_empty() {
+        let headers = preset.headers.iter().copied().map(owned).collect();
+        entry.push(("headers".to_string(), Value::Object(headers)));
+    }
+    Ok(entry)
 }
 
 fn add<W: Write + Send>(
@@ -192,7 +235,12 @@ fn add<W: Write + Send>(
     let probe = connector::service(&Value::Object(entry.clone()), &variable)?;
     let said = match catalog::find(name) {
         Some(preset) => {
-            connector::reach(app.host.http, &probe, preset.probe).map_err(|why| {
+            let wire = connector::Wire {
+                http: app.host.http,
+                clock: app.host.clock,
+                random: app.host.random,
+            };
+            connector::reach(&wire, &probe, preset.probe).map_err(|why| {
                 format!("{name} did not accept the call ({why}); check the address and the token variable")
             })?;
             format!("Connected {name}. The agent reaches it with connector_get and connector_post.")
