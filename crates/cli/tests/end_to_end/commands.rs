@@ -229,6 +229,36 @@ fn the_small_model_is_chosen_by_name_and_off_returns_to_the_provider_default() {
 }
 
 #[test]
+fn the_execute_model_is_chosen_by_name_and_off_returns_to_the_provider_default() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/model execute mock:demo",
+            "/model execute off",
+            "/model execute nobody:x",
+            "/model execute demo",
+        ],
+    );
+    all_ok(&results[..2]);
+    assert!(results[2].as_ref().unwrap_err().contains("use one of"));
+    assert!(results[3].as_ref().unwrap_err().contains("provider:model"));
+    let shown = world.sink.text();
+    assert!(
+        shown.contains("The execute model is now mock:demo"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("The execute model is now provider default"),
+        "{shown}"
+    );
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains("\"execute_model\":\"\""), "{saved}");
+    assert!(saved.contains("\"small_model\":\"\""), "{saved}");
+}
+
+#[test]
 fn status_shows_what_the_session_spent_in_total_and_by_part() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/status", "hello", "/status"]));

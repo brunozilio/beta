@@ -5,23 +5,36 @@ use crate::views::providers;
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 const DEFAULT: &str = "provider default";
 const SMALL_USE: &str = "titles, recaps, suggestions and the explore agent";
+const EXECUTE_USE: &str = "the implementer agent";
 const CURRENT: &str = "  (current)";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Role {
     Main,
     Small,
+    Execute,
+}
+
+impl Role {
+    fn name(self) -> &'static str {
+        match self {
+            Role::Main => "Main",
+            Role::Small => "Small",
+            Role::Execute => "Execute",
+        }
+    }
 }
 
 pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
     match wanted.split_once(' ').unwrap_or((wanted, "")) {
         ("", _) => steps(app),
-        ("small", rest) => set_small(app, small_id(rest.trim())),
+        ("small", rest) => set_tiered(app, Role::Small, tiered_id(rest.trim())),
+        ("execute", rest) => set_tiered(app, Role::Execute, tiered_id(rest.trim())),
         _ => set_main(app, wanted),
     }
 }
 
-fn small_id(wanted: &str) -> &str {
+fn tiered_id(wanted: &str) -> &str {
     match wanted {
         "off" | "default" => "",
         id => id,
@@ -30,12 +43,14 @@ fn small_id(wanted: &str) -> &str {
 
 fn steps(app: &mut App) -> Result<(), String> {
     loop {
-        let labels = [label(app, Role::Main), label(app, Role::Small)];
-        let choices = [labels[0].as_str(), labels[1].as_str(), BACK];
-        match app.console.pick("Which model?", &choices)? {
-            Some(0) => step(app, Role::Main)?,
-            Some(1) => step(app, Role::Small)?,
-            _ => return Ok(()),
+        let roles = [Role::Main, Role::Small, Role::Execute];
+        let labels = roles.map(|role| label(app, role));
+        let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
+        choices.push(BACK);
+        let picked = app.console.pick("Which model?", &choices)?;
+        match picked.and_then(|at| roles.get(at)) {
+            Some(role) => step(app, *role)?,
+            None => return Ok(()),
         }
     }
 }
@@ -52,6 +67,17 @@ fn label(app: &App, role: Role) -> String {
             shown(app.session.small_model()),
             app.session.small_effort()
         ),
+        Role::Execute => format!(
+            "Execute model  {}  {EXECUTE_USE}",
+            shown(app.session.execute_model())
+        ),
+    }
+}
+
+fn tiered(app: &App, role: Role) -> String {
+    match role {
+        Role::Execute => app.session.execute_model().to_string(),
+        _ => app.session.small_model().to_string(),
     }
 }
 
@@ -62,14 +88,17 @@ fn shown(id: &str) -> &str {
 fn step(app: &mut App, role: Role) -> Result<(), String> {
     let chosen = match role {
         Role::Main => pick_main(app)?,
-        Role::Small => pick_small(app)?,
+        _ => pick_tiered(app, role)?,
     };
     let Some(id) = chosen else {
         return Ok(());
     };
     match role {
         Role::Main => set_main(app, &id)?,
-        Role::Small => set_small(app, &id)?,
+        _ => set_tiered(app, role, &id)?,
+    }
+    if role == Role::Execute {
+        return Ok(());
     }
     match pick_effort(app, role)? {
         Some(level) => set_effort(app, role, level),
@@ -101,11 +130,11 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
     }
 }
 
-fn pick_small(app: &mut App) -> Result<Option<String>, String> {
+fn pick_tiered(app: &mut App, role: Role) -> Result<Option<String>, String> {
     let main = app.session.model().to_string();
     let provider = main.split(':').next().unwrap_or_default().to_string();
     let (models, _) = app.session.models();
-    let current = app.session.small_model().to_string();
+    let current = tiered(app, role);
     let mut ids = vec![String::new()];
     ids.extend(
         models
@@ -119,7 +148,7 @@ fn pick_small(app: &mut App) -> Result<Option<String>, String> {
         .collect();
     labels.push(BACK.to_string());
     let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let title = format!("Small model, from {provider}");
+    let title = format!("{} model, from {provider}", role.name());
     let picked = app.console.pick(&title, &labels)?;
     Ok(picked.and_then(|at| ids.get(at).cloned()))
 }
@@ -132,7 +161,7 @@ fn marked(name: &str, id: &str, current: &str) -> String {
 fn pick_effort(app: &App, role: Role) -> Result<Option<&'static str>, String> {
     let (title, current) = match role {
         Role::Main => ("Main model effort", app.session.effort()),
-        Role::Small => ("Small model effort", app.session.small_effort()),
+        _ => ("Small model effort", app.session.small_effort()),
     };
     let at = EFFORTS.iter().position(|level| *level == current);
     let picked = app.console.slide(title, &EFFORTS, at.unwrap_or(1))?;
@@ -150,18 +179,21 @@ fn set_main(app: &mut App, id: &str) -> Result<(), String> {
     app.console.brief(&format!("Model set to {id}"))
 }
 
-fn set_small(app: &mut App, id: &str) -> Result<(), String> {
-    app.session.set_small_model(id)?;
+fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
+    match role {
+        Role::Execute => app.session.set_execute_model(id)?,
+        _ => app.session.set_small_model(id)?,
+    }
+    let whose = role.name().to_lowercase();
     app.console
-        .brief(&format!("The small model is now {}", shown(id)))
+        .brief(&format!("The {whose} model is now {}", shown(id)))
 }
 
 fn set_effort(app: &mut App, role: Role, level: &str) -> Result<(), String> {
     match role {
         Role::Main => app.session.set_effort(level)?,
-        Role::Small => app.session.set_small_effort(level)?,
+        _ => app.session.set_small_effort(level)?,
     }
-    let whose = if role == Role::Main { "Main" } else { "Small" };
     app.console
-        .brief(&format!("{whose} model effort set to {level}"))
+        .brief(&format!("{} model effort set to {level}", role.name()))
 }
