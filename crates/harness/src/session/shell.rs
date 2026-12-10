@@ -4,11 +4,11 @@ const SHELL_TIMEOUT_MS: u64 = 120_000;
 const SHELL_MAX_CHARS: usize = 30_000;
 
 fn clip(text: &str) -> String {
-    if text.chars().count() <= SHELL_MAX_CHARS {
-        return text.to_string();
-    }
-    let kept: String = text.chars().take(SHELL_MAX_CHARS).collect();
-    format!("{kept}\n... output cut at {SHELL_MAX_CHARS} characters")
+    sdk::cut(
+        text,
+        SHELL_MAX_CHARS,
+        "run it again filtered with grep, head or tail",
+    )
 }
 
 impl<'a> Session<'a> {

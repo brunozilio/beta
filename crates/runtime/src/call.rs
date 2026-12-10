@@ -19,19 +19,8 @@ pub(crate) struct Ready<'t> {
     allowed: Result<(), String>,
 }
 
-fn capped(text: String) -> String {
-    if text.len() <= LONGEST_RESULT {
-        return text;
-    }
-    let mut end = LONGEST_RESULT;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    let left = text.len() - end;
-    format!(
-        "{}\n... {left} more bytes were cut; ask for a smaller piece",
-        &text[..end]
-    )
+fn capped(text: &str) -> String {
+    sdk::cut(text, LONGEST_RESULT, "ask for a smaller piece")
 }
 
 impl Ready<'_> {
@@ -178,7 +167,7 @@ pub(crate) fn block(call: &Call, attempted: Result<Output, String>) -> Block {
     };
     Block::ToolResult {
         id: call.id.clone(),
-        content: capped(content),
+        content: capped(&content),
         is_error,
         images: (!images.is_empty()).then_some(images),
     }
@@ -189,9 +178,10 @@ mod tests {
     use super::capped;
 
     #[test]
-    fn a_long_result_is_cut_with_a_note() {
-        let long = "é".repeat(40_000);
-        let cut = capped(long);
-        assert!(cut.len() < 61_000 && cut.contains("more bytes were cut"));
+    fn a_long_result_keeps_its_start_and_end_with_a_note() {
+        let long = format!("{}end", "é".repeat(70_000));
+        let cut = capped(&long);
+        assert!(cut.chars().count() < 60_000 && cut.contains("left out here"));
+        assert!(cut.contains("end\n... only the first and last lines were kept"));
     }
 }

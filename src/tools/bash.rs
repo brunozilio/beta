@@ -6,6 +6,7 @@ use sdk::{Tool, ToolCtx};
 const DEFAULT_SECONDS: usize = 120;
 const MAX_SECONDS: usize = 600;
 const MAX_CHARS: usize = 30_000;
+const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 pub struct Bash;
 
@@ -76,11 +77,7 @@ pub fn folder_field() -> Field {
 }
 
 pub fn clip(text: &str) -> String {
-    if text.chars().count() <= MAX_CHARS {
-        return text.to_string();
-    }
-    let kept: String = text.chars().take(MAX_CHARS).collect();
-    format!("{kept}\n... output cut at {MAX_CHARS} characters; filter it with grep or head")
+    sdk::cut(text, MAX_CHARS, CUT_HINT)
 }
 
 #[cfg(test)]
@@ -165,12 +162,15 @@ mod tests {
     }
 
     #[test]
-    fn long_output_is_cut_with_a_note() {
-        let rig = Rig::new().shell_says(says(0, &"x".repeat(40_000)));
-        let out = Bash
-            .run(&rig.ctx(), &args(r#"{"command":"cat big"}"#))
-            .unwrap();
-        assert!(out.contains("output cut at 30000"));
+    fn long_output_keeps_its_end_and_says_how_to_see_the_rest() {
+        let long = format!("{}FAILED: 1 test\n", "ok\n".repeat(20_000));
+        let rig = Rig::new().shell_says(says(1, &long));
+        let err = Bash
+            .run(&rig.ctx(), &args(r#"{"command":"make test"}"#))
+            .unwrap_err();
+        assert!(err.contains("left out here"));
+        assert!(err.contains("FAILED: 1 test\n... only the first and last lines were kept"));
+        assert!(err.ends_with("send the output to a file and grep it"));
     }
 
     #[test]
