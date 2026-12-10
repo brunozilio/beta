@@ -3,6 +3,7 @@ use crate::app::App;
 use crate::console::{Filled, Step};
 use crate::slash::BACK;
 use crate::views::connectors::catalog::{WATCHES, Watching, watching};
+use builtin::tools::connector::{Kind, Service};
 use builtin::watches::{ALERT, Poll, Trigger, Watch, named};
 
 const TITLE: &str = "New watch";
@@ -13,7 +14,8 @@ const WATCH_IT: &str = "Watch its alerts";
 const NOT_NOW: &str = "Not now";
 
 fn connected(app: &App, service: &str) -> bool {
-    app.services.held().iter().any(|each| each.name == service)
+    let rest = |each: &&Service| each.name == service && each.kind == Kind::Rest;
+    app.services.held().iter().any(|each| rest(&each))
 }
 
 pub fn create(app: &mut App) -> Result<String, String> {

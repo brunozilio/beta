@@ -1,6 +1,6 @@
-use super::catalog::Preset;
+use super::catalog::{Preset, Signin};
 use super::connect::{self, Secret};
-use super::server::addressed;
+use super::server::{self, addressed};
 use super::{connecting, filled, save, text};
 use crate::app::App;
 use crate::console::Step;
@@ -10,10 +10,31 @@ use builtin::tools::connector::kept::Values;
 use json::Value;
 use sdk::ports::Reply;
 
-const WAYS: [&str; 2] = [
-    "Through the browser: your own signed-in session",
-    "With a token: the REST API",
-];
+const BROWSER: &str = "Through the browser: your own signed-in session";
+const TOKEN: &str = "With a token: the REST API";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    Signin,
+    Browser,
+    Token,
+}
+
+fn ways(preset: &Preset) -> Vec<(Way, &'static str)> {
+    let mut ways = Vec::new();
+    if !matches!(preset.signin, Signin::None) {
+        ways.push((Way::Signin, preset.signin_label));
+    }
+    if !preset.browser.is_empty() {
+        ways.push((Way::Browser, BROWSER));
+    }
+    let token = match preset.token_label {
+        "" => TOKEN,
+        label => label,
+    };
+    ways.push((Way::Token, token));
+    ways
+}
 
 struct Plan {
     steps: Vec<Step>,
@@ -32,10 +53,15 @@ pub fn steps(app: &mut App, preset: &Preset, given: &str) -> Result<(), String> 
         return Ok(());
     };
     let picked = |at: Option<usize>| at.and_then(|at| answers.get(at)).map_or("", String::as_str);
-    if plan.how.is_some() && picked(plan.how) == WAYS[0] {
-        return through_browser(app, preset);
-    }
+    let way = ways(preset)
+        .into_iter()
+        .find(|(_, label)| *label == picked(plan.how));
     let url = url(preset, given, picked(plan.place), picked(plan.address));
+    match way.map_or(Way::Token, |(way, _)| way) {
+        Way::Browser => return through_browser(app, preset),
+        Way::Signin => return signed(app, preset, &url),
+        Way::Token => {}
+    }
     let typed = answers.iter().skip(plan.asks);
     let values = preset
         .asks
@@ -48,19 +74,24 @@ pub fn steps(app: &mut App, preset: &Preset, given: &str) -> Result<(), String> 
 
 fn plan(preset: &Preset, given: &str) -> Plan {
     let mut steps = Vec::new();
-    let ways = !preset.browser.is_empty() && given.is_empty();
-    let how = ways.then(|| {
-        let title = format!("How to reach {}", preset.label);
-        steps.push(step("How", &title, &WAYS, None));
+    let ways = ways(preset);
+    let labels: Vec<&str> = ways.iter().map(|(_, label)| *label).collect();
+    let how = (ways.len() > 1 && given.is_empty()).then(|| {
+        let title = format!("How to connect {}", preset.label);
+        steps.push(step("How", &title, &labels, None));
         0
     });
-    let token = how.map(|at| (at, WAYS[1].to_string()));
+    let token = how.and_then(|at| {
+        let token = ways.iter().find(|(way, _)| *way == Way::Token);
+        token.map(|(_, label)| (at, (*label).to_string()))
+    });
+    let somewhere = token.clone().filter(|_| !preset.browser.is_empty());
     let (mut place, mut address) = (None, None);
     if given.is_empty() && !preset.places.is_empty() {
         let labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
         let title = format!("Where your {} runs", preset.label);
         place = Some(steps.len());
-        steps.push(step("Where", &title, &labels, token.clone()));
+        steps.push(step("Where", &title, &labels, somewhere));
         if let Some((label, _)) = preset.places.iter().find(|(_, url)| url.is_empty()) {
             address = Some(steps.len());
             let needs = Some((steps.len() - 1, (*label).to_string()));
@@ -181,6 +212,21 @@ pub fn address_title(preset: &Preset) -> String {
     )
 }
 
+fn signed(app: &mut App, preset: &Preset, place: &str) -> Result<(), String> {
+    let url = signs_in_at(preset, place)?;
+    server::signed(app, preset.name, url)
+}
+
+fn signs_in_at(preset: &Preset, place: &str) -> Result<&'static str, String> {
+    let Signin::Mcp(servers) = preset.signin else {
+        return Err(format!("{} has no sign-in on the browser", preset.label));
+    };
+    let place = addressed(place);
+    let found = servers.iter().find(|(api, _)| addressed(api) == place);
+    let found = found.map(|(_, url)| *url);
+    found.ok_or(format!("{} has no sign-in for {place}", preset.label))
+}
+
 fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
     if !browser::ready(app)? {
         return Ok(());
@@ -214,7 +260,7 @@ fn restart(label: &str, offered: bool) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::super::catalog::find;
-    use super::{cloud, elsewhere, moved, restart};
+    use super::{BROWSER, TOKEN, cloud, elsewhere, moved, plan, restart, signs_in_at};
     use sdk::ports::Reply;
     use std::cell::RefCell;
 
@@ -289,5 +335,33 @@ mod tests {
             said,
             "Connected Datadog at Datadog US5, us5.datadoghq.com: the credentials belong there, not to Datadog US1, app.datadoghq.com."
         );
+    }
+
+    fn shown(preset: &str) -> Vec<(String, Vec<String>, bool)> {
+        let plan = plan(find(preset).unwrap(), "");
+        let each = plan.steps.into_iter();
+        each.map(|step| (step.header, step.choices, step.needs.is_some()))
+            .collect()
+    }
+
+    #[test]
+    fn datadog_offers_the_sign_in_first_asks_the_site_for_both_ways_and_keys_only_for_the_service_account()
+     {
+        let datadog = find("datadog").unwrap();
+        let steps = shown("datadog");
+        let headers: Vec<&str> = steps.iter().map(|(header, _, _)| header.as_str()).collect();
+        assert_eq!(headers, ["How", "Where", "API key", "App key"]);
+        assert_eq!(steps[0].1, [datadog.signin_label, datadog.token_label]);
+        assert!(!steps[1].2 && steps[2].2 && steps[3].2);
+        let us5 = signs_in_at(datadog, "https://api.us5.datadoghq.com");
+        assert_eq!(us5, Ok("https://mcp.us5.datadoghq.com/v1/mcp"));
+        assert!(signs_in_at(datadog, "https://elsewhere.test").is_err());
+        assert!(signs_in_at(find("jira").unwrap(), "https://jira.test").is_err());
+    }
+
+    #[test]
+    fn figma_keeps_the_browser_and_the_token_and_jira_asks_no_way() {
+        assert_eq!(shown("figma")[0].1, [BROWSER, TOKEN]);
+        assert!(shown("jira").iter().all(|(header, _, _)| header != "How"));
     }
 }
