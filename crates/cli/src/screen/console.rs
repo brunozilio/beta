@@ -1,6 +1,5 @@
 use super::{Screen, Signing, Ui, lock, panel, signing};
-use commands::{Console, Entry, Seen, Tab, Tone};
-use harness::Usage;
+use commands::{Console, Entry, Meter, Seen, Tab, Tone};
 use sdk::ports::Callback;
 use std::collections::VecDeque;
 use std::io::Write;
@@ -8,12 +7,20 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 use ui::editor::MenuEntry;
-use ui::gauge::{self, Gauge, Slice};
+use ui::gauge::{self, Gauge, Paint, Slice};
 use ui::slider::Slider;
 use ui::terminal::{Event, Watched};
 use ui::theme::Theme;
 
 pub const POLL: Duration = Duration::from_millis(8);
+
+const PAINTS: [Paint; 5] = [
+    Theme::dim,
+    Theme::cyan,
+    Theme::blue_bright,
+    Theme::accent,
+    Theme::green,
+];
 
 fn entries(entries: Vec<Entry>) -> Vec<MenuEntry> {
     let entry = |each: Entry| MenuEntry {
@@ -142,24 +149,22 @@ impl<W: Write + Send> Console for Screen<W> {
         term.choose(title, &rows, choices)
     }
 
-    fn gauge(&self, model: &str, usage: &Usage) -> Vec<String> {
-        let slice = |label, tokens, paint| Slice {
-            label,
-            tokens,
-            paint,
-        };
-        let slices = [
-            slice("System prompt", usage.system, Theme::dim),
-            slice("System tools", usage.tools, Theme::cyan),
-            slice("Agents", usage.agents, Theme::blue_bright),
-            slice("Skills", usage.skills, Theme::accent),
-            slice("Messages", usage.messages, Theme::green),
-        ];
+    fn gauge(&self, meter: &Meter) -> Vec<String> {
+        let slices: Vec<Slice> = meter
+            .slices
+            .iter()
+            .enumerate()
+            .map(|(at, (label, tokens))| Slice {
+                label,
+                tokens: *tokens,
+                paint: PAINTS[at % PAINTS.len()],
+            })
+            .collect();
         let gauge = Gauge {
-            model,
+            model: &meter.title,
             slices: &slices,
-            buffer: usage.buffer,
-            window: usage.window,
+            buffer: meter.buffer,
+            window: meter.window,
         };
         let theme = *lock(&self.ui).theme();
         gauge::render(&theme, &gauge)

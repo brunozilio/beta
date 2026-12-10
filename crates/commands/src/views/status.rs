@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::console::Meter;
 use crate::slash::CONNECTED;
 use crate::views::usage;
 use std::sync::atomic::Ordering;
@@ -60,5 +61,21 @@ fn providers(app: &App) -> Vec<String> {
 pub fn context(app: &App) -> Vec<String> {
     let model = app.session.model();
     let model = if model.is_empty() { NO_MODEL } else { model };
-    app.console.gauge(model, &app.session.usage())
+    let usage = app.session.usage();
+    let slices = [
+        ("System prompt", usage.system),
+        ("System tools", usage.tools),
+        ("Agents", usage.agents),
+        ("Skills", usage.skills),
+        ("Messages", usage.messages),
+    ];
+    app.console.gauge(&Meter {
+        title: model.to_string(),
+        window: usage.window,
+        buffer: usage.buffer,
+        slices: slices
+            .into_iter()
+            .map(|(label, tokens)| (label.to_string(), tokens))
+            .collect(),
+    })
 }
