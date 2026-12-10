@@ -13,7 +13,12 @@ pub struct Detacher<'a> {
 }
 
 pub fn inherited() -> Vec<(String, String)> {
-    let own = [TICKET, remote::process::RESUME, crate::watching::RUN];
+    let own = [
+        TICKET,
+        remote::process::RESUME,
+        remote::process::PROMPT,
+        crate::watching::RUN,
+    ];
     env::vars()
         .filter(|(name, _)| !own.contains(&name.as_str()))
         .collect()

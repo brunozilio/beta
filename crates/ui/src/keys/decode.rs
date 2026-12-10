@@ -25,6 +25,7 @@ fn control(c: char) -> Key {
         '\x04' => Key::Eof,
         '\x16' => Key::PasteImage,
         '\x0f' => Key::Expand,
+        '\x18' => Key::Remove,
         _ => Key::Unknown,
     }
 }

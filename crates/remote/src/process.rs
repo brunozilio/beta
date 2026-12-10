@@ -12,6 +12,7 @@ pub const DAEMON: &str = "remote-daemon";
 pub const SESSION: &str = "remote-session";
 pub const TICKET: &str = "BETA_REMOTE_TICKET";
 pub const RESUME: &str = "BETA_REMOTE_RESUME";
+pub const PROMPT: &str = "BETA_REMOTE_PROMPT";
 const HOME: &str = "BETA_HOME";
 const PHONE_ADDRESS: &str = "0.0.0.0:47476";
 const AGENT_ADDRESS: &str = "127.0.0.1:0";
@@ -56,6 +57,17 @@ pub fn ensure(home: &Path) -> Result<(), String> {
         Some(_) => retire(home),
         None => {}
     }
+    launch(home)
+}
+
+pub fn revive(home: &Path) -> Result<(), String> {
+    if running(home) {
+        return Ok(());
+    }
+    launch(home)
+}
+
+fn launch(home: &Path) -> Result<(), String> {
     detached(home, DAEMON)?
         .spawn()
         .map_err(|e| format!("cannot start the remote daemon: {e}"))?;
@@ -86,6 +98,9 @@ fn launcher(home: &Path) -> Launch {
         let mut environment = vec![(TICKET, start.ticket.as_str())];
         if !start.resume.is_empty() {
             environment.push((RESUME, start.resume.as_str()));
+        }
+        if !start.prompt.is_empty() {
+            environment.push((PROMPT, start.prompt.as_str()));
         }
         session(&home, &start.workspace, &environment)
     })

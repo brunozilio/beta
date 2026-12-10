@@ -18,6 +18,8 @@ pub struct Status {
     pub title: String,
     pub workspace: String,
     pub model: String,
+    pub said: String,
+    pub outcome: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +41,9 @@ pub enum Phone {
     Left {
         phone: u64,
     },
+    Said {
+        text: String,
+    },
 }
 
 pub type Watcher = Arc<dyn Fn(Phone) + Send + Sync>;
@@ -46,6 +51,7 @@ pub type Watcher = Arc<dyn Fn(Phone) + Send + Sync>;
 #[derive(Default)]
 struct State {
     outbox: Option<Sender<String>>,
+    session: String,
     phones: Vec<u64>,
     headless: bool,
     status: Status,
@@ -79,6 +85,8 @@ pub(super) fn meta(status: &Status, shown: &str) -> Value {
         ("title", string(status.title.as_str())),
         ("workspace", string(status.workspace.as_str())),
         ("model", string(status.model.as_str())),
+        ("said", string(status.said.as_str())),
+        ("outcome", string(status.outcome.as_str())),
         ("busy", Value::Bool(shown == "working")),
         ("state", string(shown)),
     ])
@@ -107,6 +115,11 @@ impl Link {
 
     pub fn linked(&self) -> bool {
         self.state().outbox.is_some()
+    }
+
+    pub fn session(&self) -> Option<String> {
+        let state = self.state();
+        state.outbox.as_ref().map(|_| state.session.clone())
     }
 
     pub fn watchers(&self) -> usize {
@@ -140,17 +153,31 @@ impl Link {
     }
 
     pub fn screen(&self, phone: u64, frame: &str) {
-        let state = self.state();
-        let Some(outbox) = &state.outbox else {
-            return;
-        };
         let body = object(vec![("type", string("screen")), ("data", string(frame))]);
+        self.out(phone, body);
+    }
+
+    pub fn back(&self, phone: u64) {
+        self.out(phone, object(vec![("type", string("back"))]));
+    }
+
+    fn out(&self, phone: u64, body: Value) {
         let line = object(vec![
             ("type", string("out")),
             ("to", number(phone)),
             ("body", body),
         ]);
-        let _ = outbox.send(line.to_json());
+        self.send(&line);
+    }
+
+    fn send(&self, line: &Value) {
+        if let Some(outbox) = &self.state().outbox {
+            let _ = outbox.send(line.to_json());
+        }
+    }
+
+    pub fn release(&self) {
+        self.send(&object(vec![("type", string("release"))]));
     }
 
     pub fn unlink(&self) {

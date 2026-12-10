@@ -1,8 +1,18 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Status {
+    pub session: String,
     pub title: String,
     pub workspace: String,
     pub model: String,
+    pub said: String,
+    pub outcome: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Handoff<'a> {
+    pub workspace: &'a str,
+    pub resume: &'a str,
+    pub prompt: &'a str,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -11,6 +21,8 @@ pub struct Running {
     pub title: String,
     pub state: String,
 }
+
+const ELSEWHERE: &str = "this screen cannot reach the sessions the background service runs";
 
 pub trait Remote {
     fn start(&self, session: &str, status: Status) -> Result<String, String>;
@@ -40,6 +52,14 @@ pub trait Remote {
     }
 
     fn view(&self, _workspace: &str, _session: &str) -> Result<(), String> {
-        Err("this screen cannot open a session the daemon runs".to_string())
+        Err(ELSEWHERE.to_string())
+    }
+
+    fn background(&self, _handoff: &Handoff) -> Result<(), String> {
+        Err(ELSEWHERE.to_string())
+    }
+
+    fn fleet(&self, _status: Status) -> Result<(), String> {
+        Err(ELSEWHERE.to_string())
     }
 }

@@ -1,3 +1,4 @@
+mod begin;
 mod extension;
 pub mod launcher;
 mod phone;
@@ -11,7 +12,7 @@ use std::io::Write;
 use std::time::{Duration, Instant};
 
 pub use extension::Hub;
-pub use phone::Phone;
+pub use phone::{Phone, Started};
 pub use startup::run;
 
 pub struct Repl<'a, W: Write + Send + 'static> {

@@ -55,16 +55,22 @@ pub struct Prompt<'a> {
     pub delegated: bool,
     pub style: &'a str,
     pub language: &'a str,
+    pub background: bool,
     pub texts: &'a Prompts,
 }
 
 pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
     let texts = prompt.texts;
     format!(
-        "{}{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}{}",
         base(agent, prompt.root),
         section(prompt.style),
         language(texts.language, prompt.language),
+        section(if prompt.background {
+            texts.background
+        } else {
+            ""
+        }),
         section(prompt.context),
         helpers(texts.agents_heading, prompt.helpers),
         skills(texts.skills_heading, prompt.skills),
@@ -109,6 +115,7 @@ mod tests {
             delegated: false,
             style: "",
             language: "",
+            background: false,
             texts: &PROMPTS,
         };
         assert!(!system(&agent, &prompt).contains(PROMPTS.delegated));
@@ -127,11 +134,53 @@ mod tests {
             delegated: false,
             style: "Be brief.",
             language: "",
+            background: false,
             texts: &PROMPTS,
         };
         assert!(!system(&agent, &prompt).contains(PROMPTS.language));
         prompt.language = "Portuguese";
         let told = format!("Be brief.\n\n{} Portuguese.", PROMPTS.language);
         assert!(system(&agent, &prompt).contains(&told));
+    }
+}
+
+#[cfg(test)]
+mod background {
+    use super::{Prompt, system};
+    use sdk::Agent;
+    use testkit::PROMPTS;
+
+    struct Main;
+
+    impl Agent for Main {
+        fn name(&self) -> &'static str {
+            "main"
+        }
+
+        fn description(&self) -> &'static str {
+            "Works"
+        }
+
+        fn instructions(&self) -> &'static str {
+            "You work."
+        }
+    }
+
+    #[test]
+    fn only_a_background_session_is_told_how_to_say_where_its_job_stands() {
+        let mut prompt = Prompt {
+            root: "/work",
+            context: "",
+            helpers: &[],
+            skills: &[],
+            delegated: false,
+            style: "",
+            language: "",
+            background: false,
+            texts: &PROMPTS,
+        };
+        assert!(!system(&Main, &prompt).contains(PROMPTS.background));
+        prompt.background = true;
+        assert!(system(&Main, &prompt).contains(PROMPTS.background));
     }
 }

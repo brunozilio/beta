@@ -78,6 +78,10 @@ impl<'a> Session<'a> {
         }
     }
 
+    pub fn in_background(&mut self) {
+        self.background = true;
+    }
+
     pub fn set_language(&mut self, language: &str) -> Result<(), String> {
         let language = language.trim();
         if !is_language(language) {

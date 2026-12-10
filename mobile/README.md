@@ -30,9 +30,10 @@ One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text fra
 
 Daemon to app:
 
-- `sessions` with `computer`, `workspaces` and `sessions`; each session has `id`, `title`, `workspace`, `model`, `origin` and `state` (`working`, `waiting` or `idle`; without it, `busy` decides);
+- `sessions` with `computer`, `workspaces`, `sessions` and `ended`; each session has `id`, `title`, `workspace`, `model`, `origin`, `state` (`working`, `waiting` or `idle`; without it, `busy` decides), `said` (the headline or first line of its last reply), `outcome` (`completed`, `needs input`, `failed` or empty) and `touched` (milliseconds since 1970 of its last change); each ended session has `id`, `title`, `workspace`, `said`, `outcome` and `at`, the newest 30, which a `start` with `resume` brings back;
 - `started` (the app opens that session), `closed` (back to the list with a notice when it was the open one), `error`;
-- `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored.
+- `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored;
+- `back` with `session`: the person pressed ← on the empty prompt of the open session, so a viewer returns to its list (the app may ignore it).
 
 App to daemon:
 
@@ -40,7 +41,8 @@ App to daemon:
 - `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
 - `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
 - `close`, sent on going back to the list, so the session stops drawing for this phone;
-- `start` with `workspace`, `end` with `session`.
+- `start` with `workspace` and, optionally, `resume` (a session id) and `prompt` (a first message, up to 20,000 characters), `end` with `session` (only a session the daemon started);
+- `say` with `session` and `text`: a reply queued in that live session as if typed there, `forget` with `session`: an ended session leaves the list.
 
 Every other message type is decoded as unknown and dropped.
 

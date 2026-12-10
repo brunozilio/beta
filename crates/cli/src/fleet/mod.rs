@@ -1,0 +1,226 @@
+mod rows;
+
+use crate::app::{Phone, Repl};
+use crate::screen::Screen;
+use crate::watching::{CLEAR, Driving, RUN_IDLE, drive};
+use commands::{App, Status};
+use remote::{Listed, Seen, Task, Viewer};
+use std::io::Write;
+use std::path::Path;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use ui::fleet::{Act, Fleet, Row, View};
+use ui::terminal::Out;
+
+const KEY_WAIT: Duration = Duration::from_millis(40);
+const FRAME: Duration = Duration::from_millis(120);
+const GONE: &str = "That session is gone; pick another one.";
+const HERE: &str = "This is the session you are in; leave it with ctrl+c.";
+const STARTED: &str = "Starting a new session in the background";
+
+pub fn join<W: Write + Send + 'static>(phone: &Phone<W>, app: &App) -> Option<String> {
+    let status = commands::views::remote::status(app);
+    let joined = phone.keep(status);
+    joined
+        .err()
+        .map(|problem| format!("The sessions list (←) is off: {problem}"))
+}
+
+pub fn tasked(repl: &mut Repl<'_, Out>) -> Result<(), String> {
+    let Ok(task) = std::env::var(remote::process::PROMPT) else {
+        return Ok(());
+    };
+    repl.leave_idle = Some(RUN_IDLE);
+    repl.screen.echo(&task)?;
+    repl.line(&task)
+}
+
+fn now() -> u64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |since| {
+        u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+    })
+}
+
+struct Board<'a, W: Write + Send + 'static> {
+    screen: &'a Screen<W>,
+    viewer: Viewer,
+    current: &'a Status,
+    listed: Vec<Listed>,
+    fleet: Fleet,
+    size: (usize, usize),
+    tick: usize,
+}
+
+pub fn show<W: Write + Send + 'static>(
+    screen: &Screen<W>,
+    home: &Path,
+    current: &Status,
+) -> Result<(), String> {
+    let viewer = Viewer::connect(home)?;
+    let listed = viewer.everything()?;
+    let size = screen.lend()?;
+    let mut board = Board {
+        screen,
+        viewer,
+        current,
+        listed,
+        fleet: Fleet {
+            selected: Some(current.session.clone()),
+            ..Fleet::default()
+        },
+        size,
+        tick: 0,
+    };
+    let shown = board.run();
+    screen.take_back()?;
+    shown
+}
+
+impl<W: Write + Send + 'static> Board<'_, W> {
+    fn rows(&self) -> Vec<Row> {
+        rows::rows(&self.listed, &self.current.session, now())
+    }
+
+    fn draw(&mut self) -> Result<(), String> {
+        let now = self.screen.lent_size();
+        if now != self.size {
+            self.size = now;
+            self.screen.lent_write(CLEAR)?;
+        }
+        let theme = self.screen.lent_theme();
+        let view = View {
+            theme: &theme,
+            columns: self.size.0,
+            rows: self.size.1,
+            tick: self.tick,
+        };
+        let frame = self.fleet.frame(&view, &self.rows());
+        self.screen.lent_write(&frame)
+    }
+
+    fn heard(&mut self) -> Result<(), String> {
+        loop {
+            match self.viewer.next(Duration::ZERO) {
+                Seen::Sessions(listed) => self.listed = listed,
+                Seen::Problem(problem) => self.fleet.flash = Some(problem),
+                Seen::Closed => return Err("the background service stopped".to_string()),
+                Seen::Quiet => return Ok(()),
+                Seen::Screen(_) | Seen::Back => {}
+            }
+        }
+    }
+
+    fn run(&mut self) -> Result<(), String> {
+        let mut drawn = Instant::now();
+        self.draw()?;
+        loop {
+            self.heard()?;
+            if drawn.elapsed() >= FRAME {
+                self.tick += 1;
+                self.draw()?;
+                drawn = Instant::now();
+            }
+            let Some(key) = self.screen.lent_key(KEY_WAIT) else {
+                continue;
+            };
+            let act = self.fleet.key(&key, &self.rows());
+            if act == Act::Close {
+                return Ok(());
+            }
+            if let Err(problem) = self.act(act) {
+                self.fleet.flash = Some(problem);
+            }
+            self.draw()?;
+        }
+    }
+
+    fn find(&self, id: &str) -> Result<Listed, String> {
+        let found = self.listed.iter().find(|each| each.id == id);
+        found.cloned().ok_or_else(|| GONE.to_string())
+    }
+
+    fn act(&mut self, act: Act) -> Result<(), String> {
+        match act {
+            Act::Open(id) => self.open(&id),
+            Act::Start(task) => {
+                self.viewer.start(&Task {
+                    workspace: &self.current.workspace,
+                    resume: "",
+                    prompt: &task,
+                })?;
+                self.fleet.flash = Some(STARTED.to_string());
+                Ok(())
+            }
+            Act::Reply { id, text } => self.reply(&id, &text),
+            Act::Remove(id) => self.remove(&id),
+            Act::Nothing | Act::Close => Ok(()),
+        }
+    }
+
+    fn reply(&mut self, id: &str, text: &str) -> Result<(), String> {
+        let listed = self.find(id)?;
+        if listed.ended {
+            self.viewer.start(&Task {
+                workspace: &listed.workspace,
+                resume: id,
+                prompt: text,
+            })?;
+        } else {
+            self.viewer.say(id, text)?;
+        }
+        self.fleet.flash = Some(format!("Sent to {}", self.title(&listed)));
+        Ok(())
+    }
+
+    fn title(&self, listed: &Listed) -> String {
+        let rows = self.rows();
+        let row = rows.iter().find(|row| row.id == listed.id);
+        row.map_or_else(|| listed.id.clone(), |row| row.title.clone())
+    }
+
+    fn remove(&mut self, id: &str) -> Result<(), String> {
+        let listed = self.find(id)?;
+        let title = self.title(&listed);
+        if listed.ended {
+            self.viewer.forget(id)?;
+            self.fleet.flash = Some(format!("Removed {title}"));
+        } else if id == self.current.session {
+            self.fleet.flash = Some(HERE.to_string());
+        } else if listed.origin == "phone" {
+            self.viewer.end(id)?;
+            self.fleet.flash = Some(format!("Stopped {title}"));
+        } else {
+            self.fleet.flash = Some(format!("{title} runs in another terminal; close it there"));
+        }
+        Ok(())
+    }
+
+    fn open(&mut self, id: &str) -> Result<(), String> {
+        let listed = self.find(id)?;
+        let session = if listed.ended {
+            self.viewer.start(&Task {
+                workspace: &listed.workspace,
+                resume: id,
+                prompt: "",
+            })?;
+            self.viewer.started()?
+        } else {
+            id.to_string()
+        };
+        self.size = self.screen.lent_size();
+        self.screen.lent_write(CLEAR)?;
+        self.viewer.open(&session, self.size)?;
+        let mut latest = None;
+        let mut driving = Driving {
+            escape_leaves: false,
+            listed: &mut |listed| latest = Some(listed),
+        };
+        let driven = drive(self.screen, &self.viewer, &mut self.size, &mut driving);
+        self.viewer.close()?;
+        if let Some(listed) = latest {
+            self.listed = listed;
+        }
+        self.screen.lent_write(CLEAR)?;
+        driven
+    }
+}

@@ -4,14 +4,19 @@ use std::sync::mpsc::Sender;
 
 use json::Value;
 
+use super::ended::Ended;
 use crate::value::{number, object, string, text, whole};
 
 pub(super) struct Agent {
     pub(super) id: String,
+    pub(super) serial: u64,
     pub(super) origin: String,
     pub(super) title: String,
     pub(super) workspace: String,
     pub(super) model: String,
+    pub(super) said: String,
+    pub(super) outcome: String,
+    pub(super) touched: u64,
     pub(super) busy: bool,
     pub(super) shown: String,
     pub(super) outbox: Sender<String>,
@@ -32,6 +37,8 @@ pub(super) struct State {
     pub(super) next: u64,
     pub(super) tickets: HashMap<String, u64>,
     pub(super) workspaces: Vec<String>,
+    pub(super) ended: Vec<Ended>,
+    pub(super) stopping: bool,
 }
 
 pub(super) fn send(outbox: &Sender<String>, value: &Value) {
@@ -54,16 +61,21 @@ impl State {
                 ("title", string(agent.title.as_str())),
                 ("workspace", string(agent.workspace.as_str())),
                 ("model", string(agent.model.as_str())),
+                ("said", string(agent.said.as_str())),
+                ("outcome", string(agent.outcome.as_str())),
+                ("touched", number(agent.touched)),
                 ("busy", Value::Bool(agent.busy)),
                 ("state", string(agent.shown.as_str())),
                 ("origin", string(agent.origin.as_str())),
             ])
         });
         let workspaces = self.workspaces.iter().map(|path| string(path.as_str()));
+        let ended = self.ended.iter().map(Ended::value);
         object(vec![
             ("type", string("sessions")),
             ("computer", string(self.computer.as_str())),
             ("sessions", Value::Array(sessions.collect())),
+            ("ended", Value::Array(ended.collect())),
             ("workspaces", Value::Array(workspaces.collect())),
         ])
     }
@@ -102,6 +114,24 @@ impl State {
         }
         let join = object(join);
         self.tell_agent(session, &join);
+    }
+
+    pub(super) fn release(&mut self, session: &str) {
+        let watching = self
+            .phones
+            .iter()
+            .filter(|(_, entry)| !entry.local && entry.open.as_deref() == Some(session));
+        let phones: Vec<u64> = watching.map(|(phone, _)| *phone).collect();
+        let closed = object(vec![
+            ("type", string("closed")),
+            ("session", string(session)),
+        ]);
+        for phone in phones {
+            self.leave(phone);
+            if let Some(entry) = self.phones.get(&phone) {
+                send(&entry.outbox, &closed);
+            }
+        }
     }
 
     pub(super) fn leave(&mut self, phone: u64) {

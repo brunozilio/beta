@@ -29,6 +29,12 @@ impl Link {
             ("join", Some(phone)) => self.joined(phone, &message),
             ("leave", Some(phone)) => self.left(phone),
             ("in", Some(phone)) => message.get("body").and_then(|body| self.said(phone, body)),
+            ("say", _) => {
+                let said = text(&message, "text");
+                (!said.is_empty() && said.len() <= LONGEST_KEYS).then(|| Phone::Said {
+                    text: said.to_string(),
+                })
+            }
             ("end", _) => {
                 self.state().ended = true;
                 None

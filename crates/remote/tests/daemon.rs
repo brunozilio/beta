@@ -183,6 +183,7 @@ mod tests {
             title: "Fix login".into(),
             workspace: "/work/app".into(),
             model: "opus".into(),
+            ..Status::default()
         };
         let joining = Joining {
             home: &home,

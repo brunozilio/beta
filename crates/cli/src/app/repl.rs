@@ -49,8 +49,15 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
     }
 
     fn next_input(&mut self) -> Result<Option<String>, String> {
+        match self.take_queued()? {
+            Some(queued) => Ok(Some(queued)),
+            None => self.read(),
+        }
+    }
+
+    fn take_queued(&mut self) -> Result<Option<String>, String> {
         let Some((who, queued)) = self.screen.queued()? else {
-            return self.read();
+            return Ok(None);
         };
         self.screen.command_from(who);
         if !commands::quiet(&queued) {
@@ -70,9 +77,10 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         let mut quiet = Instant::now();
         loop {
             checked = self.mail(checked)?;
-            if !headless {
-                self.heed()?;
+            if let Some(queued) = self.take_queued()? {
+                return Ok(Some(queued));
             }
+            self.heed(headless)?;
             if headless && self.screen.remote.ended() {
                 return Ok(None);
             }
@@ -95,6 +103,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                     return Ok(Some(text));
                 }
                 Event::Rewind => self.rewind(who)?,
+                Event::Sessions => self.sessions(who)?,
                 Event::Eof | Event::Interrupt if who.is_none() => return Ok(None),
                 Event::CycleMode(mode) => self.screen.moved(mode)?,
                 Event::Eof | Event::Interrupt | Event::Unqueue | Event::Tick => {}
@@ -126,15 +135,35 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         }
     }
 
-    fn heed(&mut self) -> Result<(), String> {
+    fn heed(&mut self, headless: bool) -> Result<(), String> {
         if self.heeded.elapsed() < WATCHES_EVERY {
             return Ok(());
         }
         self.heeded = Instant::now();
+        self.app
+            .remote
+            .status(commands::views::remote::status(&self.app));
+        if headless {
+            return Ok(());
+        }
         for note in crate::watching::needing(&self.app, &mut self.told) {
             self.screen.notice(&note)?;
         }
         Ok(())
+    }
+
+    fn sessions(&mut self, who: Option<u64>) -> Result<(), String> {
+        if let Some(phone) = who {
+            self.screen.remote.back(phone);
+            return Ok(());
+        }
+        let status = commands::views::remote::status(&self.app);
+        let shown = self.app.remote.fleet(status);
+        self.screen.prompt(&self.hint())?;
+        match shown {
+            Ok(()) => Ok(()),
+            Err(problem) => self.screen.brief(&format!("Sessions: {problem}")),
+        }
     }
 
     fn list_files(&self) -> Result<(), String> {

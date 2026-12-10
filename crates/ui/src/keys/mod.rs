@@ -39,6 +39,7 @@ pub enum Key {
     KillBefore,
     KillAfter,
     KillWord,
+    Remove,
     Escape,
     Background { light: bool },
     Resize { columns: usize, rows: usize },

@@ -9,6 +9,7 @@ fn plain(key: &Key) -> &'static str {
     match key {
         Key::PasteImage => "\x16",
         Key::Expand => "\x0f",
+        Key::Remove => "\x18",
         Key::BackTab => "\x1b[Z",
         Key::Enter => "\r",
         Key::Newline => "\n",
@@ -84,6 +85,7 @@ mod tests {
             Key::KillBefore,
             Key::KillAfter,
             Key::KillWord,
+            Key::Remove,
             Key::Interrupt,
             Key::Eof,
             Key::Escape,

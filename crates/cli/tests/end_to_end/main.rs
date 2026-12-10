@@ -10,7 +10,7 @@ mod telemetry;
 
 use ::commands::{App, handle};
 use cli::app::startup::{languages, parts, tracer};
-use cli::app::{Hub, Phone};
+use cli::app::{Hub, Phone, Started};
 use cli::screen::Screen;
 use harness::{Host, Session};
 use mock::{Mock, Offline, Tape};
@@ -117,7 +117,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let remote = Phone::new(&screen, "/home");
+    let remote = Phone::new(&screen, "/home", Started::Terminal);
     let mut app = App::new(
         &screen,
         &host,

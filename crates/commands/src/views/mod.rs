@@ -1,6 +1,7 @@
 pub(crate) mod browser;
 pub(crate) mod config;
 pub mod connectors;
+pub(crate) mod fleet;
 pub(crate) mod lsp;
 pub(crate) mod models;
 pub(crate) mod panel;

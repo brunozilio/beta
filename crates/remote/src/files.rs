@@ -100,9 +100,19 @@ pub fn forget_ports(home: &Path) {
     let _ = fs::remove_file(folder(home).join("daemon.json"));
 }
 
+pub fn load(home: &Path, name: &str) -> Value {
+    let text = fs::read_to_string(folder(home).join(name)).unwrap_or_default();
+    json::parse(&text).unwrap_or(Value::Null)
+}
+
+pub fn save(home: &Path, name: &str, value: &Value) {
+    if let Ok(folder) = ensure(home) {
+        let _ = private(&folder.join(name), &value.to_json());
+    }
+}
+
 pub fn workspaces(home: &Path) -> Vec<String> {
-    let text = fs::read_to_string(folder(home).join("workspaces.json")).unwrap_or_default();
-    let value = json::parse(&text).unwrap_or(Value::Null);
+    let value = load(home, "workspaces.json");
     let list = value.as_array().unwrap_or_default();
     list.iter()
         .filter_map(Value::as_str)
@@ -118,9 +128,7 @@ pub fn remember(home: &Path, list: &mut Vec<String>, workspace: &str) {
     list.insert(0, workspace.to_string());
     list.truncate(KEPT_WORKSPACES);
     let value = Value::Array(list.iter().map(|path| string(path.as_str())).collect());
-    if let Ok(folder) = ensure(home) {
-        let _ = private(&folder.join("workspaces.json"), &value.to_json());
-    }
+    save(home, "workspaces.json", &value);
 }
 
 #[cfg(test)]
