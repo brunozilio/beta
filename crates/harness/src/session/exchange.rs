@@ -1,4 +1,4 @@
-use super::compaction::fitted;
+use super::compaction::{fitted, masked};
 use super::room::Room;
 use super::{Session, effort_of, split};
 use crate::codec::string;
@@ -93,14 +93,14 @@ impl<'a> Session<'a> {
         self.messages = messages;
         self.ran = ran;
         let turned = done??;
-        if turned.compacted {
+        if turned.rewritten {
             self.log().rewrite(&self.id, &self.messages)?;
         } else {
             self.log().append(&self.id, &self.messages[from..])?;
         }
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
-            Err(_) if turned.compacted => compact::estimate(&self.messages),
+            Err(_) if turned.rewritten => compact::estimate(&self.messages),
             Err(_) => self.used,
         };
         turned.result
@@ -109,7 +109,7 @@ impl<'a> Session<'a> {
 
 struct Turned {
     result: Result<Outcome, Refusal>,
-    compacted: bool,
+    rewritten: bool,
 }
 
 fn converse(
@@ -139,14 +139,16 @@ fn converse(
         blocks.push(Block::Reminder(style.to_string()));
     }
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
-    let mut compacted =
-        room.used >= room.limit && fitted(engine, messages, room, engine.parts.prompts.full);
+    let freed = masked(engine, messages, room);
+    let full = room.used.saturating_sub(freed) >= room.limit;
+    let compacted = full && fitted(engine, messages, room, engine.parts.prompts.full);
+    let mut rewritten = compacted || freed > 0;
     messages.push(user(blocks));
     let mut result = engine.reply(messages, Part::Main);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
     if overflowed && fitted(engine, messages, room, engine.parts.prompts.overflowed) {
-        compacted = true;
+        rewritten = true;
         result = engine.reply(messages, Part::Main);
     }
-    Ok(Turned { result, compacted })
+    Ok(Turned { result, rewritten })
 }

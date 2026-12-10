@@ -14,6 +14,8 @@ pub fn standard() -> Prompts {
         woken: conversation::WOKEN,
         full: conversation::FULL,
         overflowed: conversation::OVERFLOWED,
+        masked: conversation::MASKED,
+        hidden: conversation::HIDDEN,
         agents_heading: conversation::AGENTS_HEADING,
         skills_heading: conversation::SKILLS_HEADING,
         shell_ran: conversation::SHELL_RAN,

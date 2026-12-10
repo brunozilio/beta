@@ -8,6 +8,8 @@ pub const PROMPTS: Prompts = Prompts {
     woken: "woken text",
     full: "full text",
     overflowed: "overflowed text",
+    masked: "masked text",
+    hidden: "hidden text",
     agents_heading: "agents heading text",
     skills_heading: "skills heading text",
     shell_ran: "shell ran text",

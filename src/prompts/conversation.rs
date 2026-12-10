@@ -19,6 +19,11 @@ pub const FULL: &str = "The context window was nearly full; the older conversati
 pub const OVERFLOWED: &str =
     "The context window filled up; the older conversation was summarized and the turn carried on.";
 
+pub const MASKED: &str =
+    "Older tool outputs were hidden to save room; the calls and the answers stay.";
+
+pub const HIDDEN: &str = "hidden to save room; run the call again if you need it";
+
 pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `agent` tool:";
 
 pub const SKILLS_HEADING: &str =

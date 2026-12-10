@@ -5,10 +5,14 @@ use std::sync::atomic::Ordering;
 const LIMIT_SHARE: u64 = 90;
 const BUDGET_SHARE: u64 = 75;
 const KEEP_DIVISOR: u64 = 4;
+const MASK_SHARE: u64 = 50;
+const GAIN_SHARE: u64 = 10;
 
 pub(super) struct Room {
     pub(super) used: u64,
     pub(super) limit: u64,
+    pub(super) mask: u64,
+    pub(super) gain: u64,
     pub(super) keep: u64,
     pub(super) budget: u64,
 }
@@ -63,6 +67,8 @@ impl<'a> Session<'a> {
         Room {
             used: self.used,
             limit,
+            mask: limit / 100 * MASK_SHARE,
+            gain: limit / 100 * GAIN_SHARE,
             keep: window / KEEP_DIVISOR,
             budget: self.budget(),
         }
