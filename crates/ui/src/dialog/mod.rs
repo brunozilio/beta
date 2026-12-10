@@ -8,6 +8,8 @@ use std::cell::Cell;
 
 const OTHER: &str = "Other";
 
+pub const CARET: char = '\u{1}';
+
 pub type Answer = Option<Option<usize>>;
 
 pub type Tab = (String, Vec<String>);
@@ -30,6 +32,7 @@ pub struct Dialog {
     slider: Option<Slider>,
     caret: usize,
     view: Cell<usize>,
+    spot: Cell<Option<(usize, usize)>>,
 }
 
 impl Dialog {
@@ -52,6 +55,7 @@ impl Dialog {
             slider: None,
             caret: 0,
             view: Cell::new(0),
+            spot: Cell::new(None),
         }
     }
 
@@ -306,8 +310,7 @@ mod tests {
         assert_eq!(dialog.answer(&Key::Backspace), None);
         assert_eq!(dialog.answer(&Key::Enter), Some(Some(2)));
         assert_eq!(dialog.picked(), vec!["Elixir"]);
-        let theme = Theme::new(Level::Plain);
-        let lines = dialog.lines(&theme, 80).join("\n");
+        let lines = caret_lines(&dialog, 80).join("\n");
         assert!(lines.contains("❯ 3. Other: Elixir ▏ "));
         assert!(!lines.contains("(o)"));
         assert!(lines.contains("     fast"));
@@ -436,7 +439,7 @@ mod tests {
     fn a_single_text_field_shows_what_is_typed_without_a_number_or_another_choice() {
         let mut dialog = Dialog::new("Address", &[], &[]).open_ended(&[], false);
         dialog.answer(&Key::Text("jira.test".to_string()));
-        let drawn = dialog.lines(&Theme::new(Level::Plain), 60).join("\n");
+        let drawn = caret_lines(&dialog, 60).join("\n");
         assert!(drawn.contains("jira.test▏"));
         assert!(!drawn.contains("Other") && !drawn.contains("1."));
         assert!(drawn.contains("enter to submit") && !drawn.contains("↑↓"));
@@ -458,13 +461,41 @@ mod tests {
         dialog.answer(&Key::Backspace);
         dialog.answer(&Key::Delete);
         dialog.answer(&Key::Right);
-        let drawn = dialog.lines(&Theme::new(Level::Plain), 60).join("\n");
+        let drawn = caret_lines(&dialog, 60).join("\n");
         assert!(drawn.contains("i▏ra.tés"), "{drawn}");
         assert_eq!(dialog.picked(), vec!["ira.tés".to_string()]);
     }
 
+    fn caret_lines(dialog: &Dialog, columns: usize) -> Vec<String> {
+        let mut lines = dialog.lines(&Theme::new(Level::Plain), columns);
+        if let Some((row, column)) = dialog.cursor() {
+            let line = &mut lines[row];
+            let at = line
+                .char_indices()
+                .nth(column)
+                .map_or(line.len(), |(at, _)| at);
+            line.insert(at, '▏');
+        }
+        lines
+    }
+
+    #[test]
+    fn the_caret_is_the_terminal_cursor_and_takes_no_room_between_letters() {
+        let mut dialog = Dialog::new("Address", &[], &[]).open_ended(&[], false);
+        dialog.answer(&Key::Text("jira.atlassian.net".to_string()));
+        for _ in 0..4 {
+            dialog.answer(&Key::Left);
+        }
+        let drawn = dialog.lines(&Theme::new(Level::Plain), 60);
+        let (row, column) = dialog.cursor().unwrap();
+        assert!(drawn[row].contains("jira.atlassian.net"), "{drawn:?}");
+        assert_eq!(drawn[row].chars().nth(column), Some('.'));
+        assert!(!drawn.join("").contains(super::CARET));
+        assert_eq!(Dialog::new("Pick", &[], &["a"]).cursor(), None);
+    }
+
     fn typed_row(dialog: &Dialog) -> String {
-        let drawn = dialog.lines(&Theme::new(Level::Plain), 40);
+        let drawn = caret_lines(dialog, 40);
         let row = drawn.iter().find(|row| row.contains('▏'));
         row.cloned().unwrap_or_default()
     }

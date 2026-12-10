@@ -1,4 +1,4 @@
-use super::{Dialog, OTHER, shortcuts};
+use super::{CARET, Dialog, OTHER, shortcuts};
 use crate::theme::{self, POINTER, Theme, Tone};
 
 pub(super) const DIALOG_ROWS: usize = 10;
@@ -20,7 +20,24 @@ fn body_rows(line: &str, room: usize) -> Vec<String> {
 }
 
 impl Dialog {
+    pub fn cursor(&self) -> Option<(usize, usize)> {
+        self.spot.get()
+    }
+
+    fn pin(&self, inner: &mut [String]) {
+        for (row, line) in inner.iter_mut().enumerate() {
+            let Some(at) = line.find(CARET) else {
+                continue;
+            };
+            let column = theme::width(&line[..at]);
+            line.remove(at);
+            self.spot.set(Some((row + 1, column + 2)));
+            return;
+        }
+    }
+
     pub fn lines(&self, theme: &Theme, columns: usize) -> Vec<String> {
+        self.spot.set(None);
         if let Some(slider) = &self.slider {
             return slider.lines(theme, columns);
         }
@@ -34,11 +51,12 @@ impl Dialog {
         }
         inner.extend(self.body.iter().flat_map(|line| body_rows(line, room)));
         if let Some(query) = &self.search {
-            inner.push(format!("{} {query}▏", theme.dim("Search:")));
+            inner.push(format!("{} {query}{CARET}", theme.dim("Search:")));
         }
         inner.push(String::new());
         inner.extend(self.rows(theme, columns));
         inner.extend(self.preview(theme, columns));
+        self.pin(&mut inner);
         let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
         let footer = if self.search.is_some() {
             SEARCH_FOOTER
@@ -188,7 +206,7 @@ impl Dialog {
         let end = chars.len().min(start + visible);
         let before: String = chars[start..caret].iter().collect();
         let after: String = chars[caret..end].iter().collect();
-        format!("{before}▏{after}")
+        format!("{before}{CARET}{after}")
     }
 
     fn preview(&self, theme: &Theme, columns: usize) -> Vec<String> {
