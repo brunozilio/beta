@@ -3,7 +3,6 @@ use crate::keys::Key;
 
 const CANCEL: &str = "Cancel";
 const REVIEW: &str = "Review your answers";
-const UNANSWERED: &str = "(no answer)";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {
@@ -109,10 +108,14 @@ impl Form {
         let mut order: Vec<usize> = (0..self.steps.len())
             .filter(|&index| self.active(index))
             .collect();
-        if !self.single() {
+        if !self.single() && self.complete() {
             order.push(self.steps.len());
         }
         order
+    }
+
+    fn complete(&self) -> bool {
+        (0..self.steps.len()).all(|index| !self.active(index) || self.done(index))
     }
 
     pub(super) fn current(&self) -> &Dialog {
@@ -174,6 +177,9 @@ impl Form {
 
     fn go(&mut self, step: isize) -> Answer {
         self.keep();
+        if step > 0 && !self.done(self.at) {
+            return None;
+        }
         let order = self.order();
         let place = order
             .iter()
@@ -204,10 +210,7 @@ impl Form {
             return answer;
         };
         if self.at == self.steps.len() {
-            return match index {
-                0 => self.submit(),
-                _ => Some(None),
-            };
+            return Some(if index == 0 { Some(0) } else { None });
         }
         self.answered[self.at] = true;
         self.current_mut().selected = index;
@@ -218,17 +221,6 @@ impl Form {
         None
     }
 
-    fn submit(&mut self) -> Answer {
-        let missing = (0..self.steps.len()).find(|&index| self.active(index) && !self.done(index));
-        match missing {
-            Some(index) => {
-                self.at = index;
-                None
-            }
-            None => Some(Some(0)),
-        }
-    }
-
     fn next_open(&self) -> usize {
         let review = self.steps.len();
         let order = self.order();
@@ -236,7 +228,7 @@ impl Form {
         after
             .find(|&&index| index == review || !self.done(index))
             .copied()
-            .unwrap_or(review)
+            .unwrap_or(self.at)
     }
 
     fn summary(&self) -> Vec<String> {
@@ -244,10 +236,9 @@ impl Form {
         for index in (0..self.steps.len()).filter(|&index| self.active(index)) {
             let step = &self.steps[index];
             let picked = self.dialogs[index].picked();
-            let shown = match (self.done(index), step.field) {
-                (false, _) => UNANSWERED.to_string(),
-                (true, Field::Secret) => "•".repeat(picked.concat().chars().count()),
-                (true, _) => picked.join(", "),
+            let shown = match step.field {
+                Field::Secret => "•".repeat(picked.concat().chars().count()),
+                _ => picked.join(", "),
             };
             lines.push(format!("● {}", step.header));
             lines.push(format!("  → {shown}"));
@@ -318,7 +309,8 @@ mod tests {
     fn a_form_shows_its_steps_as_tabs_and_an_answer_moves_to_the_next() {
         let mut form = stack_and_name();
         let text = drawn(&form);
-        assert!(text.contains("│  ☐ Stack   ☐ Name   ✔ Submit  "), "{text}");
+        assert!(text.contains("│  ☐ Stack   ☐ Name  "), "{text}");
+        assert!(!text.contains("Submit"), "{text}");
         let top = text.lines().nth(1).unwrap_or_default();
         assert!(!top.contains('←') && !top.contains('→'), "{top}");
         assert!(text.contains("←→ or tab to switch"), "{text}");
@@ -327,7 +319,11 @@ mod tests {
         assert!(text.contains("☒ Stack") && text.contains("Name?"), "{text}");
         typed(&mut form, "ab");
         assert_eq!(form.answer(&Key::Enter), None);
-        assert!(drawn(&form).contains("Review your answers"));
+        let text = drawn(&form);
+        assert!(
+            text.contains("✔ Submit") && text.contains("Review your answers"),
+            "{text}"
+        );
         assert_eq!(form.answer(&Key::Enter), Some(Some(0)));
         let want = vec![vec!["Go".to_string()], vec!["ab".to_string()]];
         assert_eq!(form.filled(true), Filled::Done(want));
@@ -365,6 +361,7 @@ mod tests {
             step("Token", &[], Field::Secret),
         ];
         let mut form = Dialog::form(steps, "Connect", false);
+        typed(&mut form, "me@x.io");
         form.answer(&Key::Tab);
         typed(&mut form, "sk-123");
         form.answer(&Key::Right);
@@ -375,33 +372,54 @@ mod tests {
     }
 
     #[test]
-    fn the_review_hides_a_secret_and_submit_leads_to_the_first_step_left_unanswered() {
+    fn a_step_left_empty_cannot_be_passed_and_connect_shows_only_when_all_are_filled() {
         let steps = vec![
             step("E-mail", &[], Field::Text),
             step("Token", &[], Field::Secret),
         ];
         let mut form = Dialog::form(steps, "Connect", true);
+        for key in [Key::Tab, Key::Right, Key::Enter] {
+            assert_eq!(form.answer(&key), None);
+            assert!(drawn(&form).contains("E-mail?"), "{}", drawn(&form));
+        }
         typed(&mut form, "me@x.io");
         form.answer(&Key::Tab);
+        let text = drawn(&form);
+        assert!(
+            text.contains("Token?") && !text.contains("Connect"),
+            "{text}"
+        );
         form.answer(&Key::Tab);
+        assert!(drawn(&form).contains("Token?"));
+        typed(&mut form, "sk-123");
+        assert_eq!(form.answer(&Key::Enter), None);
         let text = drawn(&form);
         assert!(text.contains("✔ Connect"), "{text}");
         assert!(
             text.contains("● E-mail") && text.contains("→ me@x.io"),
             "{text}"
         );
-        assert!(text.contains("→ (no answer)"), "{text}");
-        assert_eq!(form.answer(&Key::Enter), None);
-        assert!(drawn(&form).contains("Token?"));
-        typed(&mut form, "sk-123");
-        assert_eq!(form.answer(&Key::Enter), None);
-        let text = drawn(&form);
         assert!(
             text.contains("→ ••••••") && !text.contains("sk-123"),
             "{text}"
         );
+        form.answer(&Key::Left);
+        form.answer(&Key::Left);
+        form.answer(&Key::End);
+        for _ in 0..7 {
+            form.answer(&Key::Backspace);
+        }
+        form.answer(&Key::Tab);
+        let text = drawn(&form);
+        assert!(
+            text.contains("E-mail?") && !text.contains("Connect"),
+            "{text}"
+        );
+        typed(&mut form, "you@x.io");
+        form.answer(&Key::Enter);
+        assert!(drawn(&form).contains("✔ Connect"));
         assert_eq!(form.answer(&Key::Text("1".into())), Some(Some(0)));
-        let want = vec![vec!["me@x.io".to_string()], vec!["sk-123".to_string()]];
+        let want = vec![vec!["you@x.io".to_string()], vec!["sk-123".to_string()]];
         assert_eq!(form.filled(true), Filled::Done(want));
     }
 
