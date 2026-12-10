@@ -55,5 +55,12 @@ fn resume<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String>
     let count = app.session.messages().len();
     app.screen.notice(&format!(
         "Resumed {id}: {count} messages are back in context."
-    ))
+    ))?;
+    if !app.interactive {
+        return Ok(());
+    }
+    match app.session.recap() {
+        Ok(said) => app.screen.notice(&format!("Recap · {said}")),
+        Err(_) => Ok(()),
+    }
 }

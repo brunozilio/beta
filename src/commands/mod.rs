@@ -11,6 +11,7 @@ mod labels;
 mod menu;
 mod model;
 mod quiet;
+mod recap;
 mod registry;
 mod rename;
 mod resume;
