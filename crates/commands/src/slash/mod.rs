@@ -62,12 +62,12 @@ pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
     match commands.iter().find(|command| command.name() == name) {
         Some(command) => command
             .run(app, args)
-            .or_else(|problem| failed(app, name, &problem)),
+            .or_else(|problem| failed(app, &format!("/{name}"), &problem)),
         None => skill(app, name, args),
     }
 }
 
-fn failed(app: &App, name: &str, problem: &str) -> Result<(), String> {
+pub fn failed(app: &App, title: &str, problem: &str) -> Result<(), String> {
     if !app.interactive {
         return Err(problem.to_string());
     }
@@ -77,13 +77,13 @@ fn failed(app: &App, name: &str, problem: &str) -> Result<(), String> {
         .map(|first| first.to_uppercase().chain(letters).collect())
         .unwrap_or_default();
     let lines: Vec<&str> = said.lines().collect();
-    panel::show(app, &format!("/{name}"), &lines)
+    panel::show(app, title, &lines)
 }
 
 fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
     let Some(instructions) = app.session.skill(name).map(str::to_string) else {
         let unknown = format!("unknown command /{name}. Type / to see the commands.");
-        return failed(app, name, &unknown);
+        return failed(app, &format!("/{name}"), &unknown);
     };
     let text = if args.is_empty() {
         format!("Use the {name} skill.")

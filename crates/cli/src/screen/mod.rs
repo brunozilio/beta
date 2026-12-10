@@ -140,7 +140,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                 diff: preview.map(str::to_string),
             },
             Show::Usage { output, .. } => Op::Tokens(*output),
-            Show::Note(text) => Op::Notice((*text).to_string()),
+            Show::Note(_) => return None,
             Show::Tasks(tasks) => Op::Tasks(tasks.iter().map(todo).collect()),
             agent => return self.agent(agent),
         })
@@ -167,6 +167,10 @@ fn todo((content, task): &(String, Task)) -> TodoLine {
 
 impl<W: Write + Send + 'static> Front for Screen<W> {
     fn show(&self, event: &Show) {
+        if let Show::Note(text) = event {
+            let flashed = self.brief(text);
+            return self.settle(flashed, ());
+        }
         if let Some(op) = self.shown(event) {
             let shown = self.play(op);
             self.settle(shown, ());

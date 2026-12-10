@@ -202,7 +202,8 @@ fn program() -> Result<String, String> {
 }
 
 fn open(started: Started) -> Result<(), String> {
-    let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let interactive = terminal || started == Started::Phone;
     let home = home()?;
     let (store, vault) = stores(&home);
     let Prepared {
