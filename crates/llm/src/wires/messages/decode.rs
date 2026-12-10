@@ -1,111 +1,10 @@
-use super::common::{call_input, cut, finished, put, say, seal, sse_data, think};
-use super::{Step, fail};
-use crate::jv::{Jv, Jx, parse};
-use crate::{arr, obj};
+use super::ORIGIN;
+use super::refusal::stream_error;
+use crate::jv::{Jv, parse};
+use crate::wires::common::{call_input, cut, finished, put, say, seal, sse_data, think};
+use crate::wires::{Step, fail};
 use json::Value;
-use sdk::{Block, Event, Frame, Image, Kind, Message, Refusal, StopReason, Turn, Usage};
-
-pub const ORIGIN: &str = "Anthropic";
-
-fn image(image: &Image) -> Value {
-    obj! {
-        "type" => "image",
-        "source" => obj! { "type" => "base64", "media_type" => &image.media_type, "data" => &image.data },
-    }
-}
-
-fn tool_result(id: &str, content: &str, is_error: bool, images: &Option<Vec<Image>>) -> Value {
-    let content = match images {
-        Some(images) => {
-            let mut parts = vec![obj! { "type" => "text", "text" => content }];
-            parts.extend(images.iter().map(image));
-            Value::Array(parts)
-        }
-        None => content.jx(),
-    };
-    obj! { "type" => "tool_result", "tool_use_id" => id, "content" => content, "is_error" => is_error }
-}
-
-fn part(block: &Block) -> Value {
-    match block {
-        Block::Text(text) | Block::Reminder(text) => obj! { "type" => "text", "text" => text },
-        Block::Image(found) => image(found),
-        Block::ToolResult {
-            id,
-            content,
-            is_error,
-            images,
-        } => tool_result(id, content, *is_error, images),
-        Block::Thinking { text, payload, .. } => {
-            obj! { "type" => "thinking", "thinking" => text, "signature" => payload.clone().unwrap_or_default() }
-        }
-        Block::ToolUse { id, name, input } => {
-            obj! { "type" => "tool_use", "id" => id, "name" => name, "input" => input.clone() }
-        }
-        Block::Native { item, .. } => item.clone(),
-    }
-}
-
-fn kept(block: &Block) -> bool {
-    match block {
-        Block::Thinking {
-            payload, origin, ..
-        } => origin.as_deref() == Some(ORIGIN) && payload.is_some(),
-        Block::Native { origin, .. } => origin == ORIGIN,
-        _ => true,
-    }
-}
-
-fn message(message: &Message) -> Option<Value> {
-    let content: Vec<Value> = message
-        .blocks
-        .iter()
-        .filter(|b| kept(b))
-        .map(part)
-        .collect();
-    if content.is_empty() {
-        return None;
-    }
-    let role = match message.role {
-        sdk::Role::User => "user",
-        sdk::Role::Assistant => "assistant",
-    };
-    Some(obj! { "role" => role, "content" => content })
-}
-
-pub fn body(turn: &Turn) -> Value {
-    let mut sent = obj! {
-        "model" => &turn.model,
-        "max_tokens" => turn.max_tokens,
-        "stream" => true,
-        "thinking" => obj! { "type" => "adaptive", "display" => "summarized" },
-        "output_config" => obj! { "effort" => &turn.effort },
-        "system" => arr![obj! { "type" => "text", "text" => &turn.system }],
-        "messages" => turn.messages.iter().filter_map(message).collect::<Vec<_>>(),
-    };
-    if !turn.tools.is_empty() {
-        let tools = turn.tools.iter().map(|tool| {
-            obj! { "name" => &tool.name, "description" => &tool.description, "input_schema" => tool.schema.clone() }
-        });
-        sent.set("tools", Value::Array(tools.collect()));
-    }
-    sent
-}
-
-pub fn stream_error(error: &Value) -> Refusal {
-    let message = error.text("message");
-    let kind = error.text("type");
-    if kind == "invalid_request_error" && message.contains("prompt is too long") {
-        return Refusal::new(Kind::TooLong, message);
-    }
-    let kind = match kind {
-        "authentication_error" | "permission_error" => Kind::Unauthorized,
-        "request_too_large" => Kind::TooLong,
-        "overloaded_error" | "rate_limit_error" | "api_error" => Kind::Overloaded,
-        _ => Kind::Provider,
-    };
-    Refusal::new(kind, message)
-}
+use sdk::{Block, Event, Frame, Kind, StopReason, Usage};
 
 fn number(value: &Value) -> Option<u64> {
     value.as_f64().map(|n| n.max(0.0) as u64)
@@ -323,61 +222,15 @@ pub fn end() -> Step {
     fail(Kind::Network, "the answer stopped before it was complete")
 }
 
-pub fn classify(status: u16, text: &str) -> Refusal {
-    let error = parse(text).map(|value| value.at("error").clone());
-    if let Some(error) = error.filter(Value::is_object) {
-        return stream_error(&error);
-    }
-    match status {
-        401 | 403 => Refusal::new(Kind::Unauthorized, text),
-        413 => Refusal::new(Kind::TooLong, text),
-        429 | 500..=u16::MAX => Refusal::new(Kind::Overloaded, format!("HTTP {status}")),
-        _ => Refusal::new(Kind::Provider, format!("HTTP {status}: {text}")),
-    }
-}
-
-pub fn cache_marks(body: &mut Value, mark: Option<&Value>) {
-    let Some(mark) = mark else { return };
-    body.set("cache_control", mark.clone());
-    for key in ["system", "tools"] {
-        let last = match body.field_mut(key) {
-            Some(Value::Array(list)) => list.last_mut().filter(|last| last.is_object()),
-            _ => None,
-        };
-        if let Some(last) = last {
-            last.set("cache_control", mark.clone());
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::super::Wire;
-    use super::super::testing::{
-        Delta, assistant, both, call, datas, fixture, read_tool, result, run, shot, sse_frames,
-        text, thought, turn, user,
-    };
-    use super::{ORIGIN, body, classify};
     use crate::jv::Jv;
-    use sdk::{Block, Kind, StopReason, Turn};
-
-    fn asked() -> Turn {
-        Turn {
-            model: "claude-opus-5-5".to_string(),
-            system: "Be brief.".to_string(),
-            effort: "xhigh".to_string(),
-            messages: vec![
-                user(vec![text("Read a")]),
-                assistant(vec![
-                    thought("plan", Some("sig"), Some(ORIGIN)),
-                    call("t1", "Read", r#"{"file_path":"a"}"#),
-                ]),
-                user(vec![result("t1", "x", false)]),
-            ],
-            tools: vec![read_tool()],
-            ..turn()
-        }
-    }
+    use crate::wires::Wire;
+    use crate::wires::messages::ORIGIN;
+    use crate::wires::testing::{
+        Delta, both, call, datas, fixture, run, sse_frames, text, thought,
+    };
+    use sdk::{Block, Kind, StopReason};
 
     #[test]
     fn a_recorded_answer_folds_into_signed_thinking_text_and_a_call() {
@@ -422,28 +275,6 @@ mod tests {
         let frames = sse_frames(fixture("messages_tool_use.sse"));
         let cut = run(Wire::Messages, &frames[..frames.len() - 1]);
         assert_eq!(cut.error.map(|e| e.kind), Some(Kind::Network));
-    }
-
-    #[test]
-    fn error_events_say_what_kind_of_failure_it_was() {
-        let kind = |kind: &str, message: &str| {
-            let event =
-                format!(r#"{{"type":"error","error":{{"type":"{kind}","message":"{message}"}}}}"#);
-            run(Wire::Messages, &datas(&[&event])).error.map(|e| e.kind)
-        };
-        assert_eq!(kind("overloaded_error", "busy"), Some(Kind::Overloaded));
-        assert_eq!(
-            kind("authentication_error", "bad key"),
-            Some(Kind::Unauthorized)
-        );
-        assert_eq!(
-            kind("invalid_request_error", "prompt is too long"),
-            Some(Kind::TooLong)
-        );
-        assert_eq!(
-            kind("invalid_request_error", "bad field"),
-            Some(Kind::Provider)
-        );
     }
 
     #[test]
@@ -522,117 +353,6 @@ mod tests {
                 Delta::Searching("srvtoolu_1".into(), "rust 2026".into()),
                 Delta::Searched("srvtoolu_1".into(), "Rust\nhttps://rust-lang.org".into()),
             ]
-        );
-    }
-
-    #[test]
-    fn refusals_name_their_kind() {
-        let refused = |kind: &str, message: &str| {
-            format!(r#"{{"type":"error","error":{{"type":"{kind}","message":"{message}"}}}}"#)
-        };
-        let found = classify(529, &refused("overloaded_error", "Overloaded"));
-        assert_eq!(
-            (found.kind, found.message.as_str()),
-            (Kind::Overloaded, "Overloaded")
-        );
-        assert_eq!(
-            classify(401, &refused("authentication_error", "invalid x-api-key")).kind,
-            Kind::Unauthorized
-        );
-        assert_eq!(
-            classify(413, "big"),
-            sdk::Refusal::new(Kind::TooLong, "big")
-        );
-        assert_eq!(
-            classify(503, "down"),
-            sdk::Refusal::new(Kind::Overloaded, "HTTP 503")
-        );
-        assert_eq!(
-            classify(400, "nope"),
-            sdk::Refusal::new(Kind::Provider, "HTTP 400: nope")
-        );
-    }
-
-    #[test]
-    fn the_body_streams_with_adaptive_thinking_and_leaves_caching_to_the_provider() {
-        let sent = body(&asked());
-        assert_eq!(sent.at("stream"), &json::Value::Bool(true));
-        assert_eq!(
-            sent.at("thinking").to_json(),
-            r#"{"type":"adaptive","display":"summarized"}"#
-        );
-        assert_eq!(sent.at("output_config").to_json(), r#"{"effort":"xhigh"}"#);
-        assert!(sent.get("cache_control").is_none());
-        assert_eq!(
-            sent.at("system").to_json(),
-            r#"[{"type":"text","text":"Be brief."}]"#
-        );
-        assert_eq!(
-            sent.list("tools")[0].at("input_schema").text("type"),
-            "object"
-        );
-        assert!(body(&turn()).get("tools").is_none());
-    }
-
-    #[test]
-    fn thinking_goes_back_signed_and_tool_results_pair_with_their_calls() {
-        let sent = body(&asked());
-        let messages = sent.list("messages");
-        assert_eq!(
-            messages[1].list("content")[0].to_json(),
-            r#"{"type":"thinking","thinking":"plan","signature":"sig"}"#
-        );
-        assert_eq!(messages[1].list("content")[1].text("type"), "tool_use");
-        assert_eq!(
-            messages[2].list("content")[0].to_json(),
-            r#"{"type":"tool_result","tool_use_id":"t1","content":"x","is_error":false}"#
-        );
-    }
-
-    #[test]
-    fn only_its_own_reasoning_and_server_searches_go_back() {
-        let reasoned = |payload: Option<&str>, origin: Option<&str>| {
-            let messages = vec![
-                user(vec![text("q")]),
-                assistant(vec![
-                    thought("private", payload, origin),
-                    text("Visible answer"),
-                ]),
-                user(vec![text("go")]),
-            ];
-            body(&Turn { messages, ..turn() }).to_json()
-        };
-        assert!(reasoned(Some("OWN"), Some(ORIGIN)).contains("OWN"));
-        assert!(!reasoned(Some("FOREIGN"), Some("other")).contains("FOREIGN"));
-        assert!(!reasoned(Some("UNKNOWN"), None).contains("UNKNOWN"));
-        assert!(!reasoned(None, Some(ORIGIN)).contains("private"));
-        let mut turn = asked();
-        let item = json::parse(r#"{"type":"web_search_tool_result"}"#).unwrap_or(json::Value::Null);
-        turn.messages[1].blocks.push(Block::Native {
-            origin: ORIGIN.to_string(),
-            item: item.clone(),
-        });
-        turn.messages[1].blocks.push(Block::Native {
-            origin: "OpenAi".to_string(),
-            item,
-        });
-        assert_eq!(body(&turn).list("messages")[1].list("content").len(), 3);
-    }
-
-    #[test]
-    fn an_image_in_a_tool_result_is_sent_visually() {
-        let messages = vec![
-            user(vec![text("inspect")]),
-            assistant(vec![call("r", "Read", "{}")]),
-            user(vec![shot("r", "screenshot")]),
-        ];
-        let sent = body(&Turn { messages, ..turn() });
-        let content = sent.list("messages")[2].list("content")[0]
-            .list("content")
-            .to_vec();
-        assert_eq!(
-            content[1].at("source").text("data"),
-            super::super::testing::PIXEL
         );
     }
 }
