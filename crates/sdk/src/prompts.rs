@@ -7,6 +7,8 @@ pub struct Prompts {
     pub woken: &'static str,
     pub full: &'static str,
     pub overflowed: &'static str,
+    pub masked: &'static str,
+    pub hidden: &'static str,
     pub agents_heading: &'static str,
     pub skills_heading: &'static str,
     pub shell_ran: &'static str,

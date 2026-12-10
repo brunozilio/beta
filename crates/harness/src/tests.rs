@@ -64,8 +64,11 @@ impl Tool for Look {
         true
     }
 
-    fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
-        Ok("seen".to_string())
+    fn run(&self, ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        Ok(ctx
+            .files
+            .read("/work/sight")
+            .unwrap_or_else(|_| "seen".to_string()))
     }
 }
 
@@ -994,6 +997,45 @@ fn compacting_on_request_keeps_only_the_last_answer_and_rewrites_the_saved_conve
     assert_eq!(later.messages(), session.messages());
     session.clear();
     assert_eq!(session.compact(""), Ok(false));
+}
+
+#[test]
+fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resume() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let sight = "x".repeat(2_000);
+    world.disk.write("/work/sight", &sight).unwrap();
+    world.call("look", "{}");
+    world.done();
+    session.send("first", None).unwrap();
+    for message in ["second", "third", "fourth", "fifth"] {
+        world.done();
+        session.send(message, None).unwrap();
+    }
+    world.bench.answer(
+        200,
+        &["{\"text\":\"done\"}\n{\"output\":1,\"input\":600}\n{\"done\":true}\n"],
+    );
+    session.send("sixth", None).unwrap();
+    assert_eq!(result(&session, 2), (sight, false));
+    assert!(world.screen.notes().is_empty());
+    world.done();
+    session.send("seventh", None).unwrap();
+    let hidden = "[output of look: 2000 chars; hidden text]".to_string();
+    assert_eq!(result(&session, 2), (hidden.clone(), false));
+    assert!(matches!(
+        &session.messages()[1].blocks[0],
+        Block::ToolUse { name, .. } if name == "look"
+    ));
+    assert_eq!(world.screen.notes(), vec![PROMPTS.masked.to_string()]);
+    let id = session.id().to_string();
+    let mut later = Session::open(parts(), &host).unwrap();
+    later.resume(&id).unwrap();
+    assert_eq!(later.messages(), session.messages());
+    world.done();
+    later.send("eighth", None).unwrap();
+    assert_eq!(result(&later, 2), (hidden, false));
 }
 
 #[test]

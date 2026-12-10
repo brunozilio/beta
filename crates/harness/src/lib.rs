@@ -5,6 +5,7 @@ mod gate;
 mod hooks;
 mod log;
 mod mail;
+mod mask;
 mod prompt;
 mod saved;
 mod session;
