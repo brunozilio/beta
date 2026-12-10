@@ -118,6 +118,7 @@ const IDLE_FOOTER: &str = "/ for commands · @ for files · ! for shell · shift
 
 const BUSY_FOOTER: &str = "esc to interrupt";
 
+const SUGGESTION_KEY: &str = "tab to use";
 const INPUT_HINT: &str =
     "type to queue for the next turn · ↑ edits the last queued · /btw asks on the side";
 
@@ -182,6 +183,7 @@ pub struct Terminal<W: Write> {
     menu_index: usize,
     menu_dismissed: bool,
     hint: String,
+    suggestion: String,
     transcript: Vec<String>,
     live: Live,
     scroll: usize,

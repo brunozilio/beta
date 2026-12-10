@@ -9,6 +9,7 @@ mod recap;
 mod room;
 mod settings;
 mod shell;
+mod suggest;
 
 pub use parts::Parts;
 

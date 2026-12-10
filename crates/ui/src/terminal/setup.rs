@@ -61,6 +61,7 @@ impl<W: Write> Terminal<W> {
             menu_index: 0,
             menu_dismissed: false,
             hint: String::new(),
+            suggestion: String::new(),
             transcript: Vec::new(),
             live: Live::default(),
             scroll: 0,

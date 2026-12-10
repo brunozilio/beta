@@ -1,4 +1,7 @@
-use super::{BUSY_FOOTER, CURSOR_MARK, IDLE_FOOTER, INPUT_HINT, INPUT_ROWS, MENU_ROWS, Terminal};
+use super::{
+    BUSY_FOOTER, CURSOR_MARK, IDLE_FOOTER, INPUT_HINT, INPUT_ROWS, MENU_ROWS, SUGGESTION_KEY,
+    Terminal,
+};
 use crate::editor::Line;
 use crate::editor::MenuEntry;
 use crate::theme;
@@ -15,9 +18,16 @@ impl<W: Write> Terminal<W> {
     pub(super) fn input(&self) -> (Vec<String>, Option<(usize, usize)>) {
         let columns = self.columns().saturating_sub(1);
         let (rows, at) = editor_rows(&self.line, columns.saturating_sub(6));
-        let placeholder = if self.line.text.is_empty() && self.turn.is_some() {
+        let empty = self.line.text.is_empty();
+        let placeholder = if empty && self.turn.is_some() {
             let hint = theme::clip(INPUT_HINT, columns.saturating_sub(9));
             self.theme.dim(&format!(" {hint}"))
+        } else if empty && !self.suggestion.is_empty() {
+            let ghost = format!("{}  {SUGGESTION_KEY}", self.suggestion);
+            self.theme.dim(&format!(
+                " {}",
+                theme::clip(&ghost, columns.saturating_sub(9))
+            ))
         } else {
             String::new()
         };

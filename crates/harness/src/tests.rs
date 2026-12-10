@@ -1309,3 +1309,31 @@ fn a_fork_starts_from_the_conversation_and_a_plain_agent_from_nothing() {
     assert!(requests[1].contains("\"messages\":3"), "{}", requests[1]);
     assert!(requests[3].contains("\"messages\":1"), "{}", requests[3]);
 }
+
+#[test]
+fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.suggesting());
+    assert_eq!(session.suggest(), Ok(None));
+    world.done();
+    session
+        .send("fix the proxy and run the tests", None)
+        .unwrap();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"run the tests\"}\n{\"done\":true}\n"]);
+    assert_eq!(session.suggest(), Ok(Some("run the tests".to_string())));
+    let asked = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(asked.contains("\"tools\":[]") && asked.contains("naturally type next"));
+    session.set_suggesting(false).unwrap();
+    assert!(!session.suggesting());
+    assert!(
+        world
+            .disk
+            .read(CONFIG)
+            .unwrap()
+            .contains("\"suggest\":false")
+    );
+}

@@ -788,3 +788,20 @@ fn a_watched_dialog_closes_when_its_condition_changes_and_answers_a_pick_before(
     let watched = term.watch("Browser", &[], &["Back"], &mut || false);
     assert_eq!(watched, Ok(Watched::Closed));
 }
+
+#[test]
+fn a_suggestion_shows_in_the_empty_box_and_tab_takes_it() {
+    let mut term = quiet();
+    term.suggest("run the tests").unwrap();
+    assert!(
+        term.frame()
+            .iter()
+            .any(|line| line.contains("run the tests"))
+    );
+    assert_eq!(term.on_key(Key::Tab), None);
+    assert_eq!(term.line.text, "run the tests");
+    assert!(term.suggestion.is_empty());
+    term.suggest("commit this").unwrap();
+    type_text(&mut term, "x");
+    assert!(!term.frame().iter().any(|line| line.contains("commit this")));
+}
