@@ -1,0 +1,107 @@
+use std::io::{Read, Write};
+use std::net::TcpStream;
+
+pub(crate) const MAX_HEAD: usize = 16 * 1024;
+const MAX_BODY: usize = 32 * 1024 * 1024;
+
+pub struct Request {
+    pub method: String,
+    pub path: String,
+    pub query: String,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
+pub(crate) struct Refusal {
+    pub(crate) status: u16,
+    pub(crate) text: String,
+}
+
+impl Request {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+    }
+}
+
+pub(crate) fn read_request(socket: &mut TcpStream) -> Result<Request, Refusal> {
+    let (head, mut body) = read_head(socket)?;
+    let mut request = parse_head(&head)?;
+    if request.header("transfer-encoding").is_some() {
+        return Err(refuse(411, "send the body with Content-Length"));
+    }
+    let length = match request.header("content-length") {
+        Some(text) => text
+            .trim()
+            .parse::<usize>()
+            .map_err(|_| refuse(400, "Content-Length must be a number"))?,
+        None => 0,
+    };
+    if length > MAX_BODY {
+        return Err(refuse(413, "the body is over 32 MiB; send less"));
+    }
+    if request.header("expect").is_some() && body.len() < length {
+        let _ = socket.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
+    }
+    let have = body.len().min(length);
+    body.resize(length, 0);
+    socket
+        .read_exact(&mut body[have..])
+        .map_err(|_| refuse(400, "the body ended early; send it again"))?;
+    request.body = body;
+    Ok(request)
+}
+
+fn read_head(socket: &mut TcpStream) -> Result<(String, Vec<u8>), Refusal> {
+    let mut seen = Vec::new();
+    let mut buffer = [0u8; 4096];
+    loop {
+        let end = seen.windows(4).position(|w| w == b"\r\n\r\n");
+        if end.unwrap_or(seen.len()) > MAX_HEAD {
+            return Err(refuse(431, "the request headers are over 16 KiB"));
+        }
+        if let Some(end) = end {
+            let rest = seen.split_off(end + 4);
+            return Ok((String::from_utf8_lossy(&seen).into_owned(), rest));
+        }
+        match socket.read(&mut buffer) {
+            Ok(0) | Err(_) => return Err(refuse(400, "the request ended before its headers")),
+            Ok(n) => seen.extend_from_slice(&buffer[..n]),
+        }
+    }
+}
+
+fn parse_head(head: &str) -> Result<Request, Refusal> {
+    let mut lines = head.split("\r\n");
+    let mut parts = lines.next().unwrap_or("").split(' ');
+    let (Some(method), Some(target), Some(_)) = (parts.next(), parts.next(), parts.next()) else {
+        return Err(refuse(
+            400,
+            "the request line must be METHOD TARGET VERSION",
+        ));
+    };
+    if !target.starts_with('/') {
+        return Err(refuse(400, "the request target must start with /"));
+    }
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let headers = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
+        .collect();
+    Ok(Request {
+        method: method.to_string(),
+        path: path.to_string(),
+        query: query.to_string(),
+        headers,
+        body: Vec::new(),
+    })
+}
+
+fn refuse(status: u16, text: &str) -> Refusal {
+    Refusal {
+        status,
+        text: text.to_string(),
+    }
+}
