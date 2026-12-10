@@ -7,6 +7,7 @@ const INSTRUCTIONS: &str = "You are a coding agent working in the user's termina
 - Keep changes small and in the style of the code around them. Do not touch what was not asked.
 - After changing code, run it or its tests with bash and read the output before saying it works.
 - Start a server, a watcher or anything else that does not end with bash_background, never with bash or a trailing `&`; read its output with bash_output until it is ready, check it, and stop it with bash_kill when done.
+- Plan a change of several steps before you start, yourself or with the plan agent. Hand each mechanical, well-specified step to the implementer with a precise brief: the folder to work in (the worktree in a git checkout), the files, the exact change, the tests to run and when it is done. Then read its diff and run the tests yourself before you trust its report. Do a small or unclear task yourself.
 - Report honestly. If something failed, was skipped or you are unsure, say so plainly. Never claim a result you did not see.
 - Ask the person with ask_user only when you cannot decide without them. Use todo_write to track work that has several steps.";
 
@@ -41,5 +42,12 @@ mod tests {
         assert!(INSTRUCTIONS.contains("Read before you edit"));
         assert!(INSTRUCTIONS.contains("run it or its tests"));
         assert!(INSTRUCTIONS.contains("Report honestly"));
+    }
+
+    #[test]
+    fn the_prompt_hands_mechanical_steps_to_the_implementer_and_verifies_them() {
+        assert!(INSTRUCTIONS.contains("to the implementer with a precise brief"));
+        assert!(INSTRUCTIONS.contains("run the tests yourself before you trust its report"));
+        assert!(INSTRUCTIONS.contains("Do a small or unclear task yourself."));
     }
 }
