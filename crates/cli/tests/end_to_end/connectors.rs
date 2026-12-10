@@ -11,11 +11,11 @@ fn connector_adds_an_mcp_server_after_reaching_it_keeps_it_in_the_settings_and_r
     world.bench.answer(202, &[]);
     world.bench.answer(200, &[MCP_TOOLS]);
     let inputs = [
-        "/connector",
-        "/connector add tracker https://mcp.test/mcp",
-        "/connector",
-        "/connector remove tracker",
-        "/connector remove tracker",
+        "/tools",
+        "/tools add tracker https://mcp.test/mcp",
+        "/tools",
+        "/tools remove tracker",
+        "/tools remove tracker",
     ];
     let results = played(&world, 0, &inputs);
     all_ok(&results[..4]);
@@ -37,11 +37,11 @@ fn connector_adds_an_mcp_server_after_reaching_it_keeps_it_in_the_settings_and_r
 fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_answer() {
     let world = World::default();
     let inputs = [
-        "/connector add tracker https://mcp.test/mcp s3cret-value",
-        "/connector add tracker http://mcp.test/mcp",
-        "/connector add tracker https://mcp.test/mcp MISSING_BETA_TEST_TOKEN",
-        "/connector add tracker https://mcp.test/mcp",
-        "/connector add tracker",
+        "/tools add tracker https://mcp.test/mcp s3cret-value",
+        "/tools add tracker http://mcp.test/mcp",
+        "/tools add tracker https://mcp.test/mcp MISSING_BETA_TEST_TOKEN",
+        "/tools add tracker https://mcp.test/mcp",
+        "/tools add tracker",
     ];
     let results = played(&world, 0, &inputs);
     let said = |at: usize| results[at].as_ref().unwrap_err().clone();
@@ -60,12 +60,12 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
     world.bench.reply(200, "{}");
     world.bench.reply(401, "bad token");
     let inputs = [
-        "/connector",
-        "/connector add zephyr PATH",
-        "/connector add jira",
-        "/connector add figma PATH",
-        "/connector",
-        "/connector add jira jira.test PATH",
+        "/tools",
+        "/tools add zephyr PATH",
+        "/tools add jira",
+        "/tools add figma PATH",
+        "/tools",
+        "/tools add jira jira.test PATH",
     ];
     let results = played(&world, 0, &inputs);
     assert_eq!(
@@ -76,7 +76,7 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
         results[2]
             .as_ref()
             .unwrap_err()
-            .contains("/connector add jira https://")
+            .contains("/tools add jira https://")
     );
     assert!(results[3].as_ref().unwrap_err().contains("401"));
     let shown = world.sink.text();
@@ -114,13 +114,13 @@ fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
     let world = World::default();
     world.bench.reply(200, "{}");
     let inputs = [
-        "/connector add sonarqube",
-        "/connector add sonarqube sonarcloud.io PATH",
-        "/connector add figma",
+        "/tools add sonarqube",
+        "/tools add sonarqube sonarcloud.io PATH",
+        "/tools add figma",
     ];
     let results = played(&world, 0, &inputs);
     let asked = results[0].as_ref().unwrap_err();
-    assert!(asked.contains("/connector add sonarqube https://sonar.example.com"));
+    assert!(asked.contains("/tools add sonarqube https://sonar.example.com"));
     assert_eq!(results[1], Ok(()));
     assert!(results[2].as_ref().unwrap_err().contains("FIGMA_TOKEN"));
     let saved = world.disk.read("/home/config.json").unwrap();

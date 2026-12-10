@@ -82,7 +82,7 @@ pub fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, 
         (Some(grant), true) => headers.push((service.header.clone(), grant.access.clone())),
         (None, true) => {
             return Err(format!(
-                "{} is not signed in; the person connects it again with /connector",
+                "{} is not signed in; the person connects it again with /tools",
                 service.name
             ));
         }

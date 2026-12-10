@@ -75,7 +75,7 @@ O agente também tem limites por mensagem: para de chamar ferramentas depois de 
 
 Um conector liga o agente a um serviço da empresa: o tracker, o gerenciador de testes, a wiki, a ferramenta de design. Há dois tipos: um servidor MCP, ou a API REST do serviço.
 
-O `/connector` abre uma lista com três partes: os conectores já conectados e o estado de cada um, os serviços conhecidos que ainda faltam conectar, e a opção de conectar um servidor MCP.
+O `/tools` abre uma lista com três partes: os conectores já conectados e o estado de cada um, os serviços conhecidos que ainda faltam conectar, e a opção de conectar um servidor MCP.
 
 | Serviço | Endereço | Variáveis |
 |---|---|---|
@@ -95,14 +95,14 @@ Escolher um serviço conhecido segue os passos dele: o SonarQube pergunta se é 
 - **Authorization**: você digita o token num campo oculto.
 - **OAuth**: o `beta` descobre o login que o servidor publica, registra-se nele, abre o browser para você entrar e recebe a resposta numa porta local. O token é renovado sozinho quando vence.
 
-O token digitado e o login por OAuth ficam em `~/.beta/grants.json`, separados da configuração; `/connector remove` apaga os dois. Os mesmos caminhos por comando:
+O token digitado e o login por OAuth ficam em `~/.beta/grants.json`, separados da configuração; `/tools remove` apaga os dois. Os mesmos caminhos por comando:
 
 ```
-/connector add zephyr
-/connector add jira empresa.atlassian.net
-/connector add docs https://mcp.example.com/mcp DOCS_TOKEN
-/connector add linear https://mcp.linear.app/mcp oauth
-/connector remove jira
+/tools add zephyr
+/tools add jira empresa.atlassian.net
+/tools add docs https://mcp.example.com/mcp DOCS_TOKEN
+/tools add linear https://mcp.linear.app/mcp oauth
+/tools remove jira
 ```
 
 O último argumento é o nome da variável de ambiente que guarda o token, nunca o token, ou `oauth`. Servidor MCP local por `stdio` não é atendido.

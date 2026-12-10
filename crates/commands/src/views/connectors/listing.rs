@@ -39,7 +39,7 @@ fn listed(services: &[Service]) -> String {
     let names: Vec<&str> = missing(services).iter().map(|each| each.name).collect();
     if !names.is_empty() {
         lines.push(format!(
-            "Not connected yet: {}. Connect one with /connector add <name>.",
+            "Not connected yet: {}. Connect one with /tools add <name>.",
             names.join(", ")
         ));
     }

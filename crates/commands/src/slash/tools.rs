@@ -6,15 +6,15 @@ use crate::views::connectors;
 
 const ACTIONS: [&str; 2] = ["add", "remove"];
 
-pub struct Connector;
+pub struct Tools;
 
-impl Command for Connector {
+impl Command for Tools {
     fn name(&self) -> &'static str {
-        "connector"
+        "tools"
     }
 
     fn description(&self) -> &'static str {
-        "list the connected services and connect a known service or an MCP server: /connector add <name> [url] [TOKEN_VARIABLE]"
+        "list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]"
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

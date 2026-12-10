@@ -4,7 +4,6 @@ mod btw;
 mod clear;
 mod compact;
 mod connect;
-mod connector;
 mod context;
 mod effort;
 mod exit;
@@ -23,6 +22,7 @@ mod status;
 mod style;
 mod suggest;
 mod tasks;
+mod tools;
 
 use crate::app::App;
 use crate::console::Entry;

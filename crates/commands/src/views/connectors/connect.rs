@@ -19,7 +19,7 @@ fn entry(
         ("", Some(preset)) if !preset.url.is_empty() => preset.url,
         ("", Some(preset)) => {
             return Err(format!(
-                "give the address of your {}: /connector add {name} {}",
+                "give the address of your {}: /tools add {name} {}",
                 preset.label, preset.example
             ));
         }

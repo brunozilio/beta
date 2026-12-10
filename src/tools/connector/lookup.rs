@@ -4,7 +4,7 @@ use sdk::ToolCtx;
 
 pub fn listing(services: &[Service]) -> String {
     if services.is_empty() {
-        return "No service is connected. The person connects one with /connector.".to_string();
+        return "No service is connected. The person connects one with /tools.".to_string();
     }
     let line = |each: &Service| format!("- {} ({}): {}", each.name, each.kind.label(), each.about);
     let lines: Vec<String> = services.iter().map(line).collect();
@@ -43,7 +43,7 @@ pub fn current(
         return Ok(service);
     };
     let fresh = grant::renewed(ctx.http, &held, now).map_err(|why| {
-        format!("the sign-in of {name} ended ({why}); the person connects it again with /connector")
+        format!("the sign-in of {name} ended ({why}); the person connects it again with /tools")
     })?;
     grant::keep(ctx.files, &service.store, name, Some(&fresh))?;
     service.grant = Some(fresh);
@@ -71,7 +71,7 @@ mod tests {
             tools[0]
                 .run(&rig.ctx(), &args("{}"))
                 .unwrap()
-                .contains("/connector")
+                .contains("/tools")
         );
         shared.held().extend(loaded(CONFIG).unwrap());
         assert!(
@@ -100,7 +100,7 @@ mod tests {
         let tools_without = tools(&super::super::Shared::new(missing));
         let list = args(r#"{"service":"docs"}"#);
         let error = tools_without[0].run(&rig.ctx(), &list).unwrap_err();
-        assert!(error.contains("/connector") && rig.http.calls.lock().unwrap().is_empty());
+        assert!(error.contains("/tools") && rig.http.calls.lock().unwrap().is_empty());
         let held = Grant {
             access: "old".to_string(),
             refresh: "again".to_string(),
