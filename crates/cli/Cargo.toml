@@ -3,6 +3,9 @@ name = "cli"
 version.workspace = true
 edition.workspace = true
 
+[features]
+bundled = ["builtin/bundled"]
+
 [lib]
 name = "cli"
 path = "src/lib.rs"
@@ -24,6 +27,7 @@ sys = { path = "../sys" }
 ui = { path = "../ui" }
 
 [dev-dependencies]
+encoding = { path = "../encoding" }
 testkit = { path = "../testkit" }
 
 [lints]

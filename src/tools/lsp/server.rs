@@ -14,6 +14,13 @@ const LANGUAGE_IDS: [(&str, &str); 6] = [
     (".java", "java"),
 ];
 
+const WORKSPACE: &str = "{workspace_id}";
+
+fn workspace_id(root: &str) -> String {
+    let digest = encoding::sha256::sha256_hex(root.as_bytes());
+    digest.chars().take(16).collect()
+}
+
 struct Document {
     version: u64,
     text: String,
@@ -83,7 +90,8 @@ fn language_id<'a>(entry: &'a Entry, path: &str) -> &'a str {
 
 impl Server {
     pub fn start(ctx: &ToolCtx, entry: &Entry) -> Result<Server, String> {
-        let process = ctx.shell.open(&entry.command, ctx.root).map_err(|error| {
+        let command = entry.command.replace(WORKSPACE, &workspace_id(ctx.root));
+        let process = ctx.shell.open(&command, ctx.root).map_err(|error| {
             format!(
                 "could not start the {} language server: {error}",
                 entry.language
@@ -232,6 +240,22 @@ mod tests {
         );
         assert_eq!(machine.wire.methods()[..2], ["initialize", "initialized"]);
         assert!(machine.wire.sent()[0].contains(r#""rootUri":"file:///work""#));
+    }
+
+    #[test]
+    fn the_workspace_placeholder_becomes_a_stable_id_of_the_workspace_folder() {
+        let machine = Machine::default();
+        machine.wire.answers("initialize", "{}");
+        let mut placed = entry();
+        placed.command = "'java' '-data' '/home/lsp/jdtls/data/{workspace_id}'".into();
+        Server::start(&machine.ctx(), &placed).unwrap();
+        let id = workspace_id("/work");
+        assert_eq!(id.len(), 16);
+        assert_ne!(id, workspace_id("/other"));
+        assert_eq!(
+            machine.opened.lock().unwrap()[0].0,
+            format!("'java' '-data' '/home/lsp/jdtls/data/{id}'")
+        );
     }
 
     #[test]

@@ -95,6 +95,7 @@ mod tests {
             None
         );
         assert!(machine.opened.lock().unwrap().is_empty());
-        assert!(crate::hooks::reminders::diagnostics(&Servers::default()).is_none());
+        assert!(crate::hooks::reminders::diagnostics(&Servers::default(), false).is_none());
+        assert!(crate::hooks::reminders::diagnostics(&Servers::default(), true).is_some());
     }
 }
