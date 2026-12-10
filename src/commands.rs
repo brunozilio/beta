@@ -4,8 +4,10 @@ use crate::connectors;
 use crate::screen::lock;
 use crate::status;
 use std::io::Write;
+use ui::slider::Slider;
 
-pub const EFFORTS: [&str; 3] = ["low", "medium", "high"];
+pub const CONNECTED: &str = "✓";
+pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 pub const CONNECTOR_ACTIONS: [&str; 2] = ["add", "remove"];
 pub const COMMANDS: [(&str, &str); 14] = [
     ("clear", "start a new conversation"),
@@ -142,6 +144,17 @@ fn unpicked<W: Write + Send>(
 }
 
 fn effort<W: Write + Send>(app: &mut App<W>, wanted: &str) -> Result<(), String> {
+    if wanted.is_empty() {
+        let current = EFFORTS
+            .iter()
+            .position(|level| *level == app.session.effort());
+        let slider = Slider::new("Effort", &EFFORTS, current.unwrap_or(1));
+        let picked = lock(&app.ui).slide(slider)?;
+        return match picked.and_then(|at| EFFORTS.get(at)) {
+            Some(level) => effort(app, level),
+            None => Ok(()),
+        };
+    }
     if !EFFORTS.contains(&wanted) {
         return Err(format!("choose one of: {}", EFFORTS.join(", ")));
     }
@@ -182,10 +195,10 @@ fn login<W: Write + Send>(app: &mut App<W>, args: &str) -> Result<(), String> {
 
 fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String> {
     let providers = app.session.providers();
-    let mark = |each: &harness::Listed| if each.connected { "connected" } else { "" };
+    let mark = |each: &harness::Listed| if each.connected { CONNECTED } else { "" };
     let names: Vec<String> = providers
         .iter()
-        .map(|each| format!("{:<16} {}", each.info.label, mark(each)))
+        .map(|each| format!("{} {}", each.info.label, mark(each)))
         .collect();
     let labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
     let picked = lock(&app.ui).pick("Connect a provider", &labels, Vec::new())?;
@@ -195,12 +208,9 @@ fn provider<W: Write + Send>(app: &mut App<W>) -> Result<Option<String>, String>
     let lines: Vec<String> = providers
         .iter()
         .map(|each| {
-            format!(
-                "{:<12} {:<16} {}",
-                each.info.id,
-                each.info.label,
-                mark(each)
-            )
+            format!("{:<12} {} {}", each.info.id, each.info.label, mark(each))
+                .trim_end()
+                .to_string()
         })
         .collect();
     app.screen.notice(&format!(

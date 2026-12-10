@@ -1,4 +1,5 @@
 use super::keys::Key;
+use super::slider::Slider;
 use super::theme::{self, POINTER, Theme, Tone};
 
 const DIALOG_ROWS: usize = 10;
@@ -32,6 +33,7 @@ pub struct Dialog {
     pub secret: bool,
     tabs: Vec<Tab>,
     tab: usize,
+    slider: Option<Slider>,
     caret: usize,
 }
 
@@ -52,6 +54,7 @@ impl Dialog {
             secret: false,
             tabs: Vec::new(),
             tab: 0,
+            slider: None,
             caret: 0,
         }
     }
@@ -62,6 +65,12 @@ impl Dialog {
         dialog.body = body;
         dialog.panel = true;
         dialog.tabs = tabs;
+        dialog
+    }
+
+    pub fn slider(slider: Slider) -> Dialog {
+        let mut dialog = Dialog::new(&slider.title, &[], &[]);
+        dialog.slider = Some(slider);
         dialog
     }
 
@@ -261,6 +270,9 @@ impl Dialog {
     }
 
     pub fn answer(&mut self, key: &Key) -> Answer {
+        if let Some(slider) = self.slider.as_mut() {
+            return slider.answer(key);
+        }
         if self.panel {
             return self.scroll_panel(key);
         }
@@ -314,6 +326,9 @@ impl Dialog {
     }
 
     pub fn lines(&self, theme: &Theme, columns: usize) -> Vec<String> {
+        if let Some(slider) = &self.slider {
+            return slider.lines(theme, columns);
+        }
         let room = columns.saturating_sub(5).max(1);
         let mut inner: Vec<String> = theme::wrap(&self.title, room)
             .iter()

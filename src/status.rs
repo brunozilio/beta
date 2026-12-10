@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::commands::CONNECTED;
 use crate::screen::lock;
 use std::io::Write;
 use std::sync::atomic::Ordering;
@@ -43,8 +44,8 @@ fn overview<W: Write + Send>(app: &App<W>) -> Vec<String> {
 
 fn providers<W: Write + Send>(app: &App<W>) -> Vec<String> {
     let line = |each: &harness::Listed| {
-        let mark = if each.connected { "connected" } else { "" };
-        format!("{:<12} {:<16} {mark}", each.info.id, each.info.label)
+        let mark = if each.connected { CONNECTED } else { "" };
+        format!("{:<12} {} {mark}", each.info.id, each.info.label)
             .trim_end()
             .to_string()
     };
