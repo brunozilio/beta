@@ -12,7 +12,7 @@ pub mod turn;
 pub use event::{
     CacheWrites, Event, Frame, Framing, Kind, Modal, Refusal, State, StopReason, Usage,
 };
-pub use extend::{Agent, Attempt, Decision, Guardrail, Mode, Past, Skill};
+pub use extend::{Agent, Attempt, Decision, Guardrail, Mode, Past, Reminder, Skill};
 pub use front::{Answer, Front, Question, Show, Task};
 pub use model::{Call, Capabilities, Config, Hit, Model, Page, Plan, Tokens, Window};
 pub use provider::{

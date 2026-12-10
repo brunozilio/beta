@@ -10,12 +10,11 @@ mod shell;
 
 pub use parts::Parts;
 
+use crate::gate::Gate;
 use crate::log::Log;
-use crate::reminders::Watch;
 use crate::saved::Saved;
-use guardrails::Gate;
 use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell};
-use sdk::{Front, Guardrail, Info, Message, Model, Platform};
+use sdk::{Front, Info, Message, Model, Platform};
 use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -54,8 +53,6 @@ pub struct Session<'a> {
     id: String,
     used: u64,
     ran: Vec<String>,
-    announced: RefCell<Vec<String>>,
-    watch: RefCell<Watch>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -71,26 +68,20 @@ fn split(model: &str) -> Result<(&str, &str), String> {
 }
 
 impl<'a> Session<'a> {
-    pub fn open(
-        parts: Parts,
-        guardrails: Vec<Box<dyn Guardrail>>,
-        host: &'a Host<'a>,
-    ) -> Result<Self, String> {
+    pub fn open(parts: Parts, host: &'a Host<'a>) -> Result<Self, String> {
         parts.check()?;
         let saved = Saved::load(host.files, &format!("{}/config.json", host.home))?;
         let mut session = Session {
             parts,
             host,
             saved,
-            gate: RefCell::new(Gate::new(guardrails)),
+            gate: RefCell::new(Gate::default()),
             mode: Arc::new(AtomicUsize::new(0)),
             messages: Vec::new(),
             models: Vec::new(),
             id: String::new(),
             used: 0,
             ran: Vec::new(),
-            announced: RefCell::new(Vec::new()),
-            watch: RefCell::new(Watch::default()),
         };
         session.clear();
         Ok(session)
@@ -118,7 +109,7 @@ impl<'a> Session<'a> {
         self.messages.clear();
         self.used = 0;
         self.ran.clear();
-        self.watch.borrow_mut().clear();
+        self.parts.begin();
     }
 
     pub fn id(&self) -> &str {

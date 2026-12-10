@@ -1,4 +1,4 @@
-use sdk::{Agent, Mode, Provider, Skill, Tool};
+use sdk::{Agent, Guardrail, Mode, Provider, Reminder, Skill, Tool};
 
 pub struct Parts {
     pub providers: Vec<Box<dyn Provider>>,
@@ -6,6 +6,8 @@ pub struct Parts {
     pub agents: Vec<Box<dyn Agent>>,
     pub skills: Vec<Box<dyn Skill>>,
     pub modes: Vec<Box<dyn Mode>>,
+    pub guardrails: Vec<Box<dyn Guardrail>>,
+    pub reminders: Vec<Box<dyn Reminder>>,
 }
 
 impl Parts {
@@ -36,6 +38,12 @@ impl Parts {
         };
         let own = self.tools.iter().map(|tool| tool.as_ref());
         own.filter(wanted).collect()
+    }
+
+    pub(crate) fn begin(&self) {
+        for reminder in &self.reminders {
+            reminder.begin();
+        }
     }
 
     pub(crate) fn check(&self) -> Result<(), String> {

@@ -99,7 +99,7 @@ fn compose_up(words: &[&str]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::Foreground;
-    use crate::testing::attempt;
+    use crate::hooks::guardrails::testing::attempt;
     use sdk::Guardrail;
 
     fn checked(tool: &str, command: &str) -> Result<(), String> {

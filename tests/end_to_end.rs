@@ -136,8 +136,10 @@ mod tests {
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
             modes: builtin::modes::all(),
+            guardrails: builtin::hooks::guardrails::all(Vec::new()),
+            reminders: builtin::hooks::reminders::all(&host.platform),
         };
-        let mut session = Session::open(parts, guardrails::standard(), &host).unwrap();
+        let mut session = Session::open(parts, &host).unwrap();
         let outcome = session.send("hello", None).unwrap();
         let asked = server.join().unwrap();
 

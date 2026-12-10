@@ -1,5 +1,4 @@
 use super::Engine;
-use super::background::{UNVERIFIED_SERVER, unverified};
 use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
@@ -13,7 +12,6 @@ pub struct Rules<'a> {
     main: bool,
     read_only: bool,
     stopped: bool,
-    reminded: bool,
 }
 
 impl<'a> Rules<'a> {
@@ -23,7 +21,22 @@ impl<'a> Rules<'a> {
             main,
             read_only,
             stopped: false,
-            reminded: false,
+        }
+    }
+}
+
+impl Rules<'_> {
+    fn hooked(&self, past: &Past, text: &str) -> Option<String> {
+        let args = json::parse(&past.args).unwrap_or(Value::Null);
+        let fields = vec![
+            ("tool", string(&past.tool)),
+            ("args", args),
+            ("ok", Value::Bool(past.ok)),
+            ("result", string(text)),
+        ];
+        match self.engine.hooks(When::AfterTool, Some(&past.tool), fields) {
+            Said::Blocked(said) | Said::Context(said) => Some(said),
+            Said::Quiet => None,
         }
     }
 }
@@ -34,7 +47,10 @@ impl Control for Rules<'_> {
             return Decision::Deny(READ_ONLY.to_string());
         }
         let engine = self.engine;
-        let decision = engine.gate.borrow().judge(engine.mode(), attempt);
+        let decision = engine
+            .gate
+            .borrow()
+            .judge(&engine.parts.guardrails, engine.mode(), attempt);
         if !self.main || matches!(decision, Decision::Deny(_)) {
             return decision;
         }
@@ -53,36 +69,12 @@ impl Control for Rules<'_> {
     }
 
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
-        let args = json::parse(&past.args).unwrap_or(Value::Null);
-        let path = args.get("path").and_then(Value::as_str).map(str::to_string);
-        let fields = vec![
-            ("tool", string(&past.tool)),
-            ("args", args),
-            ("ok", Value::Bool(past.ok)),
-            ("result", string(text)),
-        ];
-        let tool = past.tool.clone();
         let engine = self.engine;
-
-        let mut watch = engine.watch.borrow_mut();
-        if past.ok {
-            watch.ran(engine.host.files, &engine.host.root, &tool, path.as_deref());
-        }
-        let step = watch.step(&tool).filter(|_| self.main);
-        drop(watch);
-        self.engine.gate.borrow_mut().record(past);
-        if !self.main {
-            return None;
-        }
-        let said = match self.engine.hooks(When::AfterTool, Some(&tool), fields) {
-            Said::Blocked(said) | Said::Context(said) => vec![said],
-            Said::Quiet => Vec::new(),
-        };
-        let notes: Vec<String> = said
-            .into_iter()
-            .chain(self.engine.finished())
-            .chain(step)
-            .collect();
+        let main = self.main;
+        let said = main.then(|| self.hooked(&past, text)).flatten();
+        let reminded = engine.remind(|reminder, ctx| reminder.after(ctx, &past, main));
+        engine.gate.borrow_mut().record(past);
+        let notes: Vec<String> = said.into_iter().chain(reminded).collect();
         (!notes.is_empty()).then(|| notes.join("\n\n"))
     }
 
@@ -90,9 +82,11 @@ impl Control for Rules<'_> {
         if !self.main {
             return None;
         }
-        if !self.reminded && unverified(self.engine.host.shell, text) {
-            self.reminded = true;
-            return Some(UNVERIFIED_SERVER.to_string());
+        let reminded = self
+            .engine
+            .remind(|reminder, ctx| reminder.stopping(ctx, text));
+        if !reminded.is_empty() {
+            return Some(reminded.join("\n\n"));
         }
         if self.stopped {
             return None;

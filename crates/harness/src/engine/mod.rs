@@ -1,5 +1,4 @@
 mod agent_tool;
-mod background;
 mod hooked;
 mod inner;
 mod rules;
@@ -7,16 +6,15 @@ mod skill_tool;
 
 pub use inner::Inner;
 
+use crate::gate::Gate;
 use crate::hooks::Hook;
-use crate::reminders::Watch;
 use crate::session::{Host, Parts};
 use agent_tool::AgentTool;
-use guardrails::Gate;
 use rules::Rules;
 use runtime::{Job, Link, Outcome, ask, run};
 use sdk::{
-    Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal, Role,
-    Settings, Show, ToolCtx, Turn,
+    Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
+    Reminder, Role, Settings, ToolCtx, Turn,
 };
 use skill_tool::SkillTool;
 use std::cell::RefCell;
@@ -33,6 +31,18 @@ pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
         random: host.random,
         browser: host.browser,
         callback: host.callback,
+    }
+}
+
+fn tool_ctx<'a>(host: &'a Host<'a>, front: &'a dyn Front) -> ToolCtx<'a> {
+    ToolCtx {
+        root: &host.root,
+        files: host.files,
+        shell: host.shell,
+        front,
+        http: host.http,
+        clock: host.clock,
+        random: host.random,
     }
 }
 
@@ -71,8 +81,6 @@ pub struct Engine<'a> {
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
     pub gate: &'a RefCell<Gate>,
-    pub announced: &'a RefCell<Vec<String>>,
-    pub watch: &'a RefCell<Watch>,
     pub mode: &'a AtomicUsize,
     pub config: RefCell<Config>,
 }
@@ -82,12 +90,15 @@ impl Engine<'_> {
         self.parts.mode_at(self.mode.load(Ordering::SeqCst))
     }
 
-    pub(crate) fn finished(&self) -> Vec<String> {
-        let notices = background::finished(self.host.shell, self.announced);
-        for notice in &notices {
-            self.host.front.show(&Show::Note(notice));
-        }
-        notices
+    pub(crate) fn remind(
+        &self,
+        each: impl Fn(&dyn Reminder, &ToolCtx) -> Option<String>,
+    ) -> Vec<String> {
+        let ctx = tool_ctx(self.host, self.host.front);
+        let reminders = self.parts.reminders.iter();
+        reminders
+            .filter_map(|reminder| each(reminder.as_ref(), &ctx))
+            .collect()
     }
 
     pub fn work(
@@ -100,15 +111,7 @@ impl Engine<'_> {
         let main = part == Part::Main;
         let host = self.host;
         let ctx = ctx(host, &self.settings);
-        let tool_ctx = ToolCtx {
-            root: &host.root,
-            files: host.files,
-            shell: host.shell,
-            front,
-            http: host.http,
-            clock: host.clock,
-            random: host.random,
-        };
+        let tool_ctx = tool_ctx(host, front);
         let (helper, skill) = (AgentTool { engine: self }, SkillTool { parts: self.parts });
         let mut tools = self.parts.offered(agent);
         if part == Part::Aside {

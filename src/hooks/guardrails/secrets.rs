@@ -48,7 +48,7 @@ impl Guardrail for Secrets {
 #[cfg(test)]
 mod tests {
     use super::Secrets;
-    use crate::testing::attempt;
+    use crate::hooks::guardrails::testing::attempt;
     use sdk::Guardrail;
 
     fn allowed(path: &str) -> bool {

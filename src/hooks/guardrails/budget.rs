@@ -23,7 +23,7 @@ impl Guardrail for Budget {
 #[cfg(test)]
 mod tests {
     use super::Budget;
-    use crate::testing::{attempt, past};
+    use crate::hooks::guardrails::testing::{attempt, past};
     use sdk::Guardrail;
 
     #[test]

@@ -1,5 +1,5 @@
 use super::{BYPASS, NOTES, World, all_ok, opened, played};
-use crate::app::startup::rails;
+use crate::app::startup::checkouts;
 use sdk::ports::Files;
 
 #[test]
@@ -65,7 +65,7 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
     ] {
         world.disk.write(path, "").unwrap();
     }
-    let rails = rails(&world.disk, "/work");
+    let rails = builtin::hooks::guardrails::all(checkouts(&world.disk, "/work"));
     let names: Vec<&str> = rails.iter().map(|each| each.name()).collect();
     assert_eq!(names.last(), Some(&"worktree"));
     let held = |path: &str| {

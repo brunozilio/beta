@@ -1,4 +1,4 @@
-use crate::workspace::resolve;
+use super::workspace::resolve;
 use json::Value;
 use sdk::{Attempt, Guardrail, Past};
 
@@ -73,7 +73,7 @@ impl Guardrail for Worktrees {
 #[cfg(test)]
 mod tests {
     use super::Worktrees;
-    use crate::testing::{attempt, edit, read};
+    use crate::hooks::guardrails::testing::{attempt, edit, read};
     use sdk::Guardrail;
 
     fn rail() -> Worktrees {

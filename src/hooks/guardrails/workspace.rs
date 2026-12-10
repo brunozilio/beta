@@ -53,7 +53,7 @@ impl Guardrail for Workspace {
 #[cfg(test)]
 mod tests {
     use super::{Workspace, resolve};
-    use crate::testing::attempt;
+    use crate::hooks::guardrails::testing::attempt;
     use sdk::Guardrail;
 
     fn allowed(path: &str) -> bool {
