@@ -2,11 +2,11 @@ use sdk::Skill;
 
 const INSTRUCTIONS: &str = "Turn the test scenarios of an approved spec into test cases the QA owns, before any code is written.
 
-1. Read `specs/changes/<task id>.md` in the task's worktree. It must be approved and end with `Ready for an agent: yes`.
+1. Read `specs/changes/<task id>.md` in the task's worktree of the specs repository (the one at the root of the workspace or, when the root is no repository, the first in the merge order). It must be approved and end with `Ready for an agent: yes`.
 2. Write each scenario as a test case: a title, the acceptance criteria it proves, the preconditions, and the steps as Given, When, Then. Cover the failure paths, the limits of every field in the contract and who may and may not do it. A step on a screen names each element by the selector the contract gives it.
 3. Mark each one `automated` or `manual`. Manual is only for what a person must judge. A scenario on an API is always automated.
-4. Save them in `specs/changes/<task id>.scenarios.md` in the worktree of each repository whose tests they become.
-5. Under the Autonomous policy of the spec, its approval covers the scenarios: go on without asking. Otherwise show them and ask the QA for approval with ask_user. Change what they ask and ask again. No code is written before this approval.
+4. Save them in `specs/changes/<task id>.scenarios.md` beside the spec, in the specs repository only, each scenario naming the repository whose tests it becomes.
+5. Under the Autonomous policy of the spec, its approval covers the scenarios: go on without asking. Otherwise show them and ask the QA for approval with ask_user. Change what they ask and ask again. No code is written before this approval. Then commit the file on the task branch, and push it when the spec has a draft pull request.
 6. After approval, register them in the test manager when connector_get lists one: follow what its description says, create one test case per scenario with connector_post, or connector_call when it is an MCP service, link each to the task, and write the key it returns next to the scenario in the file. With no test manager connected, say so and leave the file for the QA to register.
 7. Report the scenarios, which ones are manual and why, and the keys created.";
 

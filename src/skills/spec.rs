@@ -3,10 +3,10 @@ use sdk::Skill;
 const INSTRUCTIONS: &str = "Write the change spec for one task and stop for approval. Do not write code.
 
 1. Get the task: its id in the tracker (such as ABC-123) and its full text. Call connector_get with no arguments to see the connected services, then read the task from the tracker the way its description says (for an MCP service, list its tools with connector_get and run one with connector_call), and read the pages and the designs the task links to when the wiki and the design tool are connected. With no tracker connected, or when the call fails, say why and ask the person to paste the task.
-2. Open the task's worktree in each repository it touches, when it is not there yet: when the repository is a submodule whose folder is empty, run `git submodule update --init <folder>` in the workspace first; write the file `.beta/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`, then run `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktrees; the main checkouts are never edited.
-3. Read before you write: each repository's rules file (`AGENTS.md` at its root), the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet. Hand wide reading across repositories to the explore agent and keep its summary.
+2. Bring the repositories up to date and open the task's worktrees. When the root of the workspace holds `.gitmodules`, run `git submodule update --init --remote` there first, so each submodule is at the tip of the branch `.gitmodules` names; never commit a submodule's pointer. The specs repository is the one at the root of the workspace or, when the root is no repository, the first in the merge order: the spec, its scenarios, its plan and the living descriptions live there and nowhere else. In the specs repository and in each repository the task touches, when the worktree is not there yet, write the file `.beta/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`, run `git fetch`, then `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktrees; the main checkouts are never edited.
+3. Read before you write: each repository's rules file (`AGENTS.md` at its root), the living description of each service the task touches (`specs/<service>.md` in the specs repository, when it exists) and the code the change will meet. Hand wide reading across repositories to the explore agent and keep its summary.
 4. Ask before you write. List what the story, the designs and the code leave open: a rule written nowhere, a criterion no test can check, a contract field nobody named, a case the story does not cover. Ask the person with ask_user, a few questions at a time, each with the options you see and the one you recommend, and wait for the answers. What the person cannot answer now goes under Open questions; never fill a gap with a guess.
-5. Write `specs/changes/<task id>.md` with these sections, in this order:
+5. Write `specs/changes/<task id>.md` in the worktree of the specs repository, with these sections, in this order:
    - Intent: what the person asking wants and why, in two or three sentences.
    - Acceptance criteria: numbered, each one checkable by a test or a command, starting from the story's own; never drop one, and changing one is an open question for the person who owns the product.
    - Contract: every API, message or schema that crosses a service boundary, with field names and types; and for each screen the scenarios touch, its route and the selector of every element they use (the attribute the repository uses for tests, such as `data-testid`, with its value), so the tests can be written before the screen exists. Write `none` when nothing crosses a boundary and no screen changes.
@@ -29,8 +29,8 @@ const INSTRUCTIONS: &str = "Write the change spec for one task and stop for appr
    - Autonomous: the sum is 4 or 5 and R is 1. The spec's approval covers the scenarios, and one reviewer reads the change.
    - Guided: anything else. The whole flow and three reviewers.
 8. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed, each safe to merge alone, CIRK is scored and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
-9. When the task touches more than one repository, write the same file in the worktree of each one, byte for byte, so each pull request carries it; a change to one is made to all.
-10. Show the spec, with the CIRK line and its policy, and ask for approval with ask_user. Nothing is implemented until the person approves.";
+9. The spec is written once, in the specs repository. Never copy it into another repository: each pull request of the task points to it.
+10. Show the spec, with the CIRK line and its policy, and ask for approval with ask_user. Nothing is implemented until the person approves. After approval, commit it on the task branch of the specs repository with `docs: add the spec of <task id>`. When the specs repository has no code to change in this task, push that branch and open a draft pull request against its integration branch with `gh pr create --draft`, titled `<task id>: spec` and holding the intent, so the team reads the spec before the code; when the tracker is connected, add its address to the task in a comment.";
 
 pub struct Spec;
 
@@ -88,5 +88,14 @@ mod tests {
         assert!(asked.is_some() && asked < written);
         assert!(text.contains("merged and deployed alone"));
         assert!(text.contains("expand and contract"));
+    }
+
+    #[test]
+    fn writes_the_spec_once_in_the_specs_repository_with_every_submodule_up_to_date() {
+        let text = Spec.instructions();
+        assert!(text.contains("git submodule update --init --remote"));
+        assert!(text.contains("never commit a submodule's pointer"));
+        assert!(text.contains("Never copy it into another repository"));
+        assert!(text.contains("gh pr create --draft"));
     }
 }

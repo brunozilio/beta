@@ -7,7 +7,7 @@ const INSTRUCTIONS: &str = "You review whether a change does what its spec says,
 - Missing: a requirement, a contract field or a failure path the spec asks for and the code does not have.
 - Extra: behaviour, options or files the spec did not ask for.
 - Misunderstood: the code solves a different problem from the one the spec describes.
-- The acceptance tests listed in `specs/changes/<task id>.frozen` were approved before the code: any change to them in the diff is must fix. On a screen, the code must carry the selectors the contract gives, exactly.
+- The acceptance tests listed in each repository's `.beta/worktrees/<task id>.frozen` were approved before the code: any change to them in the diff is must fix. On a screen, the code must carry the selectors the contract gives, exactly.
 - With several repositories, check that each side of every contract in the spec agrees: names, types, routes and the order of the merges.
 - Each pull request must be safe when merged and deployed alone, as the Services of the spec say: nothing another repository or client still uses is removed or renamed before it moves, unless a feature flag keeps the change off. Breaking that is must fix.
 - If the spec itself is ambiguous or contradicts the code that already exists, say so instead of choosing a reading.

@@ -37,12 +37,12 @@ As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de 
 | Comando | O que faz | Onde o humano entra |
 |---|---|---|
 | `/story` | Escreve a história com o PO antes de ela existir no tracker: pergunta primeiro a intenção (para quem, o que falta, por que agora, como saber que deu certo), lê os links (Figma, wiki) e as imagens coladas, segue o formato das histórias recentes do projeto e escreve em `.beta/stories/` a história (Como, quero, para), os critérios de aceite em Dado/Quando/Então, o que fica fora, os designs e anexos, as dependências e as perguntas em aberto, com a checagem INVEST e `Ready: yes` ou `no`. Depois da aprovação cria a história no tracker, com os critérios no campo próprio quando o projeto tem, os links e os arquivos anexados. Uma imagem colada no `beta` vai para o modelo e fica salva em `.beta/pasted/`, então também pode ser anexada à história. O `/task` só passa por ela quando a tarefa ainda não existe ou não tem critérios testáveis | O PO aprova a história antes de ela ir para o tracker |
-| `/spec` | Lê a tarefa do tracker, pergunta com o `ask_user` o que a história, os designs e o código deixam em aberto, e só então escreve a spec da mudança em `specs/changes/<id>.md`: intenção, critérios de aceite, contrato (APIs, mensagens e, em cada tela, a rota e o seletor de cada elemento que os cenários usam), serviços, ordem de merge e como cada PR entra e sobe sozinho sem quebrar os outros repositórios (o novo entra ao lado do velho, que só sai depois que todos migraram, ou uma feature flag), cenários de teste, o que a mudança toca, a nota CIRK com a política que ela dá, rollback e perguntas em aberto. Numa tarefa que toca vários repositórios, a mesma spec vai em cada um | O Dev aprova a spec antes de qualquer código |
+| `/spec` | Lê a tarefa do tracker, pergunta com o `ask_user` o que a história, os designs e o código deixam em aberto, e só então escreve a spec da mudança em `specs/changes/<id>.md`: intenção, critérios de aceite, contrato (APIs, mensagens e, em cada tela, a rota e o seletor de cada elemento que os cenários usam), serviços, ordem de merge e como cada PR entra e sobe sozinho sem quebrar os outros repositórios (o novo entra ao lado do velho, que só sai depois que todos migraram, ou uma feature flag), cenários de teste, o que a mudança toca, a nota CIRK com a política que ela dá, rollback e perguntas em aberto. A spec existe uma vez só, no repositório das specs (o da pasta raiz ou, quando a raiz não é um repositório, o primeiro a fazer merge), e os PRs dos outros repositórios apontam para ela. Quando esse repositório não muda código na tarefa, a spec aprovada já sobe num PR em rascunho, para o time ler antes do código | O Dev aprova a spec antes de qualquer código |
 | `/scenarios` | Transforma os cenários da spec em casos de teste (Dado, Quando, Então, com os seletores do contrato), marca cada um como automatizado ou manual e os registra no gerenciador de testes | O QA aprova antes de qualquer código (na política Autônoma, a aprovação da spec vale pelos cenários) |
-| `/automate` | Escreve os testes de aceite dos cenários aprovados **antes do código**, prova que cada um falha pela falta do comportamento e os congela em `specs/changes/<id>.frozen`: daí em diante o harness recusa qualquer edição neles | Só se um cenário não puder ser automatizado |
+| `/automate` | Escreve os testes de aceite dos cenários aprovados **antes do código**, prova que cada um falha pela falta do comportamento e os congela numa lista em `.beta/worktrees/<id>.frozen`, ao lado do worktree e fora do git: daí em diante o harness recusa qualquer edição neles e na lista | Só se um cenário não puder ser automatizado |
 | `/implement` | Implementa a spec até os testes congelados passarem, sem tocá-los, com testes unitários e a evidência de cada critério. Nas políticas Rascunho primeiro e Supervisionada, um plano é aprovado antes da primeira edição | Aprova o plano quando a política pede; decide quando um teste congelado contradiz a spec |
 | `/review` | Confere com git que os testes congelados não mudaram e entrega a spec e o diff de cada repositório aos revisores que a política pede, no modelo de revisão escolhido em `/model review` | Só se os revisores discordarem ou não convergirem |
-| `/deliver` | Abre um pull request por repositório, na ordem de merge da spec, com a spec, a nota CIRK e o rollback, e corrige a esteira no máximo duas vezes por falha antes de devolver a você | Revisa e faz o merge: o agente nunca faz |
+| `/deliver` | Abre um pull request por repositório, na ordem de merge da spec, com o endereço da spec, a parte dela que cabe ao repositório, a nota CIRK e o rollback, e corrige a esteira no máximo duas vezes por falha antes de devolver a você. No repositório das specs arquiva a spec e marca o PR dela como pronto, para entrar por último | Revisa e faz o merge: o agente nunca faz |
 
 ### Rigor proporcional ao risco (CIRK)
 
@@ -71,11 +71,23 @@ Fora da tarefa individual:
 
 Cada tarefa roda no seu worktree, em `.beta/worktrees/<id da tarefa>` dentro do repositório, na branch com o id da tarefa. Em um checkout git o guardrail `worktree` recusa qualquer edição fora de um worktree, em todos os modos de permissão: o checkout principal nunca é alterado. Vale também para comandos: o `bash` recebe a pasta em `folder`, e no checkout principal só roda um `git worktree`, `fetch`, `status`, `log`, `diff`, `show`, `rev-parse` ou `remote` simples. Abrir o `beta` numa pasta com vários repositórios protege cada um deles.
 
-A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`.
+A spec da mudança termina no merge: o que permanece vai para a descrição viva do serviço, em `specs/<serviço>.md`, e a spec vai para `specs/archive/<data>-<id>/`, os dois no repositório das specs.
 
 ### Repositório do time
 
-Um produto pode ter um repositório raiz só para o trabalho com agentes (por exemplo `<produto>-ai`), com os repositórios do produto como submódulos (`<produto>-api`, `<produto>-portal`...). O `beta` abre nessa pasta raiz e trata cada submódulo como um checkout protegido; no checkout principal, `git submodule status` e `git submodule update --init` também rodam.
+Um produto pode ter um repositório raiz só para o trabalho com agentes (por exemplo `<produto>-ai`), com os repositórios do produto como submódulos (`<produto>-api`, `<produto>-portal`...). O `beta` abre nessa pasta raiz e trata cada submódulo como um checkout protegido; no checkout principal, `git submodule status` e `git submodule update --init --remote` também rodam. A raiz guarda o que é do time: skills, agentes, conectores, as descrições vivas e as specs. Cada submódulo tem a sua esteira e o seu deploy.
+
+Os submódulos ficam sempre na ponta da branch de integração. No `.gitmodules`, cada um leva `branch = develop`, a branch que o `--remote` segue, e `ignore = all`, para o ponteiro que mudou não aparecer no `git status` da raiz:
+
+```ini
+[submodule "<produto>-api"]
+	path = <produto>-api
+	url = git@github.com:<org>/<produto>-api.git
+	branch = develop
+	ignore = all
+```
+
+O `/spec` roda `git submodule update --init --remote` na raiz antes de cada tarefa. O ponteiro nunca é commitado: cada tarefa trabalha num worktree criado de `origin/develop` em cada repositório.
 
 O que o time versiona fica em `.beta/`, como o `.claude/` do Claude Code:
 

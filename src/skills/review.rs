@@ -3,11 +3,11 @@ use sdk::Skill;
 const INSTRUCTIONS: &str = "Have the change reviewed by independent agents before the pull requests, so they arrive clean.
 
 1. Check first what a machine can check, with bash and `folder` set to each worktree of the task. Any failure stops the review: say what differs.
-   - The frozen acceptance tests are untouched: `git log --format=%H -1 -- specs/changes/<task id>.frozen` gives the commit that froze them, and `git diff <that commit> HEAD -- <each path of the list>` prints nothing.
+   - The frozen acceptance tests are untouched, in each repository with a list `.beta/worktrees/<task id>.frozen`: the first line of `git log --reverse --format=%H --grep='^test: add the acceptance tests of <task id>$'` is the commit that added them, and `git diff <that commit> HEAD -- <each path of the list>` prints nothing.
    - The project's checks pass.
-2. Collect the text of the spec and the diff of each task branch against its integration branch (`git diff origin/<integration branch>...HEAD`).
+2. Collect the text of the spec from the specs repository and the diff of each task branch against its integration branch (`git diff origin/<integration branch>...HEAD`).
 3. The policy of the spec decides who reviews: Autonomous, quality_reviewer alone; Guided and Draft-first, spec_reviewer, quality_reviewer and security_reviewer; Supervised, the same three, and the pull requests will ask the code owner to read them line by line.
-4. Start the reviewers with the agent tool, in the same turn. Put the whole spec, the whole diff of every repository and the path of each worktree in each prompt, so they read the changed files there and check that the repositories agree on the contract, and nothing else: no summary of yours, nothing from this conversation, no opinion about the change. They run on the review model the person chose with /model.
+4. Start the reviewers with the agent tool, in the same turn. Put the whole spec, the whole diff of every repository, the path of each worktree and of each frozen list in each prompt, so they read the changed files there and check that the repositories agree on the contract, and nothing else: no summary of yours, nothing from this conversation, no opinion about the change. They run on the review model the person chose with /model.
 5. Fix every finding marked must fix. A finding you believe is wrong is not dropped: report it to the person with your reason.
 6. After fixing, run the project's checks again, then send the new diff to each reviewer that had a must-fix finding.
 7. Repeat until every verdict is approved. After three rounds without that, stop and ask the person.
