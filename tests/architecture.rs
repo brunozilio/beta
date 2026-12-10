@@ -61,12 +61,11 @@ const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflo
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
 const TEST_ONLY_FOLDER: &str = "crates/testkit/";
-const OVERSIZED: [&str; 35] = [
+const OVERSIZED: [&str; 34] = [
     "crates/browser/src/find.rs",
     "crates/browser/src/host.rs",
     "crates/browser/src/hub.rs",
     "crates/browser/src/spec.rs",
-    "crates/harness/src/engine.rs",
     "crates/harness/src/session.rs",
     "crates/httpd/src/lib.rs",
     "crates/json/src/lib.rs",
