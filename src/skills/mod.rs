@@ -5,6 +5,7 @@ mod cross_specs;
 mod deliver;
 mod implement;
 mod release;
+mod retro;
 mod review;
 mod rules_file;
 mod run_and_check;
@@ -31,6 +32,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(cross_specs::CrossSpecs),
         Box::new(release::Release),
         Box::new(validate::Validate),
+        Box::new(retro::Retro),
         Box::new(browser_tools::BrowserTools),
         Box::new(rules_file::RulesFile),
     ]
@@ -60,8 +62,8 @@ mod tests {
             "story",
             "spec",
             "scenarios",
-            "implement",
             "automate",
+            "implement",
             "review",
             "deliver",
         ] {

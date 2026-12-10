@@ -35,6 +35,10 @@ impl Agent for SecurityReviewer {
     fn read_only(&self) -> bool {
         true
     }
+
+    fn tier(&self) -> Option<&'static str> {
+        Some("review")
+    }
 }
 
 #[cfg(test)]

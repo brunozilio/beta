@@ -1,0 +1,41 @@
+use sdk::Skill;
+
+const INSTRUCTIONS: &str = "Run the harness retrospective, once a week: turn what went wrong twice into a rule a machine enforces, and measure the flow. Change no product code.
+
+1. Gather the week, from the repositories of the workspace, with bash: the pull requests updated in the last seven days (`gh pr list --state all --search \"updated:>=<date>\" --json number,title,state,createdAt,mergedAt,url`), the review comments and the findings of the reviewers in each (`gh pr view <number> --comments`), the failed runs of the pipeline (`gh pr checks <number>`), the audit trails in `.beta/audit/`, and what the person tells you.
+2. Measure, per repository and in total: pull requests merged, the time from the first commit to the merge (median and the slowest), the review rounds, the pipeline fixes after the pull request was opened, the pull requests reopened or fixed again after the merge (rework), the failures found in homologation (escaped defects), and the tasks per CIRK policy. On the first run, measure the four weeks before the pilot the same way: that is the baseline. Write the numbers to `.beta/retro/<date>.md`, never per person.
+3. Group what went wrong by cause, and keep only what happened at least twice.
+4. For each cause choose the strongest fix, in this order: a test, a linter rule or a check in the repository; a hook or guardrail the harness runs; a change to a flow skill; a line in `AGENTS.md` only when no machine can check it. `AGENTS.md` stays under 100 lines: a rule no failure justifies goes away.
+5. Propose the fixes with ask_user, each with its evidence (the pull requests where it happened), the change and where it goes. Do only what the person approves.
+6. Make each approved change in a worktree of its repository and open its pull request with `gh pr create`. Never merge it.
+7. Report the numbers against the baseline, the causes found, the fixes proposed and the pull requests opened.";
+
+pub struct Retro;
+
+impl Skill for Retro {
+    fn name(&self) -> &'static str {
+        "retro"
+    }
+
+    fn description(&self) -> &'static str {
+        "Weekly harness retrospective: measure the flow against its baseline and turn what went wrong twice into a rule a machine enforces."
+    }
+
+    fn instructions(&self) -> &'static str {
+        INSTRUCTIONS
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_only_what_repeated_prefers_a_machine_check_and_never_ranks_people() {
+        let said = Retro.instructions();
+        assert!(said.contains("at least twice"));
+        assert!(said.find("a test, a linter rule") < said.find("a line in `AGENTS.md`"));
+        assert!(said.contains("baseline") && said.contains("never per person"));
+        assert!(said.contains("Never merge"));
+    }
+}

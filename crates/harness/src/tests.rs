@@ -219,6 +219,30 @@ impl Agent for Scout {
     }
 }
 
+struct Critic;
+
+impl Agent for Critic {
+    fn name(&self) -> &'static str {
+        "critic"
+    }
+
+    fn description(&self) -> &'static str {
+        "Reviews a change"
+    }
+
+    fn instructions(&self) -> &'static str {
+        "You review."
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn tier(&self) -> Option<&'static str> {
+        Some("review")
+    }
+}
+
 struct Builder;
 
 impl Agent for Builder {
@@ -415,6 +439,7 @@ fn parts() -> Parts {
             Box::new(Scout),
             Box::new(Twin),
             Box::new(Builder),
+            Box::new(Critic),
         ],
         skills: vec![Box::new(Tidy)],
         modes: vec![Box::new(Open), Box::new(Closed), Box::new(Careful)],
@@ -2011,9 +2036,13 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
 }
 
 fn build_once(world: &World, session: &mut Session) -> (String, String) {
+    hand_once(world, session, "builder")
+}
+
+fn hand_once(world: &World, session: &mut Session, agent: &str) -> (String, String) {
     world.call(
         "agent",
-        r#"{"agent":"builder","label":"Build","prompt":"build"}"#,
+        &format!(r#"{{"agent":"{agent}","label":"Hand","prompt":"go"}}"#),
     );
     world.done();
     world.done();
@@ -2102,6 +2131,27 @@ fn an_execute_model_the_person_chose_runs_the_execute_tier_of_its_provider() {
     session.set_execute_model("").unwrap();
     let (_, builder) = build_once(&world, &mut session);
     assert!(builder.contains("\"model\":\"m1\""), "{builder}");
+}
+
+#[test]
+fn a_review_model_the_person_chose_runs_the_reviewers_and_otherwise_the_main_model_does() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert!(session.set_review_model("nowhere:m").is_err());
+    let (_, critic) = hand_once(&world, &mut session, "critic");
+    assert!(critic.contains("\"model\":\"m1\""), "{critic}");
+    session.set_review_model("lines:m8").unwrap();
+    assert_eq!(session.review_model(), "lines:m8");
+    assert!(
+        world
+            .shelf
+            .saved()
+            .contains("\"review_model\":\"lines:m8\"")
+    );
+    let (main, critic) = hand_once(&world, &mut session, "critic");
+    assert!(main.contains("\"model\":\"m1\""), "{main}");
+    assert!(critic.contains("\"model\":\"m8\""), "{critic}");
 }
 
 #[test]

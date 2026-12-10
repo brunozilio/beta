@@ -9,6 +9,7 @@ mod rules;
 mod testing;
 mod todo;
 mod touches;
+mod untrusted;
 mod verify;
 
 use crate::tools::lsp::Servers;
@@ -24,6 +25,7 @@ use sdk::{Platform, Reminder};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use todo::Todo;
 use touches::Touches;
+use untrusted::Untrusted;
 use verify::Verify;
 
 pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
@@ -38,6 +40,7 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Todo::default()),
         Box::new(Rules::default()),
         Box::new(Verify::default()),
+        Box::new(Untrusted),
     ]
 }
 

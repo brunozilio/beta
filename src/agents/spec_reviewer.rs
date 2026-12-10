@@ -7,6 +7,8 @@ const INSTRUCTIONS: &str = "You review whether a change does what its spec says,
 - Missing: a requirement, a contract field or a failure path the spec asks for and the code does not have.
 - Extra: behaviour, options or files the spec did not ask for.
 - Misunderstood: the code solves a different problem from the one the spec describes.
+- The acceptance tests listed in `specs/changes/<task id>.frozen` were approved before the code: any change to them in the diff is must fix. On a screen, the code must carry the selectors the contract gives, exactly.
+- With several repositories, check that each side of every contract in the spec agrees: names, types, routes and the order of the merges.
 - If the spec itself is ambiguous or contradicts the code that already exists, say so instead of choosing a reading.
 
 Report every finding as `file:line`, then `must fix`, `should fix` or `note`, then one sentence saying what is wrong and what to do. Report only what you verified in the code. End with one line: `Verdict: approved` when nothing is marked must fix, otherwise `Verdict: needs fixes`.";
@@ -34,6 +36,10 @@ impl Agent for SpecReviewer {
 
     fn read_only(&self) -> bool {
         true
+    }
+
+    fn tier(&self) -> Option<&'static str> {
+        Some("review")
     }
 }
 

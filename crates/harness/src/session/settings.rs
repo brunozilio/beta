@@ -98,6 +98,16 @@ impl<'a> Session<'a> {
         self.save()
     }
 
+    pub fn review_model(&self) -> &str {
+        &self.saved.review_model
+    }
+
+    pub fn set_review_model(&mut self, model: &str) -> Result<(), String> {
+        self.check_tiered(model)?;
+        self.saved.review_model = model.to_string();
+        self.save()
+    }
+
     fn check_tiered(&self, model: &str) -> Result<(), String> {
         if model.is_empty() {
             return Ok(());

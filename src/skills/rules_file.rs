@@ -11,8 +11,9 @@ const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at
    - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
    - Conventions: the branch is the task id, the integration branch and the release branch, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md`).
    - Never: secrets in code or logs, changes to the pipeline files (owned by DevSecOps), merges and promotions between environments.
-4. Write only what the repository shows or the person tells you. Where something is not found, write `Ask the team:` and the question, instead of guessing.
-5. Show the file to the person and change it until they approve. Then commit it with `docs: add AGENTS.md` and open the pull request with `gh pr create`. Never merge it.";
+4. Keep it under 100 lines: a map with the commands, the rules that may never be broken and where the longer documents are, not a manual. A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Write a rule only when the repository, a failure or the team asks for it.
+5. Write only what the repository shows or the person tells you. Where something is not found, write `Ask the team:` and the question, instead of guessing.
+6. Show the file to the person and change it until they approve. Then commit it with `docs: add AGENTS.md` and open the pull request with `gh pr create`. Never merge it.";
 
 pub struct RulesFile;
 

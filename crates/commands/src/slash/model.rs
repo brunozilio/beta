@@ -11,7 +11,7 @@ impl Command for Model {
     }
 
     fn description(&self) -> &'static str {
-        "choose the main, small and execute models and how hard they think: /model small <id>, /model execute <id>, off for the default"
+        "choose the main, small, execute and review models and how hard they think: /model small <id>, /model execute <id>, /model review <id>, off for the default"
     }
 
     fn arguments(&self, _app: &App<'_>, models: &[String]) -> Option<Vec<Entry>> {

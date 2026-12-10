@@ -3,20 +3,34 @@ use sdk::Skill;
 const INSTRUCTIONS: &str = "Write the change spec for one task and stop for approval. Do not write code.
 
 1. Get the task: its id in the tracker (such as ABC-123) and its full text. Call connector_get with no arguments to see the connected services, then read the task from the tracker the way its description says (for an MCP service, list its tools with connector_get and run one with connector_call), and read the pages and the designs the task links to when the wiki and the design tool are connected. With no tracker connected, or when the call fails, say why and ask the person to paste the task.
-2. Open the task's worktree in each repository it touches, when it is not there yet: write the file `.beta/.gitignore` holding the one line `*`, then run `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktree; the main checkout is never edited.
-3. Read before you write: the repository's rules file (`AGENTS.md` at its root), the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet.
-4. Write `specs/changes/<task id>.md` inside the worktree with these sections, in this order:
+2. Open the task's worktree in each repository it touches, when it is not there yet: write the file `.beta/.gitignore` holding the one line `*`, then run `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktrees; the main checkouts are never edited.
+3. Read before you write: each repository's rules file (`AGENTS.md` at its root), the living description of each service the task touches (`specs/<service>.md`, when it exists) and the code the change will meet. Hand wide reading across repositories to the explore agent and keep its summary.
+4. Write `specs/changes/<task id>.md` with these sections, in this order:
    - Intent: what the person asking wants and why, in two or three sentences.
    - Acceptance criteria: numbered, each one checkable by a test or a command, starting from the story's own; never drop one, and changing one is an open question for the person who owns the product.
-   - Contract: every API, message or schema that crosses a service boundary, with field names and types. Write `none` when the change stays inside one service.
-   - Services: each repository touched, what changes there, and the order to merge them.
-   - Test scenarios: numbered, each tied to the criteria it proves, failure paths included.
+   - Contract: every API, message or schema that crosses a service boundary, with field names and types; and for each screen the scenarios touch, its route and the selector of every element they use (the attribute the repository uses for tests, such as `data-testid`, with its value), so the tests can be written before the screen exists. Write `none` when nothing crosses a boundary and no screen changes.
+   - Services: each repository touched, what changes there, and the order to merge them with its reason (a contract is published before it is consumed).
+   - Test scenarios: numbered, each tied to the criteria it proves, failure paths, limits and permissions included.
    - Touches: the modules, contracts and parts of the living descriptions this change modifies, so that specs that overlap can be found.
-   - Risk: low, medium or high, with one sentence of reason. Money, personal data, authentication and contracts between services are never low.
+   - CIRK: the line `CIRK: C<n> I<n> R<n> K<n> = <sum>, <policy>`, then one sentence of reason for each score.
+   - Rollback: how to undo the change in production (a revert, a feature flag, the reverse of a migration); `revert` is enough when K is 1.
    - Open questions: what only a person can answer.
-5. Never fill a gap with a guess. A missing rule is an open question.
-6. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
-7. Show the spec and ask for approval with ask_user. Nothing is implemented until the person approves.";
+5. Score CIRK from 1 to 3 on each dimension, from what you read:
+   - C, context: 1 one documented module; 2 several modules of one service, or rules written nowhere; 3 several services, or opaque legacy.
+   - I, iteration: 1 clear and done in one pass; 2 a few rounds of adjustment expected; 3 an ambiguous algorithm or a screen still being explored.
+   - R, review: 1 the tests and linters cover all a reviewer would check; 2 business rules a person must read; 3 subtle business rules, security, money or a contract between services.
+   - K, rollout risk: 1 internal and reversible; 2 people see it, undone by a revert or a flag; 3 payments, a data migration, authentication, personal data or a regulatory duty.
+   Money, personal data, authentication and contracts between services are never scored 1 on R or K.
+6. The policy is the first of these that matches:
+   - Blocked: the sum is 12. Propose how to split the task into smaller ones and stop.
+   - Supervised: the sum is 10 or more, or K is 3. A plan is approved before any edit, the rollback is written, and the code owner reads each pull request line by line.
+   - Draft-first: I or R is 3. A plan is approved before any edit.
+   - Autonomous: the sum is 4 or 5 and R is 1. The spec's approval covers the scenarios, and one reviewer reads the change.
+   - Guided: anything else. The whole flow and three reviewers.
+7. Never fill a gap with a guess. A missing rule is an open question.
+8. The spec is ready for an agent only when every criterion is testable, the contract is complete, the services are listed, CIRK is scored and no question is open. End the file with the line `Ready for an agent: yes` or `Ready for an agent: no`.
+9. When the task touches more than one repository, write the same file in the worktree of each one, byte for byte, so each pull request carries it; a change to one is made to all.
+10. Show the spec, with the CIRK line and its policy, and ask for approval with ask_user, passing `gate` spec, `task` and every copy of the spec as `evidence`. Nothing is implemented until the person approves. After the approval, add a comment to the task in the tracker with the gate, who approved, when and the hash of the spec, copied from the audit trail.";
 
 pub struct Spec;
 
@@ -50,5 +64,16 @@ mod tests {
         assert!(text.contains("connector_get"));
         assert!(text.contains("ask the person to paste the task"));
         assert!(text.contains(".beta/.gitignore"));
+        for policy in [
+            "Blocked",
+            "Supervised",
+            "Draft-first",
+            "Autonomous",
+            "Guided",
+        ] {
+            assert!(text.contains(&format!("{policy}:")), "{policy}");
+        }
+        assert!(text.find("Supervised:") < text.find("Autonomous:"));
+        assert!(text.contains("`gate` spec") && text.contains("data-testid"));
     }
 }
