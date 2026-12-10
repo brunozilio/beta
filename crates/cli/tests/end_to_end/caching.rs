@@ -1,7 +1,7 @@
 use super::{World, with_app};
+use ::commands::handle;
 use builtin::ai_providers::claude::Claude;
 use builtin::ai_providers::kiro::Kiro;
-use cli::commands::handle;
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Config, Ctx, EncodeInput, Platform, Provider, Settings, Tokens, Turn};
