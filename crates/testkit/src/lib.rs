@@ -456,7 +456,10 @@ impl Provider for Lines {
     }
 
     fn settings(&self) -> &'static [Setting] {
-        &[]
+        &[Setting {
+            key: sdk::settings::MAX_OUTPUT_TOKENS,
+            default: "1000",
+        }]
     }
 
     fn base(&self, _ctx: &Ctx, _config: &Config) -> String {
@@ -481,6 +484,10 @@ impl Provider for Lines {
             ),
             ("tools".to_string(), Value::Array(tools)),
             ("model".to_string(), Value::String(input.turn.model.clone())),
+            (
+                "max_tokens".to_string(),
+                Value::Number(input.turn.max_tokens as f64),
+            ),
             (
                 "system".to_string(),
                 Value::String(input.turn.system.clone()),
