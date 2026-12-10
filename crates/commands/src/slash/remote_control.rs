@@ -18,7 +18,7 @@ impl Command for RemoteControl {
         Some(vec![
             Entry::new("start", "put this session on the phone"),
             Entry::new("code", "show the QR code to pair a phone"),
-            Entry::new("off", "take this session off the phone"),
+            Entry::new("disconnect", "disconnect this session from the phone"),
             Entry::new("stop", "stop the remote daemon"),
         ])
     }
