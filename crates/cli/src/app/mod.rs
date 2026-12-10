@@ -8,7 +8,7 @@ pub(crate) mod workspace;
 use crate::screen::{Screen, Ui};
 use commands::App;
 use std::io::Write;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub use extension::Hub;
 pub use phone::Phone;
@@ -19,6 +19,8 @@ pub struct Repl<'a, W: Write + Send + 'static> {
     pub screen: &'a Screen<W>,
     pub app: App<'a>,
     pub leave_idle: Option<Duration>,
+    told: Vec<String>,
+    heeded: Instant,
 }
 
 impl<'a, W: Write + Send + 'static> Repl<'a, W> {
@@ -31,6 +33,8 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
             screen,
             app,
             leave_idle: None,
+            told: Vec::new(),
+            heeded: Instant::now(),
         }
     }
 

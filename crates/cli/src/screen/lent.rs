@@ -1,0 +1,26 @@
+use super::{Screen, lock};
+use std::io::Write;
+use std::time::Duration;
+use ui::keys::Key;
+
+impl<W: Write + Send + 'static> Screen<W> {
+    pub fn lend(&self) -> Result<(usize, usize), String> {
+        lock(&self.ui).lend()
+    }
+
+    pub fn lent_size(&self) -> (usize, usize) {
+        lock(&self.ui).lent_size()
+    }
+
+    pub fn lent_write(&self, codes: &str) -> Result<(), String> {
+        lock(&self.ui).lent_write(codes)
+    }
+
+    pub fn lent_key(&self, wait: Duration) -> Option<Key> {
+        lock(&self.ui).lent_key(wait)
+    }
+
+    pub fn take_back(&self) -> Result<(), String> {
+        lock(&self.ui).take_back()
+    }
+}

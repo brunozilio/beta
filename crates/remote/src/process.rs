@@ -3,17 +3,18 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use crate::daemon::{self, Daemon, Launch};
-use crate::link::client::running;
+use crate::daemon::{self, Daemon, Launch, Start};
+use crate::link::client::{built, running, stop};
 
 pub const DAEMON: &str = "remote-daemon";
 pub const SESSION: &str = "remote-session";
 pub const TICKET: &str = "BETA_REMOTE_TICKET";
+pub const RESUME: &str = "BETA_REMOTE_RESUME";
 const HOME: &str = "BETA_HOME";
 const PHONE_ADDRESS: &str = "0.0.0.0:47476";
-const AGENT_ADDRESS: &str = "127.0.0.1:47477";
+const AGENT_ADDRESS: &str = "127.0.0.1:0";
 const START_WAIT: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(100);
 
@@ -33,9 +34,27 @@ fn detached(home: &Path, argument: &str) -> Result<Command, String> {
     Ok(command)
 }
 
+pub fn build() -> u64 {
+    let modified = program()
+        .ok()
+        .and_then(|path| path.metadata().ok()?.modified().ok());
+    let since = modified.and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+    since.map_or(0, |since| since.as_secs())
+}
+
+fn retire(home: &Path) {
+    let _ = stop(home);
+    let start = Instant::now();
+    while running(home) && start.elapsed() < START_WAIT {
+        thread::sleep(POLL);
+    }
+}
+
 pub fn ensure(home: &Path) -> Result<(), String> {
-    if running(home) {
-        return Ok(());
+    match built(home) {
+        Some(theirs) if theirs == build() => return Ok(()),
+        Some(_) => retire(home),
+        None => {}
     }
     detached(home, DAEMON)?
         .spawn()
@@ -47,9 +66,7 @@ pub fn ensure(home: &Path) -> Result<(), String> {
         }
         thread::sleep(POLL);
     }
-    Err(format!(
-        "the remote daemon did not start; check that {AGENT_ADDRESS} is free"
-    ))
+    Err("the remote daemon did not start; run /remote-control again".to_string())
 }
 
 pub fn session(home: &Path, workspace: &str, environment: &[(&str, &str)]) -> Result<(), String> {
@@ -65,7 +82,13 @@ pub fn session(home: &Path, workspace: &str, environment: &[(&str, &str)]) -> Re
 
 fn launcher(home: &Path) -> Launch {
     let home = home.to_path_buf();
-    Arc::new(move |workspace: &str, ticket: &str| session(&home, workspace, &[(TICKET, ticket)]))
+    Arc::new(move |start: &Start| {
+        let mut environment = vec![(TICKET, start.ticket.as_str())];
+        if !start.resume.is_empty() {
+            environment.push((RESUME, start.resume.as_str()));
+        }
+        session(&home, &start.workspace, &environment)
+    })
 }
 
 pub fn serve(home: &Path) -> Result<(), String> {
@@ -75,5 +98,6 @@ pub fn serve(home: &Path) -> Result<(), String> {
         agent_address: AGENT_ADDRESS,
         computer: &crate::address::computer(),
         launch: launcher(home),
+        built: build(),
     })
 }

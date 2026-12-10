@@ -117,7 +117,7 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let remote = Phone::new(&screen.remote, "/home");
+    let remote = Phone::new(&screen, "/home");
     let mut app = App::new(
         &screen,
         &host,

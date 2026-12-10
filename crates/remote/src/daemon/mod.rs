@@ -14,7 +14,9 @@ use agents::Agents;
 use gate::{Gate, Opening};
 use router::Router;
 
-pub type Launch = Arc<dyn Fn(&str, &str) -> Result<(), String> + Send + Sync>;
+pub use router::Start;
+
+pub type Launch = Arc<dyn Fn(&Start) -> Result<(), String> + Send + Sync>;
 
 pub struct Daemon<'a> {
     pub home: &'a Path,
@@ -22,6 +24,7 @@ pub struct Daemon<'a> {
     pub agent_address: &'a str,
     pub computer: &'a str,
     pub launch: Launch,
+    pub built: u64,
 }
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
@@ -43,7 +46,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         agent: agent_port,
         router: router.clone(),
         key: key.clone(),
-        launch: daemon.launch,
+        launch: daemon.launch.clone(),
     });
     let (stop, stopped) = channel();
     let agents = Arc::new(Agents {
@@ -51,6 +54,8 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         key,
         stop,
         gate: gate.clone(),
+        launch: daemon.launch,
+        built: daemon.built,
     });
     thread::spawn(move || agents::listen(listener, agents));
     files::write_ports(

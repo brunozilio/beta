@@ -1,8 +1,10 @@
 use super::launcher::AGENT_RUN;
-use commands::{App, Remote, Status};
+use crate::screen::Screen;
+use commands::{App, Remote, Running, Status};
 use remote::process::{self, DAEMON, SESSION, TICKET};
-use remote::{Joining, Link, Origin, address, files};
+use remote::{Joining, Origin, Viewer, address, files};
 use std::env;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 const NO_ADDRESS: &str =
@@ -35,8 +37,8 @@ pub fn daemon(home: &str) -> Result<(), String> {
     process::serve(Path::new(home))
 }
 
-pub struct Phone<'a> {
-    pub link: &'a Link,
+pub struct Phone<'a, W: Write + Send + 'static> {
+    pub screen: &'a Screen<W>,
     pub home: PathBuf,
 }
 
@@ -48,10 +50,10 @@ fn linked(status: Status) -> remote::Status {
     }
 }
 
-impl<'a> Phone<'a> {
-    pub fn new(link: &'a Link, home: &str) -> Phone<'a> {
+impl<'a, W: Write + Send + 'static> Phone<'a, W> {
+    pub fn new(screen: &'a Screen<W>, home: &str) -> Phone<'a, W> {
         Phone {
-            link,
+            screen,
             home: PathBuf::from(home),
         }
     }
@@ -64,14 +66,14 @@ impl<'a> Phone<'a> {
             origin,
             ticket: ticket.as_deref().filter(|_| origin == Origin::Phone),
         };
-        self.link.connect(&joining, linked(status))
+        self.screen.remote.connect(&joining, linked(status))
     }
 }
 
-impl Remote for Phone<'_> {
+impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
     fn start(&self, session: &str, status: Status) -> Result<String, String> {
         process::ensure(&self.home)?;
-        if !self.link.linked() {
+        if !self.screen.remote.linked() {
             self.join(session, Origin::Terminal, status)?;
         }
         let port = remote::phones(&self.home, true)?;
@@ -81,11 +83,11 @@ impl Remote for Phone<'_> {
     }
 
     fn watchers(&self) -> usize {
-        self.link.watchers()
+        self.screen.remote.watchers()
     }
 
     fn leave(&self) {
-        self.link.unlink();
+        self.screen.remote.unlink();
     }
 
     fn stop(&self) -> Result<(), String> {
@@ -95,12 +97,12 @@ impl Remote for Phone<'_> {
         } else {
             remote::stop(&self.home)?;
         }
-        self.link.unlink();
+        self.screen.remote.unlink();
         Ok(())
     }
 
     fn linked(&self) -> bool {
-        self.link.linked()
+        self.screen.remote.linked()
     }
 
     fn paired(&self) -> bool {
@@ -108,19 +110,38 @@ impl Remote for Phone<'_> {
     }
 
     fn headless(&self) -> bool {
-        self.link.headless()
+        self.screen.remote.headless()
     }
 
     fn busy(&self, busy: bool) {
-        self.link.busy(busy);
+        self.screen.remote.busy(busy);
     }
 
     fn status(&self, status: Status) {
-        self.link.status(linked(status));
+        self.screen.remote.status(linked(status));
+    }
+
+    fn sessions(&self) -> Vec<Running> {
+        let listed = Viewer::connect(&self.home).and_then(|viewer| viewer.sessions());
+        let each = |listed: remote::Listed| Running {
+            id: listed.id,
+            title: listed.title,
+            state: listed.state,
+        };
+        listed.unwrap_or_default().into_iter().map(each).collect()
+    }
+
+    fn wake(&self) -> Result<(), String> {
+        process::ensure(&self.home)
+    }
+
+    fn view(&self, workspace: &str, session: &str) -> Result<(), String> {
+        process::ensure(&self.home)?;
+        crate::watching::view(self.screen, &self.home, (workspace, session))
     }
 }
 
-pub fn join(phone: &Phone, app: &mut App) -> Result<(), String> {
+pub fn join<W: Write + Send + 'static>(phone: &Phone<W>, app: &mut App) -> Result<(), String> {
     let status = commands::views::remote::status(app);
     phone.join(app.session.id(), Origin::Phone, status)
 }

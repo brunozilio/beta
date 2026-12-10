@@ -8,3 +8,4 @@ pub mod remote;
 pub(crate) mod status;
 pub(crate) mod tasks;
 mod usage;
+pub(crate) mod watch;

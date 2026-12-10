@@ -171,3 +171,34 @@ fn a_session_that_leaves_closes_on_the_phones_watching_it() {
     router.agent_unlink("s1");
     assert_eq!(kinds(&drain(&phone_inbox)), ["closed", "sessions"]);
 }
+
+#[test]
+fn a_start_carries_the_session_to_resume_and_refuses_an_odd_one() {
+    let router = scratch();
+    let (outbox, inbox) = channel();
+    let viewer = router.viewer_link(outbox);
+    let folder = std::env::temp_dir().display().to_string();
+    let asked = |resume: &str| {
+        json::parse(&format!(
+            r#"{{"type":"start","workspace":"{folder}","resume":"{resume}"}}"#
+        ))
+        .unwrap()
+    };
+    let start = router.phone_said(viewer, &asked("s-1")).unwrap();
+    assert_eq!((start.phone, start.resume.as_str()), (viewer, "s-1"));
+    assert!(router.phone_said(viewer, &asked("../x")).is_none());
+    assert_eq!(kinds(&drain(&inbox)), ["sessions", "error"]);
+}
+
+#[test]
+fn turning_phones_off_closes_the_phones_and_keeps_the_terminals_viewing() {
+    let router = scratch();
+    let (phone_out, phone_in) = channel();
+    let (viewer_out, viewer_in) = channel();
+    router.phone_link(phone_out);
+    router.viewer_link(viewer_out);
+    router.drop_phones();
+    assert!(phone_in.try_iter().any(|line| line == CLOSE));
+    assert!(viewer_in.try_iter().all(|line| line != CLOSE));
+    assert_eq!(router.state().phones.len(), 1);
+}

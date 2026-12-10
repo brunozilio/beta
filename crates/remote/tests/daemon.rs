@@ -33,11 +33,11 @@ mod tests {
     ) -> thread::JoinHandle<()> {
         let home = home.to_path_buf();
         thread::spawn(move || {
-            let launch: daemon::Launch = Arc::new(move |workspace: &str, ticket: &str| {
+            let launch: daemon::Launch = Arc::new(move |start: &daemon::Start| {
                 launched
                     .lock()
                     .unwrap()
-                    .push((workspace.to_string(), ticket.to_string()));
+                    .push((start.workspace.to_string(), start.ticket.to_string()));
                 Ok(())
             });
             daemon::run(Daemon {
@@ -46,6 +46,7 @@ mod tests {
                 agent_address: "127.0.0.1:0",
                 computer: "Test Mac",
                 launch,
+                built: 7,
             })
             .unwrap();
         })
@@ -167,6 +168,7 @@ mod tests {
         assert_eq!(ports.phone, 0);
         let key = files::key(&home).unwrap();
         assert!(remote::running(&home));
+        assert_eq!(remote::built(&home), Some(7));
         let port = remote::phones(&home, true).unwrap();
         assert_eq!(remote::phones(&home, true).unwrap(), port);
         assert_eq!(
@@ -218,5 +220,61 @@ mod tests {
         running.join().unwrap();
         assert!(files::read_ports(&home).is_none());
         until(|| (!link.linked()).then_some(()));
+    }
+
+    #[test]
+    fn a_terminal_views_a_session_without_pairing_and_keeps_it_when_phones_go_off() {
+        let home = scratch("viewer");
+        let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));
+        until(|| files::read_ports(&home));
+        let link = Link::default();
+        let seen = watched(&link);
+        let joining = Joining {
+            home: &home,
+            session: "s1",
+            origin: Origin::Phone,
+            ticket: None,
+        };
+        let status = Status {
+            title: "API errors".into(),
+            ..Status::default()
+        };
+        link.connect(&joining, status).unwrap();
+        let mut viewer = remote::Viewer::connect(&home).unwrap();
+        let listed = until(|| {
+            let listed = viewer.sessions().ok()?;
+            (!listed.is_empty()).then_some(listed)
+        });
+        assert_eq!(listed[0].title, "API errors");
+        assert!(!files::paired(&home));
+        viewer.open("s1", (80, 24)).unwrap();
+        let joined = until(|| seen.lock().unwrap().first().cloned());
+        let remote::Phone::Joined {
+            phone,
+            columns,
+            rows,
+        } = joined
+        else {
+            panic!("expected a join, got {joined:?}");
+        };
+        assert_eq!((columns, rows), (80, 24));
+        remote::phones(&home, true).unwrap();
+        remote::phones(&home, false).unwrap();
+        viewer.keys("hi").unwrap();
+        until(|| {
+            let typed =
+                seen.lock().unwrap().iter().any(
+                    |event| matches!(event, remote::Phone::Typed { keys, .. } if keys == "hi"),
+                );
+            typed.then_some(())
+        });
+        link.screen(phone, "frame");
+        let shown = until(|| match viewer.next(Duration::from_millis(100)) {
+            remote::Seen::Screen(data) => Some(data),
+            _ => None,
+        });
+        assert_eq!(shown, "frame");
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
     }
 }
