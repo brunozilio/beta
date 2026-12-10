@@ -5,6 +5,7 @@ pub const PROMPTS: Prompts = Prompts {
     forked: "forked text",
     read_only: "read only text",
     aside: "aside text",
+    aside_tools: "aside tools text",
     woken: "woken text",
     full: "full text",
     overflowed: "overflowed text",

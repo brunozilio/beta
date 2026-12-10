@@ -3,7 +3,7 @@ use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
 use crate::compact;
-use crate::engine::{Engine, Part, tool_ctx, user};
+use crate::engine::{Engine, tool_ctx, user};
 use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace, Trail, failed};
 use runtime::Outcome;
@@ -19,14 +19,14 @@ fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
 
 impl<'a> Session<'a> {
     pub fn send(&mut self, text: &str, extra: Option<&str>) -> Result<Outcome, Refusal> {
-        self.exchange(opening(text, extra), Part::Main)
+        let blocks = opening(text, extra);
+        self.exchange(|session| session.answer(blocks))
     }
 
     pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
-        self.exchange(
-            opening(question, Some(self.parts.prompts.aside)),
-            Part::Aside,
-        )
+        let mut side = self.messages.clone();
+        side.push(user(opening(question, Some(self.parts.prompts.aside))));
+        self.exchange(|session| session.with_engine(|engine| engine.aside(&side))?)
     }
 
     pub fn waiting(&self) -> bool {
@@ -36,10 +36,8 @@ impl<'a> Session<'a> {
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
-        self.exchange(
-            vec![Block::Reminder(self.parts.prompts.woken.to_string())],
-            Part::Main,
-        )
+        let blocks = vec![Block::Reminder(self.parts.prompts.woken.to_string())];
+        self.exchange(|session| session.answer(blocks))
     }
 
     pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
@@ -83,10 +81,13 @@ impl<'a> Session<'a> {
         Ok(done)
     }
 
-    pub(super) fn exchange(&mut self, blocks: Vec<Block>, part: Part) -> Result<Outcome, Refusal> {
+    fn exchange(
+        &mut self,
+        work: impl FnOnce(&mut Self) -> Result<Outcome, Refusal>,
+    ) -> Result<Outcome, Refusal> {
         let opened = Trace::new(self.host, &self.id).open(&Scope::default());
         self.message = opened.scope.clone();
-        let done = self.answer(blocks, part);
+        let done = work(self);
         self.message = Scope::default();
         let name = self.parts.agents[0].name().to_string();
         let trace = Trace::new(self.host, &self.id);
@@ -97,12 +98,7 @@ impl<'a> Session<'a> {
         done
     }
 
-    fn answer(&mut self, blocks: Vec<Block>, part: Part) -> Result<Outcome, Refusal> {
-        if part == Part::Aside {
-            let mut side = self.messages.clone();
-            side.push(user(blocks));
-            return self.with_engine(|engine| engine.reply(&mut side, part))?;
-        }
+    fn answer(&mut self, blocks: Vec<Block>) -> Result<Outcome, Refusal> {
         self.announce();
         let mut blocks = blocks;
         blocks.extend(self.settled().into_iter().map(Block::Reminder));
@@ -163,14 +159,22 @@ fn converse(
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
     let freed = masked(engine, messages, room);
     let full = room.used.saturating_sub(freed) >= room.limit;
-    let compacted = full && fitted(engine, messages, room, engine.parts.prompts.full);
+    let compacted = full && fitted(engine, messages, room, engine.parts.prompts.full, true);
     let mut rewritten = compacted || freed > 0;
     messages.push(user(blocks));
-    let mut result = engine.reply(messages, Part::Main);
+    let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
-    if overflowed && fitted(engine, messages, room, engine.parts.prompts.overflowed) {
+    if overflowed
+        && fitted(
+            engine,
+            messages,
+            room,
+            engine.parts.prompts.overflowed,
+            false,
+        )
+    {
         rewritten = true;
-        result = engine.reply(messages, Part::Main);
+        result = engine.reply(messages);
     }
     Ok(Turned { result, rewritten })
 }

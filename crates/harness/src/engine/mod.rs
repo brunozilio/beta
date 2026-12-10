@@ -10,6 +10,7 @@ mod message_tool;
 mod meter;
 mod part;
 mod rules;
+mod side;
 mod skill_tool;
 mod threads;
 
@@ -207,10 +208,9 @@ impl Engine<'_> {
         texts.join("\n\n")
     }
 
-    pub fn reply(&self, messages: &mut Vec<Message>, part: Part) -> Result<Outcome, Refusal> {
+    pub fn reply(&self, messages: &mut Vec<Message>) -> Result<Outcome, Refusal> {
         let main = self.parts.agents[0].as_ref();
-        let who = if part == Part::Aside { "aside" } else { "main" };
-        self.work(main, self.host.front, messages, part, who)
+        self.work(main, self.host.front, messages, Part::Main, "main")
     }
 
     pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
@@ -248,10 +248,6 @@ impl Engine<'_> {
         let reply = self.called(quick.label, model_id, || {
             ask(&link, &self.config, &turn, &quiet)
         })?;
-        let texts = reply.blocks.iter().filter_map(|block| match block {
-            Block::Text(text) => Some(text.as_str()),
-            _ => None,
-        });
-        Ok(texts.collect::<Vec<_>>().join("\n"))
+        Ok(side::said(&reply.blocks))
     }
 }

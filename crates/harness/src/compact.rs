@@ -4,23 +4,32 @@ const BYTES_PER_TOKEN: u64 = 4;
 const IMAGE_TOKENS: u64 = 1_500;
 const RESULT_BYTES: usize = 2_000;
 
+pub type Summarizer<'s> = dyn FnMut(&[Message], &str) -> Result<String, Refusal> + 's;
+
+#[derive(Clone, Copy)]
 pub struct Plan<'a> {
     pub keep: u64,
     pub budget: u64,
     pub focus: Option<&'a str>,
     pub texts: &'a Prompts,
+    pub shared: bool,
 }
 
 pub fn shrink(
     messages: &mut Vec<Message>,
     plan: &Plan,
-    ask: &mut dyn FnMut(&str) -> Result<String, Refusal>,
+    ask: &mut Summarizer,
 ) -> Result<bool, Refusal> {
     let Some(cut) = cut(messages, plan.keep) else {
         return Ok(false);
     };
-    let asked = prompt(&messages[..cut], plan);
-    let summary = summarized(&asked, ask)?;
+    let summary = if plan.shared {
+        let asked = instructions(plan, messages.len() - cut);
+        summarized(&asked, &mut |text| ask(messages, text))?
+    } else {
+        let asked = prompt(&messages[..cut], plan);
+        summarized(&asked, &mut |text| ask(&[], text))?
+    };
     let mut next = vec![Message {
         role: Role::User,
         blocks: vec![Block::Reminder(format!(
@@ -100,12 +109,26 @@ fn prompt(older: &[Message], plan: &Plan) -> String {
             "\n\n{omitted} older messages were left out to fit the context window."
         ));
     }
+    focused(&mut text, plan);
+    text
+}
+
+fn instructions(plan: &Plan, kept: usize) -> String {
+    let noun = if kept == 1 { "message" } else { "messages" };
+    let mut text = format!(
+        "{}\n\n{}\n\nThe summary replaces the conversation above except its last {kept} {noun}, which the agent still sees verbatim after it.",
+        plan.texts.summarizer, plan.texts.summarize
+    );
+    focused(&mut text, plan);
+    text
+}
+
+fn focused(text: &mut String, plan: &Plan) {
     if let Some(focus) = plan.focus.filter(|focus| !focus.trim().is_empty()) {
         text.push_str(&format!(
             "\n\nThe user asked the summary to focus on: {focus}"
         ));
     }
-    text
 }
 
 pub(crate) fn rendered(message: &Message) -> (bool, String) {
@@ -210,6 +233,7 @@ mod tests {
             budget: 0,
             focus: None,
             texts: &PROMPTS,
+            shared: false,
         }
     }
 
@@ -250,8 +274,8 @@ mod tests {
         }
     }
 
-    fn replying(reply: &'static str) -> impl FnMut(&str) -> Result<String, Refusal> {
-        move |_| Ok(reply.to_string())
+    fn replying(reply: &'static str) -> impl FnMut(&[Message], &str) -> Result<String, Refusal> {
+        move |_, _| Ok(reply.to_string())
     }
 
     #[test]
@@ -263,7 +287,7 @@ mod tests {
             answer("done"),
         ];
         let asked = RefCell::new(String::new());
-        let compacted = shrink(&mut messages, &plan(10), &mut |prompt| {
+        let compacted = shrink(&mut messages, &plan(10), &mut |_, prompt| {
             asked.replace(prompt.to_string());
             Ok("<analysis>a</analysis><summary>Did the first part</summary>".to_string())
         })
@@ -296,7 +320,7 @@ mod tests {
     fn nothing_happens_when_there_is_nothing_older_to_summarize() {
         let mut messages = vec![user("hi")];
         let mut asked = 0;
-        let compacted = shrink(&mut messages, &plan(0), &mut |_| {
+        let compacted = shrink(&mut messages, &plan(0), &mut |_, _| {
             asked += 1;
             Ok(String::new())
         });
@@ -309,7 +333,7 @@ mod tests {
         let mut messages = vec![user("one"), answer("two"), user("three"), answer("four")];
         let mut replies = vec!["<summary>half", "<summary>whole</summary>"].into_iter();
         let asked = RefCell::new(Vec::new());
-        shrink(&mut messages, &plan(0), &mut |prompt| {
+        shrink(&mut messages, &plan(0), &mut |_, prompt| {
             asked.borrow_mut().push(prompt.to_string());
             Ok(replies.next().unwrap_or_default().to_string())
         })
@@ -343,8 +367,9 @@ mod tests {
             budget: 300,
             focus: Some("keep the file names"),
             texts: &PROMPTS,
+            shared: false,
         };
-        shrink(&mut messages, &plan, &mut |prompt| {
+        shrink(&mut messages, &plan, &mut |_, prompt| {
             asked.replace(prompt.to_string());
             Ok("<summary>s</summary>".to_string())
         })
@@ -365,12 +390,54 @@ mod tests {
             answer("ok"),
         ];
         let asked = RefCell::new(String::new());
-        shrink(&mut messages, &plan(0), &mut |prompt| {
+        shrink(&mut messages, &plan(0), &mut |_, prompt| {
             asked.replace(prompt.to_string());
             Ok("<summary>s</summary>".to_string())
         })
         .unwrap();
         assert!(asked.borrow().contains("7000 more bytes"));
+    }
+
+    #[test]
+    fn a_shared_request_sends_the_whole_conversation_and_only_the_instructions_as_text() {
+        let mut messages = vec![user("one"), answer("two"), user("three"), answer("four")];
+        let whole = messages.clone();
+        let seen = RefCell::new(Vec::new());
+        let asked = RefCell::new(String::new());
+        let shared = Plan {
+            focus: Some("the names"),
+            shared: true,
+            ..plan(0)
+        };
+        shrink(&mut messages, &shared, &mut |history, text| {
+            seen.replace(history.to_vec());
+            asked.replace(text.to_string());
+            Ok("<analysis>a</analysis><summary>s</summary>".to_string())
+        })
+        .unwrap();
+        assert_eq!(*seen.borrow(), whole);
+        let asked = asked.borrow();
+        assert!(
+            asked.starts_with("summarizer text\n\nsummarize text"),
+            "{asked}"
+        );
+        assert!(asked.contains("except its last 1 message,"), "{asked}");
+        assert!(asked.ends_with("focus on: the names"), "{asked}");
+        assert!(!asked.contains("user: one"), "{asked}");
+        assert_eq!(messages.len(), 2);
+        assert_eq!(messages[1], answer("four"));
+    }
+
+    #[test]
+    fn a_rendered_request_sends_no_history_and_the_transcript_as_text() {
+        let mut messages = vec![user("one"), answer("two"), user("three"), answer("four")];
+        let seen = RefCell::new(None);
+        shrink(&mut messages, &plan(0), &mut |history, text| {
+            seen.replace(Some((history.len(), text.starts_with("user: one"))));
+            Ok("<summary>s</summary>".to_string())
+        })
+        .unwrap();
+        assert_eq!(*seen.borrow(), Some((0, true)));
     }
 
     #[test]

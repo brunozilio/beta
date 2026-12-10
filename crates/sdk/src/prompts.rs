@@ -4,6 +4,7 @@ pub struct Prompts {
     pub forked: &'static str,
     pub read_only: &'static str,
     pub aside: &'static str,
+    pub aside_tools: &'static str,
     pub woken: &'static str,
     pub full: &'static str,
     pub overflowed: &'static str,

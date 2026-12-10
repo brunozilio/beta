@@ -28,10 +28,6 @@ impl<'e> Kit<'e> {
     }
 
     pub(super) fn add<'k>(&'k self, tools: &mut Vec<&'k dyn Tool>, part: Part, engine: &Engine) {
-        if part == Part::Aside {
-            tools.clear();
-            return;
-        }
         if part == Part::Main {
             if !engine.parts.helpers().is_empty() {
                 tools.push(&self.helper);
