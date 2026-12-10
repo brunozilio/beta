@@ -3,8 +3,6 @@ use runtime::{Outcome, Reply, ask};
 use sdk::{Block, Front, Message, Refusal, Role, Show};
 
 const COMPACT: &str = "compact";
-const CALLED: &str =
-    "the summary called a tool instead of answering; summarize the transcript instead";
 
 pub(super) fn said(blocks: &[Block]) -> String {
     let texts = blocks.iter().filter_map(|block| match block {
@@ -75,7 +73,7 @@ impl Engine<'_> {
         let quiet = Inner::new(self.host.front, COMPACT);
         let reply = self.shared(&messages, COMPACT, &quiet)?;
         if called(&reply.blocks) {
-            return Err(Refusal::from(CALLED.to_string()));
+            return Ok(String::new());
         }
         Ok(said(&reply.blocks))
     }

@@ -1455,6 +1455,23 @@ fn a_compaction_whose_shared_call_asks_for_a_tool_summarizes_the_transcript_inst
 }
 
 #[test]
+fn a_cancelled_compaction_asks_nothing_and_changes_nothing() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.done();
+    session.send("second", None).unwrap();
+    let before = session.messages().to_vec();
+    world.screen.cancel();
+    let failed = session.compact("").unwrap_err();
+    assert!(failed.message.contains("cancelled"), "{failed}");
+    assert_eq!(world.bench.requests().len(), 2);
+    assert_eq!(session.messages(), before);
+}
+
+#[test]
 fn a_failed_compaction_leaves_the_conversation_as_it_was() {
     let world = World::default();
     let host = world.host();
