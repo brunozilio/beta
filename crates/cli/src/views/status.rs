@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::commands::CONNECTED;
 use crate::screen::lock;
+use crate::views::usage;
 use std::io::Write;
 use std::sync::atomic::Ordering;
 use ui::gauge::{self, Gauge, Slice};
@@ -11,6 +12,7 @@ const NO_MODEL: &str = "no model chosen";
 pub fn show<W: Write + Send>(app: &App<W>) -> Result<(), String> {
     let tabs = vec![
         ("Status".to_string(), overview(app)),
+        ("Usage".to_string(), usage::parts(&app.session.spend())),
         ("Context".to_string(), context(app)),
         ("Providers".to_string(), providers(app)),
     ];
@@ -38,6 +40,10 @@ fn overview<W: Write + Send>(app: &App<W>) -> Vec<String> {
         ),
         format!("session    {}", session.id()),
         format!("context    {}%", app.context_percent()),
+        format!(
+            "usage      {}",
+            usage::summary(&app.session.spend().total())
+        ),
         format!("settings   {}", session.config_path()),
     ]
 }

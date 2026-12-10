@@ -227,3 +227,13 @@ fn the_small_and_large_models_are_chosen_by_name_and_off_returns_to_the_provider
         saved.contains("\"small_model\":\"mock:demo\"") && saved.contains("\"large_model\":\"\"")
     );
 }
+
+#[test]
+fn status_shows_what_the_session_spent_in_total_and_by_part() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["/status", "hello", "/status"]));
+    let shown = world.sink.text();
+    assert!(shown.contains("usage      no calls yet"), "{shown}");
+    assert!(shown.contains("usage      1 call · "), "{shown}");
+    assert!(shown.contains("main  1 call · "), "{shown}");
+}
