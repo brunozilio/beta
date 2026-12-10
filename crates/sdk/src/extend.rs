@@ -114,4 +114,8 @@ pub trait Reminder: Send + Sync {
     fn waiting(&self, _ctx: &ToolCtx) -> bool {
         false
     }
+
+    fn task(&self) -> Option<String> {
+        None
+    }
 }

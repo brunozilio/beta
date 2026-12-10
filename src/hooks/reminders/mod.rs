@@ -11,6 +11,7 @@ mod todo;
 mod touches;
 mod untrusted;
 mod verify;
+mod worktree;
 
 use crate::tools::lsp::Servers;
 use crate::tools::lsp::bundle::{Bundle, Touched};
@@ -27,6 +28,7 @@ use todo::Todo;
 use touches::Touches;
 use untrusted::Untrusted;
 use verify::Verify;
+use worktree::Worktree;
 
 pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
     vec![
@@ -41,6 +43,7 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Rules::default()),
         Box::new(Verify::default()),
         Box::new(Untrusted),
+        Box::new(Worktree::default()),
     ]
 }
 

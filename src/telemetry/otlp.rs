@@ -7,6 +7,7 @@ const CLIENT: f64 = 3.0;
 const ERROR: f64 = 2.0;
 const NANOS: i64 = 1_000_000;
 const CREDITS: &str = "beta.usage.credits";
+const TASK: &str = "beta.task.id";
 
 fn object(fields: Vec<(&str, Value)>) -> Value {
     Value::Object(
@@ -91,6 +92,7 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
         string("gen_ai.operation.name", operation),
         string("gen_ai.conversation.id", &span.conversation),
     ];
+    attributes.extend(span.task.iter().map(|task| string(TASK, task)));
     match &span.work {
         Work::Agent { name } => attributes.push(string("gen_ai.agent.name", name)),
         Work::Tool { name } => attributes.push(string("gen_ai.tool.name", name)),
@@ -155,6 +157,7 @@ mod tests {
             id: id.to_string(),
             parent: parent.to_string(),
             conversation: "0001-abc".to_string(),
+            task: Some("ABC-1".to_string()),
             work,
             start_ms: 1_700_000_000_123,
             end_ms: 1_700_000_000_456,
@@ -231,6 +234,7 @@ mod tests {
             ("gen_ai.provider.name", r#"{"stringValue":"claude"}"#),
             ("gen_ai.request.model", r#"{"stringValue":"claude-sonnet"}"#),
             ("gen_ai.conversation.id", r#"{"stringValue":"0001-abc"}"#),
+            ("beta.task.id", r#"{"stringValue":"ABC-1"}"#),
             ("gen_ai.usage.input_tokens", r#"{"intValue":"120"}"#),
             ("gen_ai.usage.output_tokens", r#"{"intValue":"30"}"#),
             (

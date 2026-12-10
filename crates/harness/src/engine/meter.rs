@@ -40,6 +40,7 @@ impl Engine<'_> {
             at,
             usage: usage.clone(),
             cost: usage.credits.is_none().then(pricing).flatten(),
+            task: self.parts.task(),
         };
         let log = Log {
             store: self.host.store,

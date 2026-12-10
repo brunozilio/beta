@@ -102,7 +102,7 @@ impl<'a> Session<'a> {
         let done = work(self);
         self.message = Scope::default();
         let name = self.parts.agents[0].name().to_string();
-        let trace = Trace::new(self.host, &self.id);
+        let trace = Trace::new(self.host, &self.id).on(self.parts.task());
         trace.close(opened, Work::Agent { name }, failed(&done));
         if let Some(problem) = trace.export() {
             self.host.front.show(&Show::Note(&problem));

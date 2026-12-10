@@ -47,6 +47,10 @@ impl Parts {
         own.filter(wanted).collect()
     }
 
+    pub(crate) fn task(&self) -> Option<String> {
+        self.reminders.iter().find_map(|reminder| reminder.task())
+    }
+
     pub(crate) fn begin(&self) {
         for reminder in &self.reminders {
             reminder.begin();

@@ -48,6 +48,7 @@ pub struct Trace<'a> {
     clock: &'a dyn Clock,
     random: &'a dyn Random,
     conversation: &'a str,
+    task: Option<String>,
 }
 
 fn hex(random: &dyn Random, length: usize) -> String {
@@ -90,7 +91,12 @@ impl<'a> Trace<'a> {
             clock: host.clock,
             random: host.random,
             conversation,
+            task: None,
         }
+    }
+
+    pub fn on(self, task: Option<String>) -> Self {
+        Trace { task, ..self }
     }
 
     pub fn open(&self, parent: &Scope) -> Opened {
@@ -124,6 +130,7 @@ impl<'a> Trace<'a> {
             id: opened.scope.span,
             parent: opened.parent,
             conversation: self.conversation.to_string(),
+            task: self.task.clone(),
             work,
             start_ms: opened.start_ms,
             end_ms: self.clock.now_ms(),
@@ -138,7 +145,7 @@ impl<'a> Trace<'a> {
 
 impl Engine<'_> {
     fn trace(&self) -> Trace<'_> {
-        Trace::new(self.host, self.conversation)
+        Trace::new(self.host, self.conversation).on(self.parts.task())
     }
 
     pub(crate) fn chat(

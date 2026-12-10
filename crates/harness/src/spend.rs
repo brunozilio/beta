@@ -9,6 +9,7 @@ pub struct Call {
     pub at: i64,
     pub usage: Usage,
     pub cost: Option<f64>,
+    pub task: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -75,21 +76,32 @@ impl Spend {
     }
 
     pub fn parts(&self) -> Vec<Spent> {
-        let mut parts: Vec<Spent> = Vec::new();
+        self.by(|call| Some(call.part.as_str()))
+    }
+
+    pub fn tasks(&self) -> Vec<Spent> {
+        self.by(|call| call.task.as_deref())
+    }
+
+    fn by(&self, key: impl Fn(&Call) -> Option<&str>) -> Vec<Spent> {
+        let mut groups: Vec<Spent> = Vec::new();
         for call in &self.calls {
-            match parts.iter_mut().find(|spent| spent.part == call.part) {
+            let Some(name) = key(call) else {
+                continue;
+            };
+            match groups.iter_mut().find(|spent| spent.part == name) {
                 Some(spent) => spent.add(call),
                 None => {
                     let mut spent = Spent {
-                        part: call.part.clone(),
+                        part: name.to_string(),
                         ..Spent::default()
                     };
                     spent.add(call);
-                    parts.push(spent);
+                    groups.push(spent);
                 }
             }
         }
-        parts
+        groups
     }
 }
 
@@ -108,6 +120,7 @@ pub fn call_json(call: &Call) -> Value {
         ("model", string(&call.model)),
         ("at", Value::Number(call.at as f64)),
     ];
+    fields.extend(call.task.as_deref().map(|task| ("task", string(task))));
     let measured = [
         ("input", whole(usage.input)),
         ("output", whole(usage.output)),
@@ -138,6 +151,10 @@ pub fn call_from(value: &Value) -> Call {
             ..Usage::default()
         },
         cost: real("cost"),
+        task: value
+            .get("task")
+            .and_then(Value::as_str)
+            .map(str::to_string),
     }
 }
 
@@ -153,6 +170,7 @@ mod tests {
             at: 1_700_000_000_000,
             usage,
             cost,
+            task: None,
         }
     }
 
@@ -215,5 +233,36 @@ mod tests {
         let line = call_json(&bare).to_json();
         assert!(!line.contains("input") && !line.contains("cost"));
         assert_eq!(call_from(&json::parse(&line).unwrap()), bare);
+        let tagged = Call {
+            task: Some("ABC-1".to_string()),
+            ..bare
+        };
+        let line = call_json(&tagged).to_json();
+        assert!(line.contains("\"task\":\"ABC-1\""));
+        assert_eq!(call_from(&json::parse(&line).unwrap()), tagged);
+    }
+
+    #[test]
+    fn usage_adds_up_by_task_leaving_out_the_calls_of_no_task() {
+        let on = |task: Option<&str>, cost: f64| Call {
+            task: task.map(str::to_string),
+            ..call("main", tokens(10, 1, None), Some(cost))
+        };
+        let spend = Spend::new(vec![
+            on(None, 0.5),
+            on(Some("ABC-1"), 0.25),
+            on(Some("ABC-2"), 1.0),
+            on(Some("ABC-1"), 0.25),
+        ]);
+        let tasks = spend.tasks();
+        let named: Vec<(&str, u64, Option<f64>)> = tasks
+            .iter()
+            .map(|spent| (spent.part.as_str(), spent.calls, spent.cost))
+            .collect();
+        assert_eq!(
+            named,
+            vec![("ABC-1", 2, Some(0.5)), ("ABC-2", 1, Some(1.0))]
+        );
+        assert_eq!(spend.total().cost, Some(2.0));
     }
 }
