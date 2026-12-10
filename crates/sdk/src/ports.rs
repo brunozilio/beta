@@ -67,7 +67,16 @@ pub struct Progress {
 }
 
 pub trait Shell: Send + Sync {
-    fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String>;
+    fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String> {
+        self.run_with(command, folder, timeout_ms, &[])
+    }
+    fn run_with(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        env: &[(&str, &str)],
+    ) -> Result<Output, String>;
     fn start(&self, command: &str, folder: &str) -> Result<String, String>;
     fn read(&self, id: &str) -> Result<Progress, String>;
     fn stop(&self, id: &str) -> Result<Progress, String>;

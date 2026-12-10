@@ -5,6 +5,7 @@ use sdk::ports::{Files, Shell};
 
 const HOOK_TIMEOUT_MS: u64 = 60_000;
 const BLOCK: &str = "BLOCK";
+const EVENT_VARIABLE: &str = "BETA_HOOK_EVENT";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Said {
@@ -63,11 +64,11 @@ fn command_said(place: &Place, command: &str, about: &str) -> Said {
     if let Err(error) = place.files.write(&path, about) {
         return Said::Blocked(format!("the hook `{command}` could not run: {error}"));
     }
-    let line = format!(
-        "BETA_HOOK_EVENT='{}' {command}",
-        path.replace('\'', "'\\''")
-    );
-    match place.shell.run(&line, place.root, HOOK_TIMEOUT_MS) {
+    let env = [(EVENT_VARIABLE, path.as_str())];
+    match place
+        .shell
+        .run_with(command, place.root, HOOK_TIMEOUT_MS, &env)
+    {
         Err(error) => Said::Blocked(format!("the hook `{command}` could not run: {error}")),
         Ok(output) if output.status != 0 && output.text.trim().is_empty() => Said::Blocked(
             format!("the hook `{command}` failed with status {}", output.status),
@@ -121,10 +122,12 @@ mod tests {
         let set = hooks(r#"[{"on": "before_tool", "tool": "bash", "command": "check"}]"#);
         let said = ran(&disk, &set, When::BeforeTool, Some("bash"));
         assert_eq!(said, Said::Context("remember the tests".to_string()));
-        assert_eq!(
-            disk.commands(),
-            vec!["BETA_HOOK_EVENT='/home/hook-event.json' check"]
-        );
+        assert_eq!(disk.commands(), vec!["check"]);
+        let given = vec![(
+            "BETA_HOOK_EVENT".to_string(),
+            "/home/hook-event.json".to_string(),
+        )];
+        assert_eq!(disk.environments(), vec![given]);
         let event = Files::read(&disk, "/home/hook-event.json").unwrap();
         assert!(event.contains("\"event\":\"before_tool\""));
     }

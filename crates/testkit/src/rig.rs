@@ -31,7 +31,13 @@ impl ScriptedShell {
 }
 
 impl Shell for ScriptedShell {
-    fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String> {
+    fn run_with(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        _env: &[(&str, &str)],
+    ) -> Result<Output, String> {
         held(&self.calls).push((command.into(), folder.into(), timeout_ms));
         held(&self.replies)
             .pop_front()

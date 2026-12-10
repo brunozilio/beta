@@ -16,7 +16,7 @@ pub struct Shell {
     jobs: Jobs,
 }
 
-fn spawn(command: &str, folder: &str) -> Result<Child, String> {
+fn spawn(command: &str, folder: &str, env: &[(&str, &str)]) -> Result<Child, String> {
     if command.trim().is_empty() || command.contains('\0') {
         return Err("the command is empty or has a NUL byte; give a command line".to_string());
     }
@@ -28,6 +28,7 @@ fn spawn(command: &str, folder: &str) -> Result<Child, String> {
     Command::new("sh")
         .args(["-c", MERGE, "sh", command])
         .current_dir(folder)
+        .envs(env.iter().copied())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -70,8 +71,14 @@ fn wait(child: &mut Child, timeout_ms: u64) -> Option<i32> {
 }
 
 impl ports::Shell for Shell {
-    fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String> {
-        let mut child = spawn(command, folder)?;
+    fn run_with(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        env: &[(&str, &str)],
+    ) -> Result<Output, String> {
+        let mut child = spawn(command, folder, env)?;
         let reader = collect(&mut child)?;
         let status = wait(&mut child, timeout_ms);
         if status.is_none() {
@@ -91,7 +98,7 @@ impl ports::Shell for Shell {
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
-        self.jobs.add(command, spawn(command, folder)?)
+        self.jobs.add(command, spawn(command, folder, &[])?)
     }
 
     fn read(&self, id: &str) -> Result<Progress, String> {
@@ -127,6 +134,21 @@ mod tests {
         assert!(out.text.contains("out\nerr\n"));
         let shown = out.text.lines().next().unwrap_or("");
         assert!(shown.ends_with(folder.text().rsplit('/').next().unwrap_or("?")));
+    }
+
+    #[test]
+    fn a_variable_reaches_the_command_as_given_without_being_quoted_into_it() {
+        let folder = Folder::new("shell-env");
+        let given = [("BETA_HOOK_EVENT", "/tmp/it's here.json")];
+        let out = Shell::default()
+            .run_with(
+                "printf %s \"$BETA_HOOK_EVENT\"",
+                &folder.text(),
+                5000,
+                &given,
+            )
+            .unwrap();
+        assert_eq!(out.text, "/tmp/it's here.json");
     }
 
     #[test]
