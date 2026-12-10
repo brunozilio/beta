@@ -61,7 +61,7 @@ const PLAIN_FOLDERS: [&str; 3] = [".githooks", ".claude/hooks", ".github/workflo
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
 const TEST_ONLY_FOLDER: &str = "crates/testkit/";
-const OVERSIZED: [&str; 2] = ["src/connectors.rs", "src/tools/connector.rs"];
+const OVERSIZED: [&str; 1] = ["src/tools/connector.rs"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
