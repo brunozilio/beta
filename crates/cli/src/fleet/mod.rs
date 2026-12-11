@@ -8,21 +8,19 @@ use remote::{Listed, Seen, Task, Viewer};
 use std::io::Write;
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use sys::tr;
 use ui::fleet::{Act, Fleet, Row, View};
 use ui::terminal::Out;
 
 const KEY_WAIT: Duration = Duration::from_millis(40);
 const FRAME: Duration = Duration::from_millis(120);
-const GONE: &str = "That session is gone; pick another one.";
-const HERE: &str = "This is the session you are in; leave it with ctrl+c.";
-const STARTED: &str = "Starting a new session in the background";
 
 pub fn join<W: Write + Send + 'static>(phone: &Phone<W>, app: &App) -> Option<String> {
     let status = commands::views::remote::status(app);
     let joined = phone.keep(status);
     joined
         .err()
-        .map(|problem| format!("The sessions list (←) is off: {problem}"))
+        .map(|problem| tr!("The sessions list (←) is off: {}", problem))
 }
 
 pub fn tasked(repl: &mut Repl<'_, Out>) -> Result<(), String> {
@@ -99,7 +97,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             match self.viewer.next(Duration::ZERO) {
                 Seen::Sessions(listed) => self.listed = listed,
                 Seen::Problem(problem) => self.fleet.flash = Some(problem),
-                Seen::Closed => return Err("the background service stopped".to_string()),
+                Seen::Closed => return Err(tr!("the background service stopped").to_string()),
                 Seen::Quiet => return Ok(()),
                 Seen::Screen(_) | Seen::Back => {}
             }
@@ -132,7 +130,9 @@ impl<W: Write + Send + 'static> Board<'_, W> {
 
     fn find(&self, id: &str) -> Result<Listed, String> {
         let found = self.listed.iter().find(|each| each.id == id);
-        found.cloned().ok_or_else(|| GONE.to_string())
+        found
+            .cloned()
+            .ok_or_else(|| tr!("That session is gone; pick another one.").to_string())
     }
 
     fn act(&mut self, act: Act) -> Result<(), String> {
@@ -144,7 +144,8 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                     resume: "",
                     prompt: &task,
                 })?;
-                self.fleet.flash = Some(STARTED.to_string());
+                self.fleet.flash =
+                    Some(tr!("Starting a new session in the background").to_string());
                 Ok(())
             }
             Act::Reply { id, text } => self.reply(&id, &text),
@@ -164,7 +165,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
         } else {
             self.viewer.say(id, text)?;
         }
-        self.fleet.flash = Some(format!("Sent to {}", self.title(&listed)));
+        self.fleet.flash = Some(tr!("Sent to {}", self.title(&listed)));
         Ok(())
     }
 
@@ -179,14 +180,15 @@ impl<W: Write + Send + 'static> Board<'_, W> {
         let title = self.title(&listed);
         if listed.ended {
             self.viewer.forget(id)?;
-            self.fleet.flash = Some(format!("Removed {title}"));
+            self.fleet.flash = Some(tr!("Removed {}", title));
         } else if id == self.current.session {
-            self.fleet.flash = Some(HERE.to_string());
+            self.fleet.flash =
+                Some(tr!("This is the session you are in; leave it with ctrl+c.").to_string());
         } else if listed.origin == "phone" {
             self.viewer.end(id)?;
-            self.fleet.flash = Some(format!("Stopped {title}"));
+            self.fleet.flash = Some(tr!("Stopped {}", title));
         } else {
-            self.fleet.flash = Some(format!("{title} runs in another terminal; close it there"));
+            self.fleet.flash = Some(tr!("{} runs in another terminal; close it there", title));
         }
         Ok(())
     }

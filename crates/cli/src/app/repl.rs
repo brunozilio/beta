@@ -3,14 +3,11 @@ use crate::screen::{POLL, lock};
 use std::io::Write;
 use std::thread;
 use std::time::{Duration, Instant};
+use sys::tr;
 use ui::terminal::Event;
 
 const MAIL_EVERY: Duration = Duration::from_secs(1);
 const WATCHES_EVERY: Duration = Duration::from_secs(10);
-const FAILED: &str = "Error";
-const NO_REWIND: &str = "There is nothing to rewind.";
-const REWOUND: &str =
-    "Rewound: your last message is back in the box. Files it changed stay as they are.";
 
 impl<W: Write + Send + 'static> Repl<'_, W> {
     pub fn repl(&mut self) -> Result<(), String> {
@@ -27,9 +24,10 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
 
     pub fn line(&mut self, text: &str) -> Result<(), String> {
         let done = commands::handle(&mut self.app, text);
-        if let Err(message) = done.or_else(|problem| commands::failed(&self.app, FAILED, &problem))
+        if let Err(message) =
+            done.or_else(|problem| commands::failed(&self.app, tr!("Error"), &problem))
         {
-            self.screen.print(&format!("error: {message}"))?;
+            self.screen.print(&tr!("error: {}", message))?;
         }
         self.app
             .remote
@@ -44,7 +42,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 self.screen.echo(&message)?;
                 self.line(&message)
             }
-            Err(problem) => self.screen.print(&format!("error: {problem}")),
+            Err(problem) => self.screen.print(&tr!("error: {}", problem)),
         }
     }
 
@@ -126,10 +124,10 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         }
         let woken = self.app.wake();
         self.screen.prompt(&self.hint())?;
-        match woken.or_else(|problem| commands::failed(&self.app, FAILED, &problem)) {
+        match woken.or_else(|problem| commands::failed(&self.app, tr!("Error"), &problem)) {
             Ok(()) => Ok(Some(Instant::now())),
             Err(message) => {
-                self.screen.print(&format!("error: {message}"))?;
+                self.screen.print(&tr!("error: {}", message))?;
                 Ok(None)
             }
         }
@@ -162,7 +160,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         self.screen.prompt(&self.hint())?;
         match shown {
             Ok(()) => Ok(()),
-            Err(problem) => self.screen.brief(&format!("Sessions: {problem}")),
+            Err(problem) => self.screen.brief(&tr!("Sessions: {}", problem)),
         }
     }
 
@@ -171,7 +169,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             Ok(files) => self.screen.files(files),
             Err(problem) => self
                 .screen
-                .brief(&format!("@ cannot suggest files: {problem}")),
+                .brief(&tr!("@ cannot suggest files: {}", problem)),
         }
     }
 
@@ -179,9 +177,11 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         match self.app.session.rewind()? {
             Some(text) => {
                 self.screen.set_line(who, &text);
-                self.screen.brief(REWOUND)
+                self.screen.brief(tr!(
+                    "Rewound: your last message is back in the box. Files it changed stay as they are."
+                ))
             }
-            None => self.screen.brief(NO_REWIND),
+            None => self.screen.brief(tr!("There is nothing to rewind.")),
         }
     }
 }

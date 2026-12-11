@@ -1,6 +1,7 @@
 use remote::process::TICKET;
 use sdk::ports::{Launcher, Shell};
 use std::env;
+use sys::tr;
 
 pub const AGENT_RUN: &str = "agent-run";
 
@@ -60,7 +61,7 @@ impl Launcher for Detacher<'_> {
 
 pub fn shown(command: &str) -> Option<String> {
     let (_, task) = command.rsplit_once(&format!(" {AGENT_RUN} "))?;
-    Some(format!("background agent {task}"))
+    Some(tr!("background agent {}", task))
 }
 
 #[cfg(test)]
