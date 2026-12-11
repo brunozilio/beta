@@ -74,8 +74,8 @@ fn lsp_installs_a_bundled_server_makes_it_available_at_once_and_removes_it() {
     all_ok(&results[..4]);
     assert!(results[4].as_ref().unwrap_err().contains("not installed"));
     let shown = world.sink.text();
+    assert!(!shown.contains("available ("), "{shown}");
     for expected in [
-        "Python                     available (ty 1.3.0)",
         "Installed the Python language server (ty 1.3.0). code_nav answers for .py .pyi files now.",
         "Python                     ✓ installed 1.3.0",
         "The Python language server is already installed (ty 1.3.0).",
