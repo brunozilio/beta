@@ -1,0 +1,43 @@
+`hooks` must be a list	`hooks` deve essere una lista
+`{}` is not a language name; give one in up to {} letters, such as Portuguese, or {}	`{}` non è il nome di una lingua; indicane uno di al massimo {} lettere, ad esempio Italian, oppure {}
+`{}` is not a model id; they look like provider:model	`{}` non è un id di modello; hanno la forma provider:model
+`{}` is not a session id; pick one from the list	`{}` non è un id di sessione; scegline uno dall'elenco
+a hook has `on` set to `{}`; use prompt, before_tool, after_tool or stop	un hook ha `on` impostato su `{}`; usa prompt, before_tool, after_tool o stop
+a hook names the agent `{}`, which does not exist; fix the hooks in the configuration	un hook indica l'agente `{}`, che non esiste; correggi gli hook nella configurazione
+a hook needs either `command` or `agent`, not both	un hook richiede `command` oppure `agent`, non entrambi
+A message arrived from session {}	È arrivato un messaggio dalla sessione {}
+Compaction skipped: {}	Compattazione saltata: {}
+Heads up	Attenzione
+no model is chosen yet; connect a provider and pick a model	nessun modello scelto; connetti un provider e scegli un modello
+The answer hit the output limit and was cut.	La risposta ha raggiunto il limite di output ed è stata troncata.
+the answer stopped before it finished; send the message again	la risposta si è interrotta prima di finire; invia di nuovo il messaggio
+The background agent {} ({}) asks:	L'agente in background {} ({}) chiede:
+the compaction was cancelled and the conversation is unchanged; run /compact to try again	la compattazione è stata annullata e la conversazione non è cambiata; esegui /compact per riprovare
+the conversation could not be compacted: {}; try /compact again	impossibile compattare la conversazione: {}; riprova /compact
+The hook agent {} failed: {}	L'agente di hook {} è fallito: {}
+the hooks in the configuration: {}	gli hook nella configurazione: {}
+the hooks of the workspace: {}	gli hook del workspace: {}
+the model declares no output limit; set {} under settings for {} in the settings file /status names	il modello non dichiara un limite di output; imposta {} in settings per {} nel file di impostazioni indicato da /status
+the model gave no recap; try /recap again	il modello non ha dato un riepilogo; riprova /recap
+the model gave no title; try /rename again	il modello non ha dato un titolo; riprova /rename
+the model returned an empty summary	il modello ha restituito un riassunto vuoto
+the response stream is not a valid event stream; send the message again	lo stream della risposta non è uno stream di eventi valido; invia di nuovo il messaggio
+the response stream was cut short; send the message again	lo stream della risposta si è interrotto; invia di nuovo il messaggio
+the sign-in expired and could not be renewed ({}); sign in again	l'accesso è scaduto e non è stato possibile rinnovarlo ({}); accedi di nuovo
+the summary was cut off before its closing tag	il riassunto è stato troncato prima del tag di chiusura
+there is no provider named {}; use one of: {}	non c'è nessun provider chiamato {}; usa uno di: {}
+there is no style named {}; use one of: {}	non c'è nessuno stile chiamato {}; usa uno di: {}
+there is nothing to name yet; send a message first	non c'è ancora niente da nominare; invia prima un messaggio
+there is nothing to recap yet	non c'è ancora niente da riepilogare
+this sign-in cannot be renewed; sign in again	questo accesso non può essere rinnovato; accedi di nuovo
+type a command after !, for example !git status	scrivi un comando dopo !, ad esempio !git status
+You should know	Dovresti sapere
+{} answered the model list with something that is not JSON	{} ha risposto all'elenco dei modelli con qualcosa che non è JSON
+{} answered the plan limits with something that is not JSON	{} ha risposto ai limiti del piano con qualcosa che non è JSON
+{} does not report plan limits	{} non indica limiti del piano
+{} is kept by its own setting in config.json; change it with its command	{} è salvato in una sua impostazione in config.json; cambialo con il suo comando
+{} is not connected yet; connect it first	{} non è ancora connesso; connettilo prima
+{} is not connected; connect it first	{} non è connesso; connettilo prima
+{} refused the plan limits (HTTP {}); try again, or sign in again with /connect {}	{0} ha rifiutato i limiti del piano (HTTP {1}); riprova, o accedi di nuovo con /connect {2}
+{} reports plan limits only for a subscription sign-in	{} indica i limiti del piano solo per un accesso con abbonamento
+{}. Trying again in {}s ({} of {}).	{}. Riprovo tra {}s ({} di {}).

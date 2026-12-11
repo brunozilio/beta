@@ -1,0 +1,84 @@
+A task can hold up to {} characters and no NUL; shorten it.	Un'attività può contenere al massimo {} caratteri e nessun NUL; accorciala.
+An environment is up to {} text variables of {} bytes in all, with no NUL and no = in a name.	Un ambiente è composto al massimo da {} variabili di testo per {} byte in totale, senza NUL e senza = in un nome.
+Browser link: {}.	Collegamento al browser: {}.
+Connected browsers:	Browser connessi:
+No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}.	Nessun browser è connesso. In Chrome apri chrome://extensions, attiva la Modalità sviluppatore, fai clic su Carica estensione non pacchettizzata e scegli {}.
+Open a session first.	Apri prima una sessione.
+That session is gone; pick another one.	Quella sessione non c'è più; scegline un'altra.
+The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	Il browser non ha risposto entro {} secondi. La pagina potrebbe essere bloccata o mostrare una finestra di dialogo; fai uno screenshot per controllare.
+The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	L'estensione del browser si è disconnessa prima di rispondere. Controlla che Chrome sia ancora aperto, poi chiama tabs_context_mcp e riprova.
+The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	L'estensione del browser non è connessa. Chiedi all'utente di eseguire /browser, caricare in Chrome l'estensione indicata (chrome://extensions, Modalità sviluppatore, Carica estensione non pacchettizzata) e tenere Chrome aperto, poi riprova. La sua icona non mostra alcun badge quando è connessa a {}.
+Write a reply of up to 20000 characters.	Scrivi una risposta di al massimo 20000 caratteri.
+a header name is empty or has a colon; fix the header list	il nome di un header è vuoto o contiene due punti; correggi l'elenco degli header
+another {} session, on 127.0.0.1:{}	un'altra sessione di {}, su 127.0.0.1:{}
+cannot create {}: {}	impossibile creare {}: {}
+cannot find the running program: {}	impossibile trovare il programma in esecuzione: {}
+cannot find this program to start a background agent: {}	impossibile trovare questo programma per avviare un agente in background: {}
+cannot keep the daemon link: {}	impossibile mantenere il collegamento al daemon: {}
+cannot keep the remote link: {}	impossibile mantenere il collegamento remoto: {}
+cannot listen on {}: {}. Is another daemon running?	impossibile mettersi in ascolto su {}: {}. C'è un altro daemon in esecuzione?
+cannot read /dev/urandom for the browser key: {}	impossibile leggere /dev/urandom per la chiave del browser: {}
+cannot read random bytes for the remote key: {}	impossibile leggere byte casuali per la chiave remota: {}
+cannot read the daemon address: {}	impossibile leggere l'indirizzo del daemon: {}
+cannot reach the {} session that hosts the browser link: {}. Try again.	impossibile raggiungere la sessione di {} che ospita il collegamento al browser: {}. Riprova.
+cannot start a session in {}: {}	impossibile avviare una sessione in {}: {}
+cannot start the remote daemon: {}	impossibile avviare il daemon remoto: {}
+cannot wait for the remote daemon: {}	impossibile attendere il daemon remoto: {}
+cannot write {}: {}	impossibile scrivere {}: {}
+could not connect	impossibile connettersi
+could not listen on 127.0.0.1:{}: {}; pick another callback_port or free it	impossibile mettersi in ascolto su 127.0.0.1:{}: {}; scegli un altro callback_port o liberalo
+could not listen: {}; try again	impossibile mettersi in ascolto: {}; riprova
+could not prepare the private folder {}: {}; check its permissions	impossibile preparare la cartella privata {}: {}; controlla i suoi permessi
+could not read the response; try again	impossibile leggere la risposta; riprova
+could not resolve the host	impossibile risolvere l'host
+could not send the request to curl; try again	impossibile inviare la richiesta a curl; riprova
+could not start curl: {}; install curl and try again	impossibile avviare curl: {}; installa curl e riprova
+could not start sh: {}; check that sh is installed	impossibile avviare sh: {}; controlla che sh sia installato
+could not start {}: {}; open the address by hand	impossibile avviare {}: {}; apri l'indirizzo a mano
+no background command has the id {}; start one with bash_background	nessun comando in background ha l'id {}; avviane uno con bash_background
+no connector is named {}; connect it with /tools	nessun connettore si chiama {}; connettilo con /tools
+no such callback listener; call listen first	nessun listener di callback del genere; chiama prima listen
+not a remote browser hub	non è un hub remoto del browser
+only a single-line http:// or https:// address can be opened; check the URL	si può aprire solo un indirizzo http:// o https:// su una sola riga; controlla l'URL
+only http:// and https:// addresses can be requested; check the URL	si possono richiedere solo indirizzi http:// e https://; controlla l'URL
+the answer has no body	la risposta non ha un corpo
+the browser has no settings folder; start the program again	il browser non ha una cartella di impostazioni; riavvia il programma
+the call was cancelled	la chiamata è stata annullata
+the callback listener broke; restart the sign-in	il listener di callback si è interrotto; riavvia l'accesso
+the callback listener failed: {}; start the sign-in again	il listener di callback è fallito: {}; avvia di nuovo l'accesso
+the callback path must start with / and have no spaces or query; fix callback_path	il percorso di callback deve iniziare con / e non avere spazi né query; correggi callback_path
+the callback was already answered	alla callback è già stata data risposta
+the command is empty or has a NUL byte; give a command line	il comando è vuoto o contiene un byte NUL; indica una riga di comando
+the command output could not be read; try again	impossibile leggere l'output del comando; riprova
+the command timed out after {} ms and was killed; raise the timeout or run something shorter	il comando è andato in timeout dopo {} ms ed è stato terminato; aumenta il timeout o esegui qualcosa di più breve
+the connection dropped	la connessione è caduta
+the current folder is not readable: {}	la cartella corrente non è leggibile: {}
+the daemon closed the connection	il daemon ha chiuso la connessione
+the daemon closed the connection: {}	il daemon ha chiuso la connessione: {}
+the daemon did not answer within {}	il daemon non ha risposto entro {}
+the redirect must be a single-line http:// or https:// address	il redirect deve essere un indirizzo http:// o https:// su una sola riga
+the remote daemon closed the connection: {}	il daemon remoto ha chiuso la connessione: {}
+the remote daemon did not answer	il daemon remoto non ha risposto
+the remote daemon did not answer: {}	il daemon remoto non ha risposto: {}
+the remote daemon did not start; run /remote-control again	il daemon remoto non si è avviato; esegui di nuovo /remote-control
+the remote daemon gave no phone port	il daemon remoto non ha fornito una porta per il telefono
+the remote daemon is not running	il daemon remoto non è in esecuzione
+the request body has a NUL byte; send text only	il corpo della richiesta contiene un byte NUL; invia solo testo
+the request failed: {} (curl exit {}); check the address and your network	la richiesta è fallita: {} (uscita di curl {}); controlla l'indirizzo e la tua rete
+the response is too large; ask for less data	la risposta è troppo grande; chiedi meno dati
+the server sent an empty reply	il server ha inviato una risposta vuota
+the sign-in has no state to check; start it again	l'accesso non ha uno stato da verificare; avvialo di nuovo
+the sign-in returned no code; start the sign-in again	l'accesso non ha restituito un codice; avvia di nuovo l'accesso
+the sign-in timed out; start it again and finish in the browser	l'accesso è scaduto; avvialo di nuovo e completalo nel browser
+the sign-in was cancelled; start it again when you are ready	l'accesso è stato annullato; avvialo di nuovo quando sei pronto
+the state does not match this sign-in; start the sign-in again	lo stato non corrisponde a questo accesso; avvia di nuovo l'accesso
+the transfer failed	il trasferimento è fallito
+this session, on 127.0.0.1:{}	questa sessione, su 127.0.0.1:{}
+timed out	tempo scaduto
+wrong remote key	chiave remota errata
+{} did not open ({}); open {} in it yourself	{} non si è aperto ({}); apri tu {} al suo interno
+{} failed; open the address by hand	{} è fallito; apri l'indirizzo a mano
+{} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.	{} è disconnesso dal browser. Chiedi all'utente di eseguire /browser e scegliere Riconnetti.
+{} is not a folder on this computer; give its full path.	{} non è una cartella su questo computer; indica il percorso completo.
+{} is not a folder; run the command in an existing folder	{} non è una cartella; esegui il comando in una cartella esistente
+{} is not a session id.	{} non è un id di sessione.
