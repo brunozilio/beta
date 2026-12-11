@@ -2,6 +2,7 @@ mod agents;
 mod asking;
 mod background;
 mod console;
+mod followed;
 mod forms;
 mod keys;
 mod lent;

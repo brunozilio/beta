@@ -46,6 +46,10 @@ impl Background for Idle {
     fn stop_agent(&self, _: &str) {}
 
     fn tell_agent(&self, _: &str, _: &str) {}
+
+    fn fed(&self) -> Vec<ui::live::Fed> {
+        Vec::new()
+    }
 }
 
 const PHONE: u64 = 7;

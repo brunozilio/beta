@@ -1,9 +1,11 @@
+use super::followed::{Followed, feed};
 use super::lock;
 use local::Machine;
-use sdk::ports::Shell;
+use sdk::ports::{Clock, Shell};
 use std::sync::{Arc, Mutex};
 use sys::ansi::strip;
 use ui::board::{Background, Job};
+use ui::live::Fed;
 
 const LOG_LINES: usize = 400;
 
@@ -13,8 +15,10 @@ pub type Told = Arc<Mutex<Vec<(String, String)>>>;
 
 pub struct Work {
     pub machine: Arc<Machine>,
+    pub home: String,
     pub halted: Halted,
     pub told: Told,
+    pub followed: Followed,
 }
 
 fn tail(text: &str, count: usize) -> String {
@@ -34,7 +38,15 @@ impl Background for Work {
                 id: job.id,
             }
         };
-        self.machine.shell.jobs().into_iter().map(shown).collect()
+        let jobs = self.machine.shell.jobs().into_iter();
+        let unfollowed = jobs.filter(|job| !self.followed.follows(&job.id));
+        unfollowed.map(shown).collect()
+    }
+
+    fn fed(&self) -> Vec<Fed> {
+        let jobs = self.machine.shell.jobs();
+        let feed = feed(&self.machine.files, &self.home);
+        self.followed.fed(&feed, &jobs)
     }
 
     fn log(&self, id: &str) -> String {
@@ -49,6 +61,10 @@ impl Background for Work {
     }
 
     fn stop_agent(&self, id: &str) {
+        if let Some(job) = self.followed.job_of(id) {
+            let _ = self.machine.shell.stop(&job);
+            return;
+        }
         let mut halted = lock(&self.halted);
         if !halted.iter().any(|each| each == id) {
             halted.push(id.to_string());
@@ -56,7 +72,13 @@ impl Background for Work {
     }
 
     fn tell_agent(&self, id: &str, text: &str) {
-        lock(&self.told).push((id.to_string(), text.to_string()));
+        match self.followed.task_of(id) {
+            Some(task) => {
+                let feed = feed(&self.machine.files, &self.home);
+                let _ = feed.tell(&task, text, self.machine.clock.now_ms());
+            }
+            None => lock(&self.told).push((id.to_string(), text.to_string())),
+        }
     }
 }
 
@@ -67,8 +89,10 @@ mod tests {
     fn work() -> Work {
         Work {
             machine: Arc::new(Machine::new(Vec::new())),
+            home: "/nowhere".to_string(),
             halted: Halted::default(),
             told: Told::default(),
+            followed: Followed::default(),
         }
     }
 

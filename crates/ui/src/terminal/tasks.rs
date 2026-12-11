@@ -56,6 +56,9 @@ impl<W: Write> Terminal<W> {
         }
         self.tracker.polled = Some(Instant::now());
         self.tracker.jobs = background.jobs();
+        for fed in background.fed() {
+            self.live.follow(&fed);
+        }
         let open = self.tracker.board.as_ref().and_then(|b| b.open.as_ref());
         self.tracker.log = open.map_or_else(String::new, |id| background.log(id));
     }
@@ -158,7 +161,9 @@ impl<W: Write> Terminal<W> {
             let jobs = self.tracker.jobs.iter();
             jobs.filter(|job| job.running && job.agent == agent).count()
         };
-        let (shells, agents) = (running(false), running(true));
+        let runs = self.live.runs().iter();
+        let detached = runs.filter(|run| run.running() && run.detached).count();
+        let (shells, agents) = (running(false), running(true) + detached);
         Some(match (shells, agents) {
             (0, 0) => return None,
             (_, 0) => theme::plural(shells, "shell"),

@@ -926,6 +926,49 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
 }
 
 #[test]
+fn a_background_agent_feeds_its_conversation_and_hears_the_person_through_files() {
+    let world = World::default();
+    let host = world.host();
+    let parent = ready(&host);
+    let mut child = ready(&host);
+    let task = format!(
+        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look around","prompt":"look","mode":1}}"#,
+        parent.id()
+    );
+    world
+        .disk
+        .write("/home/agents/tasks/scout-4-x.json", &task)
+        .unwrap();
+    let feed = crate::Feed {
+        files: &world.disk,
+        home: "/home",
+    };
+    feed.tell("scout-4-x", "check src too", 1).unwrap();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"src too\"}\n{\"done\":true}\n"]);
+    child.detached("scout-4-x").unwrap();
+    let fed = feed.read("scout-4-x");
+    let text = |said: &str| crate::Fed::Text {
+        id: "scout-4".to_string(),
+        text: said.to_string(),
+    };
+    assert!(
+        matches!(&fed[0], crate::Fed::Start { id, label, prompt, .. }
+        if id == "scout-4" && label == "Look around" && prompt == "look")
+    );
+    assert!(fed.contains(&text("all clear")) && fed.contains(&text("src too")));
+    assert!(matches!(
+        fed.last(),
+        Some(crate::Fed::Done { ok: true, .. })
+    ));
+    assert!(feed.heard("scout-4-x").is_empty());
+}
+
+#[test]
 fn an_agent_with_a_tier_runs_on_the_model_its_provider_lists_for_it() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
