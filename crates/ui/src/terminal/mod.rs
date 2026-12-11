@@ -44,6 +44,7 @@ mod tasks;
 use tasks::Tracker;
 mod transcript;
 mod turn;
+mod vertical;
 
 const REMEMBERED_DIFFS: usize = 16;
 
