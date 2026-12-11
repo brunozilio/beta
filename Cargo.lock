@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "browser"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "encoding",
  "httpd",
@@ -16,7 +16,7 @@ dependencies = [
 
 [[package]]
 name = "builtin"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "encoding",
  "json",
@@ -30,7 +30,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "browser",
  "builtin",
@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "builtin",
  "encoding",
@@ -61,11 +61,11 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.36.5"
+version = "0.37.0"
 
 [[package]]
 name = "harness"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "json",
  "runtime",
@@ -76,15 +76,15 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.36.5"
+version = "0.37.0"
 
 [[package]]
 name = "json"
-version = "0.36.5"
+version = "0.37.0"
 
 [[package]]
 name = "local"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "sdk",
  "sys",
@@ -92,11 +92,11 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.36.5"
+version = "0.37.0"
 
 [[package]]
 name = "remote"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "httpd",
  "json",
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "runtime"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "json",
  "sdk",
@@ -116,18 +116,18 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "sys"
-version = "0.36.5"
+version = "0.37.0"
 
 [[package]]
 name = "testkit"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "json",
  "sdk",
@@ -135,14 +135,14 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "ui"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "encoding",
  "json",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "ws"
-version = "0.36.5"
+version = "0.37.0"
 dependencies = [
  "encoding",
 ]
