@@ -2,7 +2,6 @@ mod addressed;
 pub(crate) mod browser;
 pub(crate) mod config;
 pub mod connectors;
-mod exceptions;
 pub mod fleet;
 pub(crate) mod lsp;
 pub(crate) mod models;
