@@ -63,7 +63,7 @@ impl<W: Write> Terminal<W> {
         let short = format!(
             "{} {}",
             self.theme.thought(&title),
-            self.theme.dim(theme::EXPAND_HINT)
+            self.theme.dim(theme::expand_hint())
         );
         if self.scroll > 0 {
             self.scroll = (self.scroll + 1).saturating_sub(full.len());

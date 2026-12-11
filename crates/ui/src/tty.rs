@@ -161,7 +161,7 @@ fn window_of(fd: c_int) -> Option<(usize, usize)> {
 fn read_settings(fd: c_int) -> Result<Termios, String> {
     let mut settings = sys::blank();
     if unsafe { tcgetattr(fd, &mut settings) } != 0 {
-        return Err(format!(
+        return Err(::sys::tr!(
             "cannot read terminal settings: run {} in an interactive terminal",
             ::sys::brand::name()
         ));
@@ -171,7 +171,7 @@ fn read_settings(fd: c_int) -> Result<Termios, String> {
 
 fn write_settings(fd: c_int, settings: &Termios) -> Result<(), String> {
     if unsafe { tcsetattr(fd, TCSANOW, settings) } != 0 {
-        return Err("cannot switch the terminal to raw mode".into());
+        return Err(::sys::tr!("cannot switch the terminal to raw mode").into());
     }
     Ok(())
 }

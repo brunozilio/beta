@@ -1,10 +1,8 @@
-use super::draw::{FIELD_FOOTER, MULTI_FOOTER, TYPE_FOOTER};
+use super::draw::Typing;
 use super::form::Form;
 use crate::theme::{self, Theme};
+use sys::tr;
 
-const FORM_PICK: &str = "enter to select · ←→ or tab to switch · esc to cancel";
-const FORM_TYPE: &str = "type your answer · enter to continue · tab to switch · esc to cancel";
-const FORM_MULTI: &str = "space to toggle · enter to continue · ←→ to switch · esc to cancel";
 const ELLIPSES: usize = 2;
 
 impl Form {
@@ -50,14 +48,20 @@ impl Form {
     }
 
     pub(super) fn footer(&self) -> &'static str {
-        let footer = self.current().footer();
+        let current = self.current();
         if self.single() {
-            return footer;
+            return current.footer();
         }
-        match footer {
-            FIELD_FOOTER | TYPE_FOOTER => FORM_TYPE,
-            MULTI_FOOTER => FORM_MULTI,
-            _ => FORM_PICK,
+        match current.typing() {
+            Typing::Field | Typing::Type => {
+                tr!("type your answer · enter to continue · tab to switch · esc to cancel")
+            }
+            Typing::Multi => {
+                tr!("space to toggle · enter to continue · ←→ to switch · esc to cancel")
+            }
+            Typing::Pick | Typing::Search => {
+                tr!("enter to select · ←→ or tab to switch · esc to cancel")
+            }
         }
     }
 }

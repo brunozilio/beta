@@ -1,16 +1,9 @@
 use super::{Board, Job, Pick};
 use crate::live::{Live, Run};
 use crate::theme::{self, POINTER, Theme};
+use sys::tr;
 
-const TITLE: &str = "Background";
-const SHELLS: &str = "Shells";
-const AGENTS: &str = "Background agents";
-const EARLIER: &str = "Earlier in this session";
 const DOT: &str = "●";
-const LIST_KEYS: &str = "↑/↓ to navigate · x to stop · enter to view · esc to close";
-const RUNNING_KEYS: &str = "↑/↓ to scroll · x to stop · esc to go back";
-const ENDED_KEYS: &str = "↑/↓ to scroll · esc to go back";
-const NO_OUTPUT: &str = "(no output yet)";
 const CHROME: usize = 6;
 const MARGIN: usize = 2;
 
@@ -97,17 +90,20 @@ impl Board {
             .count();
         if earlier == 0 {
             rows.push((String::new(), None));
-            rows.push((format!("  {EARLIER} (0)"), None));
+            rows.push((format!("  {} (0)", earlier_title()), None));
         }
         let selected = rows
             .iter()
             .position(|(_, at)| *at == Some(self.selected))
             .unwrap_or(0);
         let window = theme::window_around(rows.len(), selected, view.room());
-        let count = theme::plural(view.running(), "background task");
+        let count = match view.running() {
+            1 => tr!("1 background task").to_string(),
+            running => tr!("{} background tasks", running),
+        };
         let mut lines = vec![
             view.rule(),
-            theme.bold(TITLE),
+            theme.bold(tr!("Background")),
             theme.dim(&count),
             String::new(),
         ];
@@ -116,7 +112,12 @@ impl Board {
             lines.push(line.clone());
             map.push(*at);
         }
-        lines.extend([String::new(), view.keys(LIST_KEYS)]);
+        lines.extend([
+            String::new(),
+            view.keys(tr!(
+                "↑/↓ to navigate · x to stop · enter to view · esc to close"
+            )),
+        ]);
         map.extend([None, None]);
         (lines, map)
     }
@@ -134,9 +135,9 @@ impl Board {
         ];
         lines.extend(body[end.saturating_sub(room)..end].iter().cloned());
         let keys = if job.running {
-            RUNNING_KEYS
+            tr!("↑/↓ to scroll · x to stop · esc to go back")
         } else {
-            ENDED_KEYS
+            tr!("↑/↓ to scroll · esc to go back")
         };
         lines.extend([String::new(), view.keys(keys)]);
         lines
@@ -153,14 +154,14 @@ fn section(view: &View, pick: &Pick) -> Option<Section> {
 
 fn heading(view: &View, group: Section, items: &[Pick]) -> String {
     let title = match group {
-        Section::Shells => SHELLS.to_string(),
-        Section::Agents => AGENTS.to_string(),
+        Section::Shells => tr!("Shells").to_string(),
+        Section::Agents => tr!("Background agents").to_string(),
         Section::Earlier => {
             let count = items
                 .iter()
                 .filter(|pick| section(view, pick) == Some(Section::Earlier))
                 .count();
-            return format!("  {EARLIER} ({count})");
+            return format!("  {} ({count})", earlier_title());
         }
     };
     format!("  {}", view.theme.bold(&title))
@@ -208,14 +209,18 @@ fn row(view: &View, found: &Found, selected: bool) -> String {
 
 fn status(run: &Run) -> String {
     run.ended.map_or_else(
-        || "running".to_string(),
+        || tr!("running").to_string(),
         |(end, _)| end.word().to_lowercase(),
     )
 }
 
+fn earlier_title() -> &'static str {
+    tr!("Earlier in this session")
+}
+
 fn log(view: &View) -> Vec<String> {
     if view.log.trim().is_empty() {
-        return vec![view.theme.dim(NO_OUTPUT)];
+        return vec![view.theme.dim(tr!("(no output yet)"))];
     }
     view.log
         .trim_end()
@@ -280,7 +285,10 @@ mod tests {
         assert_eq!(text[10], "  Earlier in this session (2)");
         assert!(text[11].starts_with("  ● make test") && text[11].ends_with("stopped"));
         assert!(text[12].starts_with("  ● Look") && text[12].ends_with("done"));
-        assert_eq!(text[14], LIST_KEYS);
+        assert_eq!(
+            text[14],
+            "↑/↓ to navigate · x to stop · enter to view · esc to close"
+        );
         assert_eq!(rows[5], Some(0));
         assert_eq!(rows[12], Some(3));
         assert_eq!(rows.len(), lines.len());
@@ -318,7 +326,10 @@ mod tests {
         assert_eq!(lines[1], "npm start");
         assert_eq!(lines[2], "bg_1 · running");
         assert_eq!(lines[lines.len() - 3], "line 20");
-        assert_eq!(lines[lines.len() - 1], RUNNING_KEYS);
+        assert_eq!(
+            lines[lines.len() - 1],
+            "↑/↓ to scroll · x to stop · esc to go back"
+        );
         assert_eq!(board.most(&shown), 14);
         board.scroll = 14;
         let (lines, _) = board.lines(&shown, &picks);
