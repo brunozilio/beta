@@ -1,18 +1,19 @@
-use super::{CARET, Dialog, OTHER, shortcuts};
+use super::{CARET, Dialog, other, shortcuts};
 use crate::theme::{self, POINTER, Theme, Tone};
+use sys::tr;
 
 pub(super) const DIALOG_ROWS: usize = 10;
 const PREVIEW_ROWS: usize = 8;
-const PICK_FOOTER: &str = "enter to select · ↑↓ · 1-9 or letter · esc to cancel";
-const SEARCH_FOOTER: &str = "type to search · enter · ↑↓ · esc to cancel";
-pub(super) const MULTI_FOOTER: &str =
-    "space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel";
-pub(super) const TYPE_FOOTER: &str = "type your answer · enter to submit · ↑↓ · esc to cancel";
-pub(super) const FIELD_FOOTER: &str =
-    "type your answer · ←→ to move · enter to submit · esc to cancel";
-const PANEL_FOOTER: &str = "esc to close";
-const TABS_FOOTER: &str = "←→ or tab to switch";
 const PANEL_CHROME: usize = 3;
+
+#[derive(Clone, Copy)]
+pub(super) enum Typing {
+    Search,
+    Field,
+    Type,
+    Multi,
+    Pick,
+}
 
 pub(super) fn body_rows(line: &str, room: usize) -> Vec<String> {
     match line.contains('\x1b') {
@@ -73,7 +74,7 @@ impl Dialog {
             .collect();
         inner.extend(self.body.iter().flat_map(|line| body_rows(line, room)));
         if let Some(query) = &self.search {
-            inner.push(format!("{} {query}{CARET}", theme.dim("Search:")));
+            inner.push(format!("{} {query}{CARET}", theme.dim(tr!("Search:"))));
         }
         inner.push(String::new());
         inner.extend(self.rows(theme, columns));
@@ -81,17 +82,29 @@ impl Dialog {
         inner
     }
 
-    pub(super) fn footer(&self) -> &'static str {
+    pub(super) fn typing(&self) -> Typing {
         if self.search.is_some() {
-            SEARCH_FOOTER
+            Typing::Search
         } else if self.field() {
-            FIELD_FOOTER
+            Typing::Field
         } else if self.on_other() {
-            TYPE_FOOTER
+            Typing::Type
         } else if self.marked.is_some() {
-            MULTI_FOOTER
+            Typing::Multi
         } else {
-            PICK_FOOTER
+            Typing::Pick
+        }
+    }
+
+    pub(super) fn footer(&self) -> &'static str {
+        match self.typing() {
+            Typing::Search => tr!("type to search · enter · ↑↓ · esc to cancel"),
+            Typing::Field => {
+                tr!("type your answer · ←→ to move · enter to submit · esc to cancel")
+            }
+            Typing::Type => tr!("type your answer · enter to submit · ↑↓ · esc to cancel"),
+            Typing::Multi => tr!("space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel"),
+            Typing::Pick => tr!("enter to select · ↑↓ · 1-9 or letter · esc to cancel"),
         }
     }
 
@@ -105,13 +118,14 @@ impl Dialog {
         let mut lines = theme::frame(theme, &inner, columns.saturating_sub(1), Tone::Accent);
         let footer = if self.body.len() > height {
             let last = (top + height).min(self.body.len());
-            format!(
-                "{}–{last} of {} · ↑↓ to scroll · {PANEL_FOOTER}",
+            tr!(
+                "{}–{} of {} · ↑↓ to scroll · esc to close",
                 top + 1,
+                last,
                 self.body.len()
             )
         } else {
-            PANEL_FOOTER.to_string()
+            tr!("esc to close").to_string()
         };
         let footer = theme::clip(&footer, columns.saturating_sub(4));
         lines.push(theme.dim(&format!("  {footer}")));
@@ -137,14 +151,14 @@ impl Dialog {
         vec![format!(
             "{}  {}",
             names.join(" "),
-            theme.dim(&format!("({TABS_FOOTER})"))
+            theme.dim(&format!("({})", tr!("←→ or tab to switch")))
         )]
     }
 
     fn rows(&self, theme: &Theme, columns: usize) -> Vec<String> {
         let visible = self.visible();
         if visible.is_empty() {
-            return vec![theme.dim("  No matches")];
+            return vec![theme.dim(&format!("  {}", tr!("No matches")))];
         }
         let keys = if self.search.is_some() {
             vec![None; self.choices.len()]
@@ -201,18 +215,18 @@ impl Dialog {
     }
 
     fn label(&self, index: usize, selected: bool, room: usize) -> String {
-        let other = format!("{OTHER}: ");
+        let prefix = format!("{}: ", other());
         match self.typed.as_deref() {
             Some("") if index + 1 == self.choices.len() && !selected => {
-                format!("{OTHER} (type your answer)")
+                tr!("{} (type your answer)", other())
             }
             Some(typed) if self.secret => self.shown(&"•".repeat(typed.chars().count()), room),
             Some(typed) if self.field() => self.shown(typed, room),
             Some(typed) if index + 1 == self.choices.len() && selected => {
-                let room = room.saturating_sub(other.chars().count());
-                format!("{other}{}", self.shown(typed, room))
+                let room = room.saturating_sub(prefix.chars().count());
+                format!("{prefix}{}", self.shown(typed, room))
             }
-            Some(typed) if index + 1 == self.choices.len() => format!("{other}{typed}"),
+            Some(typed) if index + 1 == self.choices.len() => format!("{prefix}{typed}"),
             _ => self.choices[index].clone(),
         }
     }

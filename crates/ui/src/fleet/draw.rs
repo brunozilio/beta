@@ -1,10 +1,9 @@
 use super::{Fleet, Group, Mark, Row};
 use crate::terminal::{BOTTOM_ROWS, FRAMES, composer};
 use crate::theme::{POINTER, STAR, Theme, clip, pad, width, window_around};
+use sys::tr;
 
 const ENDED: &str = "·";
-const NEW_TASK: &str = "describe a task for a new session";
-const NOTHING: &str = "No sessions yet: describe a task below to start one";
 const INDENT: &str = "  ";
 const LEAD: usize = 4;
 const AGE: usize = 4;
@@ -25,23 +24,25 @@ pub type Frame = (Vec<String>, Option<(usize, usize)>);
 
 fn heading(group: Group) -> &'static str {
     match group {
-        Group::NeedsInput => "Needs input",
-        Group::Working => "Working",
-        Group::Completed => "Completed",
+        Group::NeedsInput => tr!("Needs input"),
+        Group::Working => tr!("Working"),
+        Group::Completed => tr!("Completed"),
     }
 }
 
 fn keys(row: Option<&Row>) -> &'static str {
     match row {
-        None => "type a task and press enter · esc to return",
-        Some(row) if row.current => "enter to return · ↑↓ to choose · type to start a new session",
+        None => tr!("type a task and press enter · esc to return"),
+        Some(row) if row.current => {
+            tr!("enter to return · ↑↓ to choose · type to start a new session")
+        }
         Some(row) if !row.live => {
-            "enter to resume · space to reply · ctrl+x to remove · esc to return"
+            tr!("enter to resume · space to reply · ctrl+x to remove · esc to return")
         }
         Some(row) if row.stoppable => {
-            "enter to open · space to reply · ctrl+x to stop · esc to return"
+            tr!("enter to open · space to reply · ctrl+x to stop · esc to return")
         }
-        Some(_) => "enter to open · space to reply · esc to return",
+        Some(_) => tr!("enter to open · space to reply · esc to return"),
     }
 }
 
@@ -120,8 +121,10 @@ impl Fleet {
     fn footer(&self, rows: &[Row]) -> String {
         let chosen = rows.get(self.at(rows));
         let keys = match &self.reply {
-            Some(_) => "enter to send the reply · esc to cancel",
-            None if !self.line.text.is_empty() => "enter to start a new session · esc to clear",
+            Some(_) => tr!("enter to send the reply · esc to cancel"),
+            None if !self.line.text.is_empty() => {
+                tr!("enter to start a new session · esc to clear")
+            }
             None => keys(chosen),
         };
         self.flash.clone().unwrap_or_else(|| keys.to_string())
@@ -129,7 +132,11 @@ impl Fleet {
 
     fn list(&self, view: &View, rows: &[Row], room: usize) -> Vec<String> {
         if rows.is_empty() {
-            return vec![format!("{INDENT}{}", view.theme.dim(NOTHING))];
+            return vec![format!(
+                "{INDENT}{}",
+                view.theme
+                    .dim(tr!("No sessions yet: describe a task below to start one"))
+            )];
         }
         let titled = view.title_width(rows);
         let at = self.at(rows);
@@ -158,9 +165,10 @@ impl Fleet {
         let placeholder = if self.line.text.is_empty() {
             let replying = self.reply.as_ref().and_then(|id| {
                 let row = rows.iter().find(|row| &row.id == id)?;
-                Some(format!("reply to {}", row.title))
+                Some(tr!("reply to {}", row.title))
             });
-            let hint = replying.unwrap_or_else(|| NEW_TASK.to_string());
+            let hint =
+                replying.unwrap_or_else(|| tr!("describe a task for a new session").to_string());
             let room = view.inner().saturating_sub(9);
             theme.dim(&format!(" {}", clip(&hint, room)))
         } else {

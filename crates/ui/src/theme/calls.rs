@@ -1,8 +1,8 @@
-use super::plural;
 use super::text::clip;
 use super::wrap::wrap;
-use super::{BRANCH, BRANCH_INDENT, BULLET, EXPAND_HINT, Theme};
+use super::{BRANCH, BRANCH_INDENT, BULLET, Theme, counted, expand_hint, line_count};
 use json::Value;
+use sys::tr;
 
 const ERROR_MARK: usize = 2;
 const PREVIEW_LINES: usize = 3;
@@ -79,7 +79,7 @@ fn field_rows(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
         .map(|row| format!("{FIELD_INDENT}{row}"))
         .collect();
     if hidden > 0 {
-        let more = format!("{FIELD_INDENT}… +{}", plural(hidden, "line"));
+        let more = format!("{FIELD_INDENT}… +{}", line_count(hidden));
         out.push(theme.dim(&more));
     }
     out
@@ -110,7 +110,7 @@ fn more(theme: &Theme, hidden: usize) -> Vec<String> {
     if hidden == 0 {
         Vec::new()
     } else {
-        let more = format!("… +{} {EXPAND_HINT}", plural(hidden, "line"));
+        let more = format!("… +{} {}", line_count(hidden), expand_hint());
         vec![theme.dim(&more)]
     }
 }
@@ -133,10 +133,10 @@ fn diff_preview(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
         .collect();
     let added = body.iter().filter(|line| line.starts_with('+')).count();
     let removed = body.iter().filter(|line| line.starts_with('-')).count();
-    let mut out = vec![format!(
+    let mut out = vec![tr!(
         "Updated with {} and {}",
-        plural(added, "addition"),
-        plural(removed, "removal")
+        counted(added, tr!("1 addition"), tr!("{} additions")),
+        counted(removed, tr!("1 removal"), tr!("{} removals"))
     )];
     out.extend(
         body.iter()
