@@ -1,6 +1,9 @@
 use super::held;
+use crate::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail, worktrees};
+use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const LIST: &str = ".frozen";
 const WORK: [&str; 5] = [
@@ -11,9 +14,22 @@ const WORK: [&str; 5] = [
     "write_file",
 ];
 
-#[derive(Default)]
+const RULE: &str = "Worktrees: the worktree guardrail is on, so the main checkout of each repository here ({checkouts}) is never changed. There no file is edited or written and bash runs only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote command; anything else is refused, builds and tests included. Before the first change, open the task's worktree with bash in the repository: `git fetch`, then `git worktree add {worktrees}/<task id> -b <task id> origin/<integration branch>`. Then edit only inside {worktrees}/<task id>, and run every other command with `folder` set to it. Reading the main checkout needs no worktree, and the paths a repository lists under {key} in its {folder}/settings.json may be edited in place. Only the person can turn the guardrail off, in /config.";
+
 pub struct Worktree {
     task: Mutex<Option<String>>,
+    checkouts: Vec<String>,
+    on: AtomicBool,
+}
+
+impl Worktree {
+    pub fn new(checkouts: Vec<String>) -> Worktree {
+        Worktree {
+            task: Mutex::new(None),
+            checkouts,
+            on: AtomicBool::new(true),
+        }
+    }
 }
 
 fn named(text: &str) -> Option<String> {
@@ -36,6 +52,21 @@ impl Reminder for Worktree {
 
     fn begin(&self) {
         *held(&self.task) = None;
+    }
+
+    fn configure(&self, config: &Value) {
+        let on = worktree_guardrail(config.get(WORKTREE_GUARDRAIL));
+        self.on.store(on, Ordering::SeqCst);
+    }
+
+    fn system(&self, _ctx: &ToolCtx, _main: bool) -> Option<String> {
+        let on = self.on.load(Ordering::SeqCst) && !self.checkouts.is_empty();
+        on.then(|| {
+            sys::brand::fill(RULE)
+                .replace("{checkouts}", &self.checkouts.join(", "))
+                .replace("{worktrees}", &worktrees())
+                .replace("{key}", "worktree_exceptions")
+        })
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
@@ -68,9 +99,30 @@ mod tests {
     use sdk::Reminder;
 
     #[test]
+    fn the_rule_is_in_the_system_prompt_while_the_guardrail_holds_a_checkout() {
+        let bed = Bed::default();
+        let reminder = Worktree::new(vec!["/work/api".to_string(), "/work/web".to_string()]);
+        let rule = reminder.system(&bed.ctx(), false).unwrap();
+        assert!(rule.contains("(/work/api, /work/web) is never changed"));
+        assert!(rule.contains(&sys::brand::fill(
+            "git worktree add {folder}/worktrees/<task id> -b <task id>"
+        )));
+        assert!(rule.contains("`folder` set to it"));
+        assert!(rule.contains(&sys::brand::fill(
+            "worktree_exceptions in its {folder}/settings.json"
+        )));
+        assert!(!rule.contains('{'));
+        reminder.configure(&json::parse(r#"{"worktree_guardrail":false}"#).unwrap());
+        assert_eq!(reminder.system(&bed.ctx(), true), None);
+        reminder.configure(&json::Value::Null);
+        assert!(reminder.system(&bed.ctx(), true).is_some());
+        assert_eq!(Worktree::new(Vec::new()).system(&bed.ctx(), true), None);
+    }
+
+    #[test]
     fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
         let bed = Bed::default();
-        let reminder = Worktree::default();
+        let reminder = Worktree::new(Vec::new());
         reminder.message(&bed.ctx(), true);
         assert_eq!(reminder.task(), None);
         let created = &sys::brand::fill(
