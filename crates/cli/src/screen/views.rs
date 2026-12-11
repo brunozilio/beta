@@ -159,6 +159,10 @@ impl<W: Write + Send + 'static> Screen<W> {
         lock(&self.view(who)).set_line(text);
     }
 
+    pub fn offer_command(&self, who: Option<u64>, request: &str, command: Option<&str>) {
+        lock(&self.view(who)).offer(request, command);
+    }
+
     pub(super) fn queue_shown(&self, queued: Vec<String>) -> Result<(), String> {
         let change = |term: &mut Terminal<W>| term.set_queued(queued.clone());
         self.everywhere(&change, |settings| settings.queued = queued.clone())

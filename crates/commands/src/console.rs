@@ -136,6 +136,11 @@ pub trait Console {
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String>;
 
+    fn quietly(&self, work: &mut dyn FnMut()) -> Result<(), String> {
+        work();
+        Ok(())
+    }
+
     fn suggest(&self, next: &str) -> Result<(), String>;
 
     fn code(

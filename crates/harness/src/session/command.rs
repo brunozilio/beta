@@ -52,11 +52,7 @@ impl Session<'_> {
         };
         let reply = self.with_engine(quick).map_err(|refusal| refusal.message)?;
         let reply = reply.map_err(|refusal| refusal.message)?;
-        let command = command_of(&reply);
-        if command.is_some() {
-            self.commanded.clone_from(&command);
-        }
-        Ok(command)
+        Ok(command_of(&reply))
     }
 }
 

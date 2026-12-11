@@ -105,6 +105,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 }
                 Event::Rewind => self.rewind(who)?,
                 Event::Ask(request) => self.ask(who, &request)?,
+                Event::Draft(request) => self.draft(who, &request),
                 Event::Sessions => self.sessions(who)?,
                 Event::Eof | Event::Interrupt if who.is_none() => return Ok(None),
                 Event::CycleMode(mode) => self.screen.moved(mode)?,
@@ -201,6 +202,11 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 .brief(tr!("No command for that; say it another way")),
             Err(problem) => commands::failed(&self.app, tr!("Error"), &problem),
         }
+    }
+
+    fn draft(&mut self, who: Option<u64>, request: &str) {
+        let command = self.app.draft_command(request).ok().flatten();
+        self.screen.offer_command(who, request, command.as_deref());
     }
 
     fn rewind(&mut self, who: Option<u64>) -> Result<(), String> {

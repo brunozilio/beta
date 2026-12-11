@@ -37,6 +37,7 @@ mod running;
 mod scanner;
 mod selection;
 mod setup;
+mod shell_mode;
 pub use setup::Out;
 mod status;
 mod tasks;
@@ -116,6 +117,7 @@ pub(crate) const BOTTOM_ROWS: usize = 1;
 pub enum Event {
     Line(String),
     Ask(String),
+    Draft(String),
     CycleMode(usize),
     Rewind,
     Sessions,
@@ -179,6 +181,7 @@ pub struct Terminal<W: Write> {
     hint: String,
     model: String,
     suggestion: String,
+    drafts: shell_mode::Drafts,
     transcript: Vec<String>,
     live: Live,
     scroll: usize,

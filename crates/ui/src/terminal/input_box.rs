@@ -11,8 +11,6 @@ use crate::theme::{Theme, Tone};
 use std::io::Write;
 use sys::tr;
 
-const GHOST_MARGIN: usize = 7;
-
 impl<W: Write> Terminal<W> {
     pub(super) fn input_box(&self) -> Vec<String> {
         self.input().0
@@ -58,42 +56,6 @@ impl<W: Write> Terminal<W> {
             .is_none()
             .then(|| shell_command(&self.line))
             .flatten()
-    }
-
-    pub(super) fn ghost(&self) -> Option<String> {
-        let typed = self.line.text.as_str();
-        if typed.is_empty() {
-            return (!self.suggestion.is_empty()).then(|| self.suggestion.clone());
-        }
-        let at_end = self.line.cursor == typed.len() && !typed.contains('\n');
-        self.shell().filter(|_| at_end)?;
-        let offered = Some(self.suggestion.as_str())
-            .filter(|offered| offered.len() > typed.len() && offered.starts_with(typed));
-        let found = offered.or_else(|| self.history.completing(typed))?;
-        found.get(typed.len()..).map(str::to_string)
-    }
-
-    pub(super) fn take_ghost(&mut self) {
-        let Some(rest) = self.ghost() else {
-            return;
-        };
-        self.line = Line::of(&format!("{}{rest}", self.line.text));
-        if self.line.text == self.suggestion {
-            self.suggestion.clear();
-        }
-    }
-
-    fn inline_ghost(&self, columns: usize) -> String {
-        let (Some(rest), Some(command)) = (self.ghost(), self.shell()) else {
-            return String::new();
-        };
-        let room = columns
-            .saturating_sub(GHOST_MARGIN)
-            .saturating_sub(theme::width(&command.text));
-        if room <= 1 {
-            return String::new();
-        }
-        self.theme.dim(&theme::clip(&rest, room))
     }
 
     pub(super) fn edge(&self) -> Tone {

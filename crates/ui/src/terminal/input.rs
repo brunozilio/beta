@@ -76,7 +76,7 @@ impl<W: Write> Terminal<W> {
                     if self.drawn.elapsed() >= self.pace() {
                         self.refresh()?;
                     }
-                    return Ok(Event::Tick);
+                    return Ok(self.drafted().unwrap_or(Event::Tick));
                 }
                 _ => return Ok(Event::Eof),
             }

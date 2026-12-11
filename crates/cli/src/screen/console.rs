@@ -4,8 +4,6 @@ use commands::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zo
 use sdk::ports::Callback;
 use std::io::Write;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
 use std::time::Duration;
 use sys::tr;
 use ui::editor::MenuEntry;
@@ -209,22 +207,13 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String> {
         self.play(Op::BeginTurn)?;
-        let main = lock(&self.ui).interactive();
-        self.cancel(false);
-        let done = AtomicBool::new(false);
-        let pumped = if main || self.remote.linked() {
-            thread::scope(|scope| {
-                let pumping = scope.spawn(|| self.pump(&done, main));
-                work();
-                done.store(true, Ordering::SeqCst);
-                pumping.join().unwrap_or(Ok(()))
-            })
-        } else {
-            work();
-            Ok(())
-        };
+        let pumped = self.pumped(work);
         self.play(Op::EndTurn)?;
         pumped
+    }
+
+    fn quietly(&self, work: &mut dyn FnMut()) -> Result<(), String> {
+        self.pumped(work)
     }
 
     fn edit(&self, path: &str) -> Result<String, String> {

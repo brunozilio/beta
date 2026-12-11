@@ -2,6 +2,7 @@ use super::*;
 use crate::board::Job;
 use crate::clipboard;
 use crate::theme::{self, Level, TodoStatus};
+use std::time::Instant;
 
 fn menu() -> Vec<MenuEntry> {
     ["help", "hello", "exit"]
@@ -1506,6 +1507,72 @@ fn tab_completes_from_the_history_before_asking_and_asks_nothing_when_empty() {
     assert_eq!(term.on_key(Key::Tab), None);
     term.line = Line::of("hello");
     assert_eq!(term.on_key(Key::Tab), None);
+}
+
+fn paused(term: &mut Terminal<Vec<u8>>) -> Option<Event> {
+    term.drafted();
+    term.drafts.since = Instant::now() - std::time::Duration::from_secs(1);
+    term.drafted()
+}
+
+#[test]
+fn a_pause_in_the_shell_mode_drafts_the_line_once() {
+    let mut term = quiet();
+    type_text(&mut term, "!ping meu ip");
+    assert_eq!(term.drafted(), None);
+    assert_eq!(term.drafted(), None);
+    assert_eq!(
+        paused(&mut term),
+        Some(Event::Draft("ping meu ip".to_string()))
+    );
+    assert_eq!(paused(&mut term), None);
+    type_text(&mut term, " 3x");
+    assert_eq!(
+        paused(&mut term),
+        Some(Event::Draft("ping meu ip 3x".to_string()))
+    );
+}
+
+#[test]
+fn no_draft_outside_the_shell_mode_for_short_lines_or_when_the_history_completes() {
+    let mut term = quiet();
+    type_text(&mut term, "ping meu ip");
+    assert_eq!(paused(&mut term), None);
+    term.line = Line::of("!ls");
+    assert_eq!(paused(&mut term), None);
+    term.history.add("!git status").unwrap();
+    term.line = Line::of("!git st");
+    assert_eq!(paused(&mut term), None);
+}
+
+#[test]
+fn an_offered_command_shows_beside_the_words_and_tab_takes_it() {
+    let mut term = full(70, 12);
+    type_text(&mut term, "!ping meu ip");
+    term.offer("ping meu ip", Some("ping -c 4 $(curl -s ifconfig.me)"));
+    let row = theme::strip(&box_rows(&term)[1]);
+    assert!(
+        row.contains("ping meu ip  → ping -c 4 $(curl -s ifconfig.me)"),
+        "{row}"
+    );
+    assert_eq!(term.on_key(Key::Tab), None);
+    assert_eq!(term.line.text, "!ping -c 4 $(curl -s ifconfig.me)");
+}
+
+#[test]
+fn an_offer_for_words_since_changed_is_hidden_and_the_new_words_are_drafted() {
+    let mut term = quiet();
+    type_text(&mut term, "!ping meu ip");
+    assert!(paused(&mut term).is_some());
+    type_text(&mut term, " agora");
+    term.offer("ping meu ip", Some("ping 1.2.3.4"));
+    assert_eq!(term.offered(), None);
+    assert_eq!(
+        paused(&mut term),
+        Some(Event::Draft("ping meu ip agora".to_string()))
+    );
+    term.offer("ping meu ip agora", Some("ping meu ip agora"));
+    assert_eq!(term.offered(), None);
 }
 
 #[test]

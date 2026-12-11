@@ -73,17 +73,20 @@ fn with_suggestions_on_a_bang_asks_the_small_model_for_the_next_command() {
 }
 
 #[test]
-fn a_request_in_words_asks_the_small_model_and_the_next_one_carries_the_command() {
+fn a_request_in_words_asks_the_small_model_with_the_last_command_ran() {
     let world = World::default();
     let results = with_app(&world, 0, true, |app| {
         app.interactive = true;
         let first = app.command_for("pegar o meu ip externo");
+        handle(app, "!curl ifconfig.me")?;
         let second = app.command_for("sem formatação");
-        (first, second)
+        let quiet = app.draft_command("ping meu ip");
+        Ok::<_, String>((first, second, quiet))
     });
-    let first = results.0.unwrap().unwrap_or_default();
-    assert!(!first.is_empty());
-    assert!(results.1.unwrap().is_some());
+    let (first, second, quiet) = results.unwrap();
+    assert!(first.unwrap().is_some());
+    assert!(second.unwrap().is_some());
+    assert_eq!(quiet, Ok(None));
     let commander = builtin::prompts::standard().commander;
     let tape = world.tape.lock().unwrap();
     let asked: Vec<String> = tape
@@ -95,7 +98,7 @@ fn a_request_in_words_asks_the_small_model_and_the_next_one_carries_the_command(
     assert!(asked[0].contains("<request>pegar o meu ip externo</request>"));
     assert!(!asked[0].contains("<previous>"));
     assert!(
-        asked[1].contains(&format!("<previous>{first}</previous>")),
+        asked[1].contains("<previous>curl ifconfig.me</previous>"),
         "{asked:?}"
     );
     assert!(asked[1].contains("<platform>macos aarch64</platform>"));

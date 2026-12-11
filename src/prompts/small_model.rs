@@ -28,7 +28,7 @@ Format: two to twelve words, in the person's language and style, or one command 
 
 pub const COMMANDER: &str = "Turn the person's request into one shell command they can run themselves in the project root. The request is inside <request> tags and may be in any language; the platform is inside <platform> tags.
 
-When <previous> holds a command, the request usually changes it (another output format, a filter, another target): apply the change to that command and keep the rest. When the request clearly asks for something new, ignore the previous command.
+The request is often typed half in words and half as a command (\"ping my ip\", \"git log only mine\"): keep what is already a command and turn the words into its arguments. When <previous> holds the last command the person ran, the request may change it (another output format, a filter, another target): apply the change to that command and keep the rest. When the request clearly asks for something new, ignore the previous command. When the request is already a complete command, reply with it unchanged.
 
 Prefer the tools that come with the platform (on macos the BSD versions of the usual commands) and the shortest command that does the whole thing; pipes are fine.
 
