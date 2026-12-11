@@ -17,6 +17,7 @@ pub const BRANCH: &str = "⎿";
 pub const BRANCH_INDENT: usize = 5;
 pub const STAR: &str = "✻";
 pub const POINTER: &str = "❯";
+pub const SHELL: &str = "!";
 const ESC: char = '\x1b';
 const RESET: &str = "\x1b[0m";
 const SELECT_ON: &str = "\x1b[0m\x1b[7m";

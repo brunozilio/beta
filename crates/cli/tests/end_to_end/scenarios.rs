@@ -1,4 +1,4 @@
-use super::{BYPASS, NOTES, World, all_ok, opened, played};
+use super::{BYPASS, NOTES, World, all_ok, handle, opened, played, with_app};
 use cli::app::startup::checkouts;
 use sdk::ports::Files;
 
@@ -27,6 +27,20 @@ fn a_bang_runs_the_command_without_asking_the_model_and_shows_its_output() {
     let shown = world.sink.text();
     assert!(shown.contains("! git status\nnothing to commit\n(exit 1)"));
     assert!(shown.contains("! true\n(no output)"));
+}
+
+#[test]
+fn on_the_screen_a_bang_shows_only_the_output_since_the_line_is_already_echoed() {
+    let world = World::default();
+    world.disk.output(0, "README.md\n");
+    let result = with_app(&world, 0, true, |app| {
+        app.interactive = true;
+        handle(app, "!ls")
+    });
+    assert_eq!(result, Ok(()));
+    let shown = world.sink.text();
+    assert!(shown.contains("README.md"), "{shown}");
+    assert!(!shown.contains("! ls"), "{shown}");
 }
 
 #[test]
