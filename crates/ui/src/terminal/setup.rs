@@ -1,6 +1,7 @@
 use super::tasks::Tracker;
 use super::{
-    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, PASTE_OFF, REMEMBERED_DIFFS, Stream, Terminal,
+    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, PASTE_OFF, REMEMBERED_DIFFS, Stream, TITLE_RESTORE,
+    Terminal,
 };
 use crate::attach::Attachments;
 use crate::clipboard;
@@ -113,6 +114,7 @@ impl<W: Write> Terminal<W> {
             mirror: false,
             held: false,
             farewell: String::new(),
+            named: String::new(),
         }
     }
 
@@ -220,6 +222,21 @@ impl<W: Write> Terminal<W> {
     pub fn farewell(&mut self, text: String) {
         self.farewell = text;
     }
+
+    pub fn name(&mut self, title: &str) {
+        if !self.interactive || self.mirror {
+            return;
+        }
+        let clean: String = title
+            .chars()
+            .filter(|letter| !letter.is_control())
+            .collect();
+        if clean == self.named {
+            return;
+        }
+        self.outbox.push_str(&format!("\x1b]0;{clean}\x07"));
+        self.named = clean;
+    }
 }
 
 impl<W: Write> Drop for Terminal<W> {
@@ -227,7 +244,7 @@ impl<W: Write> Drop for Terminal<W> {
         if self.keys.is_none() || self.mirror {
             return;
         }
-        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}"));
+        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{TITLE_RESTORE}"));
         self.raw = None;
         let left = if self.farewell.is_empty() {
             format!("{}\n", self.transcript[self.dumped..].join("\n"))

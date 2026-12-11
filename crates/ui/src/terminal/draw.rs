@@ -2,7 +2,7 @@ use super::reader::spawn_reader;
 use super::selection::ordered;
 use super::{
     ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS, TICK,
-    Terminal,
+    TITLE_SAVE, Terminal,
 };
 use crate::screen::ENTER;
 use crate::theme;
@@ -74,7 +74,7 @@ impl<W: Write> Terminal<W> {
         }
         self.raw = Some(tty::enter_raw()?);
         self.keys = Some(spawn_reader());
-        self.emit(&format!("{ENTER}{PASTE_ON}{ASK_BACKGROUND}"))
+        self.emit(&format!("{TITLE_SAVE}{ENTER}{PASTE_ON}{ASK_BACKGROUND}"))
     }
 
     pub(super) fn pace(&self) -> Duration {

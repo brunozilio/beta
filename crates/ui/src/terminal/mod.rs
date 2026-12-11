@@ -54,6 +54,10 @@ const PASTE_ON: &str = "\x1b[?2004h";
 
 const PASTE_OFF: &str = "\x1b[?2004l";
 
+const TITLE_SAVE: &str = "\x1b[22;0t";
+
+const TITLE_RESTORE: &str = "\x1b[23;0t";
+
 const ASK_BACKGROUND: &str = "\x1b]11;?\x1b\\";
 
 const CURSOR_MARK: char = crate::dialog::CARET;
@@ -220,6 +224,7 @@ pub struct Terminal<W: Write> {
     mirror: bool,
     held: bool,
     farewell: String,
+    named: String,
 }
 
 fn prefix(first: bool) -> String {
