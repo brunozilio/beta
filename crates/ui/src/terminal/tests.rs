@@ -447,7 +447,8 @@ fn busy_terminal_shows_the_label_and_the_input_box() {
     let footer = lines.iter().find(|line| line.contains("esc interrupt"));
     assert!(footer.is_some_and(|line| line.trim_start().starts_with('■')));
     assert!(!lines.iter().any(|line| line.contains("esc to interrupt")));
-    assert!(lines.iter().any(|line| line.contains("type to queue")));
+    assert!(!lines.iter().any(|line| line.contains("type to queue")));
+    assert!(term.cursor().is_some());
 }
 
 #[test]

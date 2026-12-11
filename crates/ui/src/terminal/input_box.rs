@@ -22,13 +22,7 @@ impl<W: Write> Terminal<W> {
         let placeholder = if let Some(text) = self.placeholder().filter(|_| empty) {
             self.theme.dim(&format!(" {text}"))
         } else if empty && self.turn.is_some() {
-            let hint = theme::clip(
-                tr!(
-                    "type to queue for the next turn · ↑ edits the last queued · /btw asks on the side"
-                ),
-                columns.saturating_sub(9),
-            );
-            self.theme.dim(&format!(" {hint}"))
+            String::new()
         } else if empty && !self.suggestion.is_empty() {
             let ghost = format!("{}  {}", self.suggestion, tr!("tab to use"));
             self.theme.dim(&format!(
