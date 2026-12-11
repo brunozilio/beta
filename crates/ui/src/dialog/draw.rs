@@ -6,17 +6,6 @@ pub(super) const DIALOG_ROWS: usize = 10;
 const PREVIEW_ROWS: usize = 8;
 const PANEL_CHROME: usize = 3;
 
-#[derive(Clone, Copy)]
-pub(super) enum Typing {
-    Search,
-    Fill,
-    Suggested,
-    Field,
-    Type,
-    Multi,
-    Pick,
-}
-
 pub(super) fn body_rows(line: &str, room: usize) -> Vec<String> {
     match line.contains('\x1b') {
         true => theme::hang(line, room),
@@ -96,40 +85,6 @@ impl Dialog {
         inner
     }
 
-    pub(super) fn typing(&self) -> Typing {
-        if self.search.is_some() {
-            Typing::Search
-        } else if self.filling.is_some() {
-            Typing::Fill
-        } else if self.field() && !self.fills.is_empty() {
-            Typing::Suggested
-        } else if self.field() {
-            Typing::Field
-        } else if self.on_other() {
-            Typing::Type
-        } else if self.marked.is_some() {
-            Typing::Multi
-        } else {
-            Typing::Pick
-        }
-    }
-
-    pub(super) fn footer(&self) -> &'static str {
-        match self.typing() {
-            Typing::Search => tr!("type to search · enter · ↑↓ · esc to cancel"),
-            Typing::Fill => tr!("enter to fill · ↑↓ · esc to cancel"),
-            Typing::Suggested => {
-                tr!("type your answer · ↓ for suggestions · enter to submit · esc to cancel")
-            }
-            Typing::Field => {
-                tr!("type your answer · ←→ to move · enter to submit · esc to cancel")
-            }
-            Typing::Type => tr!("type your answer · enter to submit · ↑↓ · esc to cancel"),
-            Typing::Multi => tr!("space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel"),
-            Typing::Pick => tr!("enter to select · ↑↓ · 1-9 or letter · esc to cancel"),
-        }
-    }
-
     pub fn panel_lines(&self, theme: &Theme, columns: usize, rows: usize) -> Vec<String> {
         let room = columns.saturating_sub(5).max(1);
         let mut inner = self.heading(theme, room);
@@ -178,6 +133,9 @@ impl Dialog {
     }
 
     pub(super) fn rows(&self, theme: &Theme, columns: usize) -> Vec<String> {
+        if self.buttons > 0 {
+            return self.checklist_rows(theme, columns);
+        }
         let visible = self.visible();
         if visible.is_empty() {
             return vec![theme.dim(&format!("  {}", tr!("No matches")))];
@@ -192,7 +150,7 @@ impl Dialog {
             .collect()
     }
 
-    fn row(
+    pub(super) fn row(
         &self,
         theme: &Theme,
         columns: usize,
@@ -207,7 +165,10 @@ impl Dialog {
         let label = match self.field() {
             true => self.label(index, selected, room),
             false => {
-                let number = format!("{}. {}", row + 1, self.mark(index));
+                let number = match self.is_button(index) {
+                    true => String::new(),
+                    false => format!("{}. {}", row + 1, self.mark(index)),
+                };
                 let room = room.saturating_sub(number.chars().count());
                 format!("{number}{}", self.label(index, selected, room))
             }

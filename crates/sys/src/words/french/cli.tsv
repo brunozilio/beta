@@ -97,3 +97,8 @@ could not clone {}: {}	impossible de cloner {} : {}
 created {}	créé {}
 kept {}	conservé {}
 commit the {} folder so the team shares its settings, skills and agents	commitez le dossier {} pour que l'équipe partage ses réglages, skills et agents
+Clone	Cloner
+Nothing was cloned.	Rien n'a été cloné.
+Which repositories of {} do you want to clone?	Quels dépôts de {} voulez-vous cloner ?
+cloned {} of {} into {}	{} sur {} clonés dans {}
+{} repositories match {}	{} dépôts correspondent à {}

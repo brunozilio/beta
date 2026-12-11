@@ -138,7 +138,7 @@ impl<W: Write> Terminal<W> {
         answer.map(Watched::picked)
     }
 
-    fn close_dialog(&mut self) -> Result<(), String> {
+    pub(super) fn close_dialog(&mut self) -> Result<(), String> {
         let closed = self.drop_dialog();
         if self.turn.is_some() {
             return self.refresh();
