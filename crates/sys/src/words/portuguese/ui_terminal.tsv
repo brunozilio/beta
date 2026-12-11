@@ -1,0 +1,42 @@
+/ for commands · @ for files · ! for shell · shift+tab for modes	/ para comandos · @ para arquivos · ! para shell · shift+tab para modos
+1 background agent	1 agente em segundo plano
+1 shell	1 shell
+Brewing	Preparando
+Computing	Calculando
+Copied 1 character	1 caractere copiado
+Copied {} characters	{} caracteres copiados
+Crafting	Elaborando
+Message @{}…	Mensagem para @{}…
+Musing	Ponderando
+No	Não
+No image in the clipboard	Nenhuma imagem na área de transferência
+Nothing to expand	Nada para expandir
+Observer reviewing…	Observador revisando…
+Observer · {} reviewing…	Observador · {} revisando…
+Pondering	Refletindo
+Press ctrl+c again to exit	Pressione ctrl+c de novo para sair
+Press esc again to clear	Pressione esc de novo para limpar
+Press esc again to rewind	Pressione esc de novo para voltar atrás
+Stopped {}	{} parado
+Stopping {}…	Parando {}…
+Thinking	Pensando
+Thinking…	Pensando…
+Thought for {}s	Pensou por {}s
+Working	Trabalhando
+Yes	Sim
+enter to view tasks	enter para ver as tarefas
+esc to interrupt	esc para interromper
+queued · {}	na fila · {}
+tab to use	tab para usar
+type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	digite para enfileirar para o próximo turno · ↑ edita o último na fila · /btw pergunta à parte
+{} background agents	{} agentes em segundo plano
+{} background tasks	{} tarefas em segundo plano
+{} has finished; ask the main agent to continue it	{} terminou; peça ao agente principal para continuar
+{} shells	{} shells
+{} · ↓ {} tokens	{} · ↓ {} tokens
+… +{} more	… +{} a mais
+↑/↓ to select · enter to return	↑/↓ para selecionar · enter para voltar
+↓ 1 row below · page down to follow	↓ 1 linha abaixo · page down para acompanhar
+↓ to manage	↓ para gerenciar
+↓ {} rows below · page down to follow	↓ {} linhas abaixo · page down para acompanhar
+↓ {} tokens	↓ {} tokens

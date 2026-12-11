@@ -1,14 +1,12 @@
 use super::{Event, Terminal};
 use crate::board::{self, Act, Background, Board, Job, Pick, View};
 use crate::keys::Key;
-use crate::theme;
 use std::io::Write;
 use std::time::{Duration, Instant};
+use sys::tr;
 
 const JOBS_EVERY: Duration = Duration::from_millis(500);
 const BOARD_MIN_ROWS: usize = 10;
-const MANAGE_HINT: &str = "↓ to manage";
-const VIEW_HINT: &str = "enter to view tasks";
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Focus {
@@ -104,12 +102,12 @@ impl<W: Write> Terminal<W> {
         };
         let said = match pick {
             Pick::Shell(id) if self.tracker.jobs.iter().any(|j| &j.id == id && j.running) => {
-                background.stop_job(id).map(|()| format!("Stopped {id}"))
+                background.stop_job(id).map(|()| tr!("Stopped {}", id))
             }
             Pick::Agent(serial) => match self.live.find(*serial).filter(|run| run.running()) {
                 Some(run) => {
                     background.stop_agent(&run.id);
-                    Ok(format!("Stopping {}…", run.label))
+                    Ok(tr!("Stopping {}…", run.label))
                 }
                 None => return,
             },
@@ -161,9 +159,11 @@ impl<W: Write> Terminal<W> {
         let (shells, agents) = (running(false), running(true));
         Some(match (shells, agents) {
             (0, 0) => return None,
-            (_, 0) => theme::plural(shells, "shell"),
-            (0, _) => theme::plural(agents, "background agent"),
-            _ => theme::plural(shells + agents, "background task"),
+            (1, 0) => tr!("1 shell").to_string(),
+            (_, 0) => tr!("{} shells", shells),
+            (0, 1) => tr!("1 background agent").to_string(),
+            (0, _) => tr!("{} background agents", agents),
+            _ => tr!("{} background tasks", shells + agents),
         })
     }
 
@@ -171,9 +171,9 @@ impl<W: Write> Terminal<W> {
         let pill = self.pill()?;
         let focused = self.tracker.focus == Focus::Pill;
         let (pill, hint) = if focused {
-            (self.theme.inverse(&pill), VIEW_HINT)
+            (self.theme.inverse(&pill), tr!("enter to view tasks"))
         } else {
-            (self.theme.dim(&pill), MANAGE_HINT)
+            (self.theme.dim(&pill), tr!("↓ to manage"))
         };
         Some(format!("{pill}{}", self.theme.dim(&format!(" · {hint}"))))
     }

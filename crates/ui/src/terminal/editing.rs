@@ -1,4 +1,4 @@
-use super::{AGAIN, CLEAR_HINT, EXIT_HINT, Event, NO_IMAGE, REWIND_HINT, Terminal};
+use super::{AGAIN, Event, Terminal};
 use crate::attach;
 use crate::complete;
 use crate::complete::Completion;
@@ -9,6 +9,7 @@ use crate::editor::edit;
 use crate::keys::Key;
 use std::io::Write;
 use std::time::Instant;
+use sys::tr;
 
 impl<W: Write> Terminal<W> {
     pub(super) fn paste(&mut self, text: &str) {
@@ -31,7 +32,9 @@ impl<W: Write> Terminal<W> {
                 let tag = self.attachments.image(image);
                 edit(&mut self.line, &Key::Text(tag));
             }
-            Ok(None) => self.flash = Some((NO_IMAGE.to_string(), Instant::now())),
+            Ok(None) => {
+                self.flash = Some((tr!("No image in the clipboard").to_string(), Instant::now()))
+            }
             Err(e) => self.flash = Some((e, Instant::now())),
         }
     }
@@ -125,7 +128,10 @@ impl<W: Write> Terminal<W> {
             let again = self.interrupted.is_some_and(|at| at.elapsed() < AGAIN);
             self.quit = again;
             self.interrupted = Some(Instant::now());
-            self.flash = Some((EXIT_HINT.to_string(), Instant::now()));
+            self.flash = Some((
+                tr!("Press ctrl+c again to exit").to_string(),
+                Instant::now(),
+            ));
             Some(Event::Interrupt)
         } else if !self.line.text.is_empty() {
             self.line = Line::default();
@@ -156,7 +162,11 @@ impl<W: Write> Terminal<W> {
             }
             (false, _) => {
                 self.escaped = Some(Instant::now());
-                let hint = if empty { REWIND_HINT } else { CLEAR_HINT };
+                let hint = if empty {
+                    tr!("Press esc again to rewind")
+                } else {
+                    tr!("Press esc again to clear")
+                };
                 self.flash = Some((hint.to_string(), Instant::now()));
                 None
             }

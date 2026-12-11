@@ -74,27 +74,9 @@ const SHINE_REST: usize = 12;
 
 const AGAIN: Duration = Duration::from_secs(2);
 
-const EXIT_HINT: &str = "Press ctrl+c again to exit";
-
-const REWIND_HINT: &str = "Press esc again to rewind";
-
-const CLEAR_HINT: &str = "Press esc again to clear";
-
-const NO_IMAGE: &str = "No image in the clipboard";
-
 const REMOTE_CONSOLE: &str = "BETA_CONSOLE";
 
 pub(crate) const FRAMES: [&str; 10] = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
-
-const VERBS: [&str; 7] = [
-    "Thinking",
-    "Pondering",
-    "Working",
-    "Brewing",
-    "Crafting",
-    "Computing",
-    "Musing",
-];
 
 const MENU_ROWS: usize = 8;
 
@@ -127,14 +109,6 @@ const WHEEL_ROWS: usize = 3;
 const BASE_ROWS: usize = 3;
 
 pub(crate) const BOTTOM_ROWS: usize = 1;
-
-const IDLE_FOOTER: &str = "/ for commands · @ for files · ! for shell · shift+tab for modes";
-
-const BUSY_FOOTER: &str = "esc to interrupt";
-
-const SUGGESTION_KEY: &str = "tab to use";
-const INPUT_HINT: &str =
-    "type to queue for the next turn · ↑ edits the last queued · /btw asks on the side";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {

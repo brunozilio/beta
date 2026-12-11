@@ -7,12 +7,11 @@ use crate::live::Run;
 use crate::theme::{self, POINTER};
 use std::io::Write;
 use std::time::Instant;
+use sys::tr;
 
 const MAIN: &str = "main";
 const VIEWED: &str = "●";
 const OTHER: &str = "○";
-const SELECT_HINT: &str = "↑/↓ to select · enter to return";
-const ENDED: &str = "has finished; ask the main agent to continue it";
 
 impl<W: Write> Terminal<W> {
     pub(super) fn listed(&self) -> Vec<usize> {
@@ -94,7 +93,10 @@ impl<W: Write> Terminal<W> {
         }
         let (serial, id, label) = (run.serial, run.id.clone(), run.label.clone());
         if !run.running() || run.agent.is_empty() {
-            self.flash = Some((format!("{label} {ENDED}"), Instant::now()));
+            self.flash = Some((
+                tr!("{} has finished; ask the main agent to continue it", label),
+                Instant::now(),
+            ));
             return Some(None);
         }
         if let Some(background) = self.tracker.background.as_ref() {
@@ -131,7 +133,7 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn placeholder(&self) -> Option<String> {
         let run = self.viewed()?;
-        Some(format!("Message @{}…", agent_name(run)))
+        Some(tr!("Message @{}…", agent_name(run)))
     }
 
     pub(super) fn titled(&self, top: &str) -> String {
@@ -160,7 +162,7 @@ impl<W: Write> Terminal<W> {
         let mut rows = vec![String::new(), self.agent_row(0, MAIN, "", "")];
         for (at, serial) in listed.iter().enumerate() {
             if let Some(run) = self.live.find(*serial) {
-                let stats = format!(
+                let stats = tr!(
                     "{} · ↓ {} tokens",
                     elapsed(run.seconds()),
                     theme::format_tokens(run.tokens())
@@ -195,7 +197,10 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn select_hint(&self) -> Option<String> {
-        (self.tracker.focus == Focus::Agents).then(|| self.theme.dim(&format!("  {SELECT_HINT}")))
+        (self.tracker.focus == Focus::Agents).then(|| {
+            self.theme
+                .dim(&format!("  {}", tr!("↑/↓ to select · enter to return")))
+        })
     }
 }
 

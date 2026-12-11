@@ -583,7 +583,10 @@ fn long_pastes_collapse_and_are_sent_in_full_but_echoed_short() {
 fn ctrl_v_attaches_a_clipboard_image_sent_with_the_line() {
     let mut term = quiet();
     term.on_key(Key::PasteImage);
-    assert_eq!(term.flash.as_ref().map(|f| f.0.as_str()), Some(NO_IMAGE));
+    assert_eq!(
+        term.flash.as_ref().map(|f| f.0.as_str()),
+        Some("No image in the clipboard")
+    );
     term.clipboard_image = image;
     type_text(&mut term, "see ");
     term.on_key(Key::PasteImage);
