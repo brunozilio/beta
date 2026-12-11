@@ -1,39 +1,18 @@
 use super::{Answer, Dialog, shortcuts};
+use crate::editor::{Line, edit};
 use crate::keys::Key;
 
 const PANEL_PAGE: usize = 10;
 
 impl Dialog {
     pub(super) fn open_key(&mut self, key: &Key) -> Option<Answer> {
-        let typing = self.on_other();
+        if self.on_other()
+            && let Some(answer) = self.edit_typed(key)
+        {
+            return Some(answer);
+        }
         match key {
-            Key::Text(text) | Key::Paste(text) if typing => {
-                let (text, at) = (text.replace('\n', " "), self.at(self.caret));
-                self.typed.as_mut()?.insert_str(at, &text);
-                self.caret += text.chars().count();
-                Some(None)
-            }
-            Key::Backspace if typing && self.caret > 0 => {
-                self.caret -= 1;
-                let at = self.at(self.caret);
-                self.typed.as_mut()?.remove(at);
-                Some(None)
-            }
-            Key::Delete if typing && self.caret < self.length() => {
-                let at = self.at(self.caret);
-                self.typed.as_mut()?.remove(at);
-                Some(None)
-            }
-            Key::Backspace | Key::Delete if typing => Some(None),
-            Key::Left | Key::Right | Key::Home | Key::End if typing => {
-                self.caret = match key {
-                    Key::Left => self.caret.saturating_sub(1),
-                    Key::Right => (self.caret + 1).min(self.length()),
-                    Key::Home => 0,
-                    _ => self.length(),
-                };
-                Some(None)
-            }
+            Key::Backspace | Key::Delete if self.on_other() => Some(None),
             Key::Text(text) if text == " " && self.marked.is_some() => {
                 self.toggle(self.selected);
                 Some(None)
@@ -42,6 +21,24 @@ impl Dialog {
             Key::Enter => Some((!self.picked().is_empty()).then_some(Some(self.selected))),
             _ => None,
         }
+    }
+
+    fn edit_typed(&mut self, key: &Key) -> Option<Answer> {
+        let key = match key {
+            Key::Text(text) | Key::Paste(text) => Key::Text(text.replace('\n', " ")),
+            Key::Newline => return None,
+            other => other.clone(),
+        };
+        let cursor = self.at(self.caret);
+        let typed = self.typed.as_mut()?;
+        let mut line = Line {
+            text: std::mem::take(typed),
+            cursor,
+        };
+        let edited = edit(&mut line, &key);
+        self.caret = line.text[..line.cursor].chars().count();
+        *typed = line.text;
+        edited.then_some(None)
     }
 
     pub(super) fn length(&self) -> usize {
