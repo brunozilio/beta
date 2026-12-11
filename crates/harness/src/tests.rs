@@ -1400,6 +1400,19 @@ fn a_shell_command_runs_in_the_root_and_the_next_message_carries_its_output() {
 }
 
 #[test]
+fn an_interrupted_shell_command_keeps_its_output_and_says_it_was_interrupted() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(130, "64 bytes from 8.8.8.8\n");
+    world.screen.cancel();
+    assert_eq!(
+        session.shell("ping google.com").unwrap(),
+        "64 bytes from 8.8.8.8\n(interrupted)"
+    );
+}
+
+#[test]
 fn an_empty_shell_command_says_what_to_type_and_runs_nothing() {
     let world = World::default();
     let host = world.host();

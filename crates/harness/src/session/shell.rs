@@ -17,11 +17,18 @@ impl<'a> Session<'a> {
         if command.is_empty() {
             return Err("type a command after !, for example !git status".to_string());
         }
-        let output = self
-            .host
-            .shell
-            .run(command, &self.host.root, SHELL_TIMEOUT_MS)?;
-        let status = (output.status != 0).then(|| format!("(exit {})", output.status));
+        let front = self.host.front;
+        let output =
+            self.host
+                .shell
+                .run_until(command, &self.host.root, SHELL_TIMEOUT_MS, &|| {
+                    front.cancelled()
+                })?;
+        let status = if front.cancelled() {
+            Some("(interrupted)".to_string())
+        } else {
+            (output.status != 0).then(|| format!("(exit {})", output.status))
+        };
         let shown = [Some(output.text.trim_end().to_string()), status]
             .into_iter()
             .flatten()
