@@ -1,8 +1,8 @@
-use crate::ai_providers::jv::{Jv, parse};
-use crate::ai_providers::kiro::encode::region_name;
-use crate::ai_providers::support::oauth::{form, json_request, later, query_value};
-use crate::ai_providers::support::{integer, regional, text_field};
-use crate::obj;
+use crate::kiro::encode::region_name;
+use builtin::ai_providers::jv::{Jv, parse};
+use builtin::ai_providers::support::oauth::{form, json_request, later, query_value};
+use builtin::ai_providers::support::{integer, regional, text_field};
+use builtin::obj;
 use json::Value;
 use sdk::{Ctx, Form, TokenAnswer, Tokens};
 

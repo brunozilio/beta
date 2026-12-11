@@ -1,0 +1,22 @@
+Kiro profile ARN is missing; sign in again	falta el ARN del perfil de Kiro; inicia sesión de nuevo
+Kiro returned no access token	Kiro no devolvió token de acceso
+Kiro returned no profile ARN; sign in again	Kiro no devolvió ARN de perfil; inicia sesión de nuevo
+Kiro returned no refresh token; sign in again	Kiro no devolvió refresh token; inicia sesión de nuevo
+Kiro usage has no usageBreakdownList; check the provider's answer	el uso de Kiro no tiene usageBreakdownList; revisa la respuesta del proveedor
+Kiro's auth service returned HTTP {}; sign in again	el servicio de autenticación de Kiro devolvió HTTP {}; inicia sesión de nuevo
+Kiro's portal did not say the organization's AWS region (no idc_region); try again	el portal de Kiro no indicó la región de AWS de la organización (sin idc_region); inténtalo de nuevo
+Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	el portal de Kiro no indicó en qué organización iniciar sesión (sin issuer_url); revisa la start URL en la opción "Your organization" e inténtalo de nuevo
+Kiro's sign-in did not say how you signed in; try again	el inicio de sesión de Kiro no indicó cómo iniciaste sesión; inténtalo de nuevo
+`{}` is not an AWS region	`{}` no es una región de AWS
+invalid Kiro token response; sign in again	respuesta de token de Kiro no válida; inicia sesión de nuevo
+invalid client registration; try again	registro de cliente no válido; inténtalo de nuevo
+model catalog has no model array	el catálogo de modelos no tiene lista de modelos
+signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	sesión iniciada, pero esta cuenta no tiene perfil de Kiro; pide al administrador de tu organización que te añada a uno
+signing in to Kiro with {} is not supported yet	iniciar sesión en Kiro con {} aún no está soportado
+signing in to Kiro with {} is not supported yet; sign in with Google or GitHub	iniciar sesión en Kiro con {} aún no está soportado; inicia sesión con Google o GitHub
+the organization's sign-in service registered no client; try again	el servicio de inicio de sesión de la organización no registró ningún cliente; inténtalo de nuevo
+the organization's sign-in service returned HTTP {}; sign in again	el servicio de inicio de sesión de la organización devolvió HTTP {}; inicia sesión de nuevo
+the organization's sign-in service returned HTTP {}; try again	el servicio de inicio de sesión de la organización devolvió HTTP {}; inténtalo de nuevo
+the organization's start URL is not https: {}	la start URL de la organización no es https: {}
+the sign-in returned no access token	el inicio de sesión no devolvió token de acceso
+the sign-in returned no refresh token; sign in again	el inicio de sesión no devolvió refresh token; inicia sesión de nuevo

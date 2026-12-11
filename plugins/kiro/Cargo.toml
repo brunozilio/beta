@@ -1,0 +1,19 @@
+[package]
+name = "kiro"
+version = "1.0.0"
+edition.workspace = true
+
+[dependencies]
+builtin = { path = "../.." }
+json = { path = "../../crates/json" }
+plugin = { path = "../../crates/plugin" }
+sdk = { path = "../../crates/sdk" }
+
+[dev-dependencies]
+builtin = { path = "../..", features = ["testing"] }
+encoding = { path = "../../crates/encoding" }
+local = { path = "../../crates/local" }
+testkit = { path = "../../crates/testkit" }
+
+[lints]
+workspace = true

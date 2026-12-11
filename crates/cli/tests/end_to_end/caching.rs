@@ -1,13 +1,11 @@
 use super::{World, with_app};
 use ::commands::handle;
-use builtin::ai_providers::kiro::Kiro;
 use json::Value;
 use sdk::ports::Files;
-use sdk::{Block, Config, Ctx, EncodeInput, Platform, Provider, Role, Settings, Tokens, Turn};
+use sdk::{Block, Role, Turn};
 use std::sync::atomic::Ordering;
 
 const PLAN: usize = 2;
-const ARN: &str = "arn:aws:codewhisperer:us-east-1:111122223333:profile/ABCDEF";
 
 fn two_turns(world: &World) -> (Turn, Turn) {
     world
@@ -75,31 +73,6 @@ fn summarizing(turn: &Turn) -> String {
     asked.clone()
 }
 
-fn encoded(provider: &dyn Provider, config: &Config, world: &World, turn: &Turn) -> Value {
-    let settings = Settings::from_defaults(provider.settings());
-    let platform = Platform {
-        os: "macos".to_string(),
-        arch: "aarch64".to_string(),
-    };
-    let ctx = Ctx {
-        settings: &settings,
-        platform: &platform,
-        http: &world.bench,
-        clock: &world.bench,
-        random: &world.bench,
-        browser: &world.bench,
-        callback: &world.bench,
-    };
-    let base = provider.base(&ctx, config);
-    let input = EncodeInput {
-        turn,
-        model: None,
-        config,
-        base: &base,
-    };
-    provider.encode(&ctx, &input).unwrap().body
-}
-
 fn only_a_mark(item: &Value, mark: &str) -> bool {
     matches!(item, Value::Object(fields) if fields.len() == 1 && fields[0].0 == mark)
 }
@@ -129,33 +102,6 @@ fn open_list(items: &[Value]) -> String {
     whole.trim_end_matches(']').to_string()
 }
 
-fn kiro_prefix(body: &Value) -> String {
-    let body = unmarked(body, "cachePoint");
-    let state = body.get("conversationState").unwrap();
-    let mut current = state.get("currentMessage").cloned().unwrap();
-    let input = current.get("userInputMessage").cloned().unwrap();
-    let tools = input
-        .get("userInputMessageContext")
-        .and_then(|context| context.get("tools"))
-        .cloned()
-        .unwrap_or(Value::Null);
-    let Value::Object(fields) = input else {
-        panic!("the current message is no object")
-    };
-    let kept = fields
-        .into_iter()
-        .filter(|(key, _)| key != "userInputMessageContext")
-        .collect();
-    current = Value::Object(vec![("userInputMessage".to_string(), Value::Object(kept))]);
-    let mut messages = state
-        .get("history")
-        .and_then(Value::as_array)
-        .map(<[Value]>::to_vec)
-        .unwrap_or_default();
-    messages.push(current);
-    format!("{}{}", tools.to_json(), open_list(&messages))
-}
-
 fn outside(body: &Value, inside: &[&str]) -> Value {
     let Value::Object(fields) = body else {
         return body.clone();
@@ -164,38 +110,6 @@ fn outside(body: &Value, inside: &[&str]) -> Value {
         .iter()
         .filter(|(key, _)| !inside.contains(&key.as_str()));
     Value::Object(kept.cloned().collect())
-}
-
-#[test]
-fn a_later_turn_starts_with_the_bytes_of_the_earlier_one_on_kiro_after_a_mode_change() {
-    let world = World::default();
-    let (first, second) = two_turns(&world);
-    let signed = Config {
-        auth: Some(Tokens {
-            access_token: "a".to_string(),
-            account_id: ARN.to_string(),
-            ..Tokens::default()
-        }),
-        ..Config::default()
-    };
-    let (first, second) = (
-        encoded(&Kiro, &signed, &world, &first),
-        encoded(&Kiro, &signed, &world, &second),
-    );
-    let (earlier, later) = (kiro_prefix(&first), kiro_prefix(&second));
-    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
-    assert!(later.len() > earlier.len());
-    let state = |body: &Value| {
-        outside(
-            body.get("conversationState").unwrap(),
-            &["history", "currentMessage"],
-        )
-    };
-    assert_eq!(state(&first), state(&second));
-    assert_eq!(
-        outside(&first, &["conversationState"]),
-        outside(&second, &["conversationState"])
-    );
 }
 
 #[test]
@@ -222,32 +136,6 @@ fn the_tool_list_is_the_same_on_every_turn_whatever_the_mode_and_the_advisor() {
 }
 
 #[test]
-fn a_side_question_starts_with_the_bytes_of_the_main_request_on_kiro() {
-    let world = World::default();
-    let (main, aside) = aside_call(&world);
-    let signed = Config {
-        auth: Some(Tokens {
-            access_token: "a".to_string(),
-            account_id: ARN.to_string(),
-            ..Tokens::default()
-        }),
-        ..Config::default()
-    };
-    let first = encoded(&Kiro, &signed, &world, &main);
-    let body = encoded(&Kiro, &signed, &world, &aside);
-    let (earlier, later) = (kiro_prefix(&first), kiro_prefix(&body));
-    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
-    assert!(later.len() > earlier.len());
-    let state = |body: &Value| {
-        outside(
-            body.get("conversationState").unwrap(),
-            &["history", "currentMessage"],
-        )
-    };
-    assert_eq!(state(&first), state(&body));
-}
-
-#[test]
 fn a_compaction_sends_only_the_summarized_messages_with_the_instructions_in_the_last_one() {
     let world = World::default();
     let (main, compaction) = compaction_call(&world);
@@ -260,43 +148,6 @@ fn a_compaction_sends_only_the_summarized_messages_with_the_instructions_in_the_
     assert_eq!(asked.blocks.len(), sent.blocks.len() + 1);
     assert_eq!(compaction.conversation, main.conversation);
     assert_eq!(compaction.cache(), main.cache());
-}
-
-#[test]
-fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_kiro() {
-    let world = World::default();
-    let (main, compaction) = compaction_call(&world);
-    let asked = summarizing(&compaction);
-    let signed = Config {
-        auth: Some(Tokens {
-            access_token: "a".to_string(),
-            account_id: ARN.to_string(),
-            ..Tokens::default()
-        }),
-        ..Config::default()
-    };
-    let first = encoded(&Kiro, &signed, &world, &main);
-    let body = encoded(&Kiro, &signed, &world, &compaction);
-    let state = |body: &Value| body.get("conversationState").cloned().unwrap();
-    let (first, body) = (state(&first), state(&body));
-    assert_eq!(first.get("history"), body.get("history"));
-    let input = |state: &Value| {
-        let current = state.get("currentMessage").unwrap();
-        current.get("userInputMessage").cloned().unwrap()
-    };
-    let (sent, later) = (input(&first), input(&body));
-    let content = |input: &Value| {
-        input
-            .get("content")
-            .and_then(Value::as_str)
-            .unwrap()
-            .to_string()
-    };
-    assert_eq!(content(&later), format!("{}\n\n{asked}", content(&sent)));
-    let rest = |input: &Value| outside(input, &["content"]);
-    assert_eq!(rest(&sent), rest(&later));
-    let around = ["history", "currentMessage"];
-    assert_eq!(outside(&first, &around), outside(&body, &around));
 }
 
 fn on_messages(turn: &Turn) -> Value {

@@ -24,7 +24,7 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
 - **Humano no comando**: nada vai para o tracker, para o código ou para produção sem a aprovação de quem é responsável.
 - **Rigor proporcional ao risco**: tarefas simples andam rápido; mudanças sensíveis ganham plano, revisão extra e rollback.
 - **Seguro por padrão**: o código principal nunca é alterado direto, segredos nunca aparecem na conversa e conteúdo de terceiros nunca vira instrução.
-- **Escolha o seu modelo**: funciona com Kiro e com qualquer API compatível com a da OpenAI; Claude, ChatGPT, GitHub Copilot, Grok e Antigravity entram por plugin (`/plugins`).
+- **Escolha o seu modelo**: funciona com qualquer API compatível com a da OpenAI, com o Kiro pelo plugin `kiro` da pasta `plugins/`, e com Claude, ChatGPT, GitHub Copilot, Grok e Antigravity por plugin (`/plugins`).
 
 ---
 
@@ -39,13 +39,13 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
    make compile
    ```
 
-3. Instale os plugins das ferramentas que o seu time usa, que estão na pasta `plugins/`:
+3. Instale os plugins que o seu time usa, que estão na pasta `plugins/`:
 
    ```sh
    make plugins
    ```
 
-   Para instalar só um deles, use `make plugin-jira`. Os disponíveis são `jira`, `confluence`, `zephyr`, `figma`, `sonarqube`, `datadog` e `veracode`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
+   Para instalar só um deles, use `make plugin-jira`. Os disponíveis são `kiro` (o provedor de IA) e as ferramentas `jira`, `confluence`, `zephyr`, `figma`, `sonarqube`, `datadog` e `veracode`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
 
 4. Pronto: o comando `beta` fica disponível no seu terminal.
 

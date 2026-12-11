@@ -1,10 +1,12 @@
 use super::Kiro;
 use super::encode::{region, signed};
-use crate::ai_providers::jv::{Jv, parse};
-use crate::ai_providers::support::limits::{epoch, instant, monthly, number, pick, titled, window};
-use crate::ai_providers::support::{email, regional, text_field, with_accept_json};
-use crate::ai_providers::wires::expect_object;
-use crate::obj;
+use builtin::ai_providers::jv::{Jv, parse};
+use builtin::ai_providers::support::limits::{
+    epoch, instant, monthly, number, pick, titled, window,
+};
+use builtin::ai_providers::support::{email, regional, text_field, with_accept_json};
+use builtin::ai_providers::wires::expect_object;
+use builtin::obj;
 use json::Value;
 use sdk::{Account, Call, Config, Ctx, Plan, PlanLimits, Tokens, Window};
 
@@ -207,12 +209,12 @@ impl Account for Kiro {
 
 #[cfg(test)]
 mod tests {
-    use crate::ai_providers::jv::Jv;
-    use crate::ai_providers::kiro::Kiro;
-    use crate::ai_providers::kiro::testing::{
+    use crate::kiro::Kiro;
+    use crate::kiro::testing::{
         ORGANIZATION, SIGNED_ARN, answer, auth_of, env, json_of, organization, signed, signed_in,
     };
-    use crate::ai_providers::support::host::{Env, header};
+    use builtin::ai_providers::jv::Jv;
+    use builtin::ai_providers::support::host::{Env, header};
     use sdk::{Account, Config, PlanLimits, Tokens};
 
     fn answered(info: (u16, &str)) -> (Tokens, Env) {

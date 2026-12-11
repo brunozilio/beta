@@ -1,8 +1,8 @@
 use super::encode::{management, signed};
-use crate::ai_providers::jv::Jv;
-use crate::ai_providers::support::EFFORTS;
-use crate::ai_providers::wires::catalog::positive;
-use crate::obj;
+use builtin::ai_providers::jv::Jv;
+use builtin::ai_providers::support::EFFORTS;
+use builtin::ai_providers::wires::catalog::positive;
+use builtin::obj;
 use json::Value;
 use sdk::{Call, Capabilities, Config, Ctx, Model, Page};
 
@@ -129,11 +129,7 @@ fn model_of(item: &Value) -> Option<Model> {
         return None;
     }
     let name = item.text("modelName").trim();
-    let mut found = Model::new(
-        crate::ai_providers::kiro::ID,
-        id,
-        if name.is_empty() { id } else { name },
-    );
+    let mut found = Model::new(crate::kiro::ID, id, if name.is_empty() { id } else { name });
     let limits = item.at("tokenLimits");
     found.window = positive(limits.at("maxInputTokens"));
     let thinks = declared(item.at("additionalModelRequestFieldsSchema")).or_else(|| known(id));
@@ -178,10 +174,10 @@ pub fn call(ctx: &Ctx, config: &Config, after: &str) -> Call {
 
 #[cfg(test)]
 mod tests {
-    use crate::ai_providers::jv::Jv;
-    use crate::ai_providers::kiro::testing::{ARN, env, json_of, signed_in};
-    use crate::ai_providers::kiro::{ID, Kiro};
-    use crate::ai_providers::support::host::{encode, model_of, turn_of};
+    use crate::kiro::testing::{ARN, env, json_of, signed_in};
+    use crate::kiro::{ID, Kiro};
+    use builtin::ai_providers::jv::Jv;
+    use builtin::ai_providers::support::host::{encode, model_of, turn_of};
     use json::Value;
     use sdk::{Capabilities, Config, Provider};
 

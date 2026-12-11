@@ -1,0 +1,22 @@
+Kiro profile ARN is missing; sign in again	Manca l'ARN del profilo Kiro; accedi di nuovo
+Kiro returned no access token	Kiro non ha restituito un access token
+Kiro returned no profile ARN; sign in again	Kiro non ha restituito l'ARN del profilo; accedi di nuovo
+Kiro returned no refresh token; sign in again	Kiro non ha restituito un refresh token; accedi di nuovo
+Kiro usage has no usageBreakdownList; check the provider's answer	L'utilizzo di Kiro non ha usageBreakdownList; controlla la risposta del provider
+Kiro's auth service returned HTTP {}; sign in again	Il servizio di autenticazione di Kiro ha restituito HTTP {}; accedi di nuovo
+Kiro's portal did not say the organization's AWS region (no idc_region); try again	Il portale di Kiro non ha indicato la regione AWS dell'organizzazione (nessun idc_region); riprova
+Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	Il portale di Kiro non ha indicato a quale organizzazione accedere (nessun issuer_url); controlla lo start URL nell'opzione "Your organization" e riprova
+Kiro's sign-in did not say how you signed in; try again	L'accesso a Kiro non ha indicato come hai effettuato l'accesso; riprova
+`{}` is not an AWS region	`{}` non è una regione AWS
+invalid Kiro token response; sign in again	risposta non valida per il token di Kiro; accedi di nuovo
+invalid client registration; try again	registrazione del client non valida; riprova
+model catalog has no model array	il catalogo dei modelli non ha un array di modelli
+signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	accesso effettuato, ma questo account non ha un profilo Kiro; chiedi all'amministratore della tua organizzazione di aggiungerti a uno
+signing in to Kiro with {} is not supported yet	l'accesso a Kiro con {} non è ancora supportato
+signing in to Kiro with {} is not supported yet; sign in with Google or GitHub	l'accesso a Kiro con {} non è ancora supportato; accedi con Google o GitHub
+the organization's sign-in service registered no client; try again	il servizio di accesso dell'organizzazione non ha registrato alcun client; riprova
+the organization's sign-in service returned HTTP {}; sign in again	il servizio di accesso dell'organizzazione ha restituito HTTP {}; accedi di nuovo
+the organization's sign-in service returned HTTP {}; try again	il servizio di accesso dell'organizzazione ha restituito HTTP {}; riprova
+the organization's start URL is not https: {}	lo start URL dell'organizzazione non è https: {}
+the sign-in returned no access token	l'accesso non ha restituito un access token
+the sign-in returned no refresh token; sign in again	l'accesso non ha restituito un refresh token; accedi di nuovo

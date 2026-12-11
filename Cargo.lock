@@ -124,6 +124,19 @@ name = "json"
 version = "0.61.0"
 
 [[package]]
+name = "kiro"
+version = "1.0.0"
+dependencies = [
+ "builtin",
+ "encoding",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
 name = "local"
 version = "0.61.0"
 dependencies = [

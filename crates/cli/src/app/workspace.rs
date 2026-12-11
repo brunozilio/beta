@@ -257,7 +257,7 @@ mod tests {
         use super::lent;
         let user = json::parse(
             r#"{"environment":["LENT_*","MINE_TOKEN"],
-            "settings":{"kiro":{"token_variable":"MINE_TOKEN"}}}"#,
+            "settings":{"compatible":{"token_variable":"MINE_TOKEN"}}}"#,
         )
         .unwrap();
         let mut providers = builtin::ai_providers::registry::registry();

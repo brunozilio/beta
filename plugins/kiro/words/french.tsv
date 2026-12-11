@@ -1,0 +1,22 @@
+Kiro profile ARN is missing; sign in again	l'ARN du profil Kiro est manquant ; reconnectez-vous
+Kiro returned no access token	Kiro n'a renvoyé aucun token d'accès
+Kiro returned no profile ARN; sign in again	Kiro n'a renvoyé aucun ARN de profil ; reconnectez-vous
+Kiro returned no refresh token; sign in again	Kiro n'a renvoyé aucun refresh token ; reconnectez-vous
+Kiro usage has no usageBreakdownList; check the provider's answer	l'utilisation Kiro n'a pas de usageBreakdownList ; vérifiez la réponse du fournisseur
+Kiro's auth service returned HTTP {}; sign in again	le service d'authentification de Kiro a renvoyé HTTP {} ; reconnectez-vous
+Kiro's portal did not say the organization's AWS region (no idc_region); try again	le portail Kiro n'a pas indiqué la région AWS de l'organisation (pas d'idc_region) ; réessayez
+Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	le portail Kiro n'a pas indiqué à quelle organisation se connecter (pas d'issuer_url) ; vérifiez la start URL dans l'option "Your organization" et réessayez
+Kiro's sign-in did not say how you signed in; try again	la connexion Kiro n'a pas indiqué comment vous vous êtes connecté ; réessayez
+`{}` is not an AWS region	`{}` n'est pas une région AWS
+invalid Kiro token response; sign in again	réponse de token Kiro invalide ; reconnectez-vous
+invalid client registration; try again	enregistrement du client invalide ; réessayez
+model catalog has no model array	le catalogue de modèles n'a pas de liste de modèles
+signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	connecté, mais ce compte n'a pas de profil Kiro ; demandez à l'administrateur de votre organisation de vous en attribuer un
+signing in to Kiro with {} is not supported yet	la connexion à Kiro avec {} n'est pas encore prise en charge
+signing in to Kiro with {} is not supported yet; sign in with Google or GitHub	la connexion à Kiro avec {} n'est pas encore prise en charge ; connectez-vous avec Google ou GitHub
+the organization's sign-in service registered no client; try again	le service de connexion de l'organisation n'a enregistré aucun client ; réessayez
+the organization's sign-in service returned HTTP {}; sign in again	le service de connexion de l'organisation a renvoyé HTTP {} ; reconnectez-vous
+the organization's sign-in service returned HTTP {}; try again	le service de connexion de l'organisation a renvoyé HTTP {} ; réessayez
+the organization's start URL is not https: {}	la start URL de l'organisation n'est pas en https : {}
+the sign-in returned no access token	la connexion n'a renvoyé aucun token d'accès
+the sign-in returned no refresh token; sign in again	la connexion n'a renvoyé aucun refresh token ; reconnectez-vous

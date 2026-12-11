@@ -2,10 +2,7 @@ use json::Value;
 use sdk::Setting;
 use std::sync::OnceLock;
 
-const SOURCES: &[&str] = &[
-    include_str!("../kiro/config.toml"),
-    include_str!("../compatible/config.toml"),
-];
+const SOURCES: &[&str] = &[include_str!("../compatible/config.toml")];
 
 pub struct Table {
     pub provider: String,

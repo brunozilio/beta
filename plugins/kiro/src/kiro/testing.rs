@@ -1,5 +1,5 @@
-use crate::ai_providers::kiro::Kiro;
-use crate::ai_providers::support::host::{Env, FakeHost};
+use crate::kiro::Kiro;
+use builtin::ai_providers::support::host::{Env, FakeHost};
 use json::Value;
 use sdk::{Config, Provider, Session, TokenAnswer, Tokens};
 
