@@ -8,23 +8,30 @@ use crate::views::panel;
 use builtin::tools::lsp::bundle::{self, Bundle, IGNORED, NEVER, PLATFORM, RECOMMENDATIONS, State};
 use builtin::tools::lsp::load;
 use json::Value;
+use sys::tr;
 
 const LSP: &str = "lsp";
 const SECTIONS: [&str; 4] = [LSP, NEVER, RECOMMENDATIONS, IGNORED];
-const USAGE: &str = "use /lsp to list the language servers, /lsp <language> to install one or /lsp remove <language>";
-const NOT_CARRIED: &str =
-    "This build of beta carries no language server; build it with make compile to bundle them.";
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     if app.languages.bundles.is_empty() {
-        return panel::show(app, "Language servers", &[NOT_CARRIED]);
+        return panel::show(
+            app,
+            tr!("Language servers"),
+            &[tr!(
+                "This build of beta carries no language server; build it with make compile to bundle them."
+            )],
+        );
     }
     let words: Vec<&str> = args.split_whitespace().collect();
     match words.as_slice() {
         [] => listing::choose(app),
         ["remove", language] => remove(app, &found(app, language)?),
         [language] => install(app, &found(app, language)?),
-        _ => Err(USAGE.to_string()),
+        _ => Err(tr!(
+            "use /lsp to list the language servers, /lsp <language> to install one or /lsp remove <language>"
+        )
+        .to_string()),
     }
 }
 
@@ -36,8 +43,9 @@ fn found(app: &App, language: &str) -> Result<Bundle, String> {
             .iter()
             .map(|each| each.language)
             .collect();
-        format!(
-            "there is no bundled {language} language server; use one of: {}",
+        tr!(
+            "there is no bundled {} language server; use one of: {}",
+            language,
             names.join(", ")
         )
     })
@@ -76,35 +84,43 @@ pub fn install(app: &mut App, bundle: &Bundle) -> Result<(), String> {
     let label = bundle.label;
     match state(app, bundle) {
         State::Missing(why) => {
-            return Err(format!(
-                "the {label} language server {why}; install it, then run /lsp {} again",
+            return Err(tr!(
+                "the {} language server {}; install it, then run /lsp {} again",
+                label,
+                why,
                 bundle.language
             ));
         }
         State::Installed(version) if version == manifest.version => {
-            return app.console.brief(&format!(
-                "The {label} language server is already installed ({named})."
+            return app.console.brief(&tr!(
+                "The {} language server is already installed ({}).",
+                label,
+                named
             ));
         }
         _ => {}
     }
-    app.console.brief(&format!(
-        "Installing the {label} language server ({named})…"
+    app.console.brief(&tr!(
+        "Installing the {} language server ({})…",
+        label,
+        named
     ))?;
     let host = app.host;
     let done = bundle::install((host.files, host.shell), bundle, &host.home, PLATFORM);
     let mut listed = others(app, bundle.language);
     listed.push((bundle.language.to_string(), done?.entry));
     keep(app, listed)?;
-    app.console.brief(&format!(
-        "Installed the {label} language server ({named}). code_nav answers for {} files now.",
+    app.console.brief(&tr!(
+        "Installed the {} language server ({}). code_nav answers for {} files now.",
+        label,
+        named,
         bundle.extensions.join(" ")
     ))
 }
 
 pub fn remove(app: &mut App, bundle: &Bundle) -> Result<(), String> {
     let State::Installed(_) = state(app, bundle) else {
-        return Err(format!(
+        return Err(tr!(
             "the bundled {} language server is not installed; list them with /lsp",
             bundle.label
         ));
@@ -112,5 +128,5 @@ pub fn remove(app: &mut App, bundle: &Bundle) -> Result<(), String> {
     bundle::remove(app.host.shell, bundle, &app.host.home)?;
     keep(app, others(app, bundle.language))?;
     app.console
-        .brief(&format!("Removed the {} language server.", bundle.label))
+        .brief(&tr!("Removed the {} language server.", bundle.label))
 }

@@ -3,14 +3,30 @@ use crate::app::App;
 use crate::slash::{CONNECTED, back};
 use builtin::tools::lsp::bundle::{self, Bundle, State};
 use json::Value;
+use sys::tr;
 
-const TITLE: &str = "Language servers";
-const TURN_ON: &str = "Turn recommendations back on";
-const INSTALL: &str = "Install";
-const UPDATE: &str = "Update";
-const REMOVE: &str = "Remove";
-const NEVER_RECOMMEND: &str = "Never recommend";
-const RECOMMEND_AGAIN: &str = "Recommend again";
+#[derive(Clone, Copy)]
+enum Action {
+    Install,
+    Update,
+    Remove,
+    NeverRecommend,
+    RecommendAgain,
+    Back,
+}
+
+impl Action {
+    fn label(self) -> &'static str {
+        match self {
+            Action::Install => tr!("Install"),
+            Action::Update => tr!("Update"),
+            Action::Remove => tr!("Remove"),
+            Action::NeverRecommend => tr!("Never recommend"),
+            Action::RecommendAgain => tr!("Recommend again"),
+            Action::Back => back(),
+        }
+    }
+}
 
 fn status(bundle: &Bundle, state: &State) -> String {
     let manifest = bundle.manifest().ok();
@@ -21,11 +37,16 @@ fn status(bundle: &Bundle, state: &State) -> String {
     match state {
         State::Installed(version) if bundled.is_some_and(|bundled| bundled != version) => {
             let bundled = bundled.unwrap_or_default();
-            format!("{CONNECTED} installed {version}, {bundled} bundled: update it")
+            tr!(
+                "{} installed {}, {} bundled: update it",
+                CONNECTED,
+                version,
+                bundled
+            )
         }
-        State::Installed(version) => format!("{CONNECTED} installed {version}"),
-        State::Configured(program) => format!("set in config.json: {program}"),
-        State::Available => format!("available ({})", named.unwrap_or_default()),
+        State::Installed(version) => tr!("{} installed {}", CONNECTED, version),
+        State::Configured(program) => tr!("set in config.json: {}", program),
+        State::Available => tr!("available ({})", named.unwrap_or_default()),
         State::Missing(why) => why.clone(),
     }
 }
@@ -38,7 +59,7 @@ fn never(app: &App, bundle: &Bundle) -> bool {
 
 fn line(app: &App, (bundle, state): &(Bundle, State)) -> String {
     let quiet = match never(app, bundle) {
-        true => " · never recommended",
+        true => tr!(" · never recommended"),
         false => "",
     };
     format!("{:<26} {}{quiet}", bundle.label, status(bundle, state))
@@ -53,12 +74,12 @@ pub fn choose(app: &mut App) -> Result<(), String> {
     let mut lines: Vec<String> = states.iter().map(|each| line(app, each)).collect();
     let off = !bundle::enabled(&config(app));
     if off {
-        lines.push(TURN_ON.to_string());
+        lines.push(tr!("Turn recommendations back on").to_string());
     }
     let shown = lines.join("\n");
     lines.push(back().to_string());
     let labels: Vec<&str> = lines.iter().map(String::as_str).collect();
-    let picked = match app.console.pick(TITLE, &labels)? {
+    let picked = match app.console.pick(tr!("Language servers"), &labels)? {
         Some(at) if at + 1 < labels.len() => at,
         Some(_) => return Ok(()),
         None if app.interactive => return Ok(()),
@@ -78,46 +99,52 @@ fn resume(app: &mut App) -> Result<(), String> {
     app.session.set_section(RECOMMENDATIONS, None)?;
     app.session.set_section(IGNORED, None)?;
     app.console
-        .brief("Language server recommendations are on again.")
+        .brief(tr!("Language server recommendations are on again."))
 }
 
 fn manage(app: &mut App, bundle: &Bundle, state: &State) -> Result<(), String> {
     let manifest = bundle.manifest()?;
     let quiet = never(app, bundle);
     let fields = vec![
-        ("Status", status(bundle, state)),
+        (tr!("Status"), status(bundle, state)),
         (
-            "Server",
+            tr!("Server"),
             format!("{} {}", manifest.server, manifest.version),
         ),
-        ("Files", bundle.extensions.join(" ")),
-        ("License", manifest.license.clone()),
+        (tr!("Files"), bundle.extensions.join(" ")),
+        (tr!("License"), manifest.license.clone()),
     ];
-    let mut choices = match state {
-        State::Installed(version) if *version == manifest.version => vec![REMOVE],
-        State::Installed(_) => vec![UPDATE, REMOVE],
+    let mut actions = match state {
+        State::Installed(version) if *version == manifest.version => vec![Action::Remove],
+        State::Installed(_) => vec![Action::Update, Action::Remove],
         State::Missing(_) => Vec::new(),
-        State::Available | State::Configured(_) => vec![INSTALL],
+        State::Available | State::Configured(_) => vec![Action::Install],
     };
-    choices.push(if quiet {
-        RECOMMEND_AGAIN
+    actions.push(if quiet {
+        Action::RecommendAgain
     } else {
-        NEVER_RECOMMEND
+        Action::NeverRecommend
     });
-    choices.push(back());
+    actions.push(Action::Back);
+    let choices: Vec<&str> = actions.iter().map(|action| action.label()).collect();
     let picked = app.console.fields(bundle.label, &fields, &choices)?;
-    match picked.and_then(|at| choices.get(at)).copied() {
-        Some(INSTALL | UPDATE) => install(app, bundle),
-        Some(REMOVE) => remove(app, bundle),
-        Some(NEVER_RECOMMEND | RECOMMEND_AGAIN) => {
+    match picked.and_then(|at| actions.get(at)).copied() {
+        Some(Action::Install | Action::Update) => install(app, bundle),
+        Some(Action::Remove) => remove(app, bundle),
+        Some(Action::NeverRecommend | Action::RecommendAgain) => {
             let listed = bundle::never(&config(app), bundle.language, !quiet);
             app.session.set_section(NEVER, Some(listed))?;
             let said = match quiet {
-                true => "will be recommended again",
-                false => "will not be recommended again",
+                true => tr!(
+                    "The {} language server will be recommended again.",
+                    bundle.label
+                ),
+                false => tr!(
+                    "The {} language server will not be recommended again.",
+                    bundle.label
+                ),
             };
-            app.console
-                .brief(&format!("The {} language server {said}.", bundle.label))
+            app.console.brief(&said)
         }
         _ => Ok(()),
     }

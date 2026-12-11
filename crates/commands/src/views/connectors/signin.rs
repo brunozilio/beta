@@ -3,6 +3,7 @@ use builtin::tools::connector::grant::{self, Grant};
 use harness::Host;
 use json::Value;
 use sdk::ports::Http;
+use sys::tr;
 
 const NAME: &str = "beta";
 const PATH: &str = "/callback";
@@ -67,8 +68,9 @@ pub fn discovered(http: &dyn Http, url: &str) -> Result<Server, String> {
         .as_ref()
         .and_then(|found| texts(found, "authorization_servers").into_iter().next())
         .unwrap_or_else(|| origin.to_string());
-    let described = described(http, issuer.trim_end_matches('/'))
-        .ok_or("the server does not describe an OAuth sign-in; connect it with a token instead")?;
+    let described = described(http, issuer.trim_end_matches('/')).ok_or_else(|| {
+        tr!("the server does not describe an OAuth sign-in; connect it with a token instead")
+    })?;
     let server = Server {
         authorize: text(&described, "authorization_endpoint"),
         token: text(&described, "token_endpoint"),
@@ -77,14 +79,15 @@ pub fn discovered(http: &dyn Http, url: &str) -> Result<Server, String> {
     };
     if !safe(&server.authorize) || !safe(&server.token) {
         return Err(
-            "the server's sign-in addresses are not https; it is not safe to sign in".to_string(),
+            tr!("the server's sign-in addresses are not https; it is not safe to sign in")
+                .to_string(),
         );
     }
     if !safe(&server.register) {
-        return Err(
+        return Err(tr!(
             "the server does not register new clients by itself; connect it with a token instead"
-                .to_string(),
-        );
+        )
+        .to_string());
     }
     Ok(server)
 }
@@ -117,7 +120,7 @@ pub fn registered(http: &dyn Http, server: &Server, redirect: &str) -> Result<Gr
     let answer = json::parse(&reply.body).unwrap_or(Value::Null);
     let client_id = text(&answer, "client_id");
     if client_id.is_empty() {
-        return Err(format!(
+        return Err(tr!(
             "the server refused to register this program ({}); connect it with a token instead",
             reply.status
         ));

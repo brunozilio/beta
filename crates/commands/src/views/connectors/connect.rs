@@ -1,5 +1,5 @@
 use super::catalog::{self, Preset};
-use super::listing::{offered, summary};
+use super::listing::{offered, summary, told};
 use super::server::addressed;
 use super::{USAGE, save, text};
 use crate::app::App;
@@ -8,6 +8,7 @@ use builtin::tools::connector::kept::{self, Kept, Values};
 use builtin::tools::connector::{self, Service};
 use json::Value;
 use sdk::ports::Environment;
+use sys::tr;
 
 pub enum Secret {
     Open,
@@ -50,12 +51,16 @@ fn entry(
     let url = match (url, preset) {
         ("", Some(preset)) if !preset.url.is_empty() => preset.url,
         ("", Some(preset)) => {
-            return Err(format!(
-                "give the address of your {}: /tools add {name} {}",
-                preset.label, preset.example
+            return Err(tr!(
+                "give the address of your {}: /tools add {} {}",
+                preset.label,
+                name,
+                preset.example
             ));
         }
-        ("", None) => return Err(format!("give the address of the MCP server: {USAGE}")),
+        ("", None) => {
+            return Err(tr!("give the address of the MCP server: {}", USAGE));
+        }
         (url, _) => url,
     };
     let token = match (token, preset) {
@@ -104,10 +109,12 @@ fn refusal(name: &str, refused: &str, why: &str) -> String {
         .iter()
         .any(|code| why.contains(code));
     match (denied, refused) {
-        (false, _) => format!("{name} did not answer: {why}"),
-        (true, "") => {
-            format!("{name} did not accept the credentials; check them and connect again. {why}")
-        }
+        (false, _) => tr!("{} did not answer: {}", name, why),
+        (true, "") => tr!(
+            "{} did not accept the credentials; check them and connect again. {}",
+            name,
+            why
+        ),
         (true, refused) => format!("{refused} {why}"),
     }
 }
@@ -118,16 +125,22 @@ fn reached(
     probe: &Service,
 ) -> Result<(String, Option<String>), String> {
     let Some(preset) = preset else {
-        let summary = summary(&offered(app, probe)?);
-        let said =
-            format!("Connected {name}: {summary}. The agent reaches it with connector_call.");
-        return Ok((said, Some(format!("MCP server with {summary}."))));
+        let tools = offered(app, probe)?;
+        let said = tr!(
+            "Connected {}: {}. The agent reaches it with connector_call.",
+            name,
+            told(&tools)
+        );
+        let about = format!("MCP server with {}.", summary(&tools));
+        return Ok((said, Some(about)));
     };
     for (path, refused) in preset.probes {
-        connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, refused, &why))?;
+        connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, refused(), &why))?;
     }
-    let said =
-        format!("Connected {name}. The agent reaches it with connector_get and connector_post.");
+    let said = tr!(
+        "Connected {}. The agent reaches it with connector_get and connector_post.",
+        name
+    );
     Ok((said, None))
 }
 
@@ -140,10 +153,10 @@ fn prepared(
     let plain =
         |letter: char| letter.is_ascii_uppercase() || letter.is_ascii_digit() || letter == '_';
     if !token.chars().all(plain) {
-        return Err(
+        return Err(tr!(
             "a token typed here stays on the screen; give the name of the environment variable that holds it, such as JIRA_TOKEN"
-                .to_string(),
-        );
+        )
+        .to_string());
     }
     let env = Kept {
         env: app.host.env,

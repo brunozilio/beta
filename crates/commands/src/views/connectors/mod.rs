@@ -14,9 +14,8 @@ use crate::console::{Filled, Step};
 use builtin::tools::connector::Service;
 use builtin::tools::connector::grant;
 use json::Value;
+use sys::tr;
 
-const CONNECT: &str = "Connect";
-const CHECKING: &str = "Checking the address and the credentials";
 const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | oauth]";
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
@@ -29,8 +28,9 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         ["add", name, url, "oauth"] => server::signed(app, name, url),
         ["add", name, url, token] => connect::add(app, name, url, token),
         ["remove", name] => remove(app, name),
-        _ => Err(format!(
-            "use /tools to list, {USAGE} to connect, or /tools remove <name>"
+        _ => Err(tr!(
+            "use /tools to list, {} to connect, or /tools remove <name>",
+            USAGE
         )),
     }
 }
@@ -44,7 +44,7 @@ fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
 }
 
 fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> {
-    match app.console.form(steps, CONNECT, true)? {
+    match app.console.form(steps, tr!("Connect"), true)? {
         Filled::Done(answers) => Ok(Some(answers)),
         Filled::Back => listing::choose(app).map(|()| None),
         Filled::Left => Ok(None),
@@ -59,8 +59,9 @@ fn connecting(
     let console = app.console;
     let mut work = Some(work);
     let mut outcome = Ok(());
-    let title = format!("Connect {label}");
-    console.loading(&title, CHECKING, &mut || {
+    let title = tr!("Connect {}", label);
+    let checking = tr!("Checking the address and the credentials");
+    console.loading(&title, checking, &mut || {
         if let Some(work) = work.take() {
             outcome = work(app);
         }
@@ -91,13 +92,14 @@ pub fn save(app: &mut App, entry: Value, service: Service) -> Result<(), String>
 pub fn remove(app: &mut App, name: &str) -> Result<(), String> {
     let known = app.services.held().iter().any(|each| each.name == name);
     if !known {
-        return Err(format!(
-            "there is no connector named {name}; list them with /tools"
+        return Err(tr!(
+            "there is no connector named {}; list them with /tools",
+            name
         ));
     }
     let kept = others(app, name);
     app.session.set_connectors(kept)?;
     grant::keep(app.host.vault, name, None)?;
     app.services.held().retain(|each| each.name != name);
-    app.console.brief(&format!("Removed the connector {name}."))
+    app.console.brief(&tr!("Removed the connector {}.", name))
 }
