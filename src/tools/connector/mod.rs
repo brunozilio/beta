@@ -12,19 +12,17 @@ mod post;
 mod skill;
 #[cfg(test)]
 mod testing;
-mod veracode;
 mod wire;
 
 use grant::Grant;
 use json::Value;
 use oauth::Machine;
-use sdk::Tool;
+use sdk::{Signer, Tool};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service, variables};
 pub use listen::{EventType, Heard, Listening, event_types, listened};
 pub use mcp::union as mcp_union;
-pub use veracode::Keys;
 pub use wire::{Wire, fetched, offered, reach};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,15 +43,45 @@ impl Kind {
 }
 
 #[derive(Clone, Default)]
-pub struct Shared(Arc<Mutex<Vec<Service>>>);
+pub struct Shared {
+    services: Arc<Mutex<Vec<Service>>>,
+    signers: Arc<Vec<Arc<dyn Signer>>>,
+}
 
 impl Shared {
     pub fn new(services: Vec<Service>) -> Self {
-        Shared(Arc::new(Mutex::new(services)))
+        Shared {
+            services: Arc::new(Mutex::new(services)),
+            signers: Arc::default(),
+        }
+    }
+
+    pub fn signed_by(self, signers: Vec<Arc<dyn Signer>>) -> Self {
+        Shared {
+            signers: Arc::new(signers),
+            ..self
+        }
     }
 
     pub fn held(&self) -> MutexGuard<'_, Vec<Service>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.services.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn signers(&self) -> &[Arc<dyn Signer>] {
+        &self.signers
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Signed {
+    pub scheme: String,
+    user: String,
+    secret: String,
+}
+
+impl std::fmt::Debug for Signed {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(out, "Signed({})", self.scheme)
     }
 }
 
@@ -64,7 +92,7 @@ pub struct Service {
     pub url: String,
     pub about: String,
     pub headers: Result<Vec<(String, String)>, String>,
-    pub keys: Option<Keys>,
+    pub signing: Option<Signed>,
     pub signs_in: bool,
     pub header: String,
     pub grant: Option<Grant>,

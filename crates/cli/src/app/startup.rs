@@ -158,8 +158,7 @@ pub(crate) fn everything(
 pub fn run(providers: Providers) -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     if let Some(asked) = crate::print::asked(&args)? {
-        let loaded = super::plugins::added(providers, &home()?);
-        return crate::print::run(loaded.providers, &asked);
+        return crate::print::run(super::plugins::added(providers, &home()?), &asked);
     }
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
@@ -239,7 +238,9 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     speak(&store);
     let ui = opened();
     let asking = terminal && started == Started::Terminal;
-    let prepared = super::trust::prepared(&ui, &store, (&home, &loaded.providers), asking)?;
+    let secrets = loaded.catalog.secrets();
+    let prepared =
+        super::trust::prepared(&ui, &store, (&home, &loaded.providers, &secrets), asking)?;
     let Prepared { root, passed, .. } = &prepared;
     let machine = Arc::new(local::Machine::new(passed.variables.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
@@ -268,7 +269,8 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
         home,
     };
     browser::configure(Path::new(&host.home));
-    let services = connector::Shared::new(connector::load(&prepared.config, host.env, host.vault)?);
+    let services = connector::load(&prepared.config, host.env, host.vault)?;
+    let services = connector::Shared::new(services).signed_by(loaded.signers);
     let (session, languages, problems) = session(loaded.providers, &services, &host, &prepared)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);
@@ -277,7 +279,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
         &screen,
         &host,
         (&Hub, &remote, &shelf),
-        (session, services, languages),
+        (session, services, languages, loaded.catalog),
         interactive,
     );
     let problems = [prepared.problems.clone(), loaded.problems, problems].concat();

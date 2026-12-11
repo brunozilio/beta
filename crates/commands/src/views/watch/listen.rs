@@ -17,6 +17,7 @@ fn offered(app: &App, service: &Service) -> Result<Vec<EventType>, String> {
         http: host.http,
         clock: host.clock,
         random: host.random,
+        signers: app.services.signers(),
     };
     let mut found = Ok(Vec::new());
     let title = tr!("Events of {}", service.name);

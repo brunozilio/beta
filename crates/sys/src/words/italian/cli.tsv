@@ -75,3 +75,7 @@ No, open without them	No, apri senza di essi
 this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	questa cartella non è attendibile, quindi le skill, gli agenti, le impostazioni e gli hook dei suoi repository sono stati esclusi; apri di nuovo {} qui per rispondere
 The plugin in {} did not start: {}	Il plugin in {} non è partito: {}
 The plugin {} offers the provider {}, which this program already has; it was left out.	Il plugin {} offre il provider {}, che il programma ha già; è stato escluso.
+The plugin {} brought texts that were left out: {}	Il plugin {} ha portato testi che sono stati esclusi: {}
+The plugin {} offers {}, which was left out: {}	Il plugin {} offre {}, che è stato escluso: {}
+The plugin {} signs with the {} scheme, which another plugin already signs; it was left out.	Il plugin {} firma con lo schema {}, che un altro plugin firma già; è stato escluso.
+{} signatures	firme {}

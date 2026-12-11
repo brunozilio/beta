@@ -5,15 +5,12 @@
 3. Pick this folder:	3. Escolha esta pasta:
 A language server gives the agent go-to-definition, references and error checking.	Um servidor de linguagem dá ao agente ir para a definição, referências e verificação de erros.
 A short name: lowercase letters, digits and dashes	Um nome curto: letras minúsculas, dígitos e hifens
-API ID	API ID
-API key	API key
 API key for {}	API key de {}
 About	Sobre
 Address	Endereço
 Address of the MCP server, such as mcp.example.com/mcp	Endereço do servidor MCP, como mcp.example.com/mcp
 Address of your {}, such as {}	Endereço do seu {}, como {}
 Another Chromium browser	Outro navegador Chromium
-App key	App key
 Authorization: a token sent with each call	Authorization: um token enviado em cada chamada
 Browser	Navegador
 Browser · step 1 of 2: choose the browser	Navegador · passo 1 de 2: escolha o navegador
@@ -22,7 +19,6 @@ Browsers:	Navegadores:
 Cannot open the run: {}	Não foi possível abrir a execução: {}
 Check now	Verificar agora
 Checking the address and the credentials	Verificando o endereço e as credenciais
-Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once	API token do Confluence, guardado oculto. Crie em id.atlassian.com › Security › API tokens; a Atlassian mostra ele uma vez só
 Connect	Conectar
 Connect a phone	Conectar um celular
 Connect a provider	Conectar um provedor
@@ -41,24 +37,15 @@ Copied the path.	Caminho copiado.
 Copy the path	Copiar o caminho
 Could not reach the clipboard; select the path above.	Não foi possível acessar a área de transferência; selecione o caminho acima.
 Create	Criar
-Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own	API key do Datadog, guardada oculta. No Datadog abra Organization Settings › API Keys › New Key, com o nome deste serviço para poder revogá-la sozinha
-Datadog accepted the API key but refused the application key. Copy it again from the service account's panel (40 characters) and check that its role reads monitors (monitors_read).	O Datadog aceitou a API key mas recusou a application key. Copie de novo do painel da service account (40 caracteres) e confira se o papel dela lê monitores (monitors_read).
-Datadog alerts, each investigated by the sre agent	Alertas do Datadog, cada um investigado pelo agente sre
-Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once	Application key do Datadog, guardada oculta. Um admin cria uma service account com o papel Datadog Read Only Role em Organization Settings › Service Accounts e depois New Key no painel dela; ela aparece uma vez só
-Datadog refused the API key. Copy the key itself from Organization Settings › API Keys: 32 characters, not its Key ID and not the application key, which has 40. If it is right, the organization may take API calls only from its own network (IP allowlist): connect from there or through the VPN.	O Datadog recusou a API key. Copie a própria chave em Organization Settings › API Keys: 32 caracteres, não o Key ID nem a application key, que tem 40. Se ela estiver certa, a organização pode aceitar chamadas de API só da própria rede (IP allowlist): conecte de lá ou pela VPN.
 Disable all recommendations	Desativar todas as recomendações
 Disconnect	Desconectar
 Disconnect this session	Desconectar esta sessão
 Disconnected {}.	{} desconectado.
-E-mail	E-mail
-E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token	E-mail da conta dona do token: o e-mail da service account em admin.atlassian.com, ou o seu para um API token pessoal
-E-mail of your Atlassian account	E-mail da sua conta Atlassian
 Each new alert starts a run: the sre agent investigates, reading only, and a bug is filed only after the person on call approves it.	Cada alerta novo inicia uma execução: o agente sre investiga, só lendo, e um bug só é aberto depois que a pessoa de plantão aprovar.
 Each run is a session the daemon starts in this folder.	Cada execução é uma sessão que o daemon inicia nesta pasta.
 Every	A cada
 Every {} minutes the daemon asks {} which monitors are alerting, without a model.	A cada {} minutos o daemon pergunta ao {} quais monitores estão em alerta, sem usar modelo.
 Extension:	Extensão:
-Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope	Personal access token do Figma, guardado oculto. No Figma abra Settings › Security › Personal access tokens e crie um com o escopo file_content:read
 Files	Arquivos
 How	Como
 How many minutes between runs	Quantos minutos entre as execuções
@@ -72,7 +59,6 @@ Installing the {} language server ({})…	Instalando o servidor de linguagem de 
 It runs within 20 seconds.	Ele roda em até 20 segundos.
 Its runs are forgotten; their conversations stay in /resume.	As execuções dele são esquecidas; as conversas continuam no /resume.
 Its runs show in /watch.	As execuções aparecem no /watch.
-Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once	API token do Jira, guardado oculto. Em admin.atlassian.com abra Directory › Service accounts, crie uma com o papel do app Jira e adicione aos espaços em que ela trabalha, depois Create credentials › API token com os escopos read:jira-work write:jira-work; a Atlassian mostra ele uma vez só
 Kind	Tipo
 Language server recommendation	Recomendação de servidor de linguagem
 Language server recommendations are on again.	As recomendações de servidor de linguagem foram religadas.
@@ -108,12 +94,8 @@ Resume	Retomar
 Resume the watch first.	Retome o watch primeiro.
 Run now	Executar agora
 Server	Servidor
-Sign in with Datadog in the browser: its MCP server, as you	Entrar com o Datadog no navegador: o servidor MCP dele, como você
-Sign in with Figma: your own account, as Figma's desktop app does	Entrar com o Figma: a sua própria conta, como faz o app desktop do Figma
-Sign in with SonarQube in the browser: it hands over a user token	Entrar com o SonarQube no navegador: ele entrega um user token
 Sign-in	Login
 Sign-in cancelled.	Login cancelado.
-SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token	Token do SonarQube, guardado oculto. No SonarQube abra My Account › Security e gere um user token
 Status	Status
 Status:	Status:
 The browser tools load when {} starts: start it again before asking the agent to open {}.	As ferramentas do navegador carregam quando o {} inicia: abra-o de novo antes de pedir ao agente para abrir o {}.
@@ -138,11 +120,6 @@ Turn recommendations back on	Religar as recomendações
 Turn remote control off	Desligar o controle remoto
 Update	Atualizar
 Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.	Use /remote-control ou /remote-control start para colocar esta sessão no celular, /remote-control connect para mostrar o código que conecta um celular, /remote-control disconnect para desconectar esta sessão do celular, ou /remote-control stop para desligar o controle remoto.
-Use a personal access token	Usar um personal access token
-Use a service account: its API key and application key, the REST API	Usar uma service account: a API key e a application key dela, a API REST
-Use a user token you generate yourself	Usar um user token que você mesmo gera
-Veracode API ID, from your account menu › API Credentials	API ID do Veracode, no menu da sua conta › API Credentials
-Veracode API key, kept hidden; it is shown with the API ID when the credentials are generated	API key do Veracode, guardada oculta; ela aparece junto com o API ID quando as credenciais são geradas
 Waiting for the extension to connect…	Aguardando a extensão conectar…
 Watch its alerts	Monitorar os alertas
 Watch {} alerts?	Monitorar os alertas do {}?
@@ -152,7 +129,6 @@ Where	Onde
 Where your {} runs	Onde o seu {} roda
 Which browser should load the extension?	Qual navegador deve carregar a extensão?
 With a token: the REST API	Com um token: a API REST
-Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one	API token do Zephyr Scale, guardado oculto. Entre no Jira como o usuário em nome de quem ele age, abra ⚙ › Apps › Zephyr API Access Tokens e gere um
 a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}	uma chave digitada aqui fica na tela; use /connect {} key e digite no campo oculto, ou defina {}
 a token typed here stays on the screen; give the name of the environment variable that holds it, such as JIRA_TOKEN	um token digitado aqui fica na tela; informe o nome da variável de ambiente que guarda ele, como JIRA_TOKEN
 available ({})	disponível ({})

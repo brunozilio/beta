@@ -12,6 +12,7 @@ mod print;
 mod scenarios;
 mod telemetry;
 
+use ::commands::views::connectors::catalog::{self, Catalog};
 use ::commands::{App, handle};
 use builtin::ai_providers::registry::registry;
 use cli::app::startup::{languages, parts, tracer};
@@ -152,11 +153,30 @@ fn assembled<T>(
         &screen,
         &host,
         (&Hub, given.unwrap_or(&phone), &Unplugged),
-        (session, services, languages),
+        (session, services, languages, plugged()),
         false,
     );
     app.session.mode().store(mode, Ordering::SeqCst);
     act(&mut app)
+}
+
+fn plugged() -> Catalog {
+    let offered = json::parse(testkit::PLUGGED).unwrap();
+    let listed = |key: &str| {
+        offered
+            .get(key)
+            .and_then(json::Value::as_array)
+            .unwrap()
+            .to_vec()
+    };
+    let mut catalog = Catalog::default();
+    for each in listed("connectors") {
+        catalog.add(catalog::preset(&each).unwrap()).unwrap();
+    }
+    for each in listed("watches") {
+        catalog.watch(catalog::watching(&each).unwrap()).unwrap();
+    }
+    catalog
 }
 
 fn all_ok(results: &[Result<(), String>]) {

@@ -4,8 +4,10 @@ use builtin::store::{JsonFiles, JsonVault};
 use builtin::tools::connector::{self, Listening, Service, Wire, fetched, listened};
 use builtin::watches::{self, Fresh, Listen, Poll, Run, Shelf, Tally, Trigger, Watch};
 use json::Value;
+use sdk::Signer;
 use sdk::ports::{Clock, Environment, Files, Http, Random, Store};
 use std::path::Path;
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
@@ -19,6 +21,7 @@ pub struct Ports<'a> {
     pub clock: &'a dyn Clock,
     pub random: &'a dyn Random,
     pub env: &'a dyn Environment,
+    pub signers: &'a [Arc<dyn Signer>],
 }
 
 type Launch<'a> = &'a dyn Fn(&Watch, &str) -> Result<(), String>;
@@ -27,12 +30,14 @@ pub fn start(home: &str) {
     let home = home.to_string();
     thread::spawn(move || {
         let machine = local::Machine::new(Vec::new());
+        let signers = crate::app::plugins::added(Vec::new(), &home).signers;
         let ports = Ports {
             files: &machine.files,
             http: &machine.http,
             clock: &machine.clock,
             random: &machine.random,
             env: &machine.env,
+            signers: &signers,
         };
         let variable = run();
         let launch = |watch: &Watch, run: &str| {
@@ -99,6 +104,7 @@ fn wire<'a>(ports: &Ports<'a>) -> Wire<'a> {
         http: ports.http,
         clock: ports.clock,
         random: ports.random,
+        signers: ports.signers,
     }
 }
 
@@ -177,6 +183,7 @@ mod tests {
             clock: &Fixed,
             random: &Fixed,
             env: files,
+            signers: &[],
         }
     }
 

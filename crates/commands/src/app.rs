@@ -3,6 +3,7 @@ use crate::extension::Extension;
 use crate::plugins::Plugins;
 use crate::remote::Remote;
 use crate::slash;
+use crate::views::connectors::catalog::Catalog;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
 use harness::{Glance, Host, Session};
@@ -20,6 +21,7 @@ pub struct App<'a> {
     pub session: Session<'a>,
     pub services: connector::Shared,
     pub languages: Bundled,
+    pub catalog: Catalog,
     pub interactive: bool,
     pub leaving: bool,
 }
@@ -29,7 +31,7 @@ impl<'a> App<'a> {
         console: &'a dyn Console,
         host: &'a Host<'a>,
         (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
-        (session, services, languages): (Session<'a>, connector::Shared, Bundled),
+        (session, services, languages, catalog): (Session<'a>, connector::Shared, Bundled, Catalog),
         interactive: bool,
     ) -> Self {
         let app = App {
@@ -41,6 +43,7 @@ impl<'a> App<'a> {
             session,
             services,
             languages,
+            catalog,
             interactive,
             leaving: false,
         };

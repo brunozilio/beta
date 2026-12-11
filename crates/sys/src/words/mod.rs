@@ -4,8 +4,8 @@ mod languages;
 mod matching;
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 pub use catalog::parse;
 pub use fill::fill;
@@ -23,6 +23,7 @@ struct Catalog {
 static CHOSEN: AtomicUsize = AtomicUsize::new(ENGLISH);
 static CATALOGS: [OnceLock<Catalog>; LANGUAGES.len()] =
     [const { OnceLock::new() }; LANGUAGES.len()];
+static ADDED: Mutex<Vec<(usize, String)>> = Mutex::new(Vec::new());
 
 #[macro_export]
 macro_rules! tr {
@@ -88,14 +89,34 @@ pub fn catalogs() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         .collect()
 }
 
+pub fn add(language: &str, text: &str) -> Result<(), String> {
+    let at = languages::find(language)
+        .ok_or_else(|| format!("{language} is not a language this program speaks"))?;
+    if CATALOGS[at].get().is_some() {
+        return Err(format!(
+            "the {language} texts are already in use; add a plugin's texts before choosing the language"
+        ));
+    }
+    ADDED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push((at, text.to_string()));
+    Ok(())
+}
+
 fn chosen() -> Option<&'static Catalog> {
     let at = CHOSEN.load(Ordering::Relaxed);
     let language = LANGUAGES.get(at)?;
-    Some(CATALOGS[at].get_or_init(|| built(&language.files)))
+    Some(CATALOGS[at].get_or_init(|| built(at, &language.files)))
 }
 
-fn built(files: &[&str]) -> Catalog {
-    let exact: HashMap<String, String> = files.iter().flat_map(|text| parse(text)).collect();
+fn built(at: usize, files: &[&str]) -> Catalog {
+    let added = ADDED.lock().unwrap_or_else(PoisonError::into_inner);
+    let theirs = added.iter().filter(|(language, _)| *language == at);
+    let theirs = theirs.flat_map(|(_, text)| parse(text));
+    let exact: HashMap<String, String> = theirs
+        .chain(files.iter().flat_map(|text| parse(text)))
+        .collect();
     let mut templates: Vec<(String, String)> = exact
         .iter()
         .filter(|(english, _)| matching::usable(english))
@@ -109,6 +130,24 @@ fn built(files: &[&str]) -> Catalog {
 mod tests {
     use super::*;
 
+    static SPEAKING: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn a_plugin_brings_its_own_texts_and_never_replaces_the_program_s() {
+        let _speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner);
+        add(
+            "Italian",
+            "Plugin hello\tCiao dal plugin\nNo\tsovrascritto\n",
+        )
+        .unwrap();
+        assert!(add("Klingon", "a\tb\n").is_err());
+        choose("Italian");
+        assert_eq!(translate("Plugin hello"), "Ciao dal plugin");
+        assert_ne!(translate("No"), "sovrascritto");
+        assert!(add("Italian", "late\ttardi\n").is_err());
+        choose("English");
+    }
+
     #[test]
     fn a_text_without_a_translation_is_shown_as_it_is() {
         assert_eq!(tr("no such text anywhere"), "no such text anywhere");
@@ -117,6 +156,7 @@ mod tests {
 
     #[test]
     fn the_chosen_language_translates_and_any_other_goes_back_to_english() {
+        let _speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner);
         choose("Portuguese");
         assert_eq!(tr("Back"), "Voltar");
         assert_eq!(crate::tr!("{} turned {}", "Advisor", "on"), "Advisor: on");

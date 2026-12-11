@@ -3,10 +3,11 @@ use super::shelf;
 use crate::app::App;
 use crate::console::{Filled, Step};
 use crate::slash::back;
-use crate::views::connectors::catalog::{WATCHES, Watching, watching};
+use crate::views::connectors::catalog::Watching;
 use builtin::tools::connector::{Kind, Service};
 use builtin::watches::{ALERT, Poll, Trigger, Watch, named};
 use sys::tr;
+use sys::words::translate;
 
 const ALERT_EVERY: u64 = 15;
 
@@ -16,11 +17,13 @@ fn connected(app: &App, service: &str) -> bool {
 }
 
 pub fn create(app: &mut App) -> Result<String, String> {
-    let offered: Vec<&Watching> = WATCHES
-        .iter()
-        .filter(|each| connected(app, each.service))
+    let watches = app.catalog.watches.iter();
+    let offered: Vec<Watching> = watches
+        .filter(|each| connected(app, &each.service))
+        .cloned()
         .collect();
-    let mut choices: Vec<&str> = offered.iter().map(|each| (each.label)()).collect();
+    let labels: Vec<String> = offered.iter().map(|each| translate(&each.label)).collect();
+    let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
     let listens = !servers(app).is_empty();
     if listens {
         choices.push(tr!("On an MCP event"));
@@ -31,7 +34,7 @@ pub fn create(app: &mut App) -> Result<String, String> {
     )];
     let clock = offered.len() + usize::from(listens);
     match app.console.choose(tr!("New watch"), &body, &choices)? {
-        Some(at) if at < offered.len() => from_preset(app, offered[at]),
+        Some(at) if at < offered.len() => from_preset(app, &offered[at]),
         Some(at) if listens && at == offered.len() => {
             Ok(on_an_event(app).unwrap_or_else(|problem| problem))
         }
@@ -41,7 +44,7 @@ pub fn create(app: &mut App) -> Result<String, String> {
 }
 
 fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
-    if shelf(app).get(preset.name).is_ok() {
+    if shelf(app).get(&preset.name).is_ok() {
         return Ok(tr!("{} already exists.", preset.name));
     }
     let watch = Watch {
@@ -129,10 +132,10 @@ pub(super) fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
 }
 
 pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
-    let Some(preset) = watching(service) else {
+    let Some(preset) = app.catalog.watching(service) else {
         return Ok(());
     };
-    if !app.interactive || !connected(app, service) || shelf(app).get(preset.name).is_ok() {
+    if !app.interactive || !connected(app, service) || shelf(app).get(&preset.name).is_ok() {
         return Ok(());
     }
     let body = [
@@ -149,7 +152,7 @@ pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
     if app.console.choose(&title, &body, &choices)? != Some(0) {
         return Ok(());
     }
-    let said = from_preset(app, preset)?;
+    let said = from_preset(app, &preset)?;
     app.console
         .brief(&format!("{said} {}", tr!("Its runs show in /watch.")))
 }

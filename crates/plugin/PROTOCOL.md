@@ -1,6 +1,6 @@
 # Plugin protocol
 
-What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers today. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve`.
+What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
 
 ## Installing
 
@@ -30,7 +30,7 @@ Requests are answered in any order; each side handles many at once.
 
 ## Starting
 
-The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...]}`; a plugin speaking another protocol is left out.
+The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
 
 Each provider is declared once: `info` (`id`, `name`, `label`, `access`: `key`, `browser` or `code`, `rank`, `window`, `framing`: `sse`, `binary` or `ndjson`), `settings` (pairs of key and default), `routing` (`owns`, `serves_all`, `aliases`, `tier_models`), `pricing` (`prices`, `prefixes`, `date`, `later_discount`, `search_price`) and whether it has a `session`, `plan_limits`, `web_search` and `account`.
 
@@ -41,3 +41,17 @@ The program calls the methods of `sdk::Provider` by name, each with `{"provider"
 `encode` answers the request with a `state` number: the plugin keeps the stream's state and `frame` names it. The program sends `provider.release` with `{"state": n}` when the stream is over. An `encode` that refuses answers an error whose `data` is the refusal (`kind`, `message`, `retry_after_ms`), so the program knows whether to wait, sign in again or give up.
 
 The plugin does no input or output of its own: inside a call that has a context it asks the program, with `within`, for `http.get`, `http.post`, `http.put`, `http.post_bytes` (body in base64), `http.post_within`, `clock.now_ms`, `clock.sleep`, `random.token`, `random.uuid`, `browser.open`, and `callback.listen`, `handed`, `next`, `code`, `redirect`, `finish`, `cancel` and `cancelled` for a sign-in. The program streams the turn itself and hands the frames to `frame`.
+
+## Connectors and watches
+
+Each entry of `connectors` is a service `/tools` offers to connect: data, never code. `name` (lowercase letters, digits and `_`), `label`, either a fixed `url` or an `example` address, `token` and `user` (the variables, in capitals, its secrets are kept under), `header`, `scheme`, `headers` (an object; a value starting with `$` names a variable), `places` (`label` and `url`, an empty `url` meaning the person types it), `site` and `browser` (reaching it through the person's browser), `asks` (`key`, `header`, `title`, `secret`: one field of the form each), `signin` with its `signin_label` and `token_label`, `gateway`, `probes` (`path` and what its refusal means, `refused`) and `about`, the text that tells the agent how to call it. `signin` is one of `{"kind": "mcp", "servers": [{"api", "mcp"}]}`, `{"kind": "handed", "ports", "opens", "query", "status", "told", "path", "field"}` or `{"kind": "session", "site", "start", "asked", "grant", "caught", "redeem", "state", "user", "renames", "key", "headers"}`. An entry is refused, and named, when an address is not `https://`, when a secret it sends is not asked in a hidden field, or when a probe is not a path. Every variable an entry names is withheld from the commands the agent runs.
+
+Each entry of `watches` is a preset `/watch` offers once its service is connected: `service`, `name`, `label`, the `path` it polls, the `items` list in the answer, the `key` that tells one from another and the field that gives its `title`.
+
+## Texts
+
+`words` maps a language's English name (`portuguese`, `spanish`, `french`, `german`, `italian`) to lines `english<TAB>translation`, the format of `crates/sys/src/words/`. They are added before the screen speaks, and a line the program has itself wins. The labels, headers, titles and refusals of `connectors` and `watches` are shown through them.
+
+## Signatures
+
+`signers` lists the schemes the plugin signs, such as `["hmac"]`. A connector whose entry names that `scheme` is signed by the plugin on every call: the program sends `sign` with `{"scheme", "method", "url", "user", "secret", "now_ms", "nonce"}` (the user and secret read from the variables the entry names, the time and a random nonce from the program) and puts the answer, a text, in the `Authorization` header. An error answer stops the call with its message. A connector whose scheme no plugin signs is never called.

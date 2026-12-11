@@ -1,20 +1,34 @@
-use crate::host::{DESCRIBE, description};
+use crate::codec::{Fields, Wire};
+use crate::host::{DESCRIBE, PROTOCOL};
 use crate::peer::{Answer, Asked, Handler, Peer};
-use crate::provider::Served;
+use crate::provider::{Declared, Served};
+use crate::signer::{SIGN, signed};
 use json::Value;
-use sdk::Provider;
+use sdk::{Provider, Signer};
 use std::sync::Arc;
 
+#[cfg(test)]
+mod tests;
+
+#[derive(Default)]
+pub struct Offer {
+    pub providers: Vec<Arc<dyn Provider>>,
+    pub signers: Vec<Arc<dyn Signer>>,
+    pub connectors: Vec<Value>,
+    pub watches: Vec<Value>,
+    pub words: Vec<(String, String)>,
+}
+
 pub struct Guest {
-    providers: Vec<Arc<dyn Provider>>,
+    offer: Offer,
     served: Served,
 }
 
 impl Guest {
-    pub fn new(providers: Vec<Arc<dyn Provider>>) -> Guest {
+    pub fn new(offer: Offer) -> Guest {
         Guest {
-            served: Served::new(providers.clone()),
-            providers,
+            served: Served::new(offer.providers.clone()),
+            offer,
         }
     }
 
@@ -22,14 +36,42 @@ impl Guest {
     pub fn streams(&self) -> usize {
         self.served.streams()
     }
+
+    fn description(&self) -> Value {
+        let offer = &self.offer;
+        let declared: Vec<Declared> = offer
+            .providers
+            .iter()
+            .map(|each| Declared::of(&**each))
+            .collect();
+        let schemes: Vec<String> = offer
+            .signers
+            .iter()
+            .map(|each| each.scheme().to_string())
+            .collect();
+        let words = offer
+            .words
+            .iter()
+            .map(|(language, text)| (language.clone(), Value::String(text.clone())))
+            .collect();
+        Fields::new()
+            .with("protocol", &PROTOCOL)
+            .value("providers", declared.put())
+            .with("signers", &schemes)
+            .with("connectors", &offer.connectors)
+            .with("watches", &offer.watches)
+            .value("words", Value::Object(words))
+            .done()
+    }
 }
 
 impl Handler for Guest {
     fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
-        if asked.method == DESCRIBE {
-            return Ok(description(&self.providers));
+        match asked.method {
+            DESCRIBE => Ok(self.description()),
+            SIGN => signed(&self.offer.signers, asked.params),
+            _ => self.served.handle(peer, asked),
         }
-        self.served.handle(peer, asked)
     }
 
     fn notified(&self, method: &str, params: &Value) {
@@ -37,8 +79,8 @@ impl Handler for Guest {
     }
 }
 
-pub fn serve(providers: Vec<Arc<dyn Provider>>) -> String {
-    let guest = Arc::new(Guest::new(providers));
+pub fn serve(offer: Offer) -> String {
+    let guest = Arc::new(Guest::new(offer));
     let input = Box::new(std::io::stdin());
     let output = Box::new(std::io::stdout());
     let peer = Peer::start("program", input, output, guest);

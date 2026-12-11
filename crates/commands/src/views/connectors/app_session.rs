@@ -68,7 +68,7 @@ fn meta<'a>(answer: &'a Value, key: &str) -> Option<&'a Value> {
 
 pub fn started(http: &dyn Http, session: &AppSession) -> Result<(String, String), String> {
     let url = format!("{}{}", session.site, session.start);
-    let (head, body) = posted(http, &url, &headers("", true), session.asked)?;
+    let (head, body) = posted(http, &url, &headers("", true), &session.asked)?;
     let answer = json::parse(&body).unwrap_or(Value::Null);
     let id = meta(&answer, "id").and_then(Value::as_str).unwrap_or("");
     let plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-' || letter == '_';
@@ -136,7 +136,7 @@ pub fn account(http: &dyn Http, session: &AppSession, cookies: &str) -> Result<S
 pub fn catch(session: &AppSession, id: &str) -> Catch {
     let name = sys::brand::name();
     let renamed =
-        |(find, replace): &(&str, &str)| (find.to_string(), replace.replace("{name}", name));
+        |(find, replace): &(String, String)| (find.clone(), replace.replace("{name}", name));
     Catch {
         url: format!("{}{}", session.site, session.grant.replace("{id}", id)),
         pattern: format!("{}{}", session.site, session.caught.replace("{id}", id)),
@@ -165,11 +165,11 @@ pub fn signed(app: &mut App, preset: &Preset, session: &AppSession) -> Result<()
         return Ok(());
     };
     let grant = secret(&caught?)?;
-    connecting(app, preset.label, |app| {
+    connecting(app, &preset.label, |app| {
         let cookies = redeemed(host.http, session, &held, &grant)?;
         let label = account(host.http, session, &cookies)?;
         let values = vec![(session.key.to_string(), cookies)];
-        connect::session(app, preset, session.headers, values)?;
+        connect::session(app, preset, &session.headers, values)?;
         app.console.brief(&tr!(
             "Connected {} as {}, with your own session.",
             preset.name,
@@ -180,7 +180,8 @@ pub fn signed(app: &mut App, preset: &Preset, session: &AppSession) -> Result<()
 
 #[cfg(test)]
 mod tests {
-    use super::super::catalog::{Signin, find};
+    use super::super::catalog::Signin;
+    use super::super::catalog::testing::find;
     use super::{AppSession, account, catch, cookies, merged, secret, started};
     use sdk::ports::{Chunks, Head, Headers, Http, Reply};
     use std::sync::Mutex;
@@ -244,7 +245,7 @@ mod tests {
         }
     }
 
-    fn figma() -> &'static AppSession {
+    fn figma() -> AppSession {
         match find("figma").unwrap().signin {
             Signin::Session(session) => session,
             _ => panic!("Figma signs in with its app session"),
@@ -265,7 +266,7 @@ mod tests {
             )],
             sent: Mutex::default(),
         };
-        let (id, held) = started(&site, figma()).unwrap();
+        let (id, held) = started(&site, &figma()).unwrap();
         assert_eq!(
             (id.as_str(), held.as_str()),
             ("abc", "figma.session=s1; product_locale=%22en%22")
@@ -273,7 +274,7 @@ mod tests {
         let sent = site.sent.lock().unwrap();
         assert_eq!(sent[0].0, "https://www.figma.com/api/session/app_auth");
         assert_eq!(sent[0].2, r#"{"app_type":"desktop"}"#);
-        let asked = catch(figma(), &id);
+        let asked = catch(&figma(), &id);
         assert_eq!(
             asked.url,
             "https://www.figma.com/app_auth/abc/grant?desktop_protocol=figma"
@@ -332,7 +333,7 @@ mod tests {
             sent: Mutex::default(),
         };
         assert_eq!(
-            account(&signed, figma(), "figma.session=s1"),
+            account(&signed, &figma(), "figma.session=s1"),
             Ok("Ana".to_string())
         );
         let sent = signed.sent.lock().unwrap();
@@ -346,6 +347,6 @@ mod tests {
             answers: vec![("/api/session/state", 202, Vec::new(), "")],
             sent: Mutex::default(),
         };
-        assert!(account(&waiting, figma(), "figma.session=s1").is_err());
+        assert!(account(&waiting, &figma(), "figma.session=s1").is_err());
     }
 }

@@ -6,7 +6,8 @@ pub use args::{Asked, Format, asked};
 pub use front::Printer;
 pub use turn::{Machine, once};
 
-use crate::app::startup::{self, Providers};
+use crate::app::plugins::Loaded;
+use crate::app::startup;
 use crate::app::workspace::{self, Prepared, prepare};
 use builtin::tools::connector;
 use harness::{Host, Overlaid, Session};
@@ -20,7 +21,7 @@ fn warn(problems: &[String]) {
     }
 }
 
-pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
+pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let home = startup::home()?;
     let (files, vault) = startup::stores(&home);
     let store = Overlaid {
@@ -35,7 +36,12 @@ pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
         hooks,
         problems: laid,
         passed,
-    } = prepare(&store, &home, &providers, (workspace::current()?, true))?;
+    } = prepare(
+        &store,
+        &home,
+        (&loaded.providers, &loaded.catalog.secrets()),
+        (workspace::current()?, true),
+    )?;
     let machine = local::Machine::new(passed.variables);
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let printer = Printer::new(std::io::stdout(), asked.format);
@@ -57,10 +63,11 @@ pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
         root,
         home,
     };
-    let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
+    let services = connector::load(&config, host.env, host.vault)?;
+    let services = connector::Shared::new(services).signed_by(loaded.signers);
     let (parts, _languages, problems) =
-        startup::everything(providers, &services, &host, (&config, &folders))?;
-    warn(&laid.into_iter().chain(problems).collect::<Vec<_>>());
+        startup::everything(loaded.providers, &services, &host, (&config, &folders))?;
+    warn(&[loaded.problems, laid, problems].concat());
     let mut session = Session::open(parts, &host)?;
     session.add_hooks(&hooks)?;
     let used = Machine {

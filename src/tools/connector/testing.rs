@@ -1,6 +1,7 @@
 use super::config::load;
 use super::{Service, tools};
-use sdk::Tool;
+use sdk::{Signer, Signing, Tool};
+use std::sync::Arc;
 use testkit::{Memory, Rig, Shelf, args};
 
 pub const CONFIG: &str = r#"{"model":"m","connectors":[
@@ -39,22 +40,41 @@ pub fn mcp_rig(answer: &str) -> Rig {
 }
 
 pub const SIGNED: &str = r#"{"connectors":[
-    {"name":"veracode","url":"https://api.veracode.com","scheme":"veracode","user":"VERA_ID","token":"VERA_KEY"},
+    {"name":"scanner","url":"https://api.scanner.test","scheme":"echo","user":"SCAN_ID","token":"SCAN_KEY"},
     {"name":"github","url":"https://api.github.test","token":"JIRA_TOKEN",
      "headers":{"Accept":"application/vnd.github+json","X-Second":"$JIRA_USER"}}]}"#;
 
+pub struct Echo;
+
+impl Signer for Echo {
+    fn scheme(&self) -> &str {
+        "echo"
+    }
+
+    fn sign(&self, signing: &Signing) -> Result<String, String> {
+        match signing.secret {
+            "bad" => Err("the key is not one this scheme takes".to_string()),
+            secret => Ok(format!(
+                "ECHO {} {} {}:{} {} {}",
+                signing.method, signing.url, signing.user, secret, signing.now_ms, signing.nonce
+            )),
+        }
+    }
+}
+
 pub fn more() -> Memory {
     let env = variable();
-    env.set_var("VERA_ID", "vera01ei-3ddaeeb10ca690df3fee5e3bd1c329fa");
-    env.set_var(
-        "VERA_KEY",
-        &format!("vera01es-{}", "0123456789abcdef".repeat(8)),
-    );
+    env.set_var("SCAN_ID", "id7");
+    env.set_var("SCAN_KEY", "k3y");
     env
 }
 
-pub fn signed_tools() -> Vec<Box<dyn Tool>> {
+pub fn signed_by(env: &Memory, signers: Vec<Arc<dyn Signer>>) -> Vec<Box<dyn Tool>> {
     let config = json::parse(SIGNED).unwrap();
-    let services = load(&config, &more(), &Shelf::default()).unwrap();
-    tools(&super::Shared::new(services))
+    let services = load(&config, env, &Shelf::default()).unwrap();
+    tools(&super::Shared::new(services).signed_by(signers))
+}
+
+pub fn signed_tools() -> Vec<Box<dyn Tool>> {
+    signed_by(&more(), vec![Arc::new(Echo)])
 }

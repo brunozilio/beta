@@ -1,9 +1,9 @@
-use crate::codec::{Fields, Wire, get};
+use crate::codec::{Fields, get};
 use crate::manifest::Manifest;
 use crate::peer::{Answer, Asked, Fault, Handler, Peer};
 use crate::provider::{Declared, Remote};
 use json::Value;
-use sdk::Provider;
+use sdk::{Provider, Signer};
 use std::io::{Read, Write};
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,6 +16,10 @@ pub struct Opened {
     pub manifest: Manifest,
     pub peer: Arc<Peer>,
     pub providers: Vec<Arc<dyn Provider>>,
+    pub signers: Vec<Arc<dyn Signer>>,
+    pub connectors: Vec<Value>,
+    pub watches: Vec<Value>,
+    pub words: Vec<(String, String)>,
 }
 
 struct Closed;
@@ -30,7 +34,32 @@ impl Handler for Closed {
     }
 }
 
-fn described(manifest: &Manifest, answer: &Value) -> Result<Vec<Declared>, String> {
+struct Described {
+    providers: Vec<Declared>,
+    signers: Vec<String>,
+    connectors: Vec<Value>,
+    watches: Vec<Value>,
+    words: Vec<(String, String)>,
+}
+
+fn optional<T: crate::codec::Wire>(answer: &Value, name: &str) -> Result<Vec<T>, String> {
+    let found: Option<Vec<T>> = get(answer, name)?;
+    Ok(found.unwrap_or_default())
+}
+
+fn words(answer: &Value) -> Result<Vec<(String, String)>, String> {
+    let languages = answer
+        .get("words")
+        .and_then(Value::as_object)
+        .unwrap_or_default();
+    let text = |(language, text): &(String, Value)| match text.as_str() {
+        Some(text) => Ok((language.clone(), text.to_string())),
+        None => Err(format!("words: the {language} texts are not text")),
+    };
+    languages.iter().map(text).collect()
+}
+
+fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
     let protocol: u64 = get(answer, "protocol")?;
     if protocol != PROTOCOL {
         return Err(format!(
@@ -38,8 +67,13 @@ fn described(manifest: &Manifest, answer: &Value) -> Result<Vec<Declared>, Strin
             manifest.name
         ));
     }
-    let providers: Option<Vec<Declared>> = get(answer, "providers")?;
-    Ok(providers.unwrap_or_default())
+    Ok(Described {
+        providers: optional(answer, "providers")?,
+        signers: optional(answer, "signers")?,
+        connectors: optional(answer, "connectors")?,
+        watches: optional(answer, "watches")?,
+        words: words(answer)?,
+    })
 }
 
 pub fn open(
@@ -53,27 +87,25 @@ pub fn open(
         .with("program", &sys::brand::name().to_string())
         .done();
     let answer = peer.ask_within(DESCRIBE, asked, STARTING)?;
-    let declared = described(&manifest, &answer).map_err(|error| {
+    let described = described(&manifest, &answer).map_err(|error| {
         format!(
             "the plugin {} described itself wrongly: {error}",
             manifest.name
         )
     })?;
-    let providers = declared
-        .into_iter()
-        .map(|each| Arc::new(Remote::new(Arc::clone(&peer), each)) as Arc<dyn Provider>)
-        .collect();
+    let providers = described.providers.into_iter();
+    let providers =
+        providers.map(|each| Arc::new(Remote::new(Arc::clone(&peer), each)) as Arc<dyn Provider>);
+    let signers = described.signers.into_iter().map(|scheme| {
+        Arc::new(crate::signer::Remote::new(Arc::clone(&peer), scheme)) as Arc<dyn Signer>
+    });
     Ok(Opened {
+        providers: providers.collect(),
+        signers: signers.collect(),
+        connectors: described.connectors,
+        watches: described.watches,
+        words: described.words,
         manifest,
         peer,
-        providers,
     })
-}
-
-pub fn description(providers: &[Arc<dyn Provider>]) -> Value {
-    let declared: Vec<Declared> = providers.iter().map(|each| Declared::of(&**each)).collect();
-    Fields::new()
-        .with("protocol", &PROTOCOL)
-        .value("providers", declared.put())
-        .done()
 }
