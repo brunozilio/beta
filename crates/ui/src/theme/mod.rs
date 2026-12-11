@@ -62,6 +62,7 @@ pub fn level(interactive: bool, no_color: bool, term: &str, colorterm: &str) -> 
 pub enum Tone {
     Dim,
     Accent,
+    Shell,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,6 +164,14 @@ impl Theme {
         self.sgr("3", "23", text)
     }
 
+    pub fn shell(&self, text: &str) -> String {
+        match self.level {
+            Level::TrueColor => self.sgr("38;2;253;93;177", "39", text),
+            Level::Ansi256 => self.sgr("38;5;205", "39", text),
+            Level::Ansi16 | Level::Plain => self.sgr("35", "39", text),
+        }
+    }
+
     pub fn red(&self, text: &str) -> String {
         self.sgr("31", "39", text)
     }
@@ -210,6 +219,7 @@ impl Theme {
         match tone {
             Tone::Dim => self.dim(text),
             Tone::Accent => self.accent(text),
+            Tone::Shell => self.shell(text),
         }
     }
 }

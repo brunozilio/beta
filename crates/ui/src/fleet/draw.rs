@@ -1,7 +1,7 @@
 use super::{Fleet, Group, Mark, Row};
 use crate::mention::Known;
 use crate::terminal::{BOTTOM_ROWS, FRAMES, composer};
-use crate::theme::{POINTER, STAR, Theme, clip, pad, width, window_around};
+use crate::theme::{POINTER, STAR, Theme, Tone, clip, pad, width, window_around};
 use sys::tr;
 
 const ENDED: &str = "·";
@@ -181,6 +181,7 @@ impl Fleet {
             &Known::default(),
             &placeholder,
             view.inner(),
+            Tone::Dim,
         )
     }
 }

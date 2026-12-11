@@ -162,14 +162,15 @@ impl<W: Write> Terminal<W> {
         }
         let label = theme::clip(&self.model, width.saturating_sub(8));
         let dashes = width.saturating_sub(theme::width(&label) + 5);
-        let rule = |count: usize| self.theme.dim(&"─".repeat(count));
+        let edge = |text: &str| self.theme.tone(self.edge(), text);
+        let rule = |count: usize| edge(&"─".repeat(count));
         format!(
             "{}{} {} {}{}",
-            self.theme.dim("╭"),
+            edge("╭"),
             rule(dashes),
             self.theme.dim(&label),
             rule(1),
-            self.theme.dim("╮")
+            edge("╮")
         )
     }
 
