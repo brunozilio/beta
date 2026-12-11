@@ -163,3 +163,27 @@ fn clearing_the_conversation_draws_the_header_again_and_keeps_it_for_a_phone() {
     assert!(joined.contains("~/work"), "{joined}");
     assert!(!joined.contains("fix the login page"), "{joined}");
 }
+
+#[test]
+fn the_context_share_follows_each_model_call_during_the_turn() {
+    let (screen, phone) = screen();
+    join(&screen);
+    screen.prompt("", "model").unwrap();
+    screen.measure(200_000);
+    screen.show(&sdk::Show::Usage {
+        input: 50_000,
+        output: 10,
+    });
+    until(|| phone.text().contains("50.0k (25%)").then_some(()));
+    assert_eq!(lock(&screen.mirrors.stage).settings.hint, "50.0k (25%)");
+}
+
+#[test]
+fn no_share_is_shown_before_the_window_is_known() {
+    let (screen, _) = screen();
+    screen.show(&sdk::Show::Usage {
+        input: 50_000,
+        output: 10,
+    });
+    assert_eq!(lock(&screen.mirrors.stage).settings.hint, "");
+}

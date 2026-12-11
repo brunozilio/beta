@@ -8,11 +8,10 @@ mod repl;
 pub mod startup;
 pub(crate) mod workspace;
 
-use crate::screen::{Screen, Ui};
+use crate::screen::{Screen, Ui, context};
 use commands::App;
 use std::io::Write;
 use std::time::{Duration, Instant};
-use sys::figures::{format_tokens, percent};
 
 pub use extension::Hub;
 pub use phone::{Phone, Started};
@@ -53,19 +52,8 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     fn prompt(&self) -> Result<(), String> {
         let session = &self.app.session;
         let model = format!("{} · {}", session.model(), session.effort());
-        self.screen.prompt(&self.hint(), &model)
-    }
-
-    fn hint(&self) -> String {
-        let session = &self.app.session;
-        let used = session.used();
-        if used == 0 {
-            return String::new();
-        }
-        format!(
-            "{} ({})",
-            format_tokens(used),
-            percent(used, session.window())
-        )
+        self.screen.measure(session.window());
+        self.screen
+            .prompt(&context(session.used(), session.window()), &model)
     }
 }

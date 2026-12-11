@@ -36,6 +36,14 @@ impl<W: Write> Terminal<W> {
         self.model = model.to_string();
     }
 
+    pub fn context(&mut self, hint: &str) -> Result<(), String> {
+        if self.hint == hint {
+            return Ok(());
+        }
+        hint.clone_into(&mut self.hint);
+        self.refresh()
+    }
+
     pub fn take_images(&mut self) -> Vec<Image> {
         std::mem::take(&mut self.images)
     }

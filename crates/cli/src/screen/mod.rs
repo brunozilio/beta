@@ -22,6 +22,7 @@ pub use console::POLL;
 pub use mirrors::{Board, Outlet};
 pub use phone::PhoneOut;
 pub use signin::{Announced, Signing, signing};
+pub use views::context;
 
 use mirrors::{Mirrors, Passing};
 use ops::Op;
@@ -30,7 +31,7 @@ use sdk::{Answer, Front, Question, Show, Task};
 use signin::Offer;
 use std::collections::VecDeque;
 use std::io::Write;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use ui::terminal::Terminal;
 use ui::theme::{TodoLine, TodoStatus};
@@ -60,6 +61,7 @@ pub struct Screen<W: Write> {
     pub remote: remote::Link,
     halted: Halted,
     told: Told,
+    window: AtomicU64,
 }
 
 impl<W: Write + Send + 'static> Screen<W> {
@@ -76,6 +78,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             remote: remote::Link::default(),
             halted: Halted::default(),
             told: Told::default(),
+            window: AtomicU64::new(0),
         }
     }
 
@@ -181,6 +184,10 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
         if let Show::Note(text) = event {
             let flashed = self.brief(&sys::words::translate(text));
             return self.settle(flashed, ());
+        }
+        if let Show::Usage { input, .. } = event {
+            let measured = self.used(*input);
+            self.settle(measured, ());
         }
         if let Some(op) = self.shown(event) {
             let shown = self.play(op);

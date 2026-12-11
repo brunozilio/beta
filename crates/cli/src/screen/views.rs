@@ -3,12 +3,20 @@ use super::ops::{self, Op};
 use super::{Screen, Ui, lock};
 use std::io::Write;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+use sys::figures::{format_tokens, percent};
 use ui::editor::MenuEntry;
 use ui::mention::Symbols;
 use ui::terminal::{Event, Terminal};
 
 pub type View<W> = (Option<u64>, Ui<W>, Arc<AtomicBool>);
+
+pub fn context(used: u64, window: u64) -> String {
+    if used == 0 || window == 0 {
+        return String::new();
+    }
+    format!("{} ({})", format_tokens(used), percent(used, window))
+}
 
 type Change<'a, W> = &'a dyn Fn(&mut Terminal<W>) -> Result<(), String>;
 
@@ -105,6 +113,19 @@ impl<W: Write + Send + 'static> Screen<W> {
             settings.model = model.to_string();
         };
         self.everywhere(&|term| term.prompt(hint, model), keep)
+    }
+
+    pub fn measure(&self, window: u64) {
+        self.window.store(window, Ordering::SeqCst);
+    }
+
+    pub(super) fn used(&self, used: u64) -> Result<(), String> {
+        let hint = context(used, self.window.load(Ordering::SeqCst));
+        if hint.is_empty() {
+            return Ok(());
+        }
+        let change = |term: &mut Terminal<W>| term.context(&hint);
+        self.everywhere(&change, |settings| settings.hint.clone_from(&hint))
     }
 
     pub fn files(&self, files: Vec<String>) -> Result<(), String> {
