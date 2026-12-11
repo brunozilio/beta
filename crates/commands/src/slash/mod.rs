@@ -74,6 +74,7 @@ pub fn failed(app: &App, title: &str, problem: &str) -> Result<(), String> {
     if !app.interactive {
         return Err(problem.to_string());
     }
+    let problem = sys::words::translate(problem);
     let mut letters = problem.chars();
     let said: String = letters
         .next()

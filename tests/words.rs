@@ -85,28 +85,191 @@ fn interface_texts() -> BTreeSet<String> {
     found
 }
 
-#[test]
-fn every_interface_text_has_a_portuguese_translation() {
-    let missing: Vec<String> = interface_texts()
+const CORE: [&str; 7] = [
+    "crates/harness/src",
+    "crates/runtime/src",
+    "crates/browser/src",
+    "crates/remote/src",
+    "crates/local/src",
+    "crates/cli/src",
+    "src",
+];
+const CORE_AREA: &str = "core_";
+
+fn entries(area_wanted: fn(&str) -> bool) -> Vec<(&'static str, BTreeSet<String>)> {
+    sys::words::catalogs()
         .into_iter()
-        .filter(|english| sys::words::portuguese(english).is_none())
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "add these to a file of crates/sys/src/words/portuguese/ as `english<TAB>portuguese`: {missing:#?}"
-    );
+        .map(|(language, files)| {
+            let keys = files
+                .into_iter()
+                .filter(|(area, _)| area_wanted(area))
+                .flat_map(|(_, text)| sys::words::parse(text))
+                .map(|(english, _)| english)
+                .collect();
+            (language, keys)
+        })
+        .collect()
+}
+
+fn holes(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find('{') {
+        out.push_str(&rest[..at]);
+        let tail = &rest[at..];
+        if let Some(escaped) = tail.strip_prefix("{{") {
+            out.push_str("{{");
+            rest = escaped;
+            continue;
+        }
+        let end = tail.find('}').filter(|end| {
+            tail[1..*end]
+                .chars()
+                .all(|each| each.is_alphanumeric() || "_:.<>^#?$+-".contains(each))
+        });
+        match end {
+            Some(end) => {
+                out.push_str("{}");
+                rest = &tail[end + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = &tail[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn literals(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = source;
+    while let Some(at) = rest.find(['"', '\'']) {
+        let tail = &rest[at..];
+        if let Some(after) = tail.strip_prefix('\'') {
+            let skip = char_literal(after).unwrap_or(0);
+            rest = &tail[1 + skip..];
+            continue;
+        }
+        let raw = rest[..at].ends_with('r') || rest[..at].ends_with("r#");
+        if raw {
+            let end = tail[1..].find('"').map_or(tail.len(), |end| end + 2);
+            rest = &tail[end.min(tail.len())..];
+            continue;
+        }
+        match literal(tail) {
+            Some(text) => {
+                let width = closing(tail);
+                found.push(holes(&text));
+                rest = &tail[width..];
+            }
+            None => rest = &tail[1..],
+        }
+    }
+    found
+}
+
+fn char_literal(after: &str) -> Option<usize> {
+    let mut chars = after.char_indices();
+    let (_, first) = chars.next()?;
+    let (end, _) = if first == '\\' {
+        chars.find(|(_, each)| *each == '\'')?
+    } else {
+        chars.next().filter(|(_, each)| *each == '\'')?
+    };
+    Some(end + 1)
+}
+
+fn closing(tail: &str) -> usize {
+    let mut escaped = false;
+    for (at, each) in tail.char_indices().skip(1) {
+        match (escaped, each) {
+            (true, _) => escaped = false,
+            (false, '\\') => escaped = true,
+            (false, '"') => return at + 1,
+            _ => {}
+        }
+    }
+    tail.len()
+}
+
+fn core_texts() -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for folder in CORE {
+        for file in sources(&root().join(folder)) {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            found.extend(literals(production(&text)));
+        }
+    }
+    found
+}
+
+#[test]
+fn every_language_translates_every_interface_text() {
+    let shown = interface_texts();
+    for (language, keys) in entries(|area| !area.starts_with(CORE_AREA)) {
+        if keys.is_empty() {
+            continue;
+        }
+        let missing: Vec<&String> = shown.iter().filter(|text| !keys.contains(*text)).collect();
+        assert!(
+            missing.is_empty(),
+            "add these to crates/sys/src/words/{}/ as `english<TAB>translation`: {missing:#?}",
+            language.to_lowercase()
+        );
+    }
 }
 
 #[test]
 fn every_translation_belongs_to_a_text_the_interface_still_shows() {
     let shown = interface_texts();
-    let unused: Vec<&String> = sys::words::catalog()
-        .keys()
-        .filter(|english| !shown.contains(*english))
-        .collect();
-    assert!(
-        unused.is_empty(),
-        "remove these from crates/sys/src/words/portuguese/, no tr! shows them: {unused:#?}"
+    for (language, keys) in entries(|area| !area.starts_with(CORE_AREA)) {
+        let unused: Vec<&String> = keys.iter().filter(|key| !shown.contains(*key)).collect();
+        assert!(
+            unused.is_empty(),
+            "remove these from crates/sys/src/words/{}/, no tr! shows them: {unused:#?}",
+            language.to_lowercase()
+        );
+    }
+}
+
+#[test]
+fn every_core_translation_matches_a_text_the_core_still_writes() {
+    let written = core_texts();
+    for (language, keys) in entries(|area| area.starts_with(CORE_AREA)) {
+        let gone: Vec<&String> = keys.iter().filter(|key| !written.contains(*key)).collect();
+        assert!(
+            gone.is_empty(),
+            "the core no longer writes these; fix or remove them in crates/sys/src/words/{}/core_*.tsv: {gone:#?}",
+            language.to_lowercase()
+        );
+    }
+}
+
+#[test]
+fn every_language_translates_the_same_core_texts() {
+    let all = entries(|area| area.starts_with(CORE_AREA));
+    let union: BTreeSet<&String> = all.iter().flat_map(|(_, keys)| keys).collect();
+    for (language, keys) in &all {
+        let missing: Vec<&&String> = union.iter().filter(|key| !keys.contains(**key)).collect();
+        assert!(
+            missing.is_empty(),
+            "add these to crates/sys/src/words/{}/core_*.tsv: {missing:#?}",
+            language.to_lowercase()
+        );
+    }
+}
+
+#[test]
+fn core_texts_are_read_as_templates_whatever_their_holes_are_called() {
+    let source = "let a = format!(\"retrying in {secs}s ({:>3} of {total})\"); let c = '\"'; let d = \"{{x}}\";";
+    assert_eq!(
+        literals(source),
+        vec![
+            "retrying in {}s ({} of {})".to_string(),
+            "{{x}}".to_string()
+        ]
     );
 }
 

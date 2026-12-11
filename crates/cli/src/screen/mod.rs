@@ -175,7 +175,7 @@ fn todo((content, task): &(String, Task)) -> TodoLine {
 impl<W: Write + Send + 'static> Front for Screen<W> {
     fn show(&self, event: &Show) {
         if let Show::Note(text) = event {
-            let flashed = self.brief(text);
+            let flashed = self.brief(&sys::words::translate(text));
             return self.settle(flashed, ());
         }
         if let Some(op) = self.shown(event) {

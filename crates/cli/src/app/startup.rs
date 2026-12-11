@@ -169,6 +169,12 @@ fn front(machine: &Arc<local::Machine>, home: &str) -> (Ui<Out>, Screen<Out>) {
     (ui, screen)
 }
 
+fn speak(store: &dyn Store) {
+    let user = store.config().ok().flatten();
+    let language = user.as_ref().and_then(|user| user.get("language"));
+    sys::words::choose(language.and_then(json::Value::as_str).unwrap_or_default());
+}
+
 fn stores(
     home: &str,
 ) -> (
@@ -219,6 +225,7 @@ fn open(started: Started) -> Result<(), String> {
     let interactive = terminal || started == Started::Phone;
     let home = home()?;
     let (store, vault) = stores(&home);
+    speak(&store);
     let Prepared {
         root,
         config,
@@ -256,7 +263,6 @@ fn open(started: Started) -> Result<(), String> {
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
     let (parts, languages, problems) = everything(&services, &host, &config)?;
     let mut session = Session::open(parts, &host)?;
-    sys::words::choose(session.language());
     session.add_hooks(&hooks)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);
