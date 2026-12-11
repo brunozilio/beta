@@ -1,4 +1,5 @@
 use super::*;
+use crate::keys::Key;
 use crate::theme::{Level, Shade, strip};
 
 fn entry(name: &str) -> MenuEntry {
@@ -170,4 +171,44 @@ fn a_blank_row_parts_two_rows_of_chips_so_they_never_touch() {
             chips
         ]
     );
+}
+
+#[test]
+fn a_built_chip_is_one_block_for_the_arrows_and_the_deleting_keys() {
+    let known = known();
+    let text = "ask @explore now";
+    let at = |cursor: usize| Line {
+        text: text.to_string(),
+        cursor,
+    };
+    let gone = |line: Option<Line>| line.map(|line| (line.text, line.cursor));
+    assert_eq!(
+        gone(known.step(&at(12), &Key::Backspace)),
+        Some(("ask  now".to_string(), 4))
+    );
+    assert_eq!(
+        gone(known.step(&at(4), &Key::Delete)),
+        Some(("ask  now".to_string(), 4))
+    );
+    assert_eq!(
+        known.step(&at(12), &Key::Left).map(|line| line.cursor),
+        Some(4)
+    );
+    assert_eq!(
+        known.step(&at(4), &Key::Right).map(|line| line.cursor),
+        Some(12)
+    );
+    assert_eq!(known.step(&at(13), &Key::Backspace), None);
+    assert_eq!(known.step(&at(3), &Key::Right), None);
+    assert_eq!(known.step(&at(12), &Key::Text("x".to_string())), None);
+}
+
+#[test]
+fn the_cursor_beside_a_chip_keeps_it_and_inside_shows_it_as_typed() {
+    let known = known();
+    let beside = known.shown_at("@explore", Some((8, '|')));
+    assert_eq!(beside, format!("{}|", known.shown("@explore")));
+    let before = known.shown_at("@explore", Some((0, '|')));
+    assert_eq!(before, format!("|{}", known.shown("@explore")));
+    assert_eq!(known.shown_at("@explore", Some((3, '|'))), "@ex|plore");
 }

@@ -1,4 +1,5 @@
-use crate::editor::MenuEntry;
+use crate::editor::{Line, MenuEntry};
+use crate::keys::Key;
 use crate::theme::Theme;
 use std::fmt;
 use std::ops::Range;
@@ -119,15 +120,39 @@ impl Known {
     }
 
     pub fn shown(&self, text: &str) -> String {
+        self.shown_at(text, None)
+    }
+
+    pub fn shown_at(&self, text: &str, cursor: Option<(usize, char)>) -> String {
+        let inside =
+            |range: &Range<usize>| cursor.is_some_and(|(at, _)| range.start < at && at < range.end);
         let mut out = String::with_capacity(text.len());
+        let mut mark = cursor;
         let mut at = 0;
         for (range, kind) in self.spans(text) {
-            out.push_str(&text[at..range.start]);
+            if inside(&range) {
+                continue;
+            }
+            plain(&mut out, text, at..range.start, &mut mark);
             out.push_str(&raw(kind, &text[range.start + 1..range.end]));
             at = range.end;
         }
-        out.push_str(&text[at..]);
+        plain(&mut out, text, at..text.len(), &mut mark);
         out
+    }
+
+    pub fn step(&self, line: &Line, key: &Key) -> Option<Line> {
+        let spans = self.spans(&line.text).into_iter().map(|(range, _)| range);
+        let mut ending = spans.clone().filter(|range| range.end == line.cursor);
+        let mut starting = spans.filter(|range| range.start == line.cursor);
+        let (text, cursor) = match key {
+            Key::Backspace => cut(&line.text, ending.next()?),
+            Key::Delete => cut(&line.text, starting.next()?),
+            Key::Left => (line.text.clone(), ending.next()?.start),
+            Key::Right => (line.text.clone(), starting.next()?.end),
+            _ => return None,
+        };
+        Some(Line { text, cursor })
     }
 
     fn spans(&self, text: &str) -> Vec<(Range<usize>, Mention)> {
@@ -155,6 +180,24 @@ impl Known {
         };
         Some((begin..begin + 1 + length, kind))
     }
+}
+
+fn plain(out: &mut String, text: &str, range: Range<usize>, mark: &mut Option<(usize, char)>) {
+    match *mark {
+        Some((at, sign)) if range.contains(&at) || range.end == at => {
+            out.push_str(&text[range.start..at]);
+            out.push(sign);
+            out.push_str(&text[at..range.end]);
+            *mark = None;
+        }
+        _ => out.push_str(&text[range]),
+    }
+}
+
+fn cut(text: &str, range: Range<usize>) -> (String, usize) {
+    let mut text = text.to_string();
+    text.replace_range(range.clone(), "");
+    (text, range.start)
 }
 
 fn raw(kind: Mention, name: &str) -> String {
