@@ -74,7 +74,12 @@ impl Tool for ConnectorGet {
         let service = current(ctx, &self.services, name, Kind::Rest)?;
         let url = address(&service, args::filled(input, "path")?)?;
         let accept = [("Accept", "application/json")];
-        let headers = sealed(&Wire::of(ctx), &service, ("GET", &url), &accept)?;
+        let headers = sealed(
+            &Wire::of(ctx, self.services.signers()),
+            &service,
+            ("GET", &url),
+            &accept,
+        )?;
         answer(&ctx.http.get(&url, &headers)?)
     }
 }
@@ -128,13 +133,13 @@ mod tests {
         let services = loaded(CONFIG).unwrap();
         let rig = Rig::new().http_says(200, &"x".repeat(40_000));
         let ctx = rig.ctx();
-        let body = fetched(&Wire::of(&ctx), &services[0], "/rest/api/2/search").unwrap();
+        let body = fetched(&Wire::of(&ctx, &[]), &services[0], "/rest/api/2/search").unwrap();
         assert_eq!(body.len(), 40_000);
         let refused = Rig::new().http_says(503, "down");
         let ctx = refused.ctx();
-        let error = fetched(&Wire::of(&ctx), &services[0], "/x").unwrap_err();
+        let error = fetched(&Wire::of(&ctx, &[]), &services[0], "/x").unwrap_err();
         assert_eq!(error, "jira answered 503:\ndown");
-        let error = fetched(&Wire::of(&ctx), &services[5], "/x").unwrap_err();
+        let error = fetched(&Wire::of(&ctx, &[]), &services[5], "/x").unwrap_err();
         assert!(error.contains("not a REST service"));
     }
 

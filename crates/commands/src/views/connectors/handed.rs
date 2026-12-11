@@ -22,8 +22,8 @@ pub fn signed(app: &mut App, preset: &Preset, handed: &Handed, base: &str) -> Re
         return Ok(());
     };
     let values = vec![(preset.token.to_string(), token?)];
-    connecting(app, preset.label, |app| {
-        connect::connect(app, preset.name, (&base, ""), Secret::Kept(values))
+    connecting(app, &preset.label, |app| {
+        connect::connect(app, &preset.name, (&base, ""), Secret::Kept(values))
     })
 }
 
@@ -37,16 +37,16 @@ pub fn handoff(handed: &Handed, base: &str) -> Handoff {
 }
 
 pub fn opened(handed: &Handed, base: &str, port: u16) -> String {
-    let (name, port_name) = handed.query;
+    let (name, port_name) = &handed.query;
     let port = port.to_string();
-    let query = form(&[(name, sys::brand::name()), (port_name, &port)]);
+    let query = form(&[(name.as_str(), sys::brand::name()), (port_name, &port)]);
     format!("{base}{}?{query}", handed.opens)
 }
 
 pub fn token(handed: &Handed, body: &str) -> Result<String, String> {
     let answer = json::parse(body).unwrap_or(Value::Null);
     let found = answer
-        .get(handed.field)
+        .get(&handed.field)
         .and_then(Value::as_str)
         .map(str::trim);
     let found = found.filter(|token| !token.is_empty() && !token.contains(char::is_whitespace));
@@ -57,7 +57,7 @@ pub fn token(handed: &Handed, body: &str) -> Result<String, String> {
 
 fn taken(host: &Host, handed: &Handed, base: &str) -> Result<String, String> {
     let (from, to) = handed.ports;
-    let listened = (from..=to).find_map(|port| host.callback.listen(port, handed.path).ok());
+    let listened = (from..=to).find_map(|port| host.callback.listen(port, &handed.path).ok());
     let listened = listened.ok_or_else(|| {
         tr!(
             "the ports {} to {} are all taken on this computer; close what uses them and connect again",
@@ -75,12 +75,13 @@ fn taken(host: &Host, handed: &Handed, base: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::catalog::{Signin, find};
+    use super::super::catalog::Signin;
+    use super::super::catalog::testing::find;
     use super::{handoff, opened, token};
 
     #[test]
     fn sonarqube_is_opened_on_its_own_page_and_takes_the_token_only_from_its_origin() {
-        let Signin::Handed(handed) = find("sonarqube").unwrap().signin else {
+        let Signin::Handed(handed) = &find("sonarqube").unwrap().signin else {
             panic!("SonarQube signs in by handing over a token");
         };
         let url = opened(handed, "https://sonar.test/sonar", 64121);

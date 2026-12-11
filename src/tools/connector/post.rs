@@ -57,7 +57,12 @@ impl Tool for ConnectorPost {
             "PUT" | "put" => "PUT",
             other => return Err(format!("method `{other}` is not sent; use POST or PUT")),
         };
-        let headers = sealed(&Wire::of(ctx), &service, (method, &url), &sent)?;
+        let headers = sealed(
+            &Wire::of(ctx, self.services.signers()),
+            &service,
+            (method, &url),
+            &sent,
+        )?;
         let reply = match method {
             "PUT" => ctx.http.put(&url, &headers, body)?,
             _ => ctx.http.post(&url, &headers, body)?,

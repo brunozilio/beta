@@ -138,7 +138,10 @@ struct Plugged {
 fn plugged() -> Plugged {
     let (host_reads, guest_writes) = pipe().unwrap();
     let (guest_reads, host_writes) = pipe().unwrap();
-    let guest = Arc::new(Guest::new(vec![Arc::new(Sample)]));
+    let guest = Arc::new(Guest::new(crate::guest::Offer {
+        providers: vec![Arc::new(Sample)],
+        ..crate::guest::Offer::default()
+    }));
     let peer = crate::peer::Peer::start(
         "program",
         Box::new(guest_reads),

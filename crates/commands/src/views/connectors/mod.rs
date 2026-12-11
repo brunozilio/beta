@@ -1,13 +1,11 @@
 mod app_session;
-pub(crate) mod catalog;
+pub mod catalog;
 mod connect;
 mod handed;
 mod listing;
 mod preset;
 pub mod server;
 mod signin;
-
-pub use catalog::secrets;
 
 use crate::app::App;
 use crate::console::{Filled, Step};
@@ -36,8 +34,8 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
 }
 
 fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
-    match catalog::find(name) {
-        Some(preset) => preset::steps(app, preset, url)?,
+    match app.catalog.find(name) {
+        Some(preset) => preset::steps(app, &preset, url)?,
         None => connect::add(app, name, url, "")?,
     }
     crate::views::watch::offer(app, name)

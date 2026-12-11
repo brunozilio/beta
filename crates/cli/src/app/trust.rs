@@ -11,12 +11,12 @@ use ui::terminal::Out;
 pub(super) fn prepared(
     ui: &Ui<Out>,
     store: &dyn Store,
-    (home, providers): (&str, &[Arc<dyn Provider>]),
+    (home, providers, secrets): (&str, &[Arc<dyn Provider>], &[String]),
     asking: bool,
 ) -> Result<Prepared, String> {
     let root = workspace::current()?;
     let trusted = decided(ui, store, &root, asking)?;
-    let mut prepared = prepare(store, home, providers, (root, trusted))?;
+    let mut prepared = prepare(store, home, (providers, secrets), (root, trusted))?;
     if !trusted {
         prepared.problems.push(untrusted());
     }

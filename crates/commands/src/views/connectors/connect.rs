@@ -1,4 +1,4 @@
-use super::catalog::{self, Preset};
+use super::catalog::Preset;
 use super::listing::{offered, summary, told};
 use super::server::addressed;
 use super::{USAGE, save, text};
@@ -40,7 +40,7 @@ impl Secret {
     }
 }
 
-type Named<'a> = (&'a str, Option<&'static Preset>);
+type Named<'a> = (&'a str, Option<&'a Preset>);
 
 fn entry(
     (name, preset): Named,
@@ -49,7 +49,7 @@ fn entry(
     env: &dyn Environment,
 ) -> Result<Vec<(String, Value)>, String> {
     let url = match (url, preset) {
-        ("", Some(preset)) if !preset.url.is_empty() => preset.url,
+        ("", Some(preset)) if !preset.url.is_empty() => preset.url.as_str(),
         ("", Some(preset)) => {
             return Err(tr!(
                 "give the address of your {}: /tools add {} {}",
@@ -64,7 +64,7 @@ fn entry(
         (url, _) => url,
     };
     let token = match (token, preset) {
-        ("", Some(preset)) => preset.token,
+        ("", Some(preset)) => preset.token.as_str(),
         (token, _) => token,
     };
     let kind = if preset.is_some() { "rest" } else { "mcp" };
@@ -77,16 +77,18 @@ fn entry(
         return Ok(entry.into_iter().map(owned).collect());
     };
     let signed = !preset.scheme.is_empty();
-    let user = env.var(preset.user).is_some_and(|user| !user.is_empty());
+    let user = env.var(&preset.user).is_some_and(|user| !user.is_empty());
     if signed || user {
-        entry.push(("user", preset.user));
+        entry.push(("user", &preset.user));
     }
-    let given = [("header", preset.header), ("scheme", preset.scheme)];
-    entry.extend(given.into_iter().filter(|(_, value)| !value.is_empty()));
-    entry.push(("about", preset.about));
+    let given = [("header", &preset.header), ("scheme", &preset.scheme)];
+    let given = given.into_iter().filter(|(_, value)| !value.is_empty());
+    entry.extend(given.map(|(key, value)| (key, value.as_str())));
+    entry.push(("about", &preset.about));
     let mut entry: Vec<(String, Value)> = entry.into_iter().map(owned).collect();
     if !preset.headers.is_empty() {
-        let headers = preset.headers.iter().copied().map(owned).collect();
+        let pair = |(key, value): &(String, String)| (key.clone(), text(value));
+        let headers = preset.headers.iter().map(pair).collect();
         entry.push(("headers".to_string(), Value::Object(headers)));
     }
     Ok(entry)
@@ -96,11 +98,12 @@ pub fn add(app: &mut App, name: &str, url: &str, token: &str) -> Result<(), Stri
     connect(app, name, (url, token), Secret::Open)
 }
 
-fn wire<'a>(app: &App<'a>) -> connector::Wire<'a> {
+fn wire<'a>(app: &'a App) -> connector::Wire<'a> {
     connector::Wire {
         http: app.host.http,
         clock: app.host.clock,
         random: app.host.random,
+        signers: app.services.signers(),
     }
 }
 
@@ -134,8 +137,12 @@ fn reached(
         let about = format!("MCP server with {}.", summary(&tools));
         return Ok((said, Some(about)));
     };
-    for (path, refused) in preset.probes {
-        connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, refused(), &why))?;
+    for (path, refused) in &preset.probes {
+        let refused = match refused.as_str() {
+            "" => String::new(),
+            refused => sys::words::translate(refused),
+        };
+        connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, &refused, &why))?;
     }
     let said = tr!(
         "Connected {}. The agent reaches it with connector_get and connector_post.",
@@ -171,11 +178,12 @@ fn prepared(
 }
 
 pub fn accepted(app: &App, name: &str, url: &str, secret: &Secret) -> bool {
-    let first = catalog::find(name).and_then(|preset| preset.probes.first());
+    let preset = app.catalog.find(name);
+    let first = preset.as_ref().and_then(|preset| preset.probes.first());
     let Some((path, _)) = first else {
         return false;
     };
-    let named = (name, catalog::find(name));
+    let named = (name, preset.as_ref());
     let Ok((_, probe)) = prepared(app, named, (url, ""), secret) else {
         return false;
     };
@@ -203,7 +211,8 @@ pub fn connected(
     given: (&str, &str),
     secret: Secret,
 ) -> Result<String, String> {
-    joined(app, (name, catalog::find(name)), given, secret)
+    let preset = app.catalog.find(name);
+    joined(app, (name, preset.as_ref()), given, secret)
 }
 
 fn joined(
@@ -234,19 +243,22 @@ fn joined(
 pub fn session(
     app: &mut App,
     preset: &Preset,
-    headers: &[(&str, &str)],
+    headers: &[(String, String)],
     values: Values,
 ) -> Result<(), String> {
     let owned = |(key, value): (&str, &str)| (key.to_string(), text(value));
     let fields = [
-        ("name", preset.name),
+        ("name", preset.name.as_str()),
         ("kind", "rest"),
-        ("url", preset.url),
+        ("url", &preset.url),
         ("auth", "kept"),
-        ("about", preset.about),
+        ("about", &preset.about),
     ];
     let mut entry: Vec<(String, Value)> = fields.into_iter().map(owned).collect();
-    let sent = headers.iter().copied().map(owned).collect();
+    let sent = headers
+        .iter()
+        .map(|(key, value)| owned((key, value)))
+        .collect();
     entry.push(("headers".to_string(), Value::Object(sent)));
     let entry = Value::Object(entry);
     let env = Kept {
@@ -254,6 +266,6 @@ pub fn session(
         values: values.clone(),
     };
     let service = connector::service(&entry, &env)?;
-    kept::keep(app.host.vault, preset.name, &values)?;
+    kept::keep(app.host.vault, &preset.name, &values)?;
     save(app, entry, service)
 }

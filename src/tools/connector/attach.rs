@@ -111,7 +111,12 @@ impl Tool for ConnectorAttach {
         if let Some((name, value)) = &asked {
             sent.push((name.as_str(), value.as_str()));
         }
-        let headers = sealed(&Wire::of(ctx), &service, ("POST", &url), &sent)?;
+        let headers = sealed(
+            &Wire::of(ctx, self.services.signers()),
+            &service,
+            ("POST", &url),
+            &sent,
+        )?;
         let name = match field(input, "field") {
             "" => "file",
             given => given,

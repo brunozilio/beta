@@ -89,7 +89,6 @@ the organization's sign-in service returned HTTP {}; try again	der Anmeldedienst
 the organization's start URL is not https: {}	die Start-URL der Organisation ist nicht https: {}
 the poll of the watch {} needs `service`, a connector, and `path`, starting with /	die Abfrage des Watch {} braucht `service`, einen Konnektor, und `path`, beginnend mit /
 the provider refused the turn	der Anbieter hat den Zug abgelehnt
-the request could not be signed; try again	die Anfrage konnte nicht signiert werden; versuch es erneut
 the response did not complete	die Antwort wurde nicht abgeschlossen
 the response failed	die Antwort ist fehlgeschlagen
 the service answered {}:\n{}	der Dienst antwortete {}:\n{}
@@ -129,3 +128,5 @@ Write the test automation for the approved scenarios of a task, where the reposi
 {} refused the device sign-in (HTTP {}); try again	{} hat die Geräteanmeldung abgelehnt (HTTP {}); versuch es erneut
 {} sign-in failed (HTTP {}); try again	{}-Anmeldung fehlgeschlagen (HTTP {}); versuch es erneut
 {} · paused	{} · pausiert
+{} signs its calls with the {} scheme, which no installed plugin offers; install the plugin that signs them with /plugins install <folder> and start again	{} signiert seine Aufrufe mit dem Schema {}, das kein installiertes Plugin anbietet; installiere das Plugin, das sie signiert, mit /plugins install <Ordner> und starte neu
+{} could not sign the call: {}	{} konnte den Aufruf nicht signieren: {}

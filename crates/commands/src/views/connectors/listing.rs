@@ -1,4 +1,4 @@
-use super::catalog::{CATALOG, Preset};
+use super::catalog::{Catalog, Preset};
 use super::{USAGE, preset, remove, server};
 use crate::app::App;
 use crate::slash::{CONNECTED, back};
@@ -26,17 +26,19 @@ fn line(service: &Service) -> String {
     )
 }
 
-fn missing(services: &[Service]) -> Vec<&'static Preset> {
+fn missing(catalog: &Catalog, services: &[Service]) -> Vec<Preset> {
     let connected = |preset: &&Preset| services.iter().any(|each| each.name == preset.name);
-    CATALOG.iter().filter(|each| !connected(each)).collect()
+    let presets = catalog.presets.iter().filter(|each| !connected(each));
+    presets.cloned().collect()
 }
 
-fn listed(services: &[Service]) -> String {
+fn listed(catalog: &Catalog, services: &[Service]) -> String {
     let mut lines: Vec<String> = services.iter().map(line).collect();
     if lines.is_empty() {
         lines.push(tr!("No service is connected.").to_string());
     }
-    let names: Vec<&str> = missing(services).iter().map(|each| each.name).collect();
+    let missing = missing(catalog, services);
+    let names: Vec<&str> = missing.iter().map(|each| each.name.as_str()).collect();
     if !names.is_empty() {
         lines.push(tr!(
             "Not connected yet: {}. Connect one with /tools add <name>.",
@@ -49,7 +51,7 @@ fn listed(services: &[Service]) -> String {
 
 pub fn choose(app: &mut App) -> Result<(), String> {
     let services = app.services.held().clone();
-    let presets = missing(&services);
+    let presets = missing(&app.catalog, &services);
     let mut names: Vec<String> = services.iter().map(line).collect();
     names.extend(presets.iter().map(|each| tr!("Connect {}", each.label)));
     names.push(tr!("Connect an MCP server").to_string());
@@ -60,7 +62,7 @@ pub fn choose(app: &mut App) -> Result<(), String> {
         Some(at) if at + 1 < labels.len() => at,
         Some(_) => return Ok(()),
         None if app.interactive => return Ok(()),
-        None => return app.console.notice(&listed(&services)),
+        None => return app.console.notice(&listed(&app.catalog, &services)),
     };
     if let Some(service) = services.get(at) {
         return manage(app, service);

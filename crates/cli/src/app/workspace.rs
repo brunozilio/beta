@@ -54,11 +54,10 @@ pub fn laid(files: &dyn Files, folders: &[String], user: &Value) -> Laid {
 
 pub fn environment(
     config: &Value,
-    lent: &[String],
+    withheld: &[String],
     variables: Vec<(String, String)>,
 ) -> Result<Passed, String> {
-    let mut withheld: Vec<&str> = commands::views::connectors::secrets();
-    withheld.extend(lent.iter().map(String::as_str));
+    let withheld: Vec<&str> = withheld.iter().map(String::as_str).collect();
     builtin::tools::environment::passed(config, &withheld, variables)
 }
 
@@ -90,7 +89,7 @@ pub fn current() -> Result<String, String> {
 pub fn prepare(
     store: &dyn Store,
     home: &str,
-    providers: &[Arc<dyn Provider>],
+    (providers, secrets): (&[Arc<dyn Provider>], &[String]),
     (root, trusted): (String, bool),
 ) -> Result<Prepared, String> {
     local::private_folder(Path::new(home))?;
@@ -101,8 +100,9 @@ pub fn prepare(
         hooks,
         problems,
     } = laid(&local::files::Files, &folders, &user);
-    let lent = lent(providers, &[&user, &config]);
-    let passed = environment(&config, &lent, variables())?;
+    let mut withheld = lent(providers, &[&user, &config]);
+    withheld.extend_from_slice(secrets);
+    let passed = environment(&config, &withheld, variables())?;
     Ok(Prepared {
         root,
         folders,

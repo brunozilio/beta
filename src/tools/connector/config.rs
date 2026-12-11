@@ -1,5 +1,4 @@
-use super::veracode::keys;
-use super::{Kind, Service, field};
+use super::{Kind, Service, Signed, field};
 use crate::tools::connector::grant;
 use crate::tools::connector::kept::{self, Kept};
 use crate::tools::connector::oauth::{Credentials, Enterprise, Machine};
@@ -49,7 +48,7 @@ fn headers(value: &Value, env: &dyn Environment) -> Result<Vec<(String, String)>
         };
         extra.push((name.clone(), sent));
     }
-    if field(value, "scheme") == "veracode" || SIGNED_IN.contains(&field(value, "auth")) {
+    if !field(value, "scheme").is_empty() || SIGNED_IN.contains(&field(value, "auth")) {
         return Ok(extra);
     }
     let Some(token) = read("token")? else {
@@ -123,6 +122,22 @@ fn secret(value: &Value, env: &dyn Environment, key: &str) -> Result<String, Str
     }
 }
 
+fn signing(value: &Value, env: &dyn Environment) -> Result<Option<Signed>, String> {
+    let scheme = field(value, "scheme");
+    if scheme.is_empty() {
+        return Ok(None);
+    }
+    let read = |key: &str| {
+        let name = field(value, key);
+        env.var(name).ok_or_else(|| missing(name))
+    };
+    Ok(Some(Signed {
+        scheme: scheme.to_string(),
+        user: read("user")?,
+        secret: read("token")?,
+    }))
+}
+
 fn machine(value: &Value, env: &dyn Environment) -> Result<Option<Machine>, String> {
     match field(value, "auth") {
         "client_credentials" => {
@@ -157,14 +172,14 @@ pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> 
         ));
     }
     let machine = machine(value, env);
-    let headers = headers(value, env).and_then(|found| keys(value, env).map(|_| found));
+    let headers = headers(value, env).and_then(|found| signing(value, env).map(|_| found));
     Ok(Service {
         name: name.to_string(),
         kind,
         url: url.trim_end_matches('/').to_string(),
         about: field(value, "about").to_string(),
         headers: headers.and_then(|found| machine.clone().map(|_| found)),
-        keys: keys(value, env).ok().flatten(),
+        signing: signing(value, env).ok().flatten(),
         signs_in: SIGNED_IN.contains(&field(value, "auth")),
         header: field(value, "header").to_string(),
         grant: None,

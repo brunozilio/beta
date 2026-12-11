@@ -75,3 +75,7 @@ No, open without them	Não, abrir sem eles
 this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	esta pasta não é confiável, então as skills, os agents, as configurações e os hooks dos repositórios dela ficaram de fora; abra o {} aqui de novo para responder
 The plugin in {} did not start: {}	O plugin em {} não iniciou: {}
 The plugin {} offers the provider {}, which this program already has; it was left out.	O plugin {} oferece o provider {}, que o programa já tem; ele ficou de fora.
+The plugin {} brought texts that were left out: {}	O plugin {} trouxe textos que ficaram de fora: {}
+The plugin {} offers {}, which was left out: {}	O plugin {} oferece {}, que ficou de fora: {}
+The plugin {} signs with the {} scheme, which another plugin already signs; it was left out.	O plugin {} assina com o esquema {}, que outro plugin já assina; ele ficou de fora.
+{} signatures	assinaturas {}

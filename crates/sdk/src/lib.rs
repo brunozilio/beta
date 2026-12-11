@@ -8,6 +8,7 @@ pub mod price;
 pub mod prompts;
 pub mod provider;
 pub mod settings;
+pub mod sign;
 pub mod tool;
 pub mod trace;
 pub mod transcript;
@@ -28,6 +29,7 @@ pub use provider::{
     Routing, Session, TokenAnswer, WebSearch,
 };
 pub use settings::{Platform, Setting, Settings};
+pub use sign::{Signer, Signing};
 pub use tool::{Output, Tool, ToolCtx};
 pub use trace::{Span, Tracer, Work};
 pub use turn::{Block, Cache, Image, Intent, Message, Role, ToolSpec, Turn};
