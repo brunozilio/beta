@@ -121,6 +121,16 @@ impl Theme {
         }
     }
 
+    pub(super) fn shell_band_code(&self) -> Option<&'static str> {
+        match (self.level, self.shade) {
+            (Level::TrueColor, Shade::Light) => Some("48;2;253;228;241"),
+            (Level::TrueColor, Shade::Dark) => Some("48;2;72;30;54"),
+            (Level::Ansi256, Shade::Light) => Some("48;5;225"),
+            (Level::Ansi256, Shade::Dark) => Some("48;5;53"),
+            _ => None,
+        }
+    }
+
     fn label_code(&self) -> Option<&'static str> {
         match self.level {
             Level::TrueColor => Some("48;2;154;166;188"),

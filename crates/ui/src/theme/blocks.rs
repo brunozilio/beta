@@ -38,7 +38,10 @@ fn echoed(
             0 => format!("{marker} {}", painted(&row)),
             _ => format!("  {}", painted(&row)),
         })
-        .map(|row| theme.band(&row, columns + 2))
+        .map(|row| match pointer {
+            SHELL => theme.shell_band(&row, columns + 2),
+            _ => theme.band(&row, columns + 2),
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -115,6 +118,16 @@ mod tests {
         let coloured = echo(&Theme::new(Level::TrueColor), "!ls", 20);
         assert!(coloured.contains("\x1b[38;2;253;93;177mls"), "{coloured:?}");
         assert!(!coloured.contains(POINTER));
+    }
+
+    #[test]
+    fn a_shell_line_sits_on_a_pink_band_and_a_message_on_the_grey_one() {
+        let dark = Theme::new(Level::TrueColor).with_shade(crate::theme::Shade::Dark);
+        let shell = echo(&dark, "!ls", 20);
+        assert!(shell.contains("48;2;72;30;54"), "{shell:?}");
+        assert!(!shell.contains("48;2;55;55;55"), "{shell:?}");
+        let message = echo(&dark, "ls", 20);
+        assert!(message.contains("48;2;55;55;55"), "{message:?}");
     }
 
     #[test]
