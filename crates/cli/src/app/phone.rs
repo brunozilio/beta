@@ -178,11 +178,11 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
         viewer.started().map(|_| ())
     }
 
-    fn fleet(&self, status: Status) -> Result<(), String> {
+    fn fleet(&self, status: Status, moved: &str) -> Result<(), String> {
         if self.screen.remote.session().as_deref() != Some(status.session.as_str()) {
             self.keep(status.clone())?;
         }
-        crate::fleet::show(self.screen, &self.home, &status)
+        crate::fleet::show(self.screen, &self.home, &status, moved)
     }
 }
 

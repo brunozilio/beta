@@ -1,17 +1,34 @@
 use super::text::{pad, width};
 use super::wrap::wrap;
 use super::{POINTER, Theme, Tone};
+use crate::mention::{Known, chips, paint};
 
 pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
+    echo_with(theme, text, &Known::default(), columns)
+}
+
+pub fn echo_with(theme: &Theme, text: &str, known: &Known, columns: usize) -> String {
     let marker = theme.accent(&theme.bold(POINTER));
-    text.split('\n')
+    let found = known.found(text);
+    let mut rows: Vec<String> = text
+        .split('\n')
         .flat_map(|row| wrap(row, columns))
         .enumerate()
         .map(|(index, row)| match index {
-            0 => format!("{marker} {row}"),
-            _ => format!("  {row}"),
+            0 => format!("{marker} {}", paint(theme, &row, known)),
+            _ => format!("  {}", paint(theme, &row, known)),
         })
-        .map(|row| theme.band(&row, columns + 2))
+        .collect();
+    if !found.is_empty() {
+        rows.push(String::new());
+        rows.extend(
+            chips(theme, &found, columns)
+                .iter()
+                .map(|row| format!("  {row}")),
+        );
+    }
+    rows.iter()
+        .map(|row| theme.band(row, columns + 2))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -114,5 +131,24 @@ mod tests {
     fn frame_draws_a_box_of_the_given_width() {
         let lines = frame(&plain(), &["hi".to_string()], 10, Tone::Dim);
         assert_eq!(lines, vec!["╭────────╮", "│ hi     │", "╰────────╯"]);
+    }
+
+    #[test]
+    fn echo_lists_the_mentions_as_chips_under_the_message() {
+        let known = Known {
+            skills: vec![crate::editor::MenuEntry {
+                name: "better-layout".to_string(),
+                description: String::new(),
+            }],
+            ..Known::default()
+        };
+        assert_eq!(
+            echo_with(&plain(), "use @better-layout", &known, 40),
+            "❯ use @better-layout\n\n   skill  better-layout"
+        );
+        assert_eq!(
+            echo_with(&plain(), "hi @nobody", &known, 40),
+            "❯ hi @nobody"
+        );
     }
 }

@@ -27,6 +27,15 @@ impl<'a> Session<'a> {
             .collect()
     }
 
+    pub fn agents(&self) -> Vec<(&str, &str)> {
+        self.parts
+            .agents
+            .iter()
+            .skip(1)
+            .map(|agent| (agent.name(), agent.description()))
+            .collect()
+    }
+
     pub fn skill(&self, name: &str) -> Option<&str> {
         let found = self.parts.skills.iter().find(|skill| skill.name() == name);
         found.map(|skill| skill.instructions())

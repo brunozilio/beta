@@ -12,10 +12,16 @@ pub fn menus(app: &App<'_>, models: &[String]) {
     let listed = commands
         .iter()
         .map(|command| Entry::new(command.name(), command.description()));
-    let skilled = skills
+    let skilled: Vec<Entry> = skills
         .iter()
-        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)));
-    let menu = listed.chain(skilled).collect();
+        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)))
+        .collect();
+    let agents = app.session.agents();
+    let agents = agents
+        .iter()
+        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)))
+        .collect();
+    let menu = listed.chain(skilled.iter().cloned()).collect();
     let arguments = commands
         .iter()
         .filter_map(|command| {
@@ -24,4 +30,5 @@ pub fn menus(app: &App<'_>, models: &[String]) {
         })
         .collect();
     app.console.menu(menu, arguments);
+    app.console.mentions(agents, skilled);
 }

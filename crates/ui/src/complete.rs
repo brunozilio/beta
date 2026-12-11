@@ -1,4 +1,5 @@
 use super::editor::{Line, MenuEntry, menu_matches};
+use super::mention::Known;
 
 const FILE_MATCHES: usize = 50;
 
@@ -6,7 +7,7 @@ const FILE_MATCHES: usize = 50;
 pub enum Kind {
     Command,
     Argument,
-    File,
+    Mention,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,13 +21,13 @@ pub struct Completion {
 pub struct Sources<'a> {
     pub commands: &'a [MenuEntry],
     pub arguments: &'a [(String, Vec<MenuEntry>)],
-    pub files: &'a [String],
+    pub known: &'a Known,
 }
 
 pub fn complete(line: &Line, sources: &Sources<'_>) -> Option<Completion> {
     let found = commands(line, sources.commands)
         .or_else(|| arguments(line, sources.arguments))
-        .or_else(|| files(line, sources.files))?;
+        .or_else(|| mentions(line, sources.known))?;
     (!found.entries.is_empty()).then_some(found)
 }
 
@@ -87,31 +88,52 @@ fn arguments(line: &Line, arguments: &[(String, Vec<MenuEntry>)]) -> Option<Comp
     })
 }
 
-fn files(line: &Line, files: &[String]) -> Option<Completion> {
+fn mentions(line: &Line, known: &Known) -> Option<Completion> {
     let before = &line.text[..line.cursor];
     let start = before.rfind([' ', '\n']).map_or(0, |at| at + 1);
-    let query = before[start..].strip_prefix('@')?;
-    let query = query.to_lowercase();
+    let query = before[start..].strip_prefix('@')?.to_lowercase();
+    let named = |entries: &[MenuEntry]| -> Vec<MenuEntry> {
+        let mut found: Vec<(bool, &MenuEntry)> = entries
+            .iter()
+            .map(|entry| (entry.name.to_lowercase(), entry))
+            .filter(|(name, _)| name.contains(&query))
+            .map(|(name, entry)| (!name.starts_with(&query), entry))
+            .collect();
+        found.sort_by_key(|(later, _)| *later);
+        found
+            .into_iter()
+            .map(|(_, entry)| MenuEntry {
+                name: format!("@{}", entry.name),
+                description: entry.description.clone(),
+            })
+            .collect()
+    };
+    let mut entries = named(&known.agents);
+    entries.extend(named(&known.skills));
+    entries.extend(files(&known.files, &query));
+    Some(Completion {
+        start,
+        end: line.cursor,
+        kind: Kind::Mention,
+        entries,
+    })
+}
+
+fn files(files: &[String], query: &str) -> Vec<MenuEntry> {
     let mut found: Vec<(bool, &String)> = files
         .iter()
-        .filter(|path| path.to_lowercase().contains(&query))
-        .map(|path| (!base_name(path).to_lowercase().starts_with(&query), path))
+        .filter(|path| path.to_lowercase().contains(query))
+        .map(|path| (!base_name(path).to_lowercase().starts_with(query), path))
         .collect();
     found.sort_by_key(|(later, path)| (*later, path.len()));
-    let entries = found
+    found
         .into_iter()
         .take(FILE_MATCHES)
         .map(|(_, path)| MenuEntry {
             name: format!("@{path}"),
             description: String::new(),
         })
-        .collect();
-    Some(Completion {
-        start,
-        end: line.cursor,
-        kind: Kind::File,
-        entries,
-    })
+        .collect()
 }
 
 fn base_name(path: &str) -> &str {
@@ -136,19 +158,26 @@ mod tests {
     fn sources<'a>(
         commands: &'a [MenuEntry],
         arguments: &'a [(String, Vec<MenuEntry>)],
-        files: &'a [String],
+        known: &'a Known,
     ) -> Sources<'a> {
         Sources {
             commands,
             arguments,
-            files,
+            known,
+        }
+    }
+
+    fn known(files: &[&str]) -> Known {
+        Known {
+            files: files.iter().map(|path| path.to_string()).collect(),
+            ..Known::default()
         }
     }
 
     #[test]
     fn slash_completes_command_names() {
         let commands = [entry("model"), entry("memory")];
-        let found = complete(&Line::of("/mo"), &sources(&commands, &[], &[])).unwrap();
+        let found = complete(&Line::of("/mo"), &sources(&commands, &[], &known(&[]))).unwrap();
         assert_eq!(names(&found), vec!["/model"]);
         assert_eq!(found.kind, Kind::Command);
         let line = apply(&Line::of("/mo"), &found, &found.entries[0]);
@@ -161,7 +190,8 @@ mod tests {
             "model".to_string(),
             vec![entry("granite4"), entry("qwen3"), entry("qwen3-coder")],
         )];
-        let source = sources(&[], &arguments, &[]);
+        let none = known(&[]);
+        let source = sources(&[], &arguments, &none);
         let found = complete(&Line::of("/model qw"), &source).unwrap();
         assert_eq!(names(&found), vec!["qwen3", "qwen3-coder"]);
         assert_eq!(found.kind, Kind::Argument);
@@ -169,19 +199,19 @@ mod tests {
         assert_eq!(line.text, "/model qwen3-coder ");
         assert!(complete(&Line::of("/model qwen3 x"), &source).is_none());
         let levels = [("effort".to_string(), vec![entry("default"), entry("low")])];
-        let found = complete(&Line::of("/effort l"), &sources(&[], &levels, &[])).unwrap();
+        let found = complete(&Line::of("/effort l"), &sources(&[], &levels, &none)).unwrap();
         assert_eq!(names(&found), vec!["low", "default"]);
         assert!(complete(&Line::of("/effort x"), &source).is_none());
     }
 
     #[test]
     fn at_sign_completes_files_with_name_matches_first() {
-        let files = [
-            "src/lib.rs".to_string(),
-            "docs/calib.md".to_string(),
-            "crates/ui/src/lib.rs".to_string(),
-            "README.md".to_string(),
-        ];
+        let files = known(&[
+            "src/lib.rs",
+            "docs/calib.md",
+            "crates/ui/src/lib.rs",
+            "README.md",
+        ]);
         let source = sources(&[], &[], &files);
         let found = complete(&Line::of("read @lib"), &source).unwrap();
         assert_eq!(
@@ -192,5 +222,19 @@ mod tests {
         assert_eq!(line.text, "read @src/lib.rs ");
         assert!(complete(&Line::of("mail me@x"), &source).is_none());
         assert!(complete(&Line::of("@zzz"), &source).is_none());
+    }
+
+    #[test]
+    fn at_sign_offers_agents_then_skills_then_files() {
+        let known = Known {
+            files: vec!["src/plan.rs".to_string()],
+            skills: vec![entry("planning")],
+            agents: vec![entry("plan"), entry("explore")],
+        };
+        let found = complete(&Line::of("ask @pla"), &sources(&[], &[], &known)).unwrap();
+        assert_eq!(names(&found), vec!["@plan", "@planning", "@src/plan.rs"]);
+        assert_eq!(found.kind, Kind::Mention);
+        let line = apply(&Line::of("ask @pla"), &found, &found.entries[0]);
+        assert_eq!(line.text, "ask @plan ");
     }
 }

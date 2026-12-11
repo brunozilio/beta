@@ -114,6 +114,21 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.everywhere(&change, |settings| settings.files = files.clone())
     }
 
+    pub(super) fn mentioned(
+        &self,
+        agents: Vec<MenuEntry>,
+        skills: Vec<MenuEntry>,
+    ) -> Result<(), String> {
+        let change = |term: &mut Terminal<W>| {
+            term.set_mentions(agents.clone(), skills.clone());
+            Ok(())
+        };
+        self.everywhere(&change, |settings| {
+            settings.agents = agents.clone();
+            settings.skills = skills.clone();
+        })
+    }
+
     pub fn modes(&self, footers: Vec<String>) -> Result<(), String> {
         let change = |term: &mut Terminal<W>| {
             term.set_modes(footers.clone());

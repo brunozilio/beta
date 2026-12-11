@@ -9,6 +9,7 @@ const MARKS: [(&str, &str); 3] = [
     ("needs input:", "needs input"),
     ("failed:", "failed"),
 ];
+const CARRY_ON: &str = "This conversation was moved to the background while you were working. Carry on where you stopped.";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Said {
@@ -64,15 +65,8 @@ pub fn said(messages: &[Message]) -> Said {
     }
 }
 
-pub fn background(app: &mut App, task: &str) -> Result<(), String> {
-    let task = task.trim();
+fn away(app: &mut App, task: &str) -> Result<String, String> {
     let moving = !app.session.messages().is_empty();
-    if !moving && task.is_empty() {
-        return Err(tr!(
-            "There is nothing to move to the background yet; type /background followed by a task to start one there."
-        )
-        .to_string());
-    }
     let id = app.session.id().to_string();
     let handoff = Handoff {
         workspace: &app.host.root,
@@ -80,12 +74,51 @@ pub fn background(app: &mut App, task: &str) -> Result<(), String> {
         prompt: task,
     };
     app.remote.background(&handoff)?;
-    if moving {
-        app.session.clear();
-        app.console.clear()?;
-        app.menus(&[]);
+    if !moving {
+        return Ok(String::new());
     }
-    app.remote.fleet(crate::views::remote::status(app))
+    app.session.clear();
+    app.console.clear()?;
+    app.menus(&[]);
+    Ok(id)
+}
+
+pub fn background(app: &mut App, task: &str) -> Result<(), String> {
+    let task = task.trim();
+    if app.session.messages().is_empty() && task.is_empty() {
+        return Err(tr!(
+            "There is nothing to move to the background yet; type /background followed by a task to start one there."
+        )
+        .to_string());
+    }
+    let moved = away(app, task)?;
+    app.remote.fleet(crate::views::remote::status(app), &moved)
+}
+
+fn stopped(messages: &[Message]) -> bool {
+    messages.last().is_some_and(|last| {
+        last.role == Role::User
+            || last
+                .blocks
+                .iter()
+                .any(|block| matches!(block, Block::ToolUse { .. }))
+    })
+}
+
+fn carried(messages: &[Message], queued: &[String]) -> String {
+    let stopped = stopped(messages).then_some(CARRY_ON.to_string());
+    let parts: Vec<String> = stopped.into_iter().chain(queued.iter().cloned()).collect();
+    parts.join("\n\n")
+}
+
+pub fn sessions(app: &mut App, queued: &[String]) -> Result<(), String> {
+    let moved = if app.session.messages().is_empty() {
+        String::new()
+    } else {
+        let task = carried(app.session.messages(), queued);
+        away(app, &task)?
+    };
+    app.remote.fleet(crate::views::remote::status(app), &moved)
 }
 
 #[cfg(test)]
@@ -104,6 +137,32 @@ mod tests {
             role: Role::User,
             blocks: vec![Block::Text(text.to_string())],
         }
+    }
+
+    fn called() -> Message {
+        Message {
+            role: Role::Assistant,
+            blocks: vec![Block::ToolUse {
+                id: "t1".into(),
+                name: "bash".into(),
+                input: json::Value::Null,
+            }],
+        }
+    }
+
+    #[test]
+    fn a_turn_stopped_to_move_it_is_told_to_carry_on_before_the_lines_typed_meanwhile() {
+        let typed = ["also check the docs".to_string()];
+        let stopped = [asked("fix it"), called(), asked("ran")];
+        assert_eq!(
+            carried(&stopped, &typed),
+            format!("{CARRY_ON}\n\nalso check the docs")
+        );
+        assert_eq!(carried(&[asked("fix it")], &[]), CARRY_ON);
+        assert_eq!(carried(&[asked("fix it"), called()], &[]), CARRY_ON);
+        let finished = [asked("fix it"), reply("result: fixed")];
+        assert_eq!(carried(&finished, &[]), "");
+        assert_eq!(carried(&finished, &typed), "also check the docs");
     }
 
     #[test]

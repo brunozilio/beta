@@ -46,3 +46,6 @@ type to queue for the next turn · ↑ edits the last queued · /btw asks on the
   … +{} more agents running	  … +{} agentes más en marcha
   … +{} more · ↑/↓ to see them	  … +{} más · ↑/↓ para verlos
 interrupt	interrumpir
+file	archivo
+skill	skill
+agent	agente

@@ -19,6 +19,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             if self.app.leaving {
                 return Ok(());
             }
+            self.moved()?;
         }
     }
 
@@ -157,14 +158,25 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             self.screen.remote.back(phone);
             return Ok(());
         }
-        let status = commands::views::remote::status(&self.app);
-        let shown = self.app.remote.fleet(status);
+        let shown = commands::views::fleet::sessions(&mut self.app, &[]);
         self.prompt()?;
         match shown {
             Ok(()) => Ok(()),
             Err(problem) => self
                 .screen
                 .brief(&tr!("Sessions: {}", sys::words::translate(&problem))),
+        }
+    }
+
+    fn moved(&mut self) -> Result<(), String> {
+        if !self.screen.take_moving() {
+            return Ok(());
+        }
+        let queued = self.screen.take_queue()?;
+        let shown = commands::views::fleet::sessions(&mut self.app, &queued);
+        match shown {
+            Ok(()) => Ok(()),
+            Err(problem) => self.screen.brief(&tr!("Sessions: {}", problem)),
         }
     }
 
