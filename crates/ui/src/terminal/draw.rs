@@ -159,7 +159,8 @@ impl<W: Write> Terminal<W> {
             overlay(&mut frame, rows, lines);
             return frame;
         }
-        let mut base = vec![self.scroll_hint()];
+        let mut base = self.flash_gap(frame[..filled].last());
+        base.push(self.scroll_hint());
         base.extend(
             self.live
                 .lines(&self.theme, self.columns().saturating_sub(1)),
@@ -177,6 +178,15 @@ impl<W: Write> Terminal<W> {
         overlay(&mut frame, rows, bottom);
         overlay(&mut frame, menu_end, self.revealed(self.menu_block()));
         frame
+    }
+
+    fn flash_gap(&self, last: Option<&String>) -> Vec<String> {
+        let spoken = last.is_some_and(|row| !sys::ansi::strip(row).trim().is_empty());
+        if self.flashing().is_some() && spoken {
+            vec![String::new()]
+        } else {
+            Vec::new()
+        }
     }
 
     pub(super) fn history_rows(&self, room: usize) -> Vec<String> {
