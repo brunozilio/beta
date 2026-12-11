@@ -91,6 +91,36 @@ pub fn edit(line: &mut Line, key: &Key) -> bool {
     true
 }
 
+pub fn vertical(line: &mut Line, up: bool) -> bool {
+    let start = line.text[..line.cursor].rfind('\n').map_or(0, |at| at + 1);
+    let end = line.text[line.cursor..]
+        .find('\n')
+        .map_or(line.text.len(), |at| line.cursor + at);
+    let column = line.text[start..line.cursor].chars().count();
+    let (from, to) = if up {
+        if start == 0 {
+            return false;
+        }
+        let from = line.text[..start - 1].rfind('\n').map_or(0, |at| at + 1);
+        (from, start - 1)
+    } else {
+        if end == line.text.len() {
+            return false;
+        }
+        let to = line.text[end + 1..]
+            .find('\n')
+            .map_or(line.text.len(), |at| end + 1 + at);
+        (end + 1, to)
+    };
+    let row = &line.text[from..to];
+    line.cursor = from
+        + row
+            .char_indices()
+            .nth(column)
+            .map_or(row.len(), |(at, _)| at);
+    true
+}
+
 #[derive(Debug, Default)]
 pub struct History {
     entries: Vec<String>,
@@ -234,6 +264,29 @@ mod tests {
         edit(&mut line, &Key::WordRight);
         edit(&mut line, &Key::WordRight);
         assert_eq!(line.cursor, 14);
+    }
+
+    #[test]
+    fn up_and_down_move_between_rows_keeping_the_column() {
+        let mut line = at("first\nab\nthird", 14);
+        assert!(vertical(&mut line, true));
+        assert_eq!(line.cursor, 8);
+        assert!(vertical(&mut line, true));
+        assert_eq!(line.cursor, 2);
+        assert!(vertical(&mut line, false));
+        assert_eq!(line.cursor, 8);
+        assert!(vertical(&mut line, false));
+        assert_eq!(line.cursor, 11);
+    }
+
+    #[test]
+    fn up_on_the_first_row_and_down_on_the_last_leave_the_cursor() {
+        let mut line = at("one\ntwo", 2);
+        assert!(!vertical(&mut line, true));
+        assert_eq!(line.cursor, 2);
+        line.cursor = 6;
+        assert!(!vertical(&mut line, false));
+        assert_eq!(line.cursor, 6);
     }
 
     #[test]

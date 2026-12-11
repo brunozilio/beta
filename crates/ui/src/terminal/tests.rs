@@ -103,6 +103,24 @@ fn up_recalls_the_previous_submission() {
 }
 
 #[test]
+fn up_in_a_message_of_several_rows_reaches_the_history_only_from_the_first_row() {
+    let mut term = quiet();
+    type_text(&mut term, "one");
+    term.on_key(Key::Enter);
+    type_text(&mut term, "first");
+    term.on_key(Key::Newline);
+    type_text(&mut term, "second");
+    term.on_key(Key::Up);
+    assert_eq!(term.line.text, "first\nsecond");
+    assert_eq!(term.line.cursor, 5);
+    term.on_key(Key::Down);
+    assert_eq!(term.line.cursor, 11);
+    term.on_key(Key::Up);
+    term.on_key(Key::Up);
+    assert_eq!(term.line.text, "one");
+}
+
+#[test]
 fn recalled_commands_do_not_trap_the_arrows_in_the_menu() {
     let mut term = quiet();
     type_text(&mut term, "one");
