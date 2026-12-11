@@ -2,6 +2,8 @@ use sdk::{Attempt, Guardrail, Past};
 
 pub struct Workspace;
 
+const SCRATCH: [&str; 2] = ["/tmp", "/private/tmp"];
+
 pub(crate) fn resolve(root: &str, path: &str) -> String {
     let joined = if path.starts_with('/') {
         path.to_string()
@@ -30,20 +32,30 @@ fn inside(root: &str, path: &str) -> bool {
     path == root || root == "/" || path.starts_with(&format!("{root}/"))
 }
 
+fn scratch(root: &str, path: &str) -> bool {
+    if path.starts_with('~') {
+        return false;
+    }
+    let path = resolve(root, path);
+    SCRATCH
+        .iter()
+        .any(|folder| path == *folder || path.starts_with(&format!("{folder}/")))
+}
+
 impl Guardrail for Workspace {
     fn name(&self) -> &'static str {
         "workspace"
     }
 
     fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        match attempt
-            .paths
-            .iter()
-            .find(|path| !inside(attempt.root, path) && !attempt.granted.contains(path))
-        {
+        match attempt.paths.iter().find(|path| {
+            !inside(attempt.root, path)
+                && !scratch(attempt.root, path)
+                && !attempt.granted.contains(path)
+        }) {
             None => Ok(()),
             Some(path) => Err(format!(
-                "{path} is outside the workspace {}; work on files inside it",
+                "{path} is outside the workspace {}; work on files inside it, or in /tmp for scratch files",
                 attempt.root
             )),
         }
@@ -77,6 +89,16 @@ mod tests {
         assert!(!allowed("/etc/passwd"));
         assert!(!allowed("~/.ssh/id_rsa"));
         assert!(!allowed("/work/app-two/file"));
+    }
+
+    #[test]
+    fn scratch_files_in_tmp_pass_and_tricks_around_it_stay_blocked() {
+        assert!(allowed("/tmp/t/fuzz.py"));
+        assert!(allowed("/private/tmp/build.log"));
+        assert!(allowed("/tmp"));
+        assert!(!allowed("/tmp/../etc/passwd"));
+        assert!(!allowed("/tmpfiles/secret"));
+        assert!(!allowed("/var/tmp-other/x"));
     }
 
     #[test]
