@@ -106,7 +106,7 @@ fn on_a_clock(app: &mut App) -> Result<String, String> {
 fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
     shelf(app).save(watch)?;
     app.remote.wake()?;
-    Ok(format!("{} {}.", watch.name, builtin::watches::said(watch)))
+    Ok(format!("{} {}.", watch.name, super::said(watch)))
 }
 
 pub fn offer(app: &mut App, service: &str) -> Result<(), String> {

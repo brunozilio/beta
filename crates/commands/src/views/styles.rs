@@ -21,7 +21,7 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
         .iter()
         .map(|(name, about)| {
             let mark = if *name == current { "✓ " } else { "  " };
-            format!("{mark}{name}  {about}")
+            format!("{mark}{name}  {}", sys::words::translate(about))
         })
         .collect();
     labels.push(back().to_string());

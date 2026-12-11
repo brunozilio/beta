@@ -47,7 +47,7 @@ fn status(bundle: &Bundle, state: &State) -> String {
         State::Installed(version) => tr!("{} installed {}", CONNECTED, version),
         State::Configured(program) => tr!("set in config.json: {}", program),
         State::Available => tr!("available ({})", named.unwrap_or_default()),
-        State::Missing(why) => why.clone(),
+        State::Missing(why) => sys::words::translate(why),
     }
 }
 
