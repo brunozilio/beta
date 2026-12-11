@@ -1,6 +1,6 @@
 use super::{shelf, state};
 use crate::app::App;
-use crate::slash::BACK;
+use crate::slash::back;
 use builtin::watches::{self, Run, Trigger, Watch};
 use sys::calendar::spoken;
 
@@ -56,7 +56,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
         };
         let pause = if watch.paused { RESUME } else { PAUSE };
         let mut choices: Vec<&str> = rows.iter().map(String::as_str).collect();
-        choices.extend([now, pause, REMOVE, BACK]);
+        choices.extend([now, pause, REMOVE, back()]);
         let mut body = about(app, &watch);
         if runs.is_empty() {
             body.push(NO_RUNS.to_string());
@@ -132,7 +132,7 @@ fn removed(app: &App, name: &str) -> Result<Option<String>, String> {
     let body = ["Its runs are forgotten; their conversations stay in /resume."];
     let asked = app
         .console
-        .choose(&format!("Remove {name}?"), &body, &["Remove", BACK])?;
+        .choose(&format!("Remove {name}?"), &body, &["Remove", back()])?;
     if asked != Some(0) {
         return Ok(None);
     }

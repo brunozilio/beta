@@ -11,4 +11,4 @@ pub use app::App;
 pub use console::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 pub use extension::{Catch, Chromium, Extension, Overview};
 pub use remote::{Handoff, Remote, Running, Status};
-pub use slash::{BACK, CONNECTED, Command, failed, handle, menus, quiet};
+pub use slash::{CONNECTED, Command, back, failed, handle, menus, quiet};

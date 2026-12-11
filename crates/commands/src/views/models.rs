@@ -1,5 +1,5 @@
 use crate::app::App;
-use crate::slash::BACK;
+use crate::slash::back;
 use crate::views::providers;
 use sdk::Model;
 
@@ -55,7 +55,7 @@ fn steps(app: &mut App) -> Result<(), String> {
         let roles = [Role::Main, Role::Small, Role::Execute, Role::Review];
         let labels = roles.map(|role| label(app, role));
         let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
-        choices.push(BACK);
+        choices.push(back());
         let picked = app.console.pick("Which model?", &choices)?;
         match picked.and_then(|at| roles.get(at)) {
             Some(role) => step(app, *role)?,
@@ -131,7 +131,7 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
             .map(|(id, problem)| format!("Reconnect {id}  {problem}"))
             .collect();
         labels.extend(ids.iter().map(|id| marked(id, id, &current)));
-        labels.push(BACK.to_string());
+        labels.push(back().to_string());
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let Some(at) = app.console.pick("Main model", &labels)? else {
             return Ok(None);
@@ -161,7 +161,7 @@ fn pick_tiered(app: &mut App, role: Role) -> Result<Option<String>, String> {
         .iter()
         .map(|id| marked(shown(id), id, &current))
         .collect();
-    labels.push(BACK.to_string());
+    labels.push(back().to_string());
     let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
     let picked = app.console.pick(&title, &labels)?;
     Ok(picked.and_then(|at| ids.get(at).cloned()))

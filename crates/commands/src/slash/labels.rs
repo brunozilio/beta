@@ -1,2 +1,7 @@
+use sys::tr;
+
 pub const CONNECTED: &str = "✓";
-pub const BACK: &str = "Back";
+
+pub fn back() -> &'static str {
+    tr!("Back")
+}

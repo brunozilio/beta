@@ -245,6 +245,7 @@ fn open(started: Started) -> Result<(), String> {
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
     let (parts, languages, problems) = everything(&services, &host, &config)?;
     let mut session = Session::open(parts, &host)?;
+    sys::words::choose(session.language());
     session.add_hooks(&hooks)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);

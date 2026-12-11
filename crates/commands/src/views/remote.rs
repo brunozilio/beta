@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::console::Seen;
 use crate::remote::Status;
-use crate::slash::BACK;
+use crate::slash::back;
 use sys::figures::plural;
 
 const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.";
@@ -82,7 +82,7 @@ fn options(app: &mut App, link: &str) -> Result<(), String> {
         count => format!("{} following it.", plural(count, "phone")),
     };
     let body = ["This session is on the phone.", following.as_str()];
-    let choices = [CONNECT, DISCONNECT, STOP, BACK];
+    let choices = [CONNECT, DISCONNECT, STOP, back()];
     match app.console.choose(TITLE, &body, &choices)? {
         Some(0) => code(app, link),
         Some(1) => handle(app, "disconnect"),
@@ -94,7 +94,7 @@ fn options(app: &mut App, link: &str) -> Result<(), String> {
 fn code(app: &mut App, link: &str) -> Result<(), String> {
     let (console, remote) = (app.console, app.remote);
     let before = remote.watchers();
-    let seen = console.code(link, &[BACK], &mut || remote.watchers() > before)?;
+    let seen = console.code(link, &[back()], &mut || remote.watchers() > before)?;
     match seen {
         Seen::Changed => console.brief(JOINED),
         Seen::Picked(_) | Seen::Closed => Ok(()),
