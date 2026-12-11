@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::providers;
+use sys::tr;
 
 pub struct Connect;
 
@@ -11,7 +12,9 @@ impl Command for Connect {
     }
 
     fn description(&self) -> &'static str {
-        "connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects"
+        tr!(
+            "connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects"
+        )
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

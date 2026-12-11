@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::styles;
+use sys::tr;
 
 pub struct Style;
 
@@ -11,7 +12,7 @@ impl Command for Style {
     }
 
     fn description(&self) -> &'static str {
-        "choose how the agent answers: concise, proactive, explanatory, learning"
+        tr!("choose how the agent answers: concise, proactive, explanatory, learning")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

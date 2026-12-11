@@ -1,3 +1,5 @@
+use sys::tr;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Status {
     pub session: String,
@@ -22,7 +24,9 @@ pub struct Running {
     pub state: String,
 }
 
-const ELSEWHERE: &str = "this screen cannot reach the sessions the background service runs";
+fn elsewhere() -> String {
+    tr!("this screen cannot reach the sessions the background service runs").to_string()
+}
 
 pub trait Remote {
     fn start(&self, session: &str, status: Status) -> Result<String, String>;
@@ -52,14 +56,14 @@ pub trait Remote {
     }
 
     fn view(&self, _workspace: &str, _session: &str) -> Result<(), String> {
-        Err(ELSEWHERE.to_string())
+        Err(elsewhere())
     }
 
     fn background(&self, _handoff: &Handoff) -> Result<(), String> {
-        Err(ELSEWHERE.to_string())
+        Err(elsewhere())
     }
 
     fn fleet(&self, _status: Status) -> Result<(), String> {
-        Err(ELSEWHERE.to_string())
+        Err(elsewhere())
     }
 }

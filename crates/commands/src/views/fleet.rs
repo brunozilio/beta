@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::remote::Handoff;
 use sdk::{Block, Message, Role};
+use sys::tr;
 
 const LONGEST_SAID: usize = 200;
 const MARKS: [(&str, &str); 3] = [
@@ -8,7 +9,6 @@ const MARKS: [(&str, &str); 3] = [
     ("needs input:", "needs input"),
     ("failed:", "failed"),
 ];
-const NOTHING: &str = "There is nothing to move to the background yet; type /background followed by a task to start one there.";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Said {
@@ -68,7 +68,10 @@ pub fn background(app: &mut App, task: &str) -> Result<(), String> {
     let task = task.trim();
     let moving = !app.session.messages().is_empty();
     if !moving && task.is_empty() {
-        return Err(NOTHING.to_string());
+        return Err(tr!(
+            "There is nothing to move to the background yet; type /background followed by a task to start one there."
+        )
+        .to_string());
     }
     let id = app.session.id().to_string();
     let handoff = Handoff {

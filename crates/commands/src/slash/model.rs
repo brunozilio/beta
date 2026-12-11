@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::models;
+use sys::tr;
 
 pub struct Model;
 
@@ -11,7 +12,9 @@ impl Command for Model {
     }
 
     fn description(&self) -> &'static str {
-        "choose the main, small, execute and review models and how hard they think: /model small <id>, /model execute <id>, /model review <id>, off for the default"
+        tr!(
+            "choose the main, small, execute and review models and how hard they think: /model small <id>, /model execute <id>, /model review <id>, off for the default"
+        )
     }
 
     fn arguments(&self, _app: &App<'_>, models: &[String]) -> Option<Vec<Entry>> {

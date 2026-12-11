@@ -3,10 +3,7 @@ use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::panel;
-
-const TITLE: &str = "Learn";
-const NOTHING: &str =
-    "There is nothing to learn about yet. Turn on /insights to be told when something matters.";
+use sys::tr;
 
 pub struct Learn;
 
@@ -16,7 +13,7 @@ impl Command for Learn {
     }
 
     fn description(&self) -> &'static str {
-        "read the last insight in full, or /learn known if you already know it"
+        tr!("read the last insight in full, or /learn known if you already know it")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -28,15 +25,22 @@ impl Command for Learn {
             return match app.session.understood() {
                 Some(learn) => app
                     .console
-                    .brief(&format!("It will not come up again: {learn}")),
-                None => panel::show(app, TITLE, &[NOTHING]),
+                    .brief(&tr!("It will not come up again: {}", learn)),
+                None => nothing(app),
             };
         }
         let Some(insight) = app.session.last_insight() else {
-            return panel::show(app, TITLE, &[NOTHING]);
+            return nothing(app);
         };
         let title = format!("{} · {}", insight.tag, insight.learn);
         let lines: Vec<&str> = insight.explain.lines().collect();
         panel::show(app, &title, &lines)
     }
+}
+
+fn nothing(app: &App) -> Result<(), String> {
+    let said = tr!(
+        "There is nothing to learn about yet. Turn on /insights to be told when something matters."
+    );
+    panel::show(app, tr!("Learn"), &[said])
 }

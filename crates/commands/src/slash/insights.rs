@@ -2,6 +2,7 @@ use super::Command;
 use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
+use sys::tr;
 
 pub struct Insights;
 
@@ -11,7 +12,9 @@ impl Command for Insights {
     }
 
     fn description(&self) -> &'static str {
-        "every few answers, point out something about this session you should know: /insights on or off"
+        tr!(
+            "every few answers, point out something about this session you should know: /insights on or off"
+        )
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -24,16 +27,19 @@ impl Command for Insights {
             "off" => false,
             "" => !app.session.insightful(),
             other => {
-                return Err(format!(
-                    "`{other}` is not on or off; use /insights on or /insights off"
+                return Err(tr!(
+                    "`{}` is not on or off; use /insights on or /insights off",
+                    other
                 ));
             }
         };
         app.session.set_insightful(on)?;
         let said = if on {
-            "Insights are on: every few answers the model checks for something you should know, and says it only when it matters."
+            tr!(
+                "Insights are on: every few answers the model checks for something you should know, and says it only when it matters."
+            )
         } else {
-            "Insights are off."
+            tr!("Insights are off.")
         };
         app.console.brief(said)
     }

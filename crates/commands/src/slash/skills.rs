@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::views::panel;
 use builtin::project::{self, Copied, FLOW};
+use sys::tr;
 
 pub struct Skills;
 
@@ -11,7 +12,9 @@ impl Command for Skills {
     }
 
     fn description(&self) -> &'static str {
-        "list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them"
+        tr!(
+            "list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them"
+        )
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
@@ -24,33 +27,30 @@ impl Command for Skills {
                 named
             };
             let copied = project::copy(app.host.files, &app.host.root, &names)?;
-            return panel::show(app, "Skills copied", &[&said(&copied)]);
+            return panel::show(app, tr!("Skills copied"), &[&said(&copied)]);
         }
         let rows = app.session.skills();
         let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
         let line = |(name, about): &(&str, &str)| format!("/{name:<width$}  {about}");
         let lines: Vec<String> = rows.iter().map(line).collect();
         let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
-        panel::show(app, "Skills", &lines)
+        panel::show(app, tr!("Skills"), &lines)
     }
 }
 
 fn said(copied: &Copied) -> String {
-    let mut parts = vec![format!(
+    let mut parts = vec![tr!(
         "copied {} into .beta; commit them through a pull request, and they take effect the next time the program starts",
         copied.written.len()
     )];
     if !copied.kept.is_empty() {
-        parts.push(format!(
+        parts.push(tr!(
             "already there, left as they were: {}",
             copied.kept.join(", ")
         ));
     }
     if !copied.unknown.is_empty() {
-        parts.push(format!(
-            "no skill or agent named {}",
-            copied.unknown.join(", ")
-        ));
+        parts.push(tr!("no skill or agent named {}", copied.unknown.join(", ")));
     }
     parts.join("; ")
 }
