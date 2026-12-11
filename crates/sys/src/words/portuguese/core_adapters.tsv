@@ -1,0 +1,84 @@
+A task can hold up to {} characters and no NUL; shorten it.	Uma tarefa tem até {} caracteres e nenhum NUL; encurte-a.
+An environment is up to {} text variables of {} bytes in all, with no NUL and no = in a name.	Um ambiente tem até {} variáveis de texto com {} bytes no total, sem NUL e sem = no nome.
+Browser link: {}.	Ligação com o navegador: {}.
+Connected browsers:	Navegadores conectados:
+No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}.	Nenhum navegador conectado. No Chrome, abra chrome://extensions, ligue o Modo do desenvolvedor, clique em Carregar sem compactação e escolha {}.
+Open a session first.	Abra uma sessão primeiro.
+That session is gone; pick another one.	Essa sessão não existe mais; escolha outra.
+The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	O navegador não respondeu em {} segundos. A página pode estar travada ou mostrando um diálogo; tire um print para conferir.
+The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	A extensão do navegador desconectou antes de responder. Confira se o Chrome ainda está aberto e tente de novo.
+The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	A extensão do navegador não está conectada. Rode /browser, carregue no Chrome a extensão que ele indica (chrome://extensions, Modo do desenvolvedor, Carregar sem compactação), mantenha o Chrome aberto e tente de novo. O ícone dela fica sem selo quando está conectada ao {}.
+Write a reply of up to 20000 characters.	Escreva uma resposta de até 20000 caracteres.
+a header name is empty or has a colon; fix the header list	um nome de cabeçalho está vazio ou tem dois-pontos; corrija a lista de cabeçalhos
+another {} session, on 127.0.0.1:{}	outra sessão do {}, em 127.0.0.1:{}
+cannot create {}: {}	não foi possível criar {}: {}
+cannot find the running program: {}	não foi possível encontrar o programa em execução: {}
+cannot find this program to start a background agent: {}	não foi possível encontrar este programa para iniciar um agente em segundo plano: {}
+cannot keep the daemon link: {}	não foi possível manter a ligação com o daemon: {}
+cannot keep the remote link: {}	não foi possível manter a ligação remota: {}
+cannot listen on {}: {}. Is another daemon running?	não foi possível escutar em {}: {}. Outro daemon está rodando?
+cannot read /dev/urandom for the browser key: {}	não foi possível ler /dev/urandom para a chave do navegador: {}
+cannot read random bytes for the remote key: {}	não foi possível ler bytes aleatórios para a chave remota: {}
+cannot read the daemon address: {}	não foi possível ler o endereço do daemon: {}
+cannot reach the {} session that hosts the browser link: {}. Try again.	não foi possível alcançar a sessão do {} que hospeda a ligação com o navegador: {}. Tente de novo.
+cannot start a session in {}: {}	não foi possível iniciar uma sessão em {}: {}
+cannot start the remote daemon: {}	não foi possível iniciar o daemon remoto: {}
+cannot wait for the remote daemon: {}	não foi possível esperar pelo daemon remoto: {}
+cannot write {}: {}	não foi possível gravar {}: {}
+could not connect	não foi possível conectar
+could not listen on 127.0.0.1:{}: {}; pick another callback_port or free it	não foi possível escutar em 127.0.0.1:{}: {}; escolha outra callback_port ou libere essa
+could not listen: {}; try again	não foi possível escutar: {}; tente de novo
+could not prepare the private folder {}: {}; check its permissions	não foi possível preparar a pasta privada {}: {}; confira as permissões dela
+could not read the response; try again	não foi possível ler a resposta; tente de novo
+could not resolve the host	não foi possível resolver o host
+could not send the request to curl; try again	não foi possível enviar a requisição ao curl; tente de novo
+could not start curl: {}; install curl and try again	não foi possível iniciar o curl: {}; instale o curl e tente de novo
+could not start sh: {}; check that sh is installed	não foi possível iniciar o sh: {}; confira se o sh está instalado
+could not start {}: {}; open the address by hand	não foi possível iniciar {}: {}; abra o endereço manualmente
+no background command has the id {}; start one with bash_background	nenhum comando em segundo plano tem o id {}; inicie um com bash_background
+no connector is named {}; connect it with /tools	nenhum conector se chama {}; conecte com /tools
+no such callback listener; call listen first	esse retorno de login não existe; comece o login primeiro
+not a remote browser hub	não é um hub de navegador remoto
+only a single-line http:// or https:// address can be opened; check the URL	só um endereço http:// ou https:// de uma linha pode ser aberto; confira a URL
+only http:// and https:// addresses can be requested; check the URL	só endereços http:// e https:// podem ser requisitados; confira a URL
+the answer has no body	a resposta não tem corpo
+the browser has no settings folder; start the program again	o navegador não tem pasta de configurações; inicie o programa de novo
+the call was cancelled	a chamada foi cancelada
+the callback listener broke; restart the sign-in	o retorno do login quebrou; recomece o login
+the callback listener failed: {}; start the sign-in again	o retorno do login falhou: {}; comece o login de novo
+the callback path must start with / and have no spaces or query; fix callback_path	o caminho de retorno deve começar com / e não ter espaços nem query; corrija callback_path
+the callback was already answered	o retorno do login já foi respondido
+the command is empty or has a NUL byte; give a command line	o comando está vazio ou tem um byte NUL; informe uma linha de comando
+the command output could not be read; try again	não foi possível ler a saída do comando; tente de novo
+the command timed out after {} ms and was killed; raise the timeout or run something shorter	o comando estourou o tempo de {} ms e foi encerrado; aumente o tempo limite ou rode algo mais curto
+the connection dropped	a conexão caiu
+the current folder is not readable: {}	não é possível ler a pasta atual: {}
+the daemon closed the connection	o daemon fechou a conexão
+the daemon closed the connection: {}	o daemon fechou a conexão: {}
+the daemon did not answer within {}	o daemon não respondeu em {}
+the redirect must be a single-line http:// or https:// address	o redirecionamento deve ser um endereço http:// ou https:// de uma linha
+the remote daemon closed the connection: {}	o daemon remoto fechou a conexão: {}
+the remote daemon did not answer	o daemon remoto não respondeu
+the remote daemon did not answer: {}	o daemon remoto não respondeu: {}
+the remote daemon did not start; run /remote-control again	o daemon remoto não iniciou; rode /remote-control de novo
+the remote daemon gave no phone port	o daemon remoto não informou a porta do celular
+the remote daemon is not running	o daemon remoto não está rodando
+the request body has a NUL byte; send text only	o corpo da requisição tem um byte NUL; envie só texto
+the request failed: {} (curl exit {}); check the address and your network	a requisição falhou: {} (saída do curl {}); confira o endereço e a sua rede
+the response is too large; ask for less data	a resposta é grande demais; peça menos dados
+the server sent an empty reply	o servidor mandou uma resposta vazia
+the sign-in has no state to check; start it again	o login não tem state para conferir; comece de novo
+the sign-in returned no code; start the sign-in again	o login não devolveu código; comece o login de novo
+the sign-in timed out; start it again and finish in the browser	o login expirou; comece de novo e termine no navegador
+the sign-in was cancelled; start it again when you are ready	o login foi cancelado; comece de novo quando quiser
+the state does not match this sign-in; start the sign-in again	o state não corresponde a este login; comece o login de novo
+the transfer failed	a transferência falhou
+this session, on 127.0.0.1:{}	esta sessão, em 127.0.0.1:{}
+timed out	tempo esgotado
+wrong remote key	chave remota errada
+{} did not open ({}); open {} in it yourself	{} não abriu ({}); abra {} nele você mesmo
+{} failed; open the address by hand	{} falhou; abra o endereço manualmente
+{} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.	{} está desconectado do navegador. Rode /browser e escolha Reconectar.
+{} is not a folder on this computer; give its full path.	{} não é uma pasta deste computador; informe o caminho completo.
+{} is not a folder; run the command in an existing folder	{} não é uma pasta; rode o comando numa pasta que exista
+{} is not a session id.	{} não é um id de sessão.

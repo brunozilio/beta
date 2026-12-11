@@ -96,7 +96,9 @@ impl<W: Write + Send + 'static> Board<'_, W> {
         loop {
             match self.viewer.next(Duration::ZERO) {
                 Seen::Sessions(listed) => self.listed = listed,
-                Seen::Problem(problem) => self.fleet.flash = Some(problem),
+                Seen::Problem(problem) => {
+                    self.fleet.flash = Some(sys::words::translate(&problem));
+                }
                 Seen::Closed => return Err(tr!("the background service stopped").to_string()),
                 Seen::Quiet => return Ok(()),
                 Seen::Screen(_) | Seen::Back => {}
@@ -122,7 +124,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                 return Ok(());
             }
             if let Err(problem) = self.act(act) {
-                self.fleet.flash = Some(problem);
+                self.fleet.flash = Some(sys::words::translate(&problem));
             }
             self.draw()?;
         }
