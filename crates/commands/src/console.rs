@@ -86,6 +86,8 @@ pub trait Console {
 
     fn clear(&self) -> Result<(), String>;
 
+    fn replay(&self, messages: &[sdk::Message]) -> Result<(), String>;
+
     fn tone(&self, tone: Tone, text: &str) -> String;
 
     fn choose(&self, title: &str, body: &[&str], choices: &[&str])

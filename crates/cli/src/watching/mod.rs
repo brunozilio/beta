@@ -12,7 +12,7 @@ use sys::tr;
 use ui::terminal::Out;
 
 pub use scheduler::start;
-pub use view::{CLEAR, Driving, drive, replay, view};
+pub use view::{CLEAR, Driving, drive, view};
 
 pub const RUN_IDLE: Duration = Duration::from_secs(30 * 60);
 
@@ -72,7 +72,7 @@ pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
 
 pub fn opened(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     if repl.leave_idle.is_some() {
-        return replay(repl.screen, repl.app.session.messages());
+        return repl.screen.replay(repl.app.session.messages());
     }
     match named() {
         Some((name, id)) => repl.watched((&name, &id)),
