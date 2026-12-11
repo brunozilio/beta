@@ -9,6 +9,7 @@ use std::io::Write;
 use std::time::Instant;
 
 const MAIN: &str = "main";
+const AGENT_ROWS: usize = 5;
 const VIEWED: &str = "●";
 const OTHER: &str = "○";
 const SELECT_HINT: &str = "↑/↓ to select · enter to return";
@@ -158,7 +159,15 @@ impl<W: Write> Terminal<W> {
             return Vec::new();
         }
         let mut rows = vec![String::new(), self.agent_row(0, MAIN, "", "")];
-        for (at, serial) in listed.iter().enumerate() {
+        let around = self.tracker.chosen.saturating_sub(1);
+        let window = theme::window_around(listed.len(), around, AGENT_ROWS);
+        let hidden = listed.len() - window.len();
+        for (at, serial) in listed
+            .iter()
+            .enumerate()
+            .skip(window.start)
+            .take(window.len())
+        {
             if let Some(run) = self.live.find(*serial) {
                 let stats = format!(
                     "{} · ↓ {} tokens",
@@ -167,6 +176,10 @@ impl<W: Write> Terminal<W> {
                 );
                 rows.push(self.agent_row(at + 1, agent_name(run), &run.label, &stats));
             }
+        }
+        if hidden > 0 {
+            let more = format!("  … +{hidden} more · ↑/↓ to see them");
+            rows.push(self.theme.dim(&more));
         }
         rows
     }
