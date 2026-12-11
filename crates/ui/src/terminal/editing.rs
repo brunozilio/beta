@@ -72,6 +72,13 @@ impl<W: Write> Terminal<W> {
         complete::complete(&self.line, &sources)
     }
 
+    pub(super) fn closed(&self) -> Option<Line> {
+        let found = self
+            .completion()
+            .filter(|found| found.kind == Kind::Mention)?;
+        complete::back(&self.line, &found)
+    }
+
     pub(super) fn opened(&self) -> Option<Line> {
         let found = self
             .completion()
