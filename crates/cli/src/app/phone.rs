@@ -7,9 +7,7 @@ use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-
-const NO_ADDRESS: &str =
-    "this computer has no network address; join a Wi-Fi network or a VPN and try again";
+use sys::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Started {
@@ -101,7 +99,9 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
         }
         let port = remote::phones(&self.home, true)?;
         let key = files::key(&self.home)?;
-        let host = address::lan().ok_or(NO_ADDRESS)?;
+        let host = address::lan().ok_or(tr!(
+            "this computer has no network address; join a Wi-Fi network or a VPN and try again"
+        ))?;
         Ok(address::pairing(&host, port, &key))
     }
 
