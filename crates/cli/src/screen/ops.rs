@@ -113,8 +113,10 @@ fn welcome<W: Write>(term: &mut Terminal<W>, lines: &[String]) -> Result<(), Str
 
 fn header(theme: &theme::Theme, lines: &[String]) -> String {
     let rest = lines.iter().map(|line| theme.dim(line));
-    let top = [title(theme), String::new()];
-    let shown: Vec<String> = top.into_iter().chain(rest).collect();
+    let shown: Vec<String> = std::iter::once(title(theme))
+        .chain(rest)
+        .chain(std::iter::once(String::new()))
+        .collect();
     shown.join("\n")
 }
 
@@ -209,10 +211,10 @@ mod tests {
     }
 
     #[test]
-    fn a_blank_line_parts_the_welcome_title_from_the_folder() {
+    fn the_folder_sits_under_the_title_and_a_blank_line_closes_the_welcome() {
         let plain = theme::Theme::new(theme::Level::Plain);
         let shown = header(&plain, &["  /work".to_string()]);
         let rows: Vec<&str> = shown.split('\n').collect();
-        assert_eq!(rows[1..], ["", "  /work"]);
+        assert_eq!(rows[1..], ["  /work", ""]);
     }
 }
