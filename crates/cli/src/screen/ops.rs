@@ -108,14 +108,18 @@ pub fn apply<W: Write>(term: &mut Terminal<W>, op: &Op) -> Result<(), String> {
 
 fn welcome<W: Write>(term: &mut Terminal<W>, lines: &[String]) -> Result<(), String> {
     let theme = *term.theme();
-    let title = format!(
-        "{} {}",
-        theme.accent(theme::STAR),
-        theme.bold(sys::brand::name())
-    );
     let rest = lines.iter().map(|line| theme.dim(line));
-    let shown: Vec<String> = std::iter::once(title).chain(rest).collect();
+    let shown: Vec<String> = std::iter::once(title(&theme)).chain(rest).collect();
     term.print(&shown.join("\n"))
+}
+
+fn title(theme: &theme::Theme) -> String {
+    format!(
+        "{} {} {}",
+        theme.accent(theme::STAR),
+        theme.bold(sys::brand::name()),
+        theme.dim(concat!("v", env!("CARGO_PKG_VERSION")))
+    )
 }
 
 fn notice<W: Write>(term: &mut Terminal<W>, text: &str) -> Result<(), String> {
@@ -185,5 +189,17 @@ mod tests {
         assert!(tokens.absorb(&Op::Tokens(4)));
         assert_eq!(tokens, Op::Tokens(7));
         assert!(!Op::BeginTurn.absorb(&Op::BeginTurn));
+    }
+
+    #[test]
+    fn the_welcome_title_names_the_program_and_its_version() {
+        let shown = title(&theme::Theme::new(theme::Level::Plain));
+        let expected = format!(
+            "{} {} v{}",
+            theme::STAR,
+            sys::brand::name(),
+            env!("CARGO_PKG_VERSION")
+        );
+        assert_eq!(shown, expected);
     }
 }
