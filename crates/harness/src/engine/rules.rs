@@ -159,6 +159,7 @@ impl Control for Rules<'_> {
     fn preparing(&mut self, messages: &mut Vec<Message>) {
         if self.main {
             self.engine.adopt_edit(messages);
+            self.engine.point(messages);
         }
     }
 

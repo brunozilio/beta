@@ -30,6 +30,10 @@ fn main_turns(world: &World) -> Vec<Turn> {
         .collect()
 }
 
+fn turns_first(turn: &Turn) -> Vec<Message> {
+    turn.messages.iter().take(1).cloned().collect()
+}
+
 fn holds(messages: &[Message], text: &str) -> bool {
     let has = |block: &Block| match block {
         Block::Text(said) | Block::Reminder(said) => said.contains(text),
@@ -50,11 +54,13 @@ fn a_step_that_edits_the_context_file_changes_what_the_next_request_carries() {
     let turns = main_turns(&world);
     assert_eq!(turns.len(), 3);
     let file = format!("/home/sessions/{id}.context.json");
-    assert!(turns[0].system.contains(&file));
+    assert!(!turns[0].system.contains(&id));
+    let pointer = sys::brand::fill("[{name}] your context file is ") + &file;
+    assert!(turns.iter().all(|turn| holds(&turns_first(turn), &pointer)));
     assert!(holds(&turns[1].messages, READ));
     let edited = &turns[2].messages;
     assert_eq!(edited.len(), 3);
-    assert_eq!(edited[0].blocks, vec![Block::Text(SUMMARY.to_string())]);
+    assert_eq!(edited[0].blocks[0], Block::Text(SUMMARY.to_string()));
     assert!(!holds(edited, READ));
     let note = sys::brand::fill("[{name}] loaded your edited context (5 -> 3 messages)");
     assert!(holds(&edited[2..], &note));
