@@ -62,7 +62,13 @@ fn line(app: &App, (bundle, state): &(Bundle, State)) -> String {
         true => tr!(" · never recommended"),
         false => "",
     };
-    format!("{:<26} {}{quiet}", bundle.label, status(bundle, state))
+    let shown = match state {
+        State::Available | State::Missing(_) => String::new(),
+        _ => status(bundle, state),
+    };
+    format!("{:<26} {shown}{quiet}", bundle.label)
+        .trim_end()
+        .to_string()
 }
 
 pub fn choose(app: &mut App) -> Result<(), String> {
