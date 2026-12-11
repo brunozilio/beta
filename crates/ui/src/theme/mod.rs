@@ -181,6 +181,24 @@ impl Theme {
         }
     }
 
+    pub fn mode(&self, name: &str, text: &str) -> String {
+        let light = self.shade == Shade::Light;
+        let (true_color, indexed, basic) = match (name, light) {
+            ("accept_edits", false) => ("38;2;175;135;255", "38;5;141", "35"),
+            ("accept_edits", true) => ("38;2;135;0;255", "38;5;93", "35"),
+            ("plan", false) => ("38;2;72;150;140", "38;5;66", "36"),
+            ("plan", true) => ("38;2;0;102;102", "38;5;23", "36"),
+            ("bypass", false) => ("38;2;255;107;128", "38;5;204", "31"),
+            ("bypass", true) => ("38;2;171;43;63", "38;5;124", "31"),
+            _ => return self.accent(text),
+        };
+        match self.level {
+            Level::TrueColor => self.sgr(true_color, "39", text),
+            Level::Ansi256 => self.sgr(indexed, "39", text),
+            Level::Ansi16 | Level::Plain => self.sgr(basic, "39", text),
+        }
+    }
+
     pub fn red(&self, text: &str) -> String {
         self.sgr("31", "39", text)
     }
@@ -285,6 +303,21 @@ mod tests {
         assert_eq!(plain().accent("x"), "x");
         assert_eq!(plain().thought("x"), "x");
         assert_eq!(plain().red("x"), "x");
+    }
+
+    #[test]
+    fn each_mode_has_its_own_colour_and_others_take_the_accent() {
+        let theme = Theme::new(Level::TrueColor);
+        assert_eq!(
+            theme.mode("accept_edits", "x"),
+            "\x1b[38;2;175;135;255mx\x1b[39m"
+        );
+        assert_eq!(theme.mode("plan", "x"), "\x1b[38;2;72;150;140mx\x1b[39m");
+        assert_eq!(theme.mode("bypass", "x"), "\x1b[38;2;255;107;128mx\x1b[39m");
+        assert_eq!(theme.mode("custom", "x"), theme.accent("x"));
+        let light = theme.with_shade(Shade::Light);
+        assert_eq!(light.mode("plan", "x"), "\x1b[38;2;0;102;102mx\x1b[39m");
+        assert_eq!(Theme::new(Level::Plain).mode("bypass", "x"), "x");
     }
 
     #[test]

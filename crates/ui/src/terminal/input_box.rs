@@ -67,19 +67,18 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn footer(&self) -> String {
-        let named = self
-            .modes
-            .get(self.mode)
-            .map_or("", |footer| sys::words::tr(footer));
         if let Some(hint) = self.select_hint() {
             return hint;
         }
         let pill = self.pill_shown();
-        let quiet = self.spoke || pill.is_some();
-        let mode = match (self.mode, self.turn.is_some(), quiet) {
+        let mode = match self.modes.get(self.mode) {
             _ if self.shell().is_some() => Some(self.theme.shell(tr!("Shell"))),
-            (0, _, _) => None,
-            _ => Some(self.theme.accent(named)),
+            Some((name, footer)) if self.mode > 0 => Some(format!(
+                "{} {}",
+                self.theme.mode(name, sys::words::tr(footer)),
+                self.theme.dim(tr!("(shift+tab to cycle)"))
+            )),
+            _ => None,
         };
         let busy = self.turn.as_ref().map(|turn| {
             let scan = scanner(&self.theme, turn.started.elapsed(), self.motion);

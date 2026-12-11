@@ -22,7 +22,7 @@ pub struct Settings {
     pub files: Vec<String>,
     pub agents: Vec<MenuEntry>,
     pub symbols: Symbols,
-    pub modes: Vec<String>,
+    pub modes: Vec<(String, String)>,
     pub mode: usize,
     pub queued: Vec<String>,
     pub suggestion: String,

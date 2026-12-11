@@ -111,7 +111,6 @@ impl<W: Write> Terminal<W> {
             raw: None,
             mirror: false,
             held: false,
-            spoke: false,
             farewell: String::new(),
         }
     }
@@ -156,9 +155,9 @@ impl<W: Write> Terminal<W> {
         self.mode = mode % self.modes.len().max(1);
     }
 
-    pub fn set_modes(&mut self, footers: Vec<String>) {
-        if !footers.is_empty() {
-            self.modes = footers;
+    pub fn set_modes(&mut self, modes: Vec<(String, String)>) {
+        if !modes.is_empty() {
+            self.modes = modes;
             self.mode = 0;
         }
     }

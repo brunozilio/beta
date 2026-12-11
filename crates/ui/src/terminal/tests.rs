@@ -615,11 +615,21 @@ fn double_escape_rewinds_when_empty_and_clears_typed_text() {
 fn shift_tab_cycles_through_the_modes_it_was_given() {
     let mut term = quiet();
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
-    let footers = ["idle hint", "accept edits on", "plan mode on"];
-    term.set_modes(footers.iter().map(|footer| (*footer).to_string()).collect());
+    let footers = [
+        ("default", "idle hint"),
+        ("accept_edits", "accept edits on"),
+        ("plan", "plan mode on"),
+    ];
+    let modes = footers
+        .iter()
+        .map(|(name, footer)| ((*name).to_string(), (*footer).to_string()));
+    term.set_modes(modes.collect());
     assert!(!term.footer().contains("idle hint"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(1)));
-    assert!(term.footer().contains("accept edits on"));
+    assert!(
+        term.footer()
+            .contains("accept edits on (shift+tab to cycle)")
+    );
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(2)));
     assert!(term.footer().contains("plan mode on"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
