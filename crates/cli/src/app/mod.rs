@@ -1,6 +1,7 @@
 mod begin;
 mod extension;
 mod farewell;
+mod front;
 pub mod launcher;
 mod phone;
 mod repl;
