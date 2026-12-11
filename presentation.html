@@ -284,16 +284,19 @@ html,body{height:auto;overflow:visible;background:#fff}
 
 <section class="slide" data-title="Harness">
   <p class="tracker">Harness</p>
-  <h2>O harness impõe limites que o agente não consegue contornar</h2>
+  <h2>O harness impõe limites que o agente não contorna e guarda o que ele aprendeu</h2>
   <div class="rule"></div>
-  <p class="def"><b>Harness:</b> a estrutura em volta do modelo de IA que define o caminho, os limites e o registro.</p>
-  <div class="grid3">
-    <div><h3>Isolamento</h3><p>Cada tarefa em uma cópia própria; o código principal não é tocado.</p></div>
+  <p class="def" style="margin-bottom:44px"><b>Harness:</b> a estrutura em volta do modelo de IA que define o caminho, os limites, a memória e o registro.</p>
+  <div class="grid3" style="row-gap:40px">
+    <div><h3>Isolamento</h3><p>Cada tarefa em uma cópia própria; a trava do código principal só se desliga no /config.</p></div>
     <div><h3>Permissões</h3><p>Alterar arquivos ou sistemas exige autorização; texto externo é tratado como dado.</p></div>
     <div><h3>Credenciais</h3><p>Nunca aparecem na conversa nem nos comandos.</p></div>
     <div><h3>Freios</h3><p>Para após falhas seguidas, excesso de passos ou repetição.</p></div>
     <div><h3>Verificação</h3><p>Testes aprovados ficam travados; só declara “pronto” depois de rodá-los.</p></div>
     <div><h3>Rastreabilidade</h3><p>Custo, tempo e modelo de cada passo ficam registrados e somados por tarefa.</p></div>
+    <div><h3>Transparência</h3><p>Toda alteração de arquivo passa pelas ferramentas de edição; cada linha mudada aparece.</p></div>
+    <div><h3>Memória</h3><p>Correções e preferências ficam por workspace, fora do git, consolidadas uma vez por dia.</p></div>
+    <div><h3>Modelos</h3><p>Os provedores entram na compilação, inclusive qualquer API compatível com OpenAI.</p></div>
   </div>
   <div class="foot"><span></span><span class="pg"></span></div>
 </section>
