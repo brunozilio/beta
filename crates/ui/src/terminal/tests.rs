@@ -290,7 +290,9 @@ fn dragging_backwards_copies_the_same_text_and_a_click_copies_nothing() {
     assert_eq!(term.outbox, clipboard::osc52("world"));
     term.outbox.clear();
     term.on_key(Key::Press(0, 5));
+    assert_eq!(term.frame()[0], "hello world");
     term.on_key(Key::Release(0, 5));
+    assert_eq!(term.frame()[0], "hello world");
     assert_eq!(term.outbox, "");
     assert_eq!(term.selection, None);
 }
