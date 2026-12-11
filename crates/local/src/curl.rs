@@ -95,6 +95,7 @@ fn exchange_config(call: &Call) -> Result<String, String> {
 fn spawn(config: &str) -> Result<Child, String> {
     let mut child = Command::new("curl")
         .args(["-q", "-K", "-"])
+        .envs(crate::no_proxy::rewritten())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
