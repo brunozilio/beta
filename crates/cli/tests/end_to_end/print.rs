@@ -256,14 +256,20 @@ fn a_setting_given_on_the_command_line_holds_for_the_run_and_is_never_saved() {
 }
 
 #[test]
-fn with_the_meter_on_each_round_of_tool_results_ends_with_a_reading_for_the_model() {
+fn by_default_each_round_of_tool_results_ends_with_a_meter_reading_for_the_model() {
     let line = sys::brand::fill("[{name}] turn ");
     let quiet = World::default();
-    events(&quiet, &asked("demo edit", "bypass"));
+    let mut unmetered = asked("demo edit", "bypass");
+    unmetered.settings = vec![("meter".to_string(), Value::Bool(false))];
+    events(&quiet, &unmetered);
     assert!(!reminded(&quiet, &line));
+    assert!(
+        !quiet.tape.lock().unwrap()[0]
+            .system
+            .contains("starts with [")
+    );
     let world = World::default();
-    let mut metered = asked("demo edit", "bypass");
-    metered.settings = vec![("meter".to_string(), Value::Bool(true))];
+    let metered = asked("demo edit", "bypass");
     events(&world, &metered);
     for turn in 1..=3 {
         assert!(

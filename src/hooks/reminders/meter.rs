@@ -6,9 +6,16 @@ const SWITCH: &str = "meter";
 const MINUTE_MS: u64 = 60_000;
 const ABOUT: &str = "After each round of tool results, the last result ends with a line from the harness that starts with [{name}]: the number of model calls in this turn, the tokens the last call sent against the model's context window when it is known, the tokens sent (and read from cache) and received in the whole session including helper agents, its cost so far, and the time since the person's message.";
 
-#[derive(Default)]
 pub struct Meter {
     on: AtomicBool,
+}
+
+impl Default for Meter {
+    fn default() -> Self {
+        Meter {
+            on: AtomicBool::new(true),
+        }
+    }
 }
 
 impl Reminder for Meter {
@@ -17,7 +24,7 @@ impl Reminder for Meter {
     }
 
     fn configure(&self, config: &Value) {
-        let on = matches!(config.get(SWITCH), Some(Value::Bool(true)));
+        let on = !matches!(config.get(SWITCH), Some(Value::Bool(false)));
         self.on.store(on, Ordering::SeqCst);
     }
 
@@ -133,17 +140,19 @@ mod tests {
     }
 
     #[test]
-    fn it_speaks_only_when_the_meter_is_on_and_tells_only_the_main_agent_about_it() {
+    fn it_speaks_unless_the_meter_is_turned_off_and_tells_only_the_main_agent_about_it() {
         let bed = Bed::default();
         let meter = Meter::default();
-        assert_eq!(meter.stepped(&reading()), None);
-        assert_eq!(meter.system(&bed.ctx(), true), None);
-        meter.configure(&json::parse(r#"{"meter":true}"#).unwrap());
+        assert!(meter.stepped(&reading()).is_some());
+        meter.configure(&json::parse("{}").unwrap());
         assert!(meter.stepped(&reading()).is_some());
         let about = meter.system(&bed.ctx(), true).unwrap();
         assert!(about.contains(&format!("[{}]", sys::brand::name())));
         assert_eq!(meter.system(&bed.ctx(), false), None);
         meter.configure(&json::parse(r#"{"meter":false}"#).unwrap());
         assert_eq!(meter.stepped(&reading()), None);
+        assert_eq!(meter.system(&bed.ctx(), true), None);
+        meter.configure(&json::parse(r#"{"meter":true}"#).unwrap());
+        assert!(meter.stepped(&reading()).is_some());
     }
 }
