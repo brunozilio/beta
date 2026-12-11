@@ -16,6 +16,9 @@ pub fn said(watch: &Watch) -> String {
     let what = match &watch.trigger {
         Trigger::Clock => format!("runs {every}"),
         Trigger::Poll(poll) => format!("checks {} {every}", poll.service),
+        Trigger::Event(listen) => {
+            format!("listens for {} on {} {every}", listen.event, listen.service)
+        }
     };
     if watch.paused {
         format!("{what} · paused")

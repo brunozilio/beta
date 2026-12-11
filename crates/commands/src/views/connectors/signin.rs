@@ -1,33 +1,18 @@
 use builtin::ai_providers::support::oauth::{challenge, form};
 use builtin::tools::connector::grant::{self, Grant};
+use builtin::tools::connector::mcp_union as union;
+use builtin::tools::connector::oauth::{self, Server, safe};
 use harness::Host;
 use json::Value;
 use sdk::ports::Http;
 use sys::tr;
 
-const PATH: &str = "/callback";
-const RESOURCE: &str = "/.well-known/oauth-protected-resource";
-const SERVERS: [&str; 2] = [
-    "/.well-known/oauth-authorization-server",
-    "/.well-known/openid-configuration",
-];
+pub use builtin::tools::connector::oauth::parts;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Server {
-    pub authorize: String,
-    pub token: String,
-    pub register: String,
-    pub scopes: Vec<String>,
-}
+const PATH: &str = "/callback";
 
 fn accept() -> Vec<(String, String)> {
     vec![("Accept".to_string(), "application/json".to_string())]
-}
-
-fn fetched(http: &dyn Http, url: &str) -> Option<Value> {
-    let reply = http.get(url, &accept()).ok()?;
-    let found = (reply.status == 200).then(|| json::parse(&reply.body).ok());
-    found.flatten().filter(|value| value.as_object().is_some())
 }
 
 fn text(value: &Value, key: &str) -> String {
@@ -35,47 +20,10 @@ fn text(value: &Value, key: &str) -> String {
     found.unwrap_or("").to_string()
 }
 
-fn texts(value: &Value, key: &str) -> Vec<String> {
-    let listed = value.get(key).and_then(Value::as_array).unwrap_or_default();
-    let strings = listed.iter().filter_map(Value::as_str);
-    strings.map(str::to_string).collect()
-}
-
-pub fn parts(url: &str) -> (&str, &str) {
-    let after = url.find("://").map_or(0, |at| at + 3);
-    let slash = url[after..].find('/').map_or(url.len(), |at| at + after);
-    (&url[..slash], url[slash..].trim_end_matches('/'))
-}
-
-fn safe(url: &str) -> bool {
-    url.starts_with("https://") || url.starts_with("http://localhost")
-}
-
-fn described(http: &dyn Http, issuer: &str) -> Option<Value> {
-    let (origin, path) = parts(issuer);
-    let inserted = SERVERS.iter().map(|known| format!("{origin}{known}{path}"));
-    let appended = SERVERS.iter().map(|known| format!("{issuer}{known}"));
-    let appended = appended.filter(|_| !path.is_empty());
-    inserted.chain(appended).find_map(|url| fetched(http, &url))
-}
-
 pub fn discovered(http: &dyn Http, url: &str) -> Result<Server, String> {
-    let (origin, path) = parts(url);
-    let resource = fetched(http, &format!("{origin}{RESOURCE}{path}"))
-        .or_else(|| fetched(http, &format!("{origin}{RESOURCE}")));
-    let issuer = resource
-        .as_ref()
-        .and_then(|found| texts(found, "authorization_servers").into_iter().next())
-        .unwrap_or_else(|| origin.to_string());
-    let described = described(http, issuer.trim_end_matches('/')).ok_or_else(|| {
+    let server = oauth::discovered(http, url).ok_or_else(|| {
         tr!("the server does not describe an OAuth sign-in; connect it with a token instead")
     })?;
-    let server = Server {
-        authorize: text(&described, "authorization_endpoint"),
-        token: text(&described, "token_endpoint"),
-        register: text(&described, "registration_endpoint"),
-        scopes: resource.map_or(Vec::new(), |found| texts(&found, "scopes_supported")),
-    };
     if !safe(&server.authorize) || !safe(&server.token) {
         return Err(
             tr!("the server's sign-in addresses are not https; it is not safe to sign in")
@@ -186,8 +134,9 @@ fn exchanged(host: &Host, asked: &Asked, code: &str) -> Result<Grant, String> {
     grant::tokens(&reply.body, host.clock.now_ms(), client)
 }
 
-pub fn mcp(host: &Host, url: &str) -> Result<Grant, String> {
-    let server = discovered(host.http, url)?;
+pub fn mcp(host: &Host, url: &str, kept: &[String]) -> Result<Grant, String> {
+    let mut server = discovered(host.http, url)?;
+    server.scopes = union(&server.scopes, kept);
     let listened = host.callback.listen(0, PATH)?;
     let client = registered(host.http, &server, &listened.redirect)?;
     let (state, verifier) = (host.random.token(32), host.random.token(64));
@@ -204,7 +153,10 @@ pub fn mcp(host: &Host, url: &str) -> Result<Grant, String> {
     let signed = code.and_then(|code| exchanged(host, &asked, &code));
     host.callback
         .finish(arrived.answer, signed.as_ref().err().map(String::as_str))?;
-    signed
+    signed.map(|grant| Grant {
+        scope: server.scopes.join(" "),
+        ..grant
+    })
 }
 
 #[cfg(test)]
@@ -218,6 +170,7 @@ mod tests {
 
     fn server() -> Server {
         Server {
+            issuer: "https://as.test".to_string(),
             authorize: "https://as.test/authorize".to_string(),
             token: "https://as.test/token".to_string(),
             register: "https://as.test/register".to_string(),
@@ -341,6 +294,6 @@ mod tests {
             "https://as.test/tenant/.well-known/openid-configuration",
             SERVER_META,
         )]);
-        assert!(described(&appended, "https://as.test/tenant").is_some());
+        assert!(oauth::described(&appended, "https://as.test/tenant").is_some());
     }
 }

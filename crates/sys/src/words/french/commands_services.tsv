@@ -216,3 +216,13 @@ working	en cours
 ✗ not answering: {}	✗ ne répond pas : {}
 this screen cannot open a folder; open {} by hand	cet écran ne peut pas ouvrir de dossier ; ouvrez {} à la main
 this screen cannot open an editor; open {} by hand	cet écran ne peut pas ouvrir d'éditeur ; ouvrez {} à la main
+Arguments	Arguments
+Arguments of {} as a JSON object; its fields: {}	Arguments de {} sous forme d'objet JSON ; ses champs : {}
+Asking which events it sends	Demande des événements qu'il envoie
+Events of {}	Événements de {}
+How many minutes between checks	Combien de minutes entre les vérifications
+On an MCP event	Sur un événement MCP
+Which MCP server sends the event?	Quel serveur MCP envoie l'événement ?
+Which event starts a run?	Quel événement lance une exécution ?
+give the arguments as a JSON object	donnez les arguments sous forme d'objet JSON
+{} sends no event this program can listen for; webhooks need an address the internet reaches	{} n'envoie aucun événement que ce programme puisse écouter ; les webhooks exigent une adresse joignable depuis internet

@@ -3,7 +3,7 @@ mod schedule;
 mod shelf;
 
 pub use event::{message, run_id, said};
-pub use schedule::{Fresh, due, fresh, items, title};
+pub use schedule::{Fresh, due, fresh, headline, items, title};
 pub use shelf::{Run, Shelf, Tally};
 
 use json::Value;
@@ -16,6 +16,15 @@ pub const ALERT: &str = "An alert is firing in production; its details are below
 pub enum Trigger {
     Clock,
     Poll(Poll),
+    Event(Listen),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listen {
+    pub service: String,
+    pub event: String,
+    pub arguments: String,
+    pub push: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +86,30 @@ fn minutes(value: &Value, name: &str) -> Result<u64, String> {
     Ok(every as u64)
 }
 
+fn listen(value: &Value, name: &str) -> Result<Listen, String> {
+    let arguments = match value.get("arguments") {
+        None | Some(Value::Null) => "{}".to_string(),
+        Some(given) if given.as_object().is_some() => given.to_json(),
+        Some(_) => {
+            return Err(format!(
+                "the event of the watch {name} takes `arguments` as a JSON object"
+            ));
+        }
+    };
+    let listen = Listen {
+        service: field(value, "service").to_string(),
+        event: field(value, "event").to_string(),
+        arguments,
+        push: field(value, "delivery") == "push",
+    };
+    if listen.service.is_empty() || listen.event.is_empty() {
+        return Err(format!(
+            "the event of the watch {name} needs `service`, an MCP connector, and `event`, the name of one of its events"
+        ));
+    }
+    Ok(listen)
+}
+
 fn trigger(value: &Value, name: &str) -> Result<Trigger, String> {
     match field(value, "kind") {
         "clock" => Ok(Trigger::Clock),
@@ -95,8 +128,9 @@ fn trigger(value: &Value, name: &str) -> Result<Trigger, String> {
             }
             Ok(Trigger::Poll(poll))
         }
+        "event" => listen(value, name).map(Trigger::Event),
         other => Err(format!(
-            "the watch {name} has the trigger `{other}`; use `clock` or `poll`"
+            "the watch {name} has the trigger `{other}`; use `clock`, `poll` or `event`"
         )),
     }
 }
@@ -140,6 +174,16 @@ impl Watch {
                 ("key", text(&poll.key)),
                 ("title", text(&poll.title)),
             ]),
+            Trigger::Event(listen) => object(vec![
+                ("kind", text("event")),
+                ("service", text(&listen.service)),
+                ("event", text(&listen.event)),
+                (
+                    "arguments",
+                    json::parse(&listen.arguments).unwrap_or(Value::Null),
+                ),
+                ("delivery", text(if listen.push { "push" } else { "poll" })),
+            ]),
         };
         object(vec![
             ("name", text(&self.name)),
@@ -155,6 +199,7 @@ impl Watch {
         match &self.trigger {
             Trigger::Clock => "",
             Trigger::Poll(poll) => &poll.service,
+            Trigger::Event(listen) => &listen.service,
         }
     }
 }
@@ -190,6 +235,16 @@ mod tests {
             ..watch
         };
         assert_eq!(Watch::read(&clock.value()), Ok(clock));
+        let heard = Watch {
+            trigger: Trigger::Event(Listen {
+                service: "pager".to_string(),
+                event: "incident.created".to_string(),
+                arguments: r#"{"severity":"P1"}"#.to_string(),
+                push: true,
+            }),
+            ..polling()
+        };
+        assert_eq!(Watch::read(&heard.value()), Ok(heard));
     }
 
     #[test]
@@ -201,7 +256,11 @@ mod tests {
         let every = r#"{"name":"a","folder":"/w","prompt":"p","every":0.5}"#;
         assert!(read(every).contains("whole number of minutes"));
         let kind = r#"{"name":"a","folder":"/w","prompt":"p","every":5,"trigger":{"kind":"x"}}"#;
-        assert!(read(kind).contains("use `clock` or `poll`"));
+        assert!(read(kind).contains("use `clock`, `poll` or `event`"));
+        let event = r#"{"name":"a","folder":"/w","prompt":"p","every":5,"trigger":{"kind":"event","service":"pager"}}"#;
+        assert!(read(event).contains("`event`, the name"));
+        let listed = r#"{"name":"a","folder":"/w","prompt":"p","every":5,"trigger":{"kind":"event","service":"p","event":"e","arguments":[1]}}"#;
+        assert!(read(listed).contains("JSON object"));
         let path = r#"{"name":"a","folder":"/w","prompt":"p","every":5,
             "trigger":{"kind":"poll","service":"datadog","path":"https://x"}}"#;
         assert!(read(path).contains("starting with /"));

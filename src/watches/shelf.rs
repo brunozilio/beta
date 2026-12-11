@@ -9,6 +9,7 @@ pub struct Tally {
     pub last_ms: i64,
     pub seen: Vec<String>,
     pub error: String,
+    pub cursor: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -135,6 +136,7 @@ impl Shelf<'_> {
                 .map(str::to_string)
                 .collect(),
             error: field(&value, "error").to_string(),
+            cursor: field(&value, "cursor").to_string(),
         }
     }
 
@@ -144,6 +146,7 @@ impl Shelf<'_> {
             ("last", Value::Number(tally.last_ms as f64)),
             ("seen", Value::Array(seen)),
             ("error", text(&tally.error)),
+            ("cursor", text(&tally.cursor)),
         ]);
         self.files.write(&self.tally_file(name), &value.to_json())
     }
@@ -219,6 +222,7 @@ mod tests {
             last_ms: 9,
             seen: vec!["1".to_string()],
             error: "down".to_string(),
+            cursor: "c9".to_string(),
         };
         shelf.keep_tally("datadog-sre", &tally).unwrap();
         assert_eq!(shelf.tally("datadog-sre"), tally);

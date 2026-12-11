@@ -12,6 +12,7 @@ pub struct Grant {
     pub token_url: String,
     pub client_id: String,
     pub client_secret: String,
+    pub scope: String,
 }
 
 impl std::fmt::Debug for Grant {
@@ -36,6 +37,7 @@ fn read(value: &Value) -> Grant {
         token_url: text(value, "token_url"),
         client_id: text(value, "client_id"),
         client_secret: text(value, "client_secret"),
+        scope: text(value, "scope"),
     }
 }
 
@@ -51,6 +53,7 @@ fn written(grant: &Grant) -> Value {
         ("token_url".to_string(), string(&grant.token_url)),
         ("client_id".to_string(), string(&grant.client_id)),
         ("client_secret".to_string(), string(&grant.client_secret)),
+        ("scope".to_string(), string(&grant.scope)),
     ])
 }
 
@@ -63,7 +66,11 @@ pub fn keep(vault: &dyn Vault, name: &str, grant: Option<&Grant>) -> Result<(), 
 }
 
 pub fn stale(grant: &Grant, now_ms: i64) -> bool {
-    grant.expires_ms != 0 && now_ms + EARLY_MS >= grant.expires_ms && !grant.refresh.is_empty()
+    ended(grant, now_ms) && !grant.refresh.is_empty()
+}
+
+pub fn ended(grant: &Grant, now_ms: i64) -> bool {
+    grant.expires_ms != 0 && now_ms + EARLY_MS >= grant.expires_ms
 }
 
 pub fn tokens(body: &str, now_ms: i64, previous: &Grant) -> Result<Grant, String> {
@@ -122,6 +129,7 @@ mod tests {
             token_url: "https://as.test/token".to_string(),
             client_id: "c1".to_string(),
             client_secret: String::new(),
+            scope: "read".to_string(),
         }
     }
 

@@ -1,8 +1,8 @@
-use super::lookup::current;
+use super::lookup::{current, widened};
 use super::wire::{clip, signed};
 use super::{Kind, Shared, field};
 use crate::tools::args;
-use crate::tools::connector::mcp::Conn;
+use crate::tools::connector::mcp::{Conn, Person};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::{Tool, ToolCtx};
@@ -53,7 +53,17 @@ impl Tool for ConnectorCall {
             return Err("arguments must be a JSON object, such as {\"key\":\"ABC-1\"}".to_string());
         }
         let headers = signed(&service, &[])?;
-        let text = Conn::open(ctx.http, &service.url, &headers)?.call(tool, arguments)?;
+        let person = Person {
+            front: ctx.front,
+            clock: ctx.clock,
+            who: &service.name,
+        };
+        let mut conn = Conn::open(ctx.http, &service.url, &headers)?;
+        let answer = conn.call(tool, arguments, &person);
+        if let Some(wanted) = conn.challenge().filter(|found| found.wants_scope()) {
+            return Err(widened(ctx, &self.services, &service, &wanted.scope)?);
+        }
+        let text = answer?;
         Ok(match text.is_empty() {
             true => "(empty answer)".to_string(),
             false => clip(&text),
@@ -84,13 +94,13 @@ mod tests {
             "ABC-1: fix"
         );
         let calls = rig.http.calls.lock().unwrap();
-        assert_eq!(calls[2].0, "https://mcp.test/mcp");
+        assert_eq!(calls[1].0, "https://mcp.test/mcp");
         assert!(
-            calls[2]
+            calls[1]
                 .1
                 .contains(&("Authorization".into(), "Bearer s3cret".into()))
         );
-        assert!(calls[2].2.contains(r#""name":"get_issue""#));
+        assert!(calls[1].2.contains(r#""name":"get_issue""#));
     }
 
     #[test]

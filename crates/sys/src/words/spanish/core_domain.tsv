@@ -109,7 +109,7 @@ the sign-in returned no access token	el inicio de sesión no devolvió token de 
 the sign-in returned no code	el inicio de sesión no devolvió código
 the sign-in returned no refresh token; sign in again	el inicio de sesión no devolvió refresh token; inicia sesión de nuevo
 the sign-in timed out	se agotó el tiempo del inicio de sesión
-the watch {} has the trigger `{}`; use `clock` or `poll`	la vigilancia {} tiene el disparador `{}`; usa `clock` o `poll`
+the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	la vigilancia {} tiene el disparador `{}`; usa `clock`, `poll` o `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	la vigilancia {} necesita `every`, un número entero de minutos de 1 a 10080
 the watch {} needs a prompt that says what each run does	la vigilancia {} necesita un prompt que diga qué hace cada ejecución
 the watch {} needs the full path of its folder	la vigilancia {} necesita la ruta completa de su carpeta

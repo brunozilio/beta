@@ -4,9 +4,12 @@ mod config;
 mod get;
 pub mod grant;
 pub mod kept;
+mod listen;
 mod lookup;
 mod mcp;
+pub mod oauth;
 mod post;
+mod skill;
 #[cfg(test)]
 mod testing;
 mod veracode;
@@ -14,10 +17,13 @@ mod wire;
 
 use grant::Grant;
 use json::Value;
+use oauth::Machine;
 use sdk::Tool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service, variables};
+pub use listen::{EventType, Heard, Listening, event_types, listened};
+pub use mcp::union as mcp_union;
 pub use veracode::Keys;
 pub use wire::{Wire, fetched, offered, reach};
 
@@ -62,6 +68,7 @@ pub struct Service {
     pub signs_in: bool,
     pub header: String,
     pub grant: Option<Grant>,
+    pub machine: Option<Machine>,
 }
 
 fn field<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -72,6 +79,7 @@ pub fn tools(services: &Shared) -> Vec<Box<dyn Tool>> {
     vec![
         Box::new(get::ConnectorGet {
             services: services.clone(),
+            approved: skill::Approved::default(),
         }),
         Box::new(post::ConnectorPost {
             services: services.clone(),

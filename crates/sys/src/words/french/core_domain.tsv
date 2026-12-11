@@ -109,7 +109,7 @@ the sign-in returned no access token	la connexion n'a renvoyé aucun token d'acc
 the sign-in returned no code	la connexion n'a renvoyé aucun code
 the sign-in returned no refresh token; sign in again	la connexion n'a renvoyé aucun refresh token ; reconnectez-vous
 the sign-in timed out	la connexion a expiré
-the watch {} has the trigger `{}`; use `clock` or `poll`	la veille {} a le déclencheur `{}` ; utilisez `clock` ou `poll`
+the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	la veille {} a le déclencheur `{}` ; utilisez `clock`, `poll` ou `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	la veille {} a besoin de `every`, un nombre entier de minutes de 1 à 10080
 the watch {} needs a prompt that says what each run does	la veille {} a besoin d'un prompt qui dit ce que fait chaque exécution
 the watch {} needs the full path of its folder	la veille {} a besoin du chemin complet de son dossier

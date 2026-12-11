@@ -32,13 +32,10 @@ pub fn get(rig: &Rig, input: &str) -> Result<String, String> {
     offered_tools()[0].run(&rig.ctx(), &args(input))
 }
 
-pub const READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{}}"#;
+pub const READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],"capabilities":{"tools":{}}}}"#;
 
 pub fn mcp_rig(answer: &str) -> Rig {
-    Rig::new()
-        .http_says(200, READY)
-        .http_says(202, "")
-        .http_says(200, answer)
+    Rig::new().http_says(200, READY).http_says(200, answer)
 }
 
 pub const SIGNED: &str = r#"{"connectors":[

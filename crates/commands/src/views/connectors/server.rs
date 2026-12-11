@@ -2,7 +2,7 @@ use super::connect::{self, Secret};
 use super::{connecting, filled, signin};
 use crate::app::App;
 use crate::console::Step;
-use builtin::tools::connector::grant::Grant;
+use builtin::tools::connector::grant::{self, Grant};
 use sys::tr;
 
 fn authentications() -> [&'static str; 3] {
@@ -73,10 +73,15 @@ pub fn guided(app: &mut App) -> Result<(), String> {
 pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     let url = addressed(url);
     let host = app.host;
+    let held = grant::of(host.vault, name)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let kept: Vec<String> = held.scope.split_whitespace().map(str::to_string).collect();
     let mut grant = None;
     let title = tr!("Connect {}", name);
     let finished = app.console.signing(&title, host.callback, &mut || {
-        grant = Some(signin::mcp(host, &url));
+        grant = Some(signin::mcp(host, &url, &kept));
     });
     app.console.withdraw()?;
     match (finished?, grant) {

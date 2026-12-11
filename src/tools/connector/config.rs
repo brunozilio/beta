@@ -2,10 +2,22 @@ use super::veracode::keys;
 use super::{Kind, Service, field};
 use crate::tools::connector::grant;
 use crate::tools::connector::kept::{self, Kept};
+use crate::tools::connector::oauth::{Credentials, Enterprise, Machine};
 use json::Value;
 use sdk::ports::{Environment, Vault};
 
 const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
+const SIGNED_IN: [&str; 3] = ["grant", "client_credentials", "enterprise"];
+const SECRETS: [&str; 8] = [
+    "token",
+    "user",
+    "client_id",
+    "client_secret",
+    "assertion",
+    "id_token",
+    "idp_client_id",
+    "idp_client_secret",
+];
 
 fn named(name: &str) -> bool {
     let plain =
@@ -37,7 +49,7 @@ fn headers(value: &Value, env: &dyn Environment) -> Result<Vec<(String, String)>
         };
         extra.push((name.clone(), sent));
     }
-    if field(value, "scheme") == "veracode" || field(value, "auth") == "grant" {
+    if field(value, "scheme") == "veracode" || SIGNED_IN.contains(&field(value, "auth")) {
         return Ok(extra);
     }
     let Some(token) = read("token")? else {
@@ -60,7 +72,7 @@ fn headers(value: &Value, env: &dyn Environment) -> Result<Vec<(String, String)>
 }
 
 pub fn variables(value: &Value) -> Vec<String> {
-    let named = ["token", "user"].map(|key| field(value, key));
+    let named = SECRETS.map(|key| field(value, key));
     let headers = value.get("headers").and_then(Value::as_object);
     let headers = headers.unwrap_or_default().iter();
     let headers = headers.filter_map(|(_, given)| given.as_str()?.strip_prefix('$'));
@@ -68,6 +80,57 @@ pub fn variables(value: &Value) -> Vec<String> {
     all.filter(|name| !name.is_empty())
         .map(str::to_string)
         .collect()
+}
+
+fn credentials(value: &Value, env: &dyn Environment) -> Result<Credentials, String> {
+    let read = |key: &str| secret(value, env, key);
+    let found = Credentials {
+        client_id: read("client_id")?,
+        client_secret: read("client_secret")?,
+        assertion: read("assertion")?,
+        scope: field(value, "scope").to_string(),
+        token_url: field(value, "token_url").to_string(),
+    };
+    match found.client_secret.is_empty() && found.assertion.is_empty() {
+        true => Err("it signs in as a program: name the variables of its client_id and client_secret, or of a signed assertion".to_string()),
+        false => Ok(found),
+    }
+}
+
+fn enterprise(value: &Value, env: &dyn Environment) -> Result<Enterprise, String> {
+    let read = |key: &str| secret(value, env, key);
+    let found = Enterprise {
+        id_token: read("id_token")?,
+        idp_token_url: field(value, "idp_token_url").to_string(),
+        idp_client_id: read("idp_client_id")?,
+        idp_client_secret: read("idp_client_secret")?,
+        client_id: read("client_id")?,
+        client_secret: read("client_secret")?,
+        scope: field(value, "scope").to_string(),
+        token_url: field(value, "token_url").to_string(),
+        issuer: field(value, "issuer").to_string(),
+    };
+    match found.id_token.is_empty() || found.idp_token_url.is_empty() || found.client_id.is_empty() {
+        true => Err("it signs in through the company's identity provider: give id_token, idp_token_url and client_id".to_string()),
+        false => Ok(found),
+    }
+}
+
+fn secret(value: &Value, env: &dyn Environment, key: &str) -> Result<String, String> {
+    match field(value, key) {
+        "" => Ok(String::new()),
+        name => env.var(name).ok_or_else(|| missing(name)),
+    }
+}
+
+fn machine(value: &Value, env: &dyn Environment) -> Result<Option<Machine>, String> {
+    match field(value, "auth") {
+        "client_credentials" => {
+            credentials(value, env).map(|found| Some(Machine::Credentials(found)))
+        }
+        "enterprise" => enterprise(value, env).map(|found| Some(Machine::Enterprise(found))),
+        _ => Ok(None),
+    }
 }
 
 pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> {
@@ -93,16 +156,19 @@ pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> 
             "the connector {name} has the url `{url}`; it must start with https://"
         ));
     }
+    let machine = machine(value, env);
+    let headers = headers(value, env).and_then(|found| keys(value, env).map(|_| found));
     Ok(Service {
         name: name.to_string(),
         kind,
         url: url.trim_end_matches('/').to_string(),
         about: field(value, "about").to_string(),
-        headers: headers(value, env).and_then(|found| keys(value, env).map(|_| found)),
+        headers: headers.and_then(|found| machine.clone().map(|_| found)),
         keys: keys(value, env).ok().flatten(),
-        signs_in: field(value, "auth") == "grant",
+        signs_in: SIGNED_IN.contains(&field(value, "auth")),
         header: field(value, "header").to_string(),
         grant: None,
+        machine: machine.ok().flatten(),
     })
 }
 

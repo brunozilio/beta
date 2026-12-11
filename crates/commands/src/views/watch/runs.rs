@@ -48,7 +48,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
         let rows: Vec<String> = runs.iter().map(|run| row(app, run, &running)).collect();
         let now = match watch.trigger {
             Trigger::Clock => tr!("Run now"),
-            Trigger::Poll(_) => tr!("Check now"),
+            Trigger::Poll(_) | Trigger::Event(_) => tr!("Check now"),
         };
         let pause = if watch.paused {
             tr!("Resume")
