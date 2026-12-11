@@ -92,9 +92,12 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.play(Op::Print(text.to_string()))
     }
 
-    pub fn prompt(&self, hint: &str) -> Result<(), String> {
-        let keep = |settings: &mut Settings| settings.hint = hint.to_string();
-        self.everywhere(&|term| term.prompt(hint), keep)
+    pub fn prompt(&self, hint: &str, model: &str) -> Result<(), String> {
+        let keep = |settings: &mut Settings| {
+            settings.hint = hint.to_string();
+            settings.model = model.to_string();
+        };
+        self.everywhere(&|term| term.prompt(hint, model), keep)
     }
 
     pub fn files(&self, files: Vec<String>) -> Result<(), String> {

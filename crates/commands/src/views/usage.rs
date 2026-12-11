@@ -175,6 +175,7 @@ mod tests {
             part: part.to_string(),
             model: "kiro:claude-sonnet".to_string(),
             at: 0,
+            took: 0,
             usage: Usage {
                 credits: Some(0.5),
                 ..Usage::default()

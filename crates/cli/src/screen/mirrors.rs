@@ -24,6 +24,7 @@ pub struct Settings {
     pub queued: Vec<String>,
     pub suggestion: String,
     pub hint: String,
+    pub model: String,
 }
 
 pub struct Passing {
@@ -205,7 +206,7 @@ fn settle<W: Write>(term: &mut Terminal<W>, settings: &Settings) {
     term.set_menu(settings.menu.clone());
     term.set_arguments(settings.arguments.clone());
     term.set_files(settings.files.clone());
-    term.set_hint(&settings.hint);
+    term.set_hint(&settings.hint, &settings.model);
     let _ = term.set_queued(settings.queued.clone());
     let _ = term.suggest(&settings.suggestion);
 }

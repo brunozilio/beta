@@ -27,17 +27,19 @@ impl Engine<'_> {
     ) {
         self.chat(part, model, started_ms, reply);
         if let Ok(reply) = reply {
-            self.spent(part, model, &reply.usage);
+            self.spent(part, model, started_ms, &reply.usage);
         }
     }
 
-    fn spent(&self, part: &str, model: &str, usage: &Usage) {
+    fn spent(&self, part: &str, model: &str, started_ms: i64, usage: &Usage) {
         let at = self.host.clock.now_ms();
+        let took = u64::try_from(at.saturating_sub(started_ms)).unwrap_or(0);
         let pricing = || self.provider.pricing().cost(model, &day(at), usage);
         let call = Call {
             part: part.to_string(),
             model: format!("{}:{model}", self.provider.info().id),
             at,
+            took,
             usage: usage.clone(),
             cost: usage.credits.is_none().then(pricing).flatten(),
             task: self.parts.task(),

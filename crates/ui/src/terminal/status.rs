@@ -1,7 +1,7 @@
 use super::{
-    BUSY_FOOTER, FLASH, FLASH_LONGEST, FLASH_PER_CHAR, FRAME_MS, FRAMES, OBSERVER_ICON,
-    OBSERVER_NAME, SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS,
-    Terminal, Turn, VERBS, prefix,
+    FLASH, FLASH_LONGEST, FLASH_PER_CHAR, FRAME_MS, FRAMES, OBSERVER_ICON, OBSERVER_NAME,
+    SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS, Terminal, Turn,
+    VERBS, prefix,
 };
 use crate::markdown::inline;
 use crate::theme;
@@ -134,7 +134,7 @@ impl<W: Write> Terminal<W> {
             STAR
         };
         let status = format!("{spinner} {shown}…");
-        let counter = format!("({}s{tokens} · {BUSY_FOOTER})", elapsed.as_secs());
+        let counter = format!("({}s{tokens})", elapsed.as_secs());
         format!(
             "{} {}",
             self.shine(&status, elapsed),
