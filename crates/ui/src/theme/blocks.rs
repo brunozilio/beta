@@ -1,7 +1,7 @@
 use super::text::{pad, width};
 use super::wrap::wrap;
 use super::{POINTER, Theme, Tone};
-use crate::mention::{Known, chips, paint};
+use crate::mention::{Known, paint};
 
 pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
     echo_with(theme, text, &Known::default(), columns)
@@ -9,26 +9,16 @@ pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
 
 pub fn echo_with(theme: &Theme, text: &str, known: &Known, columns: usize) -> String {
     let marker = theme.accent(&theme.bold(POINTER));
-    let found = known.found(text);
-    let mut rows: Vec<String> = text
+    known
+        .shown(text)
         .split('\n')
         .flat_map(|row| wrap(row, columns))
         .enumerate()
         .map(|(index, row)| match index {
-            0 => format!("{marker} {}", paint(theme, &row, known)),
-            _ => format!("  {}", paint(theme, &row, known)),
+            0 => format!("{marker} {}", paint(theme, &row)),
+            _ => format!("  {}", paint(theme, &row)),
         })
-        .collect();
-    if !found.is_empty() {
-        rows.push(String::new());
-        rows.extend(
-            chips(theme, &found, columns)
-                .iter()
-                .map(|row| format!("  {row}")),
-        );
-    }
-    rows.iter()
-        .map(|row| theme.band(row, columns + 2))
+        .map(|row| theme.band(&row, columns + 2))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -134,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn echo_lists_the_mentions_as_chips_under_the_message() {
+    fn echo_shows_each_known_mention_as_a_chip_in_place() {
         let known = Known {
             skills: vec![crate::editor::MenuEntry {
                 name: "better-layout".to_string(),
@@ -143,8 +133,8 @@ mod tests {
             ..Known::default()
         };
         assert_eq!(
-            echo_with(&plain(), "use @better-layout", &known, 40),
-            "❯ use @better-layout\n\n   skill  better-layout"
+            echo_with(&plain(), "use @better-layout now", &known, 40),
+            "❯ use  skill  better-layout  now"
         );
         assert_eq!(
             echo_with(&plain(), "hi @nobody", &known, 40),
