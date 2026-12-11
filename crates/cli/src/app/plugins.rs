@@ -185,7 +185,7 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
         providers,
         problems: Vec::new(),
         plugged: Vec::new(),
-        signers: builtin::tools::connector::signers(),
+        signers: Vec::new(),
         gateways: Vec::new(),
         catalog: Catalog::known(),
     };

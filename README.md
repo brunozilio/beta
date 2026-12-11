@@ -71,7 +71,7 @@ Ligue o Beta aos serviços do seu time:
 /tools
 ```
 
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Veracode, Datadog ou qualquer servidor MCP) e siga os passos na tela. As credenciais ficam guardadas só na sua máquina.
+Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog ou qualquer servidor MCP) e siga os passos na tela. As credenciais ficam guardadas só na sua máquina.
 
 ---
 
