@@ -1,8 +1,8 @@
 use super::reader::spawn_reader;
 use super::selection::ordered;
 use super::{
-    ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS,
-    THOUGHT_ROWS, TICK, Terminal,
+    ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS, TICK,
+    Terminal,
 };
 use crate::screen::ENTER;
 use crate::theme;
@@ -198,29 +198,13 @@ impl<W: Write> Terminal<W> {
             return rows;
         }
         let partial = self.partial_line();
-        let hidden = self.hidden_thought(partial.is_some());
-        let shown: Vec<&String> = self.transcript[..hidden.start]
-            .iter()
-            .chain(&self.transcript[hidden.end..])
-            .chain(partial.as_ref())
-            .collect();
+        let shown: Vec<&String> = self.transcript.iter().chain(partial.as_ref()).collect();
         let total = shown.len();
         let end = total - self.scroll.min(total.saturating_sub(room));
         shown[end.saturating_sub(room)..end]
             .iter()
             .map(|row| (*row).clone())
             .collect()
-    }
-
-    pub(super) fn hidden_thought(&self, partial: bool) -> std::ops::Range<usize> {
-        let stream = &self.stream;
-        if !stream.open || !stream.thinking || self.keys.is_none() {
-            return 0..0;
-        }
-        let first = (stream.at + 2).min(self.transcript.len());
-        let keep = THOUGHT_ROWS.saturating_sub(usize::from(partial));
-        let end = self.transcript.len().saturating_sub(keep).max(first);
-        first..end
     }
 }
 
