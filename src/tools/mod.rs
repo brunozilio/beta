@@ -5,7 +5,7 @@ mod bash;
 pub mod connector;
 mod edit_file;
 pub mod environment;
-pub(crate) mod glob;
+pub mod glob;
 mod grep;
 mod ignore;
 mod list_files;
