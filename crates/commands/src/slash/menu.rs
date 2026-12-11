@@ -12,7 +12,9 @@ pub fn menus(app: &App<'_>, models: &[String]) {
     let listed = commands
         .iter()
         .map(|command| Entry::new(command.name(), command.description()));
-    let skilled = skills.iter().map(|(name, about)| Entry::new(name, about));
+    let skilled = skills
+        .iter()
+        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)));
     let menu = listed.chain(skilled).collect();
     let arguments = commands
         .iter()

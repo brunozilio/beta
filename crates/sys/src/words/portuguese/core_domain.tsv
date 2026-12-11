@@ -1,0 +1,145 @@
+1 new line	1 linha nova
+`{}` cannot name a watch; use up to {} lowercase letters, digits and dashes	`{}` não serve de nome de watch; use até {} letras minúsculas, dígitos e hífens
+`{}` failed with status {} ({}); check the free space and the permissions of {}	`{}` falhou com status {} ({}); verifique o espaço livre e as permissões de {}
+`{}` in the answer of {} is not a list; fix `items` in the watch	`{}` na resposta de {} não é uma lista; corrija `items` no watch
+`{}` is not a path on {}; start it with / and leave the address of the service out	`{}` não é um caminho em {}; comece com / e deixe o endereço do serviço de fora
+`{}` is not a run of the watch {}	`{}` não é uma execução do watch {}
+`{}` is not a session id; pick one from the list	`{}` não é um id de sessão; escolha um da lista
+`{}` is not an AWS region	`{}` não é uma região AWS
+a connector is named `{}`; use lower-case letters, digits and _	um conector se chama `{}`; use letras minúsculas, dígitos e _
+A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Uma pergunta paralela não pode usar ferramentas; peça na conversa principal o que precisar de arquivos, comandos ou buscas.
+Acts at once, keeps interruptions to a minimum and prefers doing to planning	Age logo, interrompe o mínimo e prefere fazer a planejar
+After changing code, run it or its tests and read the output before saying it works.	Depois de mudar o código, rodar o código ou os testes e ler a saída antes de dizer que funciona.
+Background command {} ({}) exited with status {}. Read its output with bash_output if needed.	O comando em segundo plano {} ({}) terminou com status {}. Leia a saída com bash_output se precisar.
+beta bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	o beta não traz o servidor de linguagem de {} para esta plataforma; ele os traz para darwin-arm64, darwin-x64, linux-x64 e linux-arm64
+callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` não é uma porta; defina um número de 0 a 65535 nas configurações do provedor
+ChatGPT access token has no account id; sign in again	o token de acesso do ChatGPT não tem id de conta; entre de novo
+ChatGPT account_id is missing; sign in again	falta o account_id do ChatGPT; entre de novo
+checks {} {}	verifica {} {}
+classic personal access tokens (ghp_) do not work with Copilot; sign in, or use a fine-grained token with the Copilot Requests permission	tokens de acesso pessoal clássicos (ghp_) não funcionam com o Copilot; entre com login, ou use um token fine-grained com a permissão Copilot Requests
+every day	todo dia
+every hour	a cada hora
+every minute	a cada minuto
+every value under [{}] must be text between quotes	todo valor em [{}] deve ser texto entre aspas
+every {} minutes	a cada {} minutos
+Explains the choices it makes and the patterns of the codebase along the way	Explica as escolhas que faz e os padrões do código ao longo do caminho
+Find the open specs that touch the same things and the ones the integration branch has overtaken.	Encontrar as specs abertas que mexem nas mesmas coisas e as que a branch de integração já ultrapassou.
+GitHub granted the sign-in without a token; sign in again	o GitHub concedeu o login sem um token; entre de novo
+GitHub returned HTTP {} for the Copilot user; try again	o GitHub respondeu HTTP {} para o usuário do Copilot; tente de novo
+GitHub token is empty or contains whitespace; paste it again	o token do GitHub está vazio ou tem espaços; cole de novo
+Google returned no refresh token; sign in again	o Google não devolveu refresh token; entre de novo
+Have the change reviewed against its spec by three independent agents, then fix and review again.	Fazer três agentes independentes revisarem a mudança contra a spec, depois corrigir e revisar de novo.
+ignored `{}` in {}: a repository sets only connectors, hooks, environment and lsp; the rest stays in each person's own config.json	`{}` ignorado em {}: um repositório define só connectors, hooks, environment e lsp; o resto fica no config.json de cada pessoa
+ignored {}: it is not valid JSON ({})	{} ignorado: não é um JSON válido ({})
+ignored {}: it must be a JSON object	{} ignorado: deve ser um objeto JSON
+Implement an approved change spec on the task branch, with tests and evidence.	Implementar uma spec de mudança aprovada na branch da tarefa, com testes e evidências.
+invalid client registration; try again	registro de cliente inválido; tente de novo
+invalid Copilot user response; try again	resposta inválida do usuário do Copilot; tente de novo
+invalid Kiro token response; sign in again	resposta de token do Kiro inválida; entre de novo
+invalid token response; sign in again	resposta de token inválida; entre de novo
+Investigate a production incident read-only with the sre agent and turn it into a bug in the tracker.	Investigar um incidente de produção só lendo, com o agente sre, e transformá-lo em um bug no tracker.
+it has no instructions after the closing `---` line	ele não tem instruções depois da linha `---` de fechamento
+it is larger than {} KB	ele tem mais de {} KB
+it must start with a `---` line, then `name:` and `description:` lines, a closing `---` line and the instructions	ele deve começar com uma linha `---`, depois as linhas `name:` e `description:`, uma linha `---` de fechamento e as instruções
+it needs a `description:` of 1 to {} characters saying when to use it	ele precisa de uma `description:` de 1 a {} caracteres dizendo quando usá-lo
+its name `{}` differs from its folder `{}`; rename one so they match	o nome `{}` é diferente da pasta `{}`; renomeie um dos dois para que batam
+its name `{}` must be 1 to {} lowercase letters, digits, `-` or `_`	o nome `{}` deve ter de 1 a {} letras minúsculas, dígitos, `-` ou `_`
+Kiro profile ARN is missing; sign in again	falta o ARN do perfil do Kiro; entre de novo
+Kiro returned no access token	o Kiro não devolveu token de acesso
+Kiro returned no profile ARN; sign in again	o Kiro não devolveu o ARN do perfil; entre de novo
+Kiro returned no refresh token; sign in again	o Kiro não devolveu refresh token; entre de novo
+Kiro usage has no usageBreakdownList; check the provider's answer	o uso do Kiro não tem usageBreakdownList; verifique a resposta do provedor
+Kiro's auth service returned HTTP {}; sign in again	o serviço de autenticação do Kiro respondeu HTTP {}; entre de novo
+Kiro's portal did not say the organization's AWS region (no idc_region); try again	o portal do Kiro não disse a região AWS da organização (sem idc_region); tente de novo
+Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	o portal do Kiro não disse em qual organização entrar (sem issuer_url); verifique a URL inicial na opção "Your organization" e tente de novo
+Kiro's sign-in did not say how you signed in; try again	o login do Kiro não disse como você entrou; tente de novo
+model catalog has no model array	o catálogo de modelos não tem a lista de modelos
+model {} does not support effort {}; pick one the model lists	o modelo {} não aceita o esforço {}; escolha um dos que o modelo lista
+model {} does not support reasoning effort {}; pick one the model lists	o modelo {} não aceita o esforço de raciocínio {}; escolha um dos que o modelo lista
+monitor {} ({}): {}	monitor {} ({}): {}
+needs Java {}+, found none	precisa de Java {}+, nenhum encontrado
+needs Java {}+, found {}	precisa de Java {}+, encontrado {}
+Older tool outputs were hidden to save room; the calls and the answers stay.	Saídas antigas de ferramentas foram ocultadas para economizar espaço; as chamadas e as respostas continuam.
+Open the pull request for a reviewed change and follow its checks. Never merges.	Abrir o pull request de uma mudança revisada e acompanhar os checks. Nunca faz merge.
+Open the pull request from the integration branch to the release branch and follow its checks. Never merges.	Abrir o pull request da branch de integração para a branch de release e acompanhar os checks. Nunca faz merge.
+Pauses to ask you to write small pieces of code yourself, to learn by doing	Para e pede que você escreva pequenos trechos de código, para aprender fazendo
+provider returned HTTP {}	o provedor respondeu HTTP {}
+provider returned HTTP {}: {}	o provedor respondeu HTTP {}: {}
+Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Ler antes do primeiro passo que usa as ferramentas do navegador (tabs_context_mcp, navigate, read_page, computer, browser_batch e as outras), que agem no próprio Chrome da pessoa pela extensão, com os logins dela, em um grupo de abas próprio. Use-as para conferir uma mudança web na mão. Elas só aparecem depois que a pessoa rodou /browser.
+Run mutation testing on the changed lines and kill or explain every surviving mutant.	Rodar testes de mutação nas linhas alteradas e matar ou explicar cada mutante sobrevivente.
+Run the automated scenarios of a release in the homologation environment and hand the evidence to the QA.	Rodar os cenários automatizados de uma release no ambiente de homologação e entregar as evidências ao QA.
+runs {}	roda {}
+signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	login feito, mas esta conta não tem perfil do Kiro; peça ao administrador da sua organização para incluir você em um
+signing in to Kiro with {} is not supported yet	entrar no Kiro com {} ainda não é suportado
+signing in to Kiro with {} is not supported yet; sign in with Google or GitHub	entrar no Kiro com {} ainda não é suportado; entre com Google ou GitHub
+skipped {}: {}	{} ignorado: {}
+Take one task from the tracker to an open pull request, stopping at each human gate.	Levar uma tarefa do tracker até um pull request aberto, parando em cada aprovação humana.
+Telemetry was not sent: {}	A telemetria não foi enviada: {}
+Telemetry was not sent: {} answered {}; check the collector and the telemetry setting	A telemetria não foi enviada: {} respondeu {}; verifique o coletor e a configuração de telemetria
+telemetry.endpoint is `{}`; use https:// or a local address such as http://localhost:4318	telemetry.endpoint é `{}`; use https:// ou um endereço local como http://localhost:4318
+telemetry.{} in the settings must be an object of texts; fix it	telemetry.{} nas configurações deve ser um objeto de textos; corrija
+telemetry.{}.{} in the settings must be a text; fix it	telemetry.{}.{} nas configurações deve ser um texto; corrija
+Terse answers that lead with the result, without preamble or narration	Respostas curtas que começam pelo resultado, sem preâmbulo nem narração
+the `connectors` setting must be a list; fix it	a configuração `connectors` deve ser uma lista; corrija
+the answer of {} has no `{}`; fix `items` in the watch	a resposta de {} não tem `{}`; corrija `items` no watch
+the answer stopped before it was complete	a resposta parou antes de terminar
+the Antigravity project is missing; sign in again	falta o projeto do Antigravity; entre de novo
+the callback was already answered	o callback já foi respondido
+the connector {} has the kind `{}`; use rest, mcp or browser	o conector {} tem o tipo `{}`; use rest, mcp ou browser
+the connector {} has the url `{}`; it must start with https://	o conector {} tem a url `{}`; ela deve começar com https://
+The context window filled up; the older conversation was summarized and the turn carried on.	A janela de contexto encheu; a parte mais antiga da conversa foi resumida e o turno continuou.
+The context window was nearly full; the older conversation was summarized.	A janela de contexto estava quase cheia; a parte mais antiga da conversa foi resumida.
+the embedded {} archive has sha256 {}, but its manifest says {}; nothing was installed; rebuild beta from a clean checkout	o arquivo embutido de {} tem sha256 {}, mas o manifesto diz {}; nada foi instalado; recompile o beta a partir de um checkout limpo
+the Gemini model list has no models; check the key	a lista de modelos do Gemini está vazia; verifique a chave
+the jdtls archive has no configuration for {}; jdtls runs on darwin-arm64, darwin-x64, linux-x64 and linux-arm64	o arquivo do jdtls não tem configuração para {}; o jdtls roda em darwin-arm64, darwin-x64, linux-x64 e linux-arm64
+the jdtls archive holds no plugins/{}*.jar; replace vendor/lsp/jdtls/any.tar.gz with a full jdtls download	o arquivo do jdtls não tem plugins/{}*.jar; substitua vendor/lsp/jdtls/any.tar.gz por um download completo do jdtls
+the line `{}` is not `key: value`	a linha `{}` não está no formato `key: value`
+the model ended with {}	o modelo terminou com {}
+the model failed without saying why	o modelo falhou sem dizer por quê
+the organization's sign-in service registered no client; try again	o serviço de login da organização não registrou cliente; tente de novo
+the organization's sign-in service returned HTTP {}; sign in again	o serviço de login da organização respondeu HTTP {}; entre de novo
+the organization's sign-in service returned HTTP {}; try again	o serviço de login da organização respondeu HTTP {}; tente de novo
+the organization's start URL is not https: {}	a URL inicial da organização não é https: {}
+the poll of the watch {} needs `service`, a connector, and `path`, starting with /	a verificação do watch {} precisa de `service`, um conector, e `path`, começando com /
+the provider refused the turn	o provedor recusou o turno
+the request could not be signed; try again	não foi possível assinar a requisição; tente de novo
+the response did not complete	a resposta não terminou
+the response failed	a resposta falhou
+the service answered {}:\n{}	o serviço respondeu {}:\n{}
+the sign-in returned no access token	o login não devolveu token de acesso
+the sign-in returned no code	o login não devolveu código
+the sign-in returned no refresh token; sign in again	o login não devolveu refresh token; entre de novo
+the sign-in timed out	o login expirou
+the watch {} has the trigger `{}`; use `clock` or `poll`	o watch {} tem o gatilho `{}`; use `clock` ou `poll`
+the watch {} needs `every`, a whole number of minutes from 1 to 10080	o watch {} precisa de `every`, um número inteiro de minutos de 1 a 10080
+the watch {} needs a prompt that says what each run does	o watch {} precisa de um prompt que diga o que cada execução faz
+the watch {} needs the full path of its folder	o watch {} precisa do caminho completo da pasta
+The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.	O trabalho parou aqui: esta mensagem usou o máximo de turnos do modelo que uma mensagem pode usar, sem uma resposta final. Envie uma mensagem para continuar, ou reduza a tarefa.
+the {} archive holds no {}; fix `program` in its manifest	o arquivo de {} não tem {}; corrija `program` no manifesto
+the {} code expired before it was approved; sign in again	o código do {} expirou antes de ser aprovado; entre de novo
+the {} sign-in was cancelled; start it again when you are ready	o login no {} foi cancelado; comece de novo quando estiver pronto
+the {} variable for telemetry is not set; set it and start again	a variável {} da telemetria não está definida; defina e comece de novo
+this build of beta does not carry the {} language server; build it with make compile	esta build do beta não traz o servidor de linguagem de {}; compile com make compile
+this GitHub account has no Copilot subscription; subscribe or use a token with Copilot access	esta conta do GitHub não tem assinatura do Copilot; assine ou use um token com acesso ao Copilot
+token response has no access_token; sign in again	a resposta de token não tem access_token; entre de novo
+Turn the scenarios of an approved spec into test cases, get the QA's approval and register them.	Transformar os cenários de uma spec aprovada em casos de teste, obter a aprovação do QA e registrá-los.
+Weekly harness retrospective: measure the flow against its baseline and turn what went wrong twice into a rule a machine enforces.	Retrospectiva semanal do harness: medir o fluxo contra a linha de base e transformar o que deu errado duas vezes em uma regra que uma máquina garante.
+Write a Conventional Commit message for the staged change.	Escrever uma mensagem de Conventional Commit para a mudança no stage.
+Write a user story with the person who owns the product: intent, story, acceptance criteria and attachments, then create it in the tracker after approval.	Escrever uma user story com a pessoa dona do produto: intenção, história, critérios de aceite e anexos, e criá-la no tracker depois da aprovação.
+Write the change spec for one task from the tracker and stop for approval.	Escrever a spec de mudança de uma tarefa do tracker e parar para aprovação.
+Write the repository's AGENTS.md, the rules file the agent and the flow skills read: how to run the tests, where the automation is, the environments and what never to do.	Escrever o AGENTS.md do repositório, o arquivo de regras que o agente e as skills do fluxo leem: como rodar os testes, onde fica a automação, os ambientes e o que nunca fazer.
+Write the test automation for the approved scenarios of a task, where the repository keeps its automation.	Escrever a automação de testes dos cenários aprovados de uma tarefa, onde o repositório guarda a automação.
+{} answered more than {} bytes; ask for fewer items in the path	{} respondeu mais de {} bytes; peça menos itens no caminho
+{} cannot be reached: {}	não foi possível acessar {}: {}
+{} did not answer JSON at {}	{} não respondeu JSON em {}
+{} is not a REST service; a watch checks only REST services	{} não é um serviço REST; um watch só verifica serviços REST
+{} is not an object; check the provider's answer	{} não é um objeto; verifique a resposta do provedor
+{} is not JSON; fix or remove it	{} não é JSON; corrija ou remova
+{} is not known; connect the service again with /tools, or set the {} variable	{} não é conhecido; conecte o serviço de novo com /tools, ou defina a variável {}
+{} is not signed in; the person connects it again with /tools	{} não está conectado; conecte de novo com /tools
+{} is not valid JSON ({}); delete it and sign in again	{} não é um JSON válido ({}); apague e entre de novo
+{} is not valid JSON ({}); fix or delete it	{} não é um JSON válido ({}); corrija ou apague
+{} new lines	{} linhas novas
+{} refused the device sign-in (HTTP {}); try again	{} recusou o login do dispositivo (HTTP {}); tente de novo
+{} sign-in failed (HTTP {}); try again	o login no {} falhou (HTTP {}); tente de novo
+{} · paused	{} · pausado

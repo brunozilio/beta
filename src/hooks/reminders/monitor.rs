@@ -112,7 +112,10 @@ impl Monitor {
         *held(&self.last) = Some(ctx.clock.now_ms());
         let notes: Vec<String> = heard.iter().filter_map(Heard::note).collect();
         for each in heard.iter().filter(|each| !each.lines.is_empty()) {
-            let count = sys::figures::plural(each.lines.len() + each.skipped, "new line");
+            let count = match each.lines.len() + each.skipped {
+                1 => "1 new line".to_string(),
+                many => format!("{many} new lines"),
+            };
             let shown = format!("monitor {} ({}): {count}", each.id, each.description);
             ctx.front.show(&Show::Note(&shown));
         }

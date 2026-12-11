@@ -87,7 +87,7 @@ pub fn install(app: &mut App, bundle: &Bundle) -> Result<(), String> {
             return Err(tr!(
                 "the {} language server {}; install it, then run /lsp {} again",
                 label,
-                why,
+                sys::words::translate(&why),
                 bundle.language
             ));
         }
