@@ -73,3 +73,7 @@ Wrote {} to {}	A écrit {} dans {}
 ↑/↓ to navigate · x to stop · enter to view · esc to close	↑/↓ pour naviguer · x pour arrêter · enter pour voir · esc pour fermer
 ↑/↓ to scroll · esc to go back	↑/↓ pour défiler · esc pour revenir
 ↑/↓ to scroll · x to stop · esc to go back	↑/↓ pour défiler · x pour arrêter · esc pour revenir
+enter to fill · ↑↓ · esc to cancel	enter pour remplir · ↑↓ · esc pour annuler
+enter to fill · ↑↓ · tab to switch · esc to cancel	enter pour remplir · ↑↓ · tab pour changer · esc pour annuler
+type your answer · ↓ for suggestions · enter to continue · tab to switch · esc to cancel	tapez votre réponse · ↓ pour les suggestions · enter pour continuer · tab pour changer · esc pour annuler
+type your answer · ↓ for suggestions · enter to submit · esc to cancel	tapez votre réponse · ↓ pour les suggestions · enter pour envoyer · esc pour annuler

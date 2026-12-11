@@ -44,6 +44,7 @@ pub struct Step {
     pub header: String,
     pub title: String,
     pub choices: Vec<String>,
+    pub fills: Vec<(String, String)>,
     pub secret: bool,
     pub needs: Option<(usize, String)>,
 }

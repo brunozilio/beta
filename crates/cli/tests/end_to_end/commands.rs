@@ -103,19 +103,22 @@ fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connec
 #[test]
 fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
     let world = World::default();
-    let results = played(
-        &world,
-        0,
-        &["/connect compatible sk-typed", "/connect compatible key"],
-    );
+    let inputs = [
+        "/connect kiro sk-typed",
+        "/connect kiro key",
+        "/connect compatible sk-typed",
+    ];
+    let results = played(&world, 0, &inputs);
     let refused = results[0].as_ref().unwrap_err();
-    assert!(refused.contains("/connect compatible key") && refused.contains("COMPATIBLE_API_KEY"));
+    assert!(refused.contains("/connect kiro key") && refused.contains("KIRO_API_KEY"));
     assert!(
         results[1]
             .as_ref()
             .unwrap_err()
             .contains("no key was given")
     );
+    let refused = results[2].as_ref().unwrap_err();
+    assert!(refused.contains("COMPATIBLE_API_KEY"), "{refused}");
     assert!(
         !world
             .disk
@@ -126,23 +129,37 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
 }
 
 #[test]
-fn a_provider_that_takes_only_a_key_asks_for_it_instead_of_signing_in() {
+fn a_provider_with_suggested_addresses_needs_an_address_and_a_key_without_a_screen() {
     let world = World::default();
     let results = played(&world, 0, &["/connect compatible"]);
     let refused = results[0].as_ref().unwrap_err();
-    assert!(refused.contains("no key was given"), "{refused}");
+    assert!(
+        refused.contains("/connect compatible <address>") && refused.contains("COMPATIBLE_API_KEY"),
+        "{refused}"
+    );
 }
 
 #[test]
-fn a_provider_that_takes_only_a_key_connects_with_the_one_in_its_variable() {
+fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
     let world = World::default();
     world.disk.set_var("COMPATIBLE_API_KEY", "sk-env");
-    all_ok(&played(&world, 0, &["/connect compatible"]));
+    world.bench.reply(404, "no such route");
+    world.bench.reply(200, r#"{"data":[{"id":"qwen-3"}]}"#);
+    let inputs = [
+        "/connect compatible http://wrong.test/v1",
+        "/connect compatible http://localhost:11434/v1",
+        "/model compatible:qwen-3",
+    ];
+    let results = played(&world, 0, &inputs);
+    let refused = results[0].as_ref().unwrap_err();
+    assert!(refused.contains("did not list its models"), "{refused}");
+    all_ok(&results[1..]);
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(
-        saved.contains("compatible") && saved.contains("sk-env"),
+        saved.contains(r#""base_url":"http://localhost:11434/v1""#) && saved.contains("sk-env"),
         "{saved}"
     );
+    assert!(!saved.contains("wrong.test"), "{saved}");
 }
 
 #[test]

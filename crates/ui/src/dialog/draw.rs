@@ -9,6 +9,8 @@ const PANEL_CHROME: usize = 3;
 #[derive(Clone, Copy)]
 pub(super) enum Typing {
     Search,
+    Fill,
+    Suggested,
     Field,
     Type,
     Multi,
@@ -78,6 +80,7 @@ impl Dialog {
         }
         inner.push(String::new());
         inner.extend(self.rows(theme, columns));
+        inner.extend(self.fill_rows(theme, columns));
         inner.extend(self.preview(theme, columns));
         inner
     }
@@ -85,6 +88,10 @@ impl Dialog {
     pub(super) fn typing(&self) -> Typing {
         if self.search.is_some() {
             Typing::Search
+        } else if self.filling.is_some() {
+            Typing::Fill
+        } else if self.field() && !self.fills.is_empty() {
+            Typing::Suggested
         } else if self.field() {
             Typing::Field
         } else if self.on_other() {
@@ -99,6 +106,10 @@ impl Dialog {
     pub(super) fn footer(&self) -> &'static str {
         match self.typing() {
             Typing::Search => tr!("type to search · enter · ↑↓ · esc to cancel"),
+            Typing::Fill => tr!("enter to fill · ↑↓ · esc to cancel"),
+            Typing::Suggested => {
+                tr!("type your answer · ↓ for suggestions · enter to submit · esc to cancel")
+            }
             Typing::Field => {
                 tr!("type your answer · ←→ to move · enter to submit · esc to cancel")
             }
@@ -178,8 +189,8 @@ impl Dialog {
         index: usize,
         key: Option<char>,
     ) -> Vec<String> {
-        let selected = row == self.selected;
-        let key = key.filter(|_| !(selected && self.on_other()));
+        let selected = row == self.selected && self.filling.is_none();
+        let key = key.filter(|_| !self.field() && !(selected && self.on_other()));
         let key = key.map_or(String::new(), |key| format!(" ({key})"));
         let room = columns.saturating_sub(9);
         let label = match self.field() {
@@ -217,6 +228,7 @@ impl Dialog {
     fn label(&self, index: usize, selected: bool, room: usize) -> String {
         let prefix = format!("{}: ", other());
         match self.typed.as_deref() {
+            Some(typed) if self.field() && self.filling.is_some() => typed.to_string(),
             Some("") if index + 1 == self.choices.len() && !selected => {
                 tr!("{} (type your answer)", other())
             }

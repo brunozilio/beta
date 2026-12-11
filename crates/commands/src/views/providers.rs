@@ -1,5 +1,6 @@
 use crate::app::App;
 use crate::slash::{CONNECTED, back};
+use crate::views::addressed::{self, Asked};
 use crate::views::panel;
 use sdk::Access;
 use sys::tr;
@@ -48,7 +49,7 @@ fn choose(app: &mut App) -> Result<(), String> {
         };
         let id = found.info.id;
         if !found.connected {
-            match signed_in(app, id)? {
+            match signed_in(app, id, true)? {
                 true => return Ok(()),
                 false => continue,
             }
@@ -64,15 +65,26 @@ fn choose(app: &mut App) -> Result<(), String> {
 }
 
 pub fn sign_in(app: &mut App, args: &str) -> Result<(), String> {
-    signed_in(app, args).map(|_| ())
+    signed_in(app, args, false).map(|_| ())
 }
 
-fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
+fn signed_in(app: &mut App, args: &str, back: bool) -> Result<bool, String> {
     let (id, key) = args.split_once(' ').unwrap_or((args, ""));
     let variable = variable(id);
     let providers = app.session.providers();
     let named = providers.iter().find(|each| each.info.id == id);
     let keyed = named.is_some_and(|each| each.info.access == Access::Key);
+    let fills = addressed::suggested(app, id);
+    if keyed && !fills.is_empty() {
+        let label = named.map_or(id, |each| each.info.label);
+        let asked = Asked {
+            id,
+            label,
+            variable: &variable,
+            back,
+        };
+        return addressed::connect(app, &asked, key.trim(), &fills);
+    }
     let key = match key {
         "" => match app.host.env.var(&variable) {
             Some(found) if !found.is_empty() => found,
@@ -80,13 +92,7 @@ fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
             _ => String::new(),
         },
         "key" => typed_key(app, id, &variable)?,
-        _ => {
-            return Err(tr!(
-                "a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}",
-                id,
-                variable
-            ));
-        }
+        _ => return Err(typed_refusal(id, &variable)),
     };
     let fields = [("key".to_string(), key)];
     let title = tr!("Connect {}", named.map_or(id, |each| each.info.label));
@@ -112,10 +118,22 @@ fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
         app.console.brief(tr!("Sign-in cancelled."))?;
         return Ok(false);
     }
+    announce(app, id)?;
+    Ok(true)
+}
+
+pub(super) fn announce(app: &mut App, id: &str) -> Result<(), String> {
     refresh(app);
     app.console
-        .brief(&tr!("Connected {}. Choose a model with /model.", id))?;
-    Ok(true)
+        .brief(&tr!("Connected {}. Choose a model with /model.", id))
+}
+
+pub(super) fn typed_refusal(id: &str, variable: &str) -> String {
+    tr!(
+        "a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}",
+        id,
+        variable
+    )
 }
 
 fn turn_off(app: &mut App, id: &str) -> Result<(), String> {

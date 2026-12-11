@@ -15,23 +15,40 @@ impl<'a> Session<'a> {
         all.map(|provider| listed(provider.as_ref())).collect()
     }
 
+    pub fn setting(&self, id: &str, key: &str) -> String {
+        let Ok(provider) = self.parts.provider(id) else {
+            return String::new();
+        };
+        let settings = self.saved.settings(id, provider.settings());
+        settings.get(key).to_string()
+    }
+
     pub fn connect(&mut self, id: &str, fields: &[(String, String)]) -> Result<(), String> {
         let provider = self.parts.provider(id)?;
         let settings = self.saved.settings(id, provider.settings());
         let ctx = ctx(self.host, &settings);
-        let key = fields.iter().find(|(name, _)| name == "key");
-        let key = key.map_or("", |(_, value)| value.trim());
-        let config = if key.is_empty() {
+        let field = |wanted: &str| {
+            let found = fields.iter().find(|(name, _)| name == wanted);
+            found.map_or("", |(_, value)| value.trim())
+        };
+        let (key, address) = (field("key"), field("address"));
+        let mut config = if key.is_empty() {
             provider.sign_in(&ctx)?
         } else {
             Config {
                 api_key: key.to_string(),
+                base_url: address.trim_end_matches('/').to_string(),
                 ..Config::default()
             }
         };
         provider.check(&config)?;
-        self.saved.connect(id, config);
         self.models.retain(|model| model.provider != id);
+        if !address.is_empty() {
+            let models = catalog(provider, self.host, &self.saved, &mut config)
+                .map_err(|error| format!("{address} did not list its models: {error}"))?;
+            self.models.extend(models);
+        }
+        self.saved.connect(id, config);
         self.save()
     }
 

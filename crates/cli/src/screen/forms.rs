@@ -36,11 +36,14 @@ fn step(step: &Step) -> terminal::Step {
     terminal::Step {
         header: step.header.clone(),
         title: step.title.clone(),
-        choices: step
-            .choices
-            .iter()
-            .map(|choice| (choice.clone(), String::new()))
-            .collect(),
+        choices: match field {
+            Field::Text => step.fills.clone(),
+            _ => step
+                .choices
+                .iter()
+                .map(|choice| (choice.clone(), String::new()))
+                .collect(),
+        },
         field,
         needs: step.needs.clone(),
     }
