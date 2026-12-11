@@ -8,7 +8,7 @@ impl Mode for Bypass {
     }
 
     fn footer(&self) -> &'static str {
-        "⏵⏵ bypass permissions on"
+        sys::drawn!("⏵⏵ bypass permissions on")
     }
 
     fn decide(&self, _attempt: &Attempt) -> Decision {

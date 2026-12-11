@@ -8,7 +8,7 @@ impl Mode for AcceptEdits {
     }
 
     fn footer(&self) -> &'static str {
-        "⏵⏵ accept edits on"
+        sys::drawn!("⏵⏵ accept edits on")
     }
 
     fn decide(&self, attempt: &Attempt) -> Decision {

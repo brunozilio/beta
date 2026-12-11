@@ -46,7 +46,7 @@ impl<W: Write> Terminal<W> {
         let named = self
             .modes
             .get(self.mode)
-            .map_or(idle_footer(), String::as_str);
+            .map_or(idle_footer(), |footer| sys::words::tr(footer));
         if let Some(hint) = self.select_hint() {
             return hint;
         }

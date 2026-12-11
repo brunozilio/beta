@@ -8,7 +8,7 @@ impl Mode for Default {
     }
 
     fn footer(&self) -> &'static str {
-        "/ for commands · @ for files · ! for shell · shift+tab for modes"
+        sys::drawn!("/ for commands · @ for files · ! for shell · shift+tab for modes")
     }
 
     fn decide(&self, attempt: &Attempt) -> Decision {
