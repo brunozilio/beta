@@ -1,5 +1,5 @@
 use crate::console::Picture;
-use builtin::hooks::guardrails::IGNORED;
+use builtin::hooks::guardrails::keep_out_of_git;
 use sdk::Image;
 use sdk::ports::Files;
 
@@ -17,11 +17,7 @@ pub fn keep(files: &dyn Files, root: &str, stamp: i64, pictures: Vec<Picture>) -
     }
     let root = root.trim_end_matches('/');
     let home = sys::brand::folder();
-    let ignore = format!("{root}/{home}/.gitignore");
-    let stale = files.read(&ignore).is_ok_and(|text| text.trim() == "*");
-    if stale || !files.exists(&ignore) {
-        let _ = files.write(&ignore, IGNORED);
-    }
+    keep_out_of_git(files, root);
     let mut lines = vec![NOTE.to_string()];
     let mut images = Vec::new();
     for (at, picture) in pictures.into_iter().enumerate() {
@@ -56,8 +52,9 @@ fn extension(media_type: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::{IGNORED, keep};
+    use super::keep;
     use crate::console::Picture;
+    use builtin::hooks::guardrails::IGNORED;
     use sdk::ports::Files;
     use testkit::Memory;
 

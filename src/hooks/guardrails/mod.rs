@@ -23,7 +23,7 @@ use worktrees::Worktrees;
 
 pub use exceptions::{KEY as EXCEPTIONS, pattern};
 pub use secrets::protected;
-pub use worktrees::{IGNORED, worktrees};
+pub use worktrees::{IGNORED, keep_out_of_git, worktrees};
 
 pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<dyn Guardrail>> {
     vec![

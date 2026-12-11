@@ -119,6 +119,10 @@ O `.beta/.gitignore` deixa fora do git tudo o que é de trabalho (worktrees, ima
 
 Cada repositório tem um `AGENTS.md` na raiz: o que o serviço é, como rodar os testes, onde fica a automação (JUnit e Cypress), os endereços de DEV e HINT, as convenções e o que nunca fazer. O `beta` carrega o `AGENTS.md` da pasta em que foi aberto no começo de cada sessão (se ele mudar no meio da conversa, o agente recebe o texto novo como nota na mensagem seguinte, sem perder o cache), e as skills do fluxo leem o de cada repositório que a tarefa toca. A skill `rules_file` escreve o arquivo a partir do que o repositório mostra, num worktree, deixa como pergunta o que não achou e abre o PR depois que você aprova.
 
+## Memória
+
+O agente guarda uma memória por workspace, como a memória automática do Claude Code, na raiz, em `.beta/memory/`: um arquivo Markdown por fato, com `name`, `description` e o tipo (`user`, `feedback`, `project` ou `reference`), e o `MEMORY.md`, o índice, uma linha por memória. No começo de cada conversa o `beta` põe no prompt como salvar e o índice como estava (até 200 linhas); o agente salva sozinho o que você corrigiu, preferências que você deixou claras e referências que você teria de repetir, e nunca o que o repositório ou o `AGENTS.md` já dizem. A pasta fica fora do git: a memória é sua, não do time. Para ver, mudar ou apagar uma memória, abra os arquivos.
+
 ## Lembretes ao agente
 
 O `beta` manda ao modelo, junto das mensagens, cinco lembretes que ele não mostra na tela:
