@@ -22,8 +22,14 @@ pub fn title() -> String {
     }
 }
 
-pub fn folder() -> String {
+pub const FOLDER: &str = ".agents";
+
+pub fn home() -> String {
     format!(".{NAME}")
+}
+
+pub fn folder() -> String {
+    FOLDER.to_string()
 }
 
 pub fn variable(suffix: &str) -> String {
@@ -113,7 +119,8 @@ mod tests {
     #[test]
     fn the_brand_file_names_a_valid_brand() {
         assert!(valid(name().as_bytes()));
-        assert_eq!(folder(), format!(".{}", name()));
+        assert_eq!(home(), format!(".{}", name()));
+        assert_eq!(folder(), ".agents");
         assert!(title().to_lowercase() == name());
     }
 

@@ -5,7 +5,7 @@ pub struct ConsolidateMemory;
 
 impl Skill for ConsolidateMemory {
     fn name(&self) -> &'static str {
-        "consolidate_memory"
+        "consolidate-memory"
     }
 
     fn description(&self) -> &'static str {

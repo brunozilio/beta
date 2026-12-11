@@ -13,7 +13,7 @@ pub struct CrossSpecs;
 
 impl Skill for CrossSpecs {
     fn name(&self) -> &'static str {
-        "cross_specs"
+        "cross-specs"
     }
 
     fn description(&self) -> &'static str {
@@ -32,7 +32,7 @@ mod tests {
 
     #[test]
     fn changes_no_code_and_no_spec() {
-        assert_eq!(CrossSpecs.name(), "cross_specs");
+        assert_eq!(CrossSpecs.name(), "cross-specs");
         assert!(
             CrossSpecs
                 .instructions()

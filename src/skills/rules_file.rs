@@ -20,7 +20,7 @@ pub struct RulesFile;
 
 impl Skill for RulesFile {
     fn name(&self) -> &'static str {
-        "rules_file"
+        "rules-file"
     }
 
     fn description(&self) -> &'static str {
