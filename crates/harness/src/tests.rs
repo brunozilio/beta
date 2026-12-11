@@ -1,4 +1,5 @@
 mod editing;
+mod lent;
 
 use crate::{Host, Parts, Session};
 use json::Value;

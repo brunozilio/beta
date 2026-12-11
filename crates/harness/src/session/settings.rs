@@ -1,4 +1,5 @@
 use super::{Session, effort_of, small_effort_of, split};
+use sdk::settings::TOKEN_VARIABLE;
 
 const DEFAULT_STYLE: &str = "default";
 const DEFAULT_LANGUAGE: &str = "default";
@@ -188,9 +189,13 @@ impl<'a> Session<'a> {
         let (provider, _) = split(model)
             .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
         self.parts.provider(provider)?;
-        match self.saved.config(provider) {
-            Some(_) => Ok(()),
-            None => Err(format!("{provider} is not connected yet; connect it first")),
+        let variable = self.setting(provider, TOKEN_VARIABLE);
+        match (self.saved.config(provider), variable.as_str()) {
+            (Some(_), _) => Ok(()),
+            (None, "") => Err(format!("{provider} is not connected yet; connect it first")),
+            (None, variable) => Err(format!(
+                "{provider} is not connected yet; connect it first or set {variable}"
+            )),
         }
     }
 

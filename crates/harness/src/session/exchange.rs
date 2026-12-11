@@ -100,7 +100,7 @@ impl<'a> Session<'a> {
         let done = work(&engine);
         let renewed = inner(engine.config);
         if renewed != config {
-            self.saved.connect(id, renewed);
+            self.saved.keep(id, renewed);
             self.save()?;
         }
         Ok(done)

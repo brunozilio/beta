@@ -34,7 +34,7 @@ pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
         hooks,
         problems: laid,
         passed,
-    } = prepare(&store, &home)?;
+    } = prepare(&store, &home, &providers)?;
     let machine = local::Machine::new(passed.variables);
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let printer = Printer::new(std::io::stdout(), asked.format);
