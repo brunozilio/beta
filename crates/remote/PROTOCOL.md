@@ -1,0 +1,29 @@
+# Remote control protocol
+
+What the remote daemon (`crates/remote`) speaks to a phone or a terminal viewer. The phone app is a separate, internal project; this file is the contract both sides follow.
+
+## Pairing
+
+`/remote-control` shows a QR code holding the short link `<name>://r?h=<host>&p=<port>&k=<key>`, where `<name>` is the brand in `brand.toml`, `<key>` is 32 hexadecimal characters and the port is the phone port, `47476`. A phone app registers the `<name>://` scheme of the brand it pairs with.
+
+## Messages
+
+One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401.
+
+Daemon to phone:
+
+- `sessions` with `computer`, `workspaces`, `sessions` and `ended`; each session has `id`, `title`, `workspace`, `model`, `origin`, `state` (`working`, `waiting` or `idle`; without it, `busy` decides), `said` (the headline or first line of its last reply), `outcome` (`completed`, `needs input`, `failed` or empty) and `touched` (milliseconds since 1970 of its last change); each ended session has `id`, `title`, `workspace`, `said`, `outcome` and `at`, the newest 30, which a `start` with `resume` brings back;
+- `started` (the phone opens that session), `closed` (back to the list with a notice when it was the open one), `error`;
+- `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored;
+- `back` with `session`: the person pressed ← on the empty prompt of the open session, so a viewer returns to its list (a phone may ignore it).
+
+Phone to daemon:
+
+- `open` with `session`, `columns` and `rows`, sent on opening a session, on `started` and after every reconnect;
+- `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
+- `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
+- `close`, sent on going back to the list, so the session stops drawing for this phone;
+- `start` with `workspace` and, optionally, `resume` (a session id), `prompt` (a first message, up to 20,000 characters) and, from a terminal's viewer only, `environment` (an object of text variables, up to 1,000 and 1 MB, that the session runs with instead of the daemon's; a phone's is ignored), `end` with `session` (only a session the daemon started);
+- `say` with `session` and `text`: a reply queued in that live session as if typed there, `forget` with `session`: an ended session leaves the list.
+
+Every other message type is decoded as unknown and dropped.
