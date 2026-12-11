@@ -106,14 +106,15 @@ pub(super) fn judge(
     state: &str,
     others: &[&str],
 ) -> Result<(), (&'static str, &'static str)> {
-    if visit.method != "GET" || visit.path != path {
+    let served = visit.path == path || others.contains(&visit.path.as_str());
+    if visit.method != "GET" || !served {
         return Err(("404 Not Found", "Not found."));
     }
     if !loopback(&visit.host) {
         return Err(("400 Bad Request", "Use the address the sign-in gave you."));
     }
     let given = value_of(&visit.query, "state").unwrap_or_default();
-    if !given.is_empty() && (given == state || others.contains(&given.as_str())) {
+    if !given.is_empty() && given == state {
         Ok(())
     } else {
         Err(("400 Bad Request", STATE_REFUSED))
