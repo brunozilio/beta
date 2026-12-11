@@ -212,9 +212,11 @@ impl<W: Write> Drop for Terminal<W> {
         if self.keys.is_none() || self.mirror {
             return;
         }
+        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}"));
+        self.raw = None;
         let tail = self.transcript[self.dumped..].join("\n");
         let farewell = &self.farewell;
-        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{tail}\n{farewell}"));
+        let _ = self.emit(&format!("{tail}\n{farewell}"));
     }
 }
 
