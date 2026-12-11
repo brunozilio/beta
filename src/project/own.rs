@@ -1,5 +1,6 @@
+use super::allowed::{self, Allowed};
 use super::frontmatter::{Document, write};
-use sdk::{Agent, Skill};
+use sdk::{Agent, Attempt, Skill};
 
 const LONGEST_NAME: usize = 64;
 const LONGEST_DESCRIPTION: usize = 1024;
@@ -10,6 +11,7 @@ pub struct OwnSkill {
     description: String,
     instructions: String,
     user_invocable: bool,
+    allowed: Vec<Allowed>,
 }
 
 #[derive(Debug)]
@@ -38,6 +40,10 @@ impl Skill for OwnSkill {
 
     fn user_invocable(&self) -> bool {
         self.user_invocable
+    }
+
+    fn allows(&self, attempt: &Attempt) -> bool {
+        allowed::allows(&self.allowed, attempt)
     }
 }
 
@@ -87,6 +93,7 @@ pub fn skill(document: Document, folder: &str, more: Option<&str>) -> Result<Own
     let name = name.to_string();
     let description = described(&document)?;
     let user_invocable = !matches!(document.text("user-invocable"), Some("false" | "no"));
+    let allowed = allowed::parse(document.text("allowed-tools").unwrap_or_default())?;
     let mut instructions = document.body;
     if let Some(place) = more {
         instructions.push_str(&format!(
@@ -98,6 +105,7 @@ pub fn skill(document: Document, folder: &str, more: Option<&str>) -> Result<Own
         description,
         instructions,
         user_invocable,
+        allowed,
     })
 }
 

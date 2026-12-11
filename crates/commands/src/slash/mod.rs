@@ -108,6 +108,7 @@ fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
         let unknown = tr!("unknown command /{}. Type / to see the commands.", name);
         return failed(app, &format!("/{name}"), &unknown);
     };
+    app.session.arm(name);
     let text = if args.is_empty() {
         format!("Use the {name} skill.")
     } else {

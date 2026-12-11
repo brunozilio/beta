@@ -23,6 +23,7 @@ impl<'e> Kit<'e> {
             advisor: AdvisorTool { engine },
             skill: SkillTool {
                 parts: engine.parts,
+                gate: engine.gate,
             },
         }
     }

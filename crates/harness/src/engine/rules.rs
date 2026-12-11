@@ -91,7 +91,12 @@ impl Control for Rules<'_> {
             true => gate
                 .check(&engine.parts.guardrails, attempt)
                 .map_or_else(Decision::Deny, |()| Decision::Allow),
-            false => gate.judge(&engine.parts.guardrails, engine.mode(), attempt),
+            false => gate.judge(
+                &engine.parts.guardrails,
+                engine.mode(),
+                &engine.parts.skills,
+                attempt,
+            ),
         };
         drop(gate);
         if !self.main || matches!(decision, Decision::Deny(_)) {
