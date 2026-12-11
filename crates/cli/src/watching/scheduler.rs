@@ -1,5 +1,5 @@
 use super::run;
-use crate::app::workspace::laid;
+use crate::app::workspace::{folders, laid};
 use builtin::store::{JsonFiles, JsonVault};
 use builtin::tools::connector::{self, Listening, Service, Wire, fetched, listened};
 use builtin::watches::{self, Fresh, Listen, Poll, Run, Shelf, Tally, Trigger, Watch};
@@ -80,7 +80,8 @@ fn found(ports: &Ports, home: &str, watch: &Watch, name: &str) -> Result<Service
         home: home.to_string(),
     };
     let user = store.config()?.unwrap_or(Value::Null);
-    let config = laid(ports.files, &watch.folder, &user).config;
+    let folders = folders(ports.files, &watch.folder);
+    let config = laid(ports.files, &folders, &user).config;
     let services = connector::load(&config, ports.env, &vault(ports, home))?;
     let found = services.into_iter().find(|service| service.name == name);
     found.ok_or_else(|| format!("no connector is named {name}; connect it with /tools"))

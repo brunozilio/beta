@@ -1,8 +1,8 @@
 use super::begin::{begin, shown};
-use super::front::front;
+use super::front::{front, opened};
 use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
-use super::workspace::{self, Prepared, prepare};
+use super::workspace::Prepared;
 use super::{Hub, Repl};
 use crate::screen::Announced;
 use builtin::project::{self, Found};
@@ -135,11 +135,10 @@ pub(crate) fn everything(
     providers: Providers,
     services: &connector::Shared,
     host: &Host,
-    config: &json::Value,
+    (config, folders): (&json::Value, &[String]),
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
-    let folders = workspace::folders(host.files, &host.root);
     let home = host.env.var("HOME").unwrap_or_default();
-    let mut own = project::gathered(host.files, &folders, &home);
+    let mut own = project::gathered(host.files, folders, &home);
     let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, own, config);
     let servers = lsp::Servers::new(lsp::load(config)?);
@@ -224,17 +223,14 @@ fn open(providers: Providers, started: Started) -> Result<(), String> {
     let home = home()?;
     let (store, vault) = stores(&home);
     speak(&store);
-    let Prepared {
-        root,
-        config,
-        hooks,
-        problems: laid,
-        passed,
-    } = prepare(&store, &home, &providers)?;
-    let machine = Arc::new(local::Machine::new(passed.variables));
+    let ui = opened();
+    let asking = terminal && started == Started::Terminal;
+    let prepared = super::trust::prepared(&ui, &store, (&home, &providers), asking)?;
+    let Prepared { root, passed, .. } = &prepared;
+    let machine = Arc::new(local::Machine::new(passed.variables.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
-    let (ui, screen) = front(&machine, &home, &root);
-    let detacher = detacher(&machine, &home, &root)?;
+    let screen = front(&ui, &machine, &home, root);
+    let detacher = detacher(&machine, &home, root)?;
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
@@ -254,14 +250,16 @@ fn open(providers: Providers, started: Started) -> Result<(), String> {
         launcher: Some(&detacher),
         env: &machine.env,
         platform: platform(),
-        root,
+        root: root.clone(),
         home,
     };
     browser::configure(Path::new(&host.home));
-    let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
-    let (parts, languages, problems) = everything(providers, &services, &host, &config)?;
+    let config = &prepared.config;
+    let services = connector::Shared::new(connector::load(config, host.env, host.vault)?);
+    let (parts, languages, problems) =
+        everything(providers, &services, &host, (config, &prepared.folders))?;
     let mut session = Session::open(parts, &host)?;
-    session.add_hooks(&hooks)?;
+    session.add_hooks(&prepared.hooks)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);
     let app = App::new(
@@ -271,7 +269,7 @@ fn open(providers: Providers, started: Started) -> Result<(), String> {
         (session, services, languages),
         interactive,
     );
-    let problems = laid.into_iter().chain(problems).collect();
+    let problems = prepared.problems.iter().cloned().chain(problems).collect();
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     begin(
         Repl::new(ui, &screen, app),
