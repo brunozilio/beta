@@ -7,12 +7,13 @@ use builtin::ai_providers::support::oauth::form;
 use harness::Host;
 use json::Value;
 use sdk::ports::Handoff;
+use sys::tr;
 
 pub fn signed(app: &mut App, preset: &Preset, handed: &Handed, base: &str) -> Result<(), String> {
     let base = base.trim().trim_end_matches('/').to_string();
     let host = app.host;
     let mut token = None;
-    let title = format!("Connect {}", preset.label);
+    let title = tr!("Connect {}", preset.label);
     let finished = app.console.signing(&title, host.callback, &mut || {
         token = Some(taken(host, handed, &base));
     });
@@ -51,15 +52,19 @@ pub fn token(handed: &Handed, body: &str) -> Result<String, String> {
     let found = found.filter(|token| !token.is_empty() && !token.contains(char::is_whitespace));
     found
         .map(str::to_string)
-        .ok_or_else(|| "the page handed over no token; connect again".to_string())
+        .ok_or_else(|| tr!("the page handed over no token; connect again").to_string())
 }
 
 fn taken(host: &Host, handed: &Handed, base: &str) -> Result<String, String> {
     let (from, to) = handed.ports;
     let listened = (from..=to).find_map(|port| host.callback.listen(port, handed.path).ok());
-    let listened = listened.ok_or(format!(
-        "the ports {from} to {to} are all taken on this computer; close what uses them and connect again"
-    ))?;
+    let listened = listened.ok_or_else(|| {
+        tr!(
+            "the ports {} to {} are all taken on this computer; close what uses them and connect again",
+            from,
+            to
+        )
+    })?;
     host.browser
         .open(&opened(handed, base, listened.port), None)?;
     let body = host

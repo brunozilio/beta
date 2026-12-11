@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::slash::{CONNECTED, back};
 use crate::views::panel;
+use sys::tr;
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     match args.split_whitespace().collect::<Vec<_>>().as_slice() {
@@ -22,8 +23,9 @@ fn listed(providers: &[harness::Listed]) -> String {
     };
     let lines: Vec<String> = providers.iter().map(line).collect();
     format!(
-        "{}\nConnect one with /connect <provider>.",
-        lines.join("\n")
+        "{}\n{}",
+        lines.join("\n"),
+        tr!("Connect one with /connect <provider>.")
     )
 }
 
@@ -36,7 +38,7 @@ fn choose(app: &mut App) -> Result<(), String> {
             .collect();
         let mut labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
         labels.push(back());
-        let picked = app.console.pick("Connect a provider", &labels)?;
+        let picked = app.console.pick(tr!("Connect a provider"), &labels)?;
         let Some(found) = picked.and_then(|at| providers.get(at)) else {
             return match app.interactive {
                 true => Ok(()),
@@ -51,8 +53,8 @@ fn choose(app: &mut App) -> Result<(), String> {
             }
         }
         let fields = [
-            ("Status", format!("{CONNECTED} connected")),
-            ("Provider", id.to_string()),
+            (tr!("Status"), format!("{CONNECTED} {}", tr!("connected"))),
+            (tr!("Provider"), id.to_string()),
         ];
         if panel::disconnect(app, found.info.label, &fields)? {
             disconnect(app, id)?;
@@ -71,15 +73,17 @@ fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
         "" => app.host.env.var(&variable).unwrap_or_default(),
         "key" => typed_key(app, id, &variable)?,
         _ => {
-            return Err(format!(
-                "a key typed here stays on the screen; use /connect {id} key and type it in the hidden field, or set {variable}"
+            return Err(tr!(
+                "a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}",
+                id,
+                variable
             ));
         }
     };
     let fields = [("key".to_string(), key)];
     let providers = app.session.providers();
     let named = providers.iter().find(|each| each.info.id == id);
-    let title = format!("Connect {}", named.map_or(id, |each| each.info.label));
+    let title = tr!("Connect {}", named.map_or(id, |each| each.info.label));
     let (console, callback) = (app.console, app.host.callback);
     let session = &mut app.session;
     let mut connected = None;
@@ -92,15 +96,19 @@ fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
         _ => None,
     };
     let connected = connected.transpose().map_err(|error| {
-        format!("{error} (an API key can also come from the {variable} variable)")
+        tr!(
+            "{} (an API key can also come from the {} variable)",
+            error,
+            variable
+        )
     })?;
     if connected.is_none() {
-        app.console.brief("Sign-in cancelled.")?;
+        app.console.brief(tr!("Sign-in cancelled."))?;
         return Ok(false);
     }
     refresh(app);
     app.console
-        .brief(&format!("Connected {id}. Choose a model with /model."))?;
+        .brief(&tr!("Connected {}. Choose a model with /model.", id))?;
     Ok(true)
 }
 
@@ -110,9 +118,7 @@ fn turn_off(app: &mut App, id: &str) -> Result<(), String> {
         .iter()
         .any(|each| each.connected && each.info.id == id);
     if !connected {
-        return Err(format!(
-            "{id} is not connected; /connect lists the providers"
-        ));
+        return Err(tr!("{} is not connected; /connect lists the providers", id));
     }
     disconnect(app, id)
 }
@@ -120,7 +126,7 @@ fn turn_off(app: &mut App, id: &str) -> Result<(), String> {
 fn disconnect(app: &mut App, id: &str) -> Result<(), String> {
     app.session.disconnect(id)?;
     refresh(app);
-    app.console.brief(&format!("Disconnected {id}."))
+    app.console.brief(&tr!("Disconnected {}.", id))
 }
 
 fn refresh(app: &mut App) {
@@ -139,6 +145,6 @@ fn variable(id: &str) -> String {
 }
 
 fn typed_key(app: &App, id: &str, variable: &str) -> Result<String, String> {
-    let typed = app.console.secret(&format!("API key for {id}"))?;
-    typed.ok_or_else(|| format!("no key was given; type one or set {variable}"))
+    let typed = app.console.secret(&tr!("API key for {}", id))?;
+    typed.ok_or_else(|| tr!("no key was given; type one or set {}", variable))
 }

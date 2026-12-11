@@ -1,16 +1,11 @@
-use super::{shelf, state};
+use super::{shelf, shown, state};
 use crate::app::App;
 use crate::slash::back;
 use builtin::watches::{self, Run, Trigger, Watch};
 use sys::calendar::spoken;
+use sys::tr;
 
 const SHOWN: usize = 20;
-const CHECK_NOW: &str = "Check now";
-const RUN_NOW: &str = "Run now";
-const PAUSE: &str = "Pause";
-const RESUME: &str = "Resume";
-const REMOVE: &str = "Remove";
-const NO_RUNS: &str = "No run yet.";
 
 fn when(app: &App, ms: i64) -> String {
     let zone = app.console.zone();
@@ -19,12 +14,12 @@ fn when(app: &App, ms: i64) -> String {
 
 fn about(app: &App, watch: &Watch) -> Vec<String> {
     let tally = shelf(app).tally(&watch.name);
-    let mut lines = vec![watches::said(watch), format!("in {}", watch.folder)];
+    let mut lines = vec![watches::said(watch), tr!("in {}", watch.folder)];
     if tally.last_ms > 0 {
-        lines.push(format!("last checked {}", when(app, tally.last_ms)));
+        lines.push(tr!("last checked {}", when(app, tally.last_ms)));
     }
     if !tally.error.is_empty() {
-        lines.push(format!("the last check failed: {}", tally.error));
+        lines.push(tr!("the last check failed: {}", tally.error));
     }
     lines
 }
@@ -33,13 +28,13 @@ fn row(app: &App, run: &Run, running: &[crate::remote::Running]) -> String {
     let now = app.host.clock.now_ms();
     let title = match (run.title.is_empty(), run.source.is_empty()) {
         (false, _) => run.title.clone(),
-        (true, true) => "on the clock".to_string(),
+        (true, true) => tr!("on the clock").to_string(),
         (true, false) => run.source.clone(),
     };
     format!(
         "{} · {title} · {}",
         when(app, run.started_ms),
-        state(run, running, now)
+        shown(state(run, running, now))
     )
 }
 
@@ -51,15 +46,19 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
         let running = app.remote.sessions();
         let rows: Vec<String> = runs.iter().map(|run| row(app, run, &running)).collect();
         let now = match watch.trigger {
-            Trigger::Clock => RUN_NOW,
-            Trigger::Poll(_) => CHECK_NOW,
+            Trigger::Clock => tr!("Run now"),
+            Trigger::Poll(_) => tr!("Check now"),
         };
-        let pause = if watch.paused { RESUME } else { PAUSE };
+        let pause = if watch.paused {
+            tr!("Resume")
+        } else {
+            tr!("Pause")
+        };
         let mut choices: Vec<&str> = rows.iter().map(String::as_str).collect();
-        choices.extend([now, pause, REMOVE, back()]);
+        choices.extend([now, pause, tr!("Remove"), back()]);
         let mut body = about(app, &watch);
         if runs.is_empty() {
-            body.push(NO_RUNS.to_string());
+            body.push(tr!("No run yet.").to_string());
         }
         if !note.is_empty() {
             body.push(note.clone());
@@ -68,11 +67,11 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
         let Some(at) = app.console.choose(&watch.name, &body, &choices)? else {
             return Ok(String::new());
         };
-        note = match (runs.get(at), choices.get(at).copied()) {
+        note = match (runs.get(at), at.checked_sub(runs.len())) {
             (Some(run), _) => open(app, &watch, run)?,
-            (None, Some(CHECK_NOW | RUN_NOW)) => soon(app, &watch)?,
-            (None, Some(PAUSE | RESUME)) => paused(app, watch)?,
-            (None, Some(REMOVE)) => match removed(app, &watch.name)? {
+            (None, Some(0)) => soon(app, &watch)?,
+            (None, Some(1)) => paused(app, watch)?,
+            (None, Some(2)) => match removed(app, &watch.name)? {
                 Some(said) => return Ok(said),
                 None => String::new(),
             },
@@ -83,10 +82,10 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
 
 fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
     if !run.error.is_empty() {
-        return Ok(format!("This run did not start: {}", run.error));
+        return Ok(tr!("This run did not start: {}", run.error));
     }
     if run.session.is_empty() {
-        return Ok("This run has no session yet; try again in a moment.".to_string());
+        return Ok(tr!("This run has no session yet; try again in a moment.").to_string());
     }
     let running = app
         .remote
@@ -99,43 +98,45 @@ fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
         .iter()
         .any(|each| each.id == run.session);
     if !running && !saved {
-        return Ok("This run ended before it saved a conversation.".to_string());
+        return Ok(tr!("This run ended before it saved a conversation.").to_string());
     }
     match app.remote.view(&watch.folder, &run.session) {
         Ok(()) => Ok(String::new()),
-        Err(problem) => Ok(format!("Cannot open the run: {problem}")),
+        Err(problem) => Ok(tr!("Cannot open the run: {}", problem)),
     }
 }
 
 fn soon(app: &App, watch: &Watch) -> Result<String, String> {
     if watch.paused {
-        return Ok("Resume the watch first.".to_string());
+        return Ok(tr!("Resume the watch first.").to_string());
     }
     let mut tally = shelf(app).tally(&watch.name);
     tally.last_ms = 0;
     shelf(app).keep_tally(&watch.name, &tally)?;
     app.remote.wake()?;
-    Ok("It runs within 20 seconds.".to_string())
+    Ok(tr!("It runs within 20 seconds.").to_string())
 }
 
 fn paused(app: &App, mut watch: Watch) -> Result<String, String> {
     watch.paused = !watch.paused;
     shelf(app).save(&watch)?;
     if watch.paused {
-        return Ok(format!("{} is paused.", watch.name));
+        return Ok(tr!("{} is paused.", watch.name));
     }
     app.remote.wake()?;
-    Ok(format!("{} runs again.", watch.name))
+    Ok(tr!("{} runs again.", watch.name))
 }
 
 fn removed(app: &App, name: &str) -> Result<Option<String>, String> {
-    let body = ["Its runs are forgotten; their conversations stay in /resume."];
+    let body = [tr!(
+        "Its runs are forgotten; their conversations stay in /resume."
+    )];
     let asked = app
         .console
-        .choose(&format!("Remove {name}?"), &body, &["Remove", back()])?;
+        .choose(&tr!("Remove {}?", name), &body, &[tr!("Remove"), back()])?;
     if asked != Some(0) {
         return Ok(None);
     }
     shelf(app).remove(name)?;
-    Ok(Some(format!("{name} was removed.")))
+    Ok(Some(tr!("{} was removed.", name)))
 }

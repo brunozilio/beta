@@ -3,15 +3,30 @@ use crate::console::Seen;
 use crate::extension::{Chromium, Overview};
 use crate::slash::{CONNECTED, back};
 use std::time::{Duration, Instant};
+use sys::tr;
 
-const TITLE: &str = "Browser";
-const CHOOSE: &str = "Browser · step 1 of 2: choose the browser";
-const LOAD: &str = "Browser · step 2 of 2: load the extension";
 const POLL: Duration = Duration::from_millis(500);
-const OTHER: &str = "Another Chromium browser";
-const DISCONNECT: &str = "Disconnect";
-const RECONNECT: &str = "Reconnect";
-const WAITING: &str = "Waiting for the extension to connect…";
+
+#[derive(Clone, Copy)]
+enum Action {
+    Disconnect,
+    Reconnect,
+    Back,
+}
+
+impl Action {
+    fn label(self) -> &'static str {
+        match self {
+            Action::Disconnect => tr!("Disconnect"),
+            Action::Reconnect => tr!("Reconnect"),
+            Action::Back => back(),
+        }
+    }
+}
+
+fn waiting_note() -> &'static str {
+    tr!("Waiting for the extension to connect…")
+}
 
 enum Step {
     Status,
@@ -70,25 +85,27 @@ fn watch(app: &App, title: &str, body: &[String], choices: &[&str]) -> Result<Se
 fn described(overview: &Overview, offered: bool) -> Vec<String> {
     let names: Vec<&str> = overview.browsers.iter().map(String::as_str).collect();
     let state = match (overview.paused, names.is_empty()) {
-        (true, _) => "✗ disconnected".to_string(),
-        (false, true) => "✗ not connected".to_string(),
-        (false, false) => format!("{CONNECTED} connected"),
+        (true, _) => format!("✗ {}", tr!("disconnected")),
+        (false, true) => format!("✗ {}", tr!("not connected")),
+        (false, false) => format!("{CONNECTED} {}", tr!("connected")),
     };
-    let mut lines = vec![String::new(), format!("Status:     {state}")];
+    let mut rows = vec![(tr!("Status:"), state)];
     if !names.is_empty() {
-        lines.push(format!("Browsers:   {}", names.join(", ")));
+        rows.push((tr!("Browsers:"), names.join(", ")));
     }
-    lines.push(format!("Link:       {}", overview.role));
-    lines.push(format!("Extension:  {}", overview.folder));
+    rows.push((tr!("Link:"), overview.role.clone()));
+    rows.push((tr!("Extension:"), overview.folder.clone()));
+    let mut lines = vec![String::new()];
+    lines.extend(aligned(&rows));
     if overview.paused {
         lines.push(String::new());
-        lines.push(format!(
+        lines.push(tr!(
             "{} refuses the extension until you reconnect.",
             sys::brand::title()
         ));
     } else if !offered {
         lines.push(String::new());
-        lines.push(format!(
+        lines.push(tr!(
             "The browser tools reach the agent from the next {} session.",
             sys::brand::title()
         ));
@@ -96,35 +113,47 @@ fn described(overview: &Overview, offered: bool) -> Vec<String> {
     lines
 }
 
+fn aligned(rows: &[(&str, String)]) -> Vec<String> {
+    let width = rows
+        .iter()
+        .map(|(label, _)| label.chars().count())
+        .max()
+        .unwrap_or_default();
+    rows.iter()
+        .map(|(label, value)| format!("{label:<width$}  {value}"))
+        .collect()
+}
+
 fn status(app: &App) -> Result<Step, String> {
     let overview = app.extension.overview()?;
     if !overview.paused && overview.browsers.is_empty() {
         return Ok(Step::Choose);
     }
-    let choices: &[&str] = match overview.paused {
-        true => &[RECONNECT, back()],
-        false => &[DISCONNECT, RECONNECT, back()],
+    let actions: &[Action] = match overview.paused {
+        true => &[Action::Reconnect, Action::Back],
+        false => &[Action::Disconnect, Action::Reconnect, Action::Back],
     };
+    let choices: Vec<&str> = actions.iter().map(|action| action.label()).collect();
     let action = match watch(
         app,
-        TITLE,
+        tr!("Browser"),
         &described(&overview, app.extension.offered()),
-        choices,
+        &choices,
     )? {
         Seen::Changed => return first(app),
-        Seen::Closed => back(),
-        Seen::Picked(at) => choices.get(at).copied().unwrap_or(back()),
+        Seen::Closed => Action::Back,
+        Seen::Picked(at) => actions.get(at).copied().unwrap_or(Action::Back),
     };
     match action {
-        DISCONNECT => app.extension.disconnect().map(|()| Step::Status),
-        RECONNECT => app.extension.reconnect().map(|()| Step::Waiting),
-        _ => Ok(Step::Done),
+        Action::Disconnect => app.extension.disconnect().map(|()| Step::Status),
+        Action::Reconnect => app.extension.reconnect().map(|()| Step::Waiting),
+        Action::Back => Ok(Step::Done),
     }
 }
 
 fn waiting(app: &App) -> Result<Step, String> {
-    let body = vec![String::new(), WAITING.to_string()];
-    match watch(app, TITLE, &body, &[back()])? {
+    let body = vec![String::new(), waiting_note().to_string()];
+    match watch(app, tr!("Browser"), &body, &[back()])? {
         Seen::Changed => Ok(Step::Status),
         Seen::Picked(_) | Seen::Closed => Ok(Step::Done),
     }
@@ -132,7 +161,7 @@ fn waiting(app: &App) -> Result<Step, String> {
 
 fn label(chromium: &Chromium) -> String {
     match chromium.default {
-        true => format!("{} (default)", chromium.name),
+        true => tr!("{} (default)", chromium.name),
         false => chromium.name.clone(),
     }
 }
@@ -141,17 +170,22 @@ fn choose(app: &App) -> Result<Step, String> {
     let found = app.extension.installed();
     let mut labels: Vec<String> = found.iter().map(label).collect();
     if labels.is_empty() {
-        labels.push(OTHER.to_string());
+        labels.push(tr!("Another Chromium browser").to_string());
     }
     labels.push(back().to_string());
     let choices: Vec<&str> = labels.iter().map(String::as_str).collect();
     let body = vec![
         String::new(),
-        "Status:  ✗ not connected".to_string(),
+        format!("{}  ✗ {}", tr!("Status:"), tr!("not connected")),
         String::new(),
-        "Which browser should load the extension?".to_string(),
+        tr!("Which browser should load the extension?").to_string(),
     ];
-    let at = match watch(app, CHOOSE, &body, &choices)? {
+    let at = match watch(
+        app,
+        tr!("Browser · step 1 of 2: choose the browser"),
+        &body,
+        &choices,
+    )? {
         Seen::Changed => return Ok(Step::Status),
         Seen::Closed => return Ok(Step::Done),
         Seen::Picked(at) if at + 1 == choices.len() => return Ok(Step::Done),
@@ -159,10 +193,10 @@ fn choose(app: &App) -> Result<Step, String> {
     };
     let opened = match found.get(at) {
         Some(chosen) => match app.extension.open(chosen) {
-            Ok(()) => format!("{} is open on chrome://extensions.", chosen.name),
+            Ok(()) => tr!("{} is open on chrome://extensions.", chosen.name),
             Err(problem) => format!("{problem}."),
         },
-        None => "Open chrome://extensions in your browser.".to_string(),
+        None => tr!("Open chrome://extensions in your browser.").to_string(),
     };
     Ok(Step::Load(opened))
 }
@@ -172,13 +206,16 @@ fn steps(opened: &str, folder: &str, note: &str) -> Vec<String> {
         "",
         opened,
         "",
-        "1. Turn on Developer mode.",
-        "2. Click Load unpacked.",
-        "3. Pick this folder:",
+        tr!("1. Turn on Developer mode."),
+        tr!("2. Click Load unpacked."),
+        tr!("3. Pick this folder:"),
         "",
         &format!("   {folder}"),
         "",
-        "   In the macOS file window, Cmd+Shift+G lets you paste the path.",
+        &format!(
+            "   {}",
+            tr!("In the macOS file window, Cmd+Shift+G lets you paste the path.")
+        ),
         "",
         note,
     ]
@@ -189,22 +226,24 @@ fn steps(opened: &str, folder: &str, note: &str) -> Vec<String> {
 
 fn load(app: &App, opened: &str) -> Result<Step, String> {
     let folder = app.extension.folder()?;
-    let mut note = WAITING.to_string();
+    let mut note = waiting_note().to_string();
     loop {
         match watch(
             app,
-            LOAD,
+            tr!("Browser · step 2 of 2: load the extension"),
             &steps(opened, &folder, &note),
-            &["Copy the path", back()],
+            &[tr!("Copy the path"), back()],
         )? {
             Seen::Changed => return Ok(Step::Status),
             Seen::Closed => return Ok(Step::Done),
             Seen::Picked(0) => {
                 note = match app.extension.copy(&folder) {
-                    true => format!("Copied the path. {WAITING}"),
-                    false => {
-                        format!("Could not reach the clipboard; select the path above. {WAITING}")
-                    }
+                    true => format!("{} {}", tr!("Copied the path."), waiting_note()),
+                    false => format!(
+                        "{} {}",
+                        tr!("Could not reach the clipboard; select the path above."),
+                        waiting_note()
+                    ),
                 };
             }
             Seen::Picked(_) => return Ok(Step::Choose),
