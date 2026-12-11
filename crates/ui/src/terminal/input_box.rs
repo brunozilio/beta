@@ -3,6 +3,8 @@ use super::{CURSOR_MARK, Event, INPUT_ROWS, MENU_ROWS, Terminal};
 use crate::editor::Line;
 use crate::editor::MenuEntry;
 use crate::keys::Key;
+use crate::mention;
+use crate::mention::Known;
 use crate::theme;
 use crate::theme::POINTER;
 use crate::theme::{Theme, Tone};
@@ -36,7 +38,8 @@ impl<W: Write> Terminal<W> {
         } else {
             String::new()
         };
-        let (mut framed, at) = composer(&self.theme, &self.line, &placeholder, columns);
+        let (mut framed, at) =
+            composer(&self.theme, &self.line, &self.known, &placeholder, columns);
         if let Some(top) = framed.first_mut() {
             *top = self.titled(top);
         }
@@ -104,6 +107,7 @@ impl<W: Write> Terminal<W> {
                     let text = format!("{POINTER} {name} {about}");
                     self.theme.accent(&self.theme.bold(&text))
                 } else {
+                    let name = mention::paint(&self.theme, &name, &self.known);
                     format!("  {name} {}", self.theme.dim(&about))
                 }
             })
@@ -114,6 +118,7 @@ impl<W: Write> Terminal<W> {
 pub(crate) fn composer(
     theme: &Theme,
     line: &Line,
+    known: &Known,
     placeholder: &str,
     columns: usize,
 ) -> (Vec<String>, Option<(usize, usize)>) {
@@ -127,7 +132,10 @@ pub(crate) fn composer(
             } else {
                 " ".to_string()
             };
-            format!("{marker} {row}{placeholder}")
+            format!(
+                "{marker} {}{placeholder}",
+                mention::paint(theme, row, known)
+            )
         })
         .collect();
     let framed = theme::frame(theme, &lines, columns, Tone::Dim);
