@@ -25,7 +25,8 @@ mod tests {
     }
 
     #[test]
-    fn every_mode_has_a_footer() {
-        assert!(all().iter().all(|mode| !mode.footer().is_empty()));
+    fn every_mode_but_the_default_names_itself_in_the_footer() {
+        let empty: Vec<bool> = all().iter().map(|mode| mode.footer().is_empty()).collect();
+        assert_eq!(empty, vec![true, false, false, false]);
     }
 }

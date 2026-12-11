@@ -70,7 +70,7 @@ impl<W: Write> Terminal<W> {
         let named = self
             .modes
             .get(self.mode)
-            .map_or(idle_footer(), |footer| sys::words::tr(footer));
+            .map_or("", |footer| sys::words::tr(footer));
         if let Some(hint) = self.select_hint() {
             return hint;
         }
@@ -78,8 +78,7 @@ impl<W: Write> Terminal<W> {
         let quiet = self.spoke || pill.is_some();
         let mode = match (self.mode, self.turn.is_some(), quiet) {
             _ if self.shell().is_some() => Some(self.theme.shell(tr!("Shell"))),
-            (0, true, _) | (0, false, true) => None,
-            (0, false, false) => Some(self.theme.dim(named)),
+            (0, _, _) => None,
             _ => Some(self.theme.accent(named)),
         };
         let busy = self.turn.as_ref().map(|turn| {
@@ -204,10 +203,6 @@ fn editor_rows(
         .map(|row| row.replace(CURSOR_MARK, ""))
         .collect();
     (shown, at)
-}
-
-fn idle_footer() -> &'static str {
-    tr!("/ for commands · @ for agents · # for files · ! for shell · shift+tab for modes")
 }
 
 #[cfg(test)]
