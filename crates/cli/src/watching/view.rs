@@ -19,7 +19,7 @@ pub fn view<W: Write + Send + 'static>(
     home: &Path,
     (workspace, session): (&str, &str),
 ) -> Result<(), String> {
-    let mut viewer = Viewer::connect(home)?;
+    let mut viewer = Viewer::connect(home)?.carrying(crate::app::launcher::inherited());
     let running = viewer.sessions()?.iter().any(|each| each.id == session);
     let session = if running {
         session.to_string()

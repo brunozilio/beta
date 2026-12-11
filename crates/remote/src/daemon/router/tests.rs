@@ -360,3 +360,36 @@ fn a_reply_reaches_only_a_live_session_as_text_to_run() {
     assert_eq!(text(&got[0], "text"), "yes, go on");
     assert_eq!(kinds(&drain(&inbox)), ["error", "error"]);
 }
+
+#[test]
+fn only_a_terminal_carries_its_environment_into_a_start_and_an_odd_one_is_refused() {
+    let router = scratch();
+    let (viewer_out, viewer_in) = channel();
+    let (phone_out, _phone_in) = channel();
+    let viewer = router.viewer_link(viewer_out);
+    let phone = router.phone_link(phone_out);
+    let folder = std::env::temp_dir().display().to_string();
+    let asked = |who: u64, environment: Value| {
+        let body = object(vec![
+            ("type", string("start")),
+            ("workspace", string(folder.as_str())),
+            ("environment", environment),
+        ]);
+        router.phone_said(who, &body)
+    };
+    let pairs = |name: &str, value: Value| Value::Object(vec![(name.to_string(), value)]);
+    let carried = asked(viewer, pairs("AWS_PROFILE", string("prod"))).unwrap();
+    assert_eq!(
+        carried.environment,
+        [("AWS_PROFILE".to_string(), "prod".to_string())]
+    );
+    let from_phone = asked(phone, pairs("DYLD_INSERT_LIBRARIES", string("/x"))).unwrap();
+    assert!(from_phone.environment.is_empty());
+    drain(&viewer_in);
+    assert!(asked(viewer, pairs("A=B", string("x"))).is_none());
+    assert!(asked(viewer, pairs("A", string("x\0y"))).is_none());
+    assert!(asked(viewer, pairs("A", number(1))).is_none());
+    assert!(asked(viewer, string("A=B")).is_none());
+    assert!(asked(viewer, pairs("A", string("x".repeat(1 << 20)))).is_none());
+    assert_eq!(kinds(&drain(&viewer_in)), ["error"; 5]);
+}
