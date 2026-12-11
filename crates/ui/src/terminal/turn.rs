@@ -8,6 +8,7 @@ use crate::theme::TodoLine;
 use crate::theme::TodoStatus;
 use std::io::Write;
 use std::time::Instant;
+use sys::tr;
 
 impl<W: Write> Terminal<W> {
     pub fn stream(&mut self, delta: &str, thinking: bool) -> Result<(), String> {
@@ -57,7 +58,7 @@ impl<W: Write> Terminal<W> {
             .stream
             .since
             .map_or(0, |since| since.elapsed().as_secs());
-        let title = format!("{THOUGHT_ICON} Thought for {seconds}s");
+        let title = format!("{THOUGHT_ICON} {}", tr!("Thought for {}s", seconds));
         let mut full = vec![self.theme.thought(&title)];
         full.extend(self.transcript.drain(head..).skip(1));
         let short = format!(
@@ -79,7 +80,10 @@ impl<W: Write> Terminal<W> {
     pub(super) fn open_stream(&mut self, thinking: bool) -> Result<(), String> {
         self.end_stream()?;
         let head = if thinking {
-            format!("\n{}", self.theme.thought(&format!("{STAR} Thinking…")))
+            format!(
+                "\n{}",
+                self.theme.thought(&format!("{STAR} {}", tr!("Thinking…")))
+            )
         } else {
             String::new()
         };

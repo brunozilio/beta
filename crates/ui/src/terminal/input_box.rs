@@ -1,7 +1,4 @@
-use super::{
-    BUSY_FOOTER, CURSOR_MARK, Event, IDLE_FOOTER, INPUT_HINT, INPUT_ROWS, MENU_ROWS,
-    SUGGESTION_KEY, Terminal,
-};
+use super::{CURSOR_MARK, Event, INPUT_ROWS, MENU_ROWS, Terminal};
 use crate::editor::Line;
 use crate::editor::MenuEntry;
 use crate::keys::Key;
@@ -9,6 +6,7 @@ use crate::theme;
 use crate::theme::POINTER;
 use crate::theme::{Theme, Tone};
 use std::io::Write;
+use sys::tr;
 
 impl<W: Write> Terminal<W> {
     pub(super) fn input_box(&self) -> Vec<String> {
@@ -21,10 +19,15 @@ impl<W: Write> Terminal<W> {
         let placeholder = if let Some(text) = self.placeholder().filter(|_| empty) {
             self.theme.dim(&format!(" {text}"))
         } else if empty && self.turn.is_some() {
-            let hint = theme::clip(INPUT_HINT, columns.saturating_sub(9));
+            let hint = theme::clip(
+                tr!(
+                    "type to queue for the next turn · ↑ edits the last queued · /btw asks on the side"
+                ),
+                columns.saturating_sub(9),
+            );
             self.theme.dim(&format!(" {hint}"))
         } else if empty && !self.suggestion.is_empty() {
-            let ghost = format!("{}  {SUGGESTION_KEY}", self.suggestion);
+            let ghost = format!("{}  {}", self.suggestion, tr!("tab to use"));
             self.theme.dim(&format!(
                 " {}",
                 theme::clip(&ghost, columns.saturating_sub(9))
@@ -43,14 +46,14 @@ impl<W: Write> Terminal<W> {
         let named = self
             .modes
             .get(self.mode)
-            .map_or(IDLE_FOOTER, String::as_str);
+            .map_or(idle_footer(), String::as_str);
         if let Some(hint) = self.select_hint() {
             return hint;
         }
         let pill = self.pill_shown();
         let quiet = self.spoke || pill.is_some();
         let left = match (self.mode, self.turn.is_some(), quiet) {
-            (0, true, _) => Some(self.theme.dim(BUSY_FOOTER)),
+            (0, true, _) => Some(self.theme.dim(tr!("esc to interrupt"))),
             (0, false, true) => None,
             (0, false, false) => Some(self.theme.dim(named)),
             _ => Some(self.theme.accent(named)),
@@ -147,6 +150,10 @@ fn editor_rows(line: &Line, columns: usize) -> (Vec<String>, Option<(usize, usiz
         .map(|row| row.replace(CURSOR_MARK, ""))
         .collect();
     (shown, at)
+}
+
+fn idle_footer() -> &'static str {
+    tr!("/ for commands · @ for files · ! for shell · shift+tab for modes")
 }
 
 #[cfg(test)]

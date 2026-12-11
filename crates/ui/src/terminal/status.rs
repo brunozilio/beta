@@ -1,7 +1,7 @@
 use super::{
-    BUSY_FOOTER, FLASH, FLASH_LONGEST, FLASH_PER_CHAR, FRAME_MS, FRAMES, OBSERVER_ICON,
-    OBSERVER_NAME, SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS,
-    Terminal, Turn, VERBS, prefix,
+    FLASH, FLASH_LONGEST, FLASH_PER_CHAR, FRAME_MS, FRAMES, OBSERVER_ICON, OBSERVER_NAME,
+    SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS, Terminal, Turn,
+    prefix,
 };
 use crate::markdown::inline;
 use crate::theme;
@@ -11,6 +11,7 @@ use std::io::Write;
 use std::time::Duration;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
+use sys::tr;
 
 impl<W: Write> Terminal<W> {
     pub(super) fn flashing(&self) -> Option<&str> {
@@ -29,9 +30,11 @@ impl<W: Write> Terminal<W> {
         if self.scroll == 0 {
             return String::new();
         }
-        let below = theme::plural(self.scroll, "row");
-        self.theme
-            .dim(&format!("  ↓ {below} below · page down to follow"))
+        let below = match self.scroll {
+            1 => tr!("↓ 1 row below · page down to follow").to_string(),
+            rows => tr!("↓ {} rows below · page down to follow", rows),
+        };
+        self.theme.dim(&format!("  {below}"))
     }
 
     pub(super) fn queued_rows(&self) -> Vec<String> {
@@ -40,8 +43,10 @@ impl<W: Write> Terminal<W> {
             .iter()
             .map(|text| {
                 let first = text.lines().next().unwrap_or("");
-                self.theme
-                    .dim(&format!("  ⏵ queued · {}", theme::clip(first, room)))
+                self.theme.dim(&format!(
+                    "  ⏵ {}",
+                    tr!("queued · {}", theme::clip(first, room))
+                ))
             })
             .collect()
     }
@@ -55,8 +60,8 @@ impl<W: Write> Terminal<W> {
         let mut rows = Vec::new();
         for (name, thought) in &names {
             let label = match name.as_str() {
-                OBSERVER_NAME => format!("{OBSERVER_ICON} Observer reviewing…"),
-                _ => format!("{OBSERVER_ICON} Observer · {name} reviewing…"),
+                OBSERVER_NAME => format!("{OBSERVER_ICON} {}", tr!("Observer reviewing…")),
+                _ => format!("{OBSERVER_ICON} {}", tr!("Observer · {} reviewing…", name)),
             };
             rows.push(self.theme.cyan(&label));
             let wrapped: Vec<String> = thought
@@ -103,7 +108,7 @@ impl<W: Write> Terminal<W> {
         let hidden = lines.len().saturating_sub(TASK_ROWS);
         lines.truncate(TASK_ROWS);
         if hidden > 0 {
-            lines.push(self.theme.dim(&format!("… +{hidden} more")));
+            lines.push(self.theme.dim(&tr!("… +{} more", hidden)));
         }
         theme::branch(&self.theme, &lines)
             .split('\n')
@@ -114,7 +119,10 @@ impl<W: Write> Terminal<W> {
     pub(super) fn status_line(&self, turn: &Turn) -> String {
         let elapsed = turn.started.elapsed();
         let tokens = if turn.tokens > 0 {
-            format!(" · ↓ {} tokens", theme::format_tokens(turn.tokens))
+            format!(
+                " · {}",
+                tr!("↓ {} tokens", theme::format_tokens(turn.tokens))
+            )
         } else {
             String::new()
         };
@@ -134,7 +142,11 @@ impl<W: Write> Terminal<W> {
             STAR
         };
         let status = format!("{spinner} {shown}…");
-        let counter = format!("({}s{tokens} · {BUSY_FOOTER})", elapsed.as_secs());
+        let counter = format!(
+            "({}s{tokens} · {})",
+            elapsed.as_secs(),
+            tr!("esc to interrupt")
+        );
         format!(
             "{} {}",
             self.shine(&status, elapsed),
@@ -164,7 +176,16 @@ pub(super) fn pick_verb() -> &'static str {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |time| time.subsec_nanos());
-    VERBS[nanos as usize % VERBS.len()]
+    let verbs = [
+        tr!("Thinking"),
+        tr!("Pondering"),
+        tr!("Working"),
+        tr!("Brewing"),
+        tr!("Crafting"),
+        tr!("Computing"),
+        tr!("Musing"),
+    ];
+    verbs[nanos as usize % verbs.len()]
 }
 
 fn spinner_frame(elapsed: Duration) -> &'static str {

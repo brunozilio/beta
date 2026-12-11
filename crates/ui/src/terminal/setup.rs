@@ -1,7 +1,7 @@
 use super::tasks::Tracker;
 use super::{
-    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, IDLE_FOOTER, PASTE_OFF, REMEMBERED_DIFFS,
-    REMOTE_CONSOLE, Stream, Terminal,
+    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, PASTE_OFF, REMEMBERED_DIFFS, REMOTE_CONSOLE, Stream,
+    Terminal,
 };
 use crate::attach::Attachments;
 use crate::clipboard;
@@ -67,7 +67,7 @@ impl<W: Write> Terminal<W> {
             files: Vec::new(),
             queued: Vec::new(),
             mode: 0,
-            modes: vec![IDLE_FOOTER.to_string()],
+            modes: Vec::new(),
             history: History::default(),
             line: Line::default(),
             menu_index: 0,

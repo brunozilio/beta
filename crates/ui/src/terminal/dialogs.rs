@@ -3,6 +3,7 @@ use crate::dialog::{Dialog, Filled, Step, Tab};
 use crate::keys::Key;
 use crate::slider::Slider;
 use std::io::Write;
+use sys::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Watched {
@@ -176,7 +177,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn confirm(&mut self, title: &str, body: &[&str]) -> Result<bool, String> {
-        Ok(self.choose(title, body, &["Yes", "No"])? == Some(0))
+        Ok(self.choose(title, body, &[tr!("Yes"), tr!("No")])? == Some(0))
     }
 
     pub(super) fn dialog_key(

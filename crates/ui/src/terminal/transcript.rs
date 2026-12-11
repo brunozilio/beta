@@ -2,6 +2,7 @@ use super::{Fold, Terminal};
 use crate::theme;
 use std::io::Write;
 use std::time::Instant;
+use sys::tr;
 
 impl<W: Write> Terminal<W> {
     pub fn print(&mut self, text: &str) -> Result<(), String> {
@@ -99,7 +100,7 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn expand(&mut self) {
         if self.folds.is_empty() {
-            self.flash = Some(("Nothing to expand".to_string(), Instant::now()));
+            self.flash = Some((tr!("Nothing to expand").to_string(), Instant::now()));
             return;
         }
         self.expand_fold(self.folds.len() - 1);

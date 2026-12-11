@@ -4,6 +4,7 @@ use crate::keys::Key;
 use crate::theme;
 use std::io::Write;
 use std::time::Instant;
+use sys::tr;
 
 pub(super) fn ordered((a, b): (Point, Point)) -> (Point, Point) {
     if a <= b { (a, b) } else { (b, a) }
@@ -74,7 +75,10 @@ impl<W: Write> Terminal<W> {
     pub fn copy(&mut self, text: &str) {
         (self.copy)(text);
         self.outbox.push_str(&clipboard::osc52(text));
-        let count = theme::plural(text.chars().count(), "character");
-        self.flash = Some((format!("Copied {count}"), Instant::now()));
+        let copied = match text.chars().count() {
+            1 => tr!("Copied 1 character").to_string(),
+            count => tr!("Copied {} characters", count),
+        };
+        self.flash = Some((copied, Instant::now()));
     }
 }
