@@ -141,3 +141,25 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
     });
     assert_eq!(answer, Answer::Yes);
 }
+
+#[test]
+fn clearing_the_conversation_draws_the_header_again_and_keeps_it_for_a_phone() {
+    let main = Frames::default();
+    let screen = Screen::new(Arc::new(Mutex::new(Terminal::new(
+        main.clone(),
+        Vec::new(),
+        false,
+    ))));
+    let phone = Frames::default();
+    let out = phone.clone();
+    screen.mirror(Box::new(move |_| out.clone()), Box::new(|| Box::new(Idle)));
+    screen.welcome(vec!["  ~/work".to_string()]).unwrap();
+    screen.echo("fix the login page").unwrap();
+    lock(&main.0).clear();
+    screen.play(Op::Clear).unwrap();
+    assert!(main.text().contains("~/work"), "{}", main.text());
+    join(&screen);
+    let joined = phone.text();
+    assert!(joined.contains("~/work"), "{joined}");
+    assert!(!joined.contains("fix the login page"), "{joined}");
+}
