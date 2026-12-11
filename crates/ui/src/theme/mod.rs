@@ -103,7 +103,10 @@ impl Theme {
 
     pub fn band(&self, text: &str, columns: usize) -> String {
         match self.band_code() {
-            Some(code) => self.sgr(code, "49", &pad(text, columns)),
+            Some(code) => {
+                let inner = pad(text, columns).replace("\x1b[49m", &format!("\x1b[{code}m"));
+                self.sgr(code, "49", &inner)
+            }
             None => text.to_string(),
         }
     }

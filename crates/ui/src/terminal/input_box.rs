@@ -101,14 +101,26 @@ impl<W: Write> Terminal<W> {
         theme::window_around(entries.len(), self.menu_index, MENU_ROWS)
             .map(|row| {
                 let entry = &entries[row];
-                let name = format!("{:<23}", entry.name);
                 let about = theme::clip(&entry.description, room);
-                if row == self.menu_index {
-                    let text = format!("{POINTER} {name} {about}");
-                    self.theme.accent(&self.theme.bold(&text))
-                } else {
-                    let name = mention::paint(&self.theme, &name, &self.known);
-                    format!("  {name} {}", self.theme.dim(&about))
+                let chip = entry.name.strip_prefix('@').and_then(|name| {
+                    let kind = self.known.kind(name)?;
+                    Some(self.theme.chip(kind, name))
+                });
+                let chosen = row == self.menu_index;
+                match chip {
+                    Some(chip) if chosen => {
+                        let pointer = self.theme.accent(&self.theme.bold(POINTER));
+                        let about = self.theme.accent(&self.theme.bold(&about));
+                        format!("{pointer} {} {about}", theme::pad(&chip, 23))
+                    }
+                    Some(chip) => {
+                        format!("  {} {}", theme::pad(&chip, 23), self.theme.dim(&about))
+                    }
+                    None if chosen => {
+                        let text = format!("{POINTER} {:<23} {about}", entry.name);
+                        self.theme.accent(&self.theme.bold(&text))
+                    }
+                    None => format!("  {:<23} {}", entry.name, self.theme.dim(&about)),
                 }
             })
             .collect()
@@ -122,7 +134,7 @@ pub(crate) fn composer(
     placeholder: &str,
     columns: usize,
 ) -> (Vec<String>, Option<(usize, usize)>) {
-    let (rows, at) = editor_rows(line, columns.saturating_sub(6));
+    let (rows, at) = editor_rows(line, known, columns.saturating_sub(6));
     let lines: Vec<String> = rows
         .iter()
         .enumerate()
@@ -132,22 +144,24 @@ pub(crate) fn composer(
             } else {
                 " ".to_string()
             };
-            format!(
-                "{marker} {}{placeholder}",
-                mention::paint(theme, row, known)
-            )
+            format!("{marker} {}{placeholder}", mention::paint(theme, row))
         })
         .collect();
     let framed = theme::frame(theme, &lines, columns, Tone::Dim);
     (framed, at.map(|(row, column)| (row + 1, column + 4)))
 }
 
-fn editor_rows(line: &Line, columns: usize) -> (Vec<String>, Option<(usize, usize)>) {
+fn editor_rows(
+    line: &Line,
+    known: &Known,
+    columns: usize,
+) -> (Vec<String>, Option<(usize, usize)>) {
     let mut marked = String::with_capacity(line.text.len() + CURSOR_MARK.len_utf8());
     marked.push_str(&line.text[..line.cursor]);
     marked.push(CURSOR_MARK);
     marked.push_str(&line.text[line.cursor..]);
-    let rows: Vec<String> = marked
+    let rows: Vec<String> = known
+        .shown(&marked)
         .split('\n')
         .flat_map(|row| theme::wrap(row, columns))
         .collect();
@@ -172,6 +186,7 @@ fn idle_footer() -> &'static str {
 mod tests {
     use super::editor_rows;
     use crate::editor::Line;
+    use crate::mention::Known;
     use crate::terminal::INPUT_ROWS;
 
     #[test]
@@ -181,19 +196,41 @@ mod tests {
             cursor: 1,
         };
         assert_eq!(
-            editor_rows(&line, 20),
+            editor_rows(&line, &Known::default(), 20),
             (vec!["abc".to_string()], Some((0, 1)))
         );
         let second = Line::of("ab\ncd");
-        assert_eq!(editor_rows(&second, 20).1, Some((1, 2)));
+        assert_eq!(editor_rows(&second, &Known::default(), 20).1, Some((1, 2)));
     }
 
     #[test]
     fn input_box_keeps_only_the_last_rows() {
         let text = "x\n".repeat(20);
         let line = Line::of(&text);
-        let (rows, at) = editor_rows(&line, 20);
+        let (rows, at) = editor_rows(&line, &Known::default(), 20);
         assert_eq!(rows.len(), INPUT_ROWS);
         assert_eq!(at, Some((INPUT_ROWS - 1, 0)));
+    }
+
+    #[test]
+    fn a_mention_shows_as_a_chip_and_the_cursor_counts_its_width() {
+        let known = Known {
+            agents: vec![crate::editor::MenuEntry {
+                name: "explore".to_string(),
+                description: String::new(),
+            }],
+            ..Known::default()
+        };
+        let (rows, at) = editor_rows(&Line::of("@explore hi"), &known, 40);
+        assert_eq!(
+            rows,
+            vec!["\u{a0}agent\u{a0}\u{a0}explore\u{a0} hi".to_string()]
+        );
+        assert_eq!(at, Some((0, 19)));
+        let typing = Line::of("@explore");
+        assert_eq!(
+            editor_rows(&typing, &known, 40).0,
+            vec!["@explore".to_string()]
+        );
     }
 }
