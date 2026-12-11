@@ -3,3 +3,4 @@ pub mod brand;
 pub mod calendar;
 pub mod diff;
 pub mod figures;
+pub mod words;

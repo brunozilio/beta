@@ -3,7 +3,7 @@ mod runs;
 
 use crate::app::App;
 use crate::remote::Running;
-use crate::slash::BACK;
+use crate::slash::back;
 use builtin::watches::{self, Run, Shelf, Watch};
 
 pub use create::offer;
@@ -83,7 +83,7 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
             .map(|watch| label(app, watch, &running))
             .collect();
         let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
-        choices.extend([NEW, BACK]);
+        choices.extend([NEW, back()]);
         let mut body: Vec<&str> = problems.iter().map(String::as_str).collect();
         if all.is_empty() {
             body.push(NONE);

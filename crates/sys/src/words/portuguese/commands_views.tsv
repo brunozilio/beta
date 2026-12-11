@@ -1,0 +1,17 @@
+Language	Idioma
+Output style	Estilo de resposta
+Advisor	Conselheiro
+Suggestions	Sugestões
+Insights	Insights
+on	ligado
+off	desligado
+`{}` is not a setting /config changes by name; type /config to see them all, or /config language <name>	`{}` não é uma configuração que o /config muda pelo nome; digite /config para ver todas, ou /config language <nome>
+Settings	Configurações
+{} turned {}	{}: {}
+Other	Outro
+the language you write in	o idioma em que você escreve
+  (current)	  (atual)
+The agent replies in the language you write in	O agente responde no idioma em que você escreve
+The agent replies in {} from the next message	O agente responde em {} a partir da próxima mensagem
+Language of the screen and of the agent's replies	Idioma da tela e das respostas do agente
+Back	Voltar

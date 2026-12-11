@@ -1,7 +1,7 @@
 use super::shelf;
 use crate::app::App;
 use crate::console::{Filled, Step};
-use crate::slash::BACK;
+use crate::slash::back;
 use crate::views::connectors::catalog::{WATCHES, Watching, watching};
 use builtin::tools::connector::{Kind, Service};
 use builtin::watches::{ALERT, Poll, Trigger, Watch, named};
@@ -24,7 +24,7 @@ pub fn create(app: &mut App) -> Result<String, String> {
         .filter(|each| connected(app, each.service))
         .collect();
     let mut choices: Vec<&str> = offered.iter().map(|each| each.label).collect();
-    choices.extend([CLOCK, BACK]);
+    choices.extend([CLOCK, back()]);
     let body = ["Each run is a session the daemon starts in this folder."];
     match app.console.choose(TITLE, &body, &choices)? {
         Some(at) if at < offered.len() => from_preset(app, offered[at]),

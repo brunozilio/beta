@@ -1,11 +1,9 @@
 use crate::app::App;
-use crate::slash::BACK;
+use crate::slash::back;
 use crate::views::styles;
+use sys::tr;
 
-const TITLE: &str = "Settings";
-const LANGUAGE_TITLE: &str = "Language the agent replies in";
 const DEFAULT: &str = "default";
-const DEFAULT_ABOUT: &str = "the language you write in";
 const LANGUAGES: [&str; 6] = [
     "English",
     "Portuguese",
@@ -14,8 +12,6 @@ const LANGUAGES: [&str; 6] = [
     "German",
     "Italian",
 ];
-const OTHER: &str = "Other";
-const CURRENT: &str = "  (current)";
 
 #[derive(Clone, Copy)]
 enum Setting {
@@ -37,11 +33,11 @@ const SETTINGS: [Setting; 5] = [
 impl Setting {
     fn name(self) -> &'static str {
         match self {
-            Setting::Language => "Language",
-            Setting::Style => "Output style",
-            Setting::Advisor => "Advisor",
-            Setting::Suggestions => "Suggestions",
-            Setting::Insights => "Insights",
+            Setting::Language => tr!("Language"),
+            Setting::Style => tr!("Output style"),
+            Setting::Advisor => tr!("Advisor"),
+            Setting::Suggestions => tr!("Suggestions"),
+            Setting::Insights => tr!("Insights"),
         }
     }
 
@@ -57,7 +53,7 @@ impl Setting {
 }
 
 fn switch(on: bool) -> &'static str {
-    if on { "on" } else { "off" }
+    if on { tr!("on") } else { tr!("off") }
 }
 
 pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
@@ -65,8 +61,9 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
         ("", _) => settings(app),
         ("language", "") => pick_language(app),
         ("language", language) => set_language(app, language),
-        (other, _) => Err(format!(
-            "`{other}` is not a setting /config changes by name; type /config to see them all, or /config language <name>"
+        (other, _) => Err(tr!(
+            "`{}` is not a setting /config changes by name; type /config to see them all, or /config language <name>",
+            other
         )),
     }
 }
@@ -75,8 +72,8 @@ fn settings(app: &mut App) -> Result<(), String> {
     loop {
         let rows = rows(app);
         let mut choices: Vec<&str> = rows.iter().map(String::as_str).collect();
-        choices.push(BACK);
-        let picked = app.console.pick(TITLE, &choices)?;
+        choices.push(back());
+        let picked = app.console.pick(tr!("Settings"), &choices)?;
         match picked.and_then(|at| SETTINGS.get(at)) {
             Some(setting) => change(app, *setting)?,
             None => return Ok(()),
@@ -113,7 +110,7 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         }
     };
     app.console
-        .brief(&format!("{} turned {}", setting.name(), switch(on)))
+        .brief(&tr!("{} turned {}", setting.name(), switch(on)))
 }
 
 fn pick_language(app: &mut App) -> Result<(), String> {
@@ -124,9 +121,9 @@ fn pick_language(app: &mut App) -> Result<(), String> {
         .iter()
         .map(|name| language_label(name, &current))
         .collect();
-    labels.extend([OTHER, BACK].map(str::to_string));
+    labels.extend([tr!("Other"), back()].map(str::to_string));
     let shown: Vec<&str> = labels.iter().map(String::as_str).collect();
-    match app.console.pick(LANGUAGE_TITLE, &shown)? {
+    match app.console.pick(language_title(), &shown)? {
         Some(at) if at < names.len() => set_language(app, names[at]),
         Some(at) if at == names.len() => typed_language(app),
         _ => Ok(()),
@@ -135,11 +132,11 @@ fn pick_language(app: &mut App) -> Result<(), String> {
 
 fn language_label(name: &str, current: &str) -> String {
     let about = match name {
-        DEFAULT => format!("  {DEFAULT_ABOUT}"),
+        DEFAULT => format!("  {}", tr!("the language you write in")),
         _ => String::new(),
     };
     let mark = if name.eq_ignore_ascii_case(current) {
-        CURRENT
+        tr!("  (current)")
     } else {
         ""
     };
@@ -147,7 +144,7 @@ fn language_label(name: &str, current: &str) -> String {
 }
 
 fn typed_language(app: &mut App) -> Result<(), String> {
-    match app.console.text(LANGUAGE_TITLE)? {
+    match app.console.text(language_title())? {
         Some(typed) if !typed.trim().is_empty() => set_language(app, &typed),
         _ => Ok(()),
     }
@@ -159,9 +156,14 @@ fn set_language(app: &mut App, wanted: &str) -> Result<(), String> {
         .iter()
         .find(|name| name.eq_ignore_ascii_case(wanted));
     app.session.set_language(known.copied().unwrap_or(wanted))?;
+    sys::words::choose(app.session.language());
     let said = match app.session.language() {
-        DEFAULT => "The agent replies in the language you write in".to_string(),
-        language => format!("The agent replies in {language} from the next message"),
+        DEFAULT => tr!("The agent replies in the language you write in").to_string(),
+        language => tr!("The agent replies in {} from the next message", language),
     };
     app.console.brief(&said)
+}
+
+fn language_title() -> &'static str {
+    tr!("Language of the screen and of the agent's replies")
 }

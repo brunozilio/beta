@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::console::Seen;
 use crate::extension::{Chromium, Overview};
-use crate::slash::{BACK, CONNECTED};
+use crate::slash::{CONNECTED, back};
 use std::time::{Duration, Instant};
 
 const TITLE: &str = "Browser";
@@ -11,9 +11,6 @@ const POLL: Duration = Duration::from_millis(500);
 const OTHER: &str = "Another Chromium browser";
 const DISCONNECT: &str = "Disconnect";
 const RECONNECT: &str = "Reconnect";
-const CONNECTED_CHOICES: [&str; 3] = [DISCONNECT, RECONNECT, BACK];
-const PAUSED_CHOICES: [&str; 2] = [RECONNECT, BACK];
-const LOAD_CHOICES: [&str; 2] = ["Copy the path", BACK];
 const WAITING: &str = "Waiting for the extension to connect…";
 
 enum Step {
@@ -105,8 +102,8 @@ fn status(app: &App) -> Result<Step, String> {
         return Ok(Step::Choose);
     }
     let choices: &[&str] = match overview.paused {
-        true => &PAUSED_CHOICES,
-        false => &CONNECTED_CHOICES,
+        true => &[RECONNECT, back()],
+        false => &[DISCONNECT, RECONNECT, back()],
     };
     let action = match watch(
         app,
@@ -115,8 +112,8 @@ fn status(app: &App) -> Result<Step, String> {
         choices,
     )? {
         Seen::Changed => return first(app),
-        Seen::Closed => BACK,
-        Seen::Picked(at) => choices.get(at).copied().unwrap_or(BACK),
+        Seen::Closed => back(),
+        Seen::Picked(at) => choices.get(at).copied().unwrap_or(back()),
     };
     match action {
         DISCONNECT => app.extension.disconnect().map(|()| Step::Status),
@@ -127,7 +124,7 @@ fn status(app: &App) -> Result<Step, String> {
 
 fn waiting(app: &App) -> Result<Step, String> {
     let body = vec![String::new(), WAITING.to_string()];
-    match watch(app, TITLE, &body, &[BACK])? {
+    match watch(app, TITLE, &body, &[back()])? {
         Seen::Changed => Ok(Step::Status),
         Seen::Picked(_) | Seen::Closed => Ok(Step::Done),
     }
@@ -146,7 +143,7 @@ fn choose(app: &App) -> Result<Step, String> {
     if labels.is_empty() {
         labels.push(OTHER.to_string());
     }
-    labels.push(BACK.to_string());
+    labels.push(back().to_string());
     let choices: Vec<&str> = labels.iter().map(String::as_str).collect();
     let body = vec![
         String::new(),
@@ -194,7 +191,12 @@ fn load(app: &App, opened: &str) -> Result<Step, String> {
     let folder = app.extension.folder()?;
     let mut note = WAITING.to_string();
     loop {
-        match watch(app, LOAD, &steps(opened, &folder, &note), &LOAD_CHOICES)? {
+        match watch(
+            app,
+            LOAD,
+            &steps(opened, &folder, &note),
+            &["Copy the path", back()],
+        )? {
             Seen::Changed => return Ok(Step::Status),
             Seen::Closed => return Ok(Step::Done),
             Seen::Picked(0) => {

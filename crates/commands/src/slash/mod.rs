@@ -32,7 +32,7 @@ use crate::app::App;
 use crate::console::Entry;
 use crate::views::panel;
 
-pub use labels::{BACK, CONNECTED};
+pub use labels::{CONNECTED, back};
 pub use menu::menus;
 pub use quiet::quiet;
 

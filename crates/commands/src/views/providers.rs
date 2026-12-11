@@ -1,5 +1,5 @@
 use crate::app::App;
-use crate::slash::{BACK, CONNECTED};
+use crate::slash::{CONNECTED, back};
 use crate::views::panel;
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
@@ -35,7 +35,7 @@ fn choose(app: &mut App) -> Result<(), String> {
             .map(|each| format!("{} {}", each.info.label, mark(each)))
             .collect();
         let mut labels: Vec<&str> = names.iter().map(|name| name.trim_end()).collect();
-        labels.push(BACK);
+        labels.push(back());
         let picked = app.console.pick("Connect a provider", &labels)?;
         let Some(found) = picked.and_then(|at| providers.get(at)) else {
             return match app.interactive {

@@ -1,7 +1,7 @@
 use super::catalog::{CATALOG, Preset};
 use super::{USAGE, preset, remove, server};
 use crate::app::App;
-use crate::slash::{BACK, CONNECTED};
+use crate::slash::{CONNECTED, back};
 use crate::views::panel;
 use builtin::tools::connector::{self, Kind, Service};
 use json::Value;
@@ -53,7 +53,7 @@ pub fn choose(app: &mut App) -> Result<(), String> {
     let mut names: Vec<String> = services.iter().map(line).collect();
     names.extend(presets.iter().map(|each| format!("Connect {}", each.label)));
     names.push(CONNECT.to_string());
-    names.push(BACK.to_string());
+    names.push(back().to_string());
     let labels: Vec<&str> = names.iter().map(String::as_str).collect();
     let picked = app.console.pick("Connectors", &labels)?;
     let at = match picked {

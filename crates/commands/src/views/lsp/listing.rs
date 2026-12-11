@@ -1,6 +1,6 @@
 use super::{IGNORED, NEVER, RECOMMENDATIONS, config, install, remove, state};
 use crate::app::App;
-use crate::slash::{BACK, CONNECTED};
+use crate::slash::{CONNECTED, back};
 use builtin::tools::lsp::bundle::{self, Bundle, State};
 use json::Value;
 
@@ -56,7 +56,7 @@ pub fn choose(app: &mut App) -> Result<(), String> {
         lines.push(TURN_ON.to_string());
     }
     let shown = lines.join("\n");
-    lines.push(BACK.to_string());
+    lines.push(back().to_string());
     let labels: Vec<&str> = lines.iter().map(String::as_str).collect();
     let picked = match app.console.pick(TITLE, &labels)? {
         Some(at) if at + 1 < labels.len() => at,
@@ -104,7 +104,7 @@ fn manage(app: &mut App, bundle: &Bundle, state: &State) -> Result<(), String> {
     } else {
         NEVER_RECOMMEND
     });
-    choices.push(BACK);
+    choices.push(back());
     let picked = app.console.fields(bundle.label, &fields, &choices)?;
     match picked.and_then(|at| choices.get(at)).copied() {
         Some(INSTALL | UPDATE) => install(app, bundle),
