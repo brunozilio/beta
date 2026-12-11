@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use sys::tr;
 
 const COLLAPSE_LINES: usize = 3;
 const COLLAPSE_CHARS: usize = 800;
@@ -100,14 +101,14 @@ pub fn image_path(text: &str) -> Option<PathBuf> {
 
 pub fn read_image(path: &Path) -> Result<Image, String> {
     let media_type = media_type(path)
-        .ok_or_else(|| format!("{} is not a png, jpeg, gif or webp image", path.display()))?;
-    let bytes = fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        .ok_or_else(|| tr!("{} is not a png, jpeg, gif or webp image", path.display()))?;
+    let bytes = fs::read(path).map_err(|e| tr!("cannot read {}: {}", path.display(), e))?;
     sized(Image { media_type, bytes })
 }
 
 pub fn sized(image: Image) -> Result<Image, String> {
     if image.bytes.len() > IMAGE_BYTES {
-        return Err("Image is over 5 MB. Resize it and paste again.".into());
+        return Err(tr!("Image is over 5 MB. Resize it and paste again.").into());
     }
     Ok(image)
 }

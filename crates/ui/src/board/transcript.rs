@@ -1,7 +1,6 @@
 use crate::live::{Entry, Run};
 use crate::theme::{self, BULLET, Theme};
-
-const FROM: &str = "> From main";
+use sys::tr;
 
 fn wrapped(text: &str, columns: usize) -> Vec<String> {
     text.split('\n')
@@ -15,7 +14,7 @@ fn echoed(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
 }
 
 pub fn transcript(theme: &Theme, run: &Run, columns: usize) -> Vec<String> {
-    let mut out = vec![theme.dim(FROM)];
+    let mut out = vec![theme.dim(tr!("> From main"))];
     out.extend(echoed(theme, &run.prompt, columns));
     for entry in &run.entries {
         out.push(String::new());

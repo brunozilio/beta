@@ -24,9 +24,9 @@ pub enum End {
 impl End {
     pub fn word(self) -> &'static str {
         match self {
-            End::Done => "Done",
-            End::Failed => "Failed",
-            End::Stopped => "Stopped",
+            End::Done => sys::tr!("Done"),
+            End::Failed => sys::tr!("Failed"),
+            End::Stopped => sys::tr!("Stopped"),
         }
     }
 }
@@ -74,9 +74,9 @@ impl Run {
     }
 
     pub fn stats(&self) -> String {
-        format!(
+        sys::tr!(
             "{} · {} tokens · {}s",
-            theme::plural(self.count, "tool use"),
+            theme::counted(self.count, sys::tr!("1 tool use"), sys::tr!("{} tool uses")),
             theme::format_tokens(self.tokens),
             self.seconds()
         )

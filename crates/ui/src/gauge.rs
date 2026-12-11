@@ -1,6 +1,7 @@
 use sys::figures::percent;
 
 use crate::theme::{Theme, format_tokens};
+use sys::tr;
 
 const COLUMNS: usize = 10;
 const ROWS: usize = 10;
@@ -72,20 +73,24 @@ fn legend(theme: &Theme, gauge: &Gauge) -> Vec<String> {
     };
     let mut lines = vec![
         theme.bold(gauge.model),
-        theme.dim(&format!(
+        theme.dim(&tr!(
             "{}/{} tokens ({})",
             format_tokens(used),
             format_tokens(window),
             percent(used, window)
         )),
         String::new(),
-        theme.dim("Estimated tokens by category"),
+        theme.dim(tr!("Estimated tokens by category")),
     ];
     let filled = gauge.slices.iter().filter(|slice| slice.tokens > 0);
     lines.extend(filled.map(|slice| row((slice.paint)(theme, USED), slice.label, slice.tokens)));
-    lines.push(row(theme.dim(FREE), "Free space", gauge.free()));
+    lines.push(row(theme.dim(FREE), tr!("Free space"), gauge.free()));
     if gauge.buffer > 0 {
-        lines.push(row(theme.dim(BUFFER), "Autocompact buffer", gauge.buffer));
+        lines.push(row(
+            theme.dim(BUFFER),
+            tr!("Autocompact buffer"),
+            gauge.buffer,
+        ));
     }
     lines
 }
@@ -95,7 +100,7 @@ pub fn render(theme: &Theme, gauge: &Gauge) -> Vec<String> {
     let legend = legend(theme, gauge);
     let rows = ROWS.max(legend.len());
     let blank = " ".repeat(COLUMNS * 2 - 1);
-    let mut lines = vec![theme.bold("Context usage")];
+    let mut lines = vec![theme.bold(tr!("Context usage"))];
     for at in 0..rows {
         let grid = cells
             .chunks(COLUMNS)

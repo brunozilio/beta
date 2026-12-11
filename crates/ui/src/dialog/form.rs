@@ -1,8 +1,6 @@
 use super::{Answer, Dialog};
 use crate::keys::Key;
-
-const CANCEL: &str = "Cancel";
-const REVIEW: &str = "Review your answers";
+use sys::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {
@@ -70,7 +68,7 @@ impl Form {
         let mut form = Form {
             dialogs: steps.iter().map(Step::dialog).collect(),
             answered: vec![false; steps.len()],
-            review: Dialog::new(REVIEW, &[], &[submit, CANCEL]),
+            review: Dialog::new(tr!("Review your answers"), &[], &[submit, tr!("Cancel")]),
             steps,
             at: 0,
             back,
