@@ -58,7 +58,10 @@ Yes, and switch to bypass permissions for this session	Sim, e mudar para bypass 
 Yes, manually approve edits	Sim, aprovar as edições manualmente
 Tell the agent what to change	Dizer ao agente o que mudar
 {} works only with -p	{} só funciona com -p
-unknown argument {}; with -p use --model, --effort, --permission-mode and --output-format	argumento desconhecido {}; com -p use --model, --effort, --permission-mode e --output-format
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting	argumento desconhecido {}; com -p use --model, --effort, --permission-mode, --output-format e --setting
+--setting takes key=value, such as --setting reminders=false	--setting aceita chave=valor, como --setting reminders=false
+--setting {} is not a setting; use one of: {}	--setting {} não é uma configuração; use uma destas: {}
+--setting {} is given twice	--setting {} foi passado duas vezes
 {} needs a value after it	{} precisa de um valor depois dele
 {} is given twice	{} foi passado duas vezes
 the prompt is empty; write what the agent should do after -p	o prompt está vazio; escreva depois de -p o que o agente deve fazer

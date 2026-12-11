@@ -40,6 +40,10 @@ impl Context {
 }
 
 impl Reminder for Context {
+    fn name(&self) -> &'static str {
+        "context"
+    }
+
     fn message(&self, ctx: &ToolCtx, first: bool) -> Option<String> {
         first.then(|| self.describe(ctx))
     }

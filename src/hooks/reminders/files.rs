@@ -77,6 +77,10 @@ impl Changed {
 }
 
 impl Reminder for Changed {
+    fn name(&self) -> &'static str {
+        "files"
+    }
+
     fn begin(&self) {
         held(&self.seen).clear();
     }

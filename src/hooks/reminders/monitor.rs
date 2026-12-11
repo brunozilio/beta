@@ -124,6 +124,10 @@ impl Monitor {
 }
 
 impl Reminder for Monitor {
+    fn name(&self) -> &'static str {
+        "monitor"
+    }
+
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
         self.deliver(ctx)
     }

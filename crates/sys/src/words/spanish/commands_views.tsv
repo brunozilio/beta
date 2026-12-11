@@ -143,6 +143,10 @@ Address of the API; type it or pick one below	Dirección de la API; escríbela o
 Key	Clave
 use /connect {} <address> with the key in {}	usa /connect {} <dirección> con la clave en {}
 Worktree guardrail	Protección de worktree
+Reminders	Recordatorios
+all on	todos activados
+all off	todos desactivados
+{} off	{} desactivados
 Auto memory	Memoria automática
 Auto consolidation	Consolidación automática
 Memory	Memoria

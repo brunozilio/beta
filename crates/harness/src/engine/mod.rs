@@ -76,6 +76,7 @@ pub struct Quick<'a> {
 
 pub struct Engine<'a> {
     pub parts: &'a Parts,
+    pub reminders: Vec<&'a dyn Reminder>,
     pub host: &'a Host<'a>,
     pub provider: &'a dyn Provider,
     pub settings: Settings,
@@ -113,9 +114,9 @@ impl Engine<'_> {
         each: impl Fn(&dyn Reminder, &ToolCtx) -> Option<String>,
     ) -> Vec<String> {
         let ctx = tool_ctx(self.host, self.host.front);
-        let reminders = self.parts.reminders.iter();
+        let reminders = self.reminders.iter();
         reminders
-            .filter_map(|reminder| each(reminder.as_ref(), &ctx))
+            .filter_map(|reminder| each(*reminder, &ctx))
             .collect()
     }
 
@@ -209,7 +210,7 @@ impl Engine<'_> {
     }
 
     fn context(&self, ctx: &ToolCtx, main: bool) -> String {
-        let reminders = self.parts.reminders.iter();
+        let reminders = self.reminders.iter();
         let texts: Vec<String> = reminders
             .filter_map(|each| each.system(ctx, main))
             .collect();

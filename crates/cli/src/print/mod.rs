@@ -9,7 +9,7 @@ pub use turn::{Machine, once};
 use crate::app::startup::{self, Providers};
 use crate::app::workspace::{Prepared, prepare};
 use builtin::tools::connector;
-use harness::{Host, Session};
+use harness::{Host, Overlaid, Session};
 use sdk::Tracer;
 use std::io::Write;
 
@@ -22,7 +22,11 @@ fn warn(problems: &[String]) {
 
 pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
     let home = startup::home()?;
-    let (store, vault) = startup::stores(&home);
+    let (files, vault) = startup::stores(&home);
+    let store = Overlaid {
+        store: &files,
+        given: asked.settings.clone(),
+    };
     startup::speak(&store);
     let Prepared {
         root,

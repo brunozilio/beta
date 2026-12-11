@@ -10,6 +10,10 @@ pub struct Diagnostics {
 }
 
 impl Reminder for Diagnostics {
+    fn name(&self) -> &'static str {
+        "diagnostics"
+    }
+
     fn after(&self, ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
         if !past.ok || !EDITS.contains(&past.tool.as_str()) {
             return None;

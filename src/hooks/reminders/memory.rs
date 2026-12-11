@@ -47,6 +47,10 @@ fn written(ctx: &ToolCtx, past: &Past) -> Option<String> {
 }
 
 impl Reminder for Memories {
+    fn name(&self) -> &'static str {
+        "memory"
+    }
+
     fn begin(&self) {
         *held(&self.kept) = None;
     }

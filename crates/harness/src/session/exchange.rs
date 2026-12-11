@@ -5,6 +5,7 @@ use crate::codec::string;
 use crate::compact;
 use crate::engine::{Engine, tool_ctx, user};
 use crate::hooks::{Said, When};
+use crate::switches::heard;
 use crate::trace::{Scope, Trace, Trail, failed};
 use runtime::Outcome;
 use runtime::{held, inner};
@@ -43,8 +44,8 @@ impl<'a> Session<'a> {
 
     pub fn waiting(&self) -> bool {
         let ctx = tool_ctx(self.host, self.host.front);
-        let mut reminders = self.parts.reminders.iter();
-        self.mail().waiting(&self.id) || reminders.any(|reminder| reminder.waiting(&ctx))
+        let reminders = heard(&self.parts.reminders, self.saved.reminders.as_ref());
+        self.mail().waiting(&self.id) || reminders.iter().any(|reminder| reminder.waiting(&ctx))
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
@@ -62,6 +63,7 @@ impl<'a> Session<'a> {
         let provider = self.parts.provider(id)?;
         let engine = Engine {
             parts: &self.parts,
+            reminders: heard(&self.parts.reminders, self.saved.reminders.as_ref()),
             host: self.host,
             provider,
             settings: self.saved.settings(id, provider.settings()),

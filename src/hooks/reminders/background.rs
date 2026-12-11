@@ -51,6 +51,10 @@ fn unverified(shell: &dyn Shell, reply: &str) -> bool {
 }
 
 impl Reminder for Background {
+    fn name(&self) -> &'static str {
+        "background"
+    }
+
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
         *held(&self.reminded) = false;
         self.finished(ctx)

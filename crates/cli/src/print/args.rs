@@ -1,3 +1,4 @@
+use json::Value;
 use sys::tr;
 
 const PRINT: [&str; 2] = ["-p", "--print"];
@@ -5,7 +6,8 @@ const MODEL: &str = "--model";
 const EFFORT: &str = "--effort";
 const MODE: &str = "--permission-mode";
 const FORMAT: &str = "--output-format";
-const ONLY_WITH_PRINT: [&str; 4] = [MODEL, EFFORT, MODE, FORMAT];
+const SETTING: &str = "--setting";
+const ONLY_WITH_PRINT: [&str; 5] = [MODEL, EFFORT, MODE, FORMAT, SETTING];
 const DEFAULT_MODE: &str = "default";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -15,13 +17,14 @@ pub enum Format {
     Jsonl,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Asked {
     pub prompt: String,
     pub model: Option<String>,
     pub effort: Option<String>,
     pub mode: String,
     pub format: Format,
+    pub settings: Vec<(String, Value)>,
 }
 
 fn split(arg: &str) -> (&str, Option<&str>) {
@@ -47,12 +50,13 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         };
     }
     let mut given: Vec<(&str, String)> = Vec::new();
+    let mut settings = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let (flag, inline) = split(arg);
         if !PRINT.contains(&flag) && !ONLY_WITH_PRINT.contains(&flag) {
             return Err(tr!(
-                "unknown argument {}; with -p use --model, --effort, --permission-mode and --output-format",
+                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting",
                 arg
             ));
         }
@@ -68,6 +72,10 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         } else {
             flag
         };
+        if key == SETTING {
+            settings.push(setting(&value, &settings)?);
+            continue;
+        }
         if given.iter().any(|(known, _)| *known == key) {
             return Err(tr!("{} is given twice", flag));
         }
@@ -84,7 +92,26 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         take(MODE),
         take(FORMAT),
     )
-    .map(Some)
+    .map(|asked| Some(Asked { settings, ..asked }))
+}
+
+fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), String> {
+    let (key, value) = given.split_once('=').ok_or(tr!(
+        "--setting takes key=value, such as --setting reminders=false"
+    ))?;
+    let key = key.trim();
+    if !harness::SETTINGS.contains(&key) {
+        return Err(tr!(
+            "--setting {} is not a setting; use one of: {}",
+            key,
+            harness::SETTINGS.join(", ")
+        ));
+    }
+    if earlier.iter().any(|(known, _)| known == key) {
+        return Err(tr!("--setting {} is given twice", key));
+    }
+    let value = json::parse(value).unwrap_or_else(|_| Value::String(value.to_string()));
+    Ok((key.to_string(), value))
 }
 
 fn build(
@@ -119,6 +146,7 @@ fn build(
         effort,
         mode: mode.unwrap_or_else(|| DEFAULT_MODE.to_string()),
         format,
+        settings: Vec::new(),
     })
 }
 
@@ -150,6 +178,7 @@ mod tests {
                 effort: None,
                 mode: "default".to_string(),
                 format: Format::Text,
+                settings: Vec::new(),
             }
         );
     }
@@ -183,5 +212,45 @@ mod tests {
         assert!(error(&["-p", "x", "--output-format", "xml"]).contains("text or jsonl"));
         assert!(error(&["-p", "x", "--verbose"]).contains("unknown argument --verbose"));
         assert!(error(&["-p", "x", "--print", "y"]).contains("--print is given twice"));
+    }
+
+    #[test]
+    fn settings_repeat_read_json_or_plain_text_and_refuse_unknown_keys() {
+        let asked = parsed(&[
+            "-p",
+            "x",
+            "--setting",
+            "reminders={\"verify\":false}",
+            "--setting=advisor=true",
+            "--setting",
+            "language=Portuguese",
+        ]);
+        let settings = asked.unwrap().unwrap().settings;
+        let shown: Vec<(&str, String)> = settings
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.to_json()))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("reminders", r#"{"verify":false}"#.to_string()),
+                ("advisor", "true".to_string()),
+                ("language", r#""Portuguese""#.to_string()),
+            ]
+        );
+        let error = |args: &[&str]| parsed(args).unwrap_err();
+        let unknown = error(&["-p", "x", "--setting", "colour=red"]);
+        assert!(unknown.contains("colour is not a setting") && unknown.contains("reminders"));
+        assert!(error(&["-p", "x", "--setting", "advisor"]).contains("key=value"));
+        let twice = error(&[
+            "-p",
+            "x",
+            "--setting",
+            "advisor=true",
+            "--setting",
+            "advisor=false",
+        ]);
+        assert!(twice.contains("--setting advisor is given twice"));
+        assert!(error(&["--setting", "advisor=true"]).contains("works only with -p"));
     }
 }

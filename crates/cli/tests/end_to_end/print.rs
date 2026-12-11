@@ -16,6 +16,7 @@ fn asked(prompt: &str, mode: &str) -> Asked {
         effort: Some("high".to_string()),
         mode: mode.to_string(),
         format: Format::Jsonl,
+        settings: Vec::new(),
     }
 }
 
@@ -25,9 +26,10 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         real: &world.bench,
         pace: Duration::ZERO,
     };
-    let store = builtin::store::JsonFiles {
-        files: &world.disk,
-        home: "/home".to_string(),
+    let files = store(world);
+    let store = harness::Overlaid {
+        store: &files,
+        given: asked.settings.clone(),
     };
     let vault = builtin::store::JsonVault {
         files: &world.disk,
@@ -217,4 +219,38 @@ fn text_prints_only_the_final_answer_and_a_bad_mode_is_refused_before_any_call()
         "{refused}"
     );
     assert!(other.tape.lock().unwrap().is_empty());
+}
+
+fn reminded(world: &World, text: &str) -> bool {
+    let tape = world.tape.lock().unwrap();
+    let blocks = tape
+        .iter()
+        .flat_map(|turn| &turn.messages)
+        .flat_map(|message| &message.blocks);
+    let mut texts = blocks.filter_map(|block| match block {
+        sdk::Block::Reminder(said) => Some(said.as_str()),
+        sdk::Block::ToolResult { content, .. } => Some(content.as_str()),
+        _ => None,
+    });
+    texts.any(|said| said.contains(text))
+}
+
+#[test]
+fn a_setting_given_on_the_command_line_holds_for_the_run_and_is_never_saved() {
+    const VERIFY: &str = "You changed files and ran nothing after the last change";
+    let world = World::default();
+    events(&world, &asked("demo edit", "bypass"));
+    assert!(reminded(&world, VERIFY));
+    let quiet = World::default();
+    let mut without = asked("demo edit", "bypass");
+    let off = json::parse(r#"{"verify":false,"background":false}"#).unwrap();
+    without.settings = vec![("reminders".to_string(), off)];
+    let result = events(&quiet, &without).pop().unwrap();
+    assert_eq!(field(&result, "type"), "result");
+    assert!(!reminded(&quiet, VERIFY));
+    let saved = Files::read(&quiet.disk, "/home/config.json").unwrap();
+    assert!(
+        saved.contains("mock") && !saved.contains("reminders"),
+        "{saved}"
+    );
 }

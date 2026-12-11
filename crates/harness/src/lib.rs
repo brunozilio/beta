@@ -8,19 +8,24 @@ mod kept;
 mod log;
 mod mail;
 mod mask;
+mod overlay;
 mod prompt;
 mod relay;
 mod saved;
 mod session;
 mod spend;
+mod switches;
 mod trace;
 mod usage;
 
 pub use feed::{Fed, Feed};
 pub use log::Summary;
+pub use overlay::Overlaid;
 pub use runtime::Outcome;
+pub use saved::KEYS as SETTINGS;
 pub use session::{Glance, Host, Insight, Listed, Parts, Ran, Session};
 pub use spend::{Call, Spend, Spent};
+pub use switches::{REMINDERS, reminded, reminder_problems};
 pub use usage::Usage;
 
 #[cfg(test)]

@@ -434,6 +434,10 @@ fn nudged(ctx: &ToolCtx, event: &str) -> Option<String> {
 }
 
 impl Reminder for Nudge {
+    fn name(&self) -> &'static str {
+        "nudge"
+    }
+
     fn system(&self, ctx: &ToolCtx, _main: bool) -> Option<String> {
         ctx.files.read("/work/nudge-system").ok()
     }
@@ -1278,6 +1282,32 @@ fn reminders_speak_with_the_message_after_a_tool_and_before_the_main_agent_stops
         vec![Block::Reminder("check again after done".to_string())]
     );
     assert_eq!(world.bench.requests().len(), 3);
+}
+
+#[test]
+fn a_reminder_turned_off_in_the_configuration_is_never_asked_and_turns_back_on() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    session.set_reminder("nudge", false).unwrap();
+    assert_eq!(session.reminders(), [("nudge", false)]);
+    assert!(world.shelf.saved().contains(r#""reminders":false"#));
+    world.disk.write("/work/nudge-message", "a note").unwrap();
+    world.disk.write("/work/nudge-system", "a rule").unwrap();
+    assert!(!session.waiting());
+    world.done();
+    session.send("go", None).unwrap();
+    assert_eq!(session.messages()[0].blocks.len(), 1);
+    assert!(!world.bench.requests()[0].contains("a rule"));
+    assert!(
+        session
+            .set_reminder("nudges", true)
+            .unwrap_err()
+            .contains("use one of: nudge")
+    );
+    session.set_reminder("nudge", true).unwrap();
+    assert!(!world.shelf.saved().contains("reminders"));
+    assert!(session.waiting());
 }
 
 #[test]

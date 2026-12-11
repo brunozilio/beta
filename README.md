@@ -40,6 +40,7 @@ As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de 
 
 - `--model <provedor:id>` e `--effort <low|medium|high|xhigh|max>` trocam o modelo principal e o esforço só nesta execução, no mesmo formato do `model` do `config.json` (`claude:claude-opus-5-5`); o `config.json` não muda.
 - `--permission-mode <default|accept_edits|plan|bypass>`, `default` se omitido. Como não há ninguém para responder, a chamada que pediria aprovação volta ao modelo como erro de ferramenta, e o `ask_user` também, dizendo para ele decidir sozinho.
+- `--setting <chave>=<valor>`, quantas vezes quiser, muda uma chave do `config.json` só nesta execução, sem gravá-la, como `--model`. O valor é lido como JSON e, se não for JSON válido, como texto: `--setting reminders=false`, `--setting 'reminders={"verify":false,"background":false}'`, `--setting advisor=true`. Uma chave que o `config.json` não tem é recusada com a lista das que existem.
 - `--output-format <text|jsonl>`, `text` se omitido. `text` imprime só a resposta final. `jsonl` imprime um objeto JSON por linha conforme as coisas acontecem: `{"type":"text","text":..}` (o texto de cada resposta do modelo), `{"type":"tool_use","name":..,"input":{..}}`, `{"type":"tool_result","name":..,"ok":bool,"text":..}`, `{"type":"note","text":..}`, `{"type":"agent_start","id":..,"agent":..,"label":..}` e `{"type":"agent_done","id":..,"ok":bool,"text":..}`, e por último `{"type":"result","text":<resposta final>,"session":<id>,"duration_ms":N,"usage":{"calls":N,"input":N,"output":N,"cache_read":N,"cache_write":N,"cost":F},"models":{"<provedor:id>":chamadas},"tools":{"<ferramenta>":vezes}}`. O `usage` e o `models` somam todas as chamadas da execução, subagentes e chamadas laterais (o título) incluídos, os mesmos números de `sessions/<id>.usage`; `tools` conta as ferramentas do agente principal e dos subagentes.
 
 Os comandos que o turno deixou rodando em segundo plano são parados antes de sair, e agentes em segundo plano (`background: true`) são recusados, já que ninguém estaria lá para receber o relatório. A conversa fica salva em `~/.beta/sessions` como qualquer outra, com título, e `/resume` acha ela depois.
@@ -140,14 +141,23 @@ Uma vez por dia, a partir da quinta sessão desde a última vez, o `beta` consol
 
 ## Lembretes ao agente
 
-O `beta` manda ao modelo, junto das mensagens, estes lembretes, que ele não mostra na tela:
+O `beta` manda ao modelo, junto das mensagens, estes lembretes, que ele não mostra na tela. Cada um tem um nome:
 
-- Na primeira mensagem da conversa: a data, a pasta, o sistema e, se a pasta for um checkout git, o `git status` e os últimos cinco commits.
-- Quando um arquivo que o agente leu ou escreveu muda fora dele, o nome do arquivo, para ele ler de novo antes de editar.
-- Quando o agente já usou a lista de tarefas e passou dez chamadas de ferramenta sem atualizá-la, um pedido para atualizá-la.
-- A cada quarenta mensagens, um pedido para conferir se ainda está no rumo do que foi pedido.
-- Quando o agente alterou arquivos e não rodou nenhum comando depois da última alteração, a resposta final volta uma vez por mensagem, pedindo que rode o build ou os testes, ou diga por que não pode.
-- Quando a resposta final aponta um endereço local (`localhost:`, `127.0.0.1:`, `0.0.0.0:`) fora de um bloco de código e nenhum comando roda em segundo plano, ela volta uma vez: o agente corrige se disse que o servidor está no ar e explica como subi-lo; só o sobe com `bash_background` se a pessoa pediu que ele ficasse rodando, e nunca muda os padrões do projeto (como a porta) por causa desta máquina.
+- `context`: na primeira mensagem da conversa, a data, a pasta, o sistema e, se a pasta for um checkout git, o `git status` e os últimos cinco commits.
+- `files`: quando um arquivo que o agente leu ou escreveu muda fora dele, o nome do arquivo, para ele ler de novo antes de editar.
+- `todo`: quando o agente já usou a lista de tarefas e passou dez chamadas de ferramenta sem atualizá-la, um pedido para atualizá-la.
+- `long`: a cada quarenta mensagens, um pedido para conferir se ainda está no rumo do que foi pedido.
+- `verify`: quando o agente alterou arquivos e não rodou nenhum comando depois da última alteração, a resposta final volta uma vez por mensagem, pedindo que rode o build ou os testes, ou diga por que não pode.
+- `background`: quando a resposta final aponta um endereço local (`localhost:`, `127.0.0.1:`, `0.0.0.0:`) fora de um bloco de código e nenhum comando roda em segundo plano, ela volta uma vez: o agente corrige se disse que o servidor está no ar e explica como subi-lo; só o sobe com `bash_background` se a pessoa pediu que ele ficasse rodando, e nunca muda os padrões do projeto (como a porta) por causa desta máquina.
+- `rules`: o `AGENTS.md` da raiz no prompt, e o texto novo quando ele muda (veja Regras do repositório).
+- `memory`: como salvar memórias e o índice delas no prompt (veja Memória).
+- `untrusted`: depois de cada resultado de conector, de página lida no browser ou de `aws` e `gh` no `bash`, um aviso de que aquele texto foi escrito por outros e é dado, nunca instrução.
+- `worktree`: não diz nada ao modelo; descobre em que worktree (`.agents/worktrees/<id>`) a tarefa está, para o custo de cada chamada ir para essa tarefa no `/status` e na telemetria.
+- `monitor`: entrega ao agente o que um `Monitor` ouviu.
+- `diagnostics`: depois de cada edição, os erros que o servidor de linguagem acusa no arquivo (só com LSP).
+- `touches`: não diz nada ao modelo; marca as linguagens tocadas, para o `beta` recomendar o servidor de linguagem embutido (só com servidores embutidos).
+
+Eles vêm todos ligados. A chave `reminders` do seu `~/.beta/config.json` desliga: `"reminders": false` desliga todos, e `"reminders": {"verify": false, "background": false}` só os nomeados. Um nome que não existe vira um aviso ao abrir. É uma configuração sua: o `settings.json` de um repositório não muda. `/config` mostra o estado em Lembretes, e `enter` ali liga e desliga cada um. O `untrusted` protege você de instruções escondidas em textos de terceiros: desligá-lo é por sua conta e risco. O `worktree` não protege nada (quem impede editar o checkout principal é a proteção de worktree, `worktree_guardrail`), mas sem ele o custo deixa de ser separado por tarefa.
 
 O agente também tem limites por mensagem: para de chamar ferramentas depois de cinco falhas seguidas, de 50 chamadas, ou quando alterna duas vezes entre as mesmas duas chamadas, e a mensagem termina com um aviso depois de 100 voltas ao modelo.
 

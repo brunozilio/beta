@@ -51,6 +51,10 @@ impl Rules {
 }
 
 impl Reminder for Rules {
+    fn name(&self) -> &'static str {
+        "rules"
+    }
+
     fn begin(&self) {
         *held(&self.kept) = None;
     }

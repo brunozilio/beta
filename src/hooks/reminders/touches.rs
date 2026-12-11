@@ -11,6 +11,10 @@ pub struct Touches {
 }
 
 impl Reminder for Touches {
+    fn name(&self) -> &'static str {
+        "touches"
+    }
+
     fn after(&self, ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
         if !past.ok || !FILE_TOOLS.contains(&past.tool.as_str()) {
             return None;
