@@ -77,6 +77,23 @@ impl Engine<'_> {
         }
     }
 
+    pub(crate) fn point(&self, messages: &mut [Message]) {
+        if self.tracked.is_none() {
+            return;
+        }
+        let note = self.filled(self.parts.prompts.context_path, &[]);
+        let Some(first) = messages
+            .iter_mut()
+            .find(|message| message.role == Role::User)
+        else {
+            return;
+        };
+        let pointed = |block: &Block| matches!(block, Block::Reminder(said) if *said == note);
+        if !first.blocks.iter().any(pointed) {
+            first.blocks.push(Block::Reminder(note));
+        }
+    }
+
     pub(crate) fn mirror(&self, messages: &[Message]) {
         let Some(lock) = self.tracked else {
             return;

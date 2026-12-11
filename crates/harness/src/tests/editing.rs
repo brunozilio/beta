@@ -36,7 +36,7 @@ fn answered(input: u64) -> String {
 }
 
 #[test]
-fn the_context_file_is_written_after_each_step_and_named_in_the_prompt_only_when_on() {
+fn the_context_file_is_written_after_each_step_and_named_on_the_first_message_only_when_on() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -51,7 +51,9 @@ fn the_context_file_is_written_after_each_step_and_named_in_the_prompt_only_when
     let written = world.disk.read(&file(session.id())).unwrap();
     assert_eq!(parse(&written).unwrap(), session.messages());
     let system = field(&world.bench.requests()[1], "system");
-    assert!(system.contains(&format!("context file text {}", file(session.id()))));
+    assert!(system.contains("context file text") && !system.contains(session.id()));
+    let pointer = format!("context path text {}", file(session.id()));
+    assert!(reminded(&session.messages()[0], &pointer));
     assert_eq!(session.context_edits(), Some(0));
 }
 

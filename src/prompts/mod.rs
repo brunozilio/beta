@@ -41,6 +41,7 @@ pub fn standard() -> Prompts {
         commander: small_model::COMMANDER,
         observer: small_model::OBSERVER,
         context_file: context::CONTEXT_FILE,
+        context_path: context::CONTEXT_PATH,
         context_loaded: context::CONTEXT_LOADED,
         context_invalid: context::CONTEXT_INVALID,
         context_refused: context::CONTEXT_REFUSED,
