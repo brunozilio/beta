@@ -392,6 +392,24 @@ mod tests {
     }
 
     #[test]
+    fn a_registration_answer_that_is_not_json_is_shown_in_the_error() {
+        let page = "<html>\n<title>Blocked</title></html>";
+        let (outcome, _) = signed(&[(200, page)], &[("/signin/callback", ORGANIZATION)]);
+        let error = outcome.err().unwrap_or_default();
+        assert!(
+            error.contains("not JSON (<html> <title>Blocked</title></html>)"),
+            "{error}"
+        );
+        let (empty, _) = signed(&[(200, "")], &[("/signin/callback", ORGANIZATION)]);
+        assert!(
+            empty
+                .err()
+                .unwrap_or_default()
+                .contains("(an empty answer)")
+        );
+    }
+
+    #[test]
     fn the_code_and_later_the_refresh_token_go_to_the_regions_token_endpoint() {
         let (config, env) = organization(ORGANIZATION);
         let fresh = auth_of(config);
