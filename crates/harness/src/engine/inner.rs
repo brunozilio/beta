@@ -54,6 +54,7 @@ impl Front for Inner<'_> {
             Show::Call { name, args, .. } => self.outer.show(&Show::AgentStep {
                 id: self.id,
                 label: self.label,
+                tool: name,
                 step: format!("{name} {}", brief(args)).trim(),
                 tokens: self.tokens.swap(0, Ordering::SeqCst),
             }),
@@ -88,6 +89,10 @@ impl Front for Inner<'_> {
 
     fn cancelled(&self) -> bool {
         self.outer.cancelled() || self.outer.stopped(self.id)
+    }
+
+    fn attended(&self) -> bool {
+        self.outer.attended()
     }
 
     fn heard(&self, _id: &str) -> Vec<String> {

@@ -34,6 +34,16 @@ Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e 
 
 As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
 
+### Sem tela (`-p`)
+
+`beta -p "<prompt>"` (ou `--print`) roda um único turno com o prompt na pasta atual, sem abrir a tela, e sai: código 0 quando o turno termina, outro código e a mensagem no stderr quando falha. Serve para scripts e para comparar com `claude -p` e `opencode run`. As opções, todas opcionais e só junto com `-p` (`--opção valor` ou `--opção=valor`):
+
+- `--model <provedor:id>` e `--effort <low|medium|high|xhigh|max>` trocam o modelo principal e o esforço só nesta execução, no mesmo formato do `model` do `config.json` (`claude:claude-opus-5-5`); o `config.json` não muda.
+- `--permission-mode <default|accept_edits|plan|bypass>`, `default` se omitido. Como não há ninguém para responder, a chamada que pediria aprovação volta ao modelo como erro de ferramenta, e o `ask_user` também, dizendo para ele decidir sozinho.
+- `--output-format <text|jsonl>`, `text` se omitido. `text` imprime só a resposta final. `jsonl` imprime um objeto JSON por linha conforme as coisas acontecem: `{"type":"text","text":..}` (o texto de cada resposta do modelo), `{"type":"tool_use","name":..,"input":{..}}`, `{"type":"tool_result","name":..,"ok":bool,"text":..}`, `{"type":"note","text":..}`, `{"type":"agent_start","id":..,"agent":..,"label":..}` e `{"type":"agent_done","id":..,"ok":bool,"text":..}`, e por último `{"type":"result","text":<resposta final>,"session":<id>,"duration_ms":N,"usage":{"calls":N,"input":N,"output":N,"cache_read":N,"cache_write":N,"cost":F},"models":{"<provedor:id>":chamadas},"tools":{"<ferramenta>":vezes}}`. O `usage` e o `models` somam todas as chamadas da execução, subagentes e chamadas laterais (o título) incluídos, os mesmos números de `sessions/<id>.usage`; `tools` conta as ferramentas do agente principal e dos subagentes.
+
+Os comandos que o turno deixou rodando em segundo plano são parados antes de sair, e agentes em segundo plano (`background: true`) são recusados, já que ninguém estaria lá para receber o relatório. A conversa fica salva em `~/.beta/sessions` como qualquer outra, com título, e `/resume` acha ela depois.
+
 ### Marca
 
 O nome do programa está numa linha só, `name = "beta"` no `brand.toml` da raiz. Para outra empresa, troque essa linha e rode `make compile`: o binário passa a se chamar pelo novo nome, e com ele a pasta pessoal (`~/.<nome>`), a pasta de cada repositório (`.<nome>/`), as variáveis (`<NOME>_HOME` e as outras), o link de pareamento do celular (`<nome>://`) e os atributos da telemetria (`<nome>.task.id`). O nome precisa começar com letra minúscula e ter só letras minúsculas, dígitos ou hífens, até 32; um nome fora disso não compila. Este documento usa o nome padrão: onde se lê `beta`, `.beta` ou `BETA_HOME`, vale o nome do seu `brand.toml`.

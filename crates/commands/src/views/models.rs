@@ -6,7 +6,7 @@ use sys::tr;
 
 type Listed = (Vec<Model>, Vec<(String, String)>);
 
-const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Role {

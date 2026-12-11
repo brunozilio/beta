@@ -171,14 +171,27 @@ impl<'a> Session<'a> {
     }
 
     pub fn set_model(&mut self, model: &str) -> Result<(), String> {
+        self.check_connected(model)?;
+        self.saved.model = model.to_string();
+        self.save()
+    }
+
+    pub fn pin(&mut self, model: Option<&str>, effort: Option<&str>) -> Result<(), String> {
+        let model = model.unwrap_or(&self.saved.model).to_string();
+        let effort = effort.unwrap_or(&self.saved.effort).to_string();
+        self.check_connected(&model)?;
+        self.saved.pin(&model, &effort);
+        Ok(())
+    }
+
+    fn check_connected(&self, model: &str) -> Result<(), String> {
         let (provider, _) = split(model)
             .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
         self.parts.provider(provider)?;
-        if self.saved.config(provider).is_none() {
-            return Err(format!("{provider} is not connected yet; connect it first"));
+        match self.saved.config(provider) {
+            Some(_) => Ok(()),
+            None => Err(format!("{provider} is not connected yet; connect it first")),
         }
-        self.saved.model = model.to_string();
-        self.save()
     }
 
     pub fn connectors(&self) -> &[json::Value] {

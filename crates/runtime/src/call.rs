@@ -6,6 +6,7 @@ use sdk::{Answer, Attempt, Block, Decision, Output, Past, Show, Tool};
 const LONGEST_RESULT: usize = 60_000;
 const CANCELLED: &str = "the person cancelled before this call ran";
 const DECLINED: &str = "the person declined this call; ask what to do instead";
+const UNATTENDED: &str = "this call needs the person's approval and no one can give it in this run; do the work without it, or finish and say what it needed";
 
 pub(crate) struct Call {
     pub(crate) id: String,
@@ -145,6 +146,7 @@ impl<'j> Job<'j> {
         match control.judge(attempt) {
             Decision::Allow => Ok(()),
             Decision::Deny(reason) => Err(reason),
+            Decision::Ask if !self.ctx.front.attended() => Err(UNATTENDED.to_string()),
             Decision::Ask => {
                 let request = Request {
                     tool: attempt.tool,

@@ -19,7 +19,7 @@ use std::path::Path;
 use std::sync::Arc;
 use sys::tr;
 
-fn home() -> Result<String, String> {
+pub(crate) fn home() -> Result<String, String> {
     let variable = remote::process::home_variable();
     if let Ok(chosen) = env::var(&variable) {
         return Ok(chosen);
@@ -131,7 +131,7 @@ pub fn tracer<'a>(
     Ok(telemetry.map(|telemetry| Exporter::new(telemetry, http)))
 }
 
-fn everything(
+pub(crate) fn everything(
     providers: Providers,
     services: &connector::Shared,
     host: &Host,
@@ -150,19 +150,23 @@ fn everything(
 }
 
 pub fn run(providers: Providers) -> Result<(), String> {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(asked) = crate::print::asked(&args)? {
+        return crate::print::run(providers, &asked);
+    }
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
         started => open(providers, started),
     }
 }
 
-fn speak(store: &dyn Store) {
+pub(crate) fn speak(store: &dyn Store) {
     let user = store.config().ok().flatten();
     let language = user.as_ref().and_then(|user| user.get("language"));
     sys::words::choose(language.and_then(json::Value::as_str).unwrap_or_default());
 }
 
-fn stores(
+pub(crate) fn stores(
     home: &str,
 ) -> (
     builtin::store::JsonFiles<'static>,
@@ -179,7 +183,7 @@ fn stores(
     (store, vault)
 }
 
-fn platform() -> Platform {
+pub(crate) fn platform() -> Platform {
     Platform {
         os: env::consts::OS.to_string(),
         arch: env::consts::ARCH.to_string(),

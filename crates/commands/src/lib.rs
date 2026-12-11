@@ -15,3 +15,4 @@ pub use consolidate::consolidate;
 pub use extension::{Catch, Chromium, Extension, Overview};
 pub use remote::{Handoff, Remote, Running, Status};
 pub use slash::{CONNECTED, Command, back, failed, handle, menus, quiet};
+pub use views::models::EFFORTS;

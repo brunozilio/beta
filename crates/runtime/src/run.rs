@@ -419,6 +419,23 @@ mod tests {
     }
 
     #[test]
+    fn with_no_one_to_ask_a_call_that_needs_approval_is_refused_without_asking() {
+        let bench = Bench::default();
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[DONE]);
+        let screen = Screen::default();
+        screen.leave();
+        screen.answer(Answer::Yes);
+        let mut rules = Rules {
+            decision: Some(Decision::Ask),
+            ..Rules::default()
+        };
+        let (_, messages) = ran(&bench, &screen, &mut rules);
+        let (text, failed) = result_of(&messages, 2);
+        assert!(failed && text.contains("no one can give it"), "{text}");
+    }
+
+    #[test]
     fn unknown_tools_and_bad_arguments_come_back_as_errors_the_model_can_fix() {
         let bench = Bench::default();
         bench.answer(200, &["{\"call\":\"sing\"}\n{\"done\":true}\n"]);
