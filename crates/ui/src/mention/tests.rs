@@ -29,7 +29,7 @@ fn a_known_mention_becomes_a_chip_with_its_kind_and_name() {
     assert_eq!(plain("@explore olá"), " agent  explore  olá");
     assert_eq!(
         plain("@crates/cli/src/fleet/rows.rs e @better-layout"),
-        " file  crates/cli/src/fleet/rows.rs  e  skill  better-layout "
+        " file   crates/cli/src/fleet/rows.rs  e  skill  better-layout "
     );
 }
 
@@ -55,11 +55,11 @@ fn a_chip_keeps_together_when_the_text_wraps() {
 }
 
 #[test]
-fn the_label_takes_the_colour_of_its_kind_and_the_name_its_own_block() {
+fn the_label_sits_on_a_slate_block_and_the_name_on_a_darker_one() {
     let chip = paint(&dark(), &known().shown("@better-layout"));
     assert_eq!(
         chip,
-        "\x1b[48;2;198;120;221;30;1m skill \x1b[22;39m\x1b[48;2;40;40;40;38;2;140;140;140m better-layout \x1b[39m\x1b[49m"
+        "\x1b[48;2;154;166;188;30;1m skill \x1b[22;39m\x1b[48;2;40;40;40;38;2;140;140;140m better-layout \x1b[39m\x1b[49m"
     );
 }
 
@@ -68,4 +68,14 @@ fn text_that_only_looks_like_a_chip_is_left_alone() {
     let gap = '\u{a0}';
     let text = format!("a{gap}b{gap}{gap}c");
     assert_eq!(paint(&dark(), &text), text);
+}
+
+#[test]
+fn every_label_takes_the_width_of_the_longest() {
+    let theme = Theme::new(Level::Plain);
+    let widths: Vec<usize> = KINDS
+        .into_iter()
+        .map(|kind| crate::theme::width(&theme.chip(kind, "x")))
+        .collect();
+    assert_eq!(widths, vec![label_width() + 5; 3]);
 }

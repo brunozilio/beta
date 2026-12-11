@@ -83,8 +83,18 @@ impl Known {
     }
 }
 
+pub fn label_width() -> usize {
+    KINDS
+        .iter()
+        .map(|kind| kind.label().chars().count())
+        .max()
+        .unwrap_or(0)
+}
+
 fn raw(kind: Mention, name: &str) -> String {
-    format!("{GAP}{}{GAP}{GAP}{name}{GAP}", kind.label())
+    let label = kind.label();
+    let fill: String = std::iter::repeat_n(GAP, label_width() - label.chars().count()).collect();
+    format!("{GAP}{label}{fill}{GAP}{GAP}{name}{GAP}")
 }
 
 pub fn paint(theme: &Theme, row: &str) -> String {
@@ -111,7 +121,7 @@ fn chip_at(text: &str) -> Option<(Mention, &str, usize)> {
     let body = text.strip_prefix(GAP)?;
     let (label, after) = body.split_once(GAP)?;
     let kind = KINDS.into_iter().find(|kind| kind.label() == label)?;
-    let after = after.strip_prefix(GAP)?;
+    let after = after.strip_prefix(GAP)?.trim_start_matches(GAP);
     let (name, _) = after.split_once(GAP)?;
     if name.is_empty() || name.contains(char::is_whitespace) {
         return None;

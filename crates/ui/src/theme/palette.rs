@@ -85,13 +85,15 @@ impl Theme {
     }
 
     pub fn chip(&self, kind: Mention, name: &str) -> String {
-        let label = format!(" {} ", kind.label());
+        let label = format!(
+            " {} ",
+            super::pad(kind.label(), crate::mention::label_width())
+        );
         let name = format!(" {name} ");
-        let code = self.mention_code(kind);
-        if code.is_empty() {
+        let Some(code) = self.label_code() else {
             return format!("{label}{name}");
-        }
-        let tag = format!("\x1b[4{};30;1m{label}\x1b[22;39m", &code[1..]);
+        };
+        let tag = format!("\x1b[{code};30;1m{label}\x1b[22;39m");
         let body = match self.chip_code() {
             Some(back) => format!("\x1b[{back};{}m{name}\x1b[39m", self.dim_code()),
             None => format!("\x1b[49m{}", self.dim(&name)),
@@ -119,12 +121,13 @@ impl Theme {
         }
     }
 
-    fn mention_code(&self, kind: Mention) -> &'static str {
-        self.syntax_code(match kind {
-            Mention::File => Kind::Type,
-            Mention::Skill => Kind::Keyword,
-            Mention::Agent => Kind::Function,
-        })
+    fn label_code(&self) -> Option<&'static str> {
+        match self.level {
+            Level::TrueColor => Some("48;2;154;166;188"),
+            Level::Ansi256 => Some("48;5;146"),
+            Level::Ansi16 => Some("47"),
+            Level::Plain => None,
+        }
     }
 
     pub fn diff_codes(&self, side: Side) -> DiffCodes {
