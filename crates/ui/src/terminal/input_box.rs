@@ -117,33 +117,50 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn menu_lines(&self, entries: &[MenuEntry]) -> Vec<String> {
-        let room = self.columns().saturating_sub(30).max(10);
-        theme::window_around(entries.len(), self.menu_index, MENU_ROWS)
-            .map(|row| {
+        let window = theme::window_around(entries.len(), self.menu_index, MENU_ROWS);
+        let cells: Vec<(usize, Option<String>)> = window
+            .map(|row| (row, self.menu_chip(&entries[row].name)))
+            .collect();
+        let widest = cells
+            .iter()
+            .map(|(row, chip)| {
+                chip.as_deref()
+                    .map_or(entries[*row].name.len(), theme::width)
+            })
+            .max()
+            .unwrap_or(0);
+        let column = widest.clamp(23, (self.columns() / 2).max(23));
+        let room = self.columns().saturating_sub(column + 7).max(10);
+        cells
+            .into_iter()
+            .map(|(row, chip)| {
                 let entry = &entries[row];
                 let about = theme::clip(&entry.description, room);
-                let chip = entry.name.strip_prefix('@').and_then(|name| {
-                    let kind = self.known.kind(name)?;
-                    Some(self.theme.chip(kind, name))
-                });
                 let chosen = row == self.menu_index;
                 match chip {
                     Some(chip) if chosen => {
                         let pointer = self.theme.accent(&self.theme.bold(POINTER));
                         let about = self.theme.accent(&self.theme.bold(&about));
-                        format!("{pointer} {} {about}", theme::pad(&chip, 23))
+                        format!("{pointer} {} {about}", theme::pad(&chip, column))
                     }
                     Some(chip) => {
-                        format!("  {} {}", theme::pad(&chip, 23), self.theme.dim(&about))
+                        let about = self.theme.dim(&about);
+                        format!("  {} {about}", theme::pad(&chip, column))
                     }
                     None if chosen => {
-                        let text = format!("{POINTER} {:<23} {about}", entry.name);
+                        let text = format!("{POINTER} {:<column$} {about}", entry.name);
                         self.theme.accent(&self.theme.bold(&text))
                     }
-                    None => format!("  {:<23} {}", entry.name, self.theme.dim(&about)),
+                    None => format!("  {:<column$} {}", entry.name, self.theme.dim(&about)),
                 }
             })
             .collect()
+    }
+
+    fn menu_chip(&self, name: &str) -> Option<String> {
+        let name = name.strip_prefix('@')?;
+        let kind = self.known.kind(name)?;
+        Some(self.theme.chip(kind, name))
     }
 }
 
@@ -214,7 +231,7 @@ fn editor_rows(
 }
 
 fn idle_footer() -> &'static str {
-    tr!("/ for commands · @ for files · ! for shell · shift+tab for modes")
+    tr!("/ for commands · @ to mention · ! for shell · shift+tab for modes")
 }
 
 #[cfg(test)]
