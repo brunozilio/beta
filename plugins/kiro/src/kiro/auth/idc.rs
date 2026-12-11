@@ -7,6 +7,7 @@ use json::Value;
 use sdk::{Ctx, Form, TokenAnswer, Tokens};
 
 const LIFETIME: u64 = 3600;
+const GLIMPSE: usize = 160;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Client {
@@ -106,13 +107,31 @@ pub fn register(ctx: &Ctx, region: &str, start_url: &str, redirect: &str) -> For
     )
 }
 
+fn glimpse(body: &str) -> String {
+    let flat: String = body
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(GLIMPSE)
+        .collect();
+    match flat.trim() {
+        "" => "an empty answer".to_string(),
+        shown if body.chars().count() > GLIMPSE => format!("{shown}…"),
+        shown => shown.to_string(),
+    }
+}
+
 pub fn registered(region: &str, status: u16, body: &str) -> Result<Client, String> {
     if status != 200 {
         return Err(format!(
             "the organization's sign-in service returned HTTP {status}; try again"
         ));
     }
-    let value = parse(body).ok_or("invalid client registration; try again")?;
+    let value = parse(body).ok_or_else(|| {
+        format!(
+            "the organization's sign-in service answered with something that is not JSON ({}); check the network or a proxy in between and try again",
+            glimpse(body)
+        )
+    })?;
     match (
         text_field(&value, "clientId"),
         text_field(&value, "clientSecret"),

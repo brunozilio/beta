@@ -9,7 +9,6 @@ Kiro's portal did not say which organization to sign in to (no issuer_url); chec
 Kiro's sign-in did not say how you signed in; try again	la connexion Kiro n'a pas indiqué comment vous vous êtes connecté ; réessayez
 `{}` is not an AWS region	`{}` n'est pas une région AWS
 invalid Kiro token response; sign in again	réponse de token Kiro invalide ; reconnectez-vous
-invalid client registration; try again	enregistrement du client invalide ; réessayez
 model catalog has no model array	le catalogue de modèles n'a pas de liste de modèles
 signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	connecté, mais ce compte n'a pas de profil Kiro ; demandez à l'administrateur de votre organisation de vous en attribuer un
 signing in to Kiro with {} is not supported yet	la connexion à Kiro avec {} n'est pas encore prise en charge
@@ -20,3 +19,5 @@ the organization's sign-in service returned HTTP {}; try again	le service de con
 the organization's start URL is not https: {}	la start URL de l'organisation n'est pas en https : {}
 the sign-in returned no access token	la connexion n'a renvoyé aucun token d'accès
 the sign-in returned no refresh token; sign in again	la connexion n'a renvoyé aucun refresh token ; reconnectez-vous
+the organization's sign-in service answered with something that is not JSON ({}); check the network or a proxy in between and try again	le service de connexion de l'organisation a répondu autre chose que du JSON ({}) ; vérifiez le réseau ou un proxy intermédiaire et réessayez
+an empty answer	une réponse vide

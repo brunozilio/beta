@@ -9,7 +9,6 @@ Kiro's portal did not say which organization to sign in to (no issuer_url); chec
 Kiro's sign-in did not say how you signed in; try again	L'accesso a Kiro non ha indicato come hai effettuato l'accesso; riprova
 `{}` is not an AWS region	`{}` non è una regione AWS
 invalid Kiro token response; sign in again	risposta non valida per il token di Kiro; accedi di nuovo
-invalid client registration; try again	registrazione del client non valida; riprova
 model catalog has no model array	il catalogo dei modelli non ha un array di modelli
 signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	accesso effettuato, ma questo account non ha un profilo Kiro; chiedi all'amministratore della tua organizzazione di aggiungerti a uno
 signing in to Kiro with {} is not supported yet	l'accesso a Kiro con {} non è ancora supportato
@@ -20,3 +19,5 @@ the organization's sign-in service returned HTTP {}; try again	il servizio di ac
 the organization's start URL is not https: {}	lo start URL dell'organizzazione non è https: {}
 the sign-in returned no access token	l'accesso non ha restituito un access token
 the sign-in returned no refresh token; sign in again	l'accesso non ha restituito un refresh token; accedi di nuovo
+the organization's sign-in service answered with something that is not JSON ({}); check the network or a proxy in between and try again	il servizio di accesso dell'organizzazione ha risposto qualcosa che non è JSON ({}); controlla la rete o un proxy intermedio e riprova
+an empty answer	una risposta vuota
