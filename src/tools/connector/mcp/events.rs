@@ -3,6 +3,7 @@ use super::{Conn, EVENTS, MAX_PAGES};
 use json::Value;
 
 const HEARTBEAT_MS: f64 = 5_000.0;
+const STREAM_WINDOW_S: u64 = 30;
 const EVENT: &str = "notifications/events/event";
 const ACTIVE: &str = "notifications/events/active";
 const HEARTBEAT: &str = "notifications/events/heartbeat";
@@ -168,7 +169,9 @@ impl Conn<'_> {
             seen.push_str(&String::from_utf8_lossy(bytes));
             !ended(&seen, listening.most)
         };
-        let (head, text) = self.streamed(&body, ("events/stream", &name), &mut going)?;
+        let window = Some(STREAM_WINDOW_S);
+        let (head, text) =
+            self.streamed_within(&body, ("events/stream", &name), window, &mut going)?;
         if let Some(Err(fault)) = super::rpc::answer(&text, id) {
             return Err(fault.said());
         }

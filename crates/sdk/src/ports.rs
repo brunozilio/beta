@@ -39,6 +39,16 @@ pub trait Http: Send + Sync {
         body: &str,
         chunks: Chunks,
     ) -> Result<Head, String>;
+    fn stream_within(
+        &self,
+        url: &str,
+        headers: &Headers,
+        body: &str,
+        _seconds: u64,
+        chunks: Chunks,
+    ) -> Result<Head, String> {
+        self.stream(url, headers, body, chunks)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
