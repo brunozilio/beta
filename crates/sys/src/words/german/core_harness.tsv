@@ -1,0 +1,43 @@
+`hooks` must be a list	`hooks` muss eine Liste sein
+`{}` is not a language name; give one in up to {} letters, such as Portuguese, or {}	`{}` ist kein Sprachname; gib einen mit bis zu {} Buchstaben an, etwa Portuguese, oder {}
+`{}` is not a model id; they look like provider:model	`{}` ist keine Modell-ID; sie sehen aus wie provider:model
+`{}` is not a session id; pick one from the list	`{}` ist keine Session-ID; wähle eine aus der Liste
+a hook has `on` set to `{}`; use prompt, before_tool, after_tool or stop	ein Hook hat `on` auf `{}` gesetzt; nutze prompt, before_tool, after_tool oder stop
+a hook names the agent `{}`, which does not exist; fix the hooks in the configuration	ein Hook nennt den Agenten `{}`, den es nicht gibt; korrigiere die Hooks in der Konfiguration
+a hook needs either `command` or `agent`, not both	ein Hook braucht entweder `command` oder `agent`, nicht beides
+A message arrived from session {}	Eine Nachricht von Session {} ist angekommen
+Compaction skipped: {}	Kompaktierung übersprungen: {}
+Heads up	Achtung
+no model is chosen yet; connect a provider and pick a model	noch kein Modell gewählt; verbinde einen Anbieter und wähle ein Modell
+The answer hit the output limit and was cut.	Die Antwort hat das Ausgabelimit erreicht und wurde abgeschnitten.
+the answer stopped before it finished; send the message again	die Antwort brach vor dem Ende ab; sende die Nachricht erneut
+The background agent {} ({}) asks:	Der Hintergrund-Agent {} ({}) fragt:
+the compaction was cancelled and the conversation is unchanged; run /compact to try again	die Kompaktierung wurde abgebrochen, die Unterhaltung ist unverändert; führe /compact aus, um es erneut zu versuchen
+the conversation could not be compacted: {}; try /compact again	die Unterhaltung konnte nicht kompaktiert werden: {}; versuch /compact erneut
+The hook agent {} failed: {}	Der Hook-Agent {} ist fehlgeschlagen: {}
+the hooks in the configuration: {}	die Hooks in der Konfiguration: {}
+the hooks of the workspace: {}	die Hooks des Workspace: {}
+the model declares no output limit; set {} under settings for {} in the settings file /status names	das Modell nennt kein Ausgabelimit; setze {} unter settings für {} in der Einstellungsdatei, die /status nennt
+the model gave no recap; try /recap again	das Modell lieferte keine Zusammenfassung; versuch /recap erneut
+the model gave no title; try /rename again	das Modell lieferte keinen Titel; versuch /rename erneut
+the model returned an empty summary	das Modell lieferte eine leere Zusammenfassung
+the response stream is not a valid event stream; send the message again	der Antwortstream ist kein gültiger Event-Stream; sende die Nachricht erneut
+the response stream was cut short; send the message again	der Antwortstream brach vorzeitig ab; sende die Nachricht erneut
+the sign-in expired and could not be renewed ({}); sign in again	die Anmeldung ist abgelaufen und konnte nicht erneuert werden ({}); melde dich erneut an
+the summary was cut off before its closing tag	die Zusammenfassung brach vor ihrem schließenden Tag ab
+there is no provider named {}; use one of: {}	es gibt keinen Anbieter namens {}; nutze einen von: {}
+there is no style named {}; use one of: {}	es gibt keinen Stil namens {}; nutze einen von: {}
+there is nothing to name yet; send a message first	es gibt noch nichts zu benennen; sende zuerst eine Nachricht
+there is nothing to recap yet	es gibt noch nichts zusammenzufassen
+this sign-in cannot be renewed; sign in again	diese Anmeldung kann nicht erneuert werden; melde dich erneut an
+type a command after !, for example !git status	gib nach ! einen Befehl ein, zum Beispiel !git status
+You should know	Gut zu wissen
+{} answered the model list with something that is not JSON	{} hat auf die Modellliste mit etwas geantwortet, das kein JSON ist
+{} answered the plan limits with something that is not JSON	{} hat auf die Plan-Limits mit etwas geantwortet, das kein JSON ist
+{} does not report plan limits	{} meldet keine Plan-Limits
+{} is kept by its own setting in config.json; change it with its command	{} hat eine eigene Einstellung in config.json; ändere sie mit ihrem Befehl
+{} is not connected yet; connect it first	{} ist noch nicht verbunden; verbinde es zuerst
+{} is not connected; connect it first	{} ist nicht verbunden; verbinde es zuerst
+{} refused the plan limits (HTTP {}); try again, or sign in again with /connect {}	{} hat die Plan-Limits verweigert (HTTP {}); versuch es erneut oder melde dich mit /connect {} neu an
+{} reports plan limits only for a subscription sign-in	{} meldet Plan-Limits nur bei einer Anmeldung mit Abo
+{}. Trying again in {}s ({} of {}).	{}. Neuer Versuch in {}s ({} von {}).
