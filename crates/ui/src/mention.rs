@@ -1,10 +1,11 @@
 use crate::editor::MenuEntry;
 use crate::theme::Theme;
-use crate::theme::width;
 use std::ops::Range;
 use sys::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
+const GAP: char = '\u{a0}';
+const KINDS: [Mention; 3] = [Mention::File, Mention::Skill, Mention::Agent];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mention {
@@ -44,15 +45,16 @@ impl Known {
         }
     }
 
-    pub fn found(&self, text: &str) -> Vec<(Mention, String)> {
-        let mut found: Vec<(Mention, String)> = Vec::new();
+    pub fn shown(&self, text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut at = 0;
         for (range, kind) in self.spans(text) {
-            let name = text[range.start + 1..range.end].to_string();
-            if !found.iter().any(|(_, seen)| *seen == name) {
-                found.push((kind, name));
-            }
+            out.push_str(&text[at..range.start]);
+            out.push_str(&raw(kind, &text[range.start + 1..range.end]));
+            at = range.end;
         }
-        found
+        out.push_str(&text[at..]);
+        out
     }
 
     fn spans(&self, text: &str) -> Vec<(Range<usize>, Mention)> {
@@ -72,9 +74,8 @@ impl Known {
 
     fn span(&self, text: &str, begin: usize, end: usize) -> Option<(Range<usize>, Mention)> {
         let word = text[begin..end].strip_prefix('@')?;
-        let kind = self.kind(word);
         let trimmed = word.trim_end_matches(TRAILING);
-        let (kind, length) = match kind {
+        let (kind, length) = match self.kind(word) {
             Some(kind) => (kind, word.len()),
             None => (self.kind(trimmed)?, trimmed.len()),
         };
@@ -82,37 +83,41 @@ impl Known {
     }
 }
 
-pub fn paint(theme: &Theme, text: &str, known: &Known) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut at = 0;
-    for (range, kind) in known.spans(text) {
-        out.push_str(&text[at..range.start]);
-        out.push_str(&theme.mention(kind, &text[range.clone()]));
-        at = range.end;
-    }
-    out.push_str(&text[at..]);
-    out
+fn raw(kind: Mention, name: &str) -> String {
+    format!("{GAP}{}{GAP}{GAP}{name}{GAP}", kind.label())
 }
 
-pub fn chips(theme: &Theme, found: &[(Mention, String)], columns: usize) -> Vec<String> {
-    let mut rows: Vec<String> = Vec::new();
-    let mut used = 0;
-    for (kind, name) in found {
-        let chip = theme.chip(*kind, name);
-        let size = width(&chip);
-        match rows.last_mut() {
-            Some(row) if used + 2 + size <= columns => {
-                row.push_str("  ");
-                row.push_str(&chip);
-                used += 2 + size;
+pub fn paint(theme: &Theme, row: &str) -> String {
+    let mut out = String::with_capacity(row.len());
+    let mut rest = row;
+    while let Some(at) = rest.find(GAP) {
+        out.push_str(&rest[..at]);
+        match chip_at(&rest[at..]) {
+            Some((kind, name, used)) => {
+                out.push_str(&theme.chip(kind, name));
+                rest = &rest[at + used..];
             }
-            _ => {
-                rows.push(chip);
-                used = size;
+            None => {
+                out.push(GAP);
+                rest = &rest[at + GAP.len_utf8()..];
             }
         }
     }
-    rows
+    out.push_str(rest);
+    out
+}
+
+fn chip_at(text: &str) -> Option<(Mention, &str, usize)> {
+    let body = text.strip_prefix(GAP)?;
+    let (label, after) = body.split_once(GAP)?;
+    let kind = KINDS.into_iter().find(|kind| kind.label() == label)?;
+    let after = after.strip_prefix(GAP)?;
+    let (name, _) = after.split_once(GAP)?;
+    if name.is_empty() || name.contains(char::is_whitespace) {
+        return None;
+    }
+    let used = text.len() - after.len() + name.len() + GAP.len_utf8();
+    Some((kind, name, used))
 }
 
 #[cfg(test)]

@@ -84,24 +84,29 @@ impl Theme {
         }
     }
 
-    pub fn mention(&self, kind: Mention, text: &str) -> String {
-        self.sgr(self.mention_code(kind), "39", text)
-    }
-
     pub fn chip(&self, kind: Mention, name: &str) -> String {
         let label = format!(" {} ", kind.label());
+        let name = format!(" {name} ");
         let code = self.mention_code(kind);
         if code.is_empty() {
-            return format!("{label} {name}");
+            return format!("{label}{name}");
         }
-        let background = format!("4{}", &code[1..]);
-        let restore = self.band_code().unwrap_or("49");
-        let tag = self.sgr(
-            &format!("{background};30;1"),
-            &format!("22;39;{restore}"),
-            &label,
-        );
-        format!("{tag} {}", self.dim(name))
+        let tag = format!("\x1b[4{};30;1m{label}\x1b[22;39m", &code[1..]);
+        let body = match self.chip_code() {
+            Some(back) => format!("\x1b[{back};{}m{name}\x1b[39m", self.dim_code()),
+            None => format!("\x1b[49m{}", self.dim(&name)),
+        };
+        format!("{tag}{body}\x1b[49m")
+    }
+
+    fn chip_code(&self) -> Option<&'static str> {
+        match (self.level, self.shade) {
+            (Level::TrueColor, Shade::Light) => Some("48;2;222;222;222"),
+            (Level::TrueColor, _) => Some("48;2;40;40;40"),
+            (Level::Ansi256, Shade::Light) => Some("48;5;253"),
+            (Level::Ansi256, _) => Some("48;5;235"),
+            _ => None,
+        }
     }
 
     pub(super) fn band_code(&self) -> Option<&'static str> {
