@@ -142,10 +142,4 @@ API key, kept hidden	Clé d'API, masquée
 Address of the API; type it or pick one below	Adresse de l'API ; tapez-la ou choisissez-en une ci-dessous
 Key	Clé
 use /connect {} <address> with the key in {}	utilisez /connect {} <adresse> avec la clé dans {}
-Worktree exceptions	Exceptions de worktree
-none	aucune
-Add paths	Ajouter des chemins
-Paths the agent may edit in a main checkout; enter removes one	Chemins que l'agent peut modifier dans un checkout principal ; entrée en retire un
-Paths or globs relative to each repository, separated by spaces, such as notes.md or docs/**	Chemins ou globs relatifs à chaque dépôt, séparés par des espaces, comme notes.md ou docs/**
-{} removed from the worktree exceptions	{} retiré des exceptions de worktree
-{} added to the worktree exceptions	{} ajouté aux exceptions de worktree
+Worktree guardrail	Protection de worktree

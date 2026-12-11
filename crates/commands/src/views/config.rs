@@ -1,6 +1,8 @@
 use crate::app::App;
 use crate::slash::back;
-use crate::views::{exceptions, styles};
+use crate::views::styles;
+use builtin::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail};
+use json::Value;
 use sys::tr;
 
 const DEFAULT: &str = "default";
@@ -20,7 +22,7 @@ enum Setting {
     Advisor,
     Suggestions,
     Insights,
-    Exceptions,
+    Worktree,
 }
 
 const SETTINGS: [Setting; 6] = [
@@ -29,7 +31,7 @@ const SETTINGS: [Setting; 6] = [
     Setting::Advisor,
     Setting::Suggestions,
     Setting::Insights,
-    Setting::Exceptions,
+    Setting::Worktree,
 ];
 
 impl Setting {
@@ -40,7 +42,7 @@ impl Setting {
             Setting::Advisor => tr!("Advisor"),
             Setting::Suggestions => tr!("Suggestions"),
             Setting::Insights => tr!("Insights"),
-            Setting::Exceptions => tr!("Worktree exceptions"),
+            Setting::Worktree => tr!("Worktree guardrail"),
         }
     }
 
@@ -51,9 +53,13 @@ impl Setting {
             Setting::Advisor => switch(app.session.advisor()).to_string(),
             Setting::Suggestions => switch(app.session.suggesting()).to_string(),
             Setting::Insights => switch(app.session.insightful()).to_string(),
-            Setting::Exceptions => exceptions::shown(app),
+            Setting::Worktree => switch(guarded(app)).to_string(),
         }
     }
+}
+
+fn guarded(app: &App) -> bool {
+    worktree_guardrail(app.session.section(WORKTREE_GUARDRAIL))
 }
 
 fn switch(on: bool) -> &'static str {
@@ -100,7 +106,6 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
     let on = match setting {
         Setting::Language => return pick_language(app),
         Setting::Style => return styles::open(app, ""),
-        Setting::Exceptions => return exceptions::open(app),
         Setting::Advisor => {
             let on = !app.session.advisor();
             app.session.set_advisor(on).map(|()| on)?
@@ -112,6 +117,13 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Insights => {
             let on = !app.session.insightful();
             app.session.set_insightful(on).map(|()| on)?
+        }
+        Setting::Worktree => {
+            let on = !guarded(app);
+            let kept = (!on).then_some(Value::Bool(false));
+            app.session
+                .set_section(WORKTREE_GUARDRAIL, kept)
+                .map(|()| on)?
         }
     };
     app.console

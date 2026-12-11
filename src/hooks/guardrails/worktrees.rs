@@ -3,8 +3,9 @@ use super::workspace::resolve;
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Attempt, Guardrail, Past};
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, Ordering};
 
+pub const SWITCH: &str = "worktree_guardrail";
 pub const IGNORED: &str = "/*\n!/settings.json\n!/hooks\n!/skills\n!/agents\n";
 const CONFIG: [&str; 5] = [
     "settings.json",
@@ -29,7 +30,15 @@ const SHELL: [char; 9] = [';', '&', '|', '<', '>', '$', '`', '\n', '\\'];
 pub struct Worktrees {
     checkouts: Vec<String>,
     team: Vec<Exception>,
-    own: Mutex<Vec<Exception>>,
+    on: AtomicBool,
+}
+
+pub fn switched_on(kept: Option<&Value>) -> bool {
+    !matches!(kept, Some(Value::Bool(false)))
+}
+
+fn enabled(config: &Value) -> bool {
+    switched_on(config.get(SWITCH))
 }
 
 fn plain_git(command: &str) -> bool {
@@ -69,15 +78,12 @@ impl Worktrees {
         Worktrees {
             checkouts,
             team: exceptions::team(config),
-            own: Mutex::new(exceptions::personal(config)),
+            on: AtomicBool::new(enabled(config)),
         }
     }
 
     fn excepted(&self, path: &str) -> bool {
-        let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
-        let all = self.team.iter().chain(own.iter());
-        all.into_iter()
-            .any(|each| each.covers(&self.checkouts, path))
+        self.team.iter().any(|each| each.covers(path))
     }
 
     fn held(&self, path: &str) -> bool {
@@ -89,11 +95,15 @@ impl Worktrees {
     }
 
     fn configures(&self, path: &str) -> bool {
+        self.config(path, true)
+    }
+
+    fn config(&self, path: &str, around: bool) -> bool {
         let home = sys::brand::folder();
         self.checkouts.iter().any(|checkout| {
             CONFIG.iter().any(|name| {
                 let kept = format!("{checkout}/{home}/{name}");
-                path == kept || under(&kept, path) || under(path, &kept)
+                path == kept || under(&kept, path) || (around && under(path, &kept))
             })
         })
     }
@@ -105,8 +115,7 @@ impl Guardrail for Worktrees {
     }
 
     fn configure(&self, config: &Value) {
-        let mut own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
-        *own = exceptions::personal(config);
+        self.on.store(enabled(config), Ordering::Relaxed);
     }
 
     fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
@@ -122,7 +131,8 @@ impl Guardrail for Worktrees {
         if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
             let root = resolve(attempt.root, "");
             let place = paths.first().unwrap_or(&root);
-            let held = self.held(place) || self.configures(place);
+            let on = self.on.load(Ordering::Relaxed);
+            let held = (on && self.held(place)) || self.config(place, on);
             if !held || plain_git(command) {
                 return Ok(());
             }
@@ -135,13 +145,16 @@ impl Guardrail for Worktrees {
                 "{path} is the configuration of the harness in a main checkout (settings, hooks, skills, agents), which the agent never changes there; change it in a worktree ({folder}/<task id>) and through a pull request, or ask the person"
             ));
         }
+        if !self.on.load(Ordering::Relaxed) {
+            return Ok(());
+        }
         match paths
             .iter()
             .find(|path| self.held(path) && !self.excepted(path))
         {
             None => Ok(()),
             Some(path) => Err(format!(
-                "{path} is in a main checkout, which is never edited; run `git worktree add {folder}/<task id> -b <task id>` in the repository and edit the copy inside {folder}/<task id>, or ask the person to add it to the worktree exceptions in /config"
+                "{path} is in a main checkout, which is never edited; run `git worktree add {folder}/<task id> -b <task id>` in the repository and edit the copy inside {folder}/<task id>, or ask the person to turn the worktree guardrail off in /config"
             )),
         }
     }
@@ -234,38 +247,51 @@ mod tests {
     }
 
     #[test]
-    fn an_exception_lets_its_paths_be_edited_and_nothing_else() {
+    fn a_repository_exception_lets_its_paths_be_edited_and_nothing_else() {
         let config = json::parse(
             r#"{"worktree_exceptions":["test.txt",{"folder":"/work/app/services/pay","pattern":"docs/**"}]}"#,
         )
         .unwrap();
-        let rail = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &config);
+        let rail = Worktrees::new(vec!["/work/app/services/pay".to_string()], &config);
         let edited = |path: &str| rail.check(&edit(&[path]).get(), &[]);
-        assert!(edited("test.txt").is_ok());
         assert!(edited("services/pay/docs/api.md").is_ok());
-        assert!(edited("docs/api.md").is_err());
-        assert!(edited("src/main.rs").is_err());
-        let settings = sys::brand::fill("{folder}/settings.json");
-        let all = json::parse(r#"{"worktree_exceptions":["**"]}"#).unwrap();
+        assert!(edited("services/pay/test.txt").is_err());
+        assert!(edited("services/pay/src/main.rs").is_err());
+        let all = json::parse(r#"{"worktree_exceptions":[{"folder":"/work/app","pattern":"**"}]}"#)
+            .unwrap();
         let open = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &all);
+        assert!(open.check(&edit(&["src/main.rs"]).get(), &[]).is_ok());
+        let settings = sys::brand::fill("{folder}/settings.json");
         assert!(open.check(&edit(&[&settings]).get(), &[]).is_err());
         let args = r#"{"command":"rm test.txt"}"#;
         assert!(open.check(&attempt("bash", args, &[]).get(), &[]).is_err());
     }
 
     #[test]
-    fn the_personal_exceptions_change_at_once_and_the_team_ones_stay() {
-        let config = json::parse(
-            r#"{"worktree_exceptions":["test.txt",{"folder":"/work/app","pattern":"notes.md"}]}"#,
-        )
-        .unwrap();
-        let rail = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &config);
+    fn turned_off_the_checkout_is_free_at_once_but_its_configuration_is_not() {
+        let rail = rail();
         let edited = |path: &str| rail.check(&edit(&[path]).get(), &[]);
-        assert!(edited("test.txt").is_ok());
-        rail.configure(&json::parse(r#"{"worktree_exceptions":["todo.md"]}"#).unwrap());
+        let ran = |command: &str| {
+            let args = format!(r#"{{"command":"{command}"}}"#);
+            rail.check(&attempt("bash", &args, &[]).get(), &[])
+        };
         assert!(edited("test.txt").is_err());
-        assert!(edited("todo.md").is_ok());
-        assert!(edited("notes.md").is_ok());
+        rail.configure(&json::parse(r#"{"worktree_guardrail":false}"#).unwrap());
+        assert!(edited("test.txt").is_ok());
+        assert!(edited("services/pay/src/lib.rs").is_ok());
+        assert!(ran("make test").is_ok());
+        let inside = sys::brand::fill("{folder}/hooks");
+        let args = r#"{"command":"rm -rf check.sh"}"#;
+        assert!(
+            rail.check(&attempt("bash", args, &[&inside]).get(), &[])
+                .is_err()
+        );
+        assert!(edited(&sys::brand::fill("{folder}/settings.json")).is_err());
+        rail.configure(&json::Value::Null);
+        assert!(edited("test.txt").is_err());
+        let off = json::parse(r#"{"worktree_guardrail":false}"#).unwrap();
+        let started_off = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &off);
+        assert!(started_off.check(&edit(&["test.txt"]).get(), &[]).is_ok());
     }
 
     #[test]
