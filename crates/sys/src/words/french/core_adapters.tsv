@@ -83,3 +83,4 @@ wrong remote key	clé distante incorrecte
 {} is not a folder on this computer; give its full path.	{} n'est pas un dossier sur cet ordinateur ; indiquez son chemin complet.
 {} is not a folder; run the command in an existing folder	{} n'est pas un dossier ; lancez la commande dans un dossier existant
 {} is not a session id.	{} n'est pas un id de session.
+{} cannot be {}; set it to off, error, info or debug	{} ne peut pas valoir {} ; utilisez off, error, info ou debug

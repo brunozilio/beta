@@ -83,3 +83,4 @@ wrong remote key	clave remota incorrecta
 {} is not a folder on this computer; give its full path.	{} no es una carpeta de este equipo; indica su ruta completa.
 {} is not a folder; run the command in an existing folder	{} no es una carpeta; ejecuta el comando en una carpeta existente
 {} is not a session id.	{} no es un id de sesión.
+{} cannot be {}; set it to off, error, info or debug	{} no puede ser {}; usa off, error, info o debug

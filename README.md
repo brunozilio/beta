@@ -128,6 +128,9 @@ Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 ## Custo sob controle
 `/status` mostra quanto cada conversa, agente e tarefa custou.
 
+## Log
+Para investigar uma conexão que falhou, inicie com `BETA_LOG_LEVEL=debug beta` e veja `~/.beta/logs/beta.log`. Os níveis são `error` (só as chamadas recusadas ou com falha), `info` (uma linha por chamada) e `debug` (também os headers e o começo de cada resposta). Tokens, cookies e senhas aparecem como `[hidden]`. Apague o arquivo quando terminar.
+
 ---
 
 # Fluxo do prompt
