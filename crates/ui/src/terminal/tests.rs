@@ -1425,6 +1425,10 @@ fn a_running_shell_command_shows_its_last_lines_until_the_turn_ends() {
     assert!(frame.iter().any(|row| row == "  reply 4"));
     assert!(frame.iter().any(|row| row == "  reply 8"));
     assert!(!frame.iter().any(|row| row.contains("reply 3")));
+    assert!(
+        frame.iter().any(|row| row.contains("Running…")),
+        "{frame:?}"
+    );
     term.end_turn().expect("end");
     assert!(!term.frame().iter().any(|row| row.contains("reply")));
 }

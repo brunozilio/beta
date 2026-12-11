@@ -39,8 +39,24 @@ fn on_the_screen_a_bang_shows_only_the_output_since_the_line_is_already_echoed()
     });
     assert_eq!(result, Ok(()));
     let shown = world.sink.text();
-    assert!(shown.contains("README.md"), "{shown}");
+    assert!(shown.contains("⎿  README.md"), "{shown}");
     assert!(!shown.contains("! ls"), "{shown}");
+}
+
+#[test]
+fn a_long_bang_output_shows_its_first_lines_and_folds_the_rest() {
+    let world = World::default();
+    let lines: String = (1..=40).map(|n| format!("line {n}\n")).collect();
+    world.disk.output(0, &lines);
+    let result = with_app(&world, 0, true, |app| {
+        app.interactive = true;
+        handle(app, "!seq 40")
+    });
+    assert_eq!(result, Ok(()));
+    let shown = world.sink.text();
+    assert!(shown.contains("line 3"), "{shown}");
+    assert!(!shown.contains("line 4\n"), "{shown}");
+    assert!(shown.contains("+37 lines"), "{shown}");
 }
 
 #[test]

@@ -1,6 +1,7 @@
 use super::Terminal;
 use crate::theme::{self, line_count};
 use std::io::Write;
+use sys::tr;
 
 const RUNNING_ROWS: usize = 5;
 const INDENT: &str = "  ";
@@ -13,9 +14,9 @@ pub(super) struct Running {
 
 impl Running {
     fn of(text: &str) -> Running {
-        let lines: Vec<String> = text
+        let lines: Vec<String> = sys::ansi::as_shown(text)
             .lines()
-            .map(|line| sys::ansi::strip(line).replace(['\t', '\r'], " "))
+            .map(|line| line.replace('\t', " "))
             .collect();
         let hidden = lines.len().saturating_sub(RUNNING_ROWS);
         Running {
@@ -28,6 +29,9 @@ impl Running {
 impl<W: Write> Terminal<W> {
     pub fn running(&mut self, text: &str) -> Result<(), String> {
         self.running = Running::of(text);
+        if let Some(turn) = self.turn.as_mut() {
+            turn.label = tr!("Running").to_string();
+        }
         self.refresh()
     }
 

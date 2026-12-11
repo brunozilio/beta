@@ -16,6 +16,17 @@ pub fn strip(text: &str) -> String {
     out
 }
 
+pub fn as_shown(text: &str) -> String {
+    strip(text)
+        .split('\n')
+        .map(|line| {
+            let line = line.strip_suffix('\r').unwrap_or(line);
+            line.rsplit('\r').next().unwrap_or(line)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 pub(crate) fn skip_sequence(chars: &mut Chars) {
     match chars.next() {
         Some('[') => skip_through(chars, |c| ('\u{40}'..='\u{7e}').contains(&c)),
@@ -64,5 +75,13 @@ mod tests {
     fn keeps_plain_and_unicode_text() {
         assert_eq!(strip("héllo → ok\n"), "héllo → ok\n");
         assert_eq!(strip("a\u{1b}"), "a");
+    }
+
+    #[test]
+    fn a_line_shows_what_its_last_carriage_return_left_and_loses_its_colours() {
+        assert_eq!(
+            super::as_shown("  0 %\r 50 %\r100 %\n\u{1b}[31mdone\u{1b}[0m\r\n"),
+            "100 %\ndone\n"
+        );
     }
 }
