@@ -68,7 +68,7 @@ impl<'a> App<'a> {
                 text: shown,
                 preview: None,
             });
-            return Ok(());
+            return self.next_command();
         }
         let output = self.console.tone(Tone::Dim, shown);
         self.console.print(&format!(
@@ -76,6 +76,19 @@ impl<'a> App<'a> {
             self.console.tone(Tone::Bold, "!"),
             command.trim(),
         ))
+    }
+
+    fn next_command(&mut self) -> Result<(), String> {
+        if !self.session.suggesting() {
+            return Ok(());
+        }
+        let (console, session) = (self.console, &mut self.session);
+        let mut next = None;
+        console.working(&mut || next = session.suggest().ok().flatten())?;
+        match next {
+            Some(next) => self.console.suggest(&next),
+            None => Ok(()),
+        }
     }
 
     pub fn context_percent(&self) -> u64 {
