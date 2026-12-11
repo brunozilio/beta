@@ -11,6 +11,7 @@ fn entry(name: &str) -> MenuEntry {
 fn known() -> Known {
     let mut known = Known {
         agents: vec![entry("explore")],
+        skills: vec![entry("review")],
         ..Known::default()
     };
     known.set_files(vec!["crates/cli/src/fleet/rows.rs".to_string()]);
@@ -37,10 +38,30 @@ fn a_known_mention_becomes_a_chip_with_its_kind_and_name() {
     );
     assert_eq!(
         plain("#crates/cli/src/fleet/rows.rs e #explore"),
-        format!(
-            "{} e #explore",
-            chip("file", "crates/cli/src/fleet/rows.rs")
-        )
+        format!("{} e #explore", chip("file", "rows.rs"))
+    );
+}
+
+#[test]
+fn a_chip_shows_only_the_last_part_of_a_path_so_it_fits_on_the_line() {
+    let known = known();
+    let shown = known.shown("#crates/cli/src/fleet/rows.rs:draw_row");
+    assert_eq!(
+        strip(&paint(&dark(), &shown)),
+        chip("function", "rows.rs:draw_row")
+    );
+    let sent = "see #crates/cli/src/fleet/ now";
+    assert_eq!(
+        strip(&paint(&dark(), &known.shown(sent))),
+        format!("see {} now", chip("dir", "fleet/"))
+    );
+}
+
+#[test]
+fn a_skill_named_after_a_slash_becomes_a_skill_chip() {
+    assert_eq!(
+        plain("then /review it and /nothing"),
+        format!("then {} it and /nothing", chip("skill", "review"))
     );
 }
 
@@ -112,7 +133,7 @@ fn every_folder_above_a_file_can_be_mentioned() {
     );
     assert_eq!(
         plain("look in #crates/cli/"),
-        format!("look in {}", chip("dir", "crates/cli/"))
+        format!("look in {}", chip("dir", "cli/"))
     );
 }
 
@@ -120,14 +141,11 @@ fn every_folder_above_a_file_can_be_mentioned() {
 fn a_function_of_a_known_file_becomes_a_function_chip() {
     assert_eq!(
         plain("fix #crates/cli/src/fleet/rows.rs:draw_row now"),
-        format!(
-            "fix {} now",
-            chip("function", "crates/cli/src/fleet/rows.rs:draw_row")
-        )
+        format!("fix {} now", chip("function", "rows.rs:draw_row"))
     );
     assert_eq!(plain("#nowhere.rs:main"), "#nowhere.rs:main");
     assert_eq!(
         plain("#crates/cli/src/fleet/rows.rs:"),
-        format!("{}:", chip("file", "crates/cli/src/fleet/rows.rs"))
+        format!("{}:", chip("file", "rows.rs"))
     );
 }

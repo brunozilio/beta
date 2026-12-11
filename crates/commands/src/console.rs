@@ -131,7 +131,7 @@ pub trait Console {
 
     fn menu(&self, entries: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>);
 
-    fn mentions(&self, agents: Vec<Entry>);
+    fn mentions(&self, agents: Vec<Entry>, skills: Vec<Entry>);
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String>;
 
