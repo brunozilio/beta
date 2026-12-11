@@ -1,0 +1,4 @@
+name = "kiro"
+version = "1.0.0"
+description = "Kiro: the AI provider, signed in with Google, GitHub or your organization"
+command = "kiro"

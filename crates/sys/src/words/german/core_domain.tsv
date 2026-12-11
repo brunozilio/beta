@@ -5,7 +5,6 @@
 `{}` is not a path on {}; start it with / and leave the address of the service out	`{}` ist kein Pfad auf {}; beginne ihn mit / und lass die Adresse des Dienstes weg
 `{}` is not a run of the watch {}	`{}` ist kein Lauf des Watch {}
 `{}` is not a session id; pick one from the list	`{}` ist keine Session-ID; wähle eine aus der Liste
-`{}` is not an AWS region	`{}` ist keine AWS-Region
 a connector is named `{}`; use lower-case letters, digits and _	ein Konnektor heißt `{}`; nutze Kleinbuchstaben, Ziffern und _
 A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Eine Nebenfrage kann keine Tools nutzen; frag in der Hauptunterhaltung nach allem, was Dateien, Befehle oder Suchen braucht.
 Acts at once, keeps interruptions to a minimum and prefers doing to planning	Handelt sofort, unterbricht so wenig wie möglich und macht lieber, als zu planen
@@ -26,8 +25,6 @@ ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp a
 ignored {}: it is not valid JSON ({})	{} ignoriert: kein gültiges JSON ({})
 ignored {}: it must be a JSON object	{} ignoriert: es muss ein JSON-Objekt sein
 Implement an approved change spec on the task branch, with tests and evidence.	Setze eine genehmigte Change-Spec auf dem Aufgabenbranch um, mit Tests und Nachweisen.
-invalid client registration; try again	ungültige Client-Registrierung; versuch es erneut
-invalid Kiro token response; sign in again	ungültige Kiro-Token-Antwort; melde dich erneut an
 invalid token response; sign in again	ungültige Token-Antwort; melde dich erneut an
 Investigate a production incident read-only with the sre agent and turn it into a bug in the tracker.	Untersuche einen Produktionsvorfall nur lesend mit dem sre-Agenten und mach daraus einen Bug im Tracker.
 it has no instructions after the closing `---` line	es hat keine Anweisungen nach der schließenden `---`-Zeile
@@ -36,16 +33,6 @@ it must start with a `---` line, then `name:` and `description:` lines, a closin
 it needs a `description:` of 1 to {} characters saying when to use it	es braucht eine `description:` mit 1 bis {} Zeichen, die sagt, wann es zu nutzen ist
 its name `{}` differs from its folder `{}`; rename one so they match	sein Name `{}` weicht von seinem Ordner `{}` ab; benenne eins um, damit sie passen
 its name `{}` must be 1 to {} lowercase letters, digits, `-` or `_`	sein Name `{}` muss aus 1 bis {} Kleinbuchstaben, Ziffern, `-` oder `_` bestehen
-Kiro profile ARN is missing; sign in again	die Kiro-Profil-ARN fehlt; melde dich erneut an
-Kiro returned no access token	Kiro lieferte kein Access-Token
-Kiro returned no profile ARN; sign in again	Kiro lieferte keine Profil-ARN; melde dich erneut an
-Kiro returned no refresh token; sign in again	Kiro lieferte kein Refresh-Token; melde dich erneut an
-Kiro usage has no usageBreakdownList; check the provider's answer	die Kiro-Nutzung hat keine usageBreakdownList; prüfe die Antwort des Anbieters
-Kiro's auth service returned HTTP {}; sign in again	Kiros Auth-Dienst lieferte HTTP {}; melde dich erneut an
-Kiro's portal did not say the organization's AWS region (no idc_region); try again	Kiros Portal nannte die AWS-Region der Organisation nicht (kein idc_region); versuch es erneut
-Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	Kiros Portal nannte nicht, bei welcher Organisation du dich anmelden sollst (kein issuer_url); prüfe die Start-URL bei der Option "Your organization" und versuch es erneut
-Kiro's sign-in did not say how you signed in; try again	Kiros Anmeldung nannte nicht, wie du dich angemeldet hast; versuch es erneut
-model catalog has no model array	der Modellkatalog hat kein Modell-Array
 monitor {} ({}): {}	Monitor {} ({}): {}
 needs Java {}+, found none	braucht Java {}+, keins gefunden
 needs Java {}+, found {}	braucht Java {}+, gefunden {}
@@ -59,9 +46,6 @@ Read before the first step that uses the browser tools (tabs_context_mcp, naviga
 Run mutation testing on the changed lines and kill or explain every surviving mutant.	Führe Mutationstests auf den geänderten Zeilen aus und töte oder erkläre jeden überlebenden Mutanten.
 Run the automated scenarios of a release in the homologation environment and hand the evidence to the QA.	Führe die automatisierten Szenarien eines Releases in der Abnahmeumgebung aus und übergib die Nachweise an die QA.
 runs {}	läuft {}
-signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	angemeldet, aber dieses Konto hat kein Kiro-Profil; bitte den Administrator deiner Organisation, dich einem hinzuzufügen
-signing in to Kiro with {} is not supported yet	die Anmeldung bei Kiro mit {} wird noch nicht unterstützt
-signing in to Kiro with {} is not supported yet; sign in with Google or GitHub	die Anmeldung bei Kiro mit {} wird noch nicht unterstützt; melde dich mit Google oder GitHub an
 skipped {}: {}	{} übersprungen: {}
 Take one task from the tracker to an open pull request, stopping at each human gate.	Bring eine Aufgabe aus dem Tracker bis zu einem offenen Pull Request und halte an jedem menschlichen Prüfpunkt an.
 Telemetry was not sent: {}	Telemetrie wurde nicht gesendet: {}
@@ -83,18 +67,12 @@ the jdtls archive holds no plugins/{}*.jar; replace vendor/lsp/jdtls/any.tar.gz 
 the line `{}` is not `key: value`	die Zeile `{}` ist nicht `key: value`
 the model ended with {}	das Modell endete mit {}
 the model failed without saying why	das Modell schlug fehl, ohne zu sagen warum
-the organization's sign-in service registered no client; try again	der Anmeldedienst der Organisation hat keinen Client registriert; versuch es erneut
-the organization's sign-in service returned HTTP {}; sign in again	der Anmeldedienst der Organisation lieferte HTTP {}; melde dich erneut an
-the organization's sign-in service returned HTTP {}; try again	der Anmeldedienst der Organisation lieferte HTTP {}; versuch es erneut
-the organization's start URL is not https: {}	die Start-URL der Organisation ist nicht https: {}
 the poll of the watch {} needs `service`, a connector, and `path`, starting with /	die Abfrage des Watch {} braucht `service`, einen Konnektor, und `path`, beginnend mit /
 the provider refused the turn	der Anbieter hat den Zug abgelehnt
 the response did not complete	die Antwort wurde nicht abgeschlossen
 the response failed	die Antwort ist fehlgeschlagen
 the service answered {}:\n{}	der Dienst antwortete {}:\n{}
-the sign-in returned no access token	die Anmeldung lieferte kein Access-Token
 the sign-in returned no code	die Anmeldung lieferte keinen Code
-the sign-in returned no refresh token; sign in again	die Anmeldung lieferte kein Refresh-Token; melde dich erneut an
 the sign-in timed out	die Anmeldung hat das Zeitlimit überschritten
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	der Watch {} braucht `every`, eine ganze Zahl von Minuten von 1 bis 10080
 the watch {} needs a prompt that says what each run does	der Watch {} braucht einen Prompt, der sagt, was jeder Lauf tut

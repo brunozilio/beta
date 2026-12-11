@@ -1,9 +1,9 @@
 use super::catalog::pick_effort;
 use super::{ID, Kiro};
-use crate::ai_providers::jv::Jv;
-use crate::ai_providers::support::{bearer, pair, regional};
-use crate::ai_providers::wires::{Hooks, Wire};
-use crate::obj;
+use builtin::ai_providers::jv::Jv;
+use builtin::ai_providers::support::{bearer, pair, regional};
+use builtin::ai_providers::wires::{Hooks, Wire};
+use builtin::obj;
 use json::Value;
 use sdk::{Cache, Config, Ctx, Model, Provider, Turn};
 
@@ -127,11 +127,11 @@ impl Hooks for KiroHooks<'_, '_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::ai_providers::jv::Jv;
-    use crate::ai_providers::kiro::Kiro;
-    use crate::ai_providers::kiro::testing::{ARN, env, signed_in};
-    use crate::ai_providers::support::host::{encode, header, turn_of};
-    use crate::ai_providers::wires::testing::{assistant, read_tool, text, user};
+    use crate::kiro::Kiro;
+    use crate::kiro::testing::{ARN, env, signed_in};
+    use builtin::ai_providers::jv::Jv;
+    use builtin::ai_providers::support::host::{encode, header, turn_of};
+    use builtin::ai_providers::wires::testing::{assistant, read_tool, text, user};
     use sdk::{Cache, Intent, Provider, Turn};
 
     const CHAT: &str = "AmazonCodeWhispererStreamingService.GenerateAssistantResponse";

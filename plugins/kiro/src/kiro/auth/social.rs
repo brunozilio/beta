@@ -1,7 +1,7 @@
-use crate::ai_providers::jv::parse;
-use crate::ai_providers::support::oauth::{form, json_request, later, query_value};
-use crate::ai_providers::support::{integer, text_field};
-use crate::obj;
+use builtin::ai_providers::jv::parse;
+use builtin::ai_providers::support::oauth::{form, json_request, later, query_value};
+use builtin::ai_providers::support::{integer, text_field};
+use builtin::obj;
 use sdk::{Ctx, Form, TokenAnswer, Tokens};
 
 const LIFETIME: u64 = 3600;

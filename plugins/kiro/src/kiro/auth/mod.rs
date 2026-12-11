@@ -2,9 +2,9 @@ mod idc;
 mod social;
 
 use super::Kiro;
-use crate::ai_providers::support::flow::post;
-use crate::ai_providers::support::oauth::challenge;
-use crate::ai_providers::support::regional;
+use builtin::ai_providers::support::flow::post;
+use builtin::ai_providers::support::oauth::challenge;
+use builtin::ai_providers::support::regional;
 use idc::{Client, Portal};
 use sdk::ports::Listening;
 use sdk::{Ctx, Form, Session, TokenAnswer, Tokens};
@@ -15,11 +15,11 @@ fn profile(ctx: &Ctx, access: &str) -> Result<String, String> {
     let agent = ctx.settings.get("user_agent_runtime");
     for region in ctx.settings.words("profile_regions") {
         let headers = vec![
-            crate::ai_providers::support::bearer(access),
-            crate::ai_providers::support::pair("content-type", "application/x-amz-json-1.0"),
-            crate::ai_providers::support::pair("x-amz-target", crate::ai_providers::kiro::PROFILES),
-            crate::ai_providers::support::pair("user-agent", agent),
-            crate::ai_providers::support::pair("x-amz-user-agent", agent),
+            builtin::ai_providers::support::bearer(access),
+            builtin::ai_providers::support::pair("content-type", "application/x-amz-json-1.0"),
+            builtin::ai_providers::support::pair("x-amz-target", crate::kiro::PROFILES),
+            builtin::ai_providers::support::pair("user-agent", agent),
+            builtin::ai_providers::support::pair("x-amz-user-agent", agent),
         ];
         let url = regional(ctx.settings.get("q_url"), &region);
         let Ok(reached) = ctx.http.post(&url, &headers, r#"{"maxResults":10}"#) else {
@@ -121,7 +121,7 @@ fn organization_sign_in(
 }
 
 pub fn sign_in(ctx: &Ctx) -> Result<Tokens, String> {
-    let port = crate::ai_providers::support::flow::callback_port(ctx)?;
+    let port = builtin::ai_providers::support::flow::callback_port(ctx)?;
     let listened = ctx
         .callback
         .listen(port, ctx.settings.get("callback_path"))?;
@@ -167,14 +167,14 @@ impl Session for Kiro {
 
 #[cfg(test)]
 mod tests {
-    use crate::ai_providers::jv::Jv;
-    use crate::ai_providers::kiro::Kiro;
-    use crate::ai_providers::kiro::testing::{
+    use crate::kiro::Kiro;
+    use crate::kiro::testing::{
         ARN, EAST, ORGANIZATION, REGISTERED, SIGNED_ARN, answer, auth_of, env, json_of,
         organization, signed, signed_in,
     };
-    use crate::ai_providers::support::host::{Env, encode, header, turn_of};
-    use crate::ai_providers::support::oauth::challenge;
+    use builtin::ai_providers::jv::Jv;
+    use builtin::ai_providers::support::host::{Env, encode, header, turn_of};
+    use builtin::ai_providers::support::oauth::challenge;
     use json::Value;
     use sdk::{Config, Provider, Session, Tokens};
 
@@ -441,10 +441,7 @@ mod tests {
             ]
         );
         let asked = env.host.sent.borrow()[3].headers.clone();
-        assert_eq!(
-            header(&asked, "x-amz-target"),
-            Some(crate::ai_providers::kiro::PROFILES)
-        );
+        assert_eq!(header(&asked, "x-amz-target"), Some(crate::kiro::PROFILES));
         assert_eq!(header(&asked, "authorization"), Some("Bearer a"));
         let (empty, _) = signed(
             &[

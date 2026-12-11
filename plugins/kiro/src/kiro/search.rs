@@ -1,7 +1,7 @@
 use super::Kiro;
 use super::encode::{runtime, signed};
-use crate::ai_providers::jv::{Jv, parse};
-use crate::obj;
+use builtin::ai_providers::jv::{Jv, parse};
+use builtin::obj;
 use json::Value;
 use sdk::{Call, Config, Ctx, Hit, WebSearch};
 
@@ -64,10 +64,10 @@ impl WebSearch for Kiro {
 
 #[cfg(test)]
 mod tests {
-    use crate::ai_providers::jv::Jv;
-    use crate::ai_providers::kiro::Kiro;
-    use crate::ai_providers::kiro::testing::{ARN, env, json_of};
-    use crate::ai_providers::support::host::header;
+    use crate::kiro::Kiro;
+    use crate::kiro::testing::{ARN, env, json_of};
+    use builtin::ai_providers::jv::Jv;
+    use builtin::ai_providers::support::host::header;
     use json::Value;
     use sdk::{Config, Tokens, WebSearch};
 

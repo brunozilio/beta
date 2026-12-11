@@ -93,24 +93,28 @@ fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connec
     let starts = |name: &str| {
         shown
             .lines()
-            .any(|line| line.trim_start().starts_with(name))
+            .any(|line| line.trim_start_matches([' ', '⎿']).starts_with(name))
     };
     assert!(shown.contains("Connect one with /connect <provider>."));
     assert!(starts("compatible "), "{shown}");
-    assert!(!shown.contains("Kiro ✓"), "{shown}");
+    let compatible = shown.lines().find(|line| line.contains("compatible "));
+    assert!(
+        compatible.is_some_and(|line| !line.contains('✓')),
+        "{shown}"
+    );
 }
 
 #[test]
 fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
     let world = World::default();
     let inputs = [
-        "/connect kiro sk-typed",
-        "/connect kiro key",
+        "/connect mock sk-typed",
+        "/connect mock key",
         "/connect compatible sk-typed",
     ];
     let results = played(&world, 0, &inputs);
     let refused = results[0].as_ref().unwrap_err();
-    assert!(refused.contains("/connect kiro key") && refused.contains("KIRO_API_KEY"));
+    assert!(refused.contains("/connect mock key") && refused.contains("MOCK_API_KEY"));
     assert!(
         results[1]
             .as_ref()
@@ -171,7 +175,7 @@ fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
 fn commands_stay_out_of_the_conversation_and_messages_and_skills_are_shown() {
     for input in [
         "/connect",
-        "/connect kiro off",
+        "/connect compatible off",
         "/model x",
         "/context",
         "/status",
@@ -221,13 +225,13 @@ fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_d
 #[test]
 fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
     let world = World::default();
-    let results = played(&world, 0, &["/connect mock off", "/connect kiro off"]);
+    let results = played(&world, 0, &["/connect mock off", "/connect compatible off"]);
     assert_eq!(results[0], Ok(()));
     assert!(
         results[1]
             .as_ref()
             .unwrap_err()
-            .contains("kiro is not connected")
+            .contains("compatible is not connected")
     );
     assert!(world.sink.text().contains("Disconnected mock."));
     let saved = world.disk.read("/home/config.json").unwrap();

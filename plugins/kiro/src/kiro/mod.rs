@@ -4,13 +4,13 @@ mod catalog;
 mod encode;
 mod search;
 
-use crate::ai_providers::prices::bedrock::bedrock;
-use crate::ai_providers::prices::openai::openai;
-use crate::ai_providers::prices::{PRICE_DATE, merge};
-use crate::ai_providers::support::defaults;
-use crate::ai_providers::support::refreshable;
-use crate::ai_providers::wires::event_stream;
-use crate::ai_providers::wires::{classify_with, encode_with, frame_with};
+use crate::defaults;
+use builtin::ai_providers::prices::bedrock::bedrock;
+use builtin::ai_providers::prices::openai::openai;
+use builtin::ai_providers::prices::{PRICE_DATE, merge};
+use builtin::ai_providers::support::refreshable;
+use builtin::ai_providers::wires::event_stream;
+use builtin::ai_providers::wires::{classify_with, encode_with, frame_with};
 use json::Value;
 use sdk::{
     Access, Account, Call, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Page, PlanLimits,

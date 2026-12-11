@@ -78,6 +78,7 @@ const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflo
 const PROVIDERS: &str = "src/ai_providers";
 const CRATES: &str = "crates";
 const PLUGINS: &str = "plugins";
+const DOMAIN: &str = "builtin";
 const PLUGIN_MANIFEST: &str = "plugin.toml";
 const PROVIDER_DEFAULTS: &str = "config.toml";
 
@@ -269,7 +270,8 @@ fn every_crate_has_a_layer_and_depends_only_on_what_the_layer_allows() {
 #[test]
 fn a_plugin_uses_only_the_crates_and_nothing_else_uses_a_plugin() {
     let plugins = names_in(PLUGINS);
-    let crates = crate_names();
+    let mut crates = crate_names();
+    crates.push(DOMAIN.to_string());
     let mut broken = Vec::new();
     for name in &plugins {
         let described = read(&root().join(PLUGINS).join(name).join(PLUGIN_MANIFEST));
@@ -287,7 +289,7 @@ fn a_plugin_uses_only_the_crates_and_nothing_else_uses_a_plugin() {
         let used = dependency_lines(&manifest).into_iter().map(dependency_name);
         for dependency in used.filter(|each| !crates.iter().any(|known| known == each)) {
             broken.push(format!(
-                "the plugin {name} depends on {dependency}, not a crate of crates/"
+                "the plugin {name} depends on {dependency}, not a crate of crates/ or {DOMAIN}"
             ));
         }
     }
