@@ -1108,6 +1108,35 @@ fn a_background_agent_shows_in_the_list_and_the_dialog_and_opens_as_its_chat() {
 }
 
 #[test]
+fn many_agents_keep_the_conversation_on_screen_and_the_list_scrolls() {
+    let (mut term, _) = with_tasks();
+    for n in 2..=9 {
+        let id = format!("explore-{n}");
+        term.live
+            .start(&id, "explore", &format!("Task {n}"), "look");
+        term.live.step(&id, "grep x");
+    }
+    let frame = term.frame();
+    let below = frame
+        .iter()
+        .rposition(|line| line.contains("↓ to manage"))
+        .expect("footer");
+    assert_eq!(frame.len() - below - 1, 9, "{frame:?}");
+    assert!(
+        frame[22].contains("… +4 more · ↑/↓ to see them"),
+        "{frame:?}"
+    );
+    assert!(!frame.iter().any(|line| line.contains("⎿  grep x")));
+    term.on_key(Key::Down);
+    for _ in 0..10 {
+        term.on_key(Key::Down);
+    }
+    let text = text_of(&term);
+    assert!(text.contains("❯ ● explore  Task 9"), "{text}");
+    assert!(!text.contains("○ explore  Look around"), "{text}");
+}
+
+#[test]
 fn a_finished_agent_takes_no_message() {
     let (mut term, said) = with_tasks();
     term.view_agent(Some(1));
