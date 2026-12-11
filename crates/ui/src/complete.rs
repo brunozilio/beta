@@ -110,6 +110,7 @@ fn mentions(line: &Line, known: &Known) -> Option<Completion> {
     };
     let mut entries = named(&known.agents);
     entries.extend(named(&known.skills));
+    entries.extend(files(&known.dirs, &query));
     entries.extend(files(&known.files, &query));
     Some(Completion {
         start,
@@ -137,6 +138,7 @@ fn files(files: &[String], query: &str) -> Vec<MenuEntry> {
 }
 
 fn base_name(path: &str) -> &str {
+    let path = path.trim_end_matches('/');
     path.rsplit('/').next().unwrap_or(path)
 }
 
@@ -225,14 +227,24 @@ mod tests {
     }
 
     #[test]
-    fn at_sign_offers_agents_then_skills_then_files() {
-        let known = Known {
-            files: vec!["src/plan.rs".to_string()],
+    fn at_sign_offers_agents_then_skills_then_folders_then_files() {
+        let mut known = Known {
             skills: vec![entry("planning")],
             agents: vec![entry("plan"), entry("explore")],
+            ..Known::default()
         };
+        known.set_files(vec!["src/plan.rs".to_string(), "plans/q1.md".to_string()]);
         let found = complete(&Line::of("ask @pla"), &sources(&[], &[], &known)).unwrap();
-        assert_eq!(names(&found), vec!["@plan", "@planning", "@src/plan.rs"]);
+        assert_eq!(
+            names(&found),
+            vec![
+                "@plan",
+                "@planning",
+                "@plans/",
+                "@src/plan.rs",
+                "@plans/q1.md"
+            ]
+        );
         assert_eq!(found.kind, Kind::Mention);
         let line = apply(&Line::of("ask @pla"), &found, &found.entries[0]);
         assert_eq!(line.text, "ask @plan ");

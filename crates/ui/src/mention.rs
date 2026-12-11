@@ -5,10 +5,11 @@ use sys::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
 const GAP: char = '\u{a0}';
-const KINDS: [Mention; 3] = [Mention::File, Mention::Skill, Mention::Agent];
+const KINDS: [Mention; 4] = [Mention::Dir, Mention::File, Mention::Skill, Mention::Agent];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mention {
+    Dir,
     File,
     Skill,
     Agent,
@@ -17,6 +18,7 @@ pub enum Mention {
 impl Mention {
     pub fn label(self) -> &'static str {
         match self {
+            Mention::Dir => tr!("dir"),
             Mention::File => tr!("file"),
             Mention::Skill => tr!("skill"),
             Mention::Agent => tr!("agent"),
@@ -26,6 +28,7 @@ impl Mention {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Known {
+    pub dirs: Vec<String>,
     pub files: Vec<String>,
     pub skills: Vec<MenuEntry>,
     pub agents: Vec<MenuEntry>,
@@ -38,11 +41,26 @@ impl Known {
             Some(Mention::Agent)
         } else if named(&self.skills) {
             Some(Mention::Skill)
+        } else if self.dirs.iter().any(|path| path == name) {
+            Some(Mention::Dir)
         } else if self.files.iter().any(|path| path == name) {
             Some(Mention::File)
         } else {
             None
         }
+    }
+
+    pub fn set_files(&mut self, files: Vec<String>) {
+        let mut dirs = std::collections::BTreeSet::new();
+        for path in &files {
+            let mut at = 0;
+            while let Some(slash) = path[at..].find('/') {
+                at += slash + 1;
+                dirs.insert(path[..at].to_string());
+            }
+        }
+        self.dirs = dirs.into_iter().collect();
+        self.files = files;
     }
 
     pub fn shown(&self, text: &str) -> String {
