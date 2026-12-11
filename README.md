@@ -55,6 +55,17 @@ beta
 
 Escreva o que você precisa em linguagem natural. Digite `/` a qualquer momento para ver todos os comandos.
 
+## Clonar repositórios
+
+Sem abrir uma sessão, o Beta clona do GitHub para a pasta atual. Com `*` no nome, ele clona todos os repositórios do dono que casam com o padrão:
+
+```sh
+beta git clone brunozilio/big-*
+beta git clone brunozilio/beta
+```
+
+Ele usa o `gh` (faça `gh auth login` uma vez) e pula as pastas que já existem.
+
 ## Conectar um provedor
 
 Na primeira vez, escolha qual IA o Beta vai usar:

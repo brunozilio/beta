@@ -157,6 +157,9 @@ pub(crate) fn everything(
 
 pub fn run(providers: Providers) -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(wanted) = crate::git::asked(&args)? {
+        return crate::git::run(&wanted);
+    }
     if let Some(asked) = crate::print::asked(&args)? {
         return crate::print::run(super::plugins::added(providers, &home()?), &asked);
     }

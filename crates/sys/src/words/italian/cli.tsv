@@ -85,3 +85,11 @@ The plugin {} opens the {} gateway, which another plugin already opens; it was l
 the daemon is starting	il daemon si sta avviando
 the webhooks plugin gave no https address	il plugin dei webhook non ha dato un indirizzo https
 webhooks come in a plugin: install one that opens the webhooks gateway with /plugins install <folder>	i webhook arrivano in un plugin: installane uno che apra il gateway webhooks con /plugins install <cartella>
+{} is not a GitHub name; use letters, digits, '.', '-' and '_'	{} non è un nome GitHub; usa lettere, cifre, '.', '-' e '_'
+use {} git clone <owner>/<repository>, where * in the repository matches any text	usa {} git clone <proprietario>/<repository>, dove * nel repository corrisponde a qualsiasi testo
+{} of {} repositories failed to clone	{} di {} repository non sono stati clonati
+no repository of {} matches {}	nessun repository di {} corrisponde a {}
+gh could not list the repositories of {}: {}; install gh and sign in with gh auth login	gh non è riuscito a elencare i repository di {}: {}; installa gh e accedi con gh auth login
+{} already exists, skipped	{} esiste già, saltato
+cloning {}/{}	clonazione di {}/{}
+could not clone {}: {}	impossibile clonare {}: {}
