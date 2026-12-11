@@ -131,8 +131,8 @@ fn step(header: &str, title: &str, choices: &[&str], needs: Option<(usize, Strin
         header: header.to_string(),
         title: title.to_string(),
         choices: choices.iter().map(|choice| choice.to_string()).collect(),
-        secret: false,
         needs,
+        ..Step::default()
     }
 }
 

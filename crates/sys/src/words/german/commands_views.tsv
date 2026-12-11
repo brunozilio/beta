@@ -138,3 +138,7 @@ watch services and clocks from the daemon and open each run	Dienste und Zeitplä
 {}% used	{}% verbraucht
 {}, from {}	{}, von {}
 {} cached	{} aus dem Cache
+API key, kept hidden	API-Schlüssel, verborgen
+Address of the API; type it or pick one below	Adresse der API; eingeben oder unten eine wählen
+Key	Schlüssel
+use /connect {} <address> with the key in {}	verwende /connect {} <Adresse> mit dem Schlüssel in {}

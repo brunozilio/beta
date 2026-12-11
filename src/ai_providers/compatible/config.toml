@@ -1,3 +1,4 @@
 [compatible]
 max_output_tokens = "32000"
 api = "https://api.openai.com/v1"
+addresses = "OpenRouter https://openrouter.ai/api/v1, Ollama http://localhost:11434/v1, LM Studio http://localhost:1234/v1, OpenAI https://api.openai.com/v1"

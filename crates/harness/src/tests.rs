@@ -551,6 +551,41 @@ fn sending_needs_a_model_and_a_connected_provider_and_says_so() {
 }
 
 #[test]
+fn a_key_given_with_an_address_is_kept_only_once_the_address_lists_its_models() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    let fields = |address: &str| {
+        [
+            ("key".to_string(), "sk-1".to_string()),
+            ("address".to_string(), address.to_string()),
+        ]
+    };
+    world.bench.reply(404, "no such route");
+    let refused = session
+        .connect("listed", &fields("http://wrong.test"))
+        .unwrap_err();
+    assert!(
+        refused.contains("http://wrong.test did not list its models"),
+        "{refused}"
+    );
+    assert!(!session.providers()[1].connected);
+    world.bench.reply(200, "{}");
+    session
+        .connect("listed", &fields("http://gateway.test/v1/"))
+        .unwrap();
+    assert!(
+        world
+            .shelf
+            .saved()
+            .contains("\"base_url\":\"http://gateway.test/v1\"")
+    );
+    let (models, problems) = session.models();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(models.len(), 2);
+}
+
+#[test]
 fn a_conversation_is_answered_saved_and_can_be_resumed() {
     let world = World::default();
     let host = world.host();

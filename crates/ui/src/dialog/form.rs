@@ -36,7 +36,9 @@ impl Step {
         let hints: Vec<&str> = self.choices.iter().map(|(_, hint)| hint.as_str()).collect();
         match self.field {
             Field::Secret => Dialog::secret(&self.title),
-            Field::Text => Dialog::new(&self.title, &[], &[]).open_ended(&[], false),
+            Field::Text => Dialog::new(&self.title, &[], &[])
+                .open_ended(&[], false)
+                .with_fills(&self.choices),
             Field::Open { multi } => {
                 Dialog::new(&self.title, &[], &labels).open_ended(&hints, multi)
             }
@@ -126,10 +128,10 @@ impl Form {
 
     pub(super) fn typing(&self) -> Option<(usize, usize)> {
         let hidden = self.steps.get(self.at).map(|step| step.field) == Some(Field::Secret);
-        if hidden {
+        let dialog = self.current();
+        if hidden || dialog.filling.is_some() {
             return None;
         }
-        let dialog = self.current();
         let length = dialog.length();
         dialog
             .on_other()

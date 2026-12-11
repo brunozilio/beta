@@ -9,7 +9,7 @@ impl Dialog {
             let line = line.checked_sub(form.heading_rows())?;
             return form.current().choice_at(line, columns);
         }
-        if self.panel || self.slider.is_some() || self.field() {
+        if self.panel || self.slider.is_some() || (self.field() && self.fills.is_empty()) {
             return None;
         }
         let room = columns.saturating_sub(5).max(1);
@@ -17,6 +17,10 @@ impl Dialog {
         let search = usize::from(self.search.is_some());
         let body: usize = self.body.iter().map(|row| body_rows(row, room).len()).sum();
         let mut at = 1 + title + body + search + 1;
+        if self.field() {
+            let below = line.checked_sub(at + 1)?;
+            return (below < self.fills.len()).then_some(below + 1);
+        }
         let visible = self.visible();
         for row in theme::window_around(visible.len(), self.selected, DIALOG_ROWS) {
             let hint = self
@@ -35,6 +39,10 @@ impl Dialog {
     pub fn tap(&mut self, row: usize) -> Answer {
         if let Some(form) = self.form.as_mut() {
             return form.tap(row);
+        }
+        if self.field() && row > 0 {
+            self.fill(row - 1);
+            return None;
         }
         self.selected = row;
         if self.on_other() {

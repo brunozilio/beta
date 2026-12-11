@@ -53,6 +53,10 @@ impl Form {
             return current.footer();
         }
         match current.typing() {
+            Typing::Fill => tr!("enter to fill · ↑↓ · tab to switch · esc to cancel"),
+            Typing::Suggested => tr!(
+                "type your answer · ↓ for suggestions · enter to continue · tab to switch · esc to cancel"
+            ),
             Typing::Field | Typing::Type => {
                 tr!("type your answer · enter to continue · tab to switch · esc to cancel")
             }

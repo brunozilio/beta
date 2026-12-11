@@ -51,7 +51,7 @@ fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> 
     }
 }
 
-fn connecting(
+pub(crate) fn connecting(
     app: &mut App,
     label: &str,
     work: impl FnOnce(&mut App) -> Result<(), String>,

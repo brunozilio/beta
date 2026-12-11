@@ -1,4 +1,5 @@
 mod draw;
+mod fills;
 mod form;
 mod input;
 mod loading;
@@ -40,6 +41,8 @@ pub struct Dialog {
     tab: usize,
     slider: Option<Slider>,
     form: Option<Box<Form>>,
+    fills: Vec<(String, String)>,
+    filling: Option<usize>,
     since: Option<Instant>,
     caret: usize,
     view: Cell<usize>,
@@ -65,6 +68,8 @@ impl Dialog {
             tab: 0,
             slider: None,
             form: None,
+            fills: Vec::new(),
+            filling: None,
             since: None,
             caret: 0,
             view: Cell::new(0),
@@ -173,6 +178,9 @@ impl Dialog {
         }
         if self.panel {
             return self.scroll_panel(key);
+        }
+        if let Some(answer) = self.fill_key(key) {
+            return answer;
         }
         if self.typed.is_some()
             && let Some(answer) = self.open_key(key)
