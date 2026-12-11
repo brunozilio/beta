@@ -97,7 +97,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                     Some(phone) => self.remote.back(phone),
                     None => self.move_away()?,
                 },
-                Event::Eof | Event::Rewind | Event::Tick => {}
+                Event::Eof | Event::Rewind | Event::Ask(_) | Event::Tick => {}
             }
         }
         Ok(())

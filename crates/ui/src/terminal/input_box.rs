@@ -110,7 +110,11 @@ impl<W: Write> Terminal<W> {
         }
         let pill = self.pill_shown();
         let mode = match self.modes.get(self.mode) {
-            _ if self.shell().is_some() => Some(self.theme.shell(tr!("Shell"))),
+            _ if self.shell().is_some() => Some(format!(
+                "{} {}",
+                self.theme.shell(tr!("Shell")),
+                self.theme.dim(tr!("(tab turns words into a command)"))
+            )),
             Some((name, footer)) if self.mode > 0 => Some(format!(
                 "{} {}",
                 self.theme.mode(name, sys::words::tr(footer)),

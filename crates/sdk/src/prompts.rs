@@ -30,5 +30,6 @@ pub struct Prompts {
     pub namer: &'static str,
     pub recap: &'static str,
     pub suggester: &'static str,
+    pub commander: &'static str,
     pub observer: &'static str,
 }

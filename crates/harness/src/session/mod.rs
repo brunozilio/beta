@@ -1,4 +1,5 @@
 mod catalog;
+mod command;
 mod compaction;
 mod detached;
 mod exchange;
@@ -76,6 +77,7 @@ pub struct Session<'a> {
     id: String,
     used: u64,
     ran: Vec<String>,
+    commanded: Option<String>,
     threads: Mutex<Threads>,
     spend: Mutex<Spend>,
     insights: insights::Insights,
@@ -119,6 +121,7 @@ impl<'a> Session<'a> {
             id: String::new(),
             used: 0,
             ran: Vec::new(),
+            commanded: None,
             threads: Mutex::new(Threads::default()),
             spend: Mutex::new(Spend::default()),
             insights: insights::Insights::default(),
@@ -190,6 +193,7 @@ impl<'a> Session<'a> {
         self.messages.clear();
         self.used = 0;
         self.ran.clear();
+        self.commanded = None;
         self.told = told::Told::fresh();
         self.parts.begin();
     }

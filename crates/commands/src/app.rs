@@ -78,6 +78,13 @@ impl<'a> App<'a> {
         ))
     }
 
+    pub fn command_for(&mut self, request: &str) -> Result<Option<String>, String> {
+        let (console, session) = (self.console, &mut self.session);
+        let mut command = None;
+        console.working(&mut || command = Some(session.command_for(request)))?;
+        command.transpose().map(Option::flatten)
+    }
+
     fn next_command(&mut self) -> Result<(), String> {
         if !self.session.suggesting() {
             return Ok(());
