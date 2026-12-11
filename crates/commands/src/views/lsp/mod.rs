@@ -19,7 +19,7 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
             app,
             tr!("Language servers"),
             &[tr!(
-                "This build of beta carries no language server; build it with make compile to bundle them."
+                "This build carries no language server; build it with make compile to bundle them."
             )],
         );
     }

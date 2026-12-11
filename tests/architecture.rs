@@ -10,15 +10,15 @@ const LAYERS: [(&str, &[&str]); 17] = [
     ("sdk", &["json"]),
     ("testkit", &["json", "sdk"]),
     ("runtime", &["json", "sdk", "testkit"]),
-    ("harness", &["json", "runtime", "sdk", "testkit"]),
-    ("local", &["sdk"]),
+    ("harness", &["json", "runtime", "sdk", "sys", "testkit"]),
+    ("local", &["sdk", "sys"]),
     ("ws", &["encoding"]),
     ("httpd", &[]),
     (
         "browser",
         &["encoding", "httpd", "json", "sdk", "sys", "ws"],
     ),
-    ("remote", &["httpd", "json", "sdk", "ws"]),
+    ("remote", &["httpd", "json", "sdk", "sys", "ws"]),
     ("ui", &["encoding", "json", "sdk", "sys"]),
     (
         "commands",

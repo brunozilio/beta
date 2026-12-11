@@ -89,7 +89,7 @@ choose the main, small, execute and review models and how hard they think: /mode
 connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects	einen Anbieter verbinden oder trennen: /connect <provider> meldet an, /connect <provider> key fragt nach einem API key, /connect <provider> off trennt
 context	Kontext
 continue an earlier conversation	eine frühere Unterhaltung fortsetzen
-copied {} into .beta; commit them through a pull request, and they take effect the next time the program starts	{} nach .beta kopiert; committe sie über einen Pull Request, sie wirken beim nächsten Programmstart
+copied {} into {}; commit them through a pull request, and they take effect the next time the program starts	{} nach {} kopiert; committe sie über einen Pull Request, sie wirken beim nächsten Programmstart
 disconnect this session from the phone	diese Session vom Handy trennen
 effort	Aufwand
 end the session and quit	die Session beenden und schließen
@@ -99,7 +99,7 @@ install or remove the bundled language servers: /lsp <language>, /lsp remove <la
 install the Chrome extension and show the connected browsers	die Chrome-Erweiterung installieren und die verbundenen Browser zeigen
 let the agent consult a stronger model that reviews the whole conversation: /advisor on or off	den Agenten ein stärkeres Modell fragen lassen, das die ganze Unterhaltung prüft: /advisor on oder off
 list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]	die verbundenen Dienste auflisten und einen bekannten Dienst oder MCP-Server verbinden: /tools add <name> [url] [TOKEN_VARIABLE]
-list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them	die Skills auflisten; copy [Namen] schreibt den Ablauf oder die genannten Skills und Agenten nach .beta, um sie anzupassen
+list the skills; copy [names] writes the flow, or the named skills and agents, into the workspace to change them	die Skills auflisten; copy [Namen] schreibt den Ablauf oder die genannten Skills und Agenten in den Workspace, um sie anzupassen
 mode	Modus
 model	Modell
 move this conversation to the background, with an optional task, and list the sessions	diese Unterhaltung in den Hintergrund verschieben, optional mit einer Aufgabe, und die Sessions auflisten

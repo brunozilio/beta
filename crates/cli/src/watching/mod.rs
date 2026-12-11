@@ -14,7 +14,6 @@ use ui::terminal::Out;
 pub use scheduler::start;
 pub use view::{CLEAR, Driving, drive, replay, view};
 
-pub const RUN: &str = "BETA_WATCH_RUN";
 pub const RUN_IDLE: Duration = Duration::from_secs(30 * 60);
 
 pub fn active(files: &dyn Files, home: &str) -> bool {
@@ -64,7 +63,7 @@ pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
 }
 
 pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
-    if let Ok(session) = env::var(remote::process::RESUME) {
+    if let Ok(session) = env::var(remote::process::resume()) {
         repl.app.session.resume(&session)?;
         repl.leave_idle = Some(RUN_IDLE);
     }
@@ -81,8 +80,12 @@ pub fn opened(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     }
 }
 
+pub fn run() -> String {
+    sys::brand::variable("WATCH_RUN")
+}
+
 pub fn named() -> Option<(String, String)> {
-    let value = env::var(RUN).ok()?;
+    let value = env::var(run()).ok()?;
     let (name, id) = value.split_once('/')?;
     Some((name.to_string(), id.to_string()))
 }

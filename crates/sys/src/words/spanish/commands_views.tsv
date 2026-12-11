@@ -89,7 +89,7 @@ choose the main, small, execute and review models and how hard they think: /mode
 connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects	conectar o desconectar un proveedor: /connect <provider> inicia sesión, /connect <provider> key pide una API key, /connect <provider> off desconecta
 context	contexto
 continue an earlier conversation	continuar una conversación anterior
-copied {} into .beta; commit them through a pull request, and they take effect the next time the program starts	se copiaron {} en .beta; haz commit mediante un pull request y se aplicarán la próxima vez que se inicie el programa
+copied {} into {}; commit them through a pull request, and they take effect the next time the program starts	se copiaron {} en {}; haz commit mediante un pull request y se aplicarán la próxima vez que se inicie el programa
 disconnect this session from the phone	desconectar esta sesión del móvil
 effort	esfuerzo
 end the session and quit	terminar la sesión y salir
@@ -99,7 +99,7 @@ install or remove the bundled language servers: /lsp <language>, /lsp remove <la
 install the Chrome extension and show the connected browsers	instalar la extensión de Chrome y mostrar los navegadores conectados
 let the agent consult a stronger model that reviews the whole conversation: /advisor on or off	dejar que el agente consulte un modelo más potente que revisa toda la conversación: /advisor on u off
 list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]	listar los servicios conectados y conectar un servicio conocido o un servidor MCP: /tools add <name> [url] [TOKEN_VARIABLE]
-list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them	listar las skills; copy [nombres] escribe el flujo, o las skills y agentes indicados, en .beta para cambiarlos
+list the skills; copy [names] writes the flow, or the named skills and agents, into the workspace to change them	listar las skills; copy [nombres] escribe el flujo, o las skills y agentes indicados, en el workspace para cambiarlos
 mode	modo
 model	modelo
 move this conversation to the background, with an optional task, and list the sessions	pasar esta conversación a segundo plano, con una tarea opcional, y listar las sesiones

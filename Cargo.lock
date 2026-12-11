@@ -70,6 +70,7 @@ dependencies = [
  "json",
  "runtime",
  "sdk",
+ "sys",
  "testkit",
 ]
 
@@ -86,6 +87,7 @@ name = "local"
 version = "0.20.0"
 dependencies = [
  "sdk",
+ "sys",
 ]
 
 [[package]]
@@ -99,6 +101,7 @@ dependencies = [
  "httpd",
  "json",
  "sdk",
+ "sys",
  "ws",
 ]
 

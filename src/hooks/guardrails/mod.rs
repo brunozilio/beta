@@ -21,7 +21,7 @@ use workspace::Workspace;
 use worktrees::Worktrees;
 
 pub use secrets::protected;
-pub use worktrees::IGNORED;
+pub use worktrees::{IGNORED, worktrees};
 
 pub fn all(checkouts: Vec<String>, home: &str) -> Vec<Box<dyn Guardrail>> {
     vec![

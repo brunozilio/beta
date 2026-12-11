@@ -18,7 +18,11 @@ impl Spilled {
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
-        let name = format!("beta-upload-{}-{stamp}", std::process::id());
+        let name = format!(
+            "{}-upload-{}-{stamp}",
+            sys::brand::name(),
+            std::process::id()
+        );
         let path = std::env::temp_dir().join(name);
         let text = path.to_string_lossy().into_owned();
         let failed = |error: std::io::Error| {
@@ -186,7 +190,7 @@ mod tests {
             seen.ends_with("--b\r\nfile\0with\u{FFFD}bytes\r\n--b--\r\n"),
             "{seen:?}"
         );
-        let mark = format!("beta-upload-{}-", std::process::id());
+        let mark = format!("{}-upload-{}-", sys::brand::name(), std::process::id());
         let left = std::fs::read_dir(std::env::temp_dir())
             .unwrap()
             .flatten()

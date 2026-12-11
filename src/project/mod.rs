@@ -7,8 +7,6 @@ use sdk::{Agent, Skill};
 
 pub use own::{agent_file, skill_file};
 
-pub const SKILLS: &str = ".beta/skills";
-pub const AGENTS: &str = ".beta/agents";
 pub const FLOW: [&str; 18] = [
     "story",
     "task",
@@ -46,10 +44,18 @@ pub struct Found {
     pub problems: Vec<String>,
 }
 
+fn skills_folder() -> String {
+    format!("{}/skills", sys::brand::folder())
+}
+
+fn agents_folder() -> String {
+    format!("{}/agents", sys::brand::folder())
+}
+
 pub fn found(files: &dyn Files, root: &str) -> Found {
     let root = root.trim_end_matches('/');
     let mut found = Found::default();
-    for folder in listed(files, &format!("{root}/{SKILLS}"), true) {
+    for folder in listed(files, &format!("{root}/{}", skills_folder()), true) {
         let path = format!("{folder}/{SKILL_FILE}");
         let name = last(&folder);
         let more = files.list(&folder).map_or(0, |entries| entries.len()) > 1;
@@ -60,7 +66,7 @@ pub fn found(files: &dyn Files, root: &str) -> Found {
             Err(why) => found.problems.push(format!("skipped {path}: {why}")),
         }
     }
-    for path in listed(files, &format!("{root}/{AGENTS}"), false) {
+    for path in listed(files, &format!("{root}/{}", agents_folder()), false) {
         let Some(stem) = last(&path).strip_suffix(".md") else {
             continue;
         };
@@ -81,10 +87,13 @@ pub fn copy(files: &dyn Files, root: &str, names: &[&str]) -> Result<Copied, Str
         let agent = agents.iter().find(|each| each.name() == *name);
         let file = match (skill, agent) {
             (Some(skill), _) => (
-                format!("{SKILLS}/{name}/{SKILL_FILE}"),
+                format!("{}/{name}/{SKILL_FILE}", skills_folder()),
                 skill_file(skill.as_ref()),
             ),
-            (None, Some(agent)) => (format!("{AGENTS}/{name}.md"), agent_file(agent.as_ref())),
+            (None, Some(agent)) => (
+                format!("{}/{name}.md", agents_folder()),
+                agent_file(agent.as_ref()),
+            ),
             (None, None) => {
                 copied.unknown.push(name.to_string());
                 continue;
@@ -180,20 +189,29 @@ mod tests {
     fn the_skills_and_agents_of_the_workspace_are_read_and_the_broken_ones_named() {
         let files = disk(&[
             (
-                "/w/.beta/skills/spec/SKILL.md",
+                &sys::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
                 "---\ndescription: Ours\n---\nOur spec.",
             ),
-            ("/w/.beta/skills/spec/template.md", "# Spec"),
             (
-                "/w/.beta/skills/notes/SKILL.md",
+                &sys::brand::fill("/w/{folder}/skills/spec/template.md"),
+                "# Spec",
+            ),
+            (
+                &sys::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
                 "---\ndescription: Notes\n---\nNote.",
             ),
-            ("/w/.beta/skills/broken/SKILL.md", "no fences"),
             (
-                "/w/.beta/agents/checker.md",
+                &sys::brand::fill("/w/{folder}/skills/broken/SKILL.md"),
+                "no fences",
+            ),
+            (
+                &sys::brand::fill("/w/{folder}/agents/checker.md"),
                 "---\ndescription: Checks\n---\nCheck.",
             ),
-            ("/w/.beta/agents/readme.txt", "not an agent"),
+            (
+                &sys::brand::fill("/w/{folder}/agents/readme.txt"),
+                "not an agent",
+            ),
         ]);
         let found = found(&files, "/w/");
         let names: Vec<&str> = found.skills.iter().map(|each| each.name()).collect();
@@ -201,16 +219,18 @@ mod tests {
         assert!(
             found.skills[1]
                 .instructions()
-                .contains("/w/.beta/skills/spec")
+                .contains(&sys::brand::fill("/w/{folder}/skills/spec"))
         );
         assert!(
             !found.skills[0]
                 .instructions()
-                .contains("/w/.beta/skills/notes")
+                .contains(&sys::brand::fill("/w/{folder}/skills/notes"))
         );
         assert_eq!(found.agents.len(), 1);
         assert_eq!(found.problems.len(), 1);
-        assert!(found.problems[0].starts_with("skipped /w/.beta/skills/broken/SKILL.md: "));
+        assert!(found.problems[0].starts_with(&sys::brand::fill(
+            "skipped /w/{folder}/skills/broken/SKILL.md: "
+        )));
     }
 
     #[test]
@@ -223,15 +243,15 @@ mod tests {
     fn the_workspace_replaces_a_built_in_by_name_and_adds_the_rest() {
         let files = disk(&[
             (
-                "/w/.beta/skills/spec/SKILL.md",
+                &sys::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
                 "---\ndescription: Ours\n---\nOur spec.",
             ),
             (
-                "/w/.beta/skills/notes/SKILL.md",
+                &sys::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
                 "---\ndescription: Notes\n---\nNote.",
             ),
             (
-                "/w/.beta/agents/main.md",
+                &sys::brand::fill("/w/{folder}/agents/main.md"),
                 "---\ndescription: Ours\n---\nLead.",
             ),
         ]);
@@ -251,19 +271,25 @@ mod tests {
     #[test]
     fn copying_the_flow_writes_each_file_once_and_reads_back_as_the_built_in() {
         let files = disk(&[(
-            "/w/.beta/skills/spec/SKILL.md",
+            &sys::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
             "---\ndescription: Ours\n---\nOur spec.",
         )]);
         let copied = copy(&files, "/w", &FLOW).unwrap();
         assert_eq!(copied.written.len(), FLOW.len() - 1);
-        assert_eq!(copied.kept, [".beta/skills/spec/SKILL.md"]);
+        assert_eq!(
+            copied.kept,
+            [sys::brand::fill("{folder}/skills/spec/SKILL.md")]
+        );
         assert!(
             copied
                 .written
-                .contains(&".beta/agents/spec_reviewer.md".to_string())
+                .contains(&sys::brand::fill("{folder}/agents/spec_reviewer.md"))
         );
         let again = copy(&files, "/w", &["task", "nothing"]).unwrap();
-        assert_eq!(again.kept, [".beta/skills/task/SKILL.md"]);
+        assert_eq!(
+            again.kept,
+            [sys::brand::fill("{folder}/skills/task/SKILL.md")]
+        );
         assert_eq!(again.unknown, ["nothing"]);
         let found = found(&files, "/w");
         assert!(found.problems.is_empty(), "{:?}", found.problems);

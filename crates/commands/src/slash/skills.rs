@@ -13,7 +13,7 @@ impl Command for Skills {
 
     fn description(&self) -> &'static str {
         tr!(
-            "list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them"
+            "list the skills; copy [names] writes the flow, or the named skills and agents, into the workspace to change them"
         )
     }
 
@@ -40,8 +40,9 @@ impl Command for Skills {
 
 fn said(copied: &Copied) -> String {
     let mut parts = vec![tr!(
-        "copied {} into .beta; commit them through a pull request, and they take effect the next time the program starts",
-        copied.written.len()
+        "copied {} into {}; commit them through a pull request, and they take effect the next time the program starts",
+        copied.written.len(),
+        sys::brand::folder()
     )];
     if !copied.kept.is_empty() {
         parts.push(tr!(
@@ -62,14 +63,15 @@ mod tests {
 
     #[test]
     fn the_copy_says_what_was_written_kept_and_unknown() {
+        let home = sys::brand::folder();
         let copied = Copied {
-            written: vec![".beta/skills/spec/SKILL.md".to_string()],
-            kept: vec![".beta/skills/task/SKILL.md".to_string()],
+            written: vec![format!("{home}/skills/spec/SKILL.md")],
+            kept: vec![format!("{home}/skills/task/SKILL.md")],
             unknown: vec!["nothing".to_string()],
         };
         let text = said(&copied);
-        assert!(text.starts_with("copied 1 into .beta"));
-        assert!(text.contains("left as they were: .beta/skills/task/SKILL.md"));
+        assert!(text.starts_with(&format!("copied 1 into {home};")));
+        assert!(text.contains(&format!("left as they were: {home}/skills/task/SKILL.md")));
         assert!(text.ends_with("no skill or agent named nothing"));
         assert!(!said(&Copied::default()).contains("left as they were"));
     }

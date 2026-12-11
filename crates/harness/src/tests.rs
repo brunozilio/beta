@@ -1358,7 +1358,7 @@ fn a_command_hook_can_read_what_happened_from_the_event_file() {
     session.send("write", None).unwrap();
     assert_eq!(world.disk.commands(), vec!["./check"]);
     let given = (
-        "BETA_HOOK_EVENT".to_string(),
+        sys::brand::variable("HOOK_EVENT"),
         "/home/hook-event.json".to_string(),
     );
     assert_eq!(world.disk.environments(), vec![vec![given]]);

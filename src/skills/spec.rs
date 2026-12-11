@@ -1,9 +1,10 @@
 use sdk::Skill;
+use std::sync::OnceLock;
 
 const INSTRUCTIONS: &str = "Write the change spec for one task and stop for approval. Do not write code.
 
 1. Get the task: its id in the tracker (such as ABC-123) and its full text. Call connector_get with no arguments to see the connected services, then read the task from the tracker the way its description says (for an MCP service, list its tools with connector_get and run one with connector_call), and read the pages and the designs the task links to when the wiki and the design tool are connected. With no tracker connected, or when the call fails, say why and ask the person to paste the task.
-2. Bring the repositories up to date and open the task's worktrees. When the root of the workspace holds `.gitmodules`, run `git submodule update --init --remote` there first, so each submodule is at the tip of the branch `.gitmodules` names; never commit a submodule's pointer. The specs repository is the one at the root of the workspace or, when the root is no repository, the first in the merge order: the spec, its scenarios, its plan and the living descriptions live there and nowhere else. In the specs repository and in each repository the task touches, when the worktree is not there yet, write the file `.beta/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`, run `git fetch`, then `git worktree add .beta/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktrees; the main checkouts are never edited.
+2. Bring the repositories up to date and open the task's worktrees. When the root of the workspace holds `.gitmodules`, run `git submodule update --init --remote` there first, so each submodule is at the tip of the branch `.gitmodules` names; never commit a submodule's pointer. The specs repository is the one at the root of the workspace or, when the root is no repository, the first in the merge order: the spec, its scenarios, its plan and the living descriptions live there and nowhere else. In the specs repository and in each repository the task touches, when the worktree is not there yet, write the file `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`, run `git fetch`, then `git worktree add {folder}/worktrees/<task id> -b <task id> origin/<integration branch>` (`develop` when the repository has one). Everything you write goes inside the worktrees; the main checkouts are never edited.
 3. Read before you write: each repository's rules file (`AGENTS.md` at its root), the living description of each service the task touches (`specs/<service>.md` in the specs repository, when it exists) and the code the change will meet. Hand wide reading across repositories to the explore agent and keep its summary.
 4. Ask before you write. List what the story, the designs and the code leave open: a rule written nowhere, a criterion no test can check, a contract field nobody named, a case the story does not cover. Ask the person with ask_user, a few questions at a time, each with the options you see and the one you recommend, and wait for the answers. What the person cannot answer now goes under Open questions; never fill a gap with a guess.
 5. Write `specs/changes/<task id>.md` in the worktree of the specs repository, with these sections, in this order:
@@ -44,7 +45,8 @@ impl Skill for Spec {
     }
 
     fn instructions(&self) -> &'static str {
-        INSTRUCTIONS
+        static TEXT: OnceLock<String> = OnceLock::new();
+        sys::brand::filled(&TEXT, INSTRUCTIONS)
     }
 }
 
@@ -63,7 +65,7 @@ mod tests {
         let text = Spec.instructions();
         assert!(text.contains("connector_get"));
         assert!(text.contains("ask the person to paste the task"));
-        assert!(text.contains(".beta/.gitignore"));
+        assert!(text.contains(&sys::brand::fill("{folder}/.gitignore")));
         for policy in [
             "Blocked",
             "Supervised",

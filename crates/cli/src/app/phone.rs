@@ -1,7 +1,7 @@
 use super::launcher::{self, AGENT_RUN};
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
-use remote::process::{self, DAEMON, SESSION, TICKET};
+use remote::process::{self, DAEMON, SESSION};
 use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
 use std::io::Write;
@@ -80,7 +80,7 @@ impl<'a, W: Write + Send + 'static> Phone<'a, W> {
     }
 
     fn join(&self, session: &str, origin: Origin, status: Status) -> Result<(), String> {
-        let ticket = env::var(TICKET).ok();
+        let ticket = env::var(process::ticket()).ok();
         let joining = Joining {
             home: &self.home,
             session,

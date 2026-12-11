@@ -221,7 +221,7 @@ mod tests {
         );
         assert_eq!(
             manifest.get("name").and_then(json::Value::as_str),
-            Some("Beta")
+            Some(sys::brand::title().as_str())
         );
         let config = fs::read_to_string(folder.join("config.js")).unwrap();
         assert!(config.contains("PORT = 4321;"));

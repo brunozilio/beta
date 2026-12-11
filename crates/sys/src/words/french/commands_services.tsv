@@ -122,7 +122,7 @@ The phone is following this session	Le téléphone suit cette session
 The {} language server is already installed ({}).	Le serveur de langage {} est déjà installé ({}).
 The {} language server will be recommended again.	Le serveur de langage {} sera de nouveau recommandé.
 The {} language server will not be recommended again.	Le serveur de langage {} ne sera plus recommandé.
-This build of beta carries no language server; build it with make compile to bundle them.	Cette version de beta n'embarque aucun serveur de langage ; compilez-la avec make compile pour les intégrer.
+This build carries no language server; build it with make compile to bundle them.	Cette version n'embarque aucun serveur de langage ; compilez-la avec make compile pour les intégrer.
 This run did not start: {}	Cette exécution n'a pas démarré : {}
 This run ended before it saved a conversation.	Cette exécution s'est terminée avant d'enregistrer une conversation.
 This run has no session yet; try again in a moment.	Cette exécution n'a pas encore de session ; réessayez dans un instant.

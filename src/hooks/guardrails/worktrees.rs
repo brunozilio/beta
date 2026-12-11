@@ -2,8 +2,6 @@ use super::workspace::resolve;
 use json::Value;
 use sdk::{Attempt, Guardrail, Past};
 
-pub const HOME: &str = ".beta";
-pub const FOLDER: &str = ".beta/worktrees";
 pub const IGNORED: &str = "/*\n!/settings.json\n!/hooks\n!/skills\n!/agents\n";
 const CONFIG: [&str; 5] = [
     "settings.json",
@@ -44,22 +42,28 @@ fn plain_git(command: &str) -> bool {
     }
 }
 
+pub fn worktrees() -> String {
+    format!("{}/worktrees", sys::brand::folder())
+}
+
 fn under(folder: &str, path: &str) -> bool {
     path.starts_with(&format!("{folder}/"))
 }
 
 impl Worktrees {
     fn held(&self, path: &str) -> bool {
-        let own = |checkout: &String| under(&format!("{checkout}/{HOME}"), path);
+        let home = sys::brand::folder();
+        let own = |checkout: &String| under(&format!("{checkout}/{home}"), path);
         let touches =
             |checkout: &String| path == checkout || under(checkout, path) || under(path, checkout);
         !self.checkouts.iter().any(own) && self.checkouts.iter().any(touches)
     }
 
     fn configures(&self, path: &str) -> bool {
+        let home = sys::brand::folder();
         self.checkouts.iter().any(|checkout| {
             CONFIG.iter().any(|name| {
-                let kept = format!("{checkout}/{HOME}/{name}");
+                let kept = format!("{checkout}/{home}/{name}");
                 path == kept || under(&kept, path) || under(path, &kept)
             })
         })
@@ -80,6 +84,7 @@ impl Guardrail for Worktrees {
             .iter()
             .map(|path| resolve(attempt.root, path))
             .collect();
+        let folder = worktrees();
         if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
             let root = resolve(attempt.root, "");
             let place = paths.first().unwrap_or(&root);
@@ -88,18 +93,18 @@ impl Guardrail for Worktrees {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote command runs; pass `folder` with the task's worktree ({FOLDER}/<task id>), after creating it with `git worktree add {FOLDER}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote command runs; pass `folder` with the task's worktree ({folder}/<task id>), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {
             return Err(format!(
-                "{path} is the configuration of the harness in a main checkout (settings, hooks, skills, agents), which the agent never changes there; change it in a worktree ({FOLDER}/<task id>) and through a pull request, or ask the person"
+                "{path} is the configuration of the harness in a main checkout (settings, hooks, skills, agents), which the agent never changes there; change it in a worktree ({folder}/<task id>) and through a pull request, or ask the person"
             ));
         }
         match paths.iter().find(|path| self.held(path)) {
             None => Ok(()),
             Some(path) => Err(format!(
-                "{path} is in a main checkout, which is never edited; run `git worktree add {FOLDER}/<task id> -b <task id>` in the repository and edit the copy inside {FOLDER}/<task id>"
+                "{path} is in a main checkout, which is never edited; run `git worktree add {folder}/<task id> -b <task id>` in the repository and edit the copy inside {folder}/<task id>"
             )),
         }
     }
@@ -136,40 +141,62 @@ mod tests {
     #[test]
     fn an_edit_in_the_main_checkout_is_blocked_and_says_how_to_open_a_worktree() {
         let reason = edited("src/main.rs").unwrap_err();
-        assert!(reason.contains("git worktree add .beta/worktrees/<task id>"));
+        assert!(reason.contains(&sys::brand::fill(
+            "git worktree add {folder}/worktrees/<task id>"
+        )));
         assert!(edited("/work/app/README.md").is_err());
         assert!(edited("services/pay/src/lib.rs").is_err());
     }
 
     #[test]
     fn an_edit_inside_a_worktree_or_the_harness_folder_passes() {
-        assert!(edited(".beta/worktrees/ABC-1/src/main.rs").is_ok());
-        assert!(edited("/work/app/.beta/worktrees/ABC-1/README.md").is_ok());
-        assert!(edited("services/pay/.beta/worktrees/ABC-1/src/lib.rs").is_ok());
-        assert!(edited(".beta/.gitignore").is_ok());
-        assert!(edited(".beta/worktrees/ABC-1/.beta/settings.json").is_ok());
+        assert!(edited(&sys::brand::fill("{folder}/worktrees/ABC-1/src/main.rs")).is_ok());
+        assert!(
+            edited(&sys::brand::fill(
+                "/work/app/{folder}/worktrees/ABC-1/README.md"
+            ))
+            .is_ok()
+        );
+        assert!(
+            edited(&sys::brand::fill(
+                "services/pay/{folder}/worktrees/ABC-1/src/lib.rs"
+            ))
+            .is_ok()
+        );
+        assert!(edited(&sys::brand::fill("{folder}/.gitignore")).is_ok());
+        assert!(
+            edited(&sys::brand::fill(
+                "{folder}/worktrees/ABC-1/{folder}/settings.json"
+            ))
+            .is_ok()
+        );
     }
 
     #[test]
     fn the_harness_configuration_of_a_main_checkout_is_never_edited_by_the_agent() {
         for path in [
-            ".beta/settings.json",
-            ".beta/settings.local.json",
-            ".beta/hooks/check.sh",
-            ".beta/skills/spec/SKILL.md",
-            "services/pay/.beta/agents/reviewer.md",
-            ".beta/hooks",
+            &sys::brand::fill("{folder}/settings.json"),
+            &sys::brand::fill("{folder}/settings.local.json"),
+            &sys::brand::fill("{folder}/hooks/check.sh"),
+            &sys::brand::fill("{folder}/skills/spec/SKILL.md"),
+            &sys::brand::fill("services/pay/{folder}/agents/reviewer.md"),
+            &sys::brand::fill("{folder}/hooks"),
         ] {
             let reason = edited(path).unwrap_err();
             assert!(reason.contains("through a pull request"), "{path}");
         }
-        assert!(ran("rm -rf hooks", Some(".beta")).is_err());
-        assert!(ran("chmod +x x.sh", Some(".beta/hooks")).is_err());
+        assert!(ran("rm -rf hooks", Some(&sys::brand::fill("{folder}"))).is_err());
+        assert!(ran("chmod +x x.sh", Some(&sys::brand::fill("{folder}/hooks"))).is_err());
     }
 
     #[test]
     fn a_way_back_out_of_a_worktree_is_still_the_main_checkout() {
-        assert!(edited(".beta/worktrees/ABC-1/../../../src/main.rs").is_err());
+        assert!(
+            edited(&sys::brand::fill(
+                "{folder}/worktrees/ABC-1/../../../src/main.rs"
+            ))
+            .is_err()
+        );
     }
 
     #[test]
@@ -189,8 +216,20 @@ mod tests {
 
     #[test]
     fn a_command_runs_in_a_worktree_and_not_in_the_main_checkout() {
-        assert!(ran("make test", Some(".beta/worktrees/ABC-1")).is_ok());
-        assert!(ran("make test", Some("services/pay/.beta/worktrees/ABC-1")).is_ok());
+        assert!(
+            ran(
+                "make test",
+                Some(&sys::brand::fill("{folder}/worktrees/ABC-1"))
+            )
+            .is_ok()
+        );
+        assert!(
+            ran(
+                "make test",
+                Some(&sys::brand::fill("services/pay/{folder}/worktrees/ABC-1"))
+            )
+            .is_ok()
+        );
         let reason = ran("make test", None).unwrap_err();
         assert!(reason.contains("pass `folder`"));
         assert!(ran("sed -i s/a/b/ src/main.rs", Some("services/pay")).is_err());
@@ -200,7 +239,7 @@ mod tests {
     #[test]
     fn only_a_plain_harmless_git_command_runs_in_the_main_checkout() {
         for command in [
-            "git worktree add .beta/worktrees/ABC-1 -b ABC-1 origin/develop",
+            &sys::brand::fill("git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop"),
             "git fetch",
             "git status",
             "git log --oneline -5",

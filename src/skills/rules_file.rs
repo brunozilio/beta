@@ -1,8 +1,9 @@
 use sdk::Skill;
+use std::sync::OnceLock;
 
 const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at its root, from what the repository shows. The agent reads it at the start of every session opened in the repository, and the flow skills read it to run the tests, find the automation and reach the environments.
 
-1. Work in a worktree, never in the main checkout: `git worktree add .beta/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `.beta/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`.
+1. Work in a worktree, never in the main checkout: `git worktree add {folder}/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`.
 2. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything.
 3. Write `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
    - What it is: one paragraph on what the service does and which services and queues it talks to.
@@ -27,7 +28,8 @@ impl Skill for RulesFile {
     }
 
     fn instructions(&self) -> &'static str {
-        INSTRUCTIONS
+        static TEXT: OnceLock<String> = OnceLock::new();
+        sys::brand::filled(&TEXT, INSTRUCTIONS)
     }
 }
 
@@ -38,7 +40,10 @@ mod tests {
     #[test]
     fn it_writes_agents_md_in_a_worktree_and_leaves_gaps_as_questions() {
         let text = RulesFile.instructions();
-        assert!(text.contains("AGENTS.md") && text.contains(".beta/worktrees/rules"));
+        assert!(
+            text.contains("AGENTS.md")
+                && text.contains(&sys::brand::fill("{folder}/worktrees/rules"))
+        );
         assert!(text.contains("Ask the team:") && text.contains("Never merge"));
     }
 }

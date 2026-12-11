@@ -10,14 +10,26 @@ use crate::link::client::{built, running, stop};
 
 pub const DAEMON: &str = "remote-daemon";
 pub const SESSION: &str = "remote-session";
-pub const TICKET: &str = "BETA_REMOTE_TICKET";
-pub const RESUME: &str = "BETA_REMOTE_RESUME";
-pub const PROMPT: &str = "BETA_REMOTE_PROMPT";
-const HOME: &str = "BETA_HOME";
 const PHONE_ADDRESS: &str = "0.0.0.0:47476";
 const AGENT_ADDRESS: &str = "127.0.0.1:0";
 const START_WAIT: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(100);
+
+pub fn ticket() -> String {
+    sys::brand::variable("REMOTE_TICKET")
+}
+
+pub fn resume() -> String {
+    sys::brand::variable("REMOTE_RESUME")
+}
+
+pub fn prompt() -> String {
+    sys::brand::variable("REMOTE_PROMPT")
+}
+
+pub fn home_variable() -> String {
+    sys::brand::variable("HOME")
+}
 
 fn program() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| format!("cannot find the running program: {e}"))
@@ -27,7 +39,7 @@ fn detached(home: &Path, argument: &str) -> Result<Command, String> {
     let mut command = Command::new(program()?);
     command
         .arg(argument)
-        .env(HOME, home)
+        .env(home_variable(), home)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -96,7 +108,7 @@ fn session_with(
         command
             .env_clear()
             .envs(carried.iter().cloned())
-            .env(HOME, home);
+            .env(home_variable(), home);
     }
     command
         .current_dir(workspace)
@@ -110,12 +122,13 @@ fn session_with(
 fn launcher(home: &Path) -> Launch {
     let home = home.to_path_buf();
     Arc::new(move |start: &Start| {
-        let mut environment = vec![(TICKET, start.ticket.as_str())];
+        let (ticket, resume, prompt) = (ticket(), resume(), prompt());
+        let mut environment = vec![(ticket.as_str(), start.ticket.as_str())];
         if !start.resume.is_empty() {
-            environment.push((RESUME, start.resume.as_str()));
+            environment.push((resume.as_str(), start.resume.as_str()));
         }
         if !start.prompt.is_empty() {
-            environment.push((PROMPT, start.prompt.as_str()));
+            environment.push((prompt.as_str(), start.prompt.as_str()));
         }
         session_with(&home, &start.workspace, &start.environment, &environment)
     })

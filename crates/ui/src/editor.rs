@@ -324,7 +324,11 @@ mod tests {
 
     #[test]
     fn history_survives_a_restart_and_keeps_multiline_entries() {
-        let dir = std::env::temp_dir().join(format!("beta-history-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "{}-history-{}",
+            sys::brand::name(),
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("history.jsonl");
         let mut first = History::open(file.clone());

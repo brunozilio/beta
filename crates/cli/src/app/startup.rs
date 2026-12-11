@@ -19,15 +19,14 @@ use std::sync::{Arc, Mutex};
 use sys::tr;
 use ui::terminal::{Out, Terminal};
 
-const HOME_VARIABLE: &str = "BETA_HOME";
-
 fn home() -> Result<String, String> {
-    if let Ok(chosen) = env::var(HOME_VARIABLE) {
+    let variable = remote::process::home_variable();
+    if let Ok(chosen) = env::var(&variable) {
         return Ok(chosen);
     }
     let home = env::var("HOME")
-        .map_err(|_| format!("set HOME or {HOME_VARIABLE} to choose where the settings live"))?;
-    Ok(format!("{home}/.beta"))
+        .map_err(|_| format!("set HOME or {variable} to choose where the settings live"))?;
+    Ok(format!("{home}/{}", sys::brand::folder()))
 }
 
 pub fn parts(services: &connector::Shared, host: &Host, own: Found) -> Parts {
@@ -141,7 +140,6 @@ fn everything(
 }
 
 pub fn run() -> Result<(), String> {
-    sys::brand::detect();
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
         started => open(started),
@@ -341,12 +339,15 @@ mod tests {
             passed.variables,
             vec![("NO_PROXY".to_string(), "localhost".to_string())]
         );
-        let note = proxy_note(&passed.held, "/home/bruno/.beta").unwrap();
+        let note = proxy_note(&passed.held, &sys::brand::fill("/home/bruno/{folder}")).unwrap();
         assert!(note.starts_with("commands start without HTTPS_PROXY because its address"));
         assert!(note.ends_with(
-            "list \"HTTPS_PROXY\" under \"environment\" in /home/bruno/.beta/config.json to pass it"
+            &sys::brand::fill("list \"HTTPS_PROXY\" under \"environment\" in /home/bruno/{folder}/config.json to pass it")
         ));
         assert!(!note.contains("s3cret"));
-        assert_eq!(proxy_note(&[], "/home/bruno/.beta"), None);
+        assert_eq!(
+            proxy_note(&[], &sys::brand::fill("/home/bruno/{folder}")),
+            None
+        );
     }
 }

@@ -1,8 +1,9 @@
 use sdk::Skill;
+use std::sync::OnceLock;
 
 const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the contract and the frozen acceptance tests are its proof: build what they say, nothing more and nothing less.
 
-1. Read `specs/changes/<task id>.md` whole in the task's worktree of the specs repository (the one at the root of the workspace or, when the root is no repository, the first in the merge order). The code changes in the task's worktree, `.beta/worktrees/<task id>`, of each repository the spec lists. If the spec does not end with `Ready for an agent: yes`, or the person has not approved it, or the scenarios are not approved, or the acceptance tests are not frozen (`.beta/worktrees/<task id>.frozen` in each repository with automated scenarios), stop and say so.
+1. Read `specs/changes/<task id>.md` whole in the task's worktree of the specs repository (the one at the root of the workspace or, when the root is no repository, the first in the merge order). The code changes in the task's worktree, `{folder}/worktrees/<task id>`, of each repository the spec lists. If the spec does not end with `Ready for an agent: yes`, or the person has not approved it, or the scenarios are not approved, or the acceptance tests are not frozen (`{folder}/worktrees/<task id>.frozen` in each repository with automated scenarios), stop and say so.
 2. Work only inside the worktrees, each on its branch, named exactly after the task id. Run every command with bash and `folder` set to the worktree. The main checkouts are never edited and you never commit on the integration branch.
 3. Under the Draft-first and Supervised policies, first write `specs/changes/<task id>.plan.md` beside the spec, in the specs repository: the files to change in each repository, the order, the risks and how to undo each step. Show it and ask for approval with ask_user. No edit before it. Under Supervised, also show the diff of each repository before moving on to the next one, and wait for the person.
 4. Follow the patterns already in the code. Read a neighbour of every file you create.
@@ -28,7 +29,8 @@ impl Skill for Implement {
     }
 
     fn instructions(&self) -> &'static str {
-        INSTRUCTIONS
+        static TEXT: OnceLock<String> = OnceLock::new();
+        sys::brand::filled(&TEXT, INSTRUCTIONS)
     }
 }
 

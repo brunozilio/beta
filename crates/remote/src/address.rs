@@ -22,7 +22,11 @@ pub fn computer() -> String {
 }
 
 pub fn pairing(host: &str, port: u16, key: &str) -> String {
-    format!("beta://r?h={}&p={port}&k={key}", escape(host))
+    format!(
+        "{}://r?h={}&p={port}&k={key}",
+        sys::brand::name(),
+        escape(host)
+    )
 }
 
 fn escape(text: &str) -> String {
@@ -53,7 +57,13 @@ mod tests {
     fn the_pairing_link_is_short_enough_for_a_small_code() {
         let key = "0123456789abcdef0123456789abcdef";
         let link = pairing("192.168.100.200", 47476, key);
-        assert_eq!(link, format!("beta://r?h=192.168.100.200&p=47476&k={key}"));
+        assert_eq!(
+            link,
+            format!(
+                "{}://r?h=192.168.100.200&p=47476&k={key}",
+                sys::brand::name()
+            )
+        );
         assert!(link.len() <= 78);
     }
 

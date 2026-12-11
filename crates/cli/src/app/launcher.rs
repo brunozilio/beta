@@ -1,4 +1,3 @@
-use remote::process::TICKET;
 use sdk::ports::{Launcher, Shell};
 use std::env;
 use sys::tr;
@@ -15,13 +14,13 @@ pub struct Detacher<'a> {
 
 pub fn inherited() -> Vec<(String, String)> {
     let own = [
-        TICKET,
-        remote::process::RESUME,
-        remote::process::PROMPT,
-        crate::watching::RUN,
+        remote::process::ticket(),
+        remote::process::resume(),
+        remote::process::prompt(),
+        crate::watching::run(),
     ];
     env::vars()
-        .filter(|(name, _)| !own.contains(&name.as_str()))
+        .filter(|(name, _)| !own.contains(name))
         .collect()
 }
 
@@ -40,7 +39,8 @@ impl Detacher<'_> {
             return Err(format!("`{task}` is not a background task name"));
         }
         Ok(format!(
-            "BETA_HOME={} exec {} {AGENT_RUN} {task}",
+            "{}={} exec {} {AGENT_RUN} {task}",
+            remote::process::home_variable(),
             quoted(&self.home),
             quoted(&self.program)
         ))
@@ -79,16 +79,18 @@ mod tests {
         let detacher = Detacher {
             shell: &shell,
             program: "/Apps/My Beta/beta".to_string(),
-            home: "/Users/o'neil/.beta".to_string(),
+            home: sys::brand::fill("/Users/o'neil/{folder}"),
             root: "/work".to_string(),
             environment: vec![("JIRA_TOKEN".to_string(), "secret".to_string())],
         };
         assert_eq!(detacher.agent("explore-1-abc"), Ok("bg_1".to_string()));
         assert_eq!(
             shell.commands(),
-            [
-                "BETA_HOME='/Users/o'\\''neil/.beta' exec '/Apps/My Beta/beta' agent-run explore-1-abc"
-            ]
+            [format!(
+                "{}='/Users/o'\\''neil/{}' exec '/Apps/My Beta/beta' agent-run explore-1-abc",
+                sys::brand::variable("HOME"),
+                sys::brand::folder()
+            )]
         );
         assert_eq!(
             shell.environments(),
