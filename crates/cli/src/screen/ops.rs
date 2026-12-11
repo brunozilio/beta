@@ -179,10 +179,10 @@ fn result<W: Write>(
             let columns = term.columns().saturating_sub(BRANCH_INDENT);
             diffview::render(&theme, diff, columns).folded(&theme)
         }
-        None => (
-            theme::result_preview(&theme, text, !ok, term.columns()),
-            theme::result_full(&theme, text, !ok),
-        ),
+        None => {
+            let full = theme::result_full(&theme, text, !ok);
+            (full.clone(), full)
+        }
     };
     let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
     term.attach_result(name, &short, &full)?;
