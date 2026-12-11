@@ -19,7 +19,8 @@ fn about(app: &App, watch: &Watch) -> Vec<String> {
         lines.push(tr!("last checked {}", when(app, tally.last_ms)));
     }
     if !tally.error.is_empty() {
-        lines.push(tr!("the last check failed: {}", tally.error));
+        let error = sys::words::translate(&tally.error);
+        lines.push(tr!("the last check failed: {}", error));
     }
     lines
 }
@@ -82,7 +83,8 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
 
 fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
     if !run.error.is_empty() {
-        return Ok(tr!("This run did not start: {}", run.error));
+        let error = sys::words::translate(&run.error);
+        return Ok(tr!("This run did not start: {}", error));
     }
     if run.session.is_empty() {
         return Ok(tr!("This run has no session yet; try again in a moment.").to_string());
