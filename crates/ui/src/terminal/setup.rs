@@ -214,9 +214,12 @@ impl<W: Write> Drop for Terminal<W> {
         }
         let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}"));
         self.raw = None;
-        let tail = self.transcript[self.dumped..].join("\n");
-        let farewell = &self.farewell;
-        let _ = self.emit(&format!("{tail}\n{farewell}"));
+        let left = if self.farewell.is_empty() {
+            format!("{}\n", self.transcript[self.dumped..].join("\n"))
+        } else {
+            std::mem::take(&mut self.farewell)
+        };
+        let _ = self.emit(&left);
     }
 }
 
