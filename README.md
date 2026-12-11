@@ -1,3 +1,19 @@
+<p align="center">
+  <img width="1024" alt="Beta: um sistema agêntico no terminal que leva a tarefa da ideia ao pull request" src="assets/banner.png" />
+</p>
+
+<p align="center">
+  <a href="#como-instalar">Instalar</a>
+  ·
+  <a href="#como-usar">Usar</a>
+  ·
+  <a href="#funcionalidades">Funcionalidades</a>
+  ·
+  <a href="#fluxo-do-prompt">Fluxo do prompt</a>
+  ·
+  <a href="#fluxo-agêntico">Fluxo agêntico</a>
+</p>
+
 # Beta
 
 **Um sistema agêntico que leva uma tarefa da ideia até o pull request, com você no controle de cada decisão.**
