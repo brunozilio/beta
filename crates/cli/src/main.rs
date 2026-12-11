@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use sys::tr;
 
 fn main() -> ExitCode {
-    match cli::app::run() {
+    match cli::app::run(builtin::ai_providers::registry::registry()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             let _ = writeln!(

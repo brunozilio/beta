@@ -10,6 +10,7 @@ mod scenarios;
 mod telemetry;
 
 use ::commands::{App, handle};
+use builtin::ai_providers::registry::registry;
 use cli::app::startup::{languages, parts, tracer};
 use cli::app::{Hub, Phone, Started};
 use cli::screen::Screen;
@@ -115,7 +116,7 @@ fn assembled<T>(
     };
     let services = builtin::tools::connector::Shared::default();
     let own = builtin::project::found(&world.disk, "/work");
-    let mut scripted = parts(&services, &host, own);
+    let mut scripted = parts(registry(), &services, &host, own);
     let servers = builtin::tools::lsp::Servers::default();
     let languages = languages(&mut scripted, servers, world.bundles.clone());
     scripted.providers.push(Box::new(Mock {
