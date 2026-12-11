@@ -66,8 +66,8 @@ fn typing_and_enter_start_a_new_session_and_esc_clears_then_returns() {
     typed(&mut fleet, "x");
     assert_eq!(fleet.key(&Key::Escape, &rows()), Act::Nothing);
     assert!(fleet.line.text.is_empty());
-    assert_eq!(fleet.key(&Key::Escape, &rows()), Act::Close);
-    assert_eq!(fleet.key(&Key::Left, &rows()), Act::Close);
+    assert_eq!(fleet.key(&Key::Escape, &rows()), Act::Back);
+    assert_eq!(fleet.key(&Key::Left, &rows()), Act::Back);
 }
 
 #[test]

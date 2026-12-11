@@ -4,6 +4,7 @@ use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
+use sys::tr;
 use ui::terminal::Event;
 
 use super::console::POLL;
@@ -17,6 +18,27 @@ impl<W: Write + Send + 'static> Screen<W> {
         if let Some(mode) = self.mode.get() {
             mode.store(chosen, Ordering::SeqCst);
         }
+    }
+
+    fn move_away(&self) -> Result<(), String> {
+        if self.moving.swap(true, Ordering::SeqCst) {
+            return Ok(());
+        }
+        self.cancel(true);
+        self.flash(tr!(
+            "Moving this session to the background once its current step ends"
+        ))
+    }
+
+    pub fn take_moving(&self) -> bool {
+        self.moving.swap(false, Ordering::SeqCst)
+    }
+
+    pub fn take_queue(&self) -> Result<Vec<String>, String> {
+        self.hear()?;
+        let taken = std::mem::take(&mut *lock(&self.queue));
+        self.queue_shown(Vec::new())?;
+        Ok(taken.into_iter().map(|(_, text)| text).collect())
     }
 
     fn hear(&self) -> Result<(), String> {
@@ -71,11 +93,10 @@ impl<W: Write + Send + 'static> Screen<W> {
                 }
                 Event::Interrupt => self.cancel(true),
                 Event::CycleMode(chosen) => self.moved(chosen)?,
-                Event::Sessions => {
-                    if let Some(phone) = who {
-                        self.remote.back(phone);
-                    }
-                }
+                Event::Sessions => match who {
+                    Some(phone) => self.remote.back(phone),
+                    None => self.move_away()?,
+                },
                 Event::Eof | Event::Rewind | Event::Tick => {}
             }
         }
@@ -107,6 +128,23 @@ mod tests {
         lock(&screen.queue).extend([(None, "first".to_string()), (Some(7), "second".to_string())]);
         assert_eq!(screen.queued(), Ok(Some((None, "first".to_string()))));
         assert_eq!(screen.queued(), Ok(Some((Some(7), "second".to_string()))));
+        assert_eq!(screen.queued(), Ok(None));
+    }
+
+    #[test]
+    fn left_during_a_turn_stops_it_once_to_move_it_and_hands_over_the_typed_lines() {
+        let screen = screen();
+        assert!(!screen.take_moving());
+        assert_eq!(screen.move_away(), Ok(()));
+        assert_eq!(screen.move_away(), Ok(()));
+        assert!(screen.cancel.load(Ordering::SeqCst));
+        lock(&screen.queue).extend([(None, "also check the docs".to_string())]);
+        assert!(screen.take_moving());
+        assert!(!screen.take_moving());
+        assert_eq!(
+            screen.take_queue(),
+            Ok(vec!["also check the docs".to_string()])
+        );
         assert_eq!(screen.queued(), Ok(None));
     }
 

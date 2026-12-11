@@ -43,6 +43,7 @@ struct Board<'a, W: Write + Send + 'static> {
     screen: &'a Screen<W>,
     viewer: Viewer,
     current: &'a Status,
+    moved: &'a str,
     listed: Vec<Listed>,
     fleet: Fleet,
     size: (usize, usize),
@@ -53,6 +54,7 @@ pub fn show<W: Write + Send + 'static>(
     screen: &Screen<W>,
     home: &Path,
     current: &Status,
+    moved: &str,
 ) -> Result<(), String> {
     let viewer = Viewer::connect(home)?.carrying(crate::app::launcher::inherited());
     let listed = viewer.everything()?;
@@ -61,9 +63,14 @@ pub fn show<W: Write + Send + 'static>(
         screen,
         viewer,
         current,
+        moved,
         listed,
         fleet: Fleet {
-            selected: Some(current.session.clone()),
+            selected: Some(if moved.is_empty() {
+                current.session.clone()
+            } else {
+                moved.to_string()
+            }),
             ..Fleet::default()
         },
         size,
@@ -117,15 +124,21 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             let Some(key) = self.screen.lent_key(KEY_WAIT) else {
                 continue;
             };
-            let act = self.fleet.key(&key, &self.rows());
-            if act == Act::Close {
-                return Ok(());
-            }
+            let act = match self.fleet.key(&key, &self.rows()) {
+                Act::Back if self.returns() => Act::Open(self.moved.to_string()),
+                Act::Back | Act::Close => return Ok(()),
+                act => act,
+            };
             if let Err(problem) = self.act(act) {
                 self.fleet.flash = Some(problem);
             }
             self.draw()?;
         }
+    }
+
+    fn returns(&self) -> bool {
+        let live = |each: &Listed| each.id == self.moved && !each.ended;
+        !self.moved.is_empty() && self.listed.iter().any(live)
     }
 
     fn find(&self, id: &str) -> Result<Listed, String> {
@@ -150,7 +163,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             }
             Act::Reply { id, text } => self.reply(&id, &text),
             Act::Remove(id) => self.remove(&id),
-            Act::Nothing | Act::Close => Ok(()),
+            Act::Nothing | Act::Close | Act::Back => Ok(()),
         }
     }
 
