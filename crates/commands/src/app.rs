@@ -79,9 +79,25 @@ impl<'a> App<'a> {
     }
 
     pub fn command_for(&mut self, request: &str) -> Result<Option<String>, String> {
+        self.ask_command(request, false)
+    }
+
+    pub fn draft_command(&mut self, request: &str) -> Result<Option<String>, String> {
+        if !self.session.suggesting() {
+            return Ok(None);
+        }
+        self.ask_command(request, true)
+    }
+
+    fn ask_command(&mut self, request: &str, quiet: bool) -> Result<Option<String>, String> {
         let (console, session) = (self.console, &mut self.session);
         let mut command = None;
-        console.working(&mut || command = Some(session.command_for(request)))?;
+        let mut work = || command = Some(session.command_for(request));
+        if quiet {
+            console.quietly(&mut work)?;
+        } else {
+            console.working(&mut work)?;
+        }
         command.transpose().map(Option::flatten)
     }
 

@@ -48,6 +48,7 @@ impl<'a> Session<'a> {
             .filter(|piece| !piece.is_empty())
             .collect::<Vec<_>>()
             .join("\n");
+        self.commanded = Some(command.to_string());
         self.ran.push(format!(
             "{}\n<bash-input>{command}</bash-input>\n<bash-output>{}</bash-output>",
             self.parts.prompts.shell_ran,

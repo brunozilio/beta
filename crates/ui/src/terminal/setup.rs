@@ -77,6 +77,7 @@ impl<W: Write> Terminal<W> {
             model: String::new(),
             hint: String::new(),
             suggestion: String::new(),
+            drafts: Default::default(),
             transcript: Vec::new(),
             live: Live::default(),
             scroll: 0,

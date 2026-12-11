@@ -139,6 +139,10 @@ impl<W: Write> Terminal<W> {
                 self.take_ghost();
                 None
             }
+            Key::Tab if self.offered().is_some() => {
+                self.take_offer();
+                None
+            }
             Key::Tab => self.ask(),
             other => {
                 match self.known.step(&self.line, &other) {
@@ -155,12 +159,6 @@ impl<W: Write> Terminal<W> {
                 None
             }
         }
-    }
-
-    fn ask(&self) -> Option<Event> {
-        let command = self.shell().filter(|_| self.turn.is_none())?;
-        let request = command.text.trim();
-        (!request.is_empty()).then(|| Event::Ask(request.to_string()))
     }
 
     pub(super) fn recall(&mut self, found: Option<String>) -> Option<Event> {

@@ -67,6 +67,22 @@ impl<W: Write + Send + 'static> Screen<W> {
         Ok(Some(next))
     }
 
+    pub(super) fn pumped(&self, work: &mut dyn FnMut()) -> Result<(), String> {
+        let main = lock(&self.ui).interactive();
+        self.cancel(false);
+        let done = AtomicBool::new(false);
+        if !main && !self.remote.linked() {
+            work();
+            return Ok(());
+        }
+        thread::scope(|scope| {
+            let pumping = scope.spawn(|| self.pump(&done, main));
+            work();
+            done.store(true, Ordering::SeqCst);
+            pumping.join().unwrap_or(Ok(()))
+        })
+    }
+
     pub(super) fn pump(&self, done: &AtomicBool, main: bool) -> Result<(), String> {
         while !done.load(Ordering::SeqCst) {
             self.hear()?;
@@ -97,7 +113,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                     Some(phone) => self.remote.back(phone),
                     None => self.move_away()?,
                 },
-                Event::Eof | Event::Rewind | Event::Ask(_) | Event::Tick => {}
+                Event::Eof | Event::Rewind | Event::Ask(_) | Event::Draft(_) | Event::Tick => {}
             }
         }
         Ok(())
