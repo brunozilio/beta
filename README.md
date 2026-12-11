@@ -6,6 +6,7 @@ Um harness de agente pequeno, em Rust e sem crates externos, feito para um works
 
 - `make run` abre a tela (`cargo run --release`, com os servidores de linguagem embutidos).
 - `make compile` compila em release, com os servidores de linguagem embutidos, e instala ou atualiza o binário em `~/.local/bin/beta` (ou na pasta de `BINDIR`); depois é só rodar `beta`.
+- `make linux` compila o mesmo binário (servidores de linguagem embutidos e os provedores de `PROVIDERS`) para Linux, estático (musl), em `dist/linux/beta-x86_64` e `dist/linux/beta-aarch64`, que rodam em qualquer distribuição sem depender da libc, por exemplo dentro de um container. Liga com o `rust-lld` que vem com o Rust, sem toolchain de compilação cruzada; antes, uma vez, `rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl` (no toolchain que o `cargo` usa). No Linux, como no Mac, o `beta` fala HTTP pelo `curl`: a máquina ou o container precisa dele (`apt-get install -y curl ca-certificates`). `make linux-x86_64` ou `make linux-aarch64` compila só um.
 - `make check` roda fmt, clippy com `-D warnings` e os testes.
 - `make hooks` liga os hooks do git.
 - `make deliver`, rodado no worktree da mudança, entrega: sobe a versão seguindo SemVer pelos Conventional Commits do branch (`feat` sobe o minor, `!` ou `BREAKING CHANGE:` o major, ou o minor enquanto o major for 0, qualquer outro o patch), faz o merge fast-forward em `main`, cria a tag `v<versão>` e envia as duas. `BUMP=major|minor|patch` força o nível. Um push em `main` sem versão nova é recusado pelo hook `pre-push`.
