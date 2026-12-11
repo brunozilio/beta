@@ -121,7 +121,7 @@ fn header(theme: &theme::Theme, lines: &[String]) -> String {
     shown.join("\n")
 }
 
-pub fn title(theme: &theme::Theme) -> String {
+fn title(theme: &theme::Theme) -> String {
     format!(
         "{} {} {}",
         theme.accent(theme::STAR),

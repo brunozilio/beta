@@ -1,5 +1,5 @@
 use super::Repl;
-use crate::screen::{lock, title as brand};
+use crate::screen::lock;
 use std::env;
 use sys::tr;
 use ui::terminal::Out;
@@ -28,24 +28,14 @@ pub(super) fn leave(repl: &Repl<'_, Out>) {
 }
 
 fn ended(theme: &Theme) -> String {
-    framed(
-        theme,
-        &[format!("{MARGIN}{}", theme.dim(tr!("Session ended.")))],
-    )
+    framed(&[format!("{MARGIN}{}", theme.dim(tr!("Session ended.")))])
 }
 
-fn framed(theme: &Theme, rows: &[String]) -> String {
-    let top = [
-        String::new(),
-        format!("{MARGIN}{}", brand(theme)),
-        String::new(),
-    ];
-    let lines: Vec<String> = top
-        .into_iter()
-        .chain(rows.iter().cloned())
-        .chain([String::new()])
-        .collect();
-    lines.join("\n") + "\n"
+fn framed(rows: &[String]) -> String {
+    rows.iter()
+        .map(|row| format!("{row}\n"))
+        .collect::<String>()
+        + "\n"
 }
 
 fn card(theme: &Theme, title: &str, id: &str) -> String {
@@ -59,7 +49,7 @@ fn card(theme: &Theme, title: &str, id: &str) -> String {
         row(tr!("Session"), title.trim()),
         row(tr!("Continue"), &format!("{name} {RESUME} {id}")),
     ];
-    framed(theme, &rows)
+    framed(&rows)
 }
 
 #[cfg(test)]
@@ -68,12 +58,11 @@ mod tests {
     use ui::theme::Level;
 
     #[test]
-    fn the_card_names_the_session_and_the_command_that_brings_it_back() {
+    fn the_card_names_the_session_and_the_command_that_brings_it_back_below_the_welcome() {
         let shown = card(&Theme::new(Level::Plain), "Fix the login\x1b[2J", "17-abc");
         let lines: Vec<&str> = shown.lines().collect();
-        assert!(lines[1].starts_with("  ✻ beta v"));
-        assert!(lines.contains(&"  Session   Fix the login"));
-        assert!(lines.contains(&"  Continue  beta --resume 17-abc"));
+        assert_eq!(lines[0], "  Session   Fix the login");
+        assert_eq!(lines[1], "  Continue  beta --resume 17-abc");
         assert!(!shown.contains('\x1b'));
     }
 
@@ -81,8 +70,7 @@ mod tests {
     fn a_session_without_messages_only_says_it_ended() {
         let shown = ended(&Theme::new(Level::Plain));
         let lines: Vec<&str> = shown.lines().collect();
-        assert!(lines[1].starts_with("  ✻ beta v"));
-        assert_eq!(lines[3], "  Session ended.");
+        assert_eq!(lines, ["  Session ended.", ""]);
         assert!(!shown.contains(RESUME));
     }
 }
