@@ -1,3 +1,7 @@
+mod follow;
+
+pub use follow::Fed;
+
 use std::time::Instant;
 
 use super::theme::{self, BRANCH, STAR, Theme};
@@ -33,6 +37,7 @@ impl End {
 
 pub struct Run {
     pub serial: usize,
+    pub detached: bool,
     pub id: String,
     pub agent: String,
     pub label: String,
@@ -48,6 +53,7 @@ impl Run {
     fn new(serial: usize, id: &str, agent: &str, label: &str, prompt: &str) -> Run {
         Run {
             serial,
+            detached: false,
             id: id.to_string(),
             agent: agent.to_string(),
             label: label.to_string(),

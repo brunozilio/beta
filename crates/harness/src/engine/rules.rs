@@ -3,13 +3,14 @@ use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
 use runtime::{Control, Reply, held};
-use sdk::{Attempt, Block, Decision, Message, Past, Refusal};
+use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal};
 
 const SEEING: [&str; 2] = ["advisor", "agent"];
 const MAX_TURNS: usize = 100;
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
+    front: &'a dyn Front,
     main: bool,
     read_only: bool,
     stopped: bool,
@@ -20,6 +21,7 @@ pub struct Rules<'a> {
 impl<'a> Rules<'a> {
     pub fn new(
         engine: &'a Engine<'a>,
+        front: &'a dyn Front,
         main: bool,
         read_only: bool,
         who: &'a str,
@@ -27,6 +29,7 @@ impl<'a> Rules<'a> {
     ) -> Self {
         Rules {
             engine,
+            front,
             main,
             read_only,
             stopped: false,
@@ -38,7 +41,7 @@ impl<'a> Rules<'a> {
 
 impl Rules<'_> {
     fn heard(&self) -> Option<String> {
-        let heard = self.engine.host.front.heard(self.who);
+        let heard = self.front.heard(self.who);
         if heard.is_empty() {
             return None;
         }

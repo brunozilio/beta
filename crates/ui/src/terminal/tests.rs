@@ -869,6 +869,7 @@ type Said = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
 #[derive(Default)]
 struct Bench {
     said: Said,
+    fed: std::sync::Arc<std::sync::Mutex<Vec<crate::live::Fed>>>,
 }
 
 impl crate::board::Background for Bench {
@@ -900,6 +901,10 @@ impl crate::board::Background for Bench {
             .lock()
             .expect("said")
             .push(format!("tell {id}: {text}"));
+    }
+
+    fn fed(&self) -> Vec<crate::live::Fed> {
+        self.fed.lock().expect("fed").drain(..).collect()
     }
 }
 
@@ -1056,6 +1061,50 @@ fn the_footer_drops_the_shortcuts_once_a_message_was_sent_or_a_shell_runs() {
     let text = text_of(&term);
     assert!(!text.contains("/ for commands"), "{text}");
     assert!(text.contains("\n  1 shell · ↓ to manage"), "{text}");
+}
+
+#[test]
+fn a_background_agent_shows_in_the_list_and_the_dialog_and_opens_as_its_chat() {
+    let mut term = full(70, 24);
+    let bench = Bench::default();
+    let (said, fed) = (
+        std::sync::Arc::clone(&bench.said),
+        std::sync::Arc::clone(&bench.fed),
+    );
+    fed.lock().expect("fed").extend([
+        crate::live::Fed::Start {
+            id: "scout-1".to_string(),
+            agent: "scout".to_string(),
+            label: "Demo subagent".to_string(),
+            prompt: "run the demo".to_string(),
+        },
+        crate::live::Fed::Step {
+            id: "scout-1".to_string(),
+            step: "bash sleep 30".to_string(),
+            tokens: 900,
+        },
+    ]);
+    term.set_background(Box::new(bench));
+    term.poll_jobs();
+    let text = text_of(&term);
+    assert!(text.contains("2 background tasks · ↓ to manage"), "{text}");
+    assert!(text.contains("○ scout  Demo subagent"), "{text}");
+    term.on_key(Key::Down);
+    term.on_key(Key::Enter);
+    let text = text_of(&term);
+    assert!(
+        text.contains("  Background agents\n  ● Demo subagent"),
+        "{text}"
+    );
+    term.on_key(Key::Down);
+    term.on_key(Key::Enter);
+    let text = text_of(&term);
+    assert!(text.contains("> From main\n❯ run the demo"), "{text}");
+    assert!(text.contains("⏺ bash sleep 30"), "{text}");
+    assert!(text.contains("Message @scout…"), "{text}");
+    type_text(&mut term, "hurry");
+    term.on_key(Key::Enter);
+    assert_eq!(*said.lock().expect("said"), ["tell scout-1: hurry"]);
 }
 
 #[test]
