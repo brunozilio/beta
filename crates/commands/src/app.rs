@@ -5,7 +5,10 @@ use crate::slash;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
 use harness::{Host, Session};
+use sdk::front::Show;
 use sys::tr;
+
+const SHELL_RESULT: &str = "!";
 
 pub struct App<'a> {
     pub console: &'a dyn Console,
@@ -50,16 +53,24 @@ impl<'a> App<'a> {
         let (console, session) = (self.console, &mut self.session);
         let mut ran = None;
         console.working(&mut || ran = Some(session.shell(command)))?;
-        let output = ran.unwrap_or_else(|| Ok(String::new()))?;
-        let shown = if output.is_empty() {
+        let Some(ran) = ran.transpose()? else {
+            return Ok(());
+        };
+        let shown = if ran.shown.is_empty() {
             tr!("(no output)")
         } else {
-            &output
+            &ran.shown
         };
-        let output = self.console.tone(Tone::Dim, shown);
         if self.interactive {
-            return self.console.print(&output);
+            self.host.front.show(&Show::Result {
+                name: SHELL_RESULT,
+                ok: ran.ok,
+                text: shown,
+                preview: None,
+            });
+            return Ok(());
         }
+        let output = self.console.tone(Tone::Dim, shown);
         self.console.print(&format!(
             "{} {}\n{output}",
             self.console.tone(Tone::Bold, "!"),

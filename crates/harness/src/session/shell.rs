@@ -13,8 +13,14 @@ fn clip(text: &str) -> String {
     )
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ran {
+    pub shown: String,
+    pub ok: bool,
+}
+
 impl<'a> Session<'a> {
-    pub fn shell(&mut self, command: &str) -> Result<String, String> {
+    pub fn shell(&mut self, command: &str) -> Result<Ran, String> {
         let command = command.trim();
         if command.is_empty() {
             return Err("type a command after !, for example !git status".to_string());
@@ -24,16 +30,19 @@ impl<'a> Session<'a> {
             stop: &|| front.cancelled(),
             printed: &|text| front.show(&Show::Running(text)),
         };
+        front.show(&Show::Running(""));
         let output =
             self.host
                 .shell
                 .run_watched(command, &self.host.root, SHELL_TIMEOUT_MS, &watch)?;
-        let status = if front.cancelled() {
+        let interrupted = front.cancelled();
+        let status = if interrupted {
             Some("(interrupted)".to_string())
         } else {
             (output.status != 0).then(|| format!("(exit {})", output.status))
         };
-        let shown = [Some(output.text.trim_end().to_string()), status]
+        let text = sys::ansi::as_shown(&output.text);
+        let shown = [Some(text.trim_end().to_string()), status]
             .into_iter()
             .flatten()
             .filter(|piece| !piece.is_empty())
@@ -44,6 +53,9 @@ impl<'a> Session<'a> {
             self.parts.prompts.shell_ran,
             clip(&shown)
         ));
-        Ok(shown)
+        Ok(Ran {
+            shown,
+            ok: interrupted || output.status == 0,
+        })
     }
 }

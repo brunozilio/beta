@@ -1380,7 +1380,9 @@ fn a_shell_command_runs_in_the_root_and_the_next_message_carries_its_output() {
     let host = world.host();
     let mut session = ready(&host);
     world.disk.output(3, "boom\n");
-    assert_eq!(session.shell(" make test ").unwrap(), "boom\n(exit 3)");
+    let ran = session.shell(" make test ").unwrap();
+    assert_eq!(ran.shown, "boom\n(exit 3)");
+    assert!(!ran.ok);
     assert_eq!(world.disk.commands(), vec!["make test"]);
     assert!(session.messages().is_empty() && world.bench.requests().is_empty());
     world.done();
@@ -1406,10 +1408,9 @@ fn an_interrupted_shell_command_keeps_its_output_and_says_it_was_interrupted() {
     let mut session = ready(&host);
     world.disk.output(130, "64 bytes from 8.8.8.8\n");
     world.screen.cancel();
-    assert_eq!(
-        session.shell("ping google.com").unwrap(),
-        "64 bytes from 8.8.8.8\n(interrupted)"
-    );
+    let ran = session.shell("ping google.com").unwrap();
+    assert_eq!(ran.shown, "64 bytes from 8.8.8.8\n(interrupted)");
+    assert!(ran.ok);
 }
 
 #[test]
@@ -1419,7 +1420,23 @@ fn a_shell_command_shows_what_it_prints_while_it_runs() {
     let mut session = ready(&host);
     world.disk.output(0, "64 bytes from 8.8.8.8\n");
     session.shell("ping google.com").unwrap();
-    assert_eq!(world.screen.running(), vec!["64 bytes from 8.8.8.8\n"]);
+    assert_eq!(
+        world.screen.running(),
+        vec!["".to_string(), "64 bytes from 8.8.8.8\n".to_string()]
+    );
+}
+
+#[test]
+fn a_shell_command_output_is_kept_as_a_terminal_would_show_it() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world
+        .disk
+        .output(0, "\u{1b}[32m  0%\r100%\u{1b}[0m\r\ndone\n");
+    let ran = session.shell("curl google.com").unwrap();
+    assert_eq!(ran.shown, "100%\ndone");
+    assert!(ran.ok);
 }
 
 #[test]
@@ -1437,7 +1454,7 @@ fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
     let host = world.host();
     let mut session = ready(&host);
     world.disk.output(0, "");
-    assert_eq!(session.shell("true").unwrap(), "");
+    assert_eq!(session.shell("true").unwrap().shown, "");
     session.clear();
     world.done();
     session.send("hi", None).unwrap();

@@ -13,6 +13,7 @@ mod relayed;
 mod room;
 mod settings;
 mod shell;
+pub use shell::Ran;
 mod suggest;
 mod told;
 

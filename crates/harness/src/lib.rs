@@ -18,7 +18,7 @@ mod usage;
 pub use feed::{Fed, Feed};
 pub use log::Summary;
 pub use runtime::Outcome;
-pub use session::{Host, Insight, Listed, Parts, Session};
+pub use session::{Host, Insight, Listed, Parts, Ran, Session};
 pub use spend::{Call, Spend, Spent};
 pub use usage::Usage;
 
