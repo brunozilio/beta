@@ -65,6 +65,7 @@ the remote daemon gave no phone port	le daemon distant n'a fourni aucun port pou
 the remote daemon is not running	le daemon distant ne tourne pas
 the request body has a NUL byte; send text only	le corps de la requête contient un octet NUL ; n'envoyez que du texte
 the request failed: {} (curl exit {}); check the address and your network	la requête a échoué : {} (sortie curl {}) ; vérifiez l'adresse et votre réseau
+the request failed: {} (curl exit {}: {}); check the address, the proxy and your network	la requête a échoué : {} (sortie curl {} : {}) ; vérifiez l'adresse, le proxy et votre réseau
 the response is too large; ask for less data	la réponse est trop volumineuse ; demandez moins de données
 the server sent an empty reply	le serveur a envoyé une réponse vide
 the sign-in has no state to check; start it again	la connexion n'a pas d'état à vérifier ; relancez-la

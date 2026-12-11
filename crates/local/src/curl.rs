@@ -7,6 +7,7 @@ const STALL_SECONDS: u32 = 120;
 const BUFFER: usize = 16 * 1024;
 const SEPARATOR: &[u8] = b"\r\n\r\n";
 const TIMED_OUT: i32 = 28;
+const SAID_MOST: usize = 300;
 
 pub struct Call<'a> {
     pub method: &'a str,
@@ -54,7 +55,7 @@ fn address(url: &str) -> Result<(), String> {
 fn setup(url: &str, headers: &Headers) -> Result<String, String> {
     address(url)?;
     let mut config = format!(
-        "silent\nurl = {}\nproto = \"=http,https\"\nconnect-timeout = {CONNECT_SECONDS}\nspeed-limit = 1\nspeed-time = {STALL_SECONDS}\n",
+        "silent\nshow-error\nurl = {}\nproto = \"=http,https\"\nconnect-timeout = {CONNECT_SECONDS}\nspeed-limit = 1\nspeed-time = {STALL_SECONDS}\n",
         quote(url)
     );
     for (name, value) in headers {
@@ -91,12 +92,12 @@ fn exchange_config(call: &Call) -> Result<String, String> {
     Ok(config)
 }
 
-fn spawn(config: &str, piped: bool) -> Result<Child, String> {
+fn spawn(config: &str) -> Result<Child, String> {
     let mut child = Command::new("curl")
         .args(["-q", "-K", "-"])
         .stdin(Stdio::piped())
-        .stdout(if piped { Stdio::piped() } else { Stdio::null() })
-        .stderr(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("could not start curl: {error}; install curl and try again"))?;
     let sent = child
@@ -122,11 +123,37 @@ fn reason(code: i32) -> &'static str {
     }
 }
 
-fn failure(code: i32) -> String {
+fn failure(code: i32, said: &str) -> String {
+    if said.is_empty() {
+        return format!(
+            "the request failed: {} (curl exit {code}); check the address and your network",
+            reason(code)
+        );
+    }
     format!(
-        "the request failed: {} (curl exit {code}); check the address and your network",
+        "the request failed: {} (curl exit {code}: {said}); check the address, the proxy and your network",
         reason(code)
     )
+}
+
+fn said(stderr: &[u8], url: &str) -> String {
+    let text = String::from_utf8_lossy(stderr);
+    let Some(line) = text.lines().map(str::trim).rfind(|line| !line.is_empty()) else {
+        return String::new();
+    };
+    let line = match line.strip_prefix("curl: (") {
+        Some(rest) => rest.split_once(") ").map_or(rest, |(_, message)| message),
+        None => line,
+    };
+    let line = if url.is_empty() {
+        line.to_string()
+    } else {
+        line.replace(url, "the address")
+    };
+    line.chars()
+        .filter(|c| !c.is_control())
+        .take(SAID_MOST)
+        .collect()
 }
 
 fn parse_head(block: &[u8]) -> Option<Head> {
@@ -199,14 +226,18 @@ pub fn window(call: &Call, chunks: Chunks) -> Result<Head, String> {
 }
 
 fn run(call: &Call, chunks: Chunks, closes_on_time: bool) -> Result<Head, String> {
-    let mut child = spawn(&exchange_config(call)?, true)?;
+    let mut child = spawn(&exchange_config(call)?)?;
     let mut out = child
         .stdout
         .take()
         .ok_or("could not read the response; try again")?;
+    let mut err = child.stderr.take();
     let (reading, stopped) = pump(&mut out, chunks);
+    let mut stderr = Vec::new();
     if stopped {
         let _ = child.kill();
+    } else if let Some(err) = err.as_mut() {
+        let _ = err.read_to_end(&mut stderr);
     }
     let code = child
         .wait()
@@ -215,6 +246,42 @@ fn run(call: &Call, chunks: Chunks, closes_on_time: bool) -> Result<Head, String
         .unwrap_or(-1);
     match reading.head {
         Some(head) if stopped || code == 0 || (closes_on_time && code == TIMED_OUT) => Ok(head),
-        _ => Err(failure(code)),
+        _ => Err(failure(code, &said(&stderr, call.url))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{failure, said};
+
+    #[test]
+    fn what_curl_said_is_its_last_line_without_the_exit_prefix() {
+        let stderr = b"\ncurl: (56) CONNECT tunnel failed, response 407\n";
+        assert_eq!(
+            said(stderr, "https://sonar.corp"),
+            "CONNECT tunnel failed, response 407"
+        );
+    }
+
+    #[test]
+    fn what_curl_said_never_repeats_the_address_asked_and_stays_short() {
+        let url = "https://sonar.corp/api/users/current?token=x";
+        let stderr = format!("curl: (3) URL rejected: {url} {}", "y".repeat(900));
+        let found = said(stderr.as_bytes(), url);
+        assert!(!found.contains("token=x"), "{found}");
+        assert!(found.starts_with("URL rejected: the address"));
+        assert_eq!(found.chars().count(), super::SAID_MOST);
+    }
+
+    #[test]
+    fn a_failure_names_curls_words_and_the_proxy_only_when_curl_said_something() {
+        assert_eq!(
+            failure(56, "CONNECT tunnel failed, response 407"),
+            "the request failed: the connection dropped (curl exit 56: CONNECT tunnel failed, response 407); check the address, the proxy and your network"
+        );
+        assert_eq!(
+            failure(56, ""),
+            "the request failed: the connection dropped (curl exit 56); check the address and your network"
+        );
     }
 }
