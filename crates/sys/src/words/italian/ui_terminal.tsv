@@ -1,4 +1,4 @@
-/ for commands · @ to mention · ! for shell · shift+tab for modes	/ per i comandi · @ per menzionare · ! per la shell · shift+tab per le modalità
+/ for commands · @ for agents · # for files · ! for shell · shift+tab for modes	/ per i comandi · @ per gli agenti · # per i file · ! per la shell · shift+tab per le modalità
 1 background agent	1 agente in background
 1 shell	1 shell
 Brewing	Preparo
@@ -47,7 +47,6 @@ type to queue for the next turn · ↑ edits the last queued · /btw asks on the
   … +{} more · ↑/↓ to see them	  … +{} altri · ↑/↓ per vederli
 interrupt	interrompi
 file	file
-skill	skill
 agent	agente
 dir	cartella
 Shell	Shell

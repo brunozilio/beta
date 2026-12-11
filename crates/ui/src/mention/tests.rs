@@ -10,7 +10,6 @@ fn entry(name: &str) -> MenuEntry {
 
 fn known() -> Known {
     let mut known = Known {
-        skills: vec![entry("better-layout")],
         agents: vec![entry("explore")],
         ..Known::default()
     };
@@ -30,8 +29,8 @@ fn plain(text: &str) -> String {
 fn a_known_mention_becomes_a_chip_with_its_kind_and_name() {
     assert_eq!(plain("@explore olá"), " agent  explore  olá");
     assert_eq!(
-        plain("@crates/cli/src/fleet/rows.rs e @better-layout"),
-        " file   crates/cli/src/fleet/rows.rs  e  skill  better-layout "
+        plain("#crates/cli/src/fleet/rows.rs e #explore"),
+        " file   crates/cli/src/fleet/rows.rs  e #explore"
     );
 }
 
@@ -58,10 +57,10 @@ fn a_chip_keeps_together_when_the_text_wraps() {
 
 #[test]
 fn the_label_sits_on_a_slate_block_and_the_name_on_a_darker_one() {
-    let chip = paint(&dark(), &known().shown("@better-layout"));
+    let chip = paint(&dark(), &known().shown("@explore"));
     assert_eq!(
         chip,
-        "\x1b[48;2;154;166;188;30;1m skill \x1b[22;39m\x1b[48;2;40;40;40;38;2;140;140;140m better-layout \x1b[39m\x1b[49m"
+        "\x1b[48;2;154;166;188;30;1m agent \x1b[22;39m\x1b[48;2;40;40;40;38;2;140;140;140m explore \x1b[39m\x1b[49m"
     );
 }
 
@@ -94,7 +93,7 @@ fn every_folder_above_a_file_can_be_mentioned() {
         ]
     );
     assert_eq!(
-        plain("look in @crates/cli/"),
+        plain("look in #crates/cli/"),
         "look in  dir    crates/cli/ "
     );
 }

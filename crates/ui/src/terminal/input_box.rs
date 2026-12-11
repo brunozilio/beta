@@ -207,7 +207,7 @@ fn editor_rows(
 }
 
 fn idle_footer() -> &'static str {
-    tr!("/ for commands · @ to mention · ! for shell · shift+tab for modes")
+    tr!("/ for commands · @ for agents · # for files · ! for shell · shift+tab for modes")
 }
 
 #[cfg(test)]

@@ -651,12 +651,12 @@ fn queued_messages_are_listed_above_the_input_box() {
 }
 
 #[test]
-fn at_sign_menu_inserts_the_file_without_sending() {
+fn hash_menu_inserts_the_file_without_sending() {
     let mut term = quiet();
     term.set_files(vec!["src/main.rs".into(), "README.md".into()]);
-    type_text(&mut term, "read @mai");
+    type_text(&mut term, "read #mai");
     assert_eq!(term.on_key(Key::Enter), None);
-    assert_eq!(term.line.text, "read @src/main.rs ");
+    assert_eq!(term.line.text, "read #src/main.rs ");
 }
 
 #[test]
