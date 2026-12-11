@@ -10,7 +10,7 @@ use crate::value::{list, object, set, string, text};
 pub const UPLOAD_LIMIT: u64 = 10 * 1024 * 1024;
 
 pub fn saved(root: &Path) -> PathBuf {
-    root.join(".beta").join("browser")
+    root.join(sys::brand::folder()).join("browser")
 }
 
 pub fn attach(input: &Value, root: &Path, limit: u64) -> Result<Value, String> {
@@ -205,7 +205,7 @@ mod tests {
             .unwrap()
             .trim_start_matches("Saved to: ");
         assert_eq!(fs::read(path).unwrap(), b"jpeg");
-        assert!(path.contains(".beta/browser/screenshot-"));
+        assert!(path.contains(&sys::brand::fill("{folder}/browser/screenshot-")));
         let again = keep(&root, "x.gif", b"1").unwrap();
         assert_ne!(keep(&root, "x.gif", b"2").unwrap(), again);
         let _ = fs::remove_dir_all(root);

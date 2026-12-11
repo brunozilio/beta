@@ -92,7 +92,10 @@ impl<'a> Conn<'a> {
             session: None,
             next: 1,
         };
-        let client = object(vec![("name", string("beta")), ("version", string("0.1.0"))]);
+        let client = object(vec![
+            ("name", string(sys::brand::name())),
+            ("version", string("0.1.0")),
+        ]);
         let params = object(vec![
             ("protocolVersion", string(PROTOCOL)),
             ("capabilities", object(Vec::new())),

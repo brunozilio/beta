@@ -11,7 +11,7 @@ name = "cli"
 path = "src/lib.rs"
 
 [[bin]]
-name = "beta"
+name = "program"
 path = "src/main.rs"
 
 [dependencies]

@@ -115,7 +115,9 @@ mod tests {
     #[test]
     fn a_folder_is_where_the_command_runs_and_a_path_the_guardrails_see() {
         let rig = Rig::new().shell_says(says(0, "")).shell_says(says(0, ""));
-        let inside = args(r#"{"command":"make","folder":".beta/worktrees/ABC-1"}"#);
+        let inside = args(&sys::brand::fill(
+            r#"{"command":"make","folder":"{folder}/worktrees/ABC-1"}"#,
+        ));
         Bash.run(&rig.ctx(), &inside).unwrap();
         Bash.run(
             &rig.ctx(),
@@ -123,9 +125,15 @@ mod tests {
         )
         .unwrap();
         let calls = rig.shell.calls.lock().unwrap();
-        assert_eq!(calls[0].1, "/work/.beta/worktrees/ABC-1");
+        assert_eq!(
+            calls[0].1,
+            sys::brand::fill("/work/{folder}/worktrees/ABC-1")
+        );
         assert_eq!(calls[1].1, "/work/pay");
-        assert_eq!(Bash.paths(&inside), vec![".beta/worktrees/ABC-1"]);
+        assert_eq!(
+            Bash.paths(&inside),
+            vec![sys::brand::fill("{folder}/worktrees/ABC-1")]
+        );
         assert!(Bash.paths(&args(r#"{"command":"ls"}"#)).is_empty());
         assert!(!Bash.edits());
     }

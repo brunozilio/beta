@@ -5,7 +5,6 @@ use json::Value;
 use sdk::ports::Http;
 use sys::tr;
 
-const NAME: &str = "beta";
 const PATH: &str = "/callback";
 const RESOURCE: &str = "/.well-known/oauth-protected-resource";
 const SERVERS: [&str; 2] = [
@@ -102,7 +101,10 @@ pub fn registered(http: &dyn Http, server: &Server, redirect: &str) -> Result<Gr
         )
     };
     let body = Value::Object(vec![
-        ("client_name".to_string(), Value::String(NAME.to_string())),
+        (
+            "client_name".to_string(),
+            Value::String(sys::brand::name().to_string()),
+        ),
         ("redirect_uris".to_string(), strings(&[redirect])),
         (
             "grant_types".to_string(),

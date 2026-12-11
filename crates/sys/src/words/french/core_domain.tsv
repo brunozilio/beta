@@ -11,7 +11,7 @@ A side question cannot use tools; ask in the main conversation for anything that
 Acts at once, keeps interruptions to a minimum and prefers doing to planning	Agit tout de suite, limite les interruptions au minimum et préfère faire plutôt que planifier
 After changing code, run it or its tests and read the output before saying it works.	Après avoir modifié du code, exécutez-le ou ses tests et lisez la sortie avant d'affirmer qu'il fonctionne.
 Background command {} ({}) exited with status {}. Read its output with bash_output if needed.	La commande en arrière-plan {} ({}) s'est terminée avec le statut {}. Lisez sa sortie avec bash_output si besoin.
-beta bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	beta n'intègre pas de serveur de langage {} pour cette plateforme ; il les fournit pour darwin-arm64, darwin-x64, linux-x64 et linux-arm64
+this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	cette version n'intègre pas de serveur de langage {} pour cette plateforme ; il les fournit pour darwin-arm64, darwin-x64, linux-x64 et linux-arm64
 callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` n'est pas un port ; indiquez un nombre de 0 à 65535 dans les réglages du fournisseur
 ChatGPT access token has no account id; sign in again	le token d'accès ChatGPT n'a pas d'id de compte ; reconnectez-vous
 ChatGPT account_id is missing; sign in again	l'account_id ChatGPT est manquant ; reconnectez-vous
@@ -88,7 +88,7 @@ the connector {} has the kind `{}`; use rest, mcp or browser	le connecteur {} a 
 the connector {} has the url `{}`; it must start with https://	le connecteur {} a l'url `{}` ; elle doit commencer par https://
 The context window filled up; the older conversation was summarized and the turn carried on.	La fenêtre de contexte s'est remplie ; l'ancienne conversation a été résumée et le tour a continué.
 The context window was nearly full; the older conversation was summarized.	La fenêtre de contexte était presque pleine ; l'ancienne conversation a été résumée.
-the embedded {} archive has sha256 {}, but its manifest says {}; nothing was installed; rebuild beta from a clean checkout	l'archive {} intégrée a le sha256 {}, mais son manifeste indique {} ; rien n'a été installé ; recompilez beta depuis un checkout propre
+the embedded {} archive has sha256 {}, but its manifest says {}; nothing was installed; rebuild the program from a clean checkout	l'archive {} intégrée a le sha256 {}, mais son manifeste indique {} ; rien n'a été installé ; recompilez le programme depuis un checkout propre
 the Gemini model list has no models; check the key	la liste des modèles Gemini est vide ; vérifiez la clé
 the jdtls archive has no configuration for {}; jdtls runs on darwin-arm64, darwin-x64, linux-x64 and linux-arm64	l'archive jdtls n'a pas de configuration pour {} ; jdtls tourne sur darwin-arm64, darwin-x64, linux-x64 et linux-arm64
 the jdtls archive holds no plugins/{}*.jar; replace vendor/lsp/jdtls/any.tar.gz with a full jdtls download	l'archive jdtls ne contient aucun plugins/{}*.jar ; remplacez vendor/lsp/jdtls/any.tar.gz par un téléchargement complet de jdtls
@@ -118,7 +118,7 @@ the {} archive holds no {}; fix `program` in its manifest	l'archive {} ne contie
 the {} code expired before it was approved; sign in again	le code {} a expiré avant d'être approuvé ; reconnectez-vous
 the {} sign-in was cancelled; start it again when you are ready	la connexion {} a été annulée ; relancez-la quand vous êtes prêt
 the {} variable for telemetry is not set; set it and start again	la variable {} de la télémétrie n'est pas définie ; définissez-la et relancez
-this build of beta does not carry the {} language server; build it with make compile	cette version de beta n'embarque pas le serveur de langage {} ; compilez-la avec make compile
+this build does not carry the {} language server; build it with make compile	cette version n'embarque pas le serveur de langage {} ; compilez-la avec make compile
 this GitHub account has no Copilot subscription; subscribe or use a token with Copilot access	ce compte GitHub n'a pas d'abonnement Copilot ; abonnez-vous ou utilisez un token avec accès à Copilot
 token response has no access_token; sign in again	la réponse de token n'a pas d'access_token ; reconnectez-vous
 Turn the scenarios of an approved spec into test cases, get the QA's approval and register them.	Transformer les scénarios d'une spec approuvée en cas de test, obtenir l'accord de la QA et les enregistrer.

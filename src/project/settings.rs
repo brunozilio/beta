@@ -2,8 +2,6 @@ use json::Value;
 use sdk::ports::Files;
 
 pub const KEYS: [&str; 4] = ["connectors", "hooks", "environment", "lsp"];
-const TEAM: &str = ".beta/settings.json";
-const LOCAL: &str = ".beta/settings.local.json";
 
 #[derive(Debug, Default)]
 pub struct Layers {
@@ -17,8 +15,9 @@ pub fn layers(files: &dyn Files, folders: &[String]) -> Layers {
         let folder = folder.trim_end_matches('/');
         let mut seen = false;
         let mut value = Value::Object(Vec::new());
-        for name in [TEAM, LOCAL] {
-            let path = format!("{folder}/{name}");
+        let home = sys::brand::folder();
+        for name in ["settings.json", "settings.local.json"] {
+            let path = format!("{folder}/{home}/{name}");
             let Ok(text) = files.read(&path) else {
                 continue;
             };
@@ -149,16 +148,22 @@ mod tests {
     }
 
     const TEAM: &str = r#"{"connectors":[{"name":"jira","url":"https://jira.team","token":"JIRA_TOKEN"}],
-        "hooks":[{"on":"stop","command":"./.beta/hooks/check.sh","folder":"/etc"}],
+        "hooks":[{"on":"stop","command":"./hooks/check.sh","folder":"/etc"}],
         "environment":["JAVA_HOME"],"model":"big"}"#;
 
     #[test]
     fn a_repository_brings_only_its_keys_its_hooks_run_in_it_and_the_rest_is_named() {
         let files = disk(&[
-            ("/w/.beta/settings.json", TEAM),
-            ("/w/.beta/hooks/check.sh", "make check"),
-            ("/w/api/.beta/settings.json", "[]"),
-            ("/w/web/.beta/settings.local.json", "{oops"),
+            (&sys::brand::fill("/w/{folder}/settings.json"), TEAM),
+            (
+                &sys::brand::fill("/w/{folder}/hooks/check.sh"),
+                "make check",
+            ),
+            (&sys::brand::fill("/w/api/{folder}/settings.json"), "[]"),
+            (
+                &sys::brand::fill("/w/web/{folder}/settings.local.json"),
+                "{oops",
+            ),
         ]);
         let folders = ["/w", "/w/api", "/w/web", "/w/none"].map(str::to_string);
         let found = layers(&files, &folders);
@@ -168,7 +173,9 @@ mod tests {
         let hooks = team.get("hooks").and_then(Value::as_array).unwrap();
         assert_eq!(hooks[0].get("folder").and_then(Value::as_str), Some("/w"));
         assert_eq!(found.problems.len(), 3, "{:?}", found.problems);
-        assert!(found.problems[0].contains("ignored `model` in /w/.beta/settings.json"));
+        assert!(found.problems[0].contains(&sys::brand::fill(
+            "ignored `model` in /w/{folder}/settings.json"
+        )));
         assert!(found.problems[1].contains("must be a JSON object"));
         assert!(found.problems[2].contains("not valid JSON"));
     }
@@ -176,13 +183,13 @@ mod tests {
     #[test]
     fn the_workspace_wins_over_its_repositories_the_local_file_over_the_team_and_lists_add_up() {
         let files = disk(&[
-            ("/w/.beta/settings.json", TEAM),
+            (&sys::brand::fill("/w/{folder}/settings.json"), TEAM),
             (
-                "/w/.beta/settings.local.json",
+                &sys::brand::fill("/w/{folder}/settings.local.json"),
                 r#"{"connectors":[{"name":"jira","url":"https://jira.sandbox"}]}"#,
             ),
             (
-                "/w/api/.beta/settings.json",
+                &sys::brand::fill("/w/api/{folder}/settings.json"),
                 r#"{"connectors":[{"name":"jira","url":"https://jira.api"},{"name":"sonar","url":"https://sonar"}],
                     "hooks":[{"on":"after_tool","command":"mvn spotless:apply"}],"lsp":{"java":{"command":"jdtls"}}}"#,
             ),
@@ -201,7 +208,7 @@ mod tests {
         );
         assert_eq!(
             names(&value, "hooks"),
-            ["note", "mvn spotless:apply", "./.beta/hooks/check.sh"]
+            ["note", "mvn spotless:apply", "./hooks/check.sh"]
         );
         assert_eq!(names(&value, "environment"), ["JAVA_HOME"]);
         assert!(value.get("lsp").and_then(|lsp| lsp.get("java")).is_some());

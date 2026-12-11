@@ -24,7 +24,7 @@ pub fn join<W: Write + Send + 'static>(phone: &Phone<W>, app: &App) -> Option<St
 }
 
 pub fn tasked(repl: &mut Repl<'_, Out>) -> Result<(), String> {
-    let Ok(task) = std::env::var(remote::process::PROMPT) else {
+    let Ok(task) = std::env::var(remote::process::prompt()) else {
         return Ok(());
     };
     repl.leave_idle = Some(RUN_IDLE);

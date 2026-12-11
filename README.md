@@ -32,6 +32,10 @@ Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e 
 
 As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
 
+### Marca
+
+O nome do programa está numa linha só, `name = "beta"` no `brand.toml` da raiz. Para outra empresa, troque essa linha e rode `make compile`: o binário passa a se chamar pelo novo nome, e com ele a pasta pessoal (`~/.<nome>`), a pasta de cada repositório (`.<nome>/`), as variáveis (`<NOME>_HOME` e as outras), o link de pareamento do celular (`<nome>://`) e os atributos da telemetria (`<nome>.task.id`). O nome precisa começar com letra minúscula e ter só letras minúsculas, dígitos ou hífens, até 32; um nome fora disso não compila. Este documento usa o nome padrão: onde se lê `beta`, `.beta` ou `BETA_HOME`, vale o nome do seu `brand.toml`.
+
 ## Fluxo de uma tarefa
 
 `/task <id da tarefa>` leva uma tarefa do tracker até o pull request aberto, parando em cada portão humano. Cada etapa também é um comando próprio:

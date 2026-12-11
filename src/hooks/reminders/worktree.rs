@@ -2,7 +2,6 @@ use super::held;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 
-const WORKTREES: &str = ".beta/worktrees/";
 const LIST: &str = ".frozen";
 const WORK: [&str; 5] = [
     "bash",
@@ -18,8 +17,9 @@ pub struct Worktree {
 }
 
 fn named(text: &str) -> Option<String> {
-    text.rmatch_indices(WORKTREES).find_map(|(at, _)| {
-        let rest = &text[at + WORKTREES.len()..];
+    let marker = format!("{}/", crate::hooks::guardrails::worktrees());
+    text.rmatch_indices(&marker).find_map(|(at, _)| {
+        let rest = &text[at + marker.len()..];
         let end = rest
             .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')))
             .unwrap_or(rest.len());
@@ -69,15 +69,21 @@ mod tests {
         let reminder = Worktree::default();
         reminder.message(&bed.ctx(), true);
         assert_eq!(reminder.task(), None);
-        let created = r#"{"command":"git worktree add .beta/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#;
+        let created = &sys::brand::fill(
+            r#"{"command":"git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#,
+        );
         reminder.after(&bed.ctx(), &past("bash", created, true), true);
         assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
-        let read = r#"{"path":"/work/.beta/worktrees/ABC-9/specs/changes/ABC-9.md"}"#;
+        let read = &sys::brand::fill(
+            r#"{"path":"/work/{folder}/worktrees/ABC-9/specs/changes/ABC-9.md"}"#,
+        );
         reminder.after(&bed.ctx(), &past("read_file", read, true), false);
-        let failed = r#"{"path":"/work/api/.beta/worktrees/ABC-7/src/main.rs"}"#;
+        let failed =
+            &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-7/src/main.rs"}"#);
         reminder.after(&bed.ctx(), &past("edit_file", failed, false), false);
         assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
-        let edited = r#"{"path":"/work/api/.beta/worktrees/ABC-2/src/main.rs"}"#;
+        let edited =
+            &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-2/src/main.rs"}"#);
         reminder.after(&bed.ctx(), &past("edit_file", edited, true), false);
         assert_eq!(reminder.task().as_deref(), Some("ABC-2"));
         reminder.begin();
@@ -87,17 +93,29 @@ mod tests {
     #[test]
     fn a_worktree_folder_a_frozen_list_or_a_bare_folder_name_their_task_or_none() {
         assert_eq!(
-            named("/repo/.beta/worktrees/PAY-12/").as_deref(),
+            named(&sys::brand::fill("/repo/{folder}/worktrees/PAY-12/")).as_deref(),
             Some("PAY-12")
         );
         assert_eq!(
-            named("cat /repo/.beta/worktrees/PAY-12.frozen").as_deref(),
+            named(&sys::brand::fill(
+                "cat /repo/{folder}/worktrees/PAY-12.frozen"
+            ))
+            .as_deref(),
             Some("PAY-12")
         );
-        assert_eq!(named("ls /repo/.beta/worktrees/"), None);
-        assert_eq!(named("ls /repo/.beta/worktrees"), None);
         assert_eq!(
-            named("cd .beta/worktrees/A-1 && cp x .beta/worktrees/B-2/y").as_deref(),
+            named(&sys::brand::fill("ls /repo/{folder}/worktrees/")),
+            None
+        );
+        assert_eq!(
+            named(&sys::brand::fill("ls /repo/{folder}/worktrees")),
+            None
+        );
+        assert_eq!(
+            named(&sys::brand::fill(
+                "cd {folder}/worktrees/A-1 && cp x {folder}/worktrees/B-2/y"
+            ))
+            .as_deref(),
             Some("B-2")
         );
     }

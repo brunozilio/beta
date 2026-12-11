@@ -101,7 +101,7 @@ impl Tool for ConnectorAttach {
                 bytes.len()
             ));
         }
-        let boundary = format!("beta{}", ctx.random.token(24));
+        let boundary = format!("{}{}", sys::brand::name(), ctx.random.token(24));
         let form = format!("multipart/form-data; boundary={boundary}");
         let mut sent = vec![
             ("Accept", "application/json"),

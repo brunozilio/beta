@@ -5,7 +5,6 @@ use sdk::ports::{Files, Shell};
 
 const HOOK_TIMEOUT_MS: u64 = 60_000;
 const BLOCK: &str = "BLOCK";
-const EVENT_VARIABLE: &str = "BETA_HOOK_EVENT";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Said {
@@ -67,7 +66,8 @@ fn command_said(place: &Place, folder: &str, command: &str, about: &str) -> Said
     if let Err(error) = place.files.write(&path, about) {
         return Said::Blocked(format!("the hook `{command}` could not run: {error}"));
     }
-    let env = [(EVENT_VARIABLE, path.as_str())];
+    let variable = sys::brand::variable("HOOK_EVENT");
+    let env = [(variable.as_str(), path.as_str())];
     match place.shell.run_with(command, folder, HOOK_TIMEOUT_MS, &env) {
         Err(error) => Said::Blocked(format!("the hook `{command}` could not run: {error}")),
         Ok(output) if output.status != 0 && output.text.trim().is_empty() => Said::Blocked(
@@ -124,7 +124,7 @@ mod tests {
         assert_eq!(said, Said::Context("remember the tests".to_string()));
         assert_eq!(disk.commands(), vec!["check"]);
         let given = vec![(
-            "BETA_HOOK_EVENT".to_string(),
+            sys::brand::variable("HOOK_EVENT"),
             "/home/hook-event.json".to_string(),
         )];
         assert_eq!(disk.environments(), vec![given]);
@@ -136,7 +136,7 @@ mod tests {
     fn a_hook_of_a_repository_runs_in_its_folder_and_the_others_in_the_workspace() {
         let disk = Memory::default();
         let set = hooks(
-            r#"[{"on": "stop", "command": "./.beta/hooks/check.sh", "folder": "/work/api"},
+            r#"[{"on": "stop", "command": "./hooks/check.sh", "folder": "/work/api"},
                 {"on": "stop", "command": "make check"}]"#,
         );
         assert_eq!(set[0].folder.as_deref(), Some("/work/api"));

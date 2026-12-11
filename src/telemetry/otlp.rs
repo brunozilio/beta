@@ -1,13 +1,10 @@
 use json::Value;
 use sdk::{Span, Work};
 
-const SERVICE: &str = "beta";
 const INTERNAL: f64 = 1.0;
 const CLIENT: f64 = 3.0;
 const ERROR: f64 = 2.0;
 const NANOS: i64 = 1_000_000;
-const CREDITS: &str = "beta.usage.credits";
-const TASK: &str = "beta.task.id";
 
 fn object(fields: Vec<(&str, Value)>) -> Value {
     Value::Object(
@@ -73,7 +70,11 @@ fn chat(attributes: &mut Vec<Value>, work: &Work) {
     for (key, count) in cached {
         attributes.extend(count.map(|count| number(key, count)));
     }
-    attributes.extend(usage.credits.map(|credits| decimal(CREDITS, credits)));
+    attributes.extend(
+        usage
+            .credits
+            .map(|credits| decimal(&sys::brand::fill("{name}.usage.credits"), credits)),
+    );
     if let Some(finish) = finish {
         attributes.push(strings("gen_ai.response.finish_reasons", &[finish]));
     }
@@ -92,7 +93,11 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
         string("gen_ai.operation.name", operation),
         string("gen_ai.conversation.id", &span.conversation),
     ];
-    attributes.extend(span.task.iter().map(|task| string(TASK, task)));
+    attributes.extend(
+        span.task
+            .iter()
+            .map(|task| string(&sys::brand::fill("{name}.task.id"), task)),
+    );
     match &span.work {
         Work::Agent { name } => attributes.push(string("gen_ai.agent.name", name)),
         Work::Tool { name } => attributes.push(string("gen_ai.tool.name", name)),
@@ -128,14 +133,14 @@ fn span(span: &Span) -> Value {
 
 pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {
     let named = resource.iter().any(|(key, _)| key == "service.name");
-    let service = (!named).then(|| string("service.name", SERVICE));
+    let service = (!named).then(|| string("service.name", sys::brand::name()));
     let given = resource.iter().map(|(key, value)| string(key, value));
     let resource = object(vec![(
         "attributes",
         Value::Array(service.into_iter().chain(given).collect()),
     )]);
     let scope = object(vec![
-        ("scope", object(vec![("name", text(SERVICE))])),
+        ("scope", object(vec![("name", text(sys::brand::name()))])),
         ("spans", Value::Array(spans.iter().map(span).collect())),
     ]);
     let resource_spans = object(vec![
@@ -229,12 +234,16 @@ mod tests {
             );
         }
         assert_eq!(model.get("kind"), Some(&Value::Number(3.0)));
+        let (task, credits) = (
+            sys::brand::fill("{name}.task.id"),
+            sys::brand::fill("{name}.usage.credits"),
+        );
         let attributes = [
             ("gen_ai.operation.name", r#"{"stringValue":"chat"}"#),
             ("gen_ai.provider.name", r#"{"stringValue":"claude"}"#),
             ("gen_ai.request.model", r#"{"stringValue":"claude-sonnet"}"#),
             ("gen_ai.conversation.id", r#"{"stringValue":"0001-abc"}"#),
-            ("beta.task.id", r#"{"stringValue":"ABC-1"}"#),
+            (task.as_str(), r#"{"stringValue":"ABC-1"}"#),
             ("gen_ai.usage.input_tokens", r#"{"intValue":"120"}"#),
             ("gen_ai.usage.output_tokens", r#"{"intValue":"30"}"#),
             (
@@ -242,7 +251,7 @@ mod tests {
                 r#"{"intValue":"100"}"#,
             ),
             ("gen_ai.usage.cache_creation.input_tokens", "null"),
-            ("beta.usage.credits", r#"{"doubleValue":0.25}"#),
+            (credits.as_str(), r#"{"doubleValue":0.25}"#),
             (
                 "gen_ai.response.finish_reasons",
                 r#"{"arrayValue":{"values":[{"stringValue":"tool_use"}]}}"#,
@@ -278,10 +287,12 @@ mod tests {
     fn the_resource_names_the_service_and_carries_the_configured_attributes() {
         let given = [("team".to_string(), "payments".to_string())];
         let payload = encode(&[], &given).to_json();
-        assert!(payload.contains(r#"{"key":"service.name","value":{"stringValue":"beta"}}"#));
+        assert!(payload.contains(&sys::brand::fill(
+            r#"{"key":"service.name","value":{"stringValue":"{name}"}}"#
+        )));
         assert!(payload.contains(r#"{"key":"team","value":{"stringValue":"payments"}}"#));
         let renamed = [("service.name".to_string(), "beta-payments".to_string())];
         let payload = encode(&[], &renamed).to_json();
-        assert!(!payload.contains(r#""stringValue":"beta"}"#));
+        assert!(!payload.contains(&sys::brand::fill(r#""stringValue":"{name}"}"#)));
     }
 }

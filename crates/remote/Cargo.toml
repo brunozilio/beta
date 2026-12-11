@@ -7,6 +7,7 @@ edition.workspace = true
 httpd = { path = "../httpd" }
 json = { path = "../json" }
 sdk = { path = "../sdk" }
+sys = { path = "../sys" }
 ws = { path = "../ws" }
 
 [lints]

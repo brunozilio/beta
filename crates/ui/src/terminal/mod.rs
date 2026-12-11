@@ -77,8 +77,6 @@ const SHINE_REST: usize = 12;
 
 const AGAIN: Duration = Duration::from_secs(2);
 
-const REMOTE_CONSOLE: &str = "BETA_CONSOLE";
-
 pub(crate) const FRAMES: [&str; 10] = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
 
 const MENU_ROWS: usize = 8;

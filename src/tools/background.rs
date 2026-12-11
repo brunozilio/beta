@@ -136,15 +136,23 @@ mod tests {
     #[test]
     fn a_background_command_starts_in_its_folder_and_returns_the_id() {
         let rig = Rig::new();
-        let input = args(r#"{"command":"npm start","folder":".beta/worktrees/ABC-1"}"#);
+        let input = args(&sys::brand::fill(
+            r#"{"command":"npm start","folder":"{folder}/worktrees/ABC-1"}"#,
+        ));
         let out = BashBackground.run(&rig.ctx(), &input).unwrap();
         assert!(out.starts_with("Started bg_1."));
         let started = rig.shell.started.lock().unwrap();
         assert_eq!(
             started[0],
-            ("npm start".into(), "/work/.beta/worktrees/ABC-1".into())
+            (
+                "npm start".into(),
+                sys::brand::fill("/work/{folder}/worktrees/ABC-1")
+            )
         );
-        assert_eq!(BashBackground.paths(&input), vec![".beta/worktrees/ABC-1"]);
+        assert_eq!(
+            BashBackground.paths(&input),
+            vec![sys::brand::fill("{folder}/worktrees/ABC-1")]
+        );
         assert!(!BashBackground.read_only() && !BashBackground.edits());
     }
 

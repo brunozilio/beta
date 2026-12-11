@@ -7,6 +7,7 @@ edition.workspace = true
 json = { path = "../json" }
 runtime = { path = "../runtime" }
 sdk = { path = "../sdk" }
+sys = { path = "../sys" }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }

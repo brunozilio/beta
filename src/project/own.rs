@@ -159,11 +159,19 @@ mod tests {
     #[test]
     fn a_skill_takes_its_folder_name_and_points_to_its_other_files() {
         let document = parse("---\ndescription: Write it\n---\n1. Do.").unwrap();
-        let read = skill(document, "spec", Some("/w/.beta/skills/spec")).unwrap();
+        let read = skill(
+            document,
+            "spec",
+            Some(&sys::brand::fill("/w/{folder}/skills/spec")),
+        )
+        .unwrap();
         assert_eq!(read.name(), "spec");
         assert_eq!(read.description(), "Write it");
         assert!(read.instructions().starts_with("1. Do."));
-        assert!(read.instructions().contains("/w/.beta/skills/spec"));
+        assert!(
+            read.instructions()
+                .contains(&sys::brand::fill("/w/{folder}/skills/spec"))
+        );
     }
 
     #[test]

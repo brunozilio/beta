@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 sdk = { path = "../sdk" }
+sys = { path = "../sys" }
 
 [lints]
 workspace = true

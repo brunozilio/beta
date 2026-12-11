@@ -2,7 +2,7 @@ use super::ignore::{self, Ignore};
 use crate::hooks::guardrails::protected;
 use sdk::ports::{Entry, Files};
 
-const SKIPPED: [&str; 4] = [".git", ".beta", "target", "node_modules"];
+const SKIPPED: [&str; 3] = [".git", "target", "node_modules"];
 const MAX_ENTRIES: usize = 20_000;
 const MAX_DEPTH: usize = 20;
 const SNIFFED_BYTES: usize = 8_000;
@@ -73,6 +73,7 @@ pub fn walk(
     let mut pending = vec![(folder.to_string(), 1)];
     while let Some((current, level)) = pending.pop() {
         let mut entries = files.list(&current)?;
+        let home = sys::brand::folder();
         if entries
             .iter()
             .any(|entry| !entry.folder && name(&entry.path) == ignore::FILE)
@@ -80,7 +81,8 @@ pub fn walk(
             ignore.load(files, &current);
         }
         entries.retain(|entry| {
-            !SKIPPED.contains(&name(&entry.path)) && !ignore.ignores(&entry.path, entry.folder)
+            let named = name(&entry.path);
+            !SKIPPED.contains(&named) && named != home && !ignore.ignores(&entry.path, entry.folder)
         });
         for entry in entries {
             if entry.folder && level < depth {
@@ -117,7 +119,7 @@ mod tests {
         let disk = Memory::default();
         for path in [
             "/work/src/main.rs",
-            "/work/.beta/worktrees/ABC-1/src/main.rs",
+            &sys::brand::fill("/work/{folder}/worktrees/ABC-1/src/main.rs"),
         ] {
             disk.write(path, "").unwrap();
         }
@@ -127,8 +129,9 @@ mod tests {
         };
         assert_eq!(paths("/work"), vec!["/work/src", "/work/src/main.rs"]);
         assert!(
-            paths("/work/.beta/worktrees/ABC-1")
-                .contains(&"/work/.beta/worktrees/ABC-1/src/main.rs".to_string())
+            paths(&sys::brand::fill("/work/{folder}/worktrees/ABC-1")).contains(&sys::brand::fill(
+                "/work/{folder}/worktrees/ABC-1/src/main.rs"
+            ))
         );
     }
 

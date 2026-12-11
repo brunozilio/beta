@@ -128,20 +128,20 @@ fn older(place: &Place, shell: &dyn Shell, home: &str) -> Result<(), String> {
 fn checked<'a>(bundle: &Bundle, archive: Option<&'a Archive>) -> Result<&'a Archive, String> {
     let archive = archive.ok_or_else(|| {
         format!(
-            "beta bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64",
+            "this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64",
             bundle.label
         )
     })?;
     if bundle.archive.is_empty() {
         return Err(format!(
-            "this build of beta does not carry the {} language server; build it with make compile",
+            "this build does not carry the {} language server; build it with make compile",
             bundle.label
         ));
     }
     let found = sha256_hex(bundle.archive);
     if found != archive.sha256 {
         return Err(format!(
-            "the embedded {} archive has sha256 {found}, but its manifest says {}; nothing was installed; rebuild beta from a clean checkout",
+            "the embedded {} archive has sha256 {found}, but its manifest says {}; nothing was installed; rebuild the program from a clean checkout",
             bundle.label, archive.sha256
         ));
     }

@@ -1,7 +1,6 @@
 use super::tasks::Tracker;
 use super::{
-    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, PASTE_OFF, REMEMBERED_DIFFS, REMOTE_CONSOLE, Stream,
-    Terminal,
+    FALLBACK_COLUMNS, FALLBACK_ROWS, GUTTER, PASTE_OFF, REMEMBERED_DIFFS, Stream, Terminal,
 };
 use crate::attach::Attachments;
 use crate::clipboard;
@@ -28,7 +27,7 @@ impl Terminal<Out> {
     pub fn open(menu: Vec<MenuEntry>) -> Terminal<Out> {
         let out: Out = Box::new(io::stdout());
         let mut term = Terminal::new(out, menu, tty::interactive());
-        if env_text(REMOTE_CONSOLE).is_empty() {
+        if env_text(&sys::brand::variable("CONSOLE")).is_empty() {
             term.copy = clipboard::system;
             term.clipboard_image = clipboard::image;
         }
@@ -80,7 +79,7 @@ impl<W: Write> Terminal<W> {
             live: Live::default(),
             scroll: 0,
             dumped: 0,
-            motion: interactive && env_text("BETA_REDUCED_MOTION").is_empty(),
+            motion: interactive && env_text(&sys::brand::variable("REDUCED_MOTION")).is_empty(),
             reveal: None,
             selection: None,
             flash: None,
@@ -121,7 +120,7 @@ impl<W: Write> Terminal<W> {
         term.mirror = true;
         term.theme = Theme::new(Level::TrueColor).with_shade(Shade::Dark);
         term.screen = Screen::new(columns, rows);
-        term.motion = env_text("BETA_REDUCED_MOTION").is_empty();
+        term.motion = env_text(&sys::brand::variable("REDUCED_MOTION")).is_empty();
         term.keys = Some(keys);
         term
     }

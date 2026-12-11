@@ -1,10 +1,10 @@
 use super::workspace::resolve;
+use super::worktrees::worktrees;
 use super::writes::writes;
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Attempt, Guardrail, Past};
 
-const WORKTREES: &str = "/.beta/worktrees/";
 const LIST: &str = ".frozen";
 
 pub struct Frozen;
@@ -17,7 +17,8 @@ struct Lock {
 
 impl Lock {
     fn of(files: &dyn Files, path: &str) -> Option<Lock> {
-        let start = path.find(WORKTREES)? + WORKTREES.len();
+        let marker = format!("/{}/", worktrees());
+        let start = path.find(&marker)? + marker.len();
         let after = &path[start..];
         let name = after.split('/').next().unwrap_or(after);
         let id = name.strip_suffix(LIST).unwrap_or(name);
@@ -51,9 +52,10 @@ impl Lock {
 }
 
 fn mentioned(files: &dyn Files, command: &str, folder: &str) -> Vec<Lock> {
+    let marker = format!("{}/", worktrees());
     let named = command
         .split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '=' | ';' | '&' | '|'))
-        .filter(|word| word.contains(&WORKTREES[1..]))
+        .filter(|word| word.contains(&marker))
         .map(|word| resolve(folder, word));
     std::iter::once(folder.to_string())
         .chain(named)
@@ -108,19 +110,23 @@ mod tests {
     use crate::hooks::guardrails::testing::{attempt, edit, read};
     use sdk::Guardrail;
 
-    const TREE: &str = "/work/app/.beta/worktrees/ABC-1";
+    fn tree() -> String {
+        sys::brand::fill("/work/app/{folder}/worktrees/ABC-1")
+    }
 
     fn list() -> (String, String) {
+        let tree = tree();
         (
-            format!("{TREE}.frozen"),
+            format!("{tree}.frozen"),
             "src/test/OrderIT.java\ncypress/e2e/orders/\n".to_string(),
         )
     }
 
     #[test]
     fn frozen_tests_and_their_list_cannot_be_edited_but_the_code_can() {
+        let tree = tree();
         let (path, text) = list();
-        let frozen = |file: &str| edit(&[&format!("{TREE}/{file}")]).with_file(&path, &text);
+        let frozen = |file: &str| edit(&[&format!("{tree}/{file}")]).with_file(&path, &text);
         let test = Frozen
             .check(&frozen("src/test/OrderIT.java").get(), &[])
             .unwrap_err();
@@ -137,27 +143,29 @@ mod tests {
                 .check(&frozen("src/main/Order.java").get(), &[])
                 .is_ok()
         );
-        let looked = read(&[&format!("{TREE}/src/test/OrderIT.java")]).with_file(&path, &text);
+        let looked = read(&[&format!("{tree}/src/test/OrderIT.java")]).with_file(&path, &text);
         assert!(Frozen.check(&looked.get(), &[]).is_ok());
     }
 
     #[test]
     fn before_the_list_exists_the_tests_are_free_to_write() {
-        let free = edit(&[&format!("{TREE}/src/test/OrderIT.java")]);
+        let tree = tree();
+        let free = edit(&[&format!("{tree}/src/test/OrderIT.java")]);
         assert!(Frozen.check(&free.get(), &[]).is_ok());
-        let first = edit(&[&format!("{TREE}.frozen")]);
+        let first = edit(&[&format!("{tree}.frozen")]);
         assert!(Frozen.check(&first.get(), &[]).is_ok());
     }
 
     #[test]
     fn a_command_that_would_change_a_frozen_test_is_refused_and_one_that_reads_it_runs() {
+        let tree = tree();
         let (path, text) = list();
-        let folder = format!(r#""folder":"{TREE}""#);
+        let folder = format!(r#""folder":"{tree}""#);
         let run = |command: &str| {
             attempt(
                 "bash",
                 &format!(r#"{{"command":"{command}",{folder}}}"#),
-                &[TREE],
+                &[tree.as_str()],
             )
             .with_file(&path, &text)
         };
@@ -190,7 +198,7 @@ mod tests {
             )
             .with_file(&path, &text)
         };
-        let tree = "app/.beta/worktrees/ABC-1";
+        let tree = &sys::brand::fill("app/{folder}/worktrees/ABC-1");
         assert!(
             Frozen
                 .check(

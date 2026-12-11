@@ -1,4 +1,4 @@
-use super::RUN;
+use super::run;
 use crate::app::workspace::laid;
 use builtin::store::{JsonFiles, JsonVault};
 use builtin::tools::connector::{self, Wire, fetched};
@@ -34,9 +34,10 @@ pub fn start(home: &str) {
             random: &machine.random,
             env: &machine.env,
         };
+        let variable = run();
         let launch = |watch: &Watch, run: &str| {
             let pair = format!("{}/{run}", watch.name);
-            remote::process::session(Path::new(&home), &watch.folder, &[(RUN, &pair)])
+            remote::process::session(Path::new(&home), &watch.folder, &[(&variable, &pair)])
         };
         while !remote::running(Path::new(&home)) {
             thread::sleep(READY_WAIT);

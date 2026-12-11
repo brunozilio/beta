@@ -88,14 +88,14 @@ mod tests {
         let files = Memory::default();
         for (path, text) in [
             ("/w/.git/HEAD", ""),
-            ("/w/.beta/settings.json", TEAM),
+            (&sys::brand::fill("/w/{folder}/settings.json"), TEAM),
             ("/w/api/.git", "gitdir: ../.git/modules/api"),
             (
-                "/w/api/.beta/settings.json",
+                &sys::brand::fill("/w/api/{folder}/settings.json"),
                 r#"{"hooks":[{"on":"stop","command":"mvn verify"}],"model":"x"}"#,
             ),
             (
-                "/w/notes/.beta/settings.json",
+                &sys::brand::fill("/w/notes/{folder}/settings.json"),
                 r#"{"hooks":[{"on":"stop","command":"no"}]}"#,
             ),
         ] {
@@ -131,7 +131,9 @@ mod tests {
             (Some("./check.sh"), Some("/w"))
         );
         assert_eq!(laid.problems.len(), 1);
-        assert!(laid.problems[0].contains("ignored `model` in /w/api/.beta/settings.json"));
+        assert!(laid.problems[0].contains(&sys::brand::fill(
+            "ignored `model` in /w/api/{folder}/settings.json"
+        )));
     }
 
     #[test]
