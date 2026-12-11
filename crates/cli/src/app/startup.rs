@@ -32,7 +32,13 @@ fn home() -> Result<String, String> {
 
 pub type Providers = Vec<Box<dyn Provider>>;
 
-pub fn parts(providers: Providers, services: &connector::Shared, host: &Host, own: Found) -> Parts {
+pub fn parts(
+    providers: Providers,
+    services: &connector::Shared,
+    host: &Host,
+    own: Found,
+    config: &json::Value,
+) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     let (monitor, heard) = builtin::tools::monitor::pair();
@@ -47,6 +53,7 @@ pub fn parts(providers: Providers, services: &connector::Shared, host: &Host, ow
         modes: builtin::modes::all(),
         guardrails: builtin::hooks::guardrails::all(
             checkouts(host.files, &host.root),
+            config,
             &host.env.var("HOME").unwrap_or_default(),
         ),
         reminders,
@@ -133,7 +140,7 @@ fn everything(
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
     let mut own = project::gathered(host.files, &workspace::folders(host.files, &host.root));
     let problems = std::mem::take(&mut own.problems);
-    let mut parts = parts(providers, services, host, own);
+    let mut parts = parts(providers, services, host, own, config);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     if browser::enabled() {

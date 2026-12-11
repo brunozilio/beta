@@ -1,4 +1,5 @@
 mod budget;
+mod exceptions;
 mod failures;
 mod foreground;
 mod frozen;
@@ -20,10 +21,11 @@ use secrets::Secrets;
 use workspace::Workspace;
 use worktrees::Worktrees;
 
+pub use exceptions::{KEY as EXCEPTIONS, pattern};
 pub use secrets::protected;
 pub use worktrees::{IGNORED, worktrees};
 
-pub fn all(checkouts: Vec<String>, home: &str) -> Vec<Box<dyn Guardrail>> {
+pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<dyn Guardrail>> {
     vec![
         Box::new(Workspace),
         Box::new(Secrets {
@@ -36,7 +38,7 @@ pub fn all(checkouts: Vec<String>, home: &str) -> Vec<Box<dyn Guardrail>> {
         Box::new(Cycle),
         Box::new(Budget { limit: 50 }),
         Box::new(Frozen),
-        Box::new(Worktrees { checkouts }),
+        Box::new(Worktrees::new(checkouts, config)),
     ]
 }
 
@@ -46,7 +48,7 @@ mod tests {
 
     #[test]
     fn every_guardrail_has_its_own_name() {
-        let mut names: Vec<&str> = all(Vec::new(), "/home/me")
+        let mut names: Vec<&str> = all(Vec::new(), &json::Value::Null, "/home/me")
             .iter()
             .map(|each| each.name())
             .collect();

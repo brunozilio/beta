@@ -95,7 +95,7 @@ impl Saved {
         })
     }
 
-    pub fn save(&self, store: &dyn Store) -> Result<(), String> {
+    pub fn value(&self) -> Value {
         let providers = self.providers.iter();
         let providers = providers.map(|(id, config)| (id.clone(), config_json(config)));
         let mut fields = vec![
@@ -131,7 +131,7 @@ impl Saved {
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
-        store.save_config(&object(fields))
+        object(fields)
     }
 
     pub fn config(&self, provider: &str) -> Option<&Config> {
@@ -192,6 +192,7 @@ impl Saved {
 #[cfg(test)]
 mod tests {
     use super::Saved;
+    use sdk::ports::Store;
     use sdk::{Config, Setting};
     use testkit::Shelf;
 
@@ -218,7 +219,7 @@ mod tests {
                 ..Config::default()
             },
         );
-        saved.save(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
         let again = Saved::load(&files).unwrap();
         assert_eq!(again, saved);
         assert_eq!(again.hooks.len(), 1);
@@ -227,7 +228,7 @@ mod tests {
         assert!(files.saved().contains("ORACLE_HOME"));
         assert_eq!(again.connectors().len(), 1);
         saved.set_connectors(Vec::new());
-        saved.save(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
         assert!(Saved::load(&files).unwrap().connectors().is_empty());
         assert_eq!(
             again.config("lines").map(|config| config.api_key.as_str()),
@@ -244,7 +245,7 @@ mod tests {
             review_model: "lines:m4".to_string(),
             ..Saved::default()
         };
-        saved.save(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""execute_model":"lines:m3""#));
         assert!(files.saved().contains(r#""review_model":"lines:m4""#));
         let again = Saved::load(&files).unwrap();
@@ -261,7 +262,7 @@ mod tests {
             language: "Portuguese".to_string(),
             ..Saved::default()
         };
-        saved.save(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""language":"Portuguese""#));
         assert_eq!(Saved::load(&files).unwrap().language, "Portuguese");
     }
@@ -273,7 +274,7 @@ mod tests {
             r#"{"model":"lines:m1","lsp":{"java":{"command":"jdtls","extensions":[".java"]}}}"#,
         );
         let mut saved = Saved::load(&files).unwrap();
-        saved.save(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
         assert!(
             files.saved().contains(r#""lsp":{"java""#),
             "{}",
@@ -282,7 +283,7 @@ mod tests {
         let declined = json::parse(r#"["java"]"#).unwrap();
         saved.set_section("lsp_declined", Some(declined)).unwrap();
         saved.set_section("lsp", None).unwrap();
-        saved.save(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
         let again = Saved::load(&files).unwrap();
         assert_eq!(again.section("lsp"), None);
         assert_eq!(
