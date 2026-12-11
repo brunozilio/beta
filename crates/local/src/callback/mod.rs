@@ -381,6 +381,25 @@ mod tests {
             .next(listening.listener, "S1", &["/other"])
             .unwrap();
         assert_eq!(arrival.path, "/other");
+        let _ = visit(listening.port, "/other?login_option=awsidc", "localhost");
+        let unstated = callback
+            .next(listening.listener, "S1", &["/other"])
+            .unwrap();
+        assert_eq!(unstated.query, "login_option=awsidc");
+        let wrong = visit(listening.port, "/other?state=nope", "localhost");
+        assert!(
+            callback
+                .next(listening.listener, "S1", &["/other"])
+                .is_err()
+        );
+        assert!(wrong.join().unwrap().starts_with("HTTP/1.1 400"));
+        let bare = visit(listening.port, "/cb?code=x", "localhost");
+        assert!(
+            callback
+                .next(listening.listener, "S1", &["/other"])
+                .is_err()
+        );
+        assert!(bare.join().unwrap().starts_with("HTTP/1.1 400"));
         assert!(callback.next(listening.listener, "", &[]).is_err());
         assert!(callback.next(99, "S1", &[]).is_err());
     }
