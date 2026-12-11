@@ -42,7 +42,9 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 self.screen.echo(&message)?;
                 self.line(&message)
             }
-            Err(problem) => self.screen.print(&tr!("error: {}", problem)),
+            Err(problem) => self
+                .screen
+                .print(&tr!("error: {}", sys::words::translate(&problem))),
         }
     }
 
@@ -160,7 +162,9 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         self.prompt()?;
         match shown {
             Ok(()) => Ok(()),
-            Err(problem) => self.screen.brief(&tr!("Sessions: {}", problem)),
+            Err(problem) => self
+                .screen
+                .brief(&tr!("Sessions: {}", sys::words::translate(&problem))),
         }
     }
 

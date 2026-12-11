@@ -38,7 +38,7 @@ impl<'a> App<'a> {
         if let Some(insight) = later.insight {
             self.console.brief(&tr!(
                 "{} · {} · /learn reads more",
-                insight.tag,
+                sys::words::translate(&insight.tag),
                 insight.learn
             ))?;
         }

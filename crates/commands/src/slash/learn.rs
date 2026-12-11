@@ -32,7 +32,11 @@ impl Command for Learn {
         let Some(insight) = app.session.last_insight() else {
             return nothing(app);
         };
-        let title = format!("{} · {}", insight.tag, insight.learn);
+        let title = format!(
+            "{} · {}",
+            sys::words::translate(&insight.tag),
+            insight.learn
+        );
         let lines: Vec<&str> = insight.explain.lines().collect();
         panel::show(app, &title, &lines)
     }
