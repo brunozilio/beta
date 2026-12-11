@@ -490,6 +490,25 @@ mod tests {
         assert_eq!(dialog.picked(), vec!["ira.tés".to_string()]);
     }
 
+    #[test]
+    fn a_field_edits_by_word_and_by_line_as_the_composer_does() {
+        let mut dialog = Dialog::new("Address", &[], &[]).open_ended(&[], false);
+        dialog.answer(&Key::Text("one two three".to_string()));
+        dialog.answer(&Key::KillWord);
+        assert_eq!(dialog.picked(), ["one two"]);
+        dialog.answer(&Key::WordLeft);
+        dialog.answer(&Key::Text("and ".to_string()));
+        assert_eq!(dialog.picked(), ["one and two"]);
+        dialog.answer(&Key::KillAfter);
+        assert_eq!(dialog.picked(), ["one and"]);
+        dialog.answer(&Key::KillBefore);
+        assert!(dialog.picked().is_empty());
+        let mut secret = Dialog::secret("Key");
+        secret.answer(&Key::Text("sk-1 sk-2".to_string()));
+        secret.answer(&Key::KillWord);
+        assert_eq!(secret.picked(), ["sk-1"]);
+    }
+
     fn caret_lines(dialog: &Dialog, columns: usize) -> Vec<String> {
         let mut lines = dialog.lines(&Theme::new(Level::Plain), columns);
         if let Some((row, column)) = dialog.cursor() {

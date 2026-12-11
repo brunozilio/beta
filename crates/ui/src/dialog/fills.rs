@@ -16,7 +16,7 @@ impl Dialog {
             (Key::Up | Key::WheelUp, Some(at)) => at.checked_sub(1),
             (Key::Enter, Some(at)) => {
                 self.fill(at);
-                None
+                return Some(Some(Some(0)));
             }
             (Key::Text(_) | Key::Paste(_) | Key::Backspace | Key::Delete, Some(_)) => {
                 self.filling = None;
@@ -67,6 +67,25 @@ mod tests {
         .collect()
     }
 
+    fn connect_steps() -> Vec<Step> {
+        vec![
+            Step {
+                header: "Address".to_string(),
+                title: "Address?".to_string(),
+                choices: fills(),
+                field: Field::Text,
+                needs: None,
+            },
+            Step {
+                header: "Key".to_string(),
+                title: "Key?".to_string(),
+                choices: Vec::new(),
+                field: Field::Secret,
+                needs: None,
+            },
+        ]
+    }
+
     fn address() -> Dialog {
         Dialog::new("Address", &[], &[])
             .open_ended(&[], false)
@@ -107,16 +126,15 @@ mod tests {
     }
 
     #[test]
-    fn down_and_enter_fill_the_field_which_stays_editable() {
+    fn enter_on_a_suggestion_picks_it_and_the_field_stays_editable_afterwards() {
         let mut dialog = address();
         assert_eq!(dialog.answer(&Key::Down), None);
         assert_eq!(dialog.answer(&Key::Down), None);
-        assert_eq!(dialog.answer(&Key::Enter), None);
+        assert_eq!(dialog.answer(&Key::Enter), Some(Some(0)));
         assert_eq!(dialog.picked(), ["http://localhost:11434/v1"]);
         dialog.answer(&Key::Backspace);
         dialog.answer(&Key::Text("2".to_string()));
         assert_eq!(dialog.picked(), ["http://localhost:11434/v2"]);
-        assert_eq!(dialog.answer(&Key::Enter), Some(Some(0)));
     }
 
     #[test]
@@ -138,31 +156,28 @@ mod tests {
         let ollama = lines.iter().position(|line| line.contains("Ollama"));
         let row = ollama.and_then(|line| dialog.choice_at(line, 60));
         assert_eq!(row, Some(2));
-        assert_eq!(dialog.tap(2), None);
+        assert_eq!(dialog.tap(2), Some(Some(0)));
         assert_eq!(dialog.picked(), ["http://localhost:11434/v1"]);
     }
 
     #[test]
+    fn a_tap_on_a_suggestion_in_a_form_moves_on_to_the_next_step() {
+        let mut form = Dialog::form(connect_steps(), "Connect", false);
+        let lines = drawn(&form);
+        let ollama = lines.iter().position(|line| line.contains("Ollama"));
+        let row = ollama.and_then(|line| form.choice_at(line, 60));
+        assert_eq!(row.map(|row| form.tap(row)), Some(None));
+        let lines = drawn(&form).join("\n");
+        assert!(
+            lines.contains("Key?") && !lines.contains("Ollama"),
+            "{lines}"
+        );
+    }
+
+    #[test]
     fn a_text_step_of_a_form_offers_its_choices_as_suggestions() {
-        let steps = vec![
-            Step {
-                header: "Address".to_string(),
-                title: "Address?".to_string(),
-                choices: fills(),
-                field: Field::Text,
-                needs: None,
-            },
-            Step {
-                header: "Key".to_string(),
-                title: "Key?".to_string(),
-                choices: Vec::new(),
-                field: Field::Secret,
-                needs: None,
-            },
-        ];
-        let mut form = Dialog::form(steps, "Connect", false);
+        let mut form = Dialog::form(connect_steps(), "Connect", false);
         form.answer(&Key::Down);
-        form.answer(&Key::Enter);
         form.answer(&Key::Enter);
         form.answer(&Key::Text("sk-1".to_string()));
         form.answer(&Key::Enter);

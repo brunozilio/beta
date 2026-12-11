@@ -42,7 +42,7 @@ impl Dialog {
         }
         if self.field() && row > 0 {
             self.fill(row - 1);
-            return None;
+            return Some(Some(0));
         }
         self.selected = row;
         if self.on_other() {
