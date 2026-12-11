@@ -27,7 +27,7 @@ impl Tool for EditFile {
             required(
                 "path",
                 Schema::String,
-                "File to edit, relative to the project root",
+                "File to edit, relative to the project root, or an absolute path for a file outside it (~ is not expanded: write the home folder out)",
             ),
             required(
                 "old",

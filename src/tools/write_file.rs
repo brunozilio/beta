@@ -19,7 +19,7 @@ impl Tool for WriteFile {
             required(
                 "path",
                 Schema::String,
-                "File to write, relative to the project root",
+                "File to write, relative to the project root, or an absolute path for a file outside it (~ is not expanded: write the home folder out)",
             ),
             required(
                 "content",

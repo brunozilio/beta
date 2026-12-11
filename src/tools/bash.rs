@@ -17,7 +17,7 @@ impl Tool for Bash {
     }
 
     fn description(&self) -> &'static str {
-        "Run a shell command, wait for it to end and return its output. It runs in the project root, or in `folder` when given. A non-zero exit is an error. A server or watcher never ends: start it with bash_background."
+        "Run a shell command, wait for it to end and return its output. It runs in the project root, or in `folder` when given. A non-zero exit is an error. A server or watcher never ends: start it with bash_background. Never create or change a file with it (`>`, `>>`, `tee`, a heredoc, `sed -i`): write_file creates or replaces a file and edit_file changes one, so the person sees the lines added and removed."
     }
 
     fn schema(&self) -> Schema {
@@ -93,6 +93,13 @@ mod tests {
     use super::*;
     use sdk::ports::Output;
     use testkit::{Rig, args};
+
+    #[test]
+    fn the_description_points_file_changes_to_the_file_tools() {
+        let text = Bash.description();
+        assert!(text.contains("Never create or change a file with it"));
+        assert!(text.contains("write_file") && text.contains("edit_file"));
+    }
 
     fn says(status: i32, text: &str) -> Result<Output, String> {
         Ok(Output {
