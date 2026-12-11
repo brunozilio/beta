@@ -3,6 +3,8 @@ use sys::tr;
 
 pub type Tab = (String, Vec<String>);
 
+pub type Aside<'a> = dyn Fn(&dyn Console, &str) -> Option<(Vec<Tab>, usize)> + Sync + 'a;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub name: String,
@@ -135,6 +137,10 @@ pub trait Console {
     fn mentions(&self, agents: Vec<Entry>, skills: Vec<Entry>);
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String>;
+
+    fn working_beside(&self, work: &mut dyn FnMut(), _aside: &Aside) -> Result<(), String> {
+        self.working(work)
+    }
 
     fn quietly(&self, work: &mut dyn FnMut()) -> Result<(), String> {
         work();

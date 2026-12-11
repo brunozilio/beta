@@ -1,7 +1,8 @@
 use sdk::{Agent, Guardrail, Mode, Prompts, Provider, Reminder, Skill, Style, Tool};
+use std::sync::Arc;
 
 pub struct Parts {
-    pub providers: Vec<Box<dyn Provider>>,
+    pub providers: Vec<Arc<dyn Provider>>,
     pub tools: Vec<Box<dyn Tool>>,
     pub agents: Vec<Box<dyn Agent>>,
     pub skills: Vec<Box<dyn Skill>>,
@@ -18,8 +19,12 @@ impl Parts {
     }
 
     pub(crate) fn provider(&self, id: &str) -> Result<&dyn Provider, String> {
+        self.found(id).map(|each| each.as_ref())
+    }
+
+    pub(crate) fn found(&self, id: &str) -> Result<&Arc<dyn Provider>, String> {
         let found = self.providers.iter().find(|each| each.info().id == id);
-        found.map(|each| each.as_ref()).ok_or_else(|| {
+        found.ok_or_else(|| {
             let known: Vec<&str> = self.providers.iter().map(|each| each.info().id).collect();
             format!(
                 "there is no provider named {id}; use one of: {}",

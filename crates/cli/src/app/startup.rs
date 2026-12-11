@@ -29,7 +29,7 @@ fn home() -> Result<String, String> {
     Ok(format!("{home}/{}", sys::brand::folder()))
 }
 
-pub type Providers = Vec<Box<dyn Provider>>;
+pub type Providers = Vec<Arc<dyn Provider>>;
 
 pub fn parts(
     providers: Providers,

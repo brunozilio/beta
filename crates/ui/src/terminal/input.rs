@@ -145,6 +145,9 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn on_key(&mut self, key: Key) -> Option<Event> {
+        if let Some(event) = self.glanced(&key) {
+            return event;
+        }
         if let Some(event) = self.special_key(&key) {
             return event;
         }

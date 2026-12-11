@@ -30,8 +30,9 @@ mod usage;
 mod watch;
 
 use crate::app::App;
-use crate::console::Entry;
+use crate::console::{Console, Entry, Tab};
 use crate::views::panel;
+use harness::Glance;
 use sys::tr;
 
 pub use labels::{CONNECTED, back};
@@ -48,6 +49,23 @@ pub trait Command {
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String>;
+
+    fn glance(&self) -> Option<usize> {
+        None
+    }
+}
+
+pub fn beside(console: &dyn Console, glance: &Glance, input: &str) -> Option<(Vec<Tab>, usize)> {
+    let opened = glanced(input)?;
+    Some((crate::views::status::tabs(console, glance), opened))
+}
+
+fn glanced(input: &str) -> Option<usize> {
+    let name = input.trim().strip_prefix('/')?.split(' ').next()?;
+    let found = registry::all()
+        .into_iter()
+        .find(|each| each.name() == name)?;
+    found.glance()
 }
 
 pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
@@ -96,4 +114,21 @@ fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
         args.to_string()
     };
     app.turn(&text, Some(&instructions))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::glanced;
+    use crate::views::status::{CONTEXT, STATUS, USAGE};
+
+    #[test]
+    fn only_the_commands_of_the_status_panel_open_over_a_turn_each_on_its_tab() {
+        assert_eq!(glanced("/usage"), Some(USAGE));
+        assert_eq!(glanced("/status"), Some(STATUS));
+        assert_eq!(glanced(" /context "), Some(CONTEXT));
+        assert_eq!(glanced("/clear"), None);
+        assert_eq!(glanced("/compact"), None);
+        assert_eq!(glanced("usage"), None);
+        assert_eq!(glanced("/nothing"), None);
+    }
 }

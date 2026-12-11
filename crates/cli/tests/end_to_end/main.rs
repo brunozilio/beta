@@ -120,7 +120,7 @@ fn assembled<T>(
     let mut scripted = parts(registry(), &services, &host, own, &json::Value::Null);
     let servers = builtin::tools::lsp::Servers::default();
     let languages = languages(&mut scripted, servers, world.bundles.clone());
-    scripted.providers.push(Box::new(Mock {
+    scripted.providers.push(std::sync::Arc::new(Mock {
         tape: Arc::clone(&world.tape),
     }));
     let mut session = Session::open(scripted, &host).unwrap();

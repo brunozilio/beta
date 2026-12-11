@@ -3,6 +3,8 @@ mod command;
 mod compaction;
 mod detached;
 mod exchange;
+mod glance;
+pub use glance::Glance;
 mod history;
 mod insights;
 mod limits;
@@ -79,7 +81,7 @@ pub struct Session<'a> {
     ran: Vec<String>,
     commanded: Option<String>,
     threads: Mutex<Threads>,
-    spend: Mutex<Spend>,
+    spend: Arc<Mutex<Spend>>,
     insights: insights::Insights,
     told: told::Told,
     message: Scope,
@@ -123,7 +125,7 @@ impl<'a> Session<'a> {
             ran: Vec::new(),
             commanded: None,
             threads: Mutex::new(Threads::default()),
-            spend: Mutex::new(Spend::default()),
+            spend: Arc::new(Mutex::new(Spend::default())),
             insights: insights::Insights::default(),
             told: told::Told::fresh(),
             message: Scope::default(),

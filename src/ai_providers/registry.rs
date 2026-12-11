@@ -1,21 +1,22 @@
 use crate::ai_providers::compatible::Compatible;
 use crate::ai_providers::kiro::Kiro;
 use sdk::Provider;
+use std::sync::Arc;
 
-pub fn registry() -> Vec<Box<dyn Provider>> {
+pub fn registry() -> Vec<Arc<dyn Provider>> {
     vec![
         #[cfg(feature = "claude")]
-        Box::new(crate::ai_providers::claude::Claude),
+        Arc::new(crate::ai_providers::claude::Claude),
         #[cfg(feature = "chatgpt")]
-        Box::new(crate::ai_providers::chatgpt::Chatgpt),
+        Arc::new(crate::ai_providers::chatgpt::Chatgpt),
         #[cfg(feature = "copilot")]
-        Box::new(crate::ai_providers::copilot::Copilot),
+        Arc::new(crate::ai_providers::copilot::Copilot),
         #[cfg(feature = "grok")]
-        Box::new(crate::ai_providers::grok::Grok),
+        Arc::new(crate::ai_providers::grok::Grok),
         #[cfg(feature = "antigravity")]
-        Box::new(crate::ai_providers::antigravity::Antigravity),
-        Box::new(Kiro),
-        Box::new(Compatible),
+        Arc::new(crate::ai_providers::antigravity::Antigravity),
+        Arc::new(Kiro),
+        Arc::new(Compatible),
     ]
 }
 

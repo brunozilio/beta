@@ -92,10 +92,11 @@ impl<'a> App<'a> {
         work: impl FnOnce(&mut Session<'a>) -> Result<Outcome, Refusal>,
     ) -> Result<(), String> {
         let (console, session) = (self.console, &mut self.session);
+        let glance = session.glance();
         let mut work = Some(work);
         let mut result = None;
         self.remote.busy(true);
-        let worked = console.working(&mut || {
+        let worked = crate::app::busy(console, &glance, &mut || {
             result = work.take().map(|work| work(session));
         });
         self.remote.busy(false);

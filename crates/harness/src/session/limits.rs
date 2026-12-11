@@ -1,28 +1,58 @@
-use super::{Session, split};
+use super::{Host, Session, split};
 use crate::engine::ctx;
-use sdk::Plan;
+use sdk::{Config, Plan, Provider, Settings};
+use std::sync::Arc;
 
 const LANGUAGE: &str = "en";
 
+pub(super) struct Limits {
+    id: String,
+    provider: Arc<dyn Provider>,
+    config: Config,
+    settings: Settings,
+}
+
 impl Session<'_> {
     pub fn plan_limits(&self) -> Result<Plan, String> {
+        self.limits().and_then(|limits| limits.read(self.host))
+    }
+
+    pub(super) fn limits(&self) -> Result<Limits, String> {
         let (id, _) = split(&self.saved.model)?;
-        let provider = self.parts.provider(id)?;
-        let limits = provider
-            .plan_limits()
-            .ok_or_else(|| format!("{id} does not report plan limits"))?;
+        let provider = self.parts.found(id)?;
+        if provider.plan_limits().is_none() {
+            return Err(silent(id));
+        }
         let config = self
             .saved
             .config(id)
             .ok_or_else(|| format!("{id} is not connected; connect it first"))?;
-        let settings = self.saved.settings(id, provider.settings());
-        let ctx = ctx(self.host, &settings);
+        Ok(Limits {
+            id: id.to_string(),
+            provider: Arc::clone(provider),
+            config: config.clone(),
+            settings: self.saved.settings(id, provider.settings()),
+        })
+    }
+}
+
+fn silent(id: &str) -> String {
+    format!("{id} does not report plan limits")
+}
+
+impl Limits {
+    pub(super) fn read(&self, host: &Host) -> Result<Plan, String> {
+        let id = &self.id;
+        let Some(limits) = self.provider.plan_limits() else {
+            return Err(silent(id));
+        };
+        let ctx = ctx(host, &self.settings);
         let call = limits
-            .limits(&ctx, config)
+            .limits(&ctx, &self.config)
             .ok_or_else(|| format!("{id} reports plan limits only for a subscription sign-in"))?;
         let reply = match &call.body {
-            Some(body) => self.host.http.post(&call.url, &call.headers, body)?,
-            None => self.host.http.get(&call.url, &call.headers)?,
+            Some(body) => host.http.post(&call.url, &call.headers, body)?,
+            None => host.http.get(&call.url, &call.headers)?,
         };
         if reply.status >= 400 {
             return Err(format!(
