@@ -15,7 +15,7 @@ use sys::tr;
 
 pub use extension::Hub;
 pub use phone::{Phone, Started};
-pub use startup::run;
+pub use startup::{Providers, run};
 
 pub struct Repl<'a, W: Write + Send + 'static> {
     pub ui: Ui<W>,

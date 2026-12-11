@@ -11,7 +11,7 @@ use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts, Session};
 use sdk::ports::{Environment, Files, Http, Store};
-use sdk::{Platform, Tracer};
+use sdk::{Platform, Provider, Tracer};
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -30,7 +30,9 @@ fn home() -> Result<String, String> {
     Ok(format!("{home}/{}", sys::brand::folder()))
 }
 
-pub fn parts(services: &connector::Shared, host: &Host, own: Found) -> Parts {
+pub type Providers = Vec<Box<dyn Provider>>;
+
+pub fn parts(providers: Providers, services: &connector::Shared, host: &Host, own: Found) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     let (monitor, heard) = builtin::tools::monitor::pair();
@@ -38,7 +40,7 @@ pub fn parts(services: &connector::Shared, host: &Host, own: Found) -> Parts {
     let mut reminders = builtin::hooks::reminders::all(&host.platform);
     reminders.push(heard);
     Parts {
-        providers: builtin::ai_providers::registry::registry(),
+        providers,
         tools,
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
@@ -124,13 +126,14 @@ pub fn tracer<'a>(
 }
 
 fn everything(
+    providers: Providers,
     services: &connector::Shared,
     host: &Host,
     config: &json::Value,
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
     let mut own = project::gathered(host.files, &workspace::folders(host.files, &host.root));
     let problems = std::mem::take(&mut own.problems);
-    let mut parts = parts(services, host, own);
+    let mut parts = parts(providers, services, host, own);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     if browser::enabled() {
@@ -140,10 +143,10 @@ fn everything(
     Ok((parts, languages, problems))
 }
 
-pub fn run() -> Result<(), String> {
+pub fn run(providers: Providers) -> Result<(), String> {
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
-        started => open(started),
+        started => open(providers, started),
     }
 }
 
@@ -225,7 +228,7 @@ fn program() -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn open(started: Started) -> Result<(), String> {
+fn open(providers: Providers, started: Started) -> Result<(), String> {
     let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let interactive = terminal || started == Started::Phone;
     let home = home()?;
@@ -266,7 +269,7 @@ fn open(started: Started) -> Result<(), String> {
     };
     browser::configure(Path::new(&host.home));
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
-    let (parts, languages, problems) = everything(&services, &host, &config)?;
+    let (parts, languages, problems) = everything(providers, &services, &host, &config)?;
     let mut session = Session::open(parts, &host)?;
     session.add_hooks(&hooks)?;
     screen.follow(session.mode());
