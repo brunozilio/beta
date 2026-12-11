@@ -8,7 +8,7 @@ impl Mode for Plan {
     }
 
     fn footer(&self) -> &'static str {
-        "⏸ plan mode on"
+        sys::drawn!("⏸ plan mode on")
     }
 
     fn decide(&self, attempt: &Attempt) -> Decision {

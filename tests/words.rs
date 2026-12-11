@@ -2,8 +2,13 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const INTERFACE: [&str; 3] = ["crates/ui/src", "crates/commands/src", "crates/cli/src"];
-const CALL: &str = "tr!(";
+const INTERFACE: [&str; 4] = [
+    "crates/ui/src",
+    "crates/commands/src",
+    "crates/cli/src",
+    "src/modes",
+];
+const CALLS: [&str; 2] = ["tr!(", "drawn!("];
 const TEST_MARK: &str = "#[cfg(test)]\nmod tests";
 
 fn root() -> PathBuf {
@@ -71,10 +76,9 @@ fn interface_texts() -> BTreeSet<String> {
     for folder in INTERFACE {
         for file in sources(&root().join(folder)) {
             let text = fs::read_to_string(&file).unwrap_or_default();
-            for piece in production(&text).split(CALL).skip(1) {
-                if let Some(english) = literal(piece) {
-                    found.insert(english);
-                }
+            for call in CALLS {
+                let pieces = production(&text).split(call).skip(1);
+                found.extend(pieces.filter_map(literal));
             }
         }
     }

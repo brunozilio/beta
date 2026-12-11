@@ -34,6 +34,13 @@ macro_rules! tr {
     };
 }
 
+#[macro_export]
+macro_rules! drawn {
+    ($text:literal) => {
+        $text
+    };
+}
+
 pub fn choose(language: &str) {
     SPEAKING_PORTUGUESE.store(is_portuguese(language), Ordering::Relaxed);
 }
