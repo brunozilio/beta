@@ -77,7 +77,7 @@ impl<W: Write> Terminal<W> {
         let pill = self.pill_shown();
         let quiet = self.spoke || pill.is_some();
         let mode = match (self.mode, self.turn.is_some(), quiet) {
-            _ if self.shell().is_some() => Some(self.theme.shell(tr!("! shell mode"))),
+            _ if self.shell().is_some() => Some(self.theme.shell(tr!("Shell"))),
             (0, true, _) | (0, false, true) => None,
             (0, false, false) => Some(self.theme.dim(named)),
             _ => Some(self.theme.accent(named)),
