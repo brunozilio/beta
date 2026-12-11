@@ -1,3 +1,4 @@
+mod hooks;
 mod scheduler;
 mod view;
 
@@ -11,6 +12,7 @@ use std::time::Duration;
 use sys::tr;
 use ui::terminal::Out;
 
+pub use hooks::events;
 pub use scheduler::start;
 pub use view::{CLEAR, Driving, drive, view};
 

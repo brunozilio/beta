@@ -82,3 +82,6 @@ The plugin {} signs with the {} scheme, which another plugin already signs; it w
 Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again.	Die Fernsteuerung kommt als Plugin: installiere es mit /plugins install <Ordner> und führe /remote-control erneut aus.
 The remote control plugin opened no port for phones.	Das Fernsteuerungs-Plugin hat keinen Port für Telefone geöffnet.
 The plugin {} opens the {} gateway, which another plugin already opens; it was left out.	Das Plugin {} öffnet das Gateway {}, das schon ein anderes Plugin öffnet; es wurde weggelassen.
+the daemon is starting	der Daemon startet
+the webhooks plugin gave no https address	das Webhook-Plugin hat keine https-Adresse geliefert
+webhooks come in a plugin: install one that opens the webhooks gateway with /plugins install <folder>	Webhooks kommen als Plugin: installiere eines, das das Gateway webhooks öffnet, mit /plugins install <Ordner>

@@ -8,7 +8,7 @@ What the remote daemon (`crates/remote`) speaks to a phone or a terminal viewer.
 
 ## Messages
 
-One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401. The WebSocket is served by the remote control plugin, which passes every frame unchanged, one JSON object per line, to the daemon's local port after a `{"type":"phone","key":"<key>"}` hello; the daemon answers a wrong key with an `error` line and closes, which the plugin turns into the 401.
+One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401. The WebSocket is served by the remote control plugin, which passes every frame unchanged, one JSON object per line, to the daemon's local port after a `{"type":"phone","key":"<key>"}` hello; the daemon answers a wrong key with an `error` line and closes, which the plugin turns into the 401. The same local port takes, without a key, one `event` line from the plugin that opens the `webhooks` gateway (`crates/plugin/PROTOCOL.md`, Gateways), answered with one line and closed.
 
 Daemon to phone:
 

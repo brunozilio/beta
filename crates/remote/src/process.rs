@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use crate::daemon::{self, Daemon, Gateway, Launch, Start};
+use crate::daemon::{self, Daemon, Events, Gateway, Launch, Start};
 use crate::link::client::{built, running, stop};
 
 pub const DAEMON: &str = "remote-daemon";
@@ -133,7 +133,7 @@ fn launcher(home: &Path) -> Launch {
     })
 }
 
-pub fn serve(home: &Path, gateway: Gateway) -> Result<(), String> {
+pub fn serve(home: &Path, gateway: Gateway, events: Events) -> Result<(), String> {
     daemon::run(Daemon {
         home,
         agent_address: AGENT_ADDRESS,
@@ -141,5 +141,6 @@ pub fn serve(home: &Path, gateway: Gateway) -> Result<(), String> {
         launch: launcher(home),
         built: build(),
         gateway,
+        events,
     })
 }

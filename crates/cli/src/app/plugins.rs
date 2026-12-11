@@ -30,7 +30,7 @@ fn folder(home: &str) -> PathBuf {
     Path::new(home).join(FOLDER)
 }
 
-fn installed(home: &str) -> Vec<PathBuf> {
+pub fn installed(home: &str) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = fs::read_dir(folder(home))
         .into_iter()
         .flatten()

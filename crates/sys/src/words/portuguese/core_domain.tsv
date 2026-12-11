@@ -96,7 +96,6 @@ the sign-in returned no access token	o login não devolveu token de acesso
 the sign-in returned no code	o login não devolveu código
 the sign-in returned no refresh token; sign in again	o login não devolveu refresh token; entre de novo
 the sign-in timed out	o login expirou
-the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	o watch {} tem o gatilho `{}`; use `clock`, `poll` ou `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	o watch {} precisa de `every`, um número inteiro de minutos de 1 a 10080
 the watch {} needs a prompt that says what each run does	o watch {} precisa de um prompt que diga o que cada execução faz
 the watch {} needs the full path of its folder	o watch {} precisa do caminho completo da pasta
@@ -130,3 +129,7 @@ Write the test automation for the approved scenarios of a task, where the reposi
 {} · paused	{} · pausado
 {} signs its calls with the {} scheme, which no installed plugin offers; install the plugin that signs them with /plugins install <folder> and start again	{} assina as chamadas com o esquema {}, que nenhum plugin instalado oferece; instale o plugin que as assina com /plugins install <pasta> e comece de novo
 {} could not sign the call: {}	{} não conseguiu assinar a chamada: {}
+waits for webhooks	espera webhooks
+the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	o watch {} tem o gatilho `{}`; use `clock`, `poll`, `event` ou `webhook`
+the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	o webhook do watch {} precisa de um `token` de {} a 64 letras, dígitos, hífens ou sublinhados
+the signature of the watch {} needs the `header` it comes in and its `secret`	a assinatura do watch {} precisa do `header` em que vem e do seu `secret`

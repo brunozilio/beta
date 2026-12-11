@@ -1,10 +1,11 @@
-use super::{Poll, Tally, Watch};
+use super::{Poll, Tally, Trigger, Watch};
 use json::Value;
 
 const MINUTE_MS: i64 = 60_000;
 
 pub fn due(watch: &Watch, tally: &Tally, now_ms: i64) -> bool {
-    !watch.paused && now_ms - tally.last_ms >= watch.every as i64 * MINUTE_MS
+    let hooked = matches!(watch.trigger, Trigger::Webhook(_));
+    !watch.paused && !hooked && now_ms - tally.last_ms >= watch.every as i64 * MINUTE_MS
 }
 
 pub fn items(body: &str, poll: &Poll) -> Result<Vec<Value>, String> {
@@ -80,13 +81,12 @@ pub fn fresh(items: &[Value], poll: &Poll, seen: &[String], most: usize) -> Fres
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::watches::Trigger;
     use crate::watches::tests::polling;
 
     fn poll() -> Poll {
         match polling().trigger {
             Trigger::Poll(poll) => poll,
-            Trigger::Clock | Trigger::Event(_) => unreachable!(),
+            Trigger::Clock | Trigger::Event(_) | Trigger::Webhook(_) => unreachable!(),
         }
     }
 

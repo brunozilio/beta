@@ -1,3 +1,4 @@
+use super::hook::{reached, renewed};
 use super::{shelf, shown, state};
 use crate::app::App;
 use crate::slash::back;
@@ -15,6 +16,9 @@ fn when(app: &App, ms: i64) -> String {
 fn about(app: &App, watch: &Watch) -> Vec<String> {
     let tally = shelf(app).tally(&watch.name);
     let mut lines = vec![super::said(watch), tr!("in {}", watch.folder)];
+    if let Trigger::Webhook(hook) = &watch.trigger {
+        lines.push(reached(app, &watch.name, hook));
+    }
     if tally.last_ms > 0 {
         lines.push(tr!("last checked {}", when(app, tally.last_ms)));
     }
@@ -49,6 +53,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
         let now = match watch.trigger {
             Trigger::Clock => tr!("Run now"),
             Trigger::Poll(_) | Trigger::Event(_) => tr!("Check now"),
+            Trigger::Webhook(_) => tr!("New address"),
         };
         let pause = if watch.paused {
             tr!("Resume")
@@ -70,6 +75,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
         };
         note = match (runs.get(at), at.checked_sub(runs.len())) {
             (Some(run), _) => open(app, &watch, run)?,
+            (None, Some(0)) if matches!(watch.trigger, Trigger::Webhook(_)) => renewed(app, watch)?,
             (None, Some(0)) => soon(app, &watch)?,
             (None, Some(1)) => paused(app, watch)?,
             (None, Some(2)) => match removed(app, &watch.name)? {

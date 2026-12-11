@@ -96,7 +96,6 @@ the sign-in returned no access token	die Anmeldung lieferte kein Access-Token
 the sign-in returned no code	die Anmeldung lieferte keinen Code
 the sign-in returned no refresh token; sign in again	die Anmeldung lieferte kein Refresh-Token; melde dich erneut an
 the sign-in timed out	die Anmeldung hat das Zeitlimit überschritten
-the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	der Watch {} hat den Auslöser `{}`; nutze `clock`, `poll` oder `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	der Watch {} braucht `every`, eine ganze Zahl von Minuten von 1 bis 10080
 the watch {} needs a prompt that says what each run does	der Watch {} braucht einen Prompt, der sagt, was jeder Lauf tut
 the watch {} needs the full path of its folder	der Watch {} braucht den vollständigen Pfad seines Ordners
@@ -130,3 +129,7 @@ Write the test automation for the approved scenarios of a task, where the reposi
 {} · paused	{} · pausiert
 {} signs its calls with the {} scheme, which no installed plugin offers; install the plugin that signs them with /plugins install <folder> and start again	{} signiert seine Aufrufe mit dem Schema {}, das kein installiertes Plugin anbietet; installiere das Plugin, das sie signiert, mit /plugins install <Ordner> und starte neu
 {} could not sign the call: {}	{} konnte den Aufruf nicht signieren: {}
+waits for webhooks	wartet auf Webhooks
+the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	der Watch {} hat den Auslöser `{}`; nutze `clock`, `poll`, `event` oder `webhook`
+the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	der Webhook des Watch {} braucht einen `token` aus {} bis 64 Buchstaben, Ziffern, Bindestrichen oder Unterstrichen
+the signature of the watch {} needs the `header` it comes in and its `secret`	die Signatur des Watch {} braucht den `header`, in dem sie kommt, und ihr `secret`

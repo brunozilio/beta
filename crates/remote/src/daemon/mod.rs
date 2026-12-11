@@ -1,4 +1,5 @@
 mod agents;
+mod events;
 mod gate;
 mod router;
 
@@ -13,6 +14,7 @@ use agents::Agents;
 use gate::{Gate, Opening};
 use router::Router;
 
+pub use events::{Delivery, Events, Refused};
 pub use router::Start;
 
 pub type Launch = Arc<dyn Fn(&Start) -> Result<(), String> + Send + Sync>;
@@ -26,6 +28,7 @@ pub struct Daemon<'a> {
     pub launch: Launch,
     pub built: u64,
     pub gateway: Gateway,
+    pub events: Events,
 }
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
@@ -55,6 +58,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         gate: gate.clone(),
         launch: daemon.launch,
         built: daemon.built,
+        events: daemon.events,
     });
     thread::spawn(move || agents::listen(listener, agents));
     files::write_ports(
