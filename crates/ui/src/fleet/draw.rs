@@ -1,4 +1,5 @@
 use super::{Fleet, Group, Mark, Row};
+use crate::mention::Known;
 use crate::terminal::{BOTTOM_ROWS, FRAMES, composer};
 use crate::theme::{POINTER, STAR, Theme, clip, pad, width, window_around};
 use sys::tr;
@@ -174,6 +175,12 @@ impl Fleet {
         } else {
             String::new()
         };
-        composer(theme, &self.line, &placeholder, view.inner())
+        composer(
+            theme,
+            &self.line,
+            &Known::default(),
+            &placeholder,
+            view.inner(),
+        )
     }
 }

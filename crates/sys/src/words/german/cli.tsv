@@ -47,3 +47,4 @@ Yes	Ja
 Session	Session
 Continue	Fortsetzen
 {}% context	{}% Kontext
+Moving this session to the background once its current step ends	Diese Session wird in den Hintergrund verschoben, sobald der aktuelle Schritt endet

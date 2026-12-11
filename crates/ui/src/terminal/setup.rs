@@ -10,6 +10,7 @@ use crate::editor::Line;
 use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::live::Live;
+use crate::mention::Known;
 use crate::screen::LEAVE;
 use crate::screen::Screen;
 use crate::theme;
@@ -64,7 +65,7 @@ impl<W: Write> Terminal<W> {
             interactive,
             menu,
             arguments: Vec::new(),
-            files: Vec::new(),
+            known: Known::default(),
             queued: Vec::new(),
             mode: 0,
             modes: Vec::new(),
@@ -166,7 +167,12 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn set_files(&mut self, files: Vec<String>) {
-        self.files = files;
+        self.known.files = files;
+    }
+
+    pub fn set_mentions(&mut self, agents: Vec<MenuEntry>, skills: Vec<MenuEntry>) {
+        self.known.agents = agents;
+        self.known.skills = skills;
     }
 
     pub fn set_menu(&mut self, menu: Vec<MenuEntry>) {
@@ -212,9 +218,14 @@ impl<W: Write> Drop for Terminal<W> {
         if self.keys.is_none() || self.mirror {
             return;
         }
-        let tail = self.transcript[self.dumped..].join("\n");
-        let farewell = &self.farewell;
-        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{tail}\n{farewell}"));
+        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}"));
+        self.raw = None;
+        let left = if self.farewell.is_empty() {
+            format!("{}\n", self.transcript[self.dumped..].join("\n"))
+        } else {
+            std::mem::take(&mut self.farewell)
+        };
+        let _ = self.emit(&left);
     }
 }
 

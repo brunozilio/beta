@@ -38,6 +38,7 @@ pub struct Row {
 pub enum Act {
     Nothing,
     Close,
+    Back,
     Open(String),
     Start(String),
     Reply { id: String, text: String },
@@ -79,7 +80,7 @@ impl Fleet {
             Key::Enter if !empty => return self.send(),
             Key::Enter => return self.enter(rows),
             Key::Right if empty => return self.enter(rows),
-            Key::Left if empty && self.reply.is_none() => return Act::Close,
+            Key::Left if empty && self.reply.is_none() => return Act::Back,
             Key::Escape => return self.escape(),
             Key::Interrupt if !empty => self.line = Line::default(),
             Key::Interrupt | Key::Eof => return Act::Close,
@@ -132,7 +133,7 @@ impl Fleet {
         if !self.line.text.is_empty() {
             self.line = Line::default();
         } else if self.reply.take().is_none() {
-            return Act::Close;
+            return Act::Back;
         }
         Act::Nothing
     }

@@ -4,7 +4,7 @@ mod palette;
 mod text;
 mod wrap;
 
-pub use blocks::{TodoLine, TodoStatus, box_text, echo, frame, todo_lines};
+pub use blocks::{TodoLine, TodoStatus, box_text, echo, echo_with, frame, todo_lines};
 pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
 pub use palette::{DiffCodes, Side};
 pub use sys::figures::{format_tokens, plural};
@@ -102,14 +102,10 @@ impl Theme {
     }
 
     pub fn band(&self, text: &str, columns: usize) -> String {
-        let code = match (self.level, self.shade) {
-            (Level::TrueColor, Shade::Light) => "48;2;236;236;236",
-            (Level::TrueColor, Shade::Dark) => "48;2;55;55;55",
-            (Level::Ansi256, Shade::Light) => "48;5;255",
-            (Level::Ansi256, Shade::Dark) => "48;5;237",
-            _ => return text.to_string(),
-        };
-        self.sgr(code, "49", &pad(text, columns))
+        match self.band_code() {
+            Some(code) => self.sgr(code, "49", &pad(text, columns)),
+            None => text.to_string(),
+        }
     }
 
     fn sgr(&self, open: &str, close: &str, text: &str) -> String {

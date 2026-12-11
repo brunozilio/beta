@@ -66,8 +66,8 @@ fn typing_and_enter_start_a_new_session_and_esc_clears_then_returns() {
     typed(&mut fleet, "x");
     assert_eq!(fleet.key(&Key::Escape, &rows()), Act::Nothing);
     assert!(fleet.line.text.is_empty());
-    assert_eq!(fleet.key(&Key::Escape, &rows()), Act::Close);
-    assert_eq!(fleet.key(&Key::Left, &rows()), Act::Close);
+    assert_eq!(fleet.key(&Key::Escape, &rows()), Act::Back);
+    assert_eq!(fleet.key(&Key::Left, &rows()), Act::Back);
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn the_composer_is_the_one_the_chat_draws() {
         ..Fleet::default()
     };
     let (frame, cursor) = fleet.frame(&view, &rows());
-    let (chat, at) = crate::terminal::composer(&theme, &fleet.line, "", 59);
+    let (chat, at) = crate::terminal::composer(&theme, &fleet.line, &Default::default(), "", 59);
     assert_eq!(frame[frame.len() - 5..frame.len() - 2], chat[..]);
     assert_eq!(
         cursor.map(|(_, column)| column),

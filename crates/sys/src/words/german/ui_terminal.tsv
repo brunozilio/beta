@@ -46,3 +46,6 @@ type to queue for the next turn · ↑ edits the last queued · /btw asks on the
   … +{} more agents running	  … +{} weitere Agenten laufen
   … +{} more · ↑/↓ to see them	  … +{} weitere · ↑/↓ zum Anzeigen
 interrupt	unterbrechen
+file	Datei
+skill	skill
+agent	Agent

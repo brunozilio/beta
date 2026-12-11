@@ -63,7 +63,7 @@ pub trait Remote {
         Err(elsewhere())
     }
 
-    fn fleet(&self, _status: Status) -> Result<(), String> {
+    fn fleet(&self, _status: Status, _moved: &str) -> Result<(), String> {
         Err(elsewhere())
     }
 }

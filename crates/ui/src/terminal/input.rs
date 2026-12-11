@@ -46,9 +46,10 @@ impl<W: Write> Terminal<W> {
             Some((sent, shown)) if sent == text => shown,
             _ => text.to_string(),
         };
-        let echo = crate::theme::echo(
+        let echo = crate::theme::echo_with(
             &self.theme,
             &shown,
+            &self.known,
             self.columns().saturating_sub(TEXT_INDENT),
         );
         self.print(&echo)

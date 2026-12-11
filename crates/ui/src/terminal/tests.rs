@@ -777,6 +777,28 @@ fn a_flash_shows_under_the_input_box_and_stays_out_of_the_history() {
 }
 
 #[test]
+fn a_flash_keeps_a_blank_row_from_the_text_above_it_and_adds_none_after_a_blank_one() {
+    let mut term = full(60, 12);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.put("  /work").expect("put");
+    term.flash("Started a new conversation.").expect("flash");
+    let frame = term.frame();
+    let at = frame
+        .iter()
+        .position(|line| line.contains("Started a new conversation."))
+        .expect("flash shown");
+    assert_eq!(frame[at - 2], "  /work");
+    assert!(frame[at - 1].trim().is_empty());
+    term.put("").expect("put");
+    let frame = term.frame();
+    let again = frame
+        .iter()
+        .position(|line| line.contains("Started a new conversation."))
+        .expect("flash shown");
+    assert_eq!(again, at);
+}
+
+#[test]
 fn a_watched_dialog_closes_when_its_condition_changes_and_answers_a_pick_before() {
     let mut term = full(60, 20);
     let (sender, receiver) = std::sync::mpsc::channel();

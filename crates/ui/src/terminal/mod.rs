@@ -7,6 +7,7 @@ use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::live::Live;
 use crate::markdown::Markdown;
+use crate::mention::Known;
 use crate::screen::Screen;
 use crate::theme::BULLET;
 use crate::theme::Theme;
@@ -164,7 +165,7 @@ pub struct Terminal<W: Write> {
     interactive: bool,
     menu: Vec<MenuEntry>,
     arguments: Vec<(String, Vec<MenuEntry>)>,
-    files: Vec<String>,
+    known: Known,
     queued: Vec<String>,
     mode: usize,
     modes: Vec<String>,
