@@ -29,7 +29,7 @@ GitHub returned HTTP {} for the Copilot user; try again	GitHub lieferte HTTP {} 
 GitHub token is empty or contains whitespace; paste it again	das GitHub-Token ist leer oder enthält Leerzeichen; füge es erneut ein
 Google returned no refresh token; sign in again	Google lieferte kein Refresh-Token; melde dich erneut an
 Have the change reviewed against its spec by three independent agents, then fix and review again.	Lass die Änderung von drei unabhängigen Agenten gegen ihre Spec prüfen, dann korrigieren und erneut prüfen.
-ignored `{}` in {}: a repository sets only connectors, hooks, environment and lsp; the rest stays in each person's own config.json	`{}` in {} ignoriert: ein Repository setzt nur connectors, hooks, environment und lsp; der Rest bleibt in der eigenen config.json jeder Person
+ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	`{}` in {} ignoriert: ein Repository setzt nur connectors, hooks, environment, lsp und worktree_exceptions; der Rest bleibt in der eigenen config.json jeder Person
 ignored {}: it is not valid JSON ({})	{} ignoriert: kein gültiges JSON ({})
 ignored {}: it must be a JSON object	{} ignoriert: es muss ein JSON-Objekt sein
 Implement an approved change spec on the task branch, with tests and evidence.	Setze eine genehmigte Change-Spec auf dem Aufgabenbranch um, mit Tests und Nachweisen.

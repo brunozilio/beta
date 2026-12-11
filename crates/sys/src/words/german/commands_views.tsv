@@ -142,3 +142,10 @@ API key, kept hidden	API-Schlüssel, verborgen
 Address of the API; type it or pick one below	Adresse der API; eingeben oder unten eine wählen
 Key	Schlüssel
 use /connect {} <address> with the key in {}	verwende /connect {} <Adresse> mit dem Schlüssel in {}
+Worktree exceptions	Worktree-Ausnahmen
+none	keine
+Add paths	Pfade hinzufügen
+Paths the agent may edit in a main checkout; enter removes one	Pfade, die der Agent in einem Haupt-Checkout bearbeiten darf; Enter entfernt einen
+Paths or globs relative to each repository, separated by spaces, such as notes.md or docs/**	Pfade oder Globs relativ zu jedem Repository, durch Leerzeichen getrennt, etwa notes.md oder docs/**
+{} removed from the worktree exceptions	{} aus den Worktree-Ausnahmen entfernt
+{} added to the worktree exceptions	{} zu den Worktree-Ausnahmen hinzugefügt

@@ -116,7 +116,7 @@ fn assembled<T>(
     };
     let services = builtin::tools::connector::Shared::default();
     let own = builtin::project::found(&world.disk, "/work");
-    let mut scripted = parts(registry(), &services, &host, own);
+    let mut scripted = parts(registry(), &services, &host, own, &json::Value::Null);
     let servers = builtin::tools::lsp::Servers::default();
     let languages = languages(&mut scripted, servers, world.bundles.clone());
     scripted.providers.push(Box::new(Mock {

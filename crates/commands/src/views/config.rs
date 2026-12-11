@@ -1,6 +1,6 @@
 use crate::app::App;
 use crate::slash::back;
-use crate::views::styles;
+use crate::views::{exceptions, styles};
 use sys::tr;
 
 const DEFAULT: &str = "default";
@@ -20,14 +20,16 @@ enum Setting {
     Advisor,
     Suggestions,
     Insights,
+    Exceptions,
 }
 
-const SETTINGS: [Setting; 5] = [
+const SETTINGS: [Setting; 6] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
     Setting::Suggestions,
     Setting::Insights,
+    Setting::Exceptions,
 ];
 
 impl Setting {
@@ -38,6 +40,7 @@ impl Setting {
             Setting::Advisor => tr!("Advisor"),
             Setting::Suggestions => tr!("Suggestions"),
             Setting::Insights => tr!("Insights"),
+            Setting::Exceptions => tr!("Worktree exceptions"),
         }
     }
 
@@ -48,6 +51,7 @@ impl Setting {
             Setting::Advisor => switch(app.session.advisor()).to_string(),
             Setting::Suggestions => switch(app.session.suggesting()).to_string(),
             Setting::Insights => switch(app.session.insightful()).to_string(),
+            Setting::Exceptions => exceptions::shown(app),
         }
     }
 }
@@ -96,6 +100,7 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
     let on = match setting {
         Setting::Language => return pick_language(app),
         Setting::Style => return styles::open(app, ""),
+        Setting::Exceptions => return exceptions::open(app),
         Setting::Advisor => {
             let on = !app.session.advisor();
             app.session.set_advisor(on).map(|()| on)?

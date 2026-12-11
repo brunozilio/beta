@@ -131,7 +131,12 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn save(&self) -> Result<(), String> {
-        self.saved.save(self.host.store)
+        let config = self.saved.value();
+        self.host.store.save_config(&config)?;
+        for guardrail in &self.parts.guardrails {
+            guardrail.configure(&config);
+        }
+        Ok(())
     }
 
     pub(super) fn log(&self) -> Log<'a> {

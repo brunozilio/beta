@@ -1,7 +1,13 @@
 use json::Value;
 use sdk::ports::Files;
 
-pub const KEYS: [&str; 4] = ["connectors", "hooks", "environment", "lsp"];
+pub const KEYS: [&str; 5] = [
+    "connectors",
+    "hooks",
+    "environment",
+    "lsp",
+    "worktree_exceptions",
+];
 
 #[derive(Debug, Default)]
 pub struct Layers {
@@ -52,7 +58,7 @@ fn kept(parsed: &Value, path: &str, problems: &mut Vec<String>) -> Value {
             kept.push((key.clone(), value.clone()));
         } else {
             problems.push(format!(
-                "ignored `{key}` in {path}: a repository sets only connectors, hooks, environment and lsp; the rest stays in each person's own config.json"
+                "ignored `{key}` in {path}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json"
             ));
         }
     }
@@ -64,16 +70,30 @@ fn placed(value: Value, folder: &str) -> Value {
         return value;
     };
     for (key, listed) in fields.iter_mut() {
-        if let (true, Value::Array(hooks)) = (key == "hooks", listed) {
-            for hook in hooks.iter_mut() {
-                if let Value::Object(entries) = hook {
-                    entries.retain(|(name, _)| name != "folder");
-                    entries.push(("folder".to_string(), Value::String(folder.to_string())));
+        match (key.as_str(), listed) {
+            ("hooks", Value::Array(hooks)) => {
+                for hook in hooks.iter_mut() {
+                    if let Value::Object(entries) = hook {
+                        entries.retain(|(name, _)| name != "folder");
+                        entries.push(("folder".to_string(), Value::String(folder.to_string())));
+                    }
                 }
             }
+            ("worktree_exceptions", Value::Array(patterns)) => {
+                let texts = patterns.iter().filter_map(Value::as_str);
+                *patterns = texts.map(|text| exception(text, folder)).collect();
+            }
+            _ => {}
         }
     }
     Value::Object(fields)
+}
+
+fn exception(pattern: &str, folder: &str) -> Value {
+    Value::Object(vec![
+        ("folder".to_string(), Value::String(folder.to_string())),
+        ("pattern".to_string(), Value::String(pattern.to_string())),
+    ])
 }
 
 fn over(base: &Value, top: &Value) -> Value {
@@ -212,5 +232,37 @@ mod tests {
         );
         assert_eq!(names(&value, "environment"), ["JAVA_HOME"]);
         assert!(value.get("lsp").and_then(|lsp| lsp.get("java")).is_some());
+    }
+
+    #[test]
+    fn a_repository_exception_is_tied_to_its_own_folder_and_added_to_the_user_ones() {
+        let files = disk(&[
+            (
+                &sys::brand::fill("/w/api/{folder}/settings.json"),
+                r#"{"worktree_exceptions":["notes.md",{"folder":"/etc","pattern":"passwd"}]}"#,
+            ),
+            (
+                &sys::brand::fill("/w/web/{folder}/settings.local.json"),
+                r#"{"worktree_exceptions":["docs/**"]}"#,
+            ),
+        ]);
+        let folders = ["/w/api", "/w/web"].map(str::to_string);
+        let found = layers(&files, &folders);
+        assert!(found.problems.is_empty(), "{:?}", found.problems);
+        let user = json::parse(r#"{"worktree_exceptions":["test.txt"]}"#).unwrap();
+        let value = layered(&user, &found.found);
+        let listed = value
+            .get("worktree_exceptions")
+            .and_then(Value::as_array)
+            .unwrap();
+        let shown: Vec<String> = listed.iter().map(Value::to_json).collect();
+        assert_eq!(
+            shown,
+            [
+                r#""test.txt""#,
+                r#"{"folder":"/w/web","pattern":"docs/**"}"#,
+                r#"{"folder":"/w/api","pattern":"notes.md"}"#,
+            ]
+        );
     }
 }

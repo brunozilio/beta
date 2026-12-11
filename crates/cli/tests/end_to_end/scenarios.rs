@@ -100,7 +100,11 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
     ] {
         world.disk.write(path, text).unwrap();
     }
-    let rails = builtin::hooks::guardrails::all(checkouts(&world.disk, "/work"), "/home/me");
+    let rails = builtin::hooks::guardrails::all(
+        checkouts(&world.disk, "/work"),
+        &json::Value::Null,
+        "/home/me",
+    );
     let names: Vec<&str> = rails.iter().map(|each| each.name()).collect();
     assert_eq!(names.last(), Some(&"worktree"));
     let held = |path: &str| {

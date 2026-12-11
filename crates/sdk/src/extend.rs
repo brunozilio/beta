@@ -78,6 +78,8 @@ pub trait Guardrail: Send + Sync {
     fn name(&self) -> &'static str;
 
     fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String>;
+
+    fn configure(&self, _config: &Value) {}
 }
 
 pub trait Style: Send + Sync {
