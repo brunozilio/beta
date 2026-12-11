@@ -115,6 +115,10 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.everywhere(&|term| term.prompt(hint, model), keep)
     }
 
+    pub fn name(&self, title: &str) {
+        lock(&self.ui).name(title);
+    }
+
     pub fn measure(&self, window: u64) {
         self.window.store(window, Ordering::SeqCst);
     }
