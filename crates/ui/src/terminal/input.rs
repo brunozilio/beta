@@ -41,7 +41,6 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn echo(&mut self, text: &str) -> Result<(), String> {
-        self.spoke = true;
         let shown = match self.shown.take() {
             Some((sent, shown)) if sent == text => shown,
             _ => text.to_string(),

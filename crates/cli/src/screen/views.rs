@@ -131,12 +131,12 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.everywhere(&change, |settings| settings.symbols = symbols.clone())
     }
 
-    pub fn modes(&self, footers: Vec<String>) -> Result<(), String> {
+    pub fn modes(&self, modes: Vec<(String, String)>) -> Result<(), String> {
         let change = |term: &mut Terminal<W>| {
-            term.set_modes(footers.clone());
+            term.set_modes(modes.clone());
             Ok(())
         };
-        self.everywhere(&change, |settings| settings.modes = footers.clone())
+        self.everywhere(&change, |settings| settings.modes = modes.clone())
     }
 
     pub fn moved(&self, mode: usize) -> Result<(), String> {

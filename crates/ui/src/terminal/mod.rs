@@ -169,7 +169,7 @@ pub struct Terminal<W: Write> {
     declared: std::sync::Mutex<Option<(String, Vec<String>)>>,
     queued: Vec<String>,
     mode: usize,
-    modes: Vec<String>,
+    modes: Vec<(String, String)>,
     history: History,
     line: Line,
     menu_index: usize,
@@ -211,7 +211,6 @@ pub struct Terminal<W: Write> {
     raw: Option<tty::RawMode>,
     mirror: bool,
     held: bool,
-    spoke: bool,
     farewell: String,
 }
 
