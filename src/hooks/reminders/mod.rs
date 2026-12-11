@@ -1,6 +1,7 @@
 mod background;
 mod context;
 mod diagnostics;
+mod discovery;
 mod files;
 mod long;
 mod memory;
@@ -21,6 +22,7 @@ use crate::tools::lsp::bundle::{Bundle, Touched};
 use background::Background;
 use context::Context;
 use diagnostics::Diagnostics;
+use discovery::Discovery;
 use files::Changed;
 use long::Long;
 use memory::Memories;
@@ -43,6 +45,7 @@ pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Box<dyn Reminder>
             os: platform.os.clone(),
             arch: platform.arch.clone(),
         }),
+        Box::new(Discovery),
         Box::new(Changed::default()),
         Box::new(Long::default()),
         Box::new(Todo::default()),
