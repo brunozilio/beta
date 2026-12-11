@@ -1,4 +1,5 @@
 use super::{Level, Shade, Theme};
+use crate::mention::Mention;
 use crate::syntax::Kind;
 
 const TRUE_DARK: [&str; 7] = [
@@ -81,6 +82,44 @@ impl Theme {
             (Level::Ansi16, _) => ANSI16[index],
             (Level::Plain, _) => "",
         }
+    }
+
+    pub fn mention(&self, kind: Mention, text: &str) -> String {
+        self.sgr(self.mention_code(kind), "39", text)
+    }
+
+    pub fn chip(&self, kind: Mention, name: &str) -> String {
+        let label = format!(" {} ", kind.label());
+        let code = self.mention_code(kind);
+        if code.is_empty() {
+            return format!("{label} {name}");
+        }
+        let background = format!("4{}", &code[1..]);
+        let restore = self.band_code().unwrap_or("49");
+        let tag = self.sgr(
+            &format!("{background};30;1"),
+            &format!("22;39;{restore}"),
+            &label,
+        );
+        format!("{tag} {}", self.dim(name))
+    }
+
+    pub(super) fn band_code(&self) -> Option<&'static str> {
+        match (self.level, self.shade) {
+            (Level::TrueColor, Shade::Light) => Some("48;2;236;236;236"),
+            (Level::TrueColor, Shade::Dark) => Some("48;2;55;55;55"),
+            (Level::Ansi256, Shade::Light) => Some("48;5;255"),
+            (Level::Ansi256, Shade::Dark) => Some("48;5;237"),
+            _ => None,
+        }
+    }
+
+    fn mention_code(&self, kind: Mention) -> &'static str {
+        self.syntax_code(match kind {
+            Mention::File => Kind::Type,
+            Mention::Skill => Kind::Keyword,
+            Mention::Agent => Kind::Function,
+        })
     }
 
     pub fn diff_codes(&self, side: Side) -> DiffCodes {

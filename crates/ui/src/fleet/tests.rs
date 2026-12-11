@@ -144,7 +144,7 @@ fn the_composer_is_the_one_the_chat_draws() {
         ..Fleet::default()
     };
     let (frame, cursor) = fleet.frame(&view, &rows());
-    let (chat, at) = crate::terminal::composer(&theme, &fleet.line, "", 59);
+    let (chat, at) = crate::terminal::composer(&theme, &fleet.line, &Default::default(), "", 59);
     assert_eq!(frame[frame.len() - 5..frame.len() - 2], chat[..]);
     assert_eq!(
         cursor.map(|(_, column)| column),

@@ -65,7 +65,7 @@ impl<W: Write> Terminal<W> {
         let sources = Sources {
             commands: &self.menu,
             arguments: &self.arguments,
-            files: &self.files,
+            known: &self.known,
         };
         complete::complete(&self.line, &sources)
     }

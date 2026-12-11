@@ -10,6 +10,7 @@ use crate::editor::Line;
 use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::live::Live;
+use crate::mention::Known;
 use crate::screen::LEAVE;
 use crate::screen::Screen;
 use crate::theme;
@@ -64,7 +65,7 @@ impl<W: Write> Terminal<W> {
             interactive,
             menu,
             arguments: Vec::new(),
-            files: Vec::new(),
+            known: Known::default(),
             queued: Vec::new(),
             mode: 0,
             modes: Vec::new(),
@@ -166,7 +167,12 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn set_files(&mut self, files: Vec<String>) {
-        self.files = files;
+        self.known.files = files;
+    }
+
+    pub fn set_mentions(&mut self, agents: Vec<MenuEntry>, skills: Vec<MenuEntry>) {
+        self.known.agents = agents;
+        self.known.skills = skills;
     }
 
     pub fn set_menu(&mut self, menu: Vec<MenuEntry>) {

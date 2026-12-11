@@ -92,6 +92,8 @@ Adding a crate means adding it to `LAYERS` in `tests/architecture.rs` first.
 | `src/slash/` | one slash command per file, only its name, description and a call into a view; `registry.rs` lists them, `menu.rs` builds the menus |
 | `src/views/` | what a command opens: one file per view, a folder when it needs more than one |
 
+`@` in the input box offers the agents other than the main one, then the skills, then the workspace's files (`crates/ui/src/complete.rs`); the session hands the agents and skills to the front with `Console::mentions`. A mention the front knows is coloured by kind in the input box, in the `@` menu and in the echoed message (`crates/ui/src/mention.rs`, `Theme::mention`: a file in the syntax palette's yellow, a skill in its purple, an agent in its blue), and the echoed message ends with one chip per mention, the kind in a block of its colour and the name dim (`Theme::chip`). The text sent to the model is unchanged.
+
 A message with images pasted in the terminal (`Console::pictures`, a `Picture` each) carries them to the model as image blocks after its text (`Session::send_with`), and `crates/commands/src/pasted.rs` keeps each one in the workspace at `.beta/pasted/<time>-<n>.<ext>` through the `Files` port (writing `.beta/.gitignore` with `IGNORED` when it is missing or holds only `*`), naming the paths in a note with the message, so an image can be read again or attached to a task with `connector_attach`.
 
 `crates/cli` is the terminal front, the only place that knows about the screen:
