@@ -9,6 +9,7 @@ pub struct OwnSkill {
     name: String,
     description: String,
     instructions: String,
+    user_invocable: bool,
 }
 
 #[derive(Debug)]
@@ -33,6 +34,10 @@ impl Skill for OwnSkill {
 
     fn instructions(&self) -> &str {
         &self.instructions
+    }
+
+    fn user_invocable(&self) -> bool {
+        self.user_invocable
     }
 }
 
@@ -75,6 +80,7 @@ pub fn skill(document: Document, folder: &str, more: Option<&str>) -> Result<Own
         ));
     }
     let (name, description) = named(&document, name)?;
+    let user_invocable = !matches!(document.text("user-invocable"), Some("false" | "no"));
     let mut instructions = document.body;
     if let Some(place) = more {
         instructions.push_str(&format!(
@@ -85,6 +91,7 @@ pub fn skill(document: Document, folder: &str, more: Option<&str>) -> Result<Own
         name,
         description,
         instructions,
+        user_invocable,
     })
 }
 
@@ -123,10 +130,13 @@ fn named(document: &Document, name: &str) -> Result<(String, String), String> {
 }
 
 pub fn skill_file(skill: &dyn Skill) -> String {
-    let fields = [
+    let mut fields = vec![
         ("name", skill.name().to_string()),
         ("description", skill.description().to_string()),
     ];
+    if !skill.user_invocable() {
+        fields.push(("user-invocable", "false".to_string()));
+    }
     write(&fields, skill.instructions())
 }
 
@@ -219,6 +229,7 @@ mod tests {
             let back = skill(parse(&written).unwrap(), each.name(), None).unwrap();
             assert_eq!(back.description(), each.description());
             assert_eq!(back.instructions(), each.instructions().trim());
+            assert_eq!(back.user_invocable(), each.user_invocable());
         }
         for each in crate::agents::all() {
             let back = agent(parse(&agent_file(each.as_ref())).unwrap(), "x").unwrap();

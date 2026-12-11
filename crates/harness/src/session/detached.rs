@@ -17,6 +17,7 @@ impl Session<'_> {
             self.mode.store(task.mode, Ordering::SeqCst);
         }
         let (parent, id, label) = (task.parent.clone(), task.id.clone(), task.label.clone());
+        let quiet = task.quiet;
         let host = self.host;
         let front = Relayed {
             outer: host.front,
@@ -41,6 +42,9 @@ impl Session<'_> {
             Ok(Err(problem)) => format!("It failed: {problem}"),
             Err(refusal) => format!("It failed: {}", refusal.message),
         };
+        if quiet {
+            return Ok(());
+        }
         let letter = Letter {
             from: self.id.clone(),
             text: format!(
@@ -50,6 +54,19 @@ impl Session<'_> {
         };
         let name = format!("{id}-{}", self.host.clock.now_ms());
         self.mail().send(&letter, &parent, &name)
+    }
+
+    pub fn chore(
+        &mut self,
+        agent: &str,
+        label: &str,
+        prompt: &str,
+        mode: &str,
+    ) -> Result<String, String> {
+        let at = self.parts.modes.iter().position(|each| each.name() == mode);
+        let at = at.ok_or_else(|| format!("there is no permission mode named {mode}"))?;
+        let launched = self.with_engine(|engine| engine.chore(agent, label, prompt, at));
+        launched.map_err(|refusal| refusal.message)?
     }
 
     pub fn relay_asks(&self) -> usize {

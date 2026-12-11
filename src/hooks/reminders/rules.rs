@@ -55,7 +55,7 @@ impl Reminder for Rules {
         *held(&self.kept) = None;
     }
 
-    fn system(&self, ctx: &ToolCtx) -> Option<String> {
+    fn system(&self, ctx: &ToolCtx, _main: bool) -> Option<String> {
         self.kept(ctx, |kept| kept.first.as_deref().map(rules))
     }
 
@@ -89,18 +89,18 @@ mod tests {
         let bed = Bed::default();
         let (files, ctx) = (&bed.disk, bed.ctx());
         let rules = Rules::default();
-        assert_eq!(rules.system(&ctx), None);
+        assert_eq!(rules.system(&ctx, true), None);
         files
             .write("/work/AGENTS.md", "  Run `make test`.\n")
             .unwrap();
         rules.begin();
-        let joined = rules.system(&ctx).unwrap();
+        let joined = rules.system(&ctx, true).unwrap();
         assert!(joined.contains("from AGENTS.md") && joined.ends_with("Run `make test`."));
         files.write("/work/AGENTS.md", &"x".repeat(25_000)).unwrap();
         rules.begin();
         assert!(
             rules
-                .system(&ctx)
+                .system(&ctx, true)
                 .unwrap()
                 .contains("cut at 20000 characters")
         );
@@ -113,16 +113,16 @@ mod tests {
         files.write("/work/AGENTS.md", "Run `make test`.").unwrap();
         let rules = Rules::default();
         assert_eq!(rules.message(&ctx, true), None);
-        let first = rules.system(&ctx);
+        let first = rules.system(&ctx, true);
         files.write("/work/AGENTS.md", "Run `make check`.").unwrap();
-        assert_eq!(rules.system(&ctx), first);
+        assert_eq!(rules.system(&ctx, true), first);
         let said = rules.message(&ctx, false).unwrap();
         assert!(said.contains("changed since") && said.ends_with("Run `make check`."));
         assert_eq!(rules.message(&ctx, false), None);
-        assert_eq!(rules.system(&ctx), first);
+        assert_eq!(rules.system(&ctx, true), first);
         files.remove("/work/AGENTS.md").unwrap();
         assert!(rules.message(&ctx, false).unwrap().contains("was removed"));
         rules.begin();
-        assert_eq!(rules.system(&ctx), None);
+        assert_eq!(rules.system(&ctx, true), None);
     }
 }

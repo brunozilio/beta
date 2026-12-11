@@ -122,7 +122,11 @@ Cada repositório tem um `AGENTS.md` na raiz: o que o serviço é, como rodar os
 
 ## Memória
 
-O agente guarda uma memória por workspace, como a memória automática do Claude Code, na raiz, em `.beta/memory/`: um arquivo Markdown por fato, com `name`, `description` e o tipo (`user`, `feedback`, `project` ou `reference`), e o `MEMORY.md`, o índice, uma linha por memória. No começo de cada conversa o `beta` põe no prompt como salvar e o índice como estava (até 200 linhas); o agente salva sozinho o que você corrigiu, preferências que você deixou claras e referências que você teria de repetir, e nunca o que o repositório ou o `AGENTS.md` já dizem. A pasta fica fora do git: a memória é sua, não do time. Para ver, mudar ou apagar uma memória, abra os arquivos.
+O agente guarda uma memória por workspace, como a memória automática do Claude Code, na raiz, em `.beta/memory/`: um arquivo Markdown por fato, com `name`, `description` e o tipo (`user`, `feedback`, `project` ou `reference`), e o `MEMORY.md`, o índice, uma linha por memória. No começo de cada conversa o `beta` põe no prompt do agente principal como salvar e o índice como estava (até 200 linhas); os subagentes recebem só o índice. O agente salva sozinho o que você corrigiu, preferências que você deixou claras e referências que você teria de repetir, e nunca o que o repositório ou o `AGENTS.md` já dizem. A pasta fica fora do git: a memória é sua, não do time.
+
+Uma vez por dia, a partir da quinta sessão desde a última vez, o `beta` consolida a memória em segundo plano, como o auto-dream do Claude Code: um agente junta duplicatas, corrige datas, aposenta o que ficou velho e arruma o índice, mexendo só na pasta da memória. Ele aparece em Background agents e não interrompe a conversa. O agente também pode fazer essa passada quando você pedir (skill `consolidate_memory`).
+
+`/memory` liga e desliga a memória automática e a consolidação, e abre o `AGENTS.md`, o índice ou a pasta da memória no seu editor (`$VISUAL`, `$EDITOR` ou `vi`).
 
 ## Lembretes ao agente
 

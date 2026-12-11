@@ -5,6 +5,7 @@ mod commands;
 mod connectors;
 mod fleet;
 mod lsp;
+mod memory;
 mod mock;
 mod scenarios;
 mod telemetry;

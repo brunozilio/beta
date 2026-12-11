@@ -12,6 +12,7 @@ mod insights;
 mod labels;
 mod learn;
 mod lsp;
+mod memory;
 mod menu;
 mod model;
 mod quiet;

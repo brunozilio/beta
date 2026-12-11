@@ -1,4 +1,5 @@
 use sdk::ports::Callback;
+use sys::tr;
 
 pub type Tab = (String, Vec<String>);
 
@@ -143,4 +144,18 @@ pub trait Console {
         choices: &[&str],
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String>;
+
+    fn edit(&self, path: &str) -> Result<String, String> {
+        Err(tr!(
+            "this screen cannot open an editor; open {} by hand",
+            path
+        ))
+    }
+
+    fn reveal(&self, folder: &str) -> Result<(), String> {
+        Err(tr!(
+            "this screen cannot open a folder; open {} by hand",
+            folder
+        ))
+    }
 }

@@ -227,6 +227,14 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         pumped
     }
 
+    fn edit(&self, path: &str) -> Result<String, String> {
+        self.edit_file(path)
+    }
+
+    fn reveal(&self, folder: &str) -> Result<(), String> {
+        self.open_folder(folder)
+    }
+
     fn suggest(&self, next: &str) -> Result<(), String> {
         self.suggested(next)
     }

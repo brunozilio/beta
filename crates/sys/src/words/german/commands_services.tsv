@@ -214,3 +214,5 @@ working	arbeitet
 {} tools: {} and {} more	{} Tools: {} und {} weitere
 {} was removed.	{} wurde entfernt.
 ✗ not answering: {}	✗ antwortet nicht: {}
+this screen cannot open a folder; open {} by hand	dieser Bildschirm kann keinen Ordner öffnen; öffne {} von Hand
+this screen cannot open an editor; open {} by hand	dieser Bildschirm kann keinen Editor öffnen; öffne {} von Hand
