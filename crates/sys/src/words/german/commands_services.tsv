@@ -1,0 +1,216 @@
+ · never recommended	 · nie empfohlen
+1 phone following it.	1 Handy folgt ihr.
+1. Turn on Developer mode.	1. Schalte den Entwicklermodus ein.
+2. Click Load unpacked.	2. Klicke auf „Entpackte Erweiterung laden“.
+3. Pick this folder:	3. Wähle diesen Ordner:
+A language server gives the agent go-to-definition, references and error checking.	Ein Language Server gibt dem Agenten Gehe-zu-Definition, Referenzen und Fehlerprüfung.
+A short name: lowercase letters, digits and dashes	Ein kurzer Name: Kleinbuchstaben, Ziffern und Bindestriche
+API ID	API ID
+API key	API key
+API key for {}	API key für {}
+About	Info
+Address	Adresse
+Address of the MCP server, such as mcp.example.com/mcp	Adresse des MCP-Servers, etwa mcp.example.com/mcp
+Address of your {}, such as {}	Adresse deines {}, etwa {}
+Another Chromium browser	Ein anderer Chromium-Browser
+App key	App key
+Authorization: a token sent with each call	Authorization: ein Token, das mit jedem Aufruf gesendet wird
+Browser	Browser
+Browser · step 1 of 2: choose the browser	Browser · Schritt 1 von 2: Browser wählen
+Browser · step 2 of 2: load the extension	Browser · Schritt 2 von 2: Erweiterung laden
+Browsers:	Browser:
+Cannot open the run: {}	Kann den Lauf nicht öffnen: {}
+Check now	Jetzt prüfen
+Checking the address and the credentials	Prüfe Adresse und Zugangsdaten
+Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once	Confluence-API-Token, verborgen gespeichert. Erstelle es unter id.atlassian.com › Security › API tokens; Atlassian zeigt es nur einmal
+Connect	Verbinden
+Connect a phone	Ein Handy verbinden
+Connect a provider	Einen Anbieter verbinden
+Connect an MCP server	Einen MCP-Server verbinden
+Connect an MCP server with {}.	Verbinde einen MCP-Server mit {}.
+Connect one with /connect <provider>.	Verbinde einen mit /connect <provider>.
+Connect {}	{} verbinden
+Connected {} as {}, with your own session.	{} als {} verbunden, mit deiner eigenen Session.
+Connected {} at {}: the credentials belong there, not to {}.	{} unter {} verbunden: die Zugangsdaten gehören dorthin, nicht zu {}.
+Connected {} through the browser	{} über den Browser verbunden
+Connected {}. Choose a model with /model.	{} verbunden. Wähle ein Modell mit /model.
+Connected {}. The agent reaches it with connector_get and connector_post.	{} verbunden. Der Agent erreicht es mit connector_get und connector_post.
+Connected {}: {}. The agent reaches it with connector_call.	{} verbunden: {}. Der Agent erreicht es mit connector_call.
+Connectors	Konnektoren
+Copied the path.	Pfad kopiert.
+Copy the path	Pfad kopieren
+Could not reach the clipboard; select the path above.	Zwischenablage nicht erreichbar; markiere den Pfad oben.
+Create	Anlegen
+Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own	Datadog-API-Key, verborgen gespeichert. Öffne in Datadog Organization Settings › API Keys › New Key und benenne ihn nach diesem Dienst, damit er einzeln widerrufen werden kann
+Datadog accepted the API key but refused the application key. Copy it again from the service account's panel (40 characters) and check that its role reads monitors (monitors_read).	Datadog hat den API key angenommen, aber den Application Key abgelehnt. Kopiere ihn erneut aus dem Panel des Service-Accounts (40 Zeichen) und prüfe, dass seine Rolle Monitore lesen darf (monitors_read).
+Datadog alerts, each investigated by the sre agent	Datadog-Alarme, jeder vom sre-Agenten untersucht
+Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once	Datadog-Application-Key, verborgen gespeichert. Ein Admin legt in Organization Settings › Service Accounts einen Service-Account mit der Datadog Read Only Role an, dann New Key in dessen Panel; er wird nur einmal gezeigt
+Datadog refused the API key. Copy the key itself from Organization Settings › API Keys: 32 characters, not its Key ID and not the application key, which has 40. If it is right, the organization may take API calls only from its own network (IP allowlist): connect from there or through the VPN.	Datadog hat den API key abgelehnt. Kopiere den Schlüssel selbst aus Organization Settings › API Keys: 32 Zeichen, nicht seine Key ID und nicht den Application Key, der 40 hat. Stimmt er, nimmt die Organisation API-Aufrufe vielleicht nur aus ihrem eigenen Netz an (IP-Allowlist): verbinde dich von dort oder über das VPN.
+Disable all recommendations	Alle Empfehlungen abschalten
+Disconnect	Trennen
+Disconnect this session	Diese Session trennen
+Disconnected {}.	{} getrennt.
+E-mail	E-Mail
+E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token	E-Mail des Kontos, dem das Token gehört: die E-Mail des Service-Accounts in admin.atlassian.com oder deine eigene für ein persönliches API-Token
+E-mail of your Atlassian account	E-Mail deines Atlassian-Kontos
+Each new alert starts a run: the sre agent investigates, reading only, and a bug is filed only after the person on call approves it.	Jeder neue Alarm startet einen Lauf: der sre-Agent untersucht nur lesend, und ein Bug wird erst angelegt, wenn die Person in Bereitschaft zustimmt.
+Each run is a session the daemon starts in this folder.	Jeder Lauf ist eine Session, die der Daemon in diesem Ordner startet.
+Every	Alle
+Every {} minutes the daemon asks {} which monitors are alerting, without a model.	Alle {} Minuten fragt der Daemon {}, welche Monitore alarmieren, ohne Modell.
+Extension:	Erweiterung:
+Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope	Figma-Personal-Access-Token, verborgen gespeichert. Öffne in Figma Settings › Security › Personal access tokens und erstelle eines mit dem Scope file_content:read
+Files	Dateien
+How	Wie
+How many minutes between runs	Wie viele Minuten zwischen den Läufen
+How the server authenticates	Wie sich der Server authentifiziert
+How to connect {}	Wie {} verbunden wird
+In the macOS file window, Cmd+Shift+G lets you paste the path.	Im macOS-Dateifenster kannst du mit Cmd+Shift+G den Pfad einfügen.
+Install	Installieren
+Install the {} language server?	Den {}-Language-Server installieren?
+Installed the {} language server ({}). code_nav answers for {} files now.	{}-Language-Server installiert ({}). code_nav antwortet jetzt für {}-Dateien.
+Installing the {} language server ({})…	Installiere den {}-Language-Server ({})…
+It runs within 20 seconds.	Er läuft innerhalb von 20 Sekunden.
+Its runs are forgotten; their conversations stay in /resume.	Seine Läufe werden vergessen; ihre Unterhaltungen bleiben in /resume.
+Its runs show in /watch.	Seine Läufe erscheinen in /watch.
+Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once	Jira-API-Token, verborgen gespeichert. Öffne in admin.atlassian.com Directory › Service accounts, lege einen mit der Jira-App-Rolle an und füge ihn den Spaces hinzu, in denen er arbeitet, dann Create credentials › API token mit den Scopes read:jira-work write:jira-work; Atlassian zeigt es nur einmal
+Kind	Art
+Language server recommendation	Language-Server-Empfehlung
+Language server recommendations are on again.	Language-Server-Empfehlungen sind wieder an.
+Language servers	Language Server
+License	Lizenz
+Link:	Link:
+Name	Name
+Never for this language	Nie für diese Sprache
+Never recommend	Nie empfehlen
+New watch	Neuer Watch
+No authentication	Keine Authentifizierung
+No phone is following it now.	Gerade folgt ihr kein Handy.
+No run yet.	Noch kein Lauf.
+No service is connected.	Kein Dienst verbunden.
+No watch yet. A watch checks a service or runs on a clock while no terminal is open, and each run is a session you can open here.	Noch kein Watch. Ein Watch prüft einen Dienst oder läuft nach Zeitplan, während kein Terminal offen ist, und jeder Lauf ist eine Session, die du hier öffnen kannst.
+Not connected yet: {}. Connect one with /tools add <name>.	Noch nicht verbunden: {}. Verbinde einen mit /tools add <name>.
+Not now	Nicht jetzt
+OAuth: sign in on the browser	OAuth: im Browser anmelden
+On a clock	Nach Zeitplan
+Open chrome://extensions in your browser.	Öffne chrome://extensions in deinem Browser.
+Pause	Pausieren
+Prompt	Prompt
+Provider	Anbieter
+Recommend again	Wieder empfehlen
+Reconnect	Neu verbinden
+Remote control	Fernsteuerung
+Remote control is off; no phone can connect	Fernsteuerung ist aus; kein Handy kann sich verbinden
+Remove	Entfernen
+Remove {}?	{} entfernen?
+Removed the connector {}.	Konnektor {} entfernt.
+Removed the {} language server.	{}-Language-Server entfernt.
+Resume	Fortsetzen
+Resume the watch first.	Setze zuerst den Watch fort.
+Run now	Jetzt ausführen
+Server	Server
+Sign in with Datadog in the browser: its MCP server, as you	Im Browser bei Datadog anmelden: sein MCP-Server, als du
+Sign in with Figma: your own account, as Figma's desktop app does	Bei Figma anmelden: dein eigenes Konto, wie Figmas Desktop-App
+Sign in with SonarQube in the browser: it hands over a user token	Im Browser bei SonarQube anmelden: es übergibt ein User-Token
+Sign-in	Anmeldung
+Sign-in cancelled.	Anmeldung abgebrochen.
+SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token	SonarQube-Token, verborgen gespeichert. Öffne in SonarQube My Account › Security und erzeuge ein User-Token
+Status	Status
+Status:	Status:
+The browser tools load when {} starts: start it again before asking the agent to open {}.	Die Browser-Tools laden beim Start von {}: starte es neu, bevor du den Agenten bittest, {} zu öffnen.
+The browser tools reach the agent from the next {} session.	Die Browser-Tools stehen dem Agenten ab der nächsten {}-Session zur Verfügung.
+The phone is following this session	Das Handy folgt dieser Session
+The {} language server is already installed ({}).	Der {}-Language-Server ist schon installiert ({}).
+The {} language server will be recommended again.	Der {}-Language-Server wird wieder empfohlen.
+The {} language server will not be recommended again.	Der {}-Language-Server wird nicht mehr empfohlen.
+This build of beta carries no language server; build it with make compile to bundle them.	Dieser Build von beta enthält keinen Language Server; baue ihn mit make compile, um sie mitzuliefern.
+This run did not start: {}	Dieser Lauf ist nicht gestartet: {}
+This run ended before it saved a conversation.	Dieser Lauf endete, bevor er eine Unterhaltung gespeichert hat.
+This run has no session yet; try again in a moment.	Dieser Lauf hat noch keine Session; versuch es gleich noch einmal.
+This session is disconnected from the phone	Diese Session ist vom Handy getrennt
+This session is on the phone · /remote-control connect adds another phone	Diese Session ist auf dem Handy · /remote-control connect fügt ein weiteres Handy hinzu
+This session is on the phone.	Diese Session ist auf dem Handy.
+Through the browser: your own signed-in session	Über den Browser: deine eigene angemeldete Session
+Token	Token
+Token of the server, kept hidden	Token des Servers, verborgen gespeichert
+Tools	Tools
+Triggered by: {}	Ausgelöst durch: {}
+Turn recommendations back on	Empfehlungen wieder einschalten
+Turn remote control off	Fernsteuerung ausschalten
+Update	Aktualisieren
+Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.	Nutze /remote-control oder /remote-control start, um diese Session aufs Handy zu bringen, /remote-control connect, um den Code zum Verbinden eines Handys zu zeigen, /remote-control disconnect, um diese Session vom Handy zu trennen, oder /remote-control stop, um die Fernsteuerung auszuschalten.
+Use a personal access token	Ein Personal Access Token verwenden
+Use a service account: its API key and application key, the REST API	Einen Service-Account verwenden: sein API key und Application Key, die REST-API
+Use a user token you generate yourself	Ein selbst erzeugtes User-Token verwenden
+Veracode API ID, from your account menu › API Credentials	Veracode-API-ID, aus deinem Kontomenü › API Credentials
+Veracode API key, kept hidden; it is shown with the API ID when the credentials are generated	Veracode-API-Key, verborgen gespeichert; er wird beim Erzeugen der Zugangsdaten zusammen mit der API ID gezeigt
+Waiting for the extension to connect…	Warte, bis sich die Erweiterung verbindet…
+Watch its alerts	Seine Alarme überwachen
+Watch {} alerts?	{}-Alarme überwachen?
+Watches	Watches
+What each run does, as you would ask it	Was jeder Lauf tut, so wie du es fragen würdest
+Where	Wo
+Where your {} runs	Wo dein {} läuft
+Which browser should load the extension?	Welcher Browser soll die Erweiterung laden?
+With a token: the REST API	Mit einem Token: die REST-API
+Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one	Zephyr-Scale-API-Token, verborgen gespeichert. Melde dich in Jira als der Benutzer an, für den es handelt, öffne ⚙ › Apps › Zephyr API Access Tokens und erzeuge eines
+a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}	ein hier eingegebener Schlüssel bleibt auf dem Bildschirm; nutze /connect {} key und gib ihn im verborgenen Feld ein, oder setze {}
+a token typed here stays on the screen; give the name of the environment variable that holds it, such as JIRA_TOKEN	ein hier eingegebenes Token bleibt auf dem Bildschirm; gib den Namen der Umgebungsvariable an, die es enthält, etwa JIRA_TOKEN
+available ({})	verfügbar ({})
+connected	verbunden
+did not start	nicht gestartet
+disconnected	getrennt
+ended	beendet
+give the address of the MCP server: {}	gib die Adresse des MCP-Servers an: {}
+give the address of your {}: /tools add {} {}	gib die Adresse deines {} an: /tools add {} {}
+give the minutes between runs as a whole number from 1 to 10080	gib die Minuten zwischen den Läufen als ganze Zahl von 1 bis 10080 an
+idle	untätig
+in {}	in {}
+last checked {}	zuletzt geprüft {}
+needs you	braucht dich
+no key was given; type one or set {}	kein Schlüssel angegeben; gib einen ein oder setze {}
+not connected	nicht verbunden
+on the clock	nach Zeitplan
+ready	bereit
+say what each run does	sag, was jeder Lauf tut
+set in config.json: {}	in config.json gesetzt: {}
+signing in to {} goes through your browser; connect it with /browser and try again	die Anmeldung bei {} läuft über deinen Browser; verbinde ihn mit /browser und versuch es erneut
+starting	startet
+the account could not be read ({}); connect again	das Konto konnte nicht gelesen werden ({}); verbinde dich erneut
+the browser did not grant the sign-in; connect again	der Browser hat die Anmeldung nicht erteilt; verbinde dich erneut
+the bundled {} language server is not installed; list them with /lsp	der mitgelieferte {}-Language-Server ist nicht installiert; liste sie mit /lsp
+the last check failed: {}	die letzte Prüfung schlug fehl: {}
+the page handed over no token; connect again	die Seite hat kein Token übergeben; verbinde dich erneut
+the ports {} to {} are all taken on this computer; close what uses them and connect again	die Ports {} bis {} sind auf diesem Computer alle belegt; schließe, was sie nutzt, und verbinde dich erneut
+the server does not describe an OAuth sign-in; connect it with a token instead	der Server beschreibt keine OAuth-Anmeldung; verbinde ihn stattdessen mit einem Token
+the server does not register new clients by itself; connect it with a token instead	der Server registriert keine neuen Clients von selbst; verbinde ihn stattdessen mit einem Token
+the server refused to register this program ({}); connect it with a token instead	der Server hat die Registrierung dieses Programms abgelehnt ({}); verbinde ihn stattdessen mit einem Token
+the server's sign-in addresses are not https; it is not safe to sign in	die Anmeldeadressen des Servers sind nicht https; eine Anmeldung ist nicht sicher
+the session has no account; sign in to Figma in the browser and connect again	die Session hat kein Konto; melde dich im Browser bei Figma an und verbinde dich erneut
+the sign-in did not start; try again in a moment	die Anmeldung ist nicht gestartet; versuch es gleich noch einmal
+the {} language server {}; install it, then run /lsp {} again	der {}-Language-Server {}; installiere ihn, dann führe /lsp {} erneut aus
+there is no bundled {} language server; use one of: {}	es gibt keinen mitgelieferten {}-Language-Server; nutze einen von: {}
+there is no connector named {}; list them with /tools	es gibt keinen Konnektor namens {}; liste sie mit /tools
+use /lsp to list the language servers, /lsp <language> to install one or /lsp remove <language>	nutze /lsp, um die Language Server aufzulisten, /lsp <language>, um einen zu installieren, oder /lsp remove <language>
+use /tools to list, {} to connect, or /tools remove <name>	nutze /tools zum Auflisten, {} zum Verbinden oder /tools remove <name>
+working	arbeitet
+{} (an API key can also come from the {} variable)	{} (ein API key kann auch aus der Variable {} kommen)
+{} (default)	{} (Standard)
+{} already exists.	{} existiert bereits.
+{} already exists; pick another name	{} existiert bereits; wähle einen anderen Namen
+{} answered {}; try again in a moment	{} antwortete {}; versuch es gleich noch einmal
+{} did not accept the credentials; check them and connect again. {}	{} hat die Zugangsdaten nicht angenommen; prüfe sie und verbinde dich erneut. {}
+{} did not answer: {}	{} hat nicht geantwortet: {}
+{} has no sign-in for {}	{} hat keine Anmeldung für {}
+{} has no sign-in on the browser	{} hat keine Anmeldung über den Browser
+{} installed {}	{} installiert {}
+{} installed {}, {} bundled: update it	{} installiert {}, {} mitgeliefert: aktualisiere ihn
+{} is not connected; /connect lists the providers	{} ist nicht verbunden; /connect listet die Anbieter
+{} is open on chrome://extensions.	{} ist auf chrome://extensions geöffnet.
+{} is paused.	{} ist pausiert.
+{} phones following it.	{} Handys folgen ihr.
+{} refuses the extension until you reconnect.	{} lehnt die Erweiterung ab, bis du neu verbindest.
+{} runs again.	{} läuft wieder.
+{} tools: {}	{} Tools: {}
+{} tools: {} and {} more	{} Tools: {} und {} weitere
+{} was removed.	{} wurde entfernt.
+✗ not answering: {}	✗ antwortet nicht: {}

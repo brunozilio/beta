@@ -1,0 +1,140 @@
+Language	Sprache
+Output style	Antwortstil
+Advisor	Berater
+Suggestions	Vorschläge
+Insights	Insights
+on	an
+off	aus
+`{}` is not a setting /config changes by name; type /config to see them all, or /config language <name>	`{}` ist keine Einstellung, die /config per Name ändert; tippe /config, um alle zu sehen, oder /config language <name>
+Settings	Einstellungen
+{} turned {}	{}: {}
+Other	Andere
+the language you write in	die Sprache, in der du schreibst
+  (current)	  (aktuell)
+The agent replies in the language you write in	Der Agent antwortet in der Sprache, in der du schreibst
+The agent replies in {} from the next message	Der Agent antwortet ab der nächsten Nachricht auf {}
+Language of the screen and of the agent's replies	Sprache der Oberfläche und der Antworten des Agenten
+Back	Zurück
+(no output)	(keine Ausgabe)
+1 call	1 Aufruf
+{} calls	{} Aufrufe
+Agents	Agenten
+By task	Nach Aufgabe
+Check the connection and send the message again.	Prüfe die Verbindung und sende die Nachricht erneut.
+Choose a style	Wähle einen Stil
+Connect again with /connect.	Verbinde dich erneut mit /connect.
+Context	Kontext
+Credits are what the provider metered; the cost is estimated from its price list.	Credits sind das, was der Anbieter gemessen hat; die Kosten sind anhand seiner Preisliste geschätzt.
+Current session	Aktuelle Session
+Current week (all models)	Aktuelle Woche (alle Modelle)
+Current week ({}	Aktuelle Woche ({}
+Disconnect	Trennen
+Execute model	Ausführungsmodell
+Free room with /compact, or start over with /clear.	Schaffe Platz mit /compact oder fang neu an mit /clear.
+Insights are off.	Insights sind aus.
+Insights are on: every few answers the model checks for something you should know, and says it only when it matters.	Insights sind an: alle paar Antworten prüft das Modell, ob es etwas gibt, das du wissen solltest, und sagt es nur, wenn es wichtig ist.
+Interrupted · What should the agent do instead?	Unterbrochen · Was soll der Agent stattdessen tun?
+It will not come up again: {}	Das kommt nicht wieder: {}
+Learn	Lernen
+Loading models	Lade Modelle
+Main model	Hauptmodell
+Main model effort	Aufwand des Hauptmodells
+Main model effort set to {}	Aufwand des Hauptmodells auf {} gesetzt
+Messages	Nachrichten
+Model set to {}	Modell auf {} gesetzt
+Model set to {}; the next turn reads the conversation again without cache	Modell auf {} gesetzt; der nächste Zug liest die Unterhaltung erneut ohne Cache
+Nothing was resumed. Name one with /resume <id>.	Nichts fortgesetzt. Nenne eine mit /resume <id>.
+Recap	Zusammenfassung
+Reconnect {}  {}	{} neu verbinden  {}
+Resets {} ({})	Zurückgesetzt {} ({})
+Resume a conversation	Unterhaltung fortsetzen
+Resumed {}: {} messages are back in context.	{} fortgesetzt: {} Nachrichten sind wieder im Kontext.
+Review model	Review-Modell
+Skills	Skills
+Skills copied	Skills kopiert
+Small model	Kleines Modell
+Small model effort	Aufwand des kleinen Modells
+Small model effort set to {}	Aufwand des kleinen Modells auf {} gesetzt
+Started a new conversation.	Neue Unterhaltung gestartet.
+Status	Status
+Style set to {}	Stil auf {} gesetzt
+Suggestions are off.	Vorschläge sind aus.
+Suggestions are on: after each answer the next prompt may appear in the box; tab uses it.	Vorschläge sind an: nach jeder Antwort kann der nächste Prompt im Eingabefeld erscheinen; tab übernimmt ihn.
+System prompt	System-Prompt
+System tools	System-Tools
+The advisor is off.	Der Berater ist aus.
+The advisor is on: the agent can consult a stronger model, which reads the whole conversation.	Der Berater ist an: der Agent kann ein stärkeres Modell fragen, das die ganze Unterhaltung liest.
+The agent's own way of answering	Die eigene Antwortweise des Agenten
+The execute model is now {}	Das Ausführungsmodell ist jetzt {}
+The model is busy; try again in a moment.	Das Modell ist ausgelastet; versuch es gleich noch einmal.
+The older conversation was summarized; the latest answer stays as it was.	Der ältere Teil der Unterhaltung wurde zusammengefasst; die letzte Antwort bleibt, wie sie war.
+The provider reports no plan limits.	Der Anbieter meldet keine Plan-Limits.
+The review model is now {}	Das Review-Modell ist jetzt {}
+The small model is now {}	Das kleine Modell ist jetzt {}
+There is nothing to compact yet.	Es gibt noch nichts zu kompaktieren.
+There is nothing to learn about yet. Turn on /insights to be told when something matters.	Es gibt noch nichts zu lernen. Schalte /insights ein, um zu hören, wenn etwas wichtig ist.
+There is nothing to move to the background yet; type /background followed by a task to start one there.	Es gibt noch nichts, das in den Hintergrund kann; tippe /background und eine Aufgabe, um dort eine zu starten.
+This conversation is now named {}.	Diese Unterhaltung heißt jetzt {}.
+Usage	Nutzung
+Which model?	Welches Modell?
+`{}` is not on or off; use /advisor on or /advisor off	`{}` ist weder on noch off; nutze /advisor on oder /advisor off
+`{}` is not on or off; use /insights on or /insights off	`{}` ist weder on noch off; nutze /insights on oder /insights off
+`{}` is not on or off; use /suggest on or /suggest off	`{}` ist weder on noch off; nutze /suggest on oder /suggest off
+already there, left as they were: {}	schon vorhanden, unverändert gelassen: {}
+ask a side question that stays out of the conversation	eine Nebenfrage stellen, die nicht in die Unterhaltung eingeht
+ask something: /btw <question>	frag etwas: /btw <Frage>
+change the settings: language, output style, advisor, suggestions, insights	Einstellungen ändern: Sprache, Antwortstil, Berater, Vorschläge, Insights
+choose how the agent answers: concise, proactive, explanatory, learning	wählen, wie der Agent antwortet: knapp, proaktiv, erklärend, lernend
+choose the main, small, execute and review models and how hard they think: /model small <id>, /model execute <id>, /model review <id>, off for the default	Haupt-, kleines, Ausführungs- und Review-Modell und deren Denkaufwand wählen: /model small <id>, /model execute <id>, /model review <id>, off für den Standard
+connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects	einen Anbieter verbinden oder trennen: /connect <provider> meldet an, /connect <provider> key fragt nach einem API key, /connect <provider> off trennt
+context	Kontext
+continue an earlier conversation	eine frühere Unterhaltung fortsetzen
+copied {} into .beta; commit them through a pull request, and they take effect the next time the program starts	{} nach .beta kopiert; committe sie über einen Pull Request, sie wirken beim nächsten Programmstart
+disconnect this session from the phone	diese Session vom Handy trennen
+effort	Aufwand
+end the session and quit	die Session beenden und schließen
+every few answers, point out something about this session you should know: /insights on or off	alle paar Antworten auf etwas hinweisen, das du über diese Session wissen solltest: /insights on oder off
+follow and drive sessions from the phone app	Sessions über die Handy-App verfolgen und steuern
+install or remove the bundled language servers: /lsp <language>, /lsp remove <language>	die mitgelieferten Language Server installieren oder entfernen: /lsp <language>, /lsp remove <language>
+install the Chrome extension and show the connected browsers	die Chrome-Erweiterung installieren und die verbundenen Browser zeigen
+let the agent consult a stronger model that reviews the whole conversation: /advisor on or off	den Agenten ein stärkeres Modell fragen lassen, das die ganze Unterhaltung prüft: /advisor on oder off
+list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]	die verbundenen Dienste auflisten und einen bekannten Dienst oder MCP-Server verbinden: /tools add <name> [url] [TOKEN_VARIABLE]
+list the skills; copy [names] writes the flow, or the named skills and agents, into .beta to change them	die Skills auflisten; copy [Namen] schreibt den Ablauf oder die genannten Skills und Agenten nach .beta, um sie anzupassen
+mode	Modus
+model	Modell
+move this conversation to the background, with an optional task, and list the sessions	diese Unterhaltung in den Hintergrund verschieben, optional mit einer Aufgabe, und die Sessions auflisten
+name this conversation for /resume: /rename <title>, or no title to let the model name it	diese Unterhaltung für /resume benennen: /rename <Titel>, oder ohne Titel, damit das Modell sie benennt
+no calls yet	noch keine Aufrufe
+no model chosen	kein Modell gewählt
+no skill or agent named {}	kein Skill oder Agent namens {}
+provider default	Standard des Anbieters
+put this session on the phone	diese Session aufs Handy bringen
+read the last insight in full, or /learn known if you already know it	den letzten Insight ganz lesen, oder /learn known, wenn du ihn schon kennst
+remove an installed server	einen installierten Server entfernen
+say in a sentence or two where this conversation is and what comes next	in ein, zwei Sätzen sagen, wo die Unterhaltung steht und was als Nächstes kommt
+session	Session
+settings	Einstellungen
+show how full the context window is	zeigen, wie voll das Kontextfenster ist
+show the QR code to connect a phone	den QR-Code zum Verbinden eines Handys zeigen
+show the model, mode, session, usage and context	Modell, Modus, Session, Nutzung und Kontext zeigen
+show the plan limits and what this session spent	die Plan-Limits und den Verbrauch dieser Session zeigen
+start a new conversation	eine neue Unterhaltung beginnen
+suggest the next prompt in the empty box after each answer, tab to use it: /suggest on or off	nach jeder Antwort den nächsten Prompt im leeren Feld vorschlagen, tab übernimmt ihn: /suggest on oder off
+summarize the older conversation to free the context window: /compact [what to keep]	den älteren Teil zusammenfassen, um das Kontextfenster freizumachen: /compact [was bleiben soll]
+the implementer agent	der Implementierungs-Agent
+the language of the screen and of the agent's replies: /config language Portuguese, or default	die Sprache der Oberfläche und der Antworten des Agenten: /config language Portuguese, oder default
+the three reviewers; another model than the author's catches what it misses	die drei Reviewer; ein anderes Modell als das des Autors findet, was dieses übersieht
+this screen cannot reach the sessions the background service runs	diese Oberfläche erreicht die Sessions des Hintergrunddienstes nicht
+titles, recaps, suggestions and the explore agent	Titel, Zusammenfassungen, Vorschläge und der Explore-Agent
+turn remote control off	Fernsteuerung ausschalten
+unknown command /{}. Type / to see the commands.	unbekannter Befehl /{}. Tippe / für die Befehle.
+usage	Nutzung
+watch services and clocks from the daemon and open each run	Dienste und Zeitpläne vom Daemon überwachen lassen und jeden Lauf öffnen
+{} credits	{} Credits
+{} from cache	{} aus dem Cache
+{} in	{} rein
+{} out	{} raus
+{} · {} · /learn reads more	{} · {} · /learn zeigt mehr
+{}% used	{}% verbraucht
+{}, from {}	{}, von {}
+{} cached	{} aus dem Cache

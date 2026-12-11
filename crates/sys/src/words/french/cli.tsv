@@ -1,0 +1,49 @@
+(click or ctrl+o to read the report)	(cliquez ou ctrl+o pour lire le rapport)
+@ cannot suggest files: {}	@ ne peut pas suggérer de fichiers : {}
+Allow this tool call?	Autoriser cet appel d'outil ?
+Allowed on the phone.	Autorisé sur le téléphone.
+Always allow {} in this session	Toujours autoriser {} dans cette session
+Always allowed on the phone.	Toujours autorisé sur le téléphone.
+background agent {}	agent en arrière-plan {}
+Cancel	Annuler
+commands start without {} because its address holds a user and password; list {} under "environment" in {}/config.json to pass it	les commandes démarrent sans {} car son adresse contient un utilisateur et un mot de passe ; ajoutez {} sous "environment" dans {}/config.json pour le transmettre
+commands start without {} because their addresses hold a user and password; list {} under "environment" in {}/config.json to pass them	les commandes démarrent sans {} car leurs adresses contiennent un utilisateur et un mot de passe ; ajoutez {} sous "environment" dans {}/config.json pour les transmettre
+Copied the link.	Lien copié.
+Copy link	Copier le lien
+Create file	Créer le fichier
+current session	session actuelle
+Denied on the phone.	Refusé sur le téléphone.
+Edit file	Modifier le fichier
+Enter this code there: {}	Saisissez ce code là-bas : {}
+Error	Erreur
+error: {}	erreur : {}
+new session	nouvelle session
+No	Non
+Opening the browser to sign in:	Ouverture du navigateur pour la connexion :
+Remote control	Contrôle à distance
+Removed {}	{} retiré
+Rewound: your last message is back in the box. Files it changed stay as they are.	Retour en arrière : votre dernier message est revenu dans la zone de saisie. Les fichiers qu'il a modifiés restent tels quels.
+Sent to {}	Envoyé à {}
+Sessions: {}	Sessions : {}
+Starting a new session in the background	Lancement d'une nouvelle session en arrière-plan
+Starting the sign-in…	Démarrage de la connexion…
+Stopped {}	Arrêté : {}
+Submit	Valider
+That session is gone; pick another one.	Cette session n'existe plus ; choisissez-en une autre.
+the background service stopped	le service en arrière-plan s'est arrêté
+The sessions list (←) is off: {}	La liste des sessions (←) est désactivée : {}
+the sign-in stopped unexpectedly; try again	la connexion s'est arrêtée de façon inattendue ; réessayez
+the watches are not running: {}	les veilles ne tournent pas : {}
+There is nothing to rewind.	Il n'y a rien à annuler.
+this computer has no network address; join a Wi-Fi network or a VPN and try again	cet ordinateur n'a pas d'adresse réseau ; rejoignez un réseau Wi-Fi ou un VPN et réessayez
+This is the session you are in; leave it with ctrl+c.	C'est la session où vous êtes ; quittez-la avec ctrl+c.
+This waits until you finish in the browser.	Ceci attend que vous terminiez dans le navigateur.
+waiting for your answer	attend votre réponse
+working	en cours
+Yes	Oui
+{0} needs you: {1} · open it with /watch {0}	{0} a besoin de vous : {1} · ouvrez-la avec /watch {0}
+{} is no longer installed; open chrome://extensions in it yourself	{} n'est plus installé ; ouvrez-y chrome://extensions vous-même
+{} runs in another terminal; close it there	{} tourne dans un autre terminal ; fermez-la là-bas
+Session	Session
+Continue	Reprendre
+{}% context	{}% du contexte

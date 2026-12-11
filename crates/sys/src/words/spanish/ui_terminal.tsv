@@ -1,0 +1,48 @@
+/ for commands · @ for files · ! for shell · shift+tab for modes	/ para comandos · @ para archivos · ! para shell · shift+tab para modos
+1 background agent	1 agente en segundo plano
+1 shell	1 shell
+Brewing	Preparando
+Computing	Calculando
+Copied 1 character	1 carácter copiado
+Copied {} characters	{} caracteres copiados
+Crafting	Elaborando
+Message @{}…	Mensaje para @{}…
+Musing	Meditando
+No	No
+No image in the clipboard	No hay imagen en el portapapeles
+Nothing to expand	Nada que expandir
+Observer reviewing…	Observador revisando…
+Observer · {} reviewing…	Observador · {} revisando…
+Pondering	Reflexionando
+Press ctrl+c again to exit	Pulsa ctrl+c otra vez para salir
+Press esc again to clear	Pulsa esc otra vez para borrar
+Press esc again to rewind	Pulsa esc otra vez para retroceder
+Stopped {}	Detenido: {}
+Stopping {}…	Deteniendo {}…
+Thinking	Pensando
+Thinking…	Pensando…
+Thought for {}s	Pensó durante {}s
+Working	Trabajando
+Yes	Sí
+enter to view tasks	enter para ver las tareas
+queued · {}	en cola · {}
+tab to use	tab para usar
+type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	escribe para encolar para el próximo turno · ↑ edita el último en cola · /btw pregunta aparte
+{} background agents	{} agentes en segundo plano
+{} background tasks	{} tareas en segundo plano
+{} has finished; ask the main agent to continue it	{} terminó; pide al agente principal que lo continúe
+{} shells	{} shells
+{} · ↓ {} tokens	{} · ↓ {} tokens
+… +{} more	… +{} más
+↑/↓ to select · enter to return	↑/↓ para seleccionar · enter para volver
+↓ 1 row below · page down to follow	↓ 1 fila debajo · page down para seguir
+↓ to manage	↓ para gestionar
+↓ {} rows below · page down to follow	↓ {} filas debajo · page down para seguir
+↓ {} tokens	↓ {} tokens
+⏵⏵ accept edits on	⏵⏵ aceptando ediciones
+⏵⏵ bypass permissions on	⏵⏵ sin pedir permiso
+⏸ plan mode on	⏸ modo plan activado
+  … +1 more agent running	  … +1 agente más en marcha
+  … +{} more agents running	  … +{} agentes más en marcha
+  … +{} more · ↑/↓ to see them	  … +{} más · ↑/↓ para verlos
+interrupt	interrumpir
