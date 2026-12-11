@@ -74,7 +74,7 @@ fn setup(url: &str, headers: &Headers) -> Result<String, String> {
 
 fn exchange_config(call: &Call) -> Result<String, String> {
     let mut config = setup(call.url, call.headers)?;
-    config.push_str("include\nno-buffer\n");
+    config.push_str("include\nsuppress-connect-headers\nno-buffer\n");
     if let Some(seconds) = call.seconds {
         config.push_str(&format!("max-time = {seconds}\n"));
     }
@@ -170,7 +170,10 @@ fn parse_head(block: &[u8]) -> Option<Head> {
 }
 
 fn interim(block: &[u8], head: &Head) -> bool {
-    head.status < 200 || String::from_utf8_lossy(block).contains("Connection established")
+    head.status < 200
+        || String::from_utf8_lossy(block)
+            .to_ascii_lowercase()
+            .contains("connection established")
 }
 
 #[derive(Default)]
@@ -253,7 +256,51 @@ fn run(call: &Call, chunks: Chunks, closes_on_time: bool) -> Result<Head, String
 
 #[cfg(test)]
 mod tests {
-    use super::{failure, said};
+    use super::{Reading, exchange_config, failure, said};
+    use sdk::ports::Head;
+
+    fn read(parts: &[&[u8]]) -> (u16, String) {
+        let mut reading = Reading::default();
+        let mut body = Vec::new();
+        for part in parts {
+            reading.feed(part, &mut |_: &Head, bytes: &[u8]| {
+                body.extend_from_slice(bytes);
+                true
+            });
+        }
+        let status = reading.head.map_or(0, |head| head.status);
+        (status, String::from_utf8_lossy(&body).into_owned())
+    }
+
+    #[test]
+    fn a_proxy_tunnel_answer_in_any_case_is_skipped_and_the_service_answer_is_read() {
+        for tunnel in [
+            "HTTP/1.1 200 Connection Established",
+            "HTTP/1.0 200 connection established",
+        ] {
+            let first = format!("{tunnel}\r\nProxy-Agent: corp\r\n\r\nHTTP/2 201\r\n");
+            let (status, body) = read(&[
+                first.as_bytes(),
+                b"content-type: application/json\r\n\r\n{\"a\":1}",
+            ]);
+            assert_eq!((status, body.as_str()), (201, r#"{"a":1}"#), "{tunnel}");
+        }
+    }
+
+    #[test]
+    fn curl_is_told_to_leave_the_proxy_answer_out() {
+        let headers = Vec::new();
+        let call = super::Call {
+            method: "POST",
+            url: "https://oidc.us-east-1.amazonaws.com/client/register",
+            headers: &headers,
+            body: Some("{}"),
+            upload: None,
+            seconds: None,
+        };
+        let config = exchange_config(&call).unwrap_or_default();
+        assert!(config.contains("\nsuppress-connect-headers\n"), "{config}");
+    }
 
     #[test]
     fn what_curl_said_is_its_last_line_without_the_exit_prefix() {
