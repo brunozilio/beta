@@ -82,7 +82,22 @@ fn launch(home: &Path) -> Result<(), String> {
 }
 
 pub fn session(home: &Path, workspace: &str, environment: &[(&str, &str)]) -> Result<(), String> {
+    session_with(home, workspace, &[], environment)
+}
+
+fn session_with(
+    home: &Path,
+    workspace: &str,
+    carried: &[(String, String)],
+    environment: &[(&str, &str)],
+) -> Result<(), String> {
     let mut command = detached(home, SESSION)?;
+    if !carried.is_empty() {
+        command
+            .env_clear()
+            .envs(carried.iter().cloned())
+            .env(HOME, home);
+    }
     command
         .current_dir(workspace)
         .envs(environment.iter().copied());
@@ -102,7 +117,7 @@ fn launcher(home: &Path) -> Launch {
         if !start.prompt.is_empty() {
             environment.push((PROMPT, start.prompt.as_str()));
         }
-        session(&home, &start.workspace, &environment)
+        session_with(&home, &start.workspace, &start.environment, &environment)
     })
 }
 
