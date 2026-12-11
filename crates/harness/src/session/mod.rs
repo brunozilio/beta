@@ -135,6 +135,7 @@ impl<'a> Session<'a> {
             background: false,
             context: Mutex::new(Tracked::default()),
         };
+        session.lend();
         if session.saved.secrets_in_config {
             session.save()?;
         }

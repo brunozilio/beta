@@ -1,18 +1,49 @@
 use super::catalog::catalog;
 use super::{Listed, Session};
 use crate::engine::ctx;
-use sdk::{Config, Model, Provider};
+use sdk::settings::TOKEN_VARIABLE;
+use sdk::{Config, Model, Provider, Tokens};
 
 impl<'a> Session<'a> {
     pub fn providers(&self) -> Vec<Listed> {
         let listed = |provider: &dyn Provider| {
             let info = provider.info();
             let config = self.saved.config(info.id);
-            let connected = config.is_some_and(|config| provider.check(config).is_ok());
+            let checked = config.is_some_and(|config| provider.check(config).is_ok());
+            let connected = checked || self.saved.lent(info.id);
             Listed { info, connected }
         };
         let all = self.parts.providers.iter();
         all.map(|provider| listed(provider.as_ref())).collect()
+    }
+
+    pub(super) fn lend(&mut self) {
+        let mut lent = Vec::new();
+        for provider in &self.parts.providers {
+            let id = provider.info().id;
+            let settings = self.saved.settings(id, provider.settings());
+            let token = match settings.get(TOKEN_VARIABLE) {
+                "" => None,
+                variable => self.host.env.var(variable),
+            };
+            let token = token.map(|token| token.trim().to_string());
+            lent.extend(
+                token
+                    .filter(|token| !token.is_empty())
+                    .map(|token| (id, token)),
+            );
+        }
+        for (id, access_token) in lent {
+            let auth = Tokens {
+                access_token,
+                ..Tokens::default()
+            };
+            let config = Config {
+                auth: Some(auth),
+                ..Config::default()
+            };
+            self.saved.lend(id, config);
+        }
     }
 
     pub fn setting(&self, id: &str, key: &str) -> String {
@@ -63,13 +94,7 @@ impl<'a> Session<'a> {
 
     pub fn models(&mut self) -> (Vec<Model>, Vec<(String, String)>) {
         let mut problems = Vec::new();
-        let ids: Vec<String> = self
-            .saved
-            .providers
-            .iter()
-            .map(|(id, _)| id.clone())
-            .collect();
-        for id in ids {
+        for id in self.saved.connected() {
             let listed = self.models.iter().any(|model| model.provider == id);
             if listed || self.parts.provider(&id).is_err() {
                 continue;
@@ -90,7 +115,7 @@ impl<'a> Session<'a> {
         let before = config.clone();
         let found = catalog(provider, self.host, &self.saved, config);
         if *config != before {
-            self.saved.connect(id, config.clone());
+            self.saved.keep(id, config.clone());
             self.save()?;
         }
         found

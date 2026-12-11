@@ -230,7 +230,7 @@ fn open(providers: Providers, started: Started) -> Result<(), String> {
         hooks,
         problems: laid,
         passed,
-    } = prepare(&store, &home)?;
+    } = prepare(&store, &home, &providers)?;
     let machine = Arc::new(local::Machine::new(passed.variables));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let (ui, screen) = front(&machine, &home, &root);
@@ -303,7 +303,7 @@ mod tests {
             ("JIRA_TOKEN".to_string(), "s3cret".to_string()),
             ("MAVEN_OPTS".to_string(), "-Xmx1g".to_string()),
         ];
-        let passed = environment(&config(&store), variables).unwrap();
+        let passed = environment(&config(&store), &[], variables).unwrap();
         let shell = local::shell::Shell::new(passed.variables);
         let folder = std::env::temp_dir().to_string_lossy().into_owned();
         let out = shell.run("env", &folder, 5000).unwrap();
@@ -317,7 +317,7 @@ mod tests {
             ("PATH".to_string(), "/bin".to_string()),
             ("BETA_HOME".to_string(), "/tmp/beta".to_string()),
         ];
-        let passed = environment(&json::Value::Null, variables).unwrap();
+        let passed = environment(&json::Value::Null, &[], variables).unwrap();
         assert_eq!(
             passed.variables,
             vec![("PATH".to_string(), "/bin".to_string())]
@@ -334,7 +334,7 @@ mod tests {
             ),
             ("NO_PROXY".to_string(), "localhost".to_string()),
         ];
-        let passed = environment(&config(&store), variables).unwrap();
+        let passed = environment(&config(&store), &[], variables).unwrap();
         assert_eq!(
             passed.variables,
             vec![("NO_PROXY".to_string(), "localhost".to_string())]

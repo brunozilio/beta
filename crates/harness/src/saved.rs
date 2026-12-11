@@ -45,6 +45,7 @@ pub struct Saved {
     pub meter: Option<bool>,
     pub context_editing: bool,
     pub providers: Vec<(String, Config)>,
+    lent: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     pub secrets_in_config: bool,
     dropped: Vec<String>,
@@ -70,6 +71,11 @@ fn providers(value: &Value, vault: &dyn Vault) -> Result<Vec<(String, Config)>, 
         Ok((id.clone(), kept::read(vault, id, config_from(config))?))
     };
     listed(value).iter().map(read).collect()
+}
+
+fn found<'a>(listed: &'a [(String, Config)], provider: &str) -> Option<&'a Config> {
+    let found = listed.iter().find(|(id, _)| id == provider);
+    found.map(|(_, config)| config)
 }
 
 fn sections(value: &Value) -> Vec<(String, Value)> {
@@ -104,6 +110,7 @@ impl Saved {
             },
             context_editing: matches!(value.get("context_editing"), Some(Value::Bool(true))),
             providers: providers(&value, vault)?,
+            lent: Vec::new(),
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
             dropped: Vec::new(),
             hooks: hooks::parse(raw_hooks.as_ref())
@@ -175,8 +182,32 @@ impl Saved {
     }
 
     pub fn config(&self, provider: &str) -> Option<&Config> {
-        let found = self.providers.iter().find(|(id, _)| id == provider);
-        found.map(|(_, config)| config)
+        found(&self.providers, provider).or_else(|| found(&self.lent, provider))
+    }
+
+    pub fn lend(&mut self, provider: &str, config: Config) {
+        self.lent.retain(|(id, _)| id != provider);
+        self.lent.push((provider.to_string(), config));
+    }
+
+    pub fn lent(&self, provider: &str) -> bool {
+        let stored = self.providers.iter().any(|(id, _)| id == provider);
+        !stored && self.lent.iter().any(|(id, _)| id == provider)
+    }
+
+    pub fn keep(&mut self, provider: &str, config: Config) {
+        if self.lent(provider) {
+            self.lend(provider, config);
+        } else {
+            self.connect(provider, config);
+        }
+    }
+
+    pub fn connected(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.providers.iter().map(|(id, _)| id.clone()).collect();
+        let lent = self.lent.iter().map(|(id, _)| id);
+        ids.extend(lent.filter(|id| self.lent(id)).cloned());
+        ids
     }
 
     pub fn connect(&mut self, provider: &str, config: Config) {
@@ -187,6 +218,7 @@ impl Saved {
 
     pub fn disconnect(&mut self, provider: &str) {
         self.providers.retain(|(id, _)| id != provider);
+        self.lent.retain(|(id, _)| id != provider);
         self.dropped.push(provider.to_string());
     }
 

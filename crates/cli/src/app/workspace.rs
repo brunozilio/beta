@@ -2,9 +2,12 @@ use super::startup::checkouts;
 use builtin::project::settings::{self, Layers};
 use builtin::tools::environment::Passed;
 use json::Value;
+use sdk::Provider;
 use sdk::ports::{Files, Store};
+use sdk::settings::TOKEN_VARIABLE;
 use std::env;
 use std::path::Path;
+use std::sync::Arc;
 
 pub struct Prepared {
     pub root: String,
@@ -41,12 +44,40 @@ pub fn laid(files: &dyn Files, root: &str, user: &Value) -> Laid {
     }
 }
 
-pub fn environment(config: &Value, variables: Vec<(String, String)>) -> Result<Passed, String> {
-    let withheld = commands::views::connectors::secrets();
+pub fn environment(
+    config: &Value,
+    lent: &[String],
+    variables: Vec<(String, String)>,
+) -> Result<Passed, String> {
+    let mut withheld: Vec<&str> = commands::views::connectors::secrets();
+    withheld.extend(lent.iter().map(String::as_str));
     builtin::tools::environment::passed(config, &withheld, variables)
 }
 
-pub fn prepare(store: &dyn Store, home: &str) -> Result<Prepared, String> {
+pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> {
+    let named = |provider: &Arc<dyn Provider>| {
+        let id = provider.info().id;
+        let schema = provider.settings().iter();
+        let default = schema.filter(|setting| setting.key == TOKEN_VARIABLE);
+        let given = configs.iter().filter_map(move |config| {
+            let own = config.get("settings").and_then(|all| all.get(id));
+            own.and_then(|own| own.get(TOKEN_VARIABLE))
+                .and_then(Value::as_str)
+        });
+        default.map(|setting| setting.default).chain(given)
+    };
+    let names = providers.iter().flat_map(named);
+    names
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn prepare(
+    store: &dyn Store,
+    home: &str,
+    providers: &[Arc<dyn Provider>],
+) -> Result<Prepared, String> {
     local::private_folder(Path::new(home))?;
     let root = env::current_dir()
         .map_err(|error| format!("the current folder is not readable: {error}"))?;
@@ -57,7 +88,8 @@ pub fn prepare(store: &dyn Store, home: &str) -> Result<Prepared, String> {
         hooks,
         problems,
     } = laid(&local::files::Files, &root, &user);
-    let passed = environment(&config, variables())?;
+    let lent = lent(providers, &[&user, &config]);
+    let passed = environment(&config, &lent, variables())?;
     Ok(Prepared {
         root,
         config,
@@ -143,10 +175,35 @@ mod tests {
             ("JIRA_TOKEN".to_string(), "s3cret".to_string()),
             ("JAVA_HOME".to_string(), "/jdk".to_string()),
         ];
-        let passed = environment(&laid.config, variables).unwrap();
+        let passed = environment(&laid.config, &[], variables).unwrap();
         assert_eq!(
             passed.variables,
             vec![("JAVA_HOME".to_string(), "/jdk".to_string())]
+        );
+    }
+
+    #[cfg(feature = "claude")]
+    #[test]
+    fn a_provider_s_token_variable_never_reaches_a_command_even_when_listed() {
+        use super::lent;
+        let user = json::parse(
+            r#"{"environment":["CLAUDE_*","MINE_TOKEN"],
+            "settings":{"kiro":{"token_variable":"MINE_TOKEN"}}}"#,
+        )
+        .unwrap();
+        let providers = builtin::ai_providers::registry::registry();
+        let lent = lent(&providers, &[&user]);
+        assert!(lent.contains(&"CLAUDE_CODE_OAUTH_TOKEN".to_string()));
+        let variables = [
+            ("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-s3cret"),
+            ("CLAUDE_TEAM", "payments"),
+            ("MINE_TOKEN", "m1ne"),
+        ];
+        let variables = variables.map(|(name, value)| (name.to_string(), value.to_string()));
+        let passed = environment(&user, &lent, variables.to_vec()).unwrap();
+        assert_eq!(
+            passed.variables,
+            vec![("CLAUDE_TEAM".to_string(), "payments".to_string())]
         );
     }
 }

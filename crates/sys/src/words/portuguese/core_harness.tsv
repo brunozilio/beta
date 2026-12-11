@@ -37,6 +37,7 @@ You should know	Você deveria saber
 {} does not report plan limits	{} não informa limites do plano
 {} is kept by its own setting in config.json; change it with its command	{} é guardado pela própria configuração no config.json; mude com o comando dele
 {} is not connected yet; connect it first	{} ainda não está conectado; conecte primeiro
+{} is not connected yet; connect it first or set {}	{} ainda não está conectado; conecte primeiro ou defina {}
 {} is not connected; connect it first	{} não está conectado; conecte primeiro
 {} refused the plan limits (HTTP {}); try again, or sign in again with /connect {}	{0} recusou os limites do plano (HTTP {1}); tente de novo, ou faça login de novo com /connect {2}
 {} reports plan limits only for a subscription sign-in	{} só informa limites do plano para login com assinatura
