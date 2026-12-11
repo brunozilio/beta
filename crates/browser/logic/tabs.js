@@ -4,6 +4,7 @@ import { refuse, sleep } from "./results.js";
 
 const KEY = "groups";
 const LOAD_WAIT_MS = 30000;
+const NEW_TAB = "chrome://newtab/";
 
 async function groups() {
   const saved = await chrome.storage.session.get(KEY);
@@ -34,8 +35,8 @@ export async function sessionOfGroup(groupId) {
   return Object.keys(all).find((session) => all[session] === groupId) || null;
 }
 
-export async function create(session) {
-  const window = await chrome.windows.create({ url: "chrome://newtab/", focused: true });
+export async function create(session, url = NEW_TAB) {
+  const window = await chrome.windows.create({ url, focused: true });
   const tab = window.tabs?.[0] || (await chrome.tabs.query({ windowId: window.id }))[0];
   const groupId = await chrome.tabs.group({ tabIds: [tab.id], createProperties: { windowId: window.id } });
   await chrome.tabGroups.update(groupId, { title: NAME, color: "orange", collapsed: false });
@@ -49,14 +50,14 @@ export async function tabsOf(groupId) {
   return tabs.sort((a, b) => a.windowId - b.windowId || a.index - b.index);
 }
 
-export async function newTab(session) {
+export async function newTab(session, url = NEW_TAB) {
   const groupId = await groupOf(session);
   if (groupId === null) {
-    const created = await create(session);
+    const created = await create(session, url);
     return created.tab;
   }
   const [first] = await tabsOf(groupId);
-  const tab = await chrome.tabs.create({ url: "chrome://newtab/", windowId: first?.windowId, active: true });
+  const tab = await chrome.tabs.create({ url, windowId: first?.windowId, active: true });
   await chrome.tabs.group({ tabIds: [tab.id], groupId });
   return tab;
 }
