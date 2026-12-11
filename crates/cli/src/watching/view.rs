@@ -1,6 +1,5 @@
 use crate::screen::Screen;
 use remote::{Listed, Seen, Viewer};
-use sdk::{Block, Message, Role};
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
@@ -72,22 +71,4 @@ pub fn drive<W: Write + Send + 'static>(
             None => {}
         }
     }
-}
-
-pub fn replay<W: Write + Send + 'static>(
-    screen: &Screen<W>,
-    messages: &[Message],
-) -> Result<(), String> {
-    for message in messages {
-        let asked = message.role == Role::User;
-        for block in &message.blocks {
-            match block {
-                Block::Text(text) if asked => screen.echo(text)?,
-                Block::Text(text) => screen.print(text)?,
-                Block::ToolUse { name, .. } => screen.print(&format!("⏺ {name}"))?,
-                _ => {}
-            }
-        }
-    }
-    Ok(())
 }

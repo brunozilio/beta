@@ -11,6 +11,7 @@ mod mirrors;
 mod ops;
 mod panel;
 mod phone;
+mod replay;
 mod signin;
 mod views;
 mod zone;

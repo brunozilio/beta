@@ -8,6 +8,7 @@ const TITLE_LENGTH: usize = 60;
 pub struct Summary {
     pub id: String,
     pub title: String,
+    pub touched: i64,
 }
 
 pub struct Log<'a> {
@@ -80,13 +81,21 @@ impl Log<'_> {
     pub fn list(&self) -> Vec<Summary> {
         let mut ids: Vec<String> = self.store.conversations();
         ids.retain(|id| valid(id));
-        ids.sort_unstable_by(|a, b| b.cmp(a));
         let summary = |id: String| {
             let messages = self.load(&id).ok()?;
             let title = self.heading(&id, &messages);
-            Some(Summary { id, title })
+            let touched = self.touched(&id);
+            Some(Summary { id, title, touched })
         };
-        ids.into_iter().filter_map(summary).collect()
+        let mut listed: Vec<Summary> = ids.into_iter().filter_map(summary).collect();
+        listed.sort_unstable_by(|a, b| (b.touched, &b.id).cmp(&(a.touched, &a.id)));
+        listed
+    }
+
+    fn touched(&self, id: &str) -> i64 {
+        let began = id.split('-').next().and_then(|ms| ms.parse().ok());
+        let called = self.spending(id).iter().map(|call| call.at).max();
+        began.into_iter().chain(called).max().unwrap_or(0)
     }
 }
 
@@ -110,6 +119,28 @@ mod tests {
         log.title("0001-a", "Kiro sign-in\n").unwrap();
         assert_eq!(log.list()[1].title, "Kiro sign-in");
         assert!(log.title("../x", "t").is_err());
+    }
+
+    #[test]
+    fn the_conversation_used_last_comes_first_even_when_it_began_earlier() {
+        let shelf = Shelf::default();
+        let log = Log { store: &shelf };
+        log.append("1000-old", &[said("resumed later")]).unwrap();
+        log.append("2000-new", &[said("left alone")]).unwrap();
+        let call = |at: i64| crate::spend::Call {
+            part: "main".to_string(),
+            model: "m".to_string(),
+            at,
+            took: 0,
+            usage: sdk::Usage::default(),
+            cost: None,
+            task: None,
+        };
+        log.spent("1000-old", &call(3000)).unwrap();
+        let listed = log.list();
+        assert_eq!(listed[0].id, "1000-old");
+        assert_eq!(listed[0].touched, 3000);
+        assert_eq!(listed[1].touched, 2000);
     }
 
     #[test]
