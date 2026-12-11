@@ -5,7 +5,6 @@ mod files;
 mod long;
 mod memory;
 mod monitor;
-mod review;
 mod rules;
 #[cfg(test)]
 mod testing;
@@ -24,7 +23,6 @@ use files::Changed;
 use long::Long;
 use memory::Memories;
 pub use monitor::Monitor;
-use review::Review;
 use rules::Rules;
 use sdk::{Platform, Reminder};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -47,7 +45,6 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Rules::default()),
         Box::new(Memories::default()),
         Box::new(Verify::default()),
-        Box::new(Review::default()),
         Box::new(Untrusted),
         Box::new(Worktree::default()),
     ]
