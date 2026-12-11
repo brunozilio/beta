@@ -22,7 +22,7 @@ pub fn found(services: &Shared, name: &str, kind: Kind) -> Result<Service, Strin
         }
         Kind::Rest => "it is a REST service: use connector_get and connector_post with a path",
         Kind::Browser => {
-            "it is reached through the browser: load the browser_tools skill and open its links there"
+            "it is reached through the browser: load the browser-tools skill and open its links there"
         }
     };
     match service.kind == kind {

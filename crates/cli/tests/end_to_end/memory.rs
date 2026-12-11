@@ -20,11 +20,11 @@ fn the_consolidation_skill_is_for_the_agent_and_never_a_command() {
             .session
             .skills()
             .iter()
-            .any(|(name, _)| *name == "consolidate_memory");
-        (listed, app.session.skill("consolidate_memory").is_some())
+            .any(|(name, _)| *name == "consolidate-memory");
+        (listed, app.session.skill("consolidate-memory").is_some())
     });
     assert_eq!(found, (false, false));
-    let results = played(&world, 0, &["/consolidate_memory"]);
+    let results = played(&world, 0, &["/consolidate-memory"]);
     assert!(results[0].as_ref().unwrap_err().contains("Type /"));
 }
 

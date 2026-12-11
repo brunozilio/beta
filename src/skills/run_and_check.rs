@@ -4,7 +4,7 @@ const INSTRUCTIONS: &str = "After you change code, prove that it works before yo
 
 1. Find how this project runs its checks and starts: the rules file (`AGENTS.md`), a Makefile, package.json scripts, Cargo.toml or the README.
 2. Run the tests that cover your change with bash. Read the whole output: a passing summary line is not enough if there are warnings or skipped tests.
-3. Then drive the change itself, the smallest path that makes the changed code run: a command line with the new flag, a request to the changed route, the screen that shows it. A server or another command that keeps running goes to bash_background: read bash_output until it says it is ready, check it, then stop it with bash_kill. For a web screen, when the browser tools are offered, load the browser_tools skill and use the screen the way a person would.
+3. Then drive the change itself, the smallest path that makes the changed code run: a command line with the new flag, a request to the changed route, the screen that shows it. A server or another command that keeps running goes to bash_background: read bash_output until it says it is ready, check it, then stop it with bash_kill. For a web screen, when the browser tools are offered, load the browser-tools skill and use the screen the way a person would.
 4. Try at least one thing around the change that a person could get wrong: an empty or repeated value, a missing field, the error next to the one you changed, doing it twice.
 5. Do not drive live a path that deletes, publishes or sends outside the workspace when there is no safe target: say which path you did not run and why.
 6. If something fails, fix the cause and run again. Do not weaken or delete a test to make it pass.
@@ -14,7 +14,7 @@ pub struct RunAndCheck;
 
 impl Skill for RunAndCheck {
     fn name(&self) -> &'static str {
-        "run_and_check"
+        "run-and-check"
     }
 
     fn description(&self) -> &'static str {
@@ -32,7 +32,7 @@ mod tests {
 
     #[test]
     fn tells_the_model_to_run_and_read_the_output() {
-        assert_eq!(RunAndCheck.name(), "run_and_check");
+        assert_eq!(RunAndCheck.name(), "run-and-check");
         assert!(RunAndCheck.instructions().contains("Read the whole output"));
     }
 

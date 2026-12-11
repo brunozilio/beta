@@ -26,7 +26,7 @@ pub(crate) fn home() -> Result<String, String> {
     }
     let home = env::var("HOME")
         .map_err(|_| format!("set HOME or {variable} to choose where the settings live"))?;
-    Ok(format!("{home}/{}", sys::brand::folder()))
+    Ok(format!("{home}/{}", sys::brand::home()))
 }
 
 pub type Providers = Vec<Arc<dyn Provider>>;
@@ -137,7 +137,9 @@ pub(crate) fn everything(
     host: &Host,
     config: &json::Value,
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
-    let mut own = project::gathered(host.files, &workspace::folders(host.files, &host.root));
+    let folders = workspace::folders(host.files, &host.root);
+    let home = host.env.var("HOME").unwrap_or_default();
+    let mut own = project::gathered(host.files, &folders, &home);
     let problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, own, config);
     let servers = lsp::Servers::new(lsp::load(config)?);
@@ -332,15 +334,12 @@ mod tests {
             passed.variables,
             vec![("NO_PROXY".to_string(), "localhost".to_string())]
         );
-        let note = proxy_note(&passed.held, &sys::brand::fill("/home/bruno/{folder}")).unwrap();
+        let note = proxy_note(&passed.held, "/home/bruno/settings").unwrap();
         assert!(note.starts_with("commands start without HTTPS_PROXY because its address"));
         assert!(note.ends_with(
-            &sys::brand::fill("list \"HTTPS_PROXY\" under \"environment\" in /home/bruno/{folder}/config.json to pass it")
+            "list \"HTTPS_PROXY\" under \"environment\" in /home/bruno/settings/config.json to pass it"
         ));
         assert!(!note.contains("s3cret"));
-        assert_eq!(
-            proxy_note(&[], &sys::brand::fill("/home/bruno/{folder}")),
-            None
-        );
+        assert_eq!(proxy_note(&[], "/home/bruno/settings"), None);
     }
 }

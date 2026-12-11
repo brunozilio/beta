@@ -79,7 +79,7 @@ mod tests {
         let detacher = Detacher {
             shell: &shell,
             program: "/Apps/My Beta/beta".to_string(),
-            home: sys::brand::fill("/Users/o'neil/{folder}"),
+            home: format!("/Users/o'neil/{}", sys::brand::home()),
             root: "/work".to_string(),
             environment: vec![("JIRA_TOKEN".to_string(), "secret".to_string())],
         };
@@ -89,7 +89,7 @@ mod tests {
             [format!(
                 "{}='/Users/o'\\''neil/{}' exec '/Apps/My Beta/beta' agent-run explore-1-abc",
                 sys::brand::variable("HOME"),
-                sys::brand::folder()
+                sys::brand::home()
             )]
         );
         assert_eq!(

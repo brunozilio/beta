@@ -114,7 +114,7 @@ pub struct BrowserTools;
 
 impl Skill for BrowserTools {
     fn name(&self) -> &'static str {
-        "browser_tools"
+        "browser-tools"
     }
 
     fn description(&self) -> &'static str {

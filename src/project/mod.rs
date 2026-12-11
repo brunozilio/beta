@@ -17,7 +17,7 @@ pub const FLOW: [&str; 18] = [
     "mutation",
     "review",
     "deliver",
-    "cross_specs",
+    "cross-specs",
     "release",
     "validate",
     "retro",
@@ -55,17 +55,7 @@ fn agents_folder() -> String {
 pub fn found(files: &dyn Files, root: &str) -> Found {
     let root = root.trim_end_matches('/');
     let mut found = Found::default();
-    for folder in listed(files, &format!("{root}/{}", skills_folder()), true) {
-        let path = format!("{folder}/{SKILL_FILE}");
-        let name = last(&folder);
-        let more = files.list(&folder).map_or(0, |entries| entries.len()) > 1;
-        let read = document(files, &path)
-            .and_then(|document| own::skill(document, name, more.then_some(folder.as_str())));
-        match read {
-            Ok(skill) => found.skills.push(Box::new(skill)),
-            Err(why) => found.problems.push(format!("skipped {path}: {why}")),
-        }
-    }
+    read_skills(files, root, &mut found);
     for path in listed(files, &format!("{root}/{}", agents_folder()), false) {
         let Some(stem) = last(&path).strip_suffix(".md") else {
             continue;
@@ -76,6 +66,32 @@ pub fn found(files: &dyn Files, root: &str) -> Found {
         }
     }
     found
+}
+
+pub fn personal(files: &dyn Files, home: &str) -> Found {
+    let mut found = Found::default();
+    let home = home.trim_end_matches('/');
+    if !home.is_empty() {
+        read_skills(files, home, &mut found);
+    }
+    found
+}
+
+fn read_skills(files: &dyn Files, root: &str, found: &mut Found) {
+    for folder in listed(files, &format!("{root}/{}", skills_folder()), true) {
+        let path = format!("{folder}/{SKILL_FILE}");
+        if !files.exists(&path) {
+            continue;
+        }
+        let name = last(&folder);
+        let more = files.list(&folder).map_or(0, |entries| entries.len()) > 1;
+        let read = document(files, &path)
+            .and_then(|document| own::skill(document, name, more.then_some(folder.as_str())));
+        match read {
+            Ok(skill) => found.skills.push(Box::new(skill)),
+            Err(why) => found.problems.push(format!("skipped {path}: {why}")),
+        }
+    }
 }
 
 pub fn copy(files: &dyn Files, root: &str, names: &[&str]) -> Result<Copied, String> {
@@ -111,8 +127,8 @@ pub fn copy(files: &dyn Files, root: &str, names: &[&str]) -> Result<Copied, Str
     Ok(copied)
 }
 
-pub fn gathered(files: &dyn Files, folders: &[String]) -> Found {
-    let mut all = Found::default();
+pub fn gathered(files: &dyn Files, folders: &[String], home: &str) -> Found {
+    let mut all = personal(files, home);
     for folder in folders.iter().rev() {
         let one = found(files, folder);
         all.skills = replaced(std::mem::take(&mut all.skills), one.skills, |a, b| {
@@ -173,7 +189,7 @@ fn document(files: &dyn Files, path: &str) -> Result<frontmatter::Document, Stri
 
 #[cfg(test)]
 mod tests {
-    use super::{FLOW, agents, copy, found, skills};
+    use super::{FLOW, agents, copy, found, gathered, skills};
     use sdk::ports::Files;
     use testkit::Memory;
 
@@ -231,6 +247,68 @@ mod tests {
         assert!(found.problems[0].starts_with(&sys::brand::fill(
             "skipped /w/{folder}/skills/broken/SKILL.md: "
         )));
+    }
+
+    #[test]
+    fn a_skill_written_to_the_open_format_with_every_optional_field_is_read() {
+        let files = disk(&[
+            (
+                "/w/.agents/skills/pdf-forms/SKILL.md",
+                "---\nname: pdf-forms\ndescription: Fill PDF forms. Use when: a form is given.\nlicense: Apache-2.0\ncompatibility: Needs python3 and network access\nmetadata:\n  author: example-org\n  version: \"1.0\"\nallowed-tools: Bash(python3:*) Read\n---\nRun scripts/fill.py.",
+            ),
+            ("/w/.agents/skills/pdf-forms/scripts/fill.py", "print()"),
+        ]);
+        let found = found(&files, "/w");
+        assert!(found.problems.is_empty(), "{:?}", found.problems);
+        assert_eq!(found.skills[0].name(), "pdf-forms");
+        assert_eq!(
+            found.skills[0].description(),
+            "Fill PDF forms. Use when: a form is given."
+        );
+        assert!(
+            found.skills[0]
+                .instructions()
+                .contains("folder is /w/.agents/skills/pdf-forms")
+        );
+    }
+
+    #[test]
+    fn a_folder_without_a_skill_file_is_no_skill_and_no_problem() {
+        let files = disk(&[("/w/.agents/skills/notes/readme.md", "# Notes")]);
+        let found = found(&files, "/w");
+        assert!(found.skills.is_empty() && found.problems.is_empty());
+    }
+
+    #[test]
+    fn the_person_s_own_skills_come_from_home_and_a_repository_wins_on_a_name() {
+        let files = disk(&[
+            (
+                "/home/ana/.agents/skills/notes/SKILL.md",
+                "---\ndescription: Mine\n---\nMine.",
+            ),
+            (
+                "/home/ana/.agents/skills/digest/SKILL.md",
+                "---\ndescription: Digest\n---\nDigest.",
+            ),
+            (
+                "/home/ana/.agents/agents/helper.md",
+                "---\ndescription: Helps\n---\nHelp.",
+            ),
+            (
+                "/w/.agents/skills/notes/SKILL.md",
+                "---\ndescription: Team\n---\nTeam.",
+            ),
+        ]);
+        let all = gathered(&files, &["/w".to_string()], "/home/ana/");
+        let read: Vec<(&str, &str)> = all
+            .skills
+            .iter()
+            .map(|each| (each.name(), each.instructions()))
+            .collect();
+        assert_eq!(read, [("digest", "Digest."), ("notes", "Team.")]);
+        assert!(all.agents.is_empty());
+        let none = gathered(&files, &["/w".to_string()], "");
+        assert_eq!(none.skills.len(), 1);
     }
 
     #[test]

@@ -42,7 +42,7 @@ impl Tool for ConnectorGet {
         }
         if let Ok(place) = found(&self.services, name, Kind::Browser) {
             return Ok(format!(
-                "{name} is reached through the person's browser, not by HTTP. Load the browser_tools skill, then open its links in a new tab of your group.\n{}",
+                "{name} is reached through the person's browser, not by HTTP. Load the browser-tools skill, then open its links in a new tab of your group.\n{}",
                 place.about
             ));
         }
@@ -149,7 +149,7 @@ mod tests {
         let said = tools[0]
             .run(&rig.ctx(), &args(r#"{"service":"figma"}"#))
             .unwrap();
-        assert!(said.contains("browser_tools") && said.contains("Open the file link."));
+        assert!(said.contains("browser-tools") && said.contains("Open the file link."));
         let post = args(r#"{"service":"figma","path":"/x","body":"{}"}"#);
         assert!(
             tools[1]

@@ -79,12 +79,18 @@ pub fn skill(document: Document, folder: &str, more: Option<&str>) -> Result<Own
             "its name `{name}` differs from its folder `{folder}`; rename one so they match"
         ));
     }
-    let (name, description) = named(&document, name)?;
+    if !skill_name(name) {
+        return Err(format!(
+            "its name `{name}` must be 1 to {LONGEST_NAME} lowercase letters, digits or single `-` between them"
+        ));
+    }
+    let name = name.to_string();
+    let description = described(&document)?;
     let user_invocable = !matches!(document.text("user-invocable"), Some("false" | "no"));
     let mut instructions = document.body;
     if let Some(place) = more {
         instructions.push_str(&format!(
-            "\n\nThe other files of this skill are in {place}; read them when its steps name them."
+            "\n\nThis skill's folder is {place}: a relative path in it starts there, and its other files are there; read them when its steps name them."
         ));
     }
     Ok(OwnSkill {
@@ -97,7 +103,12 @@ pub fn skill(document: Document, folder: &str, more: Option<&str>) -> Result<Own
 
 pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
     let name = document.text("name").unwrap_or(stem).to_string();
-    let (name, description) = named(&document, &name)?;
+    if !agent_name(&name) {
+        return Err(format!(
+            "its name `{name}` must be 1 to {LONGEST_NAME} lowercase letters, digits, `-` or `_`"
+        ));
+    }
+    let description = described(&document)?;
     Ok(OwnAgent {
         name,
         description,
@@ -109,14 +120,23 @@ pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
     })
 }
 
-fn named(document: &Document, name: &str) -> Result<(String, String), String> {
+fn skill_name(name: &str) -> bool {
+    let part = |part: &str| {
+        !part.is_empty()
+            && part
+                .chars()
+                .all(|each| each.is_ascii_lowercase() || each.is_ascii_digit())
+    };
+    name.len() <= LONGEST_NAME && name.split('-').all(part)
+}
+
+fn agent_name(name: &str) -> bool {
     let allowed =
         |each: char| each.is_ascii_lowercase() || each.is_ascii_digit() || "_-".contains(each);
-    if name.is_empty() || name.len() > LONGEST_NAME || !name.chars().all(allowed) {
-        return Err(format!(
-            "its name `{name}` must be 1 to {LONGEST_NAME} lowercase letters, digits, `-` or `_`"
-        ));
-    }
+    !name.is_empty() && name.len() <= LONGEST_NAME && name.chars().all(allowed)
+}
+
+fn described(document: &Document) -> Result<String, String> {
     let description = document.text("description").unwrap_or_default();
     if description.is_empty() || description.len() > LONGEST_DESCRIPTION {
         return Err(format!(
@@ -126,7 +146,7 @@ fn named(document: &Document, name: &str) -> Result<(String, String), String> {
     if document.body.is_empty() {
         return Err("it has no instructions after the closing `---` line".to_string());
     }
-    Ok((name.to_string(), description.to_string()))
+    Ok(description.to_string())
 }
 
 pub fn skill_file(skill: &dyn Skill) -> String {
@@ -200,12 +220,17 @@ mod tests {
                 .unwrap_err()
                 .contains("instructions")
         );
-        let shouted = parse("---\ndescription: x\n---\nDo.").unwrap();
-        assert!(
-            skill(shouted, "Spec", None)
-                .unwrap_err()
-                .contains("lowercase")
-        );
+        for wrong in ["Spec", "my_spec", "-spec", "spec-", "my--spec"] {
+            let document = parse("---\ndescription: x\n---\nDo.").unwrap();
+            assert!(
+                skill(document, wrong, None)
+                    .unwrap_err()
+                    .contains("lowercase"),
+                "{wrong}"
+            );
+        }
+        let joined = parse("---\ndescription: x\n---\nDo.").unwrap();
+        assert!(skill(joined, "cross-specs-2", None).is_ok());
     }
 
     #[test]
