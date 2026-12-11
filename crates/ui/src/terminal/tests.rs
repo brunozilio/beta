@@ -1028,6 +1028,37 @@ fn selecting_an_agent_shows_its_conversation_and_a_message_goes_to_it() {
 }
 
 #[test]
+fn left_opens_the_sessions_only_from_the_plain_empty_box() {
+    let (mut term, _) = with_tasks();
+    term.on_key(Key::Down);
+    assert_eq!(term.on_key(Key::Left), None);
+    term.on_key(Key::Down);
+    assert_eq!(term.on_key(Key::Left), None);
+    term.on_key(Key::Escape);
+    term.on_key(Key::Down);
+    term.on_key(Key::Enter);
+    assert_eq!(term.on_key(Key::Left), None);
+    assert!(term.tracker.board.is_some());
+    term.on_key(Key::Escape);
+    term.view_agent(Some(1));
+    assert_eq!(term.on_key(Key::Left), None);
+    term.on_key(Key::Escape);
+    assert_eq!(term.on_key(Key::Left), Some(Event::Sessions));
+}
+
+#[test]
+fn the_footer_drops_the_shortcuts_once_a_message_was_sent_or_a_shell_runs() {
+    let mut term = full(70, 24);
+    assert!(text_of(&term).contains("/ for commands"));
+    term.echo("hello").unwrap();
+    assert!(!text_of(&term).contains("/ for commands"));
+    let (term, _) = with_tasks();
+    let text = text_of(&term);
+    assert!(!text.contains("/ for commands"), "{text}");
+    assert!(text.contains("\n  1 shell · ↓ to manage"), "{text}");
+}
+
+#[test]
 fn a_finished_agent_takes_no_message() {
     let (mut term, said) = with_tasks();
     term.view_agent(Some(1));

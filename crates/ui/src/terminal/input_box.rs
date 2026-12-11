@@ -44,18 +44,19 @@ impl<W: Write> Terminal<W> {
             .modes
             .get(self.mode)
             .map_or(IDLE_FOOTER, String::as_str);
-        let left = match (self.mode, self.turn.is_some()) {
-            (0, true) => self.theme.dim(&format!("  {BUSY_FOOTER}")),
-            (0, false) => self.theme.dim(&format!("  {named}")),
-            _ => format!("  {}", self.theme.accent(named)),
-        };
         if let Some(hint) = self.select_hint() {
             return hint;
         }
-        let left = match self.pill_shown() {
-            Some(pill) => format!("{left}{pill}"),
-            None => left,
+        let pill = self.pill_shown();
+        let quiet = self.spoke || pill.is_some();
+        let left = match (self.mode, self.turn.is_some(), quiet) {
+            (0, true, _) => Some(self.theme.dim(BUSY_FOOTER)),
+            (0, false, true) => None,
+            (0, false, false) => Some(self.theme.dim(named)),
+            _ => Some(self.theme.accent(named)),
         };
+        let parts: Vec<String> = left.into_iter().chain(pill).collect();
+        let left = format!("  {}", parts.join(&self.theme.dim(" · ")));
         let right = self.theme.dim(&format!("{}  ", self.hint));
         theme::spread(&left, &right, self.columns().saturating_sub(1))
     }

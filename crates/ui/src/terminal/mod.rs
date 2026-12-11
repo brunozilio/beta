@@ -232,6 +232,7 @@ pub struct Terminal<W: Write> {
     raw: Option<tty::RawMode>,
     mirror: bool,
     held: bool,
+    spoke: bool,
 }
 
 fn prefix(first: bool) -> String {

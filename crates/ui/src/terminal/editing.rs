@@ -90,7 +90,9 @@ impl<W: Write> Terminal<W> {
                 let found = self.history.older(&self.line.text);
                 self.recall(found)
             }
-            Key::Left if self.line.text.is_empty() => Some(Event::Sessions),
+            Key::Left if self.line.text.is_empty() && self.viewed().is_none() => {
+                Some(Event::Sessions)
+            }
             Key::Down if self.line.text.is_empty() && self.focus_down() => None,
             Key::Down => {
                 let found = self.history.newer();

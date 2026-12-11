@@ -83,7 +83,7 @@ impl Board {
             (Key::Down, false) => self.selected = (self.selected + 1).min(last),
             (Key::Enter | Key::Right, false) => return self.open_at(self.selected, items),
             (Key::Left | Key::Escape, true) => self.open = None,
-            (Key::Left | Key::Escape, false) => return Act::Close,
+            (Key::Escape, false) => return Act::Close,
             (Key::Text(text), _) if text == STOP_KEY => {
                 return self.current(items).map_or(Act::Nothing, Act::Stop);
             }
@@ -146,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn inside_a_shell_the_arrows_scroll_up_to_the_top_and_escape_goes_back_then_closes() {
+    fn inside_a_shell_the_arrows_scroll_and_escape_goes_back_while_left_never_leaves_the_list() {
         let mut board = Board::default();
         board.open_at(0, &picks());
         board.key(&Key::PageUp, &picks(), 4);
@@ -155,7 +155,8 @@ mod tests {
         assert_eq!(board.scroll, 3);
         assert_eq!(board.key(&Key::Escape, &picks(), 4), Act::Nothing);
         assert_eq!(board.open, None);
-        assert_eq!(board.key(&Key::Left, &picks(), 4), Act::Close);
+        assert_eq!(board.key(&Key::Left, &picks(), 4), Act::Nothing);
+        assert_eq!(board.key(&Key::Escape, &picks(), 4), Act::Close);
     }
 
     #[test]
