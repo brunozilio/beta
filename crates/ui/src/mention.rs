@@ -1,16 +1,24 @@
 use crate::editor::MenuEntry;
 use crate::theme::Theme;
+use std::fmt;
 use std::ops::Range;
+use std::sync::Arc;
 use sys::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
 const GAP: char = '\u{a0}';
-const KINDS: [Mention; 3] = [Mention::Dir, Mention::File, Mention::Agent];
+const KINDS: [Mention; 4] = [
+    Mention::Dir,
+    Mention::File,
+    Mention::Function,
+    Mention::Agent,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mention {
     Dir,
     File,
+    Function,
     Agent,
 }
 
@@ -19,8 +27,36 @@ impl Mention {
         match self {
             Mention::Dir => tr!("dir"),
             Mention::File => tr!("file"),
+            Mention::Function => tr!("function"),
             Mention::Agent => tr!("agent"),
         }
+    }
+}
+
+type Reader = dyn Fn(&str) -> Vec<String> + Send + Sync;
+
+#[derive(Clone)]
+pub struct Symbols(Arc<Reader>);
+
+impl Symbols {
+    pub fn new(read: impl Fn(&str) -> Vec<String> + Send + Sync + 'static) -> Symbols {
+        Symbols(Arc::new(read))
+    }
+
+    pub fn of(&self, path: &str) -> Vec<String> {
+        (self.0)(path)
+    }
+}
+
+impl Default for Symbols {
+    fn default() -> Symbols {
+        Symbols::new(|_| Vec::new())
+    }
+}
+
+impl fmt::Debug for Symbols {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("Symbols")
     }
 }
 
@@ -45,6 +81,12 @@ impl Known {
     }
 
     fn path(&self, name: &str) -> Option<Mention> {
+        if let Some((file, function)) = name.rsplit_once(':') {
+            let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+            let named = !function.is_empty() && function.chars().all(word);
+            let known = self.files.iter().any(|path| path == file);
+            return (named && known).then_some(Mention::Function);
+        }
         if self.dirs.iter().any(|path| path == name) {
             Some(Mention::Dir)
         } else if self.files.iter().any(|path| path == name) {

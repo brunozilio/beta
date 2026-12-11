@@ -650,6 +650,28 @@ fn queued_messages_are_listed_above_the_input_box() {
 }
 
 #[test]
+fn the_right_arrow_opens_a_folder_and_a_file_while_enter_picks() {
+    let mut term = quiet();
+    term.set_files(vec!["src/main.rs".into(), "README.md".into()]);
+    term.set_symbols(crate::mention::Symbols::new(|path| {
+        if path == "src/main.rs" {
+            vec!["main".to_string()]
+        } else {
+            Vec::new()
+        }
+    }));
+    type_text(&mut term, "see #");
+    assert_eq!(term.on_key(Key::Right), None);
+    assert_eq!(term.line.text, "see #src/");
+    assert_eq!(term.on_key(Key::Right), None);
+    assert_eq!(term.line.text, "see #src/main.rs:");
+    assert_eq!(term.on_key(Key::Enter), None);
+    assert_eq!(term.line.text, "see #src/main.rs:main ");
+    assert_eq!(term.on_key(Key::Right), None);
+    assert_eq!(term.line.cursor, term.line.text.len());
+}
+
+#[test]
 fn hash_menu_inserts_the_file_without_sending() {
     let mut term = quiet();
     term.set_files(vec!["src/main.rs".into(), "README.md".into()]);

@@ -175,7 +175,11 @@ mod tests {
         };
         assert_eq!(
             echo_with(&plain(), "use @explore now", &known, 40),
-            "❯ use  agent  explore  now"
+            format!(
+                "❯ use  {:<1$}  explore  now",
+                "agent",
+                crate::mention::label_width()
+            )
         );
         assert_eq!(
             echo_with(&plain(), "hi @nobody", &known, 40),

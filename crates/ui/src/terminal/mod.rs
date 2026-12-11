@@ -7,7 +7,7 @@ use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::live::Live;
 use crate::markdown::Markdown;
-use crate::mention::Known;
+use crate::mention::{Known, Symbols};
 use crate::screen::Screen;
 use crate::theme::BULLET;
 use crate::theme::Theme;
@@ -165,6 +165,8 @@ pub struct Terminal<W: Write> {
     menu: Vec<MenuEntry>,
     arguments: Vec<(String, Vec<MenuEntry>)>,
     known: Known,
+    symbols: Symbols,
+    declared: std::sync::Mutex<Option<(String, Vec<String>)>>,
     queued: Vec<String>,
     mode: usize,
     modes: Vec<String>,

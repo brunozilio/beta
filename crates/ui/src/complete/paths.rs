@@ -3,6 +3,8 @@ use crate::mention::Known;
 
 const DEEP_MATCHES: usize = 50;
 
+pub type Reader<'a> = &'a dyn Fn(&str) -> Vec<String>;
+
 pub fn level(known: &Known, query: &str) -> Vec<MenuEntry> {
     let folder = &query[..query.rfind('/').map_or(0, |at| at + 1)];
     let rest = query[folder.len()..].to_lowercase();
@@ -25,6 +27,26 @@ fn ranked<'a>(paths: &'a [String], folder: &str, rest: &str) -> Vec<&'a str> {
         .collect();
     found.sort();
     found.into_iter().map(|(_, _, path)| path).collect()
+}
+
+pub fn functions(known: &Known, typed: &str, symbols: Reader<'_>) -> Option<Vec<MenuEntry>> {
+    let (path, rest) = typed.rsplit_once(':')?;
+    if !known.files.iter().any(|file| file == path) {
+        return None;
+    }
+    let rest = rest.to_lowercase();
+    let mut found: Vec<(bool, String)> = symbols(path)
+        .into_iter()
+        .map(|name| (name.to_lowercase(), name))
+        .filter(|(lower, _)| lower.contains(&rest))
+        .map(|(lower, name)| (!lower.starts_with(&rest), name))
+        .collect();
+    found.sort_by_key(|(later, _)| *later);
+    let entries = found.into_iter().map(|(_, name)| MenuEntry {
+        name: format!("#{path}:{name}"),
+        description: String::new(),
+    });
+    Some(entries.collect())
 }
 
 pub fn deep(known: &Known, query: &str) -> Vec<MenuEntry> {

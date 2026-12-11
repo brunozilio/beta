@@ -67,8 +67,31 @@ impl<W: Write> Terminal<W> {
             commands: &self.menu,
             arguments: &self.arguments,
             known: &self.known,
+            symbols: &|path| self.declared(path),
         };
         complete::complete(&self.line, &sources)
+    }
+
+    pub(super) fn opened(&self) -> Option<Line> {
+        let found = self
+            .completion()
+            .filter(|found| found.kind == Kind::Mention)?;
+        let entry = found.entries.get(self.menu_index)?;
+        complete::open(&self.line, &found, entry, &|path| self.declared(path))
+    }
+
+    fn declared(&self, path: &str) -> Vec<String> {
+        let Ok(mut seen) = self.declared.lock() else {
+            return self.symbols.of(path);
+        };
+        if let Some((cached, names)) = seen.as_ref()
+            && cached == path
+        {
+            return names.clone();
+        }
+        let names = self.symbols.of(path);
+        *seen = Some((path.to_string(), names.clone()));
+        names
     }
 
     pub(super) fn prompt_key(&mut self, key: Key) -> Option<Event> {

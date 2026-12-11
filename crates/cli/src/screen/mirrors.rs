@@ -9,6 +9,7 @@ use std::thread;
 use ui::board::Background;
 use ui::editor::MenuEntry;
 use ui::keys::{Key, KeyParser};
+use ui::mention::Symbols;
 use ui::terminal::Terminal;
 
 pub type Outlet<W> = Box<dyn Fn(u64) -> W + Send + Sync>;
@@ -20,6 +21,7 @@ pub struct Settings {
     pub arguments: Vec<(String, Vec<MenuEntry>)>,
     pub files: Vec<String>,
     pub agents: Vec<MenuEntry>,
+    pub symbols: Symbols,
     pub modes: Vec<String>,
     pub mode: usize,
     pub queued: Vec<String>,
@@ -208,6 +210,7 @@ fn settle<W: Write>(term: &mut Terminal<W>, settings: &Settings) {
     term.set_arguments(settings.arguments.clone());
     term.set_files(settings.files.clone());
     term.set_mentions(settings.agents.clone());
+    term.set_symbols(settings.symbols.clone());
     term.set_hint(&settings.hint, &settings.model);
     let _ = term.set_queued(settings.queued.clone());
     let _ = term.suggest(&settings.suggestion);
