@@ -1,6 +1,6 @@
 use super::text::{pad, width};
 use super::wrap::wrap;
-use super::{POINTER, Theme, Tone};
+use super::{POINTER, SHELL, Theme, Tone};
 use crate::mention::{Known, paint};
 
 pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
@@ -8,15 +8,35 @@ pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
 }
 
 pub fn echo_with(theme: &Theme, text: &str, known: &Known, columns: usize) -> String {
-    let marker = theme.accent(&theme.bold(POINTER));
-    known
-        .shown(text)
-        .split('\n')
+    match text.strip_prefix(SHELL) {
+        Some(command) => echoed(theme, command, columns, |row| theme.shell(row), SHELL),
+        None => echoed(
+            theme,
+            &known.shown(text),
+            columns,
+            |row| paint(theme, row),
+            POINTER,
+        ),
+    }
+}
+
+fn echoed(
+    theme: &Theme,
+    text: &str,
+    columns: usize,
+    painted: impl Fn(&str) -> String,
+    pointer: &str,
+) -> String {
+    let marker = match pointer {
+        SHELL => theme.shell(&theme.bold(SHELL)),
+        _ => theme.accent(&theme.bold(POINTER)),
+    };
+    text.split('\n')
         .flat_map(|row| wrap(row, columns))
         .enumerate()
         .map(|(index, row)| match index {
-            0 => format!("{marker} {}", paint(theme, &row)),
-            _ => format!("  {}", paint(theme, &row)),
+            0 => format!("{marker} {}", painted(&row)),
+            _ => format!("  {}", painted(&row)),
         })
         .map(|row| theme.band(&row, columns + 2))
         .collect::<Vec<_>>()
@@ -87,6 +107,14 @@ mod tests {
     #[test]
     fn echo_marks_the_first_row_and_indents_the_rest() {
         assert_eq!(echo(&plain(), "a\nb", 10), "❯ a\n  b");
+    }
+
+    #[test]
+    fn a_shell_line_echoes_with_the_shell_mark_in_the_shell_colour() {
+        assert_eq!(echo(&plain(), "!ls -la", 20), "! ls -la");
+        let coloured = echo(&Theme::new(Level::TrueColor), "!ls", 20);
+        assert!(coloured.contains("\x1b[38;2;253;93;177mls"), "{coloured:?}");
+        assert!(!coloured.contains(POINTER));
     }
 
     #[test]

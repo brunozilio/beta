@@ -1377,3 +1377,14 @@ fn the_shell_mode_still_submits_the_bang_for_the_shell() {
         Some(Event::Line("!pwd".to_string()))
     );
 }
+
+#[test]
+fn the_footer_names_the_shell_mode_in_place_of_the_hints() {
+    let mut term = full(70, 12);
+    type_text(&mut term, "!");
+    let footer = term.footer();
+    assert!(footer.contains("! shell mode"), "{footer}");
+    assert!(!footer.contains("/ for commands"), "{footer}");
+    term.on_key(Key::Backspace);
+    assert!(term.footer().contains("/ for commands"));
+}

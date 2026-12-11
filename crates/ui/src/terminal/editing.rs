@@ -1,4 +1,3 @@
-use super::input_box::SHELL;
 use super::{AGAIN, Event, Terminal};
 use crate::attach;
 use crate::complete;
@@ -8,6 +7,7 @@ use crate::complete::Sources;
 use crate::editor::Line;
 use crate::editor::edit;
 use crate::keys::Key;
+use crate::theme::SHELL;
 use std::io::Write;
 use std::time::Instant;
 use sys::tr;

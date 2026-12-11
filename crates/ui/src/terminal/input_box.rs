@@ -6,7 +6,7 @@ use crate::keys::Key;
 use crate::mention;
 use crate::mention::Known;
 use crate::theme;
-use crate::theme::POINTER;
+use crate::theme::{POINTER, SHELL};
 use crate::theme::{Theme, Tone};
 use std::io::Write;
 use sys::tr;
@@ -77,6 +77,7 @@ impl<W: Write> Terminal<W> {
         let pill = self.pill_shown();
         let quiet = self.spoke || pill.is_some();
         let mode = match (self.mode, self.turn.is_some(), quiet) {
+            _ if self.shell().is_some() => Some(self.theme.shell(tr!("! shell mode"))),
             (0, true, _) | (0, false, true) => None,
             (0, false, false) => Some(self.theme.dim(named)),
             _ => Some(self.theme.accent(named)),
@@ -163,8 +164,6 @@ impl<W: Write> Terminal<W> {
         Some(self.theme.chip(kind, name))
     }
 }
-
-pub(crate) const SHELL: &str = "!";
 
 pub(crate) fn shell_command(line: &Line) -> Option<Line> {
     let text = line.text.strip_prefix(SHELL)?;

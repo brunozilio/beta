@@ -53,11 +53,14 @@ impl<'a> App<'a> {
         } else {
             &output
         };
+        let output = self.console.tone(Tone::Dim, shown);
+        if self.interactive {
+            return self.console.print(&output);
+        }
         self.console.print(&format!(
-            "{} {}\n{}",
+            "{} {}\n{output}",
             self.console.tone(Tone::Bold, "!"),
             command.trim(),
-            self.console.tone(Tone::Dim, shown)
         ))
     }
 
