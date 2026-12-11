@@ -9,6 +9,7 @@ mod kit;
 mod message_tool;
 mod meter;
 mod part;
+mod reading;
 mod rules;
 mod saving;
 mod side;
@@ -18,6 +19,7 @@ mod threads;
 pub use detach::{Task, task_path};
 pub use inner::Inner;
 pub use part::Part;
+pub use reading::Begun;
 pub use threads::Threads;
 
 use crate::gate::Gate;
@@ -77,6 +79,7 @@ pub struct Quick<'a> {
 pub struct Engine<'a> {
     pub parts: &'a Parts,
     pub reminders: Vec<&'a dyn Reminder>,
+    pub begun: Begun,
     pub host: &'a Host<'a>,
     pub provider: &'a dyn Provider,
     pub settings: Settings,

@@ -25,6 +25,10 @@ pub trait Control {
 
     fn stepped(&mut self, _messages: &[Message]) {}
 
+    fn closing(&mut self) -> Option<String> {
+        None
+    }
+
     fn spent(&mut self, _started_ms: i64, _reply: Result<&Reply, &Refusal>) {}
 
     fn ran(&mut self, _tool: &str, _ok: bool, _started_ms: i64) {}
@@ -90,7 +94,11 @@ pub fn run(
         }
         if !calls.is_empty() {
             control.calling(messages);
-            messages.push(message(Role::User, results(job, &calls, control)));
+            let mut blocks = results(job, &calls, control);
+            if let Some(note) = control.closing() {
+                close(&mut blocks, &note);
+            }
+            messages.push(message(Role::User, blocks));
             control.stepped(messages);
             continue;
         }
@@ -105,6 +113,17 @@ pub fn run(
                 return Ok(outcome);
             }
         }
+    }
+}
+
+fn close(blocks: &mut [Block], note: &str) {
+    let last = blocks.iter_mut().rev().find_map(|block| match block {
+        Block::ToolResult { content, .. } => Some(content),
+        _ => None,
+    });
+    if let Some(content) = last {
+        content.push_str("\n\n");
+        content.push_str(note);
     }
 }
 
@@ -208,6 +227,7 @@ mod tests {
         spent: Vec<Result<Usage, Kind>>,
         ran: Vec<(String, bool)>,
         stepped: Vec<usize>,
+        closing: Option<String>,
     }
 
     impl Control for Rules {
@@ -249,6 +269,10 @@ mod tests {
 
         fn stepped(&mut self, messages: &[Message]) {
             self.stepped.push(messages.len());
+        }
+
+        fn closing(&mut self) -> Option<String> {
+            self.closing.clone()
         }
     }
 
@@ -366,6 +390,22 @@ mod tests {
         assert_eq!(outputs, vec![None, Some(5)]);
         assert_eq!(rules.ran, vec![("shout".to_string(), true)]);
         assert!(bench.requests()[0].contains("shout"));
+    }
+
+    #[test]
+    fn a_closing_note_ends_the_last_tool_result_of_the_step() {
+        let bench = Bench::default();
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[DONE]);
+        let mut rules = Rules {
+            closing: Some("[meter] turn 1".to_string()),
+            ..Rules::default()
+        };
+        let (_, messages) = ran(&bench, &Screen::default(), &mut rules);
+        assert_eq!(
+            result_of(&messages, 2),
+            ("HI\n\n[meter] turn 1".to_string(), false)
+        );
     }
 
     #[test]

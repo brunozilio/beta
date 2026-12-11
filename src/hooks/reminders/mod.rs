@@ -4,6 +4,7 @@ mod diagnostics;
 mod files;
 mod long;
 mod memory;
+mod meter;
 mod monitor;
 mod rules;
 #[cfg(test)]
@@ -22,6 +23,7 @@ use diagnostics::Diagnostics;
 use files::Changed;
 use long::Long;
 use memory::Memories;
+use meter::Meter;
 pub use monitor::Monitor;
 use rules::Rules;
 use sdk::{Platform, Reminder};
@@ -47,6 +49,7 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Verify::default()),
         Box::new(Untrusted),
         Box::new(Worktree::default()),
+        Box::new(Meter::default()),
     ]
 }
 
