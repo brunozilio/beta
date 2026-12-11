@@ -7,6 +7,7 @@ use sys::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
 const GAP: char = '\u{a0}';
+const ROOM: &str = "\u{a0}\u{a0}";
 const KINDS: [Mention; 5] = [
     Mention::Dir,
     Mention::File,
@@ -122,7 +123,11 @@ impl Known {
         let mut out = String::with_capacity(text.len());
         let mut at = 0;
         for (range, kind) in self.spans(text) {
-            out.push_str(&text[at..range.start]);
+            let between = &text[at..range.start];
+            if at > 0 && !between.is_empty() && between.chars().all(|c| c == ' ') {
+                out.push_str(ROOM);
+            }
+            out.push_str(between);
             out.push_str(&raw(kind, &text[range.start + 1..range.end]));
             at = range.end;
         }

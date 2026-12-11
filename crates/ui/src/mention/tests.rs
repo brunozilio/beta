@@ -149,3 +149,24 @@ fn a_function_of_a_known_file_becomes_a_function_chip() {
         format!("{}:", chip("file", "rows.rs"))
     );
 }
+
+#[test]
+fn chips_side_by_side_get_more_room_than_one_space() {
+    assert_eq!(
+        plain("@explore #crates/cli/ /review").replace(GAP, " "),
+        format!(
+            "{}   {}   {}",
+            chip("agent", "explore"),
+            chip("dir", "cli/"),
+            chip("skill", "review")
+        )
+    );
+    assert_eq!(
+        plain("ask @explore now /review"),
+        format!(
+            "ask {} now {}",
+            chip("agent", "explore"),
+            chip("skill", "review")
+        )
+    );
+}
