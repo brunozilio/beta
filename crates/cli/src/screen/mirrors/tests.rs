@@ -135,7 +135,12 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
     };
     let answer = thread::scope(|scope| {
         let asking = scope.spawn(|| screen.approve(&request));
-        until(|| phone.text().contains("Allow this tool call?").then_some(()));
+        until(|| {
+            phone
+                .text()
+                .contains("Allow the bash tool call?")
+                .then_some(())
+        });
         typed(&screen, "\r");
         asking.join().unwrap()
     });
