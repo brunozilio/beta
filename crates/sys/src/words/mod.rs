@@ -13,6 +13,7 @@ pub use languages::AREAS;
 use languages::LANGUAGES;
 
 const ENGLISH: usize = usize::MAX;
+const NESTING: usize = 3;
 
 struct Catalog {
     exact: HashMap<String, String>,
@@ -56,16 +57,24 @@ pub fn tr(english: &str) -> &str {
 }
 
 pub fn translate(text: &str) -> String {
-    let Some(catalog) = chosen() else {
-        return text.to_string();
-    };
+    match chosen() {
+        Some(catalog) => translated(catalog, text, NESTING),
+        None => text.to_string(),
+    }
+}
+
+fn translated(catalog: &Catalog, text: &str, depth: usize) -> String {
     if let Some(exact) = catalog.exact.get(text) {
         return exact.clone();
     }
+    let Some(deeper) = depth.checked_sub(1) else {
+        return text.to_string();
+    };
+    let inner = |value: &str| translated(catalog, value, deeper);
     catalog
         .templates
         .iter()
-        .find_map(|(english, translated)| matching::refill(english, translated, text))
+        .find_map(|(english, said)| matching::refill(english, said, text, &inner))
         .unwrap_or_else(|| text.to_string())
 }
 
