@@ -15,6 +15,7 @@ mod lsp;
 mod memory;
 mod menu;
 mod model;
+mod plugins;
 mod quiet;
 mod recap;
 mod registry;

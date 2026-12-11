@@ -51,6 +51,22 @@ impl Write for Sink {
     }
 }
 
+struct Unplugged;
+
+impl ::commands::Plugins for Unplugged {
+    fn installed(&self) -> Vec<::commands::Plugged> {
+        Vec::new()
+    }
+
+    fn install(&self, _from: &str) -> Result<::commands::Plugged, String> {
+        Err("no plugins in these tests".to_string())
+    }
+
+    fn remove(&self, _name: &str) -> Result<(), String> {
+        Err("no plugins in these tests".to_string())
+    }
+}
+
 #[derive(Default)]
 struct World {
     bench: Bench,
@@ -135,7 +151,7 @@ fn assembled<T>(
     let mut app = App::new(
         &screen,
         &host,
-        (&Hub, given.unwrap_or(&phone)),
+        (&Hub, given.unwrap_or(&phone), &Unplugged),
         (session, services, languages),
         false,
     );

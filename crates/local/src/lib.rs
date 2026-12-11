@@ -6,6 +6,7 @@ pub mod environment;
 pub mod files;
 pub mod http;
 mod jobs;
+pub mod plugin;
 mod process;
 pub mod random;
 pub mod shell;

@@ -36,6 +36,10 @@ impl Settings {
             .map_or("", |(_, value)| value.as_str())
     }
 
+    pub fn pairs(&self) -> &[(String, String)] {
+        &self.values
+    }
+
     pub fn words(&self, key: &str) -> Vec<String> {
         self.get(key)
             .split_whitespace()

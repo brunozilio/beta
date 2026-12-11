@@ -1,0 +1,115 @@
+use super::{Answer, Asked, Fault, Handler, Peer};
+use json::Value;
+use std::io::pipe;
+use std::sync::{Arc, Mutex};
+
+struct Doubler;
+
+impl Handler for Doubler {
+    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
+        match asked.method {
+            "double" => {
+                let base = peer.call("base", Value::Null, Some(asked.id), &|_, _| {
+                    Err(Fault::from("nothing to serve"))
+                })?;
+                let given = asked.params.as_f64().unwrap_or(0.0);
+                Ok(Value::Number(2.0 * given + base.as_f64().unwrap_or(0.0)))
+            }
+            "fail" => Err(Fault::from("refused on purpose")),
+            other => Err(Fault::from(format!("unknown method {other}"))),
+        }
+    }
+}
+
+struct Quiet(Mutex<Vec<String>>);
+
+impl Handler for Quiet {
+    fn handle(&self, _peer: &Peer, _asked: Asked<'_>) -> Answer {
+        Err(Fault::from("the host takes no requests"))
+    }
+
+    fn notified(&self, method: &str, _params: &Value) {
+        self.0.lock().unwrap().push(method.to_string());
+    }
+}
+
+fn pair(guest: Arc<dyn Handler>, host: Arc<dyn Handler>) -> (Arc<Peer>, Arc<Peer>) {
+    let (host_reads, guest_writes) = pipe().unwrap();
+    let (guest_reads, host_writes) = pipe().unwrap();
+    let host_peer = Peer::start("host", Box::new(host_reads), Box::new(host_writes), host);
+    let guest_peer = Peer::start("demo", Box::new(guest_reads), Box::new(guest_writes), guest);
+    (host_peer, guest_peer)
+}
+
+#[test]
+fn a_call_is_answered_after_the_other_side_calls_back_within_it() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Doubler), quiet);
+    let serve = |method: &str, _: &Value| match method {
+        "base" => Ok(Value::Number(1.0)),
+        _ => Err(Fault::from("unknown")),
+    };
+    let answer = host.call("double", Value::Number(20.0), None, &serve);
+    assert_eq!(answer, Ok(Value::Number(41.0)));
+}
+
+#[test]
+fn calls_from_many_threads_each_get_their_own_answer() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Doubler), quiet);
+    let threads: Vec<_> = (0..16)
+        .map(|each| {
+            let host = Arc::clone(&host);
+            std::thread::spawn(move || {
+                let serve = move |_: &str, _: &Value| Ok(Value::Number(f64::from(each)));
+                host.call("double", Value::Number(f64::from(each)), None, &serve)
+            })
+        })
+        .collect();
+    for (each, thread) in threads.into_iter().enumerate() {
+        assert_eq!(thread.join().unwrap(), Ok(Value::Number(3.0 * each as f64)));
+    }
+}
+
+#[test]
+fn a_refusal_comes_back_as_the_error_of_that_call() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Doubler), quiet);
+    let answer = host.call("fail", Value::Null, None, &|_, _| Ok(Value::Null));
+    assert_eq!(answer, Err(Fault::from("refused on purpose")));
+}
+
+#[test]
+fn a_notification_reaches_the_handler_without_an_answer() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, guest) = pair(Arc::new(Doubler), quiet.clone());
+    guest.notify("event", Value::Null).unwrap();
+    let answer = host.call("fail", Value::Null, None, &|_, _| Ok(Value::Null));
+    assert!(answer.is_err());
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    assert_eq!(*quiet.0.lock().unwrap(), vec!["event".to_string()]);
+}
+
+#[test]
+fn a_plugin_that_ends_fails_every_waiting_call_with_what_to_do() {
+    let (host_reads, guest_writes) = pipe().unwrap();
+    let (_guest_reads, host_writes) = pipe().unwrap();
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let host = Peer::start("demo", Box::new(host_reads), Box::new(host_writes), quiet);
+    drop(guest_writes);
+    let answer = host.call("double", Value::Null, None, &|_, _| Ok(Value::Null));
+    let message = answer.unwrap_err().message;
+    assert!(message.contains("the plugin demo stopped"), "{message}");
+}
+
+#[test]
+fn a_plugin_that_writes_anything_but_json_is_stopped() {
+    let (host_reads, mut guest_writes) = pipe().unwrap();
+    let (_guest_reads, host_writes) = pipe().unwrap();
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let host = Peer::start("demo", Box::new(host_reads), Box::new(host_writes), quiet);
+    std::io::Write::write_all(&mut guest_writes, b"hello\n").unwrap();
+    let answer = host.call("double", Value::Null, None, &|_, _| Ok(Value::Null));
+    let message = answer.unwrap_err().message;
+    assert!(message.contains("not JSON"), "{message}");
+}

@@ -39,6 +39,7 @@ dependencies = [
  "harness",
  "json",
  "local",
+ "plugin",
  "remote",
  "sdk",
  "sys",
@@ -88,6 +89,18 @@ version = "0.52.3"
 dependencies = [
  "sdk",
  "sys",
+]
+
+[[package]]
+name = "plugin"
+version = "0.52.2"
+dependencies = [
+ "encoding",
+ "json",
+ "sdk",
+ "sys",
+ "testkit",
+ "toml",
 ]
 
 [[package]]
