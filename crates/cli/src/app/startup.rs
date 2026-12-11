@@ -160,6 +160,9 @@ pub fn run(providers: Providers) -> Result<(), String> {
     if let Some(wanted) = crate::git::asked(&args)? {
         return crate::git::run(&wanted);
     }
+    if crate::init::asked(&args)? {
+        return crate::init::run();
+    }
     if let Some(asked) = crate::print::asked(&args)? {
         return crate::print::run(super::plugins::added(providers, &home()?), &asked);
     }

@@ -93,3 +93,7 @@ gh could not list the repositories of {}: {}; install gh and sign in with gh aut
 {} already exists, skipped	{} existe déjà, ignoré
 cloning {}/{}	clonage de {}/{}
 could not clone {}: {}	impossible de cloner {} : {}
+{} init takes no arguments; run it in the folder of the repository	{} init ne prend aucun argument ; lancez-le dans le dossier du dépôt
+created {}	créé {}
+kept {}	conservé {}
+commit the {} folder so the team shares its settings, skills and agents	commitez le dossier {} pour que l'équipe partage ses réglages, skills et agents

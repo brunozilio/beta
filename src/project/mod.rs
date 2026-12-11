@@ -1,5 +1,6 @@
 mod allowed;
 mod frontmatter;
+pub mod init;
 mod own;
 pub mod settings;
 pub mod trust;
