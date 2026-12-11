@@ -1,4 +1,5 @@
 use crate::codec::{Fields, get};
+use crate::gateway::Gateway;
 use crate::manifest::Manifest;
 use crate::peer::{Answer, Asked, Fault, Handler, Peer};
 use crate::provider::{Declared, Remote};
@@ -17,6 +18,7 @@ pub struct Opened {
     pub peer: Arc<Peer>,
     pub providers: Vec<Arc<dyn Provider>>,
     pub signers: Vec<Arc<dyn Signer>>,
+    pub gateways: Vec<Arc<dyn Gateway>>,
     pub connectors: Vec<Value>,
     pub watches: Vec<Value>,
     pub words: Vec<(String, String)>,
@@ -37,6 +39,7 @@ impl Handler for Closed {
 struct Described {
     providers: Vec<Declared>,
     signers: Vec<String>,
+    gateways: Vec<String>,
     connectors: Vec<Value>,
     watches: Vec<Value>,
     words: Vec<(String, String)>,
@@ -70,6 +73,7 @@ fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
     Ok(Described {
         providers: optional(answer, "providers")?,
         signers: optional(answer, "signers")?,
+        gateways: optional(answer, "gateways")?,
         connectors: optional(answer, "connectors")?,
         watches: optional(answer, "watches")?,
         words: words(answer)?,
@@ -99,9 +103,13 @@ pub fn open(
     let signers = described.signers.into_iter().map(|scheme| {
         Arc::new(crate::signer::Remote::new(Arc::clone(&peer), scheme)) as Arc<dyn Signer>
     });
+    let gateways = described.gateways.into_iter().map(|name| {
+        Arc::new(crate::gateway::Remote::new(Arc::clone(&peer), name)) as Arc<dyn Gateway>
+    });
     Ok(Opened {
         providers: providers.collect(),
         signers: signers.collect(),
+        gateways: gateways.collect(),
         connectors: described.connectors,
         watches: described.watches,
         words: described.words,

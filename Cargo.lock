@@ -111,11 +111,9 @@ version = "0.55.1"
 name = "remote"
 version = "0.55.1"
 dependencies = [
- "httpd",
  "json",
  "sdk",
  "sys",
- "ws",
 ]
 
 [[package]]

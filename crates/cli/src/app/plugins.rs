@@ -1,6 +1,7 @@
 use super::Providers;
 use commands::views::connectors::catalog::{self, Catalog};
 use commands::{Plugged, Plugins};
+use plugin::gateway::Gateway;
 use plugin::host::Opened;
 use plugin::manifest::{self, FILE, Manifest};
 use sdk::Signer;
@@ -16,6 +17,7 @@ pub struct Loaded {
     pub problems: Vec<String>,
     pub plugged: Vec<Plugged>,
     pub signers: Vec<Arc<dyn Signer>>,
+    pub gateways: Vec<Arc<dyn Gateway>>,
     pub catalog: Catalog,
 }
 
@@ -94,6 +96,22 @@ fn signers(loaded: &mut Loaded, opened: &mut Opened, shown: &mut Plugged) {
     }
 }
 
+fn gateways(loaded: &mut Loaded, opened: &mut Opened, shown: &mut Plugged) {
+    for offered in std::mem::take(&mut opened.gateways) {
+        let name = offered.name().to_string();
+        if loaded.gateways.iter().any(|known| known.name() == name) {
+            loaded.problems.push(tr!(
+                "The plugin {} opens the {} gateway, which another plugin already opens; it was left out.",
+                opened.manifest.name,
+                name
+            ));
+        } else {
+            shown.offers.push(name);
+            loaded.gateways.push(offered);
+        }
+    }
+}
+
 fn presets(loaded: &mut Loaded, opened: &Opened, shown: &mut Plugged) {
     let plugin = &opened.manifest.name;
     let mut refused = |name: &str, why: String| {
@@ -130,6 +148,7 @@ fn joined(loaded: &mut Loaded, mut opened: Opened) {
     let mut shown = plugged(&opened.manifest);
     providers(loaded, &mut opened, &mut shown);
     signers(loaded, &mut opened, &mut shown);
+    gateways(loaded, &mut opened, &mut shown);
     presets(loaded, &opened, &mut shown);
     loaded.plugged.push(shown);
 }
@@ -167,6 +186,7 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
         problems: Vec::new(),
         plugged: Vec::new(),
         signers: Vec::new(),
+        gateways: Vec::new(),
         catalog: Catalog::default(),
     };
     let started: Vec<(PathBuf, Result<Opened, String>)> = installed(home)
@@ -426,6 +446,7 @@ mod tests {
             problems: Vec::new(),
             plugged: Vec::new(),
             signers: Vec::new(),
+            gateways: Vec::new(),
             catalog: Catalog::default(),
         };
         let (first, _one) = opened("services", offer());

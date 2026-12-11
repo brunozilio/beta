@@ -26,11 +26,10 @@ pub struct Ports<'a> {
 
 type Launch<'a> = &'a dyn Fn(&Watch, &str) -> Result<(), String>;
 
-pub fn start(home: &str) {
+pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>) {
     let home = home.to_string();
     thread::spawn(move || {
         let machine = local::Machine::new(Vec::new());
-        let signers = crate::app::plugins::added(Vec::new(), &home).signers;
         let ports = Ports {
             files: &machine.files,
             http: &machine.http,

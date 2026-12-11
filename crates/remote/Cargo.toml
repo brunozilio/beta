@@ -4,11 +4,9 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-httpd = { path = "../httpd" }
 json = { path = "../json" }
 sdk = { path = "../sdk" }
 sys = { path = "../sys" }
-ws = { path = "../ws" }
 
 [lints]
 workspace = true

@@ -1,11 +1,13 @@
 use super::{Guest, Offer};
+use crate::gateway::Gateway;
 use crate::host::open;
 use crate::manifest::Manifest;
 use crate::peer::Peer;
 
+use json::Value;
 use sdk::{Signer, Signing};
 use std::io::pipe;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 struct Echo;
 
@@ -30,9 +32,33 @@ impl Signer for Echo {
     }
 }
 
+#[derive(Default)]
+struct Door(Mutex<Vec<String>>);
+
+impl Gateway for Door {
+    fn name(&self) -> &str {
+        "door"
+    }
+
+    fn open(&self, given: &Value) -> Result<Value, String> {
+        let agent = given.get("agent").and_then(Value::as_f64).unwrap_or(0.0);
+        if agent == 0.0 {
+            return Err("give the agent port".to_string());
+        }
+        self.0.lock().unwrap().push(format!("open {agent}"));
+        Ok(json::parse(r#"{"port":47476}"#).unwrap())
+    }
+
+    fn close(&self) -> Result<(), String> {
+        self.0.lock().unwrap().push("close".to_string());
+        Ok(())
+    }
+}
+
 fn offer() -> Offer {
     Offer {
         signers: vec![Arc::new(Echo)],
+        gateways: vec![Arc::new(Door::default())],
         connectors: vec![json::parse(r#"{"name":"tracker","label":"Tracker"}"#).unwrap()],
         watches: vec![json::parse(r#"{"service":"tracker","name":"tracker-new"}"#).unwrap()],
         words: vec![("portuguese".into(), "Tracker\tRastreador\n".into())],
@@ -97,4 +123,17 @@ fn a_request_is_signed_by_the_plugin_that_knows_its_scheme() {
         signer.sign(&unsigned).unwrap_err(),
         "no secret to sign with"
     );
+}
+
+#[test]
+fn a_gateway_is_opened_and_closed_in_the_plugin_with_what_the_program_gives() {
+    let (opened, _peer) = opened();
+    let names: Vec<&str> = opened.gateways.iter().map(|each| each.name()).collect();
+    assert_eq!(names, ["door"]);
+    let door = &opened.gateways[0];
+    let given = json::parse(r#"{"agent":5123}"#).unwrap();
+    let port = door.open(&given).unwrap();
+    assert_eq!(port.get("port").and_then(Value::as_f64), Some(47476.0));
+    assert_eq!(door.open(&Value::Null).unwrap_err(), "give the agent port");
+    door.close().unwrap();
 }

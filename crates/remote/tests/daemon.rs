@@ -40,54 +40,65 @@ mod tests {
                     .push((start.workspace.to_string(), start.ticket.to_string()));
                 Ok(())
             });
+            let gateway: daemon::Gateway = Arc::new(|agent: Option<u16>| match agent {
+                Some(_) => Ok(PHONE_PORT),
+                None => Ok(0),
+            });
             daemon::run(Daemon {
                 home: &home,
-                phone_address: "127.0.0.1:0",
                 agent_address: "127.0.0.1:0",
                 computer: "Test Mac",
                 launch,
                 built: 7,
+                gateway,
             })
             .unwrap();
         })
     }
 
+    const PHONE_PORT: u16 = 47_999;
+
     struct Phone {
         socket: TcpStream,
+        reader: BufReader<TcpStream>,
+        pending: Option<json::Value>,
     }
 
     impl Phone {
-        fn connect(port: u16, key: &str) -> Result<Phone, String> {
-            let mut socket = TcpStream::connect(("127.0.0.1", port)).unwrap();
-            write!(
+        fn connect(home: &Path, key: &str) -> Result<Phone, String> {
+            let agent = files::read_ports(home).unwrap().agent;
+            let mut socket = TcpStream::connect(("127.0.0.1", agent)).unwrap();
+            writeln!(socket, r#"{{"type":"phone","key":"{key}"}}"#).unwrap();
+            let mut phone = Phone {
+                reader: BufReader::new(socket.try_clone().unwrap()),
                 socket,
-                "GET /remote?key={key} HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
-            )
-            .unwrap();
-            let mut reader = BufReader::new(socket.try_clone().unwrap());
-            let mut status = String::new();
-            reader.read_line(&mut status).unwrap();
-            if !status.contains("101") {
-                return Err(status);
+                pending: None,
+            };
+            let first = phone.line();
+            if first.get("type").and_then(json::Value::as_str) == Some("error") {
+                return Err(first.to_json());
             }
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).unwrap();
-                if line.trim().is_empty() {
-                    break;
-                }
+            phone.pending = Some(first);
+            Ok(phone)
+        }
+
+        fn line(&mut self) -> json::Value {
+            if let Some(first) = self.pending.take() {
+                return first;
             }
-            Ok(Phone { socket })
+            let mut line = String::new();
+            self.reader.read_line(&mut line).unwrap();
+            json::parse(line.trim()).unwrap_or(json::Value::Null)
         }
 
         fn send(&mut self, text: &str) {
-            ws::write_text(&mut self.socket, text).unwrap();
+            writeln!(self.socket, "{text}").unwrap();
         }
 
         fn next(&mut self, kind: &str) -> json::Value {
             loop {
-                let text = ws::read_text(&mut self.socket).unwrap().unwrap();
-                let value = json::parse(&text).unwrap();
+                let value = self.line();
+                assert_ne!(value, json::Value::Null, "the daemon closed before {kind}");
                 if value.get("type").and_then(json::Value::as_str) == Some(kind) {
                     return value;
                 }
@@ -170,12 +181,14 @@ mod tests {
         assert!(remote::running(&home));
         assert_eq!(remote::built(&home), Some(7));
         let port = remote::phones(&home, true).unwrap();
+        assert_eq!(port, PHONE_PORT);
         assert_eq!(remote::phones(&home, true).unwrap(), port);
         assert_eq!(
             files::read_ports(&home).map(|ports| ports.phone),
             Some(port)
         );
-        assert!(Phone::connect(port, "0123456789abcdef0123456789abcdef").is_err());
+        assert!(Phone::connect(&home, "0123456789abcdef0123456789abcdef").is_err());
+        assert!(!files::paired(&home));
 
         let link = Link::default();
         let seen = watched(&link);
@@ -193,7 +206,8 @@ mod tests {
         };
         link.connect(&joining, status).unwrap();
 
-        let mut phone = Phone::connect(port, &key).unwrap();
+        let mut phone = Phone::connect(&home, &key).unwrap();
+        assert!(files::paired(&home));
         let listed = until(|| {
             let listing = phone.next("sessions");
             let sessions = listing.get("sessions")?.as_array()?.to_vec();
@@ -209,11 +223,7 @@ mod tests {
         start_from_phone(&mut phone, &home, &launched);
 
         assert_eq!(remote::phones(&home, false).unwrap(), 0);
-        until(|| {
-            TcpStream::connect(("127.0.0.1", port))
-                .is_err()
-                .then_some(())
-        });
+        until(|| (phone.line() == json::Value::Null).then_some(()));
         assert_eq!(files::read_ports(&home).map(|ports| ports.phone), Some(0));
         assert!(remote::running(&home));
 

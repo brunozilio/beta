@@ -1,13 +1,17 @@
 use super::launcher::{self, AGENT_RUN};
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
+use plugin::gateway::Gateway;
 use remote::process::{self, DAEMON, SESSION};
 use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use sys::tr;
+
+const PHONES: &str = "phones";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Started {
@@ -32,8 +36,41 @@ pub fn task() -> String {
 
 pub fn daemon(home: &str) -> Result<(), String> {
     local::private_folder(Path::new(home))?;
-    crate::watching::start(home);
-    process::serve(Path::new(home))
+    let loaded = super::plugins::added(Vec::new(), home);
+    crate::watching::start(home, loaded.signers);
+    let held = Mutex::new(loaded.gateways);
+    let folder = home.to_string();
+    let gateway = Arc::new(move |agent: Option<u16>| {
+        let mut held = held.lock().unwrap_or_else(PoisonError::into_inner);
+        let missing = !held.iter().any(|each| each.name() == PHONES);
+        if missing && agent.is_some() {
+            *held = super::plugins::added(Vec::new(), &folder).gateways;
+        }
+        phones(&held, agent)
+    });
+    process::serve(Path::new(home), gateway)
+}
+
+fn phones(gateways: &[Arc<dyn Gateway>], agent: Option<u16>) -> Result<u16, String> {
+    let found = gateways.iter().find(|each| each.name() == PHONES);
+    let Some(found) = found else {
+        return Err(tr!(
+            "Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again."
+        )
+        .to_string());
+    };
+    let Some(agent) = agent else {
+        return found.close().map(|()| 0);
+    };
+    let given = json::Value::Object(vec![(
+        "agent".to_string(),
+        json::Value::Number(f64::from(agent)),
+    )]);
+    let opened = found.open(&given)?;
+    let port = opened.get("port").and_then(json::Value::as_f64);
+    let port = port.filter(|port| (1.0..=65535.0).contains(port));
+    port.map(|port| port as u16)
+        .ok_or_else(|| tr!("The remote control plugin opened no port for phones.").to_string())
 }
 
 pub struct Phone<'a, W: Write + Send + 'static> {
