@@ -47,7 +47,10 @@ impl<'a> App<'a> {
     }
 
     pub fn shell(&mut self, command: &str) -> Result<(), String> {
-        let output = self.session.shell(command)?;
+        let (console, session) = (self.console, &mut self.session);
+        let mut ran = None;
+        console.working(&mut || ran = Some(session.shell(command)))?;
+        let output = ran.unwrap_or_else(|| Ok(String::new()))?;
         let shown = if output.is_empty() {
             tr!("(no output)")
         } else {

@@ -12,6 +12,13 @@ const LIMIT: u64 = 1_000_000;
 const POLL: Duration = Duration::from_millis(10);
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
 const KEEP: &str = "eval \"$1\"";
+const STOPPED: i32 = 130;
+
+enum Ended {
+    Exited(i32),
+    Stopped,
+    TimedOut,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Streams {
@@ -89,13 +96,42 @@ fn collect(child: &mut Child) -> Result<thread::JoinHandle<Vec<u8>>, String> {
     }))
 }
 
-fn wait(child: &mut Child, timeout_ms: u64) -> Option<i32> {
+fn wait(child: &mut Child, timeout_ms: u64, stop: &dyn Fn() -> bool) -> Ended {
     let deadline = Instant::now() + Duration::from_millis(timeout_ms);
     loop {
         match child.try_wait() {
-            Ok(Some(status)) => return Some(status.code().unwrap_or(-1)),
+            Ok(Some(status)) => return Ended::Exited(status.code().unwrap_or(-1)),
+            Ok(None) if stop() => return Ended::Stopped,
             Ok(None) if Instant::now() < deadline => thread::sleep(POLL),
-            _ => return None,
+            _ => return Ended::TimedOut,
+        }
+    }
+}
+
+impl Shell {
+    fn execute(
+        &self,
+        (command, folder, env): (&str, &str, &[(&str, &str)]),
+        timeout_ms: u64,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Output, String> {
+        let mut child = self.spawn(command, folder, env, Streams::Merged)?;
+        let reader = collect(&mut child)?;
+        let ended = wait(&mut child, timeout_ms, stop);
+        if !matches!(ended, Ended::Exited(_)) {
+            kill_group(&mut child);
+            let _ = child.wait();
+        }
+        let text = String::from_utf8_lossy(&reader.join().unwrap_or_default()).into_owned();
+        match ended {
+            Ended::Exited(status) => Ok(Output { status, text }),
+            Ended::Stopped => Ok(Output {
+                status: STOPPED,
+                text,
+            }),
+            Ended::TimedOut => Err(format!(
+                "the command timed out after {timeout_ms} ms and was killed; raise the timeout or run something shorter"
+            )),
         }
     }
 }
@@ -108,23 +144,17 @@ impl ports::Shell for Shell {
         timeout_ms: u64,
         env: &[(&str, &str)],
     ) -> Result<Output, String> {
-        let mut child = self.spawn(command, folder, env, Streams::Merged)?;
-        let reader = collect(&mut child)?;
-        let status = wait(&mut child, timeout_ms);
-        if status.is_none() {
-            kill_group(&mut child);
-            let _ = child.wait();
-        }
-        let text = reader.join().unwrap_or_default();
-        match status {
-            Some(status) => Ok(Output {
-                status,
-                text: String::from_utf8_lossy(&text).into_owned(),
-            }),
-            None => Err(format!(
-                "the command timed out after {timeout_ms} ms and was killed; raise the timeout or run something shorter"
-            )),
-        }
+        self.execute((command, folder, env), timeout_ms, &|| false)
+    }
+
+    fn run_until(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Output, String> {
+        self.execute((command, folder, &[]), timeout_ms, stop)
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
@@ -168,6 +198,19 @@ mod tests {
     use super::*;
     use crate::testing::Folder;
     use ports::Shell as _;
+
+    #[test]
+    fn a_command_stops_when_asked_and_keeps_what_it_printed() {
+        let folder = Folder::new("shell-stop");
+        let started = Instant::now();
+        let stop = || started.elapsed() > Duration::from_millis(300);
+        let out = Shell::default()
+            .run_until("echo started; sleep 30", &folder.text(), 60_000, &stop)
+            .unwrap();
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert_eq!(out.status, STOPPED);
+        assert_eq!(out.text, "started\n");
+    }
 
     #[test]
     fn output_combines_stdout_and_stderr_in_the_given_folder() {
