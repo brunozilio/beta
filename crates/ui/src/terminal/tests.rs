@@ -1362,18 +1362,32 @@ fn the_left_arrow_on_an_empty_line_asks_for_the_sessions_and_otherwise_moves_the
 }
 
 #[test]
-fn the_composer_names_the_main_model_and_its_effort_on_its_top_right() {
+fn the_main_model_and_its_effort_sit_above_the_composer_on_the_right() {
     let mut term = full(100, 12);
     let _ = term.prompt("12% context", "claude-opus-5-5 · high");
     let frame = term.frame();
-    let top = frame.iter().find(|line| line.starts_with('╭'));
-    assert!(top.is_some_and(|line| line.ends_with(" claude-opus-5-5 · high ─╮")));
-    assert!(top.is_some_and(|line| theme::width(line) == theme::width(&frame[frame.len() - 3])));
+    let top = frame
+        .iter()
+        .position(|line| line.starts_with('╭'))
+        .expect("input box");
+    assert!(!frame[top].contains("claude-opus-5-5"), "{}", frame[top]);
+    assert!(frame[top - 1].ends_with("claude-opus-5-5 · high  "));
+    assert_eq!(theme::width(&frame[top - 1]), theme::width(&frame[top]));
     assert!(
         frame
             .iter()
             .any(|line| line.trim_end().ends_with("12% context"))
     );
+}
+
+#[test]
+fn the_cursor_stays_inside_the_composer_under_the_model_row() {
+    let mut term = full(100, 12);
+    let _ = term.prompt("", "claude-opus-5-5 · high");
+    type_text(&mut term, "hi");
+    let frame = term.frame();
+    let (row, _) = term.cursor().expect("cursor");
+    assert!(frame[row].starts_with("│ ❯ hi"), "{}", frame[row]);
 }
 
 fn box_rows(term: &Terminal<Vec<u8>>) -> Vec<String> {
