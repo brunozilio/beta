@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::panel;
+use sys::tr;
 
 pub struct Resume;
 
@@ -11,7 +12,7 @@ impl Command for Resume {
     }
 
     fn description(&self) -> &'static str {
-        "continue an earlier conversation"
+        tr!("continue an earlier conversation")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -37,14 +38,14 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
             .map(|each| format!("{}  {}", each.id, each.title))
             .collect();
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-        let picked = app.console.pick("Resume a conversation", &labels)?;
+        let picked = app.console.pick(tr!("Resume a conversation"), &labels)?;
         match picked.and_then(|at| sessions.get(at)) {
             Some(found) => found.id.clone(),
             None if app.interactive => return Ok(()),
             None => {
                 return app
                     .console
-                    .notice("Nothing was resumed. Name one with /resume <id>.");
+                    .notice(tr!("Nothing was resumed. Name one with /resume <id>."));
             }
         }
     } else {
@@ -52,7 +53,7 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
     };
     app.session.resume(&id)?;
     let count = app.session.messages().len();
-    let resumed = format!("Resumed {id}: {count} messages are back in context.");
+    let resumed = tr!("Resumed {}: {} messages are back in context.", id, count);
     if !app.interactive {
         return app.console.notice(&resumed);
     }

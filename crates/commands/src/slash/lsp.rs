@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::lsp;
+use sys::tr;
 
 pub struct Lsp;
 
@@ -11,7 +12,9 @@ impl Command for Lsp {
     }
 
     fn description(&self) -> &'static str {
-        "install or remove the bundled language servers: /lsp <language>, /lsp remove <language>"
+        tr!(
+            "install or remove the bundled language servers: /lsp <language>, /lsp remove <language>"
+        )
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -19,7 +22,7 @@ impl Command for Lsp {
         let mut listed: Vec<Entry> = bundles
             .map(|bundle| Entry::new(bundle.language, bundle.label))
             .collect();
-        listed.push(Entry::new("remove", "remove an installed server"));
+        listed.push(Entry::new("remove", tr!("remove an installed server")));
         Some(listed)
     }
 

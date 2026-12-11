@@ -1,6 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::status;
+use sys::tr;
 
 pub struct Status;
 
@@ -10,7 +11,7 @@ impl Command for Status {
     }
 
     fn description(&self) -> &'static str {
-        "show the model, mode, session, usage and context"
+        tr!("show the model, mode, session, usage and context")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

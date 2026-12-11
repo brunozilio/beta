@@ -31,6 +31,7 @@ mod watch;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::panel;
+use sys::tr;
 
 pub use labels::{CONNECTED, back};
 pub use menu::menus;
@@ -84,7 +85,7 @@ pub fn failed(app: &App, title: &str, problem: &str) -> Result<(), String> {
 
 fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
     let Some(instructions) = app.session.skill(name).map(str::to_string) else {
-        let unknown = format!("unknown command /{name}. Type / to see the commands.");
+        let unknown = tr!("unknown command /{}. Type / to see the commands.", name);
         return failed(app, &format!("/{name}"), &unknown);
     };
     let text = if args.is_empty() {

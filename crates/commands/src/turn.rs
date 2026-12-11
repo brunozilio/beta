@@ -1,10 +1,7 @@
 use crate::app::App;
 use harness::{Insight, Outcome, Session};
 use sdk::{Block, Kind, Refusal, Role};
-
-const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
-const COMPACTED: &str = "The older conversation was summarized; the latest answer stays as it was.";
-const NOTHING_TO_COMPACT: &str = "There is nothing to compact yet.";
+use sys::tr;
 
 impl<'a> App<'a> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
@@ -32,9 +29,10 @@ impl<'a> App<'a> {
             crate::views::lsp::offer(self)?;
         }
         if let Some(insight) = later.insight {
-            self.console.brief(&format!(
+            self.console.brief(&tr!(
                 "{} · {} · /learn reads more",
-                insight.tag, insight.learn
+                insight.tag,
+                insight.learn
             ))?;
         }
         match later.next {
@@ -50,9 +48,9 @@ impl<'a> App<'a> {
             Ok(Outcome::default())
         })?;
         let said = if compacted {
-            COMPACTED
+            tr!("The older conversation was summarized; the latest answer stays as it was.")
         } else {
-            NOTHING_TO_COMPACT
+            tr!("There is nothing to compact yet.")
         };
         self.console.brief(said)
     }
@@ -80,7 +78,9 @@ impl<'a> App<'a> {
         self.remote.status(crate::views::remote::status(self));
         worked?;
         match result {
-            Some(Ok(outcome)) if outcome.cancelled => self.console.brief(INTERRUPTED),
+            Some(Ok(outcome)) if outcome.cancelled => self
+                .console
+                .brief(tr!("Interrupted · What should the agent do instead?")),
             Some(Ok(_)) | None => Ok(()),
             Some(Err(refusal)) => Err(advice(&refusal)),
         }
@@ -121,11 +121,11 @@ fn afterwards(session: &mut Session, first: bool) -> Later {
 
 fn advice(refusal: &Refusal) -> String {
     let next = match refusal.kind {
-        Kind::Unauthorized => " Connect again with /connect.",
-        Kind::TooLong => " Free room with /compact, or start over with /clear.",
-        Kind::Overloaded => " The model is busy; try again in a moment.",
-        Kind::Network => " Check the connection and send the message again.",
-        Kind::Provider => "",
+        Kind::Unauthorized => tr!("Connect again with /connect."),
+        Kind::TooLong => tr!("Free room with /compact, or start over with /clear."),
+        Kind::Overloaded => tr!("The model is busy; try again in a moment."),
+        Kind::Network => tr!("Check the connection and send the message again."),
+        Kind::Provider => return format!("{refusal}."),
     };
-    format!("{refusal}.{next}")
+    format!("{refusal}. {next}")
 }
