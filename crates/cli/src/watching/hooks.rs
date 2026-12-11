@@ -128,11 +128,11 @@ impl Relay {
             "agent".to_string(),
             Value::Number(f64::from(ports.agent)),
         )]);
+        self.open = true;
         let answer = match gateway.open(&given) {
             Ok(answer) => answer,
             Err(problem) => return missing(problem),
         };
-        self.open = true;
         let url = answer.get("url").and_then(Value::as_str).unwrap_or("");
         match url.starts_with("https://") {
             true => Address {
@@ -256,5 +256,56 @@ mod tests {
         relay.follow(&files, "/h", &gateways);
         assert!(!shelf.address().problem.is_empty());
         assert!(!relay.open);
+    }
+
+    struct Preparing {
+        closed: Mutex<usize>,
+    }
+
+    impl plugin::gateway::Gateway for Preparing {
+        fn name(&self) -> &str {
+            WEBHOOKS
+        }
+
+        fn open(&self, _: &Value) -> Result<Value, String> {
+            Err("preparing the tunnel".to_string())
+        }
+
+        fn close(&self) -> Result<(), String> {
+            *self.closed.lock().unwrap() += 1;
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_gateway_still_preparing_is_closed_when_no_watch_wants_it() {
+        let home = std::env::temp_dir().join(format!("hooks-closing-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let ports = remote::files::Ports { phone: 1, agent: 2 };
+        remote::files::write_ports(&home, ports).unwrap();
+        let home = home.to_string_lossy().to_string();
+        let preparing = Arc::new(Preparing {
+            closed: Mutex::new(0),
+        });
+        let gateways = Gateways::new("/nowhere", vec![preparing.clone()]);
+        let files = Memory::default();
+        let watch = format!(
+            r#"{{"name":"deploys","folder":"/work","prompt":"Check.","trigger":{{"kind":"webhook","token":"{TOKEN}"}}}}"#
+        );
+        files
+            .write(&format!("{home}/watches/deploys.json"), &watch)
+            .unwrap();
+        let mut relay = Relay::default();
+        relay.follow(&files, &home, &gateways);
+        let shelf = Shelf {
+            files: &files,
+            home: &home,
+        };
+        assert_eq!(shelf.address().problem, "preparing the tunnel");
+        relay.follow(&Memory::default(), &home, &gateways);
+        assert_eq!(*preparing.closed.lock().unwrap(), 1);
+        relay.follow(&Memory::default(), &home, &gateways);
+        assert_eq!(*preparing.closed.lock().unwrap(), 1);
+        let _ = std::fs::remove_dir_all(&home);
     }
 }
