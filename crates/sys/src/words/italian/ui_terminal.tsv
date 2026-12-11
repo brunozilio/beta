@@ -27,7 +27,6 @@ Yes	Sì
 enter to view tasks	enter per vedere le attività
 queued · {}	in coda · {}
 tab to use	tab per usare
-type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	scrivi per mettere in coda per il prossimo turno · ↑ modifica l'ultimo in coda · /btw chiede a parte
 {} background agents	{} agenti in background
 {} background tasks	{} attività in background
 {} has finished; ask the main agent to continue it	{} ha finito; chiedi all'agente principale di continuarlo

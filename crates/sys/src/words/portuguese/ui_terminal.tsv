@@ -27,7 +27,6 @@ Yes	Sim
 enter to view tasks	enter para ver as tarefas
 queued · {}	na fila · {}
 tab to use	tab para usar
-type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	digite para enfileirar para o próximo turno · ↑ edita o último na fila · /btw pergunta à parte
 {} background agents	{} agentes em segundo plano
 {} background tasks	{} tarefas em segundo plano
 {} has finished; ask the main agent to continue it	{} terminou; peça ao agente principal para continuar
