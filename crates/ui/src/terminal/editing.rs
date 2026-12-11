@@ -6,6 +6,7 @@ use crate::complete::Kind;
 use crate::complete::Sources;
 use crate::editor::Line;
 use crate::editor::edit;
+use crate::editor::vertical;
 use crate::keys::Key;
 use crate::theme::SHELL;
 use std::io::Write;
@@ -120,6 +121,7 @@ impl<W: Write> Terminal<W> {
                 self.line = Line::of(&last);
                 Some(Event::Unqueue)
             }
+            Key::Up if vertical(&mut self.line, true) => None,
             Key::Up => {
                 let found = self.history.older(&self.line.text);
                 self.recall(found)
@@ -128,6 +130,7 @@ impl<W: Write> Terminal<W> {
                 Some(Event::Sessions)
             }
             Key::Down if self.line.text.is_empty() && self.focus_down() => None,
+            Key::Down if vertical(&mut self.line, false) => None,
             Key::Down => {
                 let found = self.history.newer();
                 self.recall(found)
