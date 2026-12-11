@@ -4,7 +4,7 @@ BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 PLUGINS ?= $(HOME)/.$(NAME)/plugins
-LISTED := $(notdir $(wildcard plugins/*))
+CHOSEN ?= $(notdir $(wildcard plugins/*))
 
 run:
 	cargo run --release -p cli --bin program --features bundled
@@ -15,10 +15,11 @@ compile:
 	cp target/release/program "$(BINDIR)/.$(NAME).new"
 	mv -f "$(BINDIR)/.$(NAME).new" "$(BINDIR)/$(NAME)"
 	@echo "$(NAME) -> $(BINDIR)/$(NAME)"
+	$(MAKE) --no-print-directory plugins
 
 plugins:
-	cargo build --release $(addprefix -p ,$(LISTED))
-	for plugin in $(LISTED); do $(MAKE) --no-print-directory installed-$$plugin; done
+	$(if $(strip $(CHOSEN)),cargo build --release $(addprefix -p ,$(CHOSEN)))
+	for plugin in $(CHOSEN); do $(MAKE) --no-print-directory installed-$$plugin; done
 
 plugin-%:
 	cargo build --release -p $*
