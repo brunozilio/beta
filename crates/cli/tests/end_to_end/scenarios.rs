@@ -105,7 +105,7 @@ fn a_request_in_words_asks_the_small_model_with_the_last_command_ran() {
 }
 
 #[test]
-fn a_long_bang_output_shows_its_first_lines_and_folds_the_rest() {
+fn a_long_bang_output_shows_every_line() {
     let world = World::default();
     let lines: String = (1..=40).map(|n| format!("line {n}\n")).collect();
     world.disk.output(0, &lines);
@@ -115,9 +115,9 @@ fn a_long_bang_output_shows_its_first_lines_and_folds_the_rest() {
     });
     assert_eq!(result, Ok(()));
     let shown = world.sink.text();
-    assert!(shown.contains("line 3"), "{shown}");
-    assert!(!shown.contains("line 4\n"), "{shown}");
-    assert!(shown.contains("+37 lines"), "{shown}");
+    assert!(shown.contains("line 1\n"), "{shown}");
+    assert!(shown.contains("line 40"), "{shown}");
+    assert!(!shown.contains("ctrl+o"), "{shown}");
 }
 
 #[test]
