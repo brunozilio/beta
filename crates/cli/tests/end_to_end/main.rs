@@ -3,6 +3,7 @@
 mod caching;
 mod commands;
 mod connectors;
+mod fleet;
 mod lsp;
 mod mock;
 mod scenarios;
@@ -67,6 +68,15 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
 }
 
 fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut App<'_>) -> T) -> T {
+    assembled(world, (mode, model), None, act)
+}
+
+fn assembled<T>(
+    world: &World,
+    (mode, model): (usize, bool),
+    given: Option<&dyn ::commands::Remote>,
+    act: impl FnOnce(&mut App<'_>) -> T,
+) -> T {
     let terminal = Terminal::new(world.sink.clone(), Vec::new(), false);
     let screen = Screen::new(Arc::new(Mutex::new(terminal)));
     let http = Offline {
@@ -117,11 +127,11 @@ fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut Ap
         session.connect(mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let remote = Phone::new(&screen, "/home", Started::Terminal);
+    let phone = Phone::new(&screen, "/home", Started::Terminal);
     let mut app = App::new(
         &screen,
         &host,
-        (&Hub, &remote),
+        (&Hub, given.unwrap_or(&phone)),
         (session, services, languages),
         false,
     );
