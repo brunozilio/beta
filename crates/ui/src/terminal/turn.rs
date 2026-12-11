@@ -1,5 +1,5 @@
 use super::status::pick_verb;
-use super::{Fold, Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn, prefix};
+use super::{Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn, prefix};
 use crate::live::End;
 use crate::markdown::Markdown;
 use crate::theme;
@@ -44,12 +44,12 @@ impl<W: Write> Terminal<W> {
             self.commit(&partial)?;
         }
         if self.stream.thinking {
-            self.collapse_thought();
+            self.title_thought();
         }
         self.refresh()
     }
 
-    pub(super) fn collapse_thought(&mut self) {
+    pub(super) fn title_thought(&mut self) {
         let head = self.stream.at + 1;
         if self.keys.is_none() || head >= self.transcript.len() {
             return;
@@ -59,22 +59,7 @@ impl<W: Write> Terminal<W> {
             .since
             .map_or(0, |since| since.elapsed().as_secs());
         let title = format!("{THOUGHT_ICON} {}", tr!("Thought for {}s", seconds));
-        let mut full = vec![self.theme.thought(&title)];
-        full.extend(self.transcript.drain(head..).skip(1));
-        let short = format!(
-            "{} {}",
-            self.theme.thought(&title),
-            self.theme.dim(theme::expand_hint())
-        );
-        if self.scroll > 0 {
-            self.scroll = (self.scroll + 1).saturating_sub(full.len());
-        }
-        self.transcript.push(short);
-        self.folds.push(Fold {
-            at: head,
-            rows: 1,
-            full: full.join("\n"),
-        });
+        self.transcript[head] = self.theme.thought(&title);
     }
 
     pub(super) fn open_stream(&mut self, thinking: bool) -> Result<(), String> {
