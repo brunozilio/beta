@@ -209,9 +209,6 @@ fn core_texts() -> BTreeSet<String> {
 fn every_language_translates_every_interface_text() {
     let shown = interface_texts();
     for (language, keys) in entries(|area| !area.starts_with(CORE_AREA)) {
-        if keys.is_empty() {
-            continue;
-        }
         let missing: Vec<&String> = shown.iter().filter(|text| !keys.contains(*text)).collect();
         assert!(
             missing.is_empty(),
@@ -252,9 +249,6 @@ fn every_language_translates_the_same_core_texts() {
     let all = entries(|area| area.starts_with(CORE_AREA));
     let union: BTreeSet<&String> = all.iter().flat_map(|(_, keys)| keys).collect();
     for (language, keys) in &all {
-        if keys.is_empty() {
-            continue;
-        }
         let missing: Vec<&&String> = union.iter().filter(|key| !keys.contains(**key)).collect();
         assert!(
             missing.is_empty(),
