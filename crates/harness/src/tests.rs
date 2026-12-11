@@ -2113,6 +2113,24 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
 }
 
 #[test]
+fn a_next_command_is_suggested_from_the_shell_commands_just_ran() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world
+        .disk
+        .output(101, "error[E0425]: cannot find value `x`\n");
+    session.shell("cargo test").unwrap();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"`!cargo build`\"}\n{\"done\":true}\n"]);
+    assert_eq!(session.suggest(), Ok(Some("!cargo build".to_string())));
+    let asked = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(asked.contains(PROMPTS.suggester), "{asked}");
+    assert!(session.messages().is_empty());
+}
+
+#[test]
 fn suggestions_start_off_and_a_saved_choice_to_have_them_is_honoured() {
     let world = World::default();
     let host = world.host();

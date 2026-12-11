@@ -1416,6 +1416,57 @@ fn the_shell_mode_still_submits_the_bang_for_the_shell() {
 }
 
 #[test]
+fn a_shell_command_is_completed_from_the_history_and_right_takes_it() {
+    let mut term = full(40, 12);
+    term.history.add("!git status").unwrap();
+    term.history.add("explain the status").unwrap();
+    type_text(&mut term, "!git st");
+    assert!(
+        box_rows(&term)[1].starts_with("│ ! git status "),
+        "{:?}",
+        box_rows(&term)
+    );
+    term.on_key(Key::Right);
+    assert_eq!(term.line.text, "!git status");
+    assert_eq!(term.ghost(), None);
+}
+
+#[test]
+fn the_history_completes_only_in_the_shell_mode_and_at_the_end_of_the_line() {
+    let mut term = full(40, 12);
+    term.history.add("explain the status").unwrap();
+    term.history.add("!git status").unwrap();
+    type_text(&mut term, "expl");
+    assert_eq!(term.ghost(), None);
+    term.line = Line::of("!git");
+    term.on_key(Key::Left);
+    assert_eq!(term.ghost(), None);
+    term.on_key(Key::Tab);
+    assert_eq!(term.line.text, "!git");
+}
+
+#[test]
+fn a_suggested_command_shows_after_the_bang_and_tab_takes_it() {
+    let mut term = full(40, 12);
+    term.history.add("!ls").unwrap();
+    term.suggest("!cargo test").unwrap();
+    assert!(
+        box_rows(&term)[1].contains("!cargo test"),
+        "{:?}",
+        box_rows(&term)
+    );
+    type_text(&mut term, "!");
+    assert!(
+        box_rows(&term)[1].starts_with("│ ! cargo test "),
+        "{:?}",
+        box_rows(&term)
+    );
+    term.on_key(Key::Tab);
+    assert_eq!(term.line.text, "!cargo test");
+    assert!(term.suggestion.is_empty());
+}
+
+#[test]
 fn the_footer_names_the_shell_mode_in_place_of_the_hints() {
     let mut term = full(70, 12);
     type_text(&mut term, "!");

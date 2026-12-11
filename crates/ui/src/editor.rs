@@ -142,6 +142,14 @@ impl History {
         self.entries.get(self.index).cloned()
     }
 
+    pub fn completing(&self, typed: &str) -> Option<&str> {
+        self.entries
+            .iter()
+            .rev()
+            .find(|entry| entry.len() > typed.len() && entry.starts_with(typed))
+            .map(String::as_str)
+    }
+
     pub fn newer(&mut self) -> Option<String> {
         if self.index >= self.entries.len() {
             return None;
@@ -320,6 +328,18 @@ mod tests {
         history.add("a").unwrap();
         assert_eq!(history.older(""), Some("a".to_string()));
         assert_eq!(history.older(""), None);
+    }
+
+    #[test]
+    fn history_completes_with_the_newest_longer_entry_that_starts_alike() {
+        let mut history = History::default();
+        for entry in ["!git status", "!git stash", "!ls", "!git st"] {
+            history.add(entry).unwrap();
+        }
+        assert_eq!(history.completing("!git st"), Some("!git stash"));
+        assert_eq!(history.completing("!l"), Some("!ls"));
+        assert_eq!(history.completing("!ls"), None);
+        assert_eq!(history.completing("!cargo"), None);
     }
 
     #[test]

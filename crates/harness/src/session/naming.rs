@@ -19,9 +19,12 @@ pub(super) fn spoken(messages: &[Message], seen: usize) -> String {
         format!("{who}: {}", words.collect::<Vec<_>>().join("\n"))
     };
     let all: Vec<String> = messages.iter().map(text).collect();
-    let joined = all.join("\n\n");
-    let skip = joined.chars().count().saturating_sub(seen);
-    joined.chars().skip(skip).collect()
+    tail(&all.join("\n\n"), seen)
+}
+
+pub(super) fn tail(text: &str, seen: usize) -> String {
+    let skip = text.chars().count().saturating_sub(seen);
+    text.chars().skip(skip).collect()
 }
 
 pub(super) fn title_of(reply: &str) -> Option<String> {

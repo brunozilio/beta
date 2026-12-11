@@ -44,6 +44,35 @@ fn on_the_screen_a_bang_shows_only_the_output_since_the_line_is_already_echoed()
 }
 
 #[test]
+fn with_suggestions_on_a_bang_asks_the_small_model_for_the_next_command() {
+    let world = World::default();
+    world.disk.output(0, "README.md\n");
+    let result = with_app(&world, 0, true, |app| {
+        app.interactive = true;
+        handle(app, "!ls")?;
+        handle(app, "/suggest on")?;
+        handle(app, "!pwd")
+    });
+    assert_eq!(result, Ok(()));
+    let suggester = builtin::prompts::standard().suggester;
+    let tape = world.tape.lock().unwrap();
+    let asked: Vec<String> = tape
+        .iter()
+        .filter(|turn| turn.system == suggester)
+        .map(|turn| format!("{:?}", turn.messages))
+        .collect();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert!(
+        asked[0].contains("<bash-input>ls</bash-input>"),
+        "{asked:?}"
+    );
+    assert!(
+        asked[0].contains("<bash-input>pwd</bash-input>"),
+        "{asked:?}"
+    );
+}
+
+#[test]
 fn a_long_bang_output_shows_its_first_lines_and_folds_the_rest() {
     let world = World::default();
     let lines: String = (1..=40).map(|n| format!("line {n}\n")).collect();

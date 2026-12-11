@@ -132,8 +132,8 @@ impl<W: Write> Terminal<W> {
                 let found = self.history.newer();
                 self.recall(found)
             }
-            Key::Tab if self.line.text.is_empty() && !self.suggestion.is_empty() => {
-                self.line = Line::of(&std::mem::take(&mut self.suggestion));
+            Key::Tab | Key::Right if self.ghost().is_some() => {
+                self.take_ghost();
                 None
             }
             Key::Tab => None,
