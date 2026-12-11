@@ -28,13 +28,14 @@ impl<W: Write + Send + 'static> Screen<W> {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
                 None => {
                     let columns = term.columns().saturating_sub(DIALOG_EDGES);
-                    let body =
+                    let fields =
                         theme::call_fields(term.theme(), request.tool, request.args, columns);
-                    (tr!("Allow this tool call?"), body)
+                    let title = tr!("Allow the {} tool call?", request.tool);
+                    (title, fields.into_iter().skip(1).collect())
                 }
             };
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
-            term.watch(title, &body, &choices, changed)
+            term.watch(&title, &body, &choices, changed)
         };
         let Some((who, picked)) = self.race(&asked) else {
             return Ok(Answer::No);
@@ -167,11 +168,7 @@ fn step(question: &Question) -> Step {
     }
 }
 
-fn diff_prompt<W: Write>(
-    term: &Terminal<W>,
-    diff: &str,
-    choices: usize,
-) -> (&'static str, Vec<String>) {
+fn diff_prompt<W: Write>(term: &Terminal<W>, diff: &str, choices: usize) -> (String, Vec<String>) {
     let theme = term.theme();
     let view = diffview::render(theme, diff, term.columns().saturating_sub(DIALOG_EDGES));
     let room = term.rows().saturating_sub(DIALOG_CHROME + choices);
@@ -183,7 +180,7 @@ fn diff_prompt<W: Write>(
     } else {
         tr!("Edit file")
     };
-    (title, body)
+    (title.to_string(), body)
 }
 
 #[cfg(test)]
