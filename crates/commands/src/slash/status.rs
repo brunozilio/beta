@@ -17,4 +17,8 @@ impl Command for Status {
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
         status::show(app, status::STATUS)
     }
+
+    fn glance(&self) -> Option<usize> {
+        Some(status::STATUS)
+    }
 }

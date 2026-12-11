@@ -13,6 +13,7 @@ use sdk::{
     ToolCtx, Window,
 };
 use sdk::{Span, Tracer, Work};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Lines, Memory, PROMPTS, Screen, Shelf};
 
@@ -436,7 +437,7 @@ impl Reminder for Nudge {
 
 fn parts() -> Parts {
     Parts {
-        providers: vec![Box::new(Lines), Box::new(Listed)],
+        providers: vec![Arc::new(Lines), Arc::new(Listed)],
         tools: vec![Box::new(Note), Box::new(Look)],
         agents: vec![
             Box::new(Main),
@@ -2639,6 +2640,40 @@ fn calls_outside_a_message_start_their_own_trace() {
     assert_eq!(operation(named), "chat");
     assert!(named.parent.is_empty());
     assert_ne!(named.trace, kept[0].trace);
+}
+
+#[test]
+fn a_glance_taken_before_a_turn_follows_what_the_turn_spends() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let glance = session.glance();
+    world.bench.answer(200, &[DONE]);
+    session.send("hello", None).unwrap();
+    assert_eq!(glance.spend().total().calls, 1);
+    assert_eq!(glance.spend(), session.spend());
+    assert_eq!(glance.id, session.id());
+}
+
+#[test]
+fn a_glance_reads_the_plan_limits_as_the_session_does() {
+    let world = World::default();
+    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    world.shelf.configure(saved);
+    let host = world.host();
+    let session = Session::open(parts(), &host).unwrap();
+    let glance = session.glance();
+    world.bench.reply(200, r#"{"week":42.0}"#);
+    assert_eq!(glance.plan_limits().unwrap().windows[0].used_percent, 42.0);
+    let other = World::default();
+    let host = other.host();
+    let plain = ready(&host).glance();
+    assert!(
+        plain
+            .plan_limits()
+            .unwrap_err()
+            .contains("does not report plan limits")
+    );
 }
 
 #[test]

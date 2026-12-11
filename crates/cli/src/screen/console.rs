@@ -1,6 +1,6 @@
 use super::ops::Op;
 use super::{Screen, Signing, lock, panel, signing, zone};
-use commands::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
+use commands::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 use sdk::ports::Callback;
 use std::io::Write;
 
@@ -206,14 +206,15 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
     }
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String> {
-        self.play(Op::BeginTurn)?;
-        let pumped = self.pumped(work);
-        self.play(Op::EndTurn)?;
-        pumped
+        self.turning(work, None)
+    }
+
+    fn working_beside(&self, work: &mut dyn FnMut(), aside: &Aside) -> Result<(), String> {
+        self.turning(work, Some(aside))
     }
 
     fn quietly(&self, work: &mut dyn FnMut()) -> Result<(), String> {
-        self.pumped(work)
+        self.pumped(work, None)
     }
 
     fn edit(&self, path: &str) -> Result<String, String> {
@@ -237,5 +238,14 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         let lines = ui::qr::lines(code)?;
         let body: Vec<&str> = lines.iter().map(String::as_str).collect();
         self.watch(tr!("Remote control"), &body, choices, changed)
+    }
+}
+
+impl<W: Write + Send + 'static> Screen<W> {
+    fn turning(&self, work: &mut dyn FnMut(), aside: Option<&Aside>) -> Result<(), String> {
+        self.play(Op::BeginTurn)?;
+        let pumped = self.pumped(work, aside);
+        self.play(Op::EndTurn)?;
+        pumped
     }
 }

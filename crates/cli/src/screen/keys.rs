@@ -1,4 +1,5 @@
 use super::{Screen, lock};
+use commands::Aside;
 use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::Arc;
@@ -67,7 +68,11 @@ impl<W: Write + Send + 'static> Screen<W> {
         Ok(Some(next))
     }
 
-    pub(super) fn pumped(&self, work: &mut dyn FnMut()) -> Result<(), String> {
+    pub(super) fn pumped(
+        &self,
+        work: &mut dyn FnMut(),
+        aside: Option<&Aside>,
+    ) -> Result<(), String> {
         let main = lock(&self.ui).interactive();
         self.cancel(false);
         let done = AtomicBool::new(false);
@@ -76,14 +81,19 @@ impl<W: Write + Send + 'static> Screen<W> {
             return Ok(());
         }
         thread::scope(|scope| {
-            let pumping = scope.spawn(|| self.pump(&done, main));
+            let pumping = scope.spawn(|| self.pump(&done, main, aside));
             work();
             done.store(true, Ordering::SeqCst);
             pumping.join().unwrap_or(Ok(()))
         })
     }
 
-    pub(super) fn pump(&self, done: &AtomicBool, main: bool) -> Result<(), String> {
+    pub(super) fn pump(
+        &self,
+        done: &AtomicBool,
+        main: bool,
+        aside: Option<&Aside>,
+    ) -> Result<(), String> {
         while !done.load(Ordering::SeqCst) {
             self.hear()?;
             let polled = self.poll(main).inspect_err(|_| self.cancel(true))?;
@@ -92,13 +102,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                 continue;
             };
             match event {
-                Event::Line(text) => {
-                    let mut queue = lock(&self.queue);
-                    queue.push_back((who, text));
-                    let shown = texts(&queue);
-                    drop(queue);
-                    self.queue_shown(shown)?;
-                }
+                Event::Line(text) => self.typed(who, text, aside)?,
                 Event::Unqueue => {
                     let shown = {
                         let mut queue = lock(&self.queue);
@@ -118,6 +122,21 @@ impl<W: Write + Send + 'static> Screen<W> {
         }
         Ok(())
     }
+
+    fn typed(&self, who: Option<u64>, text: String, aside: Option<&Aside>) -> Result<(), String> {
+        let beside = aside.and_then(|aside| aside(self, &text));
+        if let Some((tabs, opened)) = beside
+            && lock(&self.view(who)).glance(tabs, opened)?
+        {
+            return Ok(());
+        }
+        let shown = {
+            let mut queue = lock(&self.queue);
+            queue.push_back((who, text));
+            texts(&queue)
+        };
+        self.queue_shown(shown)
+    }
 }
 
 fn texts(queue: &VecDeque<(Option<u64>, String)>) -> Vec<String> {
@@ -136,6 +155,40 @@ mod tests {
             Vec::new(),
             false,
         ))))
+    }
+
+    fn usage(_: &dyn commands::Console, line: &str) -> Option<(Vec<commands::Tab>, usize)> {
+        let tab = ("Usage".to_string(), vec!["12% used".to_string()]);
+        (line == "/usage").then(|| (vec![tab], 0))
+    }
+
+    #[test]
+    fn a_status_panel_typed_during_a_turn_opens_at_once_while_other_lines_wait() {
+        let screen = Screen::new(Arc::new(Mutex::new(Terminal::new(
+            Vec::new(),
+            Vec::new(),
+            true,
+        ))));
+        assert_eq!(
+            screen.typed(None, "/usage".to_string(), Some(&usage)),
+            Ok(())
+        );
+        assert_eq!(
+            screen.typed(None, "later".to_string(), Some(&usage)),
+            Ok(())
+        );
+        assert_eq!(screen.queued(), Ok(Some((None, "later".to_string()))));
+        assert_eq!(screen.queued(), Ok(None));
+    }
+
+    #[test]
+    fn a_status_panel_waits_in_the_queue_where_no_panel_can_open() {
+        let screen = screen();
+        assert_eq!(
+            screen.typed(None, "/usage".to_string(), Some(&usage)),
+            Ok(())
+        );
+        assert_eq!(screen.queued(), Ok(Some((None, "/usage".to_string()))));
     }
 
     #[test]

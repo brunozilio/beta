@@ -1,7 +1,7 @@
 use crate::app::App;
-use crate::console::Meter;
+use crate::console::{Console, Meter, Tab};
 use crate::views::usage;
-use std::sync::atomic::Ordering;
+use harness::Glance;
 use sys::tr;
 
 const KEY_GAP: usize = 3;
@@ -11,11 +11,7 @@ pub const USAGE: usize = 1;
 pub const CONTEXT: usize = 2;
 
 pub fn show(app: &App, opened: usize) -> Result<(), String> {
-    let tabs = vec![
-        (tr!("Status").to_string(), overview(app)),
-        (tr!("Usage").to_string(), spent(app)),
-        (tr!("Context").to_string(), context(app)),
-    ];
+    let tabs = tabs(app.console, &app.session.glance());
     if app.console.tabs(tabs.clone(), opened)? {
         return Ok(());
     }
@@ -28,28 +24,30 @@ pub fn show(app: &App, opened: usize) -> Result<(), String> {
     app.console.notice(&pages.join("\n\n"))
 }
 
-fn spent(app: &App) -> Vec<String> {
-    let mut lines = usage::limits(app.console, &app.session.plan_limits());
+pub fn tabs(console: &dyn Console, glance: &Glance) -> Vec<Tab> {
+    vec![
+        (tr!("Status").to_string(), overview(glance)),
+        (tr!("Usage").to_string(), spent(console, glance)),
+        (tr!("Context").to_string(), context(console, glance)),
+    ]
+}
+
+fn spent(console: &dyn Console, glance: &Glance) -> Vec<String> {
+    let mut lines = usage::limits(console, &glance.plan_limits());
     lines.push(String::new());
-    lines.extend(usage::parts(&app.session.spend()));
+    lines.extend(usage::parts(&glance.spend()));
     lines
 }
 
-fn overview(app: &App) -> Vec<String> {
-    let session = &app.session;
-    let modes = session.modes();
-    let mode = session.mode().load(Ordering::SeqCst) % modes.len().max(1);
+fn overview(glance: &Glance) -> Vec<String> {
     let rows = [
-        (tr!("model"), shown(session.model()).to_string()),
-        (tr!("effort"), session.effort().to_string()),
-        (
-            tr!("mode"),
-            modes.get(mode).map_or("", |(name, _)| name).to_string(),
-        ),
-        (tr!("session"), session.id().to_string()),
-        (tr!("context"), format!("{}%", app.context_percent())),
-        (tr!("usage"), usage::summary(&app.session.spend().total())),
-        (tr!("settings"), session.settings_location().to_string()),
+        (tr!("model"), shown(&glance.model).to_string()),
+        (tr!("effort"), glance.effort.clone()),
+        (tr!("mode"), glance.mode().to_string()),
+        (tr!("session"), glance.id.clone()),
+        (tr!("context"), format!("{}%", glance.context_percent())),
+        (tr!("usage"), usage::summary(&glance.spend().total())),
+        (tr!("settings"), glance.settings.clone()),
     ];
     let width = rows
         .iter()
@@ -70,9 +68,8 @@ fn shown(model: &str) -> &str {
     }
 }
 
-fn context(app: &App) -> Vec<String> {
-    let model = shown(app.session.model());
-    let usage = app.session.usage();
+fn context(console: &dyn Console, glance: &Glance) -> Vec<String> {
+    let usage = glance.usage;
     let slices = [
         (tr!("System prompt"), usage.system),
         (tr!("System tools"), usage.tools),
@@ -80,8 +77,8 @@ fn context(app: &App) -> Vec<String> {
         (tr!("Skills"), usage.skills),
         (tr!("Messages"), usage.messages),
     ];
-    app.console.gauge(&Meter {
-        title: model.to_string(),
+    console.gauge(&Meter {
+        title: shown(&glance.model).to_string(),
         window: usage.window,
         buffer: usage.buffer,
         slices: slices

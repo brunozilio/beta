@@ -17,4 +17,8 @@ impl Command for Context {
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
         status::show(app, status::CONTEXT)
     }
+
+    fn glance(&self) -> Option<usize> {
+        Some(status::CONTEXT)
+    }
 }

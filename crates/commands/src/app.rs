@@ -4,7 +4,7 @@ use crate::remote::Remote;
 use crate::slash;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
-use harness::{Host, Session};
+use harness::{Glance, Host, Session};
 use sdk::front::Show;
 use sys::tr;
 
@@ -51,8 +51,9 @@ impl<'a> App<'a> {
 
     pub fn shell(&mut self, command: &str) -> Result<(), String> {
         let (console, session) = (self.console, &mut self.session);
+        let glance = session.glance();
         let mut ran = None;
-        console.working(&mut || ran = Some(session.shell(command)))?;
+        busy(console, &glance, &mut || ran = Some(session.shell(command)))?;
         let Some(ran) = ran.transpose()? else {
             return Ok(());
         };
@@ -113,9 +114,13 @@ impl<'a> App<'a> {
             None => Ok(()),
         }
     }
+}
 
-    pub fn context_percent(&self) -> u64 {
-        let window = self.session.window().max(1);
-        (self.session.used() * 100 / window).min(100)
-    }
+pub(crate) fn busy(
+    console: &dyn Console,
+    glance: &Glance,
+    work: &mut dyn FnMut(),
+) -> Result<(), String> {
+    let aside = |console: &dyn Console, line: &str| slash::beside(console, glance, line);
+    console.working_beside(work, &aside)
 }

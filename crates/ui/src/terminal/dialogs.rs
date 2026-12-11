@@ -139,14 +139,19 @@ impl<W: Write> Terminal<W> {
     }
 
     fn close_dialog(&mut self) -> Result<(), String> {
-        self.reveal = None;
-        let closed = self.dialog.take();
-        self.closed.remember(closed.as_ref());
+        let closed = self.drop_dialog();
         if self.turn.is_some() {
             return self.refresh();
         }
         self.kept = closed;
         Ok(())
+    }
+
+    pub(super) fn drop_dialog(&mut self) -> Option<Dialog> {
+        self.reveal = None;
+        let closed = self.dialog.take();
+        self.closed.remember(closed.as_ref());
+        closed
     }
 
     pub fn loading(&mut self, title: &str, text: &str) -> Result<(), String> {

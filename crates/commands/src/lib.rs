@@ -10,7 +10,7 @@ mod turn;
 pub mod views;
 
 pub use app::App;
-pub use console::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
+pub use console::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 pub use consolidate::consolidate;
 pub use extension::{Catch, Chromium, Extension, Overview};
 pub use remote::{Handoff, Remote, Running, Status};
