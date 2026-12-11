@@ -3,6 +3,7 @@ mod fills;
 mod form;
 mod input;
 mod loading;
+mod review;
 mod tabs;
 mod touch;
 
@@ -35,6 +36,7 @@ pub struct Dialog {
     pub marked: Option<Vec<bool>>,
     pub typed: Option<String>,
     pub panel: bool,
+    pub plan: bool,
     pub scroll: usize,
     pub secret: bool,
     tabs: Vec<Tab>,
@@ -47,6 +49,7 @@ pub struct Dialog {
     caret: usize,
     view: Cell<usize>,
     spot: Cell<Option<(usize, usize)>>,
+    reach: Cell<(usize, usize)>,
 }
 
 impl Dialog {
@@ -62,6 +65,7 @@ impl Dialog {
             marked: None,
             typed: None,
             panel: false,
+            plan: false,
             scroll: 0,
             secret: false,
             tabs: Vec::new(),
@@ -74,6 +78,7 @@ impl Dialog {
             caret: 0,
             view: Cell::new(0),
             spot: Cell::new(None),
+            reach: Cell::new((0, 0)),
         }
     }
 
@@ -109,6 +114,18 @@ impl Dialog {
         self.choices.push(other().to_string());
         self.typed = Some(String::new());
         self
+    }
+
+    fn telling(mut self, label: &str) -> Dialog {
+        self = self.open_ended(&[], false);
+        if let Some(last) = self.choices.last_mut() {
+            *last = label.to_string();
+        }
+        self
+    }
+
+    pub(super) fn other_name(&self) -> &str {
+        self.choices.last().map_or(other(), String::as_str)
     }
 
     pub fn secret(title: &str) -> Dialog {
@@ -178,6 +195,11 @@ impl Dialog {
         }
         if self.panel {
             return self.scroll_panel(key);
+        }
+        if self.plan
+            && let Some(answer) = self.review_key(key)
+        {
+            return answer;
         }
         if let Some(answer) = self.fill_key(key) {
             return answer;

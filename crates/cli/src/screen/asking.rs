@@ -1,7 +1,7 @@
 use super::views::View;
 use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
 use sdk::front::Request;
-use sdk::{Answer, Question};
+use sdk::{Answer, Question, Verdict};
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -9,7 +9,7 @@ use std::thread;
 use std::time::Duration;
 use sys::tr;
 use ui::diffview;
-use ui::terminal::{Field, Filled, Step, Terminal, Watched};
+use ui::terminal::{Field, Filled, Reviewed, Step, Terminal, Watched};
 use ui::theme;
 
 const LOOK: Duration = Duration::from_millis(50);
@@ -69,6 +69,44 @@ impl<W: Write + Send + 'static> Screen<W> {
             Filled::Done(answers) => Some(answers),
             Filled::Back | Filled::Left => None,
         })
+    }
+
+    pub(super) fn reviewed(&self, plan: &str) -> Result<Verdict, String> {
+        let choices = [
+            tr!("Yes, and switch to bypass permissions for this session"),
+            tr!("Yes, manually approve edits"),
+        ];
+        let tell = tr!("Tell the agent what to change");
+        let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
+            term.review(plan, &choices, tell, changed)
+        };
+        let Some((_, reviewed)) = self.race(&asked) else {
+            return Ok(Verdict::Dismissed);
+        };
+        let verdict = match reviewed? {
+            Reviewed::Picked(0) => Verdict::Bypass,
+            Reviewed::Picked(_) => Verdict::Manual,
+            Reviewed::Told(change) => Verdict::Change(change),
+            Reviewed::Closed => Verdict::Dismissed,
+        };
+        match verdict {
+            Verdict::Bypass => self.switch_to("bypass")?,
+            Verdict::Manual => self.switch_to("default")?,
+            Verdict::Change(_) | Verdict::Dismissed => {}
+        }
+        Ok(verdict)
+    }
+
+    fn switch_to(&self, name: &str) -> Result<(), String> {
+        let at = {
+            let stage = lock(&self.mirrors.stage);
+            stage
+                .settings
+                .modes
+                .iter()
+                .position(|(each, _)| each == name)
+        };
+        at.map_or(Ok(()), |at| self.moved(at))
     }
 
     fn race<R: Send>(&self, asked: Asked<W, R>) -> Won<R> {
@@ -151,6 +189,10 @@ fn diff_prompt<W: Write>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sdk::Front;
+    use std::sync::atomic::AtomicUsize;
+    use std::sync::mpsc;
+    use ui::keys::Key;
 
     fn asked(choices: &[(String, String)]) -> Step {
         step(&Question {
@@ -170,5 +212,41 @@ mod tests {
     fn a_question_with_choices_keeps_other_and_its_multi_flag() {
         let choices = [("Scrum".to_string(), String::new())];
         assert_eq!(asked(&choices).field, Field::Open { multi: true });
+    }
+
+    fn reviewing(keys: &[Key]) -> (Verdict, usize) {
+        let (sender, receiver) = mpsc::channel();
+        for key in keys {
+            sender.send(key.clone()).unwrap();
+        }
+        let term = Terminal::mirror(Vec::new(), 80, 24, receiver);
+        let screen = Screen::new(Arc::new(Mutex::new(term)));
+        let names = ["default", "accept_edits", "plan", "bypass"];
+        let modes = names.map(|name| (name.to_string(), String::new()));
+        screen.modes(modes.to_vec()).unwrap();
+        let mode = Arc::new(AtomicUsize::new(2));
+        screen.follow(Arc::clone(&mode));
+        let verdict = screen.review("# Plan\n1. step");
+        (verdict, mode.load(Ordering::SeqCst))
+    }
+
+    #[test]
+    fn an_approved_plan_leaves_plan_mode_for_the_mode_the_person_chose() {
+        assert_eq!(reviewing(&[Key::Enter]), (Verdict::Bypass, 3));
+        assert_eq!(reviewing(&[Key::Text("2".into())]), (Verdict::Manual, 0));
+    }
+
+    #[test]
+    fn a_requested_change_or_a_closed_panel_keeps_plan_mode() {
+        let typed = [
+            Key::Text("3".into()),
+            Key::Text("fewer steps".into()),
+            Key::Enter,
+        ];
+        assert_eq!(
+            reviewing(&typed),
+            (Verdict::Change("fewer steps".to_string()), 2)
+        );
+        assert_eq!(reviewing(&[Key::Escape]), (Verdict::Dismissed, 2));
     }
 }

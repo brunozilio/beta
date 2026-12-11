@@ -80,12 +80,49 @@ pub struct Question<'a> {
     pub multi: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Verdict {
+    Bypass,
+    Manual,
+    Change(String),
+    Dismissed,
+}
+
+pub const BYPASS: &str = "Yes, and switch to bypass permissions for this session";
+
+pub const MANUAL: &str = "Yes, manually approve edits";
+
+fn reviewed(front: &(impl Front + ?Sized), plan: &str) -> Verdict {
+    let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
+    let asked = Question {
+        header: "Plan",
+        text: plan,
+        choices: &choices,
+        multi: false,
+    };
+    let picked = front.ask(&[asked]).unwrap_or_default();
+    match picked
+        .first()
+        .and_then(|each| each.first())
+        .map(String::as_str)
+    {
+        Some(BYPASS) => Verdict::Bypass,
+        Some(MANUAL) => Verdict::Manual,
+        Some(typed) if !typed.trim().is_empty() => Verdict::Change(typed.trim().to_string()),
+        _ => Verdict::Dismissed,
+    }
+}
+
 pub trait Front: Send + Sync {
     fn show(&self, event: &Show);
 
     fn approve(&self, request: &Request) -> Answer;
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>>;
+
+    fn review(&self, plan: &str) -> Verdict {
+        reviewed(self, plan)
+    }
 
     fn cancelled(&self) -> bool;
 
@@ -95,5 +132,68 @@ pub trait Front: Send + Sync {
 
     fn heard(&self, _id: &str) -> Vec<String> {
         Vec::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    struct Asked {
+        picks: Option<Vec<Vec<String>>>,
+        seen: Mutex<Vec<(String, usize)>>,
+    }
+
+    impl Asked {
+        fn picking(pick: Option<&str>) -> Asked {
+            Asked {
+                picks: pick.map(|text| vec![vec![text.to_string()]]),
+                seen: Mutex::new(Vec::new()),
+            }
+        }
+    }
+
+    impl Front for Asked {
+        fn show(&self, _event: &Show) {}
+
+        fn approve(&self, _request: &Request) -> Answer {
+            Answer::No
+        }
+
+        fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+            let mut seen = self.seen.lock().unwrap();
+            seen.extend(
+                questions
+                    .iter()
+                    .map(|each| (each.text.to_string(), each.choices.len())),
+            );
+            self.picks.clone()
+        }
+
+        fn cancelled(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn a_front_without_a_review_panel_asks_the_plan_as_one_question() {
+        let front = Asked::picking(Some(MANUAL));
+        assert_eq!(front.review("# Plan\n1. step"), Verdict::Manual);
+        assert_eq!(
+            front.seen.lock().unwrap().clone(),
+            vec![("# Plan\n1. step".to_string(), 2)]
+        );
+        assert_eq!(Asked::picking(Some(BYPASS)).review("p"), Verdict::Bypass);
+    }
+
+    #[test]
+    fn a_typed_answer_is_a_change_and_no_answer_dismisses_the_plan() {
+        assert_eq!(
+            Asked::picking(Some("  split step 2 ")).review("p"),
+            Verdict::Change("split step 2".to_string())
+        );
+        assert_eq!(Asked::picking(None).review("p"), Verdict::Dismissed);
+        assert_eq!(Asked::picking(Some(" ")).review("p"), Verdict::Dismissed);
     }
 }

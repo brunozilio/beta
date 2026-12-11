@@ -54,3 +54,6 @@ a phone cannot open an editor; open {} on the computer	un téléphone ne peut pa
 cannot open the folder {}	impossible d'ouvrir le dossier {}
 cannot open {} with {}: {}	impossible d'ouvrir {} avec {} : {}
 no code editor found to open {}; install VS Code or set $VISUAL to one	aucun éditeur de code trouvé pour ouvrir {} ; installez VS Code ou définissez $VISUAL
+Yes, and switch to bypass permissions for this session	Oui, et passer en contournement des permissions pour cette session
+Yes, manually approve edits	Oui, approuver les modifications manuellement
+Tell the agent what to change	Dire à l'agent quoi changer

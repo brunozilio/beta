@@ -16,7 +16,7 @@ impl Mode for Plan {
             return Decision::Allow;
         }
         Decision::Deny(
-            "plan mode is on: present your plan to the person first and wait for approval before changing anything"
+            "plan mode is on: present your plan to the person with present_plan first and wait for approval before changing anything"
                 .into(),
         )
     }
@@ -28,7 +28,7 @@ impl Mode for Plan {
 2. Unless the change is trivial, hand the plan agent the requirements and what you found, with file names and code paths, and ask it for an implementation plan.
 3. Read the critical files yourself and check that the plan matches what the person asked. Ask them about any requirement or choice between approaches you cannot settle from the code.
 4. Present the final plan: first the context (why the change, what prompted it, the intended outcome), then only the approach you recommend, the files to change (a repeated pattern described once, with a few example paths), the existing functions to reuse with their paths, and how to check it end to end.
-5. End by asking the person to approve the plan, and wait."
+5. End by presenting the whole plan with present_plan, in Markdown, and wait for the verdict: an approval moves you out of plan mode, a requested change means revising the plan and presenting it again."
     }
 }
 

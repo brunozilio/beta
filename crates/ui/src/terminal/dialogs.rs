@@ -250,18 +250,17 @@ impl<W: Write> Terminal<W> {
         let Some(dialog) = self.dialog.as_ref() else {
             return rows;
         };
-        let lines = if dialog.panel {
-            dialog.panel_lines(&self.theme, self.columns(), rows)
-        } else {
-            dialog.lines(&self.theme, self.columns())
-        };
+        let lines = dialog.sized(&self.theme, self.columns(), rows);
         rows.saturating_sub(self.revealed(lines).len())
     }
 
     fn dialog_tapped(&mut self, key: &Key) -> Option<Watched> {
         let row = self.tapped_row(key)?;
         let (columns, rows) = (self.columns(), self.screen.rows());
-        let dialog = self.dialog.as_mut().filter(|dialog| !dialog.panel)?;
+        let dialog = self
+            .dialog
+            .as_mut()
+            .filter(|dialog| !dialog.panel && !dialog.plan)?;
         let count = dialog.lines(&self.theme, columns).len();
         let shown = count.min(rows);
         let line = row.checked_sub(rows - shown)? + (count - shown);

@@ -1,4 +1,4 @@
-use super::{CARET, Dialog, other, shortcuts};
+use super::{CARET, Dialog, shortcuts};
 use crate::theme::{self, POINTER, Theme, Tone};
 use sys::tr;
 
@@ -52,6 +52,9 @@ impl Dialog {
         if self.panel {
             return self.panel_lines(theme, columns, usize::MAX);
         }
+        if self.plan {
+            return self.review_lines(theme, columns, usize::MAX);
+        }
         let (mut inner, footer) = match &self.form {
             Some(form) => {
                 let room = columns.saturating_sub(5).max(1);
@@ -66,6 +69,14 @@ impl Dialog {
         let footer = theme::clip(footer, columns.saturating_sub(4));
         lines.push(theme.dim(&format!("  {footer}")));
         lines
+    }
+
+    pub fn sized(&self, theme: &Theme, columns: usize, rows: usize) -> Vec<String> {
+        match (self.panel, self.plan) {
+            (true, _) => self.panel_lines(theme, columns, rows),
+            (_, true) => self.review_lines(theme, columns, rows),
+            _ => self.lines(theme, columns),
+        }
     }
 
     fn inner(&self, theme: &Theme, columns: usize) -> Vec<String> {
@@ -166,7 +177,7 @@ impl Dialog {
         )]
     }
 
-    fn rows(&self, theme: &Theme, columns: usize) -> Vec<String> {
+    pub(super) fn rows(&self, theme: &Theme, columns: usize) -> Vec<String> {
         let visible = self.visible();
         if visible.is_empty() {
             return vec![theme.dim(&format!("  {}", tr!("No matches")))];
@@ -226,11 +237,11 @@ impl Dialog {
     }
 
     fn label(&self, index: usize, selected: bool, room: usize) -> String {
-        let prefix = format!("{}: ", other());
+        let prefix = format!("{}: ", self.other_name());
         match self.typed.as_deref() {
             Some(typed) if self.field() && self.filling.is_some() => typed.to_string(),
             Some("") if index + 1 == self.choices.len() && !selected => {
-                tr!("{} (type your answer)", other())
+                tr!("{} (type your answer)", self.other_name())
             }
             Some(typed) if self.secret => self.shown(&"•".repeat(typed.chars().count()), room),
             Some(typed) if self.field() => self.shown(typed, room),

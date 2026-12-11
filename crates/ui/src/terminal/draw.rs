@@ -94,7 +94,8 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn cursor(&self) -> Option<(usize, usize)> {
         if let Some(dialog) = self.dialog.as_ref().filter(|dialog| !dialog.panel) {
-            let lines = self.revealed(dialog.lines(&self.theme, self.columns()));
+            let sized = dialog.sized(&self.theme, self.columns(), self.screen.rows());
+            let lines = self.revealed(sized);
             let (row, column) = dialog.cursor().filter(|(row, _)| *row < lines.len())?;
             let top = (self.screen.rows() + row).checked_sub(lines.len())?;
             return Some((top, column));
@@ -150,11 +151,7 @@ impl<W: Write> Terminal<W> {
         let filled = frame.len();
         frame.resize(rows, String::new());
         if let Some(dialog) = self.dialog.as_ref().or(self.kept.as_ref()) {
-            let lines = if dialog.panel {
-                dialog.panel_lines(&self.theme, self.columns(), rows)
-            } else {
-                dialog.lines(&self.theme, self.columns())
-            };
+            let lines = dialog.sized(&self.theme, self.columns(), rows);
             overlay(&mut frame, rows, self.revealed(lines));
             return frame;
         }

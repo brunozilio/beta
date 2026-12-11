@@ -27,7 +27,7 @@ pub use views::context;
 use mirrors::{Mirrors, Passing};
 use ops::Op;
 use sdk::front::Request;
-use sdk::{Answer, Front, Question, Show, Task};
+use sdk::{Answer, Front, Question, Show, Task, Verdict};
 use signin::Offer;
 use std::collections::VecDeque;
 use std::io::Write;
@@ -203,6 +203,11 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
         let answer = self.question(questions);
         self.settle(answer, None)
+    }
+
+    fn review(&self, plan: &str) -> Verdict {
+        let verdict = self.reviewed(plan);
+        self.settle(verdict, Verdict::Dismissed)
     }
 
     fn cancelled(&self) -> bool {
