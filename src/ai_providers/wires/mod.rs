@@ -233,5 +233,5 @@ pub fn expect_object(value: &Value, what: &str) -> Result<(), String> {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub mod testing;

@@ -13,10 +13,7 @@ After changing code, run it or its tests and read the output before saying it wo
 Background command {} ({}) exited with status {}. Read its output with bash_output if needed.	La commande en arrière-plan {} ({}) s'est terminée avec le statut {}. Lisez sa sortie avec bash_output si besoin.
 this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	cette version n'intègre pas de serveur de langage {} pour cette plateforme ; il les fournit pour darwin-arm64, darwin-x64, linux-x64 et linux-arm64
 callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` n'est pas un port ; indiquez un nombre de 0 à 65535 dans les réglages du fournisseur
-ChatGPT access token has no account id; sign in again	le token d'accès ChatGPT n'a pas d'id de compte ; reconnectez-vous
-ChatGPT account_id is missing; sign in again	l'account_id ChatGPT est manquant ; reconnectez-vous
 checks {} {}	vérifie {} {}
-classic personal access tokens (ghp_) do not work with Copilot; sign in, or use a fine-grained token with the Copilot Requests permission	les personal access tokens classiques (ghp_) ne fonctionnent pas avec Copilot ; connectez-vous, ou utilisez un token fine-grained avec la permission Copilot Requests
 every day	chaque jour
 every hour	chaque heure
 every minute	chaque minute
@@ -24,17 +21,12 @@ every value under [{}] must be text between quotes	chaque valeur sous [{}] doit 
 every {} minutes	toutes les {} minutes
 Explains the choices it makes and the patterns of the codebase along the way	Explique au fil de l'eau ses choix et les patterns de la base de code
 Find the open specs that touch the same things and the ones the integration branch has overtaken.	Trouver les specs ouvertes qui touchent les mêmes éléments et celles que la branche d'intégration a dépassées.
-GitHub granted the sign-in without a token; sign in again	GitHub a accordé la connexion sans token ; reconnectez-vous
-GitHub returned HTTP {} for the Copilot user; try again	GitHub a renvoyé HTTP {} pour l'utilisateur Copilot ; réessayez
-GitHub token is empty or contains whitespace; paste it again	le token GitHub est vide ou contient des espaces ; collez-le de nouveau
-Google returned no refresh token; sign in again	Google n'a renvoyé aucun refresh token ; reconnectez-vous
 Have the change reviewed against its spec by three independent agents, then fix and review again.	Faire relire la modification par rapport à sa spec par trois agents indépendants, puis corriger et relire de nouveau.
 ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	`{}` ignoré dans {} : un dépôt ne définit que connectors, hooks, environment, lsp et worktree_exceptions ; le reste reste dans le config.json de chacun
 ignored {}: it is not valid JSON ({})	{} ignoré : ce n'est pas du JSON valide ({})
 ignored {}: it must be a JSON object	{} ignoré : ce doit être un objet JSON
 Implement an approved change spec on the task branch, with tests and evidence.	Implémenter une spec de modification approuvée sur la branche de la tâche, avec tests et preuves.
 invalid client registration; try again	enregistrement du client invalide ; réessayez
-invalid Copilot user response; try again	réponse utilisateur Copilot invalide ; réessayez
 invalid Kiro token response; sign in again	réponse de token Kiro invalide ; reconnectez-vous
 invalid token response; sign in again	réponse de token invalide ; reconnectez-vous
 Investigate a production incident read-only with the sre agent and turn it into a bug in the tracker.	Enquêter en lecture seule sur un incident de production avec l'agent sre et en faire un bug dans le tracker.
@@ -54,8 +46,6 @@ Kiro's portal did not say the organization's AWS region (no idc_region); try aga
 Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	le portail Kiro n'a pas indiqué à quelle organisation se connecter (pas d'issuer_url) ; vérifiez la start URL dans l'option "Your organization" et réessayez
 Kiro's sign-in did not say how you signed in; try again	la connexion Kiro n'a pas indiqué comment vous vous êtes connecté ; réessayez
 model catalog has no model array	le catalogue de modèles n'a pas de liste de modèles
-model {} does not support effort {}; pick one the model lists	le modèle {} ne prend pas en charge l'effort {} ; choisissez-en un que le modèle propose
-model {} does not support reasoning effort {}; pick one the model lists	le modèle {} ne prend pas en charge l'effort de raisonnement {} ; choisissez-en un que le modèle propose
 monitor {} ({}): {}	monitor {} ({}) : {}
 needs Java {}+, found none	nécessite Java {}+, aucun trouvé
 needs Java {}+, found {}	nécessite Java {}+, trouvé {}
@@ -83,13 +73,11 @@ Terse answers that lead with the result, without preamble or narration	Réponses
 the `connectors` setting must be a list; fix it	le réglage `connectors` doit être une liste ; corrigez-le
 the answer of {} has no `{}`; fix `items` in the watch	la réponse de {} n'a pas de `{}` ; corrigez `items` dans la veille
 the answer stopped before it was complete	la réponse s'est arrêtée avant d'être complète
-the Antigravity project is missing; sign in again	le projet Antigravity est manquant ; reconnectez-vous
 the connector {} has the kind `{}`; use rest, mcp or browser	le connecteur {} a le type `{}` ; utilisez rest, mcp ou browser
 the connector {} has the url `{}`; it must start with https://	le connecteur {} a l'url `{}` ; elle doit commencer par https://
 The context window filled up; the older conversation was summarized and the turn carried on.	La fenêtre de contexte s'est remplie ; l'ancienne conversation a été résumée et le tour a continué.
 The context window was nearly full; the older conversation was summarized.	La fenêtre de contexte était presque pleine ; l'ancienne conversation a été résumée.
 the embedded {} archive has sha256 {}, but its manifest says {}; nothing was installed; rebuild the program from a clean checkout	l'archive {} intégrée a le sha256 {}, mais son manifeste indique {} ; rien n'a été installé ; recompilez le programme depuis un checkout propre
-the Gemini model list has no models; check the key	la liste des modèles Gemini est vide ; vérifiez la clé
 the jdtls archive has no configuration for {}; jdtls runs on darwin-arm64, darwin-x64, linux-x64 and linux-arm64	l'archive jdtls n'a pas de configuration pour {} ; jdtls tourne sur darwin-arm64, darwin-x64, linux-x64 et linux-arm64
 the jdtls archive holds no plugins/{}*.jar; replace vendor/lsp/jdtls/any.tar.gz with a full jdtls download	l'archive jdtls ne contient aucun plugins/{}*.jar ; remplacez vendor/lsp/jdtls/any.tar.gz par un téléchargement complet de jdtls
 the line `{}` is not `key: value`	la ligne `{}` n'est pas de la forme `key: value`
@@ -119,7 +107,6 @@ the {} code expired before it was approved; sign in again	le code {} a expiré a
 the {} sign-in was cancelled; start it again when you are ready	la connexion {} a été annulée ; relancez-la quand vous êtes prêt
 the {} variable for telemetry is not set; set it and start again	la variable {} de la télémétrie n'est pas définie ; définissez-la et relancez
 this build does not carry the {} language server; build it with make compile	cette version n'embarque pas le serveur de langage {} ; compilez-la avec make compile
-this GitHub account has no Copilot subscription; subscribe or use a token with Copilot access	ce compte GitHub n'a pas d'abonnement Copilot ; abonnez-vous ou utilisez un token avec accès à Copilot
 token response has no access_token; sign in again	la réponse de token n'a pas d'access_token ; reconnectez-vous
 Turn the scenarios of an approved spec into test cases, get the QA's approval and register them.	Transformer les scénarios d'une spec approuvée en cas de test, obtenir l'accord de la QA et les enregistrer.
 Weekly harness retrospective: measure the flow against its baseline and turn what went wrong twice into a rule a machine enforces.	Rétrospective hebdomadaire du harness : mesurer le flux par rapport à sa référence et transformer ce qui a mal tourné deux fois en règle qu'une machine applique.
