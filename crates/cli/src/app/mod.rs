@@ -18,7 +18,14 @@ use std::time::{Duration, Instant};
 
 pub use extension::Hub;
 pub use phone::{Phone, Started};
-pub use startup::{Providers, run};
+pub use startup::Providers;
+
+pub fn run(providers: Providers) -> Result<(), String> {
+    if let Ok(asked) = std::env::var(local::log::variable()) {
+        local::log::start(&startup::home()?, &asked)?;
+    }
+    startup::run(providers)
+}
 
 pub struct Repl<'a, W: Write + Send + 'static> {
     pub ui: Ui<W>,

@@ -83,3 +83,4 @@ wrong remote key	falscher Fernschlüssel
 {} is not a folder on this computer; give its full path.	{} ist kein Ordner auf diesem Computer; gib den vollständigen Pfad an.
 {} is not a folder; run the command in an existing folder	{} ist kein Ordner; führe den Befehl in einem existierenden Ordner aus
 {} is not a session id.	{} ist keine Session-ID.
+{} cannot be {}; set it to off, error, info or debug	{} darf nicht {} sein; setze es auf off, error, info oder debug

@@ -1,4 +1,5 @@
 use crate::curl::{self, Call};
+use crate::log::Exchange;
 use sdk::ports::{self, Chunks, Head, Headers, Reply};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -77,14 +78,41 @@ fn call<'a>(
     }
 }
 
+fn sent(call: &Call) -> u64 {
+    let body = call.body.map_or(0, str::len);
+    let upload = call
+        .upload
+        .and_then(|path| std::fs::metadata(path).ok())
+        .map_or(0, |found| found.len());
+    u64::try_from(body).unwrap_or(0) + upload
+}
+
+fn logged(call: &Call, chunks: Chunks, closes_on_time: bool) -> Result<Head, String> {
+    let mut exchange = Exchange::begin(call.method, call.url, call.headers, sent(call));
+    let mut kept = |head: &Head, bytes: &[u8]| {
+        exchange.keep(bytes);
+        chunks(head, bytes)
+    };
+    let result = match closes_on_time {
+        true => curl::window(call, &mut kept),
+        false => curl::exchange(call, &mut kept),
+    };
+    exchange.end(&result);
+    result
+}
+
 fn collect(call: &Call) -> Result<Reply, String> {
     let mut body = Vec::new();
     let mut crowded = false;
-    let head = curl::exchange(call, &mut |_: &Head, bytes: &[u8]| {
-        body.extend_from_slice(bytes);
-        crowded = body.len() > MOST;
-        !crowded
-    })?;
+    let head = logged(
+        call,
+        &mut |_: &Head, bytes: &[u8]| {
+            body.extend_from_slice(bytes);
+            crowded = body.len() > MOST;
+            !crowded
+        },
+        false,
+    )?;
     if crowded {
         return Err("the response is too large; ask for less data".to_string());
     }
@@ -147,7 +175,11 @@ impl ports::Http for Http {
         chunks: Chunks,
     ) -> Result<Head, String> {
         let spilled = carried(body)?;
-        curl::exchange(&call(("POST", url, headers), body, &spilled, None), chunks)
+        logged(
+            &call(("POST", url, headers), body, &spilled, None),
+            chunks,
+            false,
+        )
     }
 
     fn stream_within(
@@ -159,9 +191,10 @@ impl ports::Http for Http {
         chunks: Chunks,
     ) -> Result<Head, String> {
         let spilled = carried(body)?;
-        curl::window(
+        logged(
             &call(("POST", url, headers), body, &spilled, Some(seconds)),
             chunks,
+            true,
         )
     }
 }
