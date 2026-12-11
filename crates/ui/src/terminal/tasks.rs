@@ -175,10 +175,6 @@ impl<W: Write> Terminal<W> {
         } else {
             (self.theme.dim(&pill), MANAGE_HINT)
         };
-        Some(format!(
-            "{}{pill}{}",
-            self.theme.dim(" · "),
-            self.theme.dim(&format!(" · {hint}"))
-        ))
+        Some(format!("{pill}{}", self.theme.dim(&format!(" · {hint}"))))
     }
 }

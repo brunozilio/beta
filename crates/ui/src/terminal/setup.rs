@@ -43,21 +43,24 @@ fn size(interactive: bool) -> (usize, usize) {
     }
 }
 
+fn theme_for(interactive: bool) -> Theme {
+    let no_color = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
+    let level = theme::level(
+        interactive,
+        no_color,
+        &env_text("TERM"),
+        &env_text("COLORTERM"),
+    );
+    Theme::new(level).with_shade(theme::shade_from_colorfgbg(&env_text("COLORFGBG")))
+}
+
 impl<W: Write> Terminal<W> {
     pub fn new(out: W, menu: Vec<MenuEntry>, interactive: bool) -> Terminal<W> {
         let (columns, rows) = size(interactive);
-        let no_color = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
-        let level = theme::level(
-            interactive,
-            no_color,
-            &env_text("TERM"),
-            &env_text("COLORTERM"),
-        );
         Terminal {
             out,
             screen: Screen::new(columns, rows),
-            theme: Theme::new(level)
-                .with_shade(theme::shade_from_colorfgbg(&env_text("COLORFGBG"))),
+            theme: theme_for(interactive),
             interactive,
             menu,
             arguments: Vec::new(),
@@ -104,6 +107,7 @@ impl<W: Write> Terminal<W> {
             raw: None,
             mirror: false,
             held: false,
+            spoke: false,
         }
     }
 

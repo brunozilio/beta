@@ -64,6 +64,7 @@ impl<W: Write> Terminal<W> {
             }
             (Focus::Agents, Key::Up) => self.select_agent(self.tracker.chosen - 1),
             (Focus::Agents, Key::Down) => self.select_agent(self.tracker.chosen + 1),
+            (_, Key::Left | Key::Right) => {}
             (_, Key::Up | Key::Escape | Key::Enter) => self.tracker.focus = Focus::Input,
             _ => {
                 self.tracker.focus = Focus::Input;
