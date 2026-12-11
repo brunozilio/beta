@@ -104,6 +104,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                     return Ok(Some(text));
                 }
                 Event::Rewind => self.rewind(who)?,
+                Event::Ask(request) => self.ask(who, &request)?,
                 Event::Sessions => self.sessions(who)?,
                 Event::Eof | Event::Interrupt if who.is_none() => return Ok(None),
                 Event::CycleMode(mode) => self.screen.moved(mode)?,
@@ -186,6 +187,19 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             Err(problem) => self
                 .screen
                 .brief(&tr!("@ cannot suggest files: {}", problem)),
+        }
+    }
+
+    fn ask(&mut self, who: Option<u64>, request: &str) -> Result<(), String> {
+        match self.app.command_for(request) {
+            Ok(Some(command)) => {
+                self.screen.set_line(who, &format!("!{command}"));
+                Ok(())
+            }
+            Ok(None) => self
+                .screen
+                .brief(tr!("No command for that; say it another way")),
+            Err(problem) => commands::failed(&self.app, tr!("Error"), &problem),
         }
     }
 

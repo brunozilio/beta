@@ -37,6 +37,7 @@ pub fn standard() -> Prompts {
         namer: small_model::NAMER,
         recap: small_model::RECAP,
         suggester: small_model::SUGGESTER,
+        commander: small_model::COMMANDER,
         observer: small_model::OBSERVER,
     }
 }

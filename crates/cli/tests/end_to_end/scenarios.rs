@@ -73,6 +73,35 @@ fn with_suggestions_on_a_bang_asks_the_small_model_for_the_next_command() {
 }
 
 #[test]
+fn a_request_in_words_asks_the_small_model_and_the_next_one_carries_the_command() {
+    let world = World::default();
+    let results = with_app(&world, 0, true, |app| {
+        app.interactive = true;
+        let first = app.command_for("pegar o meu ip externo");
+        let second = app.command_for("sem formatação");
+        (first, second)
+    });
+    let first = results.0.unwrap().unwrap_or_default();
+    assert!(!first.is_empty());
+    assert!(results.1.unwrap().is_some());
+    let commander = builtin::prompts::standard().commander;
+    let tape = world.tape.lock().unwrap();
+    let asked: Vec<String> = tape
+        .iter()
+        .filter(|turn| turn.system == commander)
+        .map(|turn| format!("{:?}", turn.messages))
+        .collect();
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    assert!(asked[0].contains("<request>pegar o meu ip externo</request>"));
+    assert!(!asked[0].contains("<previous>"));
+    assert!(
+        asked[1].contains(&format!("<previous>{first}</previous>")),
+        "{asked:?}"
+    );
+    assert!(asked[1].contains("<platform>macos aarch64</platform>"));
+}
+
+#[test]
 fn a_long_bang_output_shows_its_first_lines_and_folds_the_rest() {
     let world = World::default();
     let lines: String = (1..=40).map(|n| format!("line {n}\n")).collect();

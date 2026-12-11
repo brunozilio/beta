@@ -8,7 +8,7 @@ const RAN_CHARS: usize = 1_500;
 const MOST_WORDS: usize = 12;
 const QUOTES: [char; 3] = ['"', '\'', '`'];
 
-fn unquoted(said: &str) -> &str {
+pub(super) fn unquoted(said: &str) -> &str {
     let quoted = QUOTES.iter().find_map(|&quote| {
         said.strip_prefix(quote)
             .and_then(|inner| inner.strip_suffix(quote))

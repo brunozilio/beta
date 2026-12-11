@@ -31,5 +31,6 @@ pub const PROMPTS: Prompts = Prompts {
     namer: "namer text",
     recap: "recap text",
     suggester: "suggester text",
+    commander: "commander text",
     observer: "observer text",
 };

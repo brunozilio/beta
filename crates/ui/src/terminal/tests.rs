@@ -1467,11 +1467,39 @@ fn a_suggested_command_shows_after_the_bang_and_tab_takes_it() {
 }
 
 #[test]
+fn tab_in_the_shell_mode_asks_for_a_command_when_nothing_completes_it() {
+    let mut term = quiet();
+    type_text(&mut term, "!pegar o meu ip externo ");
+    assert_eq!(
+        term.on_key(Key::Tab),
+        Some(Event::Ask("pegar o meu ip externo".to_string()))
+    );
+    assert_eq!(term.line.text, "!pegar o meu ip externo ");
+}
+
+#[test]
+fn tab_completes_from_the_history_before_asking_and_asks_nothing_when_empty() {
+    let mut term = quiet();
+    term.history.add("!git status").unwrap();
+    type_text(&mut term, "!git st");
+    assert_eq!(term.on_key(Key::Tab), None);
+    assert_eq!(term.line.text, "!git status");
+    term.line = Line::of("! ");
+    assert_eq!(term.on_key(Key::Tab), None);
+    term.line = Line::of("hello");
+    assert_eq!(term.on_key(Key::Tab), None);
+}
+
+#[test]
 fn the_footer_names_the_shell_mode_in_place_of_the_hints() {
     let mut term = full(70, 12);
     type_text(&mut term, "!");
     let footer = term.footer();
     assert!(footer.contains("Shell"), "{footer}");
+    assert!(
+        footer.contains("tab turns words into a command"),
+        "{footer}"
+    );
     term.on_key(Key::Backspace);
     assert!(!term.footer().contains("Shell"));
 }

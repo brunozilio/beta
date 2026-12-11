@@ -114,6 +114,7 @@ pub(crate) const BOTTOM_ROWS: usize = 1;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
     Line(String),
+    Ask(String),
     CycleMode(usize),
     Rewind,
     Sessions,

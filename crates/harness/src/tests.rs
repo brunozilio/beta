@@ -2113,6 +2113,30 @@ fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
 }
 
 #[test]
+fn a_request_in_words_becomes_one_command_on_the_small_model() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    assert_eq!(session.command_for("  "), Ok(None));
+    assert!(world.bench.requests().is_empty());
+    world.bench.answer(
+        200,
+        &["{\"text\":\"```sh\\ncurl ifconfig.me\\n```\"}\n{\"done\":true}\n"],
+    );
+    assert_eq!(
+        session.command_for("pegar o meu ip externo"),
+        Ok(Some("curl ifconfig.me".to_string()))
+    );
+    let asked = world.bench.requests().last().cloned().unwrap_or_default();
+    assert!(asked.contains("\"tools\":[]") && asked.contains(PROMPTS.commander));
+    world
+        .bench
+        .answer(200, &["{\"text\":\"\"}\n{\"done\":true}\n"]);
+    assert_eq!(session.command_for("apague tudo"), Ok(None));
+    assert!(session.messages().is_empty());
+}
+
+#[test]
 fn a_next_command_is_suggested_from_the_shell_commands_just_ran() {
     let world = World::default();
     let host = world.host();

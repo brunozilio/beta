@@ -136,7 +136,7 @@ impl<W: Write> Terminal<W> {
                 self.take_ghost();
                 None
             }
-            Key::Tab => None,
+            Key::Tab => self.ask(),
             other => {
                 edit(&mut self.line, &other);
                 if self.line.cursor == 0 && self.shell().is_some() {
@@ -147,6 +147,12 @@ impl<W: Write> Terminal<W> {
                 None
             }
         }
+    }
+
+    fn ask(&self) -> Option<Event> {
+        let command = self.shell().filter(|_| self.turn.is_none())?;
+        let request = command.text.trim();
+        (!request.is_empty()).then(|| Event::Ask(request.to_string()))
     }
 
     pub(super) fn recall(&mut self, found: Option<String>) -> Option<Event> {
