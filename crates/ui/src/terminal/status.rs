@@ -30,9 +30,11 @@ impl<W: Write> Terminal<W> {
         if self.scroll == 0 {
             return String::new();
         }
-        let below = match self.scroll {
-            1 => tr!("↓ 1 row below · page down to follow").to_string(),
-            rows => tr!("↓ {} rows below · page down to follow", rows),
+        let below = match (self.scroll, self.turn.is_some()) {
+            (1, true) => tr!("↓ 1 row below · page down to follow").to_string(),
+            (rows, true) => tr!("↓ {} rows below · page down to follow", rows),
+            (1, false) => tr!("↓ 1 row below · page down to go to the end").to_string(),
+            (rows, false) => tr!("↓ {} rows below · page down to go to the end", rows),
         };
         self.theme.dim(&format!("  {below}"))
     }
