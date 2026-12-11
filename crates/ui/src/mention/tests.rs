@@ -22,7 +22,7 @@ fn dark() -> Theme {
 }
 
 fn chip(label: &str, name: &str) -> String {
-    format!(" {label:<0$}  {name} ", label_width())
+    format!(" {label}  {name} ")
 }
 
 fn plain(text: &str) -> String {
@@ -73,11 +73,7 @@ fn the_label_sits_on_a_slate_block_and_the_name_on_a_darker_one() {
     let chip = paint(&dark(), &known().shown("@explore"));
     assert_eq!(
         chip,
-        format!(
-            "\x1b[48;2;154;166;188;30;1m {:<1$} \x1b[22;39m\x1b[48;2;40;40;40;38;2;140;140;140m explore \x1b[39m\x1b[49m",
-            "agent",
-            label_width()
-        )
+        "\x1b[48;2;154;166;188;30;1m agent \x1b[22;39m\x1b[48;2;40;40;40;38;2;140;140;140m explore \x1b[39m\x1b[49m"
     );
 }
 
@@ -89,13 +85,18 @@ fn text_that_only_looks_like_a_chip_is_left_alone() {
 }
 
 #[test]
-fn every_label_takes_the_width_of_the_longest() {
+fn each_label_is_as_wide_as_its_own_word() {
     let theme = Theme::new(Level::Plain);
     let widths: Vec<usize> = KINDS
         .into_iter()
         .map(|kind| crate::theme::width(&theme.chip(kind, "x")))
         .collect();
-    assert_eq!(widths, vec![label_width() + 5; KINDS.len()]);
+    let words: Vec<usize> = KINDS
+        .into_iter()
+        .map(|kind| kind.label().chars().count() + 5)
+        .collect();
+    assert_eq!(widths, words);
+    assert_eq!(theme.chip(Mention::Dir, "src/"), " dir  src/ ");
 }
 
 #[test]
