@@ -68,14 +68,15 @@ pub fn render(theme: &Theme, diff: &str, columns: usize) -> DiffView {
 }
 
 impl DiffView {
-    pub fn summary(&self, theme: &Theme) -> String {
-        let path = theme.bold(&self.path);
-        if self.created {
-            return tr!("Wrote {} to {}", line_count(self.added), path);
+    fn summary(&self, theme: &Theme) -> Vec<String> {
+        match self.created {
+            true => vec![tr!(
+                "Wrote {} to {}",
+                line_count(self.added),
+                theme.bold(&self.path)
+            )],
+            false => Vec::new(),
         }
-        let added = theme.green(&format!("+{}", self.added));
-        let removed = theme.red(&format!("-{}", self.removed));
-        tr!("Updated {} {} {}", path, added, removed)
     }
 
     pub fn question(&self) -> String {
@@ -86,7 +87,7 @@ impl DiffView {
     }
 
     pub fn full(&self, theme: &Theme) -> Vec<String> {
-        let mut full = vec![self.summary(theme)];
+        let mut full = self.summary(theme);
         full.extend(self.rows.iter().cloned());
         full
     }
@@ -121,8 +122,19 @@ pub fn target(diff: &str) -> Option<(&str, bool)> {
 
 pub fn call_label(theme: &Theme, diff: &str) -> Option<String> {
     let (path, created) = target(diff)?;
-    let verb = if created { "Write" } else { "Update" };
-    Some(format!("{}({path})", theme.bold(verb)))
+    if created {
+        return Some(format!("{}({path})", theme.bold("Write")));
+    }
+    let body = diff
+        .lines()
+        .filter(|line| !line.starts_with("--- ") && !line.starts_with("+++ "));
+    let count = |sign: char| body.clone().filter(|line| line.starts_with(sign)).count();
+    let added = theme.green(&format!("+{}", count('+')));
+    let removed = theme.red(&format!("-{}", count('-')));
+    Some(format!(
+        "{}({path}) {added} {removed}",
+        theme.bold("Update")
+    ))
 }
 
 fn parse(diff: &str) -> Vec<Hunk> {
@@ -199,7 +211,7 @@ mod tests {
     fn the_call_is_named_by_what_it_does_to_the_file() {
         let plain = Theme::new(Level::Plain);
         assert_eq!(target(DIFF), Some(("a.rs", false)));
-        assert_eq!(call_label(&plain, DIFF).unwrap(), "Update(a.rs)");
+        assert_eq!(call_label(&plain, DIFF).unwrap(), "Update(a.rs) +2 -1");
         let created = "--- n.rs\n+++ n.rs\n@@ -0,0 +1,1 @@\n+x\n";
         assert_eq!(call_label(&plain, created).unwrap(), "Write(n.rs)");
         assert_eq!(call_label(&plain, "nothing"), None);
@@ -232,5 +244,13 @@ mod tests {
         let full = view.full(&theme);
         assert_eq!(full.len(), 31);
         assert_eq!(full[0], "Wrote 30 lines to f");
+    }
+
+    #[test]
+    fn an_update_result_starts_with_the_diff_rows() {
+        let theme = Theme::new(Level::Plain);
+        let full = render(&theme, DIFF, 80).full(&theme);
+        assert_eq!(full[0], " 9   a");
+        assert_eq!(full.len(), 7);
     }
 }
