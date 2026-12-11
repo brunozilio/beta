@@ -94,10 +94,10 @@ mod tests {
         dialog.answer(&Key::Enter);
         assert_eq!(dialog.picked(), vec!["Blue".to_string()]);
         let mut list = Dialog::new("Pick", &[], &["Red", "Blue", "Green"]);
-        list.answer(&Key::WheelDown);
-        list.answer(&Key::WheelDown);
+        list.answer(&Key::WheelDown(0, 0));
+        list.answer(&Key::WheelDown(0, 0));
         assert_eq!(list.selected, 2);
-        list.answer(&Key::WheelUp);
+        list.answer(&Key::WheelUp(0, 0));
         assert_eq!(list.selected, 1);
     }
 }

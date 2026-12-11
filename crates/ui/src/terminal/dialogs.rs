@@ -221,6 +221,11 @@ impl<W: Write> Terminal<W> {
                 self.refresh()?;
                 continue;
             }
+            if self.wheel_above_dialog(&key) {
+                self.scrolled(&key);
+                self.refresh()?;
+                continue;
+            }
             let Some(dialog) = self.dialog.as_mut() else {
                 return Ok(Watched::Closed);
             };
@@ -233,6 +238,26 @@ impl<W: Write> Terminal<W> {
 }
 
 impl<W: Write> Terminal<W> {
+    fn wheel_above_dialog(&self, key: &Key) -> bool {
+        let (Key::WheelUp(row, _) | Key::WheelDown(row, _)) = *key else {
+            return false;
+        };
+        row < self.dialog_top()
+    }
+
+    fn dialog_top(&self) -> usize {
+        let rows = self.screen.rows();
+        let Some(dialog) = self.dialog.as_ref() else {
+            return rows;
+        };
+        let lines = if dialog.panel {
+            dialog.panel_lines(&self.theme, self.columns(), rows)
+        } else {
+            dialog.lines(&self.theme, self.columns())
+        };
+        rows.saturating_sub(self.revealed(lines).len())
+    }
+
     fn dialog_tapped(&mut self, key: &Key) -> Option<Watched> {
         let row = self.tapped_row(key)?;
         let (columns, rows) = (self.columns(), self.screen.rows());

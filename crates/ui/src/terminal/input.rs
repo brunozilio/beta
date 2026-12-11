@@ -105,9 +105,9 @@ impl<W: Write> Terminal<W> {
         let most = self.transcript.len().saturating_sub(room);
         let delta = match key {
             Key::PageUp => page as isize,
-            Key::WheelUp => WHEEL_ROWS as isize,
+            Key::WheelUp(..) => WHEEL_ROWS as isize,
             Key::PageDown => -(page as isize),
-            Key::WheelDown => -(WHEEL_ROWS as isize),
+            Key::WheelDown(..) => -(WHEEL_ROWS as isize),
             _ => return false,
         };
         if self.agent_scrolled(room, delta) {
@@ -115,9 +115,9 @@ impl<W: Write> Terminal<W> {
         }
         self.scroll = match key {
             Key::PageUp => (self.scroll + page).min(most),
-            Key::WheelUp => (self.scroll + WHEEL_ROWS).min(most),
+            Key::WheelUp(..) => (self.scroll + WHEEL_ROWS).min(most),
             Key::PageDown => self.scroll.saturating_sub(page),
-            Key::WheelDown => self.scroll.saturating_sub(WHEEL_ROWS),
+            Key::WheelDown(..) => self.scroll.saturating_sub(WHEEL_ROWS),
             _ => return false,
         };
         true
@@ -185,6 +185,6 @@ impl<W: Write> Terminal<W> {
 fn pointer(key: &Key) -> bool {
     matches!(
         key,
-        Key::Press(..) | Key::Drag(..) | Key::Release(..) | Key::WheelUp | Key::WheelDown
+        Key::Press(..) | Key::Drag(..) | Key::Release(..) | Key::WheelUp(..) | Key::WheelDown(..)
     )
 }

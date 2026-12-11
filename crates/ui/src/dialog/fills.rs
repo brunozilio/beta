@@ -11,9 +11,9 @@ impl Dialog {
     pub(super) fn fill_key(&mut self, key: &Key) -> Option<Answer> {
         let last = self.fills.len().checked_sub(1)?;
         self.filling = match (key, self.filling) {
-            (Key::Down | Key::WheelDown, None) => Some(0),
-            (Key::Down | Key::WheelDown, Some(at)) => Some((at + 1).min(last)),
-            (Key::Up | Key::WheelUp, Some(at)) => at.checked_sub(1),
+            (Key::Down | Key::WheelDown(..), None) => Some(0),
+            (Key::Down | Key::WheelDown(..), Some(at)) => Some((at + 1).min(last)),
+            (Key::Up | Key::WheelUp(..), Some(at)) => at.checked_sub(1),
             (Key::Enter, Some(at)) => {
                 self.fill(at);
                 return Some(Some(Some(0)));

@@ -31,8 +31,8 @@ pub enum Key {
     WordRight,
     PageUp,
     PageDown,
-    WheelUp,
-    WheelDown,
+    WheelUp(usize, usize),
+    WheelDown(usize, usize),
     Press(usize, usize),
     Drag(usize, usize),
     Release(usize, usize),
@@ -298,7 +298,12 @@ mod tests {
     fn page_keys_and_the_mouse_wheel_scroll() {
         assert_eq!(
             keys(b"\x1b[5~\x1b[6~\x1b[<64;10;5M\x1b[<65;10;5M"),
-            vec![Key::PageUp, Key::PageDown, Key::WheelUp, Key::WheelDown]
+            vec![
+                Key::PageUp,
+                Key::PageDown,
+                Key::WheelUp(4, 9),
+                Key::WheelDown(4, 9)
+            ]
         );
         assert_eq!(keys(b"\x1b[<2;10;5M\x1b[<35;1;1M"), vec![Key::Unknown; 2]);
     }
