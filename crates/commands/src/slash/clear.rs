@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use sys::tr;
 
 pub struct Clear;
 
@@ -9,13 +10,13 @@ impl Command for Clear {
     }
 
     fn description(&self) -> &'static str {
-        "start a new conversation"
+        tr!("start a new conversation")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
         app.session.clear();
         app.console.clear()?;
         app.menus(&[]);
-        app.console.brief("Started a new conversation.")
+        app.console.brief(tr!("Started a new conversation."))
     }
 }

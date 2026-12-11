@@ -1,6 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::fleet;
+use sys::tr;
 
 pub struct Background;
 
@@ -10,7 +11,9 @@ impl Command for Background {
     }
 
     fn description(&self) -> &'static str {
-        "move this conversation to the background, with an optional task, and list the sessions"
+        tr!(
+            "move this conversation to the background, with an optional task, and list the sessions"
+        )
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

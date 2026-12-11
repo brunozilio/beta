@@ -157,6 +157,7 @@ fn set_language(app: &mut App, wanted: &str) -> Result<(), String> {
         .find(|name| name.eq_ignore_ascii_case(wanted));
     app.session.set_language(known.copied().unwrap_or(wanted))?;
     sys::words::choose(app.session.language());
+    app.menus(&[]);
     let said = match app.session.language() {
         DEFAULT => tr!("The agent replies in the language you write in").to_string(),
         language => tr!("The agent replies in {} from the next message", language),
