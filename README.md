@@ -55,6 +55,14 @@ beta
 
 Escreva o que você precisa em linguagem natural. Digite `/` a qualquer momento para ver todos os comandos.
 
+## Preparar um repositório
+
+Na pasta do repositório, `beta init` cria a pasta `.agents/` do time: o `.gitignore`, um `settings.json` com as chaves que um repositório pode definir (`connectors`, `hooks`, `environment`, `lsp`, `worktree_exceptions`) e as skills e os agentes do fluxo, para o time editar. Ele nunca sobrescreve um arquivo que já existe. Depois, faça commit da pasta.
+
+```sh
+beta init
+```
+
 ## Clonar repositórios
 
 Sem abrir uma sessão, o Beta clona do GitHub para a pasta atual. Com `*` no nome, ele clona todos os repositórios do dono que casam com o padrão:
