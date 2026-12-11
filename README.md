@@ -126,7 +126,7 @@ O agente guarda uma memória por workspace, como a memória automática do Claud
 
 Uma vez por dia, a partir da quinta sessão desde a última vez, o `beta` consolida a memória em segundo plano, como o auto-dream do Claude Code: um agente junta duplicatas, corrige datas, aposenta o que ficou velho e arruma o índice, mexendo só na pasta da memória. Ele aparece em Background agents e não interrompe a conversa. O agente também pode fazer essa passada quando você pedir (skill `consolidate_memory`).
 
-`/memory` liga e desliga a memória automática e a consolidação, e abre o `AGENTS.md`, o índice ou a pasta da memória no seu editor (`$VISUAL`, `$EDITOR` ou `vi`).
+`/memory` liga e desliga a memória automática e a consolidação, e abre o `AGENTS.md`, o índice ou a pasta da memória no seu editor: `$VISUAL` ou `$EDITOR` quando definidos, senão o editor de código em que o terminal roda (VS Code ou Cursor), senão o `code` ou o `cursor` instalado, senão o editor de texto do sistema.
 
 ## Lembretes ao agente
 
