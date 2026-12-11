@@ -4,11 +4,10 @@ use json::Value;
 use sdk::Show;
 use std::io::Write;
 use std::sync::Arc;
+use sys::tr;
 use ui::live::End;
 use ui::terminal::{THINKING, Terminal};
 use ui::theme;
-
-const REPORT_HINT: &str = "(click or ctrl+o to read the report)";
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub fn halted(&self) -> Halted {
@@ -135,7 +134,7 @@ fn done<W: Write>(
     let short = match term.agent_done(id, end) {
         Some(done) => {
             full.insert(0, done.clone());
-            vec![done, theme.dim(REPORT_HINT)]
+            vec![done, theme.dim(tr!("(click or ctrl+o to read the report)"))]
         }
         None => theme::result_preview(&theme, text, !ok, term.columns()),
     };

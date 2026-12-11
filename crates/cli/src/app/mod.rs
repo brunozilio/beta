@@ -10,6 +10,7 @@ use crate::screen::{Screen, Ui};
 use commands::App;
 use std::io::Write;
 use std::time::{Duration, Instant};
+use sys::tr;
 
 pub use extension::Hub;
 pub use phone::{Phone, Started};
@@ -47,14 +48,15 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
 
     fn hint(&self) -> String {
         let remote = if self.screen.remote.linked() {
-            " · remote control"
+            tr!(" · remote control")
         } else {
             ""
         };
-        format!(
-            "{} · {}% context{remote}",
+        let context = tr!(
+            "{} · {}% context",
             self.app.session.model(),
             self.app.context_percent()
-        )
+        );
+        format!("{context}{remote}")
     }
 }

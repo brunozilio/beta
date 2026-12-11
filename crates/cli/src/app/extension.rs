@@ -3,6 +3,7 @@ use commands::{Catch, Chromium, Extension, Overview};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
+use sys::tr;
 
 const STOP_POLL: Duration = Duration::from_millis(100);
 
@@ -12,7 +13,7 @@ fn found(chromium: &Chromium) -> Result<setup::Chromium, String> {
     let installed = setup::installed().into_iter();
     let mut same = installed.filter(|each| each.name == chromium.name);
     same.next().ok_or_else(|| {
-        format!(
+        tr!(
             "{} is no longer installed; open chrome://extensions in it yourself",
             chromium.name
         )

@@ -8,6 +8,7 @@ use sdk::ports::Files;
 use std::env;
 use std::path::Path;
 use std::time::Duration;
+use sys::tr;
 use ui::terminal::Out;
 
 pub use scheduler::start;
@@ -27,7 +28,7 @@ pub fn awaken(files: &dyn Files, home: &str) -> Option<String> {
     }
     remote::process::ensure(Path::new(home))
         .err()
-        .map(|problem| format!("the watches are not running: {problem}"))
+        .map(|problem| tr!("the watches are not running: {}", problem))
 }
 
 pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
@@ -52,9 +53,10 @@ pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
                 continue;
             }
             told.push(run.session.clone());
-            notes.push(format!(
-                "{} needs you: {} · open it with /watch {}",
-                watch.name, run.title, watch.name
+            notes.push(tr!(
+                "{0} needs you: {1} · open it with /watch {0}",
+                watch.name,
+                run.title
             ));
         }
     }

@@ -16,6 +16,7 @@ use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use sys::tr;
 use ui::terminal::{Out, Terminal};
 
 const HOME_VARIABLE: &str = "BETA_HOME";
@@ -93,16 +94,23 @@ fn submodule(files: &dyn Files, folder: &str) -> bool {
 fn proxy_note(held: &[String], home: &str) -> Option<String> {
     let names = held.join(", ");
     let quoted: Vec<String> = held.iter().map(|name| format!("\"{name}\"")).collect();
-    let (its, it) = if held.len() == 1 {
-        ("its address holds", "it")
-    } else {
-        ("their addresses hold", "them")
-    };
+    let quoted = quoted.join(", ");
     (!held.is_empty()).then(|| {
-        format!(
-            "commands start without {names} because {its} a user and password; list {} under \"environment\" in {home}/config.json to pass {it}",
-            quoted.join(", ")
-        )
+        if held.len() == 1 {
+            tr!(
+                "commands start without {} because its address holds a user and password; list {} under \"environment\" in {}/config.json to pass it",
+                names,
+                quoted,
+                home
+            )
+        } else {
+            tr!(
+                "commands start without {} because their addresses hold a user and password; list {} under \"environment\" in {}/config.json to pass them",
+                names,
+                quoted,
+                home
+            )
+        }
     })
 }
 

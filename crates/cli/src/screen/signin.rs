@@ -2,12 +2,9 @@ use super::{DIALOG_EDGES, Screen, Ui, lock};
 use sdk::ports::{Browser, Callback};
 use std::io::Write;
 use std::thread::{self, ScopedJoinHandle};
+use sys::tr;
 use ui::terminal::Watched;
 use ui::theme::{self, Theme};
-
-const COPY: &str = "Copy link";
-const CANCEL: &str = "Cancel";
-const OPENING: &str = "Opening the browser to sign in:";
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Offer {
@@ -29,10 +26,10 @@ impl<W: Write + Send + 'static> Browser for Announced<'_, W> {
         if !self.screen.offer(&offer) {
             let link = lock(&self.screen.ui).theme().link(url);
             let code = code
-                .map(|code| format!("\nEnter this code there: {code}"))
+                .map(|code| format!("\n{}", tr!("Enter this code there: {}", code)))
                 .unwrap_or_default();
             self.screen
-                .notice_for_now(&format!("{OPENING}\n{link}{code}"))?;
+                .notice_for_now(&format!("{}\n{link}{code}", opening()))?;
         }
         self.real.open(url, None)
     }
@@ -84,7 +81,7 @@ pub fn signing<W: Write + Send + 'static, T: Send>(
         }
         let done = job
             .join()
-            .map_err(|_| "the sign-in stopped unexpectedly; try again".to_string());
+            .map_err(|_| tr!("the sign-in stopped unexpectedly; try again").to_string());
         (cancelled, done)
     });
     on.screen.waiting(false);
@@ -112,11 +109,12 @@ fn watched<W: Write + Send + 'static, T>(
         };
         let mut body = described(&theme, offer.as_ref(), columns.saturating_sub(DIALOG_EDGES));
         if copied {
-            body.push(theme.dim("Copied the link."));
+            body.push(theme.dim(tr!("Copied the link.")));
         }
+        let (copy, cancel) = (tr!("Copy link"), tr!("Cancel"));
         let choices: &[&str] = match offer {
-            Some(_) => &[COPY, CANCEL],
-            None => &[CANCEL],
+            Some(_) => &[copy, cancel],
+            None => &[cancel],
         };
         let body: Vec<&str> = body.iter().map(String::as_str).collect();
         let mut changed = || job.is_finished() || on.screen.offered() != offer;
@@ -134,16 +132,20 @@ fn watched<W: Write + Send + 'static, T>(
 
 fn described(theme: &Theme, offer: Option<&Offer>, room: usize) -> Vec<String> {
     let Some(offer) = offer else {
-        return vec![String::new(), theme.dim("Starting the sign-in…")];
+        return vec![String::new(), theme.dim(tr!("Starting the sign-in…"))];
     };
-    let mut lines = vec![String::new(), OPENING.to_string()];
+    let mut lines = vec![String::new(), opening().to_string()];
     lines.extend(theme::fold(&theme.link(&offer.url), room));
     if let Some(code) = &offer.code {
-        lines.push(format!("Enter this code there: {}", theme.bold(code)));
+        lines.push(tr!("Enter this code there: {}", theme.bold(code)));
     }
     lines.push(String::new());
-    lines.push(theme.dim("This waits until you finish in the browser."));
+    lines.push(theme.dim(tr!("This waits until you finish in the browser.")));
     lines
+}
+
+fn opening() -> &'static str {
+    tr!("Opening the browser to sign in:")
 }
 
 #[cfg(test)]

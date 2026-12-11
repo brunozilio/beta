@@ -1,8 +1,7 @@
 use remote::Listed;
+use sys::tr;
 use ui::fleet::{Group, Mark, Row};
 
-const CURRENT: &str = "current session";
-const UNTITLED: &str = "new session";
 const COMPLETED: &str = "completed";
 const FAILED: &str = "failed";
 const SECOND: u64 = 1_000;
@@ -52,8 +51,8 @@ fn mark(listed: &Listed) -> Mark {
 
 fn said(listed: &Listed) -> String {
     match listed.state.as_str() {
-        "waiting" => "waiting for your answer".to_string(),
-        "working" if listed.said.is_empty() => "working".to_string(),
+        "waiting" => tr!("waiting for your answer").to_string(),
+        "working" if listed.said.is_empty() => tr!("working").to_string(),
         _ => listed.said.clone(),
     }
 }
@@ -61,8 +60,8 @@ fn said(listed: &Listed) -> String {
 fn row(listed: &Listed, current: &str, now: u64) -> Row {
     let here = listed.id == current && !listed.ended;
     let title = match listed.title.trim() {
-        "" if here => CURRENT,
-        "" => UNTITLED,
+        "" if here => tr!("current session"),
+        "" => tr!("new session"),
         title => title,
     };
     Row {
@@ -166,10 +165,13 @@ mod tests {
         let here = rows.iter().find(|row| row.id == "here").unwrap();
         assert_eq!(
             (here.title.as_str(), here.current, here.stoppable),
-            (CURRENT, true, false)
+            ("current session", true, false)
         );
         let other = rows.iter().find(|row| row.id == "other").unwrap();
-        assert_eq!((other.title.as_str(), other.stoppable), (UNTITLED, false));
+        assert_eq!(
+            (other.title.as_str(), other.stoppable),
+            ("new session", false)
+        );
         assert!(rows.iter().find(|row| row.id == "bg").unwrap().stoppable);
         assert_eq!(
             rows.iter().find(|row| row.id == "bg").unwrap().said,
