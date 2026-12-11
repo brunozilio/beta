@@ -156,10 +156,15 @@ fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
     all_ok(&results[1..]);
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(
-        saved.contains(r#""base_url":"http://localhost:11434/v1""#) && saved.contains("sk-env"),
+        saved.contains(r#""base_url":"http://localhost:11434/v1""#) && !saved.contains("sk-env"),
         "{saved}"
     );
     assert!(!saved.contains("wrong.test"), "{saved}");
+    let kept = world.disk.read("/home/grants.json").unwrap();
+    assert!(
+        kept.contains(r#""provider:compatible""#) && kept.contains("sk-env"),
+        "{kept}"
+    );
 }
 
 #[test]

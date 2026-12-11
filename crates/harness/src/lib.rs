@@ -4,6 +4,7 @@ mod engine;
 mod feed;
 mod gate;
 mod hooks;
+mod kept;
 mod log;
 mod mail;
 mod mask;
