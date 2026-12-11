@@ -1,4 +1,4 @@
-use super::{Guest, Offer};
+use super::{Guest, Offer, catalogued};
 use crate::gateway::Gateway;
 use crate::host::open;
 use crate::manifest::Manifest;
@@ -136,4 +136,28 @@ fn a_gateway_is_opened_and_closed_in_the_plugin_with_what_the_program_gives() {
     assert_eq!(port.get("port").and_then(Value::as_f64), Some(47476.0));
     assert_eq!(door.open(&Value::Null).unwrap_err(), "give the agent port");
     door.close().unwrap();
+}
+
+#[test]
+fn a_catalog_offers_its_services_watches_and_texts() {
+    let catalog = r#"{"connectors":[{"name":"one"}],"watches":[{"name":"alerts"}]}"#;
+    let offer = catalogued(catalog, &[("portuguese", "One\tUm\n")]).unwrap();
+    assert_eq!(offer.connectors.len(), 1);
+    assert_eq!(offer.watches.len(), 1);
+    assert_eq!(
+        offer.words,
+        [("portuguese".to_string(), "One\tUm\n".to_string())]
+    );
+    assert!(offer.providers.is_empty() && offer.signers.is_empty());
+}
+
+#[test]
+fn a_catalog_without_its_lists_says_which_one_is_missing() {
+    let missing = catalogued(r#"{"connectors":[]}"#, &[]).err();
+    assert_eq!(
+        missing.as_deref(),
+        Some("catalog.json has no `watches` list")
+    );
+    let broken = catalogued("{", &[]).err().unwrap_or_default();
+    assert!(broken.starts_with("catalog.json: "), "{broken}");
 }

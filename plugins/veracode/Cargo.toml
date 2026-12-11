@@ -1,0 +1,19 @@
+[package]
+name = "veracode"
+version = "1.0.0"
+edition.workspace = true
+
+[dependencies]
+encoding = { path = "../../crates/encoding" }
+plugin = { path = "../../crates/plugin" }
+sdk = { path = "../../crates/sdk" }
+
+[dev-dependencies]
+commands = { path = "../../crates/commands" }
+json = { path = "../../crates/json" }
+local = { path = "../../crates/local" }
+sys = { path = "../../crates/sys" }
+testkit = { path = "../../crates/testkit" }
+
+[lints]
+workspace = true

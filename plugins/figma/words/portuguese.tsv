@@ -1,0 +1,4 @@
+Token	Token
+Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope	Personal access token do Figma, guardado oculto. No Figma abra Settings › Security › Personal access tokens e crie um com o escopo file_content:read
+Sign in with Figma: your own account, as Figma's desktop app does	Entrar com o Figma: a sua própria conta, como faz o app desktop do Figma
+Use a personal access token	Usar um personal access token

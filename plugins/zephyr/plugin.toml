@@ -1,0 +1,4 @@
+name = "zephyr"
+version = "1.0.0"
+description = "Zephyr Scale: the test manager for /tools"
+command = "zephyr"

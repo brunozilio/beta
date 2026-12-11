@@ -1,8 +1,10 @@
-.PHONY: run check hooks compile linux linux-x86_64 linux-aarch64 deliver
+.PHONY: run check hooks compile plugins linux linux-x86_64 linux-aarch64 deliver
 
 BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
+PLUGINS ?= $(HOME)/.$(NAME)/plugins
+LISTED := $(notdir $(wildcard plugins/*))
 
 run:
 	cargo run --release -p cli --bin program --features bundled
@@ -13,6 +15,21 @@ compile:
 	cp target/release/program "$(BINDIR)/.$(NAME).new"
 	mv -f "$(BINDIR)/.$(NAME).new" "$(BINDIR)/$(NAME)"
 	@echo "$(NAME) -> $(BINDIR)/$(NAME)"
+
+plugins:
+	cargo build --release $(addprefix -p ,$(LISTED))
+	for plugin in $(LISTED); do $(MAKE) --no-print-directory installed-$$plugin; done
+
+plugin-%:
+	cargo build --release -p $*
+	$(MAKE) --no-print-directory installed-$*
+
+installed-%:
+	mkdir -p "$(PLUGINS)/$*"
+	cp "plugins/$*/plugin.toml" "$(PLUGINS)/$*/plugin.toml"
+	cp "$(TARGET_DIR)/release/$*" "$(PLUGINS)/$*/.$*.new"
+	mv -f "$(PLUGINS)/$*/.$*.new" "$(PLUGINS)/$*/$*"
+	@echo "$* -> $(PLUGINS)/$* (restart $(NAME) to use it)"
 
 linux: linux-x86_64 linux-aarch64
 

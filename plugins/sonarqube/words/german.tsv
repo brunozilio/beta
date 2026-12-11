@@ -1,0 +1,4 @@
+Token	Token
+SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token	SonarQube-Token, verborgen gespeichert. Öffne in SonarQube My Account › Security und erzeuge ein User-Token
+Sign in with SonarQube in the browser: it hands over a user token	Im Browser bei SonarQube anmelden: es übergibt ein User-Token
+Use a user token you generate yourself	Ein selbst erzeugtes User-Token verwenden

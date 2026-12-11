@@ -1,0 +1,15 @@
+[package]
+name = "zephyr"
+version = "1.0.0"
+edition.workspace = true
+
+[dependencies]
+plugin = { path = "../../crates/plugin" }
+
+[dev-dependencies]
+commands = { path = "../../crates/commands" }
+local = { path = "../../crates/local" }
+testkit = { path = "../../crates/testkit" }
+
+[lints]
+workspace = true
