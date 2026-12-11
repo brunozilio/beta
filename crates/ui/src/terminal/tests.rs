@@ -1642,26 +1642,17 @@ fn a_running_shell_command_shows_its_last_lines_until_the_turn_ends() {
 }
 
 #[test]
-fn the_rows_below_hint_says_follow_only_while_a_turn_runs() {
+fn the_rows_below_hint_names_no_key() {
     let mut term = full(60, 12);
-    term.keys = Some(std::sync::mpsc::channel().1);
     let lines: Vec<String> = (1..=60).map(|n| format!("row {n}")).collect();
     term.put(&lines.join("\n")).expect("put");
     term.on_key(Key::PageUp);
-    let idle = term.frame();
-    assert!(
-        idle.iter()
-            .any(|line| line.contains("page down to go to the end"))
-    );
-    assert!(!idle.iter().any(|line| line.contains("page down to follow")));
-    term.begin_turn().expect("begin");
-    let running = term.frame();
-    assert!(
-        running
-            .iter()
-            .any(|line| line.contains("page down to follow"))
-    );
-    term.end_turn().expect("end");
+    let frame = term.frame();
+    let hint = frame
+        .iter()
+        .find(|line| line.contains("rows below"))
+        .expect("hint");
+    assert!(!hint.contains("page down"), "{hint}");
 }
 
 #[test]
@@ -1676,7 +1667,7 @@ fn a_click_on_the_rows_below_hint_follows_the_bottom_again() {
     let row = term
         .frame()
         .iter()
-        .position(|line| line.contains("page down to go to the end"))
+        .position(|line| line.contains("rows below"))
         .expect("hint");
     term.on_key(Key::Press(row, 10));
     term.on_key(Key::Release(row, 10));
