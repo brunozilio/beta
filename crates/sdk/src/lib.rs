@@ -18,7 +18,7 @@ pub use event::{
     CacheWrites, Event, Frame, Framing, Kind, Modal, Refusal, State, StopReason, Usage,
 };
 pub use extend::{Agent, Attempt, Decision, Guardrail, Mode, Past, Reminder, Skill, Style};
-pub use front::{Answer, Front, Question, Show, Task};
+pub use front::{Answer, Front, Question, Show, Task, Verdict};
 pub use model::{Call, Capabilities, Config, Hit, Model, Page, Plan, Tokens, Window};
 pub use prompts::Prompts;
 pub use provider::{

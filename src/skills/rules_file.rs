@@ -1,20 +1,20 @@
 use sdk::Skill;
 use std::sync::OnceLock;
 
-const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at its root, from what the repository shows. The agent reads it at the start of every session opened in the repository, and the flow skills read it to run the tests, find the automation and reach the environments.
+const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at its root, from what the repository shows. The agent reads it at the start of every session opened in the repository, and the flow skills read it to run the tests, find the automation and reach the environments. Work as in plan mode: read and draft first, and change nothing until the person approves the draft.
 
-1. Work in a worktree, never in the main checkout: `git worktree add {folder}/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`.
-2. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything.
-3. Write `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
+1. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything.
+2. Draft `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
    - What it is: one paragraph on what the service does and which services and queues it talks to.
    - Run: build, unit tests and integration tests, one command each, and what they need running (a database, LocalStack, Docker); and mutation testing on given files (PIT, StrykerJS or the tool of the stack), with how long the whole base takes.
    - Automation: where the API scenarios live (JUnit) and the screen scenarios (Cypress), how to run each against an environment, and how a scenario is named after its test case.
    - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
    - Conventions: the branch is the task id, the integration branch and the release branch, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md` in the specs repository, the one at the root of the workspace when there is one).
    - Never: secrets in code or logs, changes to the pipeline files (owned by DevSecOps), merges and promotions between environments.
-4. Keep it under 100 lines: a map with the commands, the rules that may never be broken and where the longer documents are, not a manual. A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Write a rule only when the repository, a failure or the team asks for it.
-5. Write only what the repository shows or the person tells you. Where something is not found, write `Ask the team:` and the question, instead of guessing.
-6. Show the file to the person and change it until they approve. Then commit it with `docs: add AGENTS.md` and open the pull request with `gh pr create`. Never merge it.";
+3. Keep it under 100 lines: a map with the commands, the rules that may never be broken and where the longer documents are, not a manual. A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Write a rule only when the repository, a failure or the team asks for it.
+4. Write only what the repository shows or the person tells you. Ask what you did not find, or what the repository contradicts, with ask_user; what stays unanswered goes in the draft as `Ask the team:` and the question, instead of a guess.
+5. Present the whole draft with present_plan, exactly as the file will read. Change what the person asks and present it again, until they approve it. Create no worktree and write no file before the approval.
+6. After the approval, work in a worktree, never in the main checkout: `git worktree add {folder}/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`. Write the approved `AGENTS.md` there, commit it with `docs: add AGENTS.md` and open the pull request with `gh pr create`. Never merge it.";
 
 pub struct RulesFile;
 
@@ -45,5 +45,14 @@ mod tests {
                 && text.contains(&sys::brand::fill("{folder}/worktrees/rules"))
         );
         assert!(text.contains("Ask the team:") && text.contains("Never merge"));
+    }
+
+    #[test]
+    fn it_presents_the_whole_draft_before_any_worktree_or_file() {
+        let text = RulesFile.instructions();
+        let presented = text.find("Present the whole draft with present_plan");
+        assert!(presented.is_some());
+        assert!(presented < text.find("git worktree add"));
+        assert!(text.find("ask_user") < presented);
     }
 }

@@ -24,6 +24,8 @@ mod dialogs;
 mod glance;
 pub use crate::dialog::{Field, Filled, Step};
 pub use dialogs::Watched;
+mod reviewing;
+pub use reviewing::Reviewed;
 mod agents;
 mod closed;
 mod draw;
