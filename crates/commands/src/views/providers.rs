@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::slash::{CONNECTED, back};
 use crate::views::panel;
+use sdk::Access;
 use sys::tr;
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
@@ -69,8 +70,15 @@ pub fn sign_in(app: &mut App, args: &str) -> Result<(), String> {
 fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
     let (id, key) = args.split_once(' ').unwrap_or((args, ""));
     let variable = variable(id);
+    let providers = app.session.providers();
+    let named = providers.iter().find(|each| each.info.id == id);
+    let keyed = named.is_some_and(|each| each.info.access == Access::Key);
     let key = match key {
-        "" => app.host.env.var(&variable).unwrap_or_default(),
+        "" => match app.host.env.var(&variable) {
+            Some(found) if !found.is_empty() => found,
+            _ if keyed => typed_key(app, id, &variable)?,
+            _ => String::new(),
+        },
         "key" => typed_key(app, id, &variable)?,
         _ => {
             return Err(tr!(
@@ -81,8 +89,6 @@ fn signed_in(app: &mut App, args: &str) -> Result<bool, String> {
         }
     };
     let fields = [("key".to_string(), key)];
-    let providers = app.session.providers();
-    let named = providers.iter().find(|each| each.info.id == id);
     let title = tr!("Connect {}", named.map_or(id, |each| each.info.label));
     let (console, callback) = (app.console, app.host.callback);
     let session = &mut app.session;

@@ -6,11 +6,11 @@ The repository holds the contracts (`crates/sdk`), the core (`crates/runtime`, `
 
 ## Commands
 
-- `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All three must pass before a change is done.
+- `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`, then clippy and the tests again with only the providers that are always built in (`--no-default-features` on `builtin`, `commands` and `cli`). All of them must pass before a change is done.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits, `pre-push` requires a new version on `main`.
 - `make deliver`, in a worktree, bumps the version, merges into `main`, tags and pushes (see Git).
 - `.claude/settings.json` wires the Claude Code hooks in `.claude/hooks/`: `start.sh` turns on the git hooks when a session starts, `guard.sh` refuses an edit to the main checkout, `format.sh` runs `rustfmt` on a Rust file after each edit, and `check.sh` runs `make check` in every worktree with uncommitted changes before a turn ends.
-- `make compile` builds in release with the `bundled` feature (the language servers of `vendor/lsp/` embedded) and installs or replaces the binary, built by cargo as `program`, at `~/.local/bin/<name>` (`BINDIR` overrides the folder), copying to a temporary name and renaming so a running one is not overwritten in place.
+- `make compile` builds in release with the `bundled` feature (the language servers of `vendor/lsp/` embedded) and the providers named in `PROVIDERS` (default all; see Providers) and installs or replaces the binary, built by cargo as `program`, at `~/.local/bin/<name>` (`BINDIR` overrides the folder), copying to a temporary name and renaming so a running one is not overwritten in place.
 - `make run` opens the screen, built the same way. `BETA_HOME` chooses where settings, sign-ins and conversations live (default `~/.beta`).
 
 ## Brand
@@ -40,7 +40,7 @@ Enforced by the tools:
 | The core never uses `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr | `tests/architecture.rs` (`CORE`) |
 | `unsafe` only in `crates/ui/src/tty.rs` | `tests/architecture.rs` |
 | No `#[allow]` or `#[expect]`: fix the code | `tests/architecture.rs` |
-| No comments in code, `config.toml`, manifests, scripts or workflows | `tests/architecture.rs` |
+| No comments in code, the providers' `config.toml`, manifests, scripts or workflows | `tests/architecture.rs` |
 | Conventional Commits | `.githooks/commit-msg` |
 | A new SemVer version on every push to `main` | `.githooks/pre-push`, `make deliver` |
 
@@ -181,14 +181,17 @@ A provider is pure: it never does IO. It builds the request (`encode`), turns re
 - Each provider is a folder with the same file names, only the ones it needs: `mod.rs` (the `Provider` impl and `info`), `encode.rs` (the hooks and headers that build a request), `frames.rs` (naming a refused answer when the wire's own `classify` is not enough), `auth.rs` or `auth/` (sign-in and `Session`), `catalog.rs` (the model list), `account.rs` (`PlanLimits`, `Account`), `search.rs` (`WebSearch`) and `testing.rs` (fixtures its tests share).
 - Wire formats shared by providers live in `src/ai_providers/wires/`; reuse one before writing another.
 - A turn asks for as many output tokens as the model declares (`Capabilities::max_output_tokens`); when it declares none, the provider's `max_output_tokens` setting (`sdk::settings::MAX_OUTPUT_TOKENS`, in its `config.toml` table, overridable in `config.json`) decides, and without either the turn is refused with what to set.
-- A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` at the repository root, one table per provider id, built into the program by `src/ai_providers/support/defaults.rs`. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
-- Register the provider in `src/ai_providers/registry.rs` and give it a table in `config.toml`.
+- A provider's defaults (OAuth client ids, addresses, ports, versions) live in `config.toml` in its own folder, one table named by the provider id, built into the program by `src/ai_providers/support/defaults.rs` only when the provider is, so a build without it carries none of its values. `settings()` returns that table; the user's `config.json` overrides single values under `settings`. No default belongs in the provider's code.
+- Register the provider in `src/ai_providers/registry.rs`, list its `config.toml` in `SOURCES` of `defaults.rs`, and give it a Cargo feature when it is optional.
+- Kiro and `compatible` are always built in. Claude, ChatGPT, Copilot, Grok and Antigravity are each a Cargo feature of `builtin` (`claude`, `chatgpt`, `copilot`, `grok`, `antigravity`), forwarded by `cli` and all on by default; `commands` and `cli` take `builtin` with `default-features = false`, so a build names the ones it wants: `make compile PROVIDERS=chatgpt,copilot`, or `PROVIDERS=` for only the two built-in ones. A test that needs an optional provider sits behind its `#[cfg(feature = ...)]`.
+- The program does not pick its providers: `cli::app::run` takes them (`cli::app::Providers`) from `crates/cli/src/main.rs`, which hands it `builtin::ai_providers::registry::registry()`. Another program can assemble the same screen with its own list.
+- `compatible` (`src/ai_providers/compatible/`) is any OpenAI-compatible API by key: `chat/completions` on the `chat` wire and `/models` for the catalog, at the `api` setting (`https://api.openai.com/v1` by default; a gateway, OpenRouter or a local server is set in `config.json` under `settings.compatible.api`). `/connect compatible` takes the key from `COMPATIBLE_API_KEY` or asks for it in the hidden field, as every provider whose `access` is `Key` does when picked without one.
 
 `/connect` (`crates/commands/src/views/providers.rs`) replaces login and logout: it lists the providers with ✓ on the connected ones; picking one not connected signs in (`/connect <provider>`, or `/connect <provider> key` for an API key in the hidden field; `/connect <provider> off` disconnects), picking a connected one opens the fields panel (`Console::fields`, laid out for the terminal in `crates/cli/src/screen/panel.rs`) with Disconnect and Back, the same panel `/tools` opens for a connected service.
 
 Kiro takes the `cachePoint` of the CodeWhisperer streaming API model (published in the open-source Amazon Q Developer CLI): a cached turn marks the end of the tools and the current message with the type in the `cache_point` setting (`default`; empty turns the marks off).
 
-Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro. All six sign in with OAuth (`sign_in`), as in the original; an API key is accepted where the provider takes one. Providers that run models on this machine were removed on purpose, along with the process and installer ports only they used. No provider has been exercised with a real account: they are tested against recorded answers, and `crates/cli/tests/provider_over_http.rs` runs one through `curl` against a local server.
+Ported from `big-ai-providers`: Claude, ChatGPT, GitHub Copilot, Grok, Antigravity, Kiro. All six sign in with OAuth (`sign_in`), as in the original; an API key is accepted where the provider takes one. `compatible` was added later and connects only by key. Providers that run models on this machine were removed on purpose, along with the process and installer ports only they used. No provider has been exercised with a real account: they are tested against recorded answers, and `crates/cli/tests/provider_over_http.rs` runs `compatible` through `curl` against a local server.
 
 ## Git
 

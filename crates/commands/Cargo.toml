@@ -8,7 +8,7 @@ name = "commands"
 path = "src/lib.rs"
 
 [dependencies]
-builtin = { path = "../.." }
+builtin = { path = "../..", default-features = false }
 encoding = { path = "../encoding" }
 harness = { path = "../harness" }
 json = { path = "../json" }

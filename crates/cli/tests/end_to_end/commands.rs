@@ -31,7 +31,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
         "/commit",
         "mock:demo",
         "effort     medium",
-        "copilot",
+        "compatible",
         "Context usage",
         "System prompt:",
         "Free space:",
@@ -96,16 +96,20 @@ fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connec
             .any(|line| line.trim_start().starts_with(name))
     };
     assert!(shown.contains("Connect one with /connect <provider>."));
-    assert!(starts("kiro "), "{shown}");
-    assert!(!shown.contains("copilot ✓"), "{shown}");
+    assert!(starts("compatible "), "{shown}");
+    assert!(!shown.contains("Kiro ✓"), "{shown}");
 }
 
 #[test]
 fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
     let world = World::default();
-    let results = played(&world, 0, &["/connect grok sk-typed", "/connect grok key"]);
+    let results = played(
+        &world,
+        0,
+        &["/connect compatible sk-typed", "/connect compatible key"],
+    );
     let refused = results[0].as_ref().unwrap_err();
-    assert!(refused.contains("/connect grok key") && refused.contains("GROK_API_KEY"));
+    assert!(refused.contains("/connect compatible key") && refused.contains("COMPATIBLE_API_KEY"));
     assert!(
         results[1]
             .as_ref()
@@ -118,6 +122,26 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
             .read("/home/config.json")
             .unwrap()
             .contains("sk-typed")
+    );
+}
+
+#[test]
+fn a_provider_that_takes_only_a_key_asks_for_it_instead_of_signing_in() {
+    let world = World::default();
+    let results = played(&world, 0, &["/connect compatible"]);
+    let refused = results[0].as_ref().unwrap_err();
+    assert!(refused.contains("no key was given"), "{refused}");
+}
+
+#[test]
+fn a_provider_that_takes_only_a_key_connects_with_the_one_in_its_variable() {
+    let world = World::default();
+    world.disk.set_var("COMPATIBLE_API_KEY", "sk-env");
+    all_ok(&played(&world, 0, &["/connect compatible"]));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        saved.contains("compatible") && saved.contains("sk-env"),
+        "{saved}"
     );
 }
 

@@ -1,19 +1,21 @@
-use crate::ai_providers::antigravity::Antigravity;
-use crate::ai_providers::chatgpt::Chatgpt;
-use crate::ai_providers::claude::Claude;
-use crate::ai_providers::copilot::Copilot;
-use crate::ai_providers::grok::Grok;
+use crate::ai_providers::compatible::Compatible;
 use crate::ai_providers::kiro::Kiro;
 use sdk::Provider;
 
 pub fn registry() -> Vec<Box<dyn Provider>> {
     vec![
-        Box::new(Claude),
-        Box::new(Chatgpt),
-        Box::new(Copilot),
-        Box::new(Grok),
-        Box::new(Antigravity),
+        #[cfg(feature = "claude")]
+        Box::new(crate::ai_providers::claude::Claude),
+        #[cfg(feature = "chatgpt")]
+        Box::new(crate::ai_providers::chatgpt::Chatgpt),
+        #[cfg(feature = "copilot")]
+        Box::new(crate::ai_providers::copilot::Copilot),
+        #[cfg(feature = "grok")]
+        Box::new(crate::ai_providers::grok::Grok),
+        #[cfg(feature = "antigravity")]
+        Box::new(crate::ai_providers::antigravity::Antigravity),
         Box::new(Kiro),
+        Box::new(Compatible),
     ]
 }
 
@@ -21,14 +23,23 @@ pub fn registry() -> Vec<Box<dyn Provider>> {
 mod tests {
     use super::registry;
 
+    fn chosen() -> Vec<&'static str> {
+        let optional = [
+            (cfg!(feature = "claude"), "claude"),
+            (cfg!(feature = "chatgpt"), "openai"),
+            (cfg!(feature = "copilot"), "copilot"),
+            (cfg!(feature = "grok"), "grok"),
+            (cfg!(feature = "antigravity"), "antigravity"),
+        ];
+        let on = optional.into_iter().filter(|(on, _)| *on).map(|(_, id)| id);
+        on.chain(["kiro", "compatible"]).collect()
+    }
+
     #[test]
-    fn every_provider_is_listed_once_with_its_own_id_and_settings() {
+    fn every_provider_built_in_is_listed_once_with_its_own_id_and_settings() {
         let all = registry();
         let mut ids: Vec<&str> = all.iter().map(|each| each.info().id).collect();
-        assert_eq!(
-            ids,
-            ["claude", "openai", "copilot", "grok", "antigravity", "kiro",]
-        );
+        assert_eq!(ids, chosen());
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), all.len());
