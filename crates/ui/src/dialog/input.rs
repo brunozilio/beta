@@ -41,6 +41,19 @@ impl Dialog {
         edited.then_some(None)
     }
 
+    pub(super) fn searched(&mut self, key: &Key) -> Answer {
+        let query = self.search.as_mut()?;
+        let key = match key {
+            Key::Paste(text) => Key::Text(text.replace(['\r', '\n'], "")),
+            other => other.clone(),
+        };
+        let mut line = Line::of(&std::mem::take(query));
+        edit(&mut line, &key);
+        *query = line.text;
+        self.selected = 0;
+        None
+    }
+
     pub(super) fn length(&self) -> usize {
         self.typed
             .as_deref()

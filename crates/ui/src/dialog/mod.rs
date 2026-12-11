@@ -190,11 +190,7 @@ impl Dialog {
         let visible = self.visible();
         match key {
             Key::Text(text) => self.typed(text, &visible),
-            Key::Backspace => {
-                self.search.as_mut()?.pop();
-                self.selected = 0;
-                None
-            }
+            Key::Backspace | Key::KillWord | Key::KillBefore | Key::Paste(_) => self.searched(key),
             Key::Up | Key::WheelUp if !visible.is_empty() => {
                 self.selected = (self.selected + visible.len() - 1) % visible.len();
                 None
@@ -488,6 +484,22 @@ mod tests {
         let drawn = caret_lines(&dialog, 60).join("\n");
         assert!(drawn.contains("i▏ra.tés"), "{drawn}");
         assert_eq!(dialog.picked(), vec!["ira.tés".to_string()]);
+    }
+
+    #[test]
+    fn a_search_deletes_by_word_and_by_line_and_takes_a_paste() {
+        let choices = ["OpenRouter", "Open WebUI", "Ollama"];
+        let mut dialog = Dialog::new("Pick", &[], &choices).searchable(Vec::new());
+        dialog.answer(&Key::Text("open web".to_string()));
+        assert_eq!(dialog.visible(), [1]);
+        dialog.answer(&Key::KillWord);
+        assert_eq!(dialog.search.as_deref(), Some("open "));
+        dialog.answer(&Key::Backspace);
+        assert_eq!(dialog.visible(), [0, 1]);
+        dialog.answer(&Key::KillBefore);
+        assert_eq!(dialog.visible(), [0, 1, 2]);
+        dialog.answer(&Key::Paste("oll\n".to_string()));
+        assert_eq!(dialog.visible(), [2]);
     }
 
     #[test]
