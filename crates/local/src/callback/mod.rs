@@ -127,7 +127,7 @@ impl Callback {
                 continue;
             };
             match judge(&visit, &path, state, others) {
-                Ok(()) => return Ok((stream, visit.query, path)),
+                Ok(()) => return Ok((stream, visit.query, visit.path)),
                 Err((status, text)) => respond(&mut stream, status, "", text),
             }
         }
@@ -363,14 +363,24 @@ mod tests {
     }
 
     #[test]
-    fn only_wrong_states_end_in_a_timeout_and_other_listed_states_are_accepted() {
+    fn only_wrong_states_end_in_a_timeout_and_other_listed_paths_are_accepted() {
         let callback = impatient();
         let listening = callback.listen(0, "/cb").unwrap();
         let _ = visit(listening.port, "/cb?code=x&state=nope", "localhost");
         let error = callback.next(listening.listener, "S1", &[]).unwrap_err();
         assert!(error.contains("timed out"));
-        let _ = visit(listening.port, "/cb?code=x&state=S2", "localhost");
-        assert!(callback.next(listening.listener, "S1", &["S2"]).is_ok());
+        let refused = visit(listening.port, "/other?state=S1", "localhost");
+        assert!(callback.next(listening.listener, "S1", &[]).is_err());
+        assert!(refused.join().unwrap().starts_with("HTTP/1.1 404"));
+        let _ = visit(
+            listening.port,
+            "/other?login_option=awsidc&state=S1",
+            "localhost",
+        );
+        let arrival = callback
+            .next(listening.listener, "S1", &["/other"])
+            .unwrap();
+        assert_eq!(arrival.path, "/other");
         assert!(callback.next(listening.listener, "", &[]).is_err());
         assert!(callback.next(99, "S1", &[]).is_err());
     }
