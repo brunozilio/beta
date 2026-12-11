@@ -194,12 +194,43 @@ fn closing(tail: &str) -> usize {
     tail.len()
 }
 
+fn data(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            found.extend(data(&path));
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
+            found.push(path);
+        }
+    }
+    found
+}
+
+fn strings(value: &json::Value, found: &mut BTreeSet<String>) {
+    match value {
+        json::Value::String(text) => {
+            found.insert(holes(text));
+        }
+        json::Value::Array(items) => items.iter().for_each(|item| strings(item, found)),
+        json::Value::Object(fields) => fields.iter().for_each(|(_, item)| strings(item, found)),
+        _ => {}
+    }
+}
+
 fn core_texts() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for folder in CORE {
         for file in sources(&root().join(folder)) {
             let text = fs::read_to_string(&file).unwrap_or_default();
             found.extend(literals(production(&text)));
+        }
+        for file in data(&root().join(folder)) {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            strings(&json::parse(&text).unwrap_or(json::Value::Null), &mut found);
         }
     }
     found
