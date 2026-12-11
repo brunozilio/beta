@@ -224,11 +224,7 @@ fn editor_rows(
     known: &Known,
     columns: usize,
 ) -> (Vec<String>, Option<(usize, usize)>) {
-    let mut marked = String::with_capacity(line.text.len() + CURSOR_MARK.len_utf8());
-    marked.push_str(&line.text[..line.cursor]);
-    marked.push(CURSOR_MARK);
-    marked.push_str(&line.text[line.cursor..]);
-    let shown = known.shown(&marked);
+    let shown = known.shown_at(&line.text, Some((line.cursor, CURSOR_MARK)));
     let rows = mention::spaced(shown.split('\n').flat_map(|row| theme::wrap(row, columns)));
     let start = rows.len().saturating_sub(INPUT_ROWS);
     let at = rows.iter().enumerate().find_map(|(index, row)| {
@@ -286,10 +282,19 @@ mod tests {
         let raw = "\u{a0}agent\u{a0}\u{a0}explore\u{a0} hi".to_string();
         assert_eq!(rows, vec![raw]);
         assert_eq!(at, Some((0, 19)));
-        let typing = Line::of("@explore");
+        let (beside, at) = editor_rows(&Line::of("@explore"), &known, 40);
         assert_eq!(
-            editor_rows(&typing, &known, 40).0,
-            vec!["@explore".to_string()]
+            beside,
+            vec!["\u{a0}agent\u{a0}\u{a0}explore\u{a0}".to_string()]
+        );
+        assert_eq!(at, Some((0, 16)));
+        let inside = Line {
+            text: "@explore".to_string(),
+            cursor: 4,
+        };
+        assert_eq!(
+            editor_rows(&inside, &known, 40),
+            (vec!["@explore".to_string()], Some((0, 4)))
         );
     }
 

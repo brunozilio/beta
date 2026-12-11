@@ -138,7 +138,12 @@ impl<W: Write> Terminal<W> {
             }
             Key::Tab => self.ask(),
             other => {
-                edit(&mut self.line, &other);
+                match self.known.step(&self.line, &other) {
+                    Some(line) if self.shell().is_none() => self.line = line,
+                    _ => {
+                        edit(&mut self.line, &other);
+                    }
+                }
                 if self.line.cursor == 0 && self.shell().is_some() {
                     self.line.cursor = SHELL.len();
                 }
