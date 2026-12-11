@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-enum Piece<'a> {
+pub(super) enum Piece<'a> {
     Text(&'a str),
     Hole(usize),
 }
@@ -20,7 +20,7 @@ pub fn fill(template: &str, values: &[&dyn Display]) -> String {
     out
 }
 
-fn pieces(template: &str) -> Vec<Piece<'_>> {
+pub(super) fn pieces(template: &str) -> Vec<Piece<'_>> {
     let mut found = Vec::new();
     let mut next = 0;
     let mut rest = template;
@@ -106,12 +106,16 @@ mod tests {
 
     #[test]
     fn a_translation_keeps_every_placeholder_of_its_english_text() {
-        for (english, portuguese) in crate::words::catalog() {
-            assert_eq!(
-                placeholders(english),
-                placeholders(portuguese),
-                "{english:?} -> {portuguese:?}"
-            );
+        for (language, files) in crate::words::catalogs() {
+            for (_, text) in files {
+                for (english, translated) in crate::words::parse(text) {
+                    assert_eq!(
+                        placeholders(&english),
+                        placeholders(&translated),
+                        "{language}: {english:?} -> {translated:?}"
+                    );
+                }
+            }
         }
     }
 }

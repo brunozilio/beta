@@ -6,7 +6,11 @@ fn main() -> ExitCode {
     match cli::app::run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
-            let _ = writeln!(std::io::stderr(), "{}", tr!("error: {}", message));
+            let _ = writeln!(
+                std::io::stderr(),
+                "{}",
+                tr!("error: {}", sys::words::translate(&message))
+            );
             ExitCode::FAILURE
         }
     }

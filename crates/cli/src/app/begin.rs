@@ -5,7 +5,14 @@ use ui::terminal::Out;
 
 pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<String>) -> Vec<String> {
     match started {
-        Started::Terminal => proxy.into_iter().chain(problems).collect(),
+        Started::Terminal => proxy
+            .into_iter()
+            .chain(
+                problems
+                    .iter()
+                    .map(|problem| sys::words::translate(problem)),
+            )
+            .collect(),
         _ => Vec::new(),
     }
 }
