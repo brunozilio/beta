@@ -3,6 +3,7 @@ use super::{
     SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS, Terminal, Turn,
     prefix,
 };
+use crate::keys::Key;
 use crate::markdown::inline;
 use crate::theme;
 use crate::theme::STAR;
@@ -35,6 +36,18 @@ impl<W: Write> Terminal<W> {
             rows => tr!("↓ {} rows below · page down to follow", rows),
         };
         self.theme.dim(&format!("  {below}"))
+    }
+
+    pub(super) fn hint_clicked(&mut self, row: usize) -> bool {
+        if self.scroll == 0 || self.flashing().is_some() {
+            return false;
+        }
+        let hint = self.scroll_hint();
+        let hit = self.layout().get(row).is_some_and(|line| *line == hint);
+        if hit {
+            self.scrolled(&Key::PageDown);
+        }
+        hit
     }
 
     pub(super) fn queued_rows(&self) -> Vec<String> {
