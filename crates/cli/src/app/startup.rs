@@ -140,10 +140,15 @@ pub(crate) fn everything(
     let folders = workspace::folders(host.files, &host.root);
     let home = host.env.var("HOME").unwrap_or_default();
     let mut own = project::gathered(host.files, &folders, &home);
-    let problems = std::mem::take(&mut own.problems);
+    let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, own, config);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
+    let names: Vec<&str> = parts.reminders.iter().map(|each| each.name()).collect();
+    problems.extend(harness::reminder_problems(
+        config.get(harness::REMINDERS),
+        &names,
+    ));
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
         browser::start();

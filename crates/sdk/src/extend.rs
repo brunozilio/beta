@@ -99,6 +99,8 @@ pub trait Style: Send + Sync {
 }
 
 pub trait Reminder: Send + Sync {
+    fn name(&self) -> &'static str;
+
     fn begin(&self) {}
 
     fn configure(&self, _config: &Value) {}

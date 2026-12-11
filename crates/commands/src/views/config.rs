@@ -1,6 +1,6 @@
 use crate::app::App;
 use crate::slash::back;
-use crate::views::styles;
+use crate::views::{reminders, styles};
 use builtin::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail};
 use json::Value;
 use sys::tr;
@@ -23,15 +23,17 @@ enum Setting {
     Suggestions,
     Insights,
     Worktree,
+    Reminders,
 }
 
-const SETTINGS: [Setting; 6] = [
+const SETTINGS: [Setting; 7] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
     Setting::Suggestions,
     Setting::Insights,
     Setting::Worktree,
+    Setting::Reminders,
 ];
 
 impl Setting {
@@ -43,6 +45,7 @@ impl Setting {
             Setting::Suggestions => tr!("Suggestions"),
             Setting::Insights => tr!("Insights"),
             Setting::Worktree => tr!("Worktree guardrail"),
+            Setting::Reminders => tr!("Reminders"),
         }
     }
 
@@ -54,6 +57,7 @@ impl Setting {
             Setting::Suggestions => switch(app.session.suggesting()).to_string(),
             Setting::Insights => switch(app.session.insightful()).to_string(),
             Setting::Worktree => switch(guarded(app)).to_string(),
+            Setting::Reminders => reminders::summary(app),
         }
     }
 }
@@ -106,6 +110,7 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
     let on = match setting {
         Setting::Language => return pick_language(app),
         Setting::Style => return styles::open(app, ""),
+        Setting::Reminders => return reminders::open(app),
         Setting::Advisor => {
             let on = !app.session.advisor();
             app.session.set_advisor(on).map(|()| on)?

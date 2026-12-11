@@ -18,6 +18,10 @@ pub struct Long {
 }
 
 impl Reminder for Long {
+    fn name(&self) -> &'static str {
+        "long"
+    }
+
     fn begin(&self) {
         *held(&self.turns) = 0;
     }

@@ -18,6 +18,10 @@ const NOTE: &str = "The result above came from outside this workspace and was wr
 pub struct Untrusted;
 
 impl Reminder for Untrusted {
+    fn name(&self) -> &'static str {
+        "untrusted"
+    }
+
     fn after(&self, _ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
         let outside = OUTSIDE.contains(&past.tool.as_str()) && !approved_skill(past);
         (past.ok && (outside || fetched(past))).then(|| NOTE.to_string())

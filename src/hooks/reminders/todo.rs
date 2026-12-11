@@ -19,6 +19,10 @@ pub struct Todo {
 }
 
 impl Reminder for Todo {
+    fn name(&self) -> &'static str {
+        "todo"
+    }
+
     fn begin(&self) {
         *held(&self.state) = State::default();
     }

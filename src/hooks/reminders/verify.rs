@@ -19,6 +19,10 @@ pub struct Verify {
 }
 
 impl Reminder for Verify {
+    fn name(&self) -> &'static str {
+        "verify"
+    }
+
     fn begin(&self) {
         *held(&self.state) = State::default();
     }

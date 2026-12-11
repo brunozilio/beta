@@ -30,6 +30,10 @@ fn named(text: &str) -> Option<String> {
 }
 
 impl Reminder for Worktree {
+    fn name(&self) -> &'static str {
+        "worktree"
+    }
+
     fn begin(&self) {
         *held(&self.task) = None;
     }

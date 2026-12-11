@@ -5,7 +5,7 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-const OWN: [&str; 17] = [
+pub const KEYS: [&str; 18] = [
     "model",
     "effort",
     "style",
@@ -17,6 +17,7 @@ const OWN: [&str; 17] = [
     "advisor",
     "insights",
     "suggest",
+    "reminders",
     "providers",
     "settings",
     "hooks",
@@ -38,6 +39,7 @@ pub struct Saved {
     pub advisor: bool,
     pub insights: bool,
     pub suggest: bool,
+    pub reminders: Option<Value>,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     pub secrets_in_config: bool,
@@ -68,7 +70,7 @@ fn providers(value: &Value, vault: &dyn Vault) -> Result<Vec<(String, Config)>, 
 
 fn sections(value: &Value) -> Vec<(String, Value)> {
     let all = value.as_object().unwrap_or_default().iter();
-    all.filter(|(key, _)| !OWN.contains(&key.as_str()))
+    all.filter(|(key, _)| !KEYS.contains(&key.as_str()))
         .cloned()
         .collect()
 }
@@ -91,6 +93,7 @@ impl Saved {
             advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
+            reminders: value.get("reminders").cloned(),
             providers: providers(&value, vault)?,
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
             dropped: Vec::new(),
@@ -152,6 +155,7 @@ impl Saved {
             ),
         ];
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
+        fields.extend(self.reminders.clone().map(|kept| ("reminders", kept)));
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
@@ -198,7 +202,7 @@ impl Saved {
     }
 
     pub fn set_section(&mut self, key: &str, value: Option<Value>) -> Result<(), String> {
-        if OWN.contains(&key) {
+        if KEYS.contains(&key) {
             return Err(format!(
                 "{key} is kept by its own setting in config.json; change it with its command"
             ));
@@ -350,6 +354,17 @@ mod tests {
         files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""language":"Portuguese""#));
         assert_eq!(Saved::load(&files, &files).unwrap().language, "Portuguese");
+    }
+
+    #[test]
+    fn the_reminders_setting_is_read_back_as_written_and_left_out_when_absent() {
+        let files = Shelf::default();
+        files.configure(r#"{"reminders":{"verify":false}}"#);
+        let saved = Saved::load(&files, &files).unwrap();
+        files.save_config(&saved.value()).unwrap();
+        assert!(files.saved().contains(r#""reminders":{"verify":false}"#));
+        files.save_config(&Saved::default().value()).unwrap();
+        assert!(!files.saved().contains("reminders"));
     }
 
     #[test]

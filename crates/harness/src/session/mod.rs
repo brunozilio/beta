@@ -13,6 +13,7 @@ mod parts;
 mod providers;
 mod recap;
 mod relayed;
+mod reminding;
 mod room;
 mod settings;
 mod shell;
