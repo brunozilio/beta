@@ -5,6 +5,7 @@ use crate::slash;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
 use harness::{Host, Session};
+use sys::tr;
 
 pub struct App<'a> {
     pub console: &'a dyn Console,
@@ -48,7 +49,7 @@ impl<'a> App<'a> {
     pub fn shell(&mut self, command: &str) -> Result<(), String> {
         let output = self.session.shell(command)?;
         let shown = if output.is_empty() {
-            "(no output)"
+            tr!("(no output)")
         } else {
             &output
         };

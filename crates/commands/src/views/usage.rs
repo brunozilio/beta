@@ -2,27 +2,33 @@ use crate::console::{Console, Tone, Zone};
 use harness::{Spend, Spent};
 use sdk::Plan;
 use sys::calendar::{instant_seconds, spoken};
-use sys::figures::{format_tokens, percent, plural};
-
-const ESTIMATE: &str =
-    "Credits are what the provider metered; the cost is estimated from its price list.";
+use sys::figures::{format_tokens, percent};
+use sys::tr;
 
 pub fn summary(spent: &Spent) -> String {
     if spent.calls == 0 {
-        return "no calls yet".to_string();
+        return tr!("no calls yet").to_string();
     }
+    let calls = match spent.calls {
+        1 => tr!("1 call").to_string(),
+        many => tr!("{} calls", many),
+    };
     let mut said = vec![
-        plural(spent.calls as usize, "call"),
-        format!("{} in", format_tokens(spent.prompt())),
-        format!("{} out", format_tokens(spent.output)),
+        calls,
+        tr!("{} in", format_tokens(spent.prompt())),
+        tr!("{} out", format_tokens(spent.output)),
     ];
     if spent.hit_rate().is_some() {
-        said.push(format!(
+        said.push(tr!(
             "{} from cache",
             percent(spent.cache_read, spent.prompt())
         ));
     }
-    said.extend(spent.credits.map(|credits| format!("{credits:.3} credits")));
+    said.extend(
+        spent
+            .credits
+            .map(|credits| tr!("{} credits", format!("{credits:.3}"))),
+    );
     said.extend(spent.cost.map(|cost| format!("~${cost:.4}")));
     said.join(" · ")
 }
@@ -33,7 +39,10 @@ pub fn limits(console: &dyn Console, read: &Result<Plan, String>) -> Vec<String>
     let paint = |tone: Tone, text: &str| console.tone(tone, text);
     match read {
         Ok(plan) if !plan.windows.is_empty() => drawn(plan, &console.zone(), &paint),
-        Ok(_) => vec![paint(Tone::Dim, "The provider reports no plan limits.")],
+        Ok(_) => vec![paint(
+            Tone::Dim,
+            tr!("The provider reports no plan limits."),
+        )],
         Err(problem) => vec![paint(Tone::Dim, problem)],
     }
 }
@@ -48,13 +57,13 @@ fn drawn(plan: &Plan, zone: &Zone, paint: &dyn Fn(Tone, &str) -> String) -> Vec<
         let used = each.used_percent.clamp(0.0, 100.0);
         let filled = (((used / 100.0) * BAR as f64).round() as usize).min(BAR);
         lines.push(format!(
-            "{}{}  {}% used",
+            "{}{}  {}",
             paint(Tone::Accent, &"█".repeat(filled)),
             paint(Tone::Dim, &"█".repeat(BAR - filled)),
-            used.round()
+            tr!("{}% used", used.round())
         ));
         if let Some(reset) = each.resets_at.as_deref().and_then(instant_seconds) {
-            let said = format!("Resets {} ({})", spoken(reset + zone.offset), zone.name);
+            let said = tr!("Resets {} ({})", spoken(reset + zone.offset), zone.name);
             lines.push(paint(Tone::Dim, &said));
         }
     }
@@ -63,11 +72,11 @@ fn drawn(plan: &Plan, zone: &Zone, paint: &dyn Fn(Tone, &str) -> String) -> Vec<
 
 fn title(label: &str) -> String {
     match label {
-        "Week" => "Current week (all models)".to_string(),
-        "Session (5 h)" => "Current session".to_string(),
+        "Week" => tr!("Current week (all models)").to_string(),
+        "Session (5 h)" => tr!("Current session").to_string(),
         other => other
             .strip_prefix("Week (")
-            .map_or_else(|| other.to_string(), |rest| format!("Current week ({rest}")),
+            .map_or_else(|| other.to_string(), |rest| tr!("Current week ({}", rest)),
     }
 }
 
@@ -80,11 +89,14 @@ pub fn parts(spend: &Spend) -> Vec<String> {
     let tasks = spend.tasks();
     if !tasks.is_empty() {
         lines.push(String::new());
-        lines.push("By task".to_string());
+        lines.push(tr!("By task").to_string());
         lines.extend(table(&tasks));
     }
     lines.push(String::new());
-    lines.push(ESTIMATE.to_string());
+    lines.push(
+        tr!("Credits are what the provider metered; the cost is estimated from its price list.")
+            .to_string(),
+    );
     lines
 }
 

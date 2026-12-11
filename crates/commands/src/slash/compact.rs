@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use sys::tr;
 
 pub struct Compact;
 
@@ -9,7 +10,7 @@ impl Command for Compact {
     }
 
     fn description(&self) -> &'static str {
-        "summarize the older conversation to free the context window: /compact [what to keep]"
+        tr!("summarize the older conversation to free the context window: /compact [what to keep]")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

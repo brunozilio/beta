@@ -3,6 +3,7 @@ use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::connectors;
+use sys::tr;
 
 const ACTIONS: [&str; 2] = ["add", "remove"];
 
@@ -14,7 +15,9 @@ impl Command for Tools {
     }
 
     fn description(&self) -> &'static str {
-        "list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]"
+        tr!(
+            "list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]"
+        )
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

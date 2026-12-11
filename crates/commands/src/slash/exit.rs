@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use sys::tr;
 
 pub struct Exit;
 
@@ -9,7 +10,7 @@ impl Command for Exit {
     }
 
     fn description(&self) -> &'static str {
-        "end the session and quit"
+        tr!("end the session and quit")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

@@ -2,6 +2,7 @@ use super::Command;
 use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
+use sys::tr;
 
 pub struct Advisor;
 
@@ -11,7 +12,9 @@ impl Command for Advisor {
     }
 
     fn description(&self) -> &'static str {
-        "let the agent consult a stronger model that reviews the whole conversation: /advisor on or off"
+        tr!(
+            "let the agent consult a stronger model that reviews the whole conversation: /advisor on or off"
+        )
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -24,16 +27,19 @@ impl Command for Advisor {
             "off" => false,
             "" => !app.session.advisor(),
             other => {
-                return Err(format!(
-                    "`{other}` is not on or off; use /advisor on or /advisor off"
+                return Err(tr!(
+                    "`{}` is not on or off; use /advisor on or /advisor off",
+                    other
                 ));
             }
         };
         app.session.set_advisor(on)?;
         let said = if on {
-            "The advisor is on: the agent can consult a stronger model, which reads the whole conversation."
+            tr!(
+                "The advisor is on: the agent can consult a stronger model, which reads the whole conversation."
+            )
         } else {
-            "The advisor is off."
+            tr!("The advisor is off.")
         };
         app.console.brief(said)
     }

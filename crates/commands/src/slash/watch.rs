@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::watch;
+use sys::tr;
 
 pub struct Watch;
 
@@ -11,7 +12,7 @@ impl Command for Watch {
     }
 
     fn description(&self) -> &'static str {
-        "watch services and clocks from the daemon and open each run"
+        tr!("watch services and clocks from the daemon and open each run")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

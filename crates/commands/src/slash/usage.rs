@@ -1,6 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::status;
+use sys::tr;
 
 pub struct Usage;
 
@@ -10,7 +11,7 @@ impl Command for Usage {
     }
 
     fn description(&self) -> &'static str {
-        "show the plan limits and what this session spent"
+        tr!("show the plan limits and what this session spent")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

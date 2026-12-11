@@ -1,6 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::status;
+use sys::tr;
 
 pub struct Context;
 
@@ -10,7 +11,7 @@ impl Command for Context {
     }
 
     fn description(&self) -> &'static str {
-        "show how full the context window is"
+        tr!("show how full the context window is")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

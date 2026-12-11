@@ -2,6 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::config;
+use sys::tr;
 
 pub struct Config;
 
@@ -11,13 +12,15 @@ impl Command for Config {
     }
 
     fn description(&self) -> &'static str {
-        "change the settings: the language the agent replies in, output style, advisor, suggestions, insights"
+        tr!("change the settings: language, output style, advisor, suggestions, insights")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         Some(vec![Entry::new(
             "language",
-            "the language the agent replies in: /config language Portuguese, or default",
+            tr!(
+                "the language of the screen and of the agent's replies: /config language Portuguese, or default"
+            ),
         )])
     }
 

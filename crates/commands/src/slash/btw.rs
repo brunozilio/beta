@@ -1,5 +1,6 @@
 use super::Command;
 use crate::app::App;
+use sys::tr;
 
 pub struct Btw;
 
@@ -9,12 +10,12 @@ impl Command for Btw {
     }
 
     fn description(&self) -> &'static str {
-        "ask a side question that stays out of the conversation"
+        tr!("ask a side question that stays out of the conversation")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
         if args.is_empty() {
-            return Err("ask something: /btw <question>".to_string());
+            return Err(tr!("ask something: /btw <question>").to_string());
         }
         app.aside(args)
     }
