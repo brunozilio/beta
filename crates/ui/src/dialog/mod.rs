@@ -191,11 +191,11 @@ impl Dialog {
         match key {
             Key::Text(text) => self.typed(text, &visible),
             Key::Backspace | Key::KillWord | Key::KillBefore | Key::Paste(_) => self.searched(key),
-            Key::Up | Key::WheelUp if !visible.is_empty() => {
+            Key::Up | Key::WheelUp(..) if !visible.is_empty() => {
                 self.selected = (self.selected + visible.len() - 1) % visible.len();
                 None
             }
-            Key::Down | Key::WheelDown if !visible.is_empty() => {
+            Key::Down | Key::WheelDown(..) if !visible.is_empty() => {
                 self.selected = (self.selected + 1) % visible.len();
                 None
             }

@@ -121,8 +121,8 @@ impl Dialog {
     pub(super) fn scroll_panel(&mut self, key: &Key) -> Answer {
         let last = self.body.len().saturating_sub(1);
         self.scroll = match key {
-            Key::Up | Key::WheelUp => self.scroll.saturating_sub(1),
-            Key::Down | Key::WheelDown => (self.scroll + 1).min(last),
+            Key::Up | Key::WheelUp(..) => self.scroll.saturating_sub(1),
+            Key::Down | Key::WheelDown(..) => (self.scroll + 1).min(last),
             Key::PageUp => self.scroll.saturating_sub(PANEL_PAGE),
             Key::PageDown => (self.scroll + PANEL_PAGE).min(last),
             Key::Home => 0,

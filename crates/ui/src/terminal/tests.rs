@@ -231,7 +231,7 @@ fn history_follows_the_newest_rows_until_scrolled_back() {
         term.put(&format!("row {row}")).expect("put");
     }
     assert_eq!(term.frame()[4], "row 19");
-    term.on_key(Key::WheelUp);
+    term.on_key(Key::WheelUp(0, 0));
     assert_eq!(term.frame()[4], "row 16");
     assert!(term.frame()[5].contains("3 rows below"));
     term.put("late").expect("put");
@@ -261,7 +261,7 @@ fn clear_empties_the_history_and_follows_the_bottom_again() {
     for row in 0..20 {
         term.put(&format!("row {row}")).expect("put");
     }
-    term.on_key(Key::WheelUp);
+    term.on_key(Key::WheelUp(0, 0));
     term.clear().expect("clear");
     term.put("fresh").expect("put");
     assert_eq!(term.frame()[0], "fresh");
@@ -873,6 +873,24 @@ fn a_watched_dialog_closes_when_its_condition_changes_and_answers_a_pick_before(
     sender.send(Key::Escape).unwrap();
     let watched = term.watch("Browser", &[], &["Back"], &mut || false);
     assert_eq!(watched, Ok(Watched::Closed));
+}
+
+#[test]
+fn the_wheel_over_the_conversation_scrolls_it_and_over_a_dialog_moves_the_choice() {
+    let mut term = full(60, 20);
+    term.mirror = true;
+    for row in 0..40 {
+        term.put(&format!("row {row}")).expect("put");
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(Key::WheelUp(1, 10)).unwrap();
+    sender.send(Key::WheelUp(1, 10)).unwrap();
+    sender.send(Key::WheelDown(19, 10)).unwrap();
+    sender.send(Key::Enter).unwrap();
+    let watched = term.watch("Approve?", &[], &["Yes", "No"], &mut || false);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+    assert_eq!(term.scroll, 6);
 }
 
 #[test]

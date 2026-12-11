@@ -70,8 +70,8 @@ fn mouse(rest: &str) -> Option<Key> {
     let column = fields.next()??.checked_sub(1)?;
     let row = fields.next()??.checked_sub(1)?;
     match (button, down) {
-        (64, _) => Some(Key::WheelUp),
-        (65, _) => Some(Key::WheelDown),
+        (64, _) => Some(Key::WheelUp(row, column)),
+        (65, _) => Some(Key::WheelDown(row, column)),
         (0, true) => Some(Key::Press(row, column)),
         (32, true) => Some(Key::Drag(row, column)),
         (0, false) => Some(Key::Release(row, column)),
