@@ -23,6 +23,7 @@ pub use signin::{Announced, Signing, signing};
 
 use mirrors::{Mirrors, Passing};
 use ops::Op;
+pub use ops::title;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show, Task};
 use signin::Offer;
