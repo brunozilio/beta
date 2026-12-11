@@ -11,7 +11,7 @@ use crate::screen::{Screen, Ui};
 use commands::App;
 use std::io::Write;
 use std::time::{Duration, Instant};
-use sys::tr;
+use sys::figures::{format_tokens, percent};
 
 pub use extension::Hub;
 pub use phone::{Phone, Started};
@@ -56,6 +56,12 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     }
 
     fn hint(&self) -> String {
-        tr!("{}% context", self.app.context_percent())
+        let session = &self.app.session;
+        let used = session.used();
+        format!(
+            "{} ({})",
+            format_tokens(used),
+            percent(used, session.window())
+        )
     }
 }
