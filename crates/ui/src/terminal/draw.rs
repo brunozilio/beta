@@ -130,6 +130,9 @@ impl<W: Write> Terminal<W> {
         let Some((from, to)) = self.selection.map(ordered) else {
             return frame;
         };
+        if from == to {
+            return frame;
+        }
         for (row, line) in frame.iter_mut().enumerate().take(to.0 + 1).skip(from.0) {
             let start = if row == from.0 { from.1 } else { 0 };
             let end = if row == to.0 { to.1 + 1 } else { usize::MAX };
