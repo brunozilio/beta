@@ -145,6 +145,27 @@ impl ports::Http for Http {
             chunks,
         )
     }
+
+    fn stream_within(
+        &self,
+        url: &str,
+        headers: &Headers,
+        body: &str,
+        seconds: u64,
+        chunks: Chunks,
+    ) -> Result<Head, String> {
+        curl::window(
+            &Call {
+                method: "POST",
+                url,
+                headers,
+                body: Some(body),
+                upload: None,
+                seconds: Some(seconds),
+            },
+            chunks,
+        )
+    }
 }
 
 #[cfg(test)]
@@ -239,6 +260,25 @@ mod tests {
             .unwrap();
         assert_eq!((head.status, calls), (200, 1));
         assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_stream_within_a_time_limit_ends_quietly_with_what_arrived() {
+        let server = Server::start(vec![vec![
+            Step::send("HTTP/1.1 200 OK\r\n\r\n", 0),
+            Step::send("data: 1\n\n", 100),
+            Step::send("data: 2\n\n", 5000),
+        ]]);
+        let started = Instant::now();
+        let mut seen = String::new();
+        let head = Http
+            .stream_within(&server.url("/s"), &[], "{}", 1, &mut |_, bytes| {
+                seen.push_str(&String::from_utf8_lossy(bytes));
+                true
+            })
+            .unwrap();
+        assert_eq!((head.status, seen.as_str()), (200, "data: 1\n\n"));
+        assert!(started.elapsed() < Duration::from_secs(4));
     }
 
     #[test]

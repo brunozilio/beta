@@ -149,7 +149,8 @@ pub fn mcp(host: &Host, url: &str, kept: &[String]) -> Result<Grant, String> {
     };
     host.browser.open(&authorize(&server, &asked), None)?;
     let arrived = host.callback.next(listened.listener, &state, &[])?;
-    let code = host.callback.code(arrived.answer);
+    let code = oauth::answered_by(&server, &arrived.query)
+        .and_then(|()| host.callback.code(arrived.answer));
     let signed = code.and_then(|code| exchanged(host, &asked, &code));
     host.callback
         .finish(arrived.answer, signed.as_ref().err().map(String::as_str))?;
@@ -175,6 +176,7 @@ mod tests {
             token: "https://as.test/token".to_string(),
             register: "https://as.test/register".to_string(),
             scopes: vec!["read".to_string(), "write".to_string()],
+            names_itself: false,
         }
     }
 

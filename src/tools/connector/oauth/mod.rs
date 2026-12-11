@@ -3,6 +3,7 @@ mod machine;
 pub use machine::{Credentials, Enterprise, Machine, issued};
 
 use super::mcp::{Challenge, challenged};
+use crate::ai_providers::support::oauth::query;
 use json::Value;
 use sdk::ports::Http;
 
@@ -19,6 +20,7 @@ pub struct Server {
     pub token: String,
     pub register: String,
     pub scopes: Vec<String>,
+    pub names_itself: bool,
 }
 
 fn accept() -> Vec<(String, String)> {
@@ -102,7 +104,24 @@ pub fn discovered(http: &dyn Http, url: &str) -> Option<Server> {
             named => named,
         },
         scopes,
+        names_itself: described.get("authorization_response_iss_parameter_supported")
+            == Some(&Value::Bool(true)),
     })
+}
+
+pub fn answered_by(server: &Server, answer: &str) -> Result<(), String> {
+    let pairs = query(answer);
+    let said = pairs.iter().find(|(key, _)| key == "iss");
+    match (said, server.names_itself) {
+        (Some((_, issuer)), _) if *issuer == server.issuer => Ok(()),
+        (Some(_), _) => Err(
+            "the sign-in answer came from another authorization server than the one asked, so it was dropped; start the sign-in again".to_string(),
+        ),
+        (None, true) => Err(
+            "the sign-in answer did not name the server that sent it, as that server promises to, so it was dropped; start the sign-in again".to_string(),
+        ),
+        (None, false) => Ok(()),
+    }
 }
 
 #[cfg(test)]
@@ -139,6 +158,56 @@ mod tests {
             calls[2].0,
             "https://as.test/.well-known/oauth-authorization-server"
         );
+    }
+
+    fn signing_with(names_itself: bool) -> Server {
+        Server {
+            issuer: "https://as.test".to_string(),
+            names_itself,
+            ..Server::default()
+        }
+    }
+
+    #[test]
+    fn an_answer_is_taken_only_from_the_server_the_sign_in_was_sent_to() {
+        let promised = signing_with(true);
+        assert!(answered_by(&promised, "code=c&state=s&iss=https%3A%2F%2Fas.test").is_ok());
+        let missing = answered_by(&promised, "code=c&state=s").unwrap_err();
+        assert!(missing.contains("did not name"));
+        let other = answered_by(&promised, "code=c&iss=https%3A%2F%2Fevil.test").unwrap_err();
+        assert!(other.contains("another authorization server"));
+        let unadorned = signing_with(false);
+        assert!(answered_by(&unadorned, "code=c&state=s").is_ok());
+        assert!(answered_by(&unadorned, "code=c&iss=https%3A%2F%2Fevil.test").is_err());
+    }
+
+    #[test]
+    fn the_issuer_is_compared_exactly_with_no_normalization() {
+        let server = signing_with(true);
+        for near in [
+            "https://as.test/",
+            "HTTPS://as.test",
+            "https://AS.test",
+            "https://as.test:443",
+        ] {
+            let asked = format!("iss={}", near);
+            assert!(answered_by(&server, &asked).is_err(), "{near}");
+        }
+    }
+
+    #[test]
+    fn the_metadata_says_whether_the_server_names_itself_in_its_answers() {
+        let http = ScriptedHttp::default();
+        http.says(404, "", &[]);
+        http.says(404, "", &[]);
+        http.says(404, "", &[]);
+        let promising = SERVER_META.replace(
+            r#""issuer""#,
+            r#""authorization_response_iss_parameter_supported":true,"issuer""#,
+        );
+        http.says(200, &promising, &[]);
+        let server = discovered(&http, "https://as.test/mcp").unwrap();
+        assert!(server.names_itself);
     }
 
     #[test]

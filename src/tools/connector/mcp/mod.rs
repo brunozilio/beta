@@ -2,6 +2,7 @@ mod challenge;
 mod elicit;
 mod events;
 mod meta;
+mod notify;
 mod rpc;
 mod skills;
 mod task;
@@ -178,14 +179,29 @@ impl<'a> Conn<'a> {
         (method, name): (&str, &str),
         more: &mut dyn FnMut(&[u8]) -> bool,
     ) -> Result<(Head, String), String> {
+        self.streamed_within(body, (method, name), None, more)
+    }
+
+    fn streamed_within(
+        &mut self,
+        body: &str,
+        (method, name): (&str, &str),
+        seconds: Option<u64>,
+        more: &mut dyn FnMut(&[u8]) -> bool,
+    ) -> Result<(Head, String), String> {
         let mut raw: Vec<u8> = Vec::new();
         let mut collect = |_: &Head, bytes: &[u8]| {
             raw.extend_from_slice(bytes);
             more(bytes)
         };
-        let head = self
-            .http
-            .stream(self.url, &self.sent(method, name), body, &mut collect)?;
+        let sent = self.sent(method, name);
+        let head = match seconds {
+            Some(seconds) => {
+                self.http
+                    .stream_within(self.url, &sent, body, seconds, &mut collect)?
+            }
+            None => self.http.stream(self.url, &sent, body, &mut collect)?,
+        };
         let text = String::from_utf8_lossy(&raw).into_owned();
         if matches!(head.status, 401 | 403) {
             self.challenge = challenge::read(&head.headers);

@@ -6,6 +6,7 @@ const CONNECT_SECONDS: u32 = 30;
 const STALL_SECONDS: u32 = 120;
 const BUFFER: usize = 16 * 1024;
 const SEPARATOR: &[u8] = b"\r\n\r\n";
+const TIMED_OUT: i32 = 28;
 
 pub struct Call<'a> {
     pub method: &'a str,
@@ -190,6 +191,14 @@ fn pump(out: &mut impl Read, chunks: Chunks) -> (Reading, bool) {
 }
 
 pub fn exchange(call: &Call, chunks: Chunks) -> Result<Head, String> {
+    run(call, chunks, false)
+}
+
+pub fn window(call: &Call, chunks: Chunks) -> Result<Head, String> {
+    run(call, chunks, true)
+}
+
+fn run(call: &Call, chunks: Chunks, closes_on_time: bool) -> Result<Head, String> {
     let mut child = spawn(&exchange_config(call)?, true)?;
     let mut out = child
         .stdout
@@ -205,7 +214,7 @@ pub fn exchange(call: &Call, chunks: Chunks) -> Result<Head, String> {
         .and_then(|status| status.code())
         .unwrap_or(-1);
     match reading.head {
-        Some(head) if stopped || code == 0 => Ok(head),
+        Some(head) if stopped || code == 0 || (closes_on_time && code == TIMED_OUT) => Ok(head),
         _ => Err(failure(code)),
     }
 }
