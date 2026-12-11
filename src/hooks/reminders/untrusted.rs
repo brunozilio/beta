@@ -19,9 +19,15 @@ pub struct Untrusted;
 
 impl Reminder for Untrusted {
     fn after(&self, _ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
-        (past.ok && (OUTSIDE.contains(&past.tool.as_str()) || fetched(past)))
-            .then(|| NOTE.to_string())
+        let outside = OUTSIDE.contains(&past.tool.as_str()) && !approved_skill(past);
+        (past.ok && (outside || fetched(past))).then(|| NOTE.to_string())
     }
+}
+
+fn approved_skill(past: &Past) -> bool {
+    let args = json::parse(&past.args).ok();
+    let skill = args.as_ref().and_then(|args| args.get("skill")?.as_str());
+    past.tool == "connector_get" && skill.is_some_and(|name| !name.is_empty())
 }
 
 fn fetched(past: &Past) -> bool {
@@ -81,5 +87,16 @@ mod tests {
                 .after(&ctx, &past("connector_get", "{}", false), true)
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_skill_the_person_approved_is_not_marked_as_data() {
+        let bed = Bed::default();
+        let ctx = bed.ctx();
+        let skill = r#"{"service":"docs","skill":"code-review"}"#;
+        let loaded = past("connector_get", skill, true);
+        assert!(Untrusted.after(&ctx, &loaded, true).is_none());
+        let tools = past("connector_get", r#"{"service":"docs","skill":""}"#, true);
+        assert!(Untrusted.after(&ctx, &tools, true).is_some());
     }
 }

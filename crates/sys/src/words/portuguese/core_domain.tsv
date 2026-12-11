@@ -109,7 +109,7 @@ the sign-in returned no access token	o login não devolveu token de acesso
 the sign-in returned no code	o login não devolveu código
 the sign-in returned no refresh token; sign in again	o login não devolveu refresh token; entre de novo
 the sign-in timed out	o login expirou
-the watch {} has the trigger `{}`; use `clock` or `poll`	o watch {} tem o gatilho `{}`; use `clock` ou `poll`
+the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	o watch {} tem o gatilho `{}`; use `clock`, `poll` ou `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	o watch {} precisa de `every`, um número inteiro de minutos de 1 a 10080
 the watch {} needs a prompt that says what each run does	o watch {} precisa de um prompt que diga o que cada execução faz
 the watch {} needs the full path of its folder	o watch {} precisa do caminho completo da pasta

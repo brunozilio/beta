@@ -1,12 +1,15 @@
 use super::{World, all_ok, played};
 use sdk::ports::Files;
 
-const MCP_READY: &str = r#"{"jsonrpc":"2.0","id":1,"result":{}}"#;
-const MCP_TOOLS: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#;
+const MCP_UNKNOWN: &str =
+    r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found"}}"#;
+const MCP_READY: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"protocolVersion":"2025-06-18"}}"#;
+const MCP_TOOLS: &str = r#"{"jsonrpc":"2.0","id":3,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#;
 
 #[test]
 fn connector_adds_an_mcp_server_after_reaching_it_keeps_it_in_the_settings_and_removes_it() {
     let world = World::default();
+    world.bench.answer(404, &[MCP_UNKNOWN]);
     world.bench.answer(200, &[MCP_READY]);
     world.bench.answer(202, &[]);
     world.bench.answer(200, &[MCP_TOOLS]);

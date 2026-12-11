@@ -1,8 +1,8 @@
 use super::run;
 use crate::app::workspace::laid;
 use builtin::store::{JsonFiles, JsonVault};
-use builtin::tools::connector::{self, Wire, fetched};
-use builtin::watches::{self, Fresh, Poll, Run, Shelf, Tally, Trigger, Watch};
+use builtin::tools::connector::{self, Listening, Service, Wire, fetched, listened};
+use builtin::watches::{self, Fresh, Listen, Poll, Run, Shelf, Tally, Trigger, Watch};
 use json::Value;
 use sdk::ports::{Clock, Environment, Files, Http, Random, Store};
 use std::path::Path;
@@ -64,6 +64,7 @@ pub fn check(ports: &Ports, home: &str, launch: Launch) {
         let found = match &watch.trigger {
             Trigger::Clock => Ok(vec![Run::default()]),
             Trigger::Poll(poll) => polled(ports, home, (&watch, poll), &mut tally),
+            Trigger::Event(listen) => heard(ports, home, (&watch, listen), &mut tally),
         };
         tally.error = found.as_ref().err().cloned().unwrap_or_default();
         for (at, run) in found.unwrap_or_default().into_iter().enumerate() {
@@ -73,44 +74,73 @@ pub fn check(ports: &Ports, home: &str, launch: Launch) {
     }
 }
 
+fn found(ports: &Ports, home: &str, watch: &Watch, name: &str) -> Result<Service, String> {
+    let store = JsonFiles {
+        files: ports.files,
+        home: home.to_string(),
+    };
+    let user = store.config()?.unwrap_or(Value::Null);
+    let config = laid(ports.files, &watch.folder, &user).config;
+    let services = connector::load(&config, ports.env, &vault(ports, home))?;
+    let found = services.into_iter().find(|service| service.name == name);
+    found.ok_or_else(|| format!("no connector is named {name}; connect it with /tools"))
+}
+
+fn vault<'a>(ports: &Ports<'a>, home: &str) -> JsonVault<'a> {
+    JsonVault {
+        files: ports.files,
+        home: home.to_string(),
+    }
+}
+
+fn wire<'a>(ports: &Ports<'a>) -> Wire<'a> {
+    Wire {
+        http: ports.http,
+        clock: ports.clock,
+        random: ports.random,
+    }
+}
+
 fn polled(
     ports: &Ports,
     home: &str,
     (watch, poll): (&Watch, &Poll),
     tally: &mut Tally,
 ) -> Result<Vec<Run>, String> {
-    let store = JsonFiles {
-        files: ports.files,
-        home: home.to_string(),
-    };
-    let vault = JsonVault {
-        files: ports.files,
-        home: home.to_string(),
-    };
-    let user = store.config()?.unwrap_or(Value::Null);
-    let config = laid(ports.files, &watch.folder, &user).config;
-    let services = connector::load(&config, ports.env, &vault)?;
-    let service = services
-        .iter()
-        .find(|service| service.name == poll.service)
-        .ok_or_else(|| {
-            format!(
-                "no connector is named {}; connect it with /tools",
-                poll.service
-            )
-        })?;
-    let wire = Wire {
-        http: ports.http,
-        clock: ports.clock,
-        random: ports.random,
-    };
-    let items = watches::items(&fetched(&wire, service, &poll.path)?, poll)?;
+    let service = found(ports, home, watch, &poll.service)?;
+    let items = watches::items(&fetched(&wire(ports), &service, &poll.path)?, poll)?;
     let Fresh { new, seen } = watches::fresh(&items, poll, &tally.seen, MOST_RUNS);
     tally.seen = seen;
     let found = new.iter().map(|item| Run {
         title: watches::title(item, poll),
         source: poll.service.clone(),
         event: item.to_json(),
+        ..Run::default()
+    });
+    Ok(found.collect())
+}
+
+fn heard(
+    ports: &Ports,
+    home: &str,
+    (watch, listen): (&Watch, &Listen),
+    tally: &mut Tally,
+) -> Result<Vec<Run>, String> {
+    let service = found(ports, home, watch, &listen.service)?;
+    let arguments = json::parse(&listen.arguments).unwrap_or(Value::Null);
+    let listening = Listening {
+        name: &listen.event,
+        arguments: &arguments,
+        cursor: &tally.cursor,
+        most: MOST_RUNS,
+    };
+    let vault = vault(ports, home);
+    let heard = listened((&wire(ports), &vault), &service, &listening, listen.push)?;
+    tally.cursor = heard.cursor;
+    let found = heard.events.iter().map(|event| Run {
+        title: watches::headline(event),
+        source: listen.service.clone(),
+        event: event.to_json(),
         ..Run::default()
     });
     Ok(found.collect())
@@ -219,5 +249,61 @@ mod tests {
         let runs = shelf.runs("datadog-sre");
         assert_eq!(runs.len(), 1);
         assert_eq!(runs[0].error, "no such folder");
+    }
+
+    #[test]
+    fn an_mcp_event_watch_starts_from_now_then_runs_once_per_new_event_and_keeps_the_cursor() {
+        let files = Memory::default();
+        files.set_var("PAGER_TOKEN", "t0k");
+        let config = r#"{"connectors":[{"name":"pager","kind":"mcp","url":"https://pager.test/mcp","token":"PAGER_TOKEN"}]}"#;
+        files.write("/h/config.json", config).unwrap();
+        let watch = r#"{"name":"incidents","folder":"/work","prompt":"Look.","every":5,
+            "trigger":{"kind":"event","service":"pager","event":"incident.created","arguments":{"severity":"P1"}}}"#;
+        files.write("/h/watches/incidents.json", watch).unwrap();
+        let discovered = r#"{"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],"capabilities":{"extensions":{"io.modelcontextprotocol/events":{}}}}}"#;
+        let http = ScriptedHttp::default();
+        http.says(200, discovered, &[]);
+        http.says(
+            200,
+            r#"{"jsonrpc":"2.0","id":2,"result":{"events":[],"cursor":"c0"}}"#,
+            &[],
+        );
+        http.says(200, discovered, &[]);
+        http.says(
+            200,
+            r#"{"jsonrpc":"2.0","id":2,"result":{"events":[{"eventId":"e1","name":"incident.created","data":{"title":"DB down"}}],"cursor":"c1"}}"#,
+            &[],
+        );
+        let launched = Mutex::new(Vec::new());
+        let launch = |_: &Watch, run: &str| {
+            launched.lock().unwrap().push(run.to_string());
+            Ok(())
+        };
+        let shelf = Shelf {
+            files: &files,
+            home: "/h",
+        };
+        check(&ports(&files, &http), "/h", &launch);
+        assert!(launched.lock().unwrap().is_empty());
+        assert_eq!(shelf.tally("incidents").cursor, "c0");
+        files
+            .write("/h/watches/incidents/tally.json", r#"{"cursor":"c0"}"#)
+            .unwrap();
+        check(&ports(&files, &http), "/h", &launch);
+        let first = launched.lock().unwrap()[0].clone();
+        let run = shelf.run("incidents", &first).unwrap();
+        assert_eq!(run.title, "incident.created: DB down");
+        assert_eq!(run.source, "pager");
+        assert_eq!(shelf.tally("incidents").cursor, "c1");
+        let calls = http.calls.lock().unwrap();
+        assert!(
+            calls[1].2.contains(r#""cursor":null"#) && calls[1].2.contains(r#""severity":"P1""#)
+        );
+        assert!(calls[3].2.contains(r#""cursor":"c0""#));
+        assert!(
+            calls[3]
+                .1
+                .contains(&("Authorization".into(), "Bearer t0k".into()))
+        );
     }
 }

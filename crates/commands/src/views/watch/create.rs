@@ -1,3 +1,4 @@
+use super::listen::{on_an_event, servers};
 use super::shelf;
 use crate::app::App;
 use crate::console::{Filled, Step};
@@ -20,13 +21,21 @@ pub fn create(app: &mut App) -> Result<String, String> {
         .filter(|each| connected(app, each.service))
         .collect();
     let mut choices: Vec<&str> = offered.iter().map(|each| (each.label)()).collect();
+    let listens = !servers(app).is_empty();
+    if listens {
+        choices.push(tr!("On an MCP event"));
+    }
     choices.extend([tr!("On a clock"), back()]);
     let body = [tr!(
         "Each run is a session the daemon starts in this folder."
     )];
+    let clock = offered.len() + usize::from(listens);
     match app.console.choose(tr!("New watch"), &body, &choices)? {
         Some(at) if at < offered.len() => from_preset(app, offered[at]),
-        Some(at) if at == offered.len() => Ok(on_a_clock(app).unwrap_or_else(|problem| problem)),
+        Some(at) if listens && at == offered.len() => {
+            Ok(on_an_event(app).unwrap_or_else(|problem| problem))
+        }
+        Some(at) if at == clock => Ok(on_a_clock(app).unwrap_or_else(|problem| problem)),
         _ => Ok(String::new()),
     }
 }
@@ -52,7 +61,7 @@ fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
     saved(app, &watch)
 }
 
-fn step(header: &str, title: &str) -> Step {
+pub(super) fn step(header: &str, title: &str) -> Step {
     Step {
         header: header.to_string(),
         title: title.to_string(),
@@ -78,6 +87,24 @@ fn on_a_clock(app: &mut App) -> Result<String, String> {
     let [name, every, prompt] = answers.as_slice() else {
         return Ok(String::new());
     };
+    let (name, every, prompt) = basics(app, name, every, prompt)?;
+    let watch = Watch {
+        name,
+        folder: app.host.root.clone(),
+        prompt,
+        every,
+        paused: false,
+        trigger: Trigger::Clock,
+    };
+    saved(app, &watch)
+}
+
+pub(super) fn basics(
+    app: &App,
+    name: &str,
+    every: &str,
+    prompt: &str,
+) -> Result<(String, u64, String), String> {
     let name = name.trim();
     named(name)?;
     let every = every
@@ -92,18 +119,10 @@ fn on_a_clock(app: &mut App) -> Result<String, String> {
     if shelf(app).get(name).is_ok() {
         return Err(tr!("{} already exists; pick another name", name));
     }
-    let watch = Watch {
-        name: name.to_string(),
-        folder: app.host.root.clone(),
-        prompt: prompt.trim().to_string(),
-        every,
-        paused: false,
-        trigger: Trigger::Clock,
-    };
-    saved(app, &watch)
+    Ok((name.to_string(), every, prompt.trim().to_string()))
 }
 
-fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
+pub(super) fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
     shelf(app).save(watch)?;
     app.remote.wake()?;
     Ok(format!("{} {}.", watch.name, super::said(watch)))

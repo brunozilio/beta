@@ -109,7 +109,7 @@ the sign-in returned no access token	die Anmeldung lieferte kein Access-Token
 the sign-in returned no code	die Anmeldung lieferte keinen Code
 the sign-in returned no refresh token; sign in again	die Anmeldung lieferte kein Refresh-Token; melde dich erneut an
 the sign-in timed out	die Anmeldung hat das Zeitlimit überschritten
-the watch {} has the trigger `{}`; use `clock` or `poll`	der Watch {} hat den Auslöser `{}`; nutze `clock` oder `poll`
+the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	der Watch {} hat den Auslöser `{}`; nutze `clock`, `poll` oder `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	der Watch {} braucht `every`, eine ganze Zahl von Minuten von 1 bis 10080
 the watch {} needs a prompt that says what each run does	der Watch {} braucht einen Prompt, der sagt, was jeder Lauf tut
 the watch {} needs the full path of its folder	der Watch {} braucht den vollständigen Pfad seines Ordners

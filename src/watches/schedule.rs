@@ -41,6 +41,16 @@ pub fn title(item: &Value, poll: &Poll) -> String {
     named.map_or_else(|| key(item, poll), str::to_string)
 }
 
+pub fn headline(event: &Value) -> String {
+    let data = event.get("data").unwrap_or(&Value::Null);
+    let named = ["title", "subject", "name", "summary"]
+        .iter()
+        .find_map(|key| data.get(key).and_then(Value::as_str));
+    let id = event.get("eventId").and_then(Value::as_str).unwrap_or("");
+    let kind = event.get("name").and_then(Value::as_str).unwrap_or("event");
+    format!("{kind}: {}", named.unwrap_or(id))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fresh {
     pub new: Vec<Value>,
@@ -76,7 +86,7 @@ mod tests {
     fn poll() -> Poll {
         match polling().trigger {
             Trigger::Poll(poll) => poll,
-            Trigger::Clock => unreachable!(),
+            Trigger::Clock | Trigger::Event(_) => unreachable!(),
         }
     }
 
