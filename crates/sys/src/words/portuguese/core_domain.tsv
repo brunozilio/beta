@@ -133,7 +133,6 @@ waits for webhooks	espera webhooks
 the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	o watch {} tem o gatilho `{}`; use `clock`, `poll`, `event` ou `webhook`
 the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	o webhook do watch {} precisa de um `token` de {} a 64 letras, dígitos, hífens ou sublinhados
 the signature of the watch {} needs the `header` it comes in and its `secret`	a assinatura do watch {} precisa do `header` em que vem e do seu `secret`
-API ID	API ID
 API key	API key
 App key	App key
 Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once	API token do Confluence, guardado oculto. Crie em id.atlassian.com › Security › API tokens; a Atlassian mostra ele uma vez só
@@ -155,6 +154,4 @@ Token	Token
 Use a personal access token	Usar um personal access token
 Use a service account: its API key and application key, the REST API	Usar uma service account: a API key e a application key dela, a API REST
 Use a user token you generate yourself	Usar um user token que você mesmo gera
-Veracode API ID, from your account menu › API Credentials	API ID do Veracode, no menu da sua conta › API Credentials
-Veracode API key, kept hidden; it is shown with the API ID when the credentials are generated	API key do Veracode, guardada oculta; ela aparece junto com o API ID quando as credenciais são geradas
 Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one	API token do Zephyr Scale, guardado oculto. Entre no Jira como o usuário em nome de quem ele age, abra ⚙ › Apps › Zephyr API Access Tokens e gere um

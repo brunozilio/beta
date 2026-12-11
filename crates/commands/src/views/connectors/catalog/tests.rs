@@ -23,7 +23,7 @@ fn the_secrets_are_every_variable_a_preset_reads() {
 #[test]
 fn a_preset_a_plugin_declares_is_read_with_every_way_to_sign_in() {
     let catalog = catalog();
-    assert_eq!(catalog.presets.len(), 7);
+    assert_eq!(catalog.presets.len(), 6);
     let kinds: Vec<&str> = catalog
         .presets
         .iter()
@@ -127,6 +127,6 @@ fn every_text_a_known_service_shows_is_translated_in_every_language() {
             .collect();
         assert!(missing.is_empty(), "{language}: {missing:?}");
     }
-    assert_eq!(Catalog::known().presets.len(), 7);
+    assert_eq!(Catalog::known().presets.len(), 6);
     assert!(Catalog::known().watching("datadog").is_some());
 }

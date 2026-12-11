@@ -13,7 +13,6 @@ mod post;
 mod skill;
 #[cfg(test)]
 mod testing;
-mod veracode;
 mod wire;
 
 use grant::Grant;
@@ -23,7 +22,7 @@ use sdk::{Signer, Tool};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service, variables};
-pub use known::{known, signers};
+pub use known::known;
 pub use listen::{EventType, Heard, Listening, event_types, listened};
 pub use mcp::union as mcp_union;
 pub use wire::{Wire, fetched, offered, reach};

@@ -84,13 +84,11 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
     );
     assert!(results[3].as_ref().unwrap_err().contains("401"));
     let shown = world.sink.text();
-    assert!(shown.contains(
-        "Not connected yet: jira, zephyr, confluence, figma, sonarqube, veracode, datadog."
-    ));
-    assert!(shown.contains("zephyr       REST  https://api.zephyrscale.smartbear.com/v2  ready"));
     assert!(
-        shown.contains("Not connected yet: jira, confluence, figma, sonarqube, veracode, datadog.")
+        shown.contains("Not connected yet: jira, zephyr, confluence, figma, sonarqube, datadog.")
     );
+    assert!(shown.contains("zephyr       REST  https://api.zephyrscale.smartbear.com/v2  ready"));
+    assert!(shown.contains("Not connected yet: jira, confluence, figma, sonarqube, datadog."));
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains(r#""token":"BETA_TEST_TOKEN""#) && saved.contains("/testcases"));
     assert!(!saved.contains("figma"));
