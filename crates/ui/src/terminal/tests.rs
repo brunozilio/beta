@@ -536,7 +536,11 @@ fn unfinished_streamed_line_is_shown_in_the_live_region() {
     let mut term = quiet();
     term.stream("hello", false).expect("stream");
     busy(&mut term, "Thinking");
-    assert!(term.frame().iter().any(|line| line == "⏺ hello"));
+    assert!(
+        term.frame()
+            .iter()
+            .any(|line| *line == format!("{} hello", theme::BULLET))
+    );
 }
 
 #[test]
@@ -544,7 +548,10 @@ fn streamed_text_is_committed_by_line_with_markdown() {
     let mut term = quiet();
     term.stream("Hello **x**\nnext", false).expect("stream");
     term.end_stream().expect("end");
-    assert_eq!(output(&term), "\n⏺ Hello x\n  next\n");
+    assert_eq!(
+        output(&term),
+        format!("\n{} Hello x\n  next\n", theme::BULLET)
+    );
 }
 
 #[test]
@@ -560,7 +567,10 @@ fn print_adds_a_blank_line_above_and_closes_the_stream() {
     let mut term = quiet();
     term.stream("open", false).expect("stream");
     term.print("block").expect("print");
-    assert_eq!(output(&term), "\n⏺ open\n\nblock\n");
+    assert_eq!(
+        output(&term),
+        format!("\n{} open\n\nblock\n", theme::BULLET)
+    );
 }
 
 #[test]
@@ -672,7 +682,7 @@ fn queued_messages_are_listed_above_the_input_box() {
     assert!(
         term.frame()
             .iter()
-            .any(|row| row.contains("⏵ queued · run the tests"))
+            .any(|row| row.contains(&format!("{} queued · run the tests", theme::QUEUED)))
     );
 }
 
@@ -1118,7 +1128,10 @@ fn selecting_an_agent_shows_its_conversation_and_a_message_goes_to_it() {
     let text = text_of(&term);
     assert!(text.contains("> From main\n"), "{text}");
     assert!(text.contains("❯ find the proxy"), "{text}");
-    assert!(text.contains("⏺ grep proxy"), "{text}");
+    assert!(
+        text.contains(&format!("{} grep proxy", theme::BULLET)),
+        "{text}"
+    );
     assert!(text.contains("❯ ● explore  Look around"), "{text}");
     term.on_key(Key::Enter);
     let text = text_of(&term);
@@ -1197,7 +1210,10 @@ fn a_background_agent_shows_in_the_list_and_the_dialog_and_opens_as_its_chat() {
     term.on_key(Key::Enter);
     let text = text_of(&term);
     assert!(text.contains("> From main\n❯ run the demo"), "{text}");
-    assert!(text.contains("⏺ bash sleep 30"), "{text}");
+    assert!(
+        text.contains(&format!("{} bash sleep 30", theme::BULLET)),
+        "{text}"
+    );
     assert!(text.contains("Message @scout…"), "{text}");
     type_text(&mut term, "hurry");
     term.on_key(Key::Enter);

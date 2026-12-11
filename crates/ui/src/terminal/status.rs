@@ -56,7 +56,8 @@ impl<W: Write> Terminal<W> {
             .map(|text| {
                 let first = text.lines().next().unwrap_or("");
                 self.theme.dim(&format!(
-                    "  ⏵ {}",
+                    "  {} {}",
+                    theme::QUEUED,
                     tr!("queued · {}", theme::clip(first, room))
                 ))
             })
