@@ -7,11 +7,12 @@ use sys::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
 const GAP: char = '\u{a0}';
-const KINDS: [Mention; 4] = [
+const KINDS: [Mention; 5] = [
     Mention::Dir,
     Mention::File,
     Mention::Function,
     Mention::Agent,
+    Mention::Skill,
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,6 +21,7 @@ pub enum Mention {
     File,
     Function,
     Agent,
+    Skill,
 }
 
 impl Mention {
@@ -29,6 +31,7 @@ impl Mention {
             Mention::File => tr!("file"),
             Mention::Function => tr!("function"),
             Mention::Agent => tr!("agent"),
+            Mention::Skill => tr!("skill"),
         }
     }
 }
@@ -65,6 +68,7 @@ pub struct Known {
     pub dirs: Vec<String>,
     pub files: Vec<String>,
     pub agents: Vec<MenuEntry>,
+    pub skills: Vec<MenuEntry>,
 }
 
 impl Known {
@@ -75,6 +79,11 @@ impl Known {
                 .iter()
                 .any(|entry| entry.name == name)
                 .then_some(Mention::Agent),
+            '/' => self
+                .skills
+                .iter()
+                .any(|entry| entry.name == name)
+                .then_some(Mention::Skill),
             '#' => self.path(name),
             _ => None,
         }
@@ -138,7 +147,7 @@ impl Known {
 
     fn span(&self, text: &str, begin: usize, end: usize) -> Option<(Range<usize>, Mention)> {
         let sigil = text[begin..].chars().next()?;
-        let word = text[begin..end].strip_prefix(['@', '#'])?;
+        let word = text[begin..end].strip_prefix(['@', '#', '/'])?;
         let trimmed = word.trim_end_matches(TRAILING);
         let (kind, length) = match self.kind(sigil, word) {
             Some(kind) => (kind, word.len()),
@@ -149,7 +158,13 @@ impl Known {
 }
 
 fn raw(kind: Mention, name: &str) -> String {
-    format!("{GAP}{}{GAP}{GAP}{name}{GAP}", kind.label())
+    format!("{GAP}{}{GAP}{GAP}{}{GAP}", kind.label(), short(name))
+}
+
+fn short(name: &str) -> &str {
+    let path = name.split_once(':').map_or(name, |(path, _)| path);
+    let folder = path.trim_end_matches('/');
+    &name[folder.rfind('/').map_or(0, |at| at + 1)..]
 }
 
 pub fn paint(theme: &Theme, row: &str) -> String {

@@ -136,8 +136,11 @@ fn mentions(line: &Line, sources: &Sources<'_>) -> Option<Completion> {
             entries.extend(paths::deep(known, &typed.to_lowercase()));
             entries
         })
+    } else if let Some(typed) = word.strip_prefix('@') {
+        named(&known.agents, '@', &typed.to_lowercase())
     } else {
-        agents(&known.agents, &word.strip_prefix('@')?.to_lowercase())
+        let typed = word.strip_prefix('/').filter(|_| start > 0)?;
+        named(&known.skills, '/', &typed.to_lowercase())
     };
     Some(Completion {
         start,
@@ -147,7 +150,7 @@ fn mentions(line: &Line, sources: &Sources<'_>) -> Option<Completion> {
     })
 }
 
-fn agents(entries: &[MenuEntry], query: &str) -> Vec<MenuEntry> {
+fn named(entries: &[MenuEntry], sigil: char, query: &str) -> Vec<MenuEntry> {
     let mut found: Vec<(bool, &MenuEntry)> = entries
         .iter()
         .map(|entry| (entry.name.to_lowercase(), entry))
@@ -158,7 +161,7 @@ fn agents(entries: &[MenuEntry], query: &str) -> Vec<MenuEntry> {
     found
         .into_iter()
         .map(|(_, entry)| MenuEntry {
-            name: format!("@{}", entry.name),
+            name: format!("{sigil}{}", entry.name),
             description: entry.description.clone(),
         })
         .collect()
@@ -325,5 +328,21 @@ mod tests {
         assert_eq!(back("#src/ui/vi"), Some("#src/".to_string()));
         assert_eq!(back("#src/"), Some("#".to_string()));
         assert_eq!(back("#REA"), None);
+    }
+
+    #[test]
+    fn a_slash_after_the_start_offers_the_skills() {
+        let mut known = known(&[]);
+        known.skills = vec![entry("review"), entry("spec")];
+        let commands = [entry("clear"), entry("review")];
+        let source = sources(&commands, &[], &known);
+        let found = complete(&Line::of("do it then /"), &source).unwrap();
+        assert_eq!(names(&found), vec!["/review", "/spec"]);
+        let narrowed = complete(&Line::of("do it then /sp"), &source).unwrap();
+        let picked = apply(&Line::of("do it then /sp"), &narrowed, &narrowed.entries[0]);
+        assert_eq!(picked.text, "do it then /spec ");
+        let first = complete(&Line::of("/"), &source).unwrap();
+        assert_eq!(first.kind, Kind::Command);
+        assert_eq!(names(&first), vec!["/clear", "/review"]);
     }
 }
