@@ -1,7 +1,7 @@
 use super::{shelf, shown, state};
 use crate::app::App;
 use crate::slash::back;
-use builtin::watches::{self, Run, Trigger, Watch};
+use builtin::watches::{Run, Trigger, Watch};
 use sys::calendar::spoken;
 use sys::tr;
 
@@ -14,12 +14,15 @@ fn when(app: &App, ms: i64) -> String {
 
 fn about(app: &App, watch: &Watch) -> Vec<String> {
     let tally = shelf(app).tally(&watch.name);
-    let mut lines = vec![watches::said(watch), tr!("in {}", watch.folder)];
+    let mut lines = vec![super::said(watch), tr!("in {}", watch.folder)];
     if tally.last_ms > 0 {
         lines.push(tr!("last checked {}", when(app, tally.last_ms)));
     }
     if !tally.error.is_empty() {
-        lines.push(tr!("the last check failed: {}", tally.error));
+        lines.push(tr!(
+            "the last check failed: {}",
+            sys::words::translate(&tally.error)
+        ));
     }
     lines
 }
@@ -82,7 +85,10 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
 
 fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
     if !run.error.is_empty() {
-        return Ok(tr!("This run did not start: {}", run.error));
+        return Ok(tr!(
+            "This run did not start: {}",
+            sys::words::translate(&run.error)
+        ));
     }
     if run.session.is_empty() {
         return Ok(tr!("This run has no session yet; try again in a moment.").to_string());

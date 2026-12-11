@@ -19,6 +19,10 @@ pub(super) fn shelf<'a>(app: &'a App) -> Shelf<'a> {
     }
 }
 
+pub(super) fn said(watch: &Watch) -> String {
+    sys::words::translate(&watches::said(watch))
+}
+
 pub(super) fn state(run: &Run, running: &[Running], now_ms: i64) -> &'static str {
     if !run.error.is_empty() {
         return "did not start";
@@ -58,7 +62,7 @@ fn label(app: &App, watch: &Watch, running: &[Running]) -> String {
         .iter()
         .filter(|run| state(run, running, now) == NEEDS_YOU)
         .count();
-    let said = format!("{}  {}", watch.name, watches::said(watch));
+    let said = format!("{}  {}", watch.name, said(watch));
     match waiting {
         0 => said,
         count => format!("{said} · {count} {}", shown(NEEDS_YOU)),
@@ -69,7 +73,10 @@ fn listing(app: &App) -> String {
     let (all, problems) = shelf(app).all();
     let lines = all
         .iter()
-        .map(|watch| format!("{}  {}", watch.name, watches::said(watch)));
+        .map(|watch| format!("{}  {}", watch.name, said(watch)));
+    let problems = problems
+        .iter()
+        .map(|problem| sys::words::translate(problem));
     let lines: Vec<String> = lines.chain(problems).collect();
     if lines.is_empty() {
         none().to_string()
@@ -92,6 +99,10 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let mut note = String::new();
     loop {
         let (all, problems) = shelf(app).all();
+        let problems: Vec<String> = problems
+            .iter()
+            .map(|problem| sys::words::translate(problem))
+            .collect();
         let running = app.remote.sessions();
         let labels: Vec<String> = all
             .iter()
