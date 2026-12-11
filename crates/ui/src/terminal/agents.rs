@@ -10,6 +10,7 @@ use std::time::Instant;
 use sys::tr;
 
 const MAIN: &str = "main";
+const AGENT_ROWS: usize = 5;
 const VIEWED: &str = "●";
 const OTHER: &str = "○";
 
@@ -138,7 +139,7 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn titled(&self, top: &str) -> String {
         let Some(run) = self.viewed() else {
-            return top.to_string();
+            return self.modeled(top);
         };
         let width = theme::width(top);
         let label = theme::clip(&run.label, width.saturating_sub(8));
@@ -154,13 +155,39 @@ impl<W: Write> Terminal<W> {
         )
     }
 
+    fn modeled(&self, top: &str) -> String {
+        let width = theme::width(top);
+        if self.model.is_empty() || width < 12 {
+            return top.to_string();
+        }
+        let label = theme::clip(&self.model, width.saturating_sub(8));
+        let dashes = width.saturating_sub(theme::width(&label) + 5);
+        let rule = |count: usize| self.theme.dim(&"─".repeat(count));
+        format!(
+            "{}{} {} {}{}",
+            self.theme.dim("╭"),
+            rule(dashes),
+            self.theme.dim(&label),
+            rule(1),
+            self.theme.dim("╮")
+        )
+    }
+
     pub(super) fn agent_list(&self) -> Vec<String> {
         let listed = self.listed();
         if listed.is_empty() {
             return Vec::new();
         }
         let mut rows = vec![String::new(), self.agent_row(0, MAIN, "", "")];
-        for (at, serial) in listed.iter().enumerate() {
+        let around = self.tracker.chosen.saturating_sub(1);
+        let window = theme::window_around(listed.len(), around, AGENT_ROWS);
+        let hidden = listed.len() - window.len();
+        for (at, serial) in listed
+            .iter()
+            .enumerate()
+            .skip(window.start)
+            .take(window.len())
+        {
             if let Some(run) = self.live.find(*serial) {
                 let stats = tr!(
                     "{} · ↓ {} tokens",
@@ -169,6 +196,10 @@ impl<W: Write> Terminal<W> {
                 );
                 rows.push(self.agent_row(at + 1, agent_name(run), &run.label, &stats));
             }
+        }
+        if hidden > 0 {
+            let more = tr!("  … +{} more · ↑/↓ to see them", hidden);
+            rows.push(self.theme.dim(&more));
         }
         rows
     }

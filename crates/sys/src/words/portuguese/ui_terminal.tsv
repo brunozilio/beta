@@ -25,7 +25,6 @@ Thought for {}s	Pensou por {}s
 Working	Trabalhando
 Yes	Sim
 enter to view tasks	enter para ver as tarefas
-esc to interrupt	esc para interromper
 queued · {}	na fila · {}
 tab to use	tab para usar
 type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	digite para enfileirar para o próximo turno · ↑ edita o último na fila · /btw pergunta à parte
@@ -43,3 +42,7 @@ type to queue for the next turn · ↑ edits the last queued · /btw asks on the
 ⏵⏵ accept edits on	⏵⏵ aceitando edições
 ⏵⏵ bypass permissions on	⏵⏵ sem pedir permissão
 ⏸ plan mode on	⏸ modo plano ligado
+  … +1 more agent running	  … +1 agente a mais rodando
+  … +{} more agents running	  … +{} agentes a mais rodando
+  … +{} more · ↑/↓ to see them	  … +{} a mais · ↑/↓ para ver
+interrupt	interromper

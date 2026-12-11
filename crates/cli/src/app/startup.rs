@@ -148,15 +148,18 @@ pub fn run() -> Result<(), String> {
     }
 }
 
-fn front(machine: &Arc<local::Machine>) -> (Ui<Out>, Screen<Out>) {
+fn front(machine: &Arc<local::Machine>, home: &str) -> (Ui<Out>, Screen<Out>) {
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
     let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
+    let home = home.to_string();
     let board: Board = Box::new(move || {
         Box::new(Work {
             machine: Arc::clone(&machine),
+            home: home.clone(),
             halted: Arc::clone(&halted),
             told: Arc::clone(&told),
+            followed: Default::default(),
         })
     });
     lock(&ui).set_background(board());
@@ -225,7 +228,7 @@ fn open(started: Started) -> Result<(), String> {
     } = prepare(&store, &home)?;
     let machine = Arc::new(local::Machine::new(passed.variables));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
-    let (ui, screen) = front(&machine);
+    let (ui, screen) = front(&machine, &home);
     let detacher = detacher(&machine, &home, &root)?;
     let browser = Announced {
         real: &machine.browser,

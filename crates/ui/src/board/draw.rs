@@ -60,7 +60,9 @@ impl View<'_> {
     }
 
     fn running(&self) -> usize {
-        self.jobs.iter().filter(|job| job.running).count()
+        let jobs = self.jobs.iter().filter(|job| job.running).count();
+        let runs = self.live.runs().iter();
+        jobs + runs.filter(|run| run.running() && run.detached).count()
     }
 }
 
@@ -148,6 +150,7 @@ fn section(view: &View, pick: &Pick) -> Option<Section> {
     Some(match view.found(pick)? {
         Found::Job(job) if job.running && job.agent => Section::Agents,
         Found::Job(job) if job.running => Section::Shells,
+        Found::Run(run) if run.running() => Section::Agents,
         Found::Job(_) | Found::Run(_) => Section::Earlier,
     })
 }

@@ -1,3 +1,4 @@
+use crate::feed::Feed;
 use crate::mail::Mail;
 use crate::relay::{Asker, Relay, answer_from, approval, picked_from, questions};
 use json::Value;
@@ -10,6 +11,7 @@ pub struct Relayed<'a> {
     pub outer: &'a dyn Front,
     pub relay: Relay<'a>,
     pub mail: Mail<'a>,
+    pub feed: Feed<'a>,
     pub clock: &'a dyn Clock,
     pub parent: &'a str,
     pub task: &'a str,
@@ -41,6 +43,7 @@ impl Relayed<'_> {
 
 impl Front for Relayed<'_> {
     fn show(&self, event: &Show) {
+        let _ = self.feed.record(self.task, event);
         self.outer.show(event);
     }
 
@@ -61,5 +64,13 @@ impl Front for Relayed<'_> {
 
     fn stopped(&self, id: &str) -> bool {
         self.outer.stopped(id)
+    }
+
+    fn heard(&self, id: &str) -> Vec<String> {
+        if id == self.asker.id {
+            self.feed.heard(self.task)
+        } else {
+            Vec::new()
+        }
     }
 }

@@ -1,5 +1,6 @@
 mod begin;
 mod extension;
+mod farewell;
 pub mod launcher;
 mod phone;
 mod repl;
@@ -46,17 +47,19 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
         self.screen.welcome(lines)
     }
 
+    fn prompt(&self) -> Result<(), String> {
+        let session = &self.app.session;
+        let model = format!("{} · {}", session.model(), session.effort());
+        self.screen.prompt(&self.hint(), &model)
+    }
+
     fn hint(&self) -> String {
         let remote = if self.screen.remote.linked() {
             tr!(" · remote control")
         } else {
             ""
         };
-        let context = tr!(
-            "{} · {}% context",
-            self.app.session.model(),
-            self.app.context_percent()
-        );
+        let context = tr!("{}% context", self.app.context_percent());
         format!("{context}{remote}")
     }
 }

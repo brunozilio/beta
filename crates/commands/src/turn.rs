@@ -1,5 +1,7 @@
 use crate::app::App;
+use crate::console::Tone;
 use harness::{Insight, Outcome, Session};
+use sdk::ports::Clock;
 use sdk::{Block, Kind, Refusal, Role};
 use sys::tr;
 
@@ -8,6 +10,7 @@ impl<'a> App<'a> {
         let interactive = self.interactive;
         let headless = self.remote.headless();
         let mut later = Later::default();
+        let mut tally = None;
         let host = self.host;
         let pictures = self.console.pictures();
         let kept = crate::pasted::keep(host.files, &host.root, host.clock.now_ms(), pictures);
@@ -17,7 +20,10 @@ impl<'a> App<'a> {
         };
         self.run(|session| {
             let first = session.messages().is_empty();
-            let outcome = session.send_with(text, told.as_deref(), kept.images)?;
+            let (outcome, said) = timed(session, host.clock, |session| {
+                session.send_with(text, told.as_deref(), kept.images)
+            })?;
+            tally = said;
             if interactive && !outcome.cancelled {
                 later = afterwards(session, first);
             } else if headless && first {
@@ -25,6 +31,7 @@ impl<'a> App<'a> {
             }
             Ok(outcome)
         })?;
+        self.tally(tally.as_deref())?;
         if interactive && later.finished {
             crate::views::lsp::offer(self)?;
         }
@@ -56,7 +63,24 @@ impl<'a> App<'a> {
     }
 
     pub fn wake(&mut self) -> Result<(), String> {
-        self.run(|session| session.wake())
+        let mut tally = None;
+        let clock = self.host.clock;
+        self.run(|session| {
+            let (outcome, said) = timed(session, clock, Session::wake)?;
+            tally = said;
+            Ok(outcome)
+        })?;
+        self.tally(tally.as_deref())
+    }
+
+    fn tally(&self, line: Option<&str>) -> Result<(), String> {
+        match line.filter(|_| self.interactive) {
+            Some(line) => {
+                let said = self.console.tone(Tone::Dim, line);
+                self.console.print(&format!("  {said}"))
+            }
+            None => Ok(()),
+        }
     }
 
     pub fn aside(&mut self, question: &str) -> Result<(), String> {
@@ -117,6 +141,19 @@ fn afterwards(session: &mut Session, first: bool) -> Later {
         insight,
         next,
     }
+}
+
+fn timed<'a>(
+    session: &mut Session<'a>,
+    clock: &dyn Clock,
+    work: impl FnOnce(&mut Session<'a>) -> Result<Outcome, Refusal>,
+) -> Result<(Outcome, Option<String>), Refusal> {
+    let from = session.calls();
+    let begun = clock.now_ms();
+    let outcome = work(session)?;
+    let elapsed = u64::try_from(clock.now_ms().saturating_sub(begun)).unwrap_or(0);
+    let said = crate::tally::line(&session.spent_since(from), elapsed);
+    Ok((outcome, said))
 }
 
 fn advice(refusal: &Refusal) -> String {

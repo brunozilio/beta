@@ -85,6 +85,14 @@ impl Front for Inner<'_> {
     fn cancelled(&self) -> bool {
         self.outer.cancelled() || self.outer.stopped(self.id)
     }
+
+    fn heard(&self, _id: &str) -> Vec<String> {
+        if self.follows {
+            self.outer.heard(self.id)
+        } else {
+            Vec::new()
+        }
+    }
 }
 
 #[cfg(test)]

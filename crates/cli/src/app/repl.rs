@@ -70,7 +70,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             return lock(&self.ui).read_line();
         }
         self.list_files()?;
-        self.screen.prompt(&self.hint())?;
+        self.prompt()?;
         let mut checked = Some(Instant::now());
         let mut quiet = Instant::now();
         loop {
@@ -117,13 +117,13 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             return Ok(Some(when));
         }
         if self.app.session.relay_asks() > 0 {
-            self.screen.prompt(&self.hint())?;
+            self.prompt()?;
         }
         if !self.app.session.waiting() {
             return Ok(Some(Instant::now()));
         }
         let woken = self.app.wake();
-        self.screen.prompt(&self.hint())?;
+        self.prompt()?;
         match woken.or_else(|problem| commands::failed(&self.app, tr!("Error"), &problem)) {
             Ok(()) => Ok(Some(Instant::now())),
             Err(message) => {
@@ -157,7 +157,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         }
         let status = commands::views::remote::status(&self.app);
         let shown = self.app.remote.fleet(status);
-        self.screen.prompt(&self.hint())?;
+        self.prompt()?;
         match shown {
             Ok(()) => Ok(()),
             Err(problem) => self.screen.brief(&tr!("Sessions: {}", problem)),

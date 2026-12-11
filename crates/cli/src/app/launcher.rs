@@ -59,9 +59,13 @@ impl Launcher for Detacher<'_> {
     }
 }
 
-pub fn shown(command: &str) -> Option<String> {
+pub fn task(command: &str) -> Option<&str> {
     let (_, task) = command.rsplit_once(&format!(" {AGENT_RUN} "))?;
-    Some(tr!("background agent {}", task))
+    Some(task)
+}
+
+pub fn shown(command: &str) -> Option<String> {
+    task(command).map(|task| tr!("background agent {}", task))
 }
 
 #[cfg(test)]

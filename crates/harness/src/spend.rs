@@ -7,6 +7,7 @@ pub struct Call {
     pub part: String,
     pub model: String,
     pub at: i64,
+    pub took: u64,
     pub usage: Usage,
     pub cost: Option<f64>,
     pub task: Option<String>,
@@ -20,6 +21,7 @@ pub struct Spent {
     pub output: u64,
     pub cache_read: u64,
     pub cache_write: u64,
+    pub took: u64,
     pub cached: bool,
     pub credits: Option<f64>,
     pub cost: Option<f64>,
@@ -40,6 +42,7 @@ impl Spent {
         self.output += usage.output.unwrap_or(0);
         self.cache_read += usage.cache_read.unwrap_or(0);
         self.cache_write += usage.cache_write.unwrap_or(0);
+        self.took += call.took;
         self.cached |= usage.cache_read.is_some() || usage.cache_write.is_some();
         self.credits = plus(self.credits, usage.credits);
         self.cost = plus(self.cost, call.cost);
@@ -70,8 +73,17 @@ impl Spend {
     }
 
     pub fn total(&self) -> Spent {
+        self.since(0)
+    }
+
+    pub fn count(&self) -> usize {
+        self.calls.len()
+    }
+
+    pub fn since(&self, from: usize) -> Spent {
         let mut total = Spent::default();
-        self.calls.iter().for_each(|call| total.add(call));
+        let calls = self.calls.iter().skip(from);
+        calls.for_each(|call| total.add(call));
         total
     }
 
@@ -120,6 +132,9 @@ pub fn call_json(call: &Call) -> Value {
         ("model", string(&call.model)),
         ("at", Value::Number(call.at as f64)),
     ];
+    if call.took > 0 {
+        fields.push(("took", Value::Number(call.took as f64)));
+    }
     fields.extend(call.task.as_deref().map(|task| ("task", string(task))));
     let measured = [
         ("input", whole(usage.input)),
@@ -142,6 +157,7 @@ pub fn call_from(value: &Value) -> Call {
         part: text(value, "part").to_string(),
         model: text(value, "model").to_string(),
         at: real("at").map_or(0, |n| n as i64),
+        took: whole("took").unwrap_or(0),
         usage: Usage {
             input: whole("input"),
             output: whole("output"),
@@ -160,7 +176,7 @@ pub fn call_from(value: &Value) -> Call {
 
 #[cfg(test)]
 mod tests {
-    use super::{Call, Spend, call_from, call_json};
+    use super::{Call, Spend, Spent, call_from, call_json};
     use sdk::Usage;
 
     fn call(part: &str, usage: Usage, cost: Option<f64>) -> Call {
@@ -168,6 +184,7 @@ mod tests {
             part: part.to_string(),
             model: "claude:claude-opus-5-5".to_string(),
             at: 1_700_000_000_000,
+            took: 0,
             usage,
             cost,
             task: None,
@@ -240,6 +257,23 @@ mod tests {
         let line = call_json(&tagged).to_json();
         assert!(line.contains("\"task\":\"ABC-1\""));
         assert_eq!(call_from(&json::parse(&line).unwrap()), tagged);
+    }
+
+    #[test]
+    fn the_calls_after_a_mark_add_up_with_their_time() {
+        let timed = |took: u64, output: u64| Call {
+            took,
+            ..call("main", tokens(100, output, None), Some(0.5))
+        };
+        let spend = Spend::new(vec![timed(900, 5), timed(1500, 40), timed(500, 10)]);
+        assert_eq!(spend.count(), 3);
+        let later = spend.since(1);
+        assert_eq!((later.calls, later.output, later.took), (2, 50, 2000));
+        assert_eq!(later.cost, Some(1.0));
+        assert_eq!(spend.since(3), Spent::default());
+        let line = call_json(&timed(1500, 40)).to_json();
+        assert!(line.contains("\"took\":1500"));
+        assert_eq!(call_from(&json::parse(&line).unwrap()).took, 1500);
     }
 
     #[test]

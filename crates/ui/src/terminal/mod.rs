@@ -31,6 +31,7 @@ mod input_box;
 pub(crate) use input_box::composer;
 mod lend;
 mod reader;
+mod scanner;
 mod selection;
 mod setup;
 pub use setup::Out;
@@ -172,6 +173,7 @@ pub struct Terminal<W: Write> {
     menu_index: usize,
     menu_dismissed: bool,
     hint: String,
+    model: String,
     suggestion: String,
     transcript: Vec<String>,
     live: Live,
@@ -207,6 +209,7 @@ pub struct Terminal<W: Write> {
     mirror: bool,
     held: bool,
     spoke: bool,
+    farewell: String,
 }
 
 fn prefix(first: bool) -> String {

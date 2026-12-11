@@ -22,6 +22,10 @@ impl Session<'_> {
             outer: host.front,
             relay: self.relay(),
             mail: self.mail(),
+            feed: crate::feed::Feed {
+                files: host.files,
+                home: &host.home,
+            },
             clock: host.clock,
             parent: &parent,
             task: name,

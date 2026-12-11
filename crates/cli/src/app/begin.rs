@@ -1,4 +1,5 @@
 use super::Repl;
+use super::farewell;
 use super::phone::{self, Phone, Started};
 use ui::terminal::Out;
 
@@ -36,5 +37,10 @@ pub(super) fn begin(
         crate::watching::opened(&mut repl)?;
         crate::fleet::tasked(&mut repl)?;
     }
-    repl.repl()
+    if let Some(id) = farewell::asked().filter(|_| started == Started::Terminal) {
+        repl.line(format!("/resume {id}").trim_end())?;
+    }
+    let ended = repl.repl();
+    farewell::leave(&repl);
+    ended
 }

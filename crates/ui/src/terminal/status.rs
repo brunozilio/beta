@@ -142,11 +142,7 @@ impl<W: Write> Terminal<W> {
             STAR
         };
         let status = format!("{spinner} {shown}…");
-        let counter = format!(
-            "({}s{tokens} · {})",
-            elapsed.as_secs(),
-            tr!("esc to interrupt")
-        );
+        let counter = format!("({}s{tokens})", elapsed.as_secs());
         format!(
             "{} {}",
             self.shine(&status, elapsed),
