@@ -233,6 +233,7 @@ pub struct Terminal<W: Write> {
     mirror: bool,
     held: bool,
     spoke: bool,
+    farewell: String,
 }
 
 fn prefix(first: bool) -> String {

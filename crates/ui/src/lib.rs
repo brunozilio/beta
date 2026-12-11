@@ -1,4 +1,5 @@
 pub mod attach;
+pub mod banner;
 pub mod board;
 mod clipboard;
 pub mod complete;

@@ -566,6 +566,7 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     assert!(later.providers()[0].connected);
     later.resume(&id).unwrap();
     assert_eq!(later.messages(), session.messages());
+    assert_eq!(later.title(), "hello there");
     assert!(later.resume("../config").is_err());
 }
 
