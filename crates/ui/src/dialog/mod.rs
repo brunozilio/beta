@@ -13,7 +13,9 @@ use form::Form;
 use std::cell::Cell;
 use std::time::Instant;
 
-const OTHER: &str = "Other";
+fn other() -> &'static str {
+    sys::tr!("Other")
+}
 
 pub const CARET: char = '\u{1}';
 
@@ -99,7 +101,7 @@ impl Dialog {
         if multi {
             self.marked = Some(vec![false; self.choices.len()]);
         }
-        self.choices.push(OTHER.to_string());
+        self.choices.push(other().to_string());
         self.typed = Some(String::new());
         self
     }

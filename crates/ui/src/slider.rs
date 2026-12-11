@@ -1,12 +1,10 @@
 use crate::keys::Key;
-use crate::theme::Theme;
+use crate::theme::{self, Theme};
+use sys::tr;
 
 const TRACK: usize = 46;
 const MARGIN: usize = 6;
 const INDENT: &str = "  ";
-const LEFT: &str = "Faster";
-const RIGHT: &str = "Smarter";
-const FOOTER: &str = "←→ to choose · enter to confirm · esc to cancel";
 const RAINBOW: [fn(&Theme, &str) -> String; 5] = [
     Theme::red,
     Theme::accent,
@@ -108,18 +106,23 @@ impl Slider {
             .iter()
             .map(|level| level.chars().count() + 2)
             .sum();
-        let floor = labels.max(RIGHT.len() + LEFT.len() + 1);
+        let (left, right) = (tr!("Faster"), tr!("Smarter"));
+        let ends_width = theme::width(left) + theme::width(right);
+        let floor = labels.max(ends_width + 1);
         let width = TRACK.min(columns.saturating_sub(MARGIN)).max(floor);
         let starts = self.starts(width);
-        let ends = " ".repeat(width.saturating_sub(LEFT.len() + RIGHT.len()));
+        let ends = " ".repeat(width.saturating_sub(ends_width));
         vec![
             theme.bold(&self.title),
             String::new(),
-            format!("{INDENT}{LEFT}{ends}{RIGHT}"),
+            format!("{INDENT}{left}{ends}{right}"),
             format!("{INDENT}{}", self.track(&starts, width)),
             format!("{INDENT}{}", self.labels(theme, &starts)),
             String::new(),
-            theme.dim(&format!("{INDENT}{FOOTER}")),
+            theme.dim(&format!(
+                "{INDENT}{}",
+                tr!("←→ to choose · enter to confirm · esc to cancel")
+            )),
         ]
     }
 }

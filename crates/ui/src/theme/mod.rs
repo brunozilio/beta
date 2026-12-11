@@ -8,13 +8,13 @@ pub use blocks::{TodoLine, TodoStatus, box_text, echo, frame, todo_lines};
 pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
 pub use palette::{DiffCodes, Side};
 pub use sys::figures::{format_tokens, plural};
+use sys::tr;
 pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
 pub use wrap::{fold, hang, wrap};
 
 pub const BULLET: &str = "⏺";
 pub const BRANCH: &str = "⎿";
 pub const BRANCH_INDENT: usize = 5;
-pub const EXPAND_HINT: &str = "(click or ctrl+o to expand)";
 pub const STAR: &str = "✻";
 pub const POINTER: &str = "❯";
 const ESC: char = '\x1b';
@@ -22,6 +22,21 @@ const RESET: &str = "\x1b[0m";
 const SELECT_ON: &str = "\x1b[0m\x1b[7m";
 const LINK_ON: &str = "\x1b]8;";
 const LINK_OFF: &str = "\x1b]8;;\x1b\\";
+
+pub fn expand_hint() -> &'static str {
+    tr!("(click or ctrl+o to expand)")
+}
+
+pub fn counted(count: usize, one: &str, many: &str) -> String {
+    match count {
+        1 => one.to_string(),
+        count => sys::words::fill(many, &[&count]),
+    }
+}
+
+pub fn line_count(count: usize) -> String {
+    counted(count, tr!("1 line"), tr!("{} lines"))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {

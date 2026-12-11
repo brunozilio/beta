@@ -2,8 +2,9 @@ mod emphasis;
 mod rows;
 
 use super::syntax::{self, Lang};
-use super::theme::{EXPAND_HINT, Theme, plural};
+use super::theme::{Theme, expand_hint, line_count};
 use rows::hunk_rows;
+use sys::tr;
 
 const SHOWN_ROWS: usize = 24;
 const TAB: &str = "    ";
@@ -71,24 +72,24 @@ impl DiffView {
     pub fn summary(&self, theme: &Theme) -> String {
         let path = theme.bold(&self.path);
         if self.created {
-            return format!("Wrote {} to {path}", plural(self.added, "line"));
+            return tr!("Wrote {} to {}", line_count(self.added), path);
         }
         let added = theme.green(&format!("+{}", self.added));
         let removed = theme.red(&format!("-{}", self.removed));
-        format!("Updated {path} {added} {removed}")
+        tr!("Updated {} {} {}", path, added, removed)
     }
 
     pub fn question(&self) -> String {
         match self.created {
-            true => format!("Do you want to create {}?", self.path),
-            false => format!("Do you want to make this edit to {}?", self.path),
+            true => tr!("Do you want to create {}?", self.path),
+            false => tr!("Do you want to make this edit to {}?", self.path),
         }
     }
 
     pub fn folded(&self, theme: &Theme) -> (Vec<String>, Vec<String>) {
         let mut full = vec![self.summary(theme)];
         full.extend(self.rows.iter().cloned());
-        let short = self.capped(theme, SHOWN_ROWS, full[..1].to_vec(), EXPAND_HINT);
+        let short = self.capped(theme, SHOWN_ROWS, full[..1].to_vec(), expand_hint());
         (short, full)
     }
 
@@ -103,7 +104,7 @@ impl DiffView {
         let rows = if hidden == 0 { self.rows.len() } else { rows };
         out.extend(self.rows.iter().take(rows).cloned());
         if hidden > 0 {
-            let more = format!("… +{} {hint}", plural(hidden, "line"));
+            let more = format!("… +{} {hint}", line_count(hidden));
             out.push(theme.dim(more.trim_end()));
         }
         out

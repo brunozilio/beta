@@ -43,7 +43,7 @@ pub struct TodoLine {
 
 pub fn todo_lines(theme: &Theme, todos: &[TodoLine]) -> Vec<String> {
     if todos.is_empty() {
-        return vec![theme.dim("(no tasks)")];
+        return vec![theme.dim(sys::tr!("(no tasks)"))];
     }
     todos
         .iter()

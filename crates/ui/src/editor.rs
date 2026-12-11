@@ -158,7 +158,7 @@ impl History {
 fn append_entry(file: &PathBuf, text: &str) -> Result<(), String> {
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+            .map_err(|e| sys::tr!("cannot create {}: {}", parent.display(), e))?;
     }
     let mut line = String::new();
     write_string(text, &mut line);
@@ -168,7 +168,7 @@ fn append_entry(file: &PathBuf, text: &str) -> Result<(), String> {
         .append(true)
         .open(file)
         .and_then(|mut out| out.write_all(line.as_bytes()))
-        .map_err(|e| format!("cannot save input history to {}: {e}", file.display()))
+        .map_err(|e| sys::tr!("cannot save input history to {}: {}", file.display(), e))
 }
 
 fn slash_typed(line: &str) -> Option<&str> {
