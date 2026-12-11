@@ -85,10 +85,7 @@ impl Theme {
     }
 
     pub fn chip(&self, kind: Mention, name: &str) -> String {
-        let label = format!(
-            " {} ",
-            super::pad(kind.label(), crate::mention::label_width())
-        );
+        let label = format!(" {} ", kind.label());
         let name = format!(" {name} ");
         let Some(code) = self.label_code() else {
             return format!("{label}{name}");

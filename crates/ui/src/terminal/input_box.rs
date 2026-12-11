@@ -244,11 +244,9 @@ mod tests {
             ..Known::default()
         };
         let (rows, at) = editor_rows(&Line::of("@explore hi"), &known, 40);
-        let width = crate::mention::label_width();
-        let fill = "\u{a0}".repeat(width - "agent".len());
-        let raw = format!("\u{a0}agent{fill}\u{a0}\u{a0}explore\u{a0} hi");
+        let raw = "\u{a0}agent\u{a0}\u{a0}explore\u{a0} hi".to_string();
         assert_eq!(rows, vec![raw]);
-        assert_eq!(at, Some((0, width + 14)));
+        assert_eq!(at, Some((0, 19)));
         let typing = Line::of("@explore");
         assert_eq!(
             editor_rows(&typing, &known, 40).0,
