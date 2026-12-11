@@ -1,7 +1,8 @@
-use crate::codec::{config_from, config_json, object, string, text};
+use crate::codec::{config_from, config_json, holds_secret, object, string, text};
 use crate::hooks::{self, Hook};
+use crate::kept;
 use json::Value;
-use sdk::ports::Store;
+use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
 const OWN: [&str; 17] = [
@@ -39,6 +40,8 @@ pub struct Saved {
     pub suggest: bool,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
+    pub secrets_in_config: bool,
+    dropped: Vec<String>,
     settings: Option<Value>,
     raw_hooks: Option<Value>,
     connectors: Option<Value>,
@@ -47,15 +50,19 @@ pub struct Saved {
     sections: Vec<(String, Value)>,
 }
 
-fn providers(value: &Value) -> Vec<(String, Config)> {
-    let listed = value
-        .get("providers")
-        .and_then(Value::as_object)
-        .unwrap_or_default();
-    listed
-        .iter()
-        .map(|(id, config)| (id.clone(), config_from(config)))
-        .collect()
+fn listed(value: &Value) -> &[(String, Value)] {
+    let listed = value.get("providers").and_then(Value::as_object);
+    listed.unwrap_or_default()
+}
+
+fn providers(value: &Value, vault: &dyn Vault) -> Result<Vec<(String, Config)>, String> {
+    let read = |(id, config): &(String, Value)| {
+        if holds_secret(config) {
+            return Ok((id.clone(), config_from(config)));
+        }
+        Ok((id.clone(), kept::read(vault, id, config_from(config))?))
+    };
+    listed(value).iter().map(read).collect()
 }
 
 fn sections(value: &Value) -> Vec<(String, Value)> {
@@ -66,7 +73,7 @@ fn sections(value: &Value) -> Vec<(String, Value)> {
 }
 
 impl Saved {
-    pub fn load(store: &dyn Store) -> Result<Saved, String> {
+    pub fn load(store: &dyn Store, vault: &dyn Vault) -> Result<Saved, String> {
         let Some(value) = store.config()? else {
             return Ok(Saved::default());
         };
@@ -83,7 +90,9 @@ impl Saved {
             advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
-            providers: providers(&value),
+            providers: providers(&value, vault)?,
+            secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
+            dropped: Vec::new(),
             hooks: hooks::parse(raw_hooks.as_ref())
                 .map_err(|error| format!("the hooks in the configuration: {error}"))?,
             settings: value.get("settings").cloned(),
@@ -140,12 +149,24 @@ impl Saved {
     }
 
     pub fn connect(&mut self, provider: &str, config: Config) {
-        self.disconnect(provider);
+        self.providers.retain(|(id, _)| id != provider);
+        self.dropped.retain(|id| id != provider);
         self.providers.push((provider.to_string(), config));
     }
 
     pub fn disconnect(&mut self, provider: &str) {
         self.providers.retain(|(id, _)| id != provider);
+        self.dropped.push(provider.to_string());
+    }
+
+    pub fn keep_secrets(&self, vault: &dyn Vault) -> Result<(), String> {
+        for (id, config) in &self.providers {
+            kept::write(vault, id, Some(config))?;
+        }
+        for id in &self.dropped {
+            kept::write(vault, id, None)?;
+        }
+        Ok(())
     }
 
     pub fn connectors(&self) -> &[Value] {
@@ -198,7 +219,10 @@ mod tests {
 
     #[test]
     fn a_missing_file_is_an_empty_configuration() {
-        assert_eq!(Saved::load(&Shelf::default()), Ok(Saved::default()));
+        assert_eq!(
+            Saved::load(&Shelf::default(), &Shelf::default()),
+            Ok(Saved::default())
+        );
     }
 
     #[test]
@@ -211,7 +235,7 @@ mod tests {
             "telemetry":{"endpoint":"http://localhost:4318"},
             "environment":["ORACLE_HOME"]}"#;
         files.configure(text);
-        let mut saved = Saved::load(&files).unwrap();
+        let mut saved = Saved::load(&files, &files).unwrap();
         saved.connect(
             "lines",
             Config {
@@ -219,8 +243,9 @@ mod tests {
                 ..Config::default()
             },
         );
+        saved.keep_secrets(&files).unwrap();
         files.save_config(&saved.value()).unwrap();
-        let again = Saved::load(&files).unwrap();
+        let again = Saved::load(&files, &files).unwrap();
         assert_eq!(again, saved);
         assert_eq!(again.hooks.len(), 1);
         assert!(files.saved().contains("JIRA_TOKEN"));
@@ -229,11 +254,35 @@ mod tests {
         assert_eq!(again.connectors().len(), 1);
         saved.set_connectors(Vec::new());
         files.save_config(&saved.value()).unwrap();
-        assert!(Saved::load(&files).unwrap().connectors().is_empty());
+        assert!(Saved::load(&files, &files).unwrap().connectors().is_empty());
         assert_eq!(
             again.config("lines").map(|config| config.api_key.as_str()),
             Some("k")
         );
+    }
+
+    #[test]
+    fn provider_secrets_in_config_json_win_move_to_the_vault_and_go_when_disconnected() {
+        let files = Shelf::default();
+        files.configure(
+            r#"{"providers":{"lines":{"base_url":"http://local","auth":{"access_token":"tok"}}}}"#,
+        );
+        let saved = Saved::load(&files, &files).unwrap();
+        assert!(saved.secrets_in_config);
+        let stale = json::parse(r#"{"auth":{"access_token":"stale"}}"#).unwrap();
+        sdk::ports::Vault::put(&files, "provider:lines", Some(&stale)).unwrap();
+        let mut saved = Saved::load(&files, &files).unwrap();
+        saved.keep_secrets(&files).unwrap();
+        files.save_config(&saved.value()).unwrap();
+        assert!(!files.saved().contains("tok"), "{}", files.saved());
+        assert!(files.saved().contains("http://local"));
+        let again = Saved::load(&files, &files).unwrap();
+        assert!(!again.secrets_in_config);
+        let auth = again.config("lines").and_then(|config| config.auth.clone());
+        assert_eq!(auth.map(|auth| auth.access_token), Some("tok".to_string()));
+        saved.disconnect("lines");
+        saved.keep_secrets(&files).unwrap();
+        assert_eq!(sdk::ports::Vault::get(&files, "provider:lines"), Ok(None));
     }
 
     #[test]
@@ -248,7 +297,7 @@ mod tests {
         files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""execute_model":"lines:m3""#));
         assert!(files.saved().contains(r#""review_model":"lines:m4""#));
-        let again = Saved::load(&files).unwrap();
+        let again = Saved::load(&files, &files).unwrap();
         assert_eq!(
             (again.small_model.as_str(), again.execute_model.as_str()),
             ("lines:m2", "lines:m3")
@@ -264,7 +313,7 @@ mod tests {
         };
         files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""language":"Portuguese""#));
-        assert_eq!(Saved::load(&files).unwrap().language, "Portuguese");
+        assert_eq!(Saved::load(&files, &files).unwrap().language, "Portuguese");
     }
 
     #[test]
@@ -273,7 +322,7 @@ mod tests {
         files.configure(
             r#"{"model":"lines:m1","lsp":{"java":{"command":"jdtls","extensions":[".java"]}}}"#,
         );
-        let mut saved = Saved::load(&files).unwrap();
+        let mut saved = Saved::load(&files, &files).unwrap();
         files.save_config(&saved.value()).unwrap();
         assert!(
             files.saved().contains(r#""lsp":{"java""#),
@@ -284,7 +333,7 @@ mod tests {
         saved.set_section("lsp_declined", Some(declined)).unwrap();
         saved.set_section("lsp", None).unwrap();
         files.save_config(&saved.value()).unwrap();
-        let again = Saved::load(&files).unwrap();
+        let again = Saved::load(&files, &files).unwrap();
         assert_eq!(again.section("lsp"), None);
         assert_eq!(
             again.section("lsp_declined").map(json::Value::to_json),
@@ -297,7 +346,7 @@ mod tests {
     fn settings_start_from_the_provider_defaults_and_the_file_overrides_them() {
         let files = Shelf::default();
         files.configure(r#"{"settings":{"lines":{"api":"http://local"}}}"#);
-        let saved = Saved::load(&files).unwrap();
+        let saved = Saved::load(&files, &files).unwrap();
         let schema = [
             Setting {
                 key: "api",
@@ -320,7 +369,7 @@ mod tests {
     fn a_broken_hook_says_where_to_fix_it() {
         let files = Shelf::default();
         files.configure(r#"{"hooks":[{"on":"never","command":"x"}]}"#);
-        let refused = Saved::load(&files).unwrap_err();
+        let refused = Saved::load(&files, &files).unwrap_err();
         assert!(refused.contains("hooks in the configuration"), "{refused}");
     }
 }

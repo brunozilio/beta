@@ -3,6 +3,7 @@ use json::Value;
 use json::schema::{Schema, required};
 use sdk::ports::Files;
 use sdk::ports::Random;
+use sdk::ports::Vault;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
@@ -1245,7 +1246,14 @@ fn a_sign_in_renewed_during_a_turn_is_saved() {
     world.bench.reply(200, "fresh");
     world.done();
     session.send("hi", None).unwrap();
-    assert!(world.shelf.saved().contains("\"access_token\":\"fresh\""));
+    let kept = world
+        .shelf
+        .get("provider:lines")
+        .unwrap()
+        .unwrap()
+        .to_json();
+    assert!(kept.contains("\"access_token\":\"fresh\""), "{kept}");
+    assert!(!world.shelf.saved().contains("access_token"));
 }
 
 const EXPIRED: &str =
@@ -1291,8 +1299,13 @@ fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let (models, problems) = session.models();
     assert!(problems.is_empty());
     assert_eq!(models[0].id, "listed:m1");
-    let saved = world.shelf.saved();
-    assert!(saved.contains("\"access_token\":\"fresh\""));
+    let kept = world
+        .shelf
+        .get("provider:listed")
+        .unwrap()
+        .unwrap()
+        .to_json();
+    assert!(kept.contains("\"access_token\":\"fresh\""), "{kept}");
 }
 
 #[test]

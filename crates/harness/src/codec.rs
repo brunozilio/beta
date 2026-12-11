@@ -51,14 +51,36 @@ fn tokens_from(value: &Value) -> Tokens {
 
 pub fn config_json(config: &Config) -> Value {
     object(vec![
-        ("api_key", string(&config.api_key)),
         ("base_url", string(&config.base_url)),
         ("method", string(&config.method)),
+    ])
+}
+
+pub fn secret_json(config: &Config) -> Option<Value> {
+    if config.api_key.is_empty() && config.auth.is_none() {
+        return None;
+    }
+    Some(object(vec![
+        ("api_key", string(&config.api_key)),
         (
             "auth",
             config.auth.as_ref().map_or(Value::Null, tokens_json),
         ),
-    ])
+    ]))
+}
+
+pub fn holds_secret(value: &Value) -> bool {
+    let held = config_from(value);
+    !held.api_key.is_empty() || held.auth.is_some()
+}
+
+pub fn with_secret(config: Config, secret: &Value) -> Config {
+    let held = config_from(secret);
+    Config {
+        api_key: held.api_key,
+        auth: held.auth,
+        ..config
+    }
 }
 
 pub fn config_from(value: &Value) -> Config {
@@ -73,7 +95,7 @@ pub fn config_from(value: &Value) -> Config {
 
 #[cfg(test)]
 mod tests {
-    use super::{config_from, config_json};
+    use super::{config_from, config_json, secret_json, with_secret};
     use sdk::{Config, Tokens};
 
     #[test]
@@ -92,8 +114,15 @@ mod tests {
                 client: Some(json::parse(r#"{"id":"c"}"#).unwrap()),
             }),
         };
-        let saved = config_json(&config).to_json();
-        assert_eq!(config_from(&json::parse(&saved).unwrap()), config);
+        let public = config_json(&config).to_json();
+        assert!(
+            !public.contains("\"a\"") && !public.contains("\"k\""),
+            "{public}"
+        );
+        let secret = secret_json(&config).unwrap();
+        let loaded = config_from(&json::parse(&public).unwrap());
+        assert_eq!(with_secret(loaded, &secret), config);
         assert_eq!(config_from(&json::parse("{}").unwrap()), Config::default());
+        assert_eq!(secret_json(&Config::default()), None);
     }
 }

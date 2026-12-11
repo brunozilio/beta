@@ -109,7 +109,7 @@ fn split(model: &str) -> Result<(&str, &str), String> {
 impl<'a> Session<'a> {
     pub fn open(parts: Parts, host: &'a Host<'a>) -> Result<Self, String> {
         parts.check()?;
-        let saved = Saved::load(host.store)?;
+        let saved = Saved::load(host.store, host.vault)?;
         let mut session = Session {
             parts,
             host,
@@ -129,6 +129,9 @@ impl<'a> Session<'a> {
             message: Scope::default(),
             background: false,
         };
+        if session.saved.secrets_in_config {
+            session.save()?;
+        }
         let config = session.saved.value();
         for reminder in &session.parts.reminders {
             reminder.configure(&config);
@@ -138,6 +141,7 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn save(&self) -> Result<(), String> {
+        self.saved.keep_secrets(self.host.vault)?;
         let config = self.saved.value();
         self.host.store.save_config(&config)?;
         for guardrail in &self.parts.guardrails {
