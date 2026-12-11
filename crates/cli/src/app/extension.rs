@@ -26,13 +26,15 @@ impl Extension for Hub {
     }
 
     fn status(&self) -> Result<String, String> {
-        browser::status()
+        let status = browser::status()?;
+        let lines: Vec<String> = status.lines().map(sys::words::translate).collect();
+        Ok(lines.join("\n"))
     }
 
     fn overview(&self) -> Result<Overview, String> {
         let overview = browser::overview()?;
         Ok(Overview {
-            role: overview.role,
+            role: sys::words::translate(&overview.role),
             folder: overview.folder.to_string_lossy().into_owned(),
             browsers: overview
                 .browsers
