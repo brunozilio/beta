@@ -665,6 +665,13 @@ fn the_right_arrow_opens_a_folder_and_a_file_while_enter_picks() {
     assert_eq!(term.line.text, "see #src/");
     assert_eq!(term.on_key(Key::Right), None);
     assert_eq!(term.line.text, "see #src/main.rs:");
+    assert_eq!(term.on_key(Key::Left), None);
+    assert_eq!(term.line.text, "see #src/");
+    assert_eq!(term.on_key(Key::Left), None);
+    assert_eq!(term.line.text, "see #");
+    term.on_key(Key::Right);
+    term.on_key(Key::Right);
+    assert_eq!(term.line.text, "see #src/main.rs:");
     assert_eq!(term.on_key(Key::Enter), None);
     assert_eq!(term.line.text, "see #src/main.rs:main ");
     assert_eq!(term.on_key(Key::Right), None);

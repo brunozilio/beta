@@ -62,6 +62,22 @@ pub fn open(
     Some(Line { text, cursor })
 }
 
+pub fn back(line: &Line, completion: &Completion) -> Option<Line> {
+    let typed = line.text[completion.start..completion.end].strip_prefix('#')?;
+    let folder = match typed.rsplit_once(':') {
+        Some((file, _)) => &file[..file.rfind('/').map_or(0, |at| at + 1)],
+        None => {
+            let current = typed[..typed.rfind('/')?].trim_end_matches('/');
+            &current[..current.rfind('/').map_or(0, |at| at + 1)]
+        }
+    };
+    let back = format!("#{folder}");
+    let mut text = line.text.clone();
+    text.replace_range(completion.start..completion.end, &back);
+    let cursor = completion.start + back.len();
+    Some(Line { text, cursor })
+}
+
 fn commands(line: &Line, entries: &[MenuEntry]) -> Option<Completion> {
     let found = menu_matches(&line.text, entries);
     if found.is_empty() {
@@ -291,5 +307,23 @@ mod tests {
         let all = complete(&Line::of("@"), &source).unwrap();
         assert_eq!(names(&all), vec!["@plan", "@explore"]);
         assert!(complete(&Line::of("mail me@x"), &source).is_none());
+    }
+
+    #[test]
+    fn the_left_arrow_goes_back_one_level() {
+        let known = known(&["src/ui/view.rs", "src/main.rs", "README.md"]);
+        let mut source = sources(&[], &[], &known);
+        source.symbols = &declared;
+        let back = |text: &str| {
+            let line = Line::of(text);
+            let found = complete(&line, &source)?;
+            Some(back(&line, &found)?.text)
+        };
+        assert_eq!(back("see #src/main.rs:"), Some("see #src/".to_string()));
+        assert_eq!(back("see #src/main.rs:ma"), Some("see #src/".to_string()));
+        assert_eq!(back("#src/ui/"), Some("#src/".to_string()));
+        assert_eq!(back("#src/ui/vi"), Some("#src/".to_string()));
+        assert_eq!(back("#src/"), Some("#".to_string()));
+        assert_eq!(back("#REA"), None);
     }
 }
