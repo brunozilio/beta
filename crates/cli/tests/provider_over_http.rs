@@ -10,20 +10,11 @@ mod tests {
     use std::thread;
 
     const ANSWER: &str = concat!(
-        "event: message_start\n",
-        "data: {\"type\":\"message_start\",\"message\":{\"id\":\"m1\",\"model\":\"claude-test\",\"usage\":{\"input_tokens\":12,\"output_tokens\":1}}}\n\n",
-        "event: content_block_start\n",
-        "data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
-        "event: content_block_delta\n",
-        "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Hello from \"}}\n\n",
-        "event: content_block_delta\n",
-        "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"the wire\"}}\n\n",
-        "event: content_block_stop\n",
-        "data: {\"type\":\"content_block_stop\",\"index\":0}\n\n",
-        "event: message_delta\n",
-        "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":4}}\n\n",
-        "event: message_stop\n",
-        "data: {\"type\":\"message_stop\"}\n\n",
+        "data: {\"id\":\"c1\",\"model\":\"gpt-test\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Hello from \"}}]}\n\n",
+        "data: {\"id\":\"c1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"the wire\"}}]}\n\n",
+        "data: {\"id\":\"c1\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+        "data: {\"id\":\"c1\",\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4}}\n\n",
+        "data: [DONE]\n\n",
     );
 
     #[derive(Default)]
@@ -109,7 +100,7 @@ mod tests {
         let home = folder.join("home");
         local::private_folder(&home).unwrap();
         let config = format!(
-            "{{\"model\":\"claude:claude-test\",\"providers\":{{\"claude\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
+            "{{\"model\":\"compatible:gpt-test\",\"providers\":{{\"compatible\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
         );
         std::fs::write(home.join("config.json"), config).unwrap();
         let machine = local::Machine::new(Vec::new());
@@ -158,7 +149,7 @@ mod tests {
         assert_eq!(outcome.text, "Hello from the wire");
         assert_eq!(*heard.0.lock().unwrap(), "Hello from the wire");
         assert_eq!((outcome.input, outcome.output), (12, 4));
-        assert!(asked.starts_with("POST /messages"), "{asked}");
+        assert!(asked.starts_with("POST /chat/completions"), "{asked}");
         assert!(asked.contains("authorization: Bearer sk-test-key"));
         assert!(asked.contains("\"read_file\"") && asked.contains("\"agent\""));
         assert_eq!(session.sessions().len(), 1);

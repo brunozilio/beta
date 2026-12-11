@@ -1,5 +1,6 @@
 use super::{World, with_app};
 use ::commands::handle;
+#[cfg(feature = "claude")]
 use builtin::ai_providers::claude::Claude;
 use builtin::ai_providers::kiro::Kiro;
 use json::Value;
@@ -76,6 +77,7 @@ fn summarizing(turn: &Turn) -> String {
     asked.clone()
 }
 
+#[cfg(feature = "claude")]
 fn open_message(messages: &Value) -> String {
     let whole = messages.to_json();
     assert!(whole.ends_with("]}]"), "{whole}");
@@ -136,6 +138,7 @@ fn open_list(items: &[Value]) -> String {
     whole.trim_end_matches(']').to_string()
 }
 
+#[cfg(feature = "claude")]
 fn claude_prefix(body: &Value) -> String {
     let body = unmarked(body, "cache_control");
     let field = |key: &str| body.get(key).cloned().unwrap_or(Value::Null).to_json();
@@ -186,6 +189,7 @@ fn outside(body: &Value, inside: &[&str]) -> Value {
 }
 
 #[test]
+#[cfg(feature = "claude")]
 fn a_later_turn_starts_with_the_bytes_of_the_earlier_one_on_claude_after_a_mode_change() {
     let world = World::default();
     let (first, second) = two_turns(&world);
@@ -265,6 +269,7 @@ fn the_tool_list_is_the_same_on_every_turn_whatever_the_mode_and_the_advisor() {
 }
 
 #[test]
+#[cfg(feature = "claude")]
 fn a_side_question_starts_with_the_bytes_of_the_main_request_on_claude() {
     let world = World::default();
     let (main, aside) = aside_call(&world);
@@ -325,6 +330,7 @@ fn a_compaction_sends_only_the_summarized_messages_with_the_instructions_in_the_
 }
 
 #[test]
+#[cfg(feature = "claude")]
 fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_claude() {
     let world = World::default();
     let (main, compaction) = compaction_call(&world);

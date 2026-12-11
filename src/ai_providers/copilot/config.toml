@@ -1,0 +1,11 @@
+[copilot]
+max_output_tokens = "32000"
+client_id = "Ov23ctDVkRmgkPke0Mmm"
+device_code_url = "https://github.com/login/device/code"
+token_url = "https://github.com/login/oauth/access_token"
+user_url = "https://api.github.com/copilot_internal/user"
+api = "https://api.githubcopilot.com"
+scopes = "read:user"
+version = "1.0.62"
+api_version = "2026-06-01"
+integration = "copilot-developer-cli"

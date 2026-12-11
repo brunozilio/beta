@@ -62,16 +62,17 @@ const DEPENDENCY_TABLES: [&str; 3] = [
 ];
 const LINTS_OPT_IN: &str = "[lints]\nworkspace = true";
 const TEST_MARK: &str = "#[cfg(test)]";
-const PLAIN_FILES: [&str; 7] = [
+const PLAIN_FILES: [&str; 6] = [
     "Cargo.toml",
     "clippy.toml",
     "rustfmt.toml",
     "rust-toolchain.toml",
-    "config.toml",
     "Makefile",
     ".gitignore",
 ];
 const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflows", "scripts"];
+const PROVIDERS: &str = "src/ai_providers";
+const PROVIDER_DEFAULTS: &str = "config.toml";
 
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
@@ -419,6 +420,11 @@ fn plain_files() -> Vec<PathBuf> {
         let entries = fs::read_dir(root().join(folder)).into_iter().flatten();
         found.extend(entries.flatten().map(|entry| entry.path()));
     }
+    let providers = fs::read_dir(root().join(PROVIDERS)).into_iter().flatten();
+    let defaults = providers
+        .flatten()
+        .map(|entry| entry.path().join(PROVIDER_DEFAULTS));
+    found.extend(defaults.filter(|path| path.is_file()));
     found
 }
 

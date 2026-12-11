@@ -33,7 +33,13 @@ version.workspace = true
 edition.workspace = true
 
 [features]
+default = ["claude", "chatgpt", "copilot", "grok", "antigravity"]
 bundled = []
+claude = []
+chatgpt = []
+copilot = []
+grok = []
+antigravity = []
 
 [lib]
 name = "builtin"

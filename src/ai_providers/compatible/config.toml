@@ -1,0 +1,3 @@
+[compatible]
+max_output_tokens = "32000"
+api = "https://api.openai.com/v1"
