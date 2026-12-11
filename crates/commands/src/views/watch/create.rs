@@ -5,13 +5,9 @@ use crate::slash::back;
 use crate::views::connectors::catalog::{WATCHES, Watching, watching};
 use builtin::tools::connector::{Kind, Service};
 use builtin::watches::{ALERT, Poll, Trigger, Watch, named};
+use sys::tr;
 
-const TITLE: &str = "New watch";
-const CLOCK: &str = "On a clock";
-const CREATE: &str = "Create";
 const ALERT_EVERY: u64 = 15;
-const WATCH_IT: &str = "Watch its alerts";
-const NOT_NOW: &str = "Not now";
 
 fn connected(app: &App, service: &str) -> bool {
     let rest = |each: &&Service| each.name == service && each.kind == Kind::Rest;
@@ -23,10 +19,12 @@ pub fn create(app: &mut App) -> Result<String, String> {
         .iter()
         .filter(|each| connected(app, each.service))
         .collect();
-    let mut choices: Vec<&str> = offered.iter().map(|each| each.label).collect();
-    choices.extend([CLOCK, back()]);
-    let body = ["Each run is a session the daemon starts in this folder."];
-    match app.console.choose(TITLE, &body, &choices)? {
+    let mut choices: Vec<&str> = offered.iter().map(|each| (each.label)()).collect();
+    choices.extend([tr!("On a clock"), back()]);
+    let body = [tr!(
+        "Each run is a session the daemon starts in this folder."
+    )];
+    match app.console.choose(tr!("New watch"), &body, &choices)? {
         Some(at) if at < offered.len() => from_preset(app, offered[at]),
         Some(at) if at == offered.len() => Ok(on_a_clock(app).unwrap_or_else(|problem| problem)),
         _ => Ok(String::new()),
@@ -35,7 +33,7 @@ pub fn create(app: &mut App) -> Result<String, String> {
 
 fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
     if shelf(app).get(preset.name).is_ok() {
-        return Ok(format!("{} already exists.", preset.name));
+        return Ok(tr!("{} already exists.", preset.name));
     }
     let watch = Watch {
         name: preset.name.to_string(),
@@ -64,11 +62,17 @@ fn step(header: &str, title: &str) -> Step {
 
 fn on_a_clock(app: &mut App) -> Result<String, String> {
     let steps = [
-        step("Name", "A short name: lowercase letters, digits and dashes"),
-        step("Every", "How many minutes between runs"),
-        step("Prompt", "What each run does, as you would ask it"),
+        step(
+            tr!("Name"),
+            tr!("A short name: lowercase letters, digits and dashes"),
+        ),
+        step(tr!("Every"), tr!("How many minutes between runs")),
+        step(
+            tr!("Prompt"),
+            tr!("What each run does, as you would ask it"),
+        ),
     ];
-    let Filled::Done(answers) = app.console.form(&steps, CREATE, true)? else {
+    let Filled::Done(answers) = app.console.form(&steps, tr!("Create"), true)? else {
         return Ok(String::new());
     };
     let [name, every, prompt] = answers.as_slice() else {
@@ -81,12 +85,12 @@ fn on_a_clock(app: &mut App) -> Result<String, String> {
         .parse::<u64>()
         .ok()
         .filter(|minutes| (1..=10_080).contains(minutes))
-        .ok_or("give the minutes between runs as a whole number from 1 to 10080")?;
+        .ok_or_else(|| tr!("give the minutes between runs as a whole number from 1 to 10080"))?;
     if prompt.trim().is_empty() {
-        return Err("say what each run does".to_string());
+        return Err(tr!("say what each run does").to_string());
     }
     if shelf(app).get(name).is_ok() {
-        return Err(format!("{name} already exists; pick another name"));
+        return Err(tr!("{} already exists; pick another name", name));
     }
     let watch = Watch {
         name: name.to_string(),
@@ -113,15 +117,20 @@ pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
         return Ok(());
     }
     let body = [
-        format!("Every {ALERT_EVERY} minutes the daemon asks {service} which monitors are alerting, without a model."),
-        "Each new alert starts a run: the sre agent investigates, reading only, and a bug is filed only after the person on call approves it.".to_string(),
+        tr!(
+            "Every {} minutes the daemon asks {} which monitors are alerting, without a model.",
+            ALERT_EVERY,
+            service
+        ),
+        tr!("Each new alert starts a run: the sre agent investigates, reading only, and a bug is filed only after the person on call approves it.").to_string(),
     ];
     let body: Vec<&str> = body.iter().map(String::as_str).collect();
-    let title = format!("Watch {service} alerts?");
-    if app.console.choose(&title, &body, &[WATCH_IT, NOT_NOW])? != Some(0) {
+    let title = tr!("Watch {} alerts?", service);
+    let choices = [tr!("Watch its alerts"), tr!("Not now")];
+    if app.console.choose(&title, &body, &choices)? != Some(0) {
         return Ok(());
     }
     let said = from_preset(app, preset)?;
     app.console
-        .brief(&format!("{said} Its runs show in /watch."))
+        .brief(&format!("{said} {}", tr!("Its runs show in /watch.")))
 }
