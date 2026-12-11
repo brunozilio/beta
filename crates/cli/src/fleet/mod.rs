@@ -56,7 +56,7 @@ pub fn show<W: Write + Send + 'static>(
     home: &Path,
     current: &Status,
 ) -> Result<(), String> {
-    let viewer = Viewer::connect(home)?;
+    let viewer = Viewer::connect(home)?.carrying(crate::app::launcher::inherited());
     let listed = viewer.everything()?;
     let size = screen.lend()?;
     let mut board = Board {

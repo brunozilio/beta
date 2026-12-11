@@ -1,4 +1,4 @@
-use super::launcher::AGENT_RUN;
+use super::launcher::{self, AGENT_RUN};
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
 use remote::process::{self, DAEMON, SESSION, TICKET};
@@ -166,7 +166,7 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
 
     fn background(&self, handoff: &Handoff) -> Result<(), String> {
         process::ensure(&self.home)?;
-        let viewer = Viewer::connect(&self.home)?;
+        let viewer = Viewer::connect(&self.home)?.carrying(launcher::inherited());
         if !handoff.resume.is_empty() {
             self.screen.remote.unlink();
         }
