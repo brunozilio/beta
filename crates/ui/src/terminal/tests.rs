@@ -1434,16 +1434,13 @@ fn a_running_shell_command_shows_its_last_lines_until_the_turn_ends() {
 }
 
 #[test]
-fn a_click_on_the_rows_below_hint_pages_down_like_the_key() {
+fn a_click_on_the_rows_below_hint_follows_the_bottom_again() {
     let mut term = full(60, 12);
     term.keys = Some(std::sync::mpsc::channel().1);
     let lines: Vec<String> = (1..=60).map(|n| format!("row {n}")).collect();
     term.put(&lines.join("\n")).expect("put");
     term.on_key(Key::PageUp);
     term.on_key(Key::PageUp);
-    let before = term.scroll;
-    term.on_key(Key::PageDown);
-    let paged = before - term.scroll;
     term.on_key(Key::PageUp);
     let row = term
         .frame()
@@ -1452,6 +1449,7 @@ fn a_click_on_the_rows_below_hint_pages_down_like_the_key() {
         .expect("hint");
     term.on_key(Key::Press(row, 10));
     term.on_key(Key::Release(row, 10));
-    assert_eq!(term.scroll, before - paged);
+    assert_eq!(term.scroll, 0);
     assert!(term.selection.is_none());
+    assert!(term.frame().iter().any(|line| line.contains("row 60")));
 }

@@ -3,7 +3,6 @@ use super::{
     SHINE_REST, SHINE_STEP_MS, SHINE_WIDTH, TASK_ROWS, THINKING, THOUGHT_ROWS, Terminal, Turn,
     prefix,
 };
-use crate::keys::Key;
 use crate::markdown::inline;
 use crate::theme;
 use crate::theme::STAR;
@@ -45,7 +44,7 @@ impl<W: Write> Terminal<W> {
         let hint = self.scroll_hint();
         let hit = self.layout().get(row).is_some_and(|line| *line == hint);
         if hit {
-            self.scrolled(&Key::PageDown);
+            self.scroll = 0;
         }
         hit
     }
