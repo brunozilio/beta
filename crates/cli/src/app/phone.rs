@@ -1,14 +1,14 @@
+use super::gateways::Gateways;
 use super::launcher::{self, AGENT_RUN};
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
-use plugin::gateway::Gateway;
 use remote::process::{self, DAEMON, SESSION};
 use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
 use sys::tr;
 
 const PHONES: &str = "phones";
@@ -37,23 +37,14 @@ pub fn task() -> String {
 pub fn daemon(home: &str) -> Result<(), String> {
     local::private_folder(Path::new(home))?;
     let loaded = super::plugins::added(Vec::new(), home);
-    crate::watching::start(home, loaded.signers);
-    let held = Mutex::new(loaded.gateways);
-    let folder = home.to_string();
-    let gateway = Arc::new(move |agent: Option<u16>| {
-        let mut held = held.lock().unwrap_or_else(PoisonError::into_inner);
-        let missing = !held.iter().any(|each| each.name() == PHONES);
-        if missing && agent.is_some() {
-            *held = super::plugins::added(Vec::new(), &folder).gateways;
-        }
-        phones(&held, agent)
-    });
-    process::serve(Path::new(home), gateway)
+    let gateways = Arc::new(Gateways::new(home, loaded.gateways));
+    crate::watching::start(home, loaded.signers, Arc::clone(&gateways));
+    let gateway = Arc::new(move |agent: Option<u16>| phones(&gateways, agent));
+    process::serve(Path::new(home), gateway, crate::watching::events(home))
 }
 
-fn phones(gateways: &[Arc<dyn Gateway>], agent: Option<u16>) -> Result<u16, String> {
-    let found = gateways.iter().find(|each| each.name() == PHONES);
-    let Some(found) = found else {
+fn phones(gateways: &Gateways, agent: Option<u16>) -> Result<u16, String> {
+    let Some(found) = gateways.find(PHONES) else {
         return Err(tr!(
             "Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again."
         )

@@ -1,10 +1,15 @@
 mod event;
+mod hook;
 mod schedule;
 mod shelf;
 
 pub use event::{message, run_id, said};
+pub use hook::{
+    Delivered, Hook, LARGEST_BODY, Signature, TOKEN_CHARS, event, heading, hooked_at, same, signed,
+    token_fits,
+};
 pub use schedule::{Fresh, due, fresh, headline, items, title};
-pub use shelf::{Run, Shelf, Tally};
+pub use shelf::{Address, Run, Shelf, Tally};
 
 use json::Value;
 
@@ -17,6 +22,7 @@ pub enum Trigger {
     Clock,
     Poll(Poll),
     Event(Listen),
+    Webhook(Hook),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,8 +135,9 @@ fn trigger(value: &Value, name: &str) -> Result<Trigger, String> {
             Ok(Trigger::Poll(poll))
         }
         "event" => listen(value, name).map(Trigger::Event),
+        "webhook" => hook::read(value, name).map(Trigger::Webhook),
         other => Err(format!(
-            "the watch {name} has the trigger `{other}`; use `clock`, `poll` or `event`"
+            "the watch {name} has the trigger `{other}`; use `clock`, `poll`, `event` or `webhook`"
         )),
     }
 }
@@ -151,8 +158,12 @@ impl Watch {
                 "the watch {name} needs a prompt that says what each run does"
             ));
         }
-        let every = minutes(value, &name)?;
-        let trigger = trigger(value.get("trigger").unwrap_or(&Value::Null), &name)?;
+        let given = value.get("trigger").unwrap_or(&Value::Null);
+        let every = match field(given, "kind") {
+            "webhook" => 0,
+            _ => minutes(value, &name)?,
+        };
+        let trigger = trigger(given, &name)?;
         Ok(Watch {
             name,
             folder,
@@ -184,6 +195,7 @@ impl Watch {
                 ),
                 ("delivery", text(if listen.push { "push" } else { "poll" })),
             ]),
+            Trigger::Webhook(hook) => hook::value(hook),
         };
         object(vec![
             ("name", text(&self.name)),
@@ -200,6 +212,7 @@ impl Watch {
             Trigger::Clock => "",
             Trigger::Poll(poll) => &poll.service,
             Trigger::Event(listen) => &listen.service,
+            Trigger::Webhook(_) => "webhook",
         }
     }
 }
@@ -245,6 +258,15 @@ mod tests {
             ..polling()
         };
         assert_eq!(Watch::read(&heard.value()), Ok(heard));
+        let hooked = Watch {
+            every: 0,
+            trigger: Trigger::Webhook(Hook {
+                token: "t".repeat(TOKEN_CHARS),
+                signature: None,
+            }),
+            ..polling()
+        };
+        assert_eq!(Watch::read(&hooked.value()), Ok(hooked));
     }
 
     #[test]
@@ -256,7 +278,7 @@ mod tests {
         let every = r#"{"name":"a","folder":"/w","prompt":"p","every":0.5}"#;
         assert!(read(every).contains("whole number of minutes"));
         let kind = r#"{"name":"a","folder":"/w","prompt":"p","every":5,"trigger":{"kind":"x"}}"#;
-        assert!(read(kind).contains("use `clock`, `poll` or `event`"));
+        assert!(read(kind).contains("use `clock`, `poll`, `event` or `webhook`"));
         let event = r#"{"name":"a","folder":"/w","prompt":"p","every":5,"trigger":{"kind":"event","service":"pager"}}"#;
         assert!(read(event).contains("`event`, the name"));
         let listed = r#"{"name":"a","folder":"/w","prompt":"p","every":5,"trigger":{"kind":"event","service":"p","event":"e","arguments":[1]}}"#;

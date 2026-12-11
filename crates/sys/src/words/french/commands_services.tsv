@@ -73,7 +73,6 @@ No authentication	Sans authentification
 No phone is following it now.	Aucun téléphone ne la suit pour l'instant.
 No run yet.	Aucune exécution pour l'instant.
 No service is connected.	Aucun service n'est connecté.
-No watch yet. A watch checks a service or runs on a clock while no terminal is open, and each run is a session you can open here.	Aucune veille pour l'instant. Une veille vérifie un service ou s'exécute selon un horaire quand aucun terminal n'est ouvert, et chaque exécution est une session que vous pouvez ouvrir ici.
 Not connected yet: {}. Connect one with /tools add <name>.	Pas encore connectés : {}. Connectez-en un avec /tools add <name>.
 Not now	Pas maintenant
 OAuth: sign in on the browser	OAuth : connexion dans le navigateur
@@ -202,3 +201,21 @@ Which MCP server sends the event?	Quel serveur MCP envoie l'événement ?
 Which event starts a run?	Quel événement lance une exécution ?
 give the arguments as a JSON object	donnez les arguments sous forme d'objet JSON
 {} sends no event this program can listen for; webhooks need an address the internet reaches	{} n'envoie aucun événement que ce programme puisse écouter ; les webhooks exigent une adresse joignable depuis internet
+HMAC-SHA256 of the body	HMAC-SHA256 du corps
+Header	En-tête
+Its address shows when you open it in /watch.	Son adresse s'affiche quand vous l'ouvrez dans /watch.
+New address	Nouvelle adresse
+No signature	Sans signature
+No watch yet. A watch checks a service, waits for webhooks or runs on a clock while no terminal is open, and each run is a session you can open here.	Aucune veille pour l'instant. Une veille vérifie un service, attend des webhooks ou s'exécute selon un horaire quand aucun terminal n'est ouvert, et chaque exécution est une session que vous pouvez ouvrir ici.
+On a webhook	Sur un webhook
+Secret	Secret
+Signature	Signature
+The header the signature comes in	L'en-tête qui porte la signature
+The secret the sender signs with, kept hidden	Le secret avec lequel l'expéditeur signe, gardé caché
+What each run does with the event, as you would ask it	Ce que chaque exécution fait de l'événement, comme vous le demanderiez
+Whether the sender signs each event with a shared secret	Si l'expéditeur signe chaque événement avec un secret partagé
+address: {}	adresse : {}
+no public address yet: {}	pas encore d'adresse publique : {}
+no public address yet; the daemon opens one within 20 seconds	pas encore d'adresse publique ; le daemon en ouvre une d'ici 20 secondes
+the form came back incomplete; try again	le formulaire est revenu incomplet ; réessayez
+{} has a new address; the old one no longer works.	{} a une nouvelle adresse ; l'ancienne ne fonctionne plus.

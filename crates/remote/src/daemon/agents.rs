@@ -8,6 +8,7 @@ use std::time::Duration;
 use json::Value;
 
 use super::Launch;
+use super::events::{Events, delivered};
 use super::gate::Gate;
 use super::router::Router;
 use crate::files::same;
@@ -23,6 +24,7 @@ pub struct Agents {
     pub gate: Gate,
     pub launch: Launch,
     pub built: u64,
+    pub events: Events,
 }
 
 pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
@@ -52,6 +54,10 @@ fn serve(agents: &Agents, socket: TcpStream) {
         return;
     };
     let hello = json::parse(&first).unwrap_or(Value::Null);
+    if kind(&hello) == "event" {
+        reply(&socket, &delivered(&agents.events, &hello));
+        return;
+    }
     if !same(text(&hello, "key"), &agents.key) {
         reply(
             &socket,

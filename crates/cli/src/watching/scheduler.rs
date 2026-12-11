@@ -1,4 +1,6 @@
+use super::hooks::Relay;
 use super::run;
+use crate::app::gateways::Gateways;
 use crate::app::workspace::{folders, laid};
 use builtin::store::{JsonFiles, JsonVault};
 use builtin::tools::connector::{self, Listening, Service, Wire, fetched, listened};
@@ -24,9 +26,17 @@ pub struct Ports<'a> {
     pub signers: &'a [Arc<dyn Signer>],
 }
 
-type Launch<'a> = &'a dyn Fn(&Watch, &str) -> Result<(), String>;
+pub(super) type Launch<'a> = &'a dyn Fn(&Watch, &str) -> Result<(), String>;
 
-pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>) {
+pub(super) fn launcher(home: &str) -> impl Fn(&Watch, &str) -> Result<(), String> + use<> {
+    let (home, variable) = (home.to_string(), run());
+    move |watch: &Watch, run: &str| {
+        let pair = format!("{}/{run}", watch.name);
+        remote::process::session(Path::new(&home), &watch.folder, &[(&variable, &pair)])
+    }
+}
+
+pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>, gateways: Arc<Gateways>) {
     let home = home.to_string();
     thread::spawn(move || {
         let machine = local::Machine::new(Vec::new());
@@ -38,16 +48,14 @@ pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>) {
             env: &machine.env,
             signers: &signers,
         };
-        let variable = run();
-        let launch = |watch: &Watch, run: &str| {
-            let pair = format!("{}/{run}", watch.name);
-            remote::process::session(Path::new(&home), &watch.folder, &[(&variable, &pair)])
-        };
+        let launch = launcher(&home);
         while !remote::running(Path::new(&home)) {
             thread::sleep(READY_WAIT);
         }
+        let mut relay = Relay::default();
         loop {
             check(&ports, &home, &launch);
+            relay.follow(&machine.files, &home, &gateways);
             thread::sleep(TICK);
         }
     });
@@ -69,6 +77,7 @@ pub fn check(ports: &Ports, home: &str, launch: Launch) {
             Trigger::Clock => Ok(vec![Run::default()]),
             Trigger::Poll(poll) => polled(ports, home, (&watch, poll), &mut tally),
             Trigger::Event(listen) => heard(ports, home, (&watch, listen), &mut tally),
+            Trigger::Webhook(_) => Ok(Vec::new()),
         };
         tally.error = found.as_ref().err().cloned().unwrap_or_default();
         for (at, run) in found.unwrap_or_default().into_iter().enumerate() {
@@ -152,7 +161,12 @@ fn heard(
     Ok(found.collect())
 }
 
-fn begin(shelf: &Shelf, (watch, launch): (&Watch, Launch), mut run: Run, (now, at): (i64, usize)) {
+pub(super) fn begin(
+    shelf: &Shelf,
+    (watch, launch): (&Watch, Launch),
+    mut run: Run,
+    (now, at): (i64, usize),
+) {
     run.id = watches::run_id(now, at);
     run.started_ms = now;
     if shelf.keep_run(&watch.name, &run).is_err() {

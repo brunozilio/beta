@@ -44,6 +44,16 @@ mod tests {
                 Some(_) => Ok(PHONE_PORT),
                 None => Ok(0),
             });
+            let events: daemon::Events =
+                Arc::new(
+                    |delivery: &daemon::Delivery| match delivery.token.as_str() {
+                        "good" => Ok(()),
+                        _ => Err(daemon::Refused {
+                            status: 404,
+                            text: "no such webhook".to_string(),
+                        }),
+                    },
+                );
             daemon::run(Daemon {
                 home: &home,
                 agent_address: "127.0.0.1:0",
@@ -51,6 +61,7 @@ mod tests {
                 launch,
                 built: 7,
                 gateway,
+                events,
             })
             .unwrap();
         })
@@ -285,6 +296,33 @@ mod tests {
             _ => None,
         });
         assert_eq!(shown, "frame");
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
+    }
+
+    fn delivered(home: &Path, hello: &str) -> String {
+        let agent = files::read_ports(home).unwrap().agent;
+        let mut socket = TcpStream::connect(("127.0.0.1", agent)).unwrap();
+        writeln!(socket, "{hello}").unwrap();
+        let mut answer = String::new();
+        BufReader::new(socket).read_line(&mut answer).unwrap();
+        answer.trim().to_string()
+    }
+
+    #[test]
+    fn an_event_needs_no_key_and_only_the_program_decides_whether_it_is_taken() {
+        let home = scratch("events");
+        let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));
+        until(|| files::read_ports(&home));
+        let good = r#"{"type":"event","watch":"w","token":"good","headers":[],"body":"{}"}"#;
+        assert_eq!(delivered(&home, good), r#"{"type":"accepted"}"#);
+        let bad = good.replace("good", "bad");
+        assert_eq!(
+            delivered(&home, &bad),
+            r#"{"type":"error","status":404,"text":"no such webhook"}"#
+        );
+        let keyless = r#"{"type":"phones","on":true}"#;
+        assert!(delivered(&home, keyless).contains("wrong remote key"));
         remote::stop(&home).unwrap();
         running.join().unwrap();
     }

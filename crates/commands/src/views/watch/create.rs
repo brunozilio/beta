@@ -1,3 +1,4 @@
+use super::hook::on_a_webhook;
 use super::listen::{on_an_event, servers};
 use super::shelf;
 use crate::app::App;
@@ -28,17 +29,18 @@ pub fn create(app: &mut App) -> Result<String, String> {
     if listens {
         choices.push(tr!("On an MCP event"));
     }
-    choices.extend([tr!("On a clock"), back()]);
+    choices.extend([tr!("On a webhook"), tr!("On a clock"), back()]);
     let body = [tr!(
         "Each run is a session the daemon starts in this folder."
     )];
-    let clock = offered.len() + usize::from(listens);
+    let hooked = offered.len() + usize::from(listens);
     match app.console.choose(tr!("New watch"), &body, &choices)? {
         Some(at) if at < offered.len() => from_preset(app, &offered[at]),
         Some(at) if listens && at == offered.len() => {
             Ok(on_an_event(app).unwrap_or_else(|problem| problem))
         }
-        Some(at) if at == clock => Ok(on_a_clock(app).unwrap_or_else(|problem| problem)),
+        Some(at) if at == hooked => Ok(on_a_webhook(app).unwrap_or_else(|problem| problem)),
+        Some(at) if at == hooked + 1 => Ok(on_a_clock(app).unwrap_or_else(|problem| problem)),
         _ => Ok(String::new()),
     }
 }

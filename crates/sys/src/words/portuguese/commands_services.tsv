@@ -73,7 +73,6 @@ No authentication	Sem autenticação
 No phone is following it now.	Nenhum celular está acompanhando agora.
 No run yet.	Nenhuma execução ainda.
 No service is connected.	Nenhum serviço conectado.
-No watch yet. A watch checks a service or runs on a clock while no terminal is open, and each run is a session you can open here.	Nenhum watch ainda. Um watch verifica um serviço ou roda num horário enquanto nenhum terminal está aberto, e cada execução é uma sessão que você pode abrir aqui.
 Not connected yet: {}. Connect one with /tools add <name>.	Ainda não conectados: {}. Conecte um com /tools add <nome>.
 Not now	Agora não
 OAuth: sign in on the browser	OAuth: entrar pelo navegador
@@ -202,3 +201,21 @@ Which MCP server sends the event?	Qual servidor MCP envia o evento?
 Which event starts a run?	Qual evento começa uma execução?
 give the arguments as a JSON object	informe os argumentos como um objeto JSON
 {} sends no event this program can listen for; webhooks need an address the internet reaches	{} não envia nenhum evento que este programa possa ouvir; webhooks precisam de um endereço que a internet alcance
+HMAC-SHA256 of the body	HMAC-SHA256 do corpo
+Header	Cabeçalho
+Its address shows when you open it in /watch.	O endereço aparece quando você o abre em /watch.
+New address	Novo endereço
+No signature	Sem assinatura
+No watch yet. A watch checks a service, waits for webhooks or runs on a clock while no terminal is open, and each run is a session you can open here.	Nenhum watch ainda. Um watch verifica um serviço, espera webhooks ou roda num horário enquanto nenhum terminal está aberto, e cada execução é uma sessão que você pode abrir aqui.
+On a webhook	Num webhook
+Secret	Segredo
+Signature	Assinatura
+The header the signature comes in	O cabeçalho em que vem a assinatura
+The secret the sender signs with, kept hidden	O segredo com que o remetente assina, mantido oculto
+What each run does with the event, as you would ask it	O que cada execução faz com o evento, como você pediria
+Whether the sender signs each event with a shared secret	Se o remetente assina cada evento com um segredo compartilhado
+address: {}	endereço: {}
+no public address yet: {}	ainda sem endereço público: {}
+no public address yet; the daemon opens one within 20 seconds	ainda sem endereço público; o daemon abre um em até 20 segundos
+the form came back incomplete; try again	o formulário voltou incompleto; tente de novo
+{} has a new address; the old one no longer works.	{} tem um novo endereço; o antigo não funciona mais.

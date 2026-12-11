@@ -1,4 +1,5 @@
 mod create;
+mod hook;
 mod listen;
 mod runs;
 
@@ -52,7 +53,7 @@ pub(super) fn shown(state: &str) -> &'static str {
 
 fn none() -> &'static str {
     tr!(
-        "No watch yet. A watch checks a service or runs on a clock while no terminal is open, and each run is a session you can open here."
+        "No watch yet. A watch checks a service, waits for webhooks or runs on a clock while no terminal is open, and each run is a session you can open here."
     )
 }
 

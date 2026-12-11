@@ -96,7 +96,6 @@ the sign-in returned no access token	la connexion n'a renvoyé aucun token d'acc
 the sign-in returned no code	la connexion n'a renvoyé aucun code
 the sign-in returned no refresh token; sign in again	la connexion n'a renvoyé aucun refresh token ; reconnectez-vous
 the sign-in timed out	la connexion a expiré
-the watch {} has the trigger `{}`; use `clock`, `poll` or `event`	la veille {} a le déclencheur `{}` ; utilisez `clock`, `poll` ou `event`
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	la veille {} a besoin de `every`, un nombre entier de minutes de 1 à 10080
 the watch {} needs a prompt that says what each run does	la veille {} a besoin d'un prompt qui dit ce que fait chaque exécution
 the watch {} needs the full path of its folder	la veille {} a besoin du chemin complet de son dossier
@@ -130,3 +129,7 @@ Write the test automation for the approved scenarios of a task, where the reposi
 {} · paused	{} · en pause
 {} signs its calls with the {} scheme, which no installed plugin offers; install the plugin that signs them with /plugins install <folder> and start again	{} signe ses appels avec le schéma {}, qu'aucun plugin installé ne propose ; installez le plugin qui les signe avec /plugins install <dossier> et recommencez
 {} could not sign the call: {}	{} n'a pas pu signer l'appel : {}
+waits for webhooks	attend des webhooks
+the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	la veille {} a le déclencheur `{}` ; utilisez `clock`, `poll`, `event` ou `webhook`
+the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	le webhook de la veille {} a besoin d'un `token` de {} à 64 lettres, chiffres, tirets ou soulignés
+the signature of the watch {} needs the `header` it comes in and its `secret`	la signature de la veille {} a besoin du `header` qui la porte et de son `secret`

@@ -2,6 +2,7 @@ mod begin;
 mod extension;
 mod farewell;
 mod front;
+pub mod gateways;
 pub mod launcher;
 mod phone;
 pub mod plugins;

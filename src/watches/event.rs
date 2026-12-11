@@ -19,6 +19,7 @@ pub fn said(watch: &Watch) -> String {
         Trigger::Event(listen) => {
             format!("listens for {} on {} {every}", listen.event, listen.service)
         }
+        Trigger::Webhook(_) => "waits for webhooks".to_string(),
     };
     if watch.paused {
         format!("{what} · paused")

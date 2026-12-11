@@ -3,6 +3,7 @@ use json::Value;
 use sdk::ports::Files;
 
 const KEPT_RUNS: usize = 50;
+const ADDRESS: &str = "_address";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tally {
@@ -21,6 +22,12 @@ pub struct Run {
     pub event: String,
     pub session: String,
     pub error: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Address {
+    pub url: String,
+    pub problem: String,
 }
 
 pub struct Shelf<'a> {
@@ -151,6 +158,26 @@ impl Shelf<'_> {
         self.files.write(&self.tally_file(name), &value.to_json())
     }
 
+    pub fn address(&self) -> Address {
+        let path = format!("{}/{ADDRESS}", self.root());
+        let Ok(value) = parsed(self.files, &path) else {
+            return Address::default();
+        };
+        Address {
+            url: field(&value, "url").to_string(),
+            problem: field(&value, "problem").to_string(),
+        }
+    }
+
+    pub fn keep_address(&self, address: &Address) -> Result<(), String> {
+        let value = object(vec![
+            ("url", text(&address.url)),
+            ("problem", text(&address.problem)),
+        ]);
+        let path = format!("{}/{ADDRESS}", self.root());
+        self.files.write(&path, &value.to_json())
+    }
+
     pub fn runs(&self, name: &str) -> Vec<Run> {
         let entries = self.files.list(&self.runs_folder(name)).unwrap_or_default();
         let mut runs: Vec<Run> = entries
@@ -243,6 +270,14 @@ mod tests {
             Ok(run("0000000000001-0"))
         );
         assert!(shelf.run("datadog-sre", "../x").is_err());
+        assert_eq!(shelf.address(), Address::default());
+        let address = Address {
+            url: "https://hooks.example.com".to_string(),
+            problem: String::new(),
+        };
+        shelf.keep_address(&address).unwrap();
+        assert_eq!(shelf.address(), address);
+        assert_eq!(shelf.all().0, vec![polling()]);
         shelf.remove("datadog-sre").unwrap();
         assert!(shelf.get("datadog-sre").is_err());
         assert!(shelf.runs("datadog-sre").is_empty());
