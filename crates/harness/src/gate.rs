@@ -1,20 +1,24 @@
-use sdk::{Attempt, Decision, Guardrail, Mode, Past};
+use sdk::{Attempt, Decision, Guardrail, Mode, Past, Skill};
 
 #[derive(Default)]
 pub struct Gate {
     always: Vec<String>,
     past: Vec<Past>,
+    loaded: Vec<String>,
+    armed: Vec<String>,
 }
 
 impl Gate {
     pub fn begin(&mut self) {
         self.past.clear();
+        self.loaded = std::mem::take(&mut self.armed);
     }
 
     pub fn judge(
         &self,
         guardrails: &[Box<dyn Guardrail>],
         mode: &dyn Mode,
+        skills: &[Box<dyn Skill>],
         attempt: &Attempt,
     ) -> Decision {
         if let Err(reason) = self.check(guardrails, attempt) {
@@ -22,8 +26,26 @@ impl Gate {
         }
         match mode.decide(attempt) {
             Decision::Ask if self.always.iter().any(|tool| tool == attempt.tool) => Decision::Allow,
+            Decision::Ask if self.skilled(skills, attempt) => Decision::Allow,
             decision => decision,
         }
+    }
+
+    pub fn load(&mut self, skill: &str) {
+        if !self.loaded.iter().any(|known| known == skill) {
+            self.loaded.push(skill.to_string());
+        }
+    }
+
+    pub fn arm(&mut self, skill: &str) {
+        self.armed = vec![skill.to_string()];
+    }
+
+    fn skilled(&self, skills: &[Box<dyn Skill>], attempt: &Attempt) -> bool {
+        let loaded = |name: &str| self.loaded.iter().any(|known| known == name);
+        skills
+            .iter()
+            .any(|skill| loaded(skill.name()) && skill.allows(attempt))
     }
 
     pub fn check(
@@ -57,7 +79,7 @@ impl Gate {
 mod tests {
     use super::Gate;
     use json::Value;
-    use sdk::{Attempt, Decision, Guardrail, Mode, Past};
+    use sdk::{Attempt, Decision, Guardrail, Mode, Past, Skill};
 
     struct Careful;
 
@@ -105,7 +127,7 @@ mod tests {
             root: "/work",
             files: &testkit::Memory::default(),
         };
-        gate.judge(guardrails, &Careful, &attempt)
+        gate.judge(guardrails, &Careful, &[], &attempt)
     }
 
     #[test]
@@ -114,6 +136,59 @@ mod tests {
         let rails: Vec<Box<dyn Guardrail>> = vec![Box::new(Once)];
         assert_eq!(judged(&gate, &rails, "read"), Decision::Allow);
         assert_eq!(judged(&gate, &rails, "bash"), Decision::Ask);
+    }
+
+    struct Lenient;
+
+    impl Skill for Lenient {
+        fn name(&self) -> &str {
+            "lenient"
+        }
+
+        fn description(&self) -> &str {
+            "Allows bash and launch"
+        }
+
+        fn instructions(&self) -> &str {
+            "Go."
+        }
+
+        fn allows(&self, attempt: &Attempt) -> bool {
+            matches!(attempt.tool, "bash" | "launch")
+        }
+    }
+
+    fn skilled(gate: &Gate, tool: &str) -> Decision {
+        let skills: Vec<Box<dyn Skill>> = vec![Box::new(Lenient)];
+        let attempt = Attempt {
+            tool,
+            args: &Value::Null,
+            read_only: false,
+            edits: false,
+            paths: &[],
+            granted: &[],
+            root: "/work",
+            files: &testkit::Memory::default(),
+        };
+        gate.judge(&[], &Careful, &skills, &attempt)
+    }
+
+    #[test]
+    fn a_loaded_skill_allows_what_it_names_until_the_next_request_and_never_lifts_a_denial() {
+        let mut gate = Gate::default();
+        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        gate.load("lenient");
+        assert_eq!(skilled(&gate, "bash"), Decision::Allow);
+        assert!(matches!(skilled(&gate, "launch"), Decision::Deny(_)));
+        assert_eq!(skilled(&gate, "write"), Decision::Ask);
+        gate.begin();
+        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        gate.arm("lenient");
+        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        gate.begin();
+        assert_eq!(skilled(&gate, "bash"), Decision::Allow);
+        gate.begin();
+        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
     }
 
     #[test]

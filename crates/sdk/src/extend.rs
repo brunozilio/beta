@@ -40,6 +40,10 @@ pub trait Skill: Send + Sync {
     fn user_invocable(&self) -> bool {
         true
     }
+
+    fn allows(&self, _attempt: &Attempt) -> bool {
+        false
+    }
 }
 
 pub struct Attempt<'a> {

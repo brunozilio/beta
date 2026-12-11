@@ -330,6 +330,10 @@ impl Skill for Tidy {
     fn instructions(&self) -> &'static str {
         "Put things back."
     }
+
+    fn allows(&self, attempt: &Attempt) -> bool {
+        attempt.tool == "note"
+    }
 }
 
 struct Brief;
@@ -1184,6 +1188,30 @@ fn the_skill_tool_hands_over_the_instructions() {
     assert_eq!(result(&session, 2), ("Put things back.".to_string(), false));
     assert!(result(&session, 4).0.contains("use one of: tidy"));
     assert_eq!(session.skill("tidy"), Some("Put things back."));
+}
+
+#[test]
+fn a_loaded_skill_lets_the_tools_it_allows_run_without_asking_until_the_next_message() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    session.mode().store(2, std::sync::atomic::Ordering::SeqCst);
+    world.call("note", r#"{"path":"a.md"}"#);
+    world.call("skill", r#"{"name":"tidy"}"#);
+    world.call("note", r#"{"path":"b.md"}"#);
+    world.done();
+    session.send("tidy up", None).unwrap();
+    assert!(result(&session, 2).1);
+    assert_eq!(result(&session, 6), ("noted".to_string(), false));
+    world.call("note", r#"{"path":"c.md"}"#);
+    world.done();
+    session.send("again", None).unwrap();
+    assert!(result(&session, 10).1);
+    session.arm("tidy");
+    world.call("note", r#"{"path":"d.md"}"#);
+    world.done();
+    session.send("Use the tidy skill.", None).unwrap();
+    assert_eq!(result(&session, 14), ("noted".to_string(), false));
 }
 
 #[test]

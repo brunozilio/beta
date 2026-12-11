@@ -44,6 +44,10 @@ impl<'a> Session<'a> {
         found.map(|skill| skill.instructions())
     }
 
+    pub fn arm(&self, skill: &str) {
+        runtime::held(&self.gate).arm(skill);
+    }
+
     pub fn model(&self) -> &str {
         &self.saved.model
     }

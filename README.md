@@ -123,7 +123,7 @@ O que o time versiona fica em `.agents/`, como o `.claude/` do Claude Code:
 
 | Caminho | O que é |
 |---|---|
-| `.agents/skills/<nome>/SKILL.md` | uma skill do time, no formato aberto [Agent Skills](https://agentskills.io): `name` (igual ao nome da pasta, letras minúsculas, dígitos e hífens) e `description` no cabeçalho entre `---`, as instruções depois; `license`, `compatibility`, `metadata` e `allowed-tools` são aceitos; `scripts/`, `references/` e `assets/` ficam ao alcance da skill, com caminhos relativos à pasta dela |
+| `.agents/skills/<nome>/SKILL.md` | uma skill do time, no formato aberto [Agent Skills](https://agentskills.io): `name` (igual ao nome da pasta, letras minúsculas, dígitos e hífens) e `description` no cabeçalho entre `---`, as instruções depois; `license`, `compatibility` e `metadata` são aceitos; `allowed-tools` (por exemplo `Bash(git log:*) Read Edit(./docs/**)`) deixa essas ferramentas rodarem sem pedir aprovação enquanto a skill está carregada, até a sua próxima mensagem, e os guardrails e as recusas do modo continuam valendo; `scripts/`, `references/` e `assets/` ficam ao alcance da skill, com caminhos relativos à pasta dela |
 | `.agents/agents/<nome>.md` | um agente do time: `name`, `description`, `tools`, `tier` (`small`, `explore`, `execute`, `review`), `effort` e `read_only` no cabeçalho, as instruções depois |
 | `.agents/settings.json` | as configurações do time: `connectors`, `hooks`, `environment` e `lsp`, no mesmo formato do `~/.beta/config.json`; tokens só pelo nome da variável |
 | `.agents/settings.local.json` | as mesmas chaves, suas, fora do git |

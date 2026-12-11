@@ -1,3 +1,4 @@
+mod allowed;
 mod frontmatter;
 mod own;
 pub mod settings;
