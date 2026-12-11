@@ -330,6 +330,7 @@ mod tests {
                 .unwrap_err(),
         ] {
             assert!(error.contains("could not connect"), "{error}");
+            assert!(error.contains("(curl exit 7: "), "{error}");
             assert!(!error.contains("TOPSECRET") && !error.contains("BODYSECRET"));
             assert!(!error.contains("secret-path"));
         }

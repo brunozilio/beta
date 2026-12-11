@@ -65,6 +65,7 @@ the remote daemon gave no phone port	der Fern-Daemon hat keinen Handy-Port gelie
 the remote daemon is not running	der Fern-Daemon läuft nicht
 the request body has a NUL byte; send text only	der Anfrageinhalt enthält ein NUL-Byte; sende nur Text
 the request failed: {} (curl exit {}); check the address and your network	die Anfrage ist fehlgeschlagen: {} (curl-Exit {}); prüfe die Adresse und dein Netzwerk
+the request failed: {} (curl exit {}: {}); check the address, the proxy and your network	die Anfrage ist fehlgeschlagen: {} (curl-Exit {}: {}); prüfe die Adresse, den Proxy und dein Netzwerk
 the response is too large; ask for less data	die Antwort ist zu groß; frag weniger Daten an
 the server sent an empty reply	der Server hat eine leere Antwort gesendet
 the sign-in has no state to check; start it again	die Anmeldung hat keinen prüfbaren Status; starte sie erneut
