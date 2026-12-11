@@ -27,6 +27,7 @@ pub enum Show<'a> {
         output: u64,
     },
     Note(&'a str),
+    Running(&'a str),
     Tasks(&'a [(String, Task)]),
     AgentStart {
         id: &'a str,

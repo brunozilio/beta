@@ -13,7 +13,7 @@ use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
     Arrival, Browser, Callback, Chunks, Clock, Entry, Environment, Files, Head, Headers, Http, Job,
-    Launcher, Listening, Output, Progress, Random, Reply, Shell,
+    Launcher, Listening, Output, Progress, Random, Reply, Shell, Watch,
 };
 use sdk::price::{CacheWrite, Dated, Price, Prices, Rates};
 use sdk::provider::Access;
@@ -80,6 +80,10 @@ impl Screen {
         self.lines("note:")
     }
 
+    pub fn running(&self) -> Vec<String> {
+        self.lines("running:")
+    }
+
     pub fn results(&self) -> Vec<String> {
         self.lines("result:")
     }
@@ -118,6 +122,7 @@ impl Front for Screen {
         let line = match event {
             Show::Text(text) => format!("text:{text}"),
             Show::Note(text) => format!("note:{text}"),
+            Show::Running(text) => format!("running:{text}"),
             Show::Call { name, .. } => format!("call:{name}"),
             Show::Result { name, ok, text, .. } => format!("result:{name}:{ok}:{text}"),
             Show::AgentStart { agent, label, .. } => format!("agent:start:{agent}:{label}"),
@@ -440,6 +445,18 @@ impl Shell for Memory {
             status: 0,
             text: String::new(),
         }))
+    }
+
+    fn run_watched(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        watch: &Watch,
+    ) -> Result<Output, String> {
+        let output = self.run(command, folder, timeout_ms)?;
+        (watch.printed)(&output.text);
+        Ok(output)
     }
 
     fn start_with(

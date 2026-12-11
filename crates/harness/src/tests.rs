@@ -1413,6 +1413,16 @@ fn an_interrupted_shell_command_keeps_its_output_and_says_it_was_interrupted() {
 }
 
 #[test]
+fn a_shell_command_shows_what_it_prints_while_it_runs() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.disk.output(0, "64 bytes from 8.8.8.8\n");
+    session.shell("ping google.com").unwrap();
+    assert_eq!(world.screen.running(), vec!["64 bytes from 8.8.8.8\n"]);
+}
+
+#[test]
 fn an_empty_shell_command_says_what_to_type_and_runs_nothing() {
     let world = World::default();
     let host = world.host();

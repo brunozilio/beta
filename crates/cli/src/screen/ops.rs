@@ -26,6 +26,7 @@ pub enum Op {
     },
     Tokens(u64),
     Tasks(Vec<TodoLine>),
+    Running(String),
     AgentStart {
         id: String,
         agent: String,
@@ -64,6 +65,10 @@ impl Op {
                 text.push_str(more);
                 true
             }
+            (Op::Running(text), Op::Running(newer)) => {
+                newer.clone_into(text);
+                true
+            }
             (Op::Tokens(count), Op::Tokens(more)) => {
                 *count = count.saturating_add(*more);
                 true
@@ -99,6 +104,7 @@ pub fn apply<W: Write>(term: &mut Terminal<W>, op: &Op) -> Result<(), String> {
             term.set_tasks(tasks.clone());
             Ok(())
         }
+        Op::Running(text) => term.running(text),
         Op::BeginTurn => term.begin_turn(),
         Op::EndTurn => term.end_turn(),
         Op::Clear => term.clear(),

@@ -165,6 +165,7 @@ impl<W: Write> Terminal<W> {
             self.live
                 .lines(&self.theme, self.columns().saturating_sub(1)),
         );
+        base.extend(self.running_rows());
         base.extend(self.observer_rows());
         base.push(self.status_row());
         base.extend(self.task_rows());
