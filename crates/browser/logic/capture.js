@@ -1,7 +1,7 @@
 import { attach, send } from "./cdp.js";
 import { catchResponse, forget } from "./intercept.js";
 import { ok, refuse, sleep } from "./results.js";
-import { newTab } from "./tabs.js";
+import { loaded, newTab } from "./tabs.js";
 
 const LONGEST = 900;
 
@@ -49,7 +49,7 @@ function checked(input) {
 
 export async function capture(session, input) {
   const { url, urlPattern, renames, seconds } = checked(input);
-  const tab = await newTab(session);
+  const tab = await loaded((await newTab(session, "about:blank")).id);
   await attach(tab.id);
   const caught = catchResponse(tab.id, urlPattern);
   if (renames.length > 0) {
