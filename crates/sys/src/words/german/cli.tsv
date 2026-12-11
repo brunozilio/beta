@@ -46,6 +46,5 @@ Yes	Ja
 {} runs in another terminal; close it there	{} läuft in einem anderen Terminal; schließe es dort
 Session	Session
 Continue	Fortsetzen
-{}% context	{}% Kontext
 Moving this session to the background once its current step ends	Diese Session wird in den Hintergrund verschoben, sobald der aktuelle Schritt endet
 Session ended.	Session beendet.
