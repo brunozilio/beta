@@ -5,7 +5,9 @@ use std::sync::Mutex;
 
 const LOCAL_ADDRESSES: [&str; 3] = ["localhost:", "127.0.0.1:", "0.0.0.0:"];
 
-const UNVERIFIED_SERVER: &str = "Your reply points to a local address, but no background command is running. A server started with bash stops when that call ends. Start it with bash_background, confirm it answers (bash_output, or curl), then reply. If it is not meant to be running, tell the person how to start it instead.";
+const FENCE: &str = "```";
+
+const UNVERIFIED_SERVER: &str = "Your reply points to a local address, but no background command is running, so nothing answers there now. If the reply says it is up, correct that. Unless the person asked for it to keep running, do not start it: tell them how to start it. If they asked, start it with bash_background and confirm it answers (bash_output, or curl). When a port is taken on this machine, check on another one through the project's setting (such as PORT) and leave the project's defaults as they are.";
 
 #[derive(Default)]
 pub struct Background {
@@ -36,10 +38,15 @@ impl Background {
     }
 }
 
+fn prose(reply: &str) -> String {
+    reply.split(FENCE).step_by(2).collect::<Vec<_>>().join("\n")
+}
+
 fn unverified(shell: &dyn Shell, reply: &str) -> bool {
+    let prose = prose(reply);
     let local = LOCAL_ADDRESSES
         .iter()
-        .any(|address| reply.contains(address));
+        .any(|address| prose.contains(address));
     local && !shell.jobs().iter().any(|job| job.exit.is_none())
 }
 
@@ -112,5 +119,29 @@ mod tests {
         assert_eq!(background.stopping(&ctx, "The tests pass."), None);
         bed.disk.end(&id, 0);
         assert!(background.stopping(&ctx, "Open 127.0.0.1:8080").is_some());
+    }
+
+    #[test]
+    fn an_address_only_inside_a_code_block_is_an_instruction_and_not_sent_back() {
+        let bed = Bed::default();
+        let reply = "Run it:\n```bash\nnpm start  # http://localhost:3000\ncurl localhost:3000/health\n```\nThe tests pass.";
+        assert_eq!(Background::default().stopping(&bed.ctx(), reply), None);
+    }
+
+    #[test]
+    fn an_address_in_prose_after_a_code_block_is_still_sent_back() {
+        let bed = Bed::default();
+        let reply = "```bash\nnpm start\n```\nIt is up at http://localhost:3000";
+        assert!(Background::default().stopping(&bed.ctx(), reply).is_some());
+    }
+
+    #[test]
+    fn the_reminder_asks_to_explain_how_to_start_unless_the_person_wants_it_running() {
+        let bed = Bed::default();
+        let said = Background::default()
+            .stopping(&bed.ctx(), "Open http://localhost:3000")
+            .unwrap();
+        assert!(said.contains("Unless the person asked for it to keep running, do not start it"));
+        assert!(said.contains("leave the project's defaults as they are"));
     }
 }
