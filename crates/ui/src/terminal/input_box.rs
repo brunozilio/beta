@@ -1,3 +1,4 @@
+use super::scanner::scanner;
 use super::{CURSOR_MARK, Event, INPUT_ROWS, MENU_ROWS, Terminal};
 use crate::editor::Line;
 use crate::editor::MenuEntry;
@@ -52,13 +53,16 @@ impl<W: Write> Terminal<W> {
         }
         let pill = self.pill_shown();
         let quiet = self.spoke || pill.is_some();
-        let left = match (self.mode, self.turn.is_some(), quiet) {
-            (0, true, _) => Some(self.theme.dim(tr!("esc to interrupt"))),
-            (0, false, true) => None,
+        let mode = match (self.mode, self.turn.is_some(), quiet) {
+            (0, true, _) | (0, false, true) => None,
             (0, false, false) => Some(self.theme.dim(named)),
             _ => Some(self.theme.accent(named)),
         };
-        let parts: Vec<String> = left.into_iter().chain(pill).collect();
+        let busy = self.turn.as_ref().map(|turn| {
+            let scan = scanner(&self.theme, turn.started.elapsed(), self.motion);
+            format!("{scan}  esc {}", self.theme.dim(tr!("interrupt")))
+        });
+        let parts: Vec<String> = busy.into_iter().chain(mode).chain(pill).collect();
         let left = format!("  {}", parts.join(&self.theme.dim(" · ")));
         let right = self.theme.dim(&format!("{}  ", self.hint));
         theme::spread(&left, &right, self.columns().saturating_sub(1))

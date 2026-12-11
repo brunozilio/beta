@@ -72,6 +72,7 @@ impl<W: Write> Terminal<W> {
             line: Line::default(),
             menu_index: 0,
             menu_dismissed: false,
+            model: String::new(),
             hint: String::new(),
             suggestion: String::new(),
             transcript: Vec::new(),
@@ -108,6 +109,7 @@ impl<W: Write> Terminal<W> {
             mirror: false,
             held: false,
             spoke: false,
+            farewell: String::new(),
         }
     }
 
@@ -199,6 +201,10 @@ impl<W: Write> Terminal<W> {
     pub fn interactive(&self) -> bool {
         self.interactive
     }
+
+    pub fn farewell(&mut self, text: String) {
+        self.farewell = text;
+    }
 }
 
 impl<W: Write> Drop for Terminal<W> {
@@ -207,7 +213,8 @@ impl<W: Write> Drop for Terminal<W> {
             return;
         }
         let tail = self.transcript[self.dumped..].join("\n");
-        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{tail}\n"));
+        let farewell = &self.farewell;
+        let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{tail}\n{farewell}"));
     }
 }
 

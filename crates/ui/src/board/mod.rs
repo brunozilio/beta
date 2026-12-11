@@ -5,7 +5,7 @@ pub use draw::View;
 pub use transcript::transcript;
 
 use crate::keys::Key;
-use crate::live::Live;
+use crate::live::{Fed, Live};
 
 const PAGE: usize = 10;
 const STOP_KEY: &str = "x";
@@ -25,6 +25,7 @@ pub trait Background: Send {
     fn stop_job(&self, id: &str) -> Result<(), String>;
     fn stop_agent(&self, id: &str);
     fn tell_agent(&self, id: &str, text: &str);
+    fn fed(&self) -> Vec<Fed>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,6 +56,11 @@ pub fn items(jobs: &[Job], live: &Live) -> Vec<Pick> {
             .filter(move |job| job.running && job.agent == agent)
             .map(shell)
     };
+    let detached = live
+        .runs()
+        .iter()
+        .filter(|run| run.running() && run.detached)
+        .map(|run| Pick::Agent(run.serial));
     let ended_jobs = jobs.iter().filter(|job| !job.running).map(shell);
     let ended_runs = live
         .runs()
@@ -64,6 +70,7 @@ pub fn items(jobs: &[Job], live: &Live) -> Vec<Pick> {
         .map(|run| Pick::Agent(run.serial));
     running(false)
         .chain(running(true))
+        .chain(detached)
         .chain(ended_jobs)
         .chain(ended_runs)
         .collect()

@@ -4,6 +4,7 @@ mod extension;
 mod pasted;
 mod remote;
 mod slash;
+mod tally;
 mod turn;
 pub mod views;
 

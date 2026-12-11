@@ -25,7 +25,7 @@ use crate::log::Log;
 use crate::mail::Mail;
 use crate::relay::Relay;
 use crate::saved::Saved;
-use crate::spend::Spend;
+use crate::spend::{Spend, Spent};
 use crate::trace::{Scope, Trace};
 use sdk::ports::{
     Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Store, Vault,
@@ -202,6 +202,14 @@ impl<'a> Session<'a> {
 
     pub fn spend(&self) -> Spend {
         runtime::held(&self.spend).clone()
+    }
+
+    pub fn calls(&self) -> usize {
+        runtime::held(&self.spend).count()
+    }
+
+    pub fn spent_since(&self, from: usize) -> Spent {
+        runtime::held(&self.spend).since(from)
     }
 }
 

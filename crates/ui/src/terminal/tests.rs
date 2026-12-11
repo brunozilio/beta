@@ -411,7 +411,9 @@ fn busy_terminal_shows_the_label_and_the_input_box() {
     busy(&mut term, "Running read_file");
     let lines = term.frame();
     assert!(lines.iter().any(|line| line.contains("Running read_file…")));
-    assert!(lines.iter().any(|line| line.contains("esc to interrupt")));
+    let footer = lines.iter().find(|line| line.contains("esc interrupt"));
+    assert!(footer.is_some_and(|line| line.trim_start().starts_with('■')));
+    assert!(!lines.iter().any(|line| line.contains("esc to interrupt")));
     assert!(lines.iter().any(|line| line.contains("type to queue")));
 }
 
@@ -872,6 +874,7 @@ type Said = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
 #[derive(Default)]
 struct Bench {
     said: Said,
+    fed: std::sync::Arc<std::sync::Mutex<Vec<crate::live::Fed>>>,
 }
 
 impl crate::board::Background for Bench {
@@ -903,6 +906,10 @@ impl crate::board::Background for Bench {
             .lock()
             .expect("said")
             .push(format!("tell {id}: {text}"));
+    }
+
+    fn fed(&self) -> Vec<crate::live::Fed> {
+        self.fed.lock().expect("fed").drain(..).collect()
     }
 }
 
@@ -1062,6 +1069,79 @@ fn the_footer_drops_the_shortcuts_once_a_message_was_sent_or_a_shell_runs() {
 }
 
 #[test]
+fn a_background_agent_shows_in_the_list_and_the_dialog_and_opens_as_its_chat() {
+    let mut term = full(70, 24);
+    let bench = Bench::default();
+    let (said, fed) = (
+        std::sync::Arc::clone(&bench.said),
+        std::sync::Arc::clone(&bench.fed),
+    );
+    fed.lock().expect("fed").extend([
+        crate::live::Fed::Start {
+            id: "scout-1".to_string(),
+            agent: "scout".to_string(),
+            label: "Demo subagent".to_string(),
+            prompt: "run the demo".to_string(),
+        },
+        crate::live::Fed::Step {
+            id: "scout-1".to_string(),
+            step: "bash sleep 30".to_string(),
+            tokens: 900,
+        },
+    ]);
+    term.set_background(Box::new(bench));
+    term.poll_jobs();
+    let text = text_of(&term);
+    assert!(text.contains("2 background tasks · ↓ to manage"), "{text}");
+    assert!(text.contains("○ scout  Demo subagent"), "{text}");
+    term.on_key(Key::Down);
+    term.on_key(Key::Enter);
+    let text = text_of(&term);
+    assert!(
+        text.contains("  Background agents\n  ● Demo subagent"),
+        "{text}"
+    );
+    term.on_key(Key::Down);
+    term.on_key(Key::Enter);
+    let text = text_of(&term);
+    assert!(text.contains("> From main\n❯ run the demo"), "{text}");
+    assert!(text.contains("⏺ bash sleep 30"), "{text}");
+    assert!(text.contains("Message @scout…"), "{text}");
+    type_text(&mut term, "hurry");
+    term.on_key(Key::Enter);
+    assert_eq!(*said.lock().expect("said"), ["tell scout-1: hurry"]);
+}
+
+#[test]
+fn many_agents_keep_the_conversation_on_screen_and_the_list_scrolls() {
+    let (mut term, _) = with_tasks();
+    for n in 2..=9 {
+        let id = format!("explore-{n}");
+        term.live
+            .start(&id, "explore", &format!("Task {n}"), "look");
+        term.live.step(&id, "grep x");
+    }
+    let frame = term.frame();
+    let below = frame
+        .iter()
+        .rposition(|line| line.contains("↓ to manage"))
+        .expect("footer");
+    assert_eq!(frame.len() - below - 1, 9, "{frame:?}");
+    assert!(
+        frame[22].contains("… +4 more · ↑/↓ to see them"),
+        "{frame:?}"
+    );
+    assert!(!frame.iter().any(|line| line.contains("⎿  grep x")));
+    term.on_key(Key::Down);
+    for _ in 0..10 {
+        term.on_key(Key::Down);
+    }
+    let text = text_of(&term);
+    assert!(text.contains("❯ ● explore  Task 9"), "{text}");
+    assert!(!text.contains("○ explore  Look around"), "{text}");
+}
+
+#[test]
 fn a_finished_agent_takes_no_message() {
     let (mut term, said) = with_tasks();
     term.view_agent(Some(1));
@@ -1201,4 +1281,19 @@ fn the_left_arrow_on_an_empty_line_asks_for_the_sessions_and_otherwise_moves_the
     type_text(&mut term, "ab");
     assert_eq!(term.on_key(Key::Left), None);
     assert_eq!(term.line.cursor, 1);
+}
+
+#[test]
+fn the_composer_names_the_main_model_and_its_effort_on_its_top_right() {
+    let mut term = full(100, 12);
+    let _ = term.prompt("12% context", "claude-opus-5-5 · high");
+    let frame = term.frame();
+    let top = frame.iter().find(|line| line.starts_with('╭'));
+    assert!(top.is_some_and(|line| line.ends_with(" claude-opus-5-5 · high ─╮")));
+    assert!(top.is_some_and(|line| theme::width(line) == theme::width(&frame[frame.len() - 3])));
+    assert!(
+        frame
+            .iter()
+            .any(|line| line.trim_end().ends_with("12% context"))
+    );
 }

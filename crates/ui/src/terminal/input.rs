@@ -18,9 +18,10 @@ impl<W: Write> Terminal<W> {
         plain_answer(&mut input)
     }
 
-    pub fn prompt(&mut self, hint: &str) -> Result<(), String> {
+    pub fn prompt(&mut self, hint: &str, model: &str) -> Result<(), String> {
         self.end_stream()?;
         self.hint = hint.to_string();
+        self.model = model.to_string();
         self.start()?;
         self.refresh()
     }
@@ -30,8 +31,9 @@ impl<W: Write> Terminal<W> {
         self.refresh()
     }
 
-    pub fn set_hint(&mut self, hint: &str) {
+    pub fn set_hint(&mut self, hint: &str, model: &str) {
         self.hint = hint.to_string();
+        self.model = model.to_string();
     }
 
     pub fn take_images(&mut self) -> Vec<Image> {

@@ -1,6 +1,7 @@
 mod codec;
 mod compact;
 mod engine;
+mod feed;
 mod gate;
 mod hooks;
 mod log;
@@ -14,6 +15,7 @@ mod spend;
 mod trace;
 mod usage;
 
+pub use feed::{Fed, Feed};
 pub use log::Summary;
 pub use runtime::Outcome;
 pub use session::{Host, Insight, Listed, Parts, Session};

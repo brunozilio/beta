@@ -108,12 +108,17 @@ pub fn apply<W: Write>(term: &mut Terminal<W>, op: &Op) -> Result<(), String> {
 
 fn welcome<W: Write>(term: &mut Terminal<W>, lines: &[String]) -> Result<(), String> {
     let theme = *term.theme();
-    let rest = lines.iter().map(|line| theme.dim(line));
-    let shown: Vec<String> = std::iter::once(title(&theme)).chain(rest).collect();
-    term.print(&shown.join("\n"))
+    term.print(&header(&theme, lines))
 }
 
-fn title(theme: &theme::Theme) -> String {
+fn header(theme: &theme::Theme, lines: &[String]) -> String {
+    let rest = lines.iter().map(|line| theme.dim(line));
+    let top = [title(theme), String::new()];
+    let shown: Vec<String> = top.into_iter().chain(rest).collect();
+    shown.join("\n")
+}
+
+pub fn title(theme: &theme::Theme) -> String {
     format!(
         "{} {} {}",
         theme.accent(theme::STAR),
@@ -201,5 +206,13 @@ mod tests {
             env!("CARGO_PKG_VERSION")
         );
         assert_eq!(shown, expected);
+    }
+
+    #[test]
+    fn a_blank_line_parts_the_welcome_title_from_the_folder() {
+        let plain = theme::Theme::new(theme::Level::Plain);
+        let shown = header(&plain, &["  /work".to_string()]);
+        let rows: Vec<&str> = shown.split('\n').collect();
+        assert_eq!(rows[1..], ["", "  /work"]);
     }
 }

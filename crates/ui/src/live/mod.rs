@@ -1,8 +1,14 @@
+mod follow;
+
+pub use follow::Fed;
+
 use std::time::Instant;
 
-use super::theme::{self, BRANCH, STAR, Theme};
+use super::theme::{self, BRANCH, Level, STAR, Theme};
+use sys::tr;
 
 const SHOWN_STEPS: usize = 3;
+const SHOWN_RUNS: usize = 4;
 const KEPT_ENTRIES: usize = 400;
 const KEPT_RUNS: usize = 20;
 
@@ -33,6 +39,7 @@ impl End {
 
 pub struct Run {
     pub serial: usize,
+    pub detached: bool,
     pub id: String,
     pub agent: String,
     pub label: String,
@@ -48,6 +55,7 @@ impl Run {
     fn new(serial: usize, id: &str, agent: &str, label: &str, prompt: &str) -> Run {
         Run {
             serial,
+            detached: false,
             id: id.to_string(),
             agent: agent.to_string(),
             label: label.to_string(),
@@ -195,29 +203,31 @@ impl Live {
     }
 
     pub fn height(&self, columns: usize) -> usize {
-        let room = step_room(columns);
-        self.active()
-            .map(|run| {
-                1 + run
-                    .last_steps()
-                    .iter()
-                    .map(|s| wrap_step(s, room).len())
-                    .sum::<usize>()
-            })
-            .sum()
+        self.lines(&Theme::new(Level::Plain), columns).len()
     }
 
     pub fn lines(&self, theme: &Theme, columns: usize) -> Vec<String> {
         let room = step_room(columns);
+        let active: Vec<&Run> = self.active().collect();
+        let alone = active.len() == 1;
         let mut out = Vec::new();
-        for run in self.active() {
+        for run in active.iter().take(SHOWN_RUNS) {
             let stats = theme.dim(&format!("· {}", run.stats()));
             let head = format!("{} {} {stats}", theme.accent(STAR), theme.bold(&run.label));
             out.push(theme::fit(&head, columns));
-            for (index, step) in run.last_steps().iter().enumerate() {
+            let steps = if alone { run.last_steps() } else { Vec::new() };
+            for (index, step) in steps.iter().enumerate() {
                 let lead = if index == 0 { BRANCH } else { " " };
                 out.extend(step_rows(theme, step, lead, room));
             }
+        }
+        let hidden = active.len().saturating_sub(SHOWN_RUNS);
+        if hidden > 0 {
+            let more = match hidden {
+                1 => tr!("  … +1 more agent running").to_string(),
+                many => tr!("  … +{} more agents running", many),
+            };
+            out.push(theme.dim(&more));
         }
         out
     }
@@ -269,6 +279,22 @@ mod tests {
         assert_eq!(lines[0], "✻ Explore code · 4 tool uses · 1.5k tokens · 0s");
         assert_eq!(&lines[1..], ["  ⎿  b", "     c", "     d"]);
         assert_eq!(live.height(80), 4);
+    }
+
+    #[test]
+    fn several_agents_take_one_line_each_and_the_rest_are_counted() {
+        let mut live = Live::default();
+        for n in 1..=6 {
+            let id = format!("agent-{n}");
+            live.start(&id, "explore", &id, "");
+            live.step(&id, "grep x");
+        }
+        let lines = live.lines(&plain(), 80);
+        assert_eq!(lines.len(), 5);
+        assert!(lines[0].starts_with("✻ agent-1 · 1 tool use"));
+        assert!(lines[3].starts_with("✻ agent-4"));
+        assert_eq!(lines[4], "  … +2 more agents running");
+        assert_eq!(live.height(80), 5);
     }
 
     #[test]

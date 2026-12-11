@@ -45,4 +45,6 @@ Yes	Sim
 {0} needs you: {1} · open it with /watch {0}	{0} precisa de você: {1} · abra com /watch {0}
 {} is no longer installed; open chrome://extensions in it yourself	{} não está mais instalado; abra chrome://extensions nele você mesmo
 {} runs in another terminal; close it there	{} roda em outro terminal; feche lá
-{} · {}% context	{} · {}% de contexto
+Session	Sessão
+Continue	Continuar
+{}% context	{}% de contexto
