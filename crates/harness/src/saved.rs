@@ -5,7 +5,7 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 19] = [
+pub const KEYS: [&str; 20] = [
     "model",
     "effort",
     "style",
@@ -19,6 +19,7 @@ pub const KEYS: [&str; 19] = [
     "suggest",
     "reminders",
     "meter",
+    "context_editing",
     "providers",
     "settings",
     "hooks",
@@ -42,6 +43,7 @@ pub struct Saved {
     pub suggest: bool,
     pub reminders: Option<Value>,
     pub meter: Option<bool>,
+    pub context_editing: bool,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     pub secrets_in_config: bool,
@@ -100,6 +102,7 @@ impl Saved {
                 Some(Value::Bool(on)) => Some(*on),
                 _ => None,
             },
+            context_editing: matches!(value.get("context_editing"), Some(Value::Bool(true))),
             providers: providers(&value, vault)?,
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
             dropped: Vec::new(),
@@ -163,6 +166,9 @@ impl Saved {
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
         fields.extend(self.reminders.clone().map(|kept| ("reminders", kept)));
         fields.extend(self.meter.map(|on| ("meter", Value::Bool(on))));
+        if self.context_editing {
+            fields.push(("context_editing", Value::Bool(true)));
+        }
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
@@ -377,6 +383,19 @@ mod tests {
         assert_eq!(saved.meter, Some(false));
         files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""meter":false"#));
+    }
+
+    #[test]
+    fn context_editing_is_off_unless_the_file_turns_it_on_and_is_written_only_when_on() {
+        let files = Shelf::default();
+        files.save_config(&Saved::default().value()).unwrap();
+        assert!(!files.saved().contains("context_editing"));
+        files.configure(r#"{"context_editing":true}"#);
+        let saved = Saved::load(&files, &files).unwrap();
+        assert!(saved.context_editing);
+        files.save_config(&saved.value()).unwrap();
+        assert!(files.saved().contains(r#""context_editing":true"#));
+        assert_eq!(saved.section("context_editing"), None);
     }
 
     #[test]

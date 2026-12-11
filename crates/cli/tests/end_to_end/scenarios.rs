@@ -176,6 +176,7 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
             read_only: false,
             edits: true,
             paths: &paths,
+            granted: &[],
             root: "/work",
             files: &world.disk,
         };

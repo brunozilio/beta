@@ -3,6 +3,7 @@
 mod caching;
 mod commands;
 mod connectors;
+mod context;
 mod fleet;
 mod lsp;
 mod memory;
