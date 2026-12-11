@@ -46,6 +46,7 @@ pub struct Viewer {
     socket: TcpStream,
     inbox: Receiver<Value>,
     open: String,
+    environment: Vec<(String, String)>,
 }
 
 fn entry(session: &Value, ended: bool) -> Listed {
@@ -80,6 +81,13 @@ fn listed(value: &Value) -> Vec<Listed> {
     all
 }
 
+fn carried(environment: &[(String, String)]) -> Value {
+    let pairs = environment
+        .iter()
+        .map(|(name, value)| (name.clone(), string(value.as_str())));
+    Value::Object(pairs.collect())
+}
+
 impl Viewer {
     pub fn connect(home: &Path) -> Result<Viewer, String> {
         let (socket, key) = dial(home)?;
@@ -100,9 +108,15 @@ impl Viewer {
             socket,
             inbox,
             open: String::new(),
+            environment: Vec::new(),
         };
         viewer.send(&hello)?;
         Ok(viewer)
+    }
+
+    pub fn carrying(mut self, environment: Vec<(String, String)>) -> Viewer {
+        self.environment = environment;
+        self
     }
 
     fn send(&self, value: &Value) -> Result<(), String> {
@@ -156,6 +170,7 @@ impl Viewer {
             ("workspace", string(task.workspace)),
             ("resume", string(task.resume)),
             ("prompt", string(task.prompt)),
+            ("environment", carried(&self.environment)),
         ]))
     }
 
@@ -279,5 +294,12 @@ mod tests {
             ]
         );
         assert!(listed(&Value::Null).is_empty());
+    }
+
+    #[test]
+    fn a_start_carries_the_environment_as_text_variables() {
+        let pairs = vec![("PATH".to_string(), "/bin".to_string())];
+        assert_eq!(carried(&pairs).to_json(), r#"{"PATH":"/bin"}"#);
+        assert_eq!(carried(&[]).to_json(), "{}");
     }
 }

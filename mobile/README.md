@@ -41,7 +41,7 @@ App to daemon:
 - `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
 - `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
 - `close`, sent on going back to the list, so the session stops drawing for this phone;
-- `start` with `workspace` and, optionally, `resume` (a session id) and `prompt` (a first message, up to 20,000 characters), `end` with `session` (only a session the daemon started);
+- `start` with `workspace` and, optionally, `resume` (a session id), `prompt` (a first message, up to 20,000 characters) and, from a terminal's viewer only, `environment` (an object of text variables, up to 1,000 and 1 MB, that the session runs with instead of the daemon's; a phone's is ignored), `end` with `session` (only a session the daemon started);
 - `say` with `session` and `text`: a reply queued in that live session as if typed there, `forget` with `session`: an ended session leaves the list.
 
 Every other message type is decoded as unknown and dropped.

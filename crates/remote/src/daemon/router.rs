@@ -24,6 +24,7 @@ pub struct Start {
     pub ticket: String,
     pub resume: String,
     pub prompt: String,
+    pub environment: Vec<(String, String)>,
 }
 
 impl Router {
