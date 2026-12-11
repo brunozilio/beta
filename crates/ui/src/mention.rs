@@ -141,6 +141,19 @@ impl Known {
         out
     }
 
+    pub fn stops(&self, text: &str) -> Vec<usize> {
+        let spans = self.spans(text);
+        text.char_indices()
+            .map(|(at, _)| at)
+            .chain([text.len()])
+            .filter(|at| {
+                !spans
+                    .iter()
+                    .any(|(range, _)| range.start < *at && *at < range.end)
+            })
+            .collect()
+    }
+
     pub fn step(&self, line: &Line, key: &Key) -> Option<Line> {
         let spans = self.spans(&line.text).into_iter().map(|(range, _)| range);
         let mut ending = spans.clone().filter(|range| range.end == line.cursor);

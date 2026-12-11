@@ -160,7 +160,7 @@ pub(crate) fn composer(
     columns: usize,
     tone: Tone,
 ) -> (Vec<String>, Option<(usize, usize)>) {
-    let (rows, at) = editor_rows(line, known, columns.saturating_sub(6));
+    let (rows, at) = editor_rows(line, known, columns.saturating_sub(EDGE));
     let pointer = match tone {
         Tone::Shell => theme.shell(&theme.bold(SHELL)),
         Tone::Dim | Tone::Accent => theme.accent(&theme.bold(POINTER)),
@@ -181,18 +181,30 @@ pub(crate) fn composer(
     (framed, at.map(|(row, column)| (row + 1, column + 4)))
 }
 
-fn editor_rows(
+pub(super) const EDGE: usize = 6;
+
+pub(super) fn laid(
     line: &Line,
     known: &Known,
     columns: usize,
 ) -> (Vec<String>, Option<(usize, usize)>) {
     let shown = known.shown_at(&line.text, Some((line.cursor, CURSOR_MARK)));
     let rows = mention::spaced(shown.split('\n').flat_map(|row| theme::wrap(row, columns)));
-    let start = rows.len().saturating_sub(INPUT_ROWS);
     let at = rows.iter().enumerate().find_map(|(index, row)| {
         let before = &row[..row.find(CURSOR_MARK)?];
-        Some((index.checked_sub(start)?, before.chars().count()))
+        Some((index, before.chars().count()))
     });
+    (rows, at)
+}
+
+fn editor_rows(
+    line: &Line,
+    known: &Known,
+    columns: usize,
+) -> (Vec<String>, Option<(usize, usize)>) {
+    let (rows, at) = laid(line, known, columns);
+    let start = rows.len().saturating_sub(INPUT_ROWS);
+    let at = at.and_then(|(row, column)| Some((row.checked_sub(start)?, column)));
     let shown = rows
         .iter()
         .skip(start)

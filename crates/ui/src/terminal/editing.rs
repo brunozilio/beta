@@ -122,19 +122,13 @@ impl<W: Write> Terminal<W> {
                 Some(Event::Unqueue)
             }
             Key::Up if vertical(&mut self.line, true) => None,
-            Key::Up => {
-                let found = self.history.older(&self.line.text);
-                self.recall(found)
-            }
+            Key::Up => self.row_up(),
             Key::Left if self.line.text.is_empty() && self.viewed().is_none() => {
                 Some(Event::Sessions)
             }
             Key::Down if self.line.text.is_empty() && self.focus_down() => None,
             Key::Down if vertical(&mut self.line, false) => None,
-            Key::Down => {
-                let found = self.history.newer();
-                self.recall(found)
-            }
+            Key::Down => self.row_down(),
             Key::Tab | Key::Right if self.ghost().is_some() => {
                 self.take_ghost();
                 None
