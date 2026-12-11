@@ -1383,3 +1383,19 @@ fn the_footer_names_the_shell_mode_in_place_of_the_hints() {
     term.on_key(Key::Backspace);
     assert!(!term.footer().contains("Shell"));
 }
+
+#[test]
+fn a_running_shell_command_shows_its_last_lines_until_the_turn_ends() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.begin_turn().expect("begin");
+    let text: String = (1..=8).map(|n| format!("reply {n}\n")).collect();
+    term.running(&text).expect("running");
+    let frame = term.frame();
+    assert!(frame.iter().any(|row| row == "  … +3 lines"), "{frame:?}");
+    assert!(frame.iter().any(|row| row == "  reply 4"));
+    assert!(frame.iter().any(|row| row == "  reply 8"));
+    assert!(!frame.iter().any(|row| row.contains("reply 3")));
+    term.end_turn().expect("end");
+    assert!(!term.frame().iter().any(|row| row.contains("reply")));
+}

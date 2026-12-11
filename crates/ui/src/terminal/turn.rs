@@ -139,6 +139,7 @@ impl<W: Write> Terminal<W> {
     pub fn end_turn(&mut self) -> Result<(), String> {
         self.end_stream()?;
         self.live.settle();
+        self.stop_running();
         self.turn = None;
         self.refresh()
     }

@@ -32,6 +32,7 @@ mod input_box;
 pub(crate) use input_box::composer;
 mod lend;
 mod reader;
+mod running;
 mod scanner;
 mod selection;
 mod setup;
@@ -196,6 +197,7 @@ pub struct Terminal<W: Write> {
     escaped: Option<Instant>,
     turn: Option<Turn>,
     tasks: Vec<TodoLine>,
+    running: running::Running,
     observing: Option<Observing>,
     folds: Vec<Fold>,
     calls: Vec<(String, usize)>,

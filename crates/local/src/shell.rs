@@ -1,14 +1,17 @@
 use crate::jobs::Jobs;
 use crate::process::Opened;
-use sdk::ports::{self, Job, Output, Progress};
+use sdk::ports::{self, Job, Output, Progress, Watch};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const LIMIT: u64 = 1_000_000;
+const LIMIT: usize = 1_000_000;
+const CHUNK: usize = 4096;
+const REPORT: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_millis(10);
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
 const KEEP: &str = "eval \"$1\"";
@@ -83,26 +86,68 @@ pub(crate) fn kill_group(child: &mut Child) {
     let _ = child.kill();
 }
 
-fn collect(child: &mut Child) -> Result<thread::JoinHandle<Vec<u8>>, String> {
+type Heard = Arc<Mutex<Vec<u8>>>;
+
+fn held(heard: &Heard) -> MutexGuard<'_, Vec<u8>> {
+    heard.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn collect(child: &mut Child) -> Result<(Heard, thread::JoinHandle<()>), String> {
     let mut pipe = child
         .stdout
         .take()
         .ok_or("the command output could not be read; try again")?;
-    Ok(thread::spawn(move || {
-        let mut text = Vec::new();
-        let _ = (&mut pipe).take(LIMIT).read_to_end(&mut text);
-        let _ = std::io::copy(&mut pipe, &mut std::io::sink());
-        text
-    }))
+    let heard = Heard::default();
+    let kept = Arc::clone(&heard);
+    let reader = thread::spawn(move || {
+        let mut chunk = [0_u8; CHUNK];
+        while let Ok(count @ 1..) = pipe.read(&mut chunk) {
+            let mut text = held(&kept);
+            let room = LIMIT.saturating_sub(text.len());
+            text.extend_from_slice(&chunk[..count.min(room)]);
+        }
+    });
+    Ok((heard, reader))
 }
 
-fn wait(child: &mut Child, timeout_ms: u64, stop: &dyn Fn() -> bool) -> Ended {
+struct Teller<'a> {
+    watch: &'a Watch<'a>,
+    told: usize,
+    at: Instant,
+}
+
+impl Teller<'_> {
+    fn tell(&mut self, heard: &Heard) {
+        if self.at.elapsed() < REPORT {
+            return;
+        }
+        let text = held(heard);
+        if text.len() == self.told {
+            return;
+        }
+        self.told = text.len();
+        self.at = Instant::now();
+        let shown = String::from_utf8_lossy(&text).into_owned();
+        drop(text);
+        (self.watch.printed)(&shown);
+    }
+}
+
+fn wait(child: &mut Child, timeout_ms: u64, watch: &Watch, heard: &Heard) -> Ended {
     let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+    let mut teller = Teller {
+        watch,
+        told: 0,
+        at: Instant::now(),
+    };
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Ended::Exited(status.code().unwrap_or(-1)),
-            Ok(None) if stop() => return Ended::Stopped,
-            Ok(None) if Instant::now() < deadline => thread::sleep(POLL),
+            Ok(None) if (watch.stop)() => return Ended::Stopped,
+            Ok(None) if Instant::now() < deadline => {
+                teller.tell(heard);
+                thread::sleep(POLL);
+            }
             _ => return Ended::TimedOut,
         }
     }
@@ -113,16 +158,17 @@ impl Shell {
         &self,
         (command, folder, env): (&str, &str, &[(&str, &str)]),
         timeout_ms: u64,
-        stop: &dyn Fn() -> bool,
+        watch: &Watch,
     ) -> Result<Output, String> {
         let mut child = self.spawn(command, folder, env, Streams::Merged)?;
-        let reader = collect(&mut child)?;
-        let ended = wait(&mut child, timeout_ms, stop);
+        let (heard, reader) = collect(&mut child)?;
+        let ended = wait(&mut child, timeout_ms, watch, &heard);
         if !matches!(ended, Ended::Exited(_)) {
             kill_group(&mut child);
             let _ = child.wait();
         }
-        let text = String::from_utf8_lossy(&reader.join().unwrap_or_default()).into_owned();
+        let _ = reader.join();
+        let text = String::from_utf8_lossy(&held(&heard)).into_owned();
         match ended {
             Ended::Exited(status) => Ok(Output { status, text }),
             Ended::Stopped => Ok(Output {
@@ -144,17 +190,21 @@ impl ports::Shell for Shell {
         timeout_ms: u64,
         env: &[(&str, &str)],
     ) -> Result<Output, String> {
-        self.execute((command, folder, env), timeout_ms, &|| false)
+        let watch = Watch {
+            stop: &|| false,
+            printed: &|_| {},
+        };
+        self.execute((command, folder, env), timeout_ms, &watch)
     }
 
-    fn run_until(
+    fn run_watched(
         &self,
         command: &str,
         folder: &str,
         timeout_ms: u64,
-        stop: &dyn Fn() -> bool,
+        watch: &Watch,
     ) -> Result<Output, String> {
-        self.execute((command, folder, &[]), timeout_ms, stop)
+        self.execute((command, folder, &[]), timeout_ms, watch)
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
@@ -200,12 +250,38 @@ mod tests {
     use ports::Shell as _;
 
     #[test]
+    fn what_a_command_prints_is_told_before_it_ends() {
+        let folder = Folder::new("shell-watch");
+        let told = Mutex::new(Vec::new());
+        let printed = |text: &str| told.lock().unwrap().push(text.to_string());
+        let watch = Watch {
+            stop: &|| false,
+            printed: &printed,
+        };
+        let out = Shell::default()
+            .run_watched(
+                "echo one; sleep 1; echo two",
+                &folder.text(),
+                10_000,
+                &watch,
+            )
+            .unwrap();
+        assert_eq!(out.text, "one\ntwo\n");
+        let told = told.lock().unwrap();
+        assert!(told.iter().any(|text| text == "one\n"), "{told:?}");
+    }
+
+    #[test]
     fn a_command_stops_when_asked_and_keeps_what_it_printed() {
         let folder = Folder::new("shell-stop");
         let started = Instant::now();
         let stop = || started.elapsed() > Duration::from_millis(300);
+        let watch = Watch {
+            stop: &stop,
+            printed: &|_| {},
+        };
         let out = Shell::default()
-            .run_until("echo started; sleep 30", &folder.text(), 60_000, &stop)
+            .run_watched("echo started; sleep 30", &folder.text(), 60_000, &watch)
             .unwrap();
         assert!(started.elapsed() < Duration::from_secs(5));
         assert_eq!(out.status, STOPPED);

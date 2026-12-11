@@ -150,6 +150,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             Show::Usage { output, .. } => Op::Tokens(*output),
             Show::Note(_) => return None,
             Show::Tasks(tasks) => Op::Tasks(tasks.iter().map(todo).collect()),
+            Show::Running(text) => Op::Running((*text).to_string()),
             agent => return self.agent(agent),
         })
     }

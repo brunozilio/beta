@@ -1,4 +1,6 @@
 use super::Session;
+use sdk::front::Show;
+use sdk::ports::Watch;
 
 const SHELL_TIMEOUT_MS: u64 = 120_000;
 const SHELL_MAX_CHARS: usize = 30_000;
@@ -18,12 +20,14 @@ impl<'a> Session<'a> {
             return Err("type a command after !, for example !git status".to_string());
         }
         let front = self.host.front;
+        let watch = Watch {
+            stop: &|| front.cancelled(),
+            printed: &|text| front.show(&Show::Running(text)),
+        };
         let output =
             self.host
                 .shell
-                .run_until(command, &self.host.root, SHELL_TIMEOUT_MS, &|| {
-                    front.cancelled()
-                })?;
+                .run_watched(command, &self.host.root, SHELL_TIMEOUT_MS, &watch)?;
         let status = if front.cancelled() {
             Some("(interrupted)".to_string())
         } else {

@@ -96,6 +96,7 @@ impl<W: Write> Terminal<W> {
             escaped: None,
             turn: None,
             tasks: Vec::new(),
+            running: Default::default(),
             observing: None,
             folds: Vec::new(),
             calls: Vec::new(),

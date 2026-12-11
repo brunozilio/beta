@@ -91,6 +91,11 @@ pub trait Process: Send + Sync {
     fn read(&self, wait_ms: u64) -> Result<Vec<u8>, String>;
 }
 
+pub struct Watch<'a> {
+    pub stop: &'a dyn Fn() -> bool,
+    pub printed: &'a dyn Fn(&str),
+}
+
 pub trait Shell: Send + Sync {
     fn run(&self, command: &str, folder: &str, timeout_ms: u64) -> Result<Output, String> {
         self.run_with(command, folder, timeout_ms, &[])
@@ -102,12 +107,12 @@ pub trait Shell: Send + Sync {
         timeout_ms: u64,
         env: &[(&str, &str)],
     ) -> Result<Output, String>;
-    fn run_until(
+    fn run_watched(
         &self,
         command: &str,
         folder: &str,
         timeout_ms: u64,
-        _stop: &dyn Fn() -> bool,
+        _watch: &Watch,
     ) -> Result<Output, String> {
         self.run(command, folder, timeout_ms)
     }
