@@ -4,13 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [features]
-default = ["claude", "chatgpt", "copilot", "grok", "antigravity"]
 bundled = ["builtin/bundled"]
-claude = ["builtin/claude"]
-chatgpt = ["builtin/chatgpt"]
-copilot = ["builtin/copilot"]
-grok = ["builtin/grok"]
-antigravity = ["builtin/antigravity"]
 
 [lib]
 name = "cli"

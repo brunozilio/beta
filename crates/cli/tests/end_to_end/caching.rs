@@ -1,7 +1,5 @@
 use super::{World, with_app};
 use ::commands::handle;
-#[cfg(feature = "claude")]
-use builtin::ai_providers::claude::Claude;
 use builtin::ai_providers::kiro::Kiro;
 use json::Value;
 use sdk::ports::Files;
@@ -77,13 +75,6 @@ fn summarizing(turn: &Turn) -> String {
     asked.clone()
 }
 
-#[cfg(feature = "claude")]
-fn open_message(messages: &Value) -> String {
-    let whole = messages.to_json();
-    assert!(whole.ends_with("]}]"), "{whole}");
-    whole.trim_end_matches("]}]").to_string()
-}
-
 fn encoded(provider: &dyn Provider, config: &Config, world: &World, turn: &Turn) -> Value {
     let settings = Settings::from_defaults(provider.settings());
     let platform = Platform {
@@ -138,19 +129,6 @@ fn open_list(items: &[Value]) -> String {
     whole.trim_end_matches(']').to_string()
 }
 
-#[cfg(feature = "claude")]
-fn claude_prefix(body: &Value) -> String {
-    let body = unmarked(body, "cache_control");
-    let field = |key: &str| body.get(key).cloned().unwrap_or(Value::Null).to_json();
-    let messages = body.get("messages").and_then(Value::as_array).unwrap();
-    format!(
-        "{}{}{}",
-        field("tools"),
-        field("system"),
-        open_list(messages)
-    )
-}
-
 fn kiro_prefix(body: &Value) -> String {
     let body = unmarked(body, "cachePoint");
     let state = body.get("conversationState").unwrap();
@@ -186,31 +164,6 @@ fn outside(body: &Value, inside: &[&str]) -> Value {
         .iter()
         .filter(|(key, _)| !inside.contains(&key.as_str()));
     Value::Object(kept.cloned().collect())
-}
-
-#[test]
-#[cfg(feature = "claude")]
-fn a_later_turn_starts_with_the_bytes_of_the_earlier_one_on_claude_after_a_mode_change() {
-    let world = World::default();
-    let (first, second) = two_turns(&world);
-    let key = Config {
-        api_key: "sk-test".to_string(),
-        ..Config::default()
-    };
-    let (first, second) = (
-        encoded(&Claude, &key, &world, &first),
-        encoded(&Claude, &key, &world, &second),
-    );
-    let (earlier, later) = (claude_prefix(&first), claude_prefix(&second));
-    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
-    assert!(later.len() > earlier.len());
-    assert_eq!(first.get("tools"), second.get("tools"));
-    let request = ["tools", "system", "messages"];
-    assert_eq!(outside(&first, &request), outside(&second, &request));
-    assert_eq!(
-        first.get("cache_control").unwrap().to_json(),
-        r#"{"type":"ephemeral","ttl":"1h"}"#
-    );
 }
 
 #[test]
@@ -269,26 +222,6 @@ fn the_tool_list_is_the_same_on_every_turn_whatever_the_mode_and_the_advisor() {
 }
 
 #[test]
-#[cfg(feature = "claude")]
-fn a_side_question_starts_with_the_bytes_of_the_main_request_on_claude() {
-    let world = World::default();
-    let (main, aside) = aside_call(&world);
-    let key = Config {
-        api_key: "sk-test".to_string(),
-        ..Config::default()
-    };
-    let first = encoded(&Claude, &key, &world, &main);
-    let body = encoded(&Claude, &key, &world, &aside);
-    let (earlier, later) = (claude_prefix(&first), claude_prefix(&body));
-    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
-    assert_eq!(first.get("tools"), body.get("tools"));
-    assert_eq!(first.get("system"), body.get("system"));
-    let request = ["tools", "system", "messages"];
-    assert_eq!(outside(&first, &request), outside(&body, &request));
-    assert_eq!(aside.conversation, main.conversation);
-}
-
-#[test]
 fn a_side_question_starts_with_the_bytes_of_the_main_request_on_kiro() {
     let world = World::default();
     let (main, aside) = aside_call(&world);
@@ -330,35 +263,6 @@ fn a_compaction_sends_only_the_summarized_messages_with_the_instructions_in_the_
 }
 
 #[test]
-#[cfg(feature = "claude")]
-fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_claude() {
-    let world = World::default();
-    let (main, compaction) = compaction_call(&world);
-    let asked = summarizing(&compaction);
-    let key = Config {
-        api_key: "sk-test".to_string(),
-        ..Config::default()
-    };
-    let first = unmarked(&encoded(&Claude, &key, &world, &main), "cache_control");
-    let body = unmarked(
-        &encoded(&Claude, &key, &world, &compaction),
-        "cache_control",
-    );
-    let messages = |body: &Value| body.get("messages").cloned().unwrap();
-    let earlier = open_message(&messages(&first));
-    let later = messages(&body).to_json();
-    let block = Value::Object(vec![
-        ("type".to_string(), Value::String("text".to_string())),
-        ("text".to_string(), Value::String(asked)),
-    ]);
-    assert_eq!(later, format!("{earlier},{}]}}]", block.to_json()));
-    assert_eq!(first.get("tools"), body.get("tools"));
-    assert_eq!(first.get("system"), body.get("system"));
-    let request = ["tools", "system", "messages"];
-    assert_eq!(outside(&first, &request), outside(&body, &request));
-}
-
-#[test]
 fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_kiro() {
     let world = World::default();
     let (main, compaction) = compaction_call(&world);
@@ -393,4 +297,84 @@ fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions
     assert_eq!(rest(&sent), rest(&later));
     let around = ["history", "currentMessage"];
     assert_eq!(outside(&first, &around), outside(&body, &around));
+}
+
+fn on_messages(turn: &Turn) -> Value {
+    let mut body = builtin::ai_providers::wires::messages::body(turn);
+    let mark = json::parse(r#"{"type":"ephemeral","ttl":"1h"}"#).unwrap();
+    builtin::ai_providers::wires::messages::cache_marks(&mut body, Some(&mark));
+    body
+}
+
+fn open_message(messages: &Value) -> String {
+    let whole = messages.to_json();
+    assert!(whole.ends_with("]}]"), "{whole}");
+    whole.trim_end_matches("]}]").to_string()
+}
+
+fn messages_prefix(body: &Value) -> String {
+    let body = unmarked(body, "cache_control");
+    let field = |key: &str| body.get(key).cloned().unwrap_or(Value::Null).to_json();
+    let messages = body.get("messages").and_then(Value::as_array).unwrap();
+    format!(
+        "{}{}{}",
+        field("tools"),
+        field("system"),
+        open_list(messages)
+    )
+}
+
+#[test]
+fn a_later_turn_starts_with_the_bytes_of_the_earlier_one_on_the_messages_wire_after_a_mode_change()
+{
+    let world = World::default();
+    let (first, second) = two_turns(&world);
+    let (first, second) = (on_messages(&first), on_messages(&second));
+    let (earlier, later) = (messages_prefix(&first), messages_prefix(&second));
+    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
+    assert!(later.len() > earlier.len());
+    assert_eq!(first.get("tools"), second.get("tools"));
+    let request = ["tools", "system", "messages"];
+    assert_eq!(outside(&first, &request), outside(&second, &request));
+    assert_eq!(
+        first.get("cache_control").unwrap().to_json(),
+        r#"{"type":"ephemeral","ttl":"1h"}"#
+    );
+}
+
+#[test]
+fn a_side_question_starts_with_the_bytes_of_the_main_request_on_the_messages_wire() {
+    let world = World::default();
+    let (main, aside) = aside_call(&world);
+    let first = on_messages(&main);
+    let body = on_messages(&aside);
+    let (earlier, later) = (messages_prefix(&first), messages_prefix(&body));
+    assert!(later.starts_with(&earlier), "{earlier}\n---\n{later}");
+    assert_eq!(first.get("tools"), body.get("tools"));
+    assert_eq!(first.get("system"), body.get("system"));
+    let request = ["tools", "system", "messages"];
+    assert_eq!(outside(&first, &request), outside(&body, &request));
+    assert_eq!(aside.conversation, main.conversation);
+}
+
+#[test]
+fn a_compaction_starts_with_the_bytes_of_the_main_request_up_to_its_instructions_on_the_messages_wire()
+ {
+    let world = World::default();
+    let (main, compaction) = compaction_call(&world);
+    let asked = summarizing(&compaction);
+    let first = unmarked(&on_messages(&main), "cache_control");
+    let body = unmarked(&on_messages(&compaction), "cache_control");
+    let messages = |body: &Value| body.get("messages").cloned().unwrap();
+    let earlier = open_message(&messages(&first));
+    let later = messages(&body).to_json();
+    let block = Value::Object(vec![
+        ("type".to_string(), Value::String("text".to_string())),
+        ("text".to_string(), Value::String(asked)),
+    ]);
+    assert_eq!(later, format!("{earlier},{}]}}]", block.to_json()));
+    assert_eq!(first.get("tools"), body.get("tools"));
+    assert_eq!(first.get("system"), body.get("system"));
+    let request = ["tools", "system", "messages"];
+    assert_eq!(outside(&first, &request), outside(&body, &request));
 }

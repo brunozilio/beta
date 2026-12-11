@@ -13,10 +13,7 @@ After changing code, run it or its tests and read the output before saying it wo
 Background command {} ({}) exited with status {}. Read its output with bash_output if needed.	Il comando in background {} ({}) è terminato con stato {}. Leggi il suo output con bash_output se serve.
 this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	questa build non include un language server per {} su questa piattaforma; li include per darwin-arm64, darwin-x64, linux-x64 e linux-arm64
 callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` non è una porta; imposta un numero da 0 a 65535 nelle impostazioni del provider
-ChatGPT access token has no account id; sign in again	L'access token di ChatGPT non ha un account id; accedi di nuovo
-ChatGPT account_id is missing; sign in again	Manca l'account_id di ChatGPT; accedi di nuovo
 checks {} {}	controlla {} {}
-classic personal access tokens (ghp_) do not work with Copilot; sign in, or use a fine-grained token with the Copilot Requests permission	i personal access token classici (ghp_) non funzionano con Copilot; accedi, oppure usa un token fine-grained con il permesso Copilot Requests
 every day	ogni giorno
 every hour	ogni ora
 every minute	ogni minuto
@@ -24,17 +21,12 @@ every value under [{}] must be text between quotes	ogni valore sotto [{}] deve e
 every {} minutes	ogni {} minuti
 Explains the choices it makes and the patterns of the codebase along the way	Spiega strada facendo le scelte che fa e i pattern del codice
 Find the open specs that touch the same things and the ones the integration branch has overtaken.	Trova le spec aperte che toccano le stesse cose e quelle superate dal branch di integrazione.
-GitHub granted the sign-in without a token; sign in again	GitHub ha concesso l'accesso senza un token; accedi di nuovo
-GitHub returned HTTP {} for the Copilot user; try again	GitHub ha restituito HTTP {} per l'utente Copilot; riprova
-GitHub token is empty or contains whitespace; paste it again	Il token di GitHub è vuoto o contiene spazi; incollalo di nuovo
-Google returned no refresh token; sign in again	Google non ha restituito un refresh token; accedi di nuovo
 Have the change reviewed against its spec by three independent agents, then fix and review again.	Fai rivedere la modifica rispetto alla sua spec da tre agenti indipendenti, poi correggi e rivedi di nuovo.
 ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	ignorato `{}` in {}: un repository imposta solo connectors, hooks, environment, lsp e worktree_exceptions; il resto resta nel config.json di ciascuno
 ignored {}: it is not valid JSON ({})	ignorato {}: non è JSON valido ({})
 ignored {}: it must be a JSON object	ignorato {}: deve essere un oggetto JSON
 Implement an approved change spec on the task branch, with tests and evidence.	Implementa una spec di modifica approvata sul branch dell'attività, con test ed evidenze.
 invalid client registration; try again	registrazione del client non valida; riprova
-invalid Copilot user response; try again	risposta non valida per l'utente Copilot; riprova
 invalid Kiro token response; sign in again	risposta non valida per il token di Kiro; accedi di nuovo
 invalid token response; sign in again	risposta non valida per il token; accedi di nuovo
 Investigate a production incident read-only with the sre agent and turn it into a bug in the tracker.	Indaga su un incidente di produzione in sola lettura con l'agente sre e trasformalo in un bug nel tracker.
@@ -54,8 +46,6 @@ Kiro's portal did not say the organization's AWS region (no idc_region); try aga
 Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	Il portale di Kiro non ha indicato a quale organizzazione accedere (nessun issuer_url); controlla lo start URL nell'opzione "Your organization" e riprova
 Kiro's sign-in did not say how you signed in; try again	L'accesso a Kiro non ha indicato come hai effettuato l'accesso; riprova
 model catalog has no model array	il catalogo dei modelli non ha un array di modelli
-model {} does not support effort {}; pick one the model lists	il modello {} non supporta l'impegno {}; scegline uno tra quelli elencati dal modello
-model {} does not support reasoning effort {}; pick one the model lists	il modello {} non supporta l'impegno di ragionamento {}; scegline uno tra quelli elencati dal modello
 monitor {} ({}): {}	monitor {} ({}): {}
 needs Java {}+, found none	richiede Java {}+, non trovato
 needs Java {}+, found {}	richiede Java {}+, trovato {}
@@ -83,13 +73,11 @@ Terse answers that lead with the result, without preamble or narration	Risposte 
 the `connectors` setting must be a list; fix it	l'impostazione `connectors` deve essere una lista; correggila
 the answer of {} has no `{}`; fix `items` in the watch	la risposta di {} non ha `{}`; correggi `items` nel watch
 the answer stopped before it was complete	la risposta si è interrotta prima di essere completa
-the Antigravity project is missing; sign in again	manca il progetto Antigravity; accedi di nuovo
 the connector {} has the kind `{}`; use rest, mcp or browser	il connettore {} ha il tipo `{}`; usa rest, mcp o browser
 the connector {} has the url `{}`; it must start with https://	il connettore {} ha l'url `{}`; deve iniziare con https://
 The context window filled up; the older conversation was summarized and the turn carried on.	La finestra di contesto si è riempita; la parte più vecchia della conversazione è stata riassunta e il turno è proseguito.
 The context window was nearly full; the older conversation was summarized.	La finestra di contesto era quasi piena; la parte più vecchia della conversazione è stata riassunta.
 the embedded {} archive has sha256 {}, but its manifest says {}; nothing was installed; rebuild the program from a clean checkout	l'archivio incluso di {} ha sha256 {}, ma il suo manifest dice {}; non è stato installato nulla; ricompila il programma da un checkout pulito
-the Gemini model list has no models; check the key	l'elenco dei modelli Gemini è vuoto; controlla la chiave
 the jdtls archive has no configuration for {}; jdtls runs on darwin-arm64, darwin-x64, linux-x64 and linux-arm64	l'archivio di jdtls non ha una configurazione per {}; jdtls gira su darwin-arm64, darwin-x64, linux-x64 e linux-arm64
 the jdtls archive holds no plugins/{}*.jar; replace vendor/lsp/jdtls/any.tar.gz with a full jdtls download	l'archivio di jdtls non contiene plugins/{}*.jar; sostituisci vendor/lsp/jdtls/any.tar.gz con un download completo di jdtls
 the line `{}` is not `key: value`	la riga `{}` non è nel formato `key: value`
@@ -119,7 +107,6 @@ the {} code expired before it was approved; sign in again	il codice di {} è sca
 the {} sign-in was cancelled; start it again when you are ready	l'accesso a {} è stato annullato; riavvialo quando sei pronto
 the {} variable for telemetry is not set; set it and start again	la variabile {} per la telemetria non è impostata; impostala e riavvia
 this build does not carry the {} language server; build it with make compile	questa build non include il language server per {}; compilala con make compile
-this GitHub account has no Copilot subscription; subscribe or use a token with Copilot access	questo account GitHub non ha un abbonamento a Copilot; abbonati o usa un token con accesso a Copilot
 token response has no access_token; sign in again	la risposta del token non ha access_token; accedi di nuovo
 Turn the scenarios of an approved spec into test cases, get the QA's approval and register them.	Trasforma gli scenari di una spec approvata in casi di test, ottieni l'approvazione del QA e registrali.
 Weekly harness retrospective: measure the flow against its baseline and turn what went wrong twice into a rule a machine enforces.	Retrospettiva settimanale dell'harness: misura il flusso rispetto alla sua baseline e trasforma ciò che è andato storto due volte in una regola fatta rispettare da una macchina.

@@ -5,7 +5,7 @@ pub mod limits;
 pub mod oauth;
 pub mod time;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub mod host;
 
 use crate::ai_providers::jv::Jv;

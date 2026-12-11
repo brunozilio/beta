@@ -3,23 +3,13 @@ use sdk::Setting;
 use std::sync::OnceLock;
 
 const SOURCES: &[&str] = &[
-    #[cfg(feature = "claude")]
-    include_str!("../claude/config.toml"),
-    #[cfg(feature = "chatgpt")]
-    include_str!("../chatgpt/config.toml"),
-    #[cfg(feature = "copilot")]
-    include_str!("../copilot/config.toml"),
-    #[cfg(feature = "grok")]
-    include_str!("../grok/config.toml"),
-    #[cfg(feature = "antigravity")]
-    include_str!("../antigravity/config.toml"),
     include_str!("../kiro/config.toml"),
     include_str!("../compatible/config.toml"),
 ];
 
-struct Table {
-    provider: String,
-    settings: Vec<Setting>,
+pub struct Table {
+    pub provider: String,
+    pub settings: Vec<Setting>,
 }
 
 fn setting((key, value): &(String, Value)) -> Option<Setting> {
@@ -29,7 +19,7 @@ fn setting((key, value): &(String, Value)) -> Option<Setting> {
     })
 }
 
-fn all(sources: &[&str]) -> Result<Vec<Table>, String> {
+pub fn all(sources: &[&str]) -> Result<Vec<Table>, String> {
     let mut tables = Vec::new();
     for source in sources {
         tables.extend(read(source)?);
@@ -57,11 +47,17 @@ fn read(source: &str) -> Result<Vec<Table>, String> {
     tables.map(table).collect()
 }
 
-pub fn of(provider: &str) -> &'static [Setting] {
-    static TABLES: OnceLock<Vec<Table>> = OnceLock::new();
-    let tables = TABLES.get_or_init(|| all(SOURCES).unwrap_or_default());
+pub fn among<'a>(tables: &'a [Table], provider: &str) -> &'a [Setting] {
     let found = tables.iter().find(|table| table.provider == provider);
     found.map_or(&[], |table| table.settings.as_slice())
+}
+
+pub fn of(provider: &str) -> &'static [Setting] {
+    static TABLES: OnceLock<Vec<Table>> = OnceLock::new();
+    among(
+        TABLES.get_or_init(|| all(SOURCES).unwrap_or_default()),
+        provider,
+    )
 }
 
 #[cfg(test)]

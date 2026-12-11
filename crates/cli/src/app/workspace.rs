@@ -196,28 +196,84 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "claude")]
+    struct Lending;
+
+    impl sdk::Provider for Lending {
+        fn info(&self) -> sdk::Info {
+            sdk::Info {
+                id: "lending",
+                name: "Lending",
+                label: "Lending",
+                access: sdk::Access::Key,
+                rank: 1,
+                window: 1,
+                framing: sdk::Framing::Sse,
+            }
+        }
+
+        fn settings(&self) -> &'static [sdk::Setting] {
+            &[sdk::Setting {
+                key: sdk::settings::TOKEN_VARIABLE,
+                default: "LENT_TOKEN",
+            }]
+        }
+
+        fn base(&self, _: &sdk::Ctx, _: &sdk::Config) -> String {
+            String::new()
+        }
+
+        fn headers(&self, _: &sdk::Ctx, _: &sdk::Config) -> Vec<(String, String)> {
+            Vec::new()
+        }
+
+        fn encode(&self, _: &sdk::Ctx, _: &sdk::EncodeInput) -> Result<sdk::Request, sdk::Refusal> {
+            Err(sdk::Refusal::from("unused".to_string()))
+        }
+
+        fn frame(
+            &self,
+            _: &mut sdk::State,
+            _: &[sdk::Frame],
+            _: bool,
+        ) -> Result<Vec<sdk::Event>, String> {
+            Ok(Vec::new())
+        }
+
+        fn classify(&self, refused: &sdk::Refused) -> sdk::Refusal {
+            sdk::Refusal::from(refused.body.to_string())
+        }
+
+        fn catalog(&self, _: &sdk::Ctx, _: &sdk::Config, _: &str) -> Option<sdk::Call> {
+            None
+        }
+
+        fn page(&self, _: &sdk::Ctx, _: &sdk::Config, _: &Value) -> Result<sdk::Page, String> {
+            Ok(sdk::Page::default())
+        }
+    }
+
     #[test]
     fn a_provider_s_token_variable_never_reaches_a_command_even_when_listed() {
         use super::lent;
         let user = json::parse(
-            r#"{"environment":["CLAUDE_*","MINE_TOKEN"],
+            r#"{"environment":["LENT_*","MINE_TOKEN"],
             "settings":{"kiro":{"token_variable":"MINE_TOKEN"}}}"#,
         )
         .unwrap();
-        let providers = builtin::ai_providers::registry::registry();
+        let mut providers = builtin::ai_providers::registry::registry();
+        providers.push(std::sync::Arc::new(Lending));
         let lent = lent(&providers, &[&user]);
-        assert!(lent.contains(&"CLAUDE_CODE_OAUTH_TOKEN".to_string()));
+        assert!(lent.contains(&"LENT_TOKEN".to_string()));
         let variables = [
-            ("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-s3cret"),
-            ("CLAUDE_TEAM", "payments"),
+            ("LENT_TOKEN", "s3cret"),
+            ("LENT_TEAM", "payments"),
             ("MINE_TOKEN", "m1ne"),
         ];
         let variables = variables.map(|(name, value)| (name.to_string(), value.to_string()));
         let passed = environment(&user, &lent, variables.to_vec()).unwrap();
         assert_eq!(
             passed.variables,
-            vec![("CLAUDE_TEAM".to_string(), "payments".to_string())]
+            vec![("LENT_TEAM".to_string(), "payments".to_string())]
         );
     }
 }

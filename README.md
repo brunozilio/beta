@@ -24,7 +24,7 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
 - **Humano no comando**: nada vai para o tracker, para o código ou para produção sem a aprovação de quem é responsável.
 - **Rigor proporcional ao risco**: tarefas simples andam rápido; mudanças sensíveis ganham plano, revisão extra e rollback.
 - **Seguro por padrão**: o código principal nunca é alterado direto, segredos nunca aparecem na conversa e conteúdo de terceiros nunca vira instrução.
-- **Escolha o seu modelo**: funciona com Claude, ChatGPT, GitHub Copilot, Grok, Antigravity e Kiro.
+- **Escolha o seu modelo**: funciona com Kiro e com qualquer API compatível com a da OpenAI; Claude, ChatGPT, GitHub Copilot, Grok e Antigravity entram por plugin (`/plugins`).
 
 ---
 

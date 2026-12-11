@@ -1,14 +1,4 @@
-#[cfg(feature = "antigravity")]
-pub mod antigravity;
-#[cfg(feature = "chatgpt")]
-pub mod chatgpt;
-#[cfg(feature = "claude")]
-pub mod claude;
 pub mod compatible;
-#[cfg(feature = "copilot")]
-pub mod copilot;
-#[cfg(feature = "grok")]
-pub mod grok;
 pub mod jv;
 pub mod kiro;
 pub mod prices;
