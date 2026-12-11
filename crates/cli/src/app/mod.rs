@@ -54,12 +54,6 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     }
 
     fn hint(&self) -> String {
-        let remote = if self.screen.remote.linked() {
-            tr!(" · remote control")
-        } else {
-            ""
-        };
-        let context = tr!("{}% context", self.app.context_percent());
-        format!("{context}{remote}")
+        tr!("{}% context", self.app.context_percent())
     }
 }
