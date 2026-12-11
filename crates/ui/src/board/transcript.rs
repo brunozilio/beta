@@ -52,9 +52,10 @@ mod tests {
         live.said("explore-1", "It is in src/proxy.rs.");
         let run = live.find(1).expect("run");
         let text = transcript(&theme, run, 60).join("\n");
+        let call = format!("{BULLET} grep proxy");
         for part in [
             "> From main\n❯ find the proxy",
-            "⏺ grep proxy",
+            call.as_str(),
             "⎿  src/proxy.rs",
             "❯ only src",
             "It is in src/proxy.rs.",

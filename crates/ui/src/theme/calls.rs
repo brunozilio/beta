@@ -236,10 +236,13 @@ mod tests {
     #[test]
     fn call_line_marks_the_call_with_a_bullet() {
         let args = Value::Object(vec![("path".to_string(), text("a.txt"))]);
-        assert_eq!(call_line(&plain(), "read", &args, 80), "⏺ read(a.txt)");
+        assert_eq!(
+            call_line(&plain(), "read", &args, 80),
+            format!("{BULLET} read(a.txt)")
+        );
         assert_eq!(
             call_line(&plain(), "read", &args, 12),
-            "⏺ read\n  path\n    a.txt"
+            format!("{BULLET} read\n  path\n    a.txt")
         );
     }
 
@@ -248,7 +251,7 @@ mod tests {
         let args = Value::Object(vec![("command".to_string(), text("a\nb"))]);
         assert_eq!(
             call_line(&plain(), "bash", &args, 80),
-            "⏺ bash\n  command\n    a\n    b"
+            format!("{BULLET} bash\n  command\n    a\n    b")
         );
     }
 

@@ -12,7 +12,14 @@ use sys::tr;
 pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
 pub use wrap::{fold, hang, wrap};
 
+#[cfg(target_os = "macos")]
 pub const BULLET: &str = "⏺";
+#[cfg(not(target_os = "macos"))]
+pub const BULLET: &str = "●";
+#[cfg(target_os = "macos")]
+pub const QUEUED: &str = "⏵";
+#[cfg(not(target_os = "macos"))]
+pub const QUEUED: &str = "▸";
 pub const BRANCH: &str = "⎿";
 pub const BRANCH_INDENT: usize = 5;
 pub const STAR: &str = "✻";
