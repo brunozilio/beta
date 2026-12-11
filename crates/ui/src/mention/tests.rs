@@ -9,11 +9,13 @@ fn entry(name: &str) -> MenuEntry {
 }
 
 fn known() -> Known {
-    Known {
-        files: vec!["crates/cli/src/fleet/rows.rs".to_string()],
+    let mut known = Known {
         skills: vec![entry("better-layout")],
         agents: vec![entry("explore")],
-    }
+        ..Known::default()
+    };
+    known.set_files(vec!["crates/cli/src/fleet/rows.rs".to_string()]);
+    known
 }
 
 fn dark() -> Theme {
@@ -77,5 +79,22 @@ fn every_label_takes_the_width_of_the_longest() {
         .into_iter()
         .map(|kind| crate::theme::width(&theme.chip(kind, "x")))
         .collect();
-    assert_eq!(widths, vec![label_width() + 5; 3]);
+    assert_eq!(widths, vec![label_width() + 5; KINDS.len()]);
+}
+
+#[test]
+fn every_folder_above_a_file_can_be_mentioned() {
+    assert_eq!(
+        known().dirs,
+        vec![
+            "crates/",
+            "crates/cli/",
+            "crates/cli/src/",
+            "crates/cli/src/fleet/"
+        ]
+    );
+    assert_eq!(
+        plain("look in @crates/cli/"),
+        "look in  dir    crates/cli/ "
+    );
 }
