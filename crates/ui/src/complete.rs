@@ -22,24 +22,44 @@ pub struct Sources<'a> {
     pub commands: &'a [MenuEntry],
     pub arguments: &'a [(String, Vec<MenuEntry>)],
     pub known: &'a Known,
+    pub symbols: paths::Reader<'a>,
 }
 
 pub fn complete(line: &Line, sources: &Sources<'_>) -> Option<Completion> {
     let found = commands(line, sources.commands)
         .or_else(|| arguments(line, sources.arguments))
-        .or_else(|| mentions(line, sources.known))?;
+        .or_else(|| mentions(line, sources))?;
     (!found.entries.is_empty()).then_some(found)
 }
 
 pub fn apply(line: &Line, completion: &Completion, entry: &MenuEntry) -> Line {
-    let gap = if entry.name.ends_with('/') { "" } else { " " };
     let mut text = line.text.clone();
     text.replace_range(
         completion.start..completion.end,
-        &format!("{}{gap}", entry.name),
+        &format!("{} ", entry.name),
     );
-    let cursor = completion.start + entry.name.len() + gap.len();
+    let cursor = completion.start + entry.name.len() + 1;
     Line { text, cursor }
+}
+
+pub fn open(
+    line: &Line,
+    completion: &Completion,
+    entry: &MenuEntry,
+    symbols: paths::Reader<'_>,
+) -> Option<Line> {
+    let path = entry.name.strip_prefix('#')?;
+    let opened = if path.ends_with('/') {
+        entry.name.clone()
+    } else if !path.contains(':') && !symbols(path).is_empty() {
+        format!("{}:", entry.name)
+    } else {
+        return None;
+    };
+    let mut text = line.text.clone();
+    text.replace_range(completion.start..completion.end, &opened);
+    let cursor = completion.start + opened.len();
+    Some(Line { text, cursor })
 }
 
 fn commands(line: &Line, entries: &[MenuEntry]) -> Option<Completion> {
@@ -89,14 +109,17 @@ fn arguments(line: &Line, arguments: &[(String, Vec<MenuEntry>)]) -> Option<Comp
     })
 }
 
-fn mentions(line: &Line, known: &Known) -> Option<Completion> {
+fn mentions(line: &Line, sources: &Sources<'_>) -> Option<Completion> {
+    let known = sources.known;
     let before = &line.text[..line.cursor];
     let start = before.rfind([' ', '\n']).map_or(0, |at| at + 1);
     let word = &before[start..];
     let entries = if let Some(typed) = word.strip_prefix('#') {
-        let mut entries = paths::level(known, typed);
-        entries.extend(paths::deep(known, &typed.to_lowercase()));
-        entries
+        paths::functions(known, typed, sources.symbols).unwrap_or_else(|| {
+            let mut entries = paths::level(known, typed);
+            entries.extend(paths::deep(known, &typed.to_lowercase()));
+            entries
+        })
     } else {
         agents(&known.agents, &word.strip_prefix('@')?.to_lowercase())
     };
@@ -149,6 +172,18 @@ mod tests {
             commands,
             arguments,
             known,
+            symbols: &none,
+        }
+    }
+
+    fn none(_: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn declared(path: &str) -> Vec<String> {
+        match path {
+            "src/main.rs" => vec!["main".to_string(), "parse_args".to_string()],
+            _ => Vec::new(),
         }
     }
 
@@ -209,18 +244,40 @@ mod tests {
     }
 
     #[test]
-    fn hash_lists_the_root_first_and_a_folder_opens_its_contents() {
+    fn hash_lists_the_root_and_the_right_arrow_opens_a_folder_while_enter_picks_it() {
         let mut known = known(&["src/main.rs", "src/ui/view.rs", "tests/a.rs", "Makefile"]);
         known.agents = vec![entry("explore")];
         let source = sources(&[], &[], &known);
         let found = complete(&Line::of("#"), &source).unwrap();
         assert_eq!(names(&found), vec!["#src/", "#tests/", "#Makefile"]);
-        let line = apply(&Line::of("#"), &found, &found.entries[0]);
+        let picked = apply(&Line::of("#"), &found, &found.entries[0]);
+        assert_eq!(picked.text, "#src/ ");
+        let line = open(&Line::of("#"), &found, &found.entries[0], &none).unwrap();
         assert_eq!((line.text.as_str(), line.cursor), ("#src/", 5));
         let inside = complete(&line, &source).unwrap();
         assert_eq!(names(&inside), vec!["#src/ui/", "#src/main.rs"]);
-        let picked = apply(&line, &inside, &inside.entries[1]);
-        assert_eq!(picked.text, "#src/main.rs ");
+        assert_eq!(open(&line, &inside, &inside.entries[1], &none), None);
+    }
+
+    #[test]
+    fn the_right_arrow_opens_a_file_on_its_functions() {
+        let known = known(&["src/main.rs", "README.md"]);
+        let mut source = sources(&[], &[], &known);
+        source.symbols = &declared;
+        let line = Line::of("see #src/");
+        let found = complete(&line, &source).unwrap();
+        let opened = open(&line, &found, &found.entries[0], &declared).unwrap();
+        assert_eq!(opened.text, "see #src/main.rs:");
+        let functions = complete(&opened, &source).unwrap();
+        assert_eq!(
+            names(&functions),
+            vec!["#src/main.rs:main", "#src/main.rs:parse_args"]
+        );
+        let typed = Line::of("see #src/main.rs:par");
+        let narrowed = complete(&typed, &source).unwrap();
+        assert_eq!(names(&narrowed), vec!["#src/main.rs:parse_args"]);
+        let picked = apply(&typed, &narrowed, &narrowed.entries[0]);
+        assert_eq!(picked.text, "see #src/main.rs:parse_args ");
     }
 
     #[test]

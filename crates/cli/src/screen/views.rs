@@ -5,6 +5,7 @@ use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use ui::editor::MenuEntry;
+use ui::mention::Symbols;
 use ui::terminal::{Event, Terminal};
 
 pub type View<W> = (Option<u64>, Ui<W>, Arc<AtomicBool>);
@@ -120,6 +121,14 @@ impl<W: Write + Send + 'static> Screen<W> {
             Ok(())
         };
         self.everywhere(&change, |settings| settings.agents = agents.clone())
+    }
+
+    pub fn symbols(&self, symbols: Symbols) -> Result<(), String> {
+        let change = |term: &mut Terminal<W>| {
+            term.set_symbols(symbols.clone());
+            Ok(())
+        };
+        self.everywhere(&change, |settings| settings.symbols = symbols.clone())
     }
 
     pub fn modes(&self, footers: Vec<String>) -> Result<(), String> {

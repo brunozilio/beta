@@ -17,6 +17,7 @@ use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use sys::tr;
+use ui::mention::Symbols;
 use ui::terminal::{Out, Terminal};
 
 fn home() -> Result<String, String> {
@@ -146,9 +147,15 @@ pub fn run() -> Result<(), String> {
     }
 }
 
-fn front(machine: &Arc<local::Machine>, home: &str) -> (Ui<Out>, Screen<Out>) {
+fn symbols(machine: &Arc<local::Machine>, root: &str) -> Symbols {
+    let (machine, root) = (Arc::clone(machine), root.to_string());
+    Symbols::new(move |path| builtin::tools::declared(&machine.files, &root, path))
+}
+
+fn front(machine: &Arc<local::Machine>, home: &str, root: &str) -> (Ui<Out>, Screen<Out>) {
     let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
     let screen = Screen::new(Arc::clone(&ui));
+    let _ = screen.symbols(symbols(machine, root));
     let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
     let home = home.to_string();
     let board: Board = Box::new(move || {
@@ -233,7 +240,7 @@ fn open(started: Started) -> Result<(), String> {
     } = prepare(&store, &home)?;
     let machine = Arc::new(local::Machine::new(passed.variables));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
-    let (ui, screen) = front(&machine, &home);
+    let (ui, screen) = front(&machine, &home, &root);
     let detacher = detacher(&machine, &home, &root)?;
     let browser = Announced {
         real: &machine.browser,

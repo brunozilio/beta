@@ -7,6 +7,7 @@ use super::walk::{looks_binary, readable};
 use declarations::Declaration;
 use json::Value;
 use json::schema::{Schema, optional};
+use sdk::ports::Files;
 use sdk::{Tool, ToolCtx};
 
 const DEFAULT_TOKENS: usize = 2_000;
@@ -146,6 +147,30 @@ fn gather(ctx: &ToolCtx, folder: &str) -> Result<(Vec<Source>, Vec<String>), Str
     Ok((sources, notes))
 }
 
+pub fn declared(files: &dyn Files, root: &str, path: &str) -> Vec<String> {
+    let outside = path.starts_with('/') || path.split('/').any(|part| part == "..");
+    if outside || !declarations::supported(path) {
+        return Vec::new();
+    }
+    let full = format!("{}/{path}", root.trim_end_matches('/'));
+    let Ok(text) = files.read(&full) else {
+        return Vec::new();
+    };
+    if text.len() > MAX_FILE_BYTES || looks_binary(&text) {
+        return Vec::new();
+    }
+    let mut names: Vec<String> = Vec::new();
+    for name in declarations::extract(path, &text)
+        .into_iter()
+        .filter_map(|each| each.name)
+    {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,5 +273,18 @@ mod tests {
     fn is_read_only_and_declares_its_folder() {
         assert!(RepoMap.read_only());
         assert_eq!(RepoMap.paths(&args(r#"{"folder":"src"}"#)), vec!["src"]);
+    }
+
+    #[test]
+    fn declared_names_a_file_s_declarations_once_and_refuses_paths_outside() {
+        let rig = rig();
+        let files = &rig.files;
+        assert_eq!(
+            declared(files, "/work", "src/main/java/com/acme/Order.java"),
+            vec!["Order", "total"]
+        );
+        assert!(declared(files, "/work", "README.md").is_empty());
+        assert!(declared(files, "/work", "../etc/Order.java").is_empty());
+        assert!(declared(files, "/work", "missing.rs").is_empty());
     }
 }

@@ -9,7 +9,7 @@ use crate::editor::Line;
 use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::live::Live;
-use crate::mention::Known;
+use crate::mention::{Known, Symbols};
 use crate::screen::LEAVE;
 use crate::screen::Screen;
 use crate::theme;
@@ -65,6 +65,8 @@ impl<W: Write> Terminal<W> {
             menu,
             arguments: Vec::new(),
             known: Known::default(),
+            symbols: Symbols::default(),
+            declared: std::sync::Mutex::new(None),
             queued: Vec::new(),
             mode: 0,
             modes: Vec::new(),
@@ -168,6 +170,13 @@ impl<W: Write> Terminal<W> {
 
     pub fn set_files(&mut self, files: Vec<String>) {
         self.known.set_files(files);
+        if let Ok(mut declared) = self.declared.lock() {
+            *declared = None;
+        }
+    }
+
+    pub fn set_symbols(&mut self, symbols: Symbols) {
+        self.symbols = symbols;
     }
 
     pub fn set_mentions(&mut self, agents: Vec<MenuEntry>) {

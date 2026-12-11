@@ -21,6 +21,7 @@ mod write_file;
 use sdk::Tool;
 
 pub use background::state;
+pub use repo_map::declared;
 pub use walk::workspace_files;
 
 pub fn all() -> Vec<Box<dyn Tool>> {

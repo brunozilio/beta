@@ -153,6 +153,13 @@ impl<W: Write> Terminal<W> {
             return None;
         }
         self.selection = None;
+        if matches!(key, Key::Right)
+            && let Some(line) = self.opened()
+        {
+            self.line = line;
+            self.menu_index = 0;
+            return None;
+        }
         match self.completion() {
             Some(found) if matches!(key, Key::Tab | Key::Enter | Key::Up | Key::Down) => {
                 self.menu_key(&found, &key)
