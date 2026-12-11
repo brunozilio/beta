@@ -1576,6 +1576,24 @@ fn an_offer_for_words_since_changed_is_hidden_and_the_new_words_are_drafted() {
 }
 
 #[test]
+fn a_drafted_line_shows_that_the_command_is_being_generated_until_it_comes() {
+    let mut term = full(80, 12);
+    type_text(&mut term, "!ping meu ip");
+    assert!(paused(&mut term).is_some());
+    let row = theme::strip(&box_rows(&term)[1]);
+    assert!(row.contains("ping meu ip  → ■"), "{row}");
+    term.offer("ping meu ip", Some("ping 1.2.3.4"));
+    let row = theme::strip(&box_rows(&term)[1]);
+    assert!(!row.contains('■'), "{row}");
+    assert!(row.contains("→ ping 1.2.3.4"), "{row}");
+    type_text(&mut term, "x");
+    assert!(paused(&mut term).is_some());
+    type_text(&mut term, "y");
+    let row = theme::strip(&box_rows(&term)[1]);
+    assert!(!row.contains('■'), "{row}");
+}
+
+#[test]
 fn the_footer_names_the_shell_mode_in_place_of_the_hints() {
     let mut term = full(70, 12);
     type_text(&mut term, "!");

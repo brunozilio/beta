@@ -1,3 +1,4 @@
+use super::scanner::scanner;
 use super::{Event, Terminal};
 use crate::editor::Line;
 use crate::theme;
@@ -13,6 +14,7 @@ pub(super) struct Drafts {
     pub(super) watched: String,
     pub(super) since: Instant,
     asked: String,
+    waiting: Option<Instant>,
     offered: Option<(String, String)>,
 }
 
@@ -22,6 +24,7 @@ impl Default for Drafts {
             watched: String::new(),
             since: Instant::now(),
             asked: String::new(),
+            waiting: None,
             offered: None,
         }
     }
@@ -32,6 +35,7 @@ impl<W: Write> Terminal<W> {
         if self.request().as_deref() != Some(request) {
             self.drafts.asked.clear();
         }
+        self.drafts.waiting = None;
         self.drafts.offered = command.map(|command| (request.to_string(), command.to_string()));
     }
 
@@ -54,6 +58,7 @@ impl<W: Write> Terminal<W> {
             return None;
         }
         self.drafts.asked.clone_from(&request);
+        self.drafts.waiting = Some(Instant::now());
         Some(Event::Draft(request))
     }
 
@@ -61,6 +66,11 @@ impl<W: Write> Terminal<W> {
         let (request, command) = self.drafts.offered.as_ref()?;
         let current = self.request()?;
         (current == *request && *command != current).then(|| command.clone())
+    }
+
+    pub(super) fn drafting(&self) -> Option<Duration> {
+        let since = self.drafts.waiting?;
+        (self.request()? == self.drafts.asked).then(|| since.elapsed())
     }
 
     pub(super) fn take_offer(&mut self) {
@@ -103,10 +113,17 @@ impl<W: Write> Terminal<W> {
         let Some(command) = self.shell() else {
             return String::new();
         };
-        let shown = match (self.ghost(), self.offered()) {
-            (Some(rest), _) => rest,
-            (None, Some(offered)) => format!("  → {offered}  {}", tr!("tab to use")),
-            (None, None) => return String::new(),
+        let shown = match (self.ghost(), self.offered(), self.drafting()) {
+            (Some(rest), _, _) => self.theme.dim(&rest),
+            (None, Some(offered), _) => self
+                .theme
+                .dim(&format!("  → {offered}  {}", tr!("tab to use"))),
+            (None, None, Some(elapsed)) => format!(
+                "  {} {}",
+                self.theme.dim("→"),
+                scanner(&self.theme, elapsed, self.motion)
+            ),
+            (None, None, None) => return String::new(),
         };
         let room = columns
             .saturating_sub(GHOST_MARGIN)
@@ -114,6 +131,6 @@ impl<W: Write> Terminal<W> {
         if room <= 1 {
             return String::new();
         }
-        self.theme.dim(&theme::clip(&shown, room))
+        theme::clip(&shown, room)
     }
 }
