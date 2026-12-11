@@ -48,7 +48,19 @@ impl<W: Write> Terminal<W> {
         if let Some(top) = framed.first_mut() {
             *top = self.titled(top);
         }
-        (framed, at)
+        if self.model.is_empty() {
+            return (framed, at);
+        }
+        framed.insert(0, self.model_row(columns));
+        (framed, at.map(|(row, column)| (row + 1, column)))
+    }
+
+    fn model_row(&self, columns: usize) -> String {
+        if self.viewed().is_some() || columns < 12 {
+            return String::new();
+        }
+        let label = theme::clip(&self.model, columns.saturating_sub(4));
+        theme::spread("", &format!("{}  ", self.theme.dim(&label)), columns)
     }
 
     pub(super) fn shell(&self) -> Option<Line> {
@@ -56,14 +68,6 @@ impl<W: Write> Terminal<W> {
             .is_none()
             .then(|| shell_command(&self.line))
             .flatten()
-    }
-
-    pub(super) fn edge(&self) -> Tone {
-        if self.shell().is_some() {
-            Tone::Shell
-        } else {
-            Tone::Dim
-        }
     }
 
     pub(super) fn footer(&self) -> String {
