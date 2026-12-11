@@ -1,6 +1,7 @@
 use super::exceptions::{self, Exception};
 use super::workspace::resolve;
 use json::Value;
+use sdk::ports::Files;
 use sdk::{Attempt, Guardrail, Past};
 use std::sync::{Mutex, PoisonError};
 
@@ -43,6 +44,15 @@ fn plain_git(command: &str) -> bool {
             .all(|word| SUBMODULE.contains(word) || !word.starts_with('-')),
         ["git", known, ..] => GIT.contains(known),
         _ => false,
+    }
+}
+
+pub fn keep_out_of_git(files: &dyn Files, root: &str) {
+    let root = root.trim_end_matches('/');
+    let ignore = format!("{root}/{}/.gitignore", sys::brand::folder());
+    let stale = files.read(&ignore).is_ok_and(|text| text.trim() == "*");
+    if stale || !files.exists(&ignore) {
+        let _ = files.write(&ignore, IGNORED);
     }
 }
 
