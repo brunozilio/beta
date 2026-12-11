@@ -42,16 +42,28 @@ fn enabled(config: &Value) -> bool {
 }
 
 fn plain_git(command: &str) -> bool {
-    if command.contains(SHELL) || command.contains("--output") {
-        return false;
-    }
-    let words: Vec<&str> = command.split_whitespace().collect();
-    match words.as_slice() {
-        ["git", "submodule", "status", ..] => true,
-        ["git", "submodule", "update", rest @ ..] => rest
+    command.split("&&").all(|part| {
+        let part = part.trim();
+        let part = part.strip_suffix("2>&1").unwrap_or(part);
+        if part.contains(SHELL) || part.contains("--output") {
+            return false;
+        }
+        let words: Vec<&str> = part.split_whitespace().collect();
+        match words.as_slice() {
+            ["git", "-C", _, rest @ ..] => harmless(rest),
+            ["git", rest @ ..] => harmless(rest),
+            _ => false,
+        }
+    })
+}
+
+fn harmless(words: &[&str]) -> bool {
+    match words {
+        ["submodule", "status", ..] => true,
+        ["submodule", "update", rest @ ..] => rest
             .iter()
             .all(|word| SUBMODULE.contains(word) || !word.starts_with('-')),
-        ["git", known, ..] => GIT.contains(known),
+        [known, ..] => GIT.contains(known),
         _ => false,
     }
 }
@@ -137,7 +149,7 @@ impl Guardrail for Worktrees {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only a plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote command runs; pass `folder` with the task's worktree ({folder}/<task id>), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands run, alone or joined by &&, each optionally with `git -C <path>` and a trailing 2>&1, never with a pipe, `;`, `cd` or another redirection; pass `folder` with the task's worktree ({folder}/<task id>), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {
@@ -340,6 +352,12 @@ mod tests {
             "git submodule update --init",
             "git submodule update --init --recursive pay-api",
             "git submodule update --init --remote",
+            &sys::brand::fill(
+                "git fetch origin && git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/main",
+            ),
+            "git fetch --prune 2>&1",
+            "git -C /work/app fetch origin",
+            "git -C services/pay status --short 2>&1 && git -C services/pay log -3",
         ] {
             assert!(ran(command, None).is_ok(), "{command}");
         }
@@ -356,6 +374,12 @@ mod tests {
             "git submodule update --force",
             "git submodule update --checkout --merge",
             "git submodule deinit --all",
+            "git fetch && cd src",
+            "git fetch 2>&1 | tail -5",
+            "git -C /work/app checkout main",
+            "git -C",
+            "git fetch &&",
+            "git fetch 2>&1 > out.txt",
         ] {
             assert!(ran(command, None).is_err(), "{command}");
         }
