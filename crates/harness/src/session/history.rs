@@ -7,6 +7,10 @@ impl<'a> Session<'a> {
         self.log().list()
     }
 
+    pub fn title(&self) -> String {
+        self.log().heading(&self.id, &self.messages)
+    }
+
     pub fn resume(&mut self, id: &str) -> Result<(), String> {
         self.messages = self.log().load(id)?;
         self.rename(id.to_string());

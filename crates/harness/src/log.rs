@@ -52,6 +52,10 @@ impl Log<'_> {
         self.store.name(checked(id)?, title)
     }
 
+    pub fn heading(&self, id: &str, messages: &[Message]) -> String {
+        self.named(id).unwrap_or_else(|| title(messages))
+    }
+
     fn named(&self, id: &str) -> Option<String> {
         let text = self.store.title(id)?;
         let line = text.lines().next()?.trim().to_string();
@@ -79,7 +83,7 @@ impl Log<'_> {
         ids.sort_unstable_by(|a, b| b.cmp(a));
         let summary = |id: String| {
             let messages = self.load(&id).ok()?;
-            let title = self.named(&id).unwrap_or_else(|| title(&messages));
+            let title = self.heading(&id, &messages);
             Some(Summary { id, title })
         };
         ids.into_iter().filter_map(summary).collect()
