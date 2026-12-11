@@ -20,6 +20,7 @@ mod zone;
 pub use background::{Halted, Told, Work};
 pub use console::POLL;
 pub use mirrors::{Board, Outlet};
+pub(crate) use ops::header;
 pub use phone::PhoneOut;
 pub use signin::{Announced, Signing, signing};
 pub use views::context;

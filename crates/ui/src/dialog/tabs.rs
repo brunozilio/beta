@@ -1,5 +1,5 @@
-use super::draw::Typing;
 use super::form::Form;
+use super::typing::Typing;
 use crate::theme::{self, Theme};
 use sys::tr;
 
@@ -60,7 +60,7 @@ impl Form {
             Typing::Field | Typing::Type => {
                 tr!("type your answer · enter to continue · tab to switch · esc to cancel")
             }
-            Typing::Multi => {
+            Typing::Multi | Typing::Checklist => {
                 tr!("space to toggle · enter to continue · ←→ to switch · esc to cancel")
             }
             Typing::Pick | Typing::Search => {

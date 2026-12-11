@@ -1,3 +1,4 @@
+mod checklist;
 mod draw;
 mod fills;
 mod form;
@@ -6,6 +7,7 @@ mod loading;
 mod review;
 mod tabs;
 mod touch;
+mod typing;
 
 pub use form::{Field, Filled, Step};
 
@@ -39,6 +41,7 @@ pub struct Dialog {
     pub plan: bool,
     pub scroll: usize,
     pub secret: bool,
+    buttons: usize,
     tabs: Vec<Tab>,
     tab: usize,
     slider: Option<Slider>,
@@ -68,6 +71,7 @@ impl Dialog {
             plan: false,
             scroll: 0,
             secret: false,
+            buttons: 0,
             tabs: Vec::new(),
             tab: 0,
             slider: None,
@@ -195,6 +199,9 @@ impl Dialog {
         }
         if self.panel {
             return self.scroll_panel(key);
+        }
+        if let Some(answer) = self.checklist_key(key) {
+            return answer;
         }
         if self.plan
             && let Some(answer) = self.review_key(key)

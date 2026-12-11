@@ -9,6 +9,9 @@ impl Dialog {
             let line = line.checked_sub(form.heading_rows())?;
             return form.current().choice_at(line, columns);
         }
+        if self.buttons > 0 {
+            return self.checklist_at(line, columns);
+        }
         if self.panel || self.slider.is_some() || (self.field() && self.fills.is_empty()) {
             return None;
         }
@@ -45,6 +48,9 @@ impl Dialog {
             return Some(Some(0));
         }
         self.selected = row;
+        if self.buttons > 0 {
+            return self.answer(&Key::Enter);
+        }
         if self.on_other() {
             return None;
         }

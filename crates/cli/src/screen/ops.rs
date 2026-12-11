@@ -117,7 +117,7 @@ fn welcome<W: Write>(term: &mut Terminal<W>, lines: &[String]) -> Result<(), Str
     term.print(&header(&theme, lines))
 }
 
-fn header(theme: &theme::Theme, lines: &[String]) -> String {
+pub(crate) fn header(theme: &theme::Theme, lines: &[String]) -> String {
     let rest = lines.iter().map(|line| theme.dim(line));
     let shown: Vec<String> = [title(theme), String::new()]
         .into_iter()

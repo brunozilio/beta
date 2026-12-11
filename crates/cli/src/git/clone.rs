@@ -3,10 +3,15 @@ use builtin::tools::glob::Glob;
 use sdk::ports::{Files, Shell};
 use std::io::Write;
 use sys::tr;
+use ui::theme::Theme;
 
 const LISTED: usize = 1000;
 const LIST_MS: u64 = 60_000;
 const CLONE_MS: u64 = 600_000;
+const DONE: &str = "✓";
+const FAILED: &str = "✗";
+const SKIPPED: &str = "·";
+const WORKING: &str = "↓";
 
 pub struct Ports<'a> {
     pub shell: &'a dyn Shell,
@@ -14,23 +19,46 @@ pub struct Ports<'a> {
     pub folder: &'a str,
 }
 
-pub fn clone(ports: &Ports, wanted: &Wanted, out: &mut dyn Write) -> Result<(), String> {
-    let names = chosen(ports, wanted)?;
-    let failed = names
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Outcome {
+    Cloned,
+    Skipped,
+    Failed,
+}
+
+pub fn clone_all(
+    ports: &Ports,
+    owner: &str,
+    names: &[String],
+    (theme, out): (&Theme, &mut dyn Write),
+) -> Result<(), String> {
+    let outcomes: Vec<Outcome> = names
         .iter()
-        .filter(|name| !one(ports, &wanted.owner, name, out))
-        .count();
-    match failed {
-        0 => Ok(()),
-        _ => Err(tr!(
+        .map(|name| one(ports, owner, name, (theme, &mut *out)))
+        .collect();
+    let count = |wanted: Outcome| outcomes.iter().filter(|each| **each == wanted).count();
+    let failed = count(Outcome::Failed);
+    if failed > 0 {
+        return Err(tr!(
             "{} of {} repositories failed to clone",
             failed,
             names.len()
-        )),
+        ));
     }
+    let done = tr!(
+        "cloned {} of {} into {}",
+        count(Outcome::Cloned),
+        names.len(),
+        ports.folder
+    );
+    say(
+        out,
+        &format!("\n{} {}", theme.green(DONE), theme.bold(&done)),
+    );
+    Ok(())
 }
 
-fn chosen(ports: &Ports, wanted: &Wanted) -> Result<Vec<String>, String> {
+pub fn chosen(ports: &Ports, wanted: &Wanted) -> Result<Vec<String>, String> {
     if !wanted.many() {
         return Ok(vec![wanted.pattern.clone()]);
     }
@@ -65,21 +93,27 @@ fn listed(ports: &Ports, owner: &str) -> Result<Vec<String>, String> {
     Ok(names.map(str::to_string).collect())
 }
 
-fn one(ports: &Ports, owner: &str, name: &str, out: &mut dyn Write) -> bool {
+fn one(ports: &Ports, owner: &str, name: &str, (theme, out): (&Theme, &mut dyn Write)) -> Outcome {
     let target = format!("{}/{name}", ports.folder.trim_end_matches('/'));
     if ports.files.exists(&target) {
-        say(out, &tr!("{} already exists, skipped", target));
-        return true;
+        let skipped = tr!("{} already exists, skipped", target);
+        say(out, &theme.dim(&format!("{SKIPPED} {skipped}")));
+        return Outcome::Skipped;
     }
-    say(out, &tr!("cloning {}/{}", owner, name));
+    let cloning = tr!("cloning {}/{}", owner, name);
+    say(out, &theme.dim(&format!("{WORKING} {cloning}")));
     let command = format!("gh repo clone {owner}/{name}");
     let problem = match ports.shell.run(&command, ports.folder, CLONE_MS) {
-        Ok(output) if output.status == 0 => return true,
+        Ok(output) if output.status == 0 => {
+            say(out, &format!("{} {name}", theme.green(DONE)));
+            return Outcome::Cloned;
+        }
         Ok(output) => last_line(&output.text),
         Err(problem) => problem,
     };
-    say(out, &tr!("could not clone {}: {}", name, problem));
-    false
+    let failed = tr!("could not clone {}: {}", name, problem);
+    say(out, &theme.red(&format!("{FAILED} {failed}")));
+    Outcome::Failed
 }
 
 fn last_line(text: &str) -> String {
@@ -95,6 +129,7 @@ fn say(out: &mut dyn Write, line: &str) {
 mod tests {
     use super::*;
     use testkit::Memory;
+    use ui::theme::Level;
 
     fn wanted(pattern: &str) -> Wanted {
         Wanted {
@@ -109,8 +144,11 @@ mod tests {
             files: memory,
             folder: "/w",
         };
+        let wanted = wanted(pattern);
         let mut out = Vec::new();
-        let result = clone(&ports, &wanted(pattern), &mut out);
+        let theme = Theme::new(Level::Plain);
+        let result = chosen(&ports, &wanted)
+            .and_then(|names| clone_all(&ports, &wanted.owner, &names, (&theme, &mut out)));
         (result, String::from_utf8(out).unwrap())
     }
 
@@ -118,8 +156,10 @@ mod tests {
     fn a_pattern_clones_every_listed_repository_it_matches_in_order() {
         let memory = Memory::default();
         memory.output(0, "big-workflow\nbeta\nbig-ai-providers\nsmall-big\n");
-        let (result, _) = cloned(&memory, "big-*");
+        let (result, said) = cloned(&memory, "big-*");
         assert_eq!(result, Ok(()));
+        assert!(said.contains("✓ big-workflow"), "{said}");
+        assert!(said.ends_with("✓ cloned 2 of 2 into /w\n"), "{said}");
         assert_eq!(
             memory.commands(),
             [
