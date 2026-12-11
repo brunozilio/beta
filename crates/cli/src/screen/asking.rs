@@ -7,12 +7,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
+use sys::tr;
 use ui::diffview;
 use ui::terminal::{Field, Filled, Step, Terminal, Watched};
 use ui::theme;
 
 const LOOK: Duration = Duration::from_millis(50);
-const SUBMIT: &str = "Submit";
 
 type Asked<'a, W, R> =
     &'a (dyn Fn(&mut Terminal<W>, &mut dyn FnMut() -> bool) -> Result<R, String> + Sync);
@@ -21,8 +21,8 @@ type Won<R> = Option<(Option<u64>, Result<R, String>)>;
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
-        let always = format!("Always allow {} in this session", request.tool);
-        let choices = ["Yes", always.as_str(), "No"];
+        let always = tr!("Always allow {} in this session", request.tool);
+        let choices = [tr!("Yes"), always.as_str(), tr!("No")];
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
             let (title, body) = match request.preview {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
@@ -30,7 +30,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                     let columns = term.columns().saturating_sub(DIALOG_EDGES);
                     let body =
                         theme::call_fields(term.theme(), request.tool, request.args, columns);
-                    ("Allow this tool call?", body)
+                    (tr!("Allow this tool call?"), body)
                 }
             };
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
@@ -46,9 +46,9 @@ impl<W: Write + Send + 'static> Screen<W> {
         };
         if who.is_some() && lock(&self.ui).interactive() {
             self.brief(match answer {
-                Answer::Yes => "Allowed on the phone.",
-                Answer::Always => "Always allowed on the phone.",
-                Answer::No => "Denied on the phone.",
+                Answer::Yes => tr!("Allowed on the phone."),
+                Answer::Always => tr!("Always allowed on the phone."),
+                Answer::No => tr!("Denied on the phone."),
             })?;
         }
         Ok(answer)
@@ -60,7 +60,7 @@ impl<W: Write + Send + 'static> Screen<W> {
     ) -> Result<Option<Vec<Vec<String>>>, String> {
         let steps: Vec<Step> = questions.iter().map(step).collect();
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.form(steps.clone(), SUBMIT, false, changed)
+            term.form(steps.clone(), tr!("Submit"), false, changed)
         };
         let Some((_, filled)) = self.race(&asked) else {
             return Ok(None);
@@ -141,9 +141,9 @@ fn diff_prompt<W: Write>(
     body.push(String::new());
     body.push(view.question());
     let title = if view.created {
-        "Create file"
+        tr!("Create file")
     } else {
-        "Edit file"
+        tr!("Edit file")
     };
     (title, body)
 }

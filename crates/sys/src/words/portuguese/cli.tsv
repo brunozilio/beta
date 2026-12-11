@@ -1,0 +1,48 @@
+ · remote control	 · controle remoto
+(click or ctrl+o to read the report)	(clique ou ctrl+o para ler o relatório)
+@ cannot suggest files: {}	@ não consegue sugerir arquivos: {}
+Allow this tool call?	Permitir esta chamada de ferramenta?
+Allowed on the phone.	Permitido no celular.
+Always allow {} in this session	Sempre permitir {} nesta sessão
+Always allowed on the phone.	Sempre permitido no celular.
+background agent {}	agente em segundo plano {}
+Cancel	Cancelar
+commands start without {} because its address holds a user and password; list {} under "environment" in {}/config.json to pass it	os comandos iniciam sem {} porque o endereço dela tem usuário e senha; liste {} em "environment" no {}/config.json para passá-la
+commands start without {} because their addresses hold a user and password; list {} under "environment" in {}/config.json to pass them	os comandos iniciam sem {} porque os endereços delas têm usuário e senha; liste {} em "environment" no {}/config.json para passá-las
+Copied the link.	Link copiado.
+Copy link	Copiar link
+Create file	Criar arquivo
+current session	sessão atual
+Denied on the phone.	Negado no celular.
+Edit file	Editar arquivo
+Enter this code there: {}	Digite este código lá: {}
+Error	Erro
+error: {}	erro: {}
+new session	nova sessão
+No	Não
+Opening the browser to sign in:	Abrindo o navegador para entrar:
+Remote control	Controle remoto
+Removed {}	Sessão removida: {}
+Rewound: your last message is back in the box. Files it changed stay as they are.	Voltou: sua última mensagem está de novo na caixa. Os arquivos que ela mudou ficam como estão.
+Sent to {}	Enviado para {}
+Sessions: {}	Sessões: {}
+Starting a new session in the background	Iniciando uma nova sessão em segundo plano
+Starting the sign-in…	Iniciando o login…
+Stopped {}	Sessão parada: {}
+Submit	Enviar
+That session is gone; pick another one.	Essa sessão não existe mais; escolha outra.
+the background service stopped	o serviço em segundo plano parou
+The sessions list (←) is off: {}	A lista de sessões (←) está desligada: {}
+the sign-in stopped unexpectedly; try again	o login parou inesperadamente; tente de novo
+the watches are not running: {}	os watches não estão rodando: {}
+There is nothing to rewind.	Não há nada para voltar.
+this computer has no network address; join a Wi-Fi network or a VPN and try again	este computador não tem endereço de rede; entre em uma rede Wi-Fi ou VPN e tente de novo
+This is the session you are in; leave it with ctrl+c.	Esta é a sessão em que você está; saia dela com ctrl+c.
+This waits until you finish in the browser.	Isto espera até você terminar no navegador.
+waiting for your answer	esperando sua resposta
+working	trabalhando
+Yes	Sim
+{0} needs you: {1} · open it with /watch {0}	{0} precisa de você: {1} · abra com /watch {0}
+{} is no longer installed; open chrome://extensions in it yourself	{} não está mais instalado; abra chrome://extensions nele você mesmo
+{} runs in another terminal; close it there	{} roda em outro terminal; feche lá
+{} · {}% context	{} · {}% de contexto

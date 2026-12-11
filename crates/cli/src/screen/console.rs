@@ -7,6 +7,7 @@ use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
+use sys::tr;
 use ui::editor::MenuEntry;
 use ui::gauge::{self, Gauge, Paint, Slice};
 use ui::slider::Slider;
@@ -14,7 +15,6 @@ use ui::terminal::Watched;
 use ui::theme::Theme;
 
 pub const POLL: Duration = Duration::from_millis(8);
-const CODE_TITLE: &str = "Remote control";
 
 const PAINTS: [Paint; 5] = [
     Theme::dim,
@@ -231,6 +231,6 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
     ) -> Result<Seen, String> {
         let lines = ui::qr::lines(code)?;
         let body: Vec<&str> = lines.iter().map(String::as_str).collect();
-        self.watch(CODE_TITLE, &body, choices, changed)
+        self.watch(tr!("Remote control"), &body, choices, changed)
     }
 }
