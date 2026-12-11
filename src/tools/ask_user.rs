@@ -6,6 +6,7 @@ use sdk::{Question, Tool, ToolCtx};
 pub struct AskUser;
 
 const MOST: usize = 6;
+const UNATTENDED: &str = "no one can answer questions in this run; decide on your own, say what you assumed, and carry on";
 
 struct Asked {
     header: String,
@@ -55,6 +56,9 @@ impl Tool for AskUser {
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let asked = questions(input)?;
+        if !ctx.front.attended() {
+            return Err(UNATTENDED.into());
+        }
         let questions: Vec<Question> = asked
             .iter()
             .map(|each| Question {
@@ -158,6 +162,14 @@ mod tests {
             "The person answered:\nWhich stack? → Rust\nWhich store? → no answer"
         );
         assert_eq!(rig.front.questions.lock().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn with_no_one_to_answer_the_model_is_told_to_decide_on_its_own() {
+        let rig = Rig::new().alone();
+        let err = AskUser.run(&rig.ctx(), &args(INPUT)).unwrap_err();
+        assert!(err.contains("decide on your own"), "{err}");
+        assert!(rig.front.questions.lock().unwrap().is_empty());
     }
 
     #[test]

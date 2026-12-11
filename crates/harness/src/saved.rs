@@ -48,6 +48,7 @@ pub struct Saved {
     environment: Option<Value>,
     telemetry: Option<Value>,
     sections: Vec<(String, Value)>,
+    pinned: Option<(String, String)>,
 }
 
 fn listed(value: &Value) -> &[(String, Value)] {
@@ -101,15 +102,28 @@ impl Saved {
             telemetry: value.get("telemetry").cloned(),
             environment: value.get("environment").cloned(),
             sections: sections(&value),
+            pinned: None,
         })
+    }
+
+    pub fn pin(&mut self, model: &str, effort: &str) {
+        if self.pinned.is_none() {
+            self.pinned = Some((self.model.clone(), self.effort.clone()));
+        }
+        self.model = model.to_string();
+        self.effort = effort.to_string();
     }
 
     pub fn value(&self) -> Value {
         let providers = self.providers.iter();
         let providers = providers.map(|(id, config)| (id.clone(), config_json(config)));
+        let (model, effort) = match &self.pinned {
+            Some((model, effort)) => (model, effort),
+            None => (&self.model, &self.effort),
+        };
         let mut fields = vec![
-            ("model", string(&self.model)),
-            ("effort", string(&self.effort)),
+            ("model", string(model)),
+            ("effort", string(effort)),
             ("style", string(&self.style)),
             ("language", string(&self.language)),
             ("small_model", string(&self.small_model)),
@@ -222,6 +236,28 @@ mod tests {
         assert_eq!(
             Saved::load(&Shelf::default(), &Shelf::default()),
             Ok(Saved::default())
+        );
+    }
+
+    #[test]
+    fn a_pinned_model_and_effort_are_used_but_never_written() {
+        let files = Shelf::default();
+        files.configure(r#"{"model":"lines:m1","effort":"high"}"#);
+        let mut saved = Saved::load(&files, &files).unwrap();
+        saved.pin("lines:m2", "low");
+        saved.pin("lines:m3", "max");
+        assert_eq!(
+            (saved.model.as_str(), saved.effort.as_str()),
+            ("lines:m3", "max")
+        );
+        let value = saved.value();
+        assert_eq!(
+            value.get("model").and_then(json::Value::as_str),
+            Some("lines:m1")
+        );
+        assert_eq!(
+            value.get("effort").and_then(json::Value::as_str),
+            Some("high")
         );
     }
 

@@ -13,7 +13,7 @@ pub struct Scenario {
     replies: &'static [Reply],
 }
 
-pub const SCENARIOS: [Scenario; 6] = [
+pub const SCENARIOS: [Scenario; 7] = [
     Scenario {
         name: "edit",
         replies: &[
@@ -114,6 +114,13 @@ pub const SCENARIOS: [Scenario; 6] = [
             )],
         ],
     },
+    Scenario {
+        name: "serve",
+        replies: &[
+            &[Part::Call("bash_background", r#"{"command":"npm start"}"#)],
+            &[Part::Say("The server is running in the background.")],
+        ],
+    },
 ];
 
 const HELPER: [Reply; 2] = [
@@ -124,7 +131,7 @@ const HELPER: [Reply; 2] = [
 ];
 
 const CHAT: &str = "This is the mock model: it runs the real loop, tools, modes and guardrails, but the words are scripted. \
-Try /demo edit, /demo tasks, /demo agents, /demo question, /demo guardrails or /demo background, or connect a real provider with /connect.";
+Try /demo edit, /demo tasks, /demo agents, /demo question, /demo guardrails, /demo background or /demo serve, or connect a real provider with /connect.";
 
 fn said(turn: &Turn) -> (String, usize) {
     let mut prompt = String::new();

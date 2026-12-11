@@ -38,6 +38,7 @@ pub enum Show<'a> {
     AgentStep {
         id: &'a str,
         label: &'a str,
+        tool: &'a str,
         step: &'a str,
         tokens: u64,
     },
@@ -125,6 +126,10 @@ pub trait Front: Send + Sync {
     }
 
     fn cancelled(&self) -> bool;
+
+    fn attended(&self) -> bool {
+        true
+    }
 
     fn stopped(&self, _id: &str) -> bool {
         false

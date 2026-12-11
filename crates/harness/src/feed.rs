@@ -198,6 +198,7 @@ mod tests {
             Show::AgentStep {
                 id: "scout-1",
                 label: "Look",
+                tool: "grep",
                 step: "grep proxy",
                 tokens: 12,
             },

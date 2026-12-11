@@ -7,6 +7,7 @@ mod fleet;
 mod lsp;
 mod memory;
 mod mock;
+mod print;
 mod scenarios;
 mod telemetry;
 

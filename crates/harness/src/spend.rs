@@ -91,6 +91,10 @@ impl Spend {
         self.by(|call| Some(call.part.as_str()))
     }
 
+    pub fn models(&self) -> Vec<Spent> {
+        self.by(|call| Some(call.model.as_str()))
+    }
+
     pub fn tasks(&self) -> Vec<Spent> {
         self.by(|call| call.task.as_deref())
     }
@@ -222,6 +226,25 @@ mod tests {
         let total = spend.total();
         assert_eq!((total.calls, total.prompt(), total.output), (4, 1260, 36));
         assert_eq!((total.cost, total.credits), (Some(1.0), None));
+    }
+
+    #[test]
+    fn calls_count_by_model_in_the_order_each_model_first_answered() {
+        let mut spend = Spend::default();
+        spend.record(call("main", tokens(100, 10, None), None));
+        let mut small = call("title", tokens(10, 1, None), None);
+        small.model = "claude:claude-haiku-5".to_string();
+        spend.record(small);
+        spend.record(call("main", tokens(100, 20, None), None));
+        let models = spend.models();
+        let counted: Vec<(&str, u64)> = models
+            .iter()
+            .map(|spent| (spent.part.as_str(), spent.calls))
+            .collect();
+        assert_eq!(
+            counted,
+            vec![("claude:claude-opus-5-5", 2), ("claude:claude-haiku-5", 1)]
+        );
     }
 
     #[test]

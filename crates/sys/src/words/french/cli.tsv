@@ -57,3 +57,11 @@ no code editor found to open {}; install VS Code or set $VISUAL to one	aucun éd
 Yes, and switch to bypass permissions for this session	Oui, et passer en contournement des permissions pour cette session
 Yes, manually approve edits	Oui, approuver les modifications manuellement
 Tell the agent what to change	Dire à l'agent quoi changer
+{} works only with -p	{} ne fonctionne qu'avec -p
+unknown argument {}; with -p use --model, --effort, --permission-mode and --output-format	argument inconnu {} ; avec -p, utilisez --model, --effort, --permission-mode et --output-format
+{} needs a value after it	{} attend une valeur après lui
+{} is given twice	{} est donné deux fois
+the prompt is empty; write what the agent should do after -p	le prompt est vide ; écrivez après -p ce que l'agent doit faire
+--effort takes one of: {} (not {})	--effort accepte l'une de ces valeurs : {} (pas {})
+--output-format takes text or jsonl (not {})	--output-format accepte text ou jsonl (pas {})
+there is no permission mode named {}; use one of: {}	aucun mode d'autorisation ne s'appelle {} ; utilisez l'un de : {}

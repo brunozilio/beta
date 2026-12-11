@@ -60,6 +60,7 @@ pub struct Screen {
     shown: Mutex<Vec<String>>,
     answers: Mutex<VecDeque<Answer>>,
     cancelled: AtomicBool,
+    alone: AtomicBool,
     cancel_at: AtomicUsize,
     halted: Mutex<Vec<String>>,
     told: Mutex<Vec<(String, String)>>,
@@ -102,6 +103,10 @@ impl Screen {
 
     pub fn answer(&self, answer: Answer) {
         held(&self.answers).push_back(answer);
+    }
+
+    pub fn leave(&self) {
+        self.alone.store(true, Ordering::SeqCst);
     }
 
     pub fn stop(&self, id: &str) {
@@ -150,6 +155,10 @@ impl Front for Screen {
 
     fn cancelled(&self) -> bool {
         self.cancelled.load(Ordering::SeqCst)
+    }
+
+    fn attended(&self) -> bool {
+        !self.alone.load(Ordering::SeqCst)
     }
 
     fn stopped(&self, id: &str) -> bool {

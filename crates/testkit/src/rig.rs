@@ -75,6 +75,7 @@ pub struct RecordingFront {
     pub questions: Mutex<Vec<Asked>>,
     answers: Mutex<VecDeque<Option<Vec<Vec<String>>>>>,
     approvals: Mutex<VecDeque<Answer>>,
+    pub alone: bool,
 }
 
 impl Front for RecordingFront {
@@ -102,6 +103,10 @@ impl Front for RecordingFront {
 
     fn cancelled(&self) -> bool {
         false
+    }
+
+    fn attended(&self) -> bool {
+        !self.alone
     }
 }
 
@@ -217,6 +222,11 @@ impl Rig {
 
     pub fn shell_says(self, reply: Result<Output, String>) -> Self {
         held(&self.shell.replies).push_back(reply);
+        self
+    }
+
+    pub fn alone(mut self) -> Self {
+        self.front.alone = true;
         self
     }
 
