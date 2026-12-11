@@ -5,6 +5,7 @@ use super::phone::{self, Phone, Started};
 use super::workspace::Prepared;
 use super::{Hub, Repl};
 use crate::screen::Announced;
+use builtin::hooks::guardrails;
 use builtin::project::{self, Found};
 use builtin::telemetry::Exporter;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
@@ -42,7 +43,8 @@ pub fn parts(
     tools.extend(connector::tools(services));
     let (monitor, heard) = builtin::tools::monitor::pair();
     tools.push(monitor);
-    let mut reminders = builtin::hooks::reminders::all(&host.platform);
+    let held = checkouts(host.files, &host.root);
+    let mut reminders = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminders.push(heard);
     Parts {
         providers,
@@ -50,11 +52,7 @@ pub fn parts(
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         modes: builtin::modes::all(),
-        guardrails: builtin::hooks::guardrails::all(
-            checkouts(host.files, &host.root),
-            config,
-            &host.env.var("HOME").unwrap_or_default(),
-        ),
+        guardrails: guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default()),
         reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),

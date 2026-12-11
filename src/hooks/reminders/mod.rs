@@ -34,7 +34,7 @@ use untrusted::Untrusted;
 use verify::Verify;
 use worktree::Worktree;
 
-pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
+pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Box<dyn Reminder>> {
     vec![
         Box::new(Background::default()),
         Box::new(Context {
@@ -48,7 +48,7 @@ pub fn all(platform: &Platform) -> Vec<Box<dyn Reminder>> {
         Box::new(Memories::default()),
         Box::new(Verify::default()),
         Box::new(Untrusted),
-        Box::new(Worktree::default()),
+        Box::new(Worktree::new(checkouts)),
         Box::new(Meter::default()),
     ]
 }
@@ -84,7 +84,7 @@ mod tests {
             os: "linux".to_string(),
             arch: "x86_64".to_string(),
         };
-        let mut reminders = all(&platform);
+        let mut reminders = all(&platform, Vec::new());
         reminders.extend(diagnostics(&Servers::default(), true));
         let mut names: Vec<&str> = reminders.iter().map(|each| each.name()).collect();
         let snake = |name: &&str| {

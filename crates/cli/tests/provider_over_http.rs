@@ -138,7 +138,7 @@ mod tests {
             skills: builtin::skills::all(),
             modes: builtin::modes::all(),
             guardrails: builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home),
-            reminders: builtin::hooks::reminders::all(&host.platform),
+            reminders: builtin::hooks::reminders::all(&host.platform, Vec::new()),
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
         };
