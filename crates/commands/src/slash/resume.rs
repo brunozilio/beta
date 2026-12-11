@@ -1,7 +1,6 @@
 use super::Command;
 use crate::app::App;
 use crate::console::Entry;
-use crate::views::panel;
 use harness::Summary;
 use sys::calendar::spoken;
 use sys::tr;
@@ -52,16 +51,15 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
         wanted.to_string()
     };
     app.session.resume(&id)?;
+    if app.interactive {
+        return app.console.replay(app.session.messages());
+    }
     let count = app.session.messages().len();
-    let resumed = tr!("Resumed {}: {} messages are back in context.", id, count);
-    if !app.interactive {
-        return app.console.notice(&resumed);
-    }
-    app.console.replay(app.session.messages())?;
-    match app.session.recap() {
-        Ok(said) => panel::show(app, &resumed, &[&said]),
-        Err(_) => app.console.brief(&resumed),
-    }
+    app.console.notice(&tr!(
+        "Resumed {}: {} messages are back in context.",
+        id,
+        count
+    ))
 }
 
 fn label(summary: &Summary, offset: i64) -> String {
