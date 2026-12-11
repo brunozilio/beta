@@ -123,6 +123,12 @@ impl Control for Rules<'_> {
         }
     }
 
+    fn stepped(&mut self, messages: &[Message]) {
+        if self.main {
+            let _ = self.engine.keep(messages);
+        }
+    }
+
     fn spent(&mut self, started_ms: i64, reply: Result<&Reply, &Refusal>) {
         self.engine.metered(self.who, self.model, started_ms, reply);
     }

@@ -10,6 +10,7 @@ use runtime::Outcome;
 use runtime::{held, inner};
 use sdk::{Block, Image, Kind, Message, Refusal, Show, Work};
 use std::sync::Mutex;
+use std::sync::atomic::AtomicUsize;
 
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
     let mut blocks = vec![Block::Text(text.to_string())];
@@ -85,6 +86,7 @@ impl<'a> Session<'a> {
             seen: Mutex::new(Vec::new()),
             trail: Trail::new(self.message.clone()),
             advisor: self.saved.advisor,
+            kept: AtomicUsize::new(0),
         };
         let done = work(&engine);
         let renewed = inner(engine.config);
@@ -117,7 +119,6 @@ impl<'a> Session<'a> {
         let mut blocks = blocks;
         blocks.extend(self.settled().into_iter().map(Block::Reminder));
         let room = self.room();
-        let from = self.messages.len();
         let mut messages = std::mem::take(&mut self.messages);
         let mut ran = std::mem::take(&mut self.ran);
         let done =
@@ -125,11 +126,6 @@ impl<'a> Session<'a> {
         self.messages = messages;
         self.ran = ran;
         let turned = done??;
-        if turned.rewritten {
-            self.log().rewrite(&self.id, &self.messages)?;
-        } else {
-            self.log().append(&self.id, &self.messages[from..])?;
-        }
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
             Err(_) if turned.rewritten => compact::estimate(&self.messages),
@@ -175,6 +171,11 @@ fn converse(
     let full = room.used.saturating_sub(freed) >= room.limit;
     let compacted = full && fitted(engine, messages, room, engine.parts.prompts.full, true);
     let mut rewritten = compacted || freed > 0;
+    if rewritten {
+        engine.rewrite(messages)?;
+    } else {
+        engine.saved_up_to(messages.len());
+    }
     messages.push(user(blocks));
     let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
@@ -188,7 +189,9 @@ fn converse(
         )
     {
         rewritten = true;
+        engine.rewrite(messages)?;
         result = engine.reply(messages);
     }
+    engine.keep(messages)?;
     Ok(Turned { result, rewritten })
 }

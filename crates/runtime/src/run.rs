@@ -23,6 +23,8 @@ pub trait Control {
 
     fn calling(&mut self, _messages: &[Message]) {}
 
+    fn stepped(&mut self, _messages: &[Message]) {}
+
     fn spent(&mut self, _started_ms: i64, _reply: Result<&Reply, &Refusal>) {}
 
     fn ran(&mut self, _tool: &str, _ok: bool, _started_ms: i64) {}
@@ -89,8 +91,10 @@ pub fn run(
         if !calls.is_empty() {
             control.calling(messages);
             messages.push(message(Role::User, results(job, &calls, control)));
+            control.stepped(messages);
             continue;
         }
+        control.stepped(messages);
         if front.cancelled() {
             continue;
         }
@@ -203,6 +207,7 @@ mod tests {
         turns: Option<usize>,
         spent: Vec<Result<Usage, Kind>>,
         ran: Vec<(String, bool)>,
+        stepped: Vec<usize>,
     }
 
     impl Control for Rules {
@@ -240,6 +245,10 @@ mod tests {
 
         fn ran(&mut self, tool: &str, ok: bool, _started_ms: i64) {
             self.ran.push((tool.to_string(), ok));
+        }
+
+        fn stepped(&mut self, messages: &[Message]) {
+            self.stepped.push(messages.len());
         }
     }
 
@@ -357,6 +366,22 @@ mod tests {
         assert_eq!(outputs, vec![None, Some(5)]);
         assert_eq!(rules.ran, vec![("shout".to_string(), true)]);
         assert!(bench.requests()[0].contains("shout"));
+    }
+
+    #[test]
+    fn every_finished_step_is_handed_over_before_the_next_model_call() {
+        let bench = Bench::default();
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[DONE]);
+        bench.answer(200, &[DONE]);
+        let mut rules = Rules {
+            keep_going: vec!["check it".to_string()],
+            ..Rules::default()
+        };
+        let (_, messages) = ran(&bench, &Screen::default(), &mut rules);
+        assert_eq!(messages.len(), 8);
+        assert_eq!(rules.stepped, vec![3, 5, 6, 8]);
     }
 
     #[test]
