@@ -199,8 +199,8 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         let _ = self.menus(entries(menu), arguments);
     }
 
-    fn mentions(&self, agents: Vec<Entry>, skills: Vec<Entry>) {
-        let _ = self.mentioned(entries(agents), entries(skills));
+    fn mentions(&self, agents: Vec<Entry>) {
+        let _ = self.mentioned(entries(agents));
     }
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String> {

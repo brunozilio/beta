@@ -51,7 +51,7 @@ pub fn deep(known: &Known, query: &str) -> Vec<MenuEntry> {
 
 fn entry(path: &str) -> MenuEntry {
     MenuEntry {
-        name: format!("@{path}"),
+        name: format!("#{path}"),
         description: String::new(),
     }
 }

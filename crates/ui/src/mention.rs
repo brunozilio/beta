@@ -5,13 +5,12 @@ use sys::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
 const GAP: char = '\u{a0}';
-const KINDS: [Mention; 4] = [Mention::Dir, Mention::File, Mention::Skill, Mention::Agent];
+const KINDS: [Mention; 3] = [Mention::Dir, Mention::File, Mention::Agent];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mention {
     Dir,
     File,
-    Skill,
     Agent,
 }
 
@@ -20,7 +19,6 @@ impl Mention {
         match self {
             Mention::Dir => tr!("dir"),
             Mention::File => tr!("file"),
-            Mention::Skill => tr!("skill"),
             Mention::Agent => tr!("agent"),
         }
     }
@@ -30,18 +28,24 @@ impl Mention {
 pub struct Known {
     pub dirs: Vec<String>,
     pub files: Vec<String>,
-    pub skills: Vec<MenuEntry>,
     pub agents: Vec<MenuEntry>,
 }
 
 impl Known {
-    pub fn kind(&self, name: &str) -> Option<Mention> {
-        let named = |entries: &[MenuEntry]| entries.iter().any(|entry| entry.name == name);
-        if named(&self.agents) {
-            Some(Mention::Agent)
-        } else if named(&self.skills) {
-            Some(Mention::Skill)
-        } else if self.dirs.iter().any(|path| path == name) {
+    pub fn kind(&self, sigil: char, name: &str) -> Option<Mention> {
+        match sigil {
+            '@' => self
+                .agents
+                .iter()
+                .any(|entry| entry.name == name)
+                .then_some(Mention::Agent),
+            '#' => self.path(name),
+            _ => None,
+        }
+    }
+
+    fn path(&self, name: &str) -> Option<Mention> {
+        if self.dirs.iter().any(|path| path == name) {
             Some(Mention::Dir)
         } else if self.files.iter().any(|path| path == name) {
             Some(Mention::File)
@@ -91,11 +95,12 @@ impl Known {
     }
 
     fn span(&self, text: &str, begin: usize, end: usize) -> Option<(Range<usize>, Mention)> {
-        let word = text[begin..end].strip_prefix('@')?;
+        let sigil = text[begin..].chars().next()?;
+        let word = text[begin..end].strip_prefix(['@', '#'])?;
         let trimmed = word.trim_end_matches(TRAILING);
-        let (kind, length) = match self.kind(word) {
+        let (kind, length) = match self.kind(sigil, word) {
             Some(kind) => (kind, word.len()),
-            None => (self.kind(trimmed)?, trimmed.len()),
+            None => (self.kind(sigil, trimmed)?, trimmed.len()),
         };
         Some((begin..begin + 1 + length, kind))
     }

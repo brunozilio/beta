@@ -170,9 +170,8 @@ impl<W: Write> Terminal<W> {
         self.known.set_files(files);
     }
 
-    pub fn set_mentions(&mut self, agents: Vec<MenuEntry>, skills: Vec<MenuEntry>) {
+    pub fn set_mentions(&mut self, agents: Vec<MenuEntry>) {
         self.known.agents = agents;
-        self.known.skills = skills;
     }
 
     pub fn set_menu(&mut self, menu: Vec<MenuEntry>) {

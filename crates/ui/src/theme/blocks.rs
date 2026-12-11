@@ -167,15 +167,15 @@ mod tests {
     #[test]
     fn echo_shows_each_known_mention_as_a_chip_in_place() {
         let known = Known {
-            skills: vec![crate::editor::MenuEntry {
-                name: "better-layout".to_string(),
+            agents: vec![crate::editor::MenuEntry {
+                name: "explore".to_string(),
                 description: String::new(),
             }],
             ..Known::default()
         };
         assert_eq!(
-            echo_with(&plain(), "use @better-layout now", &known, 40),
-            "❯ use  skill  better-layout  now"
+            echo_with(&plain(), "use @explore now", &known, 40),
+            "❯ use  agent  explore  now"
         );
         assert_eq!(
             echo_with(&plain(), "hi @nobody", &known, 40),
