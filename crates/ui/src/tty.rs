@@ -131,22 +131,7 @@ struct Winsize {
     ypixel: u16,
 }
 
-#[cfg(target_os = "macos")]
-type PollCount = std::ffi::c_uint;
-#[cfg(not(target_os = "macos"))]
-type PollCount = c_ulong;
-
-const POLLIN: i16 = 1;
-
-#[repr(C)]
-struct PollFd {
-    fd: c_int,
-    events: i16,
-    revents: i16,
-}
-
 unsafe extern "C" {
-    fn poll(fds: *mut PollFd, count: PollCount, timeout: c_int) -> c_int;
     fn tcgetattr(fd: c_int, termios: *mut Termios) -> c_int;
     fn tcsetattr(fd: c_int, action: c_int, termios: *const Termios) -> c_int;
     fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
@@ -154,16 +139,6 @@ unsafe extern "C" {
 
 pub fn interactive() -> bool {
     std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
-}
-
-pub fn typed_within(timeout_ms: c_int) -> bool {
-    let mut watched = PollFd {
-        fd: STDIN,
-        events: POLLIN,
-        revents: 0,
-    };
-    let ready = unsafe { poll(&mut watched, 1, timeout_ms) };
-    ready > 0 && watched.revents != 0
 }
 
 pub fn size() -> (usize, usize) {

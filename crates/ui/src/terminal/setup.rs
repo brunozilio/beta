@@ -110,7 +110,6 @@ impl<W: Write> Terminal<W> {
             diffs: VecDeque::new(),
             keys: None,
             raw: None,
-            paused: Default::default(),
             mirror: false,
             held: false,
             farewell: String::new(),

@@ -3,15 +3,10 @@ use crate::keys::KeyParser;
 use std::io;
 use std::io::BufRead;
 use std::io::Read;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 use std::thread;
-use std::time::Duration;
-
-const LOOK_MS: i32 = 50;
 
 pub(super) fn plain_answer<R: BufRead>(input: &mut R) -> Result<Option<String>, String> {
     loop {
@@ -29,27 +24,16 @@ pub(super) fn plain_answer<R: BufRead>(input: &mut R) -> Result<Option<String>, 
     }
 }
 
-pub(super) fn spawn_reader(paused: Arc<AtomicBool>) -> Receiver<Key> {
+pub(super) fn spawn_reader() -> Receiver<Key> {
     let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || read_keys(io::stdin().lock(), sender, &paused));
+    thread::spawn(move || read_keys(io::stdin().lock(), sender));
     receiver
 }
 
-pub(super) fn settle() {
-    thread::sleep(Duration::from_millis(3 * LOOK_MS as u64));
-}
-
-fn read_keys(mut input: impl Read, sender: Sender<Key>, paused: &AtomicBool) {
+fn read_keys(mut input: impl Read, sender: Sender<Key>) {
     let mut parser = KeyParser::new();
     let mut buffer = [0u8; 8192];
     loop {
-        if paused.load(Ordering::SeqCst) {
-            thread::sleep(Duration::from_millis(LOOK_MS as u64));
-            continue;
-        }
-        if !crate::tty::typed_within(LOOK_MS) {
-            continue;
-        }
         let count = match input.read(&mut buffer) {
             Ok(0) => return,
             Ok(count) => count,

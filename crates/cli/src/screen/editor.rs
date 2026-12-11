@@ -10,54 +10,29 @@ const TERMINAL: [&str; 11] = [
 const WAITS: [&str; 2] = ["-w", "--wait"];
 const IDES: [&str; 2] = ["code", "cursor"];
 
-#[derive(Debug, PartialEq, Eq)]
-struct Editor {
-    words: Vec<String>,
-    terminal: bool,
+fn window(words: &[&str]) -> Vec<String> {
+    words.iter().map(|word| word.to_string()).collect()
 }
 
-impl Editor {
-    fn named(words: Vec<String>) -> Editor {
-        let program = words.first().map(String::as_str).unwrap_or_default();
-        let base = program.rsplit('/').next().unwrap_or(program);
-        if TERMINAL.contains(&base) {
-            return Editor {
-                words,
-                terminal: true,
-            };
-        }
-        let kept = words
-            .into_iter()
-            .filter(|word| !WAITS.contains(&word.as_str()))
-            .collect();
-        Editor {
-            words: kept,
-            terminal: false,
-        }
+fn named(text: &str) -> Option<Vec<String>> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let program = words.first()?;
+    let base = program.rsplit('/').next().unwrap_or(program);
+    if TERMINAL.contains(&base) {
+        return None;
     }
-
-    fn window(words: &[&str]) -> Editor {
-        Editor {
-            words: words.iter().map(|word| word.to_string()).collect(),
-            terminal: false,
-        }
-    }
+    let kept = words.into_iter().filter(|word| !WAITS.contains(word));
+    Some(kept.map(str::to_string).collect())
 }
 
 fn chosen(
     var: &dyn Fn(&str) -> Option<String>,
     found: &dyn Fn(&str) -> bool,
     macos: bool,
-) -> Editor {
-    for name in ["VISUAL", "EDITOR"] {
-        let words: Vec<String> = var(name)
-            .unwrap_or_default()
-            .split_whitespace()
-            .map(str::to_string)
-            .collect();
-        if !words.is_empty() {
-            return Editor::named(words);
-        }
+) -> Option<Vec<String>> {
+    let set = ["VISUAL", "EDITOR"].into_iter().filter_map(var);
+    if let Some(words) = set.filter_map(|text| named(&text)).next() {
+        return Some(words);
     }
     if var("TERM_PROGRAM").as_deref() == Some("vscode") {
         let ide = match var("CURSOR_TRACE_ID") {
@@ -65,16 +40,16 @@ fn chosen(
             None => "code",
         };
         if found(ide) {
-            return Editor::window(&[ide]);
+            return Some(window(&[ide]));
         }
     }
     if let Some(ide) = IDES.iter().find(|ide| found(ide)) {
-        return Editor::window(&[ide]);
+        return Some(window(&[ide]));
     }
     match (macos, found("xdg-open")) {
-        (true, _) => Editor::window(&["open", "-t"]),
-        (false, true) => Editor::window(&["xdg-open"]),
-        (false, false) => Editor::named(vec!["vi".to_string()]),
+        (true, _) => Some(window(&["open", "-t"])),
+        (false, true) => Some(window(&["xdg-open"])),
+        (false, false) => None,
     }
 }
 
@@ -103,28 +78,24 @@ impl<W: Write + Send + 'static> Screen<W> {
             ));
         }
         let var = |name: &str| std::env::var(name).ok();
-        let editor = chosen(&var, &on_path, cfg!(target_os = "macos"));
-        let Some((program, args)) = editor.words.split_first() else {
+        let words = chosen(&var, &on_path, cfg!(target_os = "macos"));
+        let words = words.ok_or_else(|| {
+            tr!(
+                "no code editor found to open {}; install VS Code or set $VISUAL to one",
+                path
+            )
+        })?;
+        let Some((program, args)) = words.split_first() else {
             return Ok(String::new());
         };
-        let mut command = Command::new(program);
-        command.args(args).arg(path);
-        let ran = match editor.terminal {
-            true => {
-                let mut ran = Ok(());
-                lock(&self.ui).hand_over(&mut || {
-                    ran = command.status().map(|_| ());
-                })?;
-                ran
-            }
-            false => command
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .map(|_| ()),
-        };
-        ran.map_err(|problem| tr!("cannot open {} with {}: {}", path, program, problem))?;
+        Command::new(program)
+            .args(args)
+            .arg(path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|problem| tr!("cannot open {} with {}: {}", path, program, problem))?;
         Ok(program.clone())
     }
 
@@ -145,13 +116,13 @@ impl<W: Write + Send + 'static> Screen<W> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Editor, chosen};
+    use super::chosen;
 
-    fn words(list: &[&str]) -> Vec<String> {
-        list.iter().map(|each| each.to_string()).collect()
+    fn words(list: &[&str]) -> Option<Vec<String>> {
+        Some(list.iter().map(|each| each.to_string()).collect())
     }
 
-    fn pick(vars: &[(&str, &str)], installed: &[&str], macos: bool) -> Editor {
+    fn pick(vars: &[(&str, &str)], installed: &[&str], macos: bool) -> Option<Vec<String>> {
         let var = |name: &str| {
             let found = vars.iter().find(|(key, _)| *key == name);
             found.map(|(_, value)| value.to_string())
@@ -162,35 +133,33 @@ mod tests {
 
     #[test]
     fn the_visual_editor_wins_then_the_editor_and_a_window_editor_never_waits() {
-        let both = [("VISUAL", "code -w"), ("EDITOR", "nano")];
-        assert_eq!(pick(&both, &[], true).words, words(&["code"]));
-        assert!(!pick(&both, &[], true).terminal);
-        let blank = [("VISUAL", " "), ("EDITOR", "/usr/bin/nvim -u NONE")];
-        let terminal = pick(&blank, &[], true);
-        assert_eq!(terminal.words, words(&["/usr/bin/nvim", "-u", "NONE"]));
-        assert!(terminal.terminal);
+        let both = [("VISUAL", "code -w"), ("EDITOR", "zed")];
+        assert_eq!(pick(&both, &[], true), words(&["code"]));
+        let editor = [("VISUAL", " "), ("EDITOR", "subl --wait -n")];
+        assert_eq!(pick(&editor, &[], true), words(&["subl", "-n"]));
+    }
+
+    #[test]
+    fn a_terminal_editor_is_never_used_even_when_it_is_set() {
+        let vim = [("VISUAL", "/usr/bin/vim"), ("EDITOR", "nano")];
+        assert_eq!(pick(&vim, &["code"], true), words(&["code"]));
+        assert_eq!(pick(&vim, &[], true), words(&["open", "-t"]));
+        assert_eq!(pick(&[("EDITOR", "vi")], &[], false), None);
     }
 
     #[test]
     fn inside_a_code_editor_the_file_opens_there() {
         let vscode = [("TERM_PROGRAM", "vscode")];
-        assert_eq!(
-            pick(&vscode, &["code", "cursor"], true).words,
-            words(&["code"])
-        );
+        assert_eq!(pick(&vscode, &["code", "cursor"], true), words(&["code"]));
         let cursor = [("TERM_PROGRAM", "vscode"), ("CURSOR_TRACE_ID", "x")];
-        assert_eq!(
-            pick(&cursor, &["code", "cursor"], true).words,
-            words(&["cursor"])
-        );
+        assert_eq!(pick(&cursor, &["code", "cursor"], true), words(&["cursor"]));
     }
 
     #[test]
-    fn without_a_choice_an_installed_code_editor_then_the_system_text_editor_then_vi() {
-        assert_eq!(pick(&[], &["cursor"], true).words, words(&["cursor"]));
-        assert_eq!(pick(&[], &[], true).words, words(&["open", "-t"]));
-        assert_eq!(pick(&[], &["xdg-open"], false).words, words(&["xdg-open"]));
-        let last = pick(&[], &[], false);
-        assert_eq!((last.words, last.terminal), (words(&["vi"]), true));
+    fn without_a_choice_an_installed_code_editor_then_the_system_text_editor() {
+        assert_eq!(pick(&[], &["cursor"], true), words(&["cursor"]));
+        assert_eq!(pick(&[], &[], true), words(&["open", "-t"]));
+        assert_eq!(pick(&[], &["xdg-open"], false), words(&["xdg-open"]));
+        assert_eq!(pick(&[], &[], false), None);
     }
 }
