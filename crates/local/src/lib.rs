@@ -7,6 +7,7 @@ pub mod files;
 pub mod http;
 mod jobs;
 pub mod log;
+mod no_proxy;
 pub mod plugin;
 mod process;
 pub mod random;
