@@ -11,7 +11,7 @@ mod print;
 mod scenarios;
 mod telemetry;
 
-use ::commands::views::connectors::catalog::Catalog;
+use ::commands::views::connectors::catalog::{self, Catalog};
 use ::commands::{App, handle};
 use builtin::ai_providers::registry::registry;
 use cli::app::startup::{languages, parts, tracer};
@@ -160,7 +160,22 @@ fn assembled<T>(
 }
 
 fn plugged() -> Catalog {
-    Catalog::known()
+    let offered = json::parse(testkit::PLUGGED).unwrap();
+    let listed = |key: &str| {
+        offered
+            .get(key)
+            .and_then(json::Value::as_array)
+            .unwrap()
+            .to_vec()
+    };
+    let mut catalog = Catalog::default();
+    for each in listed("connectors") {
+        catalog.add(catalog::preset(&each).unwrap()).unwrap();
+    }
+    for each in listed("watches") {
+        catalog.watch(catalog::watching(&each).unwrap()).unwrap();
+    }
+    catalog
 }
 
 fn all_ok(results: &[Result<(), String>]) {

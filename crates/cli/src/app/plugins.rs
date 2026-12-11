@@ -187,7 +187,7 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
         plugged: Vec::new(),
         signers: Vec::new(),
         gateways: Vec::new(),
-        catalog: Catalog::known(),
+        catalog: Catalog::default(),
     };
     let started: Vec<(PathBuf, Result<Opened, String>)> = installed(home)
         .into_iter()

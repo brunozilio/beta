@@ -9,6 +9,8 @@ pub use rig::{
 };
 pub use shelf::Shelf;
 
+pub const PLUGGED: &str = include_str!("plugged.json");
+
 use json::Value;
 use sdk::front::Request as Approval;
 use sdk::ports::{
