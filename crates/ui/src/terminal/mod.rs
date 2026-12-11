@@ -31,6 +31,7 @@ mod input_box;
 pub(crate) use input_box::composer;
 mod lend;
 mod reader;
+mod scanner;
 mod selection;
 mod setup;
 pub use setup::Out;
@@ -130,7 +131,7 @@ pub(crate) const BOTTOM_ROWS: usize = 1;
 
 const IDLE_FOOTER: &str = "/ for commands · @ for files · ! for shell · shift+tab for modes";
 
-const BUSY_FOOTER: &str = "esc to interrupt";
+const BUSY_FOOTER: &str = "interrupt";
 
 const SUGGESTION_KEY: &str = "tab to use";
 const INPUT_HINT: &str =
@@ -198,6 +199,7 @@ pub struct Terminal<W: Write> {
     menu_index: usize,
     menu_dismissed: bool,
     hint: String,
+    model: String,
     suggestion: String,
     transcript: Vec<String>,
     live: Live,

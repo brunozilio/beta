@@ -411,7 +411,9 @@ fn busy_terminal_shows_the_label_and_the_input_box() {
     busy(&mut term, "Running read_file");
     let lines = term.frame();
     assert!(lines.iter().any(|line| line.contains("Running read_file…")));
-    assert!(lines.iter().any(|line| line.contains("esc to interrupt")));
+    let footer = lines.iter().find(|line| line.contains("esc interrupt"));
+    assert!(footer.is_some_and(|line| line.trim_start().starts_with('■')));
+    assert!(!lines.iter().any(|line| line.contains("esc to interrupt")));
     assert!(lines.iter().any(|line| line.contains("type to queue")));
 }
 
@@ -1276,4 +1278,19 @@ fn the_left_arrow_on_an_empty_line_asks_for_the_sessions_and_otherwise_moves_the
     type_text(&mut term, "ab");
     assert_eq!(term.on_key(Key::Left), None);
     assert_eq!(term.line.cursor, 1);
+}
+
+#[test]
+fn the_composer_names_the_main_model_and_its_effort_on_its_top_right() {
+    let mut term = full(100, 12);
+    let _ = term.prompt("12% context", "claude-opus-5-5 · high");
+    let frame = term.frame();
+    let top = frame.iter().find(|line| line.starts_with('╭'));
+    assert!(top.is_some_and(|line| line.ends_with(" claude-opus-5-5 · high ─╮")));
+    assert!(top.is_some_and(|line| theme::width(line) == theme::width(&frame[frame.len() - 3])));
+    assert!(
+        frame
+            .iter()
+            .any(|line| line.trim_end().ends_with("12% context"))
+    );
 }

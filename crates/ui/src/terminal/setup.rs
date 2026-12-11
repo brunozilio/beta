@@ -72,6 +72,7 @@ impl<W: Write> Terminal<W> {
             line: Line::default(),
             menu_index: 0,
             menu_dismissed: false,
+            model: String::new(),
             hint: String::new(),
             suggestion: String::new(),
             transcript: Vec::new(),

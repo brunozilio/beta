@@ -124,6 +124,23 @@ impl Theme {
         self.sgr("1", "22", text)
     }
 
+    pub fn glow(&self, strength: usize, text: &str) -> String {
+        let true_color = [
+            "38;2;72;52;46",
+            "38;2;118;74;60",
+            "38;2;166;97;73",
+            "38;2;215;119;87",
+        ];
+        let indexed = ["38;5;237", "38;5;95", "38;5;131", "38;5;173"];
+        let at = strength.min(true_color.len() - 1);
+        match self.level {
+            Level::TrueColor => self.sgr(true_color[at], "39", text),
+            Level::Ansi256 => self.sgr(indexed[at], "39", text),
+            Level::Ansi16 if at + 1 == true_color.len() => self.accent(text),
+            Level::Ansi16 | Level::Plain => self.dim(text),
+        }
+    }
+
     pub fn inverse(&self, text: &str) -> String {
         self.sgr("7", "27", text)
     }

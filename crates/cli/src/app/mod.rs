@@ -46,16 +46,18 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
         self.screen.welcome(lines)
     }
 
+    fn prompt(&self) -> Result<(), String> {
+        let session = &self.app.session;
+        let model = format!("{} · {}", session.model(), session.effort());
+        self.screen.prompt(&self.hint(), &model)
+    }
+
     fn hint(&self) -> String {
         let remote = if self.screen.remote.linked() {
             " · remote control"
         } else {
             ""
         };
-        format!(
-            "{} · {}% context{remote}",
-            self.app.session.model(),
-            self.app.context_percent()
-        )
+        format!("{}% context{remote}", self.app.context_percent())
     }
 }

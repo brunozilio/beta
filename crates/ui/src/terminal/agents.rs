@@ -137,7 +137,7 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn titled(&self, top: &str) -> String {
         let Some(run) = self.viewed() else {
-            return top.to_string();
+            return self.modeled(top);
         };
         let width = theme::width(top);
         let label = theme::clip(&run.label, width.saturating_sub(8));
@@ -150,6 +150,24 @@ impl<W: Write> Terminal<W> {
             rule(dashes),
             rule(1),
             self.theme.accent("╮")
+        )
+    }
+
+    fn modeled(&self, top: &str) -> String {
+        let width = theme::width(top);
+        if self.model.is_empty() || width < 12 {
+            return top.to_string();
+        }
+        let label = theme::clip(&self.model, width.saturating_sub(8));
+        let dashes = width.saturating_sub(theme::width(&label) + 5);
+        let rule = |count: usize| self.theme.dim(&"─".repeat(count));
+        format!(
+            "{}{} {} {}{}",
+            self.theme.dim("╭"),
+            rule(dashes),
+            self.theme.dim(&label),
+            rule(1),
+            self.theme.dim("╮")
         )
     }
 
