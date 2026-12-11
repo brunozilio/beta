@@ -1,7 +1,7 @@
 use super::{shelf, shown, state};
 use crate::app::App;
 use crate::slash::back;
-use builtin::watches::{self, Run, Trigger, Watch};
+use builtin::watches::{Run, Trigger, Watch};
 use sys::calendar::spoken;
 use sys::tr;
 
@@ -14,7 +14,7 @@ fn when(app: &App, ms: i64) -> String {
 
 fn about(app: &App, watch: &Watch) -> Vec<String> {
     let tally = shelf(app).tally(&watch.name);
-    let mut lines = vec![watches::said(watch), tr!("in {}", watch.folder)];
+    let mut lines = vec![super::said(watch), tr!("in {}", watch.folder)];
     if tally.last_ms > 0 {
         lines.push(tr!("last checked {}", when(app, tally.last_ms)));
     }
