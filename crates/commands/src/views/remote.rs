@@ -2,17 +2,7 @@ use crate::app::App;
 use crate::console::Seen;
 use crate::remote::Status;
 use crate::slash::back;
-use sys::figures::plural;
-
-const USAGE: &str = "Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.";
-const LEFT: &str = "This session is disconnected from the phone";
-const STOPPED: &str = "Remote control is off; no phone can connect";
-const JOINED: &str = "The phone is following this session";
-const ON: &str = "This session is on the phone · /remote-control connect adds another phone";
-const TITLE: &str = "Remote control";
-const CONNECT: &str = "Connect a phone";
-const DISCONNECT: &str = "Disconnect this session";
-const STOP: &str = "Turn remote control off";
+use sys::tr;
 
 pub fn status(app: &App) -> Status {
     let session = &app.session;
@@ -36,13 +26,13 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         }
         "disconnect" => {
             app.remote.leave();
-            app.console.brief(LEFT)
+            app.console.brief(tr!("This session is disconnected from the phone"))
         }
         "stop" => {
             app.remote.stop()?;
-            app.console.brief(STOPPED)
+            app.console.brief(tr!("Remote control is off; no phone can connect"))
         }
-        _ => Err(USAGE.to_string()),
+        _ => Err(tr!("Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.").to_string()),
     }
 }
 
@@ -71,19 +61,27 @@ fn start(app: &mut App) -> Result<(), String> {
     let link = link(app)?;
     match opens {
         Opening::Options => options(app, &link),
-        Opening::Notice => app.console.brief(ON),
+        Opening::Notice => app.console.brief(tr!(
+            "This session is on the phone · /remote-control connect adds another phone"
+        )),
         Opening::Code => code(app, &link),
     }
 }
 
 fn options(app: &mut App, link: &str) -> Result<(), String> {
     let following = match app.remote.watchers() {
-        0 => "No phone is following it now.".to_string(),
-        count => format!("{} following it.", plural(count, "phone")),
+        0 => tr!("No phone is following it now.").to_string(),
+        1 => tr!("1 phone following it.").to_string(),
+        count => tr!("{} phones following it.", count),
     };
-    let body = ["This session is on the phone.", following.as_str()];
-    let choices = [CONNECT, DISCONNECT, STOP, back()];
-    match app.console.choose(TITLE, &body, &choices)? {
+    let body = [tr!("This session is on the phone."), following.as_str()];
+    let choices = [
+        tr!("Connect a phone"),
+        tr!("Disconnect this session"),
+        tr!("Turn remote control off"),
+        back(),
+    ];
+    match app.console.choose(tr!("Remote control"), &body, &choices)? {
         Some(0) => code(app, link),
         Some(1) => handle(app, "disconnect"),
         Some(2) => handle(app, "stop"),
@@ -96,7 +94,7 @@ fn code(app: &mut App, link: &str) -> Result<(), String> {
     let before = remote.watchers();
     let seen = console.code(link, &[back()], &mut || remote.watchers() > before)?;
     match seen {
-        Seen::Changed => console.brief(JOINED),
+        Seen::Changed => console.brief(tr!("The phone is following this session")),
         Seen::Picked(_) | Seen::Closed => Ok(()),
     }
 }

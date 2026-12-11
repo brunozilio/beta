@@ -2,16 +2,8 @@ use super::{config, install};
 use crate::app::App;
 use crate::console::Seen;
 use builtin::tools::lsp::bundle::{self, Answer};
+use sys::tr;
 
-const TITLE: &str = "Language server recommendation";
-const WHY: &str =
-    "A language server gives the agent go-to-definition, references and error checking.";
-const CHOICES: [&str; 4] = [
-    "Install",
-    "Not now",
-    "Never for this language",
-    "Disable all recommendations",
-];
 const ANSWERS: [Answer; 4] = [
     Answer::Install,
     Answer::NotNow,
@@ -28,12 +20,21 @@ pub fn offer(app: &mut App) -> Result<(), String> {
     let Some(offer) = found else {
         return Ok(());
     };
-    let question = format!("Install the {} language server?", offer.bundle.label);
-    let triggered = format!("Triggered by: {}", offer.extension);
+    let question = tr!("Install the {} language server?", offer.bundle.label);
+    let triggered = tr!("Triggered by: {}", offer.extension);
     let started = host.clock.now_ms();
     let mut expired = || host.clock.now_ms() - started >= WAIT_MS;
-    let body = [question.as_str(), WHY, triggered.as_str()];
-    let seen = app.console.watch(TITLE, &body, &CHOICES, &mut expired)?;
+    let why =
+        tr!("A language server gives the agent go-to-definition, references and error checking.");
+    let body = [question.as_str(), why, triggered.as_str()];
+    let choices = [
+        tr!("Install"),
+        tr!("Not now"),
+        tr!("Never for this language"),
+        tr!("Disable all recommendations"),
+    ];
+    let title = tr!("Language server recommendation");
+    let seen = app.console.watch(title, &body, &choices, &mut expired)?;
     let answer = match seen {
         Seen::Picked(at) => ANSWERS.get(at).copied().unwrap_or(Answer::NotNow),
         Seen::Closed => Answer::NotNow,

@@ -9,10 +9,12 @@ mod zephyr;
 
 pub use watches::{WATCHES, Watching, watching};
 
+pub type Text = fn() -> &'static str;
+
 pub struct Ask {
     pub key: &'static str,
-    pub header: &'static str,
-    pub title: &'static str,
+    pub header: Text,
+    pub title: Text,
     pub secret: bool,
 }
 
@@ -62,10 +64,10 @@ pub struct Preset {
     pub browser: &'static str,
     pub asks: &'static [Ask],
     pub signin: Signin,
-    pub signin_label: &'static str,
-    pub token_label: &'static str,
+    pub signin_label: Text,
+    pub token_label: Text,
     pub gateway: &'static str,
-    pub probes: &'static [(&'static str, &'static str)],
+    pub probes: &'static [(&'static str, Text)],
     pub about: &'static str,
 }
 
@@ -148,16 +150,16 @@ mod tests {
         for preset in &CATALOG {
             let fixed = preset.places.iter().filter(|(_, url)| !url.is_empty());
             match preset.signin {
-                Signin::None => assert!(preset.signin_label.is_empty()),
+                Signin::None => assert!((preset.signin_label)().is_empty()),
                 Signin::Mcp(servers) => {
-                    assert!(!preset.signin_label.is_empty());
+                    assert!(!(preset.signin_label)().is_empty());
                     let served = |place: &str| servers.iter().any(|(api, _)| *api == place);
                     assert!(fixed.clone().all(|(_, url)| served(url)));
                     assert!(servers.iter().all(|(_, url)| url.starts_with("https://")));
                 }
                 Signin::Session(session) => {
                     assert!(
-                        !preset.signin_label.is_empty() && session.site.starts_with("https://")
+                        !(preset.signin_label)().is_empty() && session.site.starts_with("https://")
                     );
                     let sent = session.headers.iter().map(|(_, value)| *value);
                     let named = sent.filter_map(|value| value.strip_prefix('$'));
@@ -169,7 +171,9 @@ mod tests {
                     );
                 }
                 Signin::Handed(handed) => {
-                    assert!(!preset.signin_label.is_empty() && handed.ports.0 <= handed.ports.1);
+                    assert!(
+                        !(preset.signin_label)().is_empty() && handed.ports.0 <= handed.ports.1
+                    );
                     let paths = [handed.opens, handed.status, handed.path];
                     assert!(paths.iter().all(|path| path.starts_with('/')));
                     assert!(json::parse(&handed.told.replace("{name}", "beta")).is_ok());

@@ -9,9 +9,15 @@ use builtin::tools::connector;
 use builtin::tools::connector::kept::Values;
 use json::Value;
 use sdk::ports::Reply;
+use sys::tr;
 
-const BROWSER: &str = "Through the browser: your own signed-in session";
-const TOKEN: &str = "With a token: the REST API";
+fn browser_label() -> &'static str {
+    tr!("Through the browser: your own signed-in session")
+}
+
+fn token_label() -> &'static str {
+    tr!("With a token: the REST API")
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Way {
@@ -23,13 +29,13 @@ enum Way {
 fn ways(preset: &Preset) -> Vec<(Way, &'static str)> {
     let mut ways = Vec::new();
     if !matches!(preset.signin, Signin::None) {
-        ways.push((Way::Signin, preset.signin_label));
+        ways.push((Way::Signin, (preset.signin_label)()));
     }
     if !preset.browser.is_empty() {
-        ways.push((Way::Browser, BROWSER));
+        ways.push((Way::Browser, browser_label()));
     }
-    let token = match preset.token_label {
-        "" => TOKEN,
+    let token = match (preset.token_label)() {
+        "" => token_label(),
         label => label,
     };
     ways.push((Way::Token, token));
@@ -77,8 +83,8 @@ fn plan(preset: &Preset, given: &str) -> Plan {
     let ways = ways(preset);
     let labels: Vec<&str> = ways.iter().map(|(_, label)| *label).collect();
     let how = (ways.len() > 1 && given.is_empty()).then(|| {
-        let title = format!("How to connect {}", preset.label);
-        steps.push(step("How", &title, &labels, None));
+        let title = tr!("How to connect {}", preset.label);
+        steps.push(step(tr!("How"), &title, &labels, None));
         0
     });
     let token = how.and_then(|at| {
@@ -89,22 +95,27 @@ fn plan(preset: &Preset, given: &str) -> Plan {
     let (mut place, mut address) = (None, None);
     if given.is_empty() && !preset.places.is_empty() {
         let labels: Vec<&str> = preset.places.iter().map(|(label, _)| *label).collect();
-        let title = format!("Where your {} runs", preset.label);
+        let title = tr!("Where your {} runs", preset.label);
         place = Some(steps.len());
-        steps.push(step("Where", &title, &labels, somewhere));
+        steps.push(step(tr!("Where"), &title, &labels, somewhere));
         if let Some((label, _)) = preset.places.iter().find(|(_, url)| url.is_empty()) {
             address = Some(steps.len());
             let needs = Some((steps.len() - 1, (*label).to_string()));
-            steps.push(step("Address", &address_title(preset), &[], needs));
+            steps.push(step(tr!("Address"), &address_title(preset), &[], needs));
         }
     } else if given.is_empty() && preset.url.is_empty() {
         address = Some(steps.len());
-        steps.push(step("Address", &address_title(preset), &[], token.clone()));
+        steps.push(step(
+            tr!("Address"),
+            &address_title(preset),
+            &[],
+            token.clone(),
+        ));
     }
     let asks = steps.len();
     steps.extend(preset.asks.iter().map(|ask| Step {
         secret: ask.secret,
-        ..step(ask.header, ask.title, &[], token.clone())
+        ..step((ask.header)(), (ask.title)(), &[], token.clone())
     }));
     Plan {
         steps,
@@ -179,9 +190,11 @@ fn elsewhere(
 fn moved(preset: &Preset, place: &str, site: &str) -> String {
     let picked = preset.places.iter().find(|(_, url)| addressed(url) == site);
     let picked = picked.map_or(site, |(label, _)| label);
-    format!(
-        "Connected {} at {place}: the credentials belong there, not to {picked}.",
-        preset.label
+    tr!(
+        "Connected {} at {}: the credentials belong there, not to {}.",
+        preset.label,
+        place,
+        picked
     )
 }
 
@@ -206,9 +219,10 @@ fn cloud(reply: &Reply) -> Option<String> {
 }
 
 pub fn address_title(preset: &Preset) -> String {
-    format!(
+    tr!(
         "Address of your {}, such as {}",
-        preset.label, preset.example
+        preset.label,
+        preset.example
     )
 }
 
@@ -222,12 +236,12 @@ fn signed(app: &mut App, preset: &Preset, place: &str) -> Result<(), String> {
 
 fn signs_in_at(preset: &Preset, place: &str) -> Result<&'static str, String> {
     let Signin::Mcp(servers) = preset.signin else {
-        return Err(format!("{} has no sign-in on the browser", preset.label));
+        return Err(tr!("{} has no sign-in on the browser", preset.label));
     };
     let place = addressed(place);
     let found = servers.iter().find(|(api, _)| addressed(api) == place);
     let found = found.map(|(_, url)| *url);
-    found.ok_or(format!("{} has no sign-in for {place}", preset.label))
+    found.ok_or_else(|| tr!("{} has no sign-in for {}", preset.label, place))
 }
 
 fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
@@ -244,7 +258,7 @@ fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
     let entry = Value::Object(fields.iter().map(owned).collect());
     let service = connector::service(&entry, app.host.env)?;
     save(app, entry, service)?;
-    let title = format!("Connected {} through the browser", preset.label);
+    let title = tr!("Connected {} through the browser", preset.label);
     match restart(preset.label, app.extension.offered()) {
         None => app.console.brief(&format!("{title}.")),
         Some(note) => panel::show(app, &title, &[&note]),
@@ -253,9 +267,10 @@ fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
 
 fn restart(label: &str, offered: bool) -> Option<String> {
     (!offered).then(|| {
-        format!(
-            "The browser tools load when {} starts: start it again before asking the agent to open {label}.",
-            sys::brand::name()
+        tr!(
+            "The browser tools load when {} starts: start it again before asking the agent to open {}.",
+            sys::brand::name(),
+            label
         )
     })
 }
@@ -263,7 +278,7 @@ fn restart(label: &str, offered: bool) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::super::catalog::find;
-    use super::{BROWSER, TOKEN, cloud, elsewhere, moved, plan, restart, signs_in_at};
+    use super::{browser_label, cloud, elsewhere, moved, plan, restart, signs_in_at, token_label};
     use sdk::ports::Reply;
     use std::cell::RefCell;
 
@@ -354,7 +369,10 @@ mod tests {
         let steps = shown("datadog");
         let headers: Vec<&str> = steps.iter().map(|(header, _, _)| header.as_str()).collect();
         assert_eq!(headers, ["How", "Where", "API key", "App key"]);
-        assert_eq!(steps[0].1, [datadog.signin_label, datadog.token_label]);
+        assert_eq!(
+            steps[0].1,
+            [(datadog.signin_label)(), (datadog.token_label)()]
+        );
         assert!(!steps[1].2 && steps[2].2 && steps[3].2);
         let us5 = signs_in_at(datadog, "https://api.us5.datadoghq.com");
         assert_eq!(us5, Ok("https://mcp.us5.datadoghq.com/v1/mcp"));
@@ -367,9 +385,13 @@ mod tests {
         let figma = find("figma").unwrap();
         assert_eq!(
             shown("figma")[0].1,
-            [figma.signin_label, BROWSER, figma.token_label]
+            [
+                (figma.signin_label)(),
+                browser_label(),
+                (figma.token_label)()
+            ]
         );
-        assert!(!TOKEN.is_empty());
+        assert!(!token_label().is_empty());
         assert!(shown("jira").iter().all(|(header, _, _)| header != "How"));
     }
 }

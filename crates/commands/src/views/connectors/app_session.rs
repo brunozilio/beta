@@ -4,6 +4,7 @@ use crate::app::App;
 use crate::extension::Catch;
 use json::Value;
 use sdk::ports::{Head, Http};
+use sys::tr;
 
 const LONGEST: u64 = 900;
 const SIGNED_OUT: u16 = 202;
@@ -31,7 +32,7 @@ fn posted(http: &dyn Http, url: &str, sent: &Pairs, body: &str) -> Result<(Head,
     })?;
     match head.status {
         200..=299 => Ok((head, String::from_utf8_lossy(&answer).into_owned())),
-        status => Err(format!("{url} answered {status}; try again in a moment")),
+        status => Err(tr!("{} answered {}; try again in a moment", url, status)),
     }
 }
 
@@ -73,7 +74,7 @@ pub fn started(http: &dyn Http, session: &AppSession) -> Result<(String, String)
     let plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-' || letter == '_';
     let held = cookies(&head);
     match id.is_empty() || !id.chars().all(plain) || held.is_empty() {
-        true => Err("the sign-in did not start; try again in a moment".to_string()),
+        true => Err(tr!("the sign-in did not start; try again in a moment").to_string()),
         false => Ok((id.to_string(), held)),
     }
 }
@@ -84,7 +85,7 @@ pub fn secret(caught: &str) -> Result<String, String> {
         .and_then(Value::as_str)
         .unwrap_or("");
     match found.is_empty() {
-        true => Err("the browser did not grant the sign-in; connect again".to_string()),
+        true => Err(tr!("the browser did not grant the sign-in; connect again").to_string()),
         false => Ok(found.to_string()),
     }
 }
@@ -113,15 +114,15 @@ pub fn account(http: &dyn Http, session: &AppSession, cookies: &str) -> Result<S
         .and_then(|users| users.first());
     let id = user.and_then(|user| user.get("id")).and_then(Value::as_str);
     let (true, Some(id)) = (reply.status != SIGNED_OUT && reply.status < 300, id) else {
-        return Err(
+        return Err(tr!(
             "the session has no account; sign in to Figma in the browser and connect again"
-                .to_string(),
-        );
+        )
+        .to_string());
     };
     let path = session.user.replace("{fuid}", id);
     let checked = http.get(&format!("{}{path}", session.site), &sent)?;
     if checked.status >= 300 {
-        return Err(format!(
+        return Err(tr!(
             "the account could not be read ({}); connect again",
             checked.status
         ));
@@ -146,7 +147,7 @@ pub fn catch(session: &AppSession, id: &str) -> Catch {
 
 pub fn signed(app: &mut App, preset: &Preset, session: &AppSession) -> Result<(), String> {
     if app.extension.connected()?.is_empty() {
-        return Err(format!(
+        return Err(tr!(
             "signing in to {} goes through your browser; connect it with /browser and try again",
             preset.label
         ));
@@ -155,7 +156,7 @@ pub fn signed(app: &mut App, preset: &Preset, session: &AppSession) -> Result<()
     let (id, held) = started(host.http, session)?;
     let asked = catch(session, &id);
     let mut caught = None;
-    let title = format!("Connect {}", preset.label);
+    let title = tr!("Connect {}", preset.label);
     let finished = app.console.signing(&title, host.callback, &mut || {
         caught = Some(extension.capture(&asked, &|| host.callback.cancelled()));
     });
@@ -169,9 +170,10 @@ pub fn signed(app: &mut App, preset: &Preset, session: &AppSession) -> Result<()
         let label = account(host.http, session, &cookies)?;
         let values = vec![(session.key.to_string(), cookies)];
         connect::session(app, preset, session.headers, values)?;
-        app.console.brief(&format!(
-            "Connected {} as {label}, with your own session.",
-            preset.name
+        app.console.brief(&tr!(
+            "Connected {} as {}, with your own session.",
+            preset.name,
+            label
         ))
     })
 }

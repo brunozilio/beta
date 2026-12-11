@@ -5,12 +5,10 @@ use crate::app::App;
 use crate::remote::Running;
 use crate::slash::back;
 use builtin::watches::{self, Run, Shelf, Watch};
+use sys::tr;
 
 pub use create::offer;
 
-const TITLE: &str = "Watches";
-const NEW: &str = "New watch";
-const NONE: &str = "No watch yet. A watch checks a service or runs on a clock while no terminal is open, and each run is a session you can open here.";
 const NEEDS_YOU: &str = "needs you";
 const STARTING_MS: i64 = 120_000;
 
@@ -36,6 +34,23 @@ pub(super) fn state(run: &Run, running: &[Running], now_ms: i64) -> &'static str
     }
 }
 
+pub(super) fn shown(state: &str) -> &'static str {
+    match state {
+        NEEDS_YOU => tr!("needs you"),
+        "working" => tr!("working"),
+        "idle" => tr!("idle"),
+        "starting" => tr!("starting"),
+        "ended" => tr!("ended"),
+        _ => tr!("did not start"),
+    }
+}
+
+fn none() -> &'static str {
+    tr!(
+        "No watch yet. A watch checks a service or runs on a clock while no terminal is open, and each run is a session you can open here."
+    )
+}
+
 fn label(app: &App, watch: &Watch, running: &[Running]) -> String {
     let now = app.host.clock.now_ms();
     let runs = shelf(app).runs(&watch.name);
@@ -46,7 +61,7 @@ fn label(app: &App, watch: &Watch, running: &[Running]) -> String {
     let said = format!("{}  {}", watch.name, watches::said(watch));
     match waiting {
         0 => said,
-        count => format!("{said} · {count} {NEEDS_YOU}"),
+        count => format!("{said} · {count} {}", shown(NEEDS_YOU)),
     }
 }
 
@@ -57,7 +72,7 @@ fn listing(app: &App) -> String {
         .map(|watch| format!("{}  {}", watch.name, watches::said(watch)));
     let lines: Vec<String> = lines.chain(problems).collect();
     if lines.is_empty() {
-        NONE.to_string()
+        none().to_string()
     } else {
         lines.join("\n")
     }
@@ -83,15 +98,15 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
             .map(|watch| label(app, watch, &running))
             .collect();
         let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
-        choices.extend([NEW, back()]);
+        choices.extend([tr!("New watch"), back()]);
         let mut body: Vec<&str> = problems.iter().map(String::as_str).collect();
         if all.is_empty() {
-            body.push(NONE);
+            body.push(none());
         }
         if !note.is_empty() {
             body.push(&note);
         }
-        note = match app.console.choose(TITLE, &body, &choices)? {
+        note = match app.console.choose(tr!("Watches"), &body, &choices)? {
             Some(at) if at < all.len() => runs::show(app, &all[at].name)?,
             Some(at) if at == all.len() => create::create(app)?,
             _ => return Ok(()),
