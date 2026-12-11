@@ -6,6 +6,7 @@ pub mod launcher;
 mod phone;
 mod repl;
 pub mod startup;
+mod trust;
 pub(crate) mod workspace;
 
 use crate::screen::{Screen, Ui, context};

@@ -2,6 +2,7 @@ mod allowed;
 mod frontmatter;
 mod own;
 pub mod settings;
+pub mod trust;
 
 use sdk::ports::Files;
 use sdk::{Agent, Skill};

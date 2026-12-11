@@ -68,3 +68,8 @@ the prompt is empty; write what the agent should do after -p	el prompt está vac
 --effort takes one of: {} (not {})	--effort acepta uno de: {} (no {})
 --output-format takes text or jsonl (not {})	--output-format acepta text o jsonl (no {})
 there is no permission mode named {}; use one of: {}	no hay un modo de permisos llamado {}; usa uno de: {}
+Do you trust the files in this folder?	¿Confías en los archivos de esta carpeta?
+Its repositories bring skills, agents, settings or hooks in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.	Sus repositorios traen skills, agentes, configuraciones o hooks en {}/, y los hooks ejecutan comandos en este equipo. Confía solo si sabes de dónde vienen sus archivos.
+Yes, trust this folder	Sí, confiar en esta carpeta
+No, open without them	No, abrir sin ellos
+this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	esta carpeta no es de confianza, así que se dejaron fuera las skills, los agentes, las configuraciones y los hooks de sus repositorios; abre {} aquí otra vez para que te pregunte

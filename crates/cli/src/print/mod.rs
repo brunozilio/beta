@@ -7,7 +7,7 @@ pub use front::Printer;
 pub use turn::{Machine, once};
 
 use crate::app::startup::{self, Providers};
-use crate::app::workspace::{Prepared, prepare};
+use crate::app::workspace::{self, Prepared, prepare};
 use builtin::tools::connector;
 use harness::{Host, Overlaid, Session};
 use sdk::Tracer;
@@ -30,11 +30,12 @@ pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
     startup::speak(&store);
     let Prepared {
         root,
+        folders,
         config,
         hooks,
         problems: laid,
         passed,
-    } = prepare(&store, &home, &providers)?;
+    } = prepare(&store, &home, &providers, (workspace::current()?, true))?;
     let machine = local::Machine::new(passed.variables);
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let printer = Printer::new(std::io::stdout(), asked.format);
@@ -57,7 +58,8 @@ pub fn run(providers: Providers, asked: &Asked) -> Result<(), String> {
         home,
     };
     let services = connector::Shared::new(connector::load(&config, host.env, host.vault)?);
-    let (parts, _languages, problems) = startup::everything(providers, &services, &host, &config)?;
+    let (parts, _languages, problems) =
+        startup::everything(providers, &services, &host, (&config, &folders))?;
     warn(&laid.into_iter().chain(problems).collect::<Vec<_>>());
     let mut session = Session::open(parts, &host)?;
     session.add_hooks(&hooks)?;

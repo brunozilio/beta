@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 pub struct Prepared {
     pub root: String,
+    pub folders: Vec<String>,
     pub config: Value,
     pub hooks: Value,
     pub problems: Vec<String>,
@@ -31,8 +32,15 @@ pub fn folders(files: &dyn Files, root: &str) -> Vec<String> {
     std::iter::once(root.clone()).chain(others).collect()
 }
 
-pub fn laid(files: &dyn Files, root: &str, user: &Value) -> Laid {
-    let Layers { found, problems } = settings::layers(files, &folders(files, root));
+pub fn repositories(files: &dyn Files, root: &str, trusted: bool) -> Vec<String> {
+    match trusted {
+        true => folders(files, root),
+        false => Vec::new(),
+    }
+}
+
+pub fn laid(files: &dyn Files, folders: &[String], user: &Value) -> Laid {
+    let Layers { found, problems } = settings::layers(files, folders);
     let only = settings::layered(&Value::Null, &found);
     Laid {
         config: settings::layered(user, &found),
@@ -73,25 +81,31 @@ pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> 
         .collect()
 }
 
+pub fn current() -> Result<String, String> {
+    let root = env::current_dir()
+        .map_err(|error| format!("the current folder is not readable: {error}"))?;
+    Ok(root.to_string_lossy().into_owned())
+}
+
 pub fn prepare(
     store: &dyn Store,
     home: &str,
     providers: &[Arc<dyn Provider>],
+    (root, trusted): (String, bool),
 ) -> Result<Prepared, String> {
     local::private_folder(Path::new(home))?;
-    let root = env::current_dir()
-        .map_err(|error| format!("the current folder is not readable: {error}"))?;
-    let root = root.to_string_lossy().into_owned();
     let user = store.config()?.unwrap_or(Value::Null);
+    let folders = repositories(&local::files::Files, &root, trusted);
     let Laid {
         config,
         hooks,
         problems,
-    } = laid(&local::files::Files, &root, &user);
+    } = laid(&local::files::Files, &folders, &user);
     let lent = lent(providers, &[&user, &config]);
     let passed = environment(&config, &lent, variables())?;
     Ok(Prepared {
         root,
+        folders,
         config,
         hooks,
         problems,
@@ -145,7 +159,7 @@ mod tests {
     fn the_settings_of_every_repository_are_laid_over_the_person_s_own() {
         let user =
             json::parse(r#"{"model":"mine","hooks":[{"on":"prompt","command":"note"}]}"#).unwrap();
-        let laid = laid(&workspace(), "/w", &user);
+        let laid = laid(&workspace(), &folders(&workspace(), "/w"), &user);
         assert_eq!(
             laid.config.get("model").and_then(Value::as_str),
             Some("mine")
@@ -170,7 +184,7 @@ mod tests {
 
     #[test]
     fn a_repository_s_connector_token_never_reaches_a_command_and_its_variables_do() {
-        let laid = laid(&workspace(), "/w", &Value::Null);
+        let laid = laid(&workspace(), &folders(&workspace(), "/w"), &Value::Null);
         let variables = vec![
             ("JIRA_TOKEN".to_string(), "s3cret".to_string()),
             ("JAVA_HOME".to_string(), "/jdk".to_string()),

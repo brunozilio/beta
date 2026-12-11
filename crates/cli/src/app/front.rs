@@ -12,12 +12,17 @@ fn symbols(machine: &Arc<local::Machine>, root: &str) -> Symbols {
     Symbols::new(move |path| builtin::tools::declared(&machine.files, &root, path))
 }
 
+pub(super) fn opened() -> Ui<Out> {
+    Arc::new(Mutex::new(Terminal::open(Vec::new())))
+}
+
 pub(super) fn front(
+    ui: &Ui<Out>,
     machine: &Arc<local::Machine>,
     home: &str,
     root: &str,
-) -> (Ui<Out>, Screen<Out>) {
-    let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
+) -> Screen<Out> {
+    let ui = Arc::clone(ui);
     lock(&ui).set_history(History::open(PathBuf::from(format!("{home}/{HISTORY}"))));
     let screen = Screen::new(Arc::clone(&ui));
     let _ = screen.symbols(symbols(machine, root));
@@ -36,5 +41,5 @@ pub(super) fn front(
     let link = screen.remote.clone();
     let outlet: Outlet<Out> = Box::new(move |phone| Box::new(PhoneOut::new(link.clone(), phone)));
     screen.mirror(outlet, board);
-    (ui, screen)
+    screen
 }
