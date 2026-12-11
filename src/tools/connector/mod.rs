@@ -4,7 +4,6 @@ mod config;
 mod get;
 pub mod grant;
 pub mod kept;
-mod known;
 mod listen;
 mod lookup;
 mod mcp;
@@ -22,7 +21,6 @@ use sdk::{Signer, Tool};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service, variables};
-pub use known::known;
 pub use listen::{EventType, Heard, Listening, event_types, listened};
 pub use mcp::union as mcp_union;
 pub use wire::{Wire, fetched, offered, reach};

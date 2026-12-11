@@ -134,24 +134,3 @@ the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	la 
 the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	le webhook de la veille {} a besoin d'un `token` de {} à 64 lettres, chiffres, tirets ou soulignés
 the signature of the watch {} needs the `header` it comes in and its `secret`	la signature de la veille {} a besoin du `header` qui la porte et de son `secret`
 API key	API key
-App key	App key
-Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once	API token Confluence, masqué. Créez-le sur id.atlassian.com › Security › API tokens ; Atlassian ne l'affiche qu'une fois
-Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own	API key Datadog, masquée. Dans Datadog, ouvrez Organization Settings › API Keys › New Key, nommée d'après ce service pour pouvoir la révoquer seule
-Datadog accepted the API key but refused the application key. Copy it again from the service account's panel (40 characters) and check that its role reads monitors (monitors_read).	Datadog a accepté l'API key mais refusé l'application key. Copiez-la de nouveau depuis le panneau du service account (40 caractères) et vérifiez que son rôle lit les monitors (monitors_read).
-Datadog alerts, each investigated by the sre agent	Alertes Datadog, chacune examinée par l'agent sre
-Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once	Application key Datadog, masquée. Un admin crée un service account avec le Datadog Read Only Role dans Organization Settings › Service Accounts, puis New Key dans son panneau ; elle n'est affichée qu'une fois
-Datadog refused the API key. Copy the key itself from Organization Settings › API Keys: 32 characters, not its Key ID and not the application key, which has 40. If it is right, the organization may take API calls only from its own network (IP allowlist): connect from there or through the VPN.	Datadog a refusé l'API key. Copiez la clé elle-même depuis Organization Settings › API Keys : 32 caractères, ni son Key ID ni l'application key, qui en a 40. Si elle est correcte, l'organisation n'accepte peut-être les appels API que depuis son propre réseau (IP allowlist) : connectez-vous depuis celui-ci ou via le VPN.
-E-mail	E-mail
-E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token	E-mail du compte propriétaire du token : celui du service account dans admin.atlassian.com, ou le vôtre pour un API token personnel
-E-mail of your Atlassian account	E-mail de votre compte Atlassian
-Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope	Personal access token Figma, masqué. Dans Figma, ouvrez Settings › Security › Personal access tokens et créez-en un avec le scope file_content:read
-Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once	API token Jira, masqué. Dans admin.atlassian.com, ouvrez Directory › Service accounts, créez-en un avec le rôle d'app Jira et ajoutez-le aux espaces où il travaille, puis Create credentials › API token avec les scopes read:jira-work write:jira-work ; Atlassian ne l'affiche qu'une fois
-Sign in with Datadog in the browser: its MCP server, as you	Se connecter à Datadog dans le navigateur : son serveur MCP, en votre nom
-Sign in with Figma: your own account, as Figma's desktop app does	Se connecter avec Figma : votre propre compte, comme le fait l'app de bureau Figma
-Sign in with SonarQube in the browser: it hands over a user token	Se connecter à SonarQube dans le navigateur : il fournit un user token
-SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token	Token SonarQube, masqué. Dans SonarQube, ouvrez My Account › Security et générez un user token
-Token	Token
-Use a personal access token	Utiliser un personal access token
-Use a service account: its API key and application key, the REST API	Utiliser un service account : son API key et son application key, l'API REST
-Use a user token you generate yourself	Utiliser un user token que vous générez vous-même
-Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one	API token Zephyr Scale, masqué. Connectez-vous à Jira avec l'utilisateur au nom duquel il agit, ouvrez ⚙ › Apps › Zephyr API Access Tokens et générez-en un

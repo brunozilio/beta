@@ -7,8 +7,6 @@ mod tests;
 
 pub use read::{preset, watching};
 
-use builtin::tools::connector;
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ask {
     pub key: String,
@@ -122,21 +120,6 @@ impl Catalog {
         }
         self.watches.push(watching);
         Ok(())
-    }
-
-    pub fn known() -> Catalog {
-        let mut catalog = Catalog::default();
-        for each in connector::known("connectors") {
-            if let Ok(found) = preset(&each) {
-                let _ = catalog.add(found);
-            }
-        }
-        for each in connector::known("watches") {
-            if let Ok(found) = watching(&each) {
-                let _ = catalog.watch(found);
-            }
-        }
-        catalog
     }
 
     pub fn secrets(&self) -> Vec<String> {
