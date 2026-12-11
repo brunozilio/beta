@@ -7,7 +7,6 @@ const BUDGET_SHARE: u64 = 75;
 const KEEP_DIVISOR: u64 = 4;
 const MASK_SHARE: u64 = 50;
 const GAIN_SHARE: u64 = 10;
-const LAST_SHARE: u64 = 95;
 
 pub(super) struct Room {
     pub(super) used: u64,
@@ -61,19 +60,14 @@ impl<'a> Session<'a> {
         let given = chosen
             .and_then(|model| model.capabilities.as_ref())
             .and_then(|caps| caps.auto_compact_token_limit);
-        let editing = self.saved.context_editing;
         let limit = match window {
             0 => u64::MAX,
-            _ if editing => window / 100 * LAST_SHARE,
             _ => given.unwrap_or(window * LIMIT_SHARE / 100),
         };
         Room {
             used: self.used,
             limit,
-            mask: match editing {
-                true => u64::MAX,
-                false => limit / 100 * MASK_SHARE,
-            },
+            mask: limit / 100 * MASK_SHARE,
             gain: limit / 100 * GAIN_SHARE,
             keep: window / KEEP_DIVISOR,
             budget: self.budget(),

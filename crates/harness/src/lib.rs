@@ -1,6 +1,5 @@
 mod codec;
 mod compact;
-mod context;
 mod engine;
 mod feed;
 mod gate;

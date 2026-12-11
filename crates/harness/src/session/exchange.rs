@@ -95,7 +95,6 @@ impl<'a> Session<'a> {
             trail: Trail::new(self.message.clone()),
             advisor: self.saved.advisor,
             kept: AtomicUsize::new(0),
-            tracked: self.saved.context_editing.then_some(&self.context),
         };
         let done = work(&engine);
         let renewed = inner(engine.config);
@@ -187,11 +186,6 @@ fn converse(
     }
     messages.push(user(blocks));
     let mut result = engine.reply(messages);
-    if let Err(refusal) = &result
-        && engine.restore(messages, refusal)
-    {
-        result = engine.reply(messages);
-    }
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
     if overflowed
         && fitted(

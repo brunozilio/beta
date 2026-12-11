@@ -1,4 +1,3 @@
-mod editing;
 mod lent;
 
 use crate::{Host, Parts, Session};

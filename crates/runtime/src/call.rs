@@ -72,7 +72,6 @@ impl<'j> Job<'j> {
             read_only: tool.read_only_for(&call.input),
             edits: tool.edits() && !paths.is_empty(),
             paths: &paths,
-            granted: &[],
             root: &root,
             files,
         };

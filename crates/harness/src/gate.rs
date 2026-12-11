@@ -123,7 +123,6 @@ mod tests {
             read_only: false,
             edits: false,
             paths: &[],
-            granted: &[],
             root: "/work",
             files: &testkit::Memory::default(),
         };
@@ -166,7 +165,6 @@ mod tests {
             read_only: false,
             edits: false,
             paths: &[],
-            granted: &[],
             root: "/work",
             files: &testkit::Memory::default(),
         };

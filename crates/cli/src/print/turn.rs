@@ -87,7 +87,7 @@ fn counted(pairs: impl Iterator<Item = (String, u64)>) -> Value {
 fn summary(session: &Session, answer: &str, took: i64, tools: Vec<(String, u64)>) -> Value {
     let spend = session.spend();
     let models = spend.models().into_iter();
-    let mut fields = vec![
+    object(vec![
         ("type", text("result")),
         ("text", text(answer)),
         ("session", text(session.id())),
@@ -98,8 +98,5 @@ fn summary(session: &Session, answer: &str, took: i64, tools: Vec<(String, u64)>
             counted(models.map(|spent| (spent.part, spent.calls))),
         ),
         ("tools", counted(tools.into_iter())),
-    ];
-    let edits = session.context_edits().map(number);
-    fields.extend(edits.map(|edits| ("context_edits", edits)));
-    object(fields)
+    ])
 }

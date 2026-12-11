@@ -52,7 +52,6 @@ pub struct Attempt<'a> {
     pub read_only: bool,
     pub edits: bool,
     pub paths: &'a [String],
-    pub granted: &'a [String],
     pub root: &'a str,
     pub files: &'a dyn Files,
 }

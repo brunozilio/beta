@@ -32,9 +32,4 @@ pub struct Prompts {
     pub suggester: &'static str,
     pub commander: &'static str,
     pub observer: &'static str,
-    pub context_file: &'static str,
-    pub context_path: &'static str,
-    pub context_loaded: &'static str,
-    pub context_invalid: &'static str,
-    pub context_refused: &'static str,
 }

@@ -33,9 +33,4 @@ pub const PROMPTS: Prompts = Prompts {
     suggester: "suggester text",
     commander: "commander text",
     observer: "observer text",
-    context_file: "context file text",
-    context_path: "context path text {file}",
-    context_loaded: "context loaded text {before} -> {after}",
-    context_invalid: "context invalid text {reason} {file}",
-    context_refused: "context refused text {reason}",
 };

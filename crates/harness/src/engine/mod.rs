@@ -2,7 +2,6 @@ mod advisor_tool;
 mod agent_tool;
 mod agents_tool;
 mod detach;
-mod editing;
 mod hooked;
 mod inner;
 mod job;
@@ -106,7 +105,6 @@ pub struct Engine<'a> {
     pub advisor: bool,
     pub trail: crate::trace::Trail,
     pub kept: AtomicUsize,
-    pub tracked: Option<&'a Mutex<crate::context::Tracked>>,
 }
 
 impl Engine<'_> {
