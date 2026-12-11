@@ -130,7 +130,7 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
         let current = app.session.model().to_string();
         let mut labels: Vec<String> = problems
             .iter()
-            .map(|(id, problem)| tr!("Reconnect {}  {}", id, problem))
+            .map(|(id, problem)| tr!("Reconnect {}  {}", id, sys::words::translate(problem)))
             .collect();
         labels.extend(ids.iter().map(|id| marked(id, id, &current)));
         labels.push(back().to_string());

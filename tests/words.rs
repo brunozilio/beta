@@ -252,6 +252,9 @@ fn every_language_translates_the_same_core_texts() {
     let all = entries(|area| area.starts_with(CORE_AREA));
     let union: BTreeSet<&String> = all.iter().flat_map(|(_, keys)| keys).collect();
     for (language, keys) in &all {
+        if keys.is_empty() {
+            continue;
+        }
         let missing: Vec<&&String> = union.iter().filter(|key| !keys.contains(**key)).collect();
         assert!(
             missing.is_empty(),

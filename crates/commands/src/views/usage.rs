@@ -43,7 +43,7 @@ pub fn limits(console: &dyn Console, read: &Result<Plan, String>) -> Vec<String>
             Tone::Dim,
             tr!("The provider reports no plan limits."),
         )],
-        Err(problem) => vec![paint(Tone::Dim, problem)],
+        Err(problem) => vec![paint(Tone::Dim, &sys::words::translate(problem))],
     }
 }
 
