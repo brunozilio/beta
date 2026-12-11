@@ -58,6 +58,9 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     fn hint(&self) -> String {
         let session = &self.app.session;
         let used = session.used();
+        if used == 0 {
+            return String::new();
+        }
         format!(
             "{} ({})",
             format_tokens(used),
