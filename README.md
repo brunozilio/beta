@@ -130,13 +130,15 @@ Uma vez por dia, a partir da quinta sessão desde a última vez, o `beta` consol
 
 ## Lembretes ao agente
 
-O `beta` manda ao modelo, junto das mensagens, cinco lembretes que ele não mostra na tela:
+O `beta` manda ao modelo, junto das mensagens, estes lembretes, que ele não mostra na tela:
 
 - Na primeira mensagem da conversa: a data, a pasta, o sistema e, se a pasta for um checkout git, o `git status` e os últimos cinco commits.
 - Quando um arquivo que o agente leu ou escreveu muda fora dele, o nome do arquivo, para ele ler de novo antes de editar.
 - Quando o agente já usou a lista de tarefas e passou dez chamadas de ferramenta sem atualizá-la, um pedido para atualizá-la.
 - A cada quarenta mensagens, um pedido para conferir se ainda está no rumo do que foi pedido.
 - Quando o agente alterou arquivos e não rodou nenhum comando depois da última alteração, a resposta final volta uma vez por mensagem, pedindo que rode o build ou os testes, ou diga por que não pode.
+- Quando o agente principal alterou três arquivos ou mais numa mensagem e nenhum `quality_reviewer` os leu, a resposta final volta uma vez, pedindo que ele passe o pedido e os arquivos ao revisor, corrija o que for confirmado e rode os testes de novo.
+- Quando a resposta final aponta um endereço local (`localhost:`, `127.0.0.1:`, `0.0.0.0:`) fora de um bloco de código e nenhum comando roda em segundo plano, ela volta uma vez: o agente corrige se disse que o servidor está no ar e explica como subi-lo; só o sobe com `bash_background` se a pessoa pediu que ele ficasse rodando, e nunca muda os padrões do projeto (como a porta) por causa desta máquina.
 
 O agente também tem limites por mensagem: para de chamar ferramentas depois de cinco falhas seguidas, de 50 chamadas, ou quando alterna duas vezes entre as mesmas duas chamadas, e a mensagem termina com um aviso depois de 100 voltas ao modelo.
 
