@@ -1,7 +1,7 @@
 use super::text::{pad, width};
 use super::wrap::wrap;
 use super::{POINTER, SHELL, Theme, Tone};
-use crate::mention::{Known, paint};
+use crate::mention::{Known, paint, spaced};
 
 pub fn echo(theme: &Theme, text: &str, columns: usize) -> String {
     echo_with(theme, text, &Known::default(), columns)
@@ -31,8 +31,8 @@ fn echoed(
         SHELL => theme.shell(&theme.bold(SHELL)),
         _ => theme.accent(&theme.bold(POINTER)),
     };
-    text.split('\n')
-        .flat_map(|row| wrap(row, columns))
+    spaced(text.split('\n').flat_map(|row| wrap(row, columns)))
+        .into_iter()
         .enumerate()
         .map(|(index, row)| match index {
             0 => format!("{marker} {}", painted(&row)),

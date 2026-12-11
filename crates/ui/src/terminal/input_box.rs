@@ -228,11 +228,8 @@ fn editor_rows(
     marked.push_str(&line.text[..line.cursor]);
     marked.push(CURSOR_MARK);
     marked.push_str(&line.text[line.cursor..]);
-    let rows: Vec<String> = known
-        .shown(&marked)
-        .split('\n')
-        .flat_map(|row| theme::wrap(row, columns))
-        .collect();
+    let shown = known.shown(&marked);
+    let rows = mention::spaced(shown.split('\n').flat_map(|row| theme::wrap(row, columns)));
     let start = rows.len().saturating_sub(INPUT_ROWS);
     let at = rows.iter().enumerate().find_map(|(index, row)| {
         let before = &row[..row.find(CURSOR_MARK)?];
@@ -294,5 +291,20 @@ mod tests {
             editor_rows(&typing, &known, 40).0,
             vec!["@explore".to_string()]
         );
+    }
+
+    #[test]
+    fn rows_of_chips_get_a_blank_row_between_them_and_the_cursor_follows() {
+        let known = Known {
+            agents: vec![crate::editor::MenuEntry {
+                name: "explore".to_string(),
+                description: String::new(),
+            }],
+            ..Known::default()
+        };
+        let (rows, at) = editor_rows(&Line::of("@explore @explore hi"), &known, 20);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[1], "");
+        assert_eq!(at, Some((2, 19)));
     }
 }

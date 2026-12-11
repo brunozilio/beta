@@ -151,22 +151,23 @@ fn a_function_of_a_known_file_becomes_a_function_chip() {
 }
 
 #[test]
-fn chips_side_by_side_get_more_room_than_one_space() {
+fn a_blank_row_parts_two_rows_of_chips_so_they_never_touch() {
+    let known = known();
+    let chips = known.shown("@explore #crates/cli/");
+    let rows = vec![
+        chips.clone(),
+        chips.clone(),
+        "plain".to_string(),
+        chips.clone(),
+    ];
     assert_eq!(
-        plain("@explore #crates/cli/ /review").replace(GAP, " "),
-        format!(
-            "{}   {}   {}",
-            chip("agent", "explore"),
-            chip("dir", "cli/"),
-            chip("skill", "review")
-        )
-    );
-    assert_eq!(
-        plain("ask @explore now /review"),
-        format!(
-            "ask {} now {}",
-            chip("agent", "explore"),
-            chip("skill", "review")
-        )
+        spaced(rows),
+        vec![
+            chips.clone(),
+            String::new(),
+            chips.clone(),
+            "plain".to_string(),
+            chips
+        ]
     );
 }
