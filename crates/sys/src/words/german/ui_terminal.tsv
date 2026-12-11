@@ -35,8 +35,10 @@ type to queue for the next turn · ↑ edits the last queued · /btw asks on the
 … +{} more	… +{} weitere
 ↑/↓ to select · enter to return	↑/↓ zum Auswählen · enter zum Zurückkehren
 ↓ 1 row below · page down to follow	↓ 1 Zeile darunter · page down zum Folgen
+↓ 1 row below · page down to go to the end	↓ 1 Zeile darunter · page down zum Ende
 ↓ to manage	↓ zum Verwalten
 ↓ {} rows below · page down to follow	↓ {} Zeilen darunter · page down zum Folgen
+↓ {} rows below · page down to go to the end	↓ {} Zeilen darunter · page down zum Ende
 ↓ {} tokens	↓ {} Tokens
 ⏵⏵ accept edits on	⏵⏵ Änderungen werden angenommen
 ⏵⏵ bypass permissions on	⏵⏵ ohne Nachfrage
