@@ -6,6 +6,8 @@ use crate::provider::{Declared, Served};
 use crate::signer::{SIGN, signed};
 use json::Value;
 use sdk::{Provider, Signer};
+use std::io::Write;
+use std::process::ExitCode;
 use std::sync::Arc;
 
 #[cfg(test)]
@@ -87,6 +89,38 @@ impl Handler for Guest {
 
     fn notified(&self, method: &str, params: &Value) {
         self.served.notified(method, params);
+    }
+}
+
+fn listed(catalog: &Value, key: &str) -> Result<Vec<Value>, String> {
+    let found = catalog.get(key).and_then(Value::as_array);
+    let found = found.ok_or_else(|| format!("catalog.json has no `{key}` list"))?;
+    Ok(found.to_vec())
+}
+
+pub fn catalogued(catalog: &str, words: &[(&str, &str)]) -> Result<Offer, String> {
+    let catalog = json::parse(catalog).map_err(|error| format!("catalog.json: {error}"))?;
+    let words = words
+        .iter()
+        .map(|(language, text)| (language.to_string(), text.to_string()));
+    Ok(Offer {
+        connectors: listed(&catalog, "connectors")?,
+        watches: listed(&catalog, "watches")?,
+        words: words.collect(),
+        ..Offer::default()
+    })
+}
+
+pub fn run(offer: Result<Offer, String>) -> ExitCode {
+    match offer {
+        Ok(offer) => {
+            serve(offer);
+            ExitCode::SUCCESS
+        }
+        Err(why) => {
+            let _ = writeln!(std::io::stderr(), "{why}");
+            ExitCode::FAILURE
+        }
     }
 }
 

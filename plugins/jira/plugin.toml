@@ -1,0 +1,4 @@
+name = "jira"
+version = "1.0.0"
+description = "Jira: the issue tracker for /tools"
+command = "jira"

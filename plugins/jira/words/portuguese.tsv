@@ -1,0 +1,4 @@
+E-mail	E-mail
+E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token	E-mail da conta dona do token: o e-mail da service account em admin.atlassian.com, ou o seu para um API token pessoal
+Token	Token
+Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once	API token do Jira, guardado oculto. Em admin.atlassian.com abra Directory › Service accounts, crie uma com o papel do app Jira e adicione aos espaços em que ela trabalha, depois Create credentials › API token com os escopos read:jira-work write:jira-work; a Atlassian mostra ele uma vez só

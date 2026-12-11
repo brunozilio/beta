@@ -61,8 +61,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "confluence"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "local",
+ "plugin",
+ "testkit",
+]
+
+[[package]]
+name = "datadog"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "local",
+ "plugin",
+ "testkit",
+]
+
+[[package]]
 name = "encoding"
 version = "0.60.0"
+
+[[package]]
+name = "figma"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "local",
+ "plugin",
+ "testkit",
+]
 
 [[package]]
 name = "harness"
@@ -78,6 +108,16 @@ dependencies = [
 [[package]]
 name = "httpd"
 version = "0.60.0"
+
+[[package]]
+name = "jira"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "local",
+ "plugin",
+ "testkit",
+]
 
 [[package]]
 name = "json"
@@ -133,6 +173,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sonarqube"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "local",
+ "plugin",
+ "testkit",
+]
+
+[[package]]
 name = "sys"
 version = "0.60.0"
 
@@ -161,8 +211,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "veracode"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "encoding",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "sys",
+ "testkit",
+]
+
+[[package]]
 name = "ws"
 version = "0.60.0"
 dependencies = [
  "encoding",
+]
+
+[[package]]
+name = "zephyr"
+version = "1.0.0"
+dependencies = [
+ "commands",
+ "local",
+ "plugin",
+ "testkit",
 ]

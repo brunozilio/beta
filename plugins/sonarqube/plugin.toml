@@ -1,0 +1,4 @@
+name = "sonarqube"
+version = "1.0.0"
+description = "SonarQube: the code quality service for /tools"
+command = "sonarqube"

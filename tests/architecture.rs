@@ -76,6 +76,9 @@ const PLAIN_FILES: [&str; 6] = [
 ];
 const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflows", "scripts"];
 const PROVIDERS: &str = "src/ai_providers";
+const CRATES: &str = "crates";
+const PLUGINS: &str = "plugins";
+const PLUGIN_MANIFEST: &str = "plugin.toml";
 const PROVIDER_DEFAULTS: &str = "config.toml";
 
 const FILE_LINES: usize = 300;
@@ -98,8 +101,8 @@ fn relative(path: &Path) -> String {
         .into_owned()
 }
 
-fn crate_names() -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(root().join("crates"))
+fn names_in(folder: &str) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(root().join(folder))
         .into_iter()
         .flatten()
         .flatten()
@@ -110,13 +113,20 @@ fn crate_names() -> Vec<String> {
     names
 }
 
+fn crate_names() -> Vec<String> {
+    names_in("crates")
+}
+
 fn manifests() -> Vec<PathBuf> {
     let mut found = vec![root().join("Cargo.toml")];
-    found.extend(
-        crate_names()
-            .iter()
-            .map(|name| root().join("crates").join(name).join("Cargo.toml")),
-    );
+    for folder in [CRATES, PLUGINS] {
+        let names = names_in(folder);
+        found.extend(
+            names
+                .iter()
+                .map(|name| root().join(folder).join(name).join("Cargo.toml")),
+        );
+    }
     found
 }
 
@@ -137,6 +147,7 @@ fn sources(folder: &Path) -> Vec<PathBuf> {
 fn all_sources() -> Vec<PathBuf> {
     let mut found = sources(&root().join("crates"));
     found.extend(sources(&root().join("src")));
+    found.extend(sources(&root().join(PLUGINS)));
     found
 }
 
@@ -250,6 +261,47 @@ fn every_crate_has_a_layer_and_depends_only_on_what_the_layer_allows() {
                     "{name} depends on {dependency}; its layer allows {allowed:?}."
                 ));
             }
+        }
+    }
+    assert!(broken.is_empty(), "{}", broken.join("\n"));
+}
+
+#[test]
+fn a_plugin_uses_only_the_crates_and_nothing_else_uses_a_plugin() {
+    let plugins = names_in(PLUGINS);
+    let crates = crate_names();
+    let mut broken = Vec::new();
+    for name in &plugins {
+        let described = read(&root().join(PLUGINS).join(name).join(PLUGIN_MANIFEST));
+        for key in ["name", "command"] {
+            if !described
+                .lines()
+                .any(|line| line == format!("{key} = \"{name}\""))
+            {
+                broken.push(format!(
+                    "plugins/{name}/{PLUGIN_MANIFEST}: its {key} must be {name}"
+                ));
+            }
+        }
+        let manifest = read(&root().join(PLUGINS).join(name).join("Cargo.toml"));
+        let used = dependency_lines(&manifest).into_iter().map(dependency_name);
+        for dependency in used.filter(|each| !crates.iter().any(|known| known == each)) {
+            broken.push(format!(
+                "the plugin {name} depends on {dependency}, not a crate of crates/"
+            ));
+        }
+    }
+    let others = manifests()
+        .into_iter()
+        .filter(|path| !path.starts_with(root().join(PLUGINS)));
+    for manifest in others {
+        let text = read(&manifest);
+        let used = dependency_lines(&text).into_iter().map(dependency_name);
+        for dependency in used.filter(|each| plugins.iter().any(|plugin| plugin == each)) {
+            broken.push(format!(
+                "{} depends on the plugin {dependency}",
+                relative(&manifest)
+            ));
         }
     }
     assert!(broken.is_empty(), "{}", broken.join("\n"));
@@ -420,6 +472,8 @@ fn hash_comment(text: &str) -> Option<usize> {
 fn plain_files() -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = PLAIN_FILES.iter().map(|name| root().join(name)).collect();
     found.extend(manifests().into_iter().skip(1));
+    let plugins = names_in(PLUGINS).into_iter();
+    found.extend(plugins.map(|name| root().join(PLUGINS).join(name).join(PLUGIN_MANIFEST)));
     for folder in PLAIN_FOLDERS {
         let entries = fs::read_dir(root().join(folder)).into_iter().flatten();
         found.extend(entries.flatten().map(|entry| entry.path()));
@@ -496,6 +550,7 @@ fn no_production_file_grows_past_the_line_limit() {
 #[test]
 fn the_rules_see_the_code_they_guard() {
     assert!(crate_names().contains(&"ui".to_string()));
+    assert!(names_in(PLUGINS).len() > 1);
     assert!(all_sources().len() > 10);
     assert!(UNSAFE_FILES.iter().all(|file| root().join(file).is_file()));
 }

@@ -39,7 +39,15 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
    make compile
    ```
 
-3. Pronto: o comando `beta` fica disponível no seu terminal.
+3. Instale os plugins das ferramentas que o seu time usa, que estão na pasta `plugins/`:
+
+   ```sh
+   make plugins
+   ```
+
+   Para instalar só um deles, use `make plugin-jira`. Os disponíveis são `jira`, `confluence`, `zephyr`, `figma`, `sonarqube`, `datadog` e `veracode`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
+
+4. Pronto: o comando `beta` fica disponível no seu terminal.
 
 ---
 
@@ -71,7 +79,7 @@ Ligue o Beta aos serviços do seu time:
 /tools
 ```
 
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog ou qualquer servidor MCP) e siga os passos na tela. As credenciais ficam guardadas só na sua máquina.
+Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Cada serviço aparece depois que o seu plugin é instalado (`make plugins`), e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
 ---
 

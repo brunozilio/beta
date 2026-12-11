@@ -1,0 +1,48 @@
+{
+  "connectors": [
+    {
+      "name": "veracode",
+      "label": "Veracode",
+      "url": "https://api.veracode.com",
+      "token": "VERACODE_API_KEY",
+      "user": "VERACODE_API_ID",
+      "scheme": "veracode",
+      "places": [
+        {
+          "label": "Veracode, commercial region",
+          "url": "https://api.veracode.com"
+        },
+        {
+          "label": "Veracode EU",
+          "url": "https://api.veracode.eu"
+        },
+        {
+          "label": "Veracode FedRAMP",
+          "url": "https://api.veracode.us"
+        }
+      ],
+      "asks": [
+        {
+          "key": "VERACODE_API_ID",
+          "header": "API ID",
+          "title": "Veracode API ID, from your account menu › API Credentials",
+          "secret": false
+        },
+        {
+          "key": "VERACODE_API_KEY",
+          "header": "API key",
+          "title": "Veracode API key, kept hidden; it is shown with the API ID when the credentials are generated",
+          "secret": true
+        }
+      ],
+      "probes": [
+        {
+          "path": "/appsec/v1/applications?page=0&size=1",
+          "refused": ""
+        }
+      ],
+      "about": "The security scanner (Veracode REST API, read only). Applications are GET /appsec/v1/applications?name=<name>. The findings of one are GET /appsec/v2/applications/<guid>/findings?scan_type=STATIC&violates_policy=true, with scan_type STATIC, DYNAMIC or SCA."
+    }
+  ],
+  "watches": []
+}

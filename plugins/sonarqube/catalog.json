@@ -1,0 +1,58 @@
+{
+  "connectors": [
+    {
+      "name": "sonarqube",
+      "label": "SonarQube",
+      "example": "https://sonar.example.com",
+      "token": "SONAR_TOKEN",
+      "places": [
+        {
+          "label": "SonarQube Cloud",
+          "url": "https://sonarcloud.io"
+        },
+        {
+          "label": "SonarQube Cloud US",
+          "url": "https://sonarqube.us"
+        },
+        {
+          "label": "Self-hosted SonarQube Server",
+          "url": ""
+        }
+      ],
+      "asks": [
+        {
+          "key": "SONAR_TOKEN",
+          "header": "Token",
+          "title": "SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token",
+          "secret": true
+        }
+      ],
+      "signin": {
+        "kind": "handed",
+        "ports": [
+          64120,
+          64130
+        ],
+        "opens": "/sonarlint/auth",
+        "query": [
+          "ideName",
+          "port"
+        ],
+        "status": "/sonarlint/api/status",
+        "told": "{\"ideName\":\"{name}\",\"description\":\"\",\"needsToken\":true,\"capabilities\":{\"canOpenFixSuggestion\":false}}",
+        "path": "/sonarlint/api/token",
+        "field": "token"
+      },
+      "signin_label": "Sign in with SonarQube in the browser: it hands over a user token",
+      "token_label": "Use a user token you generate yourself",
+      "probes": [
+        {
+          "path": "/api/users/current",
+          "refused": ""
+        }
+      ],
+      "about": "The code quality service (SonarQube Web API). The quality gate of a pull request is GET /api/qualitygates/project_status?projectKey=<key>&pullRequest=<number>. Its open issues are GET /api/issues/search?componentKeys=<key>&pullRequest=<number>&resolved=false. Measures are GET /api/measures/component?component=<key>&metricKeys=coverage,bugs,vulnerabilities,code_smells. Projects are GET /api/components/search?qualifiers=TRK&q=<name>."
+    }
+  ],
+  "watches": []
+}

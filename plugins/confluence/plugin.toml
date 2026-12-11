@@ -1,0 +1,4 @@
+name = "confluence"
+version = "1.0.0"
+description = "Confluence: the wiki for /tools"
+command = "confluence"
