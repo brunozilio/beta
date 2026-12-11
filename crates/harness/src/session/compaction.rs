@@ -22,7 +22,10 @@ impl<'a> Session<'a> {
         self.messages = messages;
         let compacted = done??;
         if compacted {
-            self.log().rewrite(&self.id, &self.messages)?;
+            match self.saved.context_editing {
+                true => self.mirror()?,
+                false => self.log().rewrite(&self.id, &self.messages)?,
+            }
             self.used = compact::estimate(&self.messages);
         }
         Ok(compacted)

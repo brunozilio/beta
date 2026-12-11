@@ -19,6 +19,11 @@ impl Engine<'_> {
         kit.add(&mut tools, part, self);
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
         let context = self.context(&tool_ctx, main);
+        let editing = if main {
+            self.editing_prompt()
+        } else {
+            String::new()
+        };
         let prompt = crate::prompt::Prompt {
             root: &host.root,
             context: &context,
@@ -31,6 +36,7 @@ impl Engine<'_> {
                 .map_or("", |style| style.instructions()),
             language: if main { self.language } else { "" },
             background: main && self.background,
+            editing: &editing,
             texts: &self.parts.prompts,
         };
         let system = crate::prompt::system(agent, &prompt);

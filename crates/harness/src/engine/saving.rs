@@ -24,7 +24,11 @@ impl Engine<'_> {
     }
 
     pub(crate) fn rewrite(&self, messages: &[Message]) -> Result<(), String> {
-        self.log().rewrite(self.conversation, messages)?;
+        if self.tracked.is_some() {
+            self.replaced(messages);
+        } else {
+            self.log().rewrite(self.conversation, messages)?;
+        }
         self.saved_up_to(messages.len());
         Ok(())
     }

@@ -1,3 +1,5 @@
+mod editing;
+
 use crate::{Host, Parts, Session};
 use json::Value;
 use json::schema::{Schema, required};

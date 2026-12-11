@@ -6,6 +6,7 @@ pub struct Held {
     tool: String,
     args: Value,
     paths: Vec<String>,
+    granted: Vec<String>,
     edits: bool,
     read_only: bool,
     files: Memory,
@@ -17,6 +18,13 @@ impl Held {
         self
     }
 
+    pub fn granting(self, paths: &[&str]) -> Held {
+        Held {
+            granted: paths.iter().map(|path| (*path).to_string()).collect(),
+            ..self
+        }
+    }
+
     pub fn get(&self) -> Attempt<'_> {
         Attempt {
             tool: &self.tool,
@@ -24,6 +32,7 @@ impl Held {
             read_only: self.read_only,
             edits: self.edits,
             paths: &self.paths,
+            granted: &self.granted,
             root: "/work/app",
             files: &self.files,
         }
@@ -35,6 +44,7 @@ pub fn attempt(tool: &str, args: &str, paths: &[&str]) -> Held {
         tool: tool.to_string(),
         args: json::parse(args).unwrap(),
         paths: paths.iter().map(|path| (*path).to_string()).collect(),
+        granted: Vec::new(),
         edits: false,
         read_only: false,
         files: Memory::default(),

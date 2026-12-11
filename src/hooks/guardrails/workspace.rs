@@ -39,7 +39,7 @@ impl Guardrail for Workspace {
         match attempt
             .paths
             .iter()
-            .find(|path| !inside(attempt.root, path))
+            .find(|path| !inside(attempt.root, path) && !attempt.granted.contains(path))
         {
             None => Ok(()),
             Some(path) => Err(format!(
@@ -77,6 +77,18 @@ mod tests {
         assert!(!allowed("/etc/passwd"));
         assert!(!allowed("~/.ssh/id_rsa"));
         assert!(!allowed("/work/app-two/file"));
+    }
+
+    #[test]
+    fn a_path_the_harness_grants_passes_and_its_neighbours_stay_blocked() {
+        let own = "/home/me/.beta/sessions/1-a.context.json";
+        let granted = |path: &str| {
+            let held = attempt("write_file", "{}", &[path]).granting(&[own]);
+            Workspace.check(&held.get(), &[]).is_ok()
+        };
+        assert!(granted(own));
+        assert!(!granted("/home/me/.beta/sessions/2-b.context.json"));
+        assert!(!granted("/home/me/.beta/config.json"));
     }
 
     #[test]

@@ -52,7 +52,7 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
     };
     app.session.resume(&id)?;
     if app.interactive {
-        return app.console.replay(app.session.messages());
+        return app.console.replay(&app.session.transcript());
     }
     let count = app.session.messages().len();
     app.console.notice(&tr!(

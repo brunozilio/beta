@@ -17,18 +17,29 @@ impl Gate {
         mode: &dyn Mode,
         attempt: &Attempt,
     ) -> Decision {
-        for guardrail in guardrails {
-            if let Err(reason) = guardrail.check(attempt, &self.past) {
-                return Decision::Deny(format!(
-                    "blocked by the {} guardrail: {reason}",
-                    guardrail.name()
-                ));
-            }
+        if let Err(reason) = self.check(guardrails, attempt) {
+            return Decision::Deny(reason);
         }
         match mode.decide(attempt) {
             Decision::Ask if self.always.iter().any(|tool| tool == attempt.tool) => Decision::Allow,
             decision => decision,
         }
+    }
+
+    pub fn check(
+        &self,
+        guardrails: &[Box<dyn Guardrail>],
+        attempt: &Attempt,
+    ) -> Result<(), String> {
+        for guardrail in guardrails {
+            if let Err(reason) = guardrail.check(attempt, &self.past) {
+                return Err(format!(
+                    "blocked by the {} guardrail: {reason}",
+                    guardrail.name()
+                ));
+            }
+        }
+        Ok(())
     }
 
     pub fn always(&mut self, tool: &str) {
@@ -90,6 +101,7 @@ mod tests {
             read_only: false,
             edits: false,
             paths: &[],
+            granted: &[],
             root: "/work",
             files: &testkit::Memory::default(),
         };

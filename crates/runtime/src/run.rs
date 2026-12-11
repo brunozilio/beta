@@ -23,6 +23,8 @@ pub trait Control {
 
     fn calling(&mut self, _messages: &[Message]) {}
 
+    fn preparing(&mut self, _messages: &mut Vec<Message>) {}
+
     fn stepped(&mut self, _messages: &[Message]) {}
 
     fn closing(&mut self) -> Option<String> {
@@ -74,6 +76,7 @@ pub fn run(
             return Ok(outcome);
         }
         made += 1;
+        control.preparing(messages);
         let started = job.ctx.clock.now_ms();
         let asked = ask(&job.link, config, &job.turn(messages), front);
         control.spent(started, asked.as_ref());
@@ -228,6 +231,8 @@ mod tests {
         ran: Vec<(String, bool)>,
         stepped: Vec<usize>,
         closing: Option<String>,
+        prepared: Vec<usize>,
+        trimmed: bool,
     }
 
     impl Control for Rules {
@@ -273,6 +278,13 @@ mod tests {
 
         fn closing(&mut self) -> Option<String> {
             self.closing.clone()
+        }
+
+        fn preparing(&mut self, messages: &mut Vec<Message>) {
+            self.prepared.push(messages.len());
+            if self.trimmed && messages.len() > 2 {
+                messages.drain(1..3);
+            }
         }
     }
 
@@ -422,6 +434,21 @@ mod tests {
         let (_, messages) = ran(&bench, &Screen::default(), &mut rules);
         assert_eq!(messages.len(), 8);
         assert_eq!(rules.stepped, vec![3, 5, 6, 8]);
+    }
+
+    #[test]
+    fn the_messages_can_change_before_each_model_call_and_the_call_sends_the_changed_ones() {
+        let bench = Bench::default();
+        bench.answer(200, &[CALL]);
+        bench.answer(200, &[DONE]);
+        let mut rules = Rules {
+            trimmed: true,
+            ..Rules::default()
+        };
+        let (_, messages) = ran(&bench, &Screen::default(), &mut rules);
+        assert_eq!(rules.prepared, vec![1, 3]);
+        assert_eq!(messages.len(), 2);
+        assert!(!bench.requests()[1].contains("HI"));
     }
 
     #[test]

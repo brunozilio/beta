@@ -3,6 +3,7 @@ use sdk::ports::Store;
 use sdk::{Block, Message, Role};
 
 const TITLE_LENGTH: usize = 60;
+pub(crate) const RECORD: &str = "record";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Summary {
@@ -67,11 +68,17 @@ impl Log<'_> {
         self.store.spend(checked(id)?, &call_json(call))
     }
 
+    pub fn recorded(&self, id: &str, record: &json::Value) -> Result<(), String> {
+        self.store.spend(checked(id)?, record)
+    }
+
     pub fn spending(&self, id: &str) -> Vec<Call> {
         let Ok(id) = checked(id) else {
             return Vec::new();
         };
-        self.store.spending(id).iter().map(call_from).collect()
+        let lines = self.store.spending(id);
+        let calls = lines.iter().filter(|line| line.get(RECORD).is_none());
+        calls.map(call_from).collect()
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
@@ -141,6 +148,16 @@ mod tests {
         assert_eq!(listed[0].id, "1000-old");
         assert_eq!(listed[0].touched, 3000);
         assert_eq!(listed[1].touched, 2000);
+    }
+
+    #[test]
+    fn a_record_beside_the_calls_is_kept_but_never_counted_as_a_call() {
+        let shelf = Shelf::default();
+        let log = Log { store: &shelf };
+        let record = json::parse(r#"{"record":"context_edit","at":5}"#).unwrap();
+        log.recorded("0001-a", &record).unwrap();
+        assert!(log.spending("0001-a").is_empty());
+        assert!(log.recorded("../x", &record).is_err());
     }
 
     #[test]
