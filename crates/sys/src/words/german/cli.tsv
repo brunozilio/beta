@@ -53,3 +53,4 @@ a phone cannot open a folder; open {} on the computer	ein Telefon kann keinen Or
 a phone cannot open an editor; open {} on the computer	ein Telefon kann keinen Editor öffnen; öffne {} am Computer
 cannot open the folder {}	der Ordner {} lässt sich nicht öffnen
 cannot open {} with {}: {}	{} lässt sich nicht mit {} öffnen: {}
+no code editor found to open {}; install VS Code or set $VISUAL to one	kein Code-Editor gefunden, um {} zu öffnen; installiere VS Code oder setze $VISUAL

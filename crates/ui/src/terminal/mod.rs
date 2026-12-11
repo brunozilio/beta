@@ -27,7 +27,6 @@ mod agents;
 mod closed;
 mod draw;
 mod editing;
-mod handover;
 mod input;
 mod input_box;
 pub(crate) use input_box::composer;
@@ -215,7 +214,6 @@ pub struct Terminal<W: Write> {
     diffs: VecDeque<(String, String)>,
     keys: Option<Receiver<Key>>,
     raw: Option<tty::RawMode>,
-    paused: Arc<std::sync::atomic::AtomicBool>,
     mirror: bool,
     held: bool,
     farewell: String,
