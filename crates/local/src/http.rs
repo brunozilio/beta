@@ -6,6 +6,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MOST: usize = 32 * 1024 * 1024;
+const INLINE: usize = 64 * 1024;
 
 pub struct Http;
 
@@ -14,12 +15,12 @@ struct Spilled {
 }
 
 impl Spilled {
-    fn new(bytes: &[u8]) -> Result<Spilled, String> {
+    fn new(kind: &str, bytes: &[u8]) -> Result<Spilled, String> {
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_nanos());
         let name = format!(
-            "{}-upload-{}-{stamp}",
+            "{}-{kind}-{}-{stamp}",
             sys::brand::name(),
             std::process::id()
         );
@@ -46,6 +47,36 @@ impl Drop for Spilled {
     }
 }
 
+fn carried(body: &str) -> Result<Option<Spilled>, String> {
+    if body.len() <= INLINE {
+        return Ok(None);
+    }
+    if body.contains('\0') {
+        return Err("the request body has a NUL byte; send text only".to_string());
+    }
+    Spilled::new("body", body.as_bytes()).map(Some)
+}
+
+fn call<'a>(
+    (method, url, headers): (&'static str, &'a str, &'a Headers),
+    body: &'a str,
+    spilled: &'a Option<Spilled>,
+    seconds: Option<u64>,
+) -> Call<'a> {
+    let (body, upload) = match spilled {
+        Some(spilled) => (None, Some(spilled.path.as_str())),
+        None => (Some(body), None),
+    };
+    Call {
+        method,
+        url,
+        headers,
+        body,
+        upload,
+        seconds,
+    }
+}
+
 fn collect(call: &Call) -> Result<Reply, String> {
     let mut body = Vec::new();
     let mut crowded = false;
@@ -65,29 +96,17 @@ fn collect(call: &Call) -> Result<Reply, String> {
 
 impl ports::Http for Http {
     fn post(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
-        collect(&Call {
-            method: "POST",
-            url,
-            headers,
-            body: Some(body),
-            upload: None,
-            seconds: None,
-        })
+        let spilled = carried(body)?;
+        collect(&call(("POST", url, headers), body, &spilled, None))
     }
 
     fn put(&self, url: &str, headers: &Headers, body: &str) -> Result<Reply, String> {
-        collect(&Call {
-            method: "PUT",
-            url,
-            headers,
-            body: Some(body),
-            upload: None,
-            seconds: None,
-        })
+        let spilled = carried(body)?;
+        collect(&call(("PUT", url, headers), body, &spilled, None))
     }
 
     fn post_bytes(&self, url: &str, headers: &Headers, body: &[u8]) -> Result<Reply, String> {
-        let spilled = Spilled::new(body)?;
+        let spilled = Spilled::new("upload", body)?;
         collect(&Call {
             method: "POST",
             url,
@@ -105,14 +124,8 @@ impl ports::Http for Http {
         body: &str,
         seconds: u64,
     ) -> Result<Reply, String> {
-        collect(&Call {
-            method: "POST",
-            url,
-            headers,
-            body: Some(body),
-            upload: None,
-            seconds: Some(seconds),
-        })
+        let spilled = carried(body)?;
+        collect(&call(("POST", url, headers), body, &spilled, Some(seconds)))
     }
 
     fn get(&self, url: &str, headers: &Headers) -> Result<Reply, String> {
@@ -133,17 +146,8 @@ impl ports::Http for Http {
         body: &str,
         chunks: Chunks,
     ) -> Result<Head, String> {
-        curl::exchange(
-            &Call {
-                method: "POST",
-                url,
-                headers,
-                body: Some(body),
-                upload: None,
-                seconds: None,
-            },
-            chunks,
-        )
+        let spilled = carried(body)?;
+        curl::exchange(&call(("POST", url, headers), body, &spilled, None), chunks)
     }
 
     fn stream_within(
@@ -154,15 +158,9 @@ impl ports::Http for Http {
         seconds: u64,
         chunks: Chunks,
     ) -> Result<Head, String> {
+        let spilled = carried(body)?;
         curl::window(
-            &Call {
-                method: "POST",
-                url,
-                headers,
-                body: Some(body),
-                upload: None,
-                seconds: Some(seconds),
-            },
+            &call(("POST", url, headers), body, &spilled, Some(seconds)),
             chunks,
         )
     }
@@ -212,6 +210,35 @@ mod tests {
             "{seen:?}"
         );
         let mark = format!("{}-upload-{}-", sys::brand::name(), std::process::id());
+        let left = std::fs::read_dir(std::env::temp_dir())
+            .unwrap()
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().starts_with(&mark));
+        assert!(!left);
+    }
+
+    #[test]
+    fn a_body_too_long_for_one_curl_config_line_goes_through_a_file_left_behind_by_no_one() {
+        let server = Server::start(vec![
+            Server::reply(200, "ok"),
+            vec![Step::send("HTTP/1.1 200 OK\r\n\r\ndata: 1\n\n", 0)],
+        ]);
+        let body = format!("{{\"text\": \"{}\"}}", "a\\n\"".repeat(100_000));
+        let reply = Http.post(&server.url("/p"), &[], &body).unwrap();
+        assert_eq!(reply.status, 200);
+        let mut seen = String::new();
+        Http.stream(&server.url("/s"), &[], &body, &mut |_, bytes| {
+            seen.push_str(&String::from_utf8_lossy(bytes));
+            true
+        })
+        .unwrap();
+        let requests = server.requests();
+        assert!(requests[0].ends_with(&body) && requests[1].ends_with(&body));
+        assert!(
+            Http.post(&server.url("/p"), &[], &format!("{body}\0"))
+                .is_err()
+        );
+        let mark = format!("{}-body-{}-", sys::brand::name(), std::process::id());
         let left = std::fs::read_dir(std::env::temp_dir())
             .unwrap()
             .flatten()
