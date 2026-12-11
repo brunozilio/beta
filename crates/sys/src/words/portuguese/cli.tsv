@@ -49,3 +49,7 @@ Continue	Continuar
 Session ended.	Sessão encerrada.
 Moving this session to the background once its current step ends	Mandando esta sessão para segundo plano assim que o passo atual terminar
 No command for that; say it another way	Nenhum comando para isso; diga de outro jeito
+a phone cannot open a folder; open {} on the computer	o celular não abre pastas; abra {} no computador
+a phone cannot open an editor; open {} on the computer	o celular não abre um editor; abra {} no computador
+cannot open the folder {}	não foi possível abrir a pasta {}
+cannot open {} with {}: {}	não foi possível abrir {} com {}: {}

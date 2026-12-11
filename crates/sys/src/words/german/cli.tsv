@@ -49,3 +49,7 @@ Continue	Fortsetzen
 Moving this session to the background once its current step ends	Diese Session wird in den Hintergrund verschoben, sobald der aktuelle Schritt endet
 Session ended.	Session beendet.
 No command for that; say it another way	Kein Befehl dafür; sag es anders
+a phone cannot open a folder; open {} on the computer	ein Telefon kann keinen Ordner öffnen; öffne {} am Computer
+a phone cannot open an editor; open {} on the computer	ein Telefon kann keinen Editor öffnen; öffne {} am Computer
+cannot open the folder {}	der Ordner {} lässt sich nicht öffnen
+cannot open {} with {}: {}	{} lässt sich nicht mit {} öffnen: {}

@@ -73,7 +73,7 @@ impl<W: Write> Terminal<W> {
             return Ok(());
         }
         self.raw = Some(tty::enter_raw()?);
-        self.keys = Some(spawn_reader());
+        self.keys = Some(spawn_reader(self.paused.clone()));
         self.emit(&format!("{ENTER}{PASTE_ON}{ASK_BACKGROUND}"))
     }
 

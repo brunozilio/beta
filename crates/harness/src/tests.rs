@@ -408,7 +408,7 @@ fn nudged(ctx: &ToolCtx, event: &str) -> Option<String> {
 }
 
 impl Reminder for Nudge {
-    fn system(&self, ctx: &ToolCtx) -> Option<String> {
+    fn system(&self, ctx: &ToolCtx, _main: bool) -> Option<String> {
         ctx.files.read("/work/nudge-system").ok()
     }
 
@@ -833,6 +833,31 @@ fn a_fork_in_the_background_takes_the_conversation_with_it() {
         sent.contains("\"messages\":3") && sent.contains("You are a fork."),
         "{sent}"
     );
+}
+
+#[test]
+fn a_chore_runs_a_helper_apart_in_the_mode_it_names_and_mails_nothing_back() {
+    let world = World::default();
+    let host = world.host();
+    let mut parent = ready(&host);
+    let started = parent.chore("scout", "Tidy", "tidy up", "careful").unwrap();
+    assert_eq!(started, "scout-1 in the background as bg_1");
+    let name = format!("scout-1-{}", parent.id());
+    assert_eq!(world.disk.commands(), [format!("agent-run {name}")]);
+    let task = world
+        .disk
+        .read(&format!("/home/agents/tasks/{name}.json"))
+        .unwrap();
+    let value = json::parse(&task).unwrap();
+    assert_eq!(value.get("quiet"), Some(&Value::Bool(true)));
+    assert!(parent.chore("scout", "Tidy", "x", "nowhere").is_err());
+    assert!(parent.chore("nobody", "Tidy", "x", "careful").is_err());
+    let mut child = ready(&host);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"tidied\"}\n{\"done\":true}\n"]);
+    child.detached(&name).unwrap();
+    assert!(!parent.waiting());
 }
 
 fn background_task(world: &World, parent: &str, name: &str) {

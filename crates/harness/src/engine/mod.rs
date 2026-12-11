@@ -206,9 +206,11 @@ impl Engine<'_> {
         })
     }
 
-    fn context(&self, ctx: &ToolCtx) -> String {
+    fn context(&self, ctx: &ToolCtx, main: bool) -> String {
         let reminders = self.parts.reminders.iter();
-        let texts: Vec<String> = reminders.filter_map(|each| each.system(ctx)).collect();
+        let texts: Vec<String> = reminders
+            .filter_map(|each| each.system(ctx, main))
+            .collect();
         texts.join("\n\n")
     }
 

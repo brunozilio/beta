@@ -143,3 +143,11 @@ Address of the API; type it or pick one below	Adresse der API; eingeben oder unt
 Key	Schlüssel
 use /connect {} <address> with the key in {}	verwende /connect {} <Adresse> mit dem Schlüssel in {}
 Worktree guardrail	Worktree-Schutz
+Auto memory	Automatisches Gedächtnis
+Auto consolidation	Automatische Zusammenführung
+Memory	Gedächtnis
+Memory index	Gedächtnisindex
+Open memory folder	Gedächtnisordner öffnen
+Project rules	Projektregeln
+Opened {} in {} · To use a different editor, set $EDITOR or $VISUAL	{} in {} geöffnet · Für einen anderen Editor $EDITOR oder $VISUAL setzen
+edit the memory and the rules the agent reads, and turn auto memory on or off	das Gedächtnis und die Regeln bearbeiten, die der Agent liest, und das automatische Gedächtnis ein- oder ausschalten

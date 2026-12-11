@@ -23,6 +23,7 @@ impl<'a> Session<'a> {
         self.parts
             .skills
             .iter()
+            .filter(|skill| skill.user_invocable())
             .map(|skill| (skill.name(), skill.description()))
             .collect()
     }
@@ -38,6 +39,7 @@ impl<'a> Session<'a> {
 
     pub fn skill(&self, name: &str) -> Option<&str> {
         let found = self.parts.skills.iter().find(|skill| skill.name() == name);
+        let found = found.filter(|skill| skill.user_invocable());
         found.map(|skill| skill.instructions())
     }
 

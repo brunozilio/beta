@@ -36,6 +36,10 @@ pub trait Skill: Send + Sync {
     fn description(&self) -> &str;
 
     fn instructions(&self) -> &str;
+
+    fn user_invocable(&self) -> bool {
+        true
+    }
 }
 
 pub struct Attempt<'a> {
@@ -97,7 +101,9 @@ pub trait Style: Send + Sync {
 pub trait Reminder: Send + Sync {
     fn begin(&self) {}
 
-    fn system(&self, _ctx: &ToolCtx) -> Option<String> {
+    fn configure(&self, _config: &Value) {}
+
+    fn system(&self, _ctx: &ToolCtx, _main: bool) -> Option<String> {
         None
     }
 

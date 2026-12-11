@@ -20,6 +20,7 @@ pub struct Task {
     pub prompt: String,
     pub mode: usize,
     pub history: Vec<Message>,
+    pub quiet: bool,
 }
 
 pub fn task_path(home: &str, name: &str) -> Result<String, String> {
@@ -42,6 +43,7 @@ impl Task {
             prompt: text(value, "prompt").to_string(),
             mode: mode as usize,
             history: history.collect::<Result<_, _>>()?,
+            quiet: matches!(value.get("quiet"), Some(Value::Bool(true))),
         })
     }
 
@@ -55,6 +57,7 @@ impl Task {
             ("prompt", string(&self.prompt)),
             ("mode", Value::Number(self.mode as f64)),
             ("history", Value::Array(history)),
+            ("quiet", Value::Bool(self.quiet)),
         ])
     }
 }
@@ -69,6 +72,30 @@ impl Engine<'_> {
     }
 
     pub(super) fn detach(&self, thread: Thread, prompt: &str) -> Result<String, String> {
+        let mode = self.mode.load(Ordering::SeqCst);
+        let job = self.launch(thread, prompt, mode, false)?;
+        Ok(format!("Started {job}. {}", self.parts.prompts.detached))
+    }
+
+    pub(crate) fn chore(
+        &self,
+        agent: &str,
+        label: &str,
+        prompt: &str,
+        mode: usize,
+    ) -> Result<String, String> {
+        let agent = self.helper(agent)?;
+        let thread = runtime::held(self.threads).open(agent.name(), label);
+        self.launch(thread, prompt, mode, true)
+    }
+
+    fn launch(
+        &self,
+        thread: Thread,
+        prompt: &str,
+        mode: usize,
+        quiet: bool,
+    ) -> Result<String, String> {
         let launcher = self.host.launcher.ok_or(NO_LAUNCHER)?;
         let id = thread.id;
         let task = Task {
@@ -77,8 +104,9 @@ impl Engine<'_> {
             agent: thread.agent.to_string(),
             label: thread.label,
             prompt: prompt.to_string(),
-            mode: self.mode.load(Ordering::SeqCst),
+            mode,
             history: thread.messages,
+            quiet,
         };
         let name = format!("{id}-{}", self.conversation);
         let path = task_path(&self.host.home, &name)?;
@@ -86,9 +114,6 @@ impl Engine<'_> {
         let job = launcher.agent(&name).inspect_err(|_| {
             let _ = self.host.files.remove(&path);
         })?;
-        Ok(format!(
-            "Started {id} in the background as {job}. {}",
-            self.parts.prompts.detached
-        ))
+        Ok(format!("{id} in the background as {job}"))
     }
 }

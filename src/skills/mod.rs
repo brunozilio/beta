@@ -1,6 +1,7 @@
 mod automate;
 mod browser_tools;
 mod commit;
+mod consolidate_memory;
 mod cross_specs;
 mod deliver;
 mod implement;
@@ -38,6 +39,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(retro::Retro),
         Box::new(incident::Incident),
         Box::new(browser_tools::BrowserTools),
+        Box::new(consolidate_memory::ConsolidateMemory),
         Box::new(rules_file::RulesFile),
     ]
 }

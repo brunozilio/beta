@@ -62,7 +62,7 @@ fn guarded(app: &App) -> bool {
     worktree_guardrail(app.session.section(WORKTREE_GUARDRAIL))
 }
 
-fn switch(on: bool) -> &'static str {
+pub(crate) fn switch(on: bool) -> &'static str {
     if on { tr!("on") } else { tr!("off") }
 }
 

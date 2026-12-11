@@ -49,3 +49,7 @@ Continue	Continua
 Moving this session to the background once its current step ends	Sposto questa sessione in background appena finisce il passo attuale
 Session ended.	Sessione terminata.
 No command for that; say it another way	Nessun comando per questo; dillo in un altro modo
+a phone cannot open a folder; open {} on the computer	un telefono non apre cartelle; apri {} sul computer
+a phone cannot open an editor; open {} on the computer	un telefono non apre un editor; apri {} sul computer
+cannot open the folder {}	impossibile aprire la cartella {}
+cannot open {} with {}: {}	impossibile aprire {} con {}: {}

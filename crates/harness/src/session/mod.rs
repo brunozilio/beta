@@ -129,6 +129,10 @@ impl<'a> Session<'a> {
             message: Scope::default(),
             background: false,
         };
+        let config = session.saved.value();
+        for reminder in &session.parts.reminders {
+            reminder.configure(&config);
+        }
         session.clear();
         Ok(session)
     }
@@ -138,6 +142,9 @@ impl<'a> Session<'a> {
         self.host.store.save_config(&config)?;
         for guardrail in &self.parts.guardrails {
             guardrail.configure(&config);
+        }
+        for reminder in &self.parts.reminders {
+            reminder.configure(&config);
         }
         Ok(())
     }

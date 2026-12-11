@@ -32,6 +32,7 @@ pub(super) fn begin(
         }
         Started::Terminal if repl.app.interactive => {
             notes.extend(crate::fleet::join(remote, &repl.app));
+            commands::consolidate(&mut repl.app);
         }
         Started::Terminal => {
             let files = repl.app.host.files;

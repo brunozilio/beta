@@ -18,7 +18,7 @@ impl Engine<'_> {
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
-        let context = self.context(&tool_ctx);
+        let context = self.context(&tool_ctx, main);
         let prompt = crate::prompt::Prompt {
             root: &host.root,
             context: &context,
