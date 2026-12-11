@@ -9,8 +9,8 @@ use sdk::tool::text;
 use sdk::{
     Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event,
     Frame, Guardrail, Kind, Mode, Model, Page, Past, Plan, PlanLimits, Platform, Provider, Refusal,
-    Refused, Reminder, Request, Routing, Session as Renewal, Setting, Skill, State, Style, Tool,
-    ToolCtx, Window,
+    Refused, Reminder, Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style,
+    Tool, ToolCtx, Window,
 };
 use sdk::{Span, Tracer, Work};
 use std::sync::Arc;
@@ -73,6 +73,30 @@ impl Tool for Look {
             .files
             .read("/work/sight")
             .unwrap_or_else(|_| "seen".to_string()))
+    }
+}
+
+struct Crash;
+
+impl Tool for Crash {
+    fn name(&self) -> &'static str {
+        "crash"
+    }
+
+    fn description(&self) -> &'static str {
+        "Stands for the process being killed"
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(Vec::new())
+    }
+
+    fn read_only(&self) -> bool {
+        false
+    }
+
+    fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        panic!("the process was killed here")
     }
 }
 
@@ -585,6 +609,47 @@ fn a_key_given_with_an_address_is_kept_only_once_the_address_lists_its_models() 
     let (models, problems) = session.models();
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(models.len(), 2);
+}
+
+#[test]
+fn each_finished_step_is_saved_at_once_so_a_turn_killed_midway_keeps_what_was_done() {
+    let world = World::default();
+    let host = world.host();
+    let mut crashing = parts();
+    crashing.tools.push(Box::new(Crash));
+    let mut session = Session::open(crashing, &host).unwrap();
+    let key = [("key".to_string(), "sk-test".to_string())];
+    session.connect("lines", &key).unwrap();
+    session.set_model("lines:m1").unwrap();
+    world.call("note", r#"{"path":"a.md"}"#);
+    world.call("crash", "{}");
+    let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        session.send("write it", None)
+    }));
+    assert!(killed.is_err());
+    let saved = sdk::ports::Store::load(&world.shelf, session.id()).unwrap();
+    let roles: Vec<Role> = saved.iter().map(|message| message.role).collect();
+    assert_eq!(roles, [Role::User, Role::Assistant, Role::User]);
+    assert!(matches!(
+        &saved[2].blocks[0],
+        Block::ToolResult { content, is_error: false, .. } if content == "noted"
+    ));
+}
+
+#[test]
+fn steps_saved_during_a_turn_are_not_saved_again_when_it_ends() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call("note", r#"{"path":"a.md"}"#);
+    world.call("look", "{}");
+    world.done();
+    session.send("write and look", None).unwrap();
+    world.done();
+    session.send("again", None).unwrap();
+    let saved = sdk::ports::Store::load(&world.shelf, session.id()).unwrap();
+    assert_eq!(saved.len(), 8);
+    assert_eq!(saved, session.messages());
 }
 
 #[test]

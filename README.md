@@ -32,7 +32,7 @@ Na primeira vez a sessão abre sem modelo: conecte um provedor com `/connect` e 
 - As sessões abertas na mesma máquina (com o mesmo `~/.beta`) se enxergam: `list_agents` mostra os agentes desta sessão e as outras sessões, e `send_message` para o id de uma sessão deixa a mensagem na caixa dela. O agente de lá lê na próxima mensagem ou depois da próxima ferramenta, marcada como vinda de outro agente, nunca como aprovação sua. Uma sessão parada, esperando você digitar, acorda sozinha em até um segundo, responde e conta o que chegou.
 - `shift+tab` troca o modo de permissão, `esc` interrompe o turno, `esc esc` com a caixa vazia desfaz a última troca (os arquivos alterados ficam como estão), digitar durante um turno enfileira o prompt, `ctrl+o` ou um clique expande um resultado dobrado.
 
-As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`.
+As configurações, os logins e as conversas ficam em `~/.beta` (ou na pasta de `BETA_HOME`), criada só para o dono na primeira vez que o programa roda. `/status` mostra o caminho do `config.json`. A conversa é salva a cada passo (cada resposta do modelo com os resultados das ferramentas), não só no fim do turno: se o processo cair ou for morto no meio, o que já foi feito fica em `sessions/<id>.jsonl` e o `/resume` continua dali.
 
 ### Sem tela (`-p`)
 

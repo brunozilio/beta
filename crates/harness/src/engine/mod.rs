@@ -10,6 +10,7 @@ mod message_tool;
 mod meter;
 mod part;
 mod rules;
+mod saving;
 mod side;
 mod skill_tool;
 mod threads;
@@ -99,6 +100,7 @@ pub struct Engine<'a> {
     pub seen: Mutex<Vec<Message>>,
     pub advisor: bool,
     pub trail: crate::trace::Trail,
+    pub kept: AtomicUsize,
 }
 
 impl Engine<'_> {
