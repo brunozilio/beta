@@ -48,11 +48,11 @@ impl Guardrail for Workspace {
     }
 
     fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        match attempt.paths.iter().find(|path| {
-            !inside(attempt.root, path)
-                && !scratch(attempt.root, path)
-                && !attempt.granted.contains(path)
-        }) {
+        match attempt
+            .paths
+            .iter()
+            .find(|path| !inside(attempt.root, path) && !scratch(attempt.root, path))
+        {
             None => Ok(()),
             Some(path) => Err(format!(
                 "{path} is outside the workspace {}; work on files inside it, or in /tmp for scratch files",
@@ -99,18 +99,6 @@ mod tests {
         assert!(!allowed("/tmp/../etc/passwd"));
         assert!(!allowed("/tmpfiles/secret"));
         assert!(!allowed("/var/tmp-other/x"));
-    }
-
-    #[test]
-    fn a_path_the_harness_grants_passes_and_its_neighbours_stay_blocked() {
-        let own = "/home/me/.beta/sessions/1-a.context.json";
-        let granted = |path: &str| {
-            let held = attempt("write_file", "{}", &[path]).granting(&[own]);
-            Workspace.check(&held.get(), &[]).is_ok()
-        };
-        assert!(granted(own));
-        assert!(!granted("/home/me/.beta/sessions/2-b.context.json"));
-        assert!(!granted("/home/me/.beta/config.json"));
     }
 
     #[test]

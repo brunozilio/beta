@@ -12,14 +12,8 @@ impl<'a> Session<'a> {
     }
 
     pub fn resume(&mut self, id: &str) -> Result<(), String> {
-        let logged = self.log().load(id)?;
-        let edited = self.saved.context_editing;
-        let kept = edited.then(|| self.context_file().load(id)).flatten();
-        self.messages = kept.unwrap_or(logged);
+        self.messages = self.log().load(id)?;
         self.rename(id.to_string());
-        if edited {
-            self.mirror()?;
-        }
         self.used = 0;
         self.told = super::told::Told::unknown();
         self.parts.begin();
@@ -39,21 +33,7 @@ impl<'a> Session<'a> {
             return Ok(None);
         };
         self.messages.truncate(at);
-        match self.saved.context_editing {
-            true => self.mirror()?,
-            false => self.log().rewrite(&self.id, &self.messages)?,
-        }
+        self.log().rewrite(&self.id, &self.messages)?;
         Ok(Some(text))
-    }
-
-    pub fn transcript(&self) -> Vec<Message> {
-        if !self.saved.context_editing {
-            return self.messages.clone();
-        }
-        let logged = self.log().load(&self.id).unwrap_or_default();
-        match logged.is_empty() {
-            true => self.messages.clone(),
-            false => logged,
-        }
     }
 }

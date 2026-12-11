@@ -42,5 +42,3 @@ You should know	À savoir
 {} refused the plan limits (HTTP {}); try again, or sign in again with /connect {}	{0} a refusé les limites du forfait (HTTP {1}) ; réessayez, ou reconnectez-vous avec /connect {2}
 {} reports plan limits only for a subscription sign-in	{} n'indique les limites du forfait que pour une connexion par abonnement
 {}. Trying again in {}s ({} of {}).	{}. Nouvel essai dans {}s ({} sur {}).
-The agent edited its context: {} -> {} messages	L'agent a modifié son contexte : {} -> {} messages
-The agent's edited context was not loaded: {}	Le contexte modifié par l'agent n'a pas été chargé : {}

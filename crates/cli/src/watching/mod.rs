@@ -72,7 +72,7 @@ pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
 
 pub fn opened(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     if repl.leave_idle.is_some() {
-        return repl.screen.replay(&repl.app.session.transcript());
+        return repl.screen.replay(repl.app.session.messages());
     }
     match named() {
         Some((name, id)) => repl.watched((&name, &id)),

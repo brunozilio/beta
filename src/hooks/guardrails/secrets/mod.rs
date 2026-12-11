@@ -160,7 +160,6 @@ mod tests {
             read_only: false,
             edits: false,
             paths: &[],
-            granted: &[],
             root: ROOT,
             files: disk,
         };

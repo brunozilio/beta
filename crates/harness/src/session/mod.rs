@@ -24,7 +24,6 @@ mod told;
 pub use insights::Insight;
 pub use parts::Parts;
 
-use crate::context::{ContextFile, Tracked};
 use crate::engine::Threads;
 use crate::gate::Gate;
 use crate::log::Log;
@@ -88,7 +87,6 @@ pub struct Session<'a> {
     told: told::Told,
     message: Scope,
     background: bool,
-    context: Mutex<Tracked>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -133,7 +131,6 @@ impl<'a> Session<'a> {
             told: told::Told::fresh(),
             message: Scope::default(),
             background: false,
-            context: Mutex::new(Tracked::default()),
         };
         session.lend();
         if session.saved.secrets_in_config {
@@ -173,24 +170,6 @@ impl<'a> Session<'a> {
         }
     }
 
-    pub(super) fn context_file(&self) -> ContextFile<'a> {
-        ContextFile {
-            files: self.host.files,
-            home: &self.host.home,
-        }
-    }
-
-    pub(super) fn mirror(&self) -> Result<(), String> {
-        let mut tracked = runtime::held(&self.context);
-        self.context_file()
-            .mirror(&self.id, &self.messages, &mut tracked)
-    }
-
-    pub fn context_edits(&self) -> Option<u64> {
-        let editing = self.saved.context_editing;
-        editing.then(|| runtime::held(&self.context).edits)
-    }
-
     pub(super) fn relay(&self) -> Relay<'a> {
         Relay {
             files: self.host.files,
@@ -207,7 +186,6 @@ impl<'a> Session<'a> {
         self.mail().absent(&self.id);
         *runtime::held(&self.spend) = Spend::new(self.log().spending(&id));
         self.id = id;
-        *runtime::held(&self.context) = Tracked::default();
         *runtime::held(&self.threads) = Threads::default();
         self.announce();
     }

@@ -26,8 +26,7 @@ pub fn lines(turn: &Turn) -> Vec<Value> {
                 ),
                 (
                     "input".to_string(),
-                    json::parse(&input.replace("{session}", &turn.conversation))
-                        .unwrap_or(Value::Null),
+                    json::parse(input).unwrap_or(Value::Null),
                 ),
             ])),
         }

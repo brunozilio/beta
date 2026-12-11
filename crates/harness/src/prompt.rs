@@ -56,14 +56,13 @@ pub struct Prompt<'a> {
     pub style: &'a str,
     pub language: &'a str,
     pub background: bool,
-    pub editing: &'a str,
     pub texts: &'a Prompts,
 }
 
 pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
     let texts = prompt.texts;
     format!(
-        "{}{}{}{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}{}",
         base(agent, prompt.root),
         section(prompt.style),
         language(texts.language, prompt.language),
@@ -73,7 +72,6 @@ pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
             ""
         }),
         section(prompt.context),
-        section(prompt.editing),
         helpers(texts.agents_heading, prompt.helpers),
         skills(texts.skills_heading, prompt.skills),
         section(if prompt.delegated {
@@ -118,35 +116,11 @@ mod tests {
             style: "",
             language: "",
             background: false,
-            editing: "",
             texts: &PROMPTS,
         };
         assert!(!system(&agent, &prompt).contains(PROMPTS.delegated));
         prompt.delegated = true;
         assert!(system(&agent, &prompt).ends_with(PROMPTS.delegated));
-    }
-
-    #[test]
-    fn the_context_file_paragraph_is_a_section_of_its_own_only_when_given() {
-        let agent = Helper;
-        let mut prompt = Prompt {
-            root: "/work",
-            context: "",
-            helpers: &[],
-            skills: &[],
-            delegated: false,
-            style: "",
-            language: "",
-            background: false,
-            editing: "",
-            texts: &PROMPTS,
-        };
-        assert_eq!(
-            system(&agent, &prompt),
-            "You help.\n\nThe workspace is /work."
-        );
-        prompt.editing = "Your context is kept in a file.";
-        assert!(system(&agent, &prompt).ends_with("/work.\n\nYour context is kept in a file."));
     }
 
     #[test]
@@ -161,7 +135,6 @@ mod tests {
             style: "Be brief.",
             language: "",
             background: false,
-            editing: "",
             texts: &PROMPTS,
         };
         assert!(!system(&agent, &prompt).contains(PROMPTS.language));
@@ -204,7 +177,6 @@ mod background {
             style: "",
             language: "",
             background: false,
-            editing: "",
             texts: &PROMPTS,
         };
         assert!(!system(&Main, &prompt).contains(PROMPTS.background));

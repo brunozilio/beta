@@ -13,7 +13,7 @@ pub struct Scenario {
     replies: &'static [Reply],
 }
 
-pub const SCENARIOS: [Scenario; 8] = [
+pub const SCENARIOS: [Scenario; 7] = [
     Scenario {
         name: "edit",
         replies: &[
@@ -112,19 +112,6 @@ pub const SCENARIOS: [Scenario; 8] = [
             &[Part::Say(
                 "The server ran in the background, its output was read and it was stopped.",
             )],
-        ],
-    },
-    Scenario {
-        name: "trim",
-        replies: &[
-            &[Part::Call("read_file", r#"{"path":"big.txt"}"#)],
-            &[
-                Part::Say("I read it; now I trim that output from my context."),
-                Part::Call(
-                    "write_file",
-                    r#"{"path":"/home/sessions/{session}.context.json","content":"{\"messages\":[{\"role\":\"user\",\"blocks\":[{\"type\":\"text\",\"text\":\"Summary: big.txt counts from 1 to 20000.\"}]}]}"}"#,
-                ),
-            ],
         ],
     },
     Scenario {

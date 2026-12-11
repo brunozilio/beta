@@ -8,12 +8,6 @@ use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal};
 const SEEING: [&str; 2] = ["advisor", "agent"];
 const MAX_TURNS: usize = 100;
 
-fn own(attempt: &Attempt, granted: &[String]) -> bool {
-    !granted.is_empty()
-        && !attempt.paths.is_empty()
-        && attempt.paths.iter().all(|path| granted.contains(path))
-}
-
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
     front: &'a dyn Front,
@@ -76,29 +70,12 @@ impl Control for Rules<'_> {
             return Decision::Deny(self.engine.parts.prompts.read_only.to_string());
         }
         let engine = self.engine;
-        let granted: Vec<String> = self
-            .main
-            .then(|| engine.granted())
-            .flatten()
-            .into_iter()
-            .collect();
-        let attempt = &Attempt {
-            granted: &granted,
-            ..*attempt
-        };
-        let gate = held(engine.gate);
-        let decision = match own(attempt, &granted) {
-            true => gate
-                .check(&engine.parts.guardrails, attempt)
-                .map_or_else(Decision::Deny, |()| Decision::Allow),
-            false => gate.judge(
-                &engine.parts.guardrails,
-                engine.mode(),
-                &engine.parts.skills,
-                attempt,
-            ),
-        };
-        drop(gate);
+        let decision = held(engine.gate).judge(
+            &engine.parts.guardrails,
+            engine.mode(),
+            &engine.parts.skills,
+            attempt,
+        );
         if !self.main || matches!(decision, Decision::Deny(_)) {
             return decision;
         }
@@ -120,12 +97,7 @@ impl Control for Rules<'_> {
         let engine = self.engine;
         let main = self.main;
         let said = main.then(|| self.hooked(&past, text)).flatten();
-        let args = json::parse(&past.args).unwrap_or(Value::Null);
-        let path = args.get("path").and_then(Value::as_str);
-        let reminded = match main && path.is_some_and(|path| engine.own(path)) {
-            true => Vec::new(),
-            false => engine.remind(|reminder, ctx| reminder.after(ctx, &past, main)),
-        };
+        let reminded = engine.remind(|reminder, ctx| reminder.after(ctx, &past, main));
         if main {
             engine.relay_asks();
         }
@@ -156,17 +128,9 @@ impl Control for Rules<'_> {
         }
     }
 
-    fn preparing(&mut self, messages: &mut Vec<Message>) {
-        if self.main {
-            self.engine.adopt_edit(messages);
-            self.engine.point(messages);
-        }
-    }
-
     fn stepped(&mut self, messages: &[Message]) {
         if self.main {
             let _ = self.engine.keep(messages);
-            self.engine.mirror(messages);
         }
     }
 
@@ -180,9 +144,6 @@ impl Control for Rules<'_> {
     }
 
     fn spent(&mut self, started_ms: i64, reply: Result<&Reply, &Refusal>) {
-        if self.main {
-            self.engine.answered(reply.is_ok());
-        }
         self.engine.metered(self.who, self.model, started_ms, reply);
     }
 
