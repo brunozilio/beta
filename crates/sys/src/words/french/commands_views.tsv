@@ -156,3 +156,16 @@ Open memory folder	Ouvrir le dossier de la mémoire
 Project rules	Règles du projet
 Opened {} in {} · To use a different editor, set $EDITOR or $VISUAL	{} ouvert dans {} · Pour utiliser un autre éditeur, définissez $EDITOR ou $VISUAL
 edit the memory and the rules the agent reads, and turn auto memory on or off	modifier la mémoire et les règles que lit l'agent, et activer ou désactiver la mémoire automatique
+Installed the plugin {} {}; restart the program to use it.	Plugin {} {} installé ; redémarrez le programme pour l'utiliser.
+Name the folder that holds the plugin: /plugins install <folder>	Indiquez le dossier qui contient le plugin : /plugins install <dossier>
+Name the plugin to remove: /plugins remove <name>	Indiquez le plugin à retirer : /plugins remove <nom>
+No plugin is installed; /plugins install <folder> installs one	Aucun plugin installé ; /plugins install <dossier> en installe un
+Plugins	Plugins
+Remove this plugin	Retirer ce plugin
+Removed the plugin {}; it stops at the next start of the program.	Plugin {} retiré ; il s'arrête au prochain démarrage du programme.
+Use /plugins to see the installed plugins, /plugins install <folder> to install one, or /plugins remove <name> to remove one.	Utilisez /plugins pour voir les plugins installés, /plugins install <dossier> pour en installer un ou /plugins remove <nom> pour en retirer un.
+install a plugin from a folder	installer un plugin depuis un dossier
+installed; starts with the program	installé ; démarre avec le programme
+offers {}	propose {}
+remove an installed plugin	retirer un plugin installé
+see, install and remove plugins: AI providers, connectors, remote control, relay	voir, installer et retirer des plugins : fournisseurs d'IA, connecteurs, contrôle à distance, relay

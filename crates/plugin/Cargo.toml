@@ -1,0 +1,17 @@
+[package]
+name = "plugin"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { path = "../encoding" }
+json = { path = "../json" }
+sdk = { path = "../sdk" }
+sys = { path = "../sys" }
+toml = { path = "../toml" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

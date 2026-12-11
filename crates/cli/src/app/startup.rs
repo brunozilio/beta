@@ -158,11 +158,12 @@ pub(crate) fn everything(
 pub fn run(providers: Providers) -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     if let Some(asked) = crate::print::asked(&args)? {
-        return crate::print::run(providers, &asked);
+        let loaded = super::plugins::added(providers, &home()?);
+        return crate::print::run(loaded.providers, &asked);
     }
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
-        started => open(providers, started),
+        started => open(super::plugins::added(providers, &home()?), started),
     }
 }
 
@@ -217,7 +218,20 @@ fn program() -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn open(providers: Providers, started: Started) -> Result<(), String> {
+fn session<'a>(
+    providers: Providers,
+    services: &connector::Shared,
+    host: &'a Host<'a>,
+    prepared: &Prepared,
+) -> Result<(Session<'a>, Bundled, Vec<String>), String> {
+    let folders = (&prepared.config, prepared.folders.as_slice());
+    let (parts, languages, problems) = everything(providers, services, host, folders)?;
+    let mut session = Session::open(parts, host)?;
+    session.add_hooks(&prepared.hooks)?;
+    Ok((session, languages, problems))
+}
+
+fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
     let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let interactive = terminal || started == Started::Phone;
     let home = home()?;
@@ -225,7 +239,7 @@ fn open(providers: Providers, started: Started) -> Result<(), String> {
     speak(&store);
     let ui = opened();
     let asking = terminal && started == Started::Terminal;
-    let prepared = super::trust::prepared(&ui, &store, (&home, &providers), asking)?;
+    let prepared = super::trust::prepared(&ui, &store, (&home, &loaded.providers), asking)?;
     let Prepared { root, passed, .. } = &prepared;
     let machine = Arc::new(local::Machine::new(passed.variables.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
@@ -254,22 +268,19 @@ fn open(providers: Providers, started: Started) -> Result<(), String> {
         home,
     };
     browser::configure(Path::new(&host.home));
-    let config = &prepared.config;
-    let services = connector::Shared::new(connector::load(config, host.env, host.vault)?);
-    let (parts, languages, problems) =
-        everything(providers, &services, &host, (config, &prepared.folders))?;
-    let mut session = Session::open(parts, &host)?;
-    session.add_hooks(&prepared.hooks)?;
+    let services = connector::Shared::new(connector::load(&prepared.config, host.env, host.vault)?);
+    let (session, languages, problems) = session(loaded.providers, &services, &host, &prepared)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);
+    let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
     let app = App::new(
         &screen,
         &host,
-        (&Hub, &remote),
+        (&Hub, &remote, &shelf),
         (session, services, languages),
         interactive,
     );
-    let problems = prepared.problems.iter().cloned().chain(problems).collect();
+    let problems = [prepared.problems.clone(), loaded.problems, problems].concat();
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     begin(
         Repl::new(ui, &screen, app),

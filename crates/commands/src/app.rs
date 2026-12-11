@@ -1,5 +1,6 @@
 use crate::console::{Console, Tone};
 use crate::extension::Extension;
+use crate::plugins::Plugins;
 use crate::remote::Remote;
 use crate::slash;
 use builtin::tools::connector;
@@ -15,6 +16,7 @@ pub struct App<'a> {
     pub host: &'a Host<'a>,
     pub extension: &'a dyn Extension,
     pub remote: &'a dyn Remote,
+    pub plugins: &'a dyn Plugins,
     pub session: Session<'a>,
     pub services: connector::Shared,
     pub languages: Bundled,
@@ -26,7 +28,7 @@ impl<'a> App<'a> {
     pub fn new(
         console: &'a dyn Console,
         host: &'a Host<'a>,
-        (extension, remote): (&'a dyn Extension, &'a dyn Remote),
+        (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
         (session, services, languages): (Session<'a>, connector::Shared, Bundled),
         interactive: bool,
     ) -> Self {
@@ -35,6 +37,7 @@ impl<'a> App<'a> {
             host,
             extension,
             remote,
+            plugins,
             session,
             services,
             languages,

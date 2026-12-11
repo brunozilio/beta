@@ -73,3 +73,5 @@ Its repositories bring skills, agents, settings or hooks in {}/, and hooks run c
 Yes, trust this folder	Sí, confiar en esta carpeta
 No, open without them	No, abrir sin ellos
 this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	esta carpeta no es de confianza, así que se dejaron fuera las skills, los agentes, las configuraciones y los hooks de sus repositorios; abre {} aquí otra vez para que te pregunte
+The plugin in {} did not start: {}	El plugin en {} no arrancó: {}
+The plugin {} offers the provider {}, which this program already has; it was left out.	El plugin {} ofrece el proveedor {}, que el programa ya tiene; se dejó fuera.
