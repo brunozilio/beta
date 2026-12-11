@@ -42,7 +42,7 @@ pub struct Stage {
 impl Stage {
     pub fn record(&mut self, op: Op) {
         if op == Op::Clear {
-            self.ops.clear();
+            self.ops.retain(|kept| matches!(kept, Op::Welcome(_)));
             self.passing = None;
             return;
         }

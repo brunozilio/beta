@@ -28,8 +28,14 @@ impl<W: Write + Send + 'static> Screen<W> {
 
     pub(super) fn play(&self, op: Op) -> Result<(), String> {
         let mut stage = lock(&self.mirrors.stage);
+        let cleared = op == Op::Clear;
         let shown = self.across(&|term| ops::apply(term, &op));
         stage.record(op);
+        if cleared {
+            for kept in &stage.ops {
+                self.across(&|term| ops::apply(term, kept))?;
+            }
+        }
         shown
     }
 
