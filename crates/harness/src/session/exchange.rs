@@ -3,7 +3,7 @@ use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
 use crate::compact;
-use crate::engine::{Engine, tool_ctx, user};
+use crate::engine::{Begun, Engine, tool_ctx, user};
 use crate::hooks::{Said, When};
 use crate::switches::heard;
 use crate::trace::{Scope, Trace, Trail, failed};
@@ -61,9 +61,15 @@ impl<'a> Session<'a> {
             config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;
         self.learn(id, &mut config);
         let provider = self.parts.provider(id)?;
+        let begun = Begun {
+            at_ms: self.host.clock.now_ms(),
+            from: held(&self.spend).count(),
+            window: self.window(),
+        };
         let engine = Engine {
             parts: &self.parts,
             reminders: heard(&self.parts.reminders, self.saved.reminders.as_ref()),
+            begun,
             host: self.host,
             provider,
             settings: self.saved.settings(id, provider.settings()),

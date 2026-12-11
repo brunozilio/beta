@@ -129,6 +129,15 @@ impl Control for Rules<'_> {
         }
     }
 
+    fn closing(&mut self) -> Option<String> {
+        if !self.main {
+            return None;
+        }
+        let reading = self.engine.reading(self.who);
+        let said = self.engine.remind(|reminder, _| reminder.stepped(&reading));
+        (!said.is_empty()).then(|| said.join("\n\n"))
+    }
+
     fn spent(&mut self, started_ms: i64, reply: Result<&Reply, &Refusal>) {
         self.engine.metered(self.who, self.model, started_ms, reply);
     }

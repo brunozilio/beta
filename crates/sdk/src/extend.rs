@@ -98,6 +98,19 @@ pub trait Style: Send + Sync {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Reading {
+    pub turn: u64,
+    pub context: u64,
+    pub window: Option<u64>,
+    pub input: u64,
+    pub cached: u64,
+    pub output: u64,
+    pub cost: Option<f64>,
+    pub credits: Option<f64>,
+    pub elapsed_ms: u64,
+}
+
 pub trait Reminder: Send + Sync {
     fn name(&self) -> &'static str;
 
@@ -118,6 +131,10 @@ pub trait Reminder: Send + Sync {
     }
 
     fn stopping(&self, _ctx: &ToolCtx, _answer: &str) -> Option<String> {
+        None
+    }
+
+    fn stepped(&self, _reading: &Reading) -> Option<String> {
         None
     }
 

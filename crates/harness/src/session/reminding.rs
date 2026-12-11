@@ -8,6 +8,15 @@ impl Session<'_> {
         all.map(|name| (name, reminded(setting, name))).collect()
     }
 
+    pub fn metering(&self) -> bool {
+        self.saved.meter == Some(true)
+    }
+
+    pub fn set_metering(&mut self, on: bool) -> Result<(), String> {
+        self.saved.meter = Some(on);
+        self.save()
+    }
+
     pub fn set_reminder(&mut self, name: &str, on: bool) -> Result<(), String> {
         let names: Vec<&str> = self.reminders().into_iter().map(|(name, _)| name).collect();
         if !names.contains(&name) {

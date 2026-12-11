@@ -24,9 +24,10 @@ enum Setting {
     Insights,
     Worktree,
     Reminders,
+    Meter,
 }
 
-const SETTINGS: [Setting; 7] = [
+const SETTINGS: [Setting; 8] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
@@ -34,6 +35,7 @@ const SETTINGS: [Setting; 7] = [
     Setting::Insights,
     Setting::Worktree,
     Setting::Reminders,
+    Setting::Meter,
 ];
 
 impl Setting {
@@ -46,6 +48,7 @@ impl Setting {
             Setting::Insights => tr!("Insights"),
             Setting::Worktree => tr!("Worktree guardrail"),
             Setting::Reminders => tr!("Reminders"),
+            Setting::Meter => tr!("Meter"),
         }
     }
 
@@ -58,6 +61,7 @@ impl Setting {
             Setting::Insights => switch(app.session.insightful()).to_string(),
             Setting::Worktree => switch(guarded(app)).to_string(),
             Setting::Reminders => reminders::summary(app),
+            Setting::Meter => switch(app.session.metering()).to_string(),
         }
     }
 }
@@ -122,6 +126,10 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Insights => {
             let on = !app.session.insightful();
             app.session.set_insightful(on).map(|()| on)?
+        }
+        Setting::Meter => {
+            let on = !app.session.metering();
+            app.session.set_metering(on).map(|()| on)?
         }
         Setting::Worktree => {
             let on = !guarded(app);

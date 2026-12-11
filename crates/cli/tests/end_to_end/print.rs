@@ -254,3 +254,36 @@ fn a_setting_given_on_the_command_line_holds_for_the_run_and_is_never_saved() {
         "{saved}"
     );
 }
+
+#[test]
+fn with_the_meter_on_each_round_of_tool_results_ends_with_a_reading_for_the_model() {
+    let line = sys::brand::fill("[{name}] turn ");
+    let quiet = World::default();
+    events(&quiet, &asked("demo edit", "bypass"));
+    assert!(!reminded(&quiet, &line));
+    let world = World::default();
+    let mut metered = asked("demo edit", "bypass");
+    metered.settings = vec![("meter".to_string(), Value::Bool(true))];
+    events(&world, &metered);
+    for turn in 1..=3 {
+        assert!(
+            reminded(&world, &format!("{line}{turn} | context ")),
+            "turn {turn}"
+        );
+    }
+    assert!(reminded(&world, " / 200,000 tokens | total in "));
+    let tape = world.tape.lock().unwrap();
+    assert!(
+        tape[0]
+            .system
+            .contains(&sys::brand::fill("starts with [{name}]"))
+    );
+    drop(tape);
+    let off = World::default();
+    let mut both = metered.clone();
+    let silent = json::parse(r#"{"meter":false}"#).unwrap();
+    both.settings.push(("reminders".to_string(), silent));
+    events(&off, &both);
+    assert!(!reminded(&off, &line));
+    assert!(!off.tape.lock().unwrap()[0].system.contains("starts with ["));
+}

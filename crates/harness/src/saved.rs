@@ -5,7 +5,7 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 19] = [
     "model",
     "effort",
     "style",
@@ -18,6 +18,7 @@ pub const KEYS: [&str; 18] = [
     "insights",
     "suggest",
     "reminders",
+    "meter",
     "providers",
     "settings",
     "hooks",
@@ -40,6 +41,7 @@ pub struct Saved {
     pub insights: bool,
     pub suggest: bool,
     pub reminders: Option<Value>,
+    pub meter: Option<bool>,
     pub providers: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
     pub secrets_in_config: bool,
@@ -94,6 +96,10 @@ impl Saved {
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
             reminders: value.get("reminders").cloned(),
+            meter: match value.get("meter") {
+                Some(Value::Bool(on)) => Some(*on),
+                _ => None,
+            },
             providers: providers(&value, vault)?,
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
             dropped: Vec::new(),
@@ -156,6 +162,7 @@ impl Saved {
         ];
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
         fields.extend(self.reminders.clone().map(|kept| ("reminders", kept)));
+        fields.extend(self.meter.map(|on| ("meter", Value::Bool(on))));
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
@@ -357,14 +364,19 @@ mod tests {
     }
 
     #[test]
-    fn the_reminders_setting_is_read_back_as_written_and_left_out_when_absent() {
+    fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_absent() {
         let files = Shelf::default();
         files.configure(r#"{"reminders":{"verify":false}}"#);
         let saved = Saved::load(&files, &files).unwrap();
         files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""reminders":{"verify":false}"#));
         files.save_config(&Saved::default().value()).unwrap();
-        assert!(!files.saved().contains("reminders"));
+        assert!(!files.saved().contains("reminders") && !files.saved().contains("meter"));
+        files.configure(r#"{"meter":false}"#);
+        let saved = Saved::load(&files, &files).unwrap();
+        assert_eq!(saved.meter, Some(false));
+        files.save_config(&saved.value()).unwrap();
+        assert!(files.saved().contains(r#""meter":false"#));
     }
 
     #[test]

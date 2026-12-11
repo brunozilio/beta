@@ -87,6 +87,11 @@ impl Spend {
         total
     }
 
+    pub(crate) fn made(&self, from: usize, part: &str) -> Vec<&Call> {
+        let calls = self.calls.iter().skip(from);
+        calls.filter(|call| call.part == part).collect()
+    }
+
     pub fn parts(&self) -> Vec<Spent> {
         self.by(|call| Some(call.part.as_str()))
     }
