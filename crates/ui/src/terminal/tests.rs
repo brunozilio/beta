@@ -1319,3 +1319,61 @@ fn the_composer_names_the_main_model_and_its_effort_on_its_top_right() {
             .any(|line| line.trim_end().ends_with("12% context"))
     );
 }
+
+fn box_rows(term: &Terminal<Vec<u8>>) -> Vec<String> {
+    let frame = term.frame();
+    let top = frame
+        .iter()
+        .position(|line| theme::strip(line).starts_with('╭'))
+        .expect("input box");
+    frame[top..top + 3].to_vec()
+}
+
+#[test]
+fn a_leading_bang_turns_the_pointer_into_the_shell_mark_and_hides_itself() {
+    let mut term = full(40, 12);
+    type_text(&mut term, "!ls -la");
+    let rows = box_rows(&term);
+    assert!(rows[1].starts_with("│ ! ls -la "), "{rows:?}");
+    assert!(!rows[1].contains('❯'));
+    assert_eq!(term.line.text, "!ls -la");
+}
+
+#[test]
+fn the_shell_mode_paints_the_whole_frame_in_the_shell_colour() {
+    let mut term = full(40, 12);
+    term.theme = Theme::new(Level::TrueColor);
+    let pink = "38;2;253;93;177";
+    assert!(!box_rows(&term).iter().any(|row| row.contains(pink)));
+    type_text(&mut term, "!");
+    let rows = box_rows(&term);
+    assert!(rows.iter().all(|row| row.contains(pink)), "{rows:?}");
+}
+
+#[test]
+fn backspace_after_the_bang_leaves_the_shell_mode() {
+    let mut term = full(40, 12);
+    type_text(&mut term, "!");
+    term.on_key(Key::Backspace);
+    assert!(term.line.text.is_empty());
+    assert!(box_rows(&term)[1].starts_with("│ ❯ "));
+}
+
+#[test]
+fn home_in_the_shell_mode_stops_after_the_hidden_bang() {
+    let mut term = full(40, 12);
+    type_text(&mut term, "!ls");
+    term.on_key(Key::Home);
+    type_text(&mut term, "x");
+    assert_eq!(term.line.text, "!xls");
+}
+
+#[test]
+fn the_shell_mode_still_submits_the_bang_for_the_shell() {
+    let mut term = quiet();
+    type_text(&mut term, "!pwd");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("!pwd".to_string()))
+    );
+}

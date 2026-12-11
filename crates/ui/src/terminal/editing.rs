@@ -1,3 +1,4 @@
+use super::input_box::SHELL;
 use super::{AGAIN, Event, Terminal};
 use crate::attach;
 use crate::complete;
@@ -108,6 +109,9 @@ impl<W: Write> Terminal<W> {
             Key::Tab => None,
             other => {
                 edit(&mut self.line, &other);
+                if self.line.cursor == 0 && self.shell().is_some() {
+                    self.line.cursor = SHELL.len();
+                }
                 self.menu_index = 0;
                 self.menu_dismissed = false;
                 None

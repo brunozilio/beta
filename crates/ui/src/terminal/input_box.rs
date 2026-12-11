@@ -38,12 +38,32 @@ impl<W: Write> Terminal<W> {
         } else {
             String::new()
         };
+        let shell = self.shell();
+        let (line, tone) = match &shell {
+            Some(command) => (command, Tone::Shell),
+            None => (&self.line, Tone::Dim),
+        };
         let (mut framed, at) =
-            composer(&self.theme, &self.line, &self.known, &placeholder, columns);
+            composer(&self.theme, line, &self.known, &placeholder, columns, tone);
         if let Some(top) = framed.first_mut() {
             *top = self.titled(top);
         }
         (framed, at)
+    }
+
+    pub(super) fn shell(&self) -> Option<Line> {
+        self.viewed()
+            .is_none()
+            .then(|| shell_command(&self.line))
+            .flatten()
+    }
+
+    pub(super) fn edge(&self) -> Tone {
+        if self.shell().is_some() {
+            Tone::Shell
+        } else {
+            Tone::Dim
+        }
     }
 
     pub(super) fn footer(&self) -> String {
@@ -127,27 +147,42 @@ impl<W: Write> Terminal<W> {
     }
 }
 
+pub(crate) const SHELL: &str = "!";
+
+pub(crate) fn shell_command(line: &Line) -> Option<Line> {
+    let text = line.text.strip_prefix(SHELL)?;
+    Some(Line {
+        text: text.to_string(),
+        cursor: line.cursor.saturating_sub(SHELL.len()),
+    })
+}
+
 pub(crate) fn composer(
     theme: &Theme,
     line: &Line,
     known: &Known,
     placeholder: &str,
     columns: usize,
+    tone: Tone,
 ) -> (Vec<String>, Option<(usize, usize)>) {
     let (rows, at) = editor_rows(line, known, columns.saturating_sub(6));
+    let pointer = match tone {
+        Tone::Shell => theme.shell(&theme.bold(SHELL)),
+        Tone::Dim | Tone::Accent => theme.accent(&theme.bold(POINTER)),
+    };
     let lines: Vec<String> = rows
         .iter()
         .enumerate()
         .map(|(index, row)| {
             let marker = if index == 0 {
-                theme.accent(&theme.bold(POINTER))
+                pointer.clone()
             } else {
                 " ".to_string()
             };
             format!("{marker} {}{placeholder}", mention::paint(theme, row))
         })
         .collect();
-    let framed = theme::frame(theme, &lines, columns, Tone::Dim);
+    let framed = theme::frame(theme, &lines, columns, tone);
     (framed, at.map(|(row, column)| (row + 1, column + 4)))
 }
 
