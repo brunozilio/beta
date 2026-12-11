@@ -46,5 +46,6 @@ Yes	Sim
 {} runs in another terminal; close it there	{} roda em outro terminal; feche lá
 Session	Sessão
 Continue	Continuar
+Session ended.	Sessão encerrada.
 {}% context	{}% de contexto
 Moving this session to the background once its current step ends	Mandando esta sessão para segundo plano assim que o passo atual terminar
