@@ -189,7 +189,7 @@ fn input_box_and_footer_sit_above_one_blank_row() {
     let frame = term.frame();
     assert_eq!(frame.len(), 12);
     assert_eq!(box_top(&term), Some(7));
-    assert!(frame[10].contains("/ for commands"));
+    assert!(frame[9].starts_with('╰'));
     assert!(frame[11].is_empty());
 }
 
@@ -402,7 +402,6 @@ fn dialog_covers_the_input_box_at_the_bottom() {
     term.dialog = Some(Dialog::new("Proceed?", &[], &["Yes", "No"]));
     let frame = term.frame();
     assert!(frame[11].contains("esc to cancel"));
-    assert!(!frame.iter().any(|line| line.contains("/ for commands")));
 }
 
 #[test]
@@ -618,7 +617,7 @@ fn shift_tab_cycles_through_the_modes_it_was_given() {
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
     let footers = ["idle hint", "accept edits on", "plan mode on"];
     term.set_modes(footers.iter().map(|footer| (*footer).to_string()).collect());
-    assert!(term.footer().contains("idle hint"));
+    assert!(!term.footer().contains("idle hint"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(1)));
     assert!(term.footer().contains("accept edits on"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(2)));
@@ -1079,14 +1078,11 @@ fn left_opens_the_sessions_only_from_the_plain_empty_box() {
 }
 
 #[test]
-fn the_footer_drops_the_shortcuts_once_a_message_was_sent_or_a_shell_runs() {
-    let mut term = full(70, 24);
-    assert!(text_of(&term).contains("/ for commands"));
-    term.echo("hello").unwrap();
-    assert!(!text_of(&term).contains("/ for commands"));
+fn the_footer_shows_no_shortcuts_and_names_the_running_shells() {
+    let term = full(70, 24);
+    assert!(!text_of(&term).contains("for commands"));
     let (term, _) = with_tasks();
     let text = text_of(&term);
-    assert!(!text.contains("/ for commands"), "{text}");
     assert!(text.contains("\n  1 shell · ↓ to manage"), "{text}");
 }
 
@@ -1384,7 +1380,6 @@ fn the_footer_names_the_shell_mode_in_place_of_the_hints() {
     type_text(&mut term, "!");
     let footer = term.footer();
     assert!(footer.contains("Shell"), "{footer}");
-    assert!(!footer.contains("/ for commands"), "{footer}");
     term.on_key(Key::Backspace);
-    assert!(term.footer().contains("/ for commands"));
+    assert!(!term.footer().contains("Shell"));
 }

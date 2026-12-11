@@ -8,9 +8,7 @@ impl Mode for Default {
     }
 
     fn footer(&self) -> &'static str {
-        sys::drawn!(
-            "/ for commands · @ for agents · # for files · ! for shell · shift+tab for modes"
-        )
+        ""
     }
 
     fn decide(&self, attempt: &Attempt) -> Decision {
@@ -35,10 +33,7 @@ mod tests {
     }
 
     #[test]
-    fn has_the_default_footer() {
-        assert_eq!(
-            Default.footer(),
-            "/ for commands · @ for agents · # for files · ! for shell · shift+tab for modes"
-        );
+    fn shows_nothing_in_the_footer() {
+        assert_eq!(Default.footer(), "");
     }
 }
