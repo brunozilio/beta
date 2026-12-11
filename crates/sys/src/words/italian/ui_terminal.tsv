@@ -1,0 +1,48 @@
+/ for commands · @ for files · ! for shell · shift+tab for modes	/ per i comandi · @ per i file · ! per la shell · shift+tab per le modalità
+1 background agent	1 agente in background
+1 shell	1 shell
+Brewing	Preparo
+Computing	Calcolo
+Copied 1 character	Copiato 1 carattere
+Copied {} characters	Copiati {} caratteri
+Crafting	Elaboro
+Message @{}…	Messaggio per @{}…
+Musing	Rifletto
+No	No
+No image in the clipboard	Nessuna immagine negli appunti
+Nothing to expand	Niente da espandere
+Observer reviewing…	Osservatore in revisione…
+Observer · {} reviewing…	Osservatore · {} in revisione…
+Pondering	Ponderando
+Press ctrl+c again to exit	Premi di nuovo ctrl+c per uscire
+Press esc again to clear	Premi di nuovo esc per cancellare
+Press esc again to rewind	Premi di nuovo esc per tornare indietro
+Stopped {}	Fermato: {}
+Stopping {}…	Arresto di {}…
+Thinking	Sto pensando
+Thinking…	Sto pensando…
+Thought for {}s	Ha pensato per {}s
+Working	In corso
+Yes	Sì
+enter to view tasks	enter per vedere le attività
+queued · {}	in coda · {}
+tab to use	tab per usare
+type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	scrivi per mettere in coda per il prossimo turno · ↑ modifica l'ultimo in coda · /btw chiede a parte
+{} background agents	{} agenti in background
+{} background tasks	{} attività in background
+{} has finished; ask the main agent to continue it	{} ha finito; chiedi all'agente principale di continuarlo
+{} shells	{} shell
+{} · ↓ {} tokens	{} · ↓ {} token
+… +{} more	… +{} altri
+↑/↓ to select · enter to return	↑/↓ per selezionare · enter per tornare
+↓ 1 row below · page down to follow	↓ 1 riga sotto · page down per seguire
+↓ to manage	↓ per gestire
+↓ {} rows below · page down to follow	↓ {} righe sotto · page down per seguire
+↓ {} tokens	↓ {} token
+⏵⏵ accept edits on	⏵⏵ accetta modifiche attivo
+⏵⏵ bypass permissions on	⏵⏵ senza chiedere permessi
+⏸ plan mode on	⏸ modalità piano attiva
+  … +1 more agent running	  … +1 altro agente in esecuzione
+  … +{} more agents running	  … +{} altri agenti in esecuzione
+  … +{} more · ↑/↓ to see them	  … +{} altri · ↑/↓ per vederli
+interrupt	interrompi

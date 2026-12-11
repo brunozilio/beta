@@ -1,0 +1,75 @@
+(click or ctrl+o to expand)	(clic o ctrl+o para expandir)
+(no output yet)	(aún sin salida)
+(no tasks)	(sin tareas)
+1 addition	1 adición
+1 background task	1 tarea en segundo plano
+1 line	1 línea
+1 removal	1 eliminación
+1 tool use	1 uso de herramienta
+> From main	> Desde main
+Autocompact buffer	Reserva de autocompactación
+Background	Segundo plano
+Background agents	Agentes en segundo plano
+Cancel	Cancelar
+cannot create {}: {}	no se puede crear {}: {}
+cannot read terminal settings: run {} in an interactive terminal	no se puede leer la configuración del terminal: ejecuta {} en un terminal interactivo
+cannot read {}: {}	no se puede leer {}: {}
+cannot save input history to {}: {}	no se puede guardar el historial de entrada en {}: {}
+cannot switch the terminal to raw mode	no se puede pasar el terminal a modo raw
+Completed	Completadas
+Context usage	Uso del contexto
+describe a task for a new session	describe una tarea para una nueva sesión
+Do you want to create {}?	¿Quieres crear {}?
+Do you want to make this edit to {}?	¿Quieres hacer esta edición en {}?
+Done	Hecho
+Earlier in this session	Antes en esta sesión
+enter to open · space to reply · ctrl+x to stop · esc to return	enter para abrir · espacio para responder · ctrl+x para detener · esc para volver
+enter to open · space to reply · esc to return	enter para abrir · espacio para responder · esc para volver
+enter to resume · space to reply · ctrl+x to remove · esc to return	enter para reanudar · espacio para responder · ctrl+x para quitar · esc para volver
+enter to return · ↑↓ to choose · type to start a new session	enter para volver · ↑↓ para elegir · escribe para iniciar una nueva sesión
+enter to select · ←→ or tab to switch · esc to cancel	enter para seleccionar · ←→ o tab para cambiar · esc para cancelar
+enter to select · ↑↓ · 1-9 or letter · esc to cancel	enter para seleccionar · ↑↓ · 1-9 o letra · esc para cancelar
+enter to send the reply · esc to cancel	enter para enviar la respuesta · esc para cancelar
+enter to start a new session · esc to clear	enter para iniciar una nueva sesión · esc para borrar
+esc to close	esc para cerrar
+Estimated tokens by category	Tokens estimados por categoría
+Failed	Fallidas
+Faster	Más rápido
+Free space	Espacio libre
+Image is over 5 MB. Resize it and paste again.	La imagen supera los 5 MB. Redúcela y pégala de nuevo.
+Needs input	Necesitan respuesta
+No matches	Sin resultados
+No sessions yet: describe a task below to start one	Aún no hay sesiones: describe una tarea abajo para iniciar una
+reply to {}	responder a {}
+Review your answers	Revisa tus respuestas
+running	en marcha
+Search:	Buscar:
+Shells	Shells
+Smarter	Más inteligente
+space or 1-9 to toggle · enter to submit · ↑↓ · esc to cancel	espacio o 1-9 para marcar · enter para enviar · ↑↓ · esc para cancelar
+space to toggle · enter to continue · ←→ to switch · esc to cancel	espacio para marcar · enter para continuar · ←→ para cambiar · esc para cancelar
+Stopped	Detenidas
+type a task and press enter · esc to return	escribe una tarea y pulsa enter · esc para volver
+type to search · enter · ↑↓ · esc to cancel	escribe para buscar · enter · ↑↓ · esc para cancelar
+type your answer · enter to continue · tab to switch · esc to cancel	escribe tu respuesta · enter para continuar · tab para cambiar · esc para cancelar
+type your answer · enter to submit · ↑↓ · esc to cancel	escribe tu respuesta · enter para enviar · ↑↓ · esc para cancelar
+type your answer · ←→ to move · enter to submit · esc to cancel	escribe tu respuesta · ←→ para moverte · enter para enviar · esc para cancelar
+Updated with {} and {}	Actualizado con {} y {}
+Updated {} {} {}	Actualizado {} {} {}
+Working	Trabajando
+Wrote {} to {}	Escribió {} en {}
+{} (type your answer)	{} (escribe tu respuesta)
+{} additions	{} adiciones
+{} background tasks	{} tareas en segundo plano
+{} is not a png, jpeg, gif or webp image	{} no es una imagen png, jpeg, gif o webp
+{} lines	{} líneas
+{} removals	{} eliminaciones
+{} tool uses	{} usos de herramientas
+{} · {} tokens · {}s	{} · {} tokens · {}s
+{}/{} tokens ({})	{}/{} tokens ({})
+{}–{} of {} · ↑↓ to scroll · esc to close	{}–{} de {} · ↑↓ para desplazarte · esc para cerrar
+←→ or tab to switch	←→ o tab para cambiar
+←→ to choose · enter to confirm · esc to cancel	←→ para elegir · enter para confirmar · esc para cancelar
+↑/↓ to navigate · x to stop · enter to view · esc to close	↑/↓ para navegar · x para detener · enter para ver · esc para cerrar
+↑/↓ to scroll · esc to go back	↑/↓ para desplazarte · esc para volver
+↑/↓ to scroll · x to stop · esc to go back	↑/↓ para desplazarte · x para detener · esc para volver

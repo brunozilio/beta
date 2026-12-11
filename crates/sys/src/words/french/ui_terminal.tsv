@@ -1,0 +1,48 @@
+/ for commands · @ for files · ! for shell · shift+tab for modes	/ pour les commandes · @ pour les fichiers · ! pour le shell · shift+tab pour les modes
+1 background agent	1 agent en arrière-plan
+1 shell	1 shell
+Brewing	Infusion
+Computing	Calcul
+Copied 1 character	1 caractère copié
+Copied {} characters	{} caractères copiés
+Crafting	Élaboration
+Message @{}…	Message à @{}…
+Musing	Méditation
+No	Non
+No image in the clipboard	Aucune image dans le presse-papiers
+Nothing to expand	Rien à déplier
+Observer reviewing…	Observateur en revue…
+Observer · {} reviewing…	Observateur · {} en revue…
+Pondering	Réflexion
+Press ctrl+c again to exit	Appuyez de nouveau sur ctrl+c pour quitter
+Press esc again to clear	Appuyez de nouveau sur esc pour effacer
+Press esc again to rewind	Appuyez de nouveau sur esc pour revenir en arrière
+Stopped {}	Arrêté : {}
+Stopping {}…	Arrêt de {}…
+Thinking	Réflexion
+Thinking…	Réflexion…
+Thought for {}s	A réfléchi {}s
+Working	En cours
+Yes	Oui
+enter to view tasks	enter pour voir les tâches
+queued · {}	en file · {}
+tab to use	tab pour utiliser
+type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	tapez pour mettre en file pour le prochain tour · ↑ modifie le dernier en file · /btw pose une question à part
+{} background agents	{} agents en arrière-plan
+{} background tasks	{} tâches en arrière-plan
+{} has finished; ask the main agent to continue it	{} a terminé ; demandez à l'agent principal de le poursuivre
+{} shells	{} shells
+{} · ↓ {} tokens	{} · ↓ {} tokens
+… +{} more	… +{} de plus
+↑/↓ to select · enter to return	↑/↓ pour choisir · enter pour revenir
+↓ 1 row below · page down to follow	↓ 1 ligne en dessous · page down pour suivre
+↓ to manage	↓ pour gérer
+↓ {} rows below · page down to follow	↓ {} lignes en dessous · page down pour suivre
+↓ {} tokens	↓ {} tokens
+⏵⏵ accept edits on	⏵⏵ modifications acceptées
+⏵⏵ bypass permissions on	⏵⏵ sans demander de permission
+⏸ plan mode on	⏸ mode plan activé
+  … +1 more agent running	  … +1 autre agent en cours
+  … +{} more agents running	  … +{} autres agents en cours
+  … +{} more · ↑/↓ to see them	  … +{} de plus · ↑/↓ pour les voir
+interrupt	interrompre

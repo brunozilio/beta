@@ -1,0 +1,48 @@
+/ for commands · @ for files · ! for shell · shift+tab for modes	/ für Befehle · @ für Dateien · ! für Shell · shift+tab für Modi
+1 background agent	1 Hintergrund-Agent
+1 shell	1 Shell
+Brewing	Braue
+Computing	Rechne
+Copied 1 character	1 Zeichen kopiert
+Copied {} characters	{} Zeichen kopiert
+Crafting	Werkle
+Message @{}…	Nachricht an @{}…
+Musing	Sinniere
+No	Nein
+No image in the clipboard	Kein Bild in der Zwischenablage
+Nothing to expand	Nichts zum Aufklappen
+Observer reviewing…	Beobachter prüft…
+Observer · {} reviewing…	Beobachter · {} prüft…
+Pondering	Grüble
+Press ctrl+c again to exit	Nochmal ctrl+c zum Beenden
+Press esc again to clear	Nochmal esc zum Leeren
+Press esc again to rewind	Nochmal esc zum Zurückspulen
+Stopped {}	Gestoppt: {}
+Stopping {}…	Stoppe {}…
+Thinking	Denke nach
+Thinking…	Denke nach…
+Thought for {}s	{}s nachgedacht
+Working	Arbeite
+Yes	Ja
+enter to view tasks	enter für Aufgaben
+queued · {}	in Warteschlange · {}
+tab to use	tab zum Übernehmen
+type to queue for the next turn · ↑ edits the last queued · /btw asks on the side	tippen, um für den nächsten Zug einzureihen · ↑ bearbeitet das Letzte · /btw fragt nebenbei
+{} background agents	{} Hintergrund-Agenten
+{} background tasks	{} Hintergrundaufgaben
+{} has finished; ask the main agent to continue it	{} ist fertig; bitte den Haupt-Agenten, weiterzumachen
+{} shells	{} Shells
+{} · ↓ {} tokens	{} · ↓ {} Tokens
+… +{} more	… +{} weitere
+↑/↓ to select · enter to return	↑/↓ zum Auswählen · enter zum Zurückkehren
+↓ 1 row below · page down to follow	↓ 1 Zeile darunter · page down zum Folgen
+↓ to manage	↓ zum Verwalten
+↓ {} rows below · page down to follow	↓ {} Zeilen darunter · page down zum Folgen
+↓ {} tokens	↓ {} Tokens
+⏵⏵ accept edits on	⏵⏵ Änderungen werden angenommen
+⏵⏵ bypass permissions on	⏵⏵ ohne Nachfrage
+⏸ plan mode on	⏸ Planmodus an
+  … +1 more agent running	  … +1 weiterer Agent läuft
+  … +{} more agents running	  … +{} weitere Agenten laufen
+  … +{} more · ↑/↓ to see them	  … +{} weitere · ↑/↓ zum Anzeigen
+interrupt	unterbrechen

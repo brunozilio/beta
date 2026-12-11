@@ -1,0 +1,49 @@
+(click or ctrl+o to read the report)	(klicken oder ctrl+o, um den Bericht zu lesen)
+@ cannot suggest files: {}	@ kann keine Dateien vorschlagen: {}
+Allow this tool call?	Diesen Tool-Aufruf erlauben?
+Allowed on the phone.	Auf dem Handy erlaubt.
+Always allow {} in this session	{} in dieser Session immer erlauben
+Always allowed on the phone.	Auf dem Handy dauerhaft erlaubt.
+background agent {}	Hintergrund-Agent {}
+Cancel	Abbrechen
+commands start without {} because its address holds a user and password; list {} under "environment" in {}/config.json to pass it	Befehle starten ohne {}, weil die Adresse Benutzer und Passwort enthält; trage {} unter "environment" in {}/config.json ein, um sie weiterzugeben
+commands start without {} because their addresses hold a user and password; list {} under "environment" in {}/config.json to pass them	Befehle starten ohne {}, weil die Adressen Benutzer und Passwort enthalten; trage {} unter "environment" in {}/config.json ein, um sie weiterzugeben
+Copied the link.	Link kopiert.
+Copy link	Link kopieren
+Create file	Datei anlegen
+current session	aktuelle Session
+Denied on the phone.	Auf dem Handy abgelehnt.
+Edit file	Datei bearbeiten
+Enter this code there: {}	Gib dort diesen Code ein: {}
+Error	Fehler
+error: {}	Fehler: {}
+new session	neue Session
+No	Nein
+Opening the browser to sign in:	Öffne den Browser zur Anmeldung:
+Remote control	Fernsteuerung
+Removed {}	{} entfernt
+Rewound: your last message is back in the box. Files it changed stay as they are.	Zurückgespult: deine letzte Nachricht steht wieder im Eingabefeld. Geänderte Dateien bleiben, wie sie sind.
+Sent to {}	An {} gesendet
+Sessions: {}	Sessions: {}
+Starting a new session in the background	Starte eine neue Session im Hintergrund
+Starting the sign-in…	Starte die Anmeldung…
+Stopped {}	Gestoppt: {}
+Submit	Absenden
+That session is gone; pick another one.	Diese Session gibt es nicht mehr; wähle eine andere.
+the background service stopped	der Hintergrunddienst wurde beendet
+The sessions list (←) is off: {}	Die Sessionliste (←) ist aus: {}
+the sign-in stopped unexpectedly; try again	die Anmeldung brach unerwartet ab; versuch es erneut
+the watches are not running: {}	die Watches laufen nicht: {}
+There is nothing to rewind.	Es gibt nichts zum Zurückspulen.
+this computer has no network address; join a Wi-Fi network or a VPN and try again	dieser Computer hat keine Netzwerkadresse; verbinde dich mit einem WLAN oder VPN und versuch es erneut
+This is the session you are in; leave it with ctrl+c.	Das ist deine aktuelle Session; verlasse sie mit ctrl+c.
+This waits until you finish in the browser.	Das wartet, bis du im Browser fertig bist.
+waiting for your answer	wartet auf deine Antwort
+working	arbeitet
+Yes	Ja
+{0} needs you: {1} · open it with /watch {0}	{0} braucht dich: {1} · öffne es mit /watch {0}
+{} is no longer installed; open chrome://extensions in it yourself	{} ist nicht mehr installiert; öffne chrome://extensions dort selbst
+{} runs in another terminal; close it there	{} läuft in einem anderen Terminal; schließe es dort
+Session	Session
+Continue	Fortsetzen
+{}% context	{}% Kontext
