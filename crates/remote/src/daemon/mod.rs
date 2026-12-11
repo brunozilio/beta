@@ -1,6 +1,5 @@
 mod agents;
 mod gate;
-mod phones;
 mod router;
 
 use std::net::TcpListener;
@@ -18,13 +17,15 @@ pub use router::Start;
 
 pub type Launch = Arc<dyn Fn(&Start) -> Result<(), String> + Send + Sync>;
 
+pub type Gateway = Arc<dyn Fn(Option<u16>) -> Result<u16, String> + Send + Sync>;
+
 pub struct Daemon<'a> {
     pub home: &'a Path,
-    pub phone_address: &'a str,
     pub agent_address: &'a str,
     pub computer: &'a str,
     pub launch: Launch,
     pub built: u64,
+    pub gateway: Gateway,
 }
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
@@ -42,11 +43,9 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         .port();
     let gate = Gate::new(Opening {
         home: daemon.home.to_path_buf(),
-        address: daemon.phone_address.to_string(),
         agent: agent_port,
         router: router.clone(),
-        key: key.clone(),
-        launch: daemon.launch.clone(),
+        gateway: daemon.gateway,
     });
     let (stop, stopped) = channel();
     let agents = Arc::new(Agents {

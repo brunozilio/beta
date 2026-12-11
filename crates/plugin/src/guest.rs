@@ -1,4 +1,5 @@
 use crate::codec::{Fields, Wire};
+use crate::gateway::{self, Gateway};
 use crate::host::{DESCRIBE, PROTOCOL};
 use crate::peer::{Answer, Asked, Handler, Peer};
 use crate::provider::{Declared, Served};
@@ -14,6 +15,7 @@ mod tests;
 pub struct Offer {
     pub providers: Vec<Arc<dyn Provider>>,
     pub signers: Vec<Arc<dyn Signer>>,
+    pub gateways: Vec<Arc<dyn Gateway>>,
     pub connectors: Vec<Value>,
     pub watches: Vec<Value>,
     pub words: Vec<(String, String)>,
@@ -49,6 +51,11 @@ impl Guest {
             .iter()
             .map(|each| each.scheme().to_string())
             .collect();
+        let gateways: Vec<String> = offer
+            .gateways
+            .iter()
+            .map(|each| each.name().to_string())
+            .collect();
         let words = offer
             .words
             .iter()
@@ -58,6 +65,7 @@ impl Guest {
             .with("protocol", &PROTOCOL)
             .value("providers", declared.put())
             .with("signers", &schemes)
+            .with("gateways", &gateways)
             .with("connectors", &offer.connectors)
             .with("watches", &offer.watches)
             .value("words", Value::Object(words))
@@ -70,6 +78,9 @@ impl Handler for Guest {
         match asked.method {
             DESCRIBE => Ok(self.description()),
             SIGN => signed(&self.offer.signers, asked.params),
+            gateway::OPEN | gateway::CLOSE => {
+                gateway::served(&self.offer.gateways, asked.method, asked.params)
+            }
             _ => self.served.handle(peer, asked),
         }
     }

@@ -5,12 +5,11 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use crate::daemon::{self, Daemon, Launch, Start};
+use crate::daemon::{self, Daemon, Gateway, Launch, Start};
 use crate::link::client::{built, running, stop};
 
 pub const DAEMON: &str = "remote-daemon";
 pub const SESSION: &str = "remote-session";
-const PHONE_ADDRESS: &str = "0.0.0.0:47476";
 const AGENT_ADDRESS: &str = "127.0.0.1:0";
 const START_WAIT: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(100);
@@ -134,13 +133,13 @@ fn launcher(home: &Path) -> Launch {
     })
 }
 
-pub fn serve(home: &Path) -> Result<(), String> {
+pub fn serve(home: &Path, gateway: Gateway) -> Result<(), String> {
     daemon::run(Daemon {
         home,
-        phone_address: PHONE_ADDRESS,
         agent_address: AGENT_ADDRESS,
         computer: &crate::address::computer(),
         launch: launcher(home),
         built: build(),
+        gateway,
     })
 }

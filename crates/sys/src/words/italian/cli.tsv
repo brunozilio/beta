@@ -79,3 +79,6 @@ The plugin {} brought texts that were left out: {}	Il plugin {} ha portato testi
 The plugin {} offers {}, which was left out: {}	Il plugin {} offre {}, che è stato escluso: {}
 The plugin {} signs with the {} scheme, which another plugin already signs; it was left out.	Il plugin {} firma con lo schema {}, che un altro plugin firma già; è stato escluso.
 {} signatures	firme {}
+Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again.	Il controllo remoto arriva in un plugin: installalo con /plugins install <cartella>, poi esegui di nuovo /remote-control.
+The remote control plugin opened no port for phones.	Il plugin di controllo remoto non ha aperto nessuna porta per i telefoni.
+The plugin {} opens the {} gateway, which another plugin already opens; it was left out.	Il plugin {} apre il gateway {}, che un altro plugin apre già; è stato escluso.

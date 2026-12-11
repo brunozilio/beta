@@ -81,7 +81,10 @@ fn serve(agents: &Agents, socket: TcpStream) {
             session(agents, &socket, &hello, lines);
         }
         "view" if socket.set_read_timeout(None).is_ok() => {
-            viewer(agents, &socket, lines);
+            watching(agents, &socket, lines, true);
+        }
+        "phone" if socket.set_read_timeout(None).is_ok() => {
+            watching(agents, &socket, lines, false);
         }
         _ => {}
     }
@@ -135,12 +138,20 @@ fn session(
     let _ = socket.shutdown(Shutdown::Both);
 }
 
-fn viewer(agents: &Agents, socket: &TcpStream, lines: std::io::Lines<BufReader<TcpStream>>) {
+fn watching(
+    agents: &Agents,
+    socket: &TcpStream,
+    lines: std::io::Lines<BufReader<TcpStream>>,
+    local: bool,
+) {
     let Ok(writer) = socket.try_clone() else {
         return;
     };
     let (outbox, inbox) = channel();
-    let viewer = agents.router.viewer_link(outbox);
+    let viewer = match local {
+        true => agents.router.viewer_link(outbox),
+        false => agents.router.phone_link(outbox),
+    };
     thread::spawn(move || write(writer, &inbox));
     for line in lines {
         let Ok(line) = line else {

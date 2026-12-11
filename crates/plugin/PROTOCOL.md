@@ -1,6 +1,6 @@
 # Plugin protocol
 
-What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
+What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need, the gateways a long-running daemon opens to the network and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
 
 ## Installing
 
@@ -30,7 +30,7 @@ Requests are answered in any order; each side handles many at once.
 
 ## Starting
 
-The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
+The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
 
 Each provider is declared once: `info` (`id`, `name`, `label`, `access`: `key`, `browser` or `code`, `rank`, `window`, `framing`: `sse`, `binary` or `ndjson`), `settings` (pairs of key and default), `routing` (`owns`, `serves_all`, `aliases`, `tier_models`), `pricing` (`prices`, `prefixes`, `date`, `later_discount`, `search_price`) and whether it has a `session`, `plan_limits`, `web_search` and `account`.
 
@@ -55,3 +55,7 @@ Each entry of `watches` is a preset `/watch` offers once its service is connecte
 ## Signatures
 
 `signers` lists the schemes the plugin signs, such as `["hmac"]`. A connector whose entry names that `scheme` is signed by the plugin on every call: the program sends `sign` with `{"scheme", "method", "url", "user", "secret", "now_ms", "nonce"}` (the user and secret read from the variables the entry names, the time and a random nonce from the program) and puts the answer, a text, in the `Authorization` header. An error answer stops the call with its message. A connector whose scheme no plugin signs is never called.
+
+## Gateways
+
+`gateways` lists names of network doors the plugin opens for the program's daemon, such as `phones`. The daemon starts the plugin and sends `gateway.open` with `{"name", "given"}` when the door is wanted, and `gateway.close` with `{"name"}` when it is not; the answer to `gateway.open` is an object the gateway's own contract defines. `phones` is given `{"agent": <port>}`, the daemon's port on `127.0.0.1`, and answers `{"port": <port>}`, the port phones reach; for each phone it connects to the agent port and sends `{"type": "phone", "key": "<the key the phone gave>"}` as its first line, then relays the phone's messages, one JSON object per line, both ways (`crates/remote/PROTOCOL.md`).
