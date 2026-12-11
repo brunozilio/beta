@@ -1,7 +1,7 @@
 use super::editor::{Line, MenuEntry, menu_matches};
 use super::mention::Known;
 
-const FILE_MATCHES: usize = 50;
+mod paths;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -32,12 +32,13 @@ pub fn complete(line: &Line, sources: &Sources<'_>) -> Option<Completion> {
 }
 
 pub fn apply(line: &Line, completion: &Completion, entry: &MenuEntry) -> Line {
+    let gap = if entry.name.ends_with('/') { "" } else { " " };
     let mut text = line.text.clone();
     text.replace_range(
         completion.start..completion.end,
-        &format!("{} ", entry.name),
+        &format!("{}{gap}", entry.name),
     );
-    let cursor = completion.start + entry.name.len() + 1;
+    let cursor = completion.start + entry.name.len() + gap.len();
     Line { text, cursor }
 }
 
@@ -91,7 +92,8 @@ fn arguments(line: &Line, arguments: &[(String, Vec<MenuEntry>)]) -> Option<Comp
 fn mentions(line: &Line, known: &Known) -> Option<Completion> {
     let before = &line.text[..line.cursor];
     let start = before.rfind([' ', '\n']).map_or(0, |at| at + 1);
-    let query = before[start..].strip_prefix('@')?.to_lowercase();
+    let typed = before[start..].strip_prefix('@')?;
+    let query = typed.to_lowercase();
     let named = |entries: &[MenuEntry]| -> Vec<MenuEntry> {
         let mut found: Vec<(bool, &MenuEntry)> = entries
             .iter()
@@ -108,38 +110,18 @@ fn mentions(line: &Line, known: &Known) -> Option<Completion> {
             })
             .collect()
     };
-    let mut entries = named(&known.agents);
-    entries.extend(named(&known.skills));
-    entries.extend(files(&known.dirs, &query));
-    entries.extend(files(&known.files, &query));
+    let mut entries = paths::level(known, typed);
+    if !typed.contains('/') {
+        entries.extend(named(&known.agents));
+        entries.extend(named(&known.skills));
+    }
+    entries.extend(paths::deep(known, &query));
     Some(Completion {
         start,
         end: line.cursor,
         kind: Kind::Mention,
         entries,
     })
-}
-
-fn files(files: &[String], query: &str) -> Vec<MenuEntry> {
-    let mut found: Vec<(bool, &String)> = files
-        .iter()
-        .filter(|path| path.to_lowercase().contains(query))
-        .map(|path| (!base_name(path).to_lowercase().starts_with(query), path))
-        .collect();
-    found.sort_by_key(|(later, path)| (*later, path.len()));
-    found
-        .into_iter()
-        .take(FILE_MATCHES)
-        .map(|(_, path)| MenuEntry {
-            name: format!("@{path}"),
-            description: String::new(),
-        })
-        .collect()
-}
-
-fn base_name(path: &str) -> &str {
-    let path = path.trim_end_matches('/');
-    path.rsplit('/').next().unwrap_or(path)
 }
 
 #[cfg(test)]
@@ -170,10 +152,9 @@ mod tests {
     }
 
     fn known(files: &[&str]) -> Known {
-        Known {
-            files: files.iter().map(|path| path.to_string()).collect(),
-            ..Known::default()
-        }
+        let mut known = Known::default();
+        known.set_files(files.iter().map(|path| path.to_string()).collect());
+        known
     }
 
     #[test]
@@ -227,26 +208,34 @@ mod tests {
     }
 
     #[test]
-    fn at_sign_offers_agents_then_skills_then_folders_then_files() {
-        let mut known = Known {
-            skills: vec![entry("planning")],
-            agents: vec![entry("plan"), entry("explore")],
-            ..Known::default()
-        };
-        known.set_files(vec!["src/plan.rs".to_string(), "plans/q1.md".to_string()]);
+    fn at_sign_lists_the_root_first_and_a_folder_opens_its_contents() {
+        let mut known = known(&["src/main.rs", "src/ui/view.rs", "tests/a.rs", "Makefile"]);
+        known.agents = vec![entry("explore")];
+        known.skills = vec![entry("commit")];
+        let source = sources(&[], &[], &known);
+        let found = complete(&Line::of("@"), &source).unwrap();
+        assert_eq!(
+            names(&found),
+            vec!["@src/", "@tests/", "@Makefile", "@explore", "@commit"]
+        );
+        let line = apply(&Line::of("@"), &found, &found.entries[0]);
+        assert_eq!((line.text.as_str(), line.cursor), ("@src/", 5));
+        let inside = complete(&line, &source).unwrap();
+        assert_eq!(names(&inside), vec!["@src/ui/", "@src/main.rs"]);
+        let picked = apply(&line, &inside, &inside.entries[1]);
+        assert_eq!(picked.text, "@src/main.rs ");
+    }
+
+    #[test]
+    fn a_name_typed_at_the_root_also_finds_deeper_paths_after_the_rest() {
+        let mut known = known(&["src/plan.rs", "plans/q1.md"]);
+        known.agents = vec![entry("plan")];
+        known.skills = vec![entry("planning")];
         let found = complete(&Line::of("ask @pla"), &sources(&[], &[], &known)).unwrap();
         assert_eq!(
             names(&found),
-            vec![
-                "@plan",
-                "@planning",
-                "@plans/",
-                "@src/plan.rs",
-                "@plans/q1.md"
-            ]
+            vec!["@plans/", "@plan", "@planning", "@src/plan.rs"]
         );
         assert_eq!(found.kind, Kind::Mention);
-        let line = apply(&Line::of("ask @pla"), &found, &found.entries[0]);
-        assert_eq!(line.text, "ask @plan ");
     }
 }
