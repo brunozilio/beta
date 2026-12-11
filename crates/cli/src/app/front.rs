@@ -1,0 +1,40 @@
+use crate::screen::{Board, Outlet, PhoneOut, Screen, Ui, Work, lock};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use ui::editor::History;
+use ui::mention::Symbols;
+use ui::terminal::{Out, Terminal};
+
+const HISTORY: &str = "history.jsonl";
+
+fn symbols(machine: &Arc<local::Machine>, root: &str) -> Symbols {
+    let (machine, root) = (Arc::clone(machine), root.to_string());
+    Symbols::new(move |path| builtin::tools::declared(&machine.files, &root, path))
+}
+
+pub(super) fn front(
+    machine: &Arc<local::Machine>,
+    home: &str,
+    root: &str,
+) -> (Ui<Out>, Screen<Out>) {
+    let ui = Arc::new(Mutex::new(Terminal::open(Vec::new())));
+    lock(&ui).set_history(History::open(PathBuf::from(format!("{home}/{HISTORY}"))));
+    let screen = Screen::new(Arc::clone(&ui));
+    let _ = screen.symbols(symbols(machine, root));
+    let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
+    let home = home.to_string();
+    let board: Board = Box::new(move || {
+        Box::new(Work {
+            machine: Arc::clone(&machine),
+            home: home.clone(),
+            halted: Arc::clone(&halted),
+            told: Arc::clone(&told),
+            followed: Default::default(),
+        })
+    });
+    lock(&ui).set_background(board());
+    let link = screen.remote.clone();
+    let outlet: Outlet<Out> = Box::new(move |phone| Box::new(PhoneOut::new(link.clone(), phone)));
+    screen.mirror(outlet, board);
+    (ui, screen)
+}
