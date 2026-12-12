@@ -5,6 +5,7 @@ mod handlers;
 mod link;
 mod literal;
 mod messaging;
+mod mounts;
 mod paths;
 mod render;
 mod repositories;
@@ -61,7 +62,7 @@ impl Tool for ServiceMap {
     }
 
     fn description(&self) -> &'static str {
-        "How the applications of the workspace connect, one per git repository: the HTTP routes each exposes and calls, the topics, queues and message types it publishes and consumes, the addresses and variables that name another service, and the contracts declared in several repositories, matched across repositories, each connection marked read or inferred with file and line. Covers Rust, Java, JavaScript/TypeScript, Go, Python and .NET, skips tests, follows .gitignore and reads the files on every call, so it is never stale. Start here before reading code to learn which services a change or an incident touches; pass repository to see one in full."
+        "How the applications of the workspace connect, one per git repository: the HTTP routes each exposes and calls, the topics, queues and message types it publishes and consumes, the addresses and variables that name another service, and the contracts declared in several repositories, matched across repositories, each connection marked read or inferred with file and line. Covers Rust, Java, Kotlin, JavaScript/TypeScript, Go, Python and .NET, prefixes mounted elsewhere and paths kept in variables included, skips tests, follows .gitignore and reads the files on every call, so it is never stale. Start here before reading code to learn which services a change or an incident touches; pass repository to see one in full."
     }
 
     fn schema(&self) -> Schema {

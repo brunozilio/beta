@@ -34,6 +34,24 @@ fn spring_routes_join_the_class_prefix_and_a_feign_client_is_a_call() {
 }
 
 #[test]
+fn kotlin_spring_controllers_and_ktor_routing_blocks() {
+    let controller = "@RestController\n@RequestMapping(\"/api/carts\")\nclass CartController(private val carts: Carts) {\n    @GetMapping(\"/{id}\")\n    fun find(@PathVariable id: Long) = carts.find(id)\n}\n";
+    assert_eq!(
+        exposed("CartController.kt", controller),
+        vec![route("GET", "/api/carts/*")]
+    );
+    let ktor = "fun Application.module() {\n    routing {\n        get(\"/health\") { call.respond(OK) }\n        route(\"/api\") {\n            route(\"/stock\") {\n                get(\"/{sku}\") {\n                    call.respond(stock)\n                }\n                put { }\n            }\n            post(\"/reserve\") { }\n        }\n    }\n}\n";
+    assert_eq!(
+        exposed("Routing.kt", ktor),
+        vec![
+            route("GET", "/health"),
+            route("GET", "/api/stock/*"),
+            route("POST", "/api/reserve")
+        ]
+    );
+}
+
+#[test]
 fn aspnet_controllers_minimal_apis_and_refit_clients() {
     let controller = "[ApiController]\n[Route(\"api/[controller]\")]\npublic class InvoicesController : ControllerBase\n{\n    [HttpGet(\"{id:int}\")]\n    public IActionResult Get(int id) => Ok();\n    [Route(\"{id}/void\")]\n    [HttpPost]\n    public IActionResult Void(int id) => Ok();\n    [Route(\"~/health\")]\n    public IActionResult Health() => Ok();\n}\n";
     assert_eq!(

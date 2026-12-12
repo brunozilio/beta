@@ -104,6 +104,43 @@ fn plain(text: &str, markers: &[Marker]) -> Vec<Found> {
     found
 }
 
+pub fn ktor(text: &str) -> Vec<Found> {
+    let mut found = Vec::new();
+    let mut depth = 0usize;
+    let mut prefixes: Vec<(usize, String)> = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let code = line.trim();
+        let prefix: String = prefixes.iter().map(|(_, part)| part.as_str()).collect();
+        if let Some(route) = code
+            .starts_with("route(")
+            .then(|| after(code, "route("))
+            .flatten()
+        {
+            prefixes.push((depth, joined("", &route)));
+        }
+        let verb = VERBS
+            .iter()
+            .find(|(verb, _)| code.starts_with(&format!("{verb}(")));
+        if let Some((verb, method)) = verb
+            && let Some(route) = after(code, &format!("{verb}("))
+        {
+            found.push(Found::new(
+                Kind::Exposes,
+                method,
+                joined(&prefix, &route),
+                index + 1,
+            ));
+        }
+        let opened = code.matches('{').count();
+        let closed = code.matches('}').count();
+        depth = (depth + opened).saturating_sub(closed);
+        while prefixes.last().is_some_and(|(at, _)| *at >= depth) {
+            prefixes.pop();
+        }
+    }
+    found
+}
+
 pub fn go(text: &str) -> Vec<Found> {
     plain(text, &GO)
 }

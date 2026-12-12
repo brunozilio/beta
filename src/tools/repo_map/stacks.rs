@@ -1,5 +1,32 @@
 use super::declarations::{Name, leading, method, named};
 
+const KOTLIN_KINDS: [&str; 4] = ["class", "interface", "object", "fun"];
+const KOTLIN_MODIFIERS: [&str; 24] = [
+    "public",
+    "private",
+    "internal",
+    "protected",
+    "open",
+    "abstract",
+    "sealed",
+    "data",
+    "enum",
+    "annotation",
+    "inner",
+    "value",
+    "override",
+    "suspend",
+    "inline",
+    "operator",
+    "infix",
+    "tailrec",
+    "external",
+    "final",
+    "expect",
+    "actual",
+    "fun",
+    "companion",
+];
 const GO_KINDS: [&str; 2] = ["func", "type"];
 const CSHARP_TYPES: [&str; 6] = ["class", "interface", "enum", "record", "struct", "delegate"];
 const CSHARP_MODIFIERS: [&str; 16] = [
@@ -39,6 +66,31 @@ pub fn go(line: &str) -> Option<Name> {
         None => rest,
     };
     named(leading(rest))
+}
+
+pub fn kotlin(line: &str) -> Option<Name> {
+    let code = line.trim();
+    if code.starts_with("package ") {
+        return Some(None);
+    }
+    let words: Vec<&str> = code.split_whitespace().collect();
+    let at = words.iter().position(|word| KOTLIN_KINDS.contains(word))?;
+    if !words[..at]
+        .iter()
+        .all(|word| KOTLIN_MODIFIERS.contains(word))
+    {
+        return None;
+    }
+    let rest = words[at + 1..].join(" ");
+    let rest = match rest.strip_prefix('<') {
+        Some(generic) => generic.split_once('>')?.1.trim_start().to_string(),
+        None => rest,
+    };
+    let head = match words[at] {
+        "fun" => rest.split('(').next()?.rsplit('.').next()?,
+        _ => rest.as_str(),
+    };
+    named(leading(head))
 }
 
 pub fn csharp(line: &str) -> Option<Name> {
@@ -92,6 +144,27 @@ mod tests {
             vec!["Order", "Store", "NewHandler", "ServeHTTP"]
         );
         assert_eq!(extract("orders.go", text)[0].text, "package orders");
+    }
+
+    #[test]
+    fn kotlin_gives_types_objects_and_functions_with_receivers_and_generics() {
+        let text = "package shop.orders\n\n@RestController\nclass OrderController(private val orders: Orders) {\n    @GetMapping(\"/{id}\")\n    suspend fun find(@PathVariable id: Long): Order = orders.find(id)\n    companion object {\n        const val NAME = \"orders\"\n    }\n}\n\ndata class OrderPlaced(val id: Long)\nsealed interface Event\nobject Registry\nfun <T> List<T>.second(): T = this[1]\nprivate fun String.slug() = lowercase()\nval funny = fun(x: Int) = x\n";
+        assert_eq!(
+            names("OrderController.kt", text),
+            vec![
+                "OrderController",
+                "find",
+                "OrderPlaced",
+                "Event",
+                "Registry",
+                "second",
+                "slug"
+            ]
+        );
+        assert_eq!(
+            extract("OrderController.kt", text)[0].text,
+            "package shop.orders"
+        );
     }
 
     #[test]

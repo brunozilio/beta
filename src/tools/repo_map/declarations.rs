@@ -65,6 +65,7 @@ fn finder(path: &str) -> Option<Finder> {
         "rs" => Some(rust),
         "go" => Some(super::stacks::go),
         "cs" => Some(super::stacks::csharp),
+        "kt" | "kts" => Some(super::stacks::kotlin),
         _ => None,
     }
 }

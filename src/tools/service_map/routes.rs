@@ -104,7 +104,7 @@ fn classed(text: &str, stack: Stack) -> Vec<Found> {
             continue;
         }
         match stack {
-            Stack::Java => spring(code, line_no, kind, &mut state, &mut found),
+            Stack::Java | Stack::Kotlin => spring(code, line_no, kind, &mut state, &mut found),
             Stack::Dotnet => aspnet(code, line_no, &mut state, &mut found),
             _ => nest(code, line_no, &mut state, &mut found),
         }
@@ -207,6 +207,11 @@ fn nest(code: &str, line: usize, state: &mut Classed, found: &mut Vec<Found>) {
 pub fn scan(path: &str, text: &str) -> Vec<Found> {
     match Stack::of(path) {
         Some(stack @ (Stack::Java | Stack::Dotnet | Stack::Script)) => classed(text, stack),
+        Some(Stack::Kotlin) => {
+            let mut found = classed(text, Stack::Kotlin);
+            found.extend(handlers::ktor(text));
+            found
+        }
         Some(Stack::Python) => handlers::python(text),
         Some(Stack::Go) => handlers::go(text),
         Some(Stack::Rust) => handlers::rust(text),

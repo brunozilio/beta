@@ -31,6 +31,7 @@ impl Found {
 pub enum Stack {
     Rust,
     Java,
+    Kotlin,
     Script,
     Go,
     Python,
@@ -42,6 +43,7 @@ impl Stack {
         match path.rsplit_once('.')?.1 {
             "rs" => Some(Stack::Rust),
             "java" => Some(Stack::Java),
+            "kt" | "kts" => Some(Stack::Kotlin),
             "ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => Some(Stack::Script),
             "go" => Some(Stack::Go),
             "py" => Some(Stack::Python),
@@ -54,6 +56,7 @@ impl Stack {
         match self {
             Stack::Rust => "Rust",
             Stack::Java => "Java",
+            Stack::Kotlin => "Kotlin",
             Stack::Script => "JavaScript/TypeScript",
             Stack::Go => "Go",
             Stack::Python => "Python",

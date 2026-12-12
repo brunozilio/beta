@@ -2,7 +2,7 @@ use super::config::{self, Properties};
 use super::found::{Found, Kind, Stack};
 use super::link::Located;
 use super::repositories::{configuration, hidden, name, tested};
-use super::{MAX_DEPTH, MAX_FILE_BYTES, MAX_FILES, clients, messaging, routes};
+use super::{MAX_DEPTH, MAX_FILE_BYTES, MAX_FILES, clients, messaging, mounts, routes};
 use crate::tools::walk::{looks_binary, readable};
 use sdk::ToolCtx;
 
@@ -25,6 +25,7 @@ pub fn scan(
     let mut properties = Properties::new();
     let mut counted: Vec<(Stack, usize)> = Vec::new();
     let mut located = Vec::new();
+    let mut mounted = Vec::new();
     for entry in entries {
         let file = entry.path;
         let nested = deeper
@@ -50,12 +51,12 @@ pub fn scan(
             continue;
         }
         let shown = file.strip_prefix(&inside).unwrap_or(&file).to_string();
+        if stack.is_some() {
+            mounted.extend(mounts::read(&text));
+        }
         let found = read_one(&file, &text, stack, &mut properties);
         if let Some(stack) = stack {
-            match counted.iter_mut().find(|(known, _)| *known == stack) {
-                Some((_, count)) => *count += 1,
-                None => counted.push((stack, 1)),
-            }
+            count(&mut counted, stack);
         }
         located.extend(found.into_iter().map(|found| Located {
             repo,
@@ -64,6 +65,7 @@ pub fn scan(
         }));
     }
     settle(&mut located, &properties);
+    mounts::apply(&mut located, mounted, &properties);
     counted.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
     (
         counted
@@ -72,6 +74,13 @@ pub fn scan(
             .collect(),
         located,
     )
+}
+
+fn count(counted: &mut Vec<(Stack, usize)>, stack: Stack) {
+    match counted.iter_mut().find(|(known, _)| *known == stack) {
+        Some((_, count)) => *count += 1,
+        None => counted.push((stack, 1)),
+    }
 }
 
 fn read_one(

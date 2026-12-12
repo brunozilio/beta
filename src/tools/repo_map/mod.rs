@@ -33,7 +33,7 @@ impl Tool for RepoMap {
     }
 
     fn description(&self) -> &'static str {
-        "Map of the repository to start from when you do not know the code: the files the rest of the code refers to most come first (PageRank over which file mentions a name another file declares), each with its declarations and their line numbers, signatures only. Reads Rust, Java, JavaScript, TypeScript, Go, Python and C#; follows .gitignore. Paths are relative to the project root. focus ranks around the paths or names you are working on."
+        "Map of the repository to start from when you do not know the code: the files the rest of the code refers to most come first (PageRank over which file mentions a name another file declares), each with its declarations and their line numbers, signatures only. Reads Rust, Java, Kotlin, JavaScript, TypeScript, Go, Python and C#; follows .gitignore. Paths are relative to the project root. focus ranks around the paths or names you are working on."
     }
 
     fn schema(&self) -> Schema {
@@ -72,7 +72,7 @@ impl Tool for RepoMap {
         let (sources, mut notes) = gather(ctx, &folder)?;
         if sources.is_empty() {
             return Ok(format!(
-                "No Rust, Java, JavaScript, TypeScript, Go, Python or C# files under {folder}."
+                "No Rust, Java, Kotlin, JavaScript, TypeScript, Go, Python or C# files under {folder}."
             ));
         }
         let ranking = rank::rank(&sources, &focus);
