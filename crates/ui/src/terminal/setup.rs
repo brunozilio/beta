@@ -78,7 +78,7 @@ impl<W: Write> Terminal<W> {
             modes: Vec::new(),
             history: History::default(),
             line: Line::default(),
-            undo: Vec::new(),
+            undo: Default::default(),
             menu_index: 0,
             menu_dismissed: false,
             model: String::new(),

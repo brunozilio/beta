@@ -75,6 +75,7 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn take_offer(&mut self) {
         if let Some(command) = self.offered() {
+            self.undo.replaced(self.line.clone());
             self.line = Line::of(&format!("!{command}"));
             self.drafts.offered = None;
         }
@@ -103,6 +104,7 @@ impl<W: Write> Terminal<W> {
         let Some(rest) = self.ghost() else {
             return;
         };
+        self.undo.replaced(self.line.clone());
         self.line = Line::of(&format!("{}{rest}", self.line.text));
         if self.line.text == self.suggestion {
             self.suggestion.clear();

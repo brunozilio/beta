@@ -667,7 +667,7 @@ fn undo_brings_back_what_command_backspace_erased() {
 }
 
 #[test]
-fn undo_steps_back_through_each_erasure_and_then_does_nothing() {
+fn undo_steps_back_through_each_erasure_then_the_typing_and_then_does_nothing() {
     let mut term = quiet();
     type_text(&mut term, "one two");
     term.on_key(Key::KillWord);
@@ -678,7 +678,11 @@ fn undo_steps_back_through_each_erasure_and_then_does_nothing() {
     term.on_key(Key::Undo);
     assert_eq!(term.line.text, "one two");
     term.on_key(Key::Undo);
-    assert_eq!(term.line.text, "one two");
+    assert_eq!(term.line.text, "one ");
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "");
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "");
 }
 
 #[test]
@@ -693,6 +697,20 @@ fn undo_brings_back_a_draft_cleared_by_escape_twice_or_ctrl_c() {
     assert_eq!(term.line.text, "");
     term.on_key(Key::Undo);
     assert_eq!(term.line.text, "draft");
+}
+
+#[test]
+fn command_z_undoes_typing_and_a_paste_and_command_shift_z_redoes_them() {
+    let mut term = quiet();
+    type_text(&mut term, "hello ");
+    term.on_key(Key::Paste("pasted".into()));
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "hello ");
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "");
+    term.on_key(Key::Redo);
+    term.on_key(Key::Redo);
+    assert_eq!(term.line, Line::of("hello pasted"));
 }
 
 #[test]

@@ -40,6 +40,7 @@ pub enum Key {
     KillAfter,
     KillWord,
     Undo,
+    Redo,
     Remove,
     Escape,
     Background { light: bool },
@@ -362,8 +363,9 @@ mod tests {
     }
 
     #[test]
-    fn command_z_and_control_underscore_undo() {
+    fn command_z_and_control_underscore_undo_and_command_shift_z_redoes() {
         assert_eq!(keys(b"\x1b[122;9u\x1f"), vec![Key::Undo, Key::Undo]);
+        assert_eq!(keys(b"\x1b[122;10u\x1b[90;10u"), vec![Key::Redo, Key::Redo]);
     }
 
     #[test]

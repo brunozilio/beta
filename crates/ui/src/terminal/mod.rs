@@ -49,6 +49,7 @@ use tasks::Tracker;
 mod transcript;
 mod turn;
 mod turning;
+mod undo;
 mod vertical;
 
 const REMEMBERED_DIFFS: usize = 16;
@@ -186,7 +187,7 @@ pub struct Terminal<W: Write> {
     modes: Vec<(String, String)>,
     history: History,
     line: Line,
-    undo: Vec<Line>,
+    undo: undo::Undo,
     menu_index: usize,
     menu_dismissed: bool,
     hint: String,
