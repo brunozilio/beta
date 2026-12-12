@@ -92,6 +92,16 @@ impl Spend {
         total
     }
 
+    pub(crate) fn between(&self, from_ms: i64, to_ms: i64) -> Spent {
+        let mut total = Spent::default();
+        let inside = self
+            .calls
+            .iter()
+            .filter(|call| (from_ms..=to_ms).contains(&call.at));
+        inside.for_each(|call| total.add(call));
+        total
+    }
+
     pub(crate) fn context(&self, part: &str) -> u64 {
         let last = self.calls.iter().rev().find(|call| call.part == part);
         last.map_or(0, |call| {

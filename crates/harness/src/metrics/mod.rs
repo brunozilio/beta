@@ -5,7 +5,7 @@ mod turn;
 pub use helper::{Helped, helped_from, helped_json};
 
 pub use transcript::{Commit, Seen};
-pub use turn::{RECORD, Stop, Turn, turn_from, turn_json};
+pub use turn::{Ended, RECORD, Stop, Turn, turn_from, turn_json};
 
 use crate::log::Log;
 use crate::spend::{Call, Spend, Spent};

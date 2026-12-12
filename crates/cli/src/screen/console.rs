@@ -75,8 +75,8 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         self.play(Op::Clear)
     }
 
-    fn replay(&self, messages: &[sdk::Message]) -> Result<(), String> {
-        Screen::replay(self, messages)
+    fn replay(&self, messages: &[sdk::Message], tallies: &[(usize, String)]) -> Result<(), String> {
+        Screen::replay(self, messages, tallies)
     }
 
     fn tone(&self, tone: Tone, text: &str) -> String {

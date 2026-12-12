@@ -1,4 +1,5 @@
-use harness::Spent;
+use crate::console::{Console, Tone};
+use harness::{Session, Spent};
 use sys::figures::{format_tokens, percent};
 use sys::tr;
 
@@ -22,6 +23,16 @@ pub fn line(spent: &Spent, elapsed_ms: u64) -> Option<String> {
         parts.push(format!("{rate:.1} tok/s"));
     }
     Some(parts.join(" · "))
+}
+
+pub fn replay(console: &dyn Console, session: &Session) -> Result<(), String> {
+    let tallies = session.tallies();
+    let lines: Vec<(usize, String)> = tallies
+        .iter()
+        .filter_map(|tally| Some((tally.after, line(&tally.spent, tally.took)?)))
+        .map(|(after, said)| (after, format!("  {}", console.tone(Tone::Dim, &said))))
+        .collect();
+    console.replay(session.messages(), &lines)
 }
 
 pub fn metered(spent: &Spent, credits: String) -> Vec<String> {

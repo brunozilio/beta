@@ -686,7 +686,29 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     assert_eq!(later.title(), "hello there");
     assert_eq!(session.used(), 42);
     assert_eq!(later.used(), session.used());
+    let tallies = later.tallies();
+    assert_eq!(tallies.len(), 1);
+    assert_eq!(tallies[0].after, later.messages().len() - 1);
+    assert_eq!((tallies[0].spent.calls, tallies[0].spent.output), (1, 5));
     assert!(later.resume("../config").is_err());
+}
+
+#[test]
+fn a_rewound_turn_leaves_no_usage_line_on_the_resumed_conversation() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.done();
+    session.send("first", None).unwrap();
+    world.done();
+    session.send("second", None).unwrap();
+    assert_eq!(session.tallies().len(), 2);
+    session.rewind().unwrap();
+    let id = session.id().to_string();
+    let mut later = Session::open(parts(), &host).unwrap();
+    later.resume(&id).unwrap();
+    let placed: Vec<usize> = later.tallies().iter().map(|each| each.after).collect();
+    assert_eq!(placed, vec![1]);
 }
 
 #[test]

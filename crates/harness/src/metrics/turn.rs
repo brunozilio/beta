@@ -73,6 +73,13 @@ pub struct Turn {
     pub asked: u64,
     pub planned: Option<u64>,
     pub cost: Option<f64>,
+    pub ended: Option<Ended>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Ended {
+    pub messages: u64,
+    pub last: String,
 }
 
 fn number(value: f64) -> Value {
@@ -90,6 +97,10 @@ pub fn turn_json(turn: &Turn) -> Value {
     ];
     fields.extend(turn.planned.map(|ms| ("planned", number(ms as f64))));
     fields.extend(turn.cost.map(|cost| ("cost", number(cost))));
+    if let Some(ended) = &turn.ended {
+        fields.push(("messages", number(ended.messages as f64)));
+        fields.push(("last", string(&ended.last)));
+    }
     object(fields)
 }
 
@@ -107,12 +118,16 @@ pub fn turn_from(value: &Value) -> Option<Turn> {
         asked: whole("asked").unwrap_or(0),
         planned: whole("planned"),
         cost: real("cost"),
+        ended: whole("messages").map(|messages| Ended {
+            messages,
+            last: text(value, "last").to_string(),
+        }),
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Stop, Turn, turn_from, turn_json};
+    use super::{Ended, Stop, Turn, turn_from, turn_json};
 
     #[test]
     fn a_turn_comes_back_as_it_was_written() {
@@ -124,6 +139,10 @@ mod tests {
             asked: 2,
             planned: Some(9_000),
             cost: Some(0.25),
+            ended: Some(Ended {
+                messages: 6,
+                last: "00ff".to_string(),
+            }),
         };
         assert_eq!(turn_from(&turn_json(&turn)), Some(turn));
     }

@@ -46,10 +46,14 @@ fn conversation() -> Vec<Message> {
 }
 
 fn played(messages: &[Message]) -> Vec<Op> {
+    tallied(messages, &[])
+}
+
+fn tallied(messages: &[Message], tallies: &[(usize, String)]) -> Vec<Op> {
     let terminal = Terminal::new(Vec::new(), Vec::new(), false);
     let screen = Screen::new(Arc::new(Mutex::new(terminal)));
     screen.echo("an earlier conversation").unwrap();
-    screen.replay(messages).unwrap();
+    screen.replay(messages, tallies).unwrap();
     lock(&screen.mirrors.stage).ops.clone()
 }
 
@@ -83,4 +87,19 @@ fn what_the_harness_added_to_a_message_is_never_echoed_as_the_persons_words() {
     let ops = played(&conversation());
     let echoed: Vec<&Op> = ops.iter().filter(|op| matches!(op, Op::Echo(_))).collect();
     assert_eq!(echoed, [&Op::Echo("fix the login page".to_string())]);
+}
+
+#[test]
+fn each_turn_ends_with_its_usage_line_again_after_its_last_message() {
+    let line = "  3.2s · 1.2k in · 640 out".to_string();
+    let ops = tallied(&conversation(), &[(3, line.clone())]);
+    let answer = ops
+        .iter()
+        .position(|op| *op == Op::Stream("Done: the form posts again.".to_string(), false));
+    let printed = ops.iter().position(|op| *op == Op::Print(line.clone()));
+    assert!(answer.is_some() && printed > answer);
+    assert_eq!(
+        ops.iter().filter(|op| matches!(op, Op::Print(_))).count(),
+        1
+    );
 }

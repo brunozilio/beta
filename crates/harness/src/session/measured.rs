@@ -1,6 +1,7 @@
 use super::Session;
+use super::tallies::fingerprint;
 use crate::engine::Activity;
-use crate::metrics::{Stop, Turn, turn_json};
+use crate::metrics::{Ended, Stop, Turn, turn_json};
 use runtime::{Outcome, held};
 use sdk::Refusal;
 
@@ -34,6 +35,10 @@ impl Session<'_> {
             asked: activity.asked,
             planned: activity.first_edit.map(since),
             cost: spend.since(opened.calls).cost,
+            ended: self.messages.last().map(|last| Ended {
+                messages: self.messages.len() as u64,
+                last: fingerprint(last),
+            }),
         };
         drop(spend);
         let _ = self.log().place(&self.id, &self.host.root);

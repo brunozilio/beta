@@ -89,7 +89,7 @@ pub trait Console {
 
     fn clear(&self) -> Result<(), String>;
 
-    fn replay(&self, messages: &[sdk::Message]) -> Result<(), String>;
+    fn replay(&self, messages: &[sdk::Message], tallies: &[(usize, String)]) -> Result<(), String>;
 
     fn tone(&self, tone: Tone, text: &str) -> String;
 

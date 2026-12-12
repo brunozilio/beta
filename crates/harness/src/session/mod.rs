@@ -5,6 +5,7 @@ mod detached;
 mod exchange;
 mod glance;
 pub use glance::Glance;
+pub use tallies::Tally;
 mod history;
 mod insights;
 mod limits;
@@ -20,6 +21,7 @@ mod settings;
 mod shell;
 pub use shell::Ran;
 mod suggest;
+mod tallies;
 mod told;
 
 pub use insights::Insight;

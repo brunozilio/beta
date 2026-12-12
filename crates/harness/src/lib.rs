@@ -24,7 +24,7 @@ pub use log::Summary;
 pub use overlay::Overlaid;
 pub use runtime::Outcome;
 pub use saved::KEYS as SETTINGS;
-pub use session::{Glance, Host, Insight, Listed, Parts, Ran, Session};
+pub use session::{Glance, Host, Insight, Listed, Parts, Ran, Session, Tally};
 pub use spend::{Call, Spend, Spent};
 pub use switches::{REMINDERS, reminded, reminder_problems};
 pub use usage::Usage;

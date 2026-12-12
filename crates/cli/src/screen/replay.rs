@@ -7,10 +7,10 @@ use std::io::Write;
 type Called<'a> = HashMap<&'a str, &'a str>;
 
 impl<W: Write + Send + 'static> Screen<W> {
-    pub fn replay(&self, messages: &[Message]) -> Result<(), String> {
+    pub fn replay(&self, messages: &[Message], tallies: &[(usize, String)]) -> Result<(), String> {
         self.play(Op::Clear)?;
         let mut called = Called::new();
-        for message in messages {
+        for (at, message) in messages.iter().enumerate() {
             if let Some(said) = asked(message) {
                 self.play(Op::EndTurn)?;
                 self.play(Op::Echo(said.to_string()))?;
@@ -20,6 +20,10 @@ impl<W: Write + Send + 'static> Screen<W> {
                 if let Some(op) = event.and_then(|event| self.shown(&event)) {
                     self.play(op)?;
                 }
+            }
+            if let Some((_, said)) = tallies.iter().find(|(after, _)| *after == at) {
+                self.play(Op::EndTurn)?;
+                self.play(Op::Print(said.clone()))?;
             }
         }
         self.play(Op::EndTurn)
