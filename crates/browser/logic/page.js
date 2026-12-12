@@ -6,9 +6,17 @@ const RESTRICTED = /^(chrome|chrome-extension|edge|about|devtools|view-source|ch
 const MOST_TEXT = 100000;
 const MOST_JS = 100000;
 
+function hostOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
 function restricted(tab) {
   const url = tab.url || tab.pendingUrl || "";
-  if (RESTRICTED.test(url) || url.startsWith("https://chromewebstore.google.com")) {
+  if (RESTRICTED.test(url) || hostOf(url) === "chromewebstore.google.com") {
     refuse(`Tab ${tab.id} shows ${url || "a browser page"}, which extensions cannot read or script. Navigate it to a web page first.`);
   }
 }
