@@ -46,6 +46,19 @@ fn typed_text_is_submitted_on_enter_and_cleared() {
 }
 
 #[test]
+fn a_backslash_before_enter_breaks_the_line_instead_of_sending() {
+    let mut term = quiet();
+    type_text(&mut term, "first\\");
+    assert_eq!(term.on_key(Key::Enter), None);
+    type_text(&mut term, "second");
+    assert_eq!(term.line.text, "first\nsecond");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("first\nsecond".to_string()))
+    );
+}
+
+#[test]
 fn enter_on_empty_or_blank_text_keeps_waiting() {
     let mut term = quiet();
     assert_eq!(term.on_key(Key::Enter), None);
