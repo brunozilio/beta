@@ -266,7 +266,7 @@ mod tests {
                 Key::Interrupt,
                 Key::Eof,
                 Key::Backspace,
-                Key::Backspace,
+                Key::KillWord,
                 Key::Tab,
                 Key::Home,
                 Key::End,
@@ -362,6 +362,48 @@ mod tests {
             ]
         );
         assert_eq!(keys(b"\x1b[1;2A\x1b[1;129D"), vec![Key::Up, Key::Left]);
+    }
+
+    #[test]
+    fn linux_terminals_home_end_and_keypad_enter_in_application_mode() {
+        assert_eq!(
+            keys(b"\x1bOH\x1bOF\x1bOM\x1b[7~\x1b[8~\x1bOd\x1bOc"),
+            vec![
+                Key::Home,
+                Key::End,
+                Key::Enter,
+                Key::Home,
+                Key::End,
+                Key::WordLeft,
+                Key::WordRight,
+            ]
+        );
+    }
+
+    #[test]
+    fn ctrl_backspace_sent_as_ctrl_h_deletes_a_word() {
+        assert_eq!(keys(b"\x08"), vec![Key::KillWord]);
+        assert_eq!(keys(b"\x1b\x08"), vec![Key::KillWord]);
+    }
+
+    #[test]
+    fn kitty_keypad_keys_act_like_their_main_keys() {
+        assert_eq!(
+            keys(b"\x1b[57399u\x1b[57408u\x1b[57413u\x1b[57414u\x1b[57414;2u"),
+            vec![text("0"), text("9"), text("+"), Key::Enter, Key::Newline]
+        );
+        assert_eq!(
+            keys(b"\x1b[57417u\x1b[57418;5u\x1b[57419u\x1b[57426u"),
+            vec![Key::Left, Key::WordRight, Key::Up, Key::Delete]
+        );
+    }
+
+    #[test]
+    fn xterm_modify_other_keys_reports_keep_their_meaning() {
+        assert_eq!(
+            keys(b"\x1b[27;2;13~\x1b[27;5;99~\x1b[27;1;97~"),
+            vec![Key::Newline, Key::Interrupt, text("a")]
+        );
     }
 
     #[test]
