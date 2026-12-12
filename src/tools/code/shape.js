@@ -1,0 +1,87 @@
+const SHAPE = (code) => {
+  const OPENERS = "([{";
+  const CLOSERS = ")]}";
+  const CONTINUES = /[,([{=+\-*/%&|^!?:<>.]$/;
+  const LEADS = /^[.,)\]}?:+\-*/%&|^=<>]/;
+  const KEYWORDS = /^(const|let|var|if|for|while|do|return|throw|function|async\s+function|class|try|switch|break|continue|import|export|\})\b/;
+  const bounds = [];
+  let depth = 0;
+  let begun = 0;
+  let at = 0;
+  const skipString = (quote) => {
+    at += 1;
+    while (at < code.length && code[at] !== quote) {
+      if (code[at] === "\\") at += 1;
+      else if (quote === "`" && code[at] === "$" && code[at + 1] === "{") {
+        let inner = 1;
+        at += 2;
+        while (at < code.length && inner > 0) {
+          if (code[at] === "{") inner += 1;
+          else if (code[at] === "}") inner -= 1;
+          else if (code[at] === "'" || code[at] === '"' || code[at] === "`") skipString(code[at]);
+          if (inner > 0) at += 1;
+        }
+      }
+      at += 1;
+    }
+  };
+  const close = (end) => {
+    const text = code.slice(begun, end);
+    if (text.trim() !== "") bounds.push([begun, end]);
+    begun = end + 1;
+  };
+  while (at < code.length) {
+    const char = code[at];
+    if (char === "/" && code[at + 1] === "/") {
+      while (at < code.length && code[at] !== "\n") at += 1;
+      continue;
+    }
+    if (char === "/" && code[at + 1] === "*") {
+      at = code.indexOf("*/", at + 2);
+      at = at < 0 ? code.length : at + 2;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") skipString(char);
+    else if (OPENERS.includes(char)) depth += 1;
+    else if (CLOSERS.includes(char)) {
+      depth -= 1;
+      if (depth === 0 && char === "}") {
+        const head = code.slice(begun, at).trimStart();
+        const after = code.slice(at + 1).trimStart();
+        if (/^(if|for|while|function|async\s+function|class|try|switch)\b/.test(head) && !/^(else|catch|finally)\b/.test(after) && !LEADS.test(after)) close(at + 1);
+      }
+    } else if (depth === 0 && char === ";") close(at);
+    else if (depth === 0 && char === "\n") {
+      const before = code.slice(begun, at).trimEnd();
+      const after = code.slice(at + 1).trimStart();
+      if (before !== "" && !CONTINUES.test(before) && !LEADS.test(after) && !/^=>/.test(after)) close(at);
+    }
+    at += 1;
+  }
+  close(code.length);
+  const shaped = bounds.map(([from, to], index) => {
+    const lead = code.slice(from, to).match(/^\s*/)[0];
+    const text = code.slice(from, to);
+    const body = text.trim();
+    const kept = body.replace(/^(const|let|var)\s+/, "");
+    if (kept !== body) {
+      const assigned = kept.startsWith("{") ? "(" + kept.replace(/;$/, "") + ")" : kept;
+      return lead + ";" + assigned;
+    }
+    const declared = /^(async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/.exec(body) ?? /^class\s+([A-Za-z_$][\w$]*)/.exec(body);
+    if (declared) {
+      const name = declared[2] ?? declared[1];
+      return lead + ";globalThis[" + JSON.stringify(name) + "] = " + body.replace(/;$/, "");
+    }
+    const last = index === bounds.length - 1;
+    if (last && !KEYWORDS.test(body)) return lead + "return (" + body.replace(/;$/, "") + "\n)";
+    return text;
+  });
+  let out = "";
+  let from = 0;
+  bounds.forEach(([start, end], index) => {
+    out += code.slice(from, start) + shaped[index];
+    from = end;
+  });
+  return out + code.slice(from);
+};

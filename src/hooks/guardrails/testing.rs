@@ -26,6 +26,7 @@ impl Held {
             paths: &self.paths,
             root: "/work/app",
             files: &self.files,
+            skill: None,
         }
     }
 }

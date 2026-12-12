@@ -4,7 +4,7 @@ use crate::call::Call;
 use crate::fold::Reply;
 use sdk::{
     Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
-    StopReason, Tool, ToolCtx, ToolSpec, Turn,
+    StopReason, Tool, ToolCtx, Turn,
 };
 use std::sync::Mutex;
 
@@ -155,16 +155,11 @@ fn text_of(blocks: &[Block]) -> String {
 
 impl Job<'_> {
     pub fn turn(&self, messages: &[Message]) -> Turn {
-        let spec = |tool: &&dyn Tool| ToolSpec {
-            name: tool.name().to_string(),
-            description: tool.description().to_string(),
-            schema: tool.schema().to_json(),
-        };
         Turn {
             model: self.model.to_string(),
             system: self.system.to_string(),
             messages: messages.to_vec(),
-            tools: self.tools.iter().map(spec).collect(),
+            tools: crate::listed::specs(self.tools),
             effort: self.effort.to_string(),
             max_tokens: self.max_tokens,
             intent: Some(Intent {

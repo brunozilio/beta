@@ -162,6 +162,7 @@ mod tests {
             paths: &paths,
             root: ROOT,
             files: disk,
+            skill: None,
         };
         let secrets = Secrets {
             home: HOME.to_string(),

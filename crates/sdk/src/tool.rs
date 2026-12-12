@@ -76,6 +76,14 @@ pub trait Tool: Send + Sync {
         false
     }
 
+    fn skill(&self) -> Option<&'static str> {
+        None
+    }
+
+    fn absorbs(&self, _name: &str) -> bool {
+        false
+    }
+
     fn paths(&self, _args: &Value) -> Vec<String> {
         Vec::new()
     }

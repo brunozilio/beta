@@ -16,8 +16,9 @@ mod tests {
 
     impl Control for Open {
         fn judge(&mut self, attempt: &Attempt) -> Decision {
-            match attempt.tool {
-                "Write" => Decision::Deny("writes are refused here".to_string()),
+            let file = attempt.args.get("file_path").and_then(Value::as_str);
+            match (attempt.tool, file) {
+                ("Write", Some("x.md")) => Decision::Deny("writes are refused here".to_string()),
                 _ => Decision::Allow,
             }
         }
@@ -135,17 +136,30 @@ mod tests {
         let machine = local::Machine::new(vec![("PATH".to_string(), path.clone())]);
         let found = builtin::tools::code::runnable(&machine.files, &machine.shell, &path, &root);
         assert!(found, "a recent node on PATH should be found");
-        let first = "const [text, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`]);\nkept = counted.trim();\nlog('read', text.includes('three'));\nreturn {kept};";
-        let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\nreturn [kept, refused, failed.status, typeof require];";
-        let (results, past) = played(&root, &[first, second]);
+        let first = "const [text, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`.text()]);\nconst kept = counted.trim();\nlog('read', text.includes('three'));\n({kept, listed: $`ls`.lines()})";
+        let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\n[kept, refused, failed.exitCode, typeof require]";
+        let third = "await write('n.txt', 'alpha\\nbeta');\nconst changed = await edit('n.txt', [['alpha', 'one'], ['beta', 'two']]);\nconst found = await searchTools('read file', 3);\n[changed.replacements, await file('n.txt').slice(2), await file('gone.txt').exists(), found.some((tool) => tool.name === 'Read')]";
+        let (results, past) = played(&root, &[first, second, third]);
         let (first, second) = (&results[0], &results[1]);
         assert!(!first.1, "{}", first.0);
         assert!(first.0.contains("<log>\nread true\n</log>"), "{}", first.0);
         assert!(first.0.contains("\"kept\": \"3\""), "{}", first.0);
+        assert!(first.0.contains("\"notes.md\""), "{}", first.0);
+        assert!(first.0.starts_with("<repl-output>"), "{}", first.0);
         assert!(!second.1, "{}", second.0);
         let expected = "\"3\",\n  \"writes are refused here\",\n  3,\n  \"undefined\"";
         assert!(second.0.contains(expected), "{}", second.0);
-        let ran = ["Read", "Bash", "REPL", "Write", "Bash", "REPL"];
+        let third = &results[2];
+        assert!(!third.1, "{}", third.0);
+        assert!(
+            third.0.contains("2,\n  \"two\",\n  false,\n  true"),
+            "{}",
+            third.0
+        );
+        let ran = [
+            "Read", "Bash", "Bash", "REPL", "Write", "Bash", "REPL", "Write", "Read", "Edit",
+            "Edit", "Read", "Read", "REPL",
+        ];
         assert_eq!(past, ran);
         assert!(!folder.join("x.md").exists());
         let _ = std::fs::remove_dir_all(&folder);

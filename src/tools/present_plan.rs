@@ -13,7 +13,7 @@ impl Tool for PresentPlan {
     }
 
     fn description(&self) -> &'static str {
-        "Show the person a plan, or a document you wrote for their approval (a spec, a story, test scenarios, an AGENTS.md), whole, in a panel over the conversation, and wait for their verdict: approved, or what to change. Pass the full text in Markdown, never a summary or a path. Use it instead of asking for approval in your reply or with AskUserQuestion, and ask the open questions with AskUserQuestion before it."
+        "Present for the person's approval the plan you made in plan mode, or a spec, an epic, a story, a task or test scenarios you wrote, whole, in a panel over the conversation, and wait for their verdict: approved, or what to change. In plan mode it is how you leave planning, once approved. Pass the full text in Markdown, never a summary or a path. Use it instead of asking for approval in your reply or with AskUserQuestion, and ask the open questions with AskUserQuestion before it."
     }
 
     fn schema(&self) -> Schema {
@@ -40,7 +40,7 @@ impl Tool for PresentPlan {
             Verdict::Bypass => Ok("The person approved the plan and chose to go on without permission prompts for the rest of the session. Carry it out.".into()),
             Verdict::Manual => Ok("The person approved the plan and will approve each edit. Carry it out.".into()),
             Verdict::Change(asked) => Ok(format!(
-                "The person did not approve the plan yet and asked for this change:\n{asked}\n\nRevise the plan and present it again with present_plan."
+                "The person did not approve the plan yet and asked for this change:\n{asked}\n\nRevise the plan and present it again with ExitPlanMode."
             )),
             Verdict::Dismissed => Err("the person closed the plan without approving it; do not carry it out, and wait for what they say next".into()),
         }
@@ -83,7 +83,7 @@ mod tests {
         let rig = Rig::new().person_answers(picked("Split step 1"));
         let out = PresentPlan.run(&rig.ctx(), &args(PLAN)).unwrap();
         assert!(out.contains("Split step 1"), "{out}");
-        assert!(out.contains("present it again with present_plan"), "{out}");
+        assert!(out.contains("present it again with ExitPlanMode"), "{out}");
     }
 
     #[test]

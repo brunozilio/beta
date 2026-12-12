@@ -51,6 +51,14 @@ fn found(app: &App, language: &str) -> Result<Bundle, String> {
     })
 }
 
+pub fn summary(app: &App) -> String {
+    let listed = app.session.section(LSP).and_then(Value::as_object);
+    match listed.map_or(0, <[(String, Value)]>::len) {
+        0 => tr!("none").to_string(),
+        count => tr!("{} set up", count),
+    }
+}
+
 pub fn config(app: &App) -> Value {
     let kept = |key: &&str| Some((key.to_string(), app.session.section(key)?.clone()));
     Value::Object(SECTIONS.iter().filter_map(kept).collect())

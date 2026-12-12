@@ -31,7 +31,7 @@ pub(super) fn run(
             return Err(Stop::Cancelled);
         }
         if spent >= limit_ms {
-            return Err(Stop::Late(limit_ms / 1000));
+            return Err(Stop::Late(limit_ms));
         }
         let Some(message) = node.heard().map_err(Stop::Broken)? else {
             spent += SLICE_MS;

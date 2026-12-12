@@ -73,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_said_without_a_running_server_or_after_other_calls() {
+    fn a_clean_edit_starts_the_server_once_and_other_calls_say_nothing() {
         let machine = Machine::default();
         let reminder = Diagnostics { servers: servers() };
         machine.file("/work/A.java", "class A {}");
@@ -98,7 +98,7 @@ mod tests {
             reminder.after(&ctx, &past("Read", r#"{"file_path":"A.java"}"#, true), true),
             None
         );
-        assert!(machine.opened.lock().unwrap().is_empty());
+        assert_eq!(machine.opened.lock().unwrap().len(), 1);
         assert!(crate::hooks::reminders::diagnostics(&Servers::default(), false).is_none());
         assert!(crate::hooks::reminders::diagnostics(&Servers::default(), true).is_some());
     }

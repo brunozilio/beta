@@ -248,3 +248,5 @@ config.json to read them from a connector.	config.json, um sie über einen Conne
 By subagents	Von Subagenten
 Code mode	Code-Modus
 Code mode turned {}; it takes effect when the program starts again	Code-Modus {}; gilt ab dem nächsten Start des Programms
+none	keiner
+{} set up	{} eingerichtet

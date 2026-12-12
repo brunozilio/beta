@@ -2,16 +2,19 @@ const vm = require("node:vm");
 const readline = require("node:readline");
 
 const LOGGED = 2000;
+const QUIET = 5000;
 const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
 let tools = [];
 let logs = [];
+let quiet = [];
+let dropped = 0;
 let queue = [];
 let flushing = false;
 const waiting = [];
 
 const settle = (name, input) =>
   new Promise((resolve) => {
-    queue.push({ name, input: input ?? {}, resolve });
+    queue.push({ name, input, resolve });
     if (!flushing) {
       flushing = true;
       setImmediate(flush);
@@ -36,85 +39,66 @@ const written = (value) => {
   }
 };
 
-const log = (...values) => {
-  if (logs.length < LOGGED) logs.push(values.map(written).join(" "));
+const typed = (schema) => {
+  if (!schema || typeof schema !== "object") return "unknown";
+  if (Array.isArray(schema.enum)) return schema.enum.map((each) => JSON.stringify(each)).join(" | ");
+  if (schema.type === "array") return typed(schema.items) + "[]";
+  if (schema.type === "integer" || schema.type === "number") return "number";
+  if (schema.type === "object" || schema.properties) {
+    const required = schema.required ?? [];
+    const fields = Object.entries(schema.properties ?? {}).map(([key, value]) => {
+      const name = /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+      return name + (required.includes(key) ? "" : "?") + ": " + typed(value);
+    });
+    return "{" + fields.join(", ") + "}";
+  }
+  return schema.type ?? "unknown";
 };
+const about = (text) => String(text ?? "").split(/(?<=\.)\s/)[0];
 
 const host = {
   settle,
-  log,
-  tools: () => tools.map(({ name, about }) => ({ name, about })),
-  describe: (name) => tools.find((tool) => tool.name === name) ?? null,
+  log: (...values) => {
+    if (logs.length < LOGGED) logs.push(values.map(written).join(" "));
+  },
+  quiet: (...values) => {
+    quiet.push(values.map(written).join(" "));
+    if (quiet.length > QUIET) {
+      quiet.shift();
+      dropped += 1;
+    }
+  },
+  tail: (n) => quiet.slice(-n).join("\n"),
+  dropped: () => dropped,
+  search: (query, max) => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const scored = tools
+      .map((tool) => {
+        const text = (tool.name + " " + tool.about).toLowerCase();
+        return [words.filter((word) => text.includes(word)).length, tool];
+      })
+      .filter(([score]) => score > 0)
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, max);
+    return scored.map(([, tool]) => ({ name: tool.name, about: about(tool.about), input: typed(tool.input) }));
+  },
+  describe: (name) => {
+    const tool = tools.find((each) => each.name === name);
+    return tool ? { name: tool.name, description: tool.about, inputSchema: tool.input } : null;
+  },
 };
 
 const context = vm.createContext(
-  { __host: host, setTimeout, clearTimeout, setInterval, clearInterval },
+  { __host: host, setTimeout, clearTimeout, setInterval, clearInterval, atob, btoa },
   { codeGeneration: { strings: false, wasm: false } },
 );
-
-const HELPERS = String.raw`
-const __called = (name) => (input) =>
-  __host.settle(name, input).then(([ok, text]) => {
-    if (!ok) throw new Error(text);
-    return text;
-  });
-const __quote = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
-const __status = (text) => {
-  const found = /^exit status (-?\d+):\n/.exec(text);
-  return found ? [Number(found[1]), text.slice(found[0].length)] : [null, text];
-};
-class Shell {
-  constructor(command) {
-    this.command = command;
-    this.options = {};
-    this.lenient = false;
-    this.started = null;
-  }
-  cwd(folder) { this.options.folder = folder; return this; }
-  timeout(seconds) { this.options.timeout = seconds; return this; }
-  nothrow() { this.lenient = true; return this; }
-  run() {
-    if (this.started === null) {
-      const input = { command: this.command, ...this.options };
-      this.started = __host.settle("Bash", input).then(([ok, said]) => {
-        const [status, text] = ok ? [0, said] : __status(said);
-        if (!ok && !this.lenient) throw new Error(said);
-        return { ok, status, text };
-      });
-    }
-    return this.started;
-  }
-  then(done, failed) {
-    return this.run().then((out) => (this.lenient ? out : out.text)).then(done, failed);
-  }
-  catch(failed) { return this.then(undefined, failed); }
-  text() { return this.run().then((out) => out.text); }
-  lines() { return this.text().then((text) => text.split("\n").filter((line) => line !== "")); }
-  json() { return this.text().then((text) => JSON.parse(text)); }
-}
-const $ = (strings, ...values) =>
-  new Shell(
-    typeof strings === "string"
-      ? strings
-      : strings.reduce((line, part, at) => line + __quote(values[at - 1]) + part),
-  );
-const log = (...values) => __host.log(...values);
-const console = { log, info: log, warn: log, error: log, debug: log };
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const preview = (value, n = 200) => {
-  const text = typeof value === "string" ? value : JSON.stringify(value) ?? String(value);
-  return text.length <= n ? text : text.slice(0, n) + "... (" + text.length + " characters)";
-};
-const tools = () => __host.tools();
-const describe = (name) => __host.describe(name);
-`;
-
 vm.runInContext(HELPERS, context, { filename: "helpers.js" });
+const PLAIN = vm.runInContext("Object.prototype", context);
 
 const named = (list) => {
   const lines = list
-    .filter(({ name }) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && name !== "Bash")
-    .map(({ name }) => `globalThis.${name} = __called("${name}");`);
+    .filter(({ name }) => /^[A-Za-z_$][\w$]*$/.test(name))
+    .map(({ name }) => `globalThis[${JSON.stringify(name)}] = __tool(${JSON.stringify(name)});`);
   vm.runInContext(lines.join("\n"), context, { filename: "tools.js" });
 };
 
@@ -126,6 +110,16 @@ const failure = (error) => {
   return `${name}: ${error.message}${line}`;
 };
 
+const settled = async (value) => {
+  const resolved = await value;
+  if (Array.isArray(resolved)) return Promise.all(resolved.map((each) => Promise.resolve(each)));
+  if (resolved && typeof resolved === "object" && Object.getPrototypeOf(resolved) === PLAIN) {
+    const entries = await Promise.all(Object.entries(resolved).map(async ([key, each]) => [key, await each]));
+    return Object.fromEntries(entries);
+  }
+  return resolved;
+};
+
 async function start(message) {
   tools = message.tools ?? [];
   logs = [];
@@ -133,8 +127,8 @@ async function start(message) {
   let result = null;
   let error = null;
   try {
-    const source = "(async () => {\n" + message.run + "\n})()";
-    const value = await vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 });
+    const source = "(async () => {\n" + SHAPE(message.run) + "\n})()";
+    const value = await settled(vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 }));
     result = value === undefined ? null : written(value);
   } catch (thrown) {
     error = failure(thrown);

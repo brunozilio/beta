@@ -54,6 +54,7 @@ pub struct Attempt<'a> {
     pub paths: &'a [String],
     pub root: &'a str,
     pub files: &'a dyn Files,
+    pub skill: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

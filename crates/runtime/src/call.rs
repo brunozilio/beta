@@ -42,6 +42,9 @@ impl Ready<'_> {
         call: &Call,
         control: &mut dyn Control,
     ) -> Result<Output, String> {
+        if !self.tool.calls_tools() {
+            return self.run(job, call);
+        }
         self.allowed.clone()?;
         let nested = Nested::new(job, control, &call.name);
         self.tool.run_calling(job.ctx, &call.input, &nested)
@@ -95,6 +98,7 @@ impl<'j> Job<'j> {
             paths: &paths,
             root: &root,
             files,
+            skill: tool.skill(),
         };
         self.ctx.front.show(&Show::Call {
             name,

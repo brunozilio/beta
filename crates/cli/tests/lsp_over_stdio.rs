@@ -75,7 +75,7 @@ done
         let servers = lsp::Servers::new(lsp::load(&config).unwrap());
         let tools = lsp::tools(&servers, false);
         let asked = json::parse(
-            r#"{"action":"definition","path":"src/Shop.java","line":3,"symbol":"total"}"#,
+            r#"{"operation":"goToDefinition","filePath":"src/Shop.java","line":3,"character":9}"#,
         )
         .unwrap();
         let found = tools[0].run(&ctx, &asked).unwrap();

@@ -1,9 +1,10 @@
 mod vault;
 
+use crate::tools::names;
 use json::Value;
-use sdk::Message;
 use sdk::ports::{Files, Store};
 use sdk::transcript::{message_from, message_json};
+use sdk::{Block, Message};
 
 pub use vault::JsonVault;
 
@@ -81,7 +82,7 @@ impl Store for JsonFiles<'_> {
         let text = self.files.read(&self.conversation(id)?)?;
         let lines = text.lines().filter(|line| !line.trim().is_empty());
         lines
-            .map(|line| message_from(&json::parse(line)?))
+            .map(|line| message_from(&json::parse(line)?).map(renamed))
             .collect()
     }
 
@@ -128,6 +129,15 @@ impl Store for JsonFiles<'_> {
     }
 }
 
+fn renamed(mut message: Message) -> Message {
+    for block in &mut message.blocks {
+        if let Block::ToolUse { name, .. } = block {
+            *name = names::current(name).to_string();
+        }
+    }
+    message
+}
+
 #[cfg(test)]
 mod tests {
     use super::JsonFiles;
@@ -139,6 +149,19 @@ mod tests {
             files,
             home: "/home".to_string(),
         }
+    }
+
+    #[test]
+    fn a_conversation_saved_with_old_tool_names_comes_back_with_the_new_ones() {
+        let files = Memory::default();
+        let line = r#"{"role":"assistant","blocks":[{"type":"tool_use","id":"t1","name":"read_file","input":{"path":"a.rs"}}]}"#;
+        files.write("/home/sessions/0002-b.jsonl", line).unwrap();
+        let loaded = store(&files).load("0002-b").unwrap();
+        let named = match &loaded[0].blocks[0] {
+            sdk::Block::ToolUse { name, .. } => name.clone(),
+            other => format!("{other:?}"),
+        };
+        assert_eq!(named, "Read");
     }
 
     #[test]

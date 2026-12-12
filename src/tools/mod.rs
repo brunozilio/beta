@@ -14,6 +14,7 @@ mod ignore;
 pub mod lsp;
 pub mod monitor;
 pub mod names;
+mod present;
 mod present_plan;
 mod read_file;
 mod reading;
@@ -44,6 +45,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(background::TaskStop),
         Box::new(ask_user::AskUser),
         Box::new(present_plan::PresentPlan),
+        Box::new(present::Present),
         Box::new(todo_write::TodoWrite),
     ]
 }
@@ -78,6 +80,9 @@ mod tests {
             .filter(|tool| !tool.read_only())
             .map(|tool| tool.name())
             .collect();
-        assert_eq!(writers, vec!["Write", "Edit", "Bash", "TaskStop"]);
+        assert_eq!(
+            writers,
+            vec!["Write", "Edit", "Bash", "TaskStop", "Present"]
+        );
     }
 }

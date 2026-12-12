@@ -28,7 +28,7 @@ The unit is the git repository: one application, one repository, one `AGENTS.md`
    A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Never copy the lists of routes or topics into the file: they go stale, and the map is always current.
 4. Draft the setup the person chose, the way the repository's own build adds things: a dev dependency or a build plugin, a short configuration file with the tool's defaults, and, for a repository without tests, the runner set up and one first test of a behaviour that exists, so the suite passes. Change no application code, apart from the formatting commit the person chose.
 5. Draft the hooks with the same care. When the repository already has a hook manager, add the checks there and nothing beside it. Otherwise write `.githooks/pre-commit` and `.githooks/pre-push`, plain POSIX `sh` with `set -e`, each running only the commands the person approved for it, the repository's own commands exactly as it runs them, the hook itself never installing a tool and never touching the network beyond what those commands do; leave a hook out when it would run nothing. They take effect with `git config core.hooksPath .githooks`, which the Run section names; when the repository has a package manager whose install runs a `prepare` script and it has none, add one that runs that command.
-6. Present the whole draft with present_plan: the `AGENTS.md` exactly as the file will read, the setup with each file it adds or changes, then each hook file. Change what the person asks and present it again, until they approve. Create no worktree and write no file before the approval.
+6. Present the whole draft with Present: the `AGENTS.md` exactly as the file will read, the setup with each file it adds or changes, then each hook file. Change what the person asks and present it again, until they approve. Create no worktree and write no file before the approval.
 7. After the approval, work in a worktree of that repository, never in the main checkout: `git worktree add {folder}/worktrees/init -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`. Write the approved files there, commit each setup on its own (`build: set up <tool>`, and the formatting the person chose as `style: apply <tool>`), make the hooks executable, run each hook once in the worktree and fix the hook or the new configuration, never the application code, until it passes or the person decides, commit with `chore: add AGENTS.md and git hooks` and open the pull request with `gh pr create`. Never merge it. One repository at a time, one approval each.
 
 Run again on a repository that already has an `AGENTS.md` or hooks, this keeps them current: compare them with what the repository and the map show now, and present only the changes, as a diff, through the same steps.";
@@ -92,9 +92,9 @@ mod tests {
         let at = |needle: &str| text().find(needle).unwrap_or(usize::MAX);
         assert!(
             at("Plan with the person before you draft")
-                < at("Present the whole draft with present_plan")
+                < at("Present the whole draft with Present")
         );
-        assert!(at("Present the whole draft with present_plan") < at("git worktree add"));
+        assert!(at("Present the whole draft with Present") < at("git worktree add"));
         assert!(text().contains(&sys::brand::fill("{folder}/worktrees/init")));
         assert!(text().contains("Never merge"));
     }

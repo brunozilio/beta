@@ -11,7 +11,7 @@ const RENAMED: [(&str, &str); 29] = [
     ("bash_output", "TaskOutput"),
     ("bash_kill", "TaskStop"),
     ("ask_user", "AskUserQuestion"),
-    ("present_plan", "ExitPlanMode"),
+    ("ExitPlanMode", "ExitPlanMode"),
     ("todo_write", "TodoWrite"),
     ("monitor", "Monitor"),
     ("run_command", "RunSlashCommand"),

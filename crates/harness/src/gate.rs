@@ -24,7 +24,16 @@ impl Gate {
         if let Err(reason) = self.check(guardrails, attempt) {
             return Decision::Deny(reason);
         }
+        if let Some(skill) = attempt.skill
+            && !self.loaded.iter().any(|known| known == skill)
+        {
+            return Decision::Deny(format!(
+                "{} works only while the {skill} skill runs",
+                attempt.tool
+            ));
+        }
         match mode.decide(attempt) {
+            Decision::Ask if attempt.skill.is_some() => Decision::Allow,
             Decision::Ask if self.always.iter().any(|tool| tool == attempt.tool) => Decision::Allow,
             Decision::Ask if self.skilled(skills, attempt) => Decision::Allow,
             decision => decision,
@@ -125,6 +134,7 @@ mod tests {
             paths: &[],
             root: "/work",
             files: &testkit::Memory::default(),
+            skill: None,
         };
         gate.judge(guardrails, &Careful, &[], &attempt)
     }
@@ -167,6 +177,7 @@ mod tests {
             paths: &[],
             root: "/work",
             files: &testkit::Memory::default(),
+            skill: None,
         };
         gate.judge(&[], &Careful, &skills, &attempt)
     }
@@ -212,5 +223,27 @@ mod tests {
         assert!(matches!(decision, Decision::Deny(reason) if reason.contains("once guardrail")));
         gate.begin();
         assert_eq!(judged(&gate, &rails, "read"), Decision::Allow);
+    }
+
+    #[test]
+    fn a_tool_of_a_skill_runs_only_while_that_skill_is_loaded_and_then_asks_nothing() {
+        let mut gate = Gate::default();
+        let attempt = Attempt {
+            tool: "Present",
+            args: &Value::Null,
+            read_only: false,
+            edits: false,
+            paths: &[],
+            root: "/work",
+            files: &testkit::Memory::default(),
+            skill: Some("init"),
+        };
+        let refused = gate.judge(&[], &Careful, &[], &attempt);
+        assert_eq!(
+            refused,
+            Decision::Deny("Present works only while the init skill runs".to_string())
+        );
+        gate.load("init");
+        assert_eq!(gate.judge(&[], &Careful, &[], &attempt), Decision::Allow);
     }
 }

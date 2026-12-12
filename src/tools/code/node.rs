@@ -2,7 +2,8 @@ use json::Value;
 use sdk::ports::{Process, Shell};
 
 const PRELUDE: &str = include_str!("prelude.js");
-const MARK: &str = "SCRIPT_PRELUDE_ENDS";
+const HELPERS: &str = include_str!("helpers.js");
+const SHAPE: &str = include_str!("shape.js");
 pub(super) const SLICE_MS: u64 = 100;
 const READY_MS: u64 = 10_000;
 const ABSENT: &str = "scripts need node 22 or later on the PATH commands get; install it, or turn code mode off in /config";
@@ -12,9 +13,15 @@ pub(super) struct Node {
     pending: Vec<u8>,
 }
 
+pub(super) fn program() -> String {
+    let helpers = Value::String(HELPERS.to_string()).to_json();
+    format!("const HELPERS = {helpers};\n{SHAPE}\n{PRELUDE}")
+}
+
 pub(super) fn command() -> String {
+    let packed = encoding::base64::encode(program().as_bytes());
     format!(
-        "exec node --permission --disallow-code-generation-from-strings -e \"$(cat <<'{MARK}'\n{PRELUDE}\n{MARK}\n)\""
+        "exec node --permission --disallow-code-generation-from-strings -e 'globalThis.require = require; require(\"node:vm\").runInThisContext(Buffer.from(\"{packed}\", \"base64\").toString(), {{filename: \"prelude.js\"}})'"
     )
 }
 
@@ -90,7 +97,10 @@ mod tests {
     fn the_runner_starts_hardened_with_the_prelude_in_its_command() {
         let line = command();
         assert!(line.contains("--permission --disallow-code-generation-from-strings"));
-        assert!(line.contains("vm.createContext"));
-        assert!(!PRELUDE.lines().any(|each| each == MARK));
+        let program = program();
+        assert!(program.contains("vm.createContext"));
+        assert!(program.contains("const HELPERS = ") && program.contains("const SHAPE = "));
+        let packed = encoding::base64::encode(program.as_bytes());
+        assert!(line.contains(&packed));
     }
 }

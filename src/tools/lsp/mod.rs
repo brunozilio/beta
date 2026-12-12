@@ -1,4 +1,5 @@
 pub mod bundle;
+mod calls;
 mod config;
 mod format;
 mod frame;
@@ -98,12 +99,8 @@ impl Servers {
 
     pub fn errors(&self, ctx: &ToolCtx, path: &str) -> Option<String> {
         let pool = self.held();
-        let entry = Servers::chosen(&pool.entries, ctx.root, Some(path)).ok()?;
-        let running = pool.running.iter().any(|server| server.entry == entry);
+        Servers::chosen(&pool.entries, ctx.root, Some(path)).ok()?;
         drop(pool);
-        if !running {
-            return None;
-        }
         self.on(ctx, Some(path), |server| reported(ctx, server, path))
             .ok()
             .flatten()

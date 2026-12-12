@@ -14,11 +14,14 @@ fn what_a_script_logs_and_returns_reaches_the_model_in_parts() {
         error: None,
     };
     let said = answer(&ran).unwrap().text;
-    assert_eq!(said, "<log>\none\ntwo\n</log>\n<result>\n42\n</result>");
+    assert_eq!(
+        said,
+        "<repl-output>\n<log>\none\ntwo\n</log>\n<result>\n42\n</result>\n</repl-output>"
+    );
     let nothing = answer(&Ran::default()).unwrap().text;
     assert_eq!(
         nothing,
-        "<result>\n(the script returned nothing)\n</result>"
+        "<repl-output>\n<result>\nundefined\n</result>\n</repl-output>"
     );
 }
 
@@ -32,7 +35,7 @@ fn a_script_that_throws_is_an_error_that_keeps_its_logs() {
     let said = answer(&ran).unwrap_err();
     assert_eq!(
         said,
-        "<log>\nbefore\n</log>\n<error>\nError: no (line 3)\n</error>"
+        "<repl-output>\n<log>\nbefore\n</log>\n<error>\nError: no (line 3)\n</error>\n</repl-output>"
     );
 }
 
@@ -77,7 +80,7 @@ fn a_silent_script_stops_at_its_limit_and_a_cancelled_one_at_once() {
     let (talk, _) = Talk::saying(&[]);
     let mut node = Node::talking(Box::new(talk));
     let late = script::run(&mut node, &Screen::default(), &Lent::default(), "", 300);
-    assert!(matches!(late, Err(Stop::Late(0))));
+    assert!(matches!(late, Err(Stop::Late(300))));
     let screen = Screen::default();
     screen.cancel();
     let cancelled = script::run(&mut node, &screen, &Lent::default(), "", 300);
@@ -95,7 +98,7 @@ fn a_stopped_script_drops_its_runner_so_the_next_one_starts_fresh() {
     let said = code
         .run_calling(&rig.ctx(), &input, &Lent::default())
         .unwrap_err();
-    assert!(said.contains("ran past 1 seconds of its own and was stopped"));
+    assert!(said.contains("ran past 1000 milliseconds of its own and was stopped"));
     assert!(code.node.lock().unwrap().is_none());
 }
 
@@ -103,6 +106,8 @@ fn a_stopped_script_drops_its_runner_so_the_next_one_starts_fresh() {
 fn the_tool_reads_runs_only_with_lent_calls_and_stays_with_the_main_agent() {
     let code = Code::default();
     assert!(code.read_only() && code.calls_tools() && !code.edits());
+    assert!(code.absorbs("Read") && code.absorbs("Bash") && code.absorbs("LSP"));
+    assert!(!code.absorbs("AskUserQuestion") && !code.absorbs("Agent") && !code.absorbs("REPL"));
     let said = code.run(&Rig::new().ctx(), &args(r#"{"code":"1"}"#));
     assert!(said.unwrap_err().contains("call the tools directly"));
     assert!(super::switched_on(None));

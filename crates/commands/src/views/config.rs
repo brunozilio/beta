@@ -1,6 +1,6 @@
 use crate::app::App;
 use crate::slash::back;
-use crate::views::{reminders, styles};
+use crate::views::{lsp, reminders, styles};
 use builtin::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail};
 use json::Value;
 use sys::tr;
@@ -26,9 +26,10 @@ enum Setting {
     Reminders,
     Meter,
     Code,
+    Lsp,
 }
 
-const SETTINGS: [Setting; 9] = [
+const SETTINGS: [Setting; 10] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
@@ -38,6 +39,7 @@ const SETTINGS: [Setting; 9] = [
     Setting::Reminders,
     Setting::Meter,
     Setting::Code,
+    Setting::Lsp,
 ];
 
 impl Setting {
@@ -52,11 +54,12 @@ impl Setting {
             Setting::Reminders => tr!("Reminders"),
             Setting::Meter => tr!("Meter"),
             Setting::Code => tr!("Code mode"),
+            Setting::Lsp => tr!("Language servers"),
         }
     }
 
     fn turns(self) -> bool {
-        !matches!(self, Setting::Reminders)
+        !matches!(self, Setting::Reminders | Setting::Lsp)
     }
 
     fn value(self, app: &App) -> String {
@@ -70,6 +73,7 @@ impl Setting {
             Setting::Reminders => reminders::summary(app),
             Setting::Meter => switch(app.session.metering()).to_string(),
             Setting::Code => switch(app.session.coding()).to_string(),
+            Setting::Lsp => lsp::summary(app),
         }
     }
 }
@@ -160,6 +164,7 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Language => return pick_language(app),
         Setting::Style => return styles::open(app, ""),
         Setting::Reminders => return reminders::open(app),
+        Setting::Lsp => return lsp::handle(app, ""),
         Setting::Advisor => {
             let on = !app.session.advisor();
             app.session.set_advisor(on).map(|()| on)?

@@ -135,6 +135,7 @@ mod tests {
             paths,
             root: "/work",
             files: &testkit::Memory::default(),
+            skill: None,
         };
         allows(allowed, &attempt)
     }

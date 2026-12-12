@@ -13,24 +13,55 @@ use std::sync::{Mutex, PoisonError};
 pub const SWITCH: &str = "code_mode";
 const RECENT: &str = "node -p \"+process.versions.node.split('.')[0] >= 22\"";
 const CHECK_MS: u64 = 5_000;
-const DEFAULT_SECONDS: usize = 120;
-const MAX_SECONDS: usize = 600;
+const DEFAULT_MS: usize = 30_000;
+const MAX_MS: usize = 600_000;
 const PART_CHARS: usize = 30_000;
 const CUT_HINT: &str = "return less: count, filter or slice inside the script, or keep the value in a variable and return part of it in the next script";
 const ALONE: &str =
     "a script runs only from a conversation that lends it the other tools; call the tools directly";
 const CANCELLED: &str =
     "the person stopped the script; calls it finished stay done and its kept values are gone";
+const DIRECT: [&str; 10] = [
+    "REPL",
+    "AskUserQuestion",
+    "ExitPlanMode",
+    "Present",
+    "TodoWrite",
+    "Agent",
+    "SendMessage",
+    "ListAgents",
+    "Advisor",
+    "Skill",
+];
 
-const DESCRIPTION: &str = "Run a JavaScript script that calls the other tools, so several steps take one call and only what the script returns reaches you. Use it to look in several places at once, to filter or count a long output, to make the same change in many files, or to chain steps where one result feeds the next.
+const DESCRIPTION: &str = "Execute JavaScript to read, write and edit files, run shell commands and call the other tools, so several steps take one call and only what the script returns reaches you. Use it to look in several places at once, to filter or count a long output, to make the same change in many files, or to chain steps where one result feeds the next.
 
-The script is the body of an async function: `await` anywhere and `return` what you want to read. Every other tool is a function of the same name that takes its usual arguments as one object and resolves to its text, throwing an Error with that text when the call fails: `await Read({file_path: 'src/main.rs'})`. Calls started together run together when they only read: `await Promise.all([...])`. Shell commands: ``await $`git log --oneline -5` `` resolves to the output and throws on a non-zero exit; a value put in `${}` is quoted for you; `.nothrow()` resolves to {ok, status, text} instead; `.lines()` and `.json()` parse the output; `.cwd(folder)` and `.timeout(seconds)` set the folder and the time limit. Inside a script a command's output arrives whole, not cut.
+How scripts run: your scripts run in one persistent context and start in the order you send them. `await` works anywhere. A script's output is its last expression's value plus anything it `log(...)`s along the way; `return` works too. What it returns is added to your context and stays there; values stay in the context whether you return them or not, so return what you want to read now and keep the rest in variables to slice or search later. Variables, functions and classes declared at the top of a script persist across scripts. `eval` and the `Function` constructor are off.
 
-`log(...)` adds a line to what you read; `preview(value, n)` gives the first n characters (200 by default); `sleep(ms)` waits; `tools()` lists the tools and `describe(name)` gives one's arguments.
+What a call costs: mostly what it returns, which stays in your context for every later step. About 150 lines of output cost as much as one more call. So search first and print ranges of long files, summarise data files and logs inside the script (counts, shapes, the odd rows), and after an edit return the failing tests and `git diff --stat` unless you mean to review the diff. To keep a long output out of your context, return `preview(out)` or `preview(out, 2000)`.
 
-Every call is judged as if you made it: the same permissions, guardrails and approvals apply, and the person sees each call. The script reaches no file, process or network except through these calls.
+Every tool call a script makes is judged as if you made it: the same permissions, guardrails and approvals apply, and the person sees each call. The script reaches no file, process or network except through these calls. Calls started together run together when they only read: `await Promise.all([...])`.
 
-A value assigned without `const`, `let` or `var` (`files = await ...`) is kept for the next scripts of this conversation; a declared one lives only in its script. What you return and log is cut at 30,000 characters each and stays in your context, so return counts, matches and short slices, and keep the rest in a variable. The script stops after `timeout` seconds of its own running time (default 120, at most 600); time inside tool calls and approvals does not count. A stopped script loses the kept values.";
+The globals of a script, as TypeScript declarations:
+declare function $(strings: TemplateStringsArray, ...values: unknown[]): ShellPromise;
+declare function $(cmd: string, timeoutMs?: number): ShellPromise;
+declare namespace $ { function escape(s: string): string; const ShellError: new (out: ShellOutput) => ShellError; }
+interface ShellPromise extends Promise<ShellOutput> { nothrow(): ShellPromise; throws(on: boolean): ShellPromise; quiet(): ShellPromise; timeout(ms: number): ShellPromise; cwd(dir: string): ShellPromise; env(vars: Record<string, string>): ShellPromise; text(): Promise<string>; lines(): Promise<string[]>; json(): Promise<unknown>; }
+interface ShellOutput { stdout: string; stderr: string; exitCode: number | null; output: string; truncated: boolean; whole: boolean; error?: string; text(): string; lines(): string[]; json(): unknown; }
+interface ShellError extends Error { stdout: string; stderr: string; exitCode: number | null; }
+declare function edit(path: string, old: string, next: string, opts?: {all?: boolean; soft?: boolean}): Promise<{ok: boolean; replacements: number; error?: string}>;
+declare function edit(path: string, edits: [old: string, next: string][], opts?: {all?: boolean; soft?: boolean}): Promise<{ok: boolean; replacements: number; error?: string}>;
+declare function write(path: string, content: string): Promise<number>;
+declare function file(path: string): {name: string; text(): Promise<string>; json(): Promise<unknown>; lines(): Promise<string[]>; exists(): Promise<boolean>; slice(offset?: number, limit?: number): Promise<string>};
+declare function sleep(ms: number): Promise<void>;
+declare function preview(value: unknown, n?: number): string;
+declare function log(...args: unknown[]): void;
+declare const self: typeof globalThis;
+declare var console: {log, info, debug, warn, error: (...args: unknown[]) => void; tail(n?: number): string; buffer(): string; dropped(): number};
+declare function searchTools(query: string, max?: number): Promise<{name: string; about: string; input: string}[] | {error: string}>;
+declare function describeTool(name: string): Promise<{name: string; description: string; inputSchema: object} | {error: string}>;
+
+A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`; a value in `${}` is quoted for you. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object and resolving to its text, throwing an Error with that text when the call fails: `await Read({file_path: 'src/main.rs'})` resolves to the file's text. The script stops after `timeout` milliseconds of its own running time (default 30000, at most 600000); time inside tool calls and approvals does not count. A stopped script loses the values kept.";
 
 #[derive(Default)]
 pub struct Code {
@@ -82,6 +113,10 @@ impl Tool for Code {
         true
     }
 
+    fn absorbs(&self, name: &str) -> bool {
+        !DIRECT.contains(&name)
+    }
+
     fn preview(&self, _ctx: &ToolCtx, args: &Value) -> Option<String> {
         args.get("code").and_then(Value::as_str).map(str::to_string)
     }
@@ -97,15 +132,15 @@ impl Tool for Code {
         calls: &dyn Calls,
     ) -> Result<Output, String> {
         let code = args::filled(args, "code")?;
-        let seconds = args::count(args, "timeout")?
-            .unwrap_or(DEFAULT_SECONDS)
-            .clamp(1, MAX_SECONDS);
+        let ms = args::count(args, "timeout")?
+            .unwrap_or(DEFAULT_MS)
+            .clamp(1_000, MAX_MS);
         let mut held = self.node.lock().unwrap_or_else(PoisonError::into_inner);
         if held.is_none() {
             *held = Some(Node::start(ctx.shell, ctx.root)?);
         }
         let node = held.as_mut().ok_or(ALONE)?;
-        match script::run(node, ctx.front, calls, code, seconds as u64 * 1000) {
+        match script::run(node, ctx.front, calls, code, ms as u64) {
             Ok(ran) => answer(&ran),
             Err(stop) => {
                 *held = None;
@@ -118,8 +153,8 @@ impl Tool for Code {
 fn stopped(stop: Stop) -> String {
     match stop {
         Stop::Cancelled => CANCELLED.to_string(),
-        Stop::Late(seconds) => format!(
-            "the script ran past {seconds} seconds of its own and was stopped; calls it finished stay done and its kept values are gone. Do less in one script, or pass a longer timeout"
+        Stop::Late(ms) => format!(
+            "the script ran past {ms} milliseconds of its own and was stopped; calls it finished stay done and its kept values are gone. Do less in one script, or pass a longer timeout"
         ),
         Stop::Broken(error) => format!(
             "the script runner stopped ({error}); kept values are gone, run the script again"
@@ -134,6 +169,10 @@ fn part(tag: &str, text: &str) -> String {
     )
 }
 
+fn wrapped(parts: &[String]) -> String {
+    format!("<repl-output>\n{}\n</repl-output>", parts.join("\n"))
+}
+
 fn answer(ran: &Ran) -> Result<Output, String> {
     let mut parts = Vec::new();
     if !ran.logs.is_empty() {
@@ -141,14 +180,11 @@ fn answer(ran: &Ran) -> Result<Output, String> {
     }
     if let Some(error) = &ran.error {
         parts.push(part("error", error));
-        return Err(parts.join("\n"));
+        return Err(wrapped(&parts));
     }
-    let result = ran
-        .result
-        .as_deref()
-        .unwrap_or("(the script returned nothing)");
+    let result = ran.result.as_deref().unwrap_or("undefined");
     parts.push(part("result", result));
-    Ok(Output::from(parts.join("\n")))
+    Ok(Output::from(wrapped(&parts)))
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 use super::args;
 use json::Value;
 use json::schema::{Schema, optional, required};
-use sdk::{Tool, ToolCtx};
+use sdk::{Output, Tool, ToolCtx};
 
 const LINES: usize = 2000;
 const LINE_CHARS: usize = 2000;
@@ -47,6 +47,11 @@ impl Tool for ReadFile {
         let offset = args::count(input, "offset")?.unwrap_or(1).max(1);
         let limit = args::count(input, "limit")?.unwrap_or(LINES).max(1);
         Ok(numbered(&text, offset, limit))
+    }
+
+    fn run_whole(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
+        let path = args::path(ctx, input, "file_path")?;
+        ctx.files.read(&path).map(Output::from)
     }
 
     fn paths(&self, input: &Value) -> Vec<String> {
@@ -130,6 +135,15 @@ mod tests {
             &args(r#"{"file_path":"big.txt","offset":4000}"#),
         );
         assert!(past.unwrap().contains("past its end"));
+    }
+
+    #[test]
+    fn a_script_reads_the_text_itself() {
+        let rig = rig();
+        let whole = ReadFile
+            .run_whole(&rig.ctx(), &args(r#"{"file_path":"a.txt"}"#))
+            .unwrap();
+        assert_eq!(whole.text, "one\ntwo\nthree\n");
     }
 
     #[test]
