@@ -69,6 +69,12 @@ pub fn user(blocks: Vec<Block>) -> Message {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Activity {
+    pub asked: u64,
+    pub first_edit: Option<i64>,
+}
+
 pub struct Quick<'a> {
     pub tier: Option<&'a str>,
     pub system: &'a str,
@@ -105,6 +111,7 @@ pub struct Engine<'a> {
     pub advisor: bool,
     pub trail: crate::trace::Trail,
     pub kept: AtomicUsize,
+    pub activity: Mutex<Activity>,
 }
 
 impl Engine<'_> {

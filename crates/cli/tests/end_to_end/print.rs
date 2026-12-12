@@ -151,7 +151,13 @@ fn store(world: &World) -> builtin::store::JsonFiles<'_> {
 fn the_result_counts_and_saves_like_an_interactive_turn(world: &World, result: &Value) {
     let session = field(result, "session");
     let usage = Files::read(&world.disk, &format!("/home/sessions/{session}.usage"));
-    let calls = usage.unwrap().lines().count() as f64;
+    let usage = usage.unwrap();
+    let records = usage
+        .lines()
+        .filter(|line| line.contains(r#""record":"turn""#));
+    assert_eq!(records.count(), 1);
+    let calls = usage.lines().filter(|line| !line.contains(r#""record""#));
+    let calls = calls.count() as f64;
     assert_eq!(number(result, &["usage", "calls"]), calls);
     assert!(calls >= 4.0);
     assert!(number(result, &["usage", "input"]) > 0.0);

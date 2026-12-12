@@ -1,4 +1,5 @@
 mod lent;
+mod measured;
 
 use crate::{Host, Parts, Session};
 use json::Value;
