@@ -5,7 +5,7 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 19] = [
+pub const KEYS: [&str; 20] = [
     "model",
     "effort",
     "style",
@@ -19,6 +19,7 @@ pub const KEYS: [&str; 19] = [
     "suggest",
     "reminders",
     "meter",
+    "code_mode",
     "providers",
     "settings",
     "hooks",
@@ -42,6 +43,7 @@ pub struct Saved {
     pub suggest: bool,
     pub reminders: Option<Value>,
     pub meter: Option<bool>,
+    pub code_mode: bool,
     pub providers: Vec<(String, Config)>,
     lent: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
@@ -106,6 +108,7 @@ impl Saved {
                 Some(Value::Bool(on)) => Some(*on),
                 _ => None,
             },
+            code_mode: matches!(value.get("code_mode"), Some(Value::Bool(true))),
             providers: providers(&value, vault)?,
             lent: Vec::new(),
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
@@ -170,6 +173,7 @@ impl Saved {
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
         fields.extend(self.reminders.clone().map(|kept| ("reminders", kept)));
         fields.extend(self.meter.map(|on| ("meter", Value::Bool(on))));
+        fields.extend(self.code_mode.then_some(("code_mode", Value::Bool(true))));
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
@@ -409,6 +413,19 @@ mod tests {
         assert_eq!(saved.meter, Some(false));
         files.save_config(&saved.value()).unwrap();
         assert!(files.saved().contains(r#""meter":false"#));
+    }
+
+    #[test]
+    fn code_mode_is_kept_only_while_it_is_on() {
+        let files = Shelf::default();
+        files.configure(r#"{"code_mode":true}"#);
+        let mut saved = Saved::load(&files, &files).unwrap();
+        assert!(saved.code_mode);
+        files.save_config(&saved.value()).unwrap();
+        assert!(files.saved().contains(r#""code_mode":true"#));
+        saved.code_mode = false;
+        files.save_config(&saved.value()).unwrap();
+        assert!(!files.saved().contains("code_mode"));
     }
 
     #[test]

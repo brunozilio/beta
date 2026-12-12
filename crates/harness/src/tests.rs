@@ -2824,3 +2824,43 @@ fn the_plan_limits_of_the_current_provider_are_read_or_their_refusal_is_named() 
             .contains("does not report plan limits")
     );
 }
+
+struct Drive;
+
+impl Tool for Drive {
+    fn name(&self) -> &'static str {
+        "drive"
+    }
+
+    fn description(&self) -> &'static str {
+        "Calls other tools"
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(Vec::new())
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn calls_tools(&self) -> bool {
+        true
+    }
+
+    fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        Ok(String::new())
+    }
+}
+
+#[test]
+fn a_tool_that_calls_tools_goes_to_the_main_agent_and_to_no_agent_that_does_not_name_it() {
+    let mut parts = parts();
+    parts.tools.push(Box::new(Drive));
+    let names = |agent: &dyn Agent| -> Vec<&str> {
+        let offered = parts.offered(agent);
+        offered.iter().map(|tool| tool.name()).collect()
+    };
+    assert!(names(&Main).contains(&"drive"));
+    assert_eq!(names(&Builder), vec!["note", "look"]);
+}

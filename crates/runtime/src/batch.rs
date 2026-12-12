@@ -6,18 +6,33 @@ use std::thread;
 const STOPPED: &str = "the tool stopped unexpectedly; try the call again on its own";
 
 pub(crate) fn results(job: &Job, calls: &[Call], control: &mut dyn Control) -> Vec<Block> {
+    let attempted = outcomes(job, calls, control, false);
+    let paired = calls.iter().zip(attempted);
+    paired
+        .map(|(call, attempted)| block(call, attempted))
+        .collect()
+}
+
+pub(crate) fn outcomes(
+    job: &Job,
+    calls: &[Call],
+    control: &mut dyn Control,
+    whole: bool,
+) -> Vec<Result<Output, String>> {
     let together = calls.len() > 1 && calls.iter().all(|call| job.concurrent(call));
     if !together {
-        return calls.iter().map(|call| job.result(call, control)).collect();
+        let each = calls.iter();
+        return each.map(|call| job.attempt(call, control, whole)).collect();
     }
-    let ready: Vec<Result<Ready, String>> =
-        calls.iter().map(|call| job.ready(call, control)).collect();
+    let ready: Vec<Result<Ready, String>> = calls
+        .iter()
+        .map(|call| job.ready(call, control, whole))
+        .collect();
     let ran = run_together(job, calls, &ready);
     let finished = calls.iter().zip(ready).zip(ran);
     finished
         .map(|((call, ready), outcome)| {
-            let attempted = ready.and_then(|ready| job.finish(call, &ready, outcome, control));
-            block(call, attempted)
+            ready.and_then(|ready| job.finish(call, &ready, outcome, control))
         })
         .collect()
 }
@@ -52,7 +67,9 @@ mod tests {
     use crate::run::{Control, Job, run};
     use json::Value;
     use json::schema::Schema;
-    use sdk::{Attempt, Block, Cache, Config, Decision, Message, Past, Tool, ToolCtx};
+    use sdk::{
+        Attempt, Block, Cache, Calls, Config, Decision, Message, Output, Past, Tool, ToolCtx,
+    };
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
@@ -94,6 +111,59 @@ mod tests {
                 thread::sleep(Duration::from_millis(1));
             }
             Ok("alone".to_string())
+        }
+    }
+
+    struct Script;
+
+    impl Tool for Script {
+        fn name(&self) -> &'static str {
+            "script"
+        }
+
+        fn description(&self) -> &'static str {
+            "Calls other tools"
+        }
+
+        fn schema(&self) -> Schema {
+            Schema::Object(Vec::new())
+        }
+
+        fn read_only(&self) -> bool {
+            true
+        }
+
+        fn calls_tools(&self) -> bool {
+            true
+        }
+
+        fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+            Err("alone".to_string())
+        }
+
+        fn run_calling(
+            &self,
+            _ctx: &ToolCtx,
+            _args: &Value,
+            calls: &dyn Calls,
+        ) -> Result<Output, String> {
+            let names: Vec<&str> = calls.tools().iter().map(|tool| tool.name()).collect();
+            let empty = || Value::Object(Vec::new());
+            let asked = [
+                ("meet".to_string(), empty()),
+                ("script".to_string(), empty()),
+                ("meet".to_string(), empty()),
+            ];
+            let said: Vec<String> = calls
+                .call(&asked)
+                .into_iter()
+                .map(|outcome| outcome.unwrap_or_else(Output::from).text)
+                .collect();
+            Ok(Output::from(format!(
+                "{} | {}",
+                names.join(","),
+                said.join(" | ")
+            )))
         }
     }
 
@@ -220,5 +290,33 @@ mod tests {
         let (results, _) = played(&[&meet], &["meet", "nothing"]);
         assert_eq!(results[0].1, "alone");
         assert!(results[1].1.contains("there is no tool named nothing"));
+    }
+
+    #[test]
+    fn a_script_calls_tools_through_the_same_path_and_never_itself() {
+        let arrived = AtomicUsize::new(0);
+        let meet = Meet {
+            name: "meet",
+            read_only: true,
+            arrived: &arrived,
+        };
+        let (results, past) = played(&[&meet, &Script], &["script"]);
+        assert_eq!(
+            results[0].1,
+            "meet | together | a script cannot start another script; call the tools it needs directly | together"
+        );
+        assert_eq!(past, vec!["meet", "meet", "script"]);
+    }
+
+    #[test]
+    fn a_script_never_runs_beside_other_calls() {
+        let arrived = AtomicUsize::new(0);
+        let meet = Meet {
+            name: "meet",
+            read_only: true,
+            arrived: &arrived,
+        };
+        let (results, _) = played(&[&meet, &Script], &["meet", "script"]);
+        assert_eq!(results[0].1, "alone");
     }
 }

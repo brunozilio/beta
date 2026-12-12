@@ -246,3 +246,5 @@ Rework: a fix by someone else on its files within 14 days.	Reprise : un correcti
 Set metrics.smells and metrics.vulnerabilities in	Définissez metrics.smells et metrics.vulnerabilities dans
 config.json to read them from a connector.	config.json pour les lire depuis un connecteur.
 By subagents	Par les sous-agents
+Code mode	Mode code
+Code mode turned {}; it takes effect when the program starts again	Mode code {} ; prend effet au prochain démarrage du programme

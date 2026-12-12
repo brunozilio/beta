@@ -122,6 +122,15 @@ impl<'a> Session<'a> {
         self.save()
     }
 
+    pub fn coding(&self) -> bool {
+        self.saved.code_mode
+    }
+
+    pub fn set_coding(&mut self, on: bool) -> Result<(), String> {
+        self.saved.code_mode = on;
+        self.save()
+    }
+
     pub fn small_model(&self) -> &str {
         &self.saved.small_model
     }

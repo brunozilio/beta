@@ -2,11 +2,12 @@ use super::args;
 use super::reading::reads_only;
 use json::Value;
 use json::schema::{Field, Schema, optional, required};
-use sdk::{Tool, ToolCtx};
+use sdk::{Output, Tool, ToolCtx};
 
 const DEFAULT_SECONDS: usize = 120;
 const MAX_SECONDS: usize = 600;
 const MAX_CHARS: usize = 8_000;
+const WHOLE_CHARS: usize = 16_000_000;
 const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 pub struct Bash;
@@ -52,25 +53,34 @@ impl Tool for Bash {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let command = args::filled(input, "command")?;
-        let seconds = args::count(input, "timeout")?
-            .unwrap_or(DEFAULT_SECONDS)
-            .clamp(1, MAX_SECONDS);
-        let command = super::coauthor::signed(command);
-        let output = ctx
-            .shell
-            .run(&command, &folder(ctx, input), seconds as u64 * 1000)
-            .map_err(|error| shown(ctx, &error))?;
-        let text = shown(ctx, &output.text);
-        if output.status == 0 {
-            return Ok(if text.is_empty() {
-                "(no output)".into()
-            } else {
-                text
-            });
-        }
-        Err(format!("exit status {}:\n{text}", output.status))
+        ran(ctx, input, &|text| shown(ctx, text))
     }
+
+    fn run_whole(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
+        let whole = |text: &str| sdk::cut(text, WHOLE_CHARS, CUT_HINT);
+        ran(ctx, input, &whole).map(Output::from)
+    }
+}
+
+fn ran(ctx: &ToolCtx, input: &Value, shown: &dyn Fn(&str) -> String) -> Result<String, String> {
+    let command = args::filled(input, "command")?;
+    let seconds = args::count(input, "timeout")?
+        .unwrap_or(DEFAULT_SECONDS)
+        .clamp(1, MAX_SECONDS);
+    let command = super::coauthor::signed(command);
+    let output = ctx
+        .shell
+        .run(&command, &folder(ctx, input), seconds as u64 * 1000)
+        .map_err(|error| shown(&error))?;
+    let text = shown(&output.text);
+    if output.status == 0 {
+        return Ok(if text.is_empty() {
+            "(no output)".into()
+        } else {
+            text
+        });
+    }
+    Err(format!("exit status {}:\n{text}", output.status))
 }
 
 pub fn folder(ctx: &ToolCtx, input: &Value) -> String {
@@ -125,6 +135,21 @@ mod tests {
             status,
             text: text.into(),
         })
+    }
+
+    #[test]
+    fn a_script_gets_the_whole_output_the_model_gets_cut() {
+        let long = "line\n".repeat(5_000);
+        let rig = Rig::new()
+            .shell_says(says(0, &long))
+            .shell_says(says(0, &long))
+            .shell_says(says(2, "no"));
+        let input = args(r#"{"command":"cat big"}"#);
+        let whole = Bash.run_whole(&rig.ctx(), &input).unwrap().text;
+        assert_eq!(whole, long);
+        assert!(Bash.run(&rig.ctx(), &input).unwrap().len() < long.len());
+        let failed = Bash.run_whole(&rig.ctx(), &input).unwrap_err();
+        assert_eq!(failed, "exit status 2:\nno");
     }
 
     #[test]

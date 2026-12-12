@@ -25,9 +25,10 @@ enum Setting {
     Worktree,
     Reminders,
     Meter,
+    Code,
 }
 
-const SETTINGS: [Setting; 8] = [
+const SETTINGS: [Setting; 9] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
@@ -36,6 +37,7 @@ const SETTINGS: [Setting; 8] = [
     Setting::Worktree,
     Setting::Reminders,
     Setting::Meter,
+    Setting::Code,
 ];
 
 impl Setting {
@@ -49,6 +51,7 @@ impl Setting {
             Setting::Worktree => tr!("Worktree guardrail"),
             Setting::Reminders => tr!("Reminders"),
             Setting::Meter => tr!("Meter"),
+            Setting::Code => tr!("Code mode"),
         }
     }
 
@@ -66,6 +69,7 @@ impl Setting {
             Setting::Worktree => switch(guarded(app)).to_string(),
             Setting::Reminders => reminders::summary(app),
             Setting::Meter => switch(app.session.metering()).to_string(),
+            Setting::Code => switch(app.session.coding()).to_string(),
         }
     }
 }
@@ -171,6 +175,14 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Meter => {
             let on = !app.session.metering();
             app.session.set_metering(on).map(|()| on)?
+        }
+        Setting::Code => {
+            let on = !app.session.coding();
+            app.session.set_coding(on)?;
+            return app.console.brief(&tr!(
+                "Code mode turned {}; it takes effect when the program starts again",
+                switch(on)
+            ));
         }
         Setting::Worktree => {
             let on = !guarded(app);

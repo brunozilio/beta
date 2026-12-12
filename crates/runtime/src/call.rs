@@ -1,3 +1,4 @@
+use crate::nested::Nested;
 use crate::run::{Control, Job};
 use json::Value;
 use sdk::front::Request;
@@ -19,6 +20,7 @@ pub(crate) struct Ready<'t> {
     preview: Option<String>,
     allowed: Result<(), String>,
     started_ms: i64,
+    whole: bool,
 }
 
 fn capped(text: &str) -> String {
@@ -28,28 +30,47 @@ fn capped(text: &str) -> String {
 impl Ready<'_> {
     pub(crate) fn run(&self, job: &Job, call: &Call) -> Result<Output, String> {
         self.allowed.clone()?;
-        self.tool.run_output(job.ctx, &call.input)
+        match self.whole {
+            true => self.tool.run_whole(job.ctx, &call.input),
+            false => self.tool.run_output(job.ctx, &call.input),
+        }
+    }
+
+    fn run_calling(
+        &self,
+        job: &Job,
+        call: &Call,
+        control: &mut dyn Control,
+    ) -> Result<Output, String> {
+        self.allowed.clone()?;
+        let nested = Nested::new(job, control, &call.name);
+        self.tool.run_calling(job.ctx, &call.input, &nested)
     }
 }
 
 impl<'j> Job<'j> {
-    pub(crate) fn result(&self, call: &Call, control: &mut dyn Control) -> Block {
-        let attempted = self.ready(call, control).and_then(|ready| {
-            let outcome = ready.run(self, call);
+    pub(crate) fn attempt(
+        &self,
+        call: &Call,
+        control: &mut dyn Control,
+        whole: bool,
+    ) -> Result<Output, String> {
+        self.ready(call, control, whole).and_then(|ready| {
+            let outcome = ready.run_calling(self, call, control);
             self.finish(call, &ready, outcome, control)
-        });
-        block(call, attempted)
+        })
     }
 
     pub(crate) fn concurrent(&self, call: &Call) -> bool {
         self.tool(&call.name)
-            .is_ok_and(|tool| tool.read_only_for(&call.input))
+            .is_ok_and(|tool| tool.read_only_for(&call.input) && !tool.calls_tools())
     }
 
     pub(crate) fn ready(
         &self,
         call: &Call,
         control: &mut dyn Control,
+        whole: bool,
     ) -> Result<Ready<'j>, String> {
         if self.ctx.front.cancelled() {
             return Err(CANCELLED.to_string());
@@ -86,6 +107,7 @@ impl<'j> Job<'j> {
             preview,
             allowed,
             started_ms: self.ctx.clock.now_ms(),
+            whole,
         })
     }
 

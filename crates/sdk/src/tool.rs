@@ -30,6 +30,12 @@ impl From<String> for Output {
     }
 }
 
+pub trait Calls {
+    fn tools(&self) -> Vec<&dyn Tool>;
+
+    fn call(&self, calls: &[(String, Value)]) -> Vec<Result<Output, String>>;
+}
+
 pub trait Tool: Send + Sync {
     fn name(&self) -> &'static str;
 
@@ -51,6 +57,23 @@ pub trait Tool: Send + Sync {
 
     fn run_output(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
         self.run(ctx, args).map(Output::from)
+    }
+
+    fn run_calling(
+        &self,
+        ctx: &ToolCtx,
+        args: &Value,
+        _calls: &dyn Calls,
+    ) -> Result<Output, String> {
+        self.run_output(ctx, args)
+    }
+
+    fn run_whole(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
+        self.run_output(ctx, args)
+    }
+
+    fn calls_tools(&self) -> bool {
+        false
     }
 
     fn paths(&self, _args: &Value) -> Vec<String> {

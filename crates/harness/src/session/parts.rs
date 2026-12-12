@@ -43,10 +43,14 @@ impl Parts {
     }
 
     pub(crate) fn offered(&self, agent: &dyn Agent) -> Vec<&dyn Tool> {
-        let wanted = |tool: &&dyn Tool| {
-            agent
-                .tools()
-                .is_none_or(|names| names.contains(&tool.name()))
+        let main = self
+            .agents
+            .first()
+            .is_some_and(|first| first.name() == agent.name());
+        let named = agent.tools();
+        let wanted = |tool: &&dyn Tool| match &named {
+            Some(names) => names.contains(&tool.name()),
+            None => main || !tool.calls_tools(),
         };
         let own = self.tools.iter().map(|tool| tool.as_ref());
         own.filter(wanted).collect()

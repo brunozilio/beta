@@ -29,6 +29,7 @@ ui = { path = "../ui" }
 
 [dev-dependencies]
 encoding = { path = "../encoding" }
+runtime = { path = "../runtime" }
 testkit = { path = "../testkit" }
 
 [lints]

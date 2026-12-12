@@ -9,7 +9,7 @@ use builtin::hooks::guardrails;
 use builtin::project::{self, Found};
 use builtin::telemetry::Exporter;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
-use builtin::tools::{connector, lsp};
+use builtin::tools::{code, connector, lsp};
 use commands::App;
 use harness::{Host, Parts};
 use sdk::ports::{Environment, Files, Http, Store};
@@ -43,6 +43,9 @@ pub fn parts(
     tools.extend(connector::tools(services));
     let (monitor, heard) = builtin::tools::monitor::pair();
     tools.push(monitor);
+    if code::switched_on(config.get(code::SWITCH)) {
+        tools.push(Box::new(code::Code::default()));
+    }
     let held = checkouts(host.files, &host.root);
     let mut reminders = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminders.push(heard);
