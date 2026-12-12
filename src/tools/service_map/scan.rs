@@ -1,7 +1,7 @@
 use super::config::{self, Properties};
 use super::found::{Found, Kind, Stack};
 use super::link::Located;
-use super::repositories::{configuration, name, tested};
+use super::repositories::{configuration, hidden, name, tested};
 use super::{MAX_DEPTH, MAX_FILE_BYTES, MAX_FILES, clients, messaging, routes};
 use crate::tools::walk::{looks_binary, readable};
 use sdk::ToolCtx;
@@ -32,7 +32,8 @@ pub fn scan(
             .any(|other| file.starts_with(&format!("{other}/")));
         let stack = Stack::of(&file);
         let wanted = stack.is_some() || configuration(&file);
-        if nested || !wanted || tested(&file) {
+        let within = file.strip_prefix(&format!("{path}/")).unwrap_or(&file);
+        if nested || !wanted || tested(&file) || hidden(within) {
             continue;
         }
         if *budget == 0 {
@@ -85,6 +86,10 @@ fn read_one(
     if stack.is_none() {
         return clients::scan(text, false);
     }
+    let text = match stack {
+        Some(Stack::Rust) => text.split("#[cfg(test)]").next().unwrap_or(text),
+        _ => text,
+    };
     let mut found = routes::scan(file, text);
     found.extend(messaging::scan(text));
     found.extend(clients::scan(text, true));

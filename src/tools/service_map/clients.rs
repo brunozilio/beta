@@ -70,7 +70,7 @@ fn method(code: &str) -> &'static str {
 fn calls(code: &str, line: usize, found: &mut Vec<Found>) {
     let hinted = literals(code).into_iter().filter_map(|raw| {
         let path = call_path(&raw)?;
-        let based = raw.starts_with("${") || raw.starts_with('{') || raw.contains("://");
+        let based = raw.starts_with("${") || raw.starts_with('{');
         (based || CLIENTS.iter().any(|client| code.contains(client))).then_some(path)
     });
     for path in hinted {

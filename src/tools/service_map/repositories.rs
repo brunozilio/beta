@@ -47,6 +47,10 @@ pub fn repositories(files: &dyn Files, folder: &str) -> Vec<String> {
     found
 }
 
+pub fn hidden(inside: &str) -> bool {
+    inside.split('/').any(|part| part.starts_with('.'))
+}
+
 pub fn tested(path: &str) -> bool {
     let named = path.rsplit('/').next().unwrap_or(path);
     path.split('/').any(|part| TEST_FOLDERS.contains(&part))

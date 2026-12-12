@@ -5,6 +5,7 @@ mod handlers;
 mod link;
 mod literal;
 mod messaging;
+mod paths;
 mod render;
 mod repositories;
 mod routes;
@@ -37,7 +38,10 @@ const TEST_FOLDERS: [&str; 10] = [
     "mocks",
     "__mocks__",
 ];
-const TEST_ENDINGS: [&str; 9] = [
+const TEST_ENDINGS: [&str; 12] = [
+    "tests.rs",
+    "testing.rs",
+    "_test.rs",
     ".spec.ts",
     ".test.ts",
     ".spec.js",

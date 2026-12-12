@@ -1,5 +1,5 @@
 use super::found::Kind;
-use super::link::{Connection, Linked, Located, Repository};
+use super::link::{Connection, Linked, Located, Loose, Repository};
 
 const LEGEND: &str = "[read]: both ends are written literally in the code. [inferred]: matched by part of a path, an address, a variable or a name; confirm it before you rely on it.";
 const DETAILED: [(Kind, &str); 5] = [
@@ -50,22 +50,31 @@ fn connection(view: &View, link: &Connection) -> String {
         false => format!(" -> {}", link.to_at),
     };
     format!(
-        "- {} -> {}: {} [{certainty}] {}{target}",
+        "- {} -> {}: {} [{certainty}] {}{target}{}",
         name(link.from),
         name(link.to),
         link.what,
-        link.from_at
+        link.from_at,
+        more(link.more)
     )
 }
 
-fn involves(view: &View, text: &str) -> bool {
-    match view.focus {
-        None => true,
-        Some(repo) => {
-            let name = &view.repositories[repo].name;
-            text.starts_with(&format!("{name}/")) || text.contains(&format!(" {name}/"))
-        }
+fn more(count: usize) -> String {
+    match count {
+        0 => String::new(),
+        count => format!(" (+{count} more)"),
     }
+}
+
+fn loosely(view: &View, calls: bool) -> Vec<String> {
+    let mine =
+        |item: &&Loose| item.call == calls && view.focus.is_none_or(|focus| item.repo == focus);
+    view.linked
+        .loose
+        .iter()
+        .filter(mine)
+        .map(|item| format!("- {} at {}{}", item.what, item.at, more(item.more)))
+        .collect()
 }
 
 fn section(lines: &mut Vec<String>, title: &str, body: Vec<String>) {
@@ -100,21 +109,15 @@ fn details(view: &View, repo: usize, lines: &mut Vec<String>) {
 }
 
 fn loose(view: &View, lines: &mut Vec<String>) {
-    let pick = |list: &[String]| {
-        list.iter()
-            .filter(|text| involves(view, text))
-            .map(|text| format!("- {text}"))
-            .collect()
-    };
     section(
         lines,
         "Calls no repository of the workspace exposes (an outside service, or a path built at run time)",
-        pick(&view.linked.unmatched),
+        loosely(view, true),
     );
     section(
         lines,
         "Topics, queues and message types with one side only in the workspace",
-        pick(&view.linked.one_sided),
+        loosely(view, false),
     );
     let mine = |text: &&String| {
         view.focus
