@@ -1,6 +1,7 @@
 use super::text::clip;
 use super::wrap::wrap;
 use super::{BRANCH_INDENT, BULLET, Theme, counted, expand_hint, line_count};
+use crate::diffview;
 use json::Value;
 use sys::tr;
 
@@ -61,9 +62,19 @@ pub fn call_fields(theme: &Theme, name: &str, args: &Value, columns: usize) -> V
     let room = columns.saturating_sub(FIELD_INDENT.len()).max(1);
     for (key, value) in fields {
         out.push(theme.dim(key));
-        out.extend(field_rows(theme, &arg_text(value), room));
+        match json_rows(theme, value, room) {
+            Some(rows) => out.extend(rows.iter().map(|row| format!("{FIELD_INDENT}{row}"))),
+            None => out.extend(field_rows(theme, &arg_text(value), room)),
+        }
     }
     out
+}
+
+fn json_rows(theme: &Theme, value: &Value, columns: usize) -> Option<Vec<String>> {
+    match value {
+        Value::String(text) => diffview::json(theme, text, columns),
+        other => diffview::json_value(theme, other, columns),
+    }
 }
 
 fn field_rows(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
@@ -242,6 +253,26 @@ mod tests {
         assert_eq!(
             call_line(&plain(), "Bash", &args, 80),
             format!("{BULLET} Bash\n  command\n    a\n    b")
+        );
+    }
+
+    #[test]
+    fn a_json_field_is_shown_as_numbered_code() {
+        let args = Value::Object(vec![
+            ("path".to_string(), text("/x")),
+            ("body".to_string(), text("{\"key\":\"DM\"}")),
+        ]);
+        assert_eq!(
+            call_fields(&plain(), "ConnectorPost", &args, 80),
+            vec![
+                "ConnectorPost",
+                "path",
+                "  /x",
+                "body",
+                "  1   {",
+                "  2     \"key\": \"DM\"",
+                "  3   }"
+            ]
         );
     }
 

@@ -5,6 +5,8 @@ use crate::theme::{BULLET, Theme, line_count};
 use json::Value;
 
 const SCRIPT: &str = "script.js";
+const DATA: &str = "data.json";
+const JSON_STEP: usize = 2;
 const CODE_ROWS: usize = 20;
 const CODE_INDENT: &str = "  ";
 
@@ -26,6 +28,24 @@ pub fn code(theme: &Theme, path: &str, text: &str, columns: usize) -> Vec<String
         lines,
     };
     hunk_rows(&ctx, &hunk)
+}
+
+pub fn json(theme: &Theme, text: &str, columns: usize) -> Option<Vec<String>> {
+    let trimmed = text.trim();
+    if !trimmed.starts_with(['{', '[']) {
+        return None;
+    }
+    let value = json::parse(trimmed).ok()?;
+    json_value(theme, &value, columns)
+}
+
+pub fn json_value(theme: &Theme, value: &Value, columns: usize) -> Option<Vec<String>> {
+    match value {
+        Value::Object(_) | Value::Array(_) => {
+            Some(code(theme, DATA, &value.to_indented(JSON_STEP), columns))
+        }
+        _ => None,
+    }
 }
 
 pub fn script_call(
@@ -75,6 +95,27 @@ mod tests {
         let rows = code(&Theme::new(Level::TrueColor), "a.js", "var a = 'x';", 80);
         assert!(rows[0].contains('\x1b'));
         assert_eq!(strip(&rows[0]), "1   var a = 'x';");
+    }
+
+    #[test]
+    fn json_text_is_laid_out_one_field_per_numbered_line() {
+        let rows = json(&plain(), " {\"key\":\"DM\",\"id\":7} ", 80).unwrap_or_default();
+        assert_eq!(
+            rows,
+            [
+                "1   {",
+                "2     \"key\": \"DM\",",
+                "3     \"id\": 7",
+                "4   }"
+            ]
+        );
+    }
+
+    #[test]
+    fn text_that_is_not_a_json_object_or_list_is_left_alone() {
+        for text in ["github.com\n  ok", "42", "\"x\"", "{broken", "[1,"] {
+            assert_eq!(json(&plain(), text, 80), None, "{text}");
+        }
     }
 
     #[test]

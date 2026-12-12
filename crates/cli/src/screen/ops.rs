@@ -181,7 +181,11 @@ fn result<W: Write>(
             let columns = term.columns().saturating_sub(BRANCH_INDENT);
             diffview::render(&theme, diff, columns).full(&theme)
         }
-        None => theme::result_full(&theme, text, !ok),
+        None => {
+            let columns = term.columns().saturating_sub(BRANCH_INDENT);
+            let laid = diffview::json(&theme, text, columns).filter(|_| ok);
+            laid.unwrap_or_else(|| theme::result_full(&theme, text, !ok))
+        }
     };
     let full = theme::branch(&full);
     term.attach_result(name, &full, &full)?;
