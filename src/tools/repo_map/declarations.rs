@@ -53,7 +53,7 @@ pub struct Declaration {
     pub name: Option<String>,
 }
 
-type Name = Option<String>;
+pub(super) type Name = Option<String>;
 type Finder = fn(&str) -> Option<Name>;
 
 fn finder(path: &str) -> Option<Finder> {
@@ -63,6 +63,8 @@ fn finder(path: &str) -> Option<Finder> {
         "py" => Some(python),
         "ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => Some(script),
         "rs" => Some(rust),
+        "go" => Some(super::stacks::go),
+        "cs" => Some(super::stacks::csharp),
         _ => None,
     }
 }
@@ -109,7 +111,7 @@ fn signature(line: &str) -> String {
     }
 }
 
-fn leading(word: &str) -> Option<String> {
+pub(super) fn leading(word: &str) -> Option<String> {
     let name: String = word
         .chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
@@ -118,7 +120,7 @@ fn leading(word: &str) -> Option<String> {
     (!starts.is_ascii_digit()).then_some(name)
 }
 
-fn named(name: Option<String>) -> Option<Name> {
+pub(super) fn named(name: Option<String>) -> Option<Name> {
     name.map(Some)
 }
 
@@ -140,7 +142,7 @@ fn java(line: &str) -> Option<Name> {
     named(method(code))
 }
 
-fn method(code: &str) -> Option<String> {
+pub(super) fn method(code: &str) -> Option<String> {
     let head = &code[..code.find('(')?];
     if head.contains('=') || head.contains('"') || head.contains('.') {
         return None;

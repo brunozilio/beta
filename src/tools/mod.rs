@@ -18,6 +18,7 @@ mod read_file;
 mod reading;
 mod repo_map;
 pub mod run_command;
+mod service_map;
 mod todo_write;
 mod walk;
 mod write_file;
@@ -36,6 +37,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(list_files::ListFiles),
         Box::new(grep::Grep),
         Box::new(repo_map::RepoMap),
+        Box::new(service_map::ServiceMap),
         Box::new(bash::Bash),
         Box::new(background::BashBackground),
         Box::new(background::BashOutput),

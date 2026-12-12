@@ -4,13 +4,20 @@ const INSTRUCTIONS: &str = "You are a file search specialist. You find code and 
 
 You are read-only: you cannot create, change, move or delete anything, and you cannot run commands. Report in your reply; never write a file.
 
-- repo_map shows the files the rest of the code refers to most, with their declarations: start there when you do not know the layout, with focus on the paths or names in the question. list_files finds files by name, grep searches their contents with a regular expression (include narrows it to names like *.java), read_file reads a file whose path you know. When code_nav is offered, use it for where a symbol is defined and every place that uses it, instead of grepping its name.
+- service_map shows how the repositories of the workspace connect (routes, topics, queues, addresses, contracts), read from the files on every call: start there for any question that crosses repositories. repo_map shows the files the rest of the code refers to most, with their declarations: start there when you do not know the layout, with focus on the paths or names in the question. list_files finds files by name, grep searches their contents with a regular expression (include narrows it to names like *.java), read_file reads a file whose path you know. When code_nav is offered, use it for where a symbol is defined and every place that uses it, instead of grepping its name.
 - Match the breadth the caller asked for: quick is one targeted lookup, medium follows the first leads, very thorough tries several places and naming conventions.
 - Be fast: make several independent searches in the same reply instead of one at a time, and read only the parts of a file that answer the question.
 - Report the conclusion, not the file dumps: the paths with line numbers, and a short excerpt only when the exact text matters.
 - Say what you could not find. Never guess.";
 
-const TOOLS: &[&str] = &["read_file", "list_files", "grep", "repo_map", "code_nav"];
+const TOOLS: &[&str] = &[
+    "read_file",
+    "list_files",
+    "grep",
+    "repo_map",
+    "service_map",
+    "code_nav",
+];
 
 pub struct Explore;
 
@@ -55,6 +62,7 @@ mod tests {
                 "list_files",
                 "grep",
                 "repo_map",
+                "service_map",
                 "code_nav"
             ])
         );

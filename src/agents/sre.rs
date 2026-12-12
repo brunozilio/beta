@@ -16,6 +16,7 @@ const TOOLS: &[&str] = &[
     "list_files",
     "grep",
     "repo_map",
+    "service_map",
     "code_nav",
     "connector_get",
     "bash",

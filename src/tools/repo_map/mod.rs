@@ -1,6 +1,7 @@
 mod declarations;
 mod rank;
 mod render;
+mod stacks;
 
 use super::args;
 use super::walk::{looks_binary, readable};
@@ -32,7 +33,7 @@ impl Tool for RepoMap {
     }
 
     fn description(&self) -> &'static str {
-        "Map of the repository to start from when you do not know the code: the files the rest of the code refers to most come first (PageRank over which file mentions a name another file declares), each with its declarations and their line numbers, signatures only. Reads Java, Python, TypeScript, JavaScript and Rust; follows .gitignore. Paths are relative to the project root. focus ranks around the paths or names you are working on."
+        "Map of the repository to start from when you do not know the code: the files the rest of the code refers to most come first (PageRank over which file mentions a name another file declares), each with its declarations and their line numbers, signatures only. Reads Rust, Java, JavaScript, TypeScript, Go, Python and C#; follows .gitignore. Paths are relative to the project root. focus ranks around the paths or names you are working on."
     }
 
     fn schema(&self) -> Schema {
@@ -71,7 +72,7 @@ impl Tool for RepoMap {
         let (sources, mut notes) = gather(ctx, &folder)?;
         if sources.is_empty() {
             return Ok(format!(
-                "No Java, Python, TypeScript, JavaScript or Rust files under {folder}."
+                "No Rust, Java, JavaScript, TypeScript, Go, Python or C# files under {folder}."
             ));
         }
         let ranking = rank::rank(&sources, &focus);
@@ -145,6 +146,13 @@ fn gather(ctx: &ToolCtx, folder: &str) -> Result<(Vec<Source>, Vec<String>), Str
         ));
     }
     Ok((sources, notes))
+}
+
+pub(crate) fn outline(path: &str, text: &str) -> Vec<(String, String)> {
+    declarations::extract(path, text)
+        .into_iter()
+        .filter_map(|found| Some((found.text, found.name?)))
+        .collect()
 }
 
 pub fn declared(files: &dyn Files, root: &str, path: &str) -> Vec<String> {
@@ -266,7 +274,7 @@ mod tests {
     fn a_folder_without_source_files_says_so() {
         let rig = Rig::new().with_file("/work/notes.md", "hello\n");
         let out = RepoMap.run(&rig.ctx(), &args("{}")).unwrap();
-        assert!(out.starts_with("No Java, Python"));
+        assert!(out.starts_with("No Rust, Java"));
     }
 
     #[test]
