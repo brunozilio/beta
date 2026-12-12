@@ -1,9 +1,10 @@
 use super::Engine;
 use crate::log::Log;
+use crate::metrics::{Helped, Seen, helped_json};
 use crate::spend::Call;
 use runtime::{Reply, held};
 use sdk::price::day;
-use sdk::{Refusal, Usage};
+use sdk::{Message, Refusal, Usage};
 
 impl Engine<'_> {
     pub(crate) fn called(
@@ -49,5 +50,17 @@ impl Engine<'_> {
         };
         let _ = log.spent(self.conversation, &call);
         held(self.spend).record(call);
+    }
+
+    pub(super) fn helped(&self, agent: &str, messages: &[Message]) {
+        let helped = Helped {
+            at: self.host.clock.now_ms(),
+            agent: agent.to_string(),
+            seen: Seen::read(messages),
+        };
+        let log = Log {
+            store: self.host.store,
+        };
+        let _ = log.note(self.conversation, &helped_json(&helped));
     }
 }

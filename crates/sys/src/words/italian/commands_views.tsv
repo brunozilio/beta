@@ -245,3 +245,4 @@ Regression: an agent commit that was reverted.	Regressione: un commit dell'agent
 Rework: a fix by someone else on its files within 14 days.	Rilavorazione: correzione di altri sui suoi file entro 14 giorni.
 Set metrics.smells and metrics.vulnerabilities in	Imposta metrics.smells e metrics.vulnerabilities in
 config.json to read them from a connector.	config.json per leggerle da un connettore.
+By subagents	Dai subagenti

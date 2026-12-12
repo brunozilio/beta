@@ -1,5 +1,8 @@
+mod helper;
 mod transcript;
 mod turn;
+
+pub use helper::{Helped, helped_from, helped_json};
 
 pub use transcript::{Commit, Seen};
 pub use turn::{RECORD, Stop, Turn, turn_from, turn_json};
@@ -24,12 +27,14 @@ pub struct Metrics {
     pub main_output: u64,
     pub compactions: u64,
     pub seen: Seen,
+    pub helpers: Seen,
     pub turns: Vec<Turn>,
 }
 
 impl Metrics {
     pub fn reasoning(&self) -> u64 {
-        self.main_output.saturating_sub(self.seen.visible)
+        let visible = self.seen.visible.saturating_sub(self.helpers.visible);
+        self.main_output.saturating_sub(visible)
     }
 
     pub fn resolved(&self) -> usize {
@@ -68,14 +73,20 @@ pub fn gather(store: &dyn Store, scope: &Scope) -> Metrics {
         let records = log.records(&id);
         let turns = records.iter().filter_map(turn_from);
         let turns: Vec<Turn> = turns.filter(|turn| turn.at >= scope.since).collect();
-        if made.is_empty() && turns.is_empty() && began(&id) < scope.since {
+        let helped = records.iter().filter_map(helped_from);
+        let helped: Vec<Helped> = helped.filter(|done| done.at >= scope.since).collect();
+        let quiet = made.is_empty() && turns.is_empty() && helped.is_empty();
+        if quiet && began(&id) < scope.since {
             continue;
         }
-        let Ok(messages) = log.load(&id) else {
-            continue;
-        };
-        metrics.sessions += 1;
-        metrics.seen.merge(Seen::read(&messages));
+        if let Ok(messages) = log.load(&id) {
+            metrics.sessions += 1;
+            metrics.seen.merge(Seen::read(&messages));
+        }
+        for done in helped {
+            metrics.helpers.merge(done.seen.clone());
+            metrics.seen.merge(done.seen);
+        }
         metrics.compactions += compactions(&made);
         metrics.turns.extend(turns);
         calls.extend(made);

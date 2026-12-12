@@ -19,6 +19,7 @@ pub fn lines(metrics: &Metrics) -> Vec<String> {
         row(tr!("Estimated cost"), spent.cost.map_or_else(none, dollars)),
         row(tr!("Steps per task"), each(seen.steps, seen.turns)),
         row(tr!("Tool calls"), tool_calls(metrics)),
+        row(tr!("By subagents"), by_helpers(metrics)),
         row(tr!("Most used"), counts(&seen.tools, TOP_TOOLS)),
         row(tr!("Tool error rate"), rate(seen.errors, seen.calls)),
         row(tr!("Violation rate"), rate(blocked, seen.calls)),
@@ -64,6 +65,10 @@ fn tool_calls(metrics: &Metrics) -> String {
     format!("{} · {}", seen.calls, each(seen.calls, seen.turns))
 }
 
+fn by_helpers(metrics: &Metrics) -> String {
+    rate(metrics.helpers.calls, metrics.seen.calls)
+}
+
 fn approvals(metrics: &Metrics) -> u64 {
     metrics.turns.iter().map(|turn| turn.asked).sum()
 }
@@ -101,11 +106,17 @@ mod tests {
                 visible: 500,
                 ..Seen::default()
             },
+            helpers: Seen {
+                calls: 5,
+                visible: 100,
+                ..Seen::default()
+            },
             turns: Vec::new(),
         };
         let shown = lines(&metrics).join("\n");
         assert!(shown.contains("90.0%  (900/1.0k)"), "{shown}");
-        assert!(shown.contains("~1.5k (estimated)"), "{shown}");
+        assert!(shown.contains("~1.6k (estimated)"), "{shown}");
+        assert!(shown.contains("25.0%  (5/20)"), "{shown}");
         assert!(shown.contains("2.50 per task"), "{shown}");
         assert!(shown.contains("10.0%  (2/20)"), "{shown}");
         assert!(shown.contains("secrets 1"), "{shown}");

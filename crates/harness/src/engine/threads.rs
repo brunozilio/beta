@@ -126,6 +126,8 @@ impl Engine<'_> {
             ok,
             text: said,
         });
+        let worked = thread.messages.get(before..).unwrap_or_default();
+        self.helped(&thread.agent, worked);
         if done.is_err() {
             thread.messages.truncate(before);
         }

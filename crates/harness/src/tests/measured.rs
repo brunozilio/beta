@@ -1,6 +1,6 @@
 use super::{World, ready};
 use crate::log::Log;
-use crate::metrics::{Stop, turn_from};
+use crate::metrics::{Stop, helped_from, turn_from};
 
 fn turns(world: &World, id: &str) -> Vec<crate::metrics::Turn> {
     let log = Log {
@@ -41,4 +41,39 @@ fn a_cancelled_turn_is_recorded_as_cancelled() {
     let recorded = turns(&world, session.id());
     assert_eq!(recorded.len(), 1);
     assert_eq!((recorded[0].stop, recorded[0].steps), (Stop::Cancelled, 0));
+}
+
+#[test]
+fn a_helper_leaves_a_record_of_the_tools_it_called() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "agent",
+        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+    );
+    world.call("look", "{}");
+    world
+        .bench
+        .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
+    world
+        .bench
+        .answer(200, &["{\"text\":\"done\"}\n{\"done\":true}\n"]);
+    session.send("check", None).unwrap();
+    let log = Log {
+        store: &world.shelf,
+    };
+    let records = log.records(session.id());
+    let helped: Vec<_> = records.iter().filter_map(helped_from).collect();
+    assert_eq!(helped.len(), 1);
+    assert_eq!(helped[0].agent, "scout");
+    assert_eq!((helped[0].seen.calls, helped[0].seen.steps), (1, 2));
+    assert_eq!(helped[0].seen.tools, vec![("look".to_string(), 1)]);
+    let scope = crate::metrics::Scope {
+        since: 0,
+        only: None,
+    };
+    let metrics = crate::metrics::gather(&world.shelf, &scope);
+    assert_eq!((metrics.seen.calls, metrics.helpers.calls), (2, 1));
+    assert_eq!(metrics.seen.turns, 1);
 }
