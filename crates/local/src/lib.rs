@@ -6,6 +6,7 @@ pub mod environment;
 pub mod files;
 pub mod http;
 mod jobs;
+mod kept;
 pub mod log;
 mod no_proxy;
 pub mod plugin;

@@ -175,11 +175,19 @@ impl Shell {
                 status: STOPPED,
                 text,
             }),
-            Ended::TimedOut => Err(format!(
-                "the command timed out after {timeout_ms} ms and was killed; raise the timeout or run something shorter"
-            )),
+            Ended::TimedOut => Err(timed_out(timeout_ms, &text)),
         }
     }
+}
+
+fn timed_out(timeout_ms: u64, text: &str) -> String {
+    let said = format!(
+        "the command timed out after {timeout_ms} ms and was killed; raise the timeout or run something shorter"
+    );
+    if text.trim().is_empty() {
+        return said;
+    }
+    format!("{said}; it printed this before:\n{text}")
 }
 
 impl ports::Shell for Shell {
@@ -231,6 +239,10 @@ impl ports::Shell for Shell {
 
     fn log(&self, id: &str) -> Result<String, String> {
         self.jobs.log(id)
+    }
+
+    fn keep(&self, text: &str) -> Option<String> {
+        crate::kept::keep(text)
     }
 
     fn jobs(&self) -> Vec<Job> {
@@ -368,6 +380,16 @@ mod tests {
             .unwrap_err();
         assert!(error.contains("timed out after 300 ms"));
         assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn a_timed_out_command_still_shows_what_it_printed() {
+        let folder = Folder::new("shell-timeout-printed");
+        let error = Shell::default()
+            .run("echo started; sleep 30", &folder.text(), 300)
+            .unwrap_err();
+        assert!(error.contains("timed out after 300 ms"));
+        assert!(error.ends_with("it printed this before:\nstarted\n"));
     }
 
     #[test]

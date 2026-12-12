@@ -142,6 +142,9 @@ pub trait Shell: Send + Sync {
     fn stop(&self, id: &str) -> Result<Progress, String>;
     fn log(&self, id: &str) -> Result<String, String>;
     fn jobs(&self) -> Vec<Job>;
+    fn keep(&self, _text: &str) -> Option<String> {
+        None
+    }
     fn open(&self, _command: &str, _folder: &str) -> Result<Box<dyn Process>, String> {
         Err(
             "this machine does not keep a process open; use a shell that runs commands locally"
