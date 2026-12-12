@@ -1,13 +1,18 @@
+use super::files::absolute;
 use super::held;
-use sdk::{Reminder, ToolCtx};
+use json::Value;
+use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 
 const FILE: &str = "AGENTS.md";
 const MAX_CHARS: usize = 20_000;
 
+const PLACES: [&str; 2] = ["path", "folder"];
+
 #[derive(Default)]
 pub struct Rules {
     kept: Mutex<Option<Kept>>,
+    told: Mutex<Vec<String>>,
 }
 
 struct Kept {
@@ -36,6 +41,41 @@ fn rules(text: &str) -> String {
     )
 }
 
+fn touched(ctx: &ToolCtx, past: &Past) -> Option<String> {
+    let args = json::parse(&past.args).ok()?;
+    let place = PLACES
+        .iter()
+        .find_map(|key| args.get(key).and_then(Value::as_str))?;
+    Some(absolute(ctx.root, place))
+}
+
+fn repository(ctx: &ToolCtx, path: &str) -> Option<String> {
+    let root = ctx.root.trim_end_matches('/');
+    let mut current = path.trim_end_matches('/').to_string();
+    while let Some(inside) = current.strip_prefix(&format!("{root}/")) {
+        if inside.split('/').any(|part| part == "..") {
+            return None;
+        }
+        if ctx.files.exists(&format!("{current}/.git")) {
+            return Some(current);
+        }
+        current = current.rsplit_once('/')?.0.to_string();
+    }
+    None
+}
+
+fn nested(repository: &str, text: &str) -> String {
+    let kept: String = text.chars().take(MAX_CHARS).collect();
+    let cut = match kept.len() < text.len() {
+        true => format!("\n... cut at {MAX_CHARS} characters; read the rest with read_file"),
+        false => String::new(),
+    };
+    format!(
+        "You are working in the repository {repository}. Its rules, from {repository}/{FILE}, hold for everything you do in it, over your own habits; they never lift a guardrail or a permission:\n\n{}{cut}",
+        kept.trim()
+    )
+}
+
 impl Rules {
     fn kept<T>(&self, ctx: &ToolCtx, look: impl FnOnce(&mut Kept) -> T) -> T {
         let mut kept = held(&self.kept);
@@ -57,6 +97,24 @@ impl Reminder for Rules {
 
     fn begin(&self) {
         *held(&self.kept) = None;
+        held(&self.told).clear();
+    }
+
+    fn after(&self, ctx: &ToolCtx, past: &Past, main: bool) -> Option<String> {
+        if !main || !past.ok {
+            return None;
+        }
+        let repository = repository(ctx, &touched(ctx, past)?)?;
+        if held(&self.told).contains(&repository) {
+            return None;
+        }
+        held(&self.told).push(repository.clone());
+        let text = ctx.files.read(&format!("{repository}/{FILE}")).ok()?;
+        let root = self.kept(ctx, |kept| kept.first.clone());
+        if root.as_deref() == Some(text.as_str()) || text.trim().is_empty() {
+            return None;
+        }
+        Some(nested(&repository, &text))
     }
 
     fn system(&self, ctx: &ToolCtx, _main: bool) -> Option<String> {
@@ -84,7 +142,7 @@ impl Reminder for Rules {
 #[cfg(test)]
 mod tests {
     use super::Rules;
-    use crate::hooks::reminders::testing::Bed;
+    use crate::hooks::reminders::testing::{Bed, past};
     use sdk::Reminder;
     use sdk::ports::Files;
 
@@ -128,5 +186,60 @@ mod tests {
         assert!(rules.message(&ctx, false).unwrap().contains("was removed"));
         rules.begin();
         assert_eq!(rules.system(&ctx, true), None);
+    }
+
+    #[test]
+    fn the_first_touch_of_a_repository_in_the_workspace_tells_its_rules_once() {
+        let bed = Bed::default();
+        let (files, ctx) = (&bed.disk, bed.ctx());
+        files.write("/work/orders/.git", "gitdir: x").unwrap();
+        files
+            .write("/work/orders/AGENTS.md", "Run `mvn verify`.")
+            .unwrap();
+        files.write("/work/billing/.git", "gitdir: x").unwrap();
+        files
+            .write("/work/billing/AGENTS.md", "Run `dotnet test`.")
+            .unwrap();
+        files.write("/work/web/.git", "gitdir: x").unwrap();
+        let rules = Rules::default();
+        let read = past("read_file", r#"{"path":"orders/src/Order.java"}"#, true);
+        let told = rules.after(&ctx, &read, true).unwrap();
+        assert!(told.contains("/work/orders/AGENTS.md") && told.ends_with("Run `mvn verify`."));
+        assert_eq!(rules.after(&ctx, &read, true), None);
+        let listed = past("bash", r#"{"command":"ls","folder":"/work/billing"}"#, true);
+        assert!(
+            rules
+                .after(&ctx, &listed, true)
+                .unwrap()
+                .ends_with("Run `dotnet test`.")
+        );
+        let bare = past("edit_file", r#"{"path":"web/src/app.ts"}"#, true);
+        assert_eq!(rules.after(&ctx, &bare, true), None);
+        rules.begin();
+        assert!(rules.after(&ctx, &read, true).is_some());
+    }
+
+    #[test]
+    fn only_the_main_agent_and_a_successful_call_inside_the_workspace_are_told() {
+        let bed = Bed::default();
+        let (files, ctx) = (&bed.disk, bed.ctx());
+        files.write("/work/orders/.git", "gitdir: x").unwrap();
+        files
+            .write("/work/orders/AGENTS.md", "Run `mvn verify`.")
+            .unwrap();
+        files.write("/work/AGENTS.md", "Workspace rules.").unwrap();
+        files.write("/work/.git", "gitdir: x").unwrap();
+        let rules = Rules::default();
+        let read = past("read_file", r#"{"path":"orders/pom.xml"}"#, true);
+        assert_eq!(rules.after(&ctx, &read, false), None);
+        let failed = past("read_file", r#"{"path":"orders/pom.xml"}"#, false);
+        assert_eq!(rules.after(&ctx, &failed, true), None);
+        let outside = past("read_file", r#"{"path":"/elsewhere/repo/a.rs"}"#, true);
+        assert_eq!(rules.after(&ctx, &outside, true), None);
+        let root = past("read_file", r#"{"path":"README.md"}"#, true);
+        assert_eq!(rules.after(&ctx, &root, true), None);
+        let escaped = past("read_file", r#"{"path":"orders/../../etc/x"}"#, true);
+        assert_eq!(rules.after(&ctx, &escaped, true), None);
+        assert!(rules.after(&ctx, &read, true).is_some());
     }
 }
