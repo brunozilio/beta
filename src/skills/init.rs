@@ -1,0 +1,98 @@
+use sdk::Skill;
+use std::sync::OnceLock;
+
+const INSTRUCTIONS: &str = "Set up each repository for the agent: its rules file, `AGENTS.md` at its root, written from what the repository shows, and git hooks that run its checks before a commit or a push. The agent gets a repository's `AGENTS.md` the first time it touches that repository, and the flow skills read it to run the tests, find the automation and reach the environments. Work as in plan mode: read and draft first, and change nothing until the person approves.
+
+The unit is the git repository: one application, one repository, one `AGENTS.md` at its root, never one in a folder that is no repository and never one per module inside a repository. A product is usually several applications side by side in one folder.
+
+0. Find the repositories and how they connect. Check with `git rev-parse --show-toplevel` whether the folder is a repository, then call service_map once for the whole folder: it reads every repository's files now, without the model, and gives the routes, topics, queues, addresses and contracts each one exposes and uses, matched across repositories, each connection read or inferred.
+   - One repository: steps 1 to 6 for it.
+   - A monorepo, one repository holding several services or modules: one file at its root, with a `Services` section naming each one with its folder, one line on what it is and its own commands when they differ from the shared ones.
+   - A folder that is no repository but holds several, one per application: from the map, list the repositories and those that already have an `AGENTS.md`, then ask with ask_user, several picks allowed, which to set up, those without one picked first. Write nothing in the folder that is no repository.
+   - A repository whose `.gitmodules` lists submodules: each submodule is a repository of its own, and the one holding them is set up too.
+1. Read what the map cannot give. Each file you read yourself is sent again on every later call, so hand this reading to the explore agent, very thorough, one per picked repository in the same reply: the exact commands to build, format, lint and test (unit and integration, with what they need running and how long the whole suite takes), mutation testing when the stack has it, where the API and screen scenarios live and how they run against an environment, the environments and how to know what is deployed, the branch and code conventions, the linters and formatters configured, any hook manager already in place (a hooks folder set by `core.hooksPath`, or one the build or the package manager runs) and the pipeline files, each fact with the file and line it came from and what it could not find. Read a file yourself only when the draft needs its exact text, all such files in the same reply.
+2. Ask before you draft, in one ask_user form for all the picked repositories: every command or fact you did not find or the repository contradicts, every connection the map marks inferred or leaves with one side only, and the hooks: which checks run before a commit (fast ones: format, lint, compile) and which before a push (the tests), proposed from the commands found and how long they take. Only what the person answers they do not know goes in the draft as `Ask the team:` and the question.
+3. Draft `AGENTS.md` as the repository needs it, short and concrete, each command exactly as it runs, under 100 lines: a map to the code and the rules, not a manual. Write a section only when the repository has something for it, in this order:
+   - What it is: one paragraph on what the application does and, from the map, the applications it calls and those that call it, and through what (a route, a topic, a queue), with one line saying that `service_map` with `repository` set to this one gives the current connections, since they change with the code.
+   - Run: build, format, lint, unit and integration tests, mutation testing on given files, one command each, what they need running, and the command that turns the hooks on.
+   - Automation: where the API and screen scenarios live, how to run each against an environment, how a scenario is named after its test case.
+   - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
+   - Conventions: the branch is the task id, the integration and release branches, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md` in the specs repository).
+   - Never: secrets in code or logs, changes to the pipeline files (owned by DevSecOps), merges and promotions between environments.
+   A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Never copy the lists of routes or topics into the file: they go stale, and the map is always current.
+4. Draft the hooks with the same care. When the repository already has a hook manager, add the checks there and nothing beside it. Otherwise write `.githooks/pre-commit` and `.githooks/pre-push`, plain POSIX `sh` with `set -e`, each running only the commands the person approved for it, the repository's own commands exactly as it runs them, never installing a tool and never touching the network beyond what those commands do; leave a hook out when it would run nothing. They take effect with `git config core.hooksPath .githooks`, which the Run section names; when the repository has a package manager whose install runs a `prepare` script and it has none, add one that runs that command.
+5. Present the whole draft with present_plan: the `AGENTS.md` exactly as the file will read, then each hook file. Change what the person asks and present it again, until they approve. Create no worktree and write no file before the approval.
+6. After the approval, work in a worktree of that repository, never in the main checkout: `git worktree add {folder}/worktrees/init -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`. Write the approved files there, make the hooks executable, run each hook once in the worktree and fix the hook, never the code, until it passes or the person decides, commit with `chore: add AGENTS.md and git hooks` and open the pull request with `gh pr create`. Never merge it. One repository at a time, one approval each.
+
+Run again on a repository that already has an `AGENTS.md` or hooks, this keeps them current: compare them with what the repository and the map show now, and present only the changes, as a diff, through the same steps.";
+
+pub struct Init;
+
+impl Skill for Init {
+    fn name(&self) -> &'static str {
+        "init"
+    }
+
+    fn description(&self) -> &'static str {
+        "Set up each repository of the workspace for the agent: its AGENTS.md, written as the repository needs it from what it shows and how it connects to the others, and git hooks that run its format, lint and tests before a commit or a push. Run again to bring them up to date."
+    }
+
+    fn instructions(&self) -> &'static str {
+        static TEXT: OnceLock<String> = OnceLock::new();
+        sys::brand::filled(&TEXT, INSTRUCTIONS)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text() -> &'static str {
+        Init.instructions()
+    }
+
+    #[test]
+    fn it_starts_from_the_service_map_and_hands_the_rest_of_the_reading_to_explore() {
+        let at = |needle: &str| text().find(needle).unwrap_or(usize::MAX);
+        assert!(
+            at("call service_map once for the whole folder") < at("Read what the map cannot give")
+        );
+        assert!(text().contains("hand this reading to the explore agent"));
+        assert!(text().contains("one per picked repository in the same reply"));
+    }
+
+    #[test]
+    fn it_writes_one_file_per_repository_with_only_the_sections_it_needs() {
+        assert!(text().contains("one `AGENTS.md` at its root"));
+        assert!(text().contains("Write a section only when the repository has something for it"));
+        assert!(text().contains("Never copy the lists of routes or topics"));
+        assert!(
+            text().contains("write nothing in the folder that is no repository")
+                || text().contains("Write nothing in the folder that is no repository")
+        );
+    }
+
+    #[test]
+    fn it_asks_then_presents_the_file_and_the_hooks_before_any_worktree() {
+        let at = |needle: &str| text().find(needle).unwrap_or(usize::MAX);
+        assert!(at("Ask before you draft") < at("Present the whole draft with present_plan"));
+        assert!(at("Present the whole draft with present_plan") < at("git worktree add"));
+        assert!(text().contains(&sys::brand::fill("{folder}/worktrees/init")));
+        assert!(text().contains("Ask the team:") && text().contains("Never merge"));
+    }
+
+    #[test]
+    fn it_writes_hooks_that_run_the_repository_s_own_checks() {
+        assert!(text().contains("`.githooks/pre-commit` and `.githooks/pre-push`"));
+        assert!(
+            text().contains("When the repository already has a hook manager, add the checks there")
+        );
+        assert!(text().contains("run each hook once in the worktree"));
+        assert!(text().contains("`git config core.hooksPath .githooks`"));
+    }
+
+    #[test]
+    fn run_again_it_keeps_the_file_and_the_hooks_current() {
+        assert!(text().contains("present only the changes, as a diff"));
+    }
+}

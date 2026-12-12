@@ -6,11 +6,11 @@ mod cross_specs;
 mod deliver;
 mod implement;
 mod incident;
+mod init;
 mod mutation;
 mod release;
 mod retro;
 mod review;
-mod rules_file;
 mod run_and_check;
 mod scenarios;
 mod spec;
@@ -41,7 +41,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(incident::Incident),
         Box::new(browser_tools::BrowserTools),
         Box::new(consolidate_memory::ConsolidateMemory),
-        Box::new(rules_file::RulesFile),
+        Box::new(init::Init),
         Box::new(stop_slop::StopSlop),
     ]
 }
