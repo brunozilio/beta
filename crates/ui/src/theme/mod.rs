@@ -23,7 +23,7 @@ pub const QUEUED: &str = "▸";
 #[cfg(target_os = "macos")]
 const SUBSTITUTES: [(char, &str); 0] = [];
 #[cfg(not(target_os = "macos"))]
-const SUBSTITUTES: [(char, &str); 3] = [('⏵', "▸"), ('⏸', "‖"), ('⏺', "●")];
+const SUBSTITUTES: [(char, &str); 3] = [('⏵', "▸"), ('⏸', "▌▌"), ('⏺', "●")];
 pub const BRANCH: &str = "⎿";
 pub const BRANCH_INDENT: usize = 5;
 pub const STAR: &str = "✻";
@@ -284,7 +284,7 @@ mod tests {
         if cfg!(target_os = "macos") {
             assert_eq!(drawn, "⏵⏵ accept edits on · ⏸ plan");
         } else {
-            assert_eq!(drawn, "▸▸ accept edits on · ‖ plan");
+            assert_eq!(drawn, "▸▸ accept edits on · ▌▌ plan");
         }
     }
 
