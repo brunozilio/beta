@@ -2,7 +2,7 @@ use super::begin::{begin, shown};
 use super::front::{front, opened};
 use super::launcher::{self, Detacher};
 use super::phone::{self, Phone, Started};
-use super::workspace::Prepared;
+use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
 use crate::screen::Announced;
 use builtin::hooks::guardrails;
@@ -11,7 +11,7 @@ use builtin::telemetry::Exporter;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
-use harness::{Host, Parts, Session};
+use harness::{Host, Parts};
 use sdk::ports::{Environment, Files, Http, Store};
 use sdk::{Platform, Provider, Tracer};
 use std::env;
@@ -221,19 +221,6 @@ fn program() -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn session<'a>(
-    providers: Providers,
-    services: &connector::Shared,
-    host: &'a Host<'a>,
-    prepared: &Prepared,
-) -> Result<(Session<'a>, Bundled, Vec<String>), String> {
-    let folders = (&prepared.config, prepared.folders.as_slice());
-    let (parts, languages, problems) = everything(providers, services, host, folders)?;
-    let mut session = Session::open(parts, host)?;
-    session.add_hooks(&prepared.hooks)?;
-    Ok((session, languages, problems))
-}
-
 fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
     let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let interactive = terminal || started == Started::Phone;
@@ -275,7 +262,8 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     browser::configure(Path::new(&host.home));
     let services = connector::load(&prepared.config, host.env, host.vault)?;
     let services = connector::Shared::new(services).signed_by(loaded.signers);
-    let (session, languages, problems) = session(loaded.providers, &services, &host, &prepared)?;
+    let (session, languages, problems, asked) =
+        session(loaded.providers, &services, &host, &prepared)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
@@ -283,7 +271,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
         &screen,
         &host,
         (&Hub, &remote, &shelf),
-        (session, services, languages, loaded.catalog),
+        (session, services, languages, loaded.catalog, asked),
         interactive,
     );
     let problems = [prepared.problems.clone(), loaded.problems, problems].concat();

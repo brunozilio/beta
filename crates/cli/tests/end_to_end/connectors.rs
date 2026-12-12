@@ -154,3 +154,43 @@ fn datadog_checks_the_api_key_then_the_application_key_and_names_the_one_refused
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains(r#""url":"https://api.us5.datadoghq.com""#));
 }
+
+fn told(world: &World) -> String {
+    let tape = world.tape.lock().unwrap();
+    let last = tape.last().unwrap();
+    let texts = last.messages.iter().flat_map(|message| &message.blocks);
+    let texts = texts.filter_map(|block| match block {
+        sdk::Block::Text(text) => Some(text.as_str()),
+        _ => None,
+    });
+    texts.collect::<Vec<_>>().join("\n")
+}
+
+#[test]
+fn the_agent_connects_an_mcp_server_itself_when_its_turn_ends_and_hears_how_it_went() {
+    let world = World::default();
+    world.bench.answer(404, &[MCP_UNKNOWN]);
+    world.bench.answer(200, &[MCP_READY]);
+    world.bench.answer(202, &[]);
+    world.bench.answer(200, &[MCP_TOOLS]);
+    all_ok(&played(&world, super::BYPASS, &["demo settings", "/tools"]));
+    let shown = world.sink.text();
+    assert!(
+        shown.contains("Connected tracker: 1 tools: get_issue"),
+        "{shown}"
+    );
+    assert!(shown.contains("tracker      MCP   https://mcp.test/mcp  ready"));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains("https://mcp.test/mcp"));
+    assert!(told(&world).contains("/tools add tracker https://mcp.test/mcp → finished"));
+}
+
+#[test]
+fn a_command_the_agent_asked_for_and_the_person_declined_never_runs() {
+    let world = World::default();
+    all_ok(&played(&world, 0, &["demo settings"]));
+    assert!(world.sink.text().contains("declined this call"));
+    let saved = world.disk.read("/home/config.json").unwrap_or_default();
+    assert!(!saved.contains("tracker"));
+    assert!(!told(&world).contains("→"));
+}

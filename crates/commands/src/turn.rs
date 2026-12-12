@@ -7,10 +7,21 @@ use sys::tr;
 
 impl<'a> App<'a> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
+        match self.once(text, extra) {
+            Ok(false) => self.asked(),
+            ended => {
+                self.commands.take();
+                ended.map(|_| ())
+            }
+        }
+    }
+
+    pub(crate) fn once(&mut self, text: &str, extra: Option<&str>) -> Result<bool, String> {
         let interactive = self.interactive;
         let headless = self.remote.headless();
         let mut later = Later::default();
         let mut tally = None;
+        let mut cancelled = false;
         let host = self.host;
         let pictures = self.console.pictures();
         let kept = crate::pasted::keep(host.files, &host.root, host.clock.now_ms(), pictures);
@@ -24,6 +35,7 @@ impl<'a> App<'a> {
                 session.send_with(text, told.as_deref(), kept.images)
             })?;
             tally = said;
+            cancelled = outcome.cancelled;
             if interactive && !outcome.cancelled {
                 later = afterwards(session, first);
             } else if headless && first {
@@ -42,10 +54,10 @@ impl<'a> App<'a> {
                 insight.learn
             ))?;
         }
-        match later.next {
-            Some(next) => self.console.suggest(&next),
-            None => Ok(()),
+        if let Some(next) = later.next {
+            self.console.suggest(&next)?;
         }
+        Ok(cancelled)
     }
 
     pub fn compact(&mut self, focus: &str) -> Result<(), String> {
