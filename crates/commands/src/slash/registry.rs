@@ -1,8 +1,8 @@
 use super::Command;
 use super::{
     advisor, background, browser, btw, clear, compact, config, connect, context, exit, insights,
-    learn, lsp, memory, model, plugins, recap, remote_control, rename, resume, skills, status,
-    style, suggest, tools, usage, watch,
+    learn, lsp, memory, metrics, model, plugins, recap, remote_control, rename, resume, skills,
+    status, style, suggest, tools, usage, watch,
 };
 
 pub fn all() -> Vec<Box<dyn Command>> {
@@ -13,6 +13,7 @@ pub fn all() -> Vec<Box<dyn Command>> {
         Box::new(memory::Memory),
         Box::new(status::Status),
         Box::new(usage::Usage),
+        Box::new(metrics::Metrics),
         Box::new(config::Config),
         Box::new(model::Model),
         Box::new(advisor::Advisor),

@@ -170,3 +170,78 @@ offers {}	offre {}
 remove an installed plugin	rimuovi un plugin installato
 see, install and remove plugins: AI providers, connectors, remote control, relay	vedi, installa e rimuovi plugin: provider di IA, connettori, controllo remoto, relay
 context up to {}	contesto fino a {}
+Acceptance rate	Tasso di accettazione
+Agent	Agente
+Agent commits	Commit dell'agente
+Cache hit rate	Tasso di token in cache
+Code	Codice
+Code smell density	Densità di code smell
+Compaction rate	Tasso di compattazione del contesto
+Cost per resolved task	Costo per attività risolta
+Delivery	Consegna
+Each message is recorded as a task from this version on.	Da questa versione, ogni messaggio viene registrato come un'attività.
+Estimated cost	Costo stimato
+Guardrails	Guardrail
+Human edit rate	Tasso di modifica umana
+Human intervention rate	Tasso di intervento umano
+Input tokens	Token di input
+Lines of code	Righe di codice
+Memory read rate	Tasso di lettura della memoria
+Memory write rate	Tasso di scrittura della memoria
+Metrics · {}	Metriche · {}
+Model calls	Chiamate al modello
+Most used	Più usati
+No task was recorded in this period.	Nessuna attività registrata in questo periodo.
+Output tokens	Token di output
+Planning time	Tempo di pianificazione
+Pull requests opened	Pull request aperte
+Reading the sessions, git and pull requests	Lettura delle sessioni, di git e delle pull request
+Reasoning tokens	Token di ragionamento
+Regression rate	Tasso di regressione
+Resolution rate	Tasso di risoluzione
+Review time	Tempo di revisione
+Rework rate	Tasso di rilavorazione
+SAST vulnerability density	Densità di vulnerabilità SAST
+Some pull requests could not be read with gh: {}	Alcune pull request non sono state lette con gh: {}
+Steps per task	Passi per attività
+Stops	Motivi di arresto
+Tasks	Attività
+Time to resolution	Tempo di risoluzione
+Tool calls	Chiamate agli strumenti
+Tool error rate	Tasso di errore degli strumenti
+Violation rate	Tasso di violazioni
+`{}` is not a period; use one of {}, or a count of hours or days such as 48h or 14d	`{}` non è un periodo; usa uno tra {}, o un numero di ore o giorni come 48h o 14d
+all sessions	tutte le sessioni
+answered	risposta
+failed	fallita
+interrupted by the person	interrotta dalla persona
+last {} days	ultimi {} giorni
+last {} hours	ultime {} ore
+median {} · mean {}	mediana {} · media {}
+model call limit	limite di chiamate al modello
+needs input	serve un input
+no connector is named {}; add it with /tools	nessun connettore si chiama {}; aggiungilo con /tools
+not set	non impostato
+provider error	errore del provider
+result delivered	risultato consegnato
+show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session	mostra come lavora l'agente tra le sessioni: token, strumenti, attività, pull request e codice; /metrics 7d, all o session
+this session	questa sessione
+{} ({} still found in git)	{} ({} ancora in git)
+{} per KLOC ({} found)	{} per KLOC ({} trovati)
+{} per task	{} per attività
+{} · {} sessions · {} tasks	{} · {} sessioni · {} attività
+~{} (estimated)	~{} (stimato)
+Approvals asked	Approvazioni richieste
+Calls declined	Chiamate rifiutate
+Calls interrupted	Chiamate interrotte
+Churn counts the lines of the agent's commits.	Il churn conta le righe dei commit dell'agente.
+Churn: lines added	Churn: righe aggiunte
+Churn: lines removed	Churn: righe rimosse
+Churn: net lines	Churn: saldo righe
+Densities are per thousand lines of code.	Le densità sono per mille righe di codice.
+Human edits: commits pushed to its pull request after it opened.	Modifica umana: commit inviati alla pull request dopo l'apertura.
+Questions asked	Domande poste
+Regression: an agent commit that was reverted.	Regressione: un commit dell'agente che è stato annullato.
+Rework: a fix by someone else on its files within 14 days.	Rilavorazione: correzione di altri sui suoi file entro 14 giorni.
+Set metrics.smells and metrics.vulnerabilities in	Imposta metrics.smells e metrics.vulnerabilities in
+config.json to read them from a connector.	config.json per leggerle da un connettore.

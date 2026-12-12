@@ -6,6 +6,7 @@ mod connectors;
 mod fleet;
 mod lsp;
 mod memory;
+mod metrics;
 mod mock;
 mod print;
 mod scenarios;

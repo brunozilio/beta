@@ -170,3 +170,78 @@ offers {}	bietet {}
 remove an installed plugin	ein installiertes Plugin entfernen
 see, install and remove plugins: AI providers, connectors, remote control, relay	Plugins ansehen, installieren und entfernen: KI-Anbieter, Konnektoren, Fernsteuerung, Relay
 context up to {}	Kontext bis {}
+Acceptance rate	Annahmequote
+Agent	Agent
+Agent commits	Commits des Agenten
+Cache hit rate	Cache-Trefferquote
+Code	Code
+Code smell density	Code-Smell-Dichte
+Compaction rate	Kontext-Kompaktierungsrate
+Cost per resolved task	Kosten pro gelöster Aufgabe
+Delivery	Lieferung
+Each message is recorded as a task from this version on.	Ab dieser Version wird jede Nachricht als Aufgabe erfasst.
+Estimated cost	Geschätzte Kosten
+Guardrails	Schutzregeln
+Human edit rate	Quote menschlicher Änderungen
+Human intervention rate	Quote menschlicher Eingriffe
+Input tokens	Eingabe-Tokens
+Lines of code	Codezeilen
+Memory read rate	Speicher-Leserate
+Memory write rate	Speicher-Schreibrate
+Metrics · {}	Metriken · {}
+Model calls	Modellaufrufe
+Most used	Am häufigsten
+No task was recorded in this period.	In diesem Zeitraum wurde keine Aufgabe erfasst.
+Output tokens	Ausgabe-Tokens
+Planning time	Planungszeit
+Pull requests opened	Geöffnete Pull Requests
+Reading the sessions, git and pull requests	Sitzungen, Git und Pull Requests werden gelesen
+Reasoning tokens	Reasoning-Tokens
+Regression rate	Regressionsquote
+Resolution rate	Lösungsquote
+Review time	Review-Zeit
+Rework rate	Nacharbeitsquote
+SAST vulnerability density	SAST-Schwachstellendichte
+Some pull requests could not be read with gh: {}	Einige Pull Requests konnten mit gh nicht gelesen werden: {}
+Steps per task	Schritte pro Aufgabe
+Stops	Abbruchgründe
+Tasks	Aufgaben
+Time to resolution	Zeit bis zur Lösung
+Tool calls	Tool-Aufrufe
+Tool error rate	Tool-Fehlerquote
+Violation rate	Verstoßquote
+`{}` is not a period; use one of {}, or a count of hours or days such as 48h or 14d	`{}` ist kein Zeitraum; verwenden Sie {} oder eine Anzahl Stunden oder Tage wie 48h oder 14d
+all sessions	alle Sitzungen
+answered	beantwortet
+failed	fehlgeschlagen
+interrupted by the person	von der Person unterbrochen
+last {} days	letzte {} Tage
+last {} hours	letzte {} Stunden
+median {} · mean {}	Median {} · Mittel {}
+model call limit	Limit der Modellaufrufe
+needs input	braucht Eingabe
+no connector is named {}; add it with /tools	kein Connector heißt {}; fügen Sie ihn mit /tools hinzu
+not set	nicht festgelegt
+provider error	Anbieterfehler
+result delivered	Ergebnis geliefert
+show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session	zeigt, wie der Agent über Sitzungen hinweg arbeitet: Tokens, Tools, Aufgaben, Pull Requests und Code; /metrics 7d, all oder session
+this session	diese Sitzung
+{} ({} still found in git)	{} ({} noch in Git)
+{} per KLOC ({} found)	{} pro KLOC ({} gefunden)
+{} per task	{} pro Aufgabe
+{} · {} sessions · {} tasks	{} · {} Sitzungen · {} Aufgaben
+~{} (estimated)	~{} (geschätzt)
+Approvals asked	Angefragte Freigaben
+Calls declined	Abgelehnte Aufrufe
+Calls interrupted	Unterbrochene Aufrufe
+Churn counts the lines of the agent's commits.	Der Churn zählt die Zeilen der Commits des Agenten.
+Churn: lines added	Churn: hinzugefügte Zeilen
+Churn: lines removed	Churn: entfernte Zeilen
+Churn: net lines	Churn: Nettozeilen
+Densities are per thousand lines of code.	Die Dichten gelten pro tausend Codezeilen.
+Human edits: commits pushed to its pull request after it opened.	Menschliche Änderungen: Commits im Pull Request nach dem Öffnen.
+Questions asked	Gestellte Fragen
+Regression: an agent commit that was reverted.	Regression: ein Commit des Agenten, der zurückgenommen wurde.
+Rework: a fix by someone else on its files within 14 days.	Nacharbeit: ein Fix von jemand anderem an seinen Dateien binnen 14 Tagen.
+Set metrics.smells and metrics.vulnerabilities in	Setzen Sie metrics.smells und metrics.vulnerabilities in
+config.json to read them from a connector.	config.json, um sie über einen Connector zu lesen.

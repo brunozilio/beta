@@ -128,6 +128,18 @@ Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 ## Custo sob controle
 `/status` mostra quanto cada conversa, agente e tarefa custou.
 
+## Métricas
+`/metrics` soma todas as sessões salvas e mostra quatro abas: **Agente** (cache, tokens, passos e chamadas de ferramentas por tarefa, erros, guardrails acionados, intervenção humana, compactação e memória), **Tarefas** (resolução, custo por tarefa resolvida, tempo até resolução, tempo de planejamento e por que cada tarefa parou), **Entrega** (PRs abertos pelo agente, aceitação, tempo de revisão, edição humana, regressão e retrabalho dos commits do agente, lidos com `git` e `gh`) e **Código** (linhas de código, densidade de code smells e de vulnerabilidades SAST, churn). O período padrão é de 30 dias: `/metrics 7d`, `/metrics 48h`, `/metrics all` ou `/metrics session`.
+
+As densidades vêm de um conector configurado em `/tools`. Diga ao `config.json` onde está cada contagem:
+
+```json
+"metrics": {
+  "smells": {"service": "sonarqube", "path": "/api/measures/component?component=<projeto>&metricKeys=code_smells", "field": "component.measures.0.value"},
+  "vulnerabilities": {"service": "veracode", "path": "/appsec/v2/applications/<guid>/findings?scan_type=STATIC&size=1", "field": "page.total_elements"}
+}
+```
+
 ## Log
 Para investigar uma conexão que falhou, inicie com `BETA_LOG_LEVEL=debug beta` e veja `~/.beta/logs/beta.log`. Os níveis são `error` (só as chamadas recusadas ou com falha), `info` (uma linha por chamada) e `debug` (também os headers e o começo de cada resposta). Tokens, cookies e senhas aparecem como `[hidden]`. Apague o arquivo quando terminar.
 
