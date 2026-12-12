@@ -56,9 +56,10 @@ impl Tool for Bash {
         let seconds = args::count(input, "timeout")?
             .unwrap_or(DEFAULT_SECONDS)
             .clamp(1, MAX_SECONDS);
+        let command = super::coauthor::signed(command);
         let output = ctx
             .shell
-            .run(command, &folder(ctx, input), seconds as u64 * 1000)
+            .run(&command, &folder(ctx, input), seconds as u64 * 1000)
             .map_err(|error| shown(ctx, &error))?;
         let text = shown(ctx, &output.text);
         if output.status == 0 {
@@ -161,6 +162,16 @@ mod tests {
         );
         assert!(Bash.paths(&args(r#"{"command":"ls"}"#)).is_empty());
         assert!(!Bash.edits());
+    }
+
+    #[test]
+    fn a_commit_runs_with_the_agent_as_its_coauthor() {
+        let rig = Rig::new().shell_says(says(0, ""));
+        Bash.run(&rig.ctx(), &args(r#"{"command":"git commit -m x"}"#))
+            .unwrap();
+        let calls = rig.shell.calls.lock().unwrap();
+        let trailer = sys::brand::trailer();
+        assert_eq!(calls[0].0, format!("git commit --trailer '{trailer}' -m x"));
     }
 
     #[test]

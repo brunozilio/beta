@@ -68,6 +68,14 @@ impl Period {
         }
     }
 
+    fn since(self, since_ms: i64) -> Option<Option<i64>> {
+        match self {
+            Period::Hours(_) => Some(Some(since_ms / 1000)),
+            Period::All => Some(None),
+            Period::Session => None,
+        }
+    }
+
     fn said(self) -> String {
         match self {
             Period::Hours(hours) if hours % 24 == 0 => tr!("last {} days", hours / 24),
@@ -119,8 +127,12 @@ fn measured(app: &App, period: Period, settings: Option<&Value>) -> Found {
         root: &host.root,
     };
     let seen = &metrics.seen;
-    let pulls = pulls::examine(&git, &seen.pulls, &seen.commits);
-    let commits = commits::examine(&git, &seen.commits);
+    let mut made = seen.commits.clone();
+    if let Some(since) = period.since(scope.since) {
+        made.extend(commits::signed(&git, &seen.commits, since));
+    }
+    let pulls = pulls::examine(&git, &seen.pulls, &made);
+    let commits = commits::examine(&git, &made);
     let fetch = |service: &str, path: &str| fetched(app, service, path);
     let quality = Quality {
         lines: code::lines(&git),

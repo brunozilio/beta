@@ -32,6 +32,16 @@ pub fn folder() -> String {
     FOLDER.to_string()
 }
 
+pub const COAUTHORED: &str = "Co-authored-by";
+
+pub fn email() -> String {
+    format!("{NAME}@agent.invalid")
+}
+
+pub fn trailer() -> String {
+    format!("{COAUTHORED}: {} <{}>", title(), email())
+}
+
 pub fn variable(suffix: &str) -> String {
     format!("{}_{suffix}", NAME.to_ascii_uppercase().replace('-', "_"))
 }
@@ -122,6 +132,10 @@ mod tests {
         assert_eq!(home(), format!(".{}", name()));
         assert_eq!(folder(), ".agents");
         assert!(title().to_lowercase() == name());
+        assert_eq!(
+            trailer(),
+            format!("Co-authored-by: {} <{}@agent.invalid>", title(), name())
+        );
     }
 
     #[test]

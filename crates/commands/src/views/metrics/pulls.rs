@@ -59,6 +59,13 @@ fn listed<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value.get(key).and_then(Value::as_array).unwrap_or(&[])
 }
 
+fn coauthored(commit: &Value) -> bool {
+    let email = sys::brand::email();
+    let authors = listed(commit, "authors").iter();
+    let mut emails = authors.filter_map(|author| author.get("email").and_then(Value::as_str));
+    emails.any(|given| given == email)
+}
+
 impl Pulls {
     fn add(&mut self, pull: &Value, agent: &[&str]) {
         self.checked += 1;
@@ -79,7 +86,7 @@ impl Pulls {
         }
         for commit in listed(pull, "commits") {
             let oid = commit.get("oid").and_then(Value::as_str).unwrap_or("");
-            let known = agent.iter().any(|sha| oid.starts_with(sha));
+            let known = agent.iter().any(|sha| oid.starts_with(sha)) || coauthored(commit);
             let after = seconds(commit, "committedDate")
                 .zip(created)
                 .is_some_and(|(made, opened)| made > opened);
@@ -140,5 +147,21 @@ mod tests {
         let pulls = examine(&git, &["https://github.com/o/r/pull/3".to_string()], &[]);
         assert_eq!((pulls.opened, pulls.checked), (1, 0));
         assert_eq!(pulls.problem.as_deref(), Some("sh: gh: command not found"));
+    }
+
+    #[test]
+    fn a_commit_that_names_the_agent_as_coauthor_is_not_a_human_edit() {
+        let disk = Memory::default();
+        let email = sys::brand::email();
+        disk.output(0, &format!(
+            r#"{{"state":"OPEN","createdAt":"2026-12-02T10:00:00Z","reviews":[],"commits":[{{"oid":"1111111","committedDate":"2026-12-02T10:30:00Z","authors":[{{"email":"me@x.io"}},{{"email":"{email}"}}]}}]}}"#
+        ));
+        let git = Git {
+            shell: &disk,
+            files: &disk,
+            root: "/w",
+        };
+        let pulls = examine(&git, &["https://github.com/o/r/pull/4".to_string()], &[]);
+        assert_eq!((pulls.commits, pulls.human), (1, 0));
     }
 }

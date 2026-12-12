@@ -32,6 +32,29 @@ pub fn unique(made: &[Commit]) -> Vec<&Commit> {
     kept
 }
 
+pub fn signed(git: &Git, made: &[Commit], since: Option<i64>) -> Vec<Commit> {
+    let mut folders = git.repositories();
+    for commit in made {
+        let folder = git.folder(&commit.folder);
+        if !folders.contains(&folder) {
+            folders.push(folder);
+        }
+    }
+    let after = since.map_or(String::new(), |seconds| format!(" --since=@{seconds}"));
+    let trailer = quoted(&sys::brand::trailer());
+    let log = format!("git log --all -F --format=%H{after} --grep={trailer}");
+    let mut found = Vec::new();
+    for folder in folders {
+        let listed = git.run(&folder, &log).unwrap_or_default();
+        let shas = listed.lines().rev().map(str::trim).filter(|sha| hex(sha));
+        found.extend(shas.map(|sha| Commit {
+            folder: folder.clone(),
+            sha: sha.to_string(),
+        }));
+    }
+    found
+}
+
 pub fn examine(git: &Git, made: &[Commit]) -> Commits {
     let unique = unique(made);
     let agent: Vec<&str> = unique.iter().map(|commit| commit.sha.as_str()).collect();
@@ -112,7 +135,7 @@ fn fixed_later(log: &str, at: i64, agent: &[&str]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Git, examine};
+    use super::{Git, examine, signed};
     use harness::metrics::Commit;
     use sdk::ports::Files;
     use testkit::Memory;
@@ -160,5 +183,27 @@ mod tests {
         };
         let commits = examine(&git, &[commit("abc1234")]);
         assert_eq!((commits.made, commits.found), (1, 0));
+    }
+
+    #[test]
+    fn the_commits_that_name_the_agent_as_coauthor_are_its_own() {
+        let disk = Memory::default();
+        disk.write("/w/api/.git", "").unwrap();
+        disk.output(0, "bbbbbbb\naaaaaaa\nnot-a-sha\n");
+        disk.output(0, "ccccccc\n");
+        let git = Git {
+            shell: &disk,
+            files: &disk,
+            root: "/w",
+        };
+        let found = signed(&git, &[commit("abc1234")], Some(100));
+        let shas: Vec<&str> = found.iter().map(|commit| commit.sha.as_str()).collect();
+        assert_eq!(shas, vec!["aaaaaaa", "bbbbbbb", "ccccccc"]);
+        assert_eq!(found[0].folder, "/w/api");
+        let trailer = sys::brand::trailer();
+        assert_eq!(
+            disk.commands()[0],
+            format!("git log --all -F --format=%H --since=@100 --grep='{trailer}'")
+        );
     }
 }
