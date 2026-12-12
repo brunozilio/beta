@@ -1,0 +1,24 @@
+name: setup-rust
+description: Install the toolchain pinned in rust-toolchain.toml, plus extra targets, and cache cargo.
+inputs:
+  targets:
+    description: Extra rustup targets, separated by spaces
+    required: false
+    default: ""
+  cache-key:
+    description: Suffix that keeps the cache of each job apart
+    required: false
+    default: default
+runs:
+  using: composite
+  steps:
+    - name: Install toolchain
+      shell: bash
+      run: |
+        rustup show active-toolchain || rustup toolchain install
+        for target in ${{ inputs.targets }}; do rustup target add "$target"; done
+        rustc --version
+    - uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ inputs.cache-key }}
+        save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') }}
