@@ -3,6 +3,13 @@ use std::sync::OnceLock;
 
 const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at its root, from what the repository shows. The agent reads it at the start of every session opened in the repository, and the flow skills read it to run the tests, find the automation and reach the environments. Work as in plan mode: read and draft first, and change nothing until the person approves the draft.
 
+The unit is the git repository, whatever the layout: one `AGENTS.md` per repository, at its root. Never one in a folder that is no repository, never one per service inside a repository.
+
+0. Find the repositories. Check with `git rev-parse --show-toplevel` whether the folder is a repository.
+   - A repository with one service: one file, steps 1 to 6.
+   - A monorepo, one repository holding several services or modules: one file at its root, with a `Services` section listing each one with its folder, one line on what it is and its own commands when they differ from the shared ones. What the services share is written once.
+   - A folder that is no repository but holds several, one per microservice: list the folders below it that are repositories (`git -C <folder> rev-parse --show-toplevel` names that folder) and those that already have an `AGENTS.md`, then ask with ask_user, several picks allowed, in which to write it, those without one picked first. Run steps 1 to 6 for each picked repository in turn, one draft and one approval at a time, and write nothing in the folder that is no repository. Each file's `What it is` names the other repositories of the workspace the service calls or is called by.
+   - A repository whose `.gitmodules` lists submodules: each submodule is a repository with its own file, and the repository holding them gets one too, as in the case before.
 1. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything.
 2. Draft `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
    - What it is: one paragraph on what the service does and which services and queues it talks to.
@@ -14,7 +21,7 @@ const INSTRUCTIONS: &str = "Write the rules file of a repository, `AGENTS.md` at
 3. Keep it under 100 lines: a map with the commands, the rules that may never be broken and where the longer documents are, not a manual. A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Write a rule only when the repository, a failure or the team asks for it.
 4. Write only what the repository shows or the person tells you. Ask what you did not find, or what the repository contradicts, with ask_user; what stays unanswered goes in the draft as `Ask the team:` and the question, instead of a guess.
 5. Present the whole draft with present_plan, exactly as the file will read. Change what the person asks and present it again, until they approve it. Create no worktree and write no file before the approval.
-6. After the approval, work in a worktree, never in the main checkout: `git worktree add {folder}/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`. Write the approved `AGENTS.md` there, commit it with `docs: add AGENTS.md` and open the pull request with `gh pr create`. Never merge it.";
+6. After the approval, work in a worktree of that repository, never in the main checkout: `git worktree add {folder}/worktrees/rules -b chore/agents-md origin/<integration branch>` with bash in the repository, and write `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents` when it is missing or holds only `*`. Write the approved `AGENTS.md` there, commit it with `docs: add AGENTS.md` and open the pull request with `gh pr create`. Never merge it.";
 
 pub struct RulesFile;
 
@@ -45,6 +52,15 @@ mod tests {
                 && text.contains(&sys::brand::fill("{folder}/worktrees/rules"))
         );
         assert!(text.contains("Ask the team:") && text.contains("Never merge"));
+    }
+
+    #[test]
+    fn it_writes_one_file_per_repository_whatever_the_layout() {
+        let text = RulesFile.instructions();
+        assert!(text.contains("one `AGENTS.md` per repository"));
+        assert!(text.contains("monorepo") && text.contains("`Services` section"));
+        assert!(text.contains("write nothing in the folder that is no repository"));
+        assert!(text.find("Find the repositories") < text.find("Read before you write"));
     }
 
     #[test]
