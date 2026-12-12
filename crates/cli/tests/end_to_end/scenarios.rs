@@ -39,7 +39,7 @@ fn on_the_screen_a_bang_shows_only_the_output_since_the_line_is_already_echoed()
     });
     assert_eq!(result, Ok(()));
     let shown = world.sink.text();
-    assert!(shown.contains("⎿  README.md"), "{shown}");
+    assert!(shown.contains("    README.md"), "{shown}");
     assert!(!shown.contains("! ls"), "{shown}");
 }
 

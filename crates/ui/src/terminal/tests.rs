@@ -369,8 +369,8 @@ fn a_running_observer_shows_above_the_status_and_leaves_when_done() {
             .iter()
             .any(|row| row == "◉ Observer · critic reviewing…")
     );
-    assert!(term.frame().iter().any(|row| row == "  ⎿  step 3"));
-    assert!(term.frame().iter().any(|row| row == "     step 7"));
+    assert!(term.frame().iter().any(|row| row == "    step 3"));
+    assert!(term.frame().iter().any(|row| row == "    step 7"));
     assert!(!term.frame().iter().any(|row| row.contains("step 2")));
     names.lock().unwrap().clear();
     assert!(!term.frame().iter().any(|row| row.contains("Observer")));
@@ -482,9 +482,9 @@ fn the_task_list_hangs_under_the_status_while_busy() {
     busy(&mut term, "Thinking");
     let frame = term.frame();
     let status = frame.iter().position(|line| line.contains("Edit files…"));
-    let first = frame.iter().position(|line| line == "  ⎿  ☒ Read files");
+    let first = frame.iter().position(|line| line == "    ☒ Read files");
     assert_eq!(status.map(|at| at + 1), first);
-    assert!(frame.iter().any(|line| line == "     ☐ Summarize"));
+    assert!(frame.iter().any(|line| line == "    ☐ Summarize"));
 }
 
 #[test]
@@ -544,9 +544,11 @@ fn a_finished_thought_folds_into_one_line_that_expands() {
 #[test]
 fn wrapped_rows_hang_under_their_marker() {
     let mut term = full(22, 12);
-    term.put("  ⎿  abcdefghijklmnopqrstuvwxyz").expect("put");
+    term.put(&format!("  {} abcdefghijklmnopqrstuvwxyz", theme::BULLET))
+        .expect("put");
     let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
-    assert_eq!(rows, ["  ⎿  abcdefghijklmno\x1b[0m", "     pqrstuvwxyz"]);
+    let first = format!("  {} abcdefghijklmnop\x1b[0m", theme::BULLET);
+    assert_eq!(rows, [first.as_str(), "    qrstuvwxyz"]);
 }
 
 #[test]
@@ -878,7 +880,7 @@ fn a_running_subagent_shows_its_latest_steps_above_the_status() {
     let head = frame
         .iter()
         .position(|line| line.starts_with("✻ Explore code"));
-    let step = frame.iter().position(|line| line == "  ⎿  Read(a.txt)");
+    let step = frame.iter().position(|line| line == "    Read(a.txt)");
     assert_eq!(head.map(|at| at + 1), step);
     assert_eq!(
         term.agent_done("explore-1", crate::live::End::Done)
@@ -1322,7 +1324,7 @@ fn many_agents_keep_the_conversation_on_screen_and_the_list_scrolls() {
         frame[22].contains("… +4 more · ↑/↓ to see them"),
         "{frame:?}"
     );
-    assert!(!frame.iter().any(|line| line.contains("⎿  grep x")));
+    assert!(!frame.iter().any(|line| line.starts_with("    grep x")));
     term.on_key(Key::Down);
     for _ in 0..10 {
         term.on_key(Key::Down);

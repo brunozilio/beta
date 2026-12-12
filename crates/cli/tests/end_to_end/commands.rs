@@ -93,7 +93,7 @@ fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connec
     let starts = |name: &str| {
         shown
             .lines()
-            .any(|line| line.trim_start_matches([' ', '⎿']).starts_with(name))
+            .any(|line| line.trim_start().starts_with(name))
     };
     assert!(shown.contains("Connect one with /connect <provider>."));
     assert!(starts("compatible "), "{shown}");

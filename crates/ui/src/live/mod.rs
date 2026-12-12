@@ -4,7 +4,7 @@ pub use follow::Fed;
 
 use std::time::Instant;
 
-use super::theme::{self, BRANCH, Level, STAR, Theme};
+use super::theme::{self, Level, STAR, Theme};
 use sys::tr;
 
 const SHOWN_STEPS: usize = 3;
@@ -216,9 +216,8 @@ impl Live {
             let head = format!("{} {} {stats}", theme.accent(STAR), theme.bold(&run.label));
             out.push(theme::fit(&head, columns));
             let steps = if alone { run.last_steps() } else { Vec::new() };
-            for (index, step) in steps.iter().enumerate() {
-                let lead = if index == 0 { BRANCH } else { " " };
-                out.extend(step_rows(theme, step, lead, room));
+            for step in &steps {
+                out.extend(step_rows(theme, step, room));
             }
         }
         let hidden = active.len().saturating_sub(SHOWN_RUNS);
@@ -241,14 +240,10 @@ fn step_room(columns: usize) -> usize {
     columns.saturating_sub(6).max(1)
 }
 
-fn step_rows(theme: &Theme, step: &str, lead: &str, room: usize) -> Vec<String> {
+fn step_rows(theme: &Theme, step: &str, room: usize) -> Vec<String> {
     wrap_step(step, room)
         .iter()
-        .enumerate()
-        .map(|(row, text)| {
-            let lead = if row == 0 { lead } else { " " };
-            theme.dim(&format!("  {lead}  {text}"))
-        })
+        .map(|text| theme.dim(&format!("    {text}")))
         .collect()
 }
 
@@ -277,7 +272,7 @@ mod tests {
         live.tokens("Explore code", 1500);
         let lines = live.lines(&plain(), 80);
         assert_eq!(lines[0], "✻ Explore code · 4 tool uses · 1.5k tokens · 0s");
-        assert_eq!(&lines[1..], ["  ⎿  b", "     c", "     d"]);
+        assert_eq!(&lines[1..], ["    b", "    c", "    d"]);
         assert_eq!(live.height(80), 4);
     }
 
@@ -303,7 +298,7 @@ mod tests {
         live.start("run", "explore", "run", "");
         live.step("run", "bash(aaaa bbbb)");
         let lines = live.lines(&plain(), 16);
-        assert_eq!(&lines[1..], ["  ⎿  bash(aaaa", "     bbbb)"]);
+        assert_eq!(&lines[1..], ["    bash(aaaa", "    bbbb)"]);
         assert_eq!(live.height(16), 3);
     }
 

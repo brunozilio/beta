@@ -84,11 +84,7 @@ impl<W: Write> Terminal<W> {
             let tail = &wrapped[wrapped.len().saturating_sub(THOUGHT_ROWS)..];
             let lines: Vec<String> = tail.iter().map(|line| self.theme.thought(line)).collect();
             if !lines.is_empty() {
-                rows.extend(
-                    theme::branch(&self.theme, &lines)
-                        .split('\n')
-                        .map(str::to_string),
-                );
+                rows.extend(theme::branch(&lines).split('\n').map(str::to_string));
             }
         }
         rows
@@ -123,7 +119,7 @@ impl<W: Write> Terminal<W> {
         if hidden > 0 {
             lines.push(self.theme.dim(&tr!("… +{} more", hidden)));
         }
-        theme::branch(&self.theme, &lines)
+        theme::branch(&lines)
             .split('\n')
             .map(str::to_string)
             .collect()

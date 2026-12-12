@@ -1,6 +1,6 @@
 use super::text::clip;
 use super::wrap::wrap;
-use super::{BRANCH, BRANCH_INDENT, BULLET, Theme, counted, expand_hint, line_count};
+use super::{BRANCH_INDENT, BULLET, Theme, counted, expand_hint, line_count};
 use json::Value;
 use sys::tr;
 
@@ -184,17 +184,10 @@ pub fn result_full(theme: &Theme, text: &str, is_error: bool) -> Vec<String> {
         .collect()
 }
 
-pub fn branch(theme: &Theme, lines: &[String]) -> String {
+pub fn branch(lines: &[String]) -> String {
     lines
         .iter()
-        .enumerate()
-        .map(|(index, line)| {
-            if index == 0 {
-                format!("  {}  {line}", theme.dim(BRANCH))
-            } else {
-                format!("     {line}")
-            }
-        })
+        .map(|line| format!("{}{line}", " ".repeat(BRANCH_INDENT)))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -338,6 +331,6 @@ mod tests {
     #[test]
     fn branch_hangs_under_the_first_line() {
         let lines = vec!["a".to_string(), "b".to_string()];
-        assert_eq!(branch(&plain(), &lines), "  ⎿  a\n     b");
+        assert_eq!(branch(&lines), "    a\n    b");
     }
 }

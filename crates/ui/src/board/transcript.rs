@@ -27,7 +27,7 @@ pub fn transcript(theme: &Theme, run: &Run, columns: usize) -> Vec<String> {
             Entry::Text(text) => out.extend(wrapped(text.trim(), columns)),
             Entry::Result { ok, text } => {
                 let preview = theme::result_preview(theme, text, !ok, columns);
-                let branched = theme::branch(theme, &preview);
+                let branched = theme::branch(&preview);
                 out.extend(branched.split('\n').map(str::to_string));
             }
         }
@@ -56,7 +56,7 @@ mod tests {
         for part in [
             "> From main\n❯ find the proxy",
             call.as_str(),
-            "⎿  src/proxy.rs",
+            "    src/proxy.rs",
             "❯ only src",
             "It is in src/proxy.rs.",
         ] {

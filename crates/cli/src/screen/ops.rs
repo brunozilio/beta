@@ -144,7 +144,7 @@ fn notice<W: Write>(term: &mut Terminal<W>, text: &str) -> Result<(), String> {
     } else {
         text.split('\n').map(str::to_string).collect()
     };
-    term.attach(&theme::branch(&theme, &lines))
+    term.attach(&theme::branch(&lines))
 }
 
 fn call<W: Write>(
@@ -156,11 +156,13 @@ fn call<W: Write>(
     let theme = *term.theme();
     let columns = term.columns();
     term.set_label(name)?;
-    let line = match preview.and_then(|diff| diffview::call_label(&theme, diff)) {
-        Some(label) => {
+    let line = match preview {
+        Some(diff) if diffview::target(diff).is_some() => {
+            let label = diffview::call_label(&theme, diff).unwrap_or_default();
             let line = format!("{} {label}", theme.green(theme::BULLET));
             theme::hang(&line, columns).join("\n")
         }
+        Some(script) => diffview::script_call(&theme, name, args, script, columns),
         None => theme::call_line(&theme, name, args, columns),
     };
     term.print_call(name, &line)
@@ -174,14 +176,14 @@ fn result<W: Write>(
     diff: Option<&str>,
 ) -> Result<(), String> {
     let theme = *term.theme();
-    let full = match diff.filter(|_| ok) {
+    let full = match diff.filter(|diff| ok && diffview::target(diff).is_some()) {
         Some(diff) => {
             let columns = term.columns().saturating_sub(BRANCH_INDENT);
             diffview::render(&theme, diff, columns).full(&theme)
         }
         None => theme::result_full(&theme, text, !ok),
     };
-    let full = theme::branch(&theme, &full);
+    let full = theme::branch(&full);
     term.attach_result(name, &full, &full)?;
     term.set_label(THINKING)
 }

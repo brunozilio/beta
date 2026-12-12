@@ -1,5 +1,8 @@
+mod code;
 mod emphasis;
 mod rows;
+
+pub use code::{code, script_call};
 
 use super::syntax::{self, Lang};
 use super::theme::{Theme, line_count};

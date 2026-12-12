@@ -86,7 +86,7 @@ pub(super) fn apply<W: Write>(term: &mut Terminal<W>, op: &Op) -> Result<(), Str
             if term.interactive() {
                 return Ok(());
             }
-            term.attach(&format!("  {}  {step}", theme::BRANCH))
+            term.attach(&format!("    {step}"))
         }
         Op::AgentText { id, text } => {
             term.agent_said(id, text);
@@ -138,7 +138,7 @@ fn done<W: Write>(
         }
         None => full.clone(),
     };
-    let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
+    let (short, full) = (theme::branch(&short), theme::branch(&full));
     term.attach_result(&agent_key(id), &short, &full)?;
     term.set_label(THINKING)
 }

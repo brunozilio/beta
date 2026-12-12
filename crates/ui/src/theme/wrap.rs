@@ -1,5 +1,5 @@
 use super::text::{closing, strip, width};
-use super::{BRANCH, BULLET, ESC};
+use super::{BULLET, ESC};
 use crate::keys::escape_len;
 
 pub fn wrap(text: &str, columns: usize) -> Vec<String> {
@@ -54,12 +54,8 @@ fn hang_indent(text: &str) -> usize {
     let plain = strip(text);
     let body = plain.trim_start_matches(' ');
     let lead = plain.len() - body.len();
-    let marked = [BRANCH, BULLET].iter().find(|mark| body.starts_with(*mark));
-    match marked {
-        Some(mark) => {
-            let after = &body[mark.len()..];
-            lead + 1 + after.len() - after.trim_start_matches(' ').len()
-        }
+    match body.strip_prefix(BULLET) {
+        Some(after) => lead + 1 + after.len() - after.trim_start_matches(' ').len(),
         None => lead,
     }
 }
@@ -101,8 +97,8 @@ mod tests {
 
     #[test]
     fn a_hung_row_does_not_start_with_the_space_it_broke_at() {
-        let rows = hang("  ⎿  abcdefghij klmnop", 15);
-        assert_eq!(rows[1], "     klmnop");
+        let rows = hang("    abcdefghij klmnop", 15);
+        assert_eq!(rows[1], "    klmnop");
     }
 
     #[test]
