@@ -3,7 +3,7 @@ use std::ops::Range;
 use super::emphasis::emphasis;
 use super::{Ctx, Hunk};
 use crate::syntax::{self, Kind, Span, State};
-use crate::theme::{DiffCodes, Side, Theme};
+use crate::theme::{self, DiffCodes, Side, Theme};
 
 struct Cell {
     c: char,
@@ -81,11 +81,8 @@ fn split(cells: &[Cell], room: usize) -> Vec<&[Cell]> {
     let mut chunks = Vec::new();
     let mut rest = cells;
     while rest.len() > room {
-        let cut = (1..room)
-            .rev()
-            .find(|&k| rest[k - 1].c == ' ' && rest[k].c != ' ')
-            .unwrap_or(room);
-        let (head, tail) = rest.split_at(cut);
+        let spaces: Vec<bool> = rest.iter().map(|cell| cell.c == ' ').collect();
+        let (head, tail) = rest.split_at(theme::cut(&spaces, room));
         chunks.push(head);
         rest = tail;
     }

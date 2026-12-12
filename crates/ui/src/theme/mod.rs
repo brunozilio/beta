@@ -10,7 +10,7 @@ pub use palette::{DiffCodes, Side};
 pub use sys::figures::{format_tokens, plural};
 use sys::tr;
 pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
-pub use wrap::{fold, hang, wrap};
+pub use wrap::{cut, fold, hang, wrap};
 
 #[cfg(target_os = "macos")]
 pub const BULLET: &str = "⏺";
