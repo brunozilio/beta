@@ -84,10 +84,11 @@ fn nest_express_fastapi_flask_go_and_rust_routes() {
         exposed("stock.js", express),
         vec![route("GET", "/stock/*"), route("POST", "/stock")]
     );
-    let fastapi = "router = APIRouter(prefix=\"/payments\")\n@router.get(\"/{payment_id}\")\nasync def find(payment_id: int): ...\n@app.route(\"/refunds/<int:id>\", methods=[\"POST\"])\ndef refund(id): ...\n";
+    let fastapi = "router = APIRouter(prefix=\"/payments\")\n@router.get(\"\")\ndef listed(): ...\n@router.get(\"/{payment_id}\")\nasync def find(payment_id: int): ...\n@app.route(\"/refunds/<int:id>\", methods=[\"POST\"])\ndef refund(id): ...\n";
     assert_eq!(
         exposed("payments.py", fastapi),
         vec![
+            route("GET", "/payments"),
             route("GET", "/payments/*"),
             route("ANY", "/payments/refunds/*")
         ]

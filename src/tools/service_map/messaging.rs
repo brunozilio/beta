@@ -28,6 +28,16 @@ const PUBLISHERS: [&str; 11] = [
     ".Publish(\"",
     ".publish(\"",
 ];
+const SENDERS: [&str; 7] = [
+    "KafkaTemplate",
+    "RabbitTemplate",
+    "JmsTemplate",
+    "SqsTemplate",
+    "KafkaProducer",
+    "IProducer<",
+    "StreamBridge",
+];
+const SENDS: [&str; 4] = ["send(", "convertAndSend(", "ProduceAsync(", "Produce("];
 const GENERIC_CONSUMERS: [&str; 2] = ["IConsumer<", "IHandleMessages<"];
 const GENERIC_PUBLISHERS: [&str; 4] = [".Publish<", ".Send<", ".Publish(new ", ".Send(new "];
 const NEAR: usize = 3;
@@ -78,6 +88,49 @@ fn channels(code: &str, marker: &str) -> Vec<String> {
         .collect()
 }
 
+fn identifier(text: &str) -> Option<String> {
+    let name: String = text
+        .chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect();
+    name.chars()
+        .next()
+        .is_some_and(|c| c.is_alphabetic() || c == '_')
+        .then_some(name)
+}
+
+fn sender(code: &str, kind: &str) -> Option<String> {
+    let at = code.find(kind)?;
+    let before = code[..at].trim_end();
+    if let Some(typed) = before.strip_suffix(':') {
+        return identifier(typed.trim_end().rsplit(char::is_whitespace).next()?);
+    }
+    let mut rest = code[at + kind.trim_end_matches('<').len()..].trim_start();
+    if rest.starts_with('<') {
+        let mut depth = 0usize;
+        let end = rest.char_indices().find_map(|(index, c)| {
+            depth = match c {
+                '<' => depth + 1,
+                '>' => depth.saturating_sub(1),
+                _ => depth,
+            };
+            (depth == 0).then_some(index + 1)
+        })?;
+        rest = rest[end..].trim_start();
+    }
+    identifier(rest)
+}
+
+fn senders(lines: &[&str]) -> Vec<String> {
+    let mut markers = Vec::new();
+    for code in lines.iter().map(|line| line.trim()) {
+        for name in SENDERS.iter().filter_map(|kind| sender(code, kind)) {
+            markers.extend(SENDS.iter().map(|send| format!("{name}.{send}")));
+        }
+    }
+    markers
+}
+
 fn go_topic(lines: &[&str], index: usize) -> Option<Kind> {
     let code = lines[index].trim();
     if !code.starts_with("Topic:") {
@@ -99,6 +152,7 @@ fn each(kind: Kind, names: Vec<String>, line: usize, found: &mut Vec<Found>) {
 
 pub fn scan(text: &str) -> Vec<Found> {
     let lines: Vec<&str> = text.lines().collect();
+    let sent = senders(&lines);
     let mut found = Vec::new();
     for (index, line) in lines.iter().enumerate() {
         let code = line.trim();
@@ -125,7 +179,12 @@ pub fn scan(text: &str) -> Vec<Found> {
         }
         if let Some(marker) = CONSUMERS.iter().find(|marker| code.contains(*marker)) {
             each(Kind::Consumes, channels(code, marker), line_no, &mut found);
-        } else if let Some(marker) = PUBLISHERS.iter().find(|marker| code.contains(*marker)) {
+        } else if let Some(marker) = PUBLISHERS
+            .iter()
+            .copied()
+            .chain(sent.iter().map(String::as_str))
+            .find(|marker| code.contains(*marker) && !channels(code, marker).is_empty())
+        {
             let names = channels(code, marker).into_iter().take(1).collect();
             each(Kind::Publishes, names, line_no, &mut found);
         }
@@ -183,6 +242,19 @@ mod tests {
                 (Kind::Publishes, "exchange".into()),
             ]
         );
+    }
+
+    #[test]
+    fn a_template_held_in_a_field_of_any_name_publishes_through_it() {
+        let java = "private final KafkaTemplate<String, Map<String, Long>> kafka;\nkafka.send(\"${app.topics.placed}\", event);\nkafka.flush();\n";
+        let kotlin = "class Notifier(private val rabbit: RabbitTemplate) {\n    fun tell() = rabbit.convertAndSend(\"emails\", body)\n}\n";
+        let dotnet = "private readonly IProducer<string, string> sink;\nawait sink.ProduceAsync(\"audit\", message);\n";
+        assert_eq!(
+            named(java),
+            vec![(Kind::Publishes, "${app.topics.placed}".into())]
+        );
+        assert_eq!(named(kotlin), vec![(Kind::Publishes, "emails".into())]);
+        assert_eq!(named(dotnet), vec![(Kind::Publishes, "audit".into())]);
     }
 
     #[test]

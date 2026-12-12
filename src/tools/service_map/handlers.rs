@@ -49,7 +49,7 @@ pub fn python(text: &str) -> Vec<Found> {
                 .contains(&marker)
                 .then(|| after(code, &marker))
                 .flatten()
-                .filter(|route| route.starts_with('/'))
+                .filter(|route| route.starts_with('/') || (route.is_empty() && !prefix.is_empty()))
             {
                 found.push(Found::new(
                     Kind::Exposes,
