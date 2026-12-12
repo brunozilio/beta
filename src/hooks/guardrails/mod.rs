@@ -1,4 +1,3 @@
-mod budget;
 mod exceptions;
 mod failures;
 mod foreground;
@@ -12,7 +11,6 @@ mod workspace;
 mod worktrees;
 mod writes;
 
-use budget::Budget;
 use failures::Failures;
 use foreground::Foreground;
 use frozen::Frozen;
@@ -39,7 +37,6 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<
         Box::new(Retry),
         Box::new(Loop { limit: 3 }),
         Box::new(Cycle),
-        Box::new(Budget { limit: 50 }),
         Box::new(Frozen),
         Box::new(Worktrees::new(checkouts, config)),
     ]
