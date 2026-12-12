@@ -1,8 +1,10 @@
 use super::{Post, Target, list, read, send};
 use harness::mail::{Letter, Mail};
-use testkit::{Bench, Memory};
+use sdk::ports::Store;
+use testkit::{Bench, Memory, Shelf};
 
 fn post<'a>(files: &'a Memory, bench: &'a Bench) -> Post<'a> {
+    let shelf: &'static Shelf = Box::leak(Box::default());
     Post {
         mail: Mail {
             files,
@@ -10,6 +12,7 @@ fn post<'a>(files: &'a Memory, bench: &'a Bench) -> Post<'a> {
         },
         clock: bench,
         random: bench,
+        store: shelf,
     }
 }
 
@@ -93,7 +96,7 @@ fn the_list_shows_each_session_with_its_state_and_task() {
     let (files, bench) = (Memory::default(), Bench::default());
     let post = post(&files, &bench);
     let mut empty = Vec::new();
-    list(&post, false, &mut empty).unwrap();
+    list(&post, (false, None), &mut empty).unwrap();
     assert!(said(empty).contains("no session is known yet"));
     post.mail
         .present("100-aaaaaa", "/work", 0, Some("SIS-1"))
@@ -101,11 +104,35 @@ fn the_list_shows_each_session_with_its_state_and_task() {
     post.mail.enrol("ci", 0).unwrap();
     bench.at(120_000);
     let mut out = Vec::new();
-    list(&post, false, &mut out).unwrap();
+    list(&post, (false, None), &mut out).unwrap();
     let shown = said(out);
     assert!(shown.contains("100-aaaaaa  open  SIS-1  /work  2 min ago"));
     assert!(shown.contains("ci  outside  -  -  2 min ago"));
     let mut json = Vec::new();
-    list(&post, true, &mut json).unwrap();
+    list(&post, (true, None), &mut json).unwrap();
     assert!(said(json).contains(r#""id":"100-aaaaaa","open":true,"outside":false,"task":"SIS-1""#));
+}
+
+#[test]
+fn the_list_names_each_session_by_its_title_and_here_keeps_the_nearby_ones() {
+    let (files, bench, shelf) = (Memory::default(), Bench::default(), Shelf::default());
+    let mut post = post(&files, &bench);
+    post.store = &shelf;
+    shelf.name("100-aaaaaa", "Fix the login").unwrap();
+    post.mail
+        .present("100-aaaaaa", "/work/api", 0, Some("SIS-1"))
+        .unwrap();
+    post.mail
+        .present("200-bbbbbb", "/elsewhere", 0, None)
+        .unwrap();
+    post.mail.enrol("ci", 0).unwrap();
+    let mut out = Vec::new();
+    list(&post, (false, Some("/work")), &mut out).unwrap();
+    let shown = said(out);
+    assert!(shown.contains("100-aaaaaa  open  SIS-1  /work/api  0 min ago  Fix the login"));
+    assert!(!shown.contains("200-bbbbbb") && !shown.contains("ci  outside"));
+    let mut inside = Vec::new();
+    list(&post, (true, Some("/work/api/src")), &mut inside).unwrap();
+    let json = said(inside);
+    assert!(json.contains(r#""title":"Fix the login""#) && !json.contains("200-bbbbbb"));
 }

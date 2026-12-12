@@ -79,7 +79,7 @@ Quando mais de um repositório casa com o padrão, abre uma lista com todos marc
 Um agente de outro programa, ou você num terminal, fala com as sessões do Beta sem abrir uma sessão. A carta chega mesmo a uma sessão fechada: o Beta avisa ao abrir o workspace e a entrega no `/resume`.
 
 ```sh
-beta mail list                                    # sessões, estado, tarefa e workspace
+beta mail list --here                             # sessões daqui: estado, tarefa, workspace e título
 beta mail send --worktree .agents/worktrees/SIS-12 --from revisor "rebase na main antes de entregar"
 beta mail read --as revisor --follow              # as respostas, conforme chegam
 ```

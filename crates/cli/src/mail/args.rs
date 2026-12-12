@@ -15,6 +15,7 @@ pub enum Asked {
     Help,
     List {
         json: bool,
+        here: bool,
     },
     Send {
         to: Target,
@@ -30,7 +31,7 @@ pub enum Asked {
 
 fn usage() -> String {
     tr!(
-        "usage: {0} mail list [--json] | {0} mail send (--to <session> | --worktree <path>) [--from <name>] <message> | {0} mail read [--as <name>] [--follow] [--json]; {0} mail --help explains each one",
+        "usage: {0} mail list [--here] [--json] | {0} mail send (--to <session> | --worktree <path>) [--from <name>] <message> | {0} mail read [--as <name>] [--follow] [--json]; {0} mail --help explains each one",
         sys::brand::name()
     )
 }
@@ -43,7 +44,7 @@ struct Flags<'a> {
 
 fn flags<'a>(rest: &[&'a str]) -> Result<Flags<'a>, String> {
     const VALUED: [&str; 4] = ["--to", "--worktree", "--from", "--as"];
-    const SWITCHES: [&str; 2] = ["--json", "--follow"];
+    const SWITCHES: [&str; 3] = ["--json", "--follow", "--here"];
     let mut found = Flags {
         values: Vec::new(),
         switches: Vec::new(),
@@ -107,6 +108,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
     let asked = match action {
         "list" if found.values.is_empty() && found.words.is_empty() => Asked::List {
             json: found.on("--json"),
+            here: found.on("--here"),
         },
         "send" => send(&found)?,
         "read" if found.words.is_empty() => Asked::Read {
@@ -177,7 +179,17 @@ mod tests {
     fn list_and_read_take_only_their_flags() {
         assert_eq!(
             asked(&words("mail list --json")),
-            Ok(Some(Asked::List { json: true }))
+            Ok(Some(Asked::List {
+                json: true,
+                here: false,
+            }))
+        );
+        assert_eq!(
+            asked(&words("mail list --here")),
+            Ok(Some(Asked::List {
+                json: false,
+                here: true,
+            }))
         );
         assert_eq!(
             asked(&words("mail read --as ci --follow")),

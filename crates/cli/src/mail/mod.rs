@@ -4,7 +4,7 @@ pub use args::{Asked, Target, asked};
 
 use harness::mail::{Letter, Mail, Peer};
 use json::Value;
-use sdk::ports::{Clock, Random};
+use sdk::ports::{Clock, Random, Store};
 use std::io::Write;
 use std::path::Path;
 use sys::tr;
@@ -16,10 +16,12 @@ pub struct Post<'a> {
     pub mail: Mail<'a>,
     pub clock: &'a dyn Clock,
     pub random: &'a dyn Random,
+    pub store: &'a dyn Store,
 }
 
 pub fn run(asked: &Asked) -> Result<(), String> {
     let home = crate::app::startup::home()?;
+    let (store, _) = crate::app::startup::stores(&home);
     let post = Post {
         mail: Mail {
             files: &local::files::Files,
@@ -27,6 +29,7 @@ pub fn run(asked: &Asked) -> Result<(), String> {
         },
         clock: &local::clock::Clock,
         random: &local::random::Random,
+        store: &store,
     };
     let mut out = std::io::stdout();
     match asked {
@@ -34,7 +37,11 @@ pub fn run(asked: &Asked) -> Result<(), String> {
             let _ = writeln!(out, "{}", help());
             Ok(())
         }
-        Asked::List { json } => list(&post, *json, &mut out),
+        Asked::List { json, here } => {
+            let folder = std::env::current_dir().map_err(|problem| problem.to_string())?;
+            let here = here.then(|| folder.to_string_lossy().to_string());
+            list(&post, (*json, here.as_deref()), &mut out)
+        }
         Asked::Send { to, from, text } => send(&post, (to, from, text), &mut out),
         Asked::Read { name, follow, json } => read(&post, name, (*follow, *json), &mut out),
     }
@@ -42,7 +49,7 @@ pub fn run(asked: &Asked) -> Result<(), String> {
 
 pub fn help() -> String {
     tr!(
-        "{0} mail talks to the agents of {0} sessions from outside a session: from a terminal, a script or an agent of another program.\n\n{0} mail list [--json]\n  Every session known on this machine: its id, open or closed, the task of its worktree, its workspace and when it was last active. A closed session stays listed for a week.\n\n{0} mail send (--to <session> | --worktree <path>) [--from <name>] <message>\n  Leaves a letter for a session's agent. --worktree finds the session that works in that worktree, a folder under {1}/worktrees/. A closed session gets the letter when it is resumed. --from is the name the agent answers to, terminal by default.\n\n{0} mail read [--as <name>] [--follow] [--json]\n  Prints the answers sent to that name, each once. --follow keeps waiting for more until it is stopped; --json prints one JSON object per line.\n\nThe agent reads a letter as coming from another agent, never as the person's approval, and answers with its send_message tool.",
+        "{0} mail talks to the agents of {0} sessions from outside a session: from a terminal, a script or an agent of another program.\n\n{0} mail list [--here] [--json]\n  Every session known on this machine: its id, open or closed, the task of its worktree, its workspace, when it was last active and its title. A closed session stays listed for a week. --here keeps the sessions of the current folder.\n\n{0} mail send (--to <session> | --worktree <path>) [--from <name>] <message>\n  Leaves a letter for a session's agent. --worktree finds the session that works in that worktree, a folder under {1}/worktrees/. A closed session gets the letter when it is resumed. --from is the name the agent answers to, terminal by default.\n\n{0} mail read [--as <name>] [--follow] [--json]\n  Prints the answers sent to that name, each once. --follow keeps waiting for more until it is stopped; --json prints one JSON object per line.\n\nThe agent reads a letter as coming from another agent, never as the person's approval, and answers with its send_message tool.",
         sys::brand::name(),
         sys::brand::folder()
     )
@@ -56,7 +63,13 @@ fn state(peer: &Peer) -> &'static str {
     }
 }
 
-fn peer_json(peer: &Peer) -> String {
+fn near(workspace: &str, folder: &str) -> bool {
+    let under = |inner: &str, outer: &str| inner.starts_with(&format!("{outer}/"));
+    !workspace.is_empty()
+        && (workspace == folder || under(folder, workspace) || under(workspace, folder))
+}
+
+fn peer_json(peer: &Peer, title: Option<&str>) -> String {
     let task = peer
         .task
         .as_deref()
@@ -71,31 +84,45 @@ fn peer_json(peer: &Peer) -> String {
             Value::String(peer.workspace.clone()),
         ),
         ("seen".to_string(), Value::Number(peer.seen as f64)),
+        (
+            "title".to_string(),
+            title.map_or(Value::Null, |title| Value::String(title.to_string())),
+        ),
     ];
     Value::Object(fields).to_json()
 }
 
-pub fn list(post: &Post, json: bool, out: &mut dyn Write) -> Result<(), String> {
+pub fn list(
+    post: &Post,
+    (json, here): (bool, Option<&str>),
+    out: &mut dyn Write,
+) -> Result<(), String> {
     let now = post.clock.now_ms();
-    let everyone = post.mail.everyone(now);
-    if everyone.is_empty() && !json {
+    let everyone = post.mail.everyone(now).into_iter();
+    let shown: Vec<Peer> = everyone
+        .filter(|peer| here.is_none_or(|folder| near(&peer.workspace, folder)))
+        .collect();
+    if shown.is_empty() && !json {
         let _ = writeln!(out, "{}", tr!("no session is known yet"));
     }
-    for peer in everyone {
+    for peer in shown {
+        let title = post.store.title(&peer.id).filter(|title| !title.is_empty());
         let line = match json {
-            true => peer_json(&peer),
-            false => format!(
-                "{}  {}  {}  {}  {}",
-                peer.id,
-                state(&peer),
-                peer.task.as_deref().unwrap_or("-"),
-                if peer.workspace.is_empty() {
-                    "-"
-                } else {
-                    &peer.workspace
-                },
-                tr!("{} min ago", (now - peer.seen).max(0) / MINUTE_MS)
-            ),
+            true => peer_json(&peer, title.as_deref()),
+            false => {
+                format!(
+                    "{}  {}  {}  {}  {}",
+                    peer.id,
+                    state(&peer),
+                    peer.task.as_deref().unwrap_or("-"),
+                    if peer.workspace.is_empty() {
+                        "-"
+                    } else {
+                        &peer.workspace
+                    },
+                    tr!("{} min ago", (now - peer.seen).max(0) / MINUTE_MS)
+                ) + &title.map(|title| format!("  {title}")).unwrap_or_default()
+            }
         };
         let _ = writeln!(out, "{line}");
     }
