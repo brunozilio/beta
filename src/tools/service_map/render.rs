@@ -1,5 +1,6 @@
 use super::found::Kind;
 use super::link::{Connection, Linked, Located, Loose, Repository};
+use super::setup;
 
 const LEGEND: &str = "[read]: both ends are written literally in the code. [inferred]: matched by part of a path, an address, a variable or a name; confirm it before you rely on it.";
 const DETAILED: [(Kind, &str); 5] = [
@@ -152,7 +153,15 @@ pub fn render(view: &View, budget: usize) -> String {
     section(
         &mut lines,
         "Repositories",
-        shown.iter().map(|repo| summary(view, *repo)).collect(),
+        shown
+            .iter()
+            .flat_map(|repo| {
+                [
+                    summary(view, *repo),
+                    setup::line(&view.repositories[*repo].setup),
+                ]
+            })
+            .collect(),
     );
     let links = view.linked.connections.iter().filter(|link| {
         view.focus
@@ -165,6 +174,14 @@ pub fn render(view: &View, budget: usize) -> String {
     );
     loose(view, &mut lines);
     if let Some(repo) = view.focus {
+        section(
+            &mut lines,
+            &format!(
+                "{} setup, read from its files; the commands are what its build files imply, none was run",
+                view.repositories[repo].name
+            ),
+            setup::lines(&view.repositories[repo].setup),
+        );
         details(view, repo, &mut lines);
     }
     section(

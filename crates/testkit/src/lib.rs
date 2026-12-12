@@ -397,7 +397,9 @@ impl Files for Memory {
     }
 
     fn exists(&self, path: &str) -> bool {
-        held(&self.files).contains_key(path)
+        let files = held(&self.files);
+        let inside = format!("{}/", path.trim_end_matches('/'));
+        files.contains_key(path) || files.keys().any(|known| known.starts_with(&inside))
     }
 
     fn remove(&self, path: &str) -> Result<(), String> {

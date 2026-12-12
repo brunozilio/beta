@@ -6,6 +6,14 @@ use super::{MAX_DEPTH, MAX_FILE_BYTES, MAX_FILES, clients, messaging, mounts, ro
 use crate::tools::walk::{looks_binary, readable};
 use sdk::ToolCtx;
 
+#[derive(Default)]
+pub struct Scanned {
+    pub stacks: Vec<&'static str>,
+    pub located: Vec<Located>,
+    pub names: Vec<String>,
+    pub tests: usize,
+}
+
 pub fn scan(
     ctx: &ToolCtx,
     repo: usize,
@@ -13,28 +21,32 @@ pub fn scan(
     deeper: &[&String],
     budget: &mut usize,
     notes: &mut Vec<String>,
-) -> (Vec<&'static str>, Vec<Located>) {
+) -> Scanned {
     let entries = match readable(ctx.files, ctx.root, path, MAX_DEPTH) {
         Ok(entries) => entries,
         Err(problem) => {
             notes.push(format!("{}: {problem}", name(ctx.root, path)));
-            return (Vec::new(), Vec::new());
+            return Scanned::default();
         }
     };
+    let mut scanned = Scanned::default();
     let inside = format!("{}/", ctx.root.trim_end_matches('/'));
     let mut properties = Properties::new();
     let mut counted: Vec<(Stack, usize)> = Vec::new();
-    let mut located = Vec::new();
     let mut mounted = Vec::new();
     for entry in entries {
         let file = entry.path;
-        let nested = deeper
+        if deeper
             .iter()
-            .any(|other| file.starts_with(&format!("{other}/")));
+            .any(|other| file.starts_with(&format!("{other}/")))
+        {
+            continue;
+        }
         let stack = Stack::of(&file);
-        let wanted = stack.is_some() || configuration(&file);
         let within = file.strip_prefix(&format!("{path}/")).unwrap_or(&file);
-        if nested || !wanted || tested(&file) || hidden(within) {
+        listed(&mut scanned, &file, within, stack);
+        let wanted = stack.is_some() || configuration(&file);
+        if !wanted || tested(&file) || hidden(within) {
             continue;
         }
         if *budget == 0 {
@@ -51,29 +63,39 @@ pub fn scan(
             continue;
         }
         let shown = file.strip_prefix(&inside).unwrap_or(&file).to_string();
-        if stack.is_some() {
+        if let Some(stack) = stack {
             mounted.extend(mounts::read(&text));
+            count(&mut counted, stack);
+            scanned.tests += usize::from(stack == Stack::Rust && text.contains("#[test]"));
         }
         let found = read_one(&file, &text, stack, &mut properties);
-        if let Some(stack) = stack {
-            count(&mut counted, stack);
-        }
-        located.extend(found.into_iter().map(|found| Located {
-            repo,
-            file: shown.clone(),
-            found,
-        }));
+        scanned
+            .located
+            .extend(found.into_iter().map(|found| Located {
+                repo,
+                file: shown.clone(),
+                found,
+            }));
     }
-    settle(&mut located, &properties);
-    mounts::apply(&mut located, mounted, &properties);
+    settle(&mut scanned.located, &properties);
+    mounts::apply(&mut scanned.located, mounted, &properties);
+    scanned.stacks = ranked(counted);
+    scanned
+}
+
+fn listed(scanned: &mut Scanned, file: &str, within: &str, stack: Option<Stack>) {
+    scanned.names.push(within.to_string());
+    if stack.is_some() && tested(file) {
+        scanned.tests += 1;
+    }
+}
+
+fn ranked(mut counted: Vec<(Stack, usize)>) -> Vec<&'static str> {
     counted.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
-    (
-        counted
-            .into_iter()
-            .map(|(stack, _)| stack.label())
-            .collect(),
-        located,
-    )
+    counted
+        .into_iter()
+        .map(|(stack, _)| stack.label())
+        .collect()
 }
 
 fn count(counted: &mut Vec<(Stack, usize)>, stack: Stack) {

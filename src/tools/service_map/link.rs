@@ -3,6 +3,7 @@ use super::found::{Found, Kind};
 pub struct Repository {
     pub name: String,
     pub stacks: Vec<&'static str>,
+    pub setup: super::setup::Setup,
 }
 
 pub struct Located {

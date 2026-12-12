@@ -5,6 +5,8 @@ use sdk::{Tool, ToolCtx, Verdict};
 
 const MOST: usize = 60_000;
 const FILES: usize = 40;
+const MARKS: [&str; 4] = ["TODO", "TBD", "FIXME", "XXX"];
+const PHRASES: [&str; 4] = ["ask the team", "to be defined", "to be confirmed", "???"];
 const SKILL: &str = "init";
 
 pub struct Present;
@@ -52,6 +54,13 @@ impl Tool for Present {
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let pages = documents(input)?;
+        for (title, text) in &pages {
+            if let Some(left) = unfinished(text) {
+                return Err(format!(
+                    "{title} still holds \"{left}\": a file is presented finished. Fill it from what you read, ask the person with AskUserQuestion, or leave that line out, then present again"
+                ));
+            }
+        }
         let size: usize = pages.iter().map(|(_, text)| text.len()).sum();
         if size > MOST {
             return Err(format!(
@@ -66,6 +75,18 @@ impl Tool for Present {
             Verdict::Dismissed => Err("the person closed the proposal without approving it; do not carry it out, and wait for what they say next".into()),
         }
     }
+}
+
+fn unfinished(text: &str) -> Option<&'static str> {
+    let words: Vec<&str> = text
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let lower = text.to_lowercase();
+    MARKS
+        .into_iter()
+        .find(|mark| words.contains(mark))
+        .or_else(|| PHRASES.into_iter().find(|phrase| lower.contains(phrase)))
 }
 
 fn documents(input: &Value) -> Result<Vec<(String, String)>, String> {
@@ -144,6 +165,34 @@ mod tests {
                 .run(&rig.ctx(), &args(r#"{"documents":[]}"#))
                 .unwrap_err()
                 .contains("one {title, content} per file")
+        );
+    }
+
+    #[test]
+    fn a_document_left_unfinished_is_refused_before_the_person_sees_it() {
+        let rig = Rig::new().person_answers(Some(vec![vec![MANUAL.to_string()]]));
+        for left in [
+            "- Environments: TBD",
+            "Ask the team which branch",
+            "Run `todo` ???",
+        ] {
+            let input = Value::Object(vec![(
+                "documents".into(),
+                Value::Array(vec![Value::Object(vec![
+                    ("title".into(), Value::String("web/AGENTS.md".into())),
+                    ("content".into(), Value::String(left.into())),
+                ])]),
+            )]);
+            let refused = Present.run(&rig.ctx(), &input).unwrap_err();
+            assert!(
+                refused.starts_with("web/AGENTS.md still holds"),
+                "{refused}"
+            );
+        }
+        assert!(rig.front.questions.lock().unwrap().is_empty());
+        assert_eq!(
+            unfinished("Keep todos in the tracker; run mvn verify"),
+            None
         );
     }
 }

@@ -11,6 +11,7 @@ mod render;
 mod repositories;
 mod routes;
 mod scan;
+mod setup;
 
 use super::args;
 use json::Value;
@@ -62,7 +63,7 @@ impl Tool for ServiceMap {
     }
 
     fn description(&self) -> &'static str {
-        "How the applications of the workspace connect, one per git repository: the HTTP routes each exposes and calls, the topics, queues and message types it publishes and consumes, the addresses and variables that name another service, and the contracts declared in several repositories, matched across repositories, each connection marked read or inferred with file and line. Covers Rust, Java, Kotlin, JavaScript/TypeScript, Go, Python and .NET, prefixes mounted elsewhere and paths kept in variables included, skips tests, follows .gitignore and reads the files on every call, so it is never stale. Start here before reading code to learn which services a change or an incident touches; pass repository to see one in full."
+        "How the applications of the workspace connect, one per git repository: the HTTP routes each exposes and calls, the topics, queues and message types it publishes and consumes, the addresses and variables that name another service, and the contracts declared in several repositories, matched across repositories, each connection marked read or inferred with file and line, and each repository's setup read from its files: branch and integration branch, AGENTS.md, build, formatters, linters, test frameworks and test count, mutation testing, hooks and pipeline, with the commands its build files imply when you pass repository. Covers Rust, Java, Kotlin, JavaScript/TypeScript, Go, Python and .NET, prefixes mounted elsewhere and paths kept in variables included, skips tests, follows .gitignore and reads the files on every call, so it is never stale. Start here before reading code to learn which services a change or an incident touches; pass repository to see one in full."
     }
 
     fn schema(&self) -> Schema {
@@ -107,11 +108,12 @@ impl Tool for ServiceMap {
                 .iter()
                 .filter(|other| other.starts_with(&format!("{path}/")))
                 .collect();
-            let (stacks, scanned) = scan::scan(ctx, index, path, &deeper, &mut budget, &mut notes);
-            items.extend(scanned);
+            let scanned = scan::scan(ctx, index, path, &deeper, &mut budget, &mut notes);
+            items.extend(scanned.located);
             listed.push(Repository {
                 name: name(ctx.root, path),
-                stacks,
+                stacks: scanned.stacks,
+                setup: setup::read(ctx.files, path, &scanned.names, scanned.tests),
             });
         }
         let focus = match input.get("repository").and_then(Value::as_str) {
