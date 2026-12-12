@@ -17,6 +17,13 @@ impl Held {
         self
     }
 
+    pub fn with_args(self, args: &str) -> Held {
+        Held {
+            args: json::parse(args).unwrap(),
+            ..self
+        }
+    }
+
     pub fn get(&self) -> Attempt<'_> {
         Attempt {
             tool: &self.tool,

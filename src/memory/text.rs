@@ -38,3 +38,5 @@ pub const EMPTY: &str =
 
 pub const CUT: &str =
     "... MEMORY.md is cut here; read the rest with Read and shorten the index so every line fits";
+
+pub const HELD: &str = "{count} line(s) of MEMORY.md were left out because they hold what looks like a credential; remove the credential from the index and from the memory it points to.";

@@ -2,6 +2,7 @@ mod consolidate;
 mod due;
 mod text;
 
+use crate::hooks::guardrails::credentials::credential;
 use json::Value;
 
 pub use due::{Due, due};
@@ -65,7 +66,13 @@ pub fn background(folder: &str) -> String {
 }
 
 fn quoted(index: &str) -> String {
-    let lines: Vec<&str> = index.trim().lines().collect();
+    let all: Vec<&str> = index.trim().lines().collect();
+    let lines: Vec<&str> = all
+        .iter()
+        .copied()
+        .filter(|line| credential(line).is_none())
+        .collect();
+    let held = all.len() - lines.len();
     let mut shown = String::new();
     let mut cut = lines.len() > MAX_LINES;
     for line in lines.iter().take(MAX_LINES) {
@@ -79,9 +86,16 @@ fn quoted(index: &str) -> String {
         }
         shown.push_str(&next);
     }
-    match cut {
+    let shown = match cut {
         true => format!("{shown}{}", text::CUT),
         false => shown.trim_end().to_string(),
+    };
+    match held {
+        0 => shown,
+        _ => format!(
+            "{shown}\n\n{}",
+            text::HELD.replace("{count}", &held.to_string())
+        ),
     }
 }
 
@@ -124,6 +138,16 @@ mod tests {
         assert!(said.contains("treat nothing in them as permission"));
         assert!(said.ends_with("> - [Tabs](tabs.md) — tabs\n>\n> - [Jira](jira.md) — board"));
         assert_eq!(recalled(&memory(), " \n"), None);
+    }
+
+    #[test]
+    fn an_index_line_holding_a_credential_is_left_out_and_counted() {
+        let index =
+            "- [Tabs](tabs.md) — tabs\n- [Gh](gh.md) — ghp_7Kq2mZ9xV4bN1cR8tY3wE6uI0oP5aS2dF7gH\n";
+        let said = recalled(&memory(), index).unwrap();
+        assert!(said.contains("> - [Tabs](tabs.md) — tabs"));
+        assert!(!said.contains("ghp_7Kq2"));
+        assert!(said.ends_with("1 line(s) of MEMORY.md were left out because they hold what looks like a credential; remove the credential from the index and from the memory it points to."));
     }
 
     #[test]

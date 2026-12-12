@@ -1,3 +1,4 @@
+pub(crate) mod credentials;
 mod exceptions;
 mod failures;
 mod foreground;
@@ -11,6 +12,7 @@ mod workspace;
 mod worktrees;
 mod writes;
 
+use credentials::Credentials;
 use failures::Failures;
 use foreground::Foreground;
 use frozen::Frozen;
@@ -32,6 +34,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<
         Box::new(Secrets {
             home: home.to_string(),
         }),
+        Box::new(Credentials),
         Box::new(Foreground),
         Box::new(Failures { limit: 5 }),
         Box::new(Retry),
