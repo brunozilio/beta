@@ -70,6 +70,23 @@ impl KeyParser {
         keys
     }
 
+    pub fn waiting(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    pub fn flush(&mut self) -> Vec<Key> {
+        let text = take_text(&mut self.pending);
+        let mut keys = Vec::new();
+        self.parse(&text, &mut keys);
+        keys
+    }
+
+    pub fn feed_whole(&mut self, bytes: &[u8]) -> Vec<Key> {
+        let mut keys = self.feed(bytes);
+        keys.extend(self.flush());
+        keys
+    }
+
     fn parse(&mut self, mut rest: &str, keys: &mut Vec<Key>) {
         while let Some(first) = rest.chars().next() {
             if self.paste.is_some() {
@@ -141,12 +158,9 @@ fn background(body: &str) -> Option<Key> {
 
 fn unfinished(text: &str) -> &str {
     let tail = text.rfind(ESC).map_or("", |at| &text[at..]);
-    let open = tail.len() > 2 && tail.starts_with("\x1b[");
-    if open && escape_len(tail) == tail.len() && !ends_sequence(tail) {
-        tail
-    } else {
-        ""
-    }
+    let lone = tail == "\x1b";
+    let open = tail.starts_with("\x1b[") && escape_len(tail) == tail.len() && !ends_sequence(tail);
+    if lone || open { tail } else { "" }
 }
 
 fn ends_sequence(tail: &str) -> bool {
@@ -211,7 +225,7 @@ mod tests {
     use super::*;
 
     fn keys(bytes: &[u8]) -> Vec<Key> {
-        KeyParser::new().feed(bytes)
+        KeyParser::new().feed_whole(bytes)
     }
 
     fn text(value: &str) -> Key {
@@ -245,7 +259,18 @@ mod tests {
         let mut parser = KeyParser::new();
         assert_eq!(parser.feed(b"a\x1b[<32;10;"), vec![text("a")]);
         assert_eq!(parser.feed(b"5M"), vec![Key::Drag(4, 9)]);
-        assert_eq!(parser.feed(b"\x1b"), vec![Key::Escape]);
+        assert_eq!(parser.feed(b"\x1b"), vec![]);
+        assert_eq!(parser.flush(), vec![Key::Escape]);
+    }
+
+    #[test]
+    fn a_mouse_report_cut_after_its_escape_never_becomes_text() {
+        let mut parser = KeyParser::new();
+        assert_eq!(parser.feed(b"\x1b[<32;12;6M\x1b"), vec![Key::Drag(5, 11)]);
+        assert!(parser.waiting());
+        assert_eq!(parser.feed(b"[<32;13;6M"), vec![Key::Drag(5, 12)]);
+        assert_eq!(parser.feed(b"\x1b["), vec![]);
+        assert_eq!(parser.feed(b"<0;13;6m"), vec![Key::Release(5, 12)]);
     }
 
     #[test]

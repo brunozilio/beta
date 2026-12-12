@@ -30,6 +30,7 @@ impl Terminal<Out> {
         let mut term = Terminal::new(out, menu, tty::interactive());
         if env_text(&sys::brand::variable("CONSOLE")).is_empty() {
             term.copy = clipboard::system;
+            term.osc52 = clipboard::terminal_copies();
             term.clipboard_image = clipboard::image;
         }
         term
@@ -92,6 +93,7 @@ impl<W: Write> Terminal<W> {
             interrupted: None,
             quit: false,
             copy: clipboard::none,
+            osc52: true,
             clipboard_image: clipboard::no_image,
             attachments: Attachments::default(),
             images: Vec::new(),
