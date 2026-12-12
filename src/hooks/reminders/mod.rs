@@ -6,6 +6,7 @@ mod long;
 mod memory;
 mod meter;
 mod monitor;
+mod pull_request;
 mod rules;
 #[cfg(test)]
 mod testing;
@@ -25,6 +26,7 @@ use long::Long;
 use memory::Memories;
 use meter::Meter;
 pub use monitor::Monitor;
+use pull_request::PullRequest;
 use rules::Rules;
 use sdk::{Platform, Reminder};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -48,6 +50,7 @@ pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Box<dyn Reminder>
         Box::new(Memories::default()),
         Box::new(Verify::default()),
         Box::new(Untrusted),
+        Box::new(PullRequest),
         Box::new(Worktree::new(checkouts)),
         Box::new(Meter::default()),
     ]
