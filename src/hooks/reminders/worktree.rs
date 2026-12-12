@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const LIST: &str = ".frozen";
+const README: &str = "README.md";
 const WORK: [&str; 5] = [
     "bash",
     "bash_background",
@@ -32,6 +33,14 @@ impl Worktree {
     }
 }
 
+impl Worktree {
+    fn explain(&self, ctx: &ToolCtx) {
+        for checkout in &self.checkouts {
+            crate::project::explain_worktrees(ctx.files, checkout);
+        }
+    }
+}
+
 fn named(text: &str) -> Option<String> {
     let marker = format!("{}/", crate::hooks::guardrails::worktrees());
     text.rmatch_indices(&marker).find_map(|(at, _)| {
@@ -41,7 +50,7 @@ fn named(text: &str) -> Option<String> {
             .unwrap_or(rest.len());
         let name = rest[..end].trim_end_matches('.');
         let id = name.strip_suffix(LIST).unwrap_or(name);
-        (!id.is_empty()).then(|| id.to_string())
+        (!id.is_empty() && id != README).then(|| id.to_string())
     })
 }
 
@@ -70,6 +79,7 @@ impl Reminder for Worktree {
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
+        self.explain(ctx);
         let mut task = held(&self.task);
         if task.is_none() {
             *task = named(&format!("{}/", ctx.root));
@@ -77,12 +87,13 @@ impl Reminder for Worktree {
         None
     }
 
-    fn after(&self, _ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
+    fn after(&self, ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
         if past.ok
             && WORK.contains(&past.tool.as_str())
             && let Some(found) = named(&past.args)
         {
             *held(&self.task) = Some(found);
+            self.explain(ctx);
         }
         None
     }
@@ -129,6 +140,9 @@ mod tests {
             r#"{"command":"git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#,
         );
         reminder.after(&bed.ctx(), &past("bash", created, true), true);
+        assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
+        let readme = &sys::brand::fill(r#"{"command":"cat {folder}/worktrees/README.md"}"#);
+        reminder.after(&bed.ctx(), &past("bash", readme, true), true);
         assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
         let read = &sys::brand::fill(
             r#"{"path":"/work/{folder}/worktrees/ABC-9/specs/changes/ABC-9.md"}"#,

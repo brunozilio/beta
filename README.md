@@ -84,7 +84,7 @@ beta mail send --worktree .agents/worktrees/SIS-12 --from revisor "rebase na mai
 beta mail read --as revisor --follow              # as respostas, conforme chegam
 ```
 
-`--to <id>` manda para uma sessão pelo id; `--json` em `list` e `read` dá uma linha JSON por item. O agente da sessão lê a carta como vinda de outro agente, nunca como aprovação sua, e responde com `send_message` para o nome de quem mandou.
+`beta mail --help` explica cada comando. Quem chega de fora não precisa conhecer o Beta: cada pasta `.agents/worktrees/` ganha um `README.md` dizendo de quem são os worktrees e como falar com a sessão, e o `AGENTS.md` que o `/init` escreve traz os mesmos comandos. `--to <id>` manda para uma sessão pelo id; `--json` em `list` e `read` dá uma linha JSON por item. O agente da sessão lê a carta como vinda de outro agente, nunca como aprovação sua, e responde com `send_message` para o nome de quem mandou.
 
 ## Conectar um provedor
 

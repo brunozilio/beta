@@ -18,6 +18,7 @@ The unit is the git repository: one application, one repository, one `AGENTS.md`
    - Automation: where the API and screen scenarios live, how to run each against an environment, how a scenario is named after its test case.
    - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
    - Conventions: the branch is the task id, the integration and release branches, the patterns of the code to follow, and where the living description of the service is (`specs/<service>.md` in the specs repository).
+   - Other agents: always, two lines saying that the folders under `{folder}/worktrees/` are worktrees of {name} sessions, never to be edited, moved or deleted by another tool, and that an agent of another tool reaches the session working in one with `{name} mail send --worktree <path> --from <its name> \"<message>\"` and reads the answer with `{name} mail read --as <its name> --follow` (`{name} mail --help` for the rest).
    - Never: secrets in code or logs, changes to the pipeline files (owned by DevSecOps), merges and promotions between environments.
    A rule a tool can enforce (a test, a linter, a hook) belongs in that tool, with a pointer here. Never copy the lists of routes or topics into the file: they go stale, and the map is always current.
 4. Draft the hooks with the same care. When the repository already has a hook manager, add the checks there and nothing beside it. Otherwise write `.githooks/pre-commit` and `.githooks/pre-push`, plain POSIX `sh` with `set -e`, each running only the commands the person approved for it, the repository's own commands exactly as it runs them, never installing a tool and never touching the network beyond what those commands do; leave a hook out when it would run nothing. They take effect with `git config core.hooksPath .githooks`, which the Run section names; when the repository has a package manager whose install runs a `prepare` script and it has none, add one that runs that command.
@@ -49,6 +50,12 @@ mod tests {
 
     fn text() -> &'static str {
         Init.instructions()
+    }
+
+    #[test]
+    fn the_rules_file_tells_agents_of_other_tools_how_to_reach_a_session() {
+        assert!(text().contains(&sys::brand::fill("`{name} mail --help`")));
+        assert!(text().contains(&sys::brand::fill("under `{folder}/worktrees/`")));
     }
 
     #[test]

@@ -2,6 +2,7 @@ use sys::tr;
 
 const MAIL: &str = "mail";
 const TERMINAL: &str = "terminal";
+const HELP: [&str; 3] = ["help", "--help", "-h"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
@@ -11,6 +12,7 @@ pub enum Target {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
+    Help,
     List {
         json: bool,
     },
@@ -28,7 +30,7 @@ pub enum Asked {
 
 fn usage() -> String {
     tr!(
-        "usage: {0} mail list [--json] | {0} mail send (--to <session> | --worktree <path>) [--from <name>] <message> | {0} mail read [--as <name>] [--follow] [--json]",
+        "usage: {0} mail list [--json] | {0} mail send (--to <session> | --worktree <path>) [--from <name>] <message> | {0} mail read [--as <name>] [--follow] [--json]; {0} mail --help explains each one",
         sys::brand::name()
     )
 }
@@ -96,8 +98,11 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         return Ok(None);
     };
     let Some((&action, rest)) = rest.split_first() else {
-        return Err(usage());
+        return Ok(Some(Asked::Help));
     };
+    if HELP.contains(&action) && rest.is_empty() {
+        return Ok(Some(Asked::Help));
+    }
     let found = flags(rest)?;
     let asked = match action {
         "list" if found.values.is_empty() && found.words.is_empty() => Asked::List {
@@ -120,6 +125,17 @@ mod tests {
 
     fn words(line: &str) -> Vec<String> {
         line.split_whitespace().map(str::to_string).collect()
+    }
+
+    #[test]
+    fn a_bare_mail_or_a_help_flag_asks_for_the_help() {
+        for asked_for in ["mail", "mail help", "mail --help", "mail -h"] {
+            assert_eq!(
+                asked(&words(asked_for)),
+                Ok(Some(Asked::Help)),
+                "{asked_for}"
+            );
+        }
     }
 
     #[test]
@@ -147,8 +163,8 @@ mod tests {
             "mail send --to 1-a",
             "mail send --to",
             "mail send --to 1-a --loud hi",
-            "mail",
             "mail shout",
+            "mail help me",
         ] {
             assert!(
                 asked(&words(wrong)).unwrap_err().contains("usage"),

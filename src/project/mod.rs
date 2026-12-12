@@ -2,6 +2,7 @@ mod allowed;
 mod frontmatter;
 pub mod init;
 mod own;
+mod readme;
 pub mod settings;
 pub mod trust;
 
@@ -9,6 +10,7 @@ use sdk::ports::Files;
 use sdk::{Agent, Skill};
 
 pub use own::{agent_file, skill_file};
+pub use readme::explain_worktrees;
 
 pub const FLOW: [&str; 18] = [
     "story",
