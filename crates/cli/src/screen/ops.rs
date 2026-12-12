@@ -162,8 +162,7 @@ fn call<W: Write>(
             let line = format!("{} {label}", theme.green(theme::BULLET));
             theme::hang(&line, columns).join("\n")
         }
-        Some(script) => diffview::script_call(&theme, name, args, script, columns),
-        None => theme::call_line(&theme, name, args, columns),
+        _ => theme::call_line(&theme, name, args, columns),
     };
     term.print_call(name, &line)
 }
@@ -183,7 +182,7 @@ fn result<W: Write>(
         }
         None => {
             let columns = term.columns().saturating_sub(BRANCH_INDENT);
-            let laid = diffview::json(&theme, text, columns).filter(|_| ok);
+            let laid = diffview::laid_out(&theme, text, columns).filter(|_| ok);
             laid.unwrap_or_else(|| theme::result_full(&theme, text, !ok))
         }
     };

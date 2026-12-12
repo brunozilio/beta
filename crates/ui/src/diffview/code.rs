@@ -1,14 +1,13 @@
 use super::rows::hunk_rows;
 use super::{Ctx, Hunk, TAB};
 use crate::syntax;
-use crate::theme::{BULLET, Theme, line_count};
+use crate::theme::Theme;
 use json::Value;
 
 const SCRIPT: &str = "script.js";
 const DATA: &str = "data.json";
+const MARKUP: &str = "output.xml";
 const JSON_STEP: usize = 2;
-const CODE_ROWS: usize = 20;
-const CODE_INDENT: &str = "  ";
 
 pub fn code(theme: &Theme, path: &str, text: &str, columns: usize) -> Vec<String> {
     let lines: Vec<(char, String)> = text
@@ -30,6 +29,10 @@ pub fn code(theme: &Theme, path: &str, text: &str, columns: usize) -> Vec<String
     hunk_rows(&ctx, &hunk)
 }
 
+pub fn script(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
+    code(theme, SCRIPT, text, columns)
+}
+
 pub fn json(theme: &Theme, text: &str, columns: usize) -> Option<Vec<String>> {
     let trimmed = text.trim();
     if !trimmed.starts_with(['{', '[']) {
@@ -48,31 +51,27 @@ pub fn json_value(theme: &Theme, value: &Value, columns: usize) -> Option<Vec<St
     }
 }
 
-pub fn script_call(
-    theme: &Theme,
-    name: &str,
-    args: &Value,
-    script: &str,
-    columns: usize,
-) -> String {
-    let mut head = format!("{} {}", theme.green(BULLET), theme.bold(name));
-    if let Some(about) = args.get("description").and_then(Value::as_str) {
-        head.push_str(&format!(" {}", theme.dim(about)));
-    }
-    let room = columns.saturating_sub(CODE_INDENT.len());
-    let rows = code(theme, SCRIPT, script, room);
-    let hidden = rows.len().saturating_sub(CODE_ROWS);
-    let mut out = vec![head];
-    out.extend(
-        rows.iter()
-            .take(CODE_ROWS)
-            .map(|row| format!("{CODE_INDENT}{row}")),
-    );
-    if hidden > 0 {
-        let more = format!("{CODE_INDENT}… +{}", line_count(hidden));
-        out.push(theme.dim(&more));
-    }
-    out.join("\n")
+pub fn markup(theme: &Theme, text: &str, columns: usize) -> Option<Vec<String>> {
+    let trimmed = text.trim();
+    let name = opening(trimmed)?;
+    let closed = trimmed.ends_with(&format!("</{name}>"));
+    closed.then(|| code(theme, MARKUP, trimmed, columns))
+}
+
+fn opening(text: &str) -> Option<&str> {
+    let rest = text.strip_prefix('<')?;
+    let end = rest.find(['>', ' ', '\n'])?;
+    let name = &rest[..end];
+    let first = name.chars().next()?;
+    let valid = first.is_ascii_alphabetic()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':' | '.'));
+    valid.then_some(name)
+}
+
+pub fn laid_out(theme: &Theme, text: &str, columns: usize) -> Option<Vec<String>> {
+    json(theme, text, columns).or_else(|| markup(theme, text, columns))
 }
 
 #[cfg(test)]
@@ -92,7 +91,7 @@ mod tests {
 
     #[test]
     fn code_is_coloured_by_its_language() {
-        let rows = code(&Theme::new(Level::TrueColor), "a.js", "var a = 'x';", 80);
+        let rows = script(&Theme::new(Level::TrueColor), "var a = 'x';", 80);
         assert!(rows[0].contains('\x1b'));
         assert_eq!(strip(&rows[0]), "1   var a = 'x';");
     }
@@ -119,24 +118,27 @@ mod tests {
     }
 
     #[test]
-    fn a_script_call_shows_its_name_description_and_numbered_code() {
-        let args = Value::Object(vec![(
-            "description".to_string(),
-            Value::String("Make it".to_string()),
-        )]);
-        let shown = script_call(&plain(), "REPL", &args, "a\nb", 80);
-        assert_eq!(shown, format!("{BULLET} REPL Make it\n  1   a\n  2   b"));
+    fn tagged_output_is_laid_out_as_numbered_markup() {
+        let text = "<repl-output>\n<result>\nok\n</result>\n</repl-output>\n";
+        let rows = laid_out(&plain(), text, 80).unwrap_or_default();
+        assert_eq!(
+            rows,
+            [
+                "1   <repl-output>",
+                "2   <result>",
+                "3   ok",
+                "4   </result>",
+                "5   </repl-output>"
+            ]
+        );
+        let coloured = markup(&Theme::new(Level::TrueColor), text, 80).unwrap_or_default();
+        assert!(coloured[0].contains('\x1b'));
     }
 
     #[test]
-    fn a_long_script_is_cut_with_a_count() {
-        let script = (1..=25)
-            .map(|n| n.to_string())
-            .collect::<Vec<_>>()
-            .join("\n");
-        let shown = script_call(&plain(), "REPL", &Value::Null, &script, 80);
-        let rows: Vec<&str> = shown.split('\n').collect();
-        assert_eq!(rows.len(), 1 + CODE_ROWS + 1);
-        assert_eq!(rows.last().copied(), Some("  … +5 lines"));
+    fn text_that_only_starts_with_a_tag_or_compares_numbers_is_left_alone() {
+        for text in ["<b>bold</b> and more", "a < b", "<1>x</1>", "<br>", "plain"] {
+            assert_eq!(markup(&plain(), text, 80), None, "{text}");
+        }
     }
 }

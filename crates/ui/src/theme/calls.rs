@@ -11,6 +11,7 @@ const DIFF_LINES: usize = 16;
 const DIFF_HEADER_LINES: usize = 4;
 const FIELD_INDENT: &str = "  ";
 const FIELD_ROWS: usize = 12;
+const SCRIPT_FIELD: &str = "code";
 
 fn arg_text(value: &Value) -> String {
     match value {
@@ -62,7 +63,7 @@ pub fn call_fields(theme: &Theme, name: &str, args: &Value, columns: usize) -> V
     let room = columns.saturating_sub(FIELD_INDENT.len()).max(1);
     for (key, value) in fields {
         out.push(theme.dim(key));
-        match json_rows(theme, value, room) {
+        match field_code(theme, key, value, room) {
             Some(rows) => out.extend(rows.iter().map(|row| format!("{FIELD_INDENT}{row}"))),
             None => out.extend(field_rows(theme, &arg_text(value), room)),
         }
@@ -70,8 +71,9 @@ pub fn call_fields(theme: &Theme, name: &str, args: &Value, columns: usize) -> V
     out
 }
 
-fn json_rows(theme: &Theme, value: &Value, columns: usize) -> Option<Vec<String>> {
+fn field_code(theme: &Theme, key: &str, value: &Value, columns: usize) -> Option<Vec<String>> {
     match value {
+        Value::String(text) if key == SCRIPT_FIELD => Some(diffview::script(theme, text, columns)),
         Value::String(text) => diffview::json(theme, text, columns),
         other => diffview::json_value(theme, other, columns),
     }
@@ -100,7 +102,10 @@ pub fn call_line(theme: &Theme, name: &str, args: &Value, columns: usize) -> Str
     let room = columns.saturating_sub(2);
     let text = args_text(args);
     let fits = name.chars().count() + 2 + text.chars().count() <= room;
-    if fits && !text.contains('\n') {
+    let script = args
+        .get(SCRIPT_FIELD)
+        .is_some_and(|value| value.as_str().is_some());
+    if fits && !script && !text.contains('\n') {
         let label = call_label(theme, name, args, room);
         return format!("{} {label}", theme.green(BULLET));
     }
@@ -253,6 +258,15 @@ mod tests {
         assert_eq!(
             call_line(&plain(), "Bash", &args, 80),
             format!("{BULLET} Bash\n  command\n    a\n    b")
+        );
+    }
+
+    #[test]
+    fn a_script_is_always_numbered_code_even_when_short() {
+        let args = Value::Object(vec![("code".to_string(), text("log(1)"))]);
+        assert_eq!(
+            call_line(&plain(), "REPL", &args, 80),
+            format!("{BULLET} REPL\n  code\n    1   log(1)")
         );
     }
 
