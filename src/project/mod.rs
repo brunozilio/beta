@@ -12,7 +12,8 @@ use sdk::{Agent, Skill};
 pub use own::{agent_file, skill_file};
 pub use readme::explain_worktrees;
 
-pub const FLOW: [&str; 18] = [
+pub const FLOW: [&str; 19] = [
+    "discover",
     "story",
     "task",
     "spec",

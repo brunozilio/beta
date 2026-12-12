@@ -180,13 +180,14 @@ Para uma tarefa do tracker, um único comando conduz tudo, parando em cada aprov
 ```
 
 ```
-/story → /spec → /scenarios → /automate → /implement → /mutation → /review → /deliver
+/discover → /story → /spec → /scenarios → /automate → /implement → /mutation → /review → /deliver
 ```
 
 | Etapa | O que acontece | Quem aprova |
 |---|---|---|
+| `/discover` | Mede na escala DD6 quanta descoberta o problema pede e conduz as sessões | Quem pediu, exceto quando a descoberta é pulada |
 | `/story` | Escreve a história com o PO, com critérios de aceite claros | PO |
-| `/spec` | Especifica a mudança e avalia o risco | Dev |
+| `/spec` | Especifica a mudança a partir da descoberta e avalia o risco na escala CIRK | Dev |
 | `/scenarios` | Transforma a spec em casos de teste | QA |
 | `/automate` | Escreve os testes de aceite antes do código | — |
 | `/implement` | Implementa até todos os testes passarem | Dev, quando o risco pede |

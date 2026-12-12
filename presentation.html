@@ -137,7 +137,7 @@ html,body{height:auto;overflow:visible;background:#fff}
     <div class="chev"><small>ETAPA 6</small><span>Validação</span></div>
     <div class="rowlbl">Agentes fazem</div>
     <div class="cell">Redigem a história com o PO</div>
-    <div class="cell">Escrevem a spec e dão a nota de risco</div>
+    <div class="cell">Medem a descoberta (DD6), escrevem a spec e dão a nota de risco</div>
     <div class="cell">Escrevem os casos e os testes, que falham antes do código</div>
     <div class="cell">Fazem os testes travados passarem</div>
     <div class="cell">Revisores em outro modelo</div>
@@ -238,6 +238,21 @@ html,body{height:auto;overflow:visible;background:#fff}
   <div class="foot"><span></span><span class="pg"></span></div>
 </section>
 
+<section class="slide" data-title="Descoberta">
+  <p class="tracker">Descoberta proporcional ao problema</p>
+  <h2>A nota DD6 decide quanto entender o problema antes de escrever a spec</h2>
+  <div class="rule"></div>
+  <p class="def" style="margin-bottom:30px"><b>DD6:</b> nota de 1 a 3 em Intenção, Domínio, Stakeholders, Testabilidade, Precedente e Bordas do escopo. Na dúvida, a nota maior: descoberta pulada custa mais que descoberta feita.</p>
+  <table>
+    <tr><th>Profundidade</th><th>Quando</th><th>O que acontece</th></tr>
+    <tr><td class="k">Pular</td><td>Soma 6–8, I = 1, B = 1, nada em 3</td><td>Vai direto à spec, sem aprovação</td></tr>
+    <tr><td class="k">Focada</td><td>Soma 9–11</td><td>Uma ou duas sessões de perguntas nas dimensões mais altas</td></tr>
+    <tr><td class="k">Estruturada</td><td>Soma 12–14</td><td>Duas a quatro sessões: intenção, escopo, riscos</td></tr>
+    <tr><td class="k">Iterativa</td><td>Soma 15 ou mais</td><td>Quatro ou mais sessões, hipóteses testadas e protótipos</td></tr>
+  </table>
+  <div class="foot"><span>Nota: a nota é refeita a cada sessão; incidente ativo vai para /incident; com T = 3 ou D = 3, o R do CIRK é no mínimo 2.</span><span class="pg"></span></div>
+</section>
+
 <section class="slide" data-title="Risco">
   <p class="tracker">Rigor proporcional ao risco</p>
   <h2>A nota CIRK de cada tarefa decide o caminho, em vez de um fluxo único para tudo</h2>
@@ -263,7 +278,7 @@ html,body{height:auto;overflow:visible;background:#fff}
       <h3>Spec testável</h3>
       <ul class="list">
         <li>Cada critério de aceite é verificável por teste</li>
-        <li>A nota CIRK define portões e revisores</li>
+        <li>A nota DD6 define a descoberta; a CIRK, portões e revisores</li>
         <li>Testes escritos antes do código e travados</li>
         <li>Lacunas viram perguntas, não suposições</li>
         <li>Todo mutante vivo nas linhas alteradas ganha um teste ou uma justificativa</li>
@@ -412,7 +427,7 @@ const FLOWS = {
   entender: {
     steps: [
       {c:0, l:"s", t:"História no Jira"},
-      {c:1, l:"a", t:"Escreve a spec e a nota CIRK"},
+      {c:1, l:"a", t:"Descoberta DD6, spec e nota CIRK"},
       {c:2, l:"p", t:"Dev aprova a spec", g:"Portão 1"},
       {c:3, l:"a", t:"Escreve os cenários"},
       {c:4, l:"p", t:"QA aprova os cenários", g:"Portão 2"},

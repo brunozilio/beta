@@ -4,6 +4,7 @@ mod commit;
 mod consolidate_memory;
 mod cross_specs;
 mod deliver;
+mod discover;
 mod implement;
 mod incident;
 mod init;
@@ -27,6 +28,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(commit::Commit),
         Box::new(task::Task),
         Box::new(story::Story),
+        Box::new(discover::Discover),
         Box::new(spec::Spec),
         Box::new(scenarios::Scenarios),
         Box::new(implement::Implement),

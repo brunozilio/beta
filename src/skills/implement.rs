@@ -13,7 +13,7 @@ const INSTRUCTIONS: &str = "Implement an approved change spec. The spec is the c
 8. Load the mutation skill and follow it on the lines you changed: every mutant that survives there is killed by a unit test or written down as equivalent with its reason.
 9. Load the run-and-check skill and follow it: run the project's checks and the change itself, and read the whole output. No criterion is done without the command you ran and what it printed.
 10. When the change alters what a service does, update its living description `specs/<service>.md` in the specs repository, on the task branch.
-11. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code.
+11. If the spec turns out to be wrong or incomplete, stop and report it. Never bend the spec to fit the code. The same holds for its CIRK line: when the work shows a score was too low (another service or module, more rounds than expected, a rule a person must read, a riskier rollout), stop, propose the new line and the policy it gives with one sentence of reason per changed score, and once the person approves it, write it in the spec under the old one, commit it on the task branch of the specs repository and go on under the new policy, its plan and reviewers included. A score is never lowered mid-task.
 12. Commit in small Conventional Commits, in each repository on its task branch. Do not push and do not open the pull request: review comes first.
 13. Finish with a report: each acceptance criterion, the test that proves it and the evidence you saw.";
 
@@ -56,5 +56,13 @@ mod tests {
         assert!(text.contains("is not yours to change"));
         assert!(text.contains(".plan.md"));
         assert!(text.find("Load the mutation skill") < text.find("Load the run-and-check skill"));
+    }
+
+    #[test]
+    fn raises_the_cirk_score_with_the_persons_approval_and_never_lowers_it() {
+        let text = Implement.instructions();
+        assert!(text.contains("propose the new line and the policy it gives"));
+        assert!(text.contains("go on under the new policy"));
+        assert!(text.contains("A score is never lowered mid-task"));
     }
 }
