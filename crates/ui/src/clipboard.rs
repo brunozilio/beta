@@ -9,19 +9,33 @@ pub fn osc52(text: &str) -> String {
     format!("\x1b]52;c;{}\x07", encode(text.as_bytes()))
 }
 
+const COPIERS: [(&str, &[&str]); 4] = [
+    ("pbcopy", &[]),
+    ("wl-copy", &[]),
+    ("xclip", &["-selection", "clipboard"]),
+    ("xsel", &["--clipboard", "--input"]),
+];
+
 pub fn system(text: &str) {
-    let spawned = Command::new("pbcopy")
+    COPIERS
+        .iter()
+        .any(|(program, args)| copy_with(program, args, text));
+}
+
+fn copy_with(program: &str, args: &[&str], text: &str) -> bool {
+    let spawned = Command::new(program)
+        .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
     let Ok(mut child) = spawned else {
-        return;
+        return false;
     };
     if let Some(mut input) = child.stdin.take() {
         let _ = input.write_all(text.as_bytes());
     }
-    let _ = child.wait();
+    child.wait().is_ok_and(|status| status.success())
 }
 
 pub fn none(_text: &str) {}
