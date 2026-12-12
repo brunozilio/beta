@@ -37,7 +37,8 @@ Enforced by the tools:
 | Formatting | `rustfmt.toml` |
 | No `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `println!`, `eprintln!`, `process::exit` outside tests | `[workspace.lints]` in `Cargo.toml` |
 | Functions up to 60 lines, 7 arguments, 5 levels of nesting, cognitive complexity 15 | `clippy.toml` |
-| Files up to 300 lines before `#[cfg(test)]`, one responsibility each; `tests.rs`, `testing.rs` and `testkit` are exempt | `tests/architecture.rs` |
+| Files up to 300 lines, one responsibility each; `tests.rs`, `*_tests.rs`, `testing.rs` and `testkit` are exempt | `tests/architecture.rs` |
+| Tests in their own file: `foo.rs` declares `#[cfg(test)] mod tests;` and the tests live in `foo/tests.rs`, never inline | `tests/architecture.rs` |
 | No external crates | `tests/architecture.rs` |
 | A crate depends only on what its layer allows | `tests/architecture.rs` (`LAYERS`) |
 | The core never uses `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr | `tests/architecture.rs` (`CORE`) |
@@ -53,7 +54,7 @@ Not enforced by a tool, still required:
 - English only: identifiers, strings, tests, commit messages. A text the person reads on screen (in `ui`, `commands` and `cli`) is written in English inside `sys::tr!` and gets a line in every language of `crates/sys/src/words/` (enforced by `tests/words.rs`); a text the core or the domain writes stays English and is translated where the screen shows it, with `sys::words::translate`.
 - Errors are `Result<T, String>` with text that says what to do next.
 - A trait only when it is a port or an extension point.
-- Tests live next to the code in `#[cfg(test)]` modules; a test name is a sentence about behaviour.
+- Tests live beside the code, in `foo/tests.rs` for `foo.rs` (`mod.rs`, `lib.rs` and `main.rs` take `tests.rs` in their own folder), declared as `#[cfg(test)] mod tests;`; a test name is a sentence about behaviour.
 - No dead code.
 - A text written for a model (a skill, an agent, a prompt, a reminder, a style) names no author, person, company, model or product: no credits, no "adapted from", no vendor or model names. What was learned from elsewhere is written in our own words and owned here. Enforced for skills and agents by `prompts_name_no_author_or_brand` in `src/skills/mod.rs`.
 

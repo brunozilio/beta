@@ -1,0 +1,175 @@
+use super::Worktrees;
+use crate::hooks::guardrails::testing::{attempt, edit, read};
+use sdk::Guardrail;
+
+const CHECKOUTS: [&str; 2] = ["/work/app", "/work/app/services/pay"];
+
+fn rail() -> Worktrees {
+    Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &json::Value::Null)
+}
+
+fn edited(path: &str) -> Result<(), String> {
+    rail().check(&edit(&[path]).get(), &[])
+}
+
+fn ran(command: &str, folder: Option<&str>) -> Result<(), String> {
+    let args = json::Value::Object(vec![(
+        "command".to_string(),
+        json::Value::String(command.to_string()),
+    )]);
+    let folders: Vec<&str> = folder.into_iter().collect();
+    rail().check(&attempt("Bash", &args.to_json(), &folders).get(), &[])
+}
+
+#[test]
+fn an_edit_in_the_main_checkout_is_blocked_and_says_how_to_open_a_worktree() {
+    let reason = edited("src/main.rs").unwrap_err();
+    assert!(reason.contains(&sys::brand::fill(
+        "git worktree add {folder}/worktrees/<task id>"
+    )));
+    assert!(edited("/work/app/README.md").is_err());
+    assert!(edited("services/pay/src/lib.rs").is_err());
+}
+
+#[test]
+fn an_edit_inside_a_worktree_or_the_harness_folder_passes() {
+    assert!(edited(&sys::brand::fill("{folder}/worktrees/ABC-1/src/main.rs")).is_ok());
+    assert!(
+        edited(&sys::brand::fill(
+            "/work/app/{folder}/worktrees/ABC-1/README.md"
+        ))
+        .is_ok()
+    );
+    assert!(
+        edited(&sys::brand::fill(
+            "services/pay/{folder}/worktrees/ABC-1/src/lib.rs"
+        ))
+        .is_ok()
+    );
+    assert!(edited(&sys::brand::fill("{folder}/.gitignore")).is_ok());
+    assert!(
+        edited(&sys::brand::fill(
+            "{folder}/worktrees/ABC-1/{folder}/settings.json"
+        ))
+        .is_ok()
+    );
+}
+
+#[test]
+fn the_harness_configuration_of_a_main_checkout_is_never_edited_by_the_agent() {
+    for path in [
+        &sys::brand::fill("{folder}/settings.json"),
+        &sys::brand::fill("{folder}/settings.local.json"),
+        &sys::brand::fill("{folder}/hooks/check.sh"),
+        &sys::brand::fill("{folder}/skills/spec/SKILL.md"),
+        &sys::brand::fill("services/pay/{folder}/agents/reviewer.md"),
+        &sys::brand::fill("{folder}/hooks"),
+    ] {
+        let reason = edited(path).unwrap_err();
+        assert!(reason.contains("through a pull request"), "{path}");
+    }
+    assert!(ran("rm -rf hooks", Some(&sys::brand::fill("{folder}"))).is_err());
+    assert!(ran("chmod +x x.sh", Some(&sys::brand::fill("{folder}/hooks"))).is_err());
+}
+
+#[test]
+fn a_way_back_out_of_a_worktree_is_still_the_main_checkout() {
+    assert!(
+        edited(&sys::brand::fill(
+            "{folder}/worktrees/ABC-1/../../../src/main.rs"
+        ))
+        .is_err()
+    );
+}
+
+#[test]
+fn a_repository_exception_lets_its_paths_be_edited_and_nothing_else() {
+    let config = json::parse(
+            r#"{"worktree_exceptions":["test.txt",{"folder":"/work/app/services/pay","pattern":"docs/**"}]}"#,
+        )
+        .unwrap();
+    let rail = Worktrees::new(vec!["/work/app/services/pay".to_string()], &config);
+    let edited = |path: &str| rail.check(&edit(&[path]).get(), &[]);
+    assert!(edited("services/pay/docs/api.md").is_ok());
+    assert!(edited("services/pay/test.txt").is_err());
+    assert!(edited("services/pay/src/main.rs").is_err());
+    let all =
+        json::parse(r#"{"worktree_exceptions":[{"folder":"/work/app","pattern":"**"}]}"#).unwrap();
+    let open = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &all);
+    assert!(open.check(&edit(&["src/main.rs"]).get(), &[]).is_ok());
+    let settings = sys::brand::fill("{folder}/settings.json");
+    assert!(open.check(&edit(&[&settings]).get(), &[]).is_err());
+    let args = r#"{"command":"rm test.txt"}"#;
+    assert!(open.check(&attempt("Bash", args, &[]).get(), &[]).is_err());
+}
+
+#[test]
+fn turned_off_the_checkout_is_free_at_once_but_its_configuration_is_not() {
+    let rail = rail();
+    let edited = |path: &str| rail.check(&edit(&[path]).get(), &[]);
+    let ran = |command: &str| {
+        let args = format!(r#"{{"command":"{command}"}}"#);
+        rail.check(&attempt("Bash", &args, &[]).get(), &[])
+    };
+    assert!(edited("test.txt").is_err());
+    rail.configure(&json::parse(r#"{"worktree_guardrail":false}"#).unwrap());
+    assert!(edited("test.txt").is_ok());
+    assert!(edited("services/pay/src/lib.rs").is_ok());
+    assert!(ran("make test").is_ok());
+    let inside = sys::brand::fill("{folder}/hooks");
+    let args = r#"{"command":"rm -rf check.sh"}"#;
+    assert!(
+        rail.check(&attempt("Bash", args, &[&inside]).get(), &[])
+            .is_err()
+    );
+    assert!(edited(&sys::brand::fill("{folder}/settings.json")).is_err());
+    rail.configure(&json::Value::Null);
+    assert!(edited("test.txt").is_err());
+    let off = json::parse(r#"{"worktree_guardrail":false}"#).unwrap();
+    let started_off = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &off);
+    assert!(started_off.check(&edit(&["test.txt"]).get(), &[]).is_ok());
+}
+
+#[test]
+fn reading_the_main_checkout_is_never_blocked() {
+    assert!(rail().check(&read(&["src/main.rs"]).get(), &[]).is_ok());
+}
+
+#[test]
+fn a_folder_that_is_no_checkout_is_edited_and_commanded_freely() {
+    let rail = Worktrees::new(Vec::new(), &json::Value::Null);
+    assert!(rail.check(&edit(&["notes.md"]).get(), &[]).is_ok());
+    let command = attempt("Bash", r#"{"command":"rm -rf build"}"#, &[]);
+    assert!(rail.check(&command.get(), &[]).is_ok());
+}
+
+#[test]
+fn a_command_runs_in_a_worktree_and_not_in_the_main_checkout() {
+    assert!(
+        ran(
+            "make test",
+            Some(&sys::brand::fill("{folder}/worktrees/ABC-1"))
+        )
+        .is_ok()
+    );
+    assert!(
+        ran(
+            "make test",
+            Some(&sys::brand::fill("services/pay/{folder}/worktrees/ABC-1"))
+        )
+        .is_ok()
+    );
+    let reason = ran("make test", None).unwrap_err();
+    assert!(reason.contains("move into the task's worktree first"));
+    assert!(ran("sed -i s/a/b/ src/main.rs", Some("services/pay")).is_err());
+    assert!(ran("touch a", Some("/work")).is_err());
+}
+
+#[test]
+fn plain_git_and_plain_reads_run_in_the_main_checkout_and_nothing_else() {
+    assert!(ran("git fetch && git worktree add x -b x origin/main", None).is_ok());
+    assert!(ran("ls -la src | head", Some("/work/app")).is_ok());
+    assert!(ran("grep -rn main src", Some("services/pay")).is_ok());
+    assert!(ran("git checkout main", None).is_err());
+    assert!(ran("find . -delete", None).is_err());
+}

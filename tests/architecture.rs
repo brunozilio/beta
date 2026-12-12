@@ -84,6 +84,7 @@ const PROVIDER_DEFAULTS: &str = "config.toml";
 
 const FILE_LINES: usize = 300;
 const TEST_ONLY_FILES: [&str; 2] = ["tests.rs", "testing.rs"];
+const TEST_ONLY_SUFFIX: &str = "_tests.rs";
 const TEST_ONLY_FOLDER: &str = "crates/testkit/";
 const TEST_ONLY_MODULE: &str = "tests";
 
@@ -178,17 +179,15 @@ fn opens_a_module(item: &str) -> bool {
     named.starts_with("mod ") && named.contains('{')
 }
 
-fn production(source: &str) -> &str {
-    let mut from = 0;
-    while let Some(found) = source[from..].find(TEST_MARK) {
-        let start = from + found;
-        from = start + TEST_MARK.len();
-        let item = source[from..].trim_start().lines().next().unwrap_or("");
-        if opens_a_module(item) {
-            return &source[..start];
-        }
-    }
-    source
+fn holds_tests_inline(source: &str) -> bool {
+    source.match_indices(TEST_MARK).any(|(start, _)| {
+        let item = source[start + TEST_MARK.len()..]
+            .trim_start()
+            .lines()
+            .next()
+            .unwrap_or("");
+        opens_a_module(item)
+    })
 }
 
 fn grouped(compact: &str) -> Vec<String> {
@@ -212,10 +211,7 @@ fn grouped(compact: &str) -> Vec<String> {
 }
 
 fn machine_uses(source: &str) -> Vec<String> {
-    let compact: String = production(source)
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect();
+    let compact: String = source.chars().filter(|c| !c.is_whitespace()).collect();
     let heads: Vec<String> = grouped(&compact)
         .iter()
         .map(|item| item.split("::").next().unwrap_or_default().to_string())
@@ -351,6 +347,9 @@ fn the_core_reaches_the_machine_only_through_ports() {
     let mut broken = Vec::new();
     for folder in CORE {
         for file in sources(&root().join(folder)) {
+            if test_only(&file) {
+                continue;
+            }
             for used in machine_uses(&read(&file)) {
                 broken.push(format!("{} uses {used}", relative(&file)));
             }
@@ -523,8 +522,9 @@ fn test_only(path: &Path) -> bool {
     let name = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned());
-    name.is_some_and(|name| TEST_ONLY_FILES.contains(&name.as_str()))
-        || relative(path).starts_with(TEST_ONLY_FOLDER)
+    name.is_some_and(|name| {
+        TEST_ONLY_FILES.contains(&name.as_str()) || name.ends_with(TEST_ONLY_SUFFIX)
+    }) || relative(path).starts_with(TEST_ONLY_FOLDER)
         || path.parent().is_some_and(|folder| {
             folder
                 .components()
@@ -533,7 +533,20 @@ fn test_only(path: &Path) -> bool {
 }
 
 fn production_lines(path: &Path) -> usize {
-    production(&read(path)).lines().count()
+    read(path).lines().count()
+}
+
+#[test]
+fn tests_live_in_their_own_file_beside_the_code() {
+    let inline: Vec<String> = all_sources()
+        .iter()
+        .filter(|path| !test_only(path) && holds_tests_inline(&read(path)))
+        .map(|path| relative(path))
+        .collect();
+    assert!(
+        inline.is_empty(),
+        "move each `#[cfg(test)] mod tests {{ ... }}` to its own file, declared as `#[cfg(test)] mod tests;` (`foo.rs` takes `foo/tests.rs`): {inline:?}"
+    );
 }
 
 #[test]
@@ -545,7 +558,7 @@ fn no_production_file_grows_past_the_line_limit() {
         .collect();
     assert!(
         oversized.is_empty(),
-        "split each file into modules of one responsibility, at most {FILE_LINES} lines before the tests: {oversized:?}"
+        "split each file into modules of one responsibility, at most {FILE_LINES} lines each: {oversized:?}"
     );
 }
 
@@ -586,15 +599,25 @@ fn machine_uses_are_found_in_every_import_shape() {
 }
 
 #[test]
-fn machine_uses_ignore_other_modules_and_test_code() {
+fn machine_uses_ignore_other_modules() {
     assert!(machine_uses("use std::fmt;\nuse std::{io::Write, sync::Arc};").is_empty());
-    assert!(machine_uses("fn pure() {}\n#[cfg(test)]\nmod tests { use std::fs; }").is_empty());
 }
 
 #[test]
-fn a_test_module_declared_above_the_code_does_not_hide_it() {
-    let source =
-        "#[cfg(test)]\nmod testing;\nuse std::fs;\nfn a() {}\n#[cfg(test)]\nmod tests {\n}\n";
-    assert_eq!(production(source).lines().count(), 4);
-    assert_eq!(machine_uses(source), vec!["std::fs".to_string()]);
+fn a_test_module_written_inline_is_found_and_one_declared_apart_is_not() {
+    assert!(holds_tests_inline(
+        "fn a() {}\n#[cfg(test)]\nmod tests {\n}\n"
+    ));
+    assert!(holds_tests_inline(
+        "#[cfg(test)]\npub(crate) mod testing {\n}\n"
+    ));
+    assert!(!holds_tests_inline("fn a() {}\n#[cfg(test)]\nmod tests;\n"));
+    assert!(!holds_tests_inline("#[cfg(test)]\nfn helper() {}\n"));
+}
+
+#[test]
+fn test_files_are_told_apart_from_the_code() {
+    assert!(test_only(Path::new("src/store/foo/tests.rs")));
+    assert!(test_only(Path::new("src/prompt/background_tests.rs")));
+    assert!(!test_only(Path::new("src/store/foo.rs")));
 }

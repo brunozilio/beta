@@ -1,0 +1,135 @@
+use super::{Link, ask};
+use sdk::{Block, Config, Kind, Tokens};
+use std::sync::Mutex;
+use testkit::{Bench, Lines, Screen, turn};
+
+fn asked(bench: &Bench, screen: &Screen, config: &Mutex<Config>) -> Result<Vec<Block>, Kind> {
+    let ctx = bench.ctx();
+    let link = Link {
+        provider: &Lines,
+        ctx: &ctx,
+        model: None,
+        veil: None,
+    };
+    ask(&link, config, &turn(), screen)
+        .map(|reply| reply.blocks)
+        .map_err(|refusal| refusal.kind)
+}
+
+fn signed_in() -> Mutex<Config> {
+    Mutex::new(Config {
+        auth: Some(Tokens {
+            access_token: "old".to_string(),
+            refresh_token: "again".to_string(),
+            ..Tokens::default()
+        }),
+        ..Config::default()
+    })
+}
+
+#[test]
+fn a_streamed_answer_becomes_blocks_and_reaches_the_screen_as_it_arrives() {
+    let bench = Bench::default();
+    bench.answer(
+        200,
+        &[
+            "{\"text\":\"Hel\"}\n{\"te",
+            "xt\":\"lo\"}\n{\"done\":true}\n",
+        ],
+    );
+    let screen = Screen::default();
+    let blocks = asked(&bench, &screen, &Mutex::default());
+    assert_eq!(blocks, Ok(vec![Block::Text("Hello".to_string())]));
+    assert_eq!(screen.said(), "Hello");
+}
+
+#[test]
+fn a_busy_model_is_tried_again_after_a_wait() {
+    let bench = Bench::default();
+    bench.answer(529, &["busy"]);
+    bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
+    let screen = Screen::default();
+    let blocks = asked(&bench, &screen, &Mutex::default());
+    assert_eq!(blocks, Ok(vec![Block::Text("ok".to_string())]));
+    assert_eq!(bench.slept(), 1);
+    assert_eq!(screen.notes().len(), 1);
+}
+
+#[test]
+fn it_gives_up_after_three_waits() {
+    let bench = Bench::default();
+    for _ in 0..4 {
+        bench.answer(529, &["busy"]);
+    }
+    let result = asked(&bench, &Screen::default(), &Mutex::default());
+    assert_eq!(result, Err(Kind::Overloaded));
+    assert_eq!(bench.slept(), 1 + 2 + 4);
+    assert_eq!(bench.requests().len(), 4);
+}
+
+#[test]
+fn an_answer_cut_after_text_was_shown_is_not_sent_again() {
+    let bench = Bench::default();
+    bench.answer(200, &["{\"text\":\"half\"}\n"]);
+    let result = asked(&bench, &Screen::default(), &Mutex::default());
+    assert_eq!(result, Err(Kind::Network));
+    assert_eq!(bench.requests().len(), 1);
+}
+
+#[test]
+fn an_expired_sign_in_is_renewed_once_and_the_new_token_is_kept() {
+    let bench = Bench::default();
+    bench.answer(401, &["expired"]);
+    bench.reply(200, "fresh");
+    bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
+    let config = signed_in();
+    let blocks = asked(&bench, &Screen::default(), &config);
+    assert_eq!(blocks, Ok(vec![Block::Text("ok".to_string())]));
+    assert_eq!(config.lock().unwrap().access_token(), "fresh");
+}
+
+#[test]
+fn a_sign_in_that_cannot_be_renewed_is_reported_as_unauthorized() {
+    let bench = Bench::default();
+    bench.answer(401, &["expired"]);
+    let result = asked(&bench, &Screen::default(), &Mutex::default());
+    assert_eq!(result, Err(Kind::Unauthorized));
+    assert_eq!(bench.requests().len(), 1);
+}
+
+#[test]
+fn a_refusal_never_carries_the_request_headers() {
+    let bench = Bench::default();
+    bench.answer(400, &["bad request"]);
+    let ctx = bench.ctx();
+    let link = Link {
+        provider: &Lines,
+        ctx: &ctx,
+        model: None,
+        veil: None,
+    };
+    let config = Mutex::new(Config {
+        api_key: "sk-secret".to_string(),
+        ..Config::default()
+    });
+    let refusal = ask(&link, &config, &turn(), &Screen::default()).unwrap_err();
+    assert!(!refusal.message.contains("sk-secret"));
+}
+
+#[test]
+fn cancelling_stops_the_stream_and_keeps_what_arrived() {
+    let bench = Bench::default();
+    bench.answer(200, &["{\"text\":\"one\"}\n", "{\"text\":\"two\"}\n"]);
+    let screen = Screen::default();
+    screen.cancel_after_shows(1);
+    let blocks = asked(&bench, &screen, &Mutex::default());
+    assert_eq!(blocks, Ok(vec![Block::Text("one".to_string())]));
+}
+
+#[test]
+fn an_error_event_in_the_stream_is_the_refusal() {
+    let bench = Bench::default();
+    bench.answer(200, &["{\"error\":\"too_long\"}\n"]);
+    let result = asked(&bench, &Screen::default(), &Mutex::default());
+    assert_eq!(result, Err(Kind::TooLong));
+}
