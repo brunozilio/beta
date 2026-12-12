@@ -8,9 +8,9 @@ The unit is the git repository, whatever the layout: one `AGENTS.md` per reposit
 0. Find the repositories. Check with `git rev-parse --show-toplevel` whether the folder is a repository.
    - A repository with one service: one file, steps 1 to 6.
    - A monorepo, one repository holding several services or modules: one file at its root, with a `Services` section listing each one with its folder, one line on what it is and its own commands when they differ from the shared ones. What the services share is written once.
-   - A folder that is no repository but holds several, one per microservice: list in one bash command the folders below it that are repositories (`git -C <folder> rev-parse --show-toplevel` names that folder) and those that already have an `AGENTS.md`, then ask with ask_user, several picks allowed, in which to write it, those without one picked first. Run steps 1 to 6 for each picked repository in turn, one draft and one approval at a time, and write nothing in the folder that is no repository. Each file's `What it is` names the other repositories of the workspace the service calls or is called by.
+   - A folder that is no repository but holds several, one per microservice: list in one bash command the folders below it that are repositories (`git -C <folder> rev-parse --show-toplevel` names that folder) and those that already have an `AGENTS.md`, then ask with ask_user, several picks allowed, in which to write it, those without one picked first. Then read the whole workspace before drafting any file, since a service's connections show only from both sides: start, in the same reply, one explore agent per repository of the folder, picked or not, each asked, besides the facts of step 1 for a picked repository, what the service exposes (its endpoints, the topics and queues it publishes) and what it calls (its clients with their base addresses, the queues it consumes, the databases and libraries it shares), each with the file and line it came from; for a repository not picked, ask only that, at medium breadth. From the reports, put together the map of the workspace: which service calls which, through which endpoint, topic or queue, matching each call to the service that exposes it. Ask with ask_user, in one form, the gaps of every picked repository and the connections the map leaves unsure, a call no service exposes or an exposed endpoint nobody calls. Only then run steps 2 to 6 for each picked repository in turn, one draft and one approval at a time, and write nothing in the folder that is no repository. Each file's `What it is` names, from the map, the services it calls and those that call it, and through what.
    - A repository whose `.gitmodules` lists submodules: each submodule is a repository with its own file, and the repository holding them gets one too, as in the case before.
-1. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything. Every call to the model sends the whole conversation again, so each file you read yourself is paid again on every call after it: hand this reading to the explore agent, very thorough, asking for the facts each section of step 2 needs, every command exactly as written, each with the file and line it came from, and what it could not find. With several picked repositories, start one explore agent per repository in the same reply. Read a file yourself only when the draft needs its exact text and the summary leaves it unsure, and then read every such file in the same reply, never one per call.
+1. Read before you write: the README, the build files (pom.xml, build.gradle, package.json, pyproject.toml, Makefile), the folders of the tests, the Cypress and JUnit suites, the Dockerfile, the pipeline files and any existing rules or contributing file. Run nothing that changes anything. Every call to the model sends the whole conversation again, so each file you read yourself is paid again on every call after it: hand this reading to the explore agent, very thorough, asking for the facts each section of step 2 needs, every command exactly as written, each with the file and line it came from, and what it could not find. In a folder of several repositories, step 0 has already done this reading. Read a file yourself only when the draft needs its exact text and the summary leaves it unsure, and then read every such file in the same reply, never one per call.
 2. Draft `AGENTS.md` with these sections, short and concrete, each command exactly as it runs:
    - What it is: one paragraph on what the service does and which services and queues it talks to.
    - Run: build, unit tests and integration tests, one command each, and what they need running (a database, LocalStack, Docker); and mutation testing on given files (PIT, StrykerJS or the tool of the stack), with how long the whole base takes.
@@ -69,8 +69,19 @@ mod tests {
         let reading = text.find("Read before you write").unwrap_or(usize::MAX);
         let handed = text.find("hand this reading to the explore agent");
         assert!(handed.is_some_and(|at| at > reading));
-        assert!(text.contains("one explore agent per repository in the same reply"));
+        assert!(text.contains("step 0 has already done this reading"));
         assert!(text.contains("never one per call"));
+    }
+
+    #[test]
+    fn in_a_workspace_of_services_it_maps_every_connection_before_the_first_draft() {
+        let text = RulesFile.instructions();
+        let explored = text.find("one explore agent per repository of the folder, picked or not");
+        let mapped = text.find("put together the map of the workspace");
+        let drafted = text.find("Only then run steps 2 to 6");
+        assert!(explored.is_some() && explored < mapped && mapped < drafted);
+        assert!(text.contains("the connections the map leaves unsure"));
+        assert!(text.contains("names, from the map, the services it calls and those that call it"));
     }
 
     #[test]
