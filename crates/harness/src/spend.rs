@@ -21,6 +21,7 @@ pub struct Spent {
     pub output: u64,
     pub cache_read: u64,
     pub cache_write: u64,
+    pub peak: u64,
     pub took: u64,
     pub cached: bool,
     pub credits: Option<f64>,
@@ -42,6 +43,10 @@ impl Spent {
         self.output += usage.output.unwrap_or(0);
         self.cache_read += usage.cache_read.unwrap_or(0);
         self.cache_write += usage.cache_write.unwrap_or(0);
+        let sent = [usage.input, usage.cache_read, usage.cache_write];
+        self.peak = self
+            .peak
+            .max(sent.iter().map(|each| each.unwrap_or(0)).sum());
         self.took += call.took;
         self.cached |= usage.cache_read.is_some() || usage.cache_write.is_some();
         self.credits = plus(self.credits, usage.credits);
@@ -264,6 +269,17 @@ mod tests {
         ]);
         assert_eq!(spend.total().credits, Some(0.625));
         assert_eq!(spend.total().hit_rate(), None);
+    }
+
+    #[test]
+    fn the_peak_is_the_largest_context_one_call_sent() {
+        let spend = Spend::new(vec![
+            call("main", tokens(100, 1, Some(300)), None),
+            call("main", tokens(900, 1, None), None),
+            call("main", tokens(200, 1, Some(500)), None),
+        ]);
+        assert_eq!(spend.total().peak, 900);
+        assert_eq!(spend.total().prompt(), 2000);
     }
 
     #[test]

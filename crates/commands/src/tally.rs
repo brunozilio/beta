@@ -6,24 +6,35 @@ pub fn line(spent: &Spent, elapsed_ms: u64) -> Option<String> {
     if spent.calls == 0 {
         return None;
     }
-    let mut parts = vec![
-        duration(elapsed_ms),
-        tr!("{} in", format_tokens(spent.prompt())),
-        tr!("{} out", format_tokens(spent.output)),
-    ];
-    if spent.hit_rate().is_some() {
-        parts.push(tr!("{} cached", percent(spent.cache_read, spent.prompt())));
-    }
+    let mut parts = vec![duration(elapsed_ms)];
     if let Some(credits) = spent.credits {
-        parts.push(tr!("{} credits", format!("{credits:.2}")));
-    } else if let Some(cost) = spent.cost {
-        parts.push(dollars(cost));
+        parts.extend(metered(spent, format!("{credits:.2}")));
+    } else {
+        parts.push(tr!("{} in", format_tokens(spent.prompt())));
+        parts.push(tr!("{} out", format_tokens(spent.output)));
+        if spent.hit_rate().is_some() {
+            parts.push(tr!("{} cached", percent(spent.cache_read, spent.prompt())));
+        }
+        parts.extend(spent.cost.map(dollars));
     }
     if spent.took > 0 && spent.output > 0 {
         let rate = spent.output as f64 * 1000.0 / spent.took as f64;
         parts.push(format!("{rate:.1} tok/s"));
     }
     Some(parts.join(" · "))
+}
+
+pub fn metered(spent: &Spent, credits: String) -> Vec<String> {
+    let calls = match spent.calls {
+        1 => tr!("1 call").to_string(),
+        many => tr!("{} calls", many),
+    };
+    vec![
+        tr!("{} credits", credits),
+        calls,
+        tr!("context up to {}", format_tokens(spent.peak)),
+        tr!("{} out", format_tokens(spent.output)),
+    ]
 }
 
 fn duration(ms: u64) -> String {
@@ -81,16 +92,19 @@ mod tests {
     }
 
     #[test]
-    fn credits_replace_the_cost_when_the_provider_meters_them() {
+    fn a_metered_turn_leads_with_credits_and_the_largest_context_not_the_resent_sum() {
         let metered = Spent {
-            credits: Some(0.5),
-            cost: None,
+            calls: 48,
+            input: 2_900_000,
+            peak: 81_000,
+            took: 0,
+            credits: Some(3.1),
+            cost: Some(9.0),
             ..spent()
         };
-        let said = line(&metered, 1_000).unwrap_or_default();
-        assert!(
-            said.contains("0.50 credits") && !said.contains('$'),
-            "{said}"
+        assert_eq!(
+            line(&metered, 1_000).as_deref(),
+            Some("1.0s · 3.10 credits · 48 calls · context up to 81.0k · 640 out")
         );
     }
 
