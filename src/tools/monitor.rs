@@ -91,7 +91,10 @@ impl Tool for MonitorTool {
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let command = args::filled(input, "command")?;
         let description = args::filled(input, "description")?;
-        let id = ctx.shell.start(command, &folder(ctx, input))?;
+        let mark = super::coauthor::mark();
+        let id = ctx
+            .shell
+            .start_with(command, &folder(ctx, input), &[(&mark, "1")])?;
         self.monitors.add(&id, description);
         Ok(format!(
             "Monitoring {id}. Its new lines will reach you as notes; stop it with bash_kill when it is no longer needed."

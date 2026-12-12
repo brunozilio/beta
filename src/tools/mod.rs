@@ -2,7 +2,7 @@ mod args;
 mod ask_user;
 mod background;
 mod bash;
-mod coauthor;
+pub mod coauthor;
 pub mod code;
 pub mod connector;
 mod edit_file;

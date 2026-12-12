@@ -16,6 +16,7 @@ pub struct ScriptedShell {
     progress: Mutex<VecDeque<Result<Progress, String>>>,
     pub listed: Mutex<Vec<Job>>,
     pub kept: Mutex<Vec<String>>,
+    pub marked: Mutex<Vec<Vec<String>>>,
 }
 
 impl ScriptedShell {
@@ -31,14 +32,21 @@ impl ScriptedShell {
     }
 }
 
+fn names(env: &[(&str, &str)]) -> Vec<String> {
+    env.iter()
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect()
+}
+
 impl Shell for ScriptedShell {
     fn run_with(
         &self,
         command: &str,
         folder: &str,
         timeout_ms: u64,
-        _env: &[(&str, &str)],
+        env: &[(&str, &str)],
     ) -> Result<Output, String> {
+        held(&self.marked).push(names(env));
         held(&self.calls).push((command.into(), folder.into(), timeout_ms));
         held(&self.replies)
             .pop_front()
@@ -52,6 +60,16 @@ impl Shell for ScriptedShell {
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
+        self.start_with(command, folder, &[])
+    }
+
+    fn start_with(
+        &self,
+        command: &str,
+        folder: &str,
+        env: &[(&str, &str)],
+    ) -> Result<String, String> {
+        held(&self.marked).push(names(env));
         let mut started = held(&self.started);
         started.push((command.into(), folder.into()));
         Ok(format!("bg_{}", started.len()))

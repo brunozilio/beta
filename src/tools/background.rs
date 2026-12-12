@@ -66,7 +66,10 @@ impl Tool for BashBackground {
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let command = args::filled(input, "command")?;
-        let id = ctx.shell.start(command, &folder(ctx, input))?;
+        let mark = super::coauthor::mark();
+        let id = ctx
+            .shell
+            .start_with(command, &folder(ctx, input), &[(&mark, "1")])?;
         Ok(format!(
             "Started {id}. Read its output with bash_output and stop it with bash_kill."
         ))
@@ -141,6 +144,11 @@ mod tests {
         ));
         let out = BashBackground.run(&rig.ctx(), &input).unwrap();
         assert!(out.starts_with("Started bg_1."));
+        let marked = rig.shell.marked.lock().unwrap();
+        assert_eq!(
+            marked[0],
+            vec![format!("{}=1", super::super::coauthor::mark())]
+        );
         let started = rig.shell.started.lock().unwrap();
         assert_eq!(
             started[0],

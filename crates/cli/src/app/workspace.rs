@@ -2,7 +2,7 @@ use super::startup::{checkouts, everything};
 use builtin::project::settings::{self, Layers};
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::Bundled;
-use builtin::tools::{connector, run_command};
+use builtin::tools::{coauthor, connector, run_command};
 use harness::{Host, Session};
 use json::Value;
 use sdk::Provider;
@@ -105,7 +105,13 @@ pub fn prepare(
     } = laid(&local::files::Files, &folders, &user);
     let mut withheld = lent(providers, &[&user, &config]);
     withheld.extend_from_slice(secrets);
-    let passed = environment(&config, &withheld, variables())?;
+    let mut passed = environment(&config, &withheld, variables())?;
+    let mut problems = problems;
+    let shell = local::shell::Shell::new(passed.variables.clone());
+    match coauthor::install(&local::files::Files, &shell, home) {
+        Ok(folder) => coauthor::hooked(&mut passed.variables, &folder),
+        Err(problem) => problems.push(problem),
+    }
     Ok(Prepared {
         root,
         folders,
