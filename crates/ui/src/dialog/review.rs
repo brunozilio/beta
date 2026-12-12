@@ -44,7 +44,6 @@ impl Dialog {
                 .iter()
                 .map(|row| format!("{INDENT}{}", theme.accent(&theme.bold(row)))),
         );
-        head.push(format!("{INDENT}{}", theme.dim(tr!("Here is the plan:"))));
         head.push(String::new());
         head.push(theme.dim(&"╌".repeat(width)));
         let plan: Vec<String> = self
@@ -143,6 +142,7 @@ mod tests {
         let dialog = review(PLAN);
         let text = drawn(&dialog, 40).join("\n");
         assert!(text.contains("Ready to go ahead?"), "{text}");
+        assert!(!text.contains("Here is the plan"), "{text}");
         assert!(
             text.contains("Rules") && !text.contains("# Rules"),
             "{text}"
@@ -161,7 +161,7 @@ mod tests {
         let first = drawn(&dialog, 24);
         assert_eq!(first.len(), 24);
         assert!(first.iter().any(|row| row.trim() == "step 1"));
-        assert!(first.iter().any(|row| row.contains("1–11 of 50")));
+        assert!(first.iter().any(|row| row.contains("1–12 of 50")));
         assert_eq!(dialog.answer(&Key::WheelDown(0, 0)), None);
         let moved = drawn(&dialog, 24);
         assert!(!moved.iter().any(|row| row.trim() == "step 1"));
