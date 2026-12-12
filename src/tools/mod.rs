@@ -15,6 +15,7 @@ mod present_plan;
 mod read_file;
 mod reading;
 mod repo_map;
+pub mod run_command;
 mod todo_write;
 mod walk;
 mod write_file;

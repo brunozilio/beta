@@ -13,7 +13,7 @@ pub struct Scenario {
     replies: &'static [Reply],
 }
 
-pub const SCENARIOS: [Scenario; 7] = [
+pub const SCENARIOS: [Scenario; 8] = [
     Scenario {
         name: "edit",
         replies: &[
@@ -115,6 +115,16 @@ pub const SCENARIOS: [Scenario; 7] = [
         ],
     },
     Scenario {
+        name: "settings",
+        replies: &[
+            &[Part::Call(
+                "run_command",
+                r#"{"command":"/tools add tracker https://mcp.test/mcp"}"#,
+            )],
+            &[Part::Say("The tracker is connected when this turn ends.")],
+        ],
+    },
+    Scenario {
         name: "serve",
         replies: &[
             &[Part::Call("bash_background", r#"{"command":"npm start"}"#)],
@@ -197,7 +207,8 @@ mod tests {
 
     #[test]
     fn every_scripted_call_is_valid_for_the_tool_it_names() {
-        let tools = builtin::tools::all();
+        let mut tools = builtin::tools::all();
+        tools.push(builtin::tools::run_command::tool().0);
         let known = |name: &str| tools.iter().find(|tool| tool.name() == name);
         for scenario in &SCENARIOS {
             for part in scenario.replies.iter().flat_map(|reply| reply.iter()) {

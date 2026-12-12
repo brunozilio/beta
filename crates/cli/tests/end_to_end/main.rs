@@ -14,10 +14,13 @@ mod telemetry;
 use ::commands::views::connectors::catalog::{self, Catalog};
 use ::commands::{App, handle};
 use builtin::ai_providers::registry::registry;
+use builtin::tools::connector::Shared;
+use builtin::tools::lsp::bundle::Bundled;
+use builtin::tools::run_command::{self, Queue};
 use cli::app::startup::{languages, parts, tracer};
 use cli::app::{Hub, Phone, Started};
 use cli::screen::Screen;
-use harness::{Host, Session};
+use harness::{Host, Parts, Session};
 use mock::{Mock, Offline, Tape};
 use sdk::Platform;
 use std::io::{self, Write};
@@ -134,13 +137,7 @@ fn assembled<T>(
         home: "/home".to_string(),
     };
     let services = builtin::tools::connector::Shared::default();
-    let own = builtin::project::found(&world.disk, "/work");
-    let mut scripted = parts(registry(), &services, &host, own, &json::Value::Null);
-    let servers = builtin::tools::lsp::Servers::default();
-    let languages = languages(&mut scripted, servers, world.bundles.clone());
-    scripted.providers.push(std::sync::Arc::new(Mock {
-        tape: Arc::clone(&world.tape),
-    }));
+    let (scripted, languages, commands) = scripted(world, &services, &host);
     let mut session = Session::open(scripted, &host).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];
@@ -152,11 +149,24 @@ fn assembled<T>(
         &screen,
         &host,
         (&Hub, given.unwrap_or(&phone), &Unplugged),
-        (session, services, languages, plugged()),
+        (session, services, languages, plugged(), commands),
         false,
     );
     app.session.mode().store(mode, Ordering::SeqCst);
     act(&mut app)
+}
+
+fn scripted(world: &World, services: &Shared, host: &Host) -> (Parts, Bundled, Queue) {
+    let own = builtin::project::found(&world.disk, "/work");
+    let mut scripted = parts(registry(), services, host, own, &json::Value::Null);
+    let (tool, commands) = run_command::tool();
+    scripted.tools.push(tool);
+    let servers = builtin::tools::lsp::Servers::default();
+    let languages = languages(&mut scripted, servers, world.bundles.clone());
+    scripted.providers.push(Arc::new(Mock {
+        tape: Arc::clone(&world.tape),
+    }));
+    (scripted, languages, commands)
 }
 
 fn plugged() -> Catalog {

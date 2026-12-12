@@ -1,6 +1,9 @@
-use super::startup::checkouts;
+use super::startup::{checkouts, everything};
 use builtin::project::settings::{self, Layers};
 use builtin::tools::environment::Passed;
+use builtin::tools::lsp::bundle::Bundled;
+use builtin::tools::{connector, run_command};
+use harness::{Host, Session};
 use json::Value;
 use sdk::Provider;
 use sdk::ports::{Files, Store};
@@ -118,6 +121,21 @@ fn variables() -> Vec<(String, String)> {
     let text =
         all.filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
     text.collect()
+}
+
+pub(crate) fn session<'a>(
+    providers: Vec<Arc<dyn Provider>>,
+    services: &connector::Shared,
+    host: &'a Host<'a>,
+    prepared: &Prepared,
+) -> Result<(Session<'a>, Bundled, Vec<String>, run_command::Queue), String> {
+    let folders = (&prepared.config, prepared.folders.as_slice());
+    let (mut parts, languages, problems) = everything(providers, services, host, folders)?;
+    let (tool, commands) = run_command::tool();
+    parts.tools.push(tool);
+    let mut session = Session::open(parts, host)?;
+    session.add_hooks(&prepared.hooks)?;
+    Ok((session, languages, problems, commands))
 }
 
 #[cfg(test)]

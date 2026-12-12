@@ -6,9 +6,12 @@ use crate::slash;
 use crate::views::connectors::catalog::Catalog;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
+use builtin::tools::run_command::Queue;
 use harness::{Glance, Host, Session};
 use sdk::front::Show;
 use sys::tr;
+
+pub type Started<'a> = (Session<'a>, connector::Shared, Bundled, Catalog, Queue);
 
 const SHELL_RESULT: &str = "!";
 
@@ -22,6 +25,7 @@ pub struct App<'a> {
     pub services: connector::Shared,
     pub languages: Bundled,
     pub catalog: Catalog,
+    pub commands: Queue,
     pub interactive: bool,
     pub leaving: bool,
 }
@@ -31,7 +35,7 @@ impl<'a> App<'a> {
         console: &'a dyn Console,
         host: &'a Host<'a>,
         (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
-        (session, services, languages, catalog): (Session<'a>, connector::Shared, Bundled, Catalog),
+        (session, services, languages, catalog, commands): Started<'a>,
         interactive: bool,
     ) -> Self {
         let app = App {
@@ -44,6 +48,7 @@ impl<'a> App<'a> {
             services,
             languages,
             catalog,
+            commands,
             interactive,
             leaving: false,
         };
