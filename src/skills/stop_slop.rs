@@ -1,6 +1,6 @@
 use sdk::Skill;
 
-const INSTRUCTIONS: &str = "Write or revise prose so it reads as written by a person who knows the subject: a story, a spec, a pull request description, a README, a release note, a message. Adapted from stop-slop by Hardik Pandya (MIT License, Copyright (c) 2025 Hardik Pandya).
+const INSTRUCTIONS: &str = "Write or revise prose so it reads as written by a person who knows the subject: a story, a spec, a pull request description, a README, a release note, a message.
 
 The rules hold in every language; write in the language the reader reads, with that language's own fillers in place of the English examples.
 
@@ -40,10 +40,9 @@ mod tests {
     use sdk::Skill;
 
     #[test]
-    fn credits_the_original_and_keeps_facts_out_of_the_cuts() {
+    fn keeps_facts_out_of_the_cuts() {
         let instructions = StopSlop.instructions();
         assert_eq!(StopSlop.name(), "stop-slop");
-        assert!(instructions.contains("Hardik Pandya (MIT License"));
         assert!(instructions.contains("do not drop a number, a caveat"));
     }
 }

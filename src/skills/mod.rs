@@ -51,6 +51,43 @@ mod tests {
     use super::all;
     use sdk::Skill;
 
+    const BRANDS: [&str; 12] = [
+        "claude",
+        "anthropic",
+        "openai",
+        "chatgpt",
+        "gpt-",
+        "gemini",
+        "copilot",
+        "codex",
+        "grok",
+        "adapted from",
+        "copyright",
+        "mit license",
+    ];
+
+    #[test]
+    fn prompts_name_no_author_or_brand() {
+        let skills = all();
+        let agents = crate::agents::all();
+        let texts = skills
+            .iter()
+            .map(|skill| (skill.name(), skill.instructions()))
+            .chain(
+                agents
+                    .iter()
+                    .map(|agent| (agent.name(), agent.instructions())),
+            );
+        for (name, text) in texts {
+            let lower = text.to_lowercase();
+            let named: Vec<&str> = BRANDS
+                .into_iter()
+                .filter(|brand| lower.contains(brand))
+                .collect();
+            assert!(named.is_empty(), "{name} names {named:?}");
+        }
+    }
+
     #[test]
     fn the_review_skill_names_only_agents_that_exist() {
         let agents = crate::agents::all();
