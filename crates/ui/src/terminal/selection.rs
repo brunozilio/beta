@@ -75,9 +75,14 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn copy(&mut self, text: &str) {
-        (self.copy)(text);
-        self.outbox.push_str(&clipboard::osc52(text));
+        let copied = (self.copy)(text);
+        if !copied && self.osc52 {
+            self.outbox.push_str(&clipboard::osc52(text));
+        }
         let copied = match text.chars().count() {
+            _ if !copied && !self.osc52 => {
+                tr!("Couldn't copy: install wl-clipboard or xclip").to_string()
+            }
             1 => tr!("Copied 1 character").to_string(),
             count => tr!("Copied {} characters", count),
         };

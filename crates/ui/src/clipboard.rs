@@ -16,10 +16,16 @@ const COPIERS: [(&str, &[&str]); 4] = [
     ("xsel", &["--clipboard", "--input"]),
 ];
 
-pub fn system(text: &str) {
+pub fn system(text: &str) -> bool {
     COPIERS
         .iter()
-        .any(|(program, args)| copy_with(program, args, text));
+        .any(|(program, args)| copy_with(program, args, text))
+}
+
+pub fn terminal_copies() -> bool {
+    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let console = std::env::var("TERM").is_ok_and(|term| term == "linux");
+    !(console || set("KONSOLE_VERSION") || set("VTE_VERSION"))
 }
 
 fn copy_with(program: &str, args: &[&str], text: &str) -> bool {
@@ -38,7 +44,9 @@ fn copy_with(program: &str, args: &[&str], text: &str) -> bool {
     child.wait().is_ok_and(|status| status.success())
 }
 
-pub fn none(_text: &str) {}
+pub fn none(_text: &str) -> bool {
+    false
+}
 
 pub fn no_image() -> Result<Option<Image>, String> {
     Ok(None)

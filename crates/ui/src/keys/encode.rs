@@ -92,7 +92,7 @@ mod tests {
         ];
         for key in typed {
             assert_eq!(
-                KeyParser::new().feed(encode(&key).as_bytes()),
+                KeyParser::new().feed_whole(encode(&key).as_bytes()),
                 vec![key.clone()],
                 "{key:?}"
             );

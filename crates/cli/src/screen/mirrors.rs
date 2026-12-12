@@ -133,7 +133,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
             } => self.send(phone, vec![Key::Resize { columns, rows }]),
             Phone::Typed { phone, keys } => {
                 if let Some(mirror) = self.listed(phone) {
-                    for key in lock(&mirror.parser).feed(keys.as_bytes()) {
+                    for key in lock(&mirror.parser).feed_whole(keys.as_bytes()) {
                         let _ = mirror.keys.send(key);
                     }
                 }
