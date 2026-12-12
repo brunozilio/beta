@@ -64,11 +64,7 @@ fn line_rows(ctx: &Ctx, sign: char, number: usize, cells: &[Cell]) -> Vec<String
         '+' => Some(ctx.theme.diff_codes(Side::Added)),
         _ => None,
     };
-    let chunks: Vec<&[Cell]> = match cells.is_empty() {
-        true => vec![&[]],
-        false => cells.chunks(room).collect(),
-    };
-    chunks
+    split(cells, room)
         .iter()
         .enumerate()
         .map(|(index, chunk)| {
@@ -79,6 +75,24 @@ fn line_rows(ctx: &Ctx, sign: char, number: usize, cells: &[Cell]) -> Vec<String
             row(ctx, codes, &label, chunk, room)
         })
         .collect()
+}
+
+fn split(cells: &[Cell], room: usize) -> Vec<&[Cell]> {
+    let mut chunks = Vec::new();
+    let mut rest = cells;
+    while rest.len() > room {
+        let cut = (1..room)
+            .rev()
+            .find(|&k| rest[k - 1].c == ' ' && rest[k].c != ' ')
+            .unwrap_or(room);
+        let (head, tail) = rest.split_at(cut);
+        chunks.push(head);
+        rest = tail;
+    }
+    if !rest.is_empty() || chunks.is_empty() {
+        chunks.push(rest);
+    }
+    chunks
 }
 
 fn row(ctx: &Ctx, codes: Option<DiffCodes>, label: &str, chunk: &[Cell], room: usize) -> String {

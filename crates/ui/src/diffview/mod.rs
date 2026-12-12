@@ -232,6 +232,22 @@ mod tests {
     }
 
     #[test]
+    fn long_lines_break_between_words_when_a_space_fits() {
+        let theme = Theme::new(Level::Plain);
+        let diff = "--- f\n+++ f\n@@ -0,0 +1,1 @@\n+not yet cloned into the workspace\n";
+        let view = render(&theme, diff, 20);
+        let plain: Vec<String> = view
+            .rows
+            .iter()
+            .map(|row| strip(row).trim_end().to_string())
+            .collect();
+        assert_eq!(
+            plain,
+            vec!["1 + not yet cloned", "    into the", "    workspace"]
+        );
+    }
+
+    #[test]
     fn changed_lines_get_syntax_colours_over_their_background() {
         let theme = Theme::new(Level::TrueColor).with_shade(Shade::Dark);
         let view = render(&theme, DIFF, 80);
