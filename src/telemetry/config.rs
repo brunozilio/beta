@@ -8,6 +8,7 @@ pub struct Telemetry {
     pub endpoint: String,
     pub headers: Vec<(String, String)>,
     pub attributes: Vec<(String, String)>,
+    pub content: bool,
 }
 
 fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
@@ -24,6 +25,16 @@ fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
         )),
     };
     fields.iter().map(text).collect()
+}
+
+fn content(entry: &Value) -> Result<bool, String> {
+    match entry.get("content") {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::Bool(on)) => Ok(*on),
+        Some(_) => {
+            Err("telemetry.content in the settings must be true or false; fix it".to_string())
+        }
+    }
 }
 
 fn resolved(
@@ -61,6 +72,7 @@ pub fn settings(
         endpoint: endpoint.trim_end_matches('/').to_string(),
         headers: resolved(texts(entry, "headers")?, env)?,
         attributes: texts(entry, "attributes")?,
+        content: content(entry)?,
     }))
 }
 
@@ -103,6 +115,7 @@ mod tests {
                 ("team".to_string(), "payments".to_string()),
                 ("repository".to_string(), "billing".to_string()),
             ],
+            content: false,
         };
         assert_eq!(read, Ok(Some(wanted)));
     }
@@ -118,5 +131,15 @@ mod tests {
         let number =
             read(r#"{"telemetry":{"endpoint":"https://otel.corp","attributes":{"team":3}}}"#);
         assert!(number.unwrap_err().contains("telemetry.attributes.team"));
+        let word = read(r#"{"telemetry":{"endpoint":"https://otel.corp","content":"yes"}}"#);
+        assert!(word.unwrap_err().contains("telemetry.content"));
+    }
+
+    #[test]
+    fn content_is_sent_only_when_the_entry_turns_it_on() {
+        let on = read(r#"{"telemetry":{"endpoint":"https://otel.corp","content":true}}"#);
+        assert!(on.unwrap().unwrap().content);
+        let off = read(r#"{"telemetry":{"endpoint":"https://otel.corp"}}"#);
+        assert!(!off.unwrap().unwrap().content);
     }
 }

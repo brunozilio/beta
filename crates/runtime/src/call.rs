@@ -1,5 +1,5 @@
 use crate::nested::Nested;
-use crate::run::{Control, Job};
+use crate::run::{Control, Job, Ran};
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Attempt, Block, Decision, Output, Past, Show, Tool};
@@ -139,7 +139,14 @@ impl<'j> Job<'j> {
             text,
             preview: ready.preview.as_deref(),
         });
-        control.ran(name, ok, ready.started_ms);
+        control.ran(&Ran {
+            id: &call.id,
+            tool: name,
+            args: &call.input,
+            ok,
+            text,
+            started_ms: ready.started_ms,
+        });
         let past = Past {
             tool: name.to_string(),
             args: call.input.to_json(),

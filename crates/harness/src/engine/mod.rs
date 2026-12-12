@@ -204,7 +204,7 @@ impl Engine<'_> {
     ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
         self.with_job(agent, front, (part, who), place, |job| {
-            let mut rules = Rules::new(self, front, main, agent.read_only(), who, job.model);
+            let mut rules = Rules::new(self, front, main, agent.read_only(), who);
             run(job, &self.config, messages, &mut rules)
         })?
     }
@@ -268,7 +268,7 @@ impl Engine<'_> {
             conversation: String::new(),
         };
         let quiet = Inner::new(self.host.front, quick.label);
-        let reply = self.called(quick.label, model_id, || {
+        let reply = self.called(quick.label, &turn, || {
             ask(&link, &self.config, &turn, &quiet)
         })?;
         Ok(side::said(&reply.blocks))

@@ -28,7 +28,7 @@ impl Engine<'_> {
         let quiet = Inner::new(front, name);
         let mut messages = vec![user(vec![Block::Text(text.to_string())])];
         let who = format!("hook {name}");
-        let done = self.invoked(&who, name, || {
+        let done = self.invoked(&who, (name, text), || {
             self.work(agent.as_ref(), &quiet, &mut messages, Part::Helper, &who)
         });
         match done {

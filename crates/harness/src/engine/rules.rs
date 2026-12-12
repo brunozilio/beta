@@ -2,8 +2,8 @@ use super::Engine;
 use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
-use runtime::{Control, Reply, held};
-use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal};
+use runtime::{Control, Ran, Reply, held};
+use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal, Turn};
 
 const SEEING: [&str; 2] = ["Advisor", "Agent"];
 const MAX_TURNS: usize = 100;
@@ -16,7 +16,6 @@ pub struct Rules<'a> {
     read_only: bool,
     stopped: bool,
     who: &'a str,
-    model: &'a str,
 }
 
 impl<'a> Rules<'a> {
@@ -26,7 +25,6 @@ impl<'a> Rules<'a> {
         main: bool,
         read_only: bool,
         who: &'a str,
-        model: &'a str,
     ) -> Self {
         Rules {
             engine,
@@ -35,7 +33,6 @@ impl<'a> Rules<'a> {
             read_only,
             stopped: false,
             who,
-            model,
         }
     }
 }
@@ -152,16 +149,16 @@ impl Control for Rules<'_> {
         (!said.is_empty()).then(|| said.join("\n\n"))
     }
 
-    fn spent(&mut self, started_ms: i64, reply: Result<&Reply, &Refusal>) {
-        self.engine.metered(self.who, self.model, started_ms, reply);
+    fn spent(&mut self, started_ms: i64, turn: &Turn, reply: Result<&Reply, &Refusal>) {
+        self.engine.metered(self.who, started_ms, turn, reply);
     }
 
-    fn ran(&mut self, tool: &str, ok: bool, started_ms: i64) {
-        if self.main && EDITS.contains(&tool) {
+    fn ran(&mut self, ran: &Ran) {
+        if self.main && EDITS.contains(&ran.tool) {
             let mut activity = held(&self.engine.activity);
-            activity.first_edit.get_or_insert(started_ms);
+            activity.first_edit.get_or_insert(ran.started_ms);
         }
-        self.engine.tool(self.who, tool, ok, started_ms);
+        self.engine.tool(self.who, ran);
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {

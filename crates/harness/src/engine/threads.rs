@@ -113,7 +113,7 @@ impl Engine<'_> {
         let quiet = Inner::thread(front, &thread.id, &thread.label);
         let id = thread.id.as_str();
         let place = thread.place.clone();
-        let done = self.invoked(id, &thread.agent, || {
+        let done = self.invoked(id, (&thread.agent, text), || {
             self.work_in(
                 agent,
                 &quiet,

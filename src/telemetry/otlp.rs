@@ -1,10 +1,12 @@
+use super::content::encoded;
 use json::Value;
-use sdk::{Span, Work};
+use sdk::{Span, Usage, Work};
 
 const INTERNAL: f64 = 1.0;
 const CLIENT: f64 = 3.0;
 const ERROR: f64 = 2.0;
 const NANOS: i64 = 1_000_000;
+const RELEASE: &str = env!("CARGO_PKG_VERSION");
 
 fn object(fields: Vec<(&str, Value)>) -> Value {
     Value::Object(
@@ -35,6 +37,36 @@ fn decimal(key: &str, value: f64) -> Value {
     attribute(key, object(vec![("doubleValue", Value::Number(value))]))
 }
 
+fn encoded_json(key: &str, value: &Value) -> Value {
+    string(key, &value.to_json())
+}
+
+fn counts(fields: &[(&str, Option<u64>)]) -> Value {
+    let present = fields.iter().filter_map(|(key, count)| {
+        count.map(|count| (key.to_string(), Value::Number(count as f64)))
+    });
+    Value::Object(present.collect())
+}
+
+fn usage_details(input: u64, output: u64, usage: &Usage) -> Value {
+    let cached = usage.cache_read.unwrap_or(0) + usage.cache_write.unwrap_or(0);
+    let fresh = usage.input.unwrap_or(input.saturating_sub(cached));
+    counts(&[
+        ("input", Some(fresh)),
+        ("output", Some(output)),
+        ("cache_read_input_tokens", usage.cache_read),
+        ("cache_creation_input_tokens", usage.cache_write),
+    ])
+}
+
+fn parameters(max_tokens: u64, effort: &str) -> Value {
+    let mut fields = vec![("max_tokens".to_string(), Value::Number(max_tokens as f64))];
+    if !effort.is_empty() {
+        fields.push(("effort".to_string(), Value::String(effort.to_string())));
+    }
+    Value::Object(fields)
+}
+
 fn strings(key: &str, values: &[&str]) -> Value {
     let each = |value: &&str| object(vec![("stringValue", text(value))]);
     let list = object(vec![(
@@ -48,16 +80,26 @@ fn chat(attributes: &mut Vec<Value>, work: &Work) {
     let Work::Chat {
         provider,
         model,
+        served,
         input,
         output,
         usage,
         finish,
+        max_tokens,
+        effort,
+        cost,
     } = work
     else {
         return;
     };
     attributes.push(string("gen_ai.provider.name", provider));
     attributes.push(string("gen_ai.request.model", model));
+    attributes.extend(
+        served
+            .iter()
+            .map(|served| string("gen_ai.response.model", served)),
+    );
+    attributes.push(number("gen_ai.request.max_tokens", *max_tokens));
     attributes.push(number("gen_ai.usage.input_tokens", *input));
     attributes.push(number("gen_ai.usage.output_tokens", *output));
     let cached = [
@@ -78,13 +120,32 @@ fn chat(attributes: &mut Vec<Value>, work: &Work) {
     if let Some(finish) = finish {
         attributes.push(strings("gen_ai.response.finish_reasons", &[finish]));
     }
+    let details = usage_details(*input, *output, usage);
+    attributes.push(encoded_json("langfuse.observation.usage_details", &details));
+    let chosen = parameters(*max_tokens, effort);
+    attributes.push(encoded_json(
+        "langfuse.observation.model.parameters",
+        &chosen,
+    ));
+    if let Some(cost) = cost {
+        let total = Value::Object(vec![("total".to_string(), Value::Number(*cost))]);
+        attributes.push(encoded_json("langfuse.observation.cost_details", &total));
+    }
 }
 
 fn named(work: &Work) -> (&'static str, String, f64) {
     match work {
         Work::Agent { name } => ("invoke_agent", format!("invoke_agent {name}"), INTERNAL),
         Work::Chat { model, .. } => ("chat", format!("chat {model}"), CLIENT),
-        Work::Tool { name } => ("execute_tool", format!("execute_tool {name}"), INTERNAL),
+        Work::Tool { name, .. } => ("execute_tool", format!("execute_tool {name}"), INTERNAL),
+    }
+}
+
+fn observed(work: &Work) -> &'static str {
+    match work {
+        Work::Agent { .. } => "agent",
+        Work::Chat { .. } => "generation",
+        Work::Tool { .. } => "tool",
     }
 }
 
@@ -92,18 +153,28 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
     let mut attributes = vec![
         string("gen_ai.operation.name", operation),
         string("gen_ai.conversation.id", &span.conversation),
+        string("langfuse.session.id", &span.conversation),
+        string("langfuse.observation.type", observed(&span.work)),
+        string("langfuse.release", RELEASE),
     ];
-    attributes.extend(
-        span.task
-            .iter()
-            .map(|task| string(&sys::brand::fill("{name}.task.id"), task)),
-    );
+    if let Some(task) = &span.task {
+        attributes.push(string(&sys::brand::fill("{name}.task.id"), task));
+        attributes.push(string("langfuse.trace.metadata.task_id", task));
+    }
     match &span.work {
         Work::Agent { name } => attributes.push(string("gen_ai.agent.name", name)),
-        Work::Tool { name } => attributes.push(string("gen_ai.tool.name", name)),
+        Work::Tool { name, call } => {
+            attributes.push(string("gen_ai.tool.name", name));
+            attributes.push(string("gen_ai.tool.call.id", call));
+        }
         Work::Chat { .. } => chat(&mut attributes, &span.work),
     }
     attributes.extend(span.error.iter().map(|kind| string("error.type", kind)));
+    if let Some(content) = &span.content {
+        let (input, output) = encoded(content);
+        attributes.push(string("langfuse.observation.input", &input));
+        attributes.push(string("langfuse.observation.output", &output));
+    }
     attributes
 }
 
@@ -125,8 +196,12 @@ fn span(span: &Span) -> Value {
     if !span.parent.is_empty() {
         fields.insert(2, ("parentSpanId", text(&span.parent)));
     }
-    if span.error.is_some() {
-        fields.push(("status", object(vec![("code", Value::Number(ERROR))])));
+    if let Some(kind) = &span.error {
+        let status = object(vec![
+            ("code", Value::Number(ERROR)),
+            ("message", text(kind)),
+        ]);
+        fields.push(("status", status));
     }
     object(fields)
 }
@@ -154,7 +229,7 @@ pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {
 mod tests {
     use super::encode;
     use json::Value;
-    use sdk::{Span, Usage, Work};
+    use sdk::{Content, Span, Usage, Work};
 
     fn span(id: &str, parent: &str, work: Work, error: Option<&str>) -> Span {
         Span {
@@ -164,6 +239,7 @@ mod tests {
             conversation: "0001-abc".to_string(),
             task: Some("ABC-1".to_string()),
             work,
+            content: None,
             start_ms: 1_700_000_000_123,
             end_ms: 1_700_000_000_456,
             error: error.map(str::to_string),
@@ -182,6 +258,10 @@ mod tests {
                 ..Usage::default()
             }),
             finish: Some("tool_use".to_string()),
+            served: Some("claude-sonnet-20260101".to_string()),
+            max_tokens: 8000,
+            effort: "high".to_string(),
+            cost: Some(0.5),
         }
     }
 
@@ -263,15 +343,54 @@ mod tests {
     }
 
     #[test]
+    fn a_generation_carries_what_langfuse_reads_without_content_unless_asked() {
+        let payload = encode(&[span("00f067aa0ba902b7", "", chat(), None)], &[]);
+        let model = &spans_of(&payload)[0];
+        let attributes = [
+            (
+                "gen_ai.response.model",
+                r#"{"stringValue":"claude-sonnet-20260101"}"#,
+            ),
+            ("gen_ai.request.max_tokens", r#"{"intValue":"8000"}"#),
+            (
+                "langfuse.observation.type",
+                r#"{"stringValue":"generation"}"#,
+            ),
+            ("langfuse.session.id", r#"{"stringValue":"0001-abc"}"#),
+            (
+                "langfuse.trace.metadata.task_id",
+                r#"{"stringValue":"ABC-1"}"#,
+            ),
+            (
+                "langfuse.observation.usage_details",
+                r#"{"stringValue":"{\"input\":20,\"output\":30,\"cache_read_input_tokens\":100}"}"#,
+            ),
+            (
+                "langfuse.observation.model.parameters",
+                r#"{"stringValue":"{\"max_tokens\":8000,\"effort\":\"high\"}"}"#,
+            ),
+            (
+                "langfuse.observation.cost_details",
+                r#"{"stringValue":"{\"total\":0.5}"}"#,
+            ),
+            ("langfuse.observation.input", "null"),
+        ];
+        for (key, wanted) in attributes {
+            assert_eq!(attribute(model, key).to_json(), wanted, "{key}");
+        }
+    }
+
+    #[test]
     fn a_failed_tool_call_has_an_error_status_and_type() {
         let tool = Work::Tool {
             name: "Bash".to_string(),
+            call: "toolu_9".to_string(),
         };
         let payload = encode(&[span("1", "2", tool, Some("tool_error"))], &[]);
         let failed = &spans_of(&payload)[0];
         assert_eq!(
             failed.get("status").map(Value::to_json).as_deref(),
-            Some(r#"{"code":2}"#)
+            Some(r#"{"code":2,"message":"tool_error"}"#)
         );
         assert_eq!(
             attribute(failed, "gen_ai.tool.name").to_json(),
@@ -280,6 +399,37 @@ mod tests {
         assert_eq!(
             attribute(failed, "error.type").to_json(),
             r#"{"stringValue":"tool_error"}"#
+        );
+        assert_eq!(
+            attribute(failed, "gen_ai.tool.call.id").to_json(),
+            r#"{"stringValue":"toolu_9"}"#
+        );
+        assert_eq!(
+            attribute(failed, "langfuse.observation.type").to_json(),
+            r#"{"stringValue":"tool"}"#
+        );
+    }
+
+    #[test]
+    fn content_goes_as_the_observation_input_and_output_in_json() {
+        let tool = Work::Tool {
+            name: "Bash".to_string(),
+            call: "toolu_9".to_string(),
+        };
+        let mut ran = span("1", "2", tool, None);
+        ran.content = Some(Box::new(Content::Tool {
+            arguments: json::parse(r#"{"command":"ls"}"#).unwrap(),
+            result: "a.rs".to_string(),
+        }));
+        let payload = encode(&[ran], &[]);
+        let sent = &spans_of(&payload)[0];
+        assert_eq!(
+            attribute(sent, "langfuse.observation.input").to_json(),
+            r#"{"stringValue":"{\"command\":\"ls\"}"}"#
+        );
+        assert_eq!(
+            attribute(sent, "langfuse.observation.output").to_json(),
+            r#"{"stringValue":"\"a.rs\""}"#
         );
     }
 

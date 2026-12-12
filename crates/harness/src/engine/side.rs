@@ -39,9 +39,7 @@ impl Engine<'_> {
         let place = super::Place::default();
         self.with_job(main, front, (Part::Main, super::MAIN), &place, |job| {
             let turn = job.turn(messages);
-            self.called(label, job.model, || {
-                ask(&job.link, &self.config, &turn, front)
-            })
+            self.called(label, &turn, || ask(&job.link, &self.config, &turn, front))
         })?
     }
 

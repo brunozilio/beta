@@ -13,4 +13,4 @@ pub use ask::{Link, ask, renewed};
 pub use fold::Reply;
 pub use frames::Framer;
 pub use held::{held, inner};
-pub use run::{Control, Job, Outcome, run};
+pub use run::{Control, Job, Outcome, Ran, run};

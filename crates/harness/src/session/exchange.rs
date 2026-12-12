@@ -6,10 +6,10 @@ use crate::compact;
 use crate::engine::{Activity, Begun, Engine, tool_ctx, user};
 use crate::hooks::{Said, When};
 use crate::switches::heard;
-use crate::trace::{Scope, Trace, Trail, failed};
+use crate::trace::{Scope, Trace, Trail};
 use runtime::Outcome;
 use runtime::{held, inner};
-use sdk::{Block, Image, Kind, Message, Refusal, Show, Work};
+use sdk::{Block, Image, Kind, Message, Refusal, Show};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 
@@ -33,13 +33,15 @@ impl<'a> Session<'a> {
         let mut blocks = opening(text, extra);
         let at = 1.min(blocks.len());
         blocks.splice(at..at, images.into_iter().map(Block::Image));
-        self.exchange(|session| session.answer(blocks))
+        self.exchange(text, |session| session.answer(blocks))
     }
 
     pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
         let mut side = self.messages.clone();
         side.push(user(opening(question, Some(self.parts.prompts.aside))));
-        self.exchange(|session| session.with_engine(|engine| engine.aside(&side))?)
+        self.exchange(question, |session| {
+            session.with_engine(|engine| engine.aside(&side))?
+        })
     }
 
     pub fn waiting(&self) -> bool {
@@ -54,8 +56,9 @@ impl<'a> Session<'a> {
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
-        let blocks = vec![Block::Reminder(self.parts.prompts.woken.to_string())];
-        self.exchange(|session| session.answer(blocks))
+        let woken = self.parts.prompts.woken;
+        let blocks = vec![Block::Reminder(woken.to_string())];
+        self.exchange(woken, |session| session.answer(blocks))
     }
 
     pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
@@ -113,6 +116,7 @@ impl<'a> Session<'a> {
 
     fn exchange(
         &mut self,
+        prompt: &str,
         work: impl FnOnce(&mut Self) -> Result<Outcome, Refusal>,
     ) -> Result<Outcome, Refusal> {
         let opened = Trace::new(self.host, &self.id).open(&Scope::default());
@@ -121,7 +125,7 @@ impl<'a> Session<'a> {
         self.message = Scope::default();
         let name = self.parts.agents[0].name().to_string();
         let trace = Trace::new(self.host, &self.id).on(self.parts.task());
-        trace.close(opened, Work::Agent { name }, failed(&done));
+        trace.agent(opened, &name, prompt, &done);
         if let Some(problem) = trace.export() {
             self.host.front.show(&Show::Note(&problem));
         }

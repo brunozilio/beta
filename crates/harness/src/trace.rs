@@ -1,8 +1,8 @@
 use crate::engine::Engine;
 use crate::session::Host;
-use runtime::{Outcome, Reply, held};
+use runtime::{Outcome, Ran, Reply, held};
 use sdk::ports::{Clock, Random};
-use sdk::{Refusal, Span, Tracer, Work};
+use sdk::{Content, Refusal, Span, Tracer, Turn, Work};
 use std::sync::Mutex;
 
 const TRACE_ID: usize = 32;
@@ -66,11 +66,19 @@ pub fn failed(done: &Result<Outcome, Refusal>) -> Option<String> {
     Some(refusal.kind.as_str().to_string())
 }
 
-fn chat(provider: &str, model: &str, reply: Result<&Reply, &Refusal>) -> (Work, Option<String>) {
-    let answered = reply.ok();
+struct Asked<'r> {
+    provider: &'r str,
+    turn: &'r Turn,
+    reply: Result<&'r Reply, &'r Refusal>,
+    cost: Option<f64>,
+}
+
+fn chat(asked: &Asked) -> (Work, Option<String>) {
+    let answered = asked.reply.ok();
     let work = Work::Chat {
-        provider: provider.to_string(),
-        model: model.to_string(),
+        provider: asked.provider.to_string(),
+        model: asked.turn.model.clone(),
+        served: answered.and_then(|reply| reply.served.clone()),
         input: answered.map_or(0, |reply| reply.input),
         output: answered.map_or(0, |reply| reply.output),
         usage: Box::new(
@@ -79,9 +87,34 @@ fn chat(provider: &str, model: &str, reply: Result<&Reply, &Refusal>) -> (Work, 
                 .unwrap_or_default(),
         ),
         finish: answered.map(|reply| reply.stop.as_str().to_string()),
+        max_tokens: asked.turn.max_tokens,
+        effort: asked.turn.effort.clone(),
+        cost: asked.cost,
     };
-    let error = reply.err().map(|refusal| refusal.kind.as_str().to_string());
+    let error = asked
+        .reply
+        .err()
+        .map(|refusal| refusal.kind.as_str().to_string());
     (work, error)
+}
+
+fn exchanged(turn: &Turn, reply: Result<&Reply, &Refusal>) -> Content {
+    Content::Chat {
+        system: turn.system.clone(),
+        messages: turn.messages.clone(),
+        reply: reply.map(|reply| reply.blocks.clone()).unwrap_or_default(),
+    }
+}
+
+fn answered(prompt: &str, done: &Result<Outcome, Refusal>) -> Content {
+    let answer = match done {
+        Ok(outcome) => outcome.text.clone(),
+        Err(refusal) => refusal.message.clone(),
+    };
+    Content::Agent {
+        prompt: prompt.to_string(),
+        answer,
+    }
 }
 
 impl<'a> Trace<'a> {
@@ -121,7 +154,17 @@ impl<'a> Trace<'a> {
         }
     }
 
-    pub fn close(&self, opened: Opened, work: Work, error: Option<String>) {
+    pub fn content(&self) -> bool {
+        self.tracer.is_some_and(|tracer| tracer.content())
+    }
+
+    pub fn close(
+        &self,
+        opened: Opened,
+        work: Work,
+        error: Option<String>,
+        content: Option<Content>,
+    ) {
         let Some(tracer) = self.tracer else {
             return;
         };
@@ -132,6 +175,7 @@ impl<'a> Trace<'a> {
             conversation: self.conversation.to_string(),
             task: self.task.clone(),
             work,
+            content: content.map(Box::new),
             start_ms: opened.start_ms,
             end_ms: self.clock.now_ms(),
             error,
@@ -140,6 +184,14 @@ impl<'a> Trace<'a> {
 
     pub fn export(&self) -> Option<String> {
         self.tracer.and_then(|tracer| tracer.export().err())
+    }
+
+    pub fn agent(&self, opened: Opened, name: &str, prompt: &str, done: &Result<Outcome, Refusal>) {
+        let content = self.content().then(|| answered(prompt, done));
+        let work = Work::Agent {
+            name: name.to_string(),
+        };
+        self.close(opened, work, failed(done), content);
     }
 }
 
@@ -151,30 +203,48 @@ impl Engine<'_> {
     pub(crate) fn chat(
         &self,
         who: &str,
-        model: &str,
         started_ms: i64,
+        turn: &Turn,
         reply: Result<&Reply, &Refusal>,
     ) {
         let trace = self.trace();
-        let (work, error) = chat(self.provider.info().id, model, reply);
+        if trace.tracer.is_none() {
+            return;
+        }
+        let cost = reply
+            .ok()
+            .and_then(|reply| self.priced(&turn.model, &reply.usage));
+        let asked = Asked {
+            provider: self.provider.info().id,
+            turn,
+            reply,
+            cost,
+        };
+        let (work, error) = chat(&asked);
+        let content = trace.content().then(|| exchanged(turn, reply));
         let opened = trace.opened_at(&self.trail.parent(who), started_ms);
-        trace.close(opened, work, error);
+        trace.close(opened, work, error, content);
     }
 
-    pub(crate) fn tool(&self, who: &str, name: &str, ok: bool, started_ms: i64) {
+    pub(crate) fn tool(&self, who: &str, ran: &Ran) {
         let trace = self.trace();
         let work = Work::Tool {
-            name: name.to_string(),
+            name: ran.tool.to_string(),
+            call: ran.id.to_string(),
         };
-        let error = (!ok).then(|| TOOL_ERROR.to_string());
-        let opened = trace.opened_at(&self.trail.parent(who), started_ms);
-        trace.close(opened, work, error);
+        let error = (!ran.ok).then(|| TOOL_ERROR.to_string());
+        let content = trace.content().then(|| Content::Tool {
+            arguments: ran.args.clone(),
+            result: ran.text.to_string(),
+        });
+        let opened = trace.opened_at(&self.trail.parent(who), ran.started_ms);
+        trace.close(opened, work, error, content);
     }
 
     pub(crate) fn invoked(
         &self,
         who: &str,
-        agent: &str,
+        (agent, prompt): (&str, &str),
         work: impl FnOnce() -> Result<Outcome, Refusal>,
     ) -> Result<Outcome, Refusal> {
         let trace = self.trace();
@@ -182,8 +252,7 @@ impl Engine<'_> {
         held(&self.trail.agents).push((who.to_string(), opened.scope.clone()));
         let done = work();
         held(&self.trail.agents).retain(|(each, _)| each != who);
-        let name = agent.to_string();
-        trace.close(opened, Work::Agent { name }, failed(&done));
+        trace.agent(opened, agent, prompt, &done);
         done
     }
 }

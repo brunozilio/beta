@@ -2,6 +2,7 @@ use crate::ask::{Link, ask};
 use crate::batch::results;
 use crate::call::Call;
 use crate::fold::Reply;
+use json::Value;
 use sdk::{
     Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
     StopReason, Tool, ToolCtx, Turn,
@@ -29,9 +30,18 @@ pub trait Control {
         None
     }
 
-    fn spent(&mut self, _started_ms: i64, _reply: Result<&Reply, &Refusal>) {}
+    fn spent(&mut self, _started_ms: i64, _turn: &Turn, _reply: Result<&Reply, &Refusal>) {}
 
-    fn ran(&mut self, _tool: &str, _ok: bool, _started_ms: i64) {}
+    fn ran(&mut self, _ran: &Ran) {}
+}
+
+pub struct Ran<'a> {
+    pub id: &'a str,
+    pub tool: &'a str,
+    pub args: &'a Value,
+    pub ok: bool,
+    pub text: &'a str,
+    pub started_ms: i64,
 }
 
 pub struct Job<'a> {
@@ -75,8 +85,9 @@ pub fn run(
         }
         made += 1;
         let started = job.ctx.clock.now_ms();
-        let asked = ask(&job.link, config, &job.turn(messages), front);
-        control.spent(started, asked.as_ref());
+        let turn = job.turn(messages);
+        let asked = ask(&job.link, config, &turn, front);
+        control.spent(started, &turn, asked.as_ref());
         let reply = asked?;
         outcome.input = reply.input;
         outcome.output += reply.output;
@@ -172,14 +183,14 @@ impl Job<'_> {
 }
 #[cfg(test)]
 mod tests {
-    use super::{Control, Job, Outcome, run};
+    use super::{Control, Job, Outcome, Ran, run};
     use crate::ask::Link;
     use crate::fold::Reply;
     use json::Value;
     use json::schema::{Schema, required};
     use sdk::{
         Answer, Attempt, Block, Cache, Config, Decision, Kind, Message, Past, Refusal, Tool,
-        ToolCtx, Usage,
+        ToolCtx, Turn, Usage,
     };
     use std::sync::Mutex;
     use testkit::{Bench, Lines, Memory, Screen, Shelf, said};
@@ -253,13 +264,13 @@ mod tests {
             }
         }
 
-        fn spent(&mut self, _started_ms: i64, reply: Result<&Reply, &Refusal>) {
+        fn spent(&mut self, _started_ms: i64, _turn: &Turn, reply: Result<&Reply, &Refusal>) {
             let usage = reply.map(|reply| reply.usage.clone());
             self.spent.push(usage.map_err(|refusal| refusal.kind));
         }
 
-        fn ran(&mut self, tool: &str, ok: bool, _started_ms: i64) {
-            self.ran.push((tool.to_string(), ok));
+        fn ran(&mut self, ran: &Ran) {
+            self.ran.push((ran.tool.to_string(), ran.ok));
         }
 
         fn stepped(&mut self, messages: &[Message]) {

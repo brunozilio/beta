@@ -16,7 +16,7 @@ use sdk::{
     Refused, Reminder, Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style,
     Tool, ToolCtx, Window,
 };
-use sdk::{Span, Tracer, Work};
+use sdk::{Content, Span, Tracer, Work};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Lines, Memory, PROMPTS, Screen, Shelf};
@@ -2681,9 +2681,14 @@ struct Spans {
     kept: std::sync::Mutex<Vec<Span>>,
     exports: AtomicUsize,
     broken: bool,
+    content: bool,
 }
 
 impl Tracer for Spans {
+    fn content(&self) -> bool {
+        self.content
+    }
+
     fn record(&self, span: Span) {
         self.kept.lock().unwrap().push(span);
     }
@@ -2708,7 +2713,7 @@ fn operation(span: &Span) -> String {
     match &span.work {
         Work::Agent { name } => format!("invoke_agent {name}"),
         Work::Chat { .. } => "chat".to_string(),
-        Work::Tool { name } => format!("execute_tool {name}"),
+        Work::Tool { name, .. } => format!("execute_tool {name}"),
     }
 }
 
@@ -2755,7 +2760,46 @@ fn a_message_records_its_model_calls_tools_and_agents_under_one_span() {
     ids.dedup();
     assert_eq!(ids.len(), kept.len());
     assert!(matches!(&kept[1].work, Work::Chat { output: 4, provider, .. } if provider == "lines"));
+    assert!(kept.iter().all(|span| span.content.is_none()));
     assert_eq!(spans.exports.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn with_content_on_spans_carry_the_prompt_the_messages_the_arguments_and_the_results() {
+    let (world, random) = (World::default(), Counted::default());
+    let spans = Spans {
+        content: true,
+        ..Spans::default()
+    };
+    let host = traced(&world, &random, &spans);
+    let mut session = ready(&host);
+    world.call("look", r#"{"at":"door"}"#);
+    world.done();
+    session.send("look around", None).unwrap();
+    let kept = spans.kept.lock().unwrap().clone();
+    let content = |at: usize| kept[at].content.as_deref().cloned().unwrap();
+    let Content::Chat {
+        messages, reply, ..
+    } = content(0)
+    else {
+        panic!("{:?}", kept[0]);
+    };
+    assert!(format!("{messages:?}").contains("look around"));
+    assert!(matches!(&reply[0], Block::ToolUse { name, .. } if name == "look"));
+    let Content::Tool { arguments, .. } = content(1) else {
+        panic!("{:?}", kept[1]);
+    };
+    assert_eq!(arguments.to_json(), r#"{"at":"door"}"#);
+    assert!(matches!(&kept[1].work, Work::Tool { call, .. } if !call.is_empty()));
+    let Content::Chat { messages, .. } = content(2) else {
+        panic!("{:?}", kept[2]);
+    };
+    assert!(format!("{messages:?}").contains("ToolResult"));
+    let Content::Agent { prompt, answer } = content(3) else {
+        panic!("{:?}", kept[3]);
+    };
+    assert_eq!(prompt, "look around");
+    assert!(!answer.is_empty());
 }
 
 #[test]

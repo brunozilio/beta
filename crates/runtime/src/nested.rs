@@ -1,9 +1,9 @@
 use crate::batch::outcomes;
 use crate::call::Call;
 use crate::fold::Reply;
-use crate::run::{Control, Job};
+use crate::run::{Control, Job, Ran};
 use json::Value;
-use sdk::{Attempt, Calls, Decision, Message, Output, Past, Refusal, Tool};
+use sdk::{Attempt, Calls, Decision, Message, Output, Past, Refusal, Tool, Turn};
 use std::cell::{Cell, RefCell};
 
 const ITSELF: &str = "a script cannot start another script; call the tools it needs directly";
@@ -57,12 +57,12 @@ impl Control for Noting<'_> {
         self.inner.closing()
     }
 
-    fn spent(&mut self, started_ms: i64, reply: Result<&Reply, &Refusal>) {
-        self.inner.spent(started_ms, reply);
+    fn spent(&mut self, started_ms: i64, turn: &Turn, reply: Result<&Reply, &Refusal>) {
+        self.inner.spent(started_ms, turn, reply);
     }
 
-    fn ran(&mut self, tool: &str, ok: bool, started_ms: i64) {
-        self.inner.ran(tool, ok, started_ms);
+    fn ran(&mut self, ran: &Ran) {
+        self.inner.ran(ran);
     }
 }
 

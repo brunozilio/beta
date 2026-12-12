@@ -1,4 +1,5 @@
-use crate::Usage;
+use crate::{Block, Message, Usage};
+use json::Value;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Work {
@@ -8,13 +9,35 @@ pub enum Work {
     Chat {
         provider: String,
         model: String,
+        served: Option<String>,
         input: u64,
         output: u64,
         usage: Box<Usage>,
         finish: Option<String>,
+        max_tokens: u64,
+        effort: String,
+        cost: Option<f64>,
     },
     Tool {
         name: String,
+        call: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Content {
+    Agent {
+        prompt: String,
+        answer: String,
+    },
+    Chat {
+        system: String,
+        messages: Vec<Message>,
+        reply: Vec<Block>,
+    },
+    Tool {
+        arguments: Value,
+        result: String,
     },
 }
 
@@ -26,6 +49,7 @@ pub struct Span {
     pub conversation: String,
     pub task: Option<String>,
     pub work: Work,
+    pub content: Option<Box<Content>>,
     pub start_ms: i64,
     pub end_ms: i64,
     pub error: Option<String>,
@@ -35,4 +59,8 @@ pub trait Tracer: Send + Sync {
     fn record(&self, span: Span);
 
     fn export(&self) -> Result<(), String>;
+
+    fn content(&self) -> bool {
+        false
+    }
 }
