@@ -28,15 +28,20 @@ impl Tool for MessageTool<'_> {
                 Schema::String,
                 "An agent id from an agent's report or ListAgents, or a session id from ListAgents",
             ),
-            required(
+            optional(
                 "message",
                 Schema::String,
-                "What to say, with everything the other agent needs",
+                "What to say, with everything the other agent needs; leave it out to only ask to hear when a session goes idle",
             ),
             optional(
                 "summary",
                 Schema::String,
                 "A 5 to 10 word label for the message",
+            ),
+            optional(
+                "notify_when_idle",
+                Schema::Boolean,
+                "For another session: send you one letter when it next waits for its person, or when it exits",
             ),
         ])
     }
@@ -46,8 +51,21 @@ impl Tool for MessageTool<'_> {
     }
 
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
-        let (to, message) = (text(args, "to")?, text(args, "message")?);
+        let to = text(args, "to")?;
+        let message = args.get("message").and_then(Value::as_str).unwrap_or("");
+        let notify = matches!(args.get("notify_when_idle"), Some(Value::Bool(true)));
         let engine = self.engine;
+        if notify {
+            engine.mail().watch_idle(to, engine.conversation)?;
+            if message.is_empty() {
+                return Ok(format!(
+                    "you will get one letter when session {to} next goes idle or exits"
+                ));
+            }
+        }
+        if message.is_empty() {
+            return Err("message is empty; say something, or pass notify_when_idle to only hear when a session goes idle".to_string());
+        }
         let thread = held(engine.threads).take(to);
         if let Some(thread) = thread {
             return engine.talk(ctx.front, thread, message, args);

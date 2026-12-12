@@ -1,4 +1,5 @@
 mod badge;
+mod idle;
 
 use crate::codec::{object, string, text};
 use crate::log::valid;

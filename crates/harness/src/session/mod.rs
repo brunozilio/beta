@@ -187,10 +187,17 @@ impl<'a> Session<'a> {
     }
 
     fn closed(&self) {
+        self.mail()
+            .idle(&self.id, "has exited", &self.letter_name());
         match self.messages.is_empty() {
             true => self.mail().forget(&self.id),
             false => self.mail().close(&self.id, self.host.clock.now_ms()),
         }
+    }
+
+    pub(super) fn letter_name(&self) -> String {
+        let now = self.host.clock.now_ms().max(0);
+        format!("{now:013}-{}", self.host.random.token(6))
     }
 
     pub(super) fn rename(&mut self, id: String) {

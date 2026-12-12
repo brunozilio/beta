@@ -2987,3 +2987,28 @@ fn a_fetched_page_is_read_by_the_small_model_and_only_its_answer_comes_back() {
         "{asked}"
     );
 }
+
+#[test]
+fn a_session_asked_to_tell_when_it_goes_idle_sends_one_letter() {
+    let (world, random) = (World::default(), Counted::default());
+    let host = counted(&world, &random);
+    let mut watcher = ready(&host);
+    let watched = ready(&host);
+    let input = format!(r#"{{"to":"{}","notify_when_idle":true}}"#, watched.id());
+    world.call("SendMessage", &input);
+    world.done();
+    watcher.send("tell me when it is free", None).unwrap();
+    assert!(result(&watcher, 2).0.contains("next goes idle or exits"));
+    assert!(!watcher.waiting());
+    let _ = watched.waiting();
+    assert!(watcher.waiting());
+    world.done();
+    watcher.wake().unwrap();
+    let told = blocks(&watcher, 4);
+    assert!(
+        told.contains("is now idle, waiting for its person"),
+        "{told}"
+    );
+    let _ = watched.waiting();
+    assert!(!watcher.waiting());
+}

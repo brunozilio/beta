@@ -43,6 +43,11 @@ impl<'a> Session<'a> {
     }
 
     pub fn waiting(&self) -> bool {
+        self.mail().idle(
+            &self.id,
+            "is now idle, waiting for its person",
+            &self.letter_name(),
+        );
         let ctx = tool_ctx(self.host, self.host.front);
         let reminders = heard(&self.parts.reminders, self.saved.reminders.as_ref());
         self.mail().waiting(&self.id) || reminders.iter().any(|reminder| reminder.waiting(&ctx))

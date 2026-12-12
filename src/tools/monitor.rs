@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const LONGEST_DESCRIPTION: usize = 80;
 const DEFAULT_MS: usize = 300_000;
-const SOCKET: &str = "node -e 'const ws = new WebSocket(process.env.MONITOR_URL, (process.env.MONITOR_PROTOCOLS || \"\").split(\",\").filter(Boolean)); ws.binaryType = \"arraybuffer\"; ws.onmessage = (event) => console.log(typeof event.data === \"string\" ? event.data : \"[binary frame, \" + event.data.byteLength + \" bytes]\"); ws.onerror = (event) => console.log(\"[error] \" + (event.message || \"the socket failed\")); ws.onclose = (event) => { console.log(\"[closed \" + event.code + (event.reason ? \": \" + event.reason : \"\") + \"]\"); process.exit(0); };'";
+const SOCKET: &str = "node -e 'const ws = new WebSocket(process.env.MONITOR_URL, (process.env.MONITOR_PROTOCOLS || \"\").split(\",\").filter(Boolean)); ws.binaryType = \"arraybuffer\"; ws.onmessage = (event) => { const text = typeof event.data === \"string\" ? event.data : \"[binary frame, \" + event.data.byteLength + \" bytes]\"; console.log(text.includes(\"\\n\") ? JSON.stringify(text) : text); }; ws.onerror = (event) => console.log(\"[error] \" + (event.message || \"the socket failed\")); ws.onclose = (event) => { console.log(\"[closed \" + event.code + (event.reason ? \": \" + event.reason : \"\") + \"]\"); process.exit(0); };'";
 const LONGEST_MS: usize = 1_800_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,7 +86,7 @@ impl Tool for MonitorTool {
                         "Subprotocols to ask for",
                     ),
                 ]),
-                "WebSocket to open instead of a command: each text frame is an event, a binary frame is reported as a placeholder line and the socket closing ends the watch",
+                "WebSocket to open instead of a command: each text frame is an event (a frame of several lines arrives as one JSON string), a binary frame is reported as a placeholder line and the socket closing ends the watch",
             ),
             optional(
                 "timeout_ms",

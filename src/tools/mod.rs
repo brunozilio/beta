@@ -5,6 +5,7 @@ pub mod bash;
 pub mod coauthor;
 pub mod code;
 pub mod connector;
+pub mod cron;
 mod edit_file;
 pub mod environment;
 mod find;
@@ -15,7 +16,7 @@ pub mod lsp;
 pub mod monitor;
 mod notebook;
 mod present;
-mod present_plan;
+pub mod present_plan;
 mod read_file;
 mod reading;
 mod repo_map;
@@ -45,7 +46,6 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(background::TaskOutput),
         Box::new(background::TaskStop),
         Box::new(ask_user::AskUser),
-        Box::new(present_plan::PresentPlan),
         Box::new(present::Present),
         Box::new(todo_write::TodoWrite),
     ]
