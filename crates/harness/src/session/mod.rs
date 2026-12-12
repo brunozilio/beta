@@ -40,7 +40,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 
-const DEFAULT_EFFORT: &str = "medium";
+const DEFAULT_EFFORT: &str = "low";
 const DEFAULT_SMALL_EFFORT: &str = "low";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 
