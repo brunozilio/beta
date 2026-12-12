@@ -256,7 +256,7 @@ fn a_setting_given_on_the_command_line_holds_for_the_run_and_is_never_saved() {
 }
 
 #[test]
-fn by_default_each_round_of_tool_results_ends_with_a_meter_reading_for_the_model() {
+fn the_meter_is_explained_by_default_and_stays_quiet_in_a_run_that_crosses_no_mark() {
     let line = sys::brand::fill("[{name}] turn ");
     let quiet = World::default();
     let mut unmetered = asked("demo edit", "bypass");
@@ -271,13 +271,7 @@ fn by_default_each_round_of_tool_results_ends_with_a_meter_reading_for_the_model
     let world = World::default();
     let metered = asked("demo edit", "bypass");
     events(&world, &metered);
-    for turn in 1..=3 {
-        assert!(
-            reminded(&world, &format!("{line}{turn} | context ")),
-            "turn {turn}"
-        );
-    }
-    assert!(reminded(&world, " / 200,000 tokens | total in "));
+    assert!(!reminded(&world, &line));
     let tape = world.tape.lock().unwrap();
     assert!(
         tape[0]
