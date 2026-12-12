@@ -64,6 +64,7 @@ done
         let screen = Screen::default();
         let ctx = ToolCtx {
             root: &root,
+            agent: "main",
             files: &machine.files,
             shell: &machine.shell,
             front: &screen,

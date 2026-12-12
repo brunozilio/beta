@@ -13,7 +13,6 @@ mod grep;
 mod ignore;
 pub mod lsp;
 pub mod monitor;
-pub mod names;
 mod present;
 mod present_plan;
 mod read_file;

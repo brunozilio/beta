@@ -96,6 +96,7 @@ impl Machine {
     pub fn ctx(&self) -> ToolCtx<'_> {
         ToolCtx {
             root: "/work",
+            agent: "main",
             files: &self.disk,
             shell: self,
             front: &self.screen,

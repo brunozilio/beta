@@ -8,7 +8,7 @@ use node::Node;
 use script::{Ran, Stop};
 use sdk::ports::{Files, Shell};
 use sdk::{Calls, Output, Tool, ToolCtx};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 pub const SWITCH: &str = "code_mode";
 const RECENT: &str = "node -p \"+process.versions.node.split('.')[0] >= 22\"";
@@ -61,11 +61,13 @@ declare var console: {log, info, debug, warn, error: (...args: unknown[]) => voi
 declare function searchTools(query: string, max?: number): Promise<{name: string; about: string; input: string}[] | {error: string}>;
 declare function describeTool(name: string): Promise<{name: string; description: string; inputSchema: object} | {error: string}>;
 
-A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`; a value in `${}` is quoted for you. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object and resolving to its text, throwing an Error with that text when the call fails: `await Read({file_path: 'src/main.rs'})` resolves to the file's text. The script stops after `timeout` milliseconds of its own running time (default 30000, at most 600000); time inside tool calls and approvals does not count. A stopped script loses the values kept.";
+A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`; a value in `${}` is quoted for you. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object, throwing an Error with its text when the call fails. Read resolves to {file: {filePath, content, numLines, startLine, totalLines}}, Glob to {filenames, numFiles, truncated}, Grep to {mode, filenames, numFiles} or, by output_mode, {mode, content, numLines} or {mode, content, numFiles, numMatches}, Bash to {stdout, stderr, interrupted}, Edit to {filePath, oldString, newString, replaceAll, replacements}, Write to {filePath, content}, and any other tool to its text: `const { file } = await Read({file_path: 'src/main.rs'})`. The script stops after `timeout` milliseconds of its own running time (default 30000, at most 600000); time inside tool calls and approvals does not count. A stopped script loses the values kept.";
+
+type Runner = Arc<Mutex<Option<Node>>>;
 
 #[derive(Default)]
 pub struct Code {
-    node: Mutex<Option<Node>>,
+    runners: Mutex<Vec<(String, Runner)>>,
 }
 
 pub fn switched_on(value: Option<&Value>) -> bool {
@@ -135,7 +137,8 @@ impl Tool for Code {
         let ms = args::count(args, "timeout")?
             .unwrap_or(DEFAULT_MS)
             .clamp(1_000, MAX_MS);
-        let mut held = self.node.lock().unwrap_or_else(PoisonError::into_inner);
+        let runner = self.runner(ctx.agent);
+        let mut held = runner.lock().unwrap_or_else(PoisonError::into_inner);
         if held.is_none() {
             *held = Some(Node::start(ctx.shell, ctx.root)?);
         }
@@ -147,6 +150,18 @@ impl Tool for Code {
                 Err(stopped(stop))
             }
         }
+    }
+}
+
+impl Code {
+    fn runner(&self, agent: &str) -> Runner {
+        let mut runners = self.runners.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, found)) = runners.iter().find(|(owner, _)| owner == agent) {
+            return Arc::clone(found);
+        }
+        let made = Arc::new(Mutex::new(None));
+        runners.push((agent.to_string(), Arc::clone(&made)));
+        made
     }
 }
 

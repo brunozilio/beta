@@ -15,7 +15,7 @@ const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head o
 
 #[derive(Default)]
 pub struct Bash {
-    folder: Mutex<Option<String>>,
+    folders: Mutex<Vec<(String, String)>>,
 }
 
 impl Tool for Bash {
@@ -64,8 +64,8 @@ impl Tool for Bash {
         false
     }
 
-    fn paths(&self, input: &Value) -> Vec<String> {
-        let current = self.held();
+    fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
+        let current = self.held(ctx.agent);
         let command = input.get("command").and_then(Value::as_str).unwrap_or("");
         match (current, place::target(command)) {
             (Some(current), _) => vec![place::entered(&current, command)],
@@ -85,15 +85,22 @@ impl Tool for Bash {
 }
 
 impl Bash {
-    fn held(&self) -> Option<String> {
-        self.folder
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+    fn held(&self, agent: &str) -> Option<String> {
+        let folders = self.folders.lock().unwrap_or_else(PoisonError::into_inner);
+        let found = folders.iter().find(|(owner, _)| owner == agent);
+        found.map(|(_, folder)| folder.clone())
+    }
+
+    fn keep(&self, agent: &str, folder: String) {
+        let mut folders = self.folders.lock().unwrap_or_else(PoisonError::into_inner);
+        folders.retain(|(owner, _)| owner != agent);
+        folders.push((agent.to_string(), folder));
     }
 
     fn folder(&self, ctx: &ToolCtx) -> String {
-        let kept = self.held().filter(|folder| ctx.files.list(folder).is_ok());
+        let kept = self
+            .held(ctx.agent)
+            .filter(|folder| ctx.files.list(folder).is_ok());
         kept.unwrap_or_else(|| ctx.root.to_string())
     }
 
@@ -126,7 +133,7 @@ impl Bash {
             .map_err(|error| shown(&error))?;
         let (printed, ended) = place::split(&output.text);
         if let Some(ended) = ended {
-            *self.folder.lock().unwrap_or_else(PoisonError::into_inner) = Some(ended);
+            self.keep(ctx.agent, ended);
         }
         let text = shown(&printed);
         if output.status == 0 {
@@ -238,12 +245,15 @@ mod tests {
             r#"{"command":"cd {folder}/worktrees/ABC-1"}"#,
         ));
         assert_eq!(
-            bash.paths(&into),
+            bash.paths_in(&rig.ctx(), &into),
             vec![sys::brand::fill("{folder}/worktrees/ABC-1")]
         );
         bash.run(&rig.ctx(), &into).unwrap();
         let make = args(r#"{"command":"make","timeout":300000}"#);
-        assert_eq!(bash.paths(&make), vec![worktree.clone()]);
+        assert_eq!(bash.paths_in(&rig.ctx(), &make), vec![worktree.clone()]);
+        let mut other = rig.ctx();
+        other.agent = "explore-1";
+        assert!(bash.paths_in(&other, &make).is_empty());
         assert_eq!(bash.run(&rig.ctx(), &make).unwrap(), "built");
         let calls = rig.shell.calls.lock().unwrap();
         assert_eq!(
@@ -252,7 +262,7 @@ mod tests {
         );
         assert!(
             Bash::default()
-                .paths(&args(r#"{"command":"ls"}"#))
+                .paths_in(&rig.ctx(), &args(r#"{"command":"ls"}"#))
                 .is_empty()
         );
         assert!(!Bash::default().edits());

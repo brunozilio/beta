@@ -94,6 +94,7 @@ const context = vm.createContext(
 );
 vm.runInContext(HELPERS, context, { filename: "helpers.js" });
 const PLAIN = vm.runInContext("Object.prototype", context);
+const GLOBALS = ["$", "edit", "write", "file", "sleep", "preview", "log", "self", "console", "searchTools", "describeTool", "ShellError", "ShellPromise"];
 
 const named = (list) => {
   const lines = list
@@ -127,7 +128,8 @@ async function start(message) {
   let result = null;
   let error = null;
   try {
-    const source = "(async () => {\n" + SHAPE(message.run) + "\n})()";
+    const reserved = GLOBALS.concat(tools.map(({ name }) => name));
+    const source = "(async () => {\n" + SHAPE(message.run, reserved) + "\n})()";
     const value = await settled(vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 }));
     result = value === undefined ? null : written(value);
   } catch (thrown) {

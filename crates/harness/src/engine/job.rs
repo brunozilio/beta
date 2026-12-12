@@ -1,4 +1,4 @@
-use super::{Engine, Part, ctx, kit, tool_ctx};
+use super::{Engine, MAIN, Part, Place, ctx, kit, placed};
 use runtime::{Job, Link};
 use sdk::{Agent, Front, Refusal};
 
@@ -7,20 +7,23 @@ impl Engine<'_> {
         &self,
         agent: &dyn Agent,
         front: &dyn Front,
-        part: Part,
+        (part, who): (Part, &str),
+        place: &Place,
         work: impl FnOnce(&Job) -> T,
     ) -> Result<T, Refusal> {
         let main = part == Part::Main;
         let host = self.host;
         let ctx = ctx(host, &self.settings);
-        let tool_ctx = tool_ctx(host, front);
+        let root = place.root.as_deref().unwrap_or(&host.root);
+        let caller = if main { MAIN } else { who };
+        let tool_ctx = placed(host, front, caller, root);
         let kit = kit::Kit::new(self);
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
         let context = self.context(&tool_ctx, main);
         let prompt = crate::prompt::Prompt {
-            root: &host.root,
+            root,
             context: &context,
             helpers,
             skills: &self.parts.skills,
@@ -35,7 +38,10 @@ impl Engine<'_> {
         };
         let system = crate::prompt::system(agent, &prompt);
         let conversation = part.key(self.conversation, agent.name());
-        let (model, model_id) = self.model_for(agent.tier());
+        let (model, model_id) = match &place.model {
+            Some(tier) => self.model_for(Some(tier)),
+            None => self.model_for(agent.tier()),
+        };
         let job = Job {
             link: Link {
                 provider: self.provider,

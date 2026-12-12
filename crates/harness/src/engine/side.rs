@@ -36,7 +36,8 @@ impl Engine<'_> {
         front: &dyn Front,
     ) -> Result<Reply, Refusal> {
         let main = self.parts.agents[0].as_ref();
-        self.with_job(main, front, Part::Main, |job| {
+        let place = super::Place::default();
+        self.with_job(main, front, (Part::Main, super::MAIN), &place, |job| {
             let turn = job.turn(messages);
             self.called(label, job.model, || {
                 ask(&job.link, &self.config, &turn, front)

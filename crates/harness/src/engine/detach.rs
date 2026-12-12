@@ -1,5 +1,5 @@
-use super::Engine;
 use super::threads::Thread;
+use super::{Engine, Place};
 use crate::codec::{object, string, text};
 use crate::log::valid;
 use crate::relay::Relay;
@@ -21,6 +21,11 @@ pub struct Task {
     pub mode: usize,
     pub history: Vec<Message>,
     pub quiet: bool,
+    pub place: Place,
+}
+
+fn given(value: &Value, key: &str) -> Option<String> {
+    value.get(key).and_then(Value::as_str).map(str::to_string)
 }
 
 pub fn task_path(home: &str, name: &str) -> Result<String, String> {
@@ -44,6 +49,10 @@ impl Task {
             mode: mode as usize,
             history: history.collect::<Result<_, _>>()?,
             quiet: matches!(value.get("quiet"), Some(Value::Bool(true))),
+            place: Place {
+                root: given(value, "root"),
+                model: given(value, "model"),
+            },
         })
     }
 
@@ -58,6 +67,14 @@ impl Task {
             ("mode", Value::Number(self.mode as f64)),
             ("history", Value::Array(history)),
             ("quiet", Value::Bool(self.quiet)),
+            (
+                "root",
+                self.place.root.as_deref().map_or(Value::Null, string),
+            ),
+            (
+                "model",
+                self.place.model.as_deref().map_or(Value::Null, string),
+            ),
         ])
     }
 }
@@ -107,6 +124,7 @@ impl Engine<'_> {
             mode,
             history: thread.messages,
             quiet,
+            place: thread.place,
         };
         let name = format!("{id}-{}", self.conversation);
         let path = task_path(&self.host.home, &name)?;

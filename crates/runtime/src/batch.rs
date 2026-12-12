@@ -206,6 +206,7 @@ mod tests {
         let (ctx, disk, screen) = (bench.ctx(), Memory::default(), Screen::default());
         let tool_ctx = ToolCtx {
             root: "/work",
+            agent: "main",
             files: &disk,
             shell: &disk,
             front: &screen,

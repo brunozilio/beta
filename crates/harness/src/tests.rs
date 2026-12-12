@@ -2883,3 +2883,49 @@ fn a_tool_that_calls_tools_goes_to_the_main_agent_and_to_no_agent_that_does_not_
     assert!(names(&Main).contains(&"drive"));
     assert_eq!(names(&Builder), vec!["note", "look"]);
 }
+
+#[test]
+fn an_agent_asked_for_another_model_runs_on_its_tier() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    session.set_small_model("lines:m9").unwrap();
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"builder","description":"Hand","prompt":"go","model":"haiku"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("build it", None).unwrap();
+    let inner = &world.bench.requests()[1];
+    assert!(inner.contains("\"model\":\"m9\""), "{inner}");
+}
+
+#[test]
+fn an_isolated_agent_works_in_its_own_worktree_which_goes_when_it_changes_nothing() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    for said in ["abc123\n", "", "", "abc123\n", ""] {
+        world.disk.output(0, said);
+    }
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"builder","description":"Hand","prompt":"go","isolation":"worktree"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("build it", None).unwrap();
+    let folder = sys::brand::fill("/work/{folder}/worktrees/builder-1");
+    let commands = world.disk.commands();
+    assert_eq!(
+        commands[1],
+        format!("git worktree add -b 'agent/builder-1' '{folder}' HEAD")
+    );
+    assert!(world.bench.requests()[1].contains(&folder));
+    let (said, failed) = result(&session, 2);
+    assert!(
+        !failed && said.contains("changed nothing, so its worktree was removed"),
+        "{said}"
+    );
+}

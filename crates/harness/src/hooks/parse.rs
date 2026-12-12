@@ -26,7 +26,7 @@ fn hook(value: &Value) -> Result<Hook, String> {
     let (tool, folder) = (text(value, "tool"), text(value, "folder"));
     Ok(Hook {
         when,
-        tool: (!tool.is_empty()).then(|| tool.to_string()),
+        tool: (!tool.is_empty()).then(|| sdk::renamed(tool).to_string()),
         action,
         folder: (!folder.is_empty()).then(|| folder.to_string()),
     })
@@ -58,6 +58,11 @@ mod tests {
         .unwrap();
         assert_eq!(hooks[0].action, Action::Command("./check".to_string()));
         assert!(hooks[0].matches(When::BeforeTool, Some("Bash")));
+        let old = parse(Some(
+            &json::parse(r#"[{"on":"after_tool","tool":"edit_file","command":"fmt"}]"#).unwrap(),
+        ))
+        .unwrap();
+        assert!(old[0].matches(When::AfterTool, Some("Edit")));
         assert!(!hooks[0].matches(When::BeforeTool, Some("Read")));
         assert!(!hooks[0].matches(When::AfterTool, Some("Bash")));
         assert!(hooks[1].matches(When::Stop, None));

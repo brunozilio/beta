@@ -30,21 +30,21 @@ const RENAMED: [(&str, &str); 29] = [
     ("MultiEdit", "Edit"),
 ];
 
-pub fn current(name: &str) -> &str {
+pub fn renamed(name: &str) -> &str {
     let found = RENAMED.iter().find(|(old, _)| *old == name);
     found.map_or(name, |(_, new)| new)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::current;
+    use super::renamed;
 
     #[test]
     fn an_old_tool_name_reads_as_the_new_one_and_any_other_name_stays() {
-        assert_eq!(current("read_file"), "Read");
-        assert_eq!(current("Bash"), "Bash");
-        assert_eq!(current("code_nav"), "LSP");
-        assert_eq!(current("Read"), "Read");
-        assert_eq!(current("mcp__jira__search"), "mcp__jira__search");
+        assert_eq!(renamed("read_file"), "Read");
+        assert_eq!(renamed("Bash"), "Bash");
+        assert_eq!(renamed("code_nav"), "LSP");
+        assert_eq!(renamed("Read"), "Read");
+        assert_eq!(renamed("mcp__jira__search"), "mcp__jira__search");
     }
 }

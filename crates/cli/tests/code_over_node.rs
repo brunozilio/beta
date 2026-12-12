@@ -93,6 +93,7 @@ mod tests {
         let ctx = bench.ctx();
         let tool_ctx = ToolCtx {
             root,
+            agent: "main",
             files: &machine.files,
             shell: &machine.shell,
             front: &screen,
@@ -136,19 +137,30 @@ mod tests {
         let machine = local::Machine::new(vec![("PATH".to_string(), path.clone())]);
         let found = builtin::tools::code::runnable(&machine.files, &machine.shell, &path, &root);
         assert!(found, "a recent node on PATH should be found");
-        let first = "const [text, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`.text()]);\nconst kept = counted.trim();\nlog('read', text.includes('three'));\n({kept, listed: $`ls`.lines()})";
+        let first = "const [read, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`.text()]);\nconst kept = counted.trim();\nlog('read', read.file.content.includes('three'), read.file.numLines);\n({kept, listed: $`ls`.lines()})";
         let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\n[kept, refused, failed.exitCode, typeof require]";
-        let third = "await write('n.txt', 'alpha\\nbeta');\nconst changed = await edit('n.txt', [['alpha', 'one'], ['beta', 'two']]);\nconst found = await searchTools('read file', 3);\n[changed.replacements, await file('n.txt').slice(2), await file('gone.txt').exists(), found.some((tool) => tool.name === 'Read')]";
-        let (results, past) = played(&root, &[first, second, third]);
+        let third = "await write('n.txt', 'alpha\\nbeta');\nconst changed = await edit('n.txt', [['alpha', 'one'], ['beta', 'two']]);\nconst found = await searchTools('read file', 3);\n[changed.replacements, await file('n.txt').slice(2), await file('gone.txt').exists(), found.some((tool) => tool.name === 'Read'), (await Glob({pattern: '*.txt'})).filenames.length]";
+        let fourth = "const file = 1";
+        let (results, past) = played(&root, &[first, second, third, fourth]);
         let (first, second) = (&results[0], &results[1]);
         assert!(!first.1, "{}", first.0);
-        assert!(first.0.contains("<log>\nread true\n</log>"), "{}", first.0);
+        assert!(
+            first.0.contains("<log>\nread true 4\n</log>"),
+            "{}",
+            first.0
+        );
         assert!(first.0.contains("\"kept\": \"3\""), "{}", first.0);
         assert!(first.0.contains("\"notes.md\""), "{}", first.0);
         assert!(first.0.starts_with("<repl-output>"), "{}", first.0);
         assert!(!second.1, "{}", second.0);
         let expected = "\"3\",\n  \"writes are refused here\",\n  3,\n  \"undefined\"";
         assert!(second.0.contains(expected), "{}", second.0);
+        let fourth = &results[3];
+        assert!(
+            fourth.1 && fourth.0.contains("the name file is a global of the script"),
+            "{}",
+            fourth.0
+        );
         let third = &results[2];
         assert!(!third.1, "{}", third.0);
         assert!(
@@ -158,7 +170,7 @@ mod tests {
         );
         let ran = [
             "Read", "Bash", "Bash", "REPL", "Write", "Bash", "REPL", "Write", "Read", "Edit",
-            "Edit", "Read", "Read", "REPL",
+            "Edit", "Read", "Read", "Glob", "REPL", "REPL",
         ];
         assert_eq!(past, ran);
         assert!(!folder.join("x.md").exists());

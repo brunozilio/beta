@@ -1,6 +1,5 @@
 use crate::hooks::guardrails::secrets::lexer::{Token, tokens};
 use crate::tools::glob::Glob;
-use crate::tools::names;
 use sdk::Attempt;
 
 #[derive(Debug, Clone)]
@@ -68,7 +67,7 @@ fn entries(text: &str) -> Vec<String> {
 }
 
 fn tools(name: &str) -> Vec<&str> {
-    vec![names::current(name)]
+    vec![sdk::renamed(name)]
 }
 
 fn rule(tool: &str, inner: Option<&str>) -> Result<Rule, String> {

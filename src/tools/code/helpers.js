@@ -3,7 +3,39 @@ const __settled = (name, input) =>
     if (!ok) throw new Error(text);
     return text;
   });
-const __tool = (name) => (input) => __settled(name, input);
+const __listed = (text) => text.split("\n").filter((line) => line !== "" && !line.startsWith("... ") && line !== "No files found" && !line.startsWith("No matches for"));
+const __more = (text) => /\n\.\.\. \d+ more/.test(text);
+const __shapes = {
+  Read: (text, input) => {
+    const lines = text === "" ? 0 : text.split("\n").length;
+    return { type: "text", file: { filePath: input.file_path, content: text, numLines: lines, startLine: 1, totalLines: lines } };
+  },
+  Glob: (text) => {
+    const filenames = __listed(text);
+    return { filenames, numFiles: filenames.length, truncated: __more(text) };
+  },
+  Grep: (text, input) => {
+    const mode = input.output_mode ?? "files_with_matches";
+    const lines = __listed(text);
+    if (mode === "content") return { mode, content: lines.join("\n"), numLines: lines.length };
+    if (mode === "count") {
+      const numMatches = lines.reduce((total, line) => total + Number(line.slice(line.lastIndexOf(":") + 1) || 0), 0);
+      return { mode, content: lines.join("\n"), numFiles: lines.length, numMatches };
+    }
+    return { mode, filenames: lines, numFiles: lines.length };
+  },
+  Bash: (text) => ({ stdout: text === "(no output)" ? "" : text, stderr: "", interrupted: false }),
+  Write: (text, input) => ({ filePath: input.file_path, content: input.content, said: text }),
+  Edit: (text, input) => ({
+    filePath: input.file_path,
+    oldString: input.old_string,
+    newString: input.new_string,
+    replaceAll: !!input.replace_all,
+    replacements: Number((/Replaced (\d+)/.exec(text) || [0, 0])[1]),
+  }),
+};
+const __tool = (name) => (input) =>
+  __settled(name, input).then((text) => (__shapes[name] ? __shapes[name](text, input ?? {}) : text));
 const __quote = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
 const __status = (text) => {
   const found = /^exit status (-?\d+):\n/.exec(text);

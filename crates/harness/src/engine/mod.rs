@@ -4,11 +4,13 @@ mod agents_tool;
 mod detach;
 mod hooked;
 mod inner;
+mod isolated;
 mod job;
 mod kit;
 mod message_tool;
 mod meter;
 mod part;
+mod place;
 mod reading;
 mod rules;
 mod saving;
@@ -19,6 +21,8 @@ mod threads;
 pub use detach::{Task, task_path};
 pub use inner::Inner;
 pub use part::Part;
+pub use place::Place;
+pub(crate) use place::{MAIN, placed, tool_ctx};
 pub use reading::Begun;
 pub use threads::Threads;
 
@@ -46,19 +50,6 @@ pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
         random: host.random,
         browser: host.browser,
         callback: host.callback,
-    }
-}
-
-pub(crate) fn tool_ctx<'a>(host: &'a Host<'a>, front: &'a dyn Front) -> ToolCtx<'a> {
-    ToolCtx {
-        root: &host.root,
-        files: host.files,
-        shell: host.shell,
-        front,
-        http: host.http,
-        clock: host.clock,
-        random: host.random,
-        vault: host.vault,
     }
 }
 
@@ -199,8 +190,19 @@ impl Engine<'_> {
         part: Part,
         who: &str,
     ) -> Result<Outcome, Refusal> {
+        self.work_in(agent, front, messages, (part, who), &Place::default())
+    }
+
+    pub(crate) fn work_in(
+        &self,
+        agent: &dyn Agent,
+        front: &dyn Front,
+        messages: &mut Vec<Message>,
+        (part, who): (Part, &str),
+        place: &Place,
+    ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
-        self.with_job(agent, front, part, |job| {
+        self.with_job(agent, front, (part, who), place, |job| {
             let mut rules = Rules::new(self, front, main, agent.read_only(), who, job.model);
             run(job, &self.config, messages, &mut rules)
         })?

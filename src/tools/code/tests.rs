@@ -91,7 +91,10 @@ fn a_silent_script_stops_at_its_limit_and_a_cancelled_one_at_once() {
 fn a_stopped_script_drops_its_runner_so_the_next_one_starts_fresh() {
     let (talk, _) = Talk::saying(&[]);
     let code = Code {
-        node: Mutex::new(Some(Node::talking(Box::new(talk)))),
+        runners: Mutex::new(vec![(
+            "main".to_string(),
+            std::sync::Arc::new(Mutex::new(Some(Node::talking(Box::new(talk))))),
+        )]),
     };
     let rig = Rig::new();
     let input = args(r#"{"code":"while (true) {}","timeout":1}"#);
@@ -99,7 +102,11 @@ fn a_stopped_script_drops_its_runner_so_the_next_one_starts_fresh() {
         .run_calling(&rig.ctx(), &input, &Lent::default())
         .unwrap_err();
     assert!(said.contains("ran past 1000 milliseconds of its own and was stopped"));
-    assert!(code.node.lock().unwrap().is_none());
+    assert!(code.runner("main").lock().unwrap().is_none());
+    assert!(!std::sync::Arc::ptr_eq(
+        &code.runner("main"),
+        &code.runner("explore-1")
+    ));
 }
 
 #[test]

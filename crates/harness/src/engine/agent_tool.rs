@@ -1,9 +1,22 @@
 use super::Engine;
+use super::isolated;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use runtime::held;
 use sdk::tool::text;
 use sdk::{Block, Message, Role, Tool, ToolCtx};
+
+const MODELS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
+const ISOLATIONS: [&str; 1] = ["worktree"];
+
+fn tier(model: &str) -> String {
+    match model {
+        "haiku" => "small",
+        "sonnet" => "execute",
+        _ => "main",
+    }
+    .to_string()
+}
 
 pub struct AgentTool<'a> {
     pub engine: &'a Engine<'a>,
@@ -44,6 +57,16 @@ impl Tool for AgentTool<'_> {
                 Schema::Boolean,
                 "Run it apart and carry on: for long work you do not need to wait for",
             ),
+            optional(
+                "model",
+                Schema::Choice(&MODELS),
+                "Optional model for this agent: haiku for the small model, sonnet for the execute model, opus or fable for the main one",
+            ),
+            optional(
+                "isolation",
+                Schema::Choice(&ISOLATIONS),
+                "worktree gives the agent its own git worktree of the workspace; it is removed when the agent changes nothing",
+            ),
         ])
     }
 
@@ -60,10 +83,20 @@ impl Tool for AgentTool<'_> {
         if agent.inherits() {
             thread.messages = inherited(&held(&engine.seen), engine.parts.prompts.forked);
         }
+        thread.place.model = args.get("model").and_then(Value::as_str).map(tier);
+        let worktree = match args.get("isolation").and_then(Value::as_str) {
+            Some(_) => Some(isolated::open(ctx, &thread.id)?),
+            None => None,
+        };
+        thread.place.root = worktree.as_ref().map(|made| made.folder.clone());
         if matches!(args.get("run_in_background"), Some(Value::Bool(true))) {
             return engine.detach(thread, prompt);
         }
-        engine.talk(ctx.front, thread, prompt, args)
+        let said = engine.talk(ctx.front, thread, prompt, args);
+        match worktree {
+            Some(made) => said.map(|said| format!("{said}\n\n{}", made.close(ctx))),
+            None => said,
+        }
     }
 }
 

@@ -13,6 +13,7 @@ impl Bed {
     pub fn ctx(&self) -> ToolCtx<'_> {
         ToolCtx {
             root: "/work",
+            agent: "main",
             files: &self.disk,
             shell: &self.disk,
             front: &self.screen,

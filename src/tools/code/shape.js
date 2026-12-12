@@ -1,4 +1,4 @@
-const SHAPE = (code) => {
+const SHAPE = (code, reserved = []) => {
   const OPENERS = "([{";
   const CLOSERS = ")]}";
   const CONTINUES = /[,([{=+\-*/%&|^!?:<>.]$/;
@@ -64,6 +64,13 @@ const SHAPE = (code) => {
     const text = code.slice(from, to);
     const body = text.trim();
     const kept = body.replace(/^(const|let|var)\s+/, "");
+    const left = kept.split(/=(?!=|>)/)[0];
+    const names = kept === body ? [] : (left.match(/[A-Za-z_$][\w$]*(?!\s*:)/g) ?? []);
+    const declaredName = /^(?:async\s+)?(?:function\s*\*?|class)\s+([A-Za-z_$][\w$]*)/.exec(body);
+    const taken = names.concat(declaredName ? [declaredName[1]] : []).find((name) => reserved.includes(name));
+    if (taken !== undefined) {
+      throw new SyntaxError("the name " + taken + " is a global of the script and cannot be declared; use another name");
+    }
     if (kept !== body) {
       const assigned = kept.startsWith("{") ? "(" + kept.replace(/;$/, "") + ")" : kept;
       return lead + ";" + assigned;

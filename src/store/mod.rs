@@ -1,6 +1,5 @@
 mod vault;
 
-use crate::tools::names;
 use json::Value;
 use sdk::ports::{Files, Store};
 use sdk::transcript::{message_from, message_json};
@@ -132,7 +131,7 @@ impl Store for JsonFiles<'_> {
 fn renamed(mut message: Message) -> Message {
     for block in &mut message.blocks {
         if let Block::ToolUse { name, .. } = block {
-            *name = names::current(name).to_string();
+            *name = sdk::renamed(name).to_string();
         }
     }
     message

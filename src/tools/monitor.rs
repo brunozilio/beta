@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const LONGEST_DESCRIPTION: usize = 80;
 const DEFAULT_MS: usize = 300_000;
+const SOCKET: &str = "node -e 'const ws = new WebSocket(process.env.MONITOR_URL, (process.env.MONITOR_PROTOCOLS || \"\").split(\",\").filter(Boolean)); ws.binaryType = \"arraybuffer\"; ws.onmessage = (event) => console.log(typeof event.data === \"string\" ? event.data : \"[binary frame, \" + event.data.byteLength + \" bytes]\"); ws.onerror = (event) => console.log(\"[error] \" + (event.message || \"the socket failed\")); ws.onclose = (event) => { console.log(\"[closed \" + event.code + (event.reason ? \": \" + event.reason : \"\") + \"]\"); process.exit(0); };'";
 const LONGEST_MS: usize = 1_800_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,15 +66,27 @@ impl Tool for MonitorTool {
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
-            required(
+            optional(
                 "command",
                 Schema::String,
-                "Shell command whose output lines are the events",
+                "Shell command or script whose output lines are the events; exit ends the watch",
             ),
             required(
                 "description",
                 Schema::String,
                 "A few words saying what it watches, shown with each note",
+            ),
+            optional(
+                "ws",
+                Schema::Object(vec![
+                    required("url", Schema::String, "ws:// or wss:// address to open"),
+                    optional(
+                        "protocols",
+                        Schema::Array(Box::new(Schema::String)),
+                        "Subprotocols to ask for",
+                    ),
+                ]),
+                "WebSocket to open instead of a command: each text frame is an event, a binary frame is reported as a placeholder line and the socket closing ends the watch",
             ),
             optional(
                 "timeout_ms",
@@ -92,19 +105,68 @@ impl Tool for MonitorTool {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let command = args::filled(input, "command")?;
         let description = args::filled(input, "description")?;
+        let (command, socket) = source(input)?;
         let mark = super::coauthor::mark();
         let ms = args::count(input, "timeout_ms")?
             .unwrap_or(DEFAULT_MS)
             .clamp(1_000, LONGEST_MS);
-        let id = ctx.shell.start_with(command, ctx.root, &[(&mark, "1")])?;
+        let mut env = vec![(mark.as_str(), "1")];
+        env.extend(socket.iter().map(|(key, value)| (*key, value.as_str())));
+        let id = ctx.shell.start_with(&command, ctx.root, &env)?;
         self.monitors
             .add(&id, description, ctx.clock.now_ms() + ms as i64);
         Ok(format!(
             "Monitoring {id}. Its new lines will reach you as notes; stop it with TaskStop when it is no longer needed."
         ))
     }
+}
+
+type Socket = Vec<(&'static str, String)>;
+
+fn source(input: &Value) -> Result<(String, Socket), String> {
+    let command = input
+        .get("command")
+        .and_then(Value::as_str)
+        .filter(|text| !text.trim().is_empty());
+    match (command, input.get("ws")) {
+        (Some(command), None) => Ok((command.to_string(), Vec::new())),
+        (None, Some(ws)) => socket(ws),
+        (Some(_), Some(_)) => Err("give command or ws, not both".to_string()),
+        (None, None) => Err(
+            "give command, a shell command whose lines are the events, or ws with a url"
+                .to_string(),
+        ),
+    }
+}
+
+fn socket(ws: &Value) -> Result<(String, Socket), String> {
+    let url = ws.get("url").and_then(Value::as_str).unwrap_or_default();
+    if !(url.starts_with("ws://") || url.starts_with("wss://")) || url.contains(char::is_whitespace)
+    {
+        return Err(format!(
+            "ws url {url:?} must start with ws:// or wss:// and hold no spaces"
+        ));
+    }
+    let listed = ws
+        .get("protocols")
+        .and_then(Value::as_array)
+        .unwrap_or_default();
+    let token = |name: &&str| {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "!#$%&'*+.^_`|~-".contains(c))
+    };
+    let protocols: Vec<&str> = listed.iter().filter_map(Value::as_str).collect();
+    if let Some(bad) = protocols.iter().find(|name| !token(name)) {
+        return Err(format!("{bad:?} is not a valid subprotocol name"));
+    }
+    let env = vec![
+        ("MONITOR_URL", url.to_string()),
+        ("MONITOR_PROTOCOLS", protocols.join(",")),
+    ];
+    Ok((SOCKET.to_string(), env))
 }
 
 #[cfg(test)]
@@ -133,5 +195,40 @@ mod tests {
             }]
         );
         assert!(tool.run(&rig.ctx(), &args(r#"{"command":"ls"}"#)).is_err());
+    }
+
+    #[test]
+    fn a_websocket_source_starts_a_listener_with_its_address() {
+        let rig = Rig::default();
+        let tool = MonitorTool {
+            monitors: Monitors::default(),
+        };
+        let input = args(
+            r#"{"ws":{"url":"wss://events.example.com/stream","protocols":["v1"]},"description":"deploy events"}"#,
+        );
+        assert!(
+            tool.run(&rig.ctx(), &input)
+                .unwrap()
+                .starts_with("Monitoring bg_1.")
+        );
+        let started = rig.shell.started.lock().unwrap();
+        assert!(
+            started[0]
+                .0
+                .contains("new WebSocket(process.env.MONITOR_URL")
+        );
+        let marked = rig.shell.marked.lock().unwrap();
+        assert!(marked[0].contains(&"MONITOR_URL=wss://events.example.com/stream".to_string()));
+        assert!(marked[0].contains(&"MONITOR_PROTOCOLS=v1".to_string()));
+        let bad = |input: &str| tool.run(&rig.ctx(), &args(input)).unwrap_err();
+        assert!(bad(r#"{"ws":{"url":"http://x"},"description":"d"}"#).contains("ws://"));
+        assert!(
+            bad(r#"{"ws":{"url":"ws://x","protocols":["a b"]},"description":"d"}"#)
+                .contains("subprotocol")
+        );
+        assert!(
+            bad(r#"{"command":"ls","ws":{"url":"ws://x"},"description":"d"}"#).contains("not both")
+        );
+        assert!(bad(r#"{"description":"d"}"#).contains("give command"));
     }
 }

@@ -88,7 +88,11 @@ impl<'j> Job<'j> {
             true => files.real(path),
             false => files.real(&format!("{root}/{path}")),
         };
-        let paths: Vec<String> = tool.paths(&call.input).iter().map(real).collect();
+        let paths: Vec<String> = tool
+            .paths_in(self.ctx, &call.input)
+            .iter()
+            .map(real)
+            .collect();
         let preview = tool.preview(self.ctx, &call.input);
         let attempt = Attempt {
             tool: name,

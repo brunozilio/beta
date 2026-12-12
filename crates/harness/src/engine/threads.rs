@@ -1,4 +1,4 @@
-use super::{Engine, Inner, Part, Task, user};
+use super::{Engine, Inner, Part, Place, Task, user};
 use crate::codec::{object, string};
 use json::Value;
 use runtime::held;
@@ -9,6 +9,7 @@ pub struct Thread {
     pub agent: String,
     pub label: String,
     pub messages: Vec<Message>,
+    pub place: Place,
 }
 
 #[derive(Default)]
@@ -25,6 +26,7 @@ impl Threads {
             agent: agent.to_string(),
             label: label.to_string(),
             messages: Vec::new(),
+            place: Place::default(),
         }
     }
 
@@ -81,6 +83,7 @@ impl Engine<'_> {
             agent: agent.name().to_string(),
             label: task.label,
             messages: task.history,
+            place: task.place,
         };
         let args = object(vec![("prompt", string(&task.prompt))]);
         self.ran(front, thread, &task.prompt, &args).0
@@ -109,8 +112,15 @@ impl Engine<'_> {
             .push(user(vec![Block::Text(text.to_string())]));
         let quiet = Inner::thread(front, &thread.id, &thread.label);
         let id = thread.id.as_str();
+        let place = thread.place.clone();
         let done = self.invoked(id, &thread.agent, || {
-            self.work(agent, &quiet, &mut thread.messages, Part::Helper, id)
+            self.work_in(
+                agent,
+                &quiet,
+                &mut thread.messages,
+                (Part::Helper, id),
+                &place,
+            )
         });
         let stopped = self.parts.prompts.stopped;
         let done = done

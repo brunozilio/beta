@@ -263,6 +263,7 @@ impl Rig {
     pub fn ctx(&self) -> ToolCtx<'_> {
         ToolCtx {
             root: "/work",
+            agent: "main",
             files: &self.files,
             shell: &self.shell,
             front: &self.front,

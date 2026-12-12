@@ -6,6 +6,7 @@ use json::schema::Schema;
 
 pub struct ToolCtx<'a> {
     pub root: &'a str,
+    pub agent: &'a str,
     pub files: &'a dyn Files,
     pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
@@ -86,6 +87,10 @@ pub trait Tool: Send + Sync {
 
     fn paths(&self, _args: &Value) -> Vec<String> {
         Vec::new()
+    }
+
+    fn paths_in(&self, _ctx: &ToolCtx, args: &Value) -> Vec<String> {
+        self.paths(args)
     }
 
     fn preview(&self, _ctx: &ToolCtx, _args: &Value) -> Option<String> {

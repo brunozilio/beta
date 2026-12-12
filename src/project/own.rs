@@ -1,6 +1,5 @@
 use super::allowed::{self, Allowed};
 use super::frontmatter::{Document, write};
-use crate::tools::names;
 use sdk::{Agent, Attempt, Skill};
 
 const LONGEST_NAME: usize = 64;
@@ -124,7 +123,7 @@ pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
         tools: document.list("tools").map(|listed| {
             listed
                 .iter()
-                .map(|name| names::current(name).to_string())
+                .map(|name| sdk::renamed(name).to_string())
                 .collect()
         }),
         tier: document.text("tier").map(str::to_string),

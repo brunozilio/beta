@@ -302,6 +302,7 @@ mod tests {
         let disk = Memory::default();
         let tool_ctx = ToolCtx {
             root: "/work",
+            agent: "main",
             files: &disk,
             shell: &disk,
             front: screen,
@@ -332,6 +333,7 @@ mod tests {
         let disk = Memory::default();
         let tool_ctx = ToolCtx {
             root: "/work",
+            agent: "main",
             files: &disk,
             shell: &disk,
             front: &Screen::default(),
@@ -353,6 +355,7 @@ mod tests {
         let disk = Memory::default();
         let tool_ctx = ToolCtx {
             root: "/work",
+            agent: "main",
             files: &disk,
             shell: &disk,
             front: &Screen::default(),
@@ -428,6 +431,7 @@ mod tests {
         let screen = Screen::default();
         let tool_ctx = ToolCtx {
             root: "/work",
+            agent: "main",
             files: &disk,
             shell: &disk,
             front: &screen,
