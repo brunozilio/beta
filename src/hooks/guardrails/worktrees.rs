@@ -1,4 +1,5 @@
 use super::exceptions::{self, Exception};
+use super::plain::plain;
 use super::workspace::resolve;
 use json::Value;
 use sdk::ports::Files;
@@ -14,19 +15,6 @@ const CONFIG: [&str; 5] = [
     "skills",
     "agents",
 ];
-const GIT: [&str; 8] = [
-    "worktree",
-    "fetch",
-    "status",
-    "log",
-    "diff",
-    "show",
-    "rev-parse",
-    "remote",
-];
-const SUBMODULE: [&str; 3] = ["--init", "--recursive", "--remote"];
-const SHELL: [char; 9] = [';', '&', '|', '<', '>', '$', '`', '\n', '\\'];
-
 pub struct Worktrees {
     checkouts: Vec<String>,
     team: Vec<Exception>,
@@ -39,33 +27,6 @@ pub fn switched_on(kept: Option<&Value>) -> bool {
 
 fn enabled(config: &Value) -> bool {
     switched_on(config.get(SWITCH))
-}
-
-fn plain_git(command: &str) -> bool {
-    command.split("&&").all(|part| {
-        let part = part.trim();
-        let part = part.strip_suffix("2>&1").unwrap_or(part);
-        if part.contains(SHELL) || part.contains("--output") {
-            return false;
-        }
-        let words: Vec<&str> = part.split_whitespace().collect();
-        match words.as_slice() {
-            ["git", "-C", _, rest @ ..] => harmless(rest),
-            ["git", rest @ ..] => harmless(rest),
-            _ => false,
-        }
-    })
-}
-
-fn harmless(words: &[&str]) -> bool {
-    match words {
-        ["submodule", "status", ..] => true,
-        ["submodule", "update", rest @ ..] => rest
-            .iter()
-            .all(|word| SUBMODULE.contains(word) || !word.starts_with('-')),
-        [known, ..] => GIT.contains(known),
-        _ => false,
-    }
 }
 
 pub fn keep_out_of_git(files: &dyn Files, root: &str) {
@@ -145,11 +106,11 @@ impl Guardrail for Worktrees {
             let place = paths.first().unwrap_or(&root);
             let on = self.on.load(Ordering::Relaxed);
             let held = (on && self.held(place)) || self.config(place, on);
-            if !held || plain_git(command) {
+            if !held || plain(command) {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands run, alone or joined by &&, each optionally with `git -C <path>` and a trailing 2>&1, never with a pipe, `;`, `cd` or another redirection; pass `folder` with the task's worktree ({folder}/<task id>), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, tree, sort, cut, du, stat, pwd) run, joined by && or |, each optionally as `git -C <path>` and with a trailing 2>&1 or 2>/dev/null, never with `;`, `cd`, another redirection, find -exec or -delete; pass `folder` with the task's worktree ({folder}/<task id>), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {
@@ -338,50 +299,15 @@ mod tests {
         let reason = ran("make test", None).unwrap_err();
         assert!(reason.contains("pass `folder`"));
         assert!(ran("sed -i s/a/b/ src/main.rs", Some("services/pay")).is_err());
-        assert!(ran("ls", Some("/work")).is_err());
+        assert!(ran("touch a", Some("/work")).is_err());
     }
 
     #[test]
-    fn only_a_plain_harmless_git_command_runs_in_the_main_checkout() {
-        for command in [
-            &sys::brand::fill("git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop"),
-            "git fetch",
-            "git status",
-            "git log --oneline -5",
-            "git submodule status",
-            "git submodule update --init",
-            "git submodule update --init --recursive pay-api",
-            "git submodule update --init --remote",
-            &sys::brand::fill(
-                "git fetch origin && git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/main",
-            ),
-            "git fetch --prune 2>&1",
-            "git -C /work/app fetch origin",
-            "git -C services/pay status --short 2>&1 && git -C services/pay log -3",
-        ] {
-            assert!(ran(command, None).is_ok(), "{command}");
-        }
-        for command in [
-            "git checkout -- .",
-            "git reset --hard",
-            "git fetch && rm -rf src",
-            "git status; make",
-            "git log > src/main.rs",
-            "git diff --output=src/main.rs",
-            "git log $(rm x)",
-            "gitx status",
-            "git submodule foreach rm -rf .",
-            "git submodule update --force",
-            "git submodule update --checkout --merge",
-            "git submodule deinit --all",
-            "git fetch && cd src",
-            "git fetch 2>&1 | tail -5",
-            "git -C /work/app checkout main",
-            "git -C",
-            "git fetch &&",
-            "git fetch 2>&1 > out.txt",
-        ] {
-            assert!(ran(command, None).is_err(), "{command}");
-        }
+    fn plain_git_and_plain_reads_run_in_the_main_checkout_and_nothing_else() {
+        assert!(ran("git fetch && git worktree add x -b x origin/main", None).is_ok());
+        assert!(ran("ls -la src | head", Some("/work/app")).is_ok());
+        assert!(ran("grep -rn main src", Some("services/pay")).is_ok());
+        assert!(ran("git checkout main", None).is_err());
+        assert!(ran("find . -delete", None).is_err());
     }
 }
