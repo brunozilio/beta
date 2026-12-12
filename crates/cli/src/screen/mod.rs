@@ -207,7 +207,11 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
     }
 
     fn review(&self, plan: &str) -> Verdict {
-        let verdict = self.reviewed(plan);
+        self.review_pages(&[(String::new(), plan.to_string())])
+    }
+
+    fn review_pages(&self, pages: &[(String, String)]) -> Verdict {
+        let verdict = self.reviewed(pages);
         self.settle(verdict, Verdict::Dismissed)
     }
 

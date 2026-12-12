@@ -114,6 +114,17 @@ fn reviewed(front: &(impl Front + ?Sized), plan: &str) -> Verdict {
     }
 }
 
+fn joined(pages: &[(String, String)]) -> String {
+    pages
+        .iter()
+        .map(|(name, text)| match name.is_empty() {
+            true => text.clone(),
+            false => format!("## {name}\n\n{text}"),
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n---\n\n")
+}
+
 pub trait Front: Send + Sync {
     fn show(&self, event: &Show);
 
@@ -123,6 +134,10 @@ pub trait Front: Send + Sync {
 
     fn review(&self, plan: &str) -> Verdict {
         reviewed(self, plan)
+    }
+
+    fn review_pages(&self, pages: &[(String, String)]) -> Verdict {
+        self.review(&joined(pages))
     }
 
     fn cancelled(&self) -> bool;

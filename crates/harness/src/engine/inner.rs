@@ -87,6 +87,10 @@ impl Front for Inner<'_> {
         self.outer.review(plan)
     }
 
+    fn review_pages(&self, pages: &[(String, String)]) -> Verdict {
+        self.outer.review_pages(pages)
+    }
+
     fn cancelled(&self) -> bool {
         self.outer.cancelled() || self.outer.stopped(self.id)
     }

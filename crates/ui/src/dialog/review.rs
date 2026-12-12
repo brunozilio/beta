@@ -1,4 +1,5 @@
 use super::draw::body_rows;
+use super::tabs::window;
 use super::{Answer, CARET, Dialog};
 use crate::keys::Key;
 use crate::markdown::Markdown;
@@ -9,18 +10,35 @@ const WHEEL: usize = 3;
 const INDENT: &str = "  ";
 
 impl Dialog {
-    pub fn review(theme: &Theme, plan: &str, choices: &[&str], tell: &str) -> Dialog {
-        let mut markdown = Markdown::new();
+    pub fn review(
+        theme: &Theme,
+        pages: &[(String, String)],
+        choices: &[&str],
+        tell: &str,
+    ) -> Dialog {
         let mut dialog = Dialog::new(tr!("Ready to go ahead?"), &[], choices).telling(tell);
-        dialog.body = plan
-            .lines()
-            .filter_map(|line| markdown.line(theme, line))
+        dialog.tabs = pages
+            .iter()
+            .map(|(name, text)| (name.clone(), rendered(theme, text)))
             .collect();
+        dialog.body = dialog
+            .tabs
+            .first()
+            .map(|(_, body)| body.clone())
+            .unwrap_or_default();
         dialog.plan = true;
         dialog
     }
 
     pub(super) fn review_key(&mut self, key: &Key) -> Option<Answer> {
+        let paged = self.tabs.len() > 1;
+        match key {
+            Key::Tab if paged => return Some(self.page(1)),
+            Key::BackTab if paged => return Some(self.page(-1)),
+            Key::Right if paged && !self.on_other() => return Some(self.page(1)),
+            Key::Left if paged && !self.on_other() => return Some(self.page(-1)),
+            _ => {}
+        }
         let (reach, page) = self.reach.get();
         let top = self.scroll.min(reach);
         self.scroll = match key {
@@ -35,6 +53,42 @@ impl Dialog {
         Some(None)
     }
 
+    fn page(&mut self, step: isize) -> Answer {
+        let last = self.tabs.len().saturating_sub(1) as isize;
+        let at = (self.tab as isize + step).clamp(0, last) as usize;
+        if at != self.tab {
+            self.tab = at;
+            self.body = self.tabs[at].1.clone();
+            self.scroll = 0;
+        }
+        None
+    }
+
+    fn pages_row(&self, theme: &Theme, room: usize) -> Vec<String> {
+        if self.tabs.len() < 2 {
+            return Vec::new();
+        }
+        let names: Vec<String> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(at, (name, _))| format!("{} {name}", at + 1))
+            .collect();
+        let (start, end) = window(&names, self.tab, room.saturating_sub(2));
+        let shown: Vec<String> = (start..end)
+            .map(|at| match at == self.tab {
+                true => theme.inverse(&theme.bold(&format!(" {} ", names[at]))),
+                false => format!(" {} ", names[at]),
+            })
+            .collect();
+        let before = if start > 0 { "…" } else { "" };
+        let after = if end < names.len() { "…" } else { "" };
+        vec![
+            format!("{INDENT}{before}{}{after}", shown.join(" ")),
+            String::new(),
+        ]
+    }
+
     pub fn review_lines(&self, theme: &Theme, columns: usize, rows: usize) -> Vec<String> {
         let width = columns.saturating_sub(1);
         let room = columns.saturating_sub(INDENT.len() + 1).max(1);
@@ -45,6 +99,7 @@ impl Dialog {
                 .map(|row| format!("{INDENT}{}", theme.accent(&theme.bold(row)))),
         );
         head.push(String::new());
+        head.extend(self.pages_row(theme, room));
         head.push(theme.dim(&"╌".repeat(width)));
         let plan: Vec<String> = self
             .body
@@ -69,9 +124,13 @@ impl Dialog {
         lines.extend(shown.map(|row| format!("{INDENT}{row}")));
         tail[0] = self.rule(theme, width, (top, height, plan.len()));
         lines.extend(tail);
+        let footer = match self.tabs.len() > 1 {
+            true => tr!("tab or ←→ to switch files · enter to choose · esc to cancel"),
+            false => self.footer(),
+        };
         lines.push(theme.dim(&format!(
             "{INDENT}{}",
-            theme::clip(self.footer(), columns.saturating_sub(4))
+            theme::clip(footer, columns.saturating_sub(4))
         )));
         self.caret_at(&mut lines);
         lines
@@ -117,6 +176,13 @@ impl Dialog {
     }
 }
 
+fn rendered(theme: &Theme, text: &str) -> Vec<String> {
+    let mut markdown = Markdown::new();
+    text.lines()
+        .filter_map(|line| markdown.line(theme, line))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,7 +193,7 @@ mod tests {
     fn review(plan: &str) -> Dialog {
         Dialog::review(
             &Theme::new(Level::Plain),
-            plan,
+            &[(String::new(), plan.to_string())],
             &["Yes, bypass", "Yes, manually"],
             "Tell what to change",
         )
@@ -190,5 +256,43 @@ mod tests {
         assert_eq!(dialog.answer(&Key::Enter), Some(Some(2)));
         assert_eq!(dialog.picked(), vec!["split step 2".to_string()]);
         assert_eq!(dialog.answer(&Key::Escape), Some(None));
+    }
+
+    #[test]
+    fn each_document_has_its_own_tab_and_the_choices_approve_them_all() {
+        let pages = [
+            (
+                "orders/AGENTS.md".to_string(),
+                "# Orders\nRun mvn test.".to_string(),
+            ),
+            (
+                "payments/AGENTS.md".to_string(),
+                "# Payments\nRun go test.".to_string(),
+            ),
+        ];
+        let mut dialog = Dialog::review(
+            &Theme::new(Level::Plain),
+            &pages,
+            &["Yes, bypass", "Yes, manually"],
+            "Tell what to change",
+        );
+        let first = drawn(&dialog, 30).join("\n");
+        assert!(first.contains("1 orders/AGENTS.md") && first.contains("2 payments/AGENTS.md"));
+        assert!(first.contains("Run mvn test.") && !first.contains("Run go test."));
+        assert!(first.contains("tab or ←→ to switch files"), "{first}");
+        assert_eq!(dialog.answer(&Key::Right), None);
+        let second = drawn(&dialog, 30).join("\n");
+        assert!(second.contains("Run go test.") && !second.contains("Run mvn test."));
+        assert!(second.contains("Ready to go ahead?") && second.contains("❯ 1. Yes, bypass"));
+        dialog.answer(&Key::Tab);
+        assert!(drawn(&dialog, 30).join("\n").contains("Run go test."));
+        dialog.answer(&Key::Text("3".into()));
+        dialog.answer(&Key::Text("ab".into()));
+        dialog.answer(&Key::Left);
+        assert!(drawn(&dialog, 30).join("\n").contains("Run go test."));
+        dialog.answer(&Key::BackTab);
+        assert!(drawn(&dialog, 30).join("\n").contains("Run mvn test."));
+        assert_eq!(dialog.answer(&Key::Enter), Some(Some(2)));
+        assert_eq!(dialog.picked(), vec!["ab".to_string()]);
     }
 }

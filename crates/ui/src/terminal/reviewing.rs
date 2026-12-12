@@ -12,7 +12,7 @@ pub enum Reviewed {
 impl<W: Write> Terminal<W> {
     pub fn review(
         &mut self,
-        plan: &str,
+        pages: &[(String, String)],
         choices: &[&str],
         tell: &str,
         changed: &mut dyn FnMut() -> bool,
@@ -22,7 +22,7 @@ impl<W: Write> Terminal<W> {
         }
         self.start()?;
         self.end_stream()?;
-        self.dialog = Some(Dialog::review(&self.theme, plan, choices, tell));
+        self.dialog = Some(Dialog::review(&self.theme, pages, choices, tell));
         self.refresh()?;
         let answer = self.dialog_answer(changed);
         let typed = self.dialog.as_ref().map(Dialog::picked).unwrap_or_default();
@@ -54,7 +54,7 @@ mod tests {
         let choices = ["Yes, bypass", "Yes, manually"];
         let reviewed = term
             .review(
-                "# Plan\n1. step",
+                &[(String::new(), "# Plan\n1. step".to_string())],
                 &choices,
                 "Tell what to change",
                 &mut || false,

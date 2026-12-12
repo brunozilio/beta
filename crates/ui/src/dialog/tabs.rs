@@ -70,7 +70,7 @@ impl Form {
     }
 }
 
-fn window(names: &[String], at: usize, room: usize) -> (usize, usize) {
+pub(super) fn window(names: &[String], at: usize, room: usize) -> (usize, usize) {
     let wide = |start: usize, end: usize| {
         names[start..end]
             .iter()

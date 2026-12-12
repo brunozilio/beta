@@ -72,14 +72,14 @@ impl<W: Write + Send + 'static> Screen<W> {
         })
     }
 
-    pub(super) fn reviewed(&self, plan: &str) -> Result<Verdict, String> {
+    pub(super) fn reviewed(&self, pages: &[(String, String)]) -> Result<Verdict, String> {
         let choices = [
             tr!("Yes, and switch to bypass permissions for this session"),
             tr!("Yes, manually approve edits"),
         ];
         let tell = tr!("Tell the agent what to change");
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.review(plan, &choices, tell, changed)
+            term.review(pages, &choices, tell, changed)
         };
         let Some((_, reviewed)) = self.race(&asked) else {
             return Ok(Verdict::Dismissed);
