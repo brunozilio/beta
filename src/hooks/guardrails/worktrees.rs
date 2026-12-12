@@ -110,7 +110,7 @@ impl Guardrail for Worktrees {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, tree, sort, cut, du, stat, pwd) run, joined by && or |, each optionally as `git -C <path>` and with a trailing 2>&1 or 2>/dev/null, never with `;`, `cd`, another redirection, find -exec or -delete; pass `folder` with the task's worktree ({folder}/<task id>), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, tree, sort, cut, du, stat, pwd) run, joined by && or |, each optionally as `git -C <path>` and with a trailing 2>&1 or 2>/dev/null, never with `;`, `cd`, another redirection, find -exec or -delete; move into the task's worktree first (`cd {folder}/<task id>`), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {
@@ -155,7 +155,7 @@ mod tests {
             json::Value::String(command.to_string()),
         )]);
         let folders: Vec<&str> = folder.into_iter().collect();
-        rail().check(&attempt("bash", &args.to_json(), &folders).get(), &[])
+        rail().check(&attempt("Bash", &args.to_json(), &folders).get(), &[])
     }
 
     #[test]
@@ -237,7 +237,7 @@ mod tests {
         let settings = sys::brand::fill("{folder}/settings.json");
         assert!(open.check(&edit(&[&settings]).get(), &[]).is_err());
         let args = r#"{"command":"rm test.txt"}"#;
-        assert!(open.check(&attempt("bash", args, &[]).get(), &[]).is_err());
+        assert!(open.check(&attempt("Bash", args, &[]).get(), &[]).is_err());
     }
 
     #[test]
@@ -246,7 +246,7 @@ mod tests {
         let edited = |path: &str| rail.check(&edit(&[path]).get(), &[]);
         let ran = |command: &str| {
             let args = format!(r#"{{"command":"{command}"}}"#);
-            rail.check(&attempt("bash", &args, &[]).get(), &[])
+            rail.check(&attempt("Bash", &args, &[]).get(), &[])
         };
         assert!(edited("test.txt").is_err());
         rail.configure(&json::parse(r#"{"worktree_guardrail":false}"#).unwrap());
@@ -256,7 +256,7 @@ mod tests {
         let inside = sys::brand::fill("{folder}/hooks");
         let args = r#"{"command":"rm -rf check.sh"}"#;
         assert!(
-            rail.check(&attempt("bash", args, &[&inside]).get(), &[])
+            rail.check(&attempt("Bash", args, &[&inside]).get(), &[])
                 .is_err()
         );
         assert!(edited(&sys::brand::fill("{folder}/settings.json")).is_err());
@@ -276,7 +276,7 @@ mod tests {
     fn a_folder_that_is_no_checkout_is_edited_and_commanded_freely() {
         let rail = Worktrees::new(Vec::new(), &json::Value::Null);
         assert!(rail.check(&edit(&["notes.md"]).get(), &[]).is_ok());
-        let command = attempt("bash", r#"{"command":"rm -rf build"}"#, &[]);
+        let command = attempt("Bash", r#"{"command":"rm -rf build"}"#, &[]);
         assert!(rail.check(&command.get(), &[]).is_ok());
     }
 
@@ -297,7 +297,7 @@ mod tests {
             .is_ok()
         );
         let reason = ran("make test", None).unwrap_err();
-        assert!(reason.contains("pass `folder`"));
+        assert!(reason.contains("move into the task's worktree first"));
         assert!(ran("sed -i s/a/b/ src/main.rs", Some("services/pay")).is_err());
         assert!(ran("touch a", Some("/work")).is_err());
     }

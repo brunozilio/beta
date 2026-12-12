@@ -32,8 +32,8 @@ fn a_message_is_exported_as_gen_ai_spans_without_any_prompt_arguments_or_output(
     assert_eq!(url, "http://localhost:4318/v1/traces");
     for expected in [
         "invoke_agent main",
-        "execute_tool write_file",
-        "execute_tool edit_file",
+        "execute_tool Write",
+        "execute_tool Edit",
         "\"gen_ai.operation.name\",\"value\":{\"stringValue\":\"chat\"}",
         "gen_ai.usage.output_tokens",
         "payments",

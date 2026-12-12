@@ -7,15 +7,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 const LIST: &str = ".frozen";
 const README: &str = "README.md";
-const WORK: [&str; 5] = [
-    "bash",
-    "bash_background",
-    "monitor",
-    "edit_file",
-    "write_file",
-];
+const WORK: [&str; 4] = ["Bash", "Monitor", "Edit", "Write"];
 
-const RULE: &str = "Worktrees: the worktree guardrail is on, so the main checkout of each repository here ({checkouts}) is never changed. There no file is edited or written and bash runs only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, tree, sort, cut, du, stat, pwd), joined by && or |, each optionally as `git -C <path>` and with a trailing 2>&1 or 2>/dev/null; `;`, `cd`, another redirection, find -exec or -delete and any other command are refused there, builds and tests included. Before the first change, open the task's worktree with bash in the repository: `git fetch`, then `git worktree add {worktrees}/<task id> -b <task id> origin/<integration branch>`. Then edit only inside {worktrees}/<task id>, and run every other command with `folder` set to it. Reading the main checkout needs no worktree, and the paths a repository lists under {key} in its {folder}/settings.json may be edited in place. Only the person can turn the guardrail off, in /config.";
+const RULE: &str = "Worktrees: the worktree guardrail is on, so the main checkout of each repository here ({checkouts}) is never changed. There no file is edited or written and bash runs only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, tree, sort, cut, du, stat, pwd), joined by && or |, each optionally as `git -C <path>` and with a trailing 2>&1 or 2>/dev/null; `;`, `cd`, another redirection, find -exec or -delete and any other command are refused there, builds and tests included. Before the first change, open the task's worktree with bash in the repository: `git fetch`, then `git worktree add {worktrees}/<task id> -b <task id> origin/<integration branch>`. Then edit only inside {worktrees}/<task id>, and `cd` into it before every other command. Reading the main checkout needs no worktree, and the paths a repository lists under {key} in its {folder}/settings.json may be edited in place. Only the person can turn the guardrail off, in /config.";
 
 pub struct Worktree {
     task: Mutex<Option<String>>,
@@ -118,7 +112,7 @@ mod tests {
         assert!(rule.contains(&sys::brand::fill(
             "git worktree add {folder}/worktrees/<task id> -b <task id>"
         )));
-        assert!(rule.contains("`folder` set to it"));
+        assert!(rule.contains("`cd` into it before every other command"));
         assert!(rule.contains(&sys::brand::fill(
             "worktree_exceptions in its {folder}/settings.json"
         )));
@@ -139,22 +133,22 @@ mod tests {
         let created = &sys::brand::fill(
             r#"{"command":"git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#,
         );
-        reminder.after(&bed.ctx(), &past("bash", created, true), true);
+        reminder.after(&bed.ctx(), &past("Bash", created, true), true);
         assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
         let readme = &sys::brand::fill(r#"{"command":"cat {folder}/worktrees/README.md"}"#);
-        reminder.after(&bed.ctx(), &past("bash", readme, true), true);
+        reminder.after(&bed.ctx(), &past("Bash", readme, true), true);
         assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
         let read = &sys::brand::fill(
             r#"{"path":"/work/{folder}/worktrees/ABC-9/specs/changes/ABC-9.md"}"#,
         );
-        reminder.after(&bed.ctx(), &past("read_file", read, true), false);
+        reminder.after(&bed.ctx(), &past("Read", read, true), false);
         let failed =
             &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-7/src/main.rs"}"#);
-        reminder.after(&bed.ctx(), &past("edit_file", failed, false), false);
+        reminder.after(&bed.ctx(), &past("Edit", failed, false), false);
         assert_eq!(reminder.task().as_deref(), Some("ABC-1"));
         let edited =
             &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-2/src/main.rs"}"#);
-        reminder.after(&bed.ctx(), &past("edit_file", edited, true), false);
+        reminder.after(&bed.ctx(), &past("Edit", edited, true), false);
         assert_eq!(reminder.task().as_deref(), Some("ABC-2"));
         reminder.begin();
         assert_eq!(reminder.task(), None);

@@ -12,6 +12,7 @@ struct Heard {
     description: String,
     lines: Vec<String>,
     skipped: usize,
+    expired: bool,
 }
 
 pub struct Monitor {
@@ -44,6 +45,12 @@ impl Heard {
     }
 
     fn note(&self) -> Option<String> {
+        if self.expired {
+            return Some(format!(
+                "Monitor {} ({}) reached its timeout and was stopped; start it again if you still need the watch.",
+                self.id, self.description
+            ));
+        }
         if self.lines.is_empty() {
             return None;
         }
@@ -72,6 +79,19 @@ impl Monitor {
     fn listen(&self, ctx: &ToolCtx) {
         let mut heard = held(&self.heard);
         for watch in self.monitors.watched() {
+            if watch.until_ms <= ctx.clock.now_ms() {
+                let _ = ctx.shell.stop(&watch.id);
+                self.monitors.forget(&watch.id);
+                heard.retain(|each| each.id != watch.id);
+                heard.push(Heard {
+                    id: watch.id.clone(),
+                    description: watch.description.clone(),
+                    lines: Vec::new(),
+                    skipped: 0,
+                    expired: true,
+                });
+                continue;
+            }
             let Ok(progress) = ctx.shell.read(&watch.id) else {
                 self.monitors.forget(&watch.id);
                 continue;
@@ -95,6 +115,7 @@ impl Monitor {
                         description: watch.description.clone(),
                         lines: Vec::new(),
                         skipped: 0,
+                        expired: false,
                     });
                     heard.len() - 1
                 }
@@ -154,7 +175,7 @@ mod tests {
     fn watching(bed: &Bed) -> (Monitor, String) {
         let monitors = Monitors::default();
         let id = bed.disk.start("tail -f app.log", "/work").unwrap();
-        monitors.add(&id, "errors");
+        monitors.add(&id, "errors", i64::MAX);
         (Monitor::new(monitors), id)
     }
 
@@ -165,10 +186,10 @@ mod tests {
         let ctx = bed.ctx();
         assert_eq!(monitor.message(&ctx, false), None);
         bed.disk.output(0, "ERROR one\n\nERROR two\n");
-        assert_eq!(monitor.after(&ctx, &past("bash", "{}", true), false), None);
+        assert_eq!(monitor.after(&ctx, &past("Bash", "{}", true), false), None);
         assert_eq!(
             monitor
-                .after(&ctx, &past("bash", "{}", true), true)
+                .after(&ctx, &past("Bash", "{}", true), true)
                 .as_deref(),
             Some("Monitor bg_1 (errors) printed:\nERROR one\nERROR two")
         );
@@ -217,5 +238,21 @@ mod tests {
         assert!(monitor.waiting(&ctx));
         assert!(monitor.message(&ctx, false).unwrap().ends_with("deployed"));
         assert!(!monitor.waiting(&ctx));
+    }
+
+    #[test]
+    fn a_monitor_past_its_timeout_is_stopped_and_said_once() {
+        let bed = Bed::default();
+        let monitors = Monitors::default();
+        let id = bed.disk.start("tail -f app.log", "/work").unwrap();
+        monitors.add(&id, "errors", 0);
+        let monitor = Monitor::new(monitors.clone());
+        let said = monitor.message(&bed.ctx(), false).unwrap_or_default();
+        assert!(
+            said.contains("reached its timeout and was stopped"),
+            "{said}"
+        );
+        assert!(monitors.watched().is_empty());
+        assert_eq!(monitor.message(&bed.ctx(), false), None);
     }
 }

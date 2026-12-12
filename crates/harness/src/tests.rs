@@ -717,7 +717,7 @@ fn the_main_agent_gets_every_tool_plus_agent_and_skill() {
     world.done();
     session.send("hi", None).unwrap();
     let sent = &world.bench.requests()[0];
-    for tool in ["note", "look", "agent", "skill"] {
+    for tool in ["note", "look", "Agent", "Skill"] {
         assert!(
             sent.contains(&format!("\"{tool}\"")),
             "{tool} missing in {sent}"
@@ -734,8 +734,8 @@ fn every_call_is_accounted_by_part_and_kept_beside_the_conversation() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    let scout = r#"{"agent":"scout","label":"Look","prompt":"look"}"#;
-    let called = format!("{{\"call\":\"agent\",\"input\":{scout}}}\n{{\"output\":1}}\n");
+    let scout = r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#;
+    let called = format!("{{\"call\":\"Agent\",\"input\":{scout}}}\n{{\"output\":1}}\n");
     world.bench.answer(200, &[&called, "{\"done\":true}\n"]);
     world.bench.answer(
         200,
@@ -781,8 +781,8 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look"}"#,
     );
     world.call("look", "{}");
     world
@@ -804,7 +804,7 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     );
     let inner = &world.bench.requests()[1];
     assert!(inner.contains("\"look\"") && !inner.contains("\"agent\""));
-    assert!(!inner.contains("\"send_message\"") && !inner.contains("\"list_agents\""));
+    assert!(!inner.contains("\"SendMessage\"") && !inner.contains("\"ListAgents\""));
     assert!(inner.contains("\"model\":\"m1\""), "{inner}");
 }
 
@@ -815,8 +815,8 @@ fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
     let mut session = ready(&host);
     world.screen.stop("scout-1");
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look"}"#,
     );
     world.done();
     session.send("check", None).unwrap();
@@ -833,8 +833,8 @@ fn what_the_person_tells_a_running_agent_reaches_it_before_it_ends() {
     world.screen.tell("scout-1", "look only in src");
     world.screen.tell("explore-9", "not for scout");
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -856,8 +856,8 @@ fn a_background_agent_is_launched_with_its_task_and_the_call_returns_at_once() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look around","prompt":"look","background":true}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look","run_in_background":true}"#,
     );
     world.done();
     session.send("check", None).unwrap();
@@ -886,8 +886,8 @@ fn a_fork_in_the_background_takes_the_conversation_with_it() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"twin","label":"Again","prompt":"go","background":true}"#,
+        "Agent",
+        r#"{"subagent_type":"twin","description":"Again","prompt":"go","run_in_background":true}"#,
     );
     world.done();
     session.send("check", None).unwrap();
@@ -1116,8 +1116,8 @@ fn an_agent_with_a_tier_runs_on_the_model_its_provider_lists_for_it() {
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -1137,16 +1137,16 @@ fn a_read_only_agent_cannot_change_anything() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Write","prompt":"write"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Write","prompt":"write"}"#,
     );
     world.call("note", r#"{"path":"a.txt"}"#);
     world.done();
     world.done();
     session.send("check", None).unwrap();
     assert!(!world.disk.exists("/work/a.txt"));
-    let unknown = r#"{"agent":"main","label":"x","prompt":"x"}"#;
-    world.call("agent", unknown);
+    let unknown = r#"{"subagent_type":"main","description":"x","prompt":"x"}"#;
+    world.call("Agent", unknown);
     world.done();
     session.send("again", None).unwrap();
     assert!(result(&session, 6).0.contains("use one of: scout"));
@@ -1181,8 +1181,8 @@ fn the_skill_tool_hands_over_the_instructions() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    world.call("skill", r#"{"name":"tidy"}"#);
-    world.call("skill", r#"{"name":"mess"}"#);
+    world.call("Skill", r#"{"skill":"tidy"}"#);
+    world.call("Skill", r#"{"skill":"mess"}"#);
     world.done();
     session.send("tidy up", None).unwrap();
     assert_eq!(result(&session, 2), ("Put things back.".to_string(), false));
@@ -1197,7 +1197,7 @@ fn a_loaded_skill_lets_the_tools_it_allows_run_without_asking_until_the_next_mes
     let mut session = ready(&host);
     session.mode().store(2, std::sync::atomic::Ordering::SeqCst);
     world.call("note", r#"{"path":"a.md"}"#);
-    world.call("skill", r#"{"name":"tidy"}"#);
+    world.call("Skill", r#"{"skill":"tidy"}"#);
     world.call("note", r#"{"path":"b.md"}"#);
     world.done();
     session.send("tidy up", None).unwrap();
@@ -1348,8 +1348,8 @@ fn a_helper_agent_s_calls_reach_the_reminders_as_not_main() {
     let mut session = ready(&host);
     world.disk.write("/work/nudge-look", "looked").unwrap();
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.call("look", "{}");
     world.done();
@@ -1919,8 +1919,8 @@ fn a_chosen_language_reaches_the_main_prompt_only_and_is_saved() {
     session.set_language(" Portuguese ").unwrap();
     assert!(world.shelf.saved().contains("\"language\":\"Portuguese\""));
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -1985,8 +1985,8 @@ fn send_message_continues_an_agent_with_what_it_already_knows() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"find the door"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"find the door"}"#,
     );
     world
         .bench
@@ -1994,7 +1994,7 @@ fn send_message_continues_an_agent_with_what_it_already_knows() {
     world.done();
     session.send("look", None).unwrap();
     world.call(
-        "send_message",
+        "SendMessage",
         r#"{"to":"scout-1","message":"and the window?"}"#,
     );
     world
@@ -2013,11 +2013,11 @@ fn list_agents_names_this_session_its_agents_and_the_other_open_sessions() {
     let other = ready(&host);
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
-    world.call("list_agents", "{}");
+    world.call("ListAgents", "{}");
     world.done();
     session.send("who", None).unwrap();
     let listed = result(&session, 4).0;
@@ -2026,7 +2026,7 @@ fn list_agents_names_this_session_its_agents_and_the_other_open_sessions() {
     assert!(listed.contains(&format!("- {} in /work", other.id())));
     let gone = other.id().to_string();
     drop(other);
-    world.call("list_agents", "{}");
+    world.call("ListAgents", "{}");
     world.done();
     session.send("again", None).unwrap();
     assert!(!result(&session, 8).0.contains(&gone));
@@ -2042,7 +2042,7 @@ fn a_message_to_another_session_arrives_with_its_next_message_marked_as_no_appro
         r#"{{"to":"{}","message":"tests are green"}}"#,
         receiver.id()
     );
-    world.call("send_message", &input);
+    world.call("SendMessage", &input);
     world.done();
     sender.send("tell them", None).unwrap();
     assert!(
@@ -2054,7 +2054,7 @@ fn a_message_to_another_session_arrives_with_its_next_message_marked_as_no_appro
     receiver.send("anything new?", None).unwrap();
     let asked = blocks(&receiver, 0);
     assert!(asked.contains("tests are green") && asked.contains("not the person"));
-    assert!(asked.contains(&format!("send_message to {}", sender.id())));
+    assert!(asked.contains(&format!("SendMessage to {}", sender.id())));
     world.done();
     receiver.send("and now?", None).unwrap();
     assert!(!blocks(&receiver, 2).contains("tests are green"));
@@ -2066,7 +2066,7 @@ fn a_message_reaches_the_main_agent_after_its_next_tool_call() {
     let host = world.host();
     let mut session = ready(&host);
     let input = format!(r#"{{"to":"{}","message":"stop and wait"}}"#, session.id());
-    world.call("send_message", &input);
+    world.call("SendMessage", &input);
     world.done();
     session.send("work", None).unwrap();
     let (said, failed) = result(&session, 2);
@@ -2085,11 +2085,11 @@ fn a_message_to_an_unknown_target_says_how_to_find_one() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    world.call("send_message", r#"{"to":"scout-9","message":"hi"}"#);
+    world.call("SendMessage", r#"{"to":"scout-9","message":"hi"}"#);
     world.done();
     session.send("go", None).unwrap();
     let (said, failed) = result(&session, 2);
-    assert!(failed && said.contains("list_agents"));
+    assert!(failed && said.contains("ListAgents"));
 }
 
 #[test]
@@ -2109,8 +2109,8 @@ fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
     let host = counted(&world, &random);
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -2128,7 +2128,7 @@ fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
             .exists(&format!("/home/agents/live/{}.json", session.id()))
     );
     world.call(
-        "send_message",
+        "SendMessage",
         r#"{"to":"scout-1","message":"still there?"}"#,
     );
     world.done();
@@ -2165,7 +2165,7 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     let mut receiver = ready(&host);
     assert!(!receiver.waiting());
     let input = format!(r#"{{"to":"{}","message":"review is done"}}"#, receiver.id());
-    world.call("send_message", &input);
+    world.call("SendMessage", &input);
     world.done();
     sender.send("tell them", None).unwrap();
     assert!(receiver.waiting());
@@ -2205,16 +2205,16 @@ fn the_advisor_is_always_offered_answers_only_when_on_and_reviews_the_whole_tran
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    world.call("advisor", "{}");
+    world.call("Advisor", "{}");
     world.done();
     session.send("plan the proxy change", None).unwrap();
     let off = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(off.contains("\"advisor\""), "{off}");
+    assert!(off.contains("\"Advisor\""), "{off}");
     assert_eq!(result(&session, 2), (PROMPTS.advisor_off.to_string(), true));
     assert!(!blocks(&session, 0).contains(PROMPTS.advisor_guidance));
     session.set_advisor(true).unwrap();
     assert!(world.shelf.saved().contains("\"advisor\":true"));
-    world.call("advisor", "{}");
+    world.call("Advisor", "{}");
     world.bench.answer(
         200,
         &["{\"text\":\"Verify the proxy also covers the refresh call.\"}\n{\"done\":true}\n"],
@@ -2256,13 +2256,13 @@ fn a_fork_starts_from_the_conversation_and_a_plain_agent_from_nothing() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"twin","label":"Carry on","prompt":"do the tests"}"#,
+        "Agent",
+        r#"{"subagent_type":"twin","description":"Carry on","prompt":"do the tests"}"#,
     );
     world.done();
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -2381,8 +2381,8 @@ fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    let one = r#"{"call":"agent","input":{"agent":"scout","label":"North","prompt":"go north"}}"#;
-    let two = r#"{"call":"agent","input":{"agent":"scout","label":"South","prompt":"go south"}}"#;
+    let one = r#"{"call":"Agent","input":{"subagent_type":"scout","description":"North","prompt":"go north"}}"#;
+    let two = r#"{"call":"Agent","input":{"subagent_type":"scout","description":"South","prompt":"go south"}}"#;
     world.bench.answer(
         200,
         &[
@@ -2422,8 +2422,8 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     assert_eq!(session.small_model(), "lines:m9");
     assert!(world.shelf.saved().contains("\"small_model\":\"lines:m9\""));
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -2431,8 +2431,8 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     assert!(world.bench.requests()[1].contains("\"model\":\"m9\""));
     session.set_small_model("listed:m2").unwrap();
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -2447,8 +2447,8 @@ fn build_once(world: &World, session: &mut Session) -> (String, String) {
 
 fn hand_once(world: &World, session: &mut Session, agent: &str) -> (String, String) {
     world.call(
-        "agent",
-        &format!(r#"{{"agent":"{agent}","label":"Hand","prompt":"go"}}"#),
+        "Agent",
+        &format!(r#"{{"subagent_type":"{agent}","description":"Hand","prompt":"go"}}"#),
     );
     world.done();
     world.done();
@@ -2484,8 +2484,8 @@ fn the_small_tier_thinks_with_the_small_effort_and_the_main_agent_with_its_own()
     session.set_small_effort("medium").unwrap();
     assert!(world.shelf.saved().contains("\"small_effort\":\"medium\""));
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
     );
     world.done();
     world.done();
@@ -2679,8 +2679,8 @@ fn a_message_records_its_model_calls_tools_and_agents_under_one_span() {
     let host = traced(&world, &random, &spans);
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look","prompt":"find the door"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"find the door"}"#,
     );
     world.bench.answer(
         200,
@@ -2697,7 +2697,7 @@ fn a_message_records_its_model_calls_tools_and_agents_under_one_span() {
             "chat",
             "chat",
             "invoke_agent scout",
-            "execute_tool agent",
+            "execute_tool Agent",
             "chat",
             "execute_tool look",
             "chat",

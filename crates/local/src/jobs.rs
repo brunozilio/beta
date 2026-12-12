@@ -76,7 +76,9 @@ fn pump(mut pipe: ChildStdout, buffers: [&Mutex<Vec<u8>>; 2]) {
 
 fn find<'a>(list: &'a mut [Running], id: &str) -> Result<&'a mut Running, String> {
     list.iter_mut().find(|job| job.id == id).ok_or_else(|| {
-        format!("no background command has the id {id}; start one with bash_background")
+        format!(
+            "no background command has the id {id}; start one with Bash and run_in_background: true"
+        )
     })
 }
 

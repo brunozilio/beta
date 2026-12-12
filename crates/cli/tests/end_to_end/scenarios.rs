@@ -171,7 +171,7 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
     let held = |path: &str| {
         let paths = [path.to_string()];
         let attempt = sdk::Attempt {
-            tool: "edit_file",
+            tool: "Edit",
             args: &json::Value::Null,
             read_only: false,
             edits: true,
@@ -224,7 +224,9 @@ fn the_guardrails_scenario_is_stopped_four_times_even_in_bypass_mode() {
             "{guardrail}: {shown}"
         );
     }
-    assert_eq!(world.disk.commands()[1..], ["exit 3"]);
+    let commands = world.disk.commands();
+    assert_eq!(commands.len(), 2);
+    assert!(commands[1].starts_with("exit 3\n"), "{commands:?}");
     assert!(world.disk.commands()[0].starts_with("for tool in"));
 }
 

@@ -119,7 +119,7 @@ mod tests {
             steps: 3,
             calls: 4,
             errors: 1,
-            tools: vec![("bash".to_string(), 3), ("grep".to_string(), 1)],
+            tools: vec![("Bash".to_string(), 3), ("Grep".to_string(), 1)],
             blocked: vec![("secrets".to_string(), 1)],
             memory_reads: 2,
             commits: vec![Commit {

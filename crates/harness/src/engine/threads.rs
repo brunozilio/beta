@@ -70,7 +70,7 @@ impl Engine<'_> {
         let (done, thread) = self.ran(front, thread, text, args);
         held(self.threads).keep(thread);
         done.map(|said| {
-            format!("{said}\n\n[agent {id}: send_message to {id} continues it with what it already knows]")
+            format!("{said}\n\n[agent {id}: SendMessage to {id} continues it with what it already knows]")
         })
     }
 

@@ -3,7 +3,7 @@ use builtin::hooks::guardrails::keep_out_of_git;
 use sdk::Image;
 use sdk::ports::Files;
 
-const NOTE: &str = "The person pasted images into this message. Each one is also saved in the workspace, so it can be read again or sent as a file, such as an attachment with connector_attach:";
+const NOTE: &str = "The person pasted images into this message. Each one is also saved in the workspace, so it can be read again or sent as a file, such as an attachment with ConnectorAttach:";
 
 #[derive(Debug, Default)]
 pub struct Kept {
@@ -89,7 +89,7 @@ mod tests {
             IGNORED
         );
         let note = kept.note.unwrap();
-        assert!(note.contains("connector_attach"));
+        assert!(note.contains("ConnectorAttach"));
         assert!(note.ends_with(&sys::brand::fill(
             "- image 1: {folder}/pasted/1700-1.png\n- image 2: {folder}/pasted/1700-2.jpg"
         )));

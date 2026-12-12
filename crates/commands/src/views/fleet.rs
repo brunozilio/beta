@@ -144,7 +144,7 @@ mod tests {
             role: Role::Assistant,
             blocks: vec![Block::ToolUse {
                 id: "t1".into(),
-                name: "bash".into(),
+                name: "Bash".into(),
                 input: json::Value::Null,
             }],
         }

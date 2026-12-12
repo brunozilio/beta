@@ -2,8 +2,8 @@ use super::held;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 
-const CHANGES: [&str; 2] = ["edit_file", "write_file"];
-const RUNS: [&str; 2] = ["bash", "bash_background"];
+const CHANGES: [&str; 2] = ["Edit", "Write"];
+const RUNS: [&str; 1] = ["Bash"];
 
 const UNVERIFIED_CHANGE: &str = "You changed files and ran nothing after the last change. Run the relevant build or tests, or say plainly in your answer why you cannot.";
 
@@ -65,13 +65,13 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let verify = Verify::default();
-        verify.after(&ctx, &past("edit_file", "{}", true), true);
+        verify.after(&ctx, &past("Edit", "{}", true), true);
         let note = verify.stopping(&ctx, "Done.").unwrap();
         assert!(note.contains("Run the relevant build or tests"));
         assert_eq!(verify.stopping(&ctx, "Done."), None);
         verify.message(&ctx, false);
         assert_eq!(verify.stopping(&ctx, "Done."), None);
-        verify.after(&ctx, &past("write_file", "{}", true), true);
+        verify.after(&ctx, &past("Write", "{}", true), true);
         assert!(verify.stopping(&ctx, "Done.").is_some());
     }
 
@@ -80,12 +80,20 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let verify = Verify::default();
-        verify.after(&ctx, &past("edit_file", "{}", true), true);
-        verify.after(&ctx, &past("bash", "{}", false), true);
+        verify.after(&ctx, &past("Edit", "{}", true), true);
+        verify.after(&ctx, &past("Bash", "{}", false), true);
         assert_eq!(verify.stopping(&ctx, "Done."), None);
-        verify.after(&ctx, &past("bash_background", "{}", true), true);
-        verify.after(&ctx, &past("write_file", "{}", true), true);
-        verify.after(&ctx, &past("read_file", "{}", true), true);
+        verify.after(
+            &ctx,
+            &past(
+                "Bash",
+                r#"{"command":"make","run_in_background":true}"#,
+                true,
+            ),
+            true,
+        );
+        verify.after(&ctx, &past("Write", "{}", true), true);
+        verify.after(&ctx, &past("Read", "{}", true), true);
         assert!(verify.stopping(&ctx, "Done.").is_some());
     }
 
@@ -94,9 +102,9 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let verify = Verify::default();
-        verify.after(&ctx, &past("read_file", "{}", true), true);
-        verify.after(&ctx, &past("edit_file", "{}", false), true);
-        verify.after(&ctx, &past("edit_file", "{}", true), false);
+        verify.after(&ctx, &past("Read", "{}", true), true);
+        verify.after(&ctx, &past("Edit", "{}", false), true);
+        verify.after(&ctx, &past("Edit", "{}", true), false);
         assert_eq!(verify.stopping(&ctx, "Done."), None);
     }
 
@@ -105,7 +113,7 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let verify = Verify::default();
-        verify.after(&ctx, &past("edit_file", "{}", true), true);
+        verify.after(&ctx, &past("Edit", "{}", true), true);
         verify.begin();
         assert_eq!(verify.stopping(&ctx, "Done."), None);
     }

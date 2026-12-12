@@ -3,7 +3,7 @@ use crate::tools::lsp::Servers;
 use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 
-const EDITS: [&str; 2] = ["edit_file", "write_file"];
+const EDITS: [&str; 2] = ["Edit", "Write"];
 
 pub struct Diagnostics {
     pub servers: Servers,
@@ -19,7 +19,7 @@ impl Reminder for Diagnostics {
             return None;
         }
         let args = json::parse(&past.args).ok()?;
-        let path = args.get("path").and_then(Value::as_str)?;
+        let path = args.get("file_path").and_then(Value::as_str)?;
         self.servers.errors(ctx, &absolute(ctx.root, path))
     }
 }
@@ -61,7 +61,7 @@ mod tests {
         machine.wire.answers("textDocument/didChange", BROKEN);
         let said = reminder.after(
             &ctx,
-            &past("edit_file", r#"{"path":"A.java"}"#, true),
+            &past("Edit", r#"{"file_path":"A.java"}"#, true),
             false,
         );
         assert_eq!(
@@ -81,7 +81,7 @@ mod tests {
         assert_eq!(
             reminder.after(
                 &ctx,
-                &past("write_file", r#"{"path":"A.java"}"#, true),
+                &past("Write", r#"{"file_path":"A.java"}"#, true),
                 true
             ),
             None
@@ -89,13 +89,13 @@ mod tests {
         assert_eq!(
             reminder.after(
                 &ctx,
-                &past("edit_file", r#"{"path":"A.java"}"#, false),
+                &past("Edit", r#"{"file_path":"A.java"}"#, false),
                 true
             ),
             None
         );
         assert_eq!(
-            reminder.after(&ctx, &past("read_file", r#"{"path":"A.java"}"#, true), true),
+            reminder.after(&ctx, &past("Read", r#"{"file_path":"A.java"}"#, true), true),
             None
         );
         assert!(machine.opened.lock().unwrap().is_empty());

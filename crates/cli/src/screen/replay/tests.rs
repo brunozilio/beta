@@ -24,7 +24,7 @@ fn conversation() -> Vec<Message> {
                 Block::Text("Reading the routes.".to_string()),
                 Block::ToolUse {
                     id: "call-1".to_string(),
-                    name: "read_file".to_string(),
+                    name: "Read".to_string(),
                     input: Value::Null,
                 },
             ],
@@ -71,9 +71,9 @@ fn a_tool_result_is_shown_under_the_call_it_answers() {
     let ops = played(&conversation());
     let call = ops
         .iter()
-        .position(|op| matches!(op, Op::Call { name, .. } if name == "read_file"));
+        .position(|op| matches!(op, Op::Call { name, .. } if name == "Read"));
     let result = ops.iter().position(|op| {
-        matches!(op, Op::Result { name, ok: true, text, .. } if name == "read_file" && text == "fn login() {}")
+        matches!(op, Op::Result { name, ok: true, text, .. } if name == "Read" && text == "fn login() {}")
     });
     assert!(call.is_some() && result > call);
 }

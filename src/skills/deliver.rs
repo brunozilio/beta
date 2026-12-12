@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 
 const INSTRUCTIONS: &str = "Open the pull requests of a reviewed change and follow their checks. You never merge them: a person does.
 
-1. Work in the task's worktrees, `{folder}/worktrees/<task id>` in the specs repository (the one at the root of the workspace or, when the root is no repository, the first in the merge order) and in each repository the spec lists: run every command with bash and `folder` set to one of them. Confirm the reviewers the policy asks for approved and every working tree is clean. If not, stop and say what is missing.
+1. Work in the task's worktrees, `{folder}/worktrees/<task id>` in the specs repository (the one at the root of the workspace or, when the root is no repository, the first in the merge order) and in each repository the spec lists: run every command with Bash after a `cd` into one of them. Confirm the reviewers the policy asks for approved and every working tree is clean. If not, stop and say what is missing.
 2. In each repository, bring the integration branch in: `git fetch`, then merge it into the task branch. Resolve a conflict only when the intent of both sides is clear from the code and the spec; otherwise stop and ask the person.
 3. Run the project's checks again after the merge and read the whole output. Check again, as the review skill does, that the frozen acceptance tests are untouched.
 4. The change spec ends here, in the specs repository: make sure what lasts is in the living description of each service, then move `specs/changes/<task id>.*` to `specs/archive/<date>-<task id>/`, the date as `YYYY-MM-DD`, with `git mv` in the last commit there. The frozen lists stay beside the worktrees and are never committed.

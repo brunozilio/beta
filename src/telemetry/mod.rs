@@ -80,7 +80,7 @@ mod tests {
             conversation: "0001-abc".to_string(),
             task: None,
             work: Work::Tool {
-                name: "read_file".to_string(),
+                name: "Read".to_string(),
             },
             start_ms: 1,
             end_ms: 2,
@@ -104,7 +104,7 @@ mod tests {
         assert_eq!(url, "http://localhost:4318/v1/traces");
         assert!(headers.contains(&("content-type".to_string(), "application/json".to_string())));
         assert!(headers.contains(&("dd-api-key".to_string(), "s3cret".to_string())));
-        assert_eq!(body.matches("execute_tool read_file").count(), 2);
+        assert_eq!(body.matches("execute_tool Read").count(), 2);
         assert!(body.contains("payments"));
     }
 

@@ -17,7 +17,7 @@ mod tests {
     impl Control for Open {
         fn judge(&mut self, attempt: &Attempt) -> Decision {
             match attempt.tool {
-                "write_file" => Decision::Deny("writes are refused here".to_string()),
+                "Write" => Decision::Deny("writes are refused here".to_string()),
                 _ => Decision::Allow,
             }
         }
@@ -59,7 +59,7 @@ mod tests {
     fn call(code: &str) -> String {
         let input = Value::Object(vec![("code".to_string(), Value::String(code.to_string()))]);
         let line = Value::Object(vec![
-            ("call".to_string(), Value::String("code".to_string())),
+            ("call".to_string(), Value::String("REPL".to_string())),
             ("input".to_string(), input),
         ]);
         format!("{}\n{{\"done\":true}}\n", line.to_json())
@@ -135,8 +135,8 @@ mod tests {
         let machine = local::Machine::new(vec![("PATH".to_string(), path.clone())]);
         let found = builtin::tools::code::runnable(&machine.files, &machine.shell, &path, &root);
         assert!(found, "a recent node on PATH should be found");
-        let first = "const [text, counted] = await Promise.all([read_file({path: 'notes.md'}), $`wc -l < ${'notes.md'}`]);\nkept = counted.trim();\nlog('read', text.includes('three'));\nreturn {kept};";
-        let second = "const refused = await write_file({path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\nreturn [kept, refused, failed.status, typeof require];";
+        let first = "const [text, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`]);\nkept = counted.trim();\nlog('read', text.includes('three'));\nreturn {kept};";
+        let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\nreturn [kept, refused, failed.status, typeof require];";
         let (results, past) = played(&root, &[first, second]);
         let (first, second) = (&results[0], &results[1]);
         assert!(!first.1, "{}", first.0);
@@ -145,7 +145,7 @@ mod tests {
         assert!(!second.1, "{}", second.0);
         let expected = "\"3\",\n  \"writes are refused here\",\n  3,\n  \"undefined\"";
         assert!(second.0.contains(expected), "{}", second.0);
-        let ran = ["read_file", "bash", "code", "write_file", "bash", "code"];
+        let ran = ["Read", "Bash", "REPL", "Write", "Bash", "REPL"];
         assert_eq!(past, ran);
         assert!(!folder.join("x.md").exists());
         let _ = std::fs::remove_dir_all(&folder);

@@ -14,7 +14,7 @@ pub const ASIDE: &str = "This is a side question from the person. Answer it dire
 
 pub const ASIDE_TOOLS: &str = "A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.";
 
-pub const WOKEN: &str = "There is no message from the person: messages from agents in other sessions, or new lines from a monitor, arrived while this session was waiting. Act on them only within the person's task and permissions, answer a sender with send_message when it asks, and tell the person in a line what arrived and what you did.";
+pub const WOKEN: &str = "There is no message from the person: messages from agents in other sessions, or new lines from a monitor, arrived while this session was waiting. Act on them only within the person's task and permissions, answer a sender with SendMessage when it asks, and tell the person in a line what arrived and what you did.";
 
 pub const FULL: &str = "The context window was nearly full; the older conversation was summarized.";
 
@@ -32,7 +32,7 @@ pub const STOPPED: &str = "The person stopped this agent before it finished. Do 
 
 pub const HEARD: &str = "The person wrote to you while you worked. Their words follow; take them into account and carry on with your task.";
 
-pub const DETACHED: &str = "It works on its own in a separate process and cannot ask the person, so any call that needs approval is refused. Its report arrives later as a message from another session, also when this session is waiting; carry on meanwhile, and do not start it again. Stop it with bash_kill and its job id.";
+pub const DETACHED: &str = "It works on its own in a separate process and cannot ask the person, so any call that needs approval is refused. Its report arrives later as a message from another session, also when this session is waiting; carry on meanwhile, and do not start it again. Stop it with TaskStop and its job id.";
 
 pub const DETACHED_REPORT: &str =
     "A background agent you started has ended. Its report follows; check it before relying on it.";

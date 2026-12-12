@@ -5,20 +5,20 @@ const INSTRUCTIONS: &str = "Set up each repository for the agent: its rules file
 
 The unit is the git repository: one application, one repository, one `AGENTS.md` at its root, never one in a folder that is no repository and never one per module inside a repository. A product is usually several applications side by side in one folder.
 
-0. Find the repositories and how they connect. Call service_map once for the whole folder, before anything else: it names the repositories, the folder itself when it is one, and reads every repository's files now, without the model, and gives the routes, topics, queues, addresses and contracts each one exposes and uses, matched across repositories, each connection read or inferred.
+0. Find the repositories and how they connect. Call ServiceMap once for the whole folder, before anything else: it names the repositories, the folder itself when it is one, and reads every repository's files now, without the model, and gives the routes, topics, queues, addresses and contracts each one exposes and uses, matched across repositories, each connection read or inferred.
    - One repository: steps 1 to 7 for it.
    - A monorepo, one repository holding several services or modules: one file at its root, with a `Services` section naming each one with its folder, one line on what it is and its own commands when they differ from the shared ones.
-   - A folder that is no repository but holds several, one per application: from the map, list the repositories and those that already have an `AGENTS.md`, then ask with ask_user, several picks allowed, which to set up, those without one picked first. Write nothing in the folder that is no repository.
+   - A folder that is no repository but holds several, one per application: from the map, list the repositories and those that already have an `AGENTS.md`, then ask with AskUserQuestion, several picks allowed, which to set up, those without one picked first. Write nothing in the folder that is no repository.
    - A repository whose `.gitmodules` lists submodules: each submodule is a repository of its own, and the one holding them is set up too.
-1. Read what the map cannot give. Each file you read yourself is sent again on every later call, so hand this reading to the explore agent with the agent tool, very thorough, one per picked repository in the same reply, never to bash, code or a run of read_file calls of your own: the exact commands to build, format, lint and test (unit and integration, with what they need running and how long the whole suite takes), mutation testing when the stack has it, where the API and screen scenarios live and how they run against an environment, the environments and how to know what is deployed, the branch and code conventions, the linters and formatters configured, any hook manager already in place (a hooks folder set by `core.hooksPath`, or one the build or the package manager runs) and the pipeline files, each fact with the file and line it came from and what it could not find. Read a file yourself only when the draft needs its exact text, all such files in the same reply.
-2. Plan with the person before you draft: everything the reading left open is asked now, with ask_user, in this session, never handed on to the file. In one form for all the picked repositories, or several one after the other when there are more than six questions, ask:
+1. Read what the map cannot give. Each file you read yourself is sent again on every later call, so hand this reading to the explore agent with the agent tool, very thorough, one per picked repository in the same reply, never to bash, code or a run of Read calls of your own: the exact commands to build, format, lint and test (unit and integration, with what they need running and how long the whole suite takes), mutation testing when the stack has it, where the API and screen scenarios live and how they run against an environment, the environments and how to know what is deployed, the branch and code conventions, the linters and formatters configured, any hook manager already in place (a hooks folder set by `core.hooksPath`, or one the build or the package manager runs) and the pipeline files, each fact with the file and line it came from and what it could not find. Read a file yourself only when the draft needs its exact text, all such files in the same reply.
+2. Plan with the person before you draft: everything the reading left open is asked now, with AskUserQuestion, in this session, never handed on to the file. In one form for all the picked repositories, or several one after the other when there are more than six questions, ask:
    - every command or fact you did not find or the repository contradicts: an environment, a branch, where the scenarios live;
    - every connection the map marks inferred or leaves with one side only;
    - the setup each repository lacks, proposed with the stack's usual tool: a formatter (rustfmt, gofmt, Spotless with google-java-format, ktlint, Prettier, Ruff, dotnet format with `.editorconfig`), a linter (clippy, go vet or golangci-lint, Checkstyle or PMD, detekt, ESLint, Ruff, the .NET analyzers) and tests (cargo test, go test, JUnit 5, kotlin.test, Vitest or Jest, pytest, xUnit). A tool the toolchain already carries (rustfmt, clippy, gofmt, go vet, dotnet format) needs nothing added; any other is set up in the repository's own build. When a new formatter or linter would fail on the code as it is, ask whether to apply the formatter to it in a commit of its own or to start with the rules it passes today;
    - the hooks: which checks run before a commit (fast ones: format, lint, compile) and which before a push (the tests), proposed from the commands found or set up and how long they take.
    What the person does not know or declines is left out. `AGENTS.md` never holds a question, a placeholder or a note for someone to fill in later.
 3. Draft `AGENTS.md` as the repository needs it, short and concrete, each command exactly as it runs, under 100 lines: a map to the code and the rules, not a manual. Write a section only when the repository has something for it, in this order:
-   - What it is: one paragraph on what the application does and, from the map, the applications it calls and those that call it, and through what (a route, a topic, a queue), with one line saying that `service_map` with `repository` set to this one gives the current connections, since they change with the code.
+   - What it is: one paragraph on what the application does and, from the map, the applications it calls and those that call it, and through what (a route, a topic, a queue), with one line saying that `ServiceMap` with `repository` set to this one gives the current connections, since they change with the code.
    - Run: build, format, lint, unit and integration tests, mutation testing on given files, one command each, what they need running, and the command that turns the hooks on.
    - Automation: where the API and screen scenarios live, how to run each against an environment, how a scenario is named after its test case.
    - Environments: the addresses of DEV and HINT and how to know which version is deployed. HEXT and PROD are never touched by the agent.
@@ -68,11 +68,11 @@ mod tests {
     fn it_starts_from_the_service_map_and_hands_the_rest_of_the_reading_to_explore() {
         let at = |needle: &str| text().find(needle).unwrap_or(usize::MAX);
         assert!(
-            at("Call service_map once for the whole folder, before anything else")
+            at("Call ServiceMap once for the whole folder, before anything else")
                 < at("Read what the map cannot give")
         );
         assert!(text().contains("hand this reading to the explore agent with the agent tool"));
-        assert!(text().contains("never to bash, code or a run of read_file calls"));
+        assert!(text().contains("never to bash, code or a run of Read calls"));
         assert!(text().contains("one per picked repository in the same reply"));
     }
 
@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn every_open_question_is_asked_in_the_session_never_left_in_the_file() {
         assert!(!text().contains("Ask the team"));
-        assert!(text().contains("asked now, with ask_user, in this session"));
+        assert!(text().contains("asked now, with AskUserQuestion, in this session"));
         assert!(text().contains("never holds a question, a placeholder or a note"));
     }
 

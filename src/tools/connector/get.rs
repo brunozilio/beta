@@ -15,7 +15,7 @@ pub struct ConnectorGet {
 
 impl Tool for ConnectorGet {
     fn name(&self) -> &'static str {
-        "connector_get"
+        "ConnectorGet"
     }
 
     fn description(&self) -> &'static str {

@@ -24,7 +24,7 @@ const CANCELLED: &str =
 
 const DESCRIPTION: &str = "Run a JavaScript script that calls the other tools, so several steps take one call and only what the script returns reaches you. Use it to look in several places at once, to filter or count a long output, to make the same change in many files, or to chain steps where one result feeds the next.
 
-The script is the body of an async function: `await` anywhere and `return` what you want to read. Every other tool is a function of the same name that takes its usual arguments as one object and resolves to its text, throwing an Error with that text when the call fails: `await read_file({path: 'src/main.rs'})`. Calls started together run together when they only read: `await Promise.all([...])`. Shell commands: ``await $`git log --oneline -5` `` resolves to the output and throws on a non-zero exit; a value put in `${}` is quoted for you; `.nothrow()` resolves to {ok, status, text} instead; `.lines()` and `.json()` parse the output; `.cwd(folder)` and `.timeout(seconds)` set the folder and the time limit. Inside a script a command's output arrives whole, not cut.
+The script is the body of an async function: `await` anywhere and `return` what you want to read. Every other tool is a function of the same name that takes its usual arguments as one object and resolves to its text, throwing an Error with that text when the call fails: `await Read({file_path: 'src/main.rs'})`. Calls started together run together when they only read: `await Promise.all([...])`. Shell commands: ``await $`git log --oneline -5` `` resolves to the output and throws on a non-zero exit; a value put in `${}` is quoted for you; `.nothrow()` resolves to {ok, status, text} instead; `.lines()` and `.json()` parse the output; `.cwd(folder)` and `.timeout(seconds)` set the folder and the time limit. Inside a script a command's output arrives whole, not cut.
 
 `log(...)` adds a line to what you read; `preview(value, n)` gives the first n characters (200 by default); `sleep(ms)` waits; `tools()` lists the tools and `describe(name)` gives one's arguments.
 
@@ -52,7 +52,7 @@ pub fn runnable(files: &dyn Files, shell: &dyn Shell, path: &str, folder: &str) 
 
 impl Tool for Code {
     fn name(&self) -> &'static str {
-        "code"
+        "REPL"
     }
 
     fn description(&self) -> &'static str {

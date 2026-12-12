@@ -163,7 +163,7 @@ mod tests {
         let folder = format!(r#""folder":"{tree}""#);
         let run = |command: &str| {
             attempt(
-                "bash",
+                "Bash",
                 &format!(r#"{{"command":"{command}",{folder}}}"#),
                 &[tree.as_str()],
             )
@@ -192,7 +192,7 @@ mod tests {
         let (path, text) = list();
         let run = |command: &str| {
             attempt(
-                "bash",
+                "Bash",
                 &format!(r#"{{"command":"{command}","folder":"/work"}}"#),
                 &["/work"],
             )

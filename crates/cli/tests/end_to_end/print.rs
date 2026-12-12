@@ -114,17 +114,17 @@ fn print_mode_streams_jsonl_events_and_ends_with_the_result_of_the_turn() {
     assert_eq!(
         steps,
         [
-            ("tool_use", "write_file"),
-            ("tool_result", "write_file"),
-            ("tool_use", "read_file"),
-            ("tool_result", "read_file"),
-            ("tool_use", "edit_file"),
-            ("tool_result", "edit_file"),
+            ("tool_use", "Write"),
+            ("tool_result", "Write"),
+            ("tool_use", "Read"),
+            ("tool_result", "Read"),
+            ("tool_use", "Edit"),
+            ("tool_result", "Edit"),
         ]
     );
     assert_eq!((kinds[0], kinds[kinds.len() - 2]), ("text", "text"));
     let input = events[1].get("input").unwrap();
-    assert_eq!(field(input, "path"), "beta-demo/notes.md");
+    assert_eq!(field(input, "file_path"), "beta-demo/notes.md");
     assert!(results(&events).iter().all(|(_, ok)| *ok));
     let notes = Files::read(&world.disk, NOTES).unwrap();
     assert!(notes.contains("edited by the agent"));
@@ -162,8 +162,8 @@ fn the_result_counts_and_saves_like_an_interactive_turn(world: &World, result: &
     assert!(calls >= 4.0);
     assert!(number(result, &["usage", "input"]) > 0.0);
     assert_eq!(number(result, &["models", mock::MODEL]), calls);
-    assert_eq!(number(result, &["tools", "write_file"]), 1.0);
-    assert_eq!(number(result, &["tools", "edit_file"]), 1.0);
+    assert_eq!(number(result, &["tools", "Write"]), 1.0);
+    assert_eq!(number(result, &["tools", "Edit"]), 1.0);
     assert!(number(result, &["duration_ms"]) >= 0.0);
     let saved = store(world).load(session).unwrap();
     assert_eq!(
@@ -177,7 +177,7 @@ fn in_the_default_mode_a_call_that_needs_approval_is_refused_since_no_one_can_an
     let world = World::default();
     let events = events(&world, &asked("demo edit", "default"));
     let results = results(&events);
-    assert_eq!(results[0], ("write_file".to_string(), false));
+    assert_eq!(results[0], ("Write".to_string(), false));
     let refused = events
         .iter()
         .find(|event| field(event, "type") == "tool_result");
@@ -194,7 +194,7 @@ fn a_question_to_the_person_is_answered_with_an_error_that_says_to_decide_alone(
         .iter()
         .find(|event| field(event, "type") == "tool_result");
     let refused = refused.unwrap();
-    assert_eq!(field(refused, "name"), "ask_user");
+    assert_eq!(field(refused, "name"), "AskUserQuestion");
     assert!(field(refused, "text").contains("decide on your own"));
 }
 
@@ -202,7 +202,7 @@ fn a_question_to_the_person_is_answered_with_an_error_that_says_to_decide_alone(
 fn a_background_command_the_turn_started_is_stopped_before_the_run_ends() {
     let world = World::default();
     let events = events(&world, &asked("demo serve", "bypass"));
-    assert_eq!(results(&events), [("bash_background".to_string(), true)]);
+    assert_eq!(results(&events), [("Bash".to_string(), true)]);
     let jobs = world.disk.jobs();
     assert_eq!(jobs.len(), 1);
     assert!(jobs[0].exit.is_some(), "{jobs:?}");

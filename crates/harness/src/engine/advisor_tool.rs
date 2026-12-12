@@ -10,7 +10,7 @@ pub struct AdvisorTool<'a> {
 
 impl Tool for AdvisorTool<'_> {
     fn name(&self) -> &'static str {
-        "advisor"
+        "Advisor"
     }
 
     fn description(&self) -> &'static str {

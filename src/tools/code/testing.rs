@@ -57,7 +57,7 @@ impl Calls for Lent {
             .map(|(name, input)| {
                 asked.push((name.clone(), input.to_json()));
                 match name.as_str() {
-                    "bash" => Err("exit status 1:\nno".to_string()),
+                    "Bash" => Err("exit status 1:\nno".to_string()),
                     _ => Ok(Output::from(format!("{name} said"))),
                 }
             })

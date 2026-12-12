@@ -2,7 +2,7 @@ use crate::app::App;
 use crate::slash;
 
 const ROUNDS: usize = 5;
-const NOTE: &str = "These are the outcomes of the commands you asked for with run_command, not a message from the person. The person may have closed a command's screen without changing anything, so check its effect before relying on it, such as with connector_get for a service.";
+const NOTE: &str = "These are the outcomes of the commands you asked for with RunSlashCommand, not a message from the person. The person may have closed a command's screen without changing anything, so check its effect before relying on it, such as with ConnectorGet for a service.";
 
 impl App<'_> {
     pub(crate) fn asked(&mut self) -> Result<(), String> {

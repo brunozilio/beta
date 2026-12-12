@@ -44,14 +44,14 @@ pub fn attempt(tool: &str, args: &str, paths: &[&str]) -> Held {
 pub fn read(paths: &[&str]) -> Held {
     Held {
         read_only: true,
-        ..attempt("read_file", "{}", paths)
+        ..attempt("Read", "{}", paths)
     }
 }
 
 pub fn edit(paths: &[&str]) -> Held {
     Held {
         edits: true,
-        ..attempt("edit_file", "{}", paths)
+        ..attempt("Edit", "{}", paths)
     }
 }
 

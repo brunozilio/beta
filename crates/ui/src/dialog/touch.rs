@@ -74,10 +74,10 @@ mod tests {
 
     #[test]
     fn a_tap_on_a_choice_picks_it_and_a_tap_elsewhere_finds_none() {
-        let mut dialog = Dialog::new("Allow this tool call?", &["bash", "  ls"], &["Yes", "No"]);
+        let mut dialog = Dialog::new("Allow this tool call?", &["Bash", "  ls"], &["Yes", "No"]);
         let no = line_of(&dialog, "No");
         assert_eq!(dialog.choice_at(no, 40), Some(1));
-        assert_eq!(dialog.choice_at(line_of(&dialog, "bash"), 40), None);
+        assert_eq!(dialog.choice_at(line_of(&dialog, "Bash"), 40), None);
         assert_eq!(dialog.tap(1), Some(Some(1)));
     }
 

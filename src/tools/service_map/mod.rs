@@ -58,7 +58,7 @@ pub struct ServiceMap;
 
 impl Tool for ServiceMap {
     fn name(&self) -> &'static str {
-        "service_map"
+        "ServiceMap"
     }
 
     fn description(&self) -> &'static str {

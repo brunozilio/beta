@@ -1,7 +1,7 @@
 use json::Value;
 use sdk::{Attempt, Guardrail, Past};
 
-const RUN_TOOL: &str = "bash";
+const RUN_TOOL: &str = "Bash";
 const PACKAGE_RUNNERS: [&str; 4] = ["npm", "yarn", "pnpm", "bun"];
 const LONG_SCRIPTS: [&str; 6] = ["start", "dev", "serve", "watch", "preview", "storybook"];
 const SERVERS: [&str; 7] = [
@@ -28,6 +28,9 @@ impl Guardrail for Foreground {
         let Some(command) = attempt.args.get("command").and_then(Value::as_str) else {
             return Ok(());
         };
+        if attempt.args.get("run_in_background") == Some(&Value::Bool(true)) {
+            return Ok(());
+        }
         let words: Vec<&str> = command
             .split(|c: char| c.is_whitespace() || ";&|()".contains(c))
             .filter(|word| !word.is_empty())
@@ -36,7 +39,7 @@ impl Guardrail for Foreground {
             return Ok(());
         }
         Err(format!(
-            "`{command}` keeps running until it is stopped, so bash would wait until it times out; start it with bash_background, read its output with bash_output until it is ready, check it (curl, the tests) and stop it with bash_kill when done"
+            "`{command}` keeps running until it is stopped, so Bash would wait until it times out; start it with Bash and run_in_background: true, read its output with TaskOutput until it is ready, check it (curl, the tests) and stop it with TaskStop when done"
         ))
     }
 }
@@ -123,8 +126,8 @@ mod tests {
             "./mvnw spring-boot:run",
             "tail -f app.log",
         ] {
-            let refused = checked("bash", long).unwrap_err();
-            assert!(refused.contains("bash_background"), "{long}");
+            let refused = checked("Bash", long).unwrap_err();
+            assert!(refused.contains("run_in_background: true"), "{long}");
         }
     }
 
@@ -138,12 +141,17 @@ mod tests {
             "docker compose up -d",
             "./mvnw test",
         ] {
-            assert!(checked("bash", short).is_ok(), "{short}");
+            assert!(checked("Bash", short).is_ok(), "{short}");
         }
-        assert!(checked("bash_background", "npm start").is_ok());
+        let behind = r#"{"command":"npm start","run_in_background":true}"#;
         assert!(
             Foreground
-                .check(&attempt("bash", "{}", &[]).get(), &[])
+                .check(&attempt("Bash", behind, &[]).get(), &[])
+                .is_ok()
+        );
+        assert!(
+            Foreground
+                .check(&attempt("Bash", "{}", &[]).get(), &[])
                 .is_ok()
         );
     }

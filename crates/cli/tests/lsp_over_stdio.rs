@@ -83,8 +83,8 @@ done
         let broken = SOURCE.replace("return 1;", "return 1");
         std::fs::write(folder.join("src/Shop.java"), broken).unwrap();
         let edited = Past {
-            tool: "edit_file".to_string(),
-            args: r#"{"path":"src/Shop.java"}"#.to_string(),
+            tool: "Edit".to_string(),
+            args: r#"{"file_path":"src/Shop.java"}"#.to_string(),
             ok: true,
         };
         let reminder = reminders::diagnostics(&servers, false).unwrap();

@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn a_failed_tool_call_has_an_error_status_and_type() {
         let tool = Work::Tool {
-            name: "bash".to_string(),
+            name: "Bash".to_string(),
         };
         let payload = encode(&[span("1", "2", tool, Some("tool_error"))], &[]);
         let failed = &spans_of(&payload)[0];
@@ -275,7 +275,7 @@ mod tests {
         );
         assert_eq!(
             attribute(failed, "gen_ai.tool.name").to_json(),
-            r#"{"stringValue":"bash"}"#
+            r#"{"stringValue":"Bash"}"#
         );
         assert_eq!(
             attribute(failed, "error.type").to_json(),

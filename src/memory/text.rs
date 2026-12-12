@@ -1,6 +1,6 @@
 pub const INSTRUCTIONS: &str = r#"# Memory
 
-You have a persistent file-based memory at `{memory}/`, kept for this workspace across conversations and out of git. Write to it directly with write_file, which creates the folder (do not run mkdir or check that it exists). Each memory is one file holding one fact, with frontmatter:
+You have a persistent file-based memory at `{memory}/`, kept for this workspace across conversations and out of git. Write to it directly with Write, which creates the folder (do not run mkdir or check that it exists). Each memory is one file holding one fact, with frontmatter:
 
 ```markdown
 ---
@@ -36,4 +36,5 @@ pub const RECALLED: &str = "Contents of `{memory}/MEMORY.md` (the person's memor
 pub const EMPTY: &str =
     "No memories are saved yet: `{memory}/MEMORY.md` does not exist or is empty.";
 
-pub const CUT: &str = "... MEMORY.md is cut here; read the rest with read_file and shorten the index so every line fits";
+pub const CUT: &str =
+    "... MEMORY.md is cut here; read the rest with Read and shorten the index so every line fits";

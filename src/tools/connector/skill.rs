@@ -12,7 +12,7 @@ pub struct Approved(Mutex<Vec<String>>);
 pub fn offered(conn: &mut Conn, name: &str) -> Result<String, String> {
     let tools: Vec<String> = conn.tools()?.iter().map(mcp::described).collect();
     let mut said = format!(
-        "{name} offers these tools; run one with connector_call:\n{}",
+        "{name} offers these tools; run one with ConnectorCall:\n{}",
         tools.join("\n")
     );
     let skills = conn.skills().unwrap_or_default();
@@ -20,7 +20,7 @@ pub fn offered(conn: &mut Conn, name: &str) -> Result<String, String> {
         let line = |skill: &Skill| format!("- {}: {}", skill.name, skill.description);
         let lines: Vec<String> = skills.iter().map(line).collect();
         said.push_str(&format!(
-            "\n\nIt also offers these skills; load one with connector_get, giving `service` and `skill`:\n{}",
+            "\n\nIt also offers these skills; load one with ConnectorGet, giving `service` and `skill`:\n{}",
             lines.join("\n")
         ));
     }
@@ -143,7 +143,7 @@ pub fn loaded(
     let index = match others.is_empty() {
         true => String::new(),
         false => format!(
-            "Read its other files with connector_get, giving `service`, `skill` and `file`:\n{}\n\n",
+            "Read its other files with ConnectorGet, giving `service`, `skill` and `file`:\n{}\n\n",
             others.join("\n")
         ),
     };

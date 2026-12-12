@@ -151,7 +151,7 @@ mod tests {
         assert_eq!((outcome.input, outcome.output), (12, 4));
         assert!(asked.starts_with("POST /chat/completions"), "{asked}");
         assert!(asked.contains("authorization: Bearer sk-test-key"));
-        assert!(asked.contains("\"read_file\"") && asked.contains("\"agent\""));
+        assert!(asked.contains("\"Read\"") && asked.contains("\"Agent\""));
         assert_eq!(session.sessions().len(), 1);
         let _ = std::fs::remove_dir_all(&folder);
     }

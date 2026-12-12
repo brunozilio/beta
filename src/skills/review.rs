@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 
 const INSTRUCTIONS: &str = "Have the change reviewed by independent agents before the pull requests, so they arrive clean.
 
-1. Check first what a machine can check, with bash and `folder` set to each worktree of the task. Any failure stops the review: say what differs.
+1. Check first what a machine can check, with Bash after a `cd` into each worktree of the task. Any failure stops the review: say what differs.
    - The frozen acceptance tests are untouched, in each repository with a list `{folder}/worktrees/<task id>.frozen`: the first line of `git log --reverse --format=%H --grep='^test: add the acceptance tests of <task id>$'` is the commit that added them, and `git diff <that commit> HEAD -- <each path of the list>` prints nothing.
    - The project's checks pass.
    - Mutation testing on the changed lines, run again as the mutation skill says, leaves no mutant alive without a test or the reason written in `specs/changes/<task id>.mutation.md`.

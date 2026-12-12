@@ -15,30 +15,30 @@ struct Change {
 
 impl Tool for EditFile {
     fn name(&self) -> &'static str {
-        "edit_file"
+        "Edit"
     }
 
     fn description(&self) -> &'static str {
-        "Replace text in an existing file. old must match exactly once unless replace_all is true."
+        "Replace text in an existing file. old_string must match exactly once unless replace_all is true."
     }
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
             required(
-                "path",
+                "file_path",
                 Schema::String,
                 "File to edit, relative to the project root, or an absolute path for a file outside it (~ is not expanded: write the home folder out)",
             ),
             required(
-                "old",
+                "old_string",
                 Schema::String,
                 "Exact text to replace, including whitespace",
             ),
-            required("new", Schema::String, "Text that takes its place"),
+            required("new_string", Schema::String, "Text that takes its place"),
             optional(
                 "replace_all",
                 Schema::Boolean,
-                "Replace every occurrence of old",
+                "Replace every occurrence of old_string",
             ),
         ])
     }
@@ -57,7 +57,7 @@ impl Tool for EditFile {
     }
 
     fn paths(&self, input: &Value) -> Vec<String> {
-        args::raw_path(input, "path")
+        args::raw_path(input, "file_path")
     }
 
     fn preview(&self, ctx: &ToolCtx, input: &Value) -> Option<String> {
@@ -67,11 +67,13 @@ impl Tool for EditFile {
 }
 
 fn plan(ctx: &ToolCtx, input: &Value) -> Result<Change, String> {
-    let shown = args::filled(input, "path")?;
-    let old = args::filled(input, "old")?;
-    let new = sdk::tool::text(input, "new")?;
+    let shown = args::filled(input, "file_path")?;
+    let old = args::filled(input, "old_string")?;
+    let new = sdk::tool::text(input, "new_string")?;
     if old == new {
-        return Err("old and new are identical; pass the text you want instead".into());
+        return Err(
+            "old_string and new_string are identical; pass the text you want instead".into(),
+        );
     }
     let path = args::resolve(ctx.root, shown);
     let before = ctx.files.read(&path)?;
@@ -111,7 +113,7 @@ mod tests {
         EditFile
             .run(
                 &rig.ctx(),
-                &args(r#"{"path":"a.txt","old":"one","new":"1"}"#),
+                &args(r#"{"file_path":"a.txt","old_string":"one","new_string":"1"}"#),
             )
             .unwrap();
         assert_eq!(rig.content("/work/a.txt"), "1\ntwo\ntwo\n");
@@ -123,7 +125,7 @@ mod tests {
         let err = EditFile
             .run(
                 &rig.ctx(),
-                &args(r#"{"path":"a.txt","old":"zzz","new":"1"}"#),
+                &args(r#"{"file_path":"a.txt","old_string":"zzz","new_string":"1"}"#),
             )
             .unwrap_err();
         assert!(err.contains("not found") && err.contains("read the file again"));
@@ -135,7 +137,7 @@ mod tests {
         let err = EditFile
             .run(
                 &rig.ctx(),
-                &args(r#"{"path":"a.txt","old":"two","new":"2"}"#),
+                &args(r#"{"file_path":"a.txt","old_string":"two","new_string":"2"}"#),
             )
             .unwrap_err();
         assert!(err.contains("2 times") && err.contains("replace_all"));
@@ -148,7 +150,7 @@ mod tests {
         let out = EditFile
             .run(
                 &rig.ctx(),
-                &args(r#"{"path":"a.txt","old":"two","new":"2","replace_all":true}"#),
+                &args(r#"{"file_path":"a.txt","old_string":"two","new_string":"2","replace_all":true}"#),
             )
             .unwrap();
         assert_eq!(rig.content("/work/a.txt"), "one\n2\n2\n");
@@ -161,7 +163,7 @@ mod tests {
         let err = EditFile
             .run(
                 &rig.ctx(),
-                &args(r#"{"path":"a.txt","old":"one","new":"one"}"#),
+                &args(r#"{"file_path":"a.txt","old_string":"one","new_string":"one"}"#),
             )
             .unwrap_err();
         assert!(err.contains("identical"));
@@ -173,7 +175,7 @@ mod tests {
         let diff = EditFile
             .preview(
                 &rig.ctx(),
-                &args(r#"{"path":"a.txt","old":"one","new":"1"}"#),
+                &args(r#"{"file_path":"a.txt","old_string":"one","new_string":"1"}"#),
             )
             .unwrap();
         assert!(diff.contains("-one\n+1\n"));
@@ -184,14 +186,16 @@ mod tests {
     #[test]
     fn preview_is_absent_when_the_edit_would_fail() {
         let rig = rig();
-        let preview =
-            EditFile.preview(&rig.ctx(), &args(r#"{"path":"a.txt","old":"q","new":"1"}"#));
+        let preview = EditFile.preview(
+            &rig.ctx(),
+            &args(r#"{"file_path":"a.txt","old_string":"q","new_string":"1"}"#),
+        );
         assert_eq!(preview, None);
     }
 
     #[test]
     fn is_not_read_only_and_exposes_its_path() {
         assert!(!EditFile.read_only());
-        assert_eq!(EditFile.paths(&args(r#"{"path":"a"}"#)), vec!["a"]);
+        assert_eq!(EditFile.paths(&args(r#"{"file_path":"a"}"#)), vec!["a"]);
     }
 }

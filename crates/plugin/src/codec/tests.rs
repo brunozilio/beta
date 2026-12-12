@@ -29,7 +29,7 @@ fn a_whole_turn_crosses_the_wire_unchanged() {
         Block::Image(image()),
         Block::ToolUse {
             id: "t1".into(),
-            name: "bash".into(),
+            name: "Bash".into(),
             input: json::parse(r#"{"command":"ls"}"#).unwrap(),
         },
         Block::ToolResult {
@@ -62,7 +62,7 @@ fn a_whole_turn_crosses_the_wire_unchanged() {
             },
         ],
         tools: vec![ToolSpec {
-            name: "bash".into(),
+            name: "Bash".into(),
             description: "runs".into(),
             schema: json::parse(r#"{"type":"object"}"#).unwrap(),
         }],

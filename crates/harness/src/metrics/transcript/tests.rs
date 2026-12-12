@@ -45,9 +45,9 @@ fn turns_steps_tools_and_failures_are_counted_apart_from_denials() {
     let seen = Seen::read(&[
         person("fix the build"),
         calls(&[
-            ("1", "bash", r#"{"command":"cargo build"}"#),
-            ("2", "edit_file", r#"{"path":"src/main.rs"}"#),
-            ("3", "bash", r#"{"command":"rm -rf /"}"#),
+            ("1", "Bash", r#"{"command":"cargo build"}"#),
+            ("2", "Edit", r#"{"file_path":"src/main.rs"}"#),
+            ("3", "Bash", r#"{"command":"rm -rf /"}"#),
         ]),
         results(&[
             ("1", "error[E0425]", true),
@@ -61,7 +61,7 @@ fn turns_steps_tools_and_failures_are_counted_apart_from_denials() {
     assert_eq!((seen.turns, seen.steps, seen.calls), (2, 3, 3));
     assert_eq!(seen.errors, 1);
     assert_eq!(seen.blocked, vec![("secrets".to_string(), 1)]);
-    assert_eq!(seen.tools[0], ("bash".to_string(), 2));
+    assert_eq!(seen.tools[0], ("Bash".to_string(), 2));
     assert_eq!(seen.intervened, 0);
 }
 
@@ -69,10 +69,10 @@ fn turns_steps_tools_and_failures_are_counted_apart_from_denials() {
 fn a_turn_where_the_person_was_asked_declined_or_cancelled_counts_as_an_intervention() {
     let seen = Seen::read(&[
         person("deploy"),
-        calls(&[("1", "ask_user", r#"{"question":"which env?"}"#)]),
+        calls(&[("1", "AskUserQuestion", r#"{"question":"which env?"}"#)]),
         results(&[("1", "staging", false)]),
         person("again"),
-        calls(&[("2", "bash", r#"{"command":"deploy"}"#)]),
+        calls(&[("2", "Bash", r#"{"command":"deploy"}"#)]),
         results(&[("2", "the person declined this call; ask", true)]),
         person("quiet one"),
         answer("ok"),
@@ -88,11 +88,11 @@ fn memory_reads_and_writes_are_the_file_calls_inside_the_memory_folder() {
         calls(&[
             (
                 "1",
-                "read_file",
-                r#"{"path":"/w/.agents/memory/MEMORY.md"}"#,
+                "Read",
+                r#"{"file_path":"/w/.agents/memory/MEMORY.md"}"#,
             ),
-            ("2", "write_file", r#"{"path":".agents/memory/user.md"}"#),
-            ("3", "edit_file", r#"{"path":"/w/src/memory/mod.rs"}"#),
+            ("2", "Write", r#"{"file_path":".agents/memory/user.md"}"#),
+            ("3", "Edit", r#"{"file_path":"/w/src/memory/mod.rs"}"#),
         ]),
     ]);
     assert_eq!((seen.memory_reads, seen.memory_writes), (1, 1));
@@ -105,10 +105,10 @@ fn commits_and_pull_requests_the_agent_made_are_found_in_its_commands() {
         calls(&[
             (
                 "1",
-                "bash",
+                "Bash",
                 r#"{"command":"git commit -m x","folder":"/w/repo"}"#,
             ),
-            ("2", "bash", r#"{"command":"gh pr create --fill"}"#),
+            ("2", "Bash", r#"{"command":"gh pr create --fill"}"#),
         ]),
         results(&[
             ("1", "[feat/x 1a2b3c4] add x\n 1 file changed", false),

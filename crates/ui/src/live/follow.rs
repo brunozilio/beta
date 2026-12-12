@@ -80,7 +80,7 @@ mod tests {
         });
         live.follow(&Fed::Step {
             id: id.clone(),
-            step: "grep".to_string(),
+            step: "Grep".to_string(),
             tokens: 5,
         });
         live.follow(&Fed::Done {
@@ -91,7 +91,7 @@ mod tests {
         live.follow(&Fed::Done { id, end: End::Done });
         let run = live.find(2).expect("followed");
         assert!(run.detached && !run.running());
-        assert_eq!(run.entries, [Entry::Step("grep".to_string())]);
+        assert_eq!(run.entries, [Entry::Step("Grep".to_string())]);
         assert!(live.find(1).is_some_and(Run::running));
     }
 }

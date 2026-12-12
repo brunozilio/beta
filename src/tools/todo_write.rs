@@ -9,7 +9,7 @@ pub struct TodoWrite;
 
 impl Tool for TodoWrite {
     fn name(&self) -> &'static str {
-        "todo_write"
+        "TodoWrite"
     }
 
     fn description(&self) -> &'static str {
@@ -18,11 +18,20 @@ impl Tool for TodoWrite {
 
     fn schema(&self) -> Schema {
         let todo = Schema::Object(vec![
-            required("content", Schema::String, "What needs doing"),
+            required(
+                "content",
+                Schema::String,
+                "What needs doing, in the imperative: Run the tests",
+            ),
             required(
                 "status",
                 Schema::Choice(STATUSES),
                 "pending, in_progress or completed",
+            ),
+            required(
+                "activeForm",
+                Schema::String,
+                "The same task while it is done: Running the tests",
             ),
         ]);
         Schema::Object(vec![required(
@@ -40,7 +49,7 @@ impl Tool for TodoWrite {
         let todos = input
             .get("todos")
             .and_then(Value::as_array)
-            .ok_or("todos is missing; pass a list of {content, status}")?;
+            .ok_or("todos is missing; pass a list of {content, status, activeForm}")?;
         let tasks = todos.iter().map(task).collect::<Result<Vec<_>, _>>()?;
         ctx.front.show(&Show::Tasks(&tasks));
         Ok(render(&tasks))
@@ -85,7 +94,7 @@ mod tests {
     use super::*;
     use testkit::{Rig, args};
 
-    const INPUT: &str = r#"{"todos":[{"content":"read","status":"completed"},{"content":"edit","status":"in_progress"},{"content":"test","status":"pending"}]}"#;
+    const INPUT: &str = r#"{"todos":[{"content":"read","status":"completed","activeForm":"Doing read"},{"content":"edit","status":"in_progress","activeForm":"Doing edit"},{"content":"test","status":"pending","activeForm":"Doing test"}]}"#;
 
     #[test]
     fn shows_the_tasks_and_returns_them_as_text() {
@@ -109,7 +118,7 @@ mod tests {
         let err = TodoWrite
             .run(
                 &rig.ctx(),
-                &args(r#"{"todos":[{"content":"a","status":"done"}]}"#),
+                &args(r#"{"todos":[{"content":"a","status":"done","activeForm":"Doing a"}]}"#),
             )
             .unwrap_err();
         assert!(err.contains("pending, in_progress or completed"));

@@ -1,25 +1,40 @@
 use super::args;
 use json::Value;
-use json::schema::{Schema, required};
+use json::schema::{Schema, optional, required};
 use sdk::{Tool, ToolCtx};
+
+const LINES: usize = 2000;
+const LINE_CHARS: usize = 2000;
 
 pub struct ReadFile;
 
 impl Tool for ReadFile {
     fn name(&self) -> &'static str {
-        "read_file"
+        "Read"
     }
 
     fn description(&self) -> &'static str {
-        "Read a whole text file and return it with line numbers."
+        "Read a text file and return its lines numbered from 1. Up to 2000 lines are read from the start; for a longer file pass offset (the line to start from) and limit (how many lines). A line longer than 2000 characters is cut. The path may be absolute or relative to the project root."
     }
 
     fn schema(&self) -> Schema {
-        Schema::Object(vec![required(
-            "path",
-            Schema::String,
-            "File to read, relative to the project root",
-        )])
+        Schema::Object(vec![
+            required(
+                "file_path",
+                Schema::String,
+                "The path to the file to read, absolute or relative to the project root",
+            ),
+            optional(
+                "offset",
+                Schema::Integer,
+                "The line number to start reading from, counted from 1. Only give it when the file is too large to read at once",
+            ),
+            optional(
+                "limit",
+                Schema::Integer,
+                "The number of lines to read. Only give it when the file is too large to read at once",
+            ),
+        ])
     }
 
     fn read_only(&self) -> bool {
@@ -27,25 +42,50 @@ impl Tool for ReadFile {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let path = args::path(ctx, input, "path")?;
+        let path = args::path(ctx, input, "file_path")?;
         let text = ctx.files.read(&path)?;
-        Ok(numbered(&text))
+        let offset = args::count(input, "offset")?.unwrap_or(1).max(1);
+        let limit = args::count(input, "limit")?.unwrap_or(LINES).max(1);
+        Ok(numbered(&text, offset, limit))
     }
 
     fn paths(&self, input: &Value) -> Vec<String> {
-        args::raw_path(input, "path")
+        args::raw_path(input, "file_path")
     }
 }
 
-fn numbered(text: &str) -> String {
-    if text.lines().next().is_none() {
+fn numbered(text: &str, offset: usize, limit: usize) -> String {
+    let total = text.lines().count();
+    if total == 0 {
         return "(empty file)".into();
     }
-    text.lines()
+    if offset > total {
+        return format!("(the file has {total} lines; offset {offset} is past its end)");
+    }
+    let shown: Vec<String> = text
+        .lines()
         .enumerate()
-        .map(|(index, line)| format!("{:>6}\t{line}", index + 1))
-        .collect::<Vec<_>>()
-        .join("\n")
+        .skip(offset - 1)
+        .take(limit)
+        .map(|(index, line)| format!("{:>6}\t{}", index + 1, cut(line)))
+        .collect();
+    let last = offset - 1 + shown.len();
+    let mut out = shown.join("\n");
+    if last < total {
+        out.push_str(&format!(
+            "\n... {} more lines; read on with offset {}",
+            total - last,
+            last + 1
+        ));
+    }
+    out
+}
+
+fn cut(line: &str) -> String {
+    match line.char_indices().nth(LINE_CHARS) {
+        Some((at, _)) => format!("{}... (line cut)", &line[..at]),
+        None => line.to_string(),
+    }
 }
 
 #[cfg(test)]
@@ -61,30 +101,51 @@ mod tests {
     fn reads_with_line_numbers_from_a_relative_path() {
         let rig = rig();
         let out = ReadFile
-            .run(&rig.ctx(), &args(r#"{"path":"a.txt"}"#))
+            .run(&rig.ctx(), &args(r#"{"file_path":"a.txt"}"#))
             .unwrap();
         assert_eq!(out, "     1\tone\n     2\ttwo\n     3\tthree");
     }
 
     #[test]
-    fn reads_the_whole_file_even_when_asked_for_a_part() {
+    fn a_long_file_is_read_in_parts_from_an_offset() {
         let text: String = (1..=3000).map(|n| format!("line {n}\n")).collect();
         let rig = Rig::new().with_file("/work/big.txt", &text);
-        let out = ReadFile
+        let first = ReadFile
+            .run(&rig.ctx(), &args(r#"{"file_path":"big.txt"}"#))
+            .unwrap();
+        assert_eq!(first.lines().count(), 2001);
+        assert!(first.ends_with("... 1000 more lines; read on with offset 2001"));
+        let part = ReadFile
             .run(
                 &rig.ctx(),
-                &args(r#"{"path":"big.txt","offset":2,"limit":1}"#),
+                &args(r#"{"file_path":"big.txt","offset":2,"limit":1}"#),
             )
             .unwrap();
-        assert_eq!(out.lines().count(), 3000);
-        assert!(out.ends_with("  3000\tline 3000"));
+        assert_eq!(
+            part,
+            "     2\tline 2\n... 2998 more lines; read on with offset 3"
+        );
+        let past = ReadFile.run(
+            &rig.ctx(),
+            &args(r#"{"file_path":"big.txt","offset":4000}"#),
+        );
+        assert!(past.unwrap().contains("past its end"));
+    }
+
+    #[test]
+    fn a_very_long_line_is_cut() {
+        let rig = Rig::new().with_file("/work/wide.txt", &"x".repeat(2500));
+        let out = ReadFile
+            .run(&rig.ctx(), &args(r#"{"file_path":"wide.txt"}"#))
+            .unwrap();
+        assert!(out.ends_with("... (line cut)") && out.len() < 2100);
     }
 
     #[test]
     fn a_missing_file_reports_the_resolved_path() {
         let rig = rig();
         let err = ReadFile
-            .run(&rig.ctx(), &args(r#"{"path":"b.txt"}"#))
+            .run(&rig.ctx(), &args(r#"{"file_path":"b.txt"}"#))
             .unwrap_err();
         assert!(err.contains("/work/b.txt"));
     }
@@ -93,7 +154,7 @@ mod tests {
     fn an_empty_path_says_what_to_pass() {
         let rig = rig();
         let err = ReadFile
-            .run(&rig.ctx(), &args(r#"{"path":""}"#))
+            .run(&rig.ctx(), &args(r#"{"file_path":""}"#))
             .unwrap_err();
         assert!(err.contains("non-empty"));
     }
@@ -101,6 +162,9 @@ mod tests {
     #[test]
     fn is_read_only_and_exposes_its_path() {
         assert!(ReadFile.read_only());
-        assert_eq!(ReadFile.paths(&args(r#"{"path":"a.txt"}"#)), vec!["a.txt"]);
+        assert_eq!(
+            ReadFile.paths(&args(r#"{"file_path":"a.txt"}"#)),
+            vec!["a.txt"]
+        );
     }
 }

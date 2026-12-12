@@ -441,9 +441,9 @@ fn dialog_covers_the_input_box_at_the_bottom() {
 #[test]
 fn busy_terminal_shows_the_label_and_the_input_box() {
     let mut term = quiet();
-    busy(&mut term, "Running read_file");
+    busy(&mut term, "Running Read");
     let lines = term.frame();
-    assert!(lines.iter().any(|line| line.contains("Running read_file…")));
+    assert!(lines.iter().any(|line| line.contains("Running Read…")));
     let footer = lines.iter().find(|line| line.contains("esc interrupt"));
     assert!(footer.is_some_and(|line| line.trim_start().starts_with('■')));
     assert!(!lines.iter().any(|line| line.contains("esc to interrupt")));
@@ -805,22 +805,19 @@ fn a_running_subagent_shows_its_latest_steps_above_the_status() {
     let mut term = full(60, 12);
     term.agent_start("explore-1", "explore", "Explore code", "")
         .expect("start");
-    term.agent_step("explore-1", "read_file(a.txt)")
-        .expect("step");
+    term.agent_step("explore-1", "Read(a.txt)").expect("step");
     let frame = term.frame();
     let head = frame
         .iter()
         .position(|line| line.starts_with("✻ Explore code"));
-    let step = frame
-        .iter()
-        .position(|line| line == "  ⎿  read_file(a.txt)");
+    let step = frame.iter().position(|line| line == "  ⎿  Read(a.txt)");
     assert_eq!(head.map(|at| at + 1), step);
     assert_eq!(
         term.agent_done("explore-1", crate::live::End::Done)
             .as_deref(),
         Some("Done (1 tool use · 0 tokens · 0s)")
     );
-    assert!(!term.frame().iter().any(|line| line.contains("read_file")));
+    assert!(!term.frame().iter().any(|line| line.contains("Read")));
 }
 
 #[test]

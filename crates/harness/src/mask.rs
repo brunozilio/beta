@@ -4,7 +4,7 @@ use sdk::{Block, Message, Role};
 const KEEP_TURNS: usize = 5;
 const SMALL_BYTES: usize = 300;
 const ERROR_BYTES: usize = 200;
-const KEPT_TOOLS: [&str; 3] = ["agent", "send_message", "advisor"];
+const KEPT_TOOLS: [&str; 3] = ["Agent", "SendMessage", "Advisor"];
 
 pub struct Plan<'a> {
     pub used: u64,
@@ -210,11 +210,11 @@ mod tests {
     #[test]
     fn a_subagent_report_and_short_outputs_stay_and_errors_stay_short() {
         let mut messages = conversation(vec![
-            call("a", "agent"),
+            call("a", "Agent"),
             result("a", &"r".repeat(BIG), false),
             call("s", "look"),
             result("s", "small", false),
-            call("e", "bash"),
+            call("e", "Bash"),
             result("e", &"e".repeat(BIG), true),
             call("f", "read"),
             result("f", &"f".repeat(BIG), false),

@@ -1,5 +1,6 @@
 use super::allowed::{self, Allowed};
 use super::frontmatter::{Document, write};
+use crate::tools::names;
 use sdk::{Agent, Attempt, Skill};
 
 const LONGEST_NAME: usize = 64;
@@ -120,7 +121,12 @@ pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
     Ok(OwnAgent {
         name,
         description,
-        tools: document.list("tools"),
+        tools: document.list("tools").map(|listed| {
+            listed
+                .iter()
+                .map(|name| names::current(name).to_string())
+                .collect()
+        }),
         tier: document.text("tier").map(str::to_string),
         effort: document.text("effort").map(str::to_string),
         read_only: document.flag("read_only"),
@@ -243,10 +249,10 @@ mod tests {
 
     #[test]
     fn an_agent_reads_its_tools_tier_effort_and_whether_it_only_reads() {
-        let text = "---\nname: checker\ndescription: Checks\ntools: read_file, grep\ntier: review\neffort: high\nread_only: true\n---\nCheck.";
+        let text = "---\nname: checker\ndescription: Checks\ntools: Read, grep\ntier: review\neffort: high\nread_only: true\n---\nCheck.";
         let read = agent(parse(text).unwrap(), "file").unwrap();
         assert_eq!(read.name(), "checker");
-        assert_eq!(read.tools(), Some(vec!["read_file", "grep"]));
+        assert_eq!(read.tools(), Some(vec!["Read", "Grep"]));
         assert_eq!((read.tier(), read.effort()), (Some("review"), Some("high")));
         assert!(read.read_only());
         let plain = agent(parse("---\ndescription: d\n---\nGo.").unwrap(), "helper").unwrap();

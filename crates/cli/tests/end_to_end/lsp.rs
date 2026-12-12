@@ -76,7 +76,7 @@ fn lsp_installs_a_bundled_server_makes_it_available_at_once_and_removes_it() {
     let shown = world.sink.text();
     assert!(!shown.contains("available ("), "{shown}");
     for expected in [
-        "Installed the Python language server (ty 1.3.0). code_nav answers for .py .pyi files now.",
+        "Installed the Python language server (ty 1.3.0). LSP answers for .py .pyi files now.",
         "Python                     ✓ installed 1.3.0",
         "The Python language server is already installed (ty 1.3.0).",
         "Removed the Python language server.",

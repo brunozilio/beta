@@ -37,7 +37,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use ui::terminal::Terminal;
 use ui::theme::{TodoLine, TodoStatus};
 
-const AGENT_TOOL: &str = "agent";
+const AGENT_TOOL: &str = "Agent";
 const DIALOG_EDGES: usize = 5;
 const DIALOG_CHROME: usize = 9;
 const DIALOG_MIN_ROWS: usize = 6;

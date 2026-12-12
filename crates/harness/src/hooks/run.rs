@@ -119,8 +119,8 @@ mod tests {
     fn a_command_hook_gets_the_event_in_a_file_and_its_output_becomes_context() {
         let disk = Memory::default();
         disk.output(0, "  remember the tests  \n");
-        let set = hooks(r#"[{"on": "before_tool", "tool": "bash", "command": "check"}]"#);
-        let said = ran(&disk, &set, When::BeforeTool, Some("bash"));
+        let set = hooks(r#"[{"on": "before_tool", "tool": "Bash", "command": "check"}]"#);
+        let said = ran(&disk, &set, When::BeforeTool, Some("Bash"));
         assert_eq!(said, Said::Context("remember the tests".to_string()));
         assert_eq!(disk.commands(), vec!["check"]);
         let given = vec![(
@@ -163,11 +163,11 @@ mod tests {
     fn hooks_for_another_event_or_tool_do_not_run_and_the_first_block_stops_the_rest() {
         let disk = Memory::default();
         let set = hooks(
-            r#"[{"on": "before_tool", "tool": "edit_file", "command": "a"},
+            r#"[{"on": "before_tool", "tool": "Edit", "command": "a"},
                 {"on": "after_tool", "command": "b"}]"#,
         );
         assert_eq!(
-            ran(&disk, &set, When::BeforeTool, Some("bash")),
+            ran(&disk, &set, When::BeforeTool, Some("Bash")),
             Said::Quiet
         );
         assert!(disk.commands().is_empty());

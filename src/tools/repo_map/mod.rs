@@ -29,7 +29,7 @@ pub struct RepoMap;
 
 impl Tool for RepoMap {
     fn name(&self) -> &'static str {
-        "repo_map"
+        "RepoMap"
     }
 
     fn description(&self) -> &'static str {
@@ -141,7 +141,7 @@ fn gather(ctx: &ToolCtx, folder: &str) -> Result<(Vec<Source>, Vec<String>), Str
     }
     if large > 0 {
         notes.push(format!(
-            "Skipped {large} files over {} KB; grep or read_file them.",
+            "Skipped {large} files over {} KB; grep or Read them.",
             MAX_FILE_BYTES / 1_000
         ));
     }

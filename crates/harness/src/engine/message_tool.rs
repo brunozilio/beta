@@ -1,7 +1,7 @@
 use super::Engine;
 use crate::mail::Letter;
 use json::Value;
-use json::schema::{Schema, required};
+use json::schema::{Schema, optional, required};
 use runtime::held;
 use sdk::tool::text;
 use sdk::{Tool, ToolCtx};
@@ -12,13 +12,13 @@ pub struct MessageTool<'a> {
 
 impl Tool for MessageTool<'_> {
     fn name(&self) -> &'static str {
-        "send_message"
+        "SendMessage"
     }
 
     fn description(&self) -> &'static str {
         "Sends a message to an agent of this session, which carries on with what it already knows and answers, \
          to the agent of another session on this machine, which reads it with its next message or tool call (a closed one when it is resumed), \
-         or to an agent outside this program that wrote with the `mail` command. list_agents shows who can be reached."
+         or to an agent outside this program that wrote with the `mail` command. ListAgents shows who can be reached."
     }
 
     fn schema(&self) -> Schema {
@@ -26,12 +26,17 @@ impl Tool for MessageTool<'_> {
             required(
                 "to",
                 Schema::String,
-                "An agent id from an agent's report or list_agents, or a session id from list_agents",
+                "An agent id from an agent's report or ListAgents, or a session id from ListAgents",
             ),
             required(
                 "message",
                 Schema::String,
                 "What to say, with everything the other agent needs",
+            ),
+            optional(
+                "summary",
+                Schema::String,
+                "A 5 to 10 word label for the message",
             ),
         ])
     }

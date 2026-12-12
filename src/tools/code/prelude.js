@@ -76,7 +76,7 @@ class Shell {
   run() {
     if (this.started === null) {
       const input = { command: this.command, ...this.options };
-      this.started = __host.settle("bash", input).then(([ok, said]) => {
+      this.started = __host.settle("Bash", input).then(([ok, said]) => {
         const [status, text] = ok ? [0, said] : __status(said);
         if (!ok && !this.lenient) throw new Error(said);
         return { ok, status, text };
@@ -113,7 +113,7 @@ vm.runInContext(HELPERS, context, { filename: "helpers.js" });
 
 const named = (list) => {
   const lines = list
-    .filter(({ name }) => /^[a-z_][a-z0-9_]*$/.test(name) && name !== "bash")
+    .filter(({ name }) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && name !== "Bash")
     .map(({ name }) => `globalThis.${name} = __called("${name}");`);
   vm.runInContext(lines.join("\n"), context, { filename: "tools.js" });
 };

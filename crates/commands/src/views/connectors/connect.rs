@@ -130,7 +130,7 @@ fn reached(
     let Some(preset) = preset else {
         let tools = offered(app, probe)?;
         let said = tr!(
-            "Connected {}: {}. The agent reaches it with connector_call.",
+            "Connected {}: {}. The agent reaches it with ConnectorCall.",
             name,
             told(&tools)
         );
@@ -145,7 +145,7 @@ fn reached(
         connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, &refused, &why))?;
     }
     let said = tr!(
-        "Connected {}. The agent reaches it with connector_get and connector_post.",
+        "Connected {}. The agent reaches it with ConnectorGet and ConnectorPost.",
         name
     );
     Ok((said, None))

@@ -1,11 +1,11 @@
 use super::args;
 use json::Value;
-use json::schema::{Schema, optional, required};
+use json::schema::{Schema, required};
 use sdk::{Question, Tool, ToolCtx};
 
 pub struct AskUser;
 
-const MOST: usize = 6;
+const MOST: usize = 4;
 const UNATTENDED: &str = "no one can answer questions in this run; decide on your own, say what you assumed, and carry on";
 
 struct Asked {
@@ -17,36 +17,48 @@ struct Asked {
 
 impl Tool for AskUser {
     fn name(&self) -> &'static str {
-        "ask_user"
+        "AskUserQuestion"
     }
 
     fn description(&self) -> &'static str {
-        "Ask the person one to six questions at once when you need something from them to go on: a decision, offered as a few choices, or something only they know, such as a name or a key, with no choices so they type it. They answer each on its own tab, may type an answer of their own, and submit them together."
+        "Ask the person one to four questions at once when you need something from them to go on, each with two to four options. They answer each on its own tab and submit them together; every question also takes an answer they type (Other), which covers something only they know, such as a name or a key. If you recommend an option, make it the first and end its label with (Recommended)."
     }
 
     fn schema(&self) -> Schema {
         let choice = Schema::Object(vec![
-            required("label", Schema::String, "Short text of the choice"),
+            required(
+                "label",
+                Schema::String,
+                "The text of the option, 1 to 5 words",
+            ),
             required("description", Schema::String, "What choosing it means"),
         ]);
         let question = Schema::Object(vec![
-            required("question", Schema::String, "The question to ask"),
+            required(
+                "question",
+                Schema::String,
+                "The complete question to ask, ending with a question mark",
+            ),
             required(
                 "header",
                 Schema::String,
-                "The name of its tab, up to 12 characters, such as Library or Auth",
+                "A very short label shown as a tab, up to 12 characters, such as Library or Auth",
             ),
-            optional(
-                "choices",
-                Schema::List(Box::new(choice), 1, 8),
-                "The options to offer; leave it out when the person should type the answer",
+            required(
+                "options",
+                Schema::List(Box::new(choice), 2, 4),
+                "The choices for this question, two to four; an Other answer is always offered too",
             ),
-            optional("multi", Schema::Boolean, "Allow more than one choice"),
+            required(
+                "multiSelect",
+                Schema::Boolean,
+                "Set to true to allow more than one option to be chosen",
+            ),
         ]);
         Schema::Object(vec![required(
             "questions",
             Schema::List(Box::new(question), 1, MOST),
-            "The questions to ask together",
+            "Questions to ask the person, one to four",
         )])
     }
 
@@ -89,7 +101,7 @@ fn questions(input: &Value) -> Result<Vec<Asked>, String> {
         .get("questions")
         .and_then(Value::as_array)
         .filter(|items| !items.is_empty())
-        .ok_or("questions is missing; pass one to six {question, header, choices}, leaving choices out when the person should type the answer")?;
+        .ok_or("questions is missing; pass one to four {question, header, options, multiSelect}")?;
     if items.len() > MOST {
         return Err(format!(
             "{} questions is too many; ask at most {MOST} at once and the rest after the answers",
@@ -103,7 +115,7 @@ fn questions(input: &Value) -> Result<Vec<Asked>, String> {
                 header: args::filled(item, "header")?.trim().to_string(),
                 text: args::filled(item, "question")?.to_string(),
                 choices: choices(item)?,
-                multi: args::flag(item, "multi"),
+                multi: args::flag(item, "multiSelect"),
             })
         })
         .collect()
@@ -111,7 +123,7 @@ fn questions(input: &Value) -> Result<Vec<Asked>, String> {
 
 fn choices(input: &Value) -> Result<Vec<(String, String)>, String> {
     let items = input
-        .get("choices")
+        .get("options")
         .and_then(Value::as_array)
         .unwrap_or_default();
     items
@@ -132,9 +144,9 @@ mod tests {
     use super::*;
     use testkit::{Rig, args};
 
-    const INPUT: &str = r#"{"questions":[{"header":"Pick","question":"Which?","choices":[{"label":"A","description":"first"},{"label":"B","description":"second"}],"multi":true}]}"#;
+    const INPUT: &str = r#"{"questions":[{"header":"Pick","question":"Which?","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}],"multiSelect":true}]}"#;
 
-    const TWO: &str = r#"{"questions":[{"header":"Stack","question":"Which stack?","choices":[{"label":"Rust","description":""}]},{"header":"Store","question":"Which store?","choices":[{"label":"SQLite","description":""}]}]}"#;
+    const TWO: &str = r#"{"questions":[{"header":"Stack","question":"Which stack?","options":[{"label":"Rust","description":""},{"label":"Go","description":""}],"multiSelect":false},{"header":"Store","question":"Which store?","options":[{"label":"SQLite","description":""},{"label":"Postgres","description":""}],"multiSelect":false}]}"#;
 
     fn answers(picked: &[&[&str]]) -> Option<Vec<Vec<String>>> {
         let each = |labels: &&[&str]| labels.iter().map(|label| label.to_string()).collect();
@@ -180,25 +192,19 @@ mod tests {
     }
 
     #[test]
-    fn a_question_without_choices_is_typed_and_its_text_comes_back() {
+    fn a_typed_answer_comes_back_as_written() {
         let rig = Rig::new().person_answers(answers(&[&["Portal do Cliente"]]));
-        let out = AskUser
-            .run(
-                &rig.ctx(),
-                &args(r#"{"questions":[{"header":"Name","question":"What name?"}]}"#),
-            )
-            .unwrap();
-        assert_eq!(out, "The person answered:\nWhat name? → Portal do Cliente");
-        assert!(rig.front.questions.lock().unwrap()[0].2.is_empty());
+        let out = AskUser.run(&rig.ctx(), &args(INPUT)).unwrap();
+        assert_eq!(out, "The person answered:\nWhich? → Portal do Cliente");
     }
 
     #[test]
     fn too_many_questions_or_none_say_what_to_pass() {
         let rig = Rig::new();
-        let one = r#"{"header":"Q","question":"Q"}"#;
-        let seven = format!(r#"{{"questions":[{}]}}"#, [one; 7].join(","));
-        let err = AskUser.run(&rig.ctx(), &args(&seven)).unwrap_err();
-        assert!(err.contains("at most 6"), "{err}");
+        let one = r#"{"header":"Q","question":"Q","options":[{"label":"a","description":""},{"label":"b","description":""}],"multiSelect":false}"#;
+        let five = format!(r#"{{"questions":[{}]}}"#, [one; 5].join(","));
+        let err = AskUser.run(&rig.ctx(), &args(&five)).unwrap_err();
+        assert!(err.contains("at most 4"), "{err}");
         let err = AskUser
             .run(&rig.ctx(), &args(r#"{"question":"Q"}"#))
             .unwrap_err();
@@ -212,7 +218,7 @@ mod tests {
         let err = AskUser
             .run(
                 &rig.ctx(),
-                &args(r#"{"questions":[{"header":"Q","question":"Q","choices":[{"label":""}]}]}"#),
+                &args(r#"{"questions":[{"header":"Q","question":"Q","options":[{"label":""},{"label":"b"}],"multiSelect":false}]}"#),
             )
             .unwrap_err();
         assert!(err.contains("label is empty"));

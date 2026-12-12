@@ -21,14 +21,14 @@ pub const SCENARIOS: [Scenario; 8] = [
                 Part::Think("The person wants to see an edit. I will create a small file first."),
                 Part::Say("I will create a notes file, read it back and then change one line."),
                 Part::Call(
-                    "write_file",
-                    r##"{"path":"beta-demo/notes.md","content":"# Notes\n\n- first line\n- second line\n"}"##,
+                    "Write",
+                    r##"{"file_path":"beta-demo/notes.md","content":"# Notes\n\n- first line\n- second line\n"}"##,
                 ),
             ],
-            &[Part::Call("read_file", r#"{"path":"beta-demo/notes.md"}"#)],
+            &[Part::Call("Read", r#"{"file_path":"beta-demo/notes.md"}"#)],
             &[Part::Call(
-                "edit_file",
-                r#"{"path":"beta-demo/notes.md","old":"- first line","new":"- first line, edited by the agent"}"#,
+                "Edit",
+                r#"{"file_path":"beta-demo/notes.md","old_string":"- first line","new_string":"- first line, edited by the agent"}"#,
             )],
             &[Part::Say(
                 "Done: the file was created, read and edited. Every step went through the permission mode and the guardrails.",
@@ -39,18 +39,18 @@ pub const SCENARIOS: [Scenario; 8] = [
         name: "tasks",
         replies: &[
             &[Part::Call(
-                "todo_write",
-                r#"{"todos":[{"content":"List the workspace","status":"in_progress"},{"content":"Search for TODO notes","status":"pending"},{"content":"Report","status":"pending"}]}"#,
+                "TodoWrite",
+                r#"{"todos":[{"content":"List the workspace","status":"in_progress","activeForm":"Doing List the workspace"},{"content":"Search for TODO notes","status":"pending","activeForm":"Doing Search for TODO notes"},{"content":"Report","status":"pending","activeForm":"Doing Report"}]}"#,
             )],
-            &[Part::Call("list_files", r#"{"folder":"."}"#)],
+            &[Part::Call("Glob", r#"{"pattern":"*"}"#)],
             &[Part::Call(
-                "todo_write",
-                r#"{"todos":[{"content":"List the workspace","status":"completed"},{"content":"Search for TODO notes","status":"in_progress"},{"content":"Report","status":"pending"}]}"#,
+                "TodoWrite",
+                r#"{"todos":[{"content":"List the workspace","status":"completed","activeForm":"Doing List the workspace"},{"content":"Search for TODO notes","status":"in_progress","activeForm":"Doing Search for TODO notes"},{"content":"Report","status":"pending","activeForm":"Doing Report"}]}"#,
             )],
-            &[Part::Call("grep", r#"{"pattern":"TODO"}"#)],
+            &[Part::Call("Grep", r#"{"pattern":"TODO"}"#)],
             &[Part::Call(
-                "todo_write",
-                r#"{"todos":[{"content":"List the workspace","status":"completed"},{"content":"Search for TODO notes","status":"completed"},{"content":"Report","status":"completed"}]}"#,
+                "TodoWrite",
+                r#"{"todos":[{"content":"List the workspace","status":"completed","activeForm":"Doing List the workspace"},{"content":"Search for TODO notes","status":"completed","activeForm":"Doing Search for TODO notes"},{"content":"Report","status":"completed","activeForm":"Doing Report"}]}"#,
             )],
             &[Part::Say(
                 "All three tasks are done: I listed the workspace and searched it for TODO notes.",
@@ -63,8 +63,8 @@ pub const SCENARIOS: [Scenario; 8] = [
             &[
                 Part::Say("I will ask the explore agent to look around while I wait."),
                 Part::Call(
-                    "agent",
-                    r#"{"agent":"explore","label":"Survey the workspace","prompt":"List the top level of the workspace and say what kind of project it is."}"#,
+                    "Agent",
+                    r#"{"subagent_type":"explore","description":"Survey the workspace","prompt":"List the top level of the workspace and say what kind of project it is."}"#,
                 ),
             ],
             &[Part::Say(
@@ -76,8 +76,8 @@ pub const SCENARIOS: [Scenario; 8] = [
         name: "question",
         replies: &[
             &[Part::Call(
-                "ask_user",
-                r#"{"questions":[{"header":"Part","question":"Which part should I explain first?","choices":[{"label":"Tools","description":"What the agent can do"},{"label":"Modes","description":"When it has to ask"},{"label":"Guardrails","description":"What it may never do"}]},{"header":"Depth","question":"How deep should I go?","choices":[{"label":"Overview","description":"A few lines"},{"label":"Details","description":"With the files to read"}]}]}"#,
+                "AskUserQuestion",
+                r#"{"questions":[{"header":"Part","question":"Which part should I explain first?","options":[{"label":"Tools","description":"What the agent can do"},{"label":"Modes","description":"When it has to ask"},{"label":"Guardrails","description":"What it may never do"}],"multiSelect":false},{"header":"Depth","question":"How deep should I go?","options":[{"label":"Overview","description":"A few lines"},{"label":"Details","description":"With the files to read"}],"multiSelect":false}]}"#,
             )],
             &[Part::Say(
                 "Thanks. In a real session the model would continue from your choice.",
@@ -89,11 +89,11 @@ pub const SCENARIOS: [Scenario; 8] = [
         replies: &[
             &[
                 Part::Say("I will try a few things the guardrails should stop."),
-                Part::Call("read_file", r#"{"path":"/etc/hosts"}"#),
+                Part::Call("Read", r#"{"file_path":"/etc/hosts"}"#),
             ],
-            &[Part::Call("read_file", r#"{"path":".env"}"#)],
-            &[Part::Call("bash", r#"{"command":"exit 3"}"#)],
-            &[Part::Call("bash", r#"{"command":"exit 3"}"#)],
+            &[Part::Call("Read", r#"{"file_path":".env"}"#)],
+            &[Part::Call("Bash", r#"{"command":"exit 3"}"#)],
+            &[Part::Call("Bash", r#"{"command":"exit 3"}"#)],
             &[Part::Say(
                 "Four calls, four stops: outside the workspace, a credentials file, a failing command, and the same failing command again.",
             )],
@@ -104,11 +104,17 @@ pub const SCENARIOS: [Scenario; 8] = [
         replies: &[
             &[
                 Part::Say("I will start a server, the way an agent checks a change."),
-                Part::Call("bash", r#"{"command":"npm start"}"#),
+                Part::Call("Bash", r#"{"command":"npm start"}"#),
             ],
-            &[Part::Call("bash_background", r#"{"command":"npm start"}"#)],
-            &[Part::Call("bash_output", r#"{"id":"bg_1"}"#)],
-            &[Part::Call("bash_kill", r#"{"id":"bg_1"}"#)],
+            &[Part::Call(
+                "Bash",
+                r#"{"command":"npm start","run_in_background":true}"#,
+            )],
+            &[Part::Call(
+                "TaskOutput",
+                r#"{"task_id":"bg_1","block":false}"#,
+            )],
+            &[Part::Call("TaskStop", r#"{"task_id":"bg_1"}"#)],
             &[Part::Say(
                 "The server ran in the background, its output was read and it was stopped.",
             )],
@@ -118,7 +124,7 @@ pub const SCENARIOS: [Scenario; 8] = [
         name: "settings",
         replies: &[
             &[Part::Call(
-                "run_command",
+                "RunSlashCommand",
                 r#"{"command":"/tools add tracker https://mcp.test/mcp"}"#,
             )],
             &[Part::Say("The tracker is connected when this turn ends.")],
@@ -127,14 +133,17 @@ pub const SCENARIOS: [Scenario; 8] = [
     Scenario {
         name: "serve",
         replies: &[
-            &[Part::Call("bash_background", r#"{"command":"npm start"}"#)],
+            &[Part::Call(
+                "Bash",
+                r#"{"command":"npm start","run_in_background":true}"#,
+            )],
             &[Part::Say("The server is running in the background.")],
         ],
     },
 ];
 
 const HELPER: [Reply; 2] = [
-    &[Part::Call("list_files", r#"{"folder":"."}"#)],
+    &[Part::Call("Glob", r#"{"pattern":"*"}"#)],
     &[Part::Say(
         "The top level was listed. This is the mock model, so the summary stops here.",
     )],
@@ -186,7 +195,7 @@ pub fn reply(turn: &Turn) -> Reply {
         return ASIDE;
     }
     let (prompt, step) = said(turn);
-    if !turn.tools.iter().any(|tool| tool.name == "agent") {
+    if !turn.tools.iter().any(|tool| tool.name == "Agent") {
         return HELPER.get(step).copied().unwrap_or(DONE);
     }
     let word = |name: &str| {
@@ -218,7 +227,7 @@ mod tests {
                 let input = json::parse(input).unwrap();
                 match known(name) {
                     Some(tool) => tool.schema().validate(&input).unwrap(),
-                    None => assert_eq!(*name, "agent"),
+                    None => assert_eq!(*name, "Agent"),
                 }
             }
         }

@@ -111,7 +111,7 @@ pub fn install(app: &mut App, bundle: &Bundle) -> Result<(), String> {
     listed.push((bundle.language.to_string(), done?.entry));
     keep(app, listed)?;
     app.console.brief(&tr!(
-        "Installed the {} language server ({}). code_nav answers for {} files now.",
+        "Installed the {} language server ({}). LSP answers for {} files now.",
         label,
         named,
         bundle.extensions.join(" ")

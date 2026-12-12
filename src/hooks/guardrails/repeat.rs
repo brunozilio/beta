@@ -98,7 +98,7 @@ mod tests {
         let next = attempt("read", ARGS, &[]);
         let mixed = [
             past("read", ARGS, true),
-            past("grep", "{}", true),
+            past("Grep", "{}", true),
             past("read", ARGS, true),
         ];
         assert!(guard.check(&next.get(), &mixed).is_ok());
@@ -111,18 +111,18 @@ mod tests {
 
     #[test]
     fn a_call_that_just_failed_cannot_be_repeated_unchanged() {
-        let next = attempt("bash", ARGS, &[]);
+        let next = attempt("Bash", ARGS, &[]);
         assert!(
             Retry
-                .check(&next.get(), &[past("bash", ARGS, false)])
+                .check(&next.get(), &[past("Bash", ARGS, false)])
                 .is_err()
         );
         assert!(
             Retry
-                .check(&next.get(), &[past("bash", ARGS, true)])
+                .check(&next.get(), &[past("Bash", ARGS, true)])
                 .is_ok()
         );
-        let fixed_between = [past("bash", ARGS, false), past("edit", "{}", true)];
+        let fixed_between = [past("Bash", ARGS, false), past("edit", "{}", true)];
         assert!(Retry.check(&next.get(), &fixed_between).is_ok());
         assert!(Retry.check(&next.get(), &[]).is_ok());
     }
@@ -131,9 +131,9 @@ mod tests {
     fn two_calls_alternating_twice_cannot_start_a_third_round() {
         let cycle = [
             past("read", ARGS, true),
-            past("grep", "{}", true),
+            past("Grep", "{}", true),
             past("read", ARGS, true),
-            past("grep", "{}", true),
+            past("Grep", "{}", true),
         ];
         let again = attempt("read", ARGS, &[]);
         assert!(Cycle.check(&again.get(), &cycle).is_err());
@@ -147,7 +147,7 @@ mod tests {
         let next = attempt("read", ARGS, &[]);
         let broken = [
             past("read", ARGS, true),
-            past("grep", "{}", true),
+            past("Grep", "{}", true),
             past("read", ARGS, true),
             past("list", "{}", true),
         ];
@@ -163,11 +163,11 @@ mod tests {
 
     #[test]
     fn a_refused_cycle_stays_refused_until_another_call_is_made() {
-        let next = attempt("grep", "{}", &[]);
+        let next = attempt("Grep", "{}", &[]);
         let refused = [
-            past("grep", "{}", true),
+            past("Grep", "{}", true),
             past("read", ARGS, true),
-            past("grep", "{}", true),
+            past("Grep", "{}", true),
             past("read", ARGS, false),
         ];
         assert!(Cycle.check(&next.get(), &refused).is_err());

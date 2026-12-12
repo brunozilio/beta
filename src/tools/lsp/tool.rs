@@ -102,7 +102,7 @@ fn given<'a>(input: &'a Value, key: &str) -> Result<Option<&'a str>, String> {
 
 impl Tool for CodeNav {
     fn name(&self) -> &'static str {
-        "code_nav"
+        "LSP"
     }
 
     fn description(&self) -> &'static str {
@@ -276,7 +276,12 @@ mod tests {
                 &args(r#"{"action":"definition","path":"a.go","line":1}"#),
             )
             .unwrap_err();
-        assert!(error.contains("no language server is configured for a.go; code_nav serves java (.java), python (.py)"), "{error}");
+        assert!(
+            error.contains(
+                "no language server is configured for a.go; LSP serves java (.java), python (.py)"
+            ),
+            "{error}"
+        );
         let error = tool
             .run(&ctx, &args(r#"{"action":"references","symbol":"pay"}"#))
             .unwrap_err();
@@ -319,9 +324,9 @@ mod tests {
         assert!(crate::tools::lsp::tools(&Servers::default(), false).is_empty());
         assert_eq!(
             crate::tools::lsp::tools(&tool.servers, false)[0].name(),
-            "code_nav"
+            "LSP"
         );
         let bundled = crate::tools::lsp::tools(&Servers::default(), true);
-        assert_eq!(bundled[0].name(), "code_nav");
+        assert_eq!(bundled[0].name(), "LSP");
     }
 }

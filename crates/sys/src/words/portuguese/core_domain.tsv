@@ -9,7 +9,7 @@ a connector is named `{}`; use lower-case letters, digits and _	um conector se c
 A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Uma pergunta paralela não pode usar ferramentas; peça na conversa principal o que precisar de arquivos, comandos ou buscas.
 Acts at once, keeps interruptions to a minimum and prefers doing to planning	Age logo, interrompe o mínimo e prefere fazer a planejar
 After changing code, run it or its tests and read the output before saying it works.	Depois de mudar o código, rodar o código ou os testes e ler a saída antes de dizer que funciona.
-Background command {} ({}) exited with status {}. Read its output with bash_output if needed.	O comando em segundo plano {} ({}) terminou com status {}. Leia a saída com bash_output se precisar.
+Background command {} ({}) exited with status {}. Read its output with TaskOutput if needed.	O comando em segundo plano {} ({}) terminou com status {}. Leia a saída com TaskOutput se precisar.
 this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	este build não traz o servidor de linguagem de {} para esta plataforma; ele os traz para darwin-arm64, darwin-x64, linux-x64 e linux-arm64
 callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` não é uma porta; defina um número de 0 a 65535 nas configurações do provedor
 checks {} {}	verifica {} {}

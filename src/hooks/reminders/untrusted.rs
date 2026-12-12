@@ -2,9 +2,9 @@ use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 
 const OUTSIDE: [&str; 9] = [
-    "connector_get",
-    "connector_call",
-    "connector_post",
+    "ConnectorGet",
+    "ConnectorCall",
+    "ConnectorPost",
     "get_page_text",
     "read_page",
     "find",
@@ -31,7 +31,7 @@ impl Reminder for Untrusted {
 fn approved_skill(past: &Past) -> bool {
     let args = json::parse(&past.args).ok();
     let skill = args.as_ref().and_then(|args| args.get("skill")?.as_str());
-    past.tool == "connector_get" && skill.is_some_and(|name| !name.is_empty())
+    past.tool == "ConnectorGet" && skill.is_some_and(|name| !name.is_empty())
 }
 
 fn fetched(past: &Past) -> bool {
@@ -40,7 +40,7 @@ fn fetched(past: &Past) -> bool {
             .and_then(Value::as_str)
             .map(str::to_string)
     });
-    past.tool == "bash"
+    past.tool == "Bash"
         && command.is_some_and(|command| {
             let first = command.split_whitespace().next().unwrap_or_default();
             FETCHERS.contains(&first)
@@ -57,7 +57,7 @@ mod tests {
     fn what_a_service_or_a_page_returns_is_marked_as_data_for_every_agent() {
         let bed = Bed::default();
         let ctx = bed.ctx();
-        for tool in ["connector_get", "connector_call", "get_page_text"] {
+        for tool in ["ConnectorGet", "ConnectorCall", "get_page_text"] {
             let note = Untrusted
                 .after(&ctx, &past(tool, "{}", true), false)
                 .unwrap();
@@ -65,30 +65,30 @@ mod tests {
         }
         assert!(
             Untrusted
-                .after(&ctx, &past("read_file", "{}", true), true)
+                .after(&ctx, &past("Read", "{}", true), true)
                 .is_none()
         );
         let logs = r#"{"command":"aws logs filter-log-events --log-group-name /ecs/pay"}"#;
         assert!(
             Untrusted
-                .after(&ctx, &past("bash", logs, true), false)
+                .after(&ctx, &past("Bash", logs, true), false)
                 .is_some()
         );
         let comments = r#"{"command":"gh pr view 12 --comments"}"#;
         assert!(
             Untrusted
-                .after(&ctx, &past("bash", comments, true), true)
+                .after(&ctx, &past("Bash", comments, true), true)
                 .is_some()
         );
         let build = r#"{"command":"make test"}"#;
         assert!(
             Untrusted
-                .after(&ctx, &past("bash", build, true), true)
+                .after(&ctx, &past("Bash", build, true), true)
                 .is_none()
         );
         assert!(
             Untrusted
-                .after(&ctx, &past("connector_get", "{}", false), true)
+                .after(&ctx, &past("ConnectorGet", "{}", false), true)
                 .is_none()
         );
     }
@@ -98,9 +98,9 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let skill = r#"{"service":"docs","skill":"code-review"}"#;
-        let loaded = past("connector_get", skill, true);
+        let loaded = past("ConnectorGet", skill, true);
         assert!(Untrusted.after(&ctx, &loaded, true).is_none());
-        let tools = past("connector_get", r#"{"service":"docs","skill":""}"#, true);
+        let tools = past("ConnectorGet", r#"{"service":"docs","skill":""}"#, true);
         assert!(Untrusted.after(&ctx, &tools, true).is_some());
     }
 }

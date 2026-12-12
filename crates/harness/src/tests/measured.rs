@@ -49,8 +49,8 @@ fn a_helper_leaves_a_record_of_the_tools_it_called() {
     let host = world.host();
     let mut session = ready(&host);
     world.call(
-        "agent",
-        r#"{"agent":"scout","label":"Look around","prompt":"look"}"#,
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look"}"#,
     );
     world.call("look", "{}");
     world

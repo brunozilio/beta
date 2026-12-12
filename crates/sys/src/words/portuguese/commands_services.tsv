@@ -30,8 +30,8 @@ Connected {} as {}, with your own session.	{} conectado como {}, com a sua próp
 Connected {} at {}: the credentials belong there, not to {}.	{} conectado em {}: as credenciais são de lá, não de {}.
 Connected {} through the browser	{} conectado pelo navegador
 Connected {}. Choose a model with /model.	{} conectado. Escolha um modelo com /model.
-Connected {}. The agent reaches it with connector_get and connector_post.	{} conectado. O agente acessa com connector_get e connector_post.
-Connected {}: {}. The agent reaches it with connector_call.	{} conectado: {}. O agente acessa com connector_call.
+Connected {}. The agent reaches it with ConnectorGet and ConnectorPost.	{} conectado. O agente acessa com ConnectorGet e ConnectorPost.
+Connected {}: {}. The agent reaches it with ConnectorCall.	{} conectado: {}. O agente acessa com ConnectorCall.
 Connectors	Conectores
 Copied the path.	Caminho copiado.
 Copy the path	Copiar o caminho
@@ -54,7 +54,7 @@ How to connect {}	Como conectar {}
 In the macOS file window, Cmd+Shift+G lets you paste the path.	Na janela de arquivos do macOS, Cmd+Shift+G deixa você colar o caminho.
 Install	Instalar
 Install the {} language server?	Instalar o servidor de linguagem de {}?
-Installed the {} language server ({}). code_nav answers for {} files now.	Servidor de linguagem de {} instalado ({}). O code_nav já responde para arquivos {}.
+Installed the {} language server ({}). LSP answers for {} files now.	Servidor de linguagem de {} instalado ({}). O LSP já responde para arquivos {}.
 Installing the {} language server ({})…	Instalando o servidor de linguagem de {} ({})…
 It runs within 20 seconds.	Ele roda em até 20 segundos.
 Its runs are forgotten; their conversations stay in /resume.	As execuções dele são esquecidas; as conversas continuam no /resume.

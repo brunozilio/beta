@@ -8,7 +8,7 @@ const GIT: [&str; 8] = [
     "blame",
     "rev-parse",
     "ls-files",
-    "grep",
+    "Grep",
 ];
 const GH: [(&str, &[&str]); 4] = [
     ("pr", &["list", "view", "checks", "diff"]),

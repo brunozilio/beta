@@ -12,11 +12,11 @@ pub struct AgentsTool<'a> {
 
 impl Tool for AgentsTool<'_> {
     fn name(&self) -> &'static str {
-        "list_agents"
+        "ListAgents"
     }
 
     fn description(&self) -> &'static str {
-        "Lists who send_message can reach: the agents this session handed tasks to, and the other open sessions on this machine."
+        "Lists who SendMessage can reach: the agents this session handed tasks to, and the other open sessions on this machine."
     }
 
     fn schema(&self) -> Schema {

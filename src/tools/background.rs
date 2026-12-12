@@ -1,23 +1,16 @@
 use super::args;
-use super::bash::{clip, folder, folder_field};
+use super::bash::clip;
 use json::Value;
-use json::schema::{Schema, required};
+use json::schema::{Schema, optional};
 use sdk::ports::Progress;
 use sdk::{Tool, ToolCtx};
 
-pub struct BashBackground;
+const WAIT_MS: usize = 30_000;
+const MAX_WAIT_MS: usize = 600_000;
 
-pub struct BashOutput;
+pub struct TaskOutput;
 
-pub struct BashKill;
-
-fn id_schema() -> Schema {
-    Schema::Object(vec![required(
-        "id",
-        Schema::String,
-        "Id returned by bash_background",
-    )])
-}
+pub struct TaskStop;
 
 pub fn state(exit: Option<i32>) -> String {
     match exit {
@@ -36,19 +29,90 @@ fn report(progress: &Progress) -> String {
     format!("{}\n{text}", state(progress.exit))
 }
 
-impl Tool for BashBackground {
+fn id(input: &Value) -> Result<&str, String> {
+    match args::filled(input, "task_id") {
+        Ok(id) => Ok(id),
+        Err(missing) => args::filled(input, "shell_id").map_err(|_| missing),
+    }
+}
+
+fn waited(ctx: &ToolCtx, id: &str, ms: usize) -> Result<Progress, String> {
+    let mut seen = ctx.shell.read(id)?;
+    let mut left = ms / 1000;
+    while seen.exit.is_none() && left > 0 && !ctx.front.cancelled() {
+        ctx.clock.sleep(1);
+        left -= 1;
+        let more = ctx.shell.read(id)?;
+        seen.text.push_str(&more.text);
+        seen.exit = more.exit;
+    }
+    Ok(seen)
+}
+
+impl Tool for TaskOutput {
     fn name(&self) -> &'static str {
-        "bash_background"
+        "TaskOutput"
     }
 
     fn description(&self) -> &'static str {
-        "Start a command that keeps running (a server, a watcher, a slow build) without waiting for it. It runs in the project root, or in `folder` when given. Returns an id: read its output with bash_output and stop it with bash_kill when done."
+        "Read what a background task printed since the last read and whether it still runs. With block (the default) it waits for the task to end, up to timeout milliseconds; with block false it answers at once."
     }
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
-            required("command", Schema::String, "Shell command to start"),
-            folder_field(),
+            json::schema::required("task_id", Schema::String, "The task id to get output from"),
+            optional(
+                "block",
+                Schema::Boolean,
+                "Whether to wait for the task to end (default true)",
+            ),
+            optional(
+                "timeout",
+                Schema::Integer,
+                "Most milliseconds to wait when blocking (default 30000, maximum 600000)",
+            ),
+        ])
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
+        let id = id(input)?;
+        let block = !matches!(input.get("block"), Some(Value::Bool(false)));
+        let ms = args::count(input, "timeout")?
+            .unwrap_or(WAIT_MS)
+            .min(MAX_WAIT_MS);
+        let progress = match block {
+            true => waited(ctx, id, ms)?,
+            false => ctx.shell.read(id)?,
+        };
+        Ok(report(&progress))
+    }
+}
+
+impl Tool for TaskStop {
+    fn name(&self) -> &'static str {
+        "TaskStop"
+    }
+
+    fn description(&self) -> &'static str {
+        "Stop a running background task by its id, and everything it started. Returns what it printed since the last read."
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(vec![
+            optional(
+                "task_id",
+                Schema::String,
+                "The id of the background task to stop",
+            ),
+            optional(
+                "shell_id",
+                Schema::String,
+                "Deprecated: use task_id instead",
+            ),
         ])
     }
 
@@ -60,67 +124,8 @@ impl Tool for BashBackground {
         false
     }
 
-    fn paths(&self, input: &Value) -> Vec<String> {
-        args::raw_path(input, "folder")
-    }
-
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let command = args::filled(input, "command")?;
-        let mark = super::coauthor::mark();
-        let id = ctx
-            .shell
-            .start_with(command, &folder(ctx, input), &[(&mark, "1")])?;
-        Ok(format!(
-            "Started {id}. Read its output with bash_output and stop it with bash_kill."
-        ))
-    }
-}
-
-impl Tool for BashOutput {
-    fn name(&self) -> &'static str {
-        "bash_output"
-    }
-
-    fn description(&self) -> &'static str {
-        "Read what a background command printed since the last read, and whether it is still running."
-    }
-
-    fn schema(&self) -> Schema {
-        id_schema()
-    }
-
-    fn read_only(&self) -> bool {
-        true
-    }
-
-    fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        Ok(report(&ctx.shell.read(args::filled(input, "id")?)?))
-    }
-}
-
-impl Tool for BashKill {
-    fn name(&self) -> &'static str {
-        "bash_kill"
-    }
-
-    fn description(&self) -> &'static str {
-        "Stop a background command and everything it started. Returns its remaining output."
-    }
-
-    fn schema(&self) -> Schema {
-        id_schema()
-    }
-
-    fn read_only(&self) -> bool {
-        false
-    }
-
-    fn edits(&self) -> bool {
-        false
-    }
-
-    fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        Ok(report(&ctx.shell.stop(args::filled(input, "id")?)?))
+        Ok(report(&ctx.shell.stop(id(input)?)?))
     }
 }
 
@@ -137,66 +142,47 @@ mod tests {
     }
 
     #[test]
-    fn a_background_command_starts_in_its_folder_and_returns_the_id() {
-        let rig = Rig::new();
-        let input = args(&sys::brand::fill(
-            r#"{"command":"npm start","folder":"{folder}/worktrees/ABC-1"}"#,
-        ));
-        let out = BashBackground.run(&rig.ctx(), &input).unwrap();
-        assert!(out.starts_with("Started bg_1."));
-        let marked = rig.shell.marked.lock().unwrap();
-        assert_eq!(
-            marked[0],
-            vec![format!("{}=1", super::super::coauthor::mark())]
-        );
-        let started = rig.shell.started.lock().unwrap();
-        assert_eq!(
-            started[0],
-            (
-                "npm start".into(),
-                sys::brand::fill("/work/{folder}/worktrees/ABC-1")
-            )
-        );
-        assert_eq!(
-            BashBackground.paths(&input),
-            vec![sys::brand::fill("{folder}/worktrees/ABC-1")]
-        );
-        assert!(!BashBackground.read_only() && !BashBackground.edits());
-    }
-
-    #[test]
-    fn the_output_says_whether_the_command_still_runs() {
+    fn the_output_says_whether_the_task_still_runs_without_waiting() {
         let rig = Rig::new();
         rig.shell.progresses(progress("listening on 3000\n", None));
         rig.shell.progresses(progress("", Some(2)));
-        let input = args(r#"{"id":"bg_1"}"#);
-        let first = BashOutput.run(&rig.ctx(), &input).unwrap();
+        let input = args(r#"{"task_id":"bg_1","block":false}"#);
+        let first = TaskOutput.run(&rig.ctx(), &input).unwrap();
         assert_eq!(first, "running\nlistening on 3000\n");
-        let second = BashOutput.run(&rig.ctx(), &input).unwrap();
+        let second = TaskOutput.run(&rig.ctx(), &input).unwrap();
         assert_eq!(second, "exited with status 2\n(no new output)");
-        assert!(BashOutput.read_only());
+        assert!(TaskOutput.read_only());
         assert_eq!(rig.shell.asked.lock().unwrap()[0], ("bg_1".into(), false));
     }
 
     #[test]
-    fn kill_stops_the_command_and_returns_what_was_left() {
+    fn blocking_waits_until_the_task_ends_and_gathers_what_it_printed() {
         let rig = Rig::new();
-        rig.shell.progresses(progress("bye\n", Some(-1)));
-        let out = BashKill.run(&rig.ctx(), &args(r#"{"id":"bg_1"}"#)).unwrap();
-        assert_eq!(out, "stopped\nbye\n");
-        assert_eq!(rig.shell.asked.lock().unwrap()[0], ("bg_1".into(), true));
-        assert!(!BashKill.read_only());
+        rig.shell.progresses(progress("building\n", None));
+        rig.shell.progresses(progress("done\n", Some(0)));
+        let out = TaskOutput
+            .run(&rig.ctx(), &args(r#"{"task_id":"bg_1","timeout":5000}"#))
+            .unwrap();
+        assert_eq!(out, "exited with status 0\nbuilding\ndone\n");
     }
 
     #[test]
-    fn an_unknown_id_or_an_empty_command_says_what_to_pass() {
+    fn stop_ends_the_task_and_takes_the_old_shell_id_too() {
         let rig = Rig::new();
-        rig.shell
-            .progresses(Err("no background command has the id bg_9".into()));
-        let unknown = BashOutput.run(&rig.ctx(), &args(r#"{"id":"bg_9"}"#));
-        assert!(unknown.unwrap_err().contains("bg_9"));
-        let empty = BashBackground.run(&rig.ctx(), &args(r#"{"command":" "}"#));
-        assert!(empty.unwrap_err().contains("non-empty"));
-        assert!(rig.shell.started.lock().unwrap().is_empty());
+        rig.shell.progresses(progress("bye\n", Some(-1)));
+        rig.shell.progresses(progress("", Some(-1)));
+        let out = TaskStop
+            .run(&rig.ctx(), &args(r#"{"task_id":"bg_1"}"#))
+            .unwrap();
+        assert_eq!(out, "stopped\nbye\n");
+        assert!(
+            TaskStop
+                .run(&rig.ctx(), &args(r#"{"shell_id":"bg_2"}"#))
+                .is_ok()
+        );
+        assert_eq!(rig.shell.asked.lock().unwrap()[1], ("bg_2".into(), true));
+        let missing = TaskStop.run(&rig.ctx(), &args("{}")).unwrap_err();
+        assert!(missing.contains("task_id"));
+        assert!(!TaskStop.read_only());
     }
 }

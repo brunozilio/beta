@@ -455,7 +455,12 @@ mod tests {
     fn an_unknown_job_or_a_bad_start_says_what_to_do() {
         let folder = Folder::new("shell-unknown");
         let shell = Shell::default();
-        assert!(shell.read("bg_9").unwrap_err().contains("bash_background"));
+        assert!(
+            shell
+                .read("bg_9")
+                .unwrap_err()
+                .contains("run_in_background")
+        );
         assert!(shell.stop("bg_9").is_err());
         assert!(shell.log("bg_9").is_err());
         assert!(shell.start(" ", &folder.text()).is_err());

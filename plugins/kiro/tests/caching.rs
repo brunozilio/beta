@@ -28,7 +28,7 @@ fn first_turn() -> Result<Turn, String> {
             ],
         )],
         tools: vec![ToolSpec {
-            name: "read_file".to_string(),
+            name: "Read".to_string(),
             description: "Read a file.".to_string(),
             schema,
         }],

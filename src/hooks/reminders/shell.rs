@@ -38,7 +38,7 @@ const SYNTAX: [&str; 6] = [
 const NO_REPOSITORY: &str = "not a git repository";
 
 const MASKED: &str = "That command pipes a check into a filter, and `sh` runs without pipefail: the exit status you got is the filter's, so a failed check still reads as success. Look for the failure in the output, or run the check alone (`cmd > out.log 2>&1; echo exit=$?`, then read the log) before you say it passed.";
-const UNPARSED: &str = "The shell could not parse that command. Do not add another layer of escaping: write the script to a file with write_file and run the file, or pass the text through a quoted heredoc (`<<'EOF'`).";
+const UNPARSED: &str = "The shell could not parse that command. Do not add another layer of escaping: write the script to a file with Write and run the file, or pass the text through a quoted heredoc (`<<'EOF'`).";
 
 #[derive(Default)]
 struct State {
@@ -100,7 +100,7 @@ impl Shell {
 }
 
 fn command(past: &Past) -> Option<String> {
-    if past.tool != "bash" {
+    if past.tool != "Bash" {
         return None;
     }
     let args = json::parse(&past.args).ok()?;
@@ -165,7 +165,7 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let shell = Shell::default();
-        let piped = past("bash", &bash("cargo test 2>&1 | tail -20"), true);
+        let piped = past("Bash", &bash("cargo test 2>&1 | tail -20"), true);
         let note = shell.output(&ctx, &piped, "ok", true).unwrap();
         assert!(note.contains("pipefail"));
         assert_eq!(shell.output(&ctx, &piped, "ok", true), None);
@@ -185,10 +185,10 @@ mod tests {
             "make check || echo failed",
             "npm run build | node report.js",
         ] {
-            let call = past("bash", &bash(command), true);
+            let call = past("Bash", &bash(command), true);
             assert_eq!(shell.output(&ctx, &call, "", true), None, "{command}");
         }
-        let read = past("read_file", &bash("cargo test | tail"), true);
+        let read = past("Read", &bash("cargo test | tail"), true);
         assert_eq!(shell.output(&ctx, &read, "", true), None);
     }
 
@@ -196,10 +196,10 @@ mod tests {
     fn a_command_the_shell_cannot_parse_asks_for_a_script_file() {
         let bed = Bed::default();
         let ctx = bed.ctx();
-        let failed = past("bash", r#"{"command":"echo \"it's"}"#, false);
+        let failed = past("Bash", r#"{"command":"echo \"it's"}"#, false);
         let text = "sh: 1: Syntax error: Unterminated quoted string";
         let note = Shell::default().output(&ctx, &failed, text, true).unwrap();
-        assert!(note.contains("write_file"));
+        assert!(note.contains("Write"));
     }
 
     #[test]
@@ -207,7 +207,7 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let shell = Shell::default();
-        let call = past("bash", &bash("rg foo"), false);
+        let call = past("Bash", &bash("rg foo"), false);
         let first = shell
             .output(&ctx, &call, "sh: 1: rg: not found", true)
             .unwrap();
@@ -225,7 +225,7 @@ mod tests {
         let bed = Bed::default();
         let ctx = bed.ctx();
         let shell = Shell::default();
-        let call = past("bash", &bash("git status"), false);
+        let call = past("Bash", &bash("git status"), false);
         let text = "fatal: not a git repository (or any of the parent directories): .git";
         assert!(
             shell
@@ -252,7 +252,7 @@ mod tests {
     fn a_syntax_error_from_another_program_is_not_the_shell() {
         let bed = Bed::default();
         let ctx = bed.ctx();
-        let call = past("bash", &bash("psql -f q.sql"), false);
+        let call = past("Bash", &bash("psql -f q.sql"), false);
         let text = "ERROR:  syntax error at or near \"FROM\"";
         assert_eq!(Shell::default().output(&ctx, &call, text, true), None);
     }
@@ -261,7 +261,7 @@ mod tests {
     fn a_plain_failure_says_nothing() {
         let bed = Bed::default();
         let ctx = bed.ctx();
-        let call = past("bash", &bash("cargo test"), false);
+        let call = past("Bash", &bash("cargo test"), false);
         let text = "test result: FAILED. 1 passed; 1 failed";
         assert_eq!(Shell::default().output(&ctx, &call, text, true), None);
     }

@@ -56,7 +56,7 @@ pub struct RunCommand {
 
 impl Tool for RunCommand {
     fn name(&self) -> &'static str {
-        "run_command"
+        "RunSlashCommand"
     }
 
     fn description(&self) -> &'static str {

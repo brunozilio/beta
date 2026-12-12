@@ -180,12 +180,12 @@ mod tests {
             output: 3,
         });
         printer.show(&Show::Call {
-            name: "read_file",
+            name: "Read",
             args: &args,
             preview: None,
         });
         printer.show(&Show::Result {
-            name: "read_file",
+            name: "Read",
             ok: true,
             text: "Notes",
             preview: None,
@@ -193,7 +193,7 @@ mod tests {
         printer.show(&Show::AgentStep {
             id: "explore-1",
             label: "Look",
-            tool: "grep",
+            tool: "Grep",
             step: "grep x",
             tokens: 0,
         });
@@ -209,8 +209,8 @@ mod tests {
             lines(&printer),
             vec![
                 r#"{"type":"text","text":"I will read it."}"#,
-                r#"{"type":"tool_use","name":"read_file","input":{"path":"notes.md"}}"#,
-                r##"{"type":"tool_result","name":"read_file","ok":true,"text":"Notes"}"##,
+                r#"{"type":"tool_use","name":"Read","input":{"path":"notes.md"}}"#,
+                r##"{"type":"tool_result","name":"Read","ok":true,"text":"Notes"}"##,
                 r#"{"type":"text","text":"Done."}"#,
                 r#"{"type":"result"}"#,
             ]
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn tools_are_counted_for_the_main_agent_and_its_subagents_and_no_one_is_there_to_answer() {
         let printer = played(Format::Text);
-        let counted = vec![("read_file".to_string(), 1), ("grep".to_string(), 1)];
+        let counted = vec![("Read".to_string(), 1), ("Grep".to_string(), 1)];
         assert_eq!(printer.tools(), counted);
         assert!(!printer.attended() && printer.ask(&[]).is_none());
     }

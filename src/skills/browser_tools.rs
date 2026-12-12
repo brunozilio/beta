@@ -62,10 +62,10 @@ or work around it; say so and move on.
 ## Several browsers
 
 When a tool reports that several browsers are connected and none is selected,
-call `list_connected_browsers` and ask the user with `ask_user`: one option per
+call `list_connected_browsers` and ask the user with `AskUserQuestion`: one option per
 browser (display name as the label, deviceId in the description), plus a last
 option labeled "Confirm in Chrome" whose description says a confirmation screen
-opens in every connected extension so the user can pick there. `ask_user` takes
+opens in every connected extension so the user can pick there. `AskUserQuestion` takes
 two to four options; with more than three browsers, list them in a message and
 ask in plain text. Then call `select_browser`, or `switch_browser` for the
 confirm-in-Chrome choice. Never pick a browser yourself.

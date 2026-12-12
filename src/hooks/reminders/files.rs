@@ -5,7 +5,7 @@ use sdk::{Past, Reminder, ToolCtx};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-const WATCHED: [&str; 3] = ["read_file", "write_file", "edit_file"];
+const WATCHED: [&str; 3] = ["Read", "Write", "Edit"];
 
 #[derive(Default)]
 pub struct Changed {
@@ -34,7 +34,9 @@ fn touched(past: &Past) -> Option<String> {
         return None;
     }
     let args = json::parse(&past.args).ok()?;
-    args.get("path").and_then(Value::as_str).map(str::to_string)
+    args.get("file_path")
+        .and_then(Value::as_str)
+        .map(str::to_string)
 }
 
 fn said(moved: &[String], gone: &[String]) -> Option<String> {
@@ -112,13 +114,13 @@ mod tests {
         bed.disk.write("/work/a.rs", "one").unwrap();
         bed.disk.write("/work/b.rs", "two").unwrap();
         let changed = Changed::default();
-        changed.after(&ctx, &past("read_file", r#"{"path":"a.rs"}"#, true), false);
+        changed.after(&ctx, &past("Read", r#"{"file_path":"a.rs"}"#, true), false);
         changed.after(
             &ctx,
-            &past("edit_file", r#"{"path":"/work/b.rs"}"#, true),
+            &past("Edit", r#"{"file_path":"/work/b.rs"}"#, true),
             true,
         );
-        changed.after(&ctx, &past("grep", r#"{"path":"c.rs"}"#, true), true);
+        changed.after(&ctx, &past("Grep", r#"{"file_path":"c.rs"}"#, true), true);
         assert_eq!(changed.message(&ctx, false), None);
         bed.disk.write("/work/a.rs", "uno").unwrap();
         let said = changed.message(&ctx, false).unwrap();
@@ -136,10 +138,10 @@ mod tests {
         let ctx = bed.ctx();
         bed.disk.write("/work/a.rs", "one").unwrap();
         let changed = Changed::default();
-        changed.after(&ctx, &past("read_file", r#"{"path":"a.rs"}"#, false), true);
+        changed.after(&ctx, &past("Read", r#"{"file_path":"a.rs"}"#, false), true);
         bed.disk.write("/work/a.rs", "uno").unwrap();
         assert_eq!(changed.message(&ctx, false), None);
-        changed.after(&ctx, &past("read_file", r#"{"path":"a.rs"}"#, true), true);
+        changed.after(&ctx, &past("Read", r#"{"file_path":"a.rs"}"#, true), true);
         changed.begin();
         bed.disk.write("/work/a.rs", "eins").unwrap();
         assert_eq!(changed.message(&ctx, false), None);

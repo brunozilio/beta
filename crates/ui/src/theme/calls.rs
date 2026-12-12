@@ -215,10 +215,7 @@ mod tests {
     #[test]
     fn call_label_shows_a_single_argument_bare() {
         let args = Value::Object(vec![("path".to_string(), text("a.txt"))]);
-        assert_eq!(
-            call_label(&plain(), "read_file", &args, 80),
-            "read_file(a.txt)"
-        );
+        assert_eq!(call_label(&plain(), "Read", &args, 80), "Read(a.txt)");
     }
 
     #[test]
@@ -228,8 +225,8 @@ mod tests {
             ("offset".to_string(), Value::Number(2.0)),
         ]);
         assert_eq!(
-            call_label(&plain(), "read_file", &args, 80),
-            "read_file(path: a b c, offset: 2)"
+            call_label(&plain(), "Read", &args, 80),
+            "Read(path: a b c, offset: 2)"
         );
     }
 
@@ -250,8 +247,8 @@ mod tests {
     fn call_line_lists_fields_when_a_value_has_several_lines() {
         let args = Value::Object(vec![("command".to_string(), text("a\nb"))]);
         assert_eq!(
-            call_line(&plain(), "bash", &args, 80),
-            format!("{BULLET} bash\n  command\n    a\n    b")
+            call_line(&plain(), "Bash", &args, 80),
+            format!("{BULLET} Bash\n  command\n    a\n    b")
         );
     }
 
@@ -263,9 +260,9 @@ mod tests {
             ("timeout".to_string(), Value::Number(5.0)),
         ]);
         assert_eq!(
-            call_fields(&plain(), "bash", &args, 80),
+            call_fields(&plain(), "Bash", &args, 80),
             vec![
-                "bash",
+                "Bash",
                 "command",
                 "  rm -rf /tmp/a",
                 "description",

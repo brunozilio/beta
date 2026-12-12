@@ -32,9 +32,9 @@ mod tests {
         let guard = Failures { limit: 3 };
         let next = attempt("read", "{}", &[]);
         let failed = [
-            past("bash", "{}", false),
+            past("Bash", "{}", false),
             past("read", "{}", false),
-            past("grep", "{}", false),
+            past("Grep", "{}", false),
         ];
         assert!(guard.check(&next.get(), &failed[..2]).is_ok());
         let refused = guard.check(&next.get(), &failed).unwrap_err();
@@ -46,9 +46,9 @@ mod tests {
         let guard = Failures { limit: 2 };
         let next = attempt("read", "{}", &[]);
         let mixed = [
-            past("bash", "{}", false),
+            past("Bash", "{}", false),
             past("read", "{}", true),
-            past("grep", "{}", false),
+            past("Grep", "{}", false),
         ];
         assert!(guard.check(&next.get(), &mixed).is_ok());
         assert!(guard.check(&next.get(), &[]).is_ok());

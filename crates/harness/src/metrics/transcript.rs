@@ -7,9 +7,9 @@ const GUARDRAIL: &str = " guardrail";
 const DECLINED: &str = "the person declined";
 const CANCELLED: &str = "the person cancelled";
 const UNATTENDED: &str = "this call needs the person's approval";
-const ASK_USER: &str = "ask_user";
-const READS: [&str; 1] = ["read_file"];
-const WRITES: [&str; 2] = ["write_file", "edit_file"];
+const ASK_USER: &str = "AskUserQuestion";
+const READS: [&str; 1] = ["Read"];
+const WRITES: [&str; 2] = ["Write", "Edit"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Commit {
@@ -121,7 +121,10 @@ impl Seen {
         if name == ASK_USER {
             self.asked += 1;
         }
-        let path = input_text(input, "path");
+        let path = match input_text(input, "file_path") {
+            "" => input_text(input, "path"),
+            given => given,
+        };
         if in_memory(path) && READS.contains(&name) {
             self.memory_reads += 1;
         }
@@ -158,7 +161,7 @@ impl Seen {
     }
 
     fn ran(&mut self, call: &Used, content: &str) {
-        if call.name != "bash" {
+        if call.name != "Bash" {
             return;
         }
         let command = input_text(call.input, "command");

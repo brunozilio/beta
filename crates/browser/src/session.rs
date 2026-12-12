@@ -213,7 +213,7 @@ fn several(browsers: &[BrowserInfo]) -> String {
         })
         .collect();
     format!(
-        "Several browsers are connected and none is selected for this session:\n{}\nAsk the user which one to use with ask_user (call list_connected_browsers for the details), then call select_browser with the chosen deviceId, or switch_browser to let the user pick inside Chrome.",
+        "Several browsers are connected and none is selected for this session:\n{}\nAsk the user which one to use with AskUserQuestion (call list_connected_browsers for the details), then call select_browser with the chosen deviceId, or switch_browser to let the user pick inside Chrome.",
         listed.join("\n")
     )
 }

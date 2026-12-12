@@ -6,7 +6,7 @@ use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const WRITERS: [&str; 2] = ["write_file", "edit_file"];
+const WRITERS: [&str; 2] = ["Write", "Edit"];
 
 pub struct Memories {
     on: AtomicBool,
@@ -35,7 +35,7 @@ fn written(ctx: &ToolCtx, past: &Past) -> Option<String> {
         return None;
     }
     let args = json::parse(&past.args).ok()?;
-    let path = args.get("path").and_then(Value::as_str)?;
+    let path = args.get("file_path").and_then(Value::as_str)?;
     Some(match path.starts_with('/') {
         true => path.to_string(),
         false => format!(
@@ -154,15 +154,18 @@ mod tests {
         let (files, ctx) = (&bed.disk, bed.ctx());
         let memories = Memories::default();
         let ignore = format!("/work/{}/.gitignore", sys::brand::folder());
-        let elsewhere = past("write_file", r#"{"path":"src/a.rs"}"#, true);
+        let elsewhere = past("Write", r#"{"file_path":"src/a.rs"}"#, true);
         assert_eq!(memories.after(&ctx, &elsewhere, true), None);
         assert!(!files.exists(&ignore));
-        let failed = format!(r#"{{"path":"{}/x.md"}}"#, memory());
-        memories.after(&ctx, &past("write_file", &failed, false), true);
+        let failed = format!(r#"{{"file_path":"{}/x.md"}}"#, memory());
+        memories.after(&ctx, &past("Write", &failed, false), true);
         assert!(!files.exists(&ignore));
-        let relative = format!(r#"{{"path":"./{}/memory/x.md"}}"#, sys::brand::folder());
+        let relative = format!(
+            r#"{{"file_path":"./{}/memory/x.md"}}"#,
+            sys::brand::folder()
+        );
         assert_eq!(
-            memories.after(&ctx, &past("edit_file", &relative, true), true),
+            memories.after(&ctx, &past("Edit", &relative, true), true),
             None
         );
         assert_eq!(files.read(&ignore).unwrap(), IGNORED);

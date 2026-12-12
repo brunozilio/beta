@@ -44,11 +44,11 @@ pub struct ConnectorAttach {
 
 impl Tool for ConnectorAttach {
     fn name(&self) -> &'static str {
-        "connector_attach"
+        "ConnectorAttach"
     }
 
     fn description(&self) -> &'static str {
-        "Send a file from the workspace to a REST service the person connected, as a multipart/form-data POST, such as an attachment to a task. Use connector_get with no arguments to list the services and read where a file goes. The credentials are added for you and never shown."
+        "Send a file from the workspace to a REST service the person connected, as a multipart/form-data POST, such as an attachment to a task. Use ConnectorGet with no arguments to list the services and read where a file goes. The credentials are added for you and never shown."
     }
 
     fn schema(&self) -> Schema {

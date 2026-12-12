@@ -59,7 +59,7 @@ impl Servers {
         let served = |path| entries.iter().find(|entry| entry.serves(path)).cloned();
         match (path, entries) {
             (_, []) => Err(
-                "no language server is installed; use grep and read_file instead".to_string(),
+                "no language server is installed; use grep and Read instead".to_string(),
             ),
             (None, [only]) => Ok(only.clone()),
             (None, _) => Err(format!(
@@ -69,7 +69,7 @@ impl Servers {
             (Some(path), _) => served(path).ok_or_else(|| {
                 let shown = uri::inside(root, path).unwrap_or(path);
                 format!(
-                    "no language server is configured for {shown}; code_nav serves {}; use grep for other files",
+                    "no language server is configured for {shown}; LSP serves {}; use grep for other files",
                     names(entries)
                 )
             }),

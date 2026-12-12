@@ -50,7 +50,7 @@ fn a_long_return_is_cut_with_a_hint_to_return_less() {
 #[test]
 fn the_calls_a_script_asks_for_are_answered_in_order_until_it_is_done() {
     let (talk, wrote) = Talk::saying(&[
-        "{\"calls\":[{\"name\":\"read_file\",\"input\":{\"path\":\"a\"}},{\"name\":\"bash\",\"input\":{\"command\":\"false\"}}]}\n",
+        "{\"calls\":[{\"name\":\"Read\",\"input\":{\"path\":\"a\"}},{\"name\":\"Bash\",\"input\":{\"command\":\"false\"}}]}\n",
         "{\"done\":{\"logs\":[\"seen\"],\"result\":\"ok\",\"error\":null}}\n",
     ]);
     let mut node = Node::talking(Box::new(talk));
@@ -62,13 +62,13 @@ fn the_calls_a_script_asks_for_are_answered_in_order_until_it_is_done() {
     let asked = lent.asked.lock().unwrap().clone();
     assert_eq!(
         asked[0],
-        ("read_file".to_string(), "{\"path\":\"a\"}".to_string())
+        ("Read".to_string(), "{\"path\":\"a\"}".to_string())
     );
     let wrote = wrote.lock().unwrap().clone();
     assert!(wrote[0].starts_with("{\"run\":\"return 1\",\"tools\":[]}"));
     assert_eq!(
         wrote[1],
-        "{\"results\":[{\"ok\":true,\"text\":\"read_file said\"},{\"ok\":false,\"text\":\"exit status 1:\\nno\"}]}\n"
+        "{\"results\":[{\"ok\":true,\"text\":\"Read said\"},{\"ok\":false,\"text\":\"exit status 1:\\nno\"}]}\n"
     );
 }
 

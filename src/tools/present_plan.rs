@@ -9,11 +9,11 @@ const MOST: usize = 60_000;
 
 impl Tool for PresentPlan {
     fn name(&self) -> &'static str {
-        "present_plan"
+        "ExitPlanMode"
     }
 
     fn description(&self) -> &'static str {
-        "Show the person a plan, or a document you wrote for their approval (a spec, a story, test scenarios, an AGENTS.md), whole, in a panel over the conversation, and wait for their verdict: approved, or what to change. Pass the full text in Markdown, never a summary or a path. Use it instead of asking for approval in your reply or with ask_user, and ask the open questions with ask_user before it."
+        "Show the person a plan, or a document you wrote for their approval (a spec, a story, test scenarios, an AGENTS.md), whole, in a panel over the conversation, and wait for their verdict: approved, or what to change. Pass the full text in Markdown, never a summary or a path. Use it instead of asking for approval in your reply or with AskUserQuestion, and ask the open questions with AskUserQuestion before it."
     }
 
     fn schema(&self) -> Schema {

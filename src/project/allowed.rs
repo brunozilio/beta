@@ -1,17 +1,7 @@
 use crate::hooks::guardrails::secrets::lexer::{Token, tokens};
 use crate::tools::glob::Glob;
+use crate::tools::names;
 use sdk::Attempt;
-
-const NAMES: [(&str, &[&str]); 8] = [
-    ("Bash", &["bash", "bash_background"]),
-    ("Read", &["read_file"]),
-    ("Edit", &["edit_file"]),
-    ("MultiEdit", &["edit_file"]),
-    ("Write", &["write_file"]),
-    ("Grep", &["grep"]),
-    ("Glob", &["list_files"]),
-    ("LS", &["list_files"]),
-];
 
 #[derive(Debug, Clone)]
 enum Rule {
@@ -78,15 +68,14 @@ fn entries(text: &str) -> Vec<String> {
 }
 
 fn tools(name: &str) -> Vec<&str> {
-    let known = NAMES.iter().find(|(given, _)| *given == name);
-    known.map_or_else(|| vec![name], |(_, tools)| tools.to_vec())
+    vec![names::current(name)]
 }
 
 fn rule(tool: &str, inner: Option<&str>) -> Result<Rule, String> {
     let Some(inner) = inner.filter(|inner| !inner.is_empty() && *inner != "*") else {
         return Ok(Rule::Any);
     };
-    if tool.starts_with("bash") {
+    if tool.starts_with("Bash") {
         let (command, prefix) = match inner
             .strip_suffix(":*")
             .or_else(|| inner.strip_suffix(" *"))
@@ -163,7 +152,7 @@ mod tests {
         let allowed = parse("Bash(git log:*) Bash(npm test) Read").unwrap();
         let yes = ["git log --oneline -5", "npm test"];
         for text in yes {
-            assert!(check(&allowed, "bash", &command(text), &[]), "{text}");
+            assert!(check(&allowed, "Bash", &command(text), &[]), "{text}");
         }
         let no = [
             "git push",
@@ -175,20 +164,20 @@ mod tests {
             "gitlog",
         ];
         for text in no {
-            assert!(!check(&allowed, "bash", &command(text), &[]), "{text}");
+            assert!(!check(&allowed, "Bash", &command(text), &[]), "{text}");
         }
         let background = command("git log -1");
-        assert!(check(&allowed, "bash_background", &background, &[]));
+        assert!(check(&allowed, "Bash", &background, &[]));
     }
 
     #[test]
     fn the_names_of_other_agents_and_the_harness_own_names_both_count() {
         let allowed = parse("Read, Grep\nconnector_get").unwrap();
         let none = Value::Null;
-        for tool in ["read_file", "grep", "connector_get"] {
+        for tool in ["Read", "Grep", "ConnectorGet"] {
             assert!(check(&allowed, tool, &none, &[]), "{tool}");
         }
-        assert!(!check(&allowed, "write_file", &none, &[]));
+        assert!(!check(&allowed, "Write", &none, &[]));
         assert!(parse("").unwrap().is_empty());
     }
 
@@ -203,14 +192,14 @@ mod tests {
             "/work/docs/a.md".to_string(),
             "/work/src/main.rs".to_string(),
         ];
-        assert!(check(&allowed, "edit_file", &none, &docs));
-        assert!(!check(&allowed, "edit_file", &none, &src));
-        assert!(!check(&allowed, "edit_file", &none, &outside));
-        assert!(!check(&allowed, "edit_file", &none, &mixed));
-        assert!(!check(&allowed, "edit_file", &none, &[]));
+        assert!(check(&allowed, "Edit", &none, &docs));
+        assert!(!check(&allowed, "Edit", &none, &src));
+        assert!(!check(&allowed, "Edit", &none, &outside));
+        assert!(!check(&allowed, "Edit", &none, &mixed));
+        assert!(!check(&allowed, "Edit", &none, &[]));
         assert!(check(
             &allowed,
-            "write_file",
+            "Write",
             &none,
             &["/work/x/notes.md".to_string()]
         ));

@@ -41,7 +41,7 @@ pub fn protected(path: &str) -> bool {
 impl Secrets {
     fn read_by(&self, attempt: &Attempt) -> Option<String> {
         let command = attempt.args.get("command").and_then(Value::as_str)?;
-        let folder = match attempt.args.get("folder").and_then(Value::as_str) {
+        let folder = match attempt.paths.first() {
             Some(folder) => resolve(attempt.root, folder),
             None => attempt.root.to_string(),
         };
@@ -149,17 +149,17 @@ mod tests {
         folder: Option<&str>,
         command: &str,
     ) -> Result<(), String> {
-        let mut fields = vec![("command".to_string(), Value::String(command.to_string()))];
-        if let Some(folder) = folder {
-            fields.push(("folder".to_string(), Value::String(folder.to_string())));
-        }
-        let args = Value::Object(fields);
+        let args = Value::Object(vec![(
+            "command".to_string(),
+            Value::String(command.to_string()),
+        )]);
+        let paths: Vec<String> = folder.map(str::to_string).into_iter().collect();
         let attempt = Attempt {
             tool,
             args: &args,
             read_only: false,
             edits: false,
-            paths: &[],
+            paths: &paths,
             root: ROOT,
             files: disk,
         };
@@ -231,7 +231,7 @@ mod tests {
             "python -m pytest tests -k credentials",
             "curl -s https://api.example.com/health",
         ] {
-            let outcome = run_in(&disk, "bash", None, command);
+            let outcome = run_in(&disk, "Bash", None, command);
             assert!(outcome.is_ok(), "{command}: {outcome:?}");
         }
     }
@@ -276,19 +276,19 @@ mod tests {
             "cat $HOME/.ssh/id_rsa",
             "cat \"${HOME}/.ssh/id_rsa\"",
         ] {
-            let refused = run_in(&disk, "bash", None, command);
+            let refused = run_in(&disk, "Bash", None, command);
             let reason = refused.err().unwrap_or_default();
             assert!(reason.contains("secrets must not enter"), "{command}");
         }
-        assert!(run_in(&disk, "monitor", None, "tail -f .env").is_err());
-        assert!(run_in(&disk, "bash_background", None, "cat .netrc").is_err());
+        assert!(run_in(&disk, "Monitor", None, "tail -f .env").is_err());
+        assert!(run_in(&disk, "Bash", None, "cat .netrc").is_err());
     }
 
     #[test]
     fn a_word_counts_from_the_folder_the_command_runs_in() {
         let disk = fixture();
-        let refused = run_in(&disk, "bash", Some("config"), "cat prod.pem").unwrap_err();
+        let refused = run_in(&disk, "Bash", Some("config"), "cat prod.pem").unwrap_err();
         assert!(refused.contains("config/prod.pem"));
-        assert!(run_in(&disk, "bash", Some("src"), "cat .env").is_ok());
+        assert!(run_in(&disk, "Bash", Some("src"), "cat .env").is_ok());
     }
 }

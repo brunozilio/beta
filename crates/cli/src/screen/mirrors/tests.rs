@@ -129,7 +129,7 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
         Value::String("cargo test".to_string()),
     )]);
     let request = Request {
-        tool: "bash",
+        tool: "Bash",
         args: &args,
         preview: None,
     };
@@ -138,7 +138,7 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
         until(|| {
             phone
                 .text()
-                .contains("Allow the bash tool call?")
+                .contains("Allow the Bash tool call?")
                 .then_some(())
         });
         typed(&screen, "\r");

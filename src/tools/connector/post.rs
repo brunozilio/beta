@@ -12,11 +12,11 @@ pub struct ConnectorPost {
 
 impl Tool for ConnectorPost {
     fn name(&self) -> &'static str {
-        "connector_post"
+        "ConnectorPost"
     }
 
     fn description(&self) -> &'static str {
-        "Create or change something on a REST service the person connected, with an HTTP POST, or a PUT when `method` says so, of a JSON body. Use connector_get with no arguments to list the services. The credentials are added for you and never shown."
+        "Create or change something on a REST service the person connected, with an HTTP POST, or a PUT when `method` says so, of a JSON body. Use ConnectorGet with no arguments to list the services. The credentials are added for you and never shown."
     }
 
     fn schema(&self) -> Schema {

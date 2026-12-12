@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(median(&[5, 1, 3]), Some(3));
         assert_eq!(median(&[4, 1, 3, 2]), Some(2));
         assert_eq!(median(&[]), None);
-        let named = [("bash".to_string(), 9), ("grep".to_string(), 2)];
-        assert_eq!(counts(&named, 1), "bash 9");
+        let named = [("Bash".to_string(), 9), ("Grep".to_string(), 2)];
+        assert_eq!(counts(&named, 1), "Bash 9");
     }
 }

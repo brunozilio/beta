@@ -1,18 +1,19 @@
 mod args;
 mod ask_user;
 mod background;
-mod bash;
+pub mod bash;
 pub mod coauthor;
 pub mod code;
 pub mod connector;
 mod edit_file;
 pub mod environment;
+mod find;
 pub mod glob;
 mod grep;
 mod ignore;
-mod list_files;
 pub mod lsp;
 pub mod monitor;
+pub mod names;
 mod present_plan;
 mod read_file;
 mod reading;
@@ -34,14 +35,13 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(read_file::ReadFile),
         Box::new(write_file::WriteFile),
         Box::new(edit_file::EditFile),
-        Box::new(list_files::ListFiles),
+        Box::new(find::Find),
         Box::new(grep::Grep),
         Box::new(repo_map::RepoMap),
         Box::new(service_map::ServiceMap),
-        Box::new(bash::Bash),
-        Box::new(background::BashBackground),
-        Box::new(background::BashOutput),
-        Box::new(background::BashKill),
+        Box::new(bash::Bash::default()),
+        Box::new(background::TaskOutput),
+        Box::new(background::TaskStop),
         Box::new(ask_user::AskUser),
         Box::new(present_plan::PresentPlan),
         Box::new(todo_write::TodoWrite),
@@ -78,15 +78,6 @@ mod tests {
             .filter(|tool| !tool.read_only())
             .map(|tool| tool.name())
             .collect();
-        assert_eq!(
-            writers,
-            vec![
-                "write_file",
-                "edit_file",
-                "bash",
-                "bash_background",
-                "bash_kill"
-            ]
-        );
+        assert_eq!(writers, vec!["Write", "Edit", "Bash", "TaskStop"]);
     }
 }

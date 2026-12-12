@@ -1,17 +1,19 @@
 use super::args;
-use super::bash::{folder, folder_field};
 use crate::hooks::reminders::Monitor;
 use json::Value;
-use json::schema::{Schema, required};
+use json::schema::{Schema, optional, required};
 use sdk::{Reminder, Tool, ToolCtx};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const LONGEST_DESCRIPTION: usize = 80;
+const DEFAULT_MS: usize = 300_000;
+const LONGEST_MS: usize = 1_800_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Watch {
     pub id: String,
     pub description: String,
+    pub until_ms: i64,
 }
 
 #[derive(Clone, Default)]
@@ -22,11 +24,12 @@ impl Monitors {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn add(&self, id: &str, description: &str) {
+    pub fn add(&self, id: &str, description: &str, until_ms: i64) {
         let description: String = description.chars().take(LONGEST_DESCRIPTION).collect();
         self.held().push(Watch {
             id: id.to_string(),
             description,
+            until_ms,
         });
     }
 
@@ -53,11 +56,11 @@ pub fn pair() -> (Box<dyn Tool>, Box<dyn Reminder>) {
 
 impl Tool for MonitorTool {
     fn name(&self) -> &'static str {
-        "monitor"
+        "Monitor"
     }
 
     fn description(&self) -> &'static str {
-        "Start a command in the background and get each new line it prints as a note: with your next step, or by waking this session while it waits for the person. Use it to wait for an event (a log line, a build or deploy finishing, a file appearing) instead of polling. Every line reaches you, so print only the lines that matter (grep --line-buffered, a loop that prints once on change). Lines arrive at most every few seconds, up to 50 at a time. Stop it with bash_kill; do not read it with bash_output."
+        "Start a command in the background and get each new line it prints as a note: with your next step, or by waking this session while it waits for the person. Use it to wait for an event (a log line, a build or deploy finishing, a file appearing) instead of polling. Every line reaches you, so print only the lines that matter (grep --line-buffered, a loop that prints once on change). Lines arrive at most every few seconds, up to 50 at a time. Every monitor expires after timeout_ms (default 5 minutes, at most 30): it is stopped and you get one note; start it again if you still need the watch. Stop it earlier with TaskStop; do not read it with TaskOutput. It runs in the project root: start the command with `cd <folder> &&` to run it elsewhere."
     }
 
     fn schema(&self) -> Schema {
@@ -72,7 +75,11 @@ impl Tool for MonitorTool {
                 Schema::String,
                 "A few words saying what it watches, shown with each note",
             ),
-            folder_field(),
+            optional(
+                "timeout_ms",
+                Schema::Integer,
+                "Stop the monitor after this many milliseconds (default 300000, at most 1800000)",
+            ),
         ])
     }
 
@@ -84,20 +91,18 @@ impl Tool for MonitorTool {
         false
     }
 
-    fn paths(&self, input: &Value) -> Vec<String> {
-        args::raw_path(input, "folder")
-    }
-
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let command = args::filled(input, "command")?;
         let description = args::filled(input, "description")?;
         let mark = super::coauthor::mark();
-        let id = ctx
-            .shell
-            .start_with(command, &folder(ctx, input), &[(&mark, "1")])?;
-        self.monitors.add(&id, description);
+        let ms = args::count(input, "timeout_ms")?
+            .unwrap_or(DEFAULT_MS)
+            .clamp(1_000, LONGEST_MS);
+        let id = ctx.shell.start_with(command, ctx.root, &[(&mark, "1")])?;
+        self.monitors
+            .add(&id, description, ctx.clock.now_ms() + ms as i64);
         Ok(format!(
-            "Monitoring {id}. Its new lines will reach you as notes; stop it with bash_kill when it is no longer needed."
+            "Monitoring {id}. Its new lines will reach you as notes; stop it with TaskStop when it is no longer needed."
         ))
     }
 }
@@ -115,7 +120,7 @@ mod tests {
             monitors: monitors.clone(),
         };
         let input = args(
-            r#"{"command":"tail -f app.log | grep --line-buffered ERROR","description":"errors in app.log","folder":"api"}"#,
+            r#"{"command":"tail -f app.log | grep --line-buffered ERROR","description":"errors in app.log","timeout_ms":60000}"#,
         );
         let said = tool.run(&rig.ctx(), &input).unwrap();
         assert!(said.starts_with("Monitoring bg_1."));
@@ -123,10 +128,10 @@ mod tests {
             monitors.watched(),
             [Watch {
                 id: "bg_1".to_string(),
-                description: "errors in app.log".to_string()
+                description: "errors in app.log".to_string(),
+                until_ms: testkit::NOW_MS + 60_000,
             }]
         );
-        assert_eq!(tool.paths(&input), ["api"]);
         assert!(tool.run(&rig.ctx(), &args(r#"{"command":"ls"}"#)).is_err());
     }
 }

@@ -134,7 +134,7 @@ mod tests {
         let gate = Gate::default();
         let rails: Vec<Box<dyn Guardrail>> = vec![Box::new(Once)];
         assert_eq!(judged(&gate, &rails, "read"), Decision::Allow);
-        assert_eq!(judged(&gate, &rails, "bash"), Decision::Ask);
+        assert_eq!(judged(&gate, &rails, "Bash"), Decision::Ask);
     }
 
     struct Lenient;
@@ -153,7 +153,7 @@ mod tests {
         }
 
         fn allows(&self, attempt: &Attempt) -> bool {
-            matches!(attempt.tool, "bash" | "launch")
+            matches!(attempt.tool, "Bash" | "launch")
         }
     }
 
@@ -174,27 +174,27 @@ mod tests {
     #[test]
     fn a_loaded_skill_allows_what_it_names_until_the_next_request_and_never_lifts_a_denial() {
         let mut gate = Gate::default();
-        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        assert_eq!(skilled(&gate, "Bash"), Decision::Ask);
         gate.load("lenient");
-        assert_eq!(skilled(&gate, "bash"), Decision::Allow);
+        assert_eq!(skilled(&gate, "Bash"), Decision::Allow);
         assert!(matches!(skilled(&gate, "launch"), Decision::Deny(_)));
         assert_eq!(skilled(&gate, "write"), Decision::Ask);
         gate.begin();
-        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        assert_eq!(skilled(&gate, "Bash"), Decision::Ask);
         gate.arm("lenient");
-        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        assert_eq!(skilled(&gate, "Bash"), Decision::Ask);
         gate.begin();
-        assert_eq!(skilled(&gate, "bash"), Decision::Allow);
+        assert_eq!(skilled(&gate, "Bash"), Decision::Allow);
         gate.begin();
-        assert_eq!(skilled(&gate, "bash"), Decision::Ask);
+        assert_eq!(skilled(&gate, "Bash"), Decision::Ask);
     }
 
     #[test]
     fn always_turns_asking_into_allowing_but_never_lifts_a_denial() {
         let mut gate = Gate::default();
-        gate.always("bash");
+        gate.always("Bash");
         gate.always("launch");
-        assert_eq!(judged(&gate, &[], "bash"), Decision::Allow);
+        assert_eq!(judged(&gate, &[], "Bash"), Decision::Allow);
         assert!(matches!(judged(&gate, &[], "launch"), Decision::Deny(_)));
     }
 

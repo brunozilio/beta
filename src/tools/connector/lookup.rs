@@ -20,10 +20,8 @@ pub fn found(services: &Shared, name: &str, kind: Kind) -> Result<Service, Strin
     let service =
         known.ok_or_else(|| format!("there is no service named {name}. {}", listing(&services)))?;
     let other = match service.kind {
-        Kind::Mcp => {
-            "it is an MCP server: list its tools with connector_get and use connector_call"
-        }
-        Kind::Rest => "it is a REST service: use connector_get and connector_post with a path",
+        Kind::Mcp => "it is an MCP server: list its tools with ConnectorGet and use ConnectorCall",
+        Kind::Rest => "it is a REST service: use ConnectorGet and ConnectorPost with a path",
         Kind::Browser => {
             "it is reached through the browser: load the browser-tools skill and open its links there"
         }

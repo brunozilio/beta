@@ -35,7 +35,7 @@ could not send the request to curl; try again	impossible d'envoyer la requête �
 could not start curl: {}; install curl and try again	impossible de lancer curl : {} ; installez curl et réessayez
 could not start sh: {}; check that sh is installed	impossible de lancer sh : {} ; vérifiez que sh est installé
 could not start {}: {}; open the address by hand	impossible de lancer {} : {} ; ouvrez l'adresse à la main
-no background command has the id {}; start one with bash_background	aucune commande en arrière-plan n'a l'id {} ; lancez-en une avec bash_background
+no background command has the id {}; start one with Bash and run_in_background: true	aucune commande en arrière-plan n'a l'id {} ; lancez-en une avec Bash et run_in_background: true
 no connector is named {}; connect it with /tools	aucun connecteur ne s'appelle {} ; connectez-le avec /tools
 no such callback listener; call listen first	aucun écouteur de callback de ce nom ; appelez d'abord listen
 not a remote browser hub	ce n'est pas un hub de navigateur distant

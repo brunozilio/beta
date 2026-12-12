@@ -3,7 +3,7 @@ use crate::tools::lsp::bundle::{Bundle, Touched};
 use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 
-const FILE_TOOLS: [&str; 3] = ["read_file", "edit_file", "write_file"];
+const FILE_TOOLS: [&str; 3] = ["Read", "Edit", "Write"];
 
 pub struct Touches {
     pub touched: Touched,
@@ -20,7 +20,7 @@ impl Reminder for Touches {
             return None;
         }
         let args = json::parse(&past.args).ok()?;
-        let path = absolute(ctx.root, args.get("path").and_then(Value::as_str)?);
+        let path = absolute(ctx.root, args.get("file_path").and_then(Value::as_str)?);
         let served = |bundle: &Bundle| Some((bundle.language, bundle.extension(&path)?));
         let (language, extension) = self.bundles.iter().find_map(served)?;
         self.touched.touch(language, extension);
@@ -45,9 +45,9 @@ mod tests {
         };
         let ctx = bed.ctx();
         let quiet = [
-            past("bash", r#"{"command":"cat a.py"}"#, true),
-            past("read_file", r#"{"path":"a.py"}"#, false),
-            past("read_file", r#"{"path":"README.md"}"#, true),
+            past("Bash", r#"{"command":"cat a.py"}"#, true),
+            past("Read", r#"{"file_path":"a.py"}"#, false),
+            past("Read", r#"{"file_path":"README.md"}"#, true),
         ];
         for each in &quiet {
             assert_eq!(touches.after(&ctx, each, true), None);
@@ -59,7 +59,7 @@ mod tests {
             ("/home", &bed.disk),
         );
         assert!(none.is_none());
-        let read = past("edit_file", r#"{"path":"src/tool.PYI"}"#, true);
+        let read = past("Edit", r#"{"file_path":"src/tool.PYI"}"#, true);
         assert_eq!(touches.after(&ctx, &read, false), None);
         let offer = recommend(
             &touches.touched,

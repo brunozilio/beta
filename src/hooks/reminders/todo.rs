@@ -2,10 +2,10 @@ use super::held;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 
-const TOOL: &str = "todo_write";
+const TOOL: &str = "TodoWrite";
 const IDLE: usize = 10;
 
-const STALE: &str = "The todo list has not changed in the last 10 tool calls. If the work moved on, update it with todo_write; if the list no longer fits the task, replace it. Do not mention this note to the person.";
+const STALE: &str = "The todo list has not changed in the last 10 tool calls. If the work moved on, update it with TodoWrite; if the list no longer fits the task, replace it. Do not mention this note to the person.";
 
 #[derive(Default)]
 struct State {
@@ -62,9 +62,9 @@ mod tests {
         let bed = Bed::default();
         let todo = Todo::default();
         let step = |tool: &str| todo.after(&bed.ctx(), &past(tool, "{}", true), true);
-        assert!((0..20).all(|_| step("bash").is_none()));
+        assert!((0..20).all(|_| step("Bash").is_none()));
         assert_eq!(step(TOOL), None);
-        let said: Vec<bool> = (0..20).map(|_| step("bash").is_some()).collect();
+        let said: Vec<bool> = (0..20).map(|_| step("Bash").is_some()).collect();
         assert_eq!(said.iter().filter(|said| **said).count(), 2);
         assert!(said[9] && said[19]);
     }
@@ -75,7 +75,7 @@ mod tests {
         let todo = Todo::default();
         todo.after(&bed.ctx(), &past(TOOL, "{}", true), true);
         let helper =
-            (0..20).filter_map(|_| todo.after(&bed.ctx(), &past("bash", "{}", true), false));
+            (0..20).filter_map(|_| todo.after(&bed.ctx(), &past("Bash", "{}", true), false));
         assert_eq!(helper.count(), 0);
     }
 }

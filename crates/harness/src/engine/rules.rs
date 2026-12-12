@@ -5,9 +5,9 @@ use json::Value;
 use runtime::{Control, Reply, held};
 use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal};
 
-const SEEING: [&str; 2] = ["advisor", "agent"];
+const SEEING: [&str; 2] = ["Advisor", "Agent"];
 const MAX_TURNS: usize = 100;
-const EDITS: [&str; 2] = ["edit_file", "write_file"];
+const EDITS: [&str; 2] = ["Edit", "Write"];
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,

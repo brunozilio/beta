@@ -130,7 +130,7 @@ fn the_tool_list_is_the_same_on_every_turn_whatever_the_mode_and_the_advisor() {
         Value::Array(tools.collect()).to_json()
     };
     assert_eq!(listed(&first), listed(&second));
-    assert!(first.tools.iter().any(|tool| tool.name == "advisor"));
+    assert!(first.tools.iter().any(|tool| tool.name == "Advisor"));
     assert_eq!(first.system, second.system);
     assert_eq!(first.conversation, second.conversation);
 }

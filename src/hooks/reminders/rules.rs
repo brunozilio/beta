@@ -1,5 +1,6 @@
 use super::files::absolute;
 use super::held;
+use crate::tools::bash;
 use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
@@ -7,7 +8,7 @@ use std::sync::Mutex;
 const FILE: &str = "AGENTS.md";
 const MAX_CHARS: usize = 20_000;
 
-const PLACES: [&str; 2] = ["path", "folder"];
+const PLACES: [&str; 3] = ["file_path", "path", "filePath"];
 
 #[derive(Default)]
 pub struct Rules {
@@ -31,7 +32,7 @@ fn rules(text: &str) -> String {
     let kept: String = text.chars().take(MAX_CHARS).collect();
     let cut = match kept.len() < text.len() {
         true => {
-            format!("\n... cut at {MAX_CHARS} characters; read the rest of {FILE} with read_file")
+            format!("\n... cut at {MAX_CHARS} characters; read the rest of {FILE} with Read")
         }
         false => String::new(),
     };
@@ -43,9 +44,11 @@ fn rules(text: &str) -> String {
 
 fn touched(ctx: &ToolCtx, past: &Past) -> Option<String> {
     let args = json::parse(&past.args).ok()?;
+    let command = args.get("command").and_then(Value::as_str);
     let place = PLACES
         .iter()
-        .find_map(|key| args.get(key).and_then(Value::as_str))?;
+        .find_map(|key| args.get(key).and_then(Value::as_str))
+        .or_else(|| command.and_then(bash::moved_to))?;
     Some(absolute(ctx.root, place))
 }
 
@@ -67,7 +70,7 @@ fn repository(ctx: &ToolCtx, path: &str) -> Option<String> {
 fn nested(repository: &str, text: &str) -> String {
     let kept: String = text.chars().take(MAX_CHARS).collect();
     let cut = match kept.len() < text.len() {
-        true => format!("\n... cut at {MAX_CHARS} characters; read the rest with read_file"),
+        true => format!("\n... cut at {MAX_CHARS} characters; read the rest with Read"),
         false => String::new(),
     };
     format!(
@@ -202,18 +205,18 @@ mod tests {
             .unwrap();
         files.write("/work/web/.git", "gitdir: x").unwrap();
         let rules = Rules::default();
-        let read = past("read_file", r#"{"path":"orders/src/Order.java"}"#, true);
+        let read = past("Read", r#"{"file_path":"orders/src/Order.java"}"#, true);
         let told = rules.after(&ctx, &read, true).unwrap();
         assert!(told.contains("/work/orders/AGENTS.md") && told.ends_with("Run `mvn verify`."));
         assert_eq!(rules.after(&ctx, &read, true), None);
-        let listed = past("bash", r#"{"command":"ls","folder":"/work/billing"}"#, true);
+        let listed = past("Bash", r#"{"command":"cd /work/billing && ls"}"#, true);
         assert!(
             rules
                 .after(&ctx, &listed, true)
                 .unwrap()
                 .ends_with("Run `dotnet test`.")
         );
-        let bare = past("edit_file", r#"{"path":"web/src/app.ts"}"#, true);
+        let bare = past("Edit", r#"{"file_path":"web/src/app.ts"}"#, true);
         assert_eq!(rules.after(&ctx, &bare, true), None);
         rules.begin();
         assert!(rules.after(&ctx, &read, true).is_some());
@@ -230,15 +233,15 @@ mod tests {
         files.write("/work/AGENTS.md", "Workspace rules.").unwrap();
         files.write("/work/.git", "gitdir: x").unwrap();
         let rules = Rules::default();
-        let read = past("read_file", r#"{"path":"orders/pom.xml"}"#, true);
+        let read = past("Read", r#"{"file_path":"orders/pom.xml"}"#, true);
         assert_eq!(rules.after(&ctx, &read, false), None);
-        let failed = past("read_file", r#"{"path":"orders/pom.xml"}"#, false);
+        let failed = past("Read", r#"{"file_path":"orders/pom.xml"}"#, false);
         assert_eq!(rules.after(&ctx, &failed, true), None);
-        let outside = past("read_file", r#"{"path":"/elsewhere/repo/a.rs"}"#, true);
+        let outside = past("Read", r#"{"file_path":"/elsewhere/repo/a.rs"}"#, true);
         assert_eq!(rules.after(&ctx, &outside, true), None);
-        let root = past("read_file", r#"{"path":"README.md"}"#, true);
+        let root = past("Read", r#"{"file_path":"README.md"}"#, true);
         assert_eq!(rules.after(&ctx, &root, true), None);
-        let escaped = past("read_file", r#"{"path":"orders/../../etc/x"}"#, true);
+        let escaped = past("Read", r#"{"file_path":"orders/../../etc/x"}"#, true);
         assert_eq!(rules.after(&ctx, &escaped, true), None);
         assert!(rules.after(&ctx, &read, true).is_some());
     }

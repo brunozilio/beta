@@ -13,11 +13,11 @@ pub struct ConnectorCall {
 
 impl Tool for ConnectorCall {
     fn name(&self) -> &'static str {
-        "connector_call"
+        "ConnectorCall"
     }
 
     fn description(&self) -> &'static str {
-        "Run a tool of an MCP service the person connected. List the tools of a service and their arguments first with connector_get. The credentials are added for you and never shown."
+        "Run a tool of an MCP service the person connected. List the tools of a service and their arguments first with ConnectorGet. The credentials are added for you and never shown."
     }
 
     fn schema(&self) -> Schema {
@@ -81,9 +81,7 @@ mod tests {
             r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#,
         );
         let listed = get(&rig, r#"{"service":"atlas"}"#).unwrap();
-        assert!(
-            listed.contains("- get_issue: Read an issue.") && listed.contains("connector_call")
-        );
+        assert!(listed.contains("- get_issue: Read an issue.") && listed.contains("ConnectorCall"));
         let rig = mcp_rig(
             r#"{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"ABC-1: fix"}]}}"#,
         );
@@ -112,14 +110,14 @@ mod tests {
             tools[1]
                 .run(&rig.ctx(), &post)
                 .unwrap_err()
-                .contains("connector_call")
+                .contains("ConnectorCall")
         );
         let call = args(r#"{"service":"jira","tool":"get_issue"}"#);
         assert!(
             tools[2]
                 .run(&rig.ctx(), &call)
                 .unwrap_err()
-                .contains("connector_post")
+                .contains("ConnectorPost")
         );
         let list = args(r#"{"service":"atlas","tool":"x","arguments":"[1]"}"#);
         assert!(

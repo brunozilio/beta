@@ -99,7 +99,7 @@ mod tests {
                 steps: 10,
                 calls: 20,
                 errors: 2,
-                tools: vec![("bash".to_string(), 12), ("read_file".to_string(), 8)],
+                tools: vec![("Bash".to_string(), 12), ("Read".to_string(), 8)],
                 blocked: vec![("secrets".to_string(), 1)],
                 intervened: 1,
                 memory_writes: 2,

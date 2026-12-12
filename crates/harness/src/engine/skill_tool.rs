@@ -1,7 +1,7 @@
 use crate::gate::Gate;
 use crate::session::Parts;
 use json::Value;
-use json::schema::{Schema, required};
+use json::schema::{Schema, optional, required};
 use runtime::held;
 use sdk::tool::text;
 use sdk::{Tool, ToolCtx};
@@ -14,7 +14,7 @@ pub struct SkillTool<'a> {
 
 impl Tool for SkillTool<'_> {
     fn name(&self) -> &'static str {
-        "skill"
+        "Skill"
     }
 
     fn description(&self) -> &'static str {
@@ -22,11 +22,10 @@ impl Tool for SkillTool<'_> {
     }
 
     fn schema(&self) -> Schema {
-        Schema::Object(vec![required(
-            "name",
-            Schema::String,
-            "The name of the skill",
-        )])
+        Schema::Object(vec![
+            required("skill", Schema::String, "The name of the skill"),
+            optional("args", Schema::String, "Optional arguments for the skill"),
+        ])
     }
 
     fn read_only(&self) -> bool {
@@ -34,7 +33,7 @@ impl Tool for SkillTool<'_> {
     }
 
     fn run(&self, _ctx: &ToolCtx, args: &Value) -> Result<String, String> {
-        let name = text(args, "name")?;
+        let name = text(args, "skill")?;
         let skills = &self.parts.skills;
         let found = skills.iter().find(|skill| skill.name() == name);
         if found.is_some() {

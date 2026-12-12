@@ -67,7 +67,7 @@ fn a_letter_to_an_unknown_session_is_refused_before_anything_is_written() {
     let post = post(&files, &bench);
     let to = Target::Session("100-aaaaaa".to_string());
     let refused = send(&post, (&to, "ci", "hi"), &mut Vec::new()).unwrap_err();
-    assert!(refused.contains("list_agents"));
+    assert!(refused.contains("ListAgents"));
 }
 
 #[test]

@@ -52,14 +52,14 @@ mod tests {
     #[test]
     fn a_command_hook_and_an_agent_hook_are_read() {
         let hooks = parsed(
-            r#"[{"on":"before_tool","tool":"bash","command":"./check"},
+            r#"[{"on":"before_tool","tool":"Bash","command":"./check"},
                 {"on":"stop","agent":"explore","prompt":"Were the tests run?"}]"#,
         )
         .unwrap();
         assert_eq!(hooks[0].action, Action::Command("./check".to_string()));
-        assert!(hooks[0].matches(When::BeforeTool, Some("bash")));
-        assert!(!hooks[0].matches(When::BeforeTool, Some("read_file")));
-        assert!(!hooks[0].matches(When::AfterTool, Some("bash")));
+        assert!(hooks[0].matches(When::BeforeTool, Some("Bash")));
+        assert!(!hooks[0].matches(When::BeforeTool, Some("Read")));
+        assert!(!hooks[0].matches(When::AfterTool, Some("Bash")));
         assert!(hooks[1].matches(When::Stop, None));
     }
 
