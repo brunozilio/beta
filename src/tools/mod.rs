@@ -13,6 +13,7 @@ mod grep;
 mod ignore;
 pub mod lsp;
 pub mod monitor;
+mod notebook;
 mod present;
 mod present_plan;
 mod read_file;
@@ -35,6 +36,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(read_file::ReadFile),
         Box::new(write_file::WriteFile),
         Box::new(edit_file::EditFile),
+        Box::new(notebook::NotebookEdit),
         Box::new(find::Find),
         Box::new(grep::Grep),
         Box::new(repo_map::RepoMap),
@@ -81,7 +83,14 @@ mod tests {
             .collect();
         assert_eq!(
             writers,
-            vec!["Write", "Edit", "Bash", "TaskStop", "Present"]
+            vec![
+                "Write",
+                "Edit",
+                "NotebookEdit",
+                "Bash",
+                "TaskStop",
+                "Present"
+            ]
         );
     }
 }

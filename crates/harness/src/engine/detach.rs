@@ -52,6 +52,7 @@ impl Task {
             place: Place {
                 root: given(value, "root"),
                 model: given(value, "model"),
+                effort: given(value, "effort"),
             },
         })
     }
@@ -74,6 +75,10 @@ impl Task {
             (
                 "model",
                 self.place.model.as_deref().map_or(Value::Null, string),
+            ),
+            (
+                "effort",
+                self.place.effort.as_deref().map_or(Value::Null, string),
             ),
         ])
     }

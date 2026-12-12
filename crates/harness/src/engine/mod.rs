@@ -17,6 +17,7 @@ mod saving;
 mod side;
 mod skill_tool;
 mod threads;
+mod web_tool;
 
 pub use detach::{Task, task_path};
 pub use inner::Inner;

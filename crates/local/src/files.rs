@@ -1,6 +1,7 @@
 use sdk::ports::{self, Entry};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
 pub struct Files;
@@ -38,6 +39,21 @@ impl ports::Files for Files {
         let target = checked(path)?;
         parents(target, path)?;
         fs::write(target, text).map_err(|error| failed("write", path, &error))
+    }
+
+    fn write_private(&self, path: &str, text: &str) -> Result<(), String> {
+        let target = checked(path)?;
+        parents(target, path)?;
+        let failure = |error: std::io::Error| failed("write", path, &error);
+        let mut file = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(target)
+            .map_err(failure)?;
+        fs::set_permissions(target, fs::Permissions::from_mode(0o600)).map_err(failure)?;
+        file.write_all(text.as_bytes()).map_err(failure)
     }
 
     fn write_bytes(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
@@ -107,6 +123,18 @@ mod tests {
     use super::*;
     use crate::testing::Folder;
     use ports::Files as _;
+
+    #[test]
+    fn a_private_file_is_left_readable_by_its_owner_alone_even_when_it_was_open_before() {
+        let folder = Folder::new("files-private");
+        let path = folder.join("grants.json");
+        Files.write(&path, "{}").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        Files.write_private(&path, "{\"a\":1}").unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        assert_eq!(Files.read(&path).unwrap(), "{\"a\":1}");
+    }
 
     #[test]
     fn a_written_file_reads_back_and_creates_its_parent_folders() {

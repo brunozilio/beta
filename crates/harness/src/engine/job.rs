@@ -50,7 +50,10 @@ impl Engine<'_> {
             },
             model: model_id,
             system: &system,
-            effort: self.effort_for(agent.tier(), agent.effort()),
+            effort: match &place.effort {
+                Some(effort) => effort,
+                None => self.effort_for(agent.tier(), agent.effort()),
+            },
             max_tokens: self.output_limit(model)?,
             conversation: &conversation,
             cache: part.cache(),

@@ -62,7 +62,8 @@ impl Store for JsonFiles<'_> {
     }
 
     fn save_config(&self, config: &Value) -> Result<(), String> {
-        self.files.write(&self.config_path(), &config.to_json())
+        self.files
+            .write_private(&self.config_path(), &config.to_json())
     }
 
     fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {

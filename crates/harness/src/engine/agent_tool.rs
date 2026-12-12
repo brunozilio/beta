@@ -8,6 +8,7 @@ use sdk::{Block, Message, Role, Tool, ToolCtx};
 
 const MODELS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
 const ISOLATIONS: [&str; 1] = ["worktree"];
+const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 fn tier(model: &str) -> String {
     match model {
@@ -63,6 +64,11 @@ impl Tool for AgentTool<'_> {
                 "Optional model for this agent: haiku for the small model, sonnet for the execute model, opus or fable for the main one",
             ),
             optional(
+                "effort",
+                Schema::Choice(&EFFORTS),
+                "Reasoning effort for this agent; the provider keeps it to what the model takes",
+            ),
+            optional(
                 "isolation",
                 Schema::Choice(&ISOLATIONS),
                 "worktree gives the agent its own git worktree of the workspace; it is removed when the agent changes nothing",
@@ -84,6 +90,10 @@ impl Tool for AgentTool<'_> {
             thread.messages = inherited(&held(&engine.seen), engine.parts.prompts.forked);
         }
         thread.place.model = args.get("model").and_then(Value::as_str).map(tier);
+        thread.place.effort = args
+            .get("effort")
+            .and_then(Value::as_str)
+            .map(str::to_string);
         let worktree = match args.get("isolation").and_then(Value::as_str) {
             Some(_) => Some(isolated::open(ctx, &thread.id)?),
             None => None,

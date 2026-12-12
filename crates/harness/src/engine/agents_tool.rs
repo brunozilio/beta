@@ -1,10 +1,11 @@
 use super::Engine;
 use json::Value;
-use json::schema::Schema;
+use json::schema::{Schema, optional};
 use runtime::held;
 use sdk::{Tool, ToolCtx};
 
 const MINUTE_MS: i64 = 60_000;
+const PAGE: usize = 50;
 
 pub struct AgentsTool<'a> {
     pub engine: &'a Engine<'a>,
@@ -20,14 +21,24 @@ impl Tool for AgentsTool<'_> {
     }
 
     fn schema(&self) -> Schema {
-        Schema::Object(Vec::new())
+        Schema::Object(vec![optional(
+            "cursor",
+            Schema::String,
+            "The cursor the last page gave, for the next one; leave it out for the first",
+        )])
     }
 
     fn read_only(&self) -> bool {
         true
     }
 
-    fn run(&self, ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+    fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+        let cursor = match args.get("cursor").and_then(Value::as_str) {
+            None | Some("") => 0,
+            Some(given) => given.parse::<usize>().map_err(|_| {
+                format!("cursor {given:?} is not one a page gave; leave it out to start again")
+            })?,
+        };
         let engine = self.engine;
         let me = engine.conversation;
         let now = ctx.clock.now_ms();
@@ -54,10 +65,20 @@ impl Tool for AgentsTool<'_> {
                 }
             })
             .collect();
+        let total = sessions.len();
+        let page: Vec<String> = sessions.into_iter().skip(cursor).take(PAGE).collect();
+        let next = cursor + page.len();
+        let more = match next < total {
+            true => format!(
+                "\n\n{} more; pass cursor \"{next}\" for the next page",
+                total - next
+            ),
+            false => String::new(),
+        };
         Ok(format!(
-            "This session is {me}.\n\nAgents of this session:\n{}\n\nOther open sessions and outside agents on this machine:\n{}",
+            "This session is {me}.\n\nAgents of this session:\n{}\n\nOther open sessions and outside agents on this machine:\n{}{more}",
             listing(&agents),
-            listing(&sessions)
+            listing(&page)
         ))
     }
 }

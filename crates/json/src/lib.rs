@@ -4,7 +4,7 @@ mod write;
 
 pub use parse::parse;
 pub use write::write_string;
-use write::write_value;
+use write::{write_indented, write_value};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -55,6 +55,12 @@ impl Value {
     pub fn to_json(&self) -> String {
         let mut out = String::new();
         write_value(self, &mut out);
+        out
+    }
+
+    pub fn to_indented(&self, step: usize) -> String {
+        let mut out = String::new();
+        write_indented(self, step, 0, &mut out);
         out
     }
 }

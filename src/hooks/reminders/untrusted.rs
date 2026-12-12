@@ -1,8 +1,10 @@
 use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 
-const OUTSIDE: [&str; 9] = [
+const OUTSIDE: [&str; 11] = [
     "ConnectorGet",
+    "WebFetch",
+    "WebSearch",
     "ConnectorCall",
     "ConnectorPost",
     "get_page_text",

@@ -1,9 +1,17 @@
 use super::args;
 use json::Value;
 use json::schema::{Schema, optional, required};
-use sdk::{Output, Tool, ToolCtx};
+use sdk::{Image, Output, Tool, ToolCtx};
 
 const LINES: usize = 2000;
+const PICTURE_BYTES: usize = 5_000_000;
+const PICTURES: [(&str, &str); 5] = [
+    ("png", "image/png"),
+    ("jpg", "image/jpeg"),
+    ("jpeg", "image/jpeg"),
+    ("gif", "image/gif"),
+    ("webp", "image/webp"),
+];
 const LINE_CHARS: usize = 2000;
 
 pub struct ReadFile;
@@ -14,7 +22,7 @@ impl Tool for ReadFile {
     }
 
     fn description(&self) -> &'static str {
-        "Read a text file and return its lines numbered from 1. Up to 2000 lines are read from the start; for a longer file pass offset (the line to start from) and limit (how many lines). A line longer than 2000 characters is cut. The path may be absolute or relative to the project root."
+        "Read a text file and return its lines numbered from 1, or show an image file (PNG, JPEG, GIF, WebP) to you. Up to 2000 lines are read from the start; for a longer file pass offset (the line to start from) and limit (how many lines). A line longer than 2000 characters is cut. The path may be absolute or relative to the project root."
     }
 
     fn schema(&self) -> Schema {
@@ -49,6 +57,14 @@ impl Tool for ReadFile {
         Ok(numbered(&text, offset, limit))
     }
 
+    fn run_output(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
+        let path = args::path(ctx, input, "file_path")?;
+        match picture(&path) {
+            Some(media_type) => shown(ctx, &path, media_type),
+            None => self.run(ctx, input).map(Output::from),
+        }
+    }
+
     fn run_whole(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
         let path = args::path(ctx, input, "file_path")?;
         ctx.files.read(&path).map(Output::from)
@@ -57,6 +73,29 @@ impl Tool for ReadFile {
     fn paths(&self, input: &Value) -> Vec<String> {
         args::raw_path(input, "file_path")
     }
+}
+
+fn picture(path: &str) -> Option<&'static str> {
+    let ending = path.rsplit_once('.')?.1.to_ascii_lowercase();
+    let found = PICTURES.iter().find(|(known, _)| *known == ending);
+    found.map(|(_, media_type)| *media_type)
+}
+
+fn shown(ctx: &ToolCtx, path: &str, media_type: &str) -> Result<Output, String> {
+    let bytes = ctx.files.read_bytes(path)?;
+    if bytes.len() > PICTURE_BYTES {
+        return Err(format!(
+            "{path} is {} bytes, more than the {PICTURE_BYTES} an image may have; resize it first",
+            bytes.len()
+        ));
+    }
+    Ok(Output {
+        text: format!("Read the image {path} ({} bytes)", bytes.len()),
+        images: vec![Image {
+            media_type: media_type.to_string(),
+            data: encoding::base64::encode(&bytes),
+        }],
+    })
 }
 
 fn numbered(text: &str, offset: usize, limit: usize) -> String {
@@ -144,6 +183,17 @@ mod tests {
             .run_whole(&rig.ctx(), &args(r#"{"file_path":"a.txt"}"#))
             .unwrap();
         assert_eq!(whole.text, "one\ntwo\nthree\n");
+    }
+
+    #[test]
+    fn an_image_is_shown_to_the_model() {
+        let rig = Rig::new().with_file("/work/shot.png", "PNGDATA");
+        let out = ReadFile
+            .run_output(&rig.ctx(), &args(r#"{"file_path":"shot.png"}"#))
+            .unwrap();
+        assert_eq!(out.text, "Read the image /work/shot.png (7 bytes)");
+        assert_eq!(out.images[0].media_type, "image/png");
+        assert_eq!(out.images[0].data, encoding::base64::encode(b"PNGDATA"));
     }
 
     #[test]

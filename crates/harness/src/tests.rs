@@ -2030,6 +2030,17 @@ fn list_agents_names_this_session_its_agents_and_the_other_open_sessions() {
     world.done();
     session.send("again", None).unwrap();
     assert!(!result(&session, 8).0.contains(&gone));
+    world.call("ListAgents", r#"{"cursor":"5"}"#);
+    world.call("ListAgents", r#"{"cursor":"x"}"#);
+    world.done();
+    session.send("page", None).unwrap();
+    assert!(
+        result(&session, 12)
+            .0
+            .contains("sessions and outside agents on this machine:\n- none")
+    );
+    let (bad, failed) = result(&session, 14);
+    assert!(failed && bad.contains("is not one a page gave"), "{bad}");
 }
 
 #[test]
@@ -2927,5 +2938,52 @@ fn an_isolated_agent_works_in_its_own_worktree_which_goes_when_it_changes_nothin
     assert!(
         !failed && said.contains("changed nothing, so its worktree was removed"),
         "{said}"
+    );
+}
+
+#[test]
+fn an_agent_asked_for_an_effort_thinks_at_it() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"builder","description":"Hand","prompt":"go","effort":"max"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("build it", None).unwrap();
+    let inner = &world.bench.requests()[1];
+    assert!(inner.contains("\"effort\":\"max\""), "{inner}");
+}
+
+#[test]
+fn a_fetched_page_is_read_by_the_small_model_and_only_its_answer_comes_back() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    world.call(
+        "WebFetch",
+        r#"{"url":"http://example.com/docs","prompt":"What is the title?"}"#,
+    );
+    world.bench.reply(
+        200,
+        "<html><script>steal()</script><h1>Rust Book</h1><p>chapter one</p></html>",
+    );
+    world.bench.answer(
+        200,
+        &["{\"text\":\"The title is Rust Book.\"}\n{\"done\":true}\n"],
+    );
+    world.done();
+    session.send("read it", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert!(
+        !failed && said.starts_with("The title is Rust Book."),
+        "{said}"
+    );
+    let asked = &world.bench.requests()[1];
+    assert!(
+        asked.contains("\"system\":\"fetched page text\"") && asked.contains("\"tools\":[]"),
+        "{asked}"
     );
 }

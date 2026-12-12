@@ -39,7 +39,7 @@ impl Vault for JsonVault<'_> {
             all.push((name.to_string(), value.clone()));
         }
         self.files
-            .write(&self.path(), &Value::Object(all).to_json())
+            .write_private(&self.path(), &Value::Object(all).to_json())
     }
 }
 
