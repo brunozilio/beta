@@ -378,19 +378,19 @@ fn the_live_rows_follow_short_content_and_the_input_stays_at_the_bottom() {
 }
 
 #[test]
-fn a_running_thought_shows_every_row_and_stays_open() {
+fn a_running_thought_shows_only_its_last_rows_then_folds() {
     let mut term = full(60, 30);
     term.keys = Some(std::sync::mpsc::channel().1);
     let text: String = (1..=9).map(|n| format!("idea {n}\n")).collect();
     term.stream(&text, true).expect("stream");
     let frame = term.frame();
     assert!(frame.iter().any(|row| row.contains("Thinking…")));
-    assert!(frame.iter().any(|row| row.contains("idea 1")), "{frame:?}");
+    assert!(frame.iter().any(|row| row.contains("idea 5")));
     assert!(frame.iter().any(|row| row.contains("idea 9")));
+    assert!(!frame.iter().any(|row| row.contains("idea 4")), "{frame:?}");
     term.end_stream().expect("end");
-    let frame = term.frame();
-    assert!(frame.iter().any(|row| row.contains("Thought for")));
-    assert!(frame.iter().any(|row| row.contains("idea 1")), "{frame:?}");
+    term.on_key(Key::Expand);
+    assert!(term.transcript.iter().any(|row| row.contains("idea 1")));
 }
 
 #[test]
@@ -505,7 +505,7 @@ fn a_click_on_a_folded_result_expands_it_and_keeps_later_folds_in_place() {
 }
 
 #[test]
-fn a_finished_thought_stays_open_under_its_title() {
+fn a_finished_thought_folds_into_one_line_that_expands() {
     let mut term = full(60, 20);
     term.keys = Some(std::sync::mpsc::channel().1);
     term.stream("plan the work\nthen act\n", true)
@@ -513,9 +513,13 @@ fn a_finished_thought_stays_open_under_its_title() {
     term.stream("Done.", false).expect("stream");
     term.end_stream().expect("end");
     let shown = term.transcript.join("\n");
-    assert!(shown.contains("∴ Thought for 0s"), "{shown}");
-    assert!(!shown.contains("ctrl+o"), "{shown}");
-    assert!(!shown.contains("Thinking…"), "{shown}");
+    assert!(
+        shown.contains("∴ Thought for 0s (click or ctrl+o to expand)"),
+        "{shown}"
+    );
+    assert!(!shown.contains("plan the work"), "{shown}");
+    term.on_key(Key::Expand);
+    let shown = term.transcript.join("\n");
     assert!(
         shown.contains("plan the work") && shown.contains("then act"),
         "{shown}"
