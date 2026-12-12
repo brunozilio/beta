@@ -36,6 +36,7 @@ impl Session<'_> {
             cost: spend.since(opened.calls).cost,
         };
         drop(spend);
+        let _ = self.log().place(&self.id, &self.host.root);
         let _ = self.log().note(&self.id, &turn_json(&turn));
     }
 

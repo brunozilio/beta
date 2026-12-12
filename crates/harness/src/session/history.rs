@@ -4,7 +4,7 @@ use sdk::{Block, Message, Role};
 
 impl<'a> Session<'a> {
     pub fn sessions(&self) -> Vec<Summary> {
-        self.log().list()
+        self.log().list(&self.host.root)
     }
 
     pub fn title(&self) -> String {

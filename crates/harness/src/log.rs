@@ -1,3 +1,4 @@
+use crate::codec::{object, string, text};
 use crate::metrics::RECORD;
 use crate::spend::{Call, call_from, call_json};
 use json::Value;
@@ -5,6 +6,8 @@ use sdk::ports::Store;
 use sdk::{Block, Message, Role};
 
 const TITLE_LENGTH: usize = 60;
+const PLACE: &str = "place";
+const ROOT: &str = "root";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Summary {
@@ -91,13 +94,32 @@ impl Log<'_> {
         lines
     }
 
+    pub fn place(&self, id: &str, root: &str) -> Result<(), String> {
+        if self.placed(id).as_deref() == Some(root) {
+            return Ok(());
+        }
+        self.note(
+            id,
+            &object(vec![(RECORD, string(PLACE)), (ROOT, string(root))]),
+        )
+    }
+
+    pub fn placed(&self, id: &str) -> Option<String> {
+        let records = self.records(id);
+        let place = records
+            .iter()
+            .rev()
+            .find(|record| text(record, RECORD) == PLACE)?;
+        Some(text(place, ROOT).to_string())
+    }
+
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
         self.store.load(checked(id)?)
     }
 
-    pub fn list(&self) -> Vec<Summary> {
+    pub fn list(&self, root: &str) -> Vec<Summary> {
         let mut ids: Vec<String> = self.store.conversations();
-        ids.retain(|id| valid(id));
+        ids.retain(|id| valid(id) && self.placed(id).as_deref() == Some(root));
         let summary = |id: String| {
             let messages = self.load(&id).ok()?;
             let title = self.heading(&id, &messages);
@@ -129,12 +151,14 @@ mod tests {
             .unwrap();
         log.append("0001-a", &[said("second")]).unwrap();
         log.append("0002-b", &[said("newer")]).unwrap();
+        log.place("0001-a", "/work").unwrap();
+        log.place("0002-b", "/work").unwrap();
         assert_eq!(log.load("0001-a").unwrap().len(), 2);
-        let listed = log.list();
+        let listed = log.list("/work");
         assert_eq!(listed[0].id, "0002-b");
         assert_eq!(listed[1].title, "first question");
         log.title("0001-a", "Kiro sign-in\n").unwrap();
-        assert_eq!(log.list()[1].title, "Kiro sign-in");
+        assert_eq!(log.list("/work")[1].title, "Kiro sign-in");
         assert!(log.title("../x", "t").is_err());
     }
 
@@ -154,10 +178,34 @@ mod tests {
             task: None,
         };
         log.spent("1000-old", &call(3000)).unwrap();
-        let listed = log.list();
+        log.place("1000-old", "/work").unwrap();
+        log.place("2000-new", "/work").unwrap();
+        let listed = log.list("/work");
         assert_eq!(listed[0].id, "1000-old");
         assert_eq!(listed[0].touched, 3000);
         assert_eq!(listed[1].touched, 2000);
+    }
+
+    #[test]
+    fn only_the_conversations_begun_in_the_folder_are_listed_there() {
+        let shelf = Shelf::default();
+        let log = Log { store: &shelf };
+        log.append("0001-a", &[said("here")]).unwrap();
+        log.append("0002-b", &[said("elsewhere")]).unwrap();
+        log.append("0003-c", &[said("nowhere known")]).unwrap();
+        log.place("0001-a", "/work").unwrap();
+        log.place("0001-a", "/work").unwrap();
+        log.place("0002-b", "/other").unwrap();
+        let ids = |root: &str| {
+            log.list(root)
+                .into_iter()
+                .map(|each| each.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids("/work"), vec!["0001-a".to_string()]);
+        assert_eq!(ids("/other"), vec!["0002-b".to_string()]);
+        assert_eq!(log.records("0001-a").len(), 1);
+        assert!(log.spending("0001-a").is_empty());
     }
 
     #[test]
