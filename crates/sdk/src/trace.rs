@@ -31,7 +31,7 @@ pub enum Content {
         answer: String,
     },
     Chat {
-        system: String,
+        system: Option<String>,
         messages: Vec<Message>,
         reply: Vec<Block>,
     },

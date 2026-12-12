@@ -16,7 +16,7 @@ use sdk::{
     Refused, Reminder, Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style,
     Tool, ToolCtx, Window,
 };
-use sdk::{Content, Span, Tracer, Work};
+use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Lines, Memory, PROMPTS, Screen, Shelf};
@@ -2764,8 +2764,22 @@ fn a_message_records_its_model_calls_tools_and_agents_under_one_span() {
     assert_eq!(spans.exports.load(Ordering::SeqCst), 1);
 }
 
-#[test]
-fn with_content_on_spans_carry_the_prompt_the_messages_the_arguments_and_the_results() {
+fn chatted(span: &Span) -> (Option<String>, Vec<Message>, Vec<Block>) {
+    match span.content.as_deref() {
+        Some(Content::Chat {
+            system,
+            messages,
+            reply,
+        }) => (system.clone(), messages.clone(), reply.clone()),
+        other => panic!("{other:?}"),
+    }
+}
+
+fn single_result(messages: &[Message]) -> bool {
+    matches!(messages, [message] if matches!(&message.blocks[..], [Block::ToolResult { .. }]))
+}
+
+fn looked_with_content() -> Vec<Span> {
     let (world, random) = (World::default(), Counted::default());
     let spans = Spans {
         content: true,
@@ -2776,30 +2790,34 @@ fn with_content_on_spans_carry_the_prompt_the_messages_the_arguments_and_the_res
     world.call("look", r#"{"at":"door"}"#);
     world.done();
     session.send("look around", None).unwrap();
-    let kept = spans.kept.lock().unwrap().clone();
-    let content = |at: usize| kept[at].content.as_deref().cloned().unwrap();
-    let Content::Chat {
-        messages, reply, ..
-    } = content(0)
-    else {
-        panic!("{:?}", kept[0]);
-    };
+    spans.kept.lock().unwrap().clone()
+}
+
+#[test]
+fn with_content_on_each_model_call_carries_only_what_is_new_since_the_last_reply() {
+    let kept = looked_with_content();
+    let (system, messages, reply) = chatted(&kept[0]);
+    assert!(system.is_some());
+    assert_eq!(messages.len(), 1);
     assert!(format!("{messages:?}").contains("look around"));
     assert!(matches!(&reply[0], Block::ToolUse { name, .. } if name == "look"));
-    let Content::Tool { arguments, .. } = content(1) else {
-        panic!("{:?}", kept[1]);
-    };
-    assert_eq!(arguments.to_json(), r#"{"at":"door"}"#);
+    let (system, messages, _) = chatted(&kept[2]);
+    assert_eq!(system, None);
+    assert!(single_result(&messages));
+}
+
+#[test]
+fn with_content_on_a_tool_carries_its_arguments_and_the_message_its_prompt_and_answer() {
+    let kept = looked_with_content();
+    let ran = kept[1].content.as_deref().cloned();
+    assert!(
+        matches!(ran, Some(Content::Tool { arguments, .. }) if arguments.to_json() == r#"{"at":"door"}"#)
+    );
     assert!(matches!(&kept[1].work, Work::Tool { call, .. } if !call.is_empty()));
-    let Content::Chat { messages, .. } = content(2) else {
-        panic!("{:?}", kept[2]);
-    };
-    assert!(format!("{messages:?}").contains("ToolResult"));
-    let Content::Agent { prompt, answer } = content(3) else {
-        panic!("{:?}", kept[3]);
-    };
-    assert_eq!(prompt, "look around");
-    assert!(!answer.is_empty());
+    let answered = kept[3].content.as_deref().cloned();
+    assert!(
+        matches!(answered, Some(Content::Agent { prompt, answer }) if prompt == "look around" && !answer.is_empty())
+    );
 }
 
 #[test]

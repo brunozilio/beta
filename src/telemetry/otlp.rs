@@ -1,4 +1,4 @@
-use super::content::encoded;
+use super::content;
 use json::Value;
 use sdk::{Span, Usage, Work};
 
@@ -170,10 +170,13 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
         Work::Chat { .. } => chat(&mut attributes, &span.work),
     }
     attributes.extend(span.error.iter().map(|kind| string("error.type", kind)));
-    if let Some(content) = &span.content {
-        let (input, output) = encoded(content);
-        attributes.push(string("langfuse.observation.input", &input));
-        attributes.push(string("langfuse.observation.output", &output));
+    if let Some(sent) = &span.content {
+        let finish = match &span.work {
+            Work::Chat { finish, .. } => finish.as_deref(),
+            _ => None,
+        };
+        let pairs = content::attributes(sent, finish);
+        attributes.extend(pairs.iter().map(|(key, value)| string(key, value)));
     }
     attributes
 }
@@ -373,7 +376,7 @@ mod tests {
                 "langfuse.observation.cost_details",
                 r#"{"stringValue":"{\"total\":0.5}"}"#,
             ),
-            ("langfuse.observation.input", "null"),
+            ("gen_ai.input.messages", "null"),
         ];
         for (key, wanted) in attributes {
             assert_eq!(attribute(model, key).to_json(), wanted, "{key}");
@@ -411,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn content_goes_as_the_observation_input_and_output_in_json() {
+    fn content_goes_in_the_gen_ai_attributes_of_the_span() {
         let tool = Work::Tool {
             name: "Bash".to_string(),
             call: "toolu_9".to_string(),
@@ -424,13 +427,14 @@ mod tests {
         let payload = encode(&[ran], &[]);
         let sent = &spans_of(&payload)[0];
         assert_eq!(
-            attribute(sent, "langfuse.observation.input").to_json(),
+            attribute(sent, "gen_ai.tool.call.arguments").to_json(),
             r#"{"stringValue":"{\"command\":\"ls\"}"}"#
         );
         assert_eq!(
-            attribute(sent, "langfuse.observation.output").to_json(),
-            r#"{"stringValue":"\"a.rs\""}"#
+            attribute(sent, "gen_ai.tool.call.result").to_json(),
+            r#"{"stringValue":"a.rs"}"#
         );
+        assert_eq!(attribute(sent, "langfuse.observation.input"), Value::Null);
     }
 
     #[test]

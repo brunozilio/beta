@@ -2,7 +2,7 @@ use crate::engine::Engine;
 use crate::session::Host;
 use runtime::{Outcome, Ran, Reply, held};
 use sdk::ports::{Clock, Random};
-use sdk::{Content, Refusal, Span, Tracer, Turn, Work};
+use sdk::{Content, Refusal, Role, Span, Tracer, Turn, Work};
 use std::sync::Mutex;
 
 const TRACE_ID: usize = 32;
@@ -26,6 +26,7 @@ pub struct Opened {
 pub struct Trail {
     message: Scope,
     agents: Mutex<Vec<(String, Scope)>>,
+    instructed: Mutex<Vec<String>>,
 }
 
 impl Trail {
@@ -33,7 +34,17 @@ impl Trail {
         Trail {
             message,
             agents: Mutex::new(Vec::new()),
+            instructed: Mutex::new(Vec::new()),
         }
+    }
+
+    fn first_for(&self, who: &str) -> bool {
+        let mut instructed = held(&self.instructed);
+        let first = !instructed.iter().any(|each| each == who);
+        if first {
+            instructed.push(who.to_string());
+        }
+        first
     }
 
     fn parent(&self, who: &str) -> Scope {
@@ -98,10 +109,15 @@ fn chat(asked: &Asked) -> (Work, Option<String>) {
     (work, error)
 }
 
-fn exchanged(turn: &Turn, reply: Result<&Reply, &Refusal>) -> Content {
+fn exchanged(turn: &Turn, reply: Result<&Reply, &Refusal>, first: bool) -> Content {
+    let replied = turn
+        .messages
+        .iter()
+        .rposition(|message| message.role == Role::Assistant);
+    let new = replied.map_or(0, |at| at + 1);
     Content::Chat {
-        system: turn.system.clone(),
-        messages: turn.messages.clone(),
+        system: first.then(|| turn.system.clone()),
+        messages: turn.messages[new..].to_vec(),
         reply: reply.map(|reply| reply.blocks.clone()).unwrap_or_default(),
     }
 }
@@ -221,7 +237,9 @@ impl Engine<'_> {
             cost,
         };
         let (work, error) = chat(&asked);
-        let content = trace.content().then(|| exchanged(turn, reply));
+        let content = trace
+            .content()
+            .then(|| exchanged(turn, reply, self.trail.first_for(who)));
         let opened = trace.opened_at(&self.trail.parent(who), started_ms);
         trace.close(opened, work, error, content);
     }
