@@ -12,7 +12,16 @@ const LOCAL: [&str; 8] = [
     ".invalid",
 ];
 
-const PLACEHOLDERS: [&str; 5] = ["test", "fake", "dummy", "sample", "mock"];
+const PLACEHOLDERS: [&str; 8] = [
+    "test",
+    "fake",
+    "dummy",
+    "sample",
+    "mock",
+    "example",
+    "john doe",
+    "1234567890",
+];
 
 pub fn token(text: &str) -> Option<Found> {
     text.split(|letter: char| {
@@ -31,29 +40,49 @@ fn real(word: &str) -> Option<Found> {
     }
     let bytes = encoding::base64::decode(body).ok()?;
     let claims = json::parse(&String::from_utf8(bytes).ok()?).ok()?;
-    let role = claims.get("role").and_then(Value::as_str) == Some("service_role");
-    let issuer = served(&claims, "iss").or_else(|| served(&claims, "aud"));
-    let shown = match &issuer {
-        Some(host) => format!("eyJ… ({} characters, issued by {host})", word.len()),
-        None => format!("eyJ… ({} characters, a service_role key)", word.len()),
+    if claims.get("role").and_then(Value::as_str) == Some("anon") || made_up(&claims) {
+        return None;
+    }
+    let issuer = ["iss", "aud"]
+        .iter()
+        .find_map(|key| claims.get(key).and_then(Value::as_str));
+    let shown = match issuer.map(host) {
+        Some(None) => return None,
+        Some(Some(host)) => format!("eyJ… ({} characters, issued by {host})", word.len()),
+        None => format!("eyJ… ({} characters, no issuer)", word.len()),
     };
-    (role || issuer.is_some()).then_some(Found {
+    Some(Found {
         label: "JSON Web Token",
         shown,
     })
 }
 
-fn served(claims: &Value, key: &str) -> Option<String> {
-    let address = claims.get(key).and_then(Value::as_str)?;
-    let rest = address.strip_prefix("https://")?;
+fn made_up(claims: &Value) -> bool {
+    let Value::Object(pairs) = claims else {
+        return false;
+    };
+    pairs.iter().any(|(_, value)| {
+        let said = match value {
+            Value::String(text) => text.to_lowercase(),
+            other => other.to_json(),
+        };
+        PLACEHOLDERS.iter().any(|each| said.contains(each))
+    })
+}
+
+fn host(address: &str) -> Option<String> {
+    let rest = match address.split_once("://") {
+        Some(("https", rest)) => rest,
+        Some(_) => return None,
+        None => address,
+    };
     let host = rest
         .split(['/', ':'])
         .next()
         .unwrap_or_default()
         .to_lowercase();
     let local = LOCAL.iter().any(|each| host.contains(each));
-    let fake = PLACEHOLDERS.iter().any(|each| host.contains(each));
-    (!host.is_empty() && host.contains('.') && !local && !fake).then_some(host)
+    (!host.is_empty() && !local).then_some(host)
 }
 
 #[cfg(test)]
@@ -73,6 +102,8 @@ mod tests {
             r#"{"iss":"https://cognito-idp.us-east-1.amazonaws.com/us-east-1_x"}"#,
             r#"{"aud":"https://api.acme.io","sub":"1"}"#,
             r#"{"iss":"supabase","role":"service_role"}"#,
+            r#"{"iss":"my-app","sub":"8f3a2c"}"#,
+            r#"{"sub":"8f3a2c","exp":1999999999}"#,
         ] {
             let found = token(&format!("Authorization: Bearer {}", jwt(claims)));
             assert_eq!(
@@ -94,10 +125,17 @@ mod tests {
             r#"{"iss":"https://auth.test-env.acme.io"}"#,
             r#"{"iss":"https://keycloak.local/realms/x"}"#,
             r#"{"iss":"supabase","role":"anon"}"#,
-            r#"{"iss":"my-app","sub":"1"}"#,
+            r#"{"sub":"42","name":"Test User"}"#,
+            r#"{"iss":"https://acme.auth0.com/","email":"dev@example.com"}"#,
         ] {
             assert!(token(&jwt(claims)).is_none(), "{claims}");
         }
+    }
+
+    #[test]
+    fn a_token_without_an_issuer_says_so() {
+        let found = token(&jwt(r#"{"sub":"8f3a2c"}"#)).unwrap();
+        assert!(found.shown.ends_with("no issuer)"), "{}", found.shown);
     }
 
     #[test]

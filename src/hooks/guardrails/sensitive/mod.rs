@@ -1,7 +1,9 @@
+mod contact;
 mod jwt;
 mod pii;
 mod scan;
 
+use super::writes::writes;
 use crate::memory;
 use json::Value;
 use sdk::{Attempt, Guardrail, Past};
@@ -19,7 +21,26 @@ pub fn credential(text: &str) -> Option<Found> {
 }
 
 pub fn personal(text: &str) -> Option<Found> {
-    pii::card(text).or_else(|| pii::document(text))
+    pii::card(text)
+        .or_else(|| pii::document(text))
+        .or_else(|| contact::contact(text))
+}
+
+const COMMANDS: [&str; 2] = ["Bash", "Monitor"];
+
+fn command(attempt: &Attempt) -> Option<String> {
+    if !COMMANDS.contains(&attempt.tool) {
+        return None;
+    }
+    let command = attempt.args.get("command").and_then(Value::as_str)?;
+    if !writes(command) && !command.contains("git commit") {
+        return None;
+    }
+    let found = credential(command).or_else(|| pii::card(command))?;
+    Some(format!(
+        "this command writes what looks like a real {} ({}) to a file or a commit; allow it only if the value is meant to be there, otherwise the agent should use the name of an environment variable",
+        found.label, found.shown
+    ))
 }
 
 pub struct Sensitive;
@@ -34,6 +55,9 @@ impl Guardrail for Sensitive {
     }
 
     fn confirm(&self, attempt: &Attempt) -> Option<String> {
+        if let Some(reason) = command(attempt) {
+            return Some(reason);
+        }
         let written = WRITTEN
             .iter()
             .find(|(tool, _)| *tool == attempt.tool)
@@ -53,7 +77,7 @@ impl Guardrail for Sensitive {
         }
         let folder = format!("{}/", memory::folder(attempt.root));
         let remembered = attempt.paths.iter().any(|path| path.starts_with(&folder));
-        let found = remembered.then(|| pii::document(written)).flatten()?;
+        let found = remembered.then(|| personal(written)).flatten()?;
         Some(format!(
             "this saves what looks like a {} ({}) to the agent's memory; allow it only if it must be kept",
             found.label, found.shown
@@ -102,14 +126,38 @@ mod tests {
     }
 
     #[test]
+    fn an_email_or_phone_asks_only_in_the_memory() {
+        let args = r#"{"content":"Maria: maria.silva@acme.com.br, celular (11) 98765-4321"}"#;
+        assert!(asked("Write", args, "/work/app/.agents/memory/maria.md").is_some());
+        assert!(asked("Write", args, "/work/app/src/seed.sql").is_none());
+    }
+
+    #[test]
+    fn a_command_that_writes_a_token_to_a_file_or_a_commit_asks_and_one_that_uses_it_does_not() {
+        for command in [
+            format!("echo 'GITHUB_TOKEN={TOKEN}' >> config.yml"),
+            format!("git commit -m 'set token {TOKEN}'"),
+            format!("sed -i 's/TOKEN/{TOKEN}/' app.conf"),
+        ] {
+            let args = format!(r#"{{"command":"{command}"}}"#);
+            assert!(asked("Bash", &args, "/work/app").is_some(), "{command}");
+        }
+        let used = format!(
+            r#"{{"command":"curl -H 'Authorization: token {TOKEN}' https://api.github.com/user"}}"#
+        );
+        assert!(asked("Bash", &used, "/work/app").is_none());
+    }
+
+    #[test]
     fn a_local_test_password_is_written_without_asking() {
         let args = r#"{"content":"POSTGRES_USER: postgres\nPOSTGRES_PASSWORD: 123\n"}"#;
         assert!(asked("Write", args, "/work/app/docker-compose.yml").is_none());
     }
 
     #[test]
-    fn only_the_text_a_file_tool_writes_is_judged() {
+    fn only_the_text_a_file_tool_or_a_command_writes_is_judged() {
         let args = format!(r#"{{"content":"{TOKEN}"}}"#);
         assert!(asked("Bash", &args, "/work/app").is_none());
+        assert!(asked("Read", &args, "/work/app/a.md").is_none());
     }
 }
