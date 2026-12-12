@@ -181,6 +181,9 @@ fn modified(rest: &str) -> Option<(Key, usize)> {
 }
 
 fn read_escape(rest: &str) -> (Key, usize) {
+    if rest.len() == 1 || rest[1..].starts_with(ESC) {
+        return (Key::Escape, 1);
+    }
     if let Some(known) = sequence(rest) {
         return known;
     }
@@ -189,9 +192,6 @@ fn read_escape(rest: &str) -> (Key, usize) {
     }
     if let Some(known) = modified(rest) {
         return known;
-    }
-    if rest.len() == 1 {
-        return (Key::Escape, 1);
     }
     (Key::Unknown, escape_len(rest))
 }

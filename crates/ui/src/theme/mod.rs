@@ -20,6 +20,10 @@ pub const BULLET: &str = "●";
 pub const QUEUED: &str = "⏵";
 #[cfg(not(target_os = "macos"))]
 pub const QUEUED: &str = "▸";
+#[cfg(target_os = "macos")]
+const SUBSTITUTES: [(char, &str); 0] = [];
+#[cfg(not(target_os = "macos"))]
+const SUBSTITUTES: [(char, &str); 3] = [('⏵', "▸"), ('⏸', "‖"), ('⏺', "●")];
 pub const BRANCH: &str = "⎿";
 pub const BRANCH_INDENT: usize = 5;
 pub const STAR: &str = "✻";
@@ -30,6 +34,14 @@ const RESET: &str = "\x1b[0m";
 const SELECT_ON: &str = "\x1b[0m\x1b[7m";
 const LINK_ON: &str = "\x1b]8;";
 const LINK_OFF: &str = "\x1b]8;;\x1b\\";
+
+pub fn drawable(text: &str) -> String {
+    SUBSTITUTES
+        .iter()
+        .fold(text.to_string(), |text, (glyph, substitute)| {
+            text.replace(*glyph, substitute)
+        })
+}
 
 pub fn expand_hint() -> &'static str {
     tr!("(click or ctrl+o to expand)")
@@ -264,6 +276,16 @@ mod tests {
 
     fn plain() -> Theme {
         Theme::new(Level::Plain)
+    }
+
+    #[test]
+    fn drawable_text_keeps_glyphs_only_where_the_fonts_have_them() {
+        let drawn = drawable("⏵⏵ accept edits on · ⏸ plan");
+        if cfg!(target_os = "macos") {
+            assert_eq!(drawn, "⏵⏵ accept edits on · ⏸ plan");
+        } else {
+            assert_eq!(drawn, "▸▸ accept edits on · ‖ plan");
+        }
     }
 
     #[test]

@@ -83,7 +83,8 @@ impl<W: Write> Terminal<W> {
             )),
             Some((name, footer)) if self.mode > 0 => Some(format!(
                 "{} {}",
-                self.theme.mode(name, sys::words::tr(footer)),
+                self.theme
+                    .mode(name, &theme::drawable(sys::words::tr(footer))),
                 self.theme.dim(tr!("(shift+tab to cycle)"))
             )),
             _ => None,
