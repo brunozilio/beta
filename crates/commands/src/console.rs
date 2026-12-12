@@ -98,6 +98,13 @@ pub trait Console {
 
     fn pick(&self, title: &str, choices: &[&str]) -> Result<Option<usize>, String>;
 
+    fn turn(
+        &self,
+        title: &str,
+        choices: &[&str],
+        turns: &[bool],
+    ) -> Result<Option<(usize, isize)>, String>;
+
     fn watch(
         &self,
         title: &str,

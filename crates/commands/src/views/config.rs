@@ -52,6 +52,10 @@ impl Setting {
         }
     }
 
+    fn turns(self) -> bool {
+        !matches!(self, Setting::Reminders)
+    }
+
     fn value(self, app: &App) -> String {
         match self {
             Setting::Language => app.session.language().to_string(),
@@ -91,9 +95,12 @@ fn settings(app: &mut App) -> Result<(), String> {
         let rows = rows(app);
         let mut choices: Vec<&str> = rows.iter().map(String::as_str).collect();
         choices.push(back());
-        let picked = app.console.pick(tr!("Settings"), &choices)?;
-        match picked.and_then(|at| SETTINGS.get(at)) {
-            Some(setting) => change(app, *setting)?,
+        let mut turns: Vec<bool> = SETTINGS.iter().map(|setting| setting.turns()).collect();
+        turns.push(false);
+        let picked = app.console.turn(tr!("Settings"), &choices, &turns)?;
+        match picked.and_then(|(at, step)| SETTINGS.get(at).map(|setting| (*setting, step))) {
+            Some((setting, 0)) => change(app, setting)?,
+            Some((setting, step)) => turn(app, setting, step)?,
             None => return Ok(()),
         }
     }
@@ -106,8 +113,42 @@ fn rows(app: &App) -> Vec<String> {
     let width = names.max().unwrap_or_default();
     SETTINGS
         .iter()
-        .map(|setting| format!("{:<width$}  {}", setting.name(), setting.value(app)))
+        .map(|setting| {
+            let value = setting.value(app);
+            match setting.turns() {
+                true => format!("{:<width$}  ‹ {value} ›", setting.name()),
+                false => format!("{:<width$}    {value}", setting.name()),
+            }
+        })
         .collect()
+}
+
+fn turn(app: &mut App, setting: Setting, step: isize) -> Result<(), String> {
+    match setting {
+        Setting::Language => {
+            let mut names = vec![DEFAULT];
+            names.extend(LANGUAGES);
+            let current = app.session.language().to_string();
+            let next = next(&names, &current, step);
+            set_language(app, next)
+        }
+        Setting::Style => {
+            let names: Vec<&str> = styles::listed(app).iter().map(|(name, _)| *name).collect();
+            let current = app.session.style().to_string();
+            let next = next(&names, &current, step);
+            styles::open(app, next)
+        }
+        _ => change(app, setting),
+    }
+}
+
+fn next<'a>(names: &[&'a str], current: &str, step: isize) -> &'a str {
+    let count = names.len() as isize;
+    let at = names
+        .iter()
+        .position(|name| name.eq_ignore_ascii_case(current))
+        .map_or(if step > 0 { -1 } else { 0 }, |at| at as isize);
+    names[(at + step).rem_euclid(count) as usize]
 }
 
 fn change(app: &mut App, setting: Setting) -> Result<(), String> {
