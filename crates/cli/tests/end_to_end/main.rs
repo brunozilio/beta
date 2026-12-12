@@ -11,6 +11,7 @@ mod mock;
 mod print;
 mod scenarios;
 mod telemetry;
+mod veil;
 
 use ::commands::views::connectors::catalog::{self, Catalog};
 use ::commands::{App, handle};

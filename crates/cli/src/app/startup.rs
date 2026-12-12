@@ -56,7 +56,13 @@ pub fn parts(
         reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
+        veil: veil(host, config),
     }
+}
+
+fn veil(host: &Host, config: &json::Value) -> Option<Box<dyn sdk::Veil>> {
+    let key = builtin::veil::key(host.vault, host.random).ok()?;
+    Some(Box::new(builtin::veil::Veil::new(&key, config)))
 }
 
 pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>) -> Bundled {

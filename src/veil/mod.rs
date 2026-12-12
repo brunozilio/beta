@@ -1,0 +1,134 @@
+mod text;
+
+use crate::hooks::guardrails::sensitive::every;
+use json::Value;
+use sdk::ports::{Random, Vault};
+use sdk::veil::{CLOSE, OPEN};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+pub const SWITCH: &str = "hide_sensitive";
+const KEPT: &str = "veil";
+const REMEMBERED: usize = 4_096;
+
+pub struct Veil {
+    key: Vec<u8>,
+    on: AtomicBool,
+    table: Mutex<Vec<(String, String)>>,
+    seen: Mutex<HashMap<(u64, usize), String>>,
+}
+
+impl Veil {
+    pub fn new(key: &str, config: &Value) -> Veil {
+        let veil = Veil {
+            key: key.as_bytes().to_vec(),
+            on: AtomicBool::new(true),
+            table: Mutex::new(Vec::new()),
+            seen: Mutex::new(HashMap::new()),
+        };
+        sdk::Veil::configure(&veil, config);
+        veil
+    }
+
+    fn table(&self) -> MutexGuard<'_, Vec<(String, String)>> {
+        self.table.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn seen(&self) -> MutexGuard<'_, HashMap<(u64, usize), String>> {
+        self.seen.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    #[cfg(test)]
+    fn remembered(&self) -> usize {
+        self.seen().len()
+    }
+
+    fn scanned(&self, text: &str) -> String {
+        let mut table = self.table();
+        for (kind, value) in every(text) {
+            if !table.iter().any(|(known, _)| *known == value) {
+                let code = self.code(kind, &value);
+                table.push((value, code));
+                table.sort_by_key(|(known, _)| std::cmp::Reverse(known.len()));
+            }
+        }
+        table
+            .iter()
+            .filter(|(value, _)| text.contains(value.as_str()))
+            .fold(text.to_string(), |hidden, (value, code)| {
+                hidden.replace(value.as_str(), code)
+            })
+    }
+
+    fn code(&self, kind: &str, value: &str) -> String {
+        let digest = encoding::hmac::hmac_sha256(&self.key, value.as_bytes());
+        let hex: String = digest[..4]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        format!("{OPEN}{kind}:{hex}{CLOSE}")
+    }
+}
+
+pub fn key(vault: &dyn Vault, random: &dyn Random) -> Result<String, String> {
+    if let Some(Value::String(key)) = vault.get(KEPT)? {
+        return Ok(key);
+    }
+    let key = random.token(64);
+    vault.put(KEPT, Some(&Value::String(key.clone())))?;
+    Ok(key)
+}
+
+fn fingerprint(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+pub fn switched_on(config: &Value) -> bool {
+    !matches!(config.get(SWITCH), Some(Value::Bool(false)))
+}
+
+impl sdk::Veil for Veil {
+    fn hide(&self, text: &str) -> String {
+        if !self.on.load(Ordering::SeqCst) || text.is_empty() {
+            return text.to_string();
+        }
+        let print = fingerprint(text);
+        let known = self.table().len();
+        if let Some(hidden) = self.seen().get(&(print, known)) {
+            return hidden.clone();
+        }
+        let hidden = self.scanned(text);
+        let key = (print, self.table().len());
+        let mut seen = self.seen();
+        if seen.len() >= REMEMBERED {
+            seen.clear();
+        }
+        seen.insert(key, hidden.clone());
+        hidden
+    }
+
+    fn reveal(&self, text: &str) -> String {
+        if !text.contains(OPEN) {
+            return text.to_string();
+        }
+        self.table()
+            .iter()
+            .fold(text.to_string(), |shown, (value, code)| {
+                shown.replace(code.as_str(), value)
+            })
+    }
+
+    fn note(&self) -> Option<&str> {
+        self.on.load(Ordering::SeqCst).then_some(text::NOTE)
+    }
+
+    fn configure(&self, config: &Value) {
+        self.on.store(switched_on(config), Ordering::SeqCst);
+    }
+}
+
+#[cfg(test)]
+mod tests;

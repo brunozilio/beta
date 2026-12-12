@@ -1,3 +1,4 @@
+use super::digits::{mentions, runs};
 use super::scan::Found;
 
 const CARD_WORDS: [&str; 6] = ["card", "cartão", "cartao", "pan", "credit", "crédito"];
@@ -18,90 +19,65 @@ const TEST_CARDS: [&str; 12] = [
 ];
 
 pub fn card(text: &str) -> Option<Found> {
-    text.lines().find_map(|line| {
+    cards(text).into_iter().next()
+}
+
+pub fn cards(text: &str) -> Vec<Found> {
+    let mut found = Vec::new();
+    for line in text.lines() {
         let named = mentions(line, &CARD_WORDS);
-        runs(line, &[' ', '-'])
-            .into_iter()
-            .find(|(digits, grouped)| (*grouped || named) && real_card(digits))
-            .map(|(digits, _)| Found {
-                label: "card number",
-                shown: format!("•••• {}", &digits[digits.len() - 4..]),
-            })
-    })
+        for run in runs(line, &[' ', '-']) {
+            if (run.grouped || named) && real_card(&run.digits) {
+                found.push(Found {
+                    label: "card number",
+                    shown: format!("•••• {}", &run.digits[run.digits.len() - 4..]),
+                    value: line[run.start..run.end].to_string(),
+                });
+            }
+        }
+    }
+    found
 }
 
 pub fn document(text: &str) -> Option<Found> {
-    text.lines()
-        .find_map(|line| cpf(line).or_else(|| ssn(line)))
+    documents(text).into_iter().next()
 }
 
-fn cpf(line: &str) -> Option<Found> {
+pub fn documents(text: &str) -> Vec<Found> {
+    let mut found = Vec::new();
+    for line in text.lines() {
+        found.extend(cpf(line));
+        found.extend(ssn(line));
+    }
+    found
+}
+
+fn cpf(line: &str) -> Vec<Found> {
     let named = mentions(line, &["cpf"]);
     runs(line, &['.', '-'])
         .into_iter()
-        .find(|(digits, grouped)| (*grouped || named) && digits.len() == 11 && real_cpf(digits))
-        .map(|(digits, _)| Found {
+        .filter(|run| (run.grouped || named) && run.digits.len() == 11 && real_cpf(&run.digits))
+        .map(|run| Found {
             label: "CPF",
-            shown: format!("***.***.***-{}", &digits[9..]),
+            shown: format!("***.***.***-{}", &run.digits[9..]),
+            value: line[run.start..run.end].to_string(),
         })
+        .collect()
 }
 
-fn ssn(line: &str) -> Option<Found> {
+fn ssn(line: &str) -> Vec<Found> {
     if !mentions(line, &["ssn", "social security"]) {
-        return None;
+        return Vec::new();
     }
     runs(line, &['-'])
         .into_iter()
-        .find(|(digits, grouped)| *grouped && digits.len() == 9 && real_ssn(digits))
-        .map(|(digits, _)| Found {
+        .filter(|run| run.grouped && run.digits.len() == 9 && real_ssn(&run.digits))
+        .map(|run| Found {
             label: "Social Security number",
-            shown: format!("***-**-{}", &digits[5..]),
+            shown: format!("***-**-{}", &run.digits[5..]),
+            value: line[run.start..run.end].to_string(),
         })
-}
-
-fn mentions(line: &str, words: &[&str]) -> bool {
-    let lower = line.to_lowercase();
-    words.iter().any(|word| {
-        lower.match_indices(word).any(|(at, _)| {
-            let before = lower[..at].chars().next_back();
-            let after = lower[at + word.len()..].chars().next();
-            !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
-        })
-    })
-}
-
-fn runs(line: &str, separators: &[char]) -> Vec<(String, bool)> {
-    let mut found = Vec::new();
-    let mut digits = String::new();
-    let mut grouped = false;
-    let mut chars = line.chars().peekable();
-    let mut before: Option<char> = None;
-    while let Some(letter) = chars.next() {
-        let next = chars.peek().copied();
-        if letter.is_ascii_digit() {
-            if digits.is_empty() && before.is_some_and(|each| each.is_alphanumeric()) {
-                before = Some(letter);
-                continue;
-            }
-            digits.push(letter);
-        } else if separators.contains(&letter)
-            && !digits.is_empty()
-            && next.is_some_and(|each| each.is_ascii_digit())
-        {
-            grouped = true;
-        } else {
-            if !digits.is_empty() && !letter.is_alphanumeric() {
-                found.push((std::mem::take(&mut digits), grouped));
-            }
-            digits.clear();
-            grouped = false;
-        }
-        before = Some(letter);
-    }
-    if !digits.is_empty() {
-        found.push((digits, grouped));
-    }
-    found
+        .collect()
 }
 
 fn real_card(digits: &str) -> bool {

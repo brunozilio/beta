@@ -24,10 +24,15 @@ const PLACEHOLDERS: [&str; 8] = [
 ];
 
 pub fn token(text: &str) -> Option<Found> {
+    tokens(text).into_iter().next()
+}
+
+pub fn tokens(text: &str) -> Vec<Found> {
     text.split(|letter: char| {
         !(letter.is_ascii_alphanumeric() || matches!(letter, '_' | '-' | '.'))
     })
-    .find_map(real)
+    .filter_map(real)
+    .collect()
 }
 
 fn real(word: &str) -> Option<Found> {
@@ -54,6 +59,7 @@ fn real(word: &str) -> Option<Found> {
     Some(Found {
         label: "JSON Web Token",
         shown,
+        value: word.to_string(),
     })
 }
 

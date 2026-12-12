@@ -91,6 +91,21 @@ mod tests {
         path
     }
 
+    fn parts(host: &Host) -> Parts {
+        Parts {
+            providers: builtin::ai_providers::registry::registry(),
+            tools: builtin::tools::all(),
+            agents: builtin::agents::all(),
+            skills: builtin::skills::all(),
+            modes: builtin::modes::all(),
+            guardrails: builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home),
+            reminders: builtin::hooks::reminders::all(&host.platform, Vec::new()),
+            styles: builtin::styles::all(),
+            prompts: builtin::prompts::standard(),
+            veil: None,
+        }
+    }
+
     #[test]
     fn a_real_provider_answers_through_curl_the_framer_and_the_loop() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -131,17 +146,7 @@ mod tests {
             root: folder.join("work").to_string_lossy().into_owned(),
             home: home.to_string_lossy().into_owned(),
         };
-        let parts = Parts {
-            providers: builtin::ai_providers::registry::registry(),
-            tools: builtin::tools::all(),
-            agents: builtin::agents::all(),
-            skills: builtin::skills::all(),
-            modes: builtin::modes::all(),
-            guardrails: builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home),
-            reminders: builtin::hooks::reminders::all(&host.platform, Vec::new()),
-            styles: builtin::styles::all(),
-            prompts: builtin::prompts::standard(),
-        };
+        let parts = parts(&host);
         let mut session = Session::open(parts, &host).unwrap();
         let outcome = session.send("hello", None).unwrap();
         let asked = server.join().unwrap();

@@ -1,10 +1,11 @@
 use crate::fold::{Fold, Reply};
 use crate::frames::Framer;
 use crate::held::held;
+use crate::veiled::{self, Revealing};
 use sdk::ports::Head;
 use sdk::{
     Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Show, State,
-    TokenAnswer, Tokens, Turn,
+    TokenAnswer, Tokens, Turn, Veil,
 };
 use std::sync::Mutex;
 
@@ -18,6 +19,7 @@ pub struct Link<'a> {
     pub provider: &'a dyn Provider,
     pub ctx: &'a Ctx<'a>,
     pub model: Option<&'a Model>,
+    pub veil: Option<&'a dyn Veil>,
 }
 
 struct Failure {
@@ -26,6 +28,23 @@ struct Failure {
 }
 
 pub fn ask(
+    link: &Link,
+    config: &Mutex<Config>,
+    turn: &Turn,
+    front: &dyn Front,
+) -> Result<Reply, Refusal> {
+    let Some(veil) = link.veil else {
+        return asked(link, config, turn, front);
+    };
+    let revealing = Revealing::new(front, veil);
+    let replied = asked(link, config, &veiled::hide(veil, turn), &revealing);
+    revealing.flush();
+    let mut reply = replied?;
+    reply.blocks = veiled::reveal(veil, reply.blocks);
+    Ok(reply)
+}
+
+fn asked(
     link: &Link,
     config: &Mutex<Config>,
     turn: &Turn,
@@ -218,6 +237,7 @@ mod tests {
             provider: &Lines,
             ctx: &ctx,
             model: None,
+            veil: None,
         };
         ask(&link, config, &turn(), screen)
             .map(|reply| reply.blocks)
@@ -314,6 +334,7 @@ mod tests {
             provider: &Lines,
             ctx: &ctx,
             model: None,
+            veil: None,
         };
         let config = Mutex::new(Config {
             api_key: "sk-secret".to_string(),

@@ -7,6 +7,7 @@ mod held;
 mod listed;
 mod nested;
 mod run;
+mod veiled;
 
 pub use ask::{Link, ask, renewed};
 pub use fold::Reply;

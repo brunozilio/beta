@@ -1,5 +1,6 @@
 mod lent;
 mod measured;
+mod veiled;
 
 use crate::{Host, Parts, Session};
 use json::Value;
@@ -487,6 +488,7 @@ fn parts() -> Parts {
         reminders: vec![Box::new(Nudge)],
         styles: vec![Box::new(Brief)],
         prompts: PROMPTS,
+        veil: None,
     }
 }
 

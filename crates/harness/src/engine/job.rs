@@ -36,7 +36,10 @@ impl Engine<'_> {
             background: main && self.background,
             texts: &self.parts.prompts,
         };
-        let system = crate::prompt::system(agent, &prompt);
+        let mut system = crate::prompt::system(agent, &prompt);
+        if let Some(note) = self.parts.veil.as_deref().and_then(|veil| veil.note()) {
+            system = format!("{system}\n\n{note}");
+        }
         let conversation = part.key(self.conversation, agent.name());
         let (model, model_id) = match &place.model {
             Some(tier) => self.model_for(Some(tier)),
@@ -47,6 +50,7 @@ impl Engine<'_> {
                 provider: self.provider,
                 ctx: &ctx,
                 model,
+                veil: self.parts.veil.as_deref(),
             },
             model: model_id,
             system: &system,

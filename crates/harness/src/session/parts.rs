@@ -1,4 +1,4 @@
-use sdk::{Agent, Guardrail, Mode, Prompts, Provider, Reminder, Skill, Style, Tool};
+use sdk::{Agent, Guardrail, Mode, Prompts, Provider, Reminder, Skill, Style, Tool, Veil};
 use std::sync::Arc;
 
 pub struct Parts {
@@ -11,6 +11,7 @@ pub struct Parts {
     pub reminders: Vec<Box<dyn Reminder>>,
     pub styles: Vec<Box<dyn Style>>,
     pub prompts: Prompts,
+    pub veil: Option<Box<dyn Veil>>,
 }
 
 impl Parts {

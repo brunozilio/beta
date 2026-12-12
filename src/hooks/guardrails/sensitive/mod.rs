@@ -1,4 +1,5 @@
 mod contact;
+mod digits;
 mod jwt;
 mod pii;
 mod scan;
@@ -18,6 +19,20 @@ const WRITTEN: [(&str, &str); 3] = [
 
 pub fn credential(text: &str) -> Option<Found> {
     scan::credential(text).or_else(|| jwt::token(text))
+}
+
+pub fn every(text: &str) -> Vec<(&'static str, String)> {
+    let secrets = scan::credentials(text).into_iter().chain(jwt::tokens(text));
+    let personal = pii::cards(text)
+        .into_iter()
+        .chain(pii::documents(text))
+        .chain(contact::contacts(text));
+    let mut found: Vec<(&'static str, String)> = secrets
+        .map(|each| ("secret", each.value))
+        .chain(personal.map(|each| ("pii", each.value)))
+        .collect();
+    found.dedup();
+    found
 }
 
 pub fn personal(text: &str) -> Option<Found> {

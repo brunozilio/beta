@@ -39,24 +39,39 @@ const PRIVATE_KEY: &str = "PRIVATE KEY-----";
 pub struct Found {
     pub label: &'static str,
     pub shown: String,
+    pub value: String,
 }
 
 pub fn credential(text: &str) -> Option<Found> {
-    if let Some(found) = private_key(text) {
-        return Some(found);
-    }
-    text.split(|letter: char| !(letter.is_ascii_alphanumeric() || letter == '_' || letter == '-'))
-        .find_map(token)
+    credentials(text).into_iter().next()
+}
+
+pub fn credentials(text: &str) -> Vec<Found> {
+    let mut found: Vec<Found> = text
+        .match_indices("-----BEGIN ")
+        .filter_map(|(at, _)| private_key(&text[at..]))
+        .collect();
+    let words = text
+        .split(|letter: char| !(letter.is_ascii_alphanumeric() || letter == '_' || letter == '-'));
+    found.extend(words.filter_map(token));
+    found
 }
 
 fn private_key(text: &str) -> Option<Found> {
-    let begin = text.find("-----BEGIN ")?;
-    let line = text[begin..].lines().next().unwrap_or_default();
-    let body = text[begin..].lines().nth(1).unwrap_or_default().trim();
-    let real = line.ends_with(PRIVATE_KEY) && body.len() >= 40 && !placeholder(body);
-    real.then(|| Found {
+    let line = text.lines().next().unwrap_or_default();
+    let body = text.lines().nth(1).unwrap_or_default().trim();
+    if !line.ends_with(PRIVATE_KEY) || body.len() < 40 || placeholder(body) {
+        return None;
+    }
+    let closed = text.find("-----END ").and_then(|at| {
+        let after = text[at..].find(PRIVATE_KEY)?;
+        Some(at + after + PRIVATE_KEY.len())
+    });
+    let end = closed.unwrap_or_else(|| text.find(body).map_or(line.len(), |at| at + body.len()));
+    Some(Found {
         label: "private key",
         shown: line.to_string(),
+        value: text[..end].to_string(),
     })
 }
 
@@ -71,6 +86,7 @@ fn token(word: &str) -> Option<Found> {
         (fits && random(body) && !placeholder(word)).then(|| Found {
             label,
             shown: format!("{prefix}… ({} characters)", word.chars().count()),
+            value: word.to_string(),
         })
     })
 }

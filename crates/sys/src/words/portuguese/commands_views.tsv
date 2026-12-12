@@ -250,3 +250,4 @@ Code mode	Modo código
 Code mode turned {}; it takes effect when the program starts again	Modo código {}; vale quando o programa iniciar de novo
 none	nenhum
 {} set up	{} configurados
+Hide secrets from the model	Ocultar segredos do modelo

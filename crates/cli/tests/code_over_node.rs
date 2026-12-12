@@ -119,6 +119,7 @@ mod tests {
                 provider: &Lines,
                 ctx: &ctx,
                 model: None,
+                veil: None,
             },
             model: "model-1",
             system: "Help.",

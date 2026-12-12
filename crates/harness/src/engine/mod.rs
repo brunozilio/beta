@@ -252,6 +252,7 @@ impl Engine<'_> {
             provider: self.provider,
             ctx: &ctx,
             model,
+            veil: self.parts.veil.as_deref(),
         };
         let turn = Turn {
             model: model_id.to_string(),

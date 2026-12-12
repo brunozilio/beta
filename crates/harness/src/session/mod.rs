@@ -141,6 +141,9 @@ impl<'a> Session<'a> {
         for reminder in &session.parts.reminders {
             reminder.configure(&config);
         }
+        if let Some(veil) = &session.parts.veil {
+            veil.configure(&config);
+        }
         session.clear();
         Ok(session)
     }
@@ -154,6 +157,9 @@ impl<'a> Session<'a> {
         }
         for reminder in &self.parts.reminders {
             reminder.configure(&config);
+        }
+        if let Some(veil) = &self.parts.veil {
+            veil.configure(&config);
         }
         Ok(())
     }

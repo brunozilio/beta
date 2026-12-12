@@ -2,6 +2,7 @@ use crate::app::App;
 use crate::slash::back;
 use crate::views::{lsp, reminders, styles};
 use builtin::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail};
+use builtin::veil;
 use json::Value;
 use sys::tr;
 
@@ -23,19 +24,21 @@ enum Setting {
     Suggestions,
     Insights,
     Worktree,
+    Hidden,
     Reminders,
     Meter,
     Code,
     Lsp,
 }
 
-const SETTINGS: [Setting; 10] = [
+const SETTINGS: [Setting; 11] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
     Setting::Suggestions,
     Setting::Insights,
     Setting::Worktree,
+    Setting::Hidden,
     Setting::Reminders,
     Setting::Meter,
     Setting::Code,
@@ -51,6 +54,7 @@ impl Setting {
             Setting::Suggestions => tr!("Suggestions"),
             Setting::Insights => tr!("Insights"),
             Setting::Worktree => tr!("Worktree guardrail"),
+            Setting::Hidden => tr!("Hide secrets from the model"),
             Setting::Reminders => tr!("Reminders"),
             Setting::Meter => tr!("Meter"),
             Setting::Code => tr!("Code mode"),
@@ -70,12 +74,17 @@ impl Setting {
             Setting::Suggestions => switch(app.session.suggesting()).to_string(),
             Setting::Insights => switch(app.session.insightful()).to_string(),
             Setting::Worktree => switch(guarded(app)).to_string(),
+            Setting::Hidden => switch(hidden(app)).to_string(),
             Setting::Reminders => reminders::summary(app),
             Setting::Meter => switch(app.session.metering()).to_string(),
             Setting::Code => switch(app.session.coding()).to_string(),
             Setting::Lsp => lsp::summary(app),
         }
     }
+}
+
+fn hidden(app: &App) -> bool {
+    !matches!(app.session.section(veil::SWITCH), Some(Value::Bool(false)))
 }
 
 fn guarded(app: &App) -> bool {
@@ -188,6 +197,11 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
                 "Code mode turned {}; it takes effect when the program starts again",
                 switch(on)
             ));
+        }
+        Setting::Hidden => {
+            let on = !hidden(app);
+            let kept = (!on).then_some(Value::Bool(false));
+            app.session.set_section(veil::SWITCH, kept).map(|()| on)?
         }
         Setting::Worktree => {
             let on = !guarded(app);
