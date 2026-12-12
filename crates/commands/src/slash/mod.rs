@@ -16,6 +16,7 @@ mod memory;
 mod menu;
 mod metrics;
 mod model;
+mod plan;
 mod plugins;
 mod quiet;
 mod recap;

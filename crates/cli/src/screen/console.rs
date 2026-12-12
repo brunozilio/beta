@@ -67,6 +67,10 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         Screen::print(self, text)
     }
 
+    fn moved(&self, mode: usize) -> Result<(), String> {
+        Screen::moved(self, mode)
+    }
+
     fn clear(&self) -> Result<(), String> {
         self.play(Op::Clear)
     }

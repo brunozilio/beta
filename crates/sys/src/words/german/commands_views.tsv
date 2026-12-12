@@ -251,3 +251,5 @@ Code mode turned {}; it takes effect when the program starts again	Code-Modus {}
 none	keiner
 {} set up	{} eingerichtet
 Hide secrets from the model	Geheimnisse vor dem Modell verbergen
+switch to plan mode: /plan, or /plan <task> to start planning it	in den Planungsmodus wechseln: /plan, oder /plan <Aufgabe>, um sie zu planen
+this harness has no plan mode	dieser Harness hat keinen Planungsmodus

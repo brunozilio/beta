@@ -416,3 +416,13 @@ fn config_sets_the_language_by_name_and_default_returns_to_the_one_written_in() 
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains("\"language\":\"\""), "{saved}");
 }
+
+#[test]
+fn plan_switches_the_session_to_plan_mode() {
+    let world = World::default();
+    let mode = with_app(&world, 0, true, |app| {
+        handle(app, "/plan").unwrap();
+        app.session.glance().mode().to_string()
+    });
+    assert_eq!(mode, "plan");
+}

@@ -156,6 +156,8 @@ pub trait Console {
 
     fn suggest(&self, next: &str) -> Result<(), String>;
 
+    fn moved(&self, mode: usize) -> Result<(), String>;
+
     fn code(
         &self,
         code: &str,
