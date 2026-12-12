@@ -30,7 +30,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
     for expected in [
         "/commit",
         "mock:demo",
-        "effort     medium",
+        "effort     low",
         "compatible",
         "Context usage",
         "System prompt:",
