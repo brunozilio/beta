@@ -3,6 +3,7 @@ mod exceptions;
 mod failures;
 mod foreground;
 mod frozen;
+mod plain;
 mod repeat;
 pub(crate) mod secrets;
 #[cfg(test)]
