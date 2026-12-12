@@ -1,5 +1,10 @@
 #!/bin/sh
 pattern='^(feat|fix|refactor|perf|test|docs|build|ci|chore)(\([a-z0-9-]+\))?!?: .+'
+vendors='^[a-z-]+-session:|^co-authored-by:.*(claude|anthropic|openai|chatgpt|codex|copilot|gemini|grok)'
+if grep -v '^#' "$1" | grep -Eiq "$vendors"; then
+    echo "commit message must not name a vendor or a model: remove the Co-authored-by or session trailer" >&2
+    exit 1
+fi
 if head -n 1 "$1" | grep -Eq "$pattern"; then
     exit 0
 fi

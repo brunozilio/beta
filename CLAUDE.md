@@ -45,6 +45,7 @@ Enforced by the tools:
 | No `#[allow]` or `#[expect]`: fix the code | `tests/architecture.rs` |
 | No comments in code, the providers' `config.toml`, manifests, scripts or workflows | `tests/architecture.rs` |
 | Conventional Commits | `.githooks/commit-msg` |
+| No vendor or model in a commit message: no `Co-authored-by` naming one, no session trailer | `.githooks/commit-msg` |
 | A new SemVer version on every push to `main` | `.githooks/pre-push`, `make deliver` |
 
 Not enforced by a tool, still required:
