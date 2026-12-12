@@ -1,6 +1,6 @@
 use super::content;
 use json::Value;
-use sdk::{Span, Usage, Work};
+use sdk::{Span, Work};
 
 const INTERNAL: f64 = 1.0;
 const CLIENT: f64 = 3.0;
@@ -37,34 +37,8 @@ fn decimal(key: &str, value: f64) -> Value {
     attribute(key, object(vec![("doubleValue", Value::Number(value))]))
 }
 
-fn encoded_json(key: &str, value: &Value) -> Value {
-    string(key, &value.to_json())
-}
-
-fn counts(fields: &[(&str, Option<u64>)]) -> Value {
-    let present = fields.iter().filter_map(|(key, count)| {
-        count.map(|count| (key.to_string(), Value::Number(count as f64)))
-    });
-    Value::Object(present.collect())
-}
-
-fn usage_details(input: u64, output: u64, usage: &Usage) -> Value {
-    let cached = usage.cache_read.unwrap_or(0) + usage.cache_write.unwrap_or(0);
-    let fresh = usage.input.unwrap_or(input.saturating_sub(cached));
-    counts(&[
-        ("input", Some(fresh)),
-        ("output", Some(output)),
-        ("cache_read_input_tokens", usage.cache_read),
-        ("cache_creation_input_tokens", usage.cache_write),
-    ])
-}
-
-fn parameters(max_tokens: u64, effort: &str) -> Value {
-    let mut fields = vec![("max_tokens".to_string(), Value::Number(max_tokens as f64))];
-    if !effort.is_empty() {
-        fields.push(("effort".to_string(), Value::String(effort.to_string())));
-    }
-    Value::Object(fields)
+fn encoded_json(key: &str, fields: Vec<(&str, Value)>) -> Value {
+    string(key, &object(fields).to_json())
 }
 
 fn strings(key: &str, values: &[&str]) -> Value {
@@ -112,24 +86,22 @@ fn chat(attributes: &mut Vec<Value>, work: &Work) {
     for (key, count) in cached {
         attributes.extend(count.map(|count| number(key, count)));
     }
-    attributes.extend(
-        usage
-            .credits
-            .map(|credits| decimal(&sys::brand::fill("{name}.usage.credits"), credits)),
-    );
     if let Some(finish) = finish {
         attributes.push(strings("gen_ai.response.finish_reasons", &[finish]));
     }
-    let details = usage_details(*input, *output, usage);
-    attributes.push(encoded_json("langfuse.observation.usage_details", &details));
-    let chosen = parameters(*max_tokens, effort);
-    attributes.push(encoded_json(
-        "langfuse.observation.model.parameters",
-        &chosen,
-    ));
+    if !effort.is_empty() {
+        let chosen = vec![("effort", text(effort))];
+        attributes.push(encoded_json(
+            "langfuse.observation.model.parameters",
+            chosen,
+        ));
+    }
     if let Some(cost) = cost {
-        let total = Value::Object(vec![("total".to_string(), Value::Number(*cost))]);
-        attributes.push(encoded_json("langfuse.observation.cost_details", &total));
+        let total = vec![("total", Value::Number(*cost))];
+        attributes.push(encoded_json("langfuse.observation.cost_details", total));
+    }
+    if let Some(credits) = usage.credits {
+        attributes.push(decimal("langfuse.observation.metadata.credits", credits));
     }
 }
 
@@ -141,24 +113,12 @@ fn named(work: &Work) -> (&'static str, String, f64) {
     }
 }
 
-fn observed(work: &Work) -> &'static str {
-    match work {
-        Work::Agent { .. } => "agent",
-        Work::Chat { .. } => "generation",
-        Work::Tool { .. } => "tool",
-    }
-}
-
 fn attributes(span: &Span, operation: &str) -> Vec<Value> {
     let mut attributes = vec![
         string("gen_ai.operation.name", operation),
         string("gen_ai.conversation.id", &span.conversation),
-        string("langfuse.session.id", &span.conversation),
-        string("langfuse.observation.type", observed(&span.work)),
-        string("langfuse.release", RELEASE),
     ];
     if let Some(task) = &span.task {
-        attributes.push(string(&sys::brand::fill("{name}.task.id"), task));
         attributes.push(string("langfuse.trace.metadata.task_id", task));
     }
     match &span.work {
@@ -210,15 +170,26 @@ fn span(span: &Span) -> Value {
 }
 
 pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {
-    let named = resource.iter().any(|(key, _)| key == "service.name");
-    let service = (!named).then(|| string("service.name", sys::brand::name()));
-    let given = resource.iter().map(|(key, value)| string(key, value));
+    let given = |wanted: &str| resource.iter().any(|(key, _)| key == wanted);
+    let own = [
+        ("service.name", sys::brand::name()),
+        ("service.version", RELEASE),
+    ];
+    let defaults = own
+        .into_iter()
+        .filter(|(key, _)| !given(key))
+        .map(|(key, value)| string(key, value));
+    let chosen = resource.iter().map(|(key, value)| string(key, value));
     let resource = object(vec![(
         "attributes",
-        Value::Array(service.into_iter().chain(given).collect()),
+        Value::Array(defaults.chain(chosen).collect()),
     )]);
+    let library = object(vec![
+        ("name", text(sys::brand::name())),
+        ("version", text(RELEASE)),
+    ]);
     let scope = object(vec![
-        ("scope", object(vec![("name", text(sys::brand::name()))])),
+        ("scope", library),
         ("spans", Value::Array(spans.iter().map(span).collect())),
     ]);
     let resource_spans = object(vec![

@@ -85,16 +85,15 @@ fn spans_carry_their_ids_parent_times_and_gen_ai_attributes() {
         );
     }
     assert_eq!(model.get("kind"), Some(&Value::Number(3.0)));
-    let (task, credits) = (
-        sys::brand::fill("{name}.task.id"),
-        sys::brand::fill("{name}.usage.credits"),
-    );
     let attributes = [
         ("gen_ai.operation.name", r#"{"stringValue":"chat"}"#),
         ("gen_ai.provider.name", r#"{"stringValue":"claude"}"#),
         ("gen_ai.request.model", r#"{"stringValue":"claude-sonnet"}"#),
         ("gen_ai.conversation.id", r#"{"stringValue":"0001-abc"}"#),
-        (task.as_str(), r#"{"stringValue":"ABC-1"}"#),
+        (
+            "langfuse.trace.metadata.task_id",
+            r#"{"stringValue":"ABC-1"}"#,
+        ),
         ("gen_ai.usage.input_tokens", r#"{"intValue":"120"}"#),
         ("gen_ai.usage.output_tokens", r#"{"intValue":"30"}"#),
         (
@@ -102,7 +101,10 @@ fn spans_carry_their_ids_parent_times_and_gen_ai_attributes() {
             r#"{"intValue":"100"}"#,
         ),
         ("gen_ai.usage.cache_creation.input_tokens", "null"),
-        (credits.as_str(), r#"{"doubleValue":0.25}"#),
+        (
+            "langfuse.observation.metadata.credits",
+            r#"{"doubleValue":0.25}"#,
+        ),
         (
             "gen_ai.response.finish_reasons",
             r#"{"arrayValue":{"values":[{"stringValue":"tool_use"}]}}"#,
@@ -114,7 +116,7 @@ fn spans_carry_their_ids_parent_times_and_gen_ai_attributes() {
 }
 
 #[test]
-fn a_generation_carries_what_langfuse_reads_without_content_unless_asked() {
+fn standard_attributes_come_first_and_langfuse_ones_only_for_what_has_no_standard() {
     let payload = encode(&[span("00f067aa0ba902b7", "", chat(), None)], &[]);
     let model = &spans_of(&payload)[0];
     let attributes = [
@@ -124,31 +126,29 @@ fn a_generation_carries_what_langfuse_reads_without_content_unless_asked() {
         ),
         ("gen_ai.request.max_tokens", r#"{"intValue":"8000"}"#),
         (
-            "langfuse.observation.type",
-            r#"{"stringValue":"generation"}"#,
-        ),
-        ("langfuse.session.id", r#"{"stringValue":"0001-abc"}"#),
-        (
-            "langfuse.trace.metadata.task_id",
-            r#"{"stringValue":"ABC-1"}"#,
-        ),
-        (
-            "langfuse.observation.usage_details",
-            r#"{"stringValue":"{\"input\":20,\"output\":30,\"cache_read_input_tokens\":100}"}"#,
-        ),
-        (
             "langfuse.observation.model.parameters",
-            r#"{"stringValue":"{\"max_tokens\":8000,\"effort\":\"high\"}"}"#,
+            r#"{"stringValue":"{\"effort\":\"high\"}"}"#,
         ),
         (
             "langfuse.observation.cost_details",
             r#"{"stringValue":"{\"total\":0.5}"}"#,
         ),
-        ("gen_ai.input.messages", "null"),
     ];
     for (key, wanted) in attributes {
         assert_eq!(attribute(model, key).to_json(), wanted, "{key}");
     }
+    let repeated = [
+        "langfuse.observation.type",
+        "langfuse.session.id",
+        "langfuse.release",
+        "langfuse.observation.usage_details",
+        "gen_ai.input.messages",
+    ];
+    for key in repeated {
+        assert_eq!(attribute(model, key), Value::Null, "{key}");
+    }
+    let own = model.to_json();
+    assert!(!own.contains(&sys::brand::fill("\"{name}.")), "{own}");
 }
 
 #[test]
@@ -176,8 +176,8 @@ fn a_failed_tool_call_has_an_error_status_and_type() {
         r#"{"stringValue":"toolu_9"}"#
     );
     assert_eq!(
-        attribute(failed, "langfuse.observation.type").to_json(),
-        r#"{"stringValue":"tool"}"#
+        attribute(failed, "gen_ai.operation.name").to_json(),
+        r#"{"stringValue":"execute_tool"}"#
     );
 }
 
@@ -213,6 +213,11 @@ fn the_resource_names_the_service_and_carries_the_configured_attributes() {
         r#"{"key":"service.name","value":{"stringValue":"{name}"}}"#
     )));
     assert!(payload.contains(r#"{"key":"team","value":{"stringValue":"payments"}}"#));
+    let version = format!(
+        r#"{{"key":"service.version","value":{{"stringValue":"{}"}}}}"#,
+        env!("CARGO_PKG_VERSION")
+    );
+    assert!(payload.contains(&version), "{payload}");
     let renamed = [("service.name".to_string(), "beta-payments".to_string())];
     let payload = encode(&[], &renamed).to_json();
     assert!(!payload.contains(&sys::brand::fill(r#""stringValue":"{name}"}"#)));
