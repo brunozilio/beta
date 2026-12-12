@@ -1,5 +1,5 @@
 use super::found::{Found, Kind};
-use super::literal::{call_path, host, literals};
+use super::literal::{bound_path, call_path, extended, host, literals};
 
 const CLIENTS: [&str; 30] = [
     "restTemplate",
@@ -67,13 +67,60 @@ fn method(code: &str) -> &'static str {
     }
 }
 
-fn calls(code: &str, line: usize, found: &mut Vec<Found>) {
-    let hinted = literals(code).into_iter().filter_map(|raw| {
-        let path = call_path(&raw)?;
-        let based = raw.starts_with("${") || raw.starts_with('{');
-        (based || CLIENTS.iter().any(|client| code.contains(client))).then_some(path)
-    });
-    for path in hinted {
+const BINDINGS: [&str; 6] = ["url", "uri", "path", "endpoint", "route", "resource"];
+
+type Binding = (String, String);
+
+fn bound(code: &str) -> Option<Binding> {
+    let at = code.match_indices('=').map(|(at, _)| at).find(|at| {
+        let next = code[at + 1..].chars().next();
+        let before = code[..*at].chars().next_back();
+        !matches!(next, Some('=' | '>')) && !matches!(before, Some('=' | '!' | '<' | '>'))
+    })?;
+    let left = code[..at].trim_end().trim_end_matches(':').trim_end();
+    let name: String = left
+        .rsplit(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))
+        .next()?
+        .to_string();
+    let lower = name.to_ascii_lowercase();
+    if name.is_empty() || !BINDINGS.iter().any(|hint| lower.contains(hint)) {
+        return None;
+    }
+    let right = &code[at + 1..];
+    let path = literals(right)
+        .into_iter()
+        .find_map(|raw| bound_path(&raw).map(|path| extended(right, &raw, path)))?;
+    Some((name, path))
+}
+
+fn used(code: &str, name: &str) -> bool {
+    code.match_indices(name).any(|(at, _)| {
+        let before = code[..at].chars().next_back();
+        let after = code[at + name.len()..].chars().next();
+        let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '$');
+        !word(before) && !word(after)
+    })
+}
+
+fn calls(code: &str, line: usize, bindings: &[Binding], found: &mut Vec<Found>) {
+    let client = CLIENTS.iter().any(|client| code.contains(client));
+    let mut paths: Vec<String> = literals(code)
+        .into_iter()
+        .filter_map(|raw| {
+            let path = extended(code, &raw, call_path(&raw)?);
+            let based = raw.starts_with("${") || raw.starts_with('{');
+            (based || client).then_some(path)
+        })
+        .collect();
+    if client && paths.is_empty() {
+        paths.extend(
+            bindings
+                .iter()
+                .filter(|(name, _)| used(code, name))
+                .map(|(_, path)| path.clone()),
+        );
+    }
+    for path in paths {
         found.push(Found::new(Kind::Calls, method(code), path, line));
     }
 }
@@ -98,15 +145,28 @@ fn addresses(code: &str, line: usize, found: &mut Vec<Found>) {
     }
 }
 
+fn comment(code: &str) -> bool {
+    code.starts_with("//") || code.starts_with('#') || code.starts_with('*')
+}
+
 pub fn scan(text: &str, code_file: bool) -> Vec<Found> {
+    let bindings: Vec<Binding> = match code_file {
+        true => text
+            .lines()
+            .map(str::trim)
+            .filter(|code| !comment(code))
+            .filter_map(bound)
+            .collect(),
+        false => Vec::new(),
+    };
     let mut found = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let code = line.trim();
-        if code.starts_with("//") || code.starts_with('#') || code.starts_with('*') {
+        if comment(code) {
             continue;
         }
         if code_file {
-            calls(code, index + 1, &mut found);
+            calls(code, index + 1, &bindings, &mut found);
         }
         addresses(code, index + 1, &mut found);
     }
@@ -134,11 +194,28 @@ mod tests {
                 (Kind::Calls, "POST", "/invoices".into()),
                 (Kind::Calls, "GET", "/orders/*".into()),
                 (Kind::Address, "", "api".into()),
-                (Kind::Calls, "DELETE", "/carts".into()),
+                (Kind::Calls, "DELETE", "/carts/*".into()),
                 (Kind::Calls, "PUT", "/stock/*".into()),
-                (Kind::Calls, "PATCH", "/payments".into()),
+                (Kind::Calls, "PATCH", "/payments/*".into()),
                 (Kind::Calls, "POST", "/refunds".into()),
             ]
+        );
+    }
+
+    #[test]
+    fn a_path_kept_in_a_variable_counts_where_a_client_uses_it() {
+        let java = "private static final String CUSTOMERS_PATH = \"/customers\";\nString url = baseUrl + \"/customers/\" + id;\nCustomer found = restTemplate.getForObject(url, Customer.class);\nrestTemplate.postForObject(CUSTOMERS_PATH, body, Customer.class);\nString urlencoded = x;\n";
+        let go = "url := fmt.Sprintf(\"%s/payments/%s\", base, id)\nresp, err := http.Get(url)\nif url == \"\" {}\n";
+        assert_eq!(
+            seen(java, true),
+            vec![
+                (Kind::Calls, "GET", "/customers/*".into()),
+                (Kind::Calls, "POST", "/customers".into()),
+            ]
+        );
+        assert_eq!(
+            seen(go, true),
+            vec![(Kind::Calls, "GET", "/payments/*".into())]
         );
     }
 

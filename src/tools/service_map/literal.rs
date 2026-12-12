@@ -91,6 +91,26 @@ pub fn joined(prefix: &str, route: &str) -> String {
 }
 
 pub fn call_path(raw: &str) -> Option<String> {
+    based_path(raw, false)
+}
+
+pub fn bound_path(raw: &str) -> Option<String> {
+    based_path(raw, true)
+}
+
+pub fn extended(code: &str, raw: &str, path: String) -> String {
+    let joined = raw.ends_with('/')
+        && code.find(raw).is_some_and(|at| {
+            let rest = code[at + raw.len()..].get(1..).unwrap_or_default();
+            rest.trim_start().starts_with('+')
+        });
+    match joined {
+        true => format!("{}/*", path.trim_end_matches('/')),
+        false => path,
+    }
+}
+
+fn based_path(raw: &str, any_base: bool) -> Option<String> {
     let raw = raw.trim();
     if raw.contains(char::is_whitespace) || !raw.contains('/') {
         return None;
@@ -99,7 +119,7 @@ pub fn call_path(raw: &str) -> Option<String> {
     let rest = match raw.split_once("://") {
         Some(_) => raw.to_string(),
         None if raw.starts_with('/') => raw.to_string(),
-        None if placeholder(first) && hinted(first) => raw[first.len()..].to_string(),
+        None if placeholder(first) && (any_base || hinted(first)) => raw[first.len()..].to_string(),
         None => return None,
     };
     let path = normalize(&rest);
