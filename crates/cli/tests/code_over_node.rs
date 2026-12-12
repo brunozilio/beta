@@ -49,8 +49,8 @@ mod tests {
         checked.is_ok_and(|status| status.success())
     }
 
-    fn folder() -> PathBuf {
-        let path = std::env::temp_dir().join(format!("beta-code-{}", std::process::id()));
+    fn folder(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("beta-code-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(path.join("notes.md"), "one\ntwo\nthree\n").unwrap();
@@ -58,7 +58,16 @@ mod tests {
     }
 
     fn call(code: &str) -> String {
-        let input = Value::Object(vec![("code".to_string(), Value::String(code.to_string()))]);
+        let (timeout, code) = match code
+            .strip_prefix('@')
+            .and_then(|rest| rest.split_once('\n'))
+        {
+            Some((ms, code)) => (ms.parse::<f64>().ok(), code),
+            None => (None, code),
+        };
+        let mut fields = vec![("code".to_string(), Value::String(code.to_string()))];
+        fields.extend(timeout.map(|ms| ("timeout".to_string(), Value::Number(ms))));
+        let input = Value::Object(fields);
         let line = Value::Object(vec![
             ("call".to_string(), Value::String("REPL".to_string())),
             ("input".to_string(), input),
@@ -131,7 +140,7 @@ mod tests {
         if !recent_node() {
             return;
         }
-        let folder = folder();
+        let folder = folder("tools");
         let root = folder.to_string_lossy().into_owned();
         let path = std::env::var("PATH").unwrap_or_default();
         let machine = local::Machine::new(vec![("PATH".to_string(), path.clone())]);
@@ -174,6 +183,44 @@ mod tests {
         ];
         assert_eq!(past, ran);
         assert!(!folder.join("x.md").exists());
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_slow_script_moves_to_the_background_and_ends_while_the_next_one_runs() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("background");
+        let root = folder.to_string_lossy().into_owned();
+        let slow = "@1000\nlog('start');\nawait sleep(1500);\nconst late = await $`echo late`.text();\nlog(late.trim());\n'slow done'";
+        let next = "@6000\nawait sleep(2500);\n'waited'";
+        let (results, past) = played(&root, &[slow, next]);
+        let (moved, later) = (&results[0], &results[1]);
+        assert!(
+            !moved.1 && moved.0.contains("Script #0 ran past 1000 milliseconds"),
+            "{}",
+            moved.0
+        );
+        assert!(!later.1, "{}", later.0);
+        assert!(
+            later.0.contains("Background script #0 finished:"),
+            "{}",
+            later.0
+        );
+        assert!(
+            later.0.contains("start\nlate") && later.0.contains("slow done"),
+            "{}",
+            later.0
+        );
+        assert!(
+            later
+                .0
+                .ends_with("<result>\nwaited\n</result>\n</repl-output>"),
+            "{}",
+            later.0
+        );
+        assert_eq!(past, ["REPL", "Bash", "REPL"]);
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

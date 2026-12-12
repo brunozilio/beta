@@ -4,6 +4,7 @@ mod farewell;
 mod front;
 pub mod gateways;
 pub mod launcher;
+mod paired;
 mod phone;
 pub mod plugins;
 mod repl;

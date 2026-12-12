@@ -1,11 +1,13 @@
 const vm = require("node:vm");
 const readline = require("node:readline");
+const { AsyncLocalStorage } = require("node:async_hooks");
+const scripts = new AsyncLocalStorage();
 
 const LOGGED = 2000;
 const QUIET = 5000;
 const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
 let tools = [];
-let logs = [];
+let stray = [];
 let quiet = [];
 let dropped = 0;
 let queue = [];
@@ -59,6 +61,7 @@ const about = (text) => String(text ?? "").split(/(?<=\.)\s/)[0];
 const host = {
   settle,
   log: (...values) => {
+    const logs = scripts.getStore() ?? stray;
     if (logs.length < LOGGED) logs.push(values.map(written).join(" "));
   },
   quiet: (...values) => {
@@ -123,20 +126,21 @@ const settled = async (value) => {
 
 async function start(message) {
   tools = message.tools ?? [];
-  logs = [];
+  const logs = [];
   named(tools);
   let result = null;
   let error = null;
   try {
     const reserved = GLOBALS.concat(tools.map(({ name }) => name));
     const source = "(async () => {\n" + SHAPE(message.run, reserved) + "\n})()";
-    const value = await settled(vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 }));
+    const value = await scripts.run(logs, () =>
+      settled(vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 })),
+    );
     result = value === undefined ? null : written(value);
   } catch (thrown) {
     error = failure(thrown);
   }
-  queue = [];
-  send({ done: { logs, result, error } });
+  send({ done: { id: message.id, logs, result, error } });
 }
 
 process.on("unhandledRejection", () => {});

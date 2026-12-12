@@ -9,7 +9,7 @@ use builtin::hooks::guardrails;
 use builtin::project::{self, Found};
 use builtin::telemetry::Exporter;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
-use builtin::tools::{code, connector, lsp};
+use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts};
 use sdk::ports::{Environment, Files, Http, Store};
@@ -41,22 +41,11 @@ pub fn parts(
 ) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
-    let (monitor, heard) = builtin::tools::monitor::pair();
-    tools.push(monitor);
-    let (plan, drafted) = builtin::tools::present_plan::pair();
-    tools.push(plan);
-    let crons = builtin::tools::cron::Crons::default();
-    tools.extend(builtin::tools::cron::tools(&crons));
-    let path = host.env.var("PATH").unwrap_or_default();
-    let node = || code::runnable(host.files, host.shell, &path, &host.root);
-    if code::switched_on(config.get(code::SWITCH)) && node() {
-        tools.push(Box::new(code::Code::default()));
-    }
+    let (more, heard) = super::paired::paired(host, config);
+    tools.extend(more);
     let held = checkouts(host.files, &host.root);
     let mut reminders = builtin::hooks::reminders::all(&host.platform, held.clone());
-    reminders.push(heard);
-    reminders.push(builtin::tools::cron::reminder(&crons));
-    reminders.push(drafted);
+    reminders.extend(heard);
     Parts {
         providers,
         tools,

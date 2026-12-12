@@ -1,13 +1,17 @@
 mod node;
+mod output;
+mod runner;
 mod script;
+mod watch;
 
 use super::args;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use node::Node;
-use script::{Ran, Stop};
+use runner::Runner;
+use script::Ended;
 use sdk::ports::{Files, Shell};
-use sdk::{Calls, Output, Tool, ToolCtx};
+use sdk::{Calls, Output, Reminder, Tool, ToolCtx};
 use std::sync::{Arc, Mutex, PoisonError};
 
 pub const SWITCH: &str = "code_mode";
@@ -15,12 +19,8 @@ const RECENT: &str = "node -p \"+process.versions.node.split('.')[0] >= 22\"";
 const CHECK_MS: u64 = 5_000;
 const DEFAULT_MS: usize = 30_000;
 const MAX_MS: usize = 600_000;
-const PART_CHARS: usize = 30_000;
-const CUT_HINT: &str = "return less: count, filter or slice inside the script, or keep the value in a variable and return part of it in the next script";
 const ALONE: &str =
     "a script runs only from a conversation that lends it the other tools; call the tools directly";
-const CANCELLED: &str =
-    "the person stopped the script; calls it finished stay done and its kept values are gone";
 const DIRECT: [&str; 10] = [
     "REPL",
     "AskUserQuestion",
@@ -61,13 +61,36 @@ declare var console: {log, info, debug, warn, error: (...args: unknown[]) => voi
 declare function searchTools(query: string, max?: number): Promise<{name: string; about: string; input: string}[] | {error: string}>;
 declare function describeTool(name: string): Promise<{name: string; description: string; inputSchema: object} | {error: string}>;
 
-A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`; a value in `${}` is quoted for you. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object, throwing an Error with its text when the call fails. Read resolves to {file: {filePath, content, numLines, startLine, totalLines}}, Glob to {filenames, numFiles, truncated}, Grep to {mode, filenames, numFiles} or, by output_mode, {mode, content, numLines} or {mode, content, numFiles, numMatches}, Bash to {stdout, stderr, interrupted}, Edit to {filePath, oldString, newString, replaceAll, replacements}, Write to {filePath, content}, and any other tool to its text: `const { file } = await Read({file_path: 'src/main.rs'})`. The script stops after `timeout` milliseconds of its own running time (default 30000, at most 600000); time inside tool calls and approvals does not count. A stopped script loses the values kept.";
+A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`; a value in `${}` is quoted for you. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object, throwing an Error with its text when the call fails. Read resolves to {file: {filePath, content, numLines, startLine, totalLines}}, Glob to {filenames, numFiles, truncated}, Grep to {mode, filenames, numFiles} or, by output_mode, {mode, content, numLines} or {mode, content, numFiles, numMatches}, Bash to {stdout, stderr, interrupted}, Edit to {filePath, oldString, newString, replaceAll, replacements}, Write to {filePath, content}, and any other tool to its text: `const { file } = await Read({file_path: 'src/main.rs'})`. A script still running after `timeout` milliseconds of its own running time (default 30000, at most 600000; time inside tool calls and approvals does not count) moves to the background and the call returns a receipt: do not send it again. It runs on for up to two hours; the tool calls it makes there wait until you call REPL again (any code, such as `null`), and its result comes with your next message or REPL call. Escape stops every script, and a stopped runner loses the values kept.";
 
-type Runner = Arc<Mutex<Option<Node>>>;
+type Shared = Arc<Mutex<Runner>>;
+
+#[derive(Clone, Default)]
+pub struct Runners(Arc<Mutex<Vec<(String, Shared)>>>);
+
+impl Runners {
+    fn of(&self, agent: &str) -> Shared {
+        let mut runners = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, found)) = runners.iter().find(|(owner, _)| owner == agent) {
+            return Arc::clone(found);
+        }
+        let made = Arc::new(Mutex::new(Runner::default()));
+        runners.push((agent.to_string(), Arc::clone(&made)));
+        made
+    }
+}
 
 #[derive(Default)]
 pub struct Code {
-    runners: Mutex<Vec<(String, Runner)>>,
+    runners: Runners,
+}
+
+pub fn pair() -> (Box<dyn Tool>, Box<dyn Reminder>) {
+    let runners = Runners::default();
+    let watch = watch::Background {
+        runners: runners.clone(),
+    };
+    (Box::new(Code { runners }), Box::new(watch))
 }
 
 pub fn switched_on(value: Option<&Value>) -> bool {
@@ -94,15 +117,16 @@ impl Tool for Code {
 
     fn schema(&self) -> Schema {
         Schema::Object(vec![
-            required(
-                "code",
+            required("code", Schema::String, "The JavaScript to run"),
+            optional(
+                "description",
                 Schema::String,
-                "The script: the body of an async function",
+                "Clear, concise description of what this script does in active voice, in 5 to 10 words",
             ),
             optional(
                 "timeout",
                 Schema::Integer,
-                "Seconds the script may run on its own, tool calls aside (default 120, maximum 600)",
+                "Milliseconds of the script's own running time before it moves to the background; time inside the tool calls it awaits does not count (default 30000, max 600000)",
             ),
         ])
     }
@@ -136,70 +160,29 @@ impl Tool for Code {
         let code = args::filled(args, "code")?;
         let ms = args::count(args, "timeout")?
             .unwrap_or(DEFAULT_MS)
-            .clamp(1_000, MAX_MS);
-        let runner = self.runner(ctx.agent);
-        let mut held = runner.lock().unwrap_or_else(PoisonError::into_inner);
-        if held.is_none() {
-            *held = Some(Node::start(ctx.shell, ctx.root)?);
+            .clamp(1_000, MAX_MS) as u64;
+        let shared = self.runners.of(ctx.agent);
+        let mut runner = shared.lock().unwrap_or_else(PoisonError::into_inner);
+        runner.expire(ctx.clock.now_ms());
+        if runner.node.is_none() {
+            runner.node = Some(Node::start(ctx.shell, ctx.root)?);
         }
-        let node = held.as_mut().ok_or(ALONE)?;
-        match script::run(node, ctx.front, calls, code, ms as u64) {
-            Ok(ran) => answer(&ran),
+        let ran = script::drain(&mut runner, ctx.front, calls)
+            .and_then(|()| script::run(&mut runner, ctx.front, calls, code, ms));
+        let earlier = std::mem::take(&mut runner.finished);
+        match ran {
+            Ok(Ended::Done(ran)) => output::joined(earlier, output::rendered(&ran)),
+            Ok(Ended::Moved(id)) => {
+                let until_ms = ctx.clock.now_ms() + runner::BACKGROUND_MS;
+                runner.detached.push(runner::Detached { id, until_ms });
+                output::joined(earlier, (output::receipt(id, ms), false))
+            }
             Err(stop) => {
-                *held = None;
-                Err(stopped(stop))
+                runner.reset();
+                Err(output::stopped(stop))
             }
         }
     }
-}
-
-impl Code {
-    fn runner(&self, agent: &str) -> Runner {
-        let mut runners = self.runners.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((_, found)) = runners.iter().find(|(owner, _)| owner == agent) {
-            return Arc::clone(found);
-        }
-        let made = Arc::new(Mutex::new(None));
-        runners.push((agent.to_string(), Arc::clone(&made)));
-        made
-    }
-}
-
-fn stopped(stop: Stop) -> String {
-    match stop {
-        Stop::Cancelled => CANCELLED.to_string(),
-        Stop::Late(ms) => format!(
-            "the script ran past {ms} milliseconds of its own and was stopped; calls it finished stay done and its kept values are gone. Do less in one script, or pass a longer timeout"
-        ),
-        Stop::Broken(error) => format!(
-            "the script runner stopped ({error}); kept values are gone, run the script again"
-        ),
-    }
-}
-
-fn part(tag: &str, text: &str) -> String {
-    format!(
-        "<{tag}>\n{}\n</{tag}>",
-        sdk::cut(text, PART_CHARS, CUT_HINT)
-    )
-}
-
-fn wrapped(parts: &[String]) -> String {
-    format!("<repl-output>\n{}\n</repl-output>", parts.join("\n"))
-}
-
-fn answer(ran: &Ran) -> Result<Output, String> {
-    let mut parts = Vec::new();
-    if !ran.logs.is_empty() {
-        parts.push(part("log", &ran.logs.join("\n")));
-    }
-    if let Some(error) = &ran.error {
-        parts.push(part("error", error));
-        return Err(wrapped(&parts));
-    }
-    let result = ran.result.as_deref().unwrap_or("undefined");
-    parts.push(part("result", result));
-    Ok(Output::from(wrapped(&parts)))
 }
 
 #[cfg(test)]
