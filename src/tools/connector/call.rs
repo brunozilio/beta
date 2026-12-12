@@ -1,5 +1,5 @@
 use super::lookup::{current, widened};
-use super::wire::{clip, signed};
+use super::wire::{signed, trimmed};
 use super::{Kind, Shared, field};
 use crate::tools::args;
 use crate::tools::connector::mcp::{Conn, Person};
@@ -66,7 +66,7 @@ impl Tool for ConnectorCall {
         let text = answer?;
         Ok(match text.is_empty() {
             true => "(empty answer)".to_string(),
-            false => clip(&text),
+            false => trimmed(&text),
         })
     }
 }

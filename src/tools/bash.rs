@@ -6,7 +6,7 @@ use sdk::{Tool, ToolCtx};
 
 const DEFAULT_SECONDS: usize = 120;
 const MAX_SECONDS: usize = 600;
-const MAX_CHARS: usize = 30_000;
+const MAX_CHARS: usize = 8_000;
 const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 pub struct Bash;
@@ -58,8 +58,9 @@ impl Tool for Bash {
             .clamp(1, MAX_SECONDS);
         let output = ctx
             .shell
-            .run(command, &folder(ctx, input), seconds as u64 * 1000)?;
-        let text = clip(&output.text);
+            .run(command, &folder(ctx, input), seconds as u64 * 1000)
+            .map_err(|error| shown(ctx, &error))?;
+        let text = shown(ctx, &output.text);
         if output.status == 0 {
             return Ok(if text.is_empty() {
                 "(no output)".into()
@@ -82,6 +83,22 @@ pub fn folder_field() -> Field {
         Schema::String,
         "Folder to run in, relative to the project root (default: the root)",
     )
+}
+
+fn shown(ctx: &ToolCtx, text: &str) -> String {
+    if text.chars().count() <= MAX_CHARS {
+        return text.to_string();
+    }
+    match ctx.shell.keep(text) {
+        Some(path) => sdk::cut(
+            text,
+            MAX_CHARS,
+            &format!(
+                "the whole output is saved in {path}: grep it or read the part you need instead of running the command again"
+            ),
+        ),
+        None => clip(text),
+    }
 }
 
 pub fn clip(text: &str) -> String {
@@ -194,7 +211,26 @@ mod tests {
             .unwrap_err();
         assert!(err.contains("left out here"));
         assert!(err.contains("FAILED: 1 test\n... only the first and last lines were kept"));
-        assert!(err.ends_with("send the output to a file and grep it"));
+        assert!(err.contains("the whole output is saved in /tmp/output-1.log"));
+        assert_eq!(rig.shell.kept.lock().unwrap()[0], long);
+    }
+
+    #[test]
+    fn short_output_is_not_saved_and_a_long_timeout_is_cut_too() {
+        let rig = Rig::new()
+            .shell_says(says(0, "short\n"))
+            .shell_says(Err(format!(
+                "timed out; it printed this before:\n{}",
+                "x\n".repeat(40_000)
+            )));
+        Bash.run(&rig.ctx(), &args(r#"{"command":"echo"}"#))
+            .unwrap();
+        assert!(rig.shell.kept.lock().unwrap().is_empty());
+        let err = Bash
+            .run(&rig.ctx(), &args(r#"{"command":"slow"}"#))
+            .unwrap_err();
+        assert!(err.starts_with("timed out; it printed this before:"));
+        assert!(err.contains("left out here") && err.contains("/tmp/output-1.log"));
     }
 
     #[test]

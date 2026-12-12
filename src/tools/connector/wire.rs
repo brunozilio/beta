@@ -6,6 +6,8 @@ use sdk::{Signer, Signing, ToolCtx};
 use std::sync::Arc;
 
 const MAX_CHARS: usize = 30_000;
+const ANSWER_CHARS: usize = 8_000;
+const ANSWER_HINT: &str = "ask for fewer fields or a smaller page";
 const LONGEST_FETCH: usize = 4_000_000;
 
 pub struct Wire<'a> {
@@ -156,11 +158,40 @@ pub fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, 
 }
 
 pub fn clip(text: &str) -> String {
-    sdk::cut(text, MAX_CHARS, "ask for fewer fields or a smaller page")
+    sdk::cut(text, MAX_CHARS, ANSWER_HINT)
+}
+
+pub fn trimmed(text: &str) -> String {
+    sdk::cut(&squeezed(text), ANSWER_CHARS, ANSWER_HINT)
+}
+
+fn squeezed(text: &str) -> String {
+    if json::parse(text).is_err() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let (mut quoted, mut escaped) = (false, false);
+    for c in text.chars() {
+        if quoted {
+            out.push(c);
+            (quoted, escaped) = match (escaped, c) {
+                (true, _) => (true, false),
+                (false, '\\') => (true, true),
+                (false, '"') => (false, false),
+                _ => (true, false),
+            };
+        } else if c == '"' {
+            out.push(c);
+            quoted = true;
+        } else if !c.is_whitespace() {
+            out.push(c);
+        }
+    }
+    out
 }
 
 pub fn answer(reply: &Reply) -> Result<String, String> {
-    let text = clip(&reply.body);
+    let text = trimmed(&reply.body);
     match reply.status {
         200..=299 if text.is_empty() => Ok("(empty answer)".to_string()),
         200..=299 => Ok(text),
@@ -217,5 +248,28 @@ mod tests {
         let missing = load(&json::parse(SIGNED).unwrap(), &env, &Shelf::default()).unwrap();
         assert!(missing[0].headers.clone().unwrap_err().contains("SCAN_KEY"));
         assert!(rig.http.calls.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_answer_loses_the_spaces_of_its_json_but_none_inside_its_strings() {
+        use super::trimmed;
+        let pretty = "{\n  \"key\": \"SIS-1\",\n  \"summary\": \"a \\\" b  c\",\n  \"id\": 12345678901234567890\n}";
+        assert_eq!(
+            trimmed(pretty),
+            "{\"key\":\"SIS-1\",\"summary\":\"a \\\" b  c\",\"id\":12345678901234567890}"
+        );
+        assert_eq!(
+            trimmed("not json:  kept   as is"),
+            "not json:  kept   as is"
+        );
+    }
+
+    #[test]
+    fn a_long_answer_is_cut_and_says_how_to_ask_for_less() {
+        use super::trimmed;
+        let long = format!("[{}]", vec!["\"item\""; 3_000].join(", "));
+        let cut = trimmed(&long);
+        assert!(cut.chars().count() < 9_000);
+        assert!(cut.contains("ask for fewer fields or a smaller page"));
     }
 }

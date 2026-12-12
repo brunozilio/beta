@@ -15,6 +15,7 @@ pub struct ScriptedShell {
     pub asked: Mutex<Vec<(String, bool)>>,
     progress: Mutex<VecDeque<Result<Progress, String>>>,
     pub listed: Mutex<Vec<Job>>,
+    pub kept: Mutex<Vec<String>>,
 }
 
 impl ScriptedShell {
@@ -42,6 +43,12 @@ impl Shell for ScriptedShell {
         held(&self.replies)
             .pop_front()
             .unwrap_or_else(|| Err("no scripted reply".into()))
+    }
+
+    fn keep(&self, text: &str) -> Option<String> {
+        let mut kept = held(&self.kept);
+        kept.push(text.into());
+        Some(format!("/tmp/output-{}.log", kept.len()))
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {
