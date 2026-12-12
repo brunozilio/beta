@@ -407,6 +407,12 @@ mod tests {
     }
 
     #[test]
+    fn escapes_read_together_are_each_an_escape() {
+        assert_eq!(keys(b"\x1b\x1b"), vec![Key::Escape, Key::Escape]);
+        assert_eq!(keys(b"\x1b\x1b[A"), vec![Key::Escape, Key::Up]);
+    }
+
+    #[test]
     fn alt_enter_and_alt_backspace() {
         assert_eq!(keys(b"\x1b\r"), vec![Key::Newline]);
         assert_eq!(keys(b"\x1b\x7f"), vec![Key::KillWord]);
