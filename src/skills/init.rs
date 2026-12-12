@@ -5,12 +5,12 @@ const INSTRUCTIONS: &str = "Set up each repository for the agent: its rules file
 
 The unit is the git repository: one application, one repository, one `AGENTS.md` at its root, never one in a folder that is no repository and never one per module inside a repository. A product is usually several applications side by side in one folder.
 
-0. Find the repositories and how they connect. Check with `git rev-parse --show-toplevel` whether the folder is a repository, then call service_map once for the whole folder: it reads every repository's files now, without the model, and gives the routes, topics, queues, addresses and contracts each one exposes and uses, matched across repositories, each connection read or inferred.
+0. Find the repositories and how they connect. Call service_map once for the whole folder, before anything else: it names the repositories, the folder itself when it is one, and reads every repository's files now, without the model, and gives the routes, topics, queues, addresses and contracts each one exposes and uses, matched across repositories, each connection read or inferred.
    - One repository: steps 1 to 6 for it.
    - A monorepo, one repository holding several services or modules: one file at its root, with a `Services` section naming each one with its folder, one line on what it is and its own commands when they differ from the shared ones.
    - A folder that is no repository but holds several, one per application: from the map, list the repositories and those that already have an `AGENTS.md`, then ask with ask_user, several picks allowed, which to set up, those without one picked first. Write nothing in the folder that is no repository.
    - A repository whose `.gitmodules` lists submodules: each submodule is a repository of its own, and the one holding them is set up too.
-1. Read what the map cannot give. Each file you read yourself is sent again on every later call, so hand this reading to the explore agent, very thorough, one per picked repository in the same reply: the exact commands to build, format, lint and test (unit and integration, with what they need running and how long the whole suite takes), mutation testing when the stack has it, where the API and screen scenarios live and how they run against an environment, the environments and how to know what is deployed, the branch and code conventions, the linters and formatters configured, any hook manager already in place (a hooks folder set by `core.hooksPath`, or one the build or the package manager runs) and the pipeline files, each fact with the file and line it came from and what it could not find. Read a file yourself only when the draft needs its exact text, all such files in the same reply.
+1. Read what the map cannot give. Each file you read yourself is sent again on every later call, so hand this reading to the explore agent with the agent tool, very thorough, one per picked repository in the same reply, never to bash, code or a run of read_file calls of your own: the exact commands to build, format, lint and test (unit and integration, with what they need running and how long the whole suite takes), mutation testing when the stack has it, where the API and screen scenarios live and how they run against an environment, the environments and how to know what is deployed, the branch and code conventions, the linters and formatters configured, any hook manager already in place (a hooks folder set by `core.hooksPath`, or one the build or the package manager runs) and the pipeline files, each fact with the file and line it came from and what it could not find. Read a file yourself only when the draft needs its exact text, all such files in the same reply.
 2. Ask before you draft, in one ask_user form for all the picked repositories: every command or fact you did not find or the repository contradicts, every connection the map marks inferred or leaves with one side only, and the hooks: which checks run before a commit (fast ones: format, lint, compile) and which before a push (the tests), proposed from the commands found and how long they take. Only what the person answers they do not know goes in the draft as `Ask the team:` and the question.
 3. Draft `AGENTS.md` as the repository needs it, short and concrete, each command exactly as it runs, under 100 lines: a map to the code and the rules, not a manual. Write a section only when the repository has something for it, in this order:
    - What it is: one paragraph on what the application does and, from the map, the applications it calls and those that call it, and through what (a route, a topic, a queue), with one line saying that `service_map` with `repository` set to this one gives the current connections, since they change with the code.
@@ -62,9 +62,11 @@ mod tests {
     fn it_starts_from_the_service_map_and_hands_the_rest_of_the_reading_to_explore() {
         let at = |needle: &str| text().find(needle).unwrap_or(usize::MAX);
         assert!(
-            at("call service_map once for the whole folder") < at("Read what the map cannot give")
+            at("Call service_map once for the whole folder, before anything else")
+                < at("Read what the map cannot give")
         );
-        assert!(text().contains("hand this reading to the explore agent"));
+        assert!(text().contains("hand this reading to the explore agent with the agent tool"));
+        assert!(text().contains("never to bash, code or a run of read_file calls"));
         assert!(text().contains("one per picked repository in the same reply"));
     }
 
