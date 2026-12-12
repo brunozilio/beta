@@ -27,6 +27,7 @@ fn control(c: char) -> Key {
         '\x16' => Key::PasteImage,
         '\x0f' => Key::Expand,
         '\x18' => Key::Remove,
+        '\x1f' => Key::Undo,
         _ => Key::Unknown,
     }
 }
@@ -127,6 +128,7 @@ fn unicode_key(code: u32, mods: u32) -> Key {
         (127, mods, _) if mods & SUPER != 0 => Key::KillBefore,
         (127, _, _) => Key::KillWord,
         (8, _, _) => Key::KillWord,
+        (122, SUPER, _) => Key::Undo,
         (97..=122, CTRL, _) => control(char::from((code - 96) as u8)),
         (98, ALT, _) => Key::WordLeft,
         (102, ALT, _) => Key::WordRight,

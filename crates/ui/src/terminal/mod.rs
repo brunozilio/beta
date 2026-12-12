@@ -186,6 +186,7 @@ pub struct Terminal<W: Write> {
     modes: Vec<(String, String)>,
     history: History,
     line: Line,
+    undo: Vec<Line>,
     menu_index: usize,
     menu_dismissed: bool,
     hint: String,

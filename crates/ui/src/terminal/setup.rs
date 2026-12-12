@@ -45,6 +45,11 @@ fn size(interactive: bool) -> (usize, usize) {
     }
 }
 
+fn screen_for(interactive: bool) -> Screen {
+    let (columns, rows) = size(interactive);
+    Screen::new(columns, rows)
+}
+
 fn theme_for(interactive: bool) -> Theme {
     let no_color = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
     let level = theme::level(
@@ -58,10 +63,9 @@ fn theme_for(interactive: bool) -> Theme {
 
 impl<W: Write> Terminal<W> {
     pub fn new(out: W, menu: Vec<MenuEntry>, interactive: bool) -> Terminal<W> {
-        let (columns, rows) = size(interactive);
         Terminal {
             out,
-            screen: Screen::new(columns, rows),
+            screen: screen_for(interactive),
             theme: theme_for(interactive),
             interactive,
             menu,
@@ -74,6 +78,7 @@ impl<W: Write> Terminal<W> {
             modes: Vec::new(),
             history: History::default(),
             line: Line::default(),
+            undo: Vec::new(),
             menu_index: 0,
             menu_dismissed: false,
             model: String::new(),

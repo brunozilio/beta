@@ -13,6 +13,8 @@ use std::io::Write;
 use std::time::Instant;
 use sys::tr;
 
+const UNDO_DEPTH: usize = 50;
+
 impl<W: Write> Terminal<W> {
     pub(super) fn paste(&mut self, text: &str) {
         let inserted = match attach::image_path(text) {
@@ -143,21 +145,52 @@ impl<W: Write> Terminal<W> {
                 None
             }
             Key::Tab => self.ask(),
+            Key::Undo => {
+                self.undo();
+                None
+            }
             other => {
-                match self.known.step(&self.line, &other) {
-                    Some(line) if self.shell().is_none() => self.line = line,
-                    _ => {
-                        edit(&mut self.line, &other);
-                    }
-                }
-                if self.line.cursor == 0 && self.shell().is_some() {
-                    self.line.cursor = SHELL.len();
-                }
-                self.menu_index = 0;
-                self.menu_dismissed = false;
+                self.edit_line(other);
                 None
             }
         }
+    }
+
+    fn edit_line(&mut self, key: Key) {
+        let before = self.line.clone();
+        let kill = matches!(key, Key::KillBefore | Key::KillAfter | Key::KillWord);
+        match self.known.step(&self.line, &key) {
+            Some(line) if self.shell().is_none() => self.line = line,
+            _ => {
+                edit(&mut self.line, &key);
+            }
+        }
+        if self.line.cursor == 0 && self.shell().is_some() {
+            self.line.cursor = SHELL.len();
+        }
+        if kill && before.text != self.line.text {
+            self.keep(before);
+        }
+        self.menu_index = 0;
+        self.menu_dismissed = false;
+    }
+
+    fn undo(&mut self) {
+        if let Some(line) = self.undo.pop() {
+            self.line = line;
+            self.menu_dismissed = false;
+        }
+    }
+
+    fn keep_for_undo(&mut self) {
+        self.keep(self.line.clone());
+    }
+
+    fn keep(&mut self, line: Line) {
+        if self.undo.len() == UNDO_DEPTH {
+            self.undo.remove(0);
+        }
+        self.undo.push(line);
     }
 
     pub(super) fn recall(&mut self, found: Option<String>) -> Option<Event> {
@@ -179,6 +212,7 @@ impl<W: Write> Terminal<W> {
             ));
             Some(Event::Interrupt)
         } else if !self.line.text.is_empty() {
+            self.keep_for_undo();
             self.line = Line::default();
             None
         } else {
@@ -202,6 +236,7 @@ impl<W: Write> Terminal<W> {
         match (again, empty) {
             (true, true) => Some(Event::Rewind),
             (true, false) => {
+                self.keep_for_undo();
                 self.line = Line::default();
                 None
             }
@@ -221,6 +256,7 @@ impl<W: Write> Terminal<W> {
     pub(super) fn submit(&mut self, text: &str) -> Option<Event> {
         let value = text.trim().to_string();
         self.line = Line::default();
+        self.undo.clear();
         self.suggestion.clear();
         self.menu_index = 0;
         self.menu_dismissed = false;

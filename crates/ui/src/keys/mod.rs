@@ -39,6 +39,7 @@ pub enum Key {
     KillBefore,
     KillAfter,
     KillWord,
+    Undo,
     Remove,
     Escape,
     Background { light: bool },
@@ -358,6 +359,11 @@ mod tests {
             keys(b"\x1b[97u\x1b[65;2u\x1b[233u\x1b[97:65;2;65u"),
             vec![text("a"), text("A"), text("é"), text("a")]
         );
+    }
+
+    #[test]
+    fn command_z_and_control_underscore_undo() {
+        assert_eq!(keys(b"\x1b[122;9u\x1f"), vec![Key::Undo, Key::Undo]);
     }
 
     #[test]

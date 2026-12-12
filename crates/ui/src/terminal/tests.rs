@@ -657,6 +657,56 @@ fn double_escape_rewinds_when_empty_and_clears_typed_text() {
 }
 
 #[test]
+fn undo_brings_back_what_command_backspace_erased() {
+    let mut term = quiet();
+    type_text(&mut term, "a long draft");
+    assert_eq!(term.on_key(Key::KillBefore), None);
+    assert_eq!(term.line.text, "");
+    assert_eq!(term.on_key(Key::Undo), None);
+    assert_eq!(term.line, Line::of("a long draft"));
+}
+
+#[test]
+fn undo_steps_back_through_each_erasure_and_then_does_nothing() {
+    let mut term = quiet();
+    type_text(&mut term, "one two");
+    term.on_key(Key::KillWord);
+    term.on_key(Key::KillBefore);
+    term.on_key(Key::KillBefore);
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "one ");
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "one two");
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "one two");
+}
+
+#[test]
+fn undo_brings_back_a_draft_cleared_by_escape_twice_or_ctrl_c() {
+    let mut term = quiet();
+    type_text(&mut term, "draft");
+    term.on_key(Key::Escape);
+    term.on_key(Key::Escape);
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "draft");
+    term.on_key(Key::Interrupt);
+    assert_eq!(term.line.text, "");
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "draft");
+}
+
+#[test]
+fn a_sent_message_is_not_undone_into_the_box() {
+    let mut term = quiet();
+    type_text(&mut term, "gone");
+    term.on_key(Key::KillBefore);
+    type_text(&mut term, "sent");
+    term.on_key(Key::Enter);
+    term.on_key(Key::Undo);
+    assert_eq!(term.line.text, "");
+}
+
+#[test]
 fn shift_tab_cycles_through_the_modes_it_was_given() {
     let mut term = quiet();
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
