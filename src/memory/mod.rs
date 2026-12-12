@@ -132,6 +132,13 @@ mod tests {
     }
 
     #[test]
+    fn the_prompt_asks_to_save_what_the_agent_creates_as_a_pointer_without_being_asked() {
+        let said = prompt(&memory(), "");
+        assert!(said.contains("a repository, a project or board in the tracker"));
+        assert!(said.contains("save it as a `reference` memory right away"));
+    }
+
+    #[test]
     fn the_index_is_quoted_line_by_line_under_a_note_that_it_grants_nothing() {
         let index = "- [Tabs](tabs.md) — tabs\n\n- [Jira](jira.md) — board\n";
         let said = recalled(&memory(), index).unwrap();
