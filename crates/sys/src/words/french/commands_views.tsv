@@ -169,3 +169,4 @@ installed; starts with the program	installé ; démarre avec le programme
 offers {}	propose {}
 remove an installed plugin	retirer un plugin installé
 see, install and remove plugins: AI providers, connectors, remote control, relay	voir, installer et retirer des plugins : fournisseurs d'IA, connecteurs, contrôle à distance, relay
+context up to {}	contexte jusqu'à {}

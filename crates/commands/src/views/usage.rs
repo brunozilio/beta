@@ -9,6 +9,12 @@ pub fn summary(spent: &Spent) -> String {
     if spent.calls == 0 {
         return tr!("no calls yet").to_string();
     }
+    if let Some(credits) = spent.credits {
+        let mut said = crate::tally::metered(spent, format!("{credits:.3}"));
+        said.swap(0, 1);
+        said.extend(spent.cost.map(|cost| format!("~${cost:.4}")));
+        return said.join(" · ");
+    }
     let calls = match spent.calls {
         1 => tr!("1 call").to_string(),
         many => tr!("{} calls", many),
@@ -24,11 +30,6 @@ pub fn summary(spent: &Spent) -> String {
             percent(spent.cache_read, spent.prompt())
         ));
     }
-    said.extend(
-        spent
-            .credits
-            .map(|credits| tr!("{} credits", format!("{credits:.3}"))),
-    );
     said.extend(spent.cost.map(|cost| format!("~${cost:.4}")));
     said.join(" · ")
 }
@@ -165,13 +166,24 @@ mod tests {
             cache_read: 750,
             output: 40,
             cached: true,
-            credits: Some(0.25),
             cost: Some(0.0123),
             ..Spent::default()
         };
         assert_eq!(
             summary(&full),
-            "3 calls · 1.0k in · 40 out · 75% from cache · 0.250 credits · ~$0.0123"
+            "3 calls · 1.0k in · 40 out · 75% from cache · ~$0.0123"
+        );
+        let metered = Spent {
+            calls: 48,
+            input: 2_900_000,
+            peak: 81_000,
+            output: 12_000,
+            credits: Some(3.1),
+            ..Spent::default()
+        };
+        assert_eq!(
+            summary(&metered),
+            "48 calls · 3.100 credits · context up to 81.0k · 12.0k out"
         );
         assert_eq!(summary(&Spent::default()), "no calls yet");
     }
