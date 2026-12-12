@@ -36,6 +36,11 @@ jobs:
   check:
     needs: verify
     uses: ./.github/workflows/check.yml
+    permissions:
+      contents: read
+      security-events: write
+      packages: read
+      actions: read
 
   build:
     name: build (${{ matrix.target }})
