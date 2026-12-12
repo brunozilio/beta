@@ -14,6 +14,7 @@ mod rules_file;
 mod run_and_check;
 mod scenarios;
 mod spec;
+mod stop_slop;
 mod story;
 mod task;
 mod validate;
@@ -41,6 +42,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(browser_tools::BrowserTools),
         Box::new(consolidate_memory::ConsolidateMemory),
         Box::new(rules_file::RulesFile),
+        Box::new(stop_slop::StopSlop),
     ]
 }
 
