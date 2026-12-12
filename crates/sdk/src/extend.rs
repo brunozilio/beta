@@ -134,6 +134,10 @@ pub trait Reminder: Send + Sync {
         None
     }
 
+    fn output(&self, _ctx: &ToolCtx, _past: &Past, _text: &str, _main: bool) -> Option<String> {
+        None
+    }
+
     fn stopping(&self, _ctx: &ToolCtx, _answer: &str) -> Option<String> {
         None
     }

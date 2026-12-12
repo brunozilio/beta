@@ -9,6 +9,7 @@ mod meter;
 mod monitor;
 mod pull_request;
 mod rules;
+mod shell;
 #[cfg(test)]
 mod testing;
 mod todo;
@@ -31,6 +32,7 @@ pub use monitor::Monitor;
 use pull_request::PullRequest;
 use rules::Rules;
 use sdk::{Platform, Reminder};
+use shell::Shell;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use todo::Todo;
 use touches::Touches;
@@ -52,6 +54,7 @@ pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Box<dyn Reminder>
         Box::new(Rules::default()),
         Box::new(Memories::default()),
         Box::new(Verify::default()),
+        Box::new(Shell::default()),
         Box::new(Untrusted),
         Box::new(PullRequest),
         Box::new(Worktree::new(checkouts)),
