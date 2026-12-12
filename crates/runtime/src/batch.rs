@@ -170,6 +170,7 @@ mod tests {
     #[derive(Default)]
     struct Open {
         past: Vec<String>,
+        note: Option<&'static str>,
     }
 
     impl Control for Open {
@@ -180,8 +181,9 @@ mod tests {
         fn always(&mut self, _tool: &str) {}
 
         fn after(&mut self, past: Past, _text: &str) -> Option<String> {
+            let noted = self.note.filter(|_| past.tool == "meet");
             self.past.push(past.tool);
-            None
+            noted.map(str::to_string)
         }
 
         fn stopping(&mut self, _text: &str) -> Option<String> {
@@ -194,6 +196,14 @@ mod tests {
     }
 
     fn played(tools: &[&dyn Tool], calls: &[&str]) -> (Vec<(String, String)>, Vec<String>) {
+        played_with(tools, calls, Open::default())
+    }
+
+    fn played_with(
+        tools: &[&dyn Tool],
+        calls: &[&str],
+        mut open: Open,
+    ) -> (Vec<(String, String)>, Vec<String>) {
         let bench = Bench::default();
         let lines: Vec<String> = calls
             .iter()
@@ -231,7 +241,7 @@ mod tests {
             tools,
             ctx: &tool_ctx,
         };
-        let (mut messages, mut open) = (vec![said("go")], Open::default());
+        let mut messages = vec![said("go")];
         run(
             &job,
             &Mutex::new(Config::default()),
@@ -308,6 +318,25 @@ mod tests {
             "meet | together | a script cannot start another script; call the tools it needs directly | together"
         );
         assert_eq!(past, vec!["meet", "meet", "script"]);
+    }
+
+    #[test]
+    fn a_script_gets_each_call_without_its_note_and_its_own_result_carries_the_note_once() {
+        let arrived = AtomicUsize::new(0);
+        let meet = Meet {
+            name: "meet",
+            read_only: true,
+            arrived: &arrived,
+        };
+        let open = Open {
+            note: Some("written by others"),
+            ..Open::default()
+        };
+        let (results, _) = played_with(&[&meet, &Script], &["script"], open);
+        assert_eq!(
+            results[0].1,
+            "meet | together | a script cannot start another script; call the tools it needs directly | together\n\nwritten by others"
+        );
     }
 
     #[test]

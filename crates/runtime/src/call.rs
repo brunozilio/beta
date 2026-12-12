@@ -48,7 +48,8 @@ impl Ready<'_> {
         }
         self.allowed.clone()?;
         let nested = Nested::new(job, control, &call.name);
-        self.tool.run_calling(job.ctx, &call.input, &nested)
+        let outcome = self.tool.run_calling(job.ctx, &call.input, &nested);
+        nested.noted(outcome)
     }
 }
 

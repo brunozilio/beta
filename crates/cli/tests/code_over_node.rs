@@ -188,6 +188,32 @@ mod tests {
     }
 
     #[test]
+    fn a_name_declared_without_a_value_starts_undefined_and_lives_on() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("bare");
+        let root = folder.to_string_lossy().into_owned();
+        let first = "let caught; try { throw new Error('no') } catch (error) { caught = error.message }\nlet empty, full = 2\nvar kept = 5\n[caught, typeof empty, full]";
+        let second = "var kept\nlet empty\n[caught, kept, typeof empty]";
+        let (results, _) = played(&root, &[first, second]);
+        let (first, second) = (&results[0], &results[1]);
+        assert!(!first.1, "{}", first.0);
+        assert!(
+            first.0.contains("\"no\",\n  \"undefined\",\n  2"),
+            "{}",
+            first.0
+        );
+        assert!(!second.1, "{}", second.0);
+        assert!(
+            second.0.contains("\"no\",\n  5,\n  \"undefined\""),
+            "{}",
+            second.0
+        );
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn a_slow_script_moves_to_the_background_and_ends_while_the_next_one_runs() {
         if !recent_node() {
             return;

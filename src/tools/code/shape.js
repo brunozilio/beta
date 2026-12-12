@@ -59,6 +59,27 @@ const SHAPE = (code, reserved = []) => {
     at += 1;
   }
   close(code.length);
+  const declarators = (text) => {
+    const parts = [];
+    let level = 0;
+    let from = 0;
+    let quote = null;
+    for (let index = 0; index < text.length; index += 1) {
+      const char = text[index];
+      if (quote !== null) {
+        if (char === "\\") index += 1;
+        else if (char === quote) quote = null;
+      } else if (char === "'" || char === '"' || char === "`") quote = char;
+      else if (OPENERS.includes(char)) level += 1;
+      else if (CLOSERS.includes(char)) level -= 1;
+      else if (char === "," && level === 0) {
+        parts.push(text.slice(from, index));
+        from = index + 1;
+      }
+    }
+    parts.push(text.slice(from));
+    return parts;
+  };
   const shaped = bounds.map(([from, to], index) => {
     const lead = code.slice(from, to).match(/^\s*/)[0];
     const text = code.slice(from, to);
@@ -72,7 +93,13 @@ const SHAPE = (code, reserved = []) => {
       throw new SyntaxError("the name " + taken + " is a global of the script and cannot be declared; use another name");
     }
     if (kept !== body) {
-      const assigned = kept.startsWith("{") ? "(" + kept.replace(/;$/, "") + ")" : kept;
+      const fresh = !/^var\s/.test(body);
+      const filled = declarators(kept.replace(/;$/, "")).map((part) => {
+        const name = part.trim();
+        if (!/^[A-Za-z_$][\w$]*$/.test(name)) return part;
+        return fresh ? name + " = undefined" : name + " = typeof " + name + ' === "undefined" ? undefined : ' + name;
+      }).join(",");
+      const assigned = filled.trimStart().startsWith("{") ? "(" + filled + ")" : filled;
       return lead + ";" + assigned;
     }
     const declared = /^(async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/.exec(body) ?? /^class\s+([A-Za-z_$][\w$]*)/.exec(body);
