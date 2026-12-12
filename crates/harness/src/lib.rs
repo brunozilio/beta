@@ -6,7 +6,7 @@ mod gate;
 mod hooks;
 mod kept;
 mod log;
-mod mail;
+pub mod mail;
 mod mask;
 pub mod metrics;
 mod overlay;

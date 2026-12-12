@@ -136,6 +136,7 @@ impl<'a> Session<'a> {
         self.messages = messages;
         self.ran = ran;
         let turned = done??;
+        self.announce();
         self.measured(&opened, turned.activity, &turned.result);
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,

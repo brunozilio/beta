@@ -12,8 +12,9 @@ impl<'a> Session<'a> {
     }
 
     pub fn resume(&mut self, id: &str) -> Result<(), String> {
-        self.messages = self.log().load(id)?;
+        let messages = self.log().load(id)?;
         self.rename(id.to_string());
+        self.messages = messages;
         self.used = 0;
         self.told = super::told::Told::unknown();
         self.parts.begin();

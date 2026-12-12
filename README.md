@@ -74,6 +74,18 @@ beta git clone brunozilio/beta
 
 Quando mais de um repositório casa com o padrão, abre uma lista com todos marcados: desmarque com espaço ou enter os que você não quer e escolha **Clone**. Ele usa o `gh` (faça `gh auth login` uma vez) e pula as pastas que já existem. No zsh, ponha o padrão entre aspas ou use `alias beta='noglob beta'`.
 
+## Falar com as sessões de fora
+
+Um agente de outro programa, ou você num terminal, fala com as sessões do Beta sem abrir uma sessão. A carta chega mesmo a uma sessão fechada: o Beta avisa ao abrir o workspace e a entrega no `/resume`.
+
+```sh
+beta mail list                                    # sessões, estado, tarefa e workspace
+beta mail send --worktree .agents/worktrees/SIS-12 --from revisor "rebase na main antes de entregar"
+beta mail read --as revisor --follow              # as respostas, conforme chegam
+```
+
+`--to <id>` manda para uma sessão pelo id; `--json` em `list` e `read` dá uma linha JSON por item. O agente da sessão lê a carta como vinda de outro agente, nunca como aprovação sua, e responde com `send_message` para o nome de quem mandou.
+
 ## Conectar um provedor
 
 Na primeira vez, escolha qual IA o Beta vai usar:

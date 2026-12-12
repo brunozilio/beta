@@ -42,14 +42,20 @@ impl Tool for AgentsTool<'_> {
             .into_iter()
             .map(|peer| {
                 let minutes = (now - peer.seen).max(0) / MINUTE_MS;
-                format!(
-                    "- {} in {}, last active {minutes} min ago",
-                    peer.id, peer.workspace
-                )
+                match peer.outside {
+                    true => format!(
+                        "- {} (an agent outside this program), last active {minutes} min ago",
+                        peer.id
+                    ),
+                    false => format!(
+                        "- {} in {}, last active {minutes} min ago",
+                        peer.id, peer.workspace
+                    ),
+                }
             })
             .collect();
         Ok(format!(
-            "This session is {me}.\n\nAgents of this session:\n{}\n\nOther open sessions on this machine:\n{}",
+            "This session is {me}.\n\nAgents of this session:\n{}\n\nOther open sessions and outside agents on this machine:\n{}",
             listing(&agents),
             listing(&sessions)
         ))

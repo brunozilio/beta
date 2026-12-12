@@ -17,8 +17,8 @@ impl Tool for MessageTool<'_> {
 
     fn description(&self) -> &'static str {
         "Sends a message to an agent of this session, which carries on with what it already knows and answers, \
-         or to the agent of another open session on this machine, which reads it with its next message or tool call. \
-         list_agents shows who can be reached."
+         to the agent of another session on this machine, which reads it with its next message or tool call (a closed one when it is resumed), \
+         or to an agent outside this program that wrote with the `mail` command. list_agents shows who can be reached."
     }
 
     fn schema(&self) -> Schema {
@@ -50,11 +50,16 @@ impl Tool for MessageTool<'_> {
         let letter = Letter {
             from: engine.conversation.to_string(),
             text: message.to_string(),
+            outside: false,
         };
         let name = format!("{:013}-{}", ctx.clock.now_ms().max(0), ctx.random.token(6));
-        engine.mail().send(&letter, to, &name)?;
-        Ok(format!(
-            "sent to session {to}; its agent reads it with its next message or tool call"
-        ))
+        match engine.mail().send(&letter, to, &name)? {
+            true => Ok(format!(
+                "sent to {to}; its agent reads it with its next message or tool call"
+            )),
+            false => Ok(format!(
+                "sent to session {to}, which is closed; its agent reads it when the session is resumed"
+            )),
+        }
     }
 }

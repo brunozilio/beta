@@ -2045,7 +2045,11 @@ fn a_message_to_another_session_arrives_with_its_next_message_marked_as_no_appro
     world.call("send_message", &input);
     world.done();
     sender.send("tell them", None).unwrap();
-    assert!(result(&sender, 2).0.starts_with("sent to session"));
+    assert!(
+        result(&sender, 2)
+            .0
+            .starts_with(&format!("sent to {}", receiver.id()))
+    );
     world.done();
     receiver.send("anything new?", None).unwrap();
     let asked = blocks(&receiver, 0);
@@ -2066,7 +2070,7 @@ fn a_message_reaches_the_main_agent_after_its_next_tool_call() {
     world.done();
     session.send("work", None).unwrap();
     let (said, failed) = result(&session, 2);
-    assert!(!failed && said.contains("sent to session") && said.contains("stop and wait"));
+    assert!(!failed && said.contains("sent to ") && said.contains("stop and wait"));
     assert!(
         world
             .screen
@@ -2089,6 +2093,17 @@ fn a_message_to_an_unknown_target_says_how_to_find_one() {
 }
 
 #[test]
+fn a_session_closed_before_any_message_leaves_no_badge() {
+    let world = World::default();
+    let host = world.host();
+    let session = ready(&host);
+    let badge = format!("/home/agents/live/{}.json", session.id());
+    assert!(world.disk.exists(&badge));
+    drop(session);
+    assert!(!world.disk.exists(&badge));
+}
+
+#[test]
 fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
     let (world, random) = (World::default(), Counted::default());
     let host = counted(&world, &random);
@@ -2102,7 +2117,11 @@ fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
     session.send("look", None).unwrap();
     let old = session.id().to_string();
     session.clear();
-    assert!(!world.disk.exists(&format!("/home/agents/live/{old}.json")));
+    let closed = world
+        .disk
+        .read(&format!("/home/agents/live/{old}.json"))
+        .unwrap();
+    assert!(closed.contains(r#""open":false"#));
     assert!(
         world
             .disk

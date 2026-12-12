@@ -163,6 +163,9 @@ pub fn run(providers: Providers) -> Result<(), String> {
     if let Some(wanted) = crate::git::asked(&args)? {
         return crate::git::run(&wanted);
     }
+    if let Some(asked) = crate::mail::asked(&args)? {
+        return crate::mail::run(&asked);
+    }
     if crate::init::asked(&args)? {
         return crate::init::run();
     }

@@ -180,11 +180,21 @@ impl<'a> Session<'a> {
 
     pub(super) fn announce(&self) {
         let now = self.host.clock.now_ms();
-        let _ = self.mail().present(&self.id, &self.host.root, now);
+        let task = self.parts.task();
+        let _ = self
+            .mail()
+            .present(&self.id, &self.host.root, now, task.as_deref());
+    }
+
+    fn closed(&self) {
+        match self.messages.is_empty() {
+            true => self.mail().forget(&self.id),
+            false => self.mail().close(&self.id, self.host.clock.now_ms()),
+        }
     }
 
     pub(super) fn rename(&mut self, id: String) {
-        self.mail().absent(&self.id);
+        self.closed();
         *runtime::held(&self.spend) = Spend::new(self.log().spending(&id));
         self.id = id;
         *runtime::held(&self.threads) = Threads::default();
@@ -241,7 +251,7 @@ impl<'a> Session<'a> {
 
 impl Drop for Session<'_> {
     fn drop(&mut self) {
-        self.mail().absent(&self.id);
+        self.closed();
         let _ = Trace::new(self.host, &self.id).export();
     }
 }

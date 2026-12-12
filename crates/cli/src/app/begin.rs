@@ -17,6 +17,24 @@ pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<Strin
     }
 }
 
+fn waiting(repl: &Repl<'_, Out>, root: &str) -> Vec<String> {
+    let host = &repl.app.host;
+    let mail = harness::mail::Mail {
+        files: host.files,
+        home: &host.home,
+    };
+    let now = sdk::ports::Clock::now_ms(&local::clock::Clock);
+    let closed = mail.unread(root, now).into_iter();
+    closed
+        .map(|peer| {
+            sys::tr!(
+                "Letters wait for the closed session {0}; /resume {0} delivers them",
+                peer.id
+            )
+        })
+        .collect()
+}
+
 pub(super) fn begin(
     mut repl: Repl<'_, Out>,
     started: Started,
@@ -32,6 +50,7 @@ pub(super) fn begin(
         }
         Started::Terminal if repl.app.interactive => {
             notes.extend(crate::fleet::join(remote, &repl.app));
+            notes.extend(waiting(&repl, root));
             commands::consolidate(&mut repl.app);
         }
         Started::Terminal => {

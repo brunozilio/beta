@@ -51,9 +51,10 @@ impl Session<'_> {
                 "{}\n\n[{id}: {label}]\n\n{report}",
                 self.parts.prompts.detached_report
             ),
+            outside: false,
         };
         let name = format!("{id}-{}", self.host.clock.now_ms());
-        self.mail().send(&letter, &parent, &name)
+        self.mail().send(&letter, &parent, &name).map(|_| ())
     }
 
     pub fn chore(
