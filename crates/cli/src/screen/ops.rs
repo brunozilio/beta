@@ -174,18 +174,15 @@ fn result<W: Write>(
     diff: Option<&str>,
 ) -> Result<(), String> {
     let theme = *term.theme();
-    let (short, full) = match diff.filter(|_| ok) {
+    let full = match diff.filter(|_| ok) {
         Some(diff) => {
             let columns = term.columns().saturating_sub(BRANCH_INDENT);
-            diffview::render(&theme, diff, columns).folded(&theme)
+            diffview::render(&theme, diff, columns).full(&theme)
         }
-        None => {
-            let full = theme::result_full(&theme, text, !ok);
-            (full.clone(), full)
-        }
+        None => theme::result_full(&theme, text, !ok),
     };
-    let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
-    term.attach_result(name, &short, &full)?;
+    let full = theme::branch(&theme, &full);
+    term.attach_result(name, &full, &full)?;
     term.set_label(THINKING)
 }
 

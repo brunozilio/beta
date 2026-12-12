@@ -2,11 +2,10 @@ mod emphasis;
 mod rows;
 
 use super::syntax::{self, Lang};
-use super::theme::{Theme, expand_hint, line_count};
+use super::theme::{Theme, line_count};
 use rows::hunk_rows;
 use sys::tr;
 
-const SHOWN_ROWS: usize = 24;
 const TAB: &str = "    ";
 
 pub struct DiffView {
@@ -86,11 +85,10 @@ impl DiffView {
         }
     }
 
-    pub fn folded(&self, theme: &Theme) -> (Vec<String>, Vec<String>) {
+    pub fn full(&self, theme: &Theme) -> Vec<String> {
         let mut full = vec![self.summary(theme)];
         full.extend(self.rows.iter().cloned());
-        let short = self.capped(theme, SHOWN_ROWS, full[..1].to_vec(), expand_hint());
-        (short, full)
+        full
     }
 
     pub fn capped(
@@ -227,13 +225,12 @@ mod tests {
     }
 
     #[test]
-    fn capped_hides_the_rest_behind_a_hint() {
+    fn full_shows_every_row() {
         let diff = format!("--- f\n+++ f\n@@ -0,0 +1,30 @@\n{}", "+x\n".repeat(30));
         let theme = Theme::new(Level::Plain);
         let view = render(&theme, &diff, 80);
-        let (short, full) = view.folded(&theme);
+        let full = view.full(&theme);
         assert_eq!(full.len(), 31);
-        assert_eq!(short.len(), 26);
-        assert_eq!(short[0], "Wrote 30 lines to f");
+        assert_eq!(full[0], "Wrote 30 lines to f");
     }
 }

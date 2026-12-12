@@ -136,7 +136,7 @@ fn done<W: Write>(
             full.insert(0, done.clone());
             vec![done, theme.dim(tr!("(click or ctrl+o to read the report)"))]
         }
-        None => theme::result_preview(&theme, text, !ok, term.columns()),
+        None => full.clone(),
     };
     let (short, full) = (theme::branch(&theme, &short), theme::branch(&theme, &full));
     term.attach_result(&agent_key(id), &short, &full)?;
