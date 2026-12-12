@@ -20,6 +20,7 @@ impl<'a> App<'a> {
         let interactive = self.interactive;
         let headless = self.remote.headless();
         let mut later = Later::default();
+        let (mut finished, mut first) = (false, false);
         let mut tally = None;
         let mut cancelled = false;
         let host = self.host;
@@ -30,22 +31,25 @@ impl<'a> App<'a> {
             (extra, note) => extra.or(note).map(str::to_string),
         };
         self.run(|session| {
-            let first = session.messages().is_empty();
+            first = session.messages().is_empty();
             let (outcome, said) = timed(session, host.clock, |session| {
                 session.send_with(text, told.as_deref(), kept.images)
             })?;
             tally = said;
             cancelled = outcome.cancelled;
-            if interactive && !outcome.cancelled {
-                later = afterwards(session, first);
-            } else if headless && first {
+            finished = interactive && !outcome.cancelled;
+            if !finished && headless && first {
                 let _ = session.name(None);
             }
             Ok(outcome)
         })?;
         self.tally(tally.as_deref())?;
-        if interactive && later.finished {
+        if finished {
             crate::views::lsp::offer(self)?;
+            self.run(|session| {
+                later = afterwards(session, first);
+                Ok(Outcome::default())
+            })?;
         }
         if let Some(insight) = later.insight {
             self.console.brief(&tr!(
@@ -128,7 +132,6 @@ const INSIGHT_EVERY: usize = 3;
 
 #[derive(Default)]
 struct Later {
-    finished: bool,
     insight: Option<Insight>,
     next: Option<String>,
 }
@@ -149,11 +152,7 @@ fn afterwards(session: &mut Session, first: bool) -> Later {
         .suggesting()
         .then(|| session.suggest().ok().flatten())
         .flatten();
-    Later {
-        finished: true,
-        insight,
-        next,
-    }
+    Later { insight, next }
 }
 
 fn timed<'a>(
