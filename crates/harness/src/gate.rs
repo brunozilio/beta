@@ -32,7 +32,14 @@ impl Gate {
                 attempt.tool
             ));
         }
-        match mode.decide(attempt) {
+        let decision = mode.decide(attempt);
+        if matches!(decision, Decision::Deny(_)) {
+            return decision;
+        }
+        if let Some(reason) = confirmed(guardrails, attempt) {
+            return Decision::Confirm(reason);
+        }
+        match decision {
             Decision::Ask if attempt.skill.is_some() => Decision::Allow,
             Decision::Ask if self.always.iter().any(|tool| tool == attempt.tool) => Decision::Allow,
             Decision::Ask if self.skilled(skills, attempt) => Decision::Allow,
@@ -82,6 +89,13 @@ impl Gate {
     pub fn record(&mut self, past: Past) {
         self.past.push(past);
     }
+}
+
+fn confirmed(guardrails: &[Box<dyn Guardrail>], attempt: &Attempt) -> Option<String> {
+    guardrails.iter().find_map(|guardrail| {
+        let reason = guardrail.confirm(attempt)?;
+        Some(format!("the {} guardrail asks: {reason}", guardrail.name()))
+    })
 }
 
 #[cfg(test)]
@@ -137,6 +151,33 @@ mod tests {
             skill: None,
         };
         gate.judge(guardrails, &Careful, &[], &attempt)
+    }
+
+    struct Wary;
+
+    impl Guardrail for Wary {
+        fn name(&self) -> &'static str {
+            "wary"
+        }
+
+        fn check(&self, _attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn confirm(&self, attempt: &Attempt) -> Option<String> {
+            (attempt.tool != "launch").then(|| "a token".to_string())
+        }
+    }
+
+    #[test]
+    fn a_guardrail_that_asks_wins_over_allow_and_always_but_never_over_a_denial() {
+        let mut gate = Gate::default();
+        let rails: Vec<Box<dyn Guardrail>> = vec![Box::new(Wary)];
+        let confirm = Decision::Confirm("the wary guardrail asks: a token".to_string());
+        assert_eq!(judged(&gate, &rails, "read"), confirm);
+        gate.always("write");
+        assert_eq!(judged(&gate, &rails, "write"), confirm);
+        assert!(matches!(judged(&gate, &rails, "launch"), Decision::Deny(_)));
     }
 
     #[test]

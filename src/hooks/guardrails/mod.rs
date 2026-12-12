@@ -1,4 +1,3 @@
-pub(crate) mod credentials;
 mod exceptions;
 mod failures;
 mod foreground;
@@ -6,19 +5,20 @@ mod frozen;
 mod plain;
 mod repeat;
 pub(crate) mod secrets;
+pub(crate) mod sensitive;
 #[cfg(test)]
 mod testing;
 mod workspace;
 mod worktrees;
 mod writes;
 
-use credentials::Credentials;
 use failures::Failures;
 use foreground::Foreground;
 use frozen::Frozen;
 use repeat::{Cycle, Loop, Retry};
 use sdk::Guardrail;
 use secrets::Secrets;
+use sensitive::Sensitive;
 use workspace::Workspace;
 use worktrees::Worktrees;
 
@@ -34,7 +34,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<
         Box::new(Secrets {
             home: home.to_string(),
         }),
-        Box::new(Credentials),
+        Box::new(Sensitive),
         Box::new(Foreground),
         Box::new(Failures { limit: 5 }),
         Box::new(Retry),

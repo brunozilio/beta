@@ -22,9 +22,12 @@ type Won<R> = Option<(Option<u64>, Result<R, String>)>;
 impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
         let always = tr!("Always allow {} in this session", request.tool);
-        let choices = [tr!("Yes"), always.as_str(), tr!("No")];
+        let choices = match request.warning {
+            Some(_) => vec![tr!("Yes"), tr!("No")],
+            None => vec![tr!("Yes"), always.as_str(), tr!("No")],
+        };
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            let (title, body) = match request.preview {
+            let (title, mut body) = match request.preview {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
                 None => {
                     let columns = term.columns().saturating_sub(DIALOG_EDGES);
@@ -34,6 +37,10 @@ impl<W: Write + Send + 'static> Screen<W> {
                     (title, fields.into_iter().skip(1).collect())
                 }
             };
+            if let Some(warning) = request.warning {
+                let said = term.theme().red(&sys::words::translate(warning));
+                body.splice(0..0, [said, String::new()]);
+            }
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
             term.watch(&title, &body, &choices, changed)
         };
@@ -42,7 +49,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         };
         let answer = match picked? {
             Watched::Picked(0) => Answer::Yes,
-            Watched::Picked(1) => Answer::Always,
+            Watched::Picked(1) if request.warning.is_none() => Answer::Always,
             _ => Answer::No,
         };
         if who.is_some() && lock(&self.ui).interactive() {

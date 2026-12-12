@@ -2,7 +2,7 @@ mod consolidate;
 mod due;
 mod text;
 
-use crate::hooks::guardrails::credentials::credential;
+use crate::hooks::guardrails::sensitive::{credential, personal};
 use json::Value;
 
 pub use due::{Due, due};
@@ -70,7 +70,7 @@ fn quoted(index: &str) -> String {
     let lines: Vec<&str> = all
         .iter()
         .copied()
-        .filter(|line| credential(line).is_none())
+        .filter(|line| credential(line).is_none() && personal(line).is_none())
         .collect();
     let held = all.len() - lines.len();
     let mut shown = String::new();
@@ -147,7 +147,7 @@ mod tests {
         let said = recalled(&memory(), index).unwrap();
         assert!(said.contains("> - [Tabs](tabs.md) — tabs"));
         assert!(!said.contains("ghp_7Kq2"));
-        assert!(said.ends_with("1 line(s) of MEMORY.md were left out because they hold what looks like a credential; remove the credential from the index and from the memory it points to."));
+        assert!(said.ends_with("1 line(s) of MEMORY.md were left out because they hold what looks like a credential or personal data; remove it from the index and from the memory it points to."));
     }
 
     #[test]

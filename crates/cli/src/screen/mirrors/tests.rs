@@ -132,6 +132,7 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
         tool: "Bash",
         args: &args,
         preview: None,
+        warning: None,
     };
     let answer = thread::scope(|scope| {
         let asking = scope.spawn(|| screen.approve(&request));

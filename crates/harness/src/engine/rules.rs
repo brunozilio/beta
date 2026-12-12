@@ -88,7 +88,8 @@ impl Control for Rules<'_> {
             Said::Blocked(reason) => Decision::Deny(reason),
             Said::Context(_) | Said::Quiet => decision,
         };
-        if decision == Decision::Ask && self.front.attended() {
+        let asks = matches!(decision, Decision::Ask | Decision::Confirm(_));
+        if asks && self.front.attended() {
             held(&engine.activity).asked += 1;
         }
         decision

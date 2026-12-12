@@ -61,6 +61,7 @@ pub struct Attempt<'a> {
 pub enum Decision {
     Allow,
     Ask,
+    Confirm(String),
     Deny(String),
 }
 
@@ -87,6 +88,10 @@ pub trait Guardrail: Send + Sync {
     fn name(&self) -> &'static str;
 
     fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String>;
+
+    fn confirm(&self, _attempt: &Attempt) -> Option<String> {
+        None
+    }
 
     fn configure(&self, _config: &Value) {}
 }

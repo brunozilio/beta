@@ -7,6 +7,7 @@ use sdk::{Answer, Attempt, Block, Decision, Output, Past, Show, Tool};
 const LONGEST_RESULT: usize = 60_000;
 const CANCELLED: &str = "the person cancelled before this call ran";
 const DECLINED: &str = "the person declined this call; ask what to do instead";
+const UNCONFIRMED: &str = "only the person can allow this call and no one can in this run; leave it out and say what it needed";
 const UNATTENDED: &str = "this call needs the person's approval and no one can give it in this run; do the work without it, or finish and say what it needed";
 
 pub(crate) struct Call {
@@ -182,6 +183,7 @@ impl<'j> Job<'j> {
                     tool: attempt.tool,
                     args: attempt.args,
                     preview,
+                    warning: None,
                 };
                 match self.ctx.front.approve(&request) {
                     Answer::Yes => Ok(()),
@@ -190,6 +192,21 @@ impl<'j> Job<'j> {
                         Ok(())
                     }
                     Answer::No => Err(DECLINED.to_string()),
+                }
+            }
+            Decision::Confirm(reason) if !self.ctx.front.attended() => {
+                Err(format!("{reason}; {UNCONFIRMED}"))
+            }
+            Decision::Confirm(reason) => {
+                let request = Request {
+                    tool: attempt.tool,
+                    args: attempt.args,
+                    preview,
+                    warning: Some(&reason),
+                };
+                match self.ctx.front.approve(&request) {
+                    Answer::Yes | Answer::Always => Ok(()),
+                    Answer::No => Err(format!("{reason}; {DECLINED}")),
                 }
             }
         }
