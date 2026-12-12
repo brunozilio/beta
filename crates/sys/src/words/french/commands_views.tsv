@@ -170,3 +170,78 @@ offers {}	propose {}
 remove an installed plugin	retirer un plugin installé
 see, install and remove plugins: AI providers, connectors, remote control, relay	voir, installer et retirer des plugins : fournisseurs d'IA, connecteurs, contrôle à distance, relay
 context up to {}	contexte jusqu'à {}
+Acceptance rate	Taux d'acceptation
+Agent	Agent
+Agent commits	Commits de l'agent
+Cache hit rate	Taux de jetons en cache
+Code	Code
+Code smell density	Densité de code smells
+Compaction rate	Taux de compaction du contexte
+Cost per resolved task	Coût par tâche résolue
+Delivery	Livraison
+Each message is recorded as a task from this version on.	À partir de cette version, chaque message est enregistré comme une tâche.
+Estimated cost	Coût estimé
+Guardrails	Garde-fous
+Human edit rate	Taux d'édition humaine
+Human intervention rate	Taux d'intervention humaine
+Input tokens	Jetons d'entrée
+Lines of code	Lignes de code
+Memory read rate	Taux de lecture de la mémoire
+Memory write rate	Taux d'écriture de la mémoire
+Metrics · {}	Métriques · {}
+Model calls	Appels au modèle
+Most used	Les plus utilisés
+No task was recorded in this period.	Aucune tâche n'a été enregistrée sur cette période.
+Output tokens	Jetons de sortie
+Planning time	Temps de planification
+Pull requests opened	Pull requests ouvertes
+Reading the sessions, git and pull requests	Lecture des sessions, de git et des pull requests
+Reasoning tokens	Jetons de raisonnement
+Regression rate	Taux de régression
+Resolution rate	Taux de résolution
+Review time	Temps de revue
+Rework rate	Taux de reprise
+SAST vulnerability density	Densité de vulnérabilités SAST
+Some pull requests could not be read with gh: {}	Certaines pull requests n'ont pas pu être lues avec gh : {}
+Steps per task	Étapes par tâche
+Stops	Motifs d'arrêt
+Tasks	Tâches
+Time to resolution	Temps de résolution
+Tool calls	Appels d'outils
+Tool error rate	Taux d'erreur des outils
+Violation rate	Taux de violations
+`{}` is not a period; use one of {}, or a count of hours or days such as 48h or 14d	`{}` n'est pas une période ; utilisez {}, ou un nombre d'heures ou de jours comme 48h ou 14d
+all sessions	toutes les sessions
+answered	répondue
+failed	échouée
+interrupted by the person	interrompue par la personne
+last {} days	{} derniers jours
+last {} hours	{} dernières heures
+median {} · mean {}	médiane {} · moyenne {}
+model call limit	limite d'appels au modèle
+needs input	besoin d'une réponse
+no connector is named {}; add it with /tools	aucun connecteur ne s'appelle {} ; ajoutez-le avec /tools
+not set	non configuré
+provider error	erreur du fournisseur
+result delivered	résultat livré
+show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session	montre comment l'agent travaille d'une session à l'autre : jetons, outils, tâches, pull requests et code ; /metrics 7d, all ou session
+this session	cette session
+{} ({} still found in git)	{} ({} encore dans git)
+{} per KLOC ({} found)	{} par KLOC ({} trouvés)
+{} per task	{} par tâche
+{} · {} sessions · {} tasks	{} · {} sessions · {} tâches
+~{} (estimated)	~{} (estimé)
+Approvals asked	Approbations demandées
+Calls declined	Appels refusés
+Calls interrupted	Appels interrompus
+Churn counts the lines of the agent's commits.	Le churn compte les lignes des commits de l'agent.
+Churn: lines added	Churn : lignes ajoutées
+Churn: lines removed	Churn : lignes supprimées
+Churn: net lines	Churn : solde de lignes
+Densities are per thousand lines of code.	Les densités sont par millier de lignes de code.
+Human edits: commits pushed to its pull request after it opened.	Édition humaine : commits poussés sur la pull request après son ouverture.
+Questions asked	Questions posées
+Regression: an agent commit that was reverted.	Régression : un commit de l'agent qui a été annulé.
+Rework: a fix by someone else on its files within 14 days.	Reprise : un correctif d'une autre personne sur ses fichiers sous 14 jours.
+Set metrics.smells and metrics.vulnerabilities in	Définissez metrics.smells et metrics.vulnerabilities dans
+config.json to read them from a connector.	config.json pour les lire depuis un connecteur.

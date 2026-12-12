@@ -170,3 +170,78 @@ offers {}	ofrece {}
 remove an installed plugin	quitar un plugin instalado
 see, install and remove plugins: AI providers, connectors, remote control, relay	ver, instalar y quitar plugins: proveedores de IA, conectores, control remoto, relay
 context up to {}	contexto de hasta {}
+Acceptance rate	Tasa de aceptación
+Agent	Agente
+Agent commits	Commits del agente
+Cache hit rate	Tasa de tokens en caché
+Code	Código
+Code smell density	Densidad de code smells
+Compaction rate	Tasa de compactación de contexto
+Cost per resolved task	Coste por tarea resuelta
+Delivery	Entrega
+Each message is recorded as a task from this version on.	A partir de esta versión, cada mensaje se registra como una tarea.
+Estimated cost	Coste estimado
+Guardrails	Guardrails
+Human edit rate	Tasa de edición humana
+Human intervention rate	Tasa de intervención humana
+Input tokens	Tokens de entrada
+Lines of code	Líneas de código
+Memory read rate	Tasa de lectura de memoria
+Memory write rate	Tasa de escritura de memoria
+Metrics · {}	Métricas · {}
+Model calls	Llamadas al modelo
+Most used	Más usadas
+No task was recorded in this period.	No se registró ninguna tarea en este período.
+Output tokens	Tokens de salida
+Planning time	Tiempo de planificación
+Pull requests opened	Pull requests abiertos
+Reading the sessions, git and pull requests	Leyendo las sesiones, git y los pull requests
+Reasoning tokens	Tokens de razonamiento
+Regression rate	Tasa de regresión
+Resolution rate	Tasa de resolución
+Review time	Tiempo de revisión
+Rework rate	Tasa de retrabajo
+SAST vulnerability density	Densidad de vulnerabilidades SAST
+Some pull requests could not be read with gh: {}	Algunos pull requests no se pudieron leer con gh: {}
+Steps per task	Pasos por tarea
+Stops	Motivos de parada
+Tasks	Tareas
+Time to resolution	Tiempo hasta resolución
+Tool calls	Llamadas a herramientas
+Tool error rate	Tasa de error de herramientas
+Violation rate	Tasa de violaciones
+`{}` is not a period; use one of {}, or a count of hours or days such as 48h or 14d	`{}` no es un período; usa uno de {}, o un número de horas o días como 48h o 14d
+all sessions	todas las sesiones
+answered	respondida
+failed	falló
+interrupted by the person	interrumpida por la persona
+last {} days	últimos {} días
+last {} hours	últimas {} horas
+median {} · mean {}	mediana {} · media {}
+model call limit	límite de llamadas al modelo
+needs input	necesita información
+no connector is named {}; add it with /tools	ningún conector se llama {}; añádelo con /tools
+not set	no configurado
+provider error	error del proveedor
+result delivered	resultado entregado
+show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session	muestra cómo trabaja el agente entre sesiones: tokens, herramientas, tareas, pull requests y código; /metrics 7d, all o session
+this session	esta sesión
+{} ({} still found in git)	{} ({} aún en git)
+{} per KLOC ({} found)	{} por KLOC ({} encontrados)
+{} per task	{} por tarea
+{} · {} sessions · {} tasks	{} · {} sesiones · {} tareas
+~{} (estimated)	~{} (estimado)
+Approvals asked	Aprobaciones pedidas
+Calls declined	Llamadas rechazadas
+Calls interrupted	Llamadas interrumpidas
+Churn counts the lines of the agent's commits.	El churn cuenta las líneas de los commits del agente.
+Churn: lines added	Churn: líneas añadidas
+Churn: lines removed	Churn: líneas eliminadas
+Churn: net lines	Churn: saldo de líneas
+Densities are per thousand lines of code.	Las densidades son por mil líneas de código.
+Human edits: commits pushed to its pull request after it opened.	Edición humana: commits enviados al pull request tras abrirse.
+Questions asked	Preguntas hechas
+Regression: an agent commit that was reverted.	Regresión: un commit del agente que fue revertido.
+Rework: a fix by someone else on its files within 14 days.	Retrabajo: corrección de otra persona en sus archivos en 14 días.
+Set metrics.smells and metrics.vulnerabilities in	Define metrics.smells y metrics.vulnerabilities en
+config.json to read them from a connector.	config.json para leerlas de un conector.

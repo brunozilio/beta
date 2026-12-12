@@ -5,6 +5,7 @@ pub mod connectors;
 pub mod fleet;
 pub(crate) mod lsp;
 pub(crate) mod memory;
+pub(crate) mod metrics;
 pub(crate) mod models;
 pub(crate) mod panel;
 pub(crate) mod plugins;

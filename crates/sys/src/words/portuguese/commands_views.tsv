@@ -170,3 +170,78 @@ offers {}	oferece {}
 remove an installed plugin	remover um plugin instalado
 see, install and remove plugins: AI providers, connectors, remote control, relay	ver, instalar e remover plugins: providers de IA, conectores, controle remoto, relay
 context up to {}	contexto de até {}
+Acceptance rate	Taxa de aceitação
+Agent	Agente
+Agent commits	Commits do agente
+Cache hit rate	Taxa de tokens em cache
+Code	Código
+Code smell density	Densidade de code smells
+Compaction rate	Taxa de compactação de contexto
+Cost per resolved task	Custo por tarefa resolvida
+Delivery	Entrega
+Each message is recorded as a task from this version on.	A partir desta versão, cada mensagem é registrada como uma tarefa.
+Estimated cost	Custo estimado
+Guardrails	Guardrails
+Human edit rate	Taxa de edição humana
+Human intervention rate	Taxa de intervenção humana
+Input tokens	Tokens de entrada
+Lines of code	Linhas de código
+Memory read rate	Taxa de leitura de memória
+Memory write rate	Taxa de gravação de memória
+Metrics · {}	Métricas · {}
+Model calls	Chamadas ao modelo
+Most used	Mais usadas
+No task was recorded in this period.	Nenhuma tarefa foi registrada neste período.
+Output tokens	Tokens de saída
+Planning time	Tempo de planejamento
+Pull requests opened	PRs abertos
+Reading the sessions, git and pull requests	Lendo as sessões, o git e os PRs
+Reasoning tokens	Tokens de raciocínio
+Regression rate	Taxa de regressão
+Resolution rate	Taxa de resolução
+Review time	Tempo de revisão
+Rework rate	Taxa de retrabalho
+SAST vulnerability density	Densidade de vulnerabilidades SAST
+Some pull requests could not be read with gh: {}	Alguns PRs não puderam ser lidos com o gh: {}
+Steps per task	Passos por tarefa
+Stops	Motivos de parada
+Tasks	Tarefas
+Time to resolution	Tempo até resolução
+Tool calls	Chamadas de ferramentas
+Tool error rate	Taxa de erro de ferramentas
+Violation rate	Taxa de violações
+`{}` is not a period; use one of {}, or a count of hours or days such as 48h or 14d	`{}` não é um período; use um destes: {}, ou um número de horas ou dias como 48h ou 14d
+all sessions	todas as sessões
+answered	respondida
+failed	falhou
+interrupted by the person	interrompida pela pessoa
+last {} days	últimos {} dias
+last {} hours	últimas {} horas
+median {} · mean {}	mediana {} · média {}
+model call limit	limite de chamadas ao modelo
+needs input	precisa de informação
+no connector is named {}; add it with /tools	nenhum conector se chama {}; adicione com /tools
+not set	não configurado
+provider error	erro do provedor
+result delivered	resultado entregue
+show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session	mostra como o agente trabalha entre sessões: tokens, ferramentas, tarefas, PRs e código; /metrics 7d, all ou session
+this session	esta sessão
+{} ({} still found in git)	{} ({} ainda no git)
+{} per KLOC ({} found)	{} por KLOC ({} encontrados)
+{} per task	{} por tarefa
+{} · {} sessions · {} tasks	{} · {} sessões · {} tarefas
+~{} (estimated)	~{} (estimado)
+Approvals asked	Aprovações pedidas
+Calls declined	Chamadas recusadas
+Calls interrupted	Chamadas interrompidas
+Churn counts the lines of the agent's commits.	O churn conta as linhas dos commits do agente.
+Churn: lines added	Churn: linhas adicionadas
+Churn: lines removed	Churn: linhas removidas
+Churn: net lines	Churn: saldo de linhas
+Densities are per thousand lines of code.	As densidades são por mil linhas de código.
+Human edits: commits pushed to its pull request after it opened.	Edição humana: commits enviados ao PR depois de aberto.
+Questions asked	Perguntas feitas
+Regression: an agent commit that was reverted.	Regressão: um commit do agente que foi revertido.
+Rework: a fix by someone else on its files within 14 days.	Retrabalho: correção de outra pessoa nos mesmos arquivos em 14 dias.
+Set metrics.smells and metrics.vulnerabilities in	Defina metrics.smells e metrics.vulnerabilities no
+config.json to read them from a connector.	config.json para lê-las de um conector.

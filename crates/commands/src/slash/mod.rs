@@ -14,6 +14,7 @@ mod learn;
 mod lsp;
 mod memory;
 mod menu;
+mod metrics;
 mod model;
 mod plugins;
 mod quiet;
