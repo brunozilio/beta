@@ -3,7 +3,7 @@ use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
 use crate::compact;
-use crate::engine::{Begun, Engine, tool_ctx, user};
+use crate::engine::{Activity, Begun, Engine, tool_ctx, user};
 use crate::hooks::{Said, When};
 use crate::switches::heard;
 use crate::trace::{Scope, Trace, Trail, failed};
@@ -95,6 +95,7 @@ impl<'a> Session<'a> {
             trail: Trail::new(self.message.clone()),
             advisor: self.saved.advisor,
             kept: AtomicUsize::new(0),
+            activity: Mutex::new(Activity::default()),
         };
         let done = work(&engine);
         let renewed = inner(engine.config);
@@ -127,6 +128,7 @@ impl<'a> Session<'a> {
         let mut blocks = blocks;
         blocks.extend(self.settled().into_iter().map(Block::Reminder));
         let room = self.room();
+        let opened = self.opened();
         let mut messages = std::mem::take(&mut self.messages);
         let mut ran = std::mem::take(&mut self.ran);
         let done =
@@ -134,6 +136,7 @@ impl<'a> Session<'a> {
         self.messages = messages;
         self.ran = ran;
         let turned = done??;
+        self.measured(&opened, turned.activity, &turned.result);
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
             Err(_) if turned.rewritten => compact::estimate(&self.messages),
@@ -146,6 +149,7 @@ impl<'a> Session<'a> {
 struct Turned {
     result: Result<Outcome, Refusal>,
     rewritten: bool,
+    activity: Activity,
 }
 
 fn converse(
@@ -201,5 +205,10 @@ fn converse(
         result = engine.reply(messages);
     }
     engine.keep(messages)?;
-    Ok(Turned { result, rewritten })
+    let activity = *held(&engine.activity);
+    Ok(Turned {
+        result,
+        rewritten,
+        activity,
+    })
 }

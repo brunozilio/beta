@@ -7,6 +7,7 @@ use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal};
 
 const SEEING: [&str; 2] = ["advisor", "agent"];
 const MAX_TURNS: usize = 100;
+const EDITS: [&str; 2] = ["edit_file", "write_file"];
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
@@ -83,10 +84,14 @@ impl Control for Rules<'_> {
             ("tool", string(attempt.tool)),
             ("args", attempt.args.clone()),
         ];
-        match engine.hooks(When::BeforeTool, Some(attempt.tool), fields) {
+        let decision = match engine.hooks(When::BeforeTool, Some(attempt.tool), fields) {
             Said::Blocked(reason) => Decision::Deny(reason),
             Said::Context(_) | Said::Quiet => decision,
+        };
+        if decision == Decision::Ask && self.front.attended() {
+            held(&engine.activity).asked += 1;
         }
+        decision
     }
 
     fn always(&mut self, tool: &str) {
@@ -151,6 +156,10 @@ impl Control for Rules<'_> {
     }
 
     fn ran(&mut self, tool: &str, ok: bool, started_ms: i64) {
+        if self.main && EDITS.contains(&tool) {
+            let mut activity = held(&self.engine.activity);
+            activity.first_edit.get_or_insert(started_ms);
+        }
         self.engine.tool(self.who, tool, ok, started_ms);
     }
 

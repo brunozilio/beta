@@ -1,4 +1,6 @@
+use crate::metrics::RECORD;
 use crate::spend::{Call, call_from, call_json};
+use json::Value;
 use sdk::ports::Store;
 use sdk::{Block, Message, Role};
 
@@ -71,7 +73,22 @@ impl Log<'_> {
         let Ok(id) = checked(id) else {
             return Vec::new();
         };
-        self.store.spending(id).iter().map(call_from).collect()
+        let lines = self.store.spending(id);
+        let calls = lines.iter().filter(|line| line.get(RECORD).is_none());
+        calls.map(call_from).collect()
+    }
+
+    pub fn note(&self, id: &str, record: &Value) -> Result<(), String> {
+        self.store.spend(checked(id)?, record)
+    }
+
+    pub fn records(&self, id: &str) -> Vec<Value> {
+        let Ok(id) = checked(id) else {
+            return Vec::new();
+        };
+        let mut lines = self.store.spending(id);
+        lines.retain(|line| line.get(RECORD).is_some());
+        lines
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
@@ -141,6 +158,17 @@ mod tests {
         assert_eq!(listed[0].id, "1000-old");
         assert_eq!(listed[0].touched, 3000);
         assert_eq!(listed[1].touched, 2000);
+    }
+
+    #[test]
+    fn records_beside_the_calls_are_kept_apart_from_them() {
+        let shelf = Shelf::default();
+        let log = Log { store: &shelf };
+        let turn = crate::metrics::turn_json(&crate::metrics::Turn::default());
+        log.note("0001-a", &turn).unwrap();
+        assert!(log.spending("0001-a").is_empty());
+        assert_eq!(log.records("0001-a"), vec![turn]);
+        assert!(log.note("../x", &json::Value::Null).is_err());
     }
 
     #[test]

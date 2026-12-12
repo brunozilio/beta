@@ -8,6 +8,7 @@ pub use glance::Glance;
 mod history;
 mod insights;
 mod limits;
+mod measured;
 mod naming;
 mod parts;
 mod providers;

@@ -8,6 +8,7 @@ mod kept;
 mod log;
 mod mail;
 mod mask;
+pub mod metrics;
 mod overlay;
 mod prompt;
 mod relay;
