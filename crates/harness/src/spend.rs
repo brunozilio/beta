@@ -92,6 +92,15 @@ impl Spend {
         total
     }
 
+    pub(crate) fn context(&self, part: &str) -> u64 {
+        let last = self.calls.iter().rev().find(|call| call.part == part);
+        last.map_or(0, |call| {
+            let usage = &call.usage;
+            let sent = [usage.input, usage.cache_read, usage.cache_write];
+            sent.iter().map(|each| each.unwrap_or(0)).sum()
+        })
+    }
+
     pub(crate) fn made(&self, from: usize, part: &str) -> Vec<&Call> {
         let calls = self.calls.iter().skip(from);
         calls.filter(|call| call.part == part).collect()
@@ -236,6 +245,16 @@ mod tests {
         let total = spend.total();
         assert_eq!((total.calls, total.prompt(), total.output), (4, 1260, 36));
         assert_eq!((total.cost, total.credits), (Some(1.0), None));
+    }
+
+    #[test]
+    fn the_context_is_what_the_last_call_of_the_part_sent() {
+        let mut spend = Spend::default();
+        assert_eq!(spend.context("main"), 0);
+        spend.record(call("main", tokens(100, 10, Some(300)), None));
+        spend.record(call("main", tokens(150, 20, Some(700)), None));
+        spend.record(call("title", tokens(10, 1, None), None));
+        assert_eq!(spend.context("main"), 850);
     }
 
     #[test]

@@ -15,7 +15,7 @@ impl<'a> Session<'a> {
         let messages = self.log().load(id)?;
         self.rename(id.to_string());
         self.messages = messages;
-        self.used = 0;
+        self.used = runtime::held(&self.spend).context(crate::engine::MAIN);
         self.told = super::told::Told::unknown();
         self.parts.begin();
         Ok(())

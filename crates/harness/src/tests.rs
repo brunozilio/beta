@@ -670,7 +670,9 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    world.done();
+    let metered =
+        "{\"text\":\"done\"}\n{\"output\":5,\"input\":40,\"cache_read\":2}\n{\"done\":true}\n";
+    world.bench.answer(200, &[metered]);
     let outcome = session.send("hello there", None).unwrap();
     assert_eq!(outcome.text, "done");
     let id = session.id().to_string();
@@ -682,6 +684,8 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     later.resume(&id).unwrap();
     assert_eq!(later.messages(), session.messages());
     assert_eq!(later.title(), "hello there");
+    assert_eq!(session.used(), 42);
+    assert_eq!(later.used(), session.used());
     assert!(later.resume("../config").is_err());
 }
 
