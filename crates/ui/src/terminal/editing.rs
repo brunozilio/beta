@@ -107,6 +107,11 @@ impl<W: Write> Terminal<W> {
             Key::Interrupt => self.interrupt(),
             Key::Escape => self.escape(),
             Key::Eof => (self.turn.is_none() && self.line.text.is_empty()).then_some(Event::Eof),
+            Key::Enter if self.line.text[..self.line.cursor].ends_with('\\') => {
+                edit(&mut self.line, &Key::Backspace);
+                edit(&mut self.line, &Key::Newline);
+                None
+            }
             Key::Enter => {
                 let text = self.line.text.clone();
                 match self.tell(&text) {
