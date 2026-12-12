@@ -97,7 +97,11 @@ impl Control for Rules<'_> {
         let engine = self.engine;
         let main = self.main;
         let said = main.then(|| self.hooked(&past, text)).flatten();
-        let reminded = engine.remind(|reminder, ctx| reminder.after(ctx, &past, main));
+        let reminded = engine.remind(|reminder, ctx| {
+            let after = reminder.after(ctx, &past, main);
+            let output = reminder.output(ctx, &past, text, main);
+            joined(after.into_iter().chain(output).collect())
+        });
         if main {
             engine.relay_asks();
         }
@@ -107,8 +111,7 @@ impl Control for Rules<'_> {
             self.heard().into_iter().collect()
         };
         held(engine.gate).record(past);
-        let notes: Vec<String> = said.into_iter().chain(reminded).chain(letters).collect();
-        (!notes.is_empty()).then(|| notes.join("\n\n"))
+        joined(said.into_iter().chain(reminded).chain(letters).collect())
     }
 
     fn turn(&mut self, made: usize) -> Result<(), String> {
@@ -175,4 +178,8 @@ impl Control for Rules<'_> {
             Said::Context(_) | Said::Quiet => None,
         }
     }
+}
+
+fn joined(notes: Vec<String>) -> Option<String> {
+    (!notes.is_empty()).then(|| notes.join("\n\n"))
 }
