@@ -43,7 +43,9 @@ pub fn parts(
     tools.extend(connector::tools(services));
     let (monitor, heard) = builtin::tools::monitor::pair();
     tools.push(monitor);
-    if code::switched_on(config.get(code::SWITCH)) {
+    let path = host.env.var("PATH").unwrap_or_default();
+    let node = || code::runnable(host.files, host.shell, &path, &host.root);
+    if code::switched_on(config.get(code::SWITCH)) && node() {
         tools.push(Box::new(code::Code::default()));
     }
     let held = checkouts(host.files, &host.root);

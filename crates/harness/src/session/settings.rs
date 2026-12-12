@@ -123,11 +123,11 @@ impl<'a> Session<'a> {
     }
 
     pub fn coding(&self) -> bool {
-        self.saved.code_mode
+        self.saved.code_mode != Some(false)
     }
 
     pub fn set_coding(&mut self, on: bool) -> Result<(), String> {
-        self.saved.code_mode = on;
+        self.saved.code_mode = Some(on);
         self.save()
     }
 

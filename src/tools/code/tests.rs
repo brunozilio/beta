@@ -105,6 +105,29 @@ fn the_tool_reads_runs_only_with_lent_calls_and_stays_with_the_main_agent() {
     assert!(code.read_only() && code.calls_tools() && !code.edits());
     let said = code.run(&Rig::new().ctx(), &args(r#"{"code":"1"}"#));
     assert!(said.unwrap_err().contains("call the tools directly"));
+    assert!(super::switched_on(None));
     assert!(super::switched_on(Some(&json::Value::Bool(true))));
-    assert!(!super::switched_on(None));
+    assert!(!super::switched_on(Some(&json::Value::Bool(false))));
+}
+
+#[test]
+fn the_tool_is_offered_only_where_a_recent_node_answers() {
+    let says = |status: i32, text: &str| {
+        Ok(sdk::ports::Output {
+            status,
+            text: text.to_string(),
+        })
+    };
+    let rig = Rig::new()
+        .with_file("/opt/node/bin/node", "")
+        .shell_says(says(0, "true\n"))
+        .shell_says(says(0, "false\n"))
+        .shell_says(says(127, "node: not found"))
+        .shell_says(Err("no shell".to_string()));
+    let path = "/usr/bin:/opt/node/bin";
+    let check = |path: &str| super::runnable(&rig.files, &rig.shell, path, "/work");
+    let checked: Vec<bool> = (0..4).map(|_| check(path)).collect();
+    assert_eq!(checked, vec![true, false, false, false]);
+    assert!(!check("/usr/bin"));
+    assert_eq!(rig.shell.calls.lock().unwrap().len(), 4);
 }

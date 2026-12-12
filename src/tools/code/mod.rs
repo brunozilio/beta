@@ -6,10 +6,13 @@ use json::Value;
 use json::schema::{Schema, optional, required};
 use node::Node;
 use script::{Ran, Stop};
+use sdk::ports::{Files, Shell};
 use sdk::{Calls, Output, Tool, ToolCtx};
 use std::sync::{Mutex, PoisonError};
 
 pub const SWITCH: &str = "code_mode";
+const RECENT: &str = "node -p \"+process.versions.node.split('.')[0] >= 22\"";
+const CHECK_MS: u64 = 5_000;
 const DEFAULT_SECONDS: usize = 120;
 const MAX_SECONDS: usize = 600;
 const PART_CHARS: usize = 30_000;
@@ -35,7 +38,16 @@ pub struct Code {
 }
 
 pub fn switched_on(value: Option<&Value>) -> bool {
-    matches!(value, Some(Value::Bool(true)))
+    !matches!(value, Some(Value::Bool(false)))
+}
+
+pub fn runnable(files: &dyn Files, shell: &dyn Shell, path: &str, folder: &str) -> bool {
+    let mut folders = path.split(':').filter(|each| !each.is_empty());
+    if !folders.any(|each| files.exists(&format!("{each}/node"))) {
+        return false;
+    }
+    let ran = shell.run(RECENT, folder, CHECK_MS);
+    ran.is_ok_and(|output| output.status == 0 && output.text.trim() == "true")
 }
 
 impl Tool for Code {

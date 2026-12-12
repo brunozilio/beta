@@ -131,6 +131,10 @@ mod tests {
         }
         let folder = folder();
         let root = folder.to_string_lossy().into_owned();
+        let path = std::env::var("PATH").unwrap_or_default();
+        let machine = local::Machine::new(vec![("PATH".to_string(), path.clone())]);
+        let found = builtin::tools::code::runnable(&machine.files, &machine.shell, &path, &root);
+        assert!(found, "a recent node on PATH should be found");
         let first = "const [text, counted] = await Promise.all([read_file({path: 'notes.md'}), $`wc -l < ${'notes.md'}`]);\nkept = counted.trim();\nlog('read', text.includes('three'));\nreturn {kept};";
         let second = "const refused = await write_file({path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\nreturn [kept, refused, failed.status, typeof require];";
         let (results, past) = played(&root, &[first, second]);

@@ -43,7 +43,7 @@ pub struct Saved {
     pub suggest: bool,
     pub reminders: Option<Value>,
     pub meter: Option<bool>,
-    pub code_mode: bool,
+    pub code_mode: Option<bool>,
     pub providers: Vec<(String, Config)>,
     lent: Vec<(String, Config)>,
     pub hooks: Vec<Hook>,
@@ -108,7 +108,10 @@ impl Saved {
                 Some(Value::Bool(on)) => Some(*on),
                 _ => None,
             },
-            code_mode: matches!(value.get("code_mode"), Some(Value::Bool(true))),
+            code_mode: match value.get("code_mode") {
+                Some(Value::Bool(on)) => Some(*on),
+                _ => None,
+            },
             providers: providers(&value, vault)?,
             lent: Vec::new(),
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
@@ -173,7 +176,7 @@ impl Saved {
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
         fields.extend(self.reminders.clone().map(|kept| ("reminders", kept)));
         fields.extend(self.meter.map(|on| ("meter", Value::Bool(on))));
-        fields.extend(self.code_mode.then_some(("code_mode", Value::Bool(true))));
+        fields.extend(self.code_mode.map(|on| ("code_mode", Value::Bool(on))));
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
@@ -416,16 +419,15 @@ mod tests {
     }
 
     #[test]
-    fn code_mode_is_kept_only_while_it_is_on() {
+    fn code_mode_is_kept_only_once_it_was_chosen() {
         let files = Shelf::default();
-        files.configure(r#"{"code_mode":true}"#);
-        let mut saved = Saved::load(&files, &files).unwrap();
-        assert!(saved.code_mode);
-        files.save_config(&saved.value()).unwrap();
-        assert!(files.saved().contains(r#""code_mode":true"#));
-        saved.code_mode = false;
-        files.save_config(&saved.value()).unwrap();
+        files.save_config(&Saved::default().value()).unwrap();
         assert!(!files.saved().contains("code_mode"));
+        files.configure(r#"{"code_mode":false}"#);
+        let saved = Saved::load(&files, &files).unwrap();
+        assert_eq!(saved.code_mode, Some(false));
+        files.save_config(&saved.value()).unwrap();
+        assert!(files.saved().contains(r#""code_mode":false"#));
     }
 
     #[test]
