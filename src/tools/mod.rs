@@ -18,7 +18,7 @@ mod notebook;
 mod present;
 pub mod present_plan;
 mod read_file;
-mod reading;
+pub(crate) mod reading;
 mod repo_map;
 pub mod run_command;
 mod service_map;

@@ -110,7 +110,7 @@ impl Guardrail for Worktrees {
                 return Ok(());
             }
             return Err(format!(
-                "{place} is a main checkout, where only plain git worktree, fetch, status, log, diff, show, rev-parse, remote, submodule status or submodule update --init --remote commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, tree, sort, cut, du, stat, pwd) run, joined by && or |, each optionally as `git -C <path>` and with a trailing 2>&1 or 2>/dev/null, never with `;`, `cd`, another redirection, find -exec or -delete; move into the task's worktree first (`cd {folder}/<task id>`), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
+                "{place} is a main checkout, where only plain commands run: git that reads (status, log, diff, show, blame, grep, branch and tag listing, config --get and the like), git worktree, fetch, remote and submodule status or update --init --remote, gh that reads (gh api without a method, field, input or header; list, view, checks, diff and search), the read-only aws commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, fd, tree, sort, cut, du, stat, diff, jq, sed -n <lines>p, which, echo, pwd and the like), joined by &&, ||, ; or |, with cd, < file and 2>&1 or a redirection to /dev/null; a write, a substitution, a variable, a subshell or another redirection is refused; move into the task's worktree first (`cd {folder}/<task id>`), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {

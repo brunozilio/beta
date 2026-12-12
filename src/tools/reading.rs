@@ -8,8 +8,9 @@ const GIT: [&str; 8] = [
     "blame",
     "rev-parse",
     "ls-files",
-    "Grep",
+    "grep",
 ];
+const GIT_RUNS: [&str; 4] = ["--output", "--ext-diff", "--open-files-in-pager", "-O"];
 const GH: [(&str, &[&str]); 4] = [
     ("pr", &["list", "view", "checks", "diff"]),
     ("run", &["list", "view"]),
@@ -58,6 +59,16 @@ const AWS: [(&str, &[&str]); 4] = [
     ),
 ];
 const WRITES: [&str; 3] = ["--output=", "--endpoint-url", "--web"];
+const API_LONG: [&str; 5] = ["--method", "--field", "--raw-field", "--input", "--header"];
+const API_SHORT: [char; 4] = ['X', 'f', 'F', 'H'];
+
+fn api_reads(words: &[&str]) -> bool {
+    !words.is_empty()
+        && !words.iter().any(|word| match word.strip_prefix("--") {
+            Some(_) => API_LONG.iter().any(|flag| word.starts_with(flag)),
+            None => word.starts_with('-') && word.contains(API_SHORT),
+        })
+}
 
 fn listed(table: &[(&str, &[&str])], group: &str, verb: &str) -> bool {
     table
@@ -74,14 +85,22 @@ pub fn reads_only(command: &str) -> bool {
         }
     }
     let words: Vec<&str> = owned.iter().map(String::as_str).collect();
+    reads_words(&words)
+}
+
+pub fn reads_words(words: &[&str]) -> bool {
     let flagged = |word: &&str| WRITES.iter().any(|flag| word.starts_with(flag));
     if words.iter().any(flagged) {
         return false;
     }
-    match words.as_slice() {
+    match words {
         ["git", verb, rest @ ..] => {
-            GIT.contains(verb) && !rest.iter().any(|word| word.starts_with("--output"))
+            GIT.contains(verb)
+                && !rest
+                    .iter()
+                    .any(|word| GIT_RUNS.iter().any(|flag| word.starts_with(flag)))
         }
+        ["gh", "api", rest @ ..] => api_reads(rest),
         ["gh", group, verb, ..] => listed(&GH, group, verb),
         ["aws", group, verb, ..] => listed(&AWS, group, verb),
         _ => false,

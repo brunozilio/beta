@@ -172,4 +172,8 @@ fn plain_git_and_plain_reads_run_in_the_main_checkout_and_nothing_else() {
     assert!(ran("grep -rn main src", Some("services/pay")).is_ok());
     assert!(ran("git checkout main", None).is_err());
     assert!(ran("find . -delete", None).is_err());
+    assert!(ran("gh api repos/o/r/code-scanning/alerts/1", None).is_ok());
+    assert!(ran("grep -n 'a|b' src | head", Some("/work/app")).is_ok());
+    assert!(ran("gh api repos/o/r/issues -f title=x", None).is_err());
+    assert!(ran("git branch new", None).is_err());
 }
