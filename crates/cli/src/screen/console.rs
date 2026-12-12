@@ -97,6 +97,15 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         lock(&self.commanding()).pick(title, choices, Vec::new())
     }
 
+    fn turn(
+        &self,
+        title: &str,
+        choices: &[&str],
+        turns: &[bool],
+    ) -> Result<Option<(usize, isize)>, String> {
+        lock(&self.commanding()).turn(title, choices, turns)
+    }
+
     fn watch(
         &self,
         title: &str,

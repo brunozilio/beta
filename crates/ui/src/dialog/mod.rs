@@ -41,6 +41,8 @@ pub struct Dialog {
     pub plan: bool,
     pub scroll: usize,
     pub secret: bool,
+    pub turned: isize,
+    turns: Vec<bool>,
     buttons: usize,
     tabs: Vec<Tab>,
     tab: usize,
@@ -71,6 +73,8 @@ impl Dialog {
             plan: false,
             scroll: 0,
             secret: false,
+            turned: 0,
+            turns: Vec::new(),
             buttons: 0,
             tabs: Vec::new(),
             tab: 0,
@@ -142,6 +146,24 @@ impl Dialog {
         self.previews = previews;
         self.search = Some(String::new());
         self
+    }
+
+    pub fn turning(mut self, turns: &[bool]) -> Dialog {
+        self.turns = turns.to_vec();
+        self
+    }
+
+    pub(super) fn turns(&self) -> bool {
+        self.turns.contains(&true)
+    }
+
+    fn turn(&mut self, step: isize, visible: &[usize]) -> Answer {
+        let &index = visible.get(self.selected)?;
+        if !self.turns.get(index).copied().unwrap_or(false) {
+            return None;
+        }
+        self.turned = step;
+        Some(Some(index))
     }
 
     pub(super) fn field(&self) -> bool {
@@ -228,6 +250,8 @@ impl Dialog {
                 self.selected = (self.selected + 1) % visible.len();
                 None
             }
+            Key::Left => self.turn(-1, &visible),
+            Key::Right => self.turn(1, &visible),
             Key::Enter => visible.get(self.selected).map(|&index| Some(index)),
             Key::Escape if self.search.as_ref().is_some_and(|query| !query.is_empty()) => {
                 self.search = Some(String::new());
@@ -450,6 +474,30 @@ mod tests {
                 .panel_lines(&theme, 60, 12)
                 .join("\n")
                 .contains("beta")
+        );
+    }
+
+    #[test]
+    fn the_side_arrows_turn_only_the_rows_that_have_values_to_turn() {
+        let choices = ["Language  ‹ English ›", "Reminders  all on", "Back"];
+        let mut dialog = Dialog::new("Settings", &[], &choices)
+            .searchable(Vec::new())
+            .turning(&[true, false, false]);
+        assert_eq!(dialog.answer(&Key::Right), Some(Some(0)));
+        assert_eq!(dialog.turned, 1);
+        assert_eq!(dialog.answer(&Key::Left), Some(Some(0)));
+        assert_eq!(dialog.turned, -1);
+        dialog.answer(&Key::Down);
+        assert_eq!(dialog.answer(&Key::Right), None);
+        let theme = Theme::new(Level::Plain);
+        let footer = dialog.lines(&theme, 100).join("\n");
+        assert!(footer.contains("←→ to change"), "{footer}");
+        assert!(
+            !Dialog::new("Pick", &[], &["a"])
+                .searchable(Vec::new())
+                .lines(&theme, 100)
+                .join("\n")
+                .contains("←→")
         );
     }
 

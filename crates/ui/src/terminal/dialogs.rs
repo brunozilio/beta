@@ -272,7 +272,7 @@ impl<W: Write> Terminal<W> {
 }
 
 impl Watched {
-    fn picked(self) -> Option<usize> {
+    pub(super) fn picked(self) -> Option<usize> {
         match self {
             Watched::Picked(at) => Some(at),
             Watched::Closed | Watched::Changed => None,

@@ -36,6 +36,9 @@ impl Dialog {
 
     pub(super) fn footer(&self) -> &'static str {
         match self.typing() {
+            Typing::Search if self.turns() => {
+                tr!("type to search · ←→ to change · enter · ↑↓ · esc to cancel")
+            }
             Typing::Search => tr!("type to search · enter · ↑↓ · esc to cancel"),
             Typing::Fill => tr!("enter to fill · ↑↓ · esc to cancel"),
             Typing::Suggested => {
