@@ -12,7 +12,12 @@ impl Session<'_> {
         let _ = self.host.files.remove(&path);
         let value = json::parse(&read)
             .map_err(|problem| format!("the task file is not JSON: {problem}"))?;
-        let task = Task::read(&value)?;
+        let mut task = Task::read(&value)?;
+        let parent = task.parent.clone();
+        let inherited = self.recall_folders(&parent);
+        if !inherited.is_empty() {
+            task.prompt = format!("{}\n\n{}", task.prompt, self.folder_notes(&inherited));
+        }
         if task.mode < self.parts.modes.len() {
             self.mode.store(task.mode, Ordering::SeqCst);
         }

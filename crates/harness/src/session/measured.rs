@@ -42,6 +42,7 @@ impl Session<'_> {
         };
         drop(spend);
         let _ = self.log().place(&self.id, &self.host.root);
+        self.keep_folders();
         let _ = self.log().note(&self.id, &turn_json(&turn));
     }
 

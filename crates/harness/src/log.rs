@@ -8,6 +8,8 @@ use sdk::{Block, Message, Role};
 const TITLE_LENGTH: usize = 60;
 const PLACE: &str = "place";
 const ROOT: &str = "root";
+const FOLDER: &str = "folder";
+const PATH: &str = "path";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Summary {
@@ -111,6 +113,24 @@ impl Log<'_> {
             .rev()
             .find(|record| text(record, RECORD) == PLACE)?;
         Some(text(place, ROOT).to_string())
+    }
+
+    pub fn widened(&self, id: &str, folder: &str) -> Result<(), String> {
+        if self.folders(id).iter().any(|kept| kept == folder) {
+            return Ok(());
+        }
+        self.note(
+            id,
+            &object(vec![(RECORD, string(FOLDER)), (PATH, string(folder))]),
+        )
+    }
+
+    pub fn folders(&self, id: &str) -> Vec<String> {
+        let records = self.records(id);
+        let added = records
+            .iter()
+            .filter(|record| text(record, RECORD) == FOLDER);
+        added.map(|record| text(record, PATH).to_string()).collect()
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {

@@ -99,3 +99,82 @@ fn a_folder_that_is_missing_already_inside_or_unnamed_is_refused_with_what_to_do
     assert!(twice.contains("already part of the workspace"), "{twice}");
     assert_eq!(session.folders().len(), 1);
 }
+
+#[test]
+fn a_resumed_conversation_gets_back_the_folders_it_had_while_they_still_exist() {
+    let world = World::default();
+    world.disk.write("/srv/api/main.go", "").unwrap();
+    world.disk.write("/srv/web/index.ts", "").unwrap();
+    let host = world.host();
+    let mut first = super::ready(&host);
+    first.add_folder("/srv/api").unwrap();
+    first.add_folder("/srv/web").unwrap();
+    world.done();
+    first.send("first", None).unwrap();
+    let id = first.id().to_string();
+    world.disk.remove("/srv/web/index.ts").unwrap();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut widening = parts();
+    widening
+        .guardrails
+        .push(Box::new(Widened(Arc::clone(&seen))));
+    let mut later = Session::open(widening, &host).unwrap();
+    let key = [("key".to_string(), "sk-test".to_string())];
+    later.connect("lines", &key).unwrap();
+    later.set_model("lines:m1").unwrap();
+    assert!(later.folders().is_empty());
+    later.resume(&id).unwrap();
+    assert_eq!(later.folders(), ["/srv/api".to_string()]);
+    assert_eq!(*seen.lock().unwrap(), vec!["/srv/api".to_string()]);
+    world.done();
+    later.send("again", None).unwrap();
+    let last = format!("{:?}", later.messages().last().map(|m| &m.blocks));
+    let all: String = later
+        .messages()
+        .iter()
+        .map(|m| format!("{:?}", m.blocks))
+        .collect();
+    assert!(
+        all.contains(&format!("{} /srv/api", PROMPTS.widened)),
+        "{last}"
+    );
+}
+
+#[test]
+fn a_background_agent_reaches_the_folders_its_session_added_and_is_told_of_them() {
+    let world = World::default();
+    world.disk.write("/srv/api/main.go", "").unwrap();
+    let host = world.host();
+    let mut parent = super::ready(&host);
+    parent.add_folder("/srv/api").unwrap();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut widening = parts();
+    widening
+        .guardrails
+        .push(Box::new(Widened(Arc::clone(&seen))));
+    let mut child = Session::open(widening, &host).unwrap();
+    let key = [("key".to_string(), "sk-test".to_string())];
+    child.connect("lines", &key).unwrap();
+    child.set_model("lines:m1").unwrap();
+    let task = format!(
+        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look","prompt":"look","mode":1}}"#,
+        parent.id()
+    );
+    world
+        .disk
+        .write("/home/agents/tasks/scout-4-x.json", &task)
+        .unwrap();
+    world.done();
+    child.detached("scout-4-x").unwrap();
+    assert_eq!(*seen.lock().unwrap(), vec!["/srv/api".to_string()]);
+    let feed = crate::Feed {
+        files: &world.disk,
+        home: "/home",
+    };
+    let fed = feed.read("scout-4-x");
+    let told = format!("look\n\n{} /srv/api", PROMPTS.widened);
+    assert!(
+        matches!(&fed[0], crate::Fed::Start { prompt, .. } if *prompt == told),
+        "{fed:?}"
+    );
+}
