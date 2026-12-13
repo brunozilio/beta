@@ -9,6 +9,10 @@ inputs:
     description: Suffix that keeps the cache of each job apart
     required: false
     default: default
+  workspaces:
+    description: Cargo workspaces to cache, as the cache action takes them
+    required: false
+    default: ". -> target"
 runs:
   using: composite
   steps:
@@ -21,4 +25,5 @@ runs:
     - uses: Swatinem/rust-cache@v2
       with:
         key: ${{ inputs.cache-key }}
+        workspaces: ${{ inputs.workspaces }}
         save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') }}
