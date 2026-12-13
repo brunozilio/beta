@@ -94,6 +94,8 @@ pub trait Guardrail: Send + Sync {
     }
 
     fn configure(&self, _config: &Value) {}
+
+    fn widen(&self, _folder: &str, _files: &dyn Files) {}
 }
 
 pub trait Style: Send + Sync {

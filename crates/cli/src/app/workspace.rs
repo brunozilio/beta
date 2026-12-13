@@ -1,4 +1,5 @@
-use super::startup::{checkouts, everything};
+use super::startup::everything;
+use builtin::hooks::guardrails::checkouts;
 use builtin::project::settings::{self, Layers};
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::Bundled;

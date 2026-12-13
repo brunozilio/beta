@@ -44,3 +44,8 @@ You should know	Você deveria saber
 {}. Trying again in {}s ({} of {}).	{}. Tentando de novo em {}s ({} de {}).
 The provider refused the answer and nothing of it was kept; send the request again in other words, or say what it is for.	O provedor recusou a resposta e nada dela foi mantido; envie o pedido de novo com outras palavras, ou diga para que ele serve.
 The model ended its turn without a word; ask it to go on.	O modelo encerrou o turno sem dizer nada; peça para ele continuar.
+name the folder to add: /add-dir <folder>	informe a pasta a adicionar: /add-dir <pasta>
+{} is not a folder this program can find; name it by its absolute path	{} não é uma pasta que este programa encontre; informe o caminho absoluto
+{} is not a folder; name a folder that exists	{} não é uma pasta; informe uma pasta que exista
+{} is already inside the workspace {}	{} já está dentro do workspace {}
+{} is already part of the workspace	{} já faz parte do workspace

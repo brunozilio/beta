@@ -34,19 +34,28 @@ pub(super) fn split(text: &str) -> (String, Option<String>) {
 }
 
 pub(super) fn target(command: &str) -> Option<&str> {
-    let rest = command.trim_start().strip_prefix("cd ")?;
+    let rest = command.trim_start().strip_prefix("cd")?;
+    if !rest.is_empty() && !rest.starts_with([' ', '\t', '&', ';', '|', '\n']) {
+        return None;
+    }
     let target = rest
         .split(['&', ';', '|', '\n'])
         .next()
         .unwrap_or_default()
         .trim()
         .trim_matches(['\'', '"']);
-    (!matches!(target, "" | "~" | "-")).then_some(target)
+    match target {
+        "" => Some("~"),
+        "-" => None,
+        named => Some(named),
+    }
 }
 
 pub(super) fn entered(current: &str, command: &str) -> String {
     match target(command) {
         None => current.to_string(),
+        Some(home) if home.starts_with('~') => home.to_string(),
+        Some(unknown) if unknown.contains(['$', '`']) => current.to_string(),
         Some(absolute) if absolute.starts_with('/') => normal(absolute),
         Some(relative) => normal(&args::resolve(current, relative)),
     }

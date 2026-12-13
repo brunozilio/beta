@@ -44,3 +44,8 @@ You should know	Gut zu wissen
 {}. Trying again in {}s ({} of {}).	{}. Neuer Versuch in {}s ({} von {}).
 The provider refused the answer and nothing of it was kept; send the request again in other words, or say what it is for.	Der Anbieter hat die Antwort abgelehnt und nichts davon wurde behalten; sende die Anfrage mit anderen Worten erneut oder sag, wofür sie gedacht ist.
 The model ended its turn without a word; ask it to go on.	Das Modell hat seinen Zug ohne ein Wort beendet; bitte es weiterzumachen.
+name the folder to add: /add-dir <folder>	nenne den Ordner, der hinzukommen soll: /add-dir <Ordner>
+{} is not a folder this program can find; name it by its absolute path	{} ist kein Ordner, den dieses Programm findet; gib seinen absoluten Pfad an
+{} is not a folder; name a folder that exists	{} ist kein Ordner; nenne einen Ordner, den es gibt
+{} is already inside the workspace {}	{} liegt schon im Arbeitsbereich {}
+{} is already part of the workspace	{} gehört schon zum Arbeitsbereich

@@ -1,3 +1,4 @@
+mod checkouts;
 mod exceptions;
 mod failures;
 mod foreground;
@@ -24,6 +25,7 @@ use sensitive::Sensitive;
 use workspace::Workspace;
 use worktrees::Worktrees;
 
+pub use checkouts::checkouts;
 pub use secrets::protected;
 pub use worktrees::{
     IGNORED, SWITCH as WORKTREE_GUARDRAIL, keep_out_of_git, switched_on as worktree_guardrail,
@@ -32,7 +34,7 @@ pub use worktrees::{
 
 pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<dyn Guardrail>> {
     vec![
-        Box::new(Workspace),
+        Box::new(Workspace::new(home)),
         Box::new(Secrets {
             home: home.to_string(),
         }),
@@ -44,7 +46,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<
         Box::new(Loop { limit: 3 }),
         Box::new(Cycle),
         Box::new(Frozen),
-        Box::new(Worktrees::new(checkouts, config)),
+        Box::new(Worktrees::new(checkouts, config, home)),
     ]
 }
 

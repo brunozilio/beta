@@ -4,8 +4,9 @@ use json::schema::{Schema, required};
 use sdk::{Tool, ToolCtx};
 use std::sync::{Arc, Mutex, PoisonError};
 
-pub const COMMANDS: [&str; 10] = [
+pub const COMMANDS: [&str; 11] = [
     "tools", "connect", "model", "advisor", "style", "config", "plugins", "lsp", "watch", "skills",
+    "add-dir",
 ];
 
 const UNATTENDED: &str = "no one is here to see a command through in this run; tell the person which command to type, such as /tools add <name> <url>";
@@ -60,7 +61,7 @@ impl Tool for RunCommand {
     }
 
     fn description(&self) -> &'static str {
-        "Change this program's own settings by running one of its slash commands, the way the person would type it, once they approve: /tools add <name> <url> [oauth | TOKEN_VARIABLE] connects an MCP server or a known service, /tools remove <name> removes one; /connect, /model, /advisor, /style, /config, /plugins, /lsp, /watch and /skills change the rest. A command runs when this turn ends, on the person's screen, so a sign-in opens their browser; its outcome comes back in the next message. Run /tools with no arguments to see the services and their names."
+        "Change this program's own settings by running one of its slash commands, the way the person would type it, once they approve: /tools add <name> <url> [oauth | TOKEN_VARIABLE] connects an MCP server or a known service, /tools remove <name> removes one; /add-dir <folder> adds a folder outside the workspace to it for this session, by its absolute path, when the task belongs there; /connect, /model, /advisor, /style, /config, /plugins, /lsp, /watch and /skills change the rest. A command runs when this turn ends, on the person's screen, so a sign-in opens their browser; its outcome comes back in the next message. Run /tools with no arguments to see the services and their names."
     }
 
     fn schema(&self) -> Schema {

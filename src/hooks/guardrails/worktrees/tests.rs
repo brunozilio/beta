@@ -5,7 +5,11 @@ use sdk::Guardrail;
 const CHECKOUTS: [&str; 2] = ["/work/app", "/work/app/services/pay"];
 
 fn rail() -> Worktrees {
-    Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &json::Value::Null)
+    Worktrees::new(
+        CHECKOUTS.map(str::to_string).to_vec(),
+        &json::Value::Null,
+        "",
+    )
 }
 
 fn edited(path: &str) -> Result<(), String> {
@@ -88,14 +92,14 @@ fn a_repository_exception_lets_its_paths_be_edited_and_nothing_else() {
             r#"{"worktree_exceptions":["test.txt",{"folder":"/work/app/services/pay","pattern":"docs/**"}]}"#,
         )
         .unwrap();
-    let rail = Worktrees::new(vec!["/work/app/services/pay".to_string()], &config);
+    let rail = Worktrees::new(vec!["/work/app/services/pay".to_string()], &config, "");
     let edited = |path: &str| rail.check(&edit(&[path]).get(), &[]);
     assert!(edited("services/pay/docs/api.md").is_ok());
     assert!(edited("services/pay/test.txt").is_err());
     assert!(edited("services/pay/src/main.rs").is_err());
     let all =
         json::parse(r#"{"worktree_exceptions":[{"folder":"/work/app","pattern":"**"}]}"#).unwrap();
-    let open = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &all);
+    let open = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &all, "");
     assert!(open.check(&edit(&["src/main.rs"]).get(), &[]).is_ok());
     let settings = sys::brand::fill("{folder}/settings.json");
     assert!(open.check(&edit(&[&settings]).get(), &[]).is_err());
@@ -126,7 +130,7 @@ fn turned_off_the_checkout_is_free_at_once_but_its_configuration_is_not() {
     rail.configure(&json::Value::Null);
     assert!(edited("test.txt").is_err());
     let off = json::parse(r#"{"worktree_guardrail":false}"#).unwrap();
-    let started_off = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &off);
+    let started_off = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &off, "");
     assert!(started_off.check(&edit(&["test.txt"]).get(), &[]).is_ok());
 }
 
@@ -137,7 +141,7 @@ fn reading_the_main_checkout_is_never_blocked() {
 
 #[test]
 fn a_folder_that_is_no_checkout_is_edited_and_commanded_freely() {
-    let rail = Worktrees::new(Vec::new(), &json::Value::Null);
+    let rail = Worktrees::new(Vec::new(), &json::Value::Null, "");
     assert!(rail.check(&edit(&["notes.md"]).get(), &[]).is_ok());
     let command = attempt("Bash", r#"{"command":"rm -rf build"}"#, &[]);
     assert!(rail.check(&command.get(), &[]).is_ok());
@@ -190,4 +194,26 @@ fn plain_git_and_plain_reads_run_in_the_main_checkout_and_nothing_else() {
     assert!(ran("grep -n 'a|b' src | head", Some("/work/app")).is_ok());
     assert!(ran("gh api repos/o/r/issues -f title=x", None).is_err());
     assert!(ran("git branch new", None).is_err());
+}
+
+#[test]
+fn a_checkout_inside_an_added_folder_is_held_like_the_workspace_ones() {
+    let files = testkit::Memory::default();
+    sdk::ports::Files::write(&files, "/home/ana/service/.git/HEAD", "ref: main").unwrap();
+    let rail = Worktrees::new(Vec::new(), &json::Value::Null, "/home/ana");
+    assert!(
+        rail.check(&edit(&["/home/ana/service/main.go"]).get(), &[])
+            .is_ok()
+    );
+    rail.widen("/home/ana/service", &files);
+    assert!(
+        rail.check(&edit(&["/home/ana/service/main.go"]).get(), &[])
+            .is_err()
+    );
+    assert!(
+        rail.check(&edit(&["~/service/main.go"]).get(), &[])
+            .is_err()
+    );
+    let worktree = sys::brand::fill("/home/ana/service/{folder}/worktrees/t1/main.go");
+    assert!(rail.check(&edit(&[&worktree]).get(), &[]).is_ok());
 }

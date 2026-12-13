@@ -1,6 +1,11 @@
+use sdk::ports::Files;
 use sdk::{Attempt, Guardrail, Past};
+use std::sync::{Mutex, PoisonError};
 
-pub struct Workspace;
+pub struct Workspace {
+    home: String,
+    added: Mutex<Vec<String>>,
+}
 
 const SCRATCH: [&str; 2] = ["/tmp", "/private/tmp"];
 
@@ -23,23 +28,39 @@ pub(crate) fn resolve(root: &str, path: &str) -> String {
     format!("/{}", parts.join("/"))
 }
 
-fn inside(root: &str, path: &str) -> bool {
-    if path.starts_with('~') {
-        return false;
-    }
-    let root = resolve(root, "");
-    let path = resolve(&root, path);
-    path == root || root == "/" || path.starts_with(&format!("{root}/"))
+pub(crate) fn expanded(home: &str, root: &str, path: &str) -> Option<String> {
+    let path = match path.strip_prefix('~') {
+        None => path.to_string(),
+        Some(rest) if !home.is_empty() && (rest.is_empty() || rest.starts_with('/')) => {
+            format!("{home}{rest}")
+        }
+        Some(_) => return None,
+    };
+    Some(resolve(root, &path))
 }
 
-fn scratch(root: &str, path: &str) -> bool {
-    if path.starts_with('~') {
-        return false;
+fn within(folder: &str, path: &str) -> bool {
+    let folder = resolve(folder, "");
+    path == folder || folder == "/" || path.starts_with(&format!("{folder}/"))
+}
+
+impl Workspace {
+    pub fn new(home: &str) -> Workspace {
+        Workspace {
+            home: home.trim_end_matches('/').to_string(),
+            added: Mutex::new(Vec::new()),
+        }
     }
-    let path = resolve(root, path);
-    SCRATCH
-        .iter()
-        .any(|folder| path == *folder || path.starts_with(&format!("{folder}/")))
+
+    fn reached(&self, root: &str, path: &str) -> bool {
+        let Some(path) = expanded(&self.home, root, path) else {
+            return false;
+        };
+        let added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
+        within(root, &path)
+            || SCRATCH.iter().any(|folder| within(folder, &path))
+            || added.iter().any(|folder| within(folder, &path))
+    }
 }
 
 impl Guardrail for Workspace {
@@ -47,15 +68,22 @@ impl Guardrail for Workspace {
         "workspace"
     }
 
+    fn widen(&self, folder: &str, _files: &dyn Files) {
+        let mut added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
+        if !added.iter().any(|each| each == folder) {
+            added.push(folder.to_string());
+        }
+    }
+
     fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         match attempt
             .paths
             .iter()
-            .find(|path| !inside(attempt.root, path) && !scratch(attempt.root, path))
+            .find(|path| !self.reached(attempt.root, path))
         {
             None => Ok(()),
             Some(path) => Err(format!(
-                "{path} is outside the workspace {}; work on files inside it, or in /tmp for scratch files",
+                "{path} is outside the workspace {}; work on files inside it, or in /tmp for scratch files. When the task belongs in that folder, ask the person to add it to the workspace with RunSlashCommand and `/add-dir <folder>`, naming the folder by its absolute path, instead of asking them to open another session",
                 attempt.root
             )),
         }

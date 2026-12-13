@@ -253,3 +253,5 @@ none	aucun
 Hide secrets from the model	Masquer les secrets au modèle
 switch to plan mode: /plan, or /plan <task> to start planning it	passer en mode planification : /plan, ou /plan <tâche> pour commencer à la planifier
 this harness has no plan mode	ce harness n'a pas de mode planification
+add a folder outside the workspace to it for this session: /add-dir <folder>	ajoute à l'espace de travail, pour cette session, un dossier extérieur : /add-dir <dossier>
+{} is now part of the workspace for this session.	{} fait maintenant partie de l'espace de travail pour cette session.

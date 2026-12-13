@@ -13,7 +13,7 @@ pub struct Scenario {
     replies: &'static [Reply],
 }
 
-pub const SCENARIOS: [Scenario; 8] = [
+pub const SCENARIOS: [Scenario; 9] = [
     Scenario {
         name: "edit",
         replies: &[
@@ -128,6 +128,19 @@ pub const SCENARIOS: [Scenario; 8] = [
                 r#"{"command":"/tools add tracker https://mcp.test/mcp"}"#,
             )],
             &[Part::Say("The tracker is connected when this turn ends.")],
+        ],
+    },
+    Scenario {
+        name: "outside",
+        replies: &[
+            &[Part::Call("Read", r#"{"file_path":"/srv/api/main.go"}"#)],
+            &[Part::Call(
+                "RunSlashCommand",
+                r#"{"command":"/add-dir /srv/api"}"#,
+            )],
+            &[Part::Say(
+                "The folder joins the workspace when this turn ends.",
+            )],
         ],
     },
     Scenario {
