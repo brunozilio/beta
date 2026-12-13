@@ -125,7 +125,7 @@ fn read_one(
     found.extend(messaging::scan(text));
     found.extend(clients::scan(text, true));
     for (declaration, declared) in crate::tools::repo_map::outline(file, text) {
-        if messaging::contract(&declaration, &declared) {
+        if messaging::contract(&declaration, &declared) && !messaging::behaviour(text, &declared) {
             found.push(Found::new(Kind::Contract, "", declared, 0));
         }
     }

@@ -218,5 +218,14 @@ pub fn contract(declaration: &str, name: &str) -> bool {
             .any(|suffix| name.ends_with(suffix) && name.len() > suffix.len())
 }
 
+pub fn behaviour(text: &str, name: &str) -> bool {
+    let unit = format!("struct {name};");
+    let implemented = format!(" for {name} {{");
+    text.lines().any(|line| {
+        let line = line.trim();
+        line.contains(&unit) || (line.starts_with("impl") && line.contains(&implemented))
+    })
+}
+
 #[cfg(test)]
 mod tests;

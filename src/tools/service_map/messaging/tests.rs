@@ -79,3 +79,13 @@ fn a_contract_is_a_type_named_as_a_message() {
     assert!(!contract("public void handleEvent()", "handleEvent"));
     assert!(!contract("class Event", "Event"));
 }
+
+#[test]
+fn a_rust_type_that_implements_a_trait_or_holds_nothing_is_behaviour_not_a_contract() {
+    let reminder = "pub struct PullRequest;\nimpl Reminder for PullRequest {\n}";
+    let tool = "pub struct RunCommand {\n    queue: Queue,\n}\nimpl Tool for RunCommand {\n}";
+    let message = "pub struct OrderCreatedEvent {\n    id: String,\n}\nimpl OrderCreatedEvent {\n}";
+    assert!(behaviour(reminder, "PullRequest"));
+    assert!(behaviour(tool, "RunCommand"));
+    assert!(!behaviour(message, "OrderCreatedEvent"));
+}
