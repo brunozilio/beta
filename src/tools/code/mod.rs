@@ -21,7 +21,7 @@ const DEFAULT_MS: usize = 30_000;
 const MAX_MS: usize = 600_000;
 const ALONE: &str =
     "a script runs only from a conversation that lends it the other tools; call the tools directly";
-const DIRECT: [&str; 10] = [
+const DIRECT: [&str; 11] = [
     "REPL",
     "AskUserQuestion",
     "ExitPlanMode",
@@ -32,6 +32,7 @@ const DIRECT: [&str; 10] = [
     "ListAgents",
     "Advisor",
     "Skill",
+    "WebSearch",
 ];
 
 const DESCRIPTION: &str = "Execute JavaScript to read, write and edit files, run shell commands and call the other tools, so several steps take one call and only what the script returns reaches you. Use it to look in several places at once, to filter or count a long output, to make the same change in many files, or to chain steps where one result feeds the next.
