@@ -200,3 +200,8 @@ fn the_tool_is_offered_only_where_a_recent_node_answers() {
     assert_eq!(checked, vec![true, false, false, false]);
     assert!(!check("/usr/bin"));
 }
+
+#[test]
+fn web_search_stays_in_the_model_list_so_a_provider_can_swap_in_its_native_search() {
+    assert!(!Code::default().absorbs("WebSearch"));
+}
