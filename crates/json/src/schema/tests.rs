@@ -66,3 +66,26 @@ fn writes_json_schema_with_required_list() {
     assert!(json.contains(r#""required":["path"]"#));
     assert!(json.contains(r#""limit":{"type":"integer","description":"max lines"}"#));
 }
+
+#[test]
+fn a_boolean_or_an_integer_written_as_text_is_read_as_its_value() {
+    let schema = Schema::Object(vec![
+        optional("background", Schema::Boolean, ""),
+        optional("timeout", Schema::Integer, ""),
+        optional("flags", Schema::Array(Box::new(Schema::Boolean)), ""),
+        optional("command", Schema::String, ""),
+    ]);
+    let given =
+        parse(r#"{"background":"true","timeout":"30000","flags":["false",true],"command":"true"}"#)
+            .unwrap();
+    let fixed = schema.coerced(&given).unwrap();
+    assert_eq!(
+        fixed,
+        parse(r#"{"background":true,"timeout":30000,"flags":[false,true],"command":"true"}"#)
+            .unwrap()
+    );
+    assert!(schema.validate(&fixed).is_ok());
+    assert!(schema.coerced(&fixed).is_none());
+    let wrong = parse(r#"{"background":"yes"}"#).unwrap();
+    assert!(schema.coerced(&wrong).is_none());
+}
