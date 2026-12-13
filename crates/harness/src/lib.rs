@@ -14,6 +14,7 @@ mod prompt;
 mod relay;
 mod saved;
 mod session;
+pub mod signin;
 mod spend;
 mod switches;
 mod trace;

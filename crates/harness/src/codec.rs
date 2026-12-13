@@ -56,6 +56,18 @@ pub fn config_json(config: &Config) -> Value {
     ])
 }
 
+pub fn whole_json(config: &Config) -> Value {
+    object(vec![
+        ("base_url", string(&config.base_url)),
+        ("method", string(&config.method)),
+        ("api_key", string(&config.api_key)),
+        (
+            "auth",
+            config.auth.as_ref().map_or(Value::Null, tokens_json),
+        ),
+    ])
+}
+
 pub fn secret_json(config: &Config) -> Option<Value> {
     if config.api_key.is_empty() && config.auth.is_none() {
         return None;

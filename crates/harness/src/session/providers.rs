@@ -17,10 +17,14 @@ impl<'a> Session<'a> {
         all.map(|provider| listed(provider.as_ref())).collect()
     }
 
-    pub(super) fn lend(&mut self) {
+    pub(super) fn lend(&mut self) -> Result<(), String> {
         let mut lent = Vec::new();
         for provider in &self.parts.providers {
             let id = provider.info().id;
+            if let Some(config) = crate::signin::lent(self.host.env, id)? {
+                lent.push((id, config));
+                continue;
+            }
             let settings = self.saved.settings(id, provider.settings());
             let read = |key: &str| match settings.get(key) {
                 "" => None,
@@ -41,6 +45,7 @@ impl<'a> Session<'a> {
         for (id, config) in lent {
             self.saved.lend(id, config);
         }
+        Ok(())
     }
 
     pub fn setting(&self, id: &str, key: &str) -> String {

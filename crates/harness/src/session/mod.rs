@@ -139,7 +139,7 @@ impl<'a> Session<'a> {
             message: Scope::default(),
             background: false,
         };
-        session.lend();
+        session.lend()?;
         if session.saved.secrets_in_config {
             session.save()?;
         }

@@ -140,6 +140,7 @@ fn a_provider_s_key_and_token_variables_never_reach_a_command_even_when_listed()
     providers.push(std::sync::Arc::new(Lending));
     let lent = lent(&providers, &[&user]);
     assert!(lent.contains(&"LENT_TOKEN".to_string()));
+    assert!(lent.contains(&harness::signin::variable("compatible")));
     let variables = [
         ("LENT_TOKEN", "s3cret"),
         ("LENT_TEAM", "payments"),
