@@ -113,8 +113,10 @@ impl Control for Rules<'_> {
         } else {
             self.heard().into_iter().collect()
         };
+        let moved = main.then(|| engine.mode_change()).flatten();
         held(engine.gate).record(past);
-        joined(said.into_iter().chain(reminded).chain(letters).collect())
+        let notes = said.into_iter().chain(reminded).chain(letters);
+        joined(notes.chain(moved).collect())
     }
 
     fn turn(&mut self, made: usize) -> Result<(), String> {

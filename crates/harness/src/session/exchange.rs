@@ -102,6 +102,7 @@ impl<'a> Session<'a> {
             seen: Mutex::new(Vec::new()),
             trail: Trail::new(self.message.clone()),
             advisor: self.saved.advisor,
+            told: &self.told,
             kept: AtomicUsize::new(0),
             activity: Mutex::new(Activity::default()),
         };

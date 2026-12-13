@@ -30,7 +30,7 @@ pub use threads::Threads;
 use crate::gate::Gate;
 use crate::hooks::Hook;
 use crate::mail::Mail;
-use crate::session::{Host, Parts};
+use crate::session::{Host, Parts, Told};
 use crate::spend::Spend;
 use rules::Rules;
 use runtime::{Link, Outcome, ask, run};
@@ -101,6 +101,7 @@ pub struct Engine<'a> {
     pub spend: &'a Mutex<Spend>,
     pub seen: Mutex<Vec<Message>>,
     pub advisor: bool,
+    pub(crate) told: &'a Told,
     pub trail: crate::trace::Trail,
     pub kept: AtomicUsize,
     pub activity: Mutex<Activity>,
@@ -109,6 +110,11 @@ pub struct Engine<'a> {
 impl Engine<'_> {
     pub(crate) fn mode(&self) -> &dyn Mode {
         self.parts.mode_at(self.mode.load(Ordering::SeqCst))
+    }
+
+    pub(crate) fn mode_change(&self) -> Option<String> {
+        let at = self.mode.load(Ordering::SeqCst);
+        self.told.mode_change(self.parts, at)
     }
 
     pub(crate) fn remind(

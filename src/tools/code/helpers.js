@@ -42,8 +42,8 @@ const __status = (text) => {
   return found ? [Number(found[1]), text.slice(found[0].length)] : [null, text];
 };
 class ShellError extends Error {
-  constructor(out) {
-    super(out.output);
+  constructor(out, command) {
+    super("`" + String(command ?? "").slice(0, 200) + "` " + (out.error === undefined ? "failed with exit " + out.exitCode : "did not run") + (out.output.trim() === "" ? "" : ":\n" + out.output));
     this.name = "ShellError";
     this.stdout = out.stdout;
     this.stderr = out.stderr;
@@ -94,7 +94,7 @@ class ShellPromise {
       if (this.ms !== undefined) input.timeout = this.ms;
       this.started = __host.settle("Bash", input).then(([ok, said]) => {
         const out = __output(ok, said);
-        if (out.error !== undefined || (this.raising && out.exitCode !== 0)) throw new ShellError(out);
+        if (out.error !== undefined || (this.raising && out.exitCode !== 0)) throw new ShellError(out, this.command);
         return out;
       });
     }
