@@ -112,3 +112,5 @@ the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	o w
 the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	o webhook do watch {} precisa de um `token` de {} a 64 letras, dígitos, hífens ou sublinhados
 the signature of the watch {} needs the `header` it comes in and its `secret`	a assinatura do watch {} precisa do `header` em que vem e do seu `secret`
 API key	API key
+the plugin {} offers a {} named {}, a name already taken; it was left out	o plugin {} oferece um {} chamado {}, um nome já em uso; ficou de fora
+the plugin {} offers {}, which was left out: {}	o plugin {} oferece {}, que ficou de fora: {}

@@ -65,8 +65,12 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     };
     let services = connector::load(&config, host.env, host.vault)?;
     let services = connector::Shared::new(services).signed_by(loaded.signers);
-    let (parts, _languages, problems) =
-        startup::everything(loaded.providers, &services, &host, (&config, &folders))?;
+    let (parts, _languages, problems) = startup::everything(
+        (loaded.providers, &loaded.brought),
+        &services,
+        &host,
+        (&config, &folders),
+    )?;
     warn(&[loaded.problems, laid, problems].concat());
     let mut session = Session::open(parts, &host)?;
     session.add_hooks(&hooks)?;

@@ -134,13 +134,13 @@ fn variables() -> Vec<(String, String)> {
 }
 
 pub(crate) fn session<'a>(
-    providers: Vec<Arc<dyn Provider>>,
+    plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
     services: &connector::Shared,
     host: &'a Host<'a>,
     prepared: &Prepared,
 ) -> Result<(Session<'a>, Bundled, Vec<String>, run_command::Queue), String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
-    let (mut parts, languages, problems) = everything(providers, services, host, folders)?;
+    let (mut parts, languages, problems) = everything(plugged, services, host, folders)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
     let mut session = Session::open(parts, host)?;

@@ -4,6 +4,7 @@ use commands::views::connectors::catalog::Catalog;
 use plugin::guest::{Guest, Offer};
 use plugin::manifest::Manifest;
 use plugin::peer::Peer;
+use plugin::written::Written;
 use sdk::{Signer, Signing};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -152,6 +153,7 @@ fn a_plugin_adds_its_services_watches_and_signatures_and_a_bad_or_taken_one_is_n
         signers: Vec::new(),
         gateways: Vec::new(),
         catalog: Catalog::default(),
+        brought: Default::default(),
     };
     let (first, _one) = opened("services", offer());
     joined(&mut loaded, first);
@@ -189,4 +191,25 @@ fn a_plugin_adds_its_services_watches_and_signatures_and_a_bad_or_taken_one_is_n
         said.contains("already offers a service named tracker"),
         "{said}"
     );
+}
+
+#[test]
+fn a_plugin_brings_its_skills_and_agents_named_by_their_plugin() {
+    let mut loaded = added(Vec::new(), "/nowhere");
+    let offer = Offer {
+        skills: vec![Written::new("brief", "one"), Written::new("plan", "two")],
+        agents: vec![Written::new("manager", "three")],
+        ..Offer::default()
+    };
+    let (first, _one) = opened("agency", offer);
+    joined(&mut loaded, first);
+    assert_eq!(loaded.plugged[0].offers, ["2 skills", "1 agent"]);
+    let names: Vec<(&str, &str)> = loaded
+        .brought
+        .skills
+        .iter()
+        .map(|each| (each.plugin.as_str(), each.name.as_str()))
+        .collect();
+    assert_eq!(names, [("agency", "brief"), ("agency", "plan")]);
+    assert_eq!(loaded.brought.agents[0].document, "three");
 }

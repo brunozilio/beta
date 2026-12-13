@@ -1,6 +1,7 @@
 mod allowed;
 mod frontmatter;
 pub mod init;
+mod offered;
 mod own;
 mod readme;
 pub mod settings;
@@ -9,6 +10,7 @@ pub mod trust;
 use sdk::ports::Files;
 use sdk::{Agent, Skill};
 
+pub use offered::{Brought, Offered, layered, offered};
 pub use own::{agent_file, skill_file};
 pub use readme::explain_worktrees;
 

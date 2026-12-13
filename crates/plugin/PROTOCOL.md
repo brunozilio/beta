@@ -1,6 +1,6 @@
 # Plugin protocol
 
-What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need, the gateways a long-running daemon opens to the network and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
+What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need, the gateways a long-running daemon opens to the network, the skills and agents it brings and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
 
 ## Installing
 
@@ -30,7 +30,7 @@ Requests are answered in any order; each side handles many at once.
 
 ## Starting
 
-The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
+The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "skills": [...], "agents": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
 
 Each provider is declared once: `info` (`id`, `name`, `label`, `access`: `key`, `browser` or `code`, `rank`, `window`, `framing`: `sse`, `binary` or `ndjson`), `settings` (pairs of key and default), `routing` (`owns`, `serves_all`, `aliases`, `tier_models`), `pricing` (`prices`, `prefixes`, `date`, `later_discount`, `search_price`) and whether it has a `session`, `plan_limits`, `web_search` and `account`.
 
@@ -47,6 +47,10 @@ The plugin does no input or output of its own: inside a call that has a context 
 Each entry of `connectors` is a service `/tools` offers to connect: data, never code. `name` (lowercase letters, digits and `_`), `label`, either a fixed `url` or an `example` address, `token` and `user` (the variables, in capitals, its secrets are kept under), `header`, `scheme`, `headers` (an object; a value starting with `$` names a variable), `places` (`label` and `url`, an empty `url` meaning the person types it), `site` and `browser` (reaching it through the person's browser), `asks` (`key`, `header`, `title`, `secret`: one field of the form each), `signin` with its `signin_label` and `token_label`, `gateway`, `probes` (`path` and what its refusal means, `refused`) and `about`, the text that tells the agent how to call it. `signin` is one of `{"kind": "mcp", "servers": [{"api", "mcp"}]}`, `{"kind": "handed", "ports", "opens", "query", "status", "told", "path", "field"}` or `{"kind": "session", "site", "start", "asked", "grant", "caught", "redeem", "state", "user", "renames", "key", "headers"}`. An entry is refused, and named, when an address is not `https://`, when a secret it sends is not asked in a hidden field, or when a probe is not a path. Every variable an entry names is withheld from the commands the agent runs.
 
 Each entry of `watches` is a preset `/watch` offers once its service is connected: `service`, `name`, `label`, the `path` it polls, the `items` list in the answer, the `key` that tells one from another and the field that gives its `title`.
+
+## Skills and agents
+
+`skills` and `agents` list documents, each `{"name", "document"}`: the whole text of a skill's `SKILL.md` or of an agent's file, in the format a repository keeps under `.agents/skills/<name>/SKILL.md` and `.agents/agents/<name>.md` (frontmatter, then the instructions), 256 KB at most. A skill's `name` in its frontmatter must be the one offered. They join the program's own after the built-in ones: a name the program or an earlier plugin already has is left out and named in the welcome, and a skill or agent of the same name in a repository's `.agents/` or the person's `~/.agents/skills/` replaces the plugin's, so a team adapts one without forking the plugin. A document carries no other files: what a skill needs to say is in its text.
 
 ## Texts
 

@@ -4,6 +4,7 @@ use crate::host::{DESCRIBE, PROTOCOL};
 use crate::peer::{Answer, Asked, Handler, Peer};
 use crate::provider::{Declared, Served};
 use crate::signer::{SIGN, signed};
+use crate::written::{self, Written};
 use json::Value;
 use sdk::{Provider, Signer};
 use std::io::Write;
@@ -21,6 +22,8 @@ pub struct Offer {
     pub connectors: Vec<Value>,
     pub watches: Vec<Value>,
     pub words: Vec<(String, String)>,
+    pub skills: Vec<Written>,
+    pub agents: Vec<Written>,
 }
 
 pub struct Guest {
@@ -71,6 +74,8 @@ impl Guest {
             .with("connectors", &offer.connectors)
             .with("watches", &offer.watches)
             .value("words", Value::Object(words))
+            .value("skills", written::put(&offer.skills))
+            .value("agents", written::put(&offer.agents))
             .done()
     }
 }

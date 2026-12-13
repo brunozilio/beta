@@ -112,13 +112,14 @@ pub fn tracer<'a>(
 }
 
 pub(crate) fn everything(
-    providers: Providers,
+    (providers, brought): (Providers, &project::Brought),
     services: &connector::Shared,
     host: &Host,
     (config, folders): (&json::Value, &[String]),
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
     let home = host.env.var("HOME").unwrap_or_default();
-    let mut own = project::gathered(host.files, folders, &home);
+    let gathered = project::gathered(host.files, folders, &home);
+    let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, own, config);
     let servers = lsp::Servers::new(lsp::load(config)?);
@@ -250,8 +251,8 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     browser::configure(Path::new(&host.home));
     let services = connector::load(&prepared.config, host.env, host.vault)?;
     let services = connector::Shared::new(services).signed_by(loaded.signers);
-    let (session, languages, problems, asked) =
-        session(loaded.providers, &services, &host, &prepared)?;
+    let plugged = (loaded.providers, &loaded.brought);
+    let (session, languages, problems, asked) = session(plugged, &services, &host, &prepared)?;
     screen.follow(session.mode());
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);

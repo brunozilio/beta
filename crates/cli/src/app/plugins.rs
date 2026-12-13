@@ -1,4 +1,5 @@
 use super::Providers;
+use builtin::project::Brought;
 use commands::views::connectors::catalog::{self, Catalog};
 use commands::{Plugged, Plugins};
 use plugin::gateway::Gateway;
@@ -10,6 +11,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use sys::tr;
 
+mod brought;
+mod copy;
+
+use copy::{copied, replaced};
+
 const FOLDER: &str = "plugins";
 
 pub struct Loaded {
@@ -19,6 +25,7 @@ pub struct Loaded {
     pub signers: Vec<Arc<dyn Signer>>,
     pub gateways: Vec<Arc<dyn Gateway>>,
     pub catalog: Catalog,
+    pub brought: Brought,
 }
 
 pub struct Shelf {
@@ -150,6 +157,7 @@ fn joined(loaded: &mut Loaded, mut opened: Opened) {
     signers(loaded, &mut opened, &mut shown);
     gateways(loaded, &mut opened, &mut shown);
     presets(loaded, &opened, &mut shown);
+    brought::taken(&mut loaded.brought, &mut opened, &mut shown);
     loaded.plugged.push(shown);
 }
 
@@ -188,6 +196,7 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
         signers: Vec::new(),
         gateways: Vec::new(),
         catalog: Catalog::default(),
+        brought: Brought::default(),
     };
     let started: Vec<(PathBuf, Result<Opened, String>)> = installed(home)
         .into_iter()
@@ -224,29 +233,6 @@ impl Shelf {
             started,
         }
     }
-}
-
-fn copied(from: &Path, to: &Path) -> Result<(), String> {
-    fs::create_dir_all(to).map_err(|error| format!("cannot create {}: {error}", to.display()))?;
-    let entries =
-        fs::read_dir(from).map_err(|error| format!("cannot read {}: {error}", from.display()))?;
-    for entry in entries.flatten() {
-        let kind = entry.file_type().map_err(|error| error.to_string())?;
-        if kind.is_file() {
-            fs::copy(entry.path(), to.join(entry.file_name()))
-                .map_err(|error| format!("cannot copy {}: {error}", entry.path().display()))?;
-        }
-    }
-    Ok(())
-}
-
-fn replaced(staged: &Path, target: &Path) -> Result<(), String> {
-    if target.exists() {
-        fs::remove_dir_all(target)
-            .map_err(|error| format!("cannot replace {}: {error}", target.display()))?;
-    }
-    fs::rename(staged, target)
-        .map_err(|error| format!("cannot install into {}: {error}", target.display()))
 }
 
 impl Plugins for Shelf {

@@ -1,0 +1,4 @@
+name = "agency"
+version = "1.0.0"
+description = "Marketing agency: content, creative and paid media agents with their methods"
+command = "agency"
