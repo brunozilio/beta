@@ -35,7 +35,6 @@ tab to use	tab para usar
 … +{} more	… +{} a mais
 ↑/↓ to select · enter to return	↑/↓ para selecionar · enter para voltar
 ↓ 1 row below	↓ 1 linha abaixo
-↓ to manage	↓ para gerenciar
 ↓ {} rows below	↓ {} linhas abaixo
 ↓ {} tokens	↓ {} tokens
 ⏵⏵ accept edits on	⏵⏵ aceitando edições
@@ -51,6 +50,5 @@ dir	diretório
 Shell	Shell
 function	função
 Running	Executando
-(shift+tab to cycle)	(shift+tab para alternar)
 skill	skill
 (tab turns words into a command)	(tab transforma o texto em comando)

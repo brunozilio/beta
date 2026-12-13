@@ -79,6 +79,14 @@ impl Tool for ReadFile {
 
     fn run_whole(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
         let path = args::path(ctx, input, "file_path")?;
+        if picture(&path).is_some() {
+            return Err(format!(
+                "{path} is an image, which a script cannot hold; call Read on it directly, outside REPL, to see it"
+            ));
+        }
+        if path.to_ascii_lowercase().ends_with(".pdf") {
+            return self.run_output(ctx, input);
+        }
         ctx.files.read(&path).map(Output::from)
     }
 
