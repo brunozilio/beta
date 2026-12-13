@@ -59,15 +59,32 @@ fn a_process_that_ends_says_how() {
     assert!(error.contains("status 127"), "{error}");
 }
 
+fn group_alive(group: &str) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", "--", &format!("-{group}")])
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap()
+        .success()
+}
+
 #[test]
 fn dropping_a_process_stops_it_with_its_children() {
     let folder = Folder::new("process-drop");
-    let marker = folder.join("alive");
-    let command = format!("(sleep 1; touch '{marker}') & cat");
-    let process = Shell::default().open(&command, &folder.text()).unwrap();
-    drop(process);
-    std::thread::sleep(Duration::from_millis(1500));
-    assert!(!std::path::Path::new(&marker).exists());
+    let shell = Shell::default();
+    for round in 0..100 {
+        let written = folder.join(&format!("group-{round}"));
+        let command = format!("echo $$ > '{written}'; (sleep 30) & cat");
+        let process = shell.open(&command, &folder.text()).unwrap();
+        std::thread::sleep(Duration::from_micros(round % 40 * 100));
+        drop(process);
+        let group = std::fs::read_to_string(&written).unwrap_or_default();
+        let group = group.trim();
+        assert!(
+            group.is_empty() || !group_alive(group),
+            "a child of {group} outlived the drop"
+        );
+    }
 }
 
 #[test]

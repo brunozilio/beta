@@ -1,4 +1,4 @@
-use crate::shell::kill_group;
+use crate::shell::stop_group;
 use sdk::ports::{Job, Progress};
 use std::io::Read;
 use std::process::{Child, ChildStdout};
@@ -41,8 +41,7 @@ impl Running {
         if self.exit().is_some() {
             return;
         }
-        kill_group(&mut self.child);
-        let status = self.child.wait().ok().and_then(|status| status.code());
+        let status = stop_group(&mut self.child).and_then(|status| status.code());
         self.exit = Some(status.unwrap_or(STOPPED));
     }
 }
@@ -85,7 +84,7 @@ fn find<'a>(list: &'a mut [Running], id: &str) -> Result<&'a mut Running, String
 impl Jobs {
     pub fn add(&self, command: &str, mut child: Child) -> Result<String, String> {
         let Some(pipe) = child.stdout.take() else {
-            kill_group(&mut child);
+            stop_group(&mut child);
             return Err("the command output could not be read; try again".to_string());
         };
         let unread = Arc::new(Mutex::new(Vec::new()));
