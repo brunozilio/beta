@@ -14,6 +14,9 @@ fn an_opened_pull_request_is_followed_with_a_monitor_until_it_ends() {
     assert!(note.contains("gh event listen --resource <url> --follow"));
     assert!(note.contains("MERGED*|CLOSED*) exit"));
     assert!(note.contains("Never merge"));
+    assert!(note.contains("git checkout --detach && git branch -D <branch>"));
+    assert!(note.contains("worktree remove <worktree>`, never with `--force`"));
+    assert!(note.contains("closed without merging keeps its worktree"));
 }
 
 #[test]
