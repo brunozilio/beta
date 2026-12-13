@@ -1,4 +1,4 @@
-use crate::ask::{Link, ask};
+use crate::ask::{Answered, Link, ask};
 use crate::batch::results;
 use crate::call::Call;
 use crate::fold::Reply;
@@ -32,7 +32,7 @@ pub trait Control {
         None
     }
 
-    fn spent(&mut self, _started_ms: i64, _turn: &Turn, _reply: Result<&Reply, &Refusal>) {}
+    fn spent(&mut self, _started_ms: i64, _turn: &Turn, _answered: &Answered) {}
 
     fn ran(&mut self, _ran: &Ran) {}
 }
@@ -88,9 +88,9 @@ pub fn run(
         made += 1;
         let started = job.ctx.clock.now_ms();
         let turn = job.turn(messages);
-        let asked = ask(&job.link, config, &turn, front);
-        control.spent(started, &turn, asked.as_ref());
-        let reply = asked?;
+        let answered = ask(&job.link, config, &turn, front);
+        control.spent(started, &turn, &answered);
+        let reply = answered.reply?;
         outcome.input = reply.input;
         outcome.output += reply.output;
         front.show(&Show::Usage {

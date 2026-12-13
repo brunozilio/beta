@@ -75,12 +75,10 @@ impl<W: Write> Terminal<W> {
                 self.theme.shell(tr!("Shell")),
                 self.theme.dim(tr!("(tab turns words into a command)"))
             )),
-            Some((name, footer)) if self.mode > 0 => Some(format!(
-                "{} {}",
+            Some((name, footer)) if self.mode > 0 => Some(
                 self.theme
                     .mode(name, &theme::drawable(sys::words::tr(footer))),
-                self.theme.dim(tr!("(shift+tab to cycle)"))
-            )),
+            ),
             _ => None,
         };
         let busy = self.turn.as_ref().map(|turn| {

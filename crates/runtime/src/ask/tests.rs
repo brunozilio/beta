@@ -12,6 +12,7 @@ fn asked(bench: &Bench, screen: &Screen, config: &Mutex<Config>) -> Result<Vec<B
         veil: None,
     };
     ask(&link, config, &turn(), screen)
+        .reply
         .map(|reply| reply.blocks)
         .map_err(|refusal| refusal.kind)
 }
@@ -68,6 +69,51 @@ fn it_gives_up_after_three_waits() {
 }
 
 #[test]
+fn every_attempt_tried_again_is_kept_with_its_refusal() {
+    let bench = Bench::default();
+    bench.answer(529, &["busy"]);
+    bench.answer(529, &["still busy"]);
+    bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
+    let ctx = bench.ctx();
+    let link = Link {
+        provider: &Lines,
+        ctx: &ctx,
+        model: None,
+        veil: None,
+    };
+    let answered = ask(&link, &Mutex::default(), &turn(), &Screen::default());
+    assert!(answered.reply.is_ok());
+    let kinds: Vec<&str> = answered
+        .retries
+        .iter()
+        .map(|retry| retry.kind.as_str())
+        .collect();
+    assert_eq!(kinds, ["overloaded", "overloaded"]);
+    assert!(
+        answered
+            .retries
+            .iter()
+            .all(|retry| !retry.message.is_empty())
+    );
+}
+
+#[test]
+fn a_refusal_given_up_on_keeps_only_the_attempts_tried_again() {
+    let bench = Bench::default();
+    bench.answer(400, &["bad request"]);
+    let ctx = bench.ctx();
+    let link = Link {
+        provider: &Lines,
+        ctx: &ctx,
+        model: None,
+        veil: None,
+    };
+    let answered = ask(&link, &Mutex::default(), &turn(), &Screen::default());
+    assert!(answered.reply.is_err());
+    assert!(answered.retries.is_empty());
+}
+
+#[test]
 fn an_answer_cut_after_text_was_shown_is_not_sent_again() {
     let bench = Bench::default();
     bench.answer(200, &["{\"text\":\"half\"}\n"]);
@@ -112,7 +158,9 @@ fn a_refusal_never_carries_the_request_headers() {
         api_key: "sk-secret".to_string(),
         ..Config::default()
     });
-    let refusal = ask(&link, &config, &turn(), &Screen::default()).unwrap_err();
+    let refusal = ask(&link, &config, &turn(), &Screen::default())
+        .reply
+        .unwrap_err();
     assert!(!refusal.message.contains("sk-secret"));
 }
 

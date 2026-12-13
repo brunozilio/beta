@@ -1,11 +1,10 @@
 use super::{Control, Job, Outcome, Ran, run};
-use crate::ask::Link;
-use crate::fold::Reply;
+use crate::ask::{Answered, Link};
 use json::Value;
 use json::schema::{Schema, required};
 use sdk::{
-    Answer, Attempt, Block, Cache, Config, Decision, Kind, Message, Past, Refusal, Tool, ToolCtx,
-    Turn, Usage,
+    Answer, Attempt, Block, Cache, Config, Decision, Kind, Message, Past, Tool, ToolCtx, Turn,
+    Usage,
 };
 use std::sync::Mutex;
 use testkit::{Bench, Lines, Memory, Screen, Shelf, said};
@@ -79,8 +78,8 @@ impl Control for Rules {
         }
     }
 
-    fn spent(&mut self, _started_ms: i64, _turn: &Turn, reply: Result<&Reply, &Refusal>) {
-        let usage = reply.map(|reply| reply.usage.clone());
+    fn spent(&mut self, _started_ms: i64, _turn: &Turn, answered: &Answered) {
+        let usage = answered.reply.as_ref().map(|reply| reply.usage.clone());
         self.spent.push(usage.map_err(|refusal| refusal.kind));
     }
 
