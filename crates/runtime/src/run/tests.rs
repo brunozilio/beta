@@ -412,3 +412,31 @@ fn turns_sent_back_by_the_stop_check_count_toward_the_limit() {
     assert_eq!(outcome.text, "too many turns");
     assert_eq!(bench.requests().len(), 2);
 }
+
+#[test]
+fn a_refused_answer_is_dropped_and_said_to_the_person() {
+    let bench = Bench::default();
+    bench.answer(
+        200,
+        &["{\"text\":\"half\"}\n{\"refused\":true}\n{\"done\":true}\n"],
+    );
+    let screen = Screen::default();
+    let (outcome, messages) = ran(&bench, &screen, &mut Rules::default());
+    assert_eq!(messages.len(), 1);
+    assert!(outcome.text.contains("The provider refused the answer"));
+    assert_eq!(screen.notes(), vec![outcome.text.clone()]);
+    assert_eq!(bench.requests().len(), 1);
+}
+
+#[test]
+fn an_answer_with_no_words_and_no_calls_is_said_to_the_person() {
+    let bench = Bench::default();
+    bench.answer(200, &["{\"output\":0}\n{\"done\":true}\n"]);
+    let screen = Screen::default();
+    let (outcome, _) = ran(&bench, &screen, &mut Rules::default());
+    assert_eq!(outcome.text, "");
+    assert_eq!(
+        screen.notes(),
+        vec!["The model ended its turn without a word; ask it to go on.".to_string()]
+    );
+}

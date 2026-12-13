@@ -566,6 +566,9 @@ fn event(frame: &Frame) -> Vec<Event> {
     if value.get("error").is_some() {
         return vec![Event::Error(Refusal::new(Kind::TooLong, "too long"))];
     }
+    if value.get("refused").is_some() {
+        return vec![Event::Stop(StopReason::Refusal)];
+    }
     vec![Event::Done]
 }
 

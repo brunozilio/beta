@@ -4,12 +4,14 @@ use crate::call::Call;
 use crate::fold::Reply;
 use json::Value;
 use sdk::{
-    Attempt, Block, Cache, Config, Decision, Intent, Message, Past, Refusal, Role, Show,
+    Attempt, Block, Cache, Config, Decision, Front, Intent, Message, Past, Refusal, Role, Show,
     StopReason, Tool, ToolCtx, Turn,
 };
 use std::sync::Mutex;
 
 const OUT_OF_ROOM: &str = "The answer hit the output limit and was cut.";
+const REFUSED: &str = "The provider refused the answer and nothing of it was kept; send the request again in other words, or say what it is for.";
+const SILENT: &str = "The model ended its turn without a word; ask it to go on.";
 
 pub trait Control {
     fn judge(&mut self, attempt: &Attempt) -> Decision;
@@ -98,6 +100,10 @@ pub fn run(
         if reply.stop == StopReason::MaxTokens {
             front.show(&Show::Note(OUT_OF_ROOM));
         }
+        if let Some(note) = unheard(&reply, front) {
+            outcome.text = note.to_string();
+            return Ok(outcome);
+        }
         let calls = calls_of(&reply.blocks);
         let said = text_of(&reply.blocks);
         if !reply.blocks.is_empty() {
@@ -125,6 +131,18 @@ pub fn run(
             }
         }
     }
+}
+
+fn unheard(reply: &Reply, front: &dyn Front) -> Option<&'static str> {
+    if reply.stop == StopReason::Refusal {
+        front.show(&Show::Note(REFUSED));
+        return Some(REFUSED);
+    }
+    let silent = calls_of(&reply.blocks).is_empty() && text_of(&reply.blocks).trim().is_empty();
+    if silent && !front.cancelled() {
+        front.show(&Show::Note(SILENT));
+    }
+    None
 }
 
 fn close(blocks: &mut [Block], note: &str) {

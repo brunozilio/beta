@@ -42,3 +42,5 @@ You should know	Dovresti sapere
 {} refused the plan limits (HTTP {}); try again, or sign in again with /connect {}	{0} ha rifiutato i limiti del piano (HTTP {1}); riprova, o accedi di nuovo con /connect {2}
 {} reports plan limits only for a subscription sign-in	{} indica i limiti del piano solo per un accesso con abbonamento
 {}. Trying again in {}s ({} of {}).	{}. Riprovo tra {}s ({} di {}).
+The provider refused the answer and nothing of it was kept; send the request again in other words, or say what it is for.	Il provider ha rifiutato la risposta e non ne è stato tenuto nulla; invia di nuovo la richiesta con altre parole, o di' a cosa serve.
+The model ended its turn without a word; ask it to go on.	Il modello ha concluso il turno senza dire nulla; chiedigli di continuare.
