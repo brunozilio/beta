@@ -1,0 +1,54 @@
+# beta desktop
+
+O beta numa janela, para macOS e Linux, feito com [GPUI](https://gpui.rs). As sessões são as mesmas da CLI: mesmo motor, mesmas ferramentas, skills, agentes, hooks, guardrails e configuração em `~/.beta`. O que muda é a tela.
+
+## Rodar
+
+```sh
+make desktop-run          # abre a janela no workspace atual
+make desktop              # só compila (release)
+make desktop-bundle       # macOS: dist/beta.app assinado ad hoc
+make desktop-check        # fmt, clippy e testes de desktop/
+make desktop-linux        # compila e testa no Linux, num contêiner Docker
+```
+
+O app recebe a pasta do workspace como primeiro argumento (`beta-desktop ~/code/meu-workspace`) e, sem argumento, usa a pasta atual.
+
+No Linux, o GPUI precisa de `libxkbcommon`, `libxkbcommon-x11`, `libwayland`, `libvulkan`, `libx11-xcb`, `libxcb`, `fontconfig` e `freetype`, e funciona em X11 e Wayland.
+
+## A tela
+
+- **Barra lateral:** repositórios do workspace e seus worktrees. Um clique abre a sessão daquele worktree. O `⎇` fica roxo quando o agente está trabalhando e um número amarelo conta as decisões pendentes. Em **Aprovações** ficam as decisões de todas as sessões abertas.
+- **Sessão:** a transcrição da CLI com `⏺`, `✻` e `❯`. Cada chamada de ferramenta ocupa uma linha (`Edit(src/x.rs) +12 −3 ✓`) e abre com um clique. Os subagentes aparecem ao vivo.
+- **Editor:** `⏎` envia, `⇧⏎` quebra a linha, `↑`/`↓` percorrem o histórico e `esc` interrompe o agente. O que você envia enquanto o agente trabalha entra na fila (`⏵`).
+- **Painel direito:** Diff do worktree (atualizado a cada ferramenta), Tarefas (`TodoWrite`), Agentes e Uso.
+- **Paleta (`⌘K` / `Ctrl+K`):** os comandos de barra da sessão, troca de sessão, tema claro/escuro e interromper.
+
+### Decisões
+
+| O agente pede | Na janela | Teclas |
+|---|---|---|
+| permissão para uma ferramenta | cartão com a prévia (diff ou comando) | `Y` sim · `A` sempre · `N`/`esc` não |
+| `AskUserQuestion` | cartão com abas por pergunta; a opção recomendada vem destacada; o editor vira o campo "Outro" | `1`–`9` escolhe · `⇥` próxima pergunta · `⏎` responde |
+| `ExitPlanMode` / `Present` (portão) | leitor em tela cheia, com índice e uma aba por arquivo; clicar num trecho cita o trecho no editor | `⌘⏎` aprova · `⏎` pede a mudança escrita · `esc` fecha |
+| confiar numa pasta | cartão antes de abrir a sessão | `⏎`/`Y` confia · `esc`/`N` abre sem |
+
+Quando uma decisão chega numa sessão fora de foco, o sistema mostra uma notificação.
+
+`⌘1`–`⌘9` trocam de sessão, `⌘W` fecha a atual e `⌘V` cola.
+
+## Como é feito
+
+- `core/` (crate `desk`) não depende do GPUI. Ele traz o `DesktopFront`, que implementa `sdk::Front` e `commands::Console` e faz o motor esperar por canais até a pessoa decidir. Traz também a sessão numa thread (`Handle`), a transcrição, a aba (`Tab`) e a leitura de git. Uma tela web futura pode reaproveitar tudo isso, e o GPUI 0.3 já tem um alvo web.
+- `app/` só desenha. O tema usa a paleta da CLI (`crates/ui/src/theme/palette.rs`, One Dark e One Light).
+- A sessão sobe por `cli::embed::run`, a mesma montagem do terminal sem o terminal.
+
+`desktop/` é um workspace à parte: é o único lugar do beta com crates externas (o GPUI), e a regra de "nenhuma crate externa" de `tests/architecture.rs` continua valendo no resto. Em `vendor/` estão `gpui` e `gpui-macros` 0.3.0 com duas trocas (`mem::DropGuard` e `str::trim_prefix`), porque essas duas APIs ainda são instáveis no nosso toolchain. Quando o toolchain as estabilizar, o `[patch]` sai.
+
+## Ainda não tem (fase 2)
+
+- `/resume` mostra só um resumo da conversa retomada, não a transcrição inteira.
+- Imagens coladas, menção `@` com sugestões e `!` com saída ao vivo.
+- Telas próprias para `/config`, `/connect`, `/tools`, `/plugins`, `/memory`, `/metrics`, frota, `/remote-control` e `/browser`. Hoje elas funcionam como perguntas e notas na transcrição.
+- Linha do fluxo da tarefa (portões do `presentation.html`), diff lado a lado, sessões em split e custo em gráfico.
+- Edição do texto do editor no meio da linha (por enquanto só no fim) e IME.

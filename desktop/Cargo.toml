@@ -1,0 +1,24 @@
+[workspace]
+members = ["core", "app"]
+resolver = "3"
+
+# gpui 0.3.0 uses two library features still unstable on our toolchain
+# (str::trim_prefix in gpui-macros, mem::DropGuard in gpui). vendor/ holds those
+# two releases with only that changed; drop the patch once the toolchain has them.
+[patch.crates-io]
+gpui = { path = "vendor/gpui" }
+gpui-macros = { path = "vendor/gpui-macros" }
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "warn"
+todo = "warn"
