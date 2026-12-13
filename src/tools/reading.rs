@@ -77,6 +77,10 @@ fn listed(table: &[(&str, &[&str])], group: &str, verb: &str) -> bool {
 }
 
 pub fn reads_only(command: &str) -> bool {
+    one_reads(command) || crate::hooks::guardrails::plain::reads(command)
+}
+
+fn one_reads(command: &str) -> bool {
     let mut owned = Vec::new();
     for token in tokens(command) {
         match token {
