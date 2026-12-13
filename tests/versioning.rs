@@ -107,4 +107,57 @@ mod tests {
     fn refuses_an_unknown_bump() {
         assert!(!run("1.2.3", &["fix: one"], Some("huge")).status.success());
     }
+
+    fn outside_any_repository(command: &mut Command) -> &mut Command {
+        for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) {
+            command.env_remove(name);
+        }
+        command
+    }
+
+    fn versioned(base: &str, head: &str) -> bool {
+        let folder = std::env::temp_dir().join(format!("versioned-{base}-{head}"));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let git = |args: &[&str]| {
+            let done = outside_any_repository(&mut Command::new("git"))
+                .args(["-c", "user.name=t", "-c", "user.email=t@t.invalid"])
+                .args(["-c", "core.hooksPath=/dev/null"])
+                .args(args)
+                .current_dir(&folder)
+                .output()
+                .unwrap();
+            assert!(done.status.success(), "{done:?}");
+        };
+        let commit = |version: &str| {
+            std::fs::write(
+                folder.join("Cargo.toml"),
+                format!("version = \"{version}\"\n"),
+            )
+            .unwrap();
+            git(&["add", "Cargo.toml"]);
+            git(&["commit", "-q", "--allow-empty", "-m", version]);
+        };
+        git(&["init", "-q"]);
+        commit(base);
+        git(&["tag", "base"]);
+        commit(head);
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/scripts/versioned.sh");
+        let ran = outside_any_repository(&mut Command::new("sh"))
+            .arg(script)
+            .arg("base")
+            .current_dir(&folder)
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_dir_all(&folder);
+        ran.status.success()
+    }
+
+    #[test]
+    fn a_pull_request_must_raise_the_version_above_main() {
+        assert!(versioned("0.114.0", "0.114.1"));
+        assert!(versioned("0.9.9", "0.10.0"));
+        assert!(!versioned("0.114.0", "0.114.0"));
+        assert!(!versioned("0.114.0", "0.113.2"));
+    }
 }
