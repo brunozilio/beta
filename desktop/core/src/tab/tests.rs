@@ -13,6 +13,7 @@ fn ask(tab: &mut Tab, multi: bool) -> std::sync::mpsc::Receiver<Option<Vec<Vec<S
         text: "?".to_string(),
         choices,
         multi,
+        secret: false,
     }];
     tab.take(
         Update::Pending(Pending::Ask { questions, reply }),

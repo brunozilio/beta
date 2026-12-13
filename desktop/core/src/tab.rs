@@ -116,6 +116,7 @@ impl Tab {
                 drained.finished = true;
             }
             Update::Clear => self.transcript.items.clear(),
+            Update::Replay(items) => self.transcript.items = items,
             Update::Menu(menu) => self.menu = menu,
             Update::Ended(ended) => {
                 self.ended = Some(
@@ -196,6 +197,10 @@ impl Tab {
             Some(Pending::Review { .. }) => self.verdict(Verdict::Dismissed),
             Some(Pending::Ask { reply, .. }) => {
                 let _ = reply.send(None);
+                self.next();
+            }
+            Some(Pending::Sheet { reply, .. }) => {
+                let _ = reply.send(false);
                 self.next();
             }
             None => {}

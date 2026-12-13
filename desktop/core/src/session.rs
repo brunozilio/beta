@@ -1,4 +1,4 @@
-use crate::front::{DesktopFront, Update, Wake};
+use crate::front::{DesktopFront, Pictures, Update, Wake};
 use cli::embed::{self, Opening};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,6 +12,7 @@ pub struct Handle {
     lines: Sender<String>,
     pub updates: Receiver<Update>,
     stop: Arc<AtomicBool>,
+    pictures: Pictures,
 }
 
 impl Handle {
@@ -19,7 +20,9 @@ impl Handle {
         let (lines, heard) = channel::<String>();
         let (out, updates) = channel();
         let stop = Arc::new(AtomicBool::new(false));
-        let front = DesktopFront::new(out.clone(), wake.clone(), Arc::clone(&stop));
+        let pictures = Pictures::default();
+        let front = DesktopFront::new(out.clone(), wake.clone(), Arc::clone(&stop))
+            .with_pictures(Arc::clone(&pictures));
         thread::spawn(move || {
             let providers = builtin::ai_providers::registry::registry();
             let ended = embed::run(providers, Opening { root, trusted }, &front, &heard);
@@ -30,11 +33,25 @@ impl Handle {
             lines,
             updates,
             stop,
+            pictures,
         }
     }
 
     pub fn send(&self, line: &str) -> bool {
         self.lines.send(line.to_string()).is_ok()
+    }
+
+    pub fn attach(&self, media_type: &str, bytes: Vec<u8>) {
+        if let Ok(mut held) = self.pictures.lock() {
+            held.push(commands::Picture {
+                media_type: media_type.to_string(),
+                bytes,
+            });
+        }
+    }
+
+    pub fn attached(&self) -> usize {
+        self.pictures.lock().map_or(0, |held| held.len())
     }
 
     pub fn interrupt(&self) {

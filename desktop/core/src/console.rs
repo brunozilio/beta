@@ -1,7 +1,7 @@
 //! The `Console` of the slash commands: every menu, picker and form of the
 //! terminal becomes a question in the window.
 
-use crate::front::{DesktopFront, Update};
+use crate::front::{DesktopFront, Pending, Update};
 use crate::shown::{Asked, Shown};
 use commands::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 use sdk::ports::Callback;
@@ -20,6 +20,7 @@ fn question(title: &str, body: &[&str], choices: &[&str]) -> Asked {
             .map(|choice| ((*choice).to_string(), String::new()))
             .collect(),
         multi: false,
+        secret: false,
     }
 }
 
@@ -85,8 +86,8 @@ impl Console for DesktopFront {
         messages: &[sdk::Message],
         _tallies: &[(usize, String)],
     ) -> Result<(), String> {
-        self.send(Update::Clear);
-        self.note(&format!("sessão retomada: {} mensagens", messages.len()))
+        self.send(Update::Replay(crate::replay::items(messages, _tallies)));
+        Ok(())
     }
 
     fn tone(&self, _tone: Tone, text: &str) -> String {
@@ -132,7 +133,9 @@ impl Console for DesktopFront {
     }
 
     fn secret(&self, title: &str) -> Result<Option<String>, String> {
-        Ok(self.one(title, &[], &[]))
+        let mut asked = question(title, &[], &[]);
+        asked.secret = true;
+        Ok(first(self.asked(vec![asked])))
     }
 
     fn form(&self, steps: &[Step], _submit: &str, _back: bool) -> Result<Filled, String> {
@@ -140,6 +143,7 @@ impl Console for DesktopFront {
             let choices: Vec<&str> = step.choices.iter().map(String::as_str).collect();
             let mut asked = question(&step.title, &[], &choices);
             asked.header = step.header.clone();
+            asked.secret = step.secret;
             asked
         });
         let Some(answers) = self.asked(questions.collect()) else {
@@ -156,17 +160,15 @@ impl Console for DesktopFront {
         Ok(())
     }
 
-    fn tabs(&self, tabs: Vec<Tab>, _opened: usize) -> Result<bool, String> {
-        let pages = tabs
-            .into_iter()
-            .map(|(name, lines)| (name, lines.join("\n")));
-        self.send(Update::Show(Shown::Note(
-            pages
-                .map(|(name, text)| format!("{name}\n{text}"))
-                .collect::<Vec<_>>()
-                .join("\n\n"),
-        )));
-        Ok(false)
+    fn tabs(&self, tabs: Vec<Tab>, opened: usize) -> Result<bool, String> {
+        Ok(self.wait(
+            |reply| Pending::Sheet {
+                tabs,
+                opened,
+                reply,
+            },
+            false,
+        ))
     }
 
     fn slide(
@@ -209,7 +211,10 @@ impl Console for DesktopFront {
     }
 
     fn pictures(&self) -> Vec<Picture> {
-        Vec::new()
+        self.pictures
+            .lock()
+            .map(|mut held| std::mem::take(&mut *held))
+            .unwrap_or_default()
     }
 
     fn menu(&self, entries: Vec<Entry>, _arguments: Vec<(String, Vec<Entry>)>) {

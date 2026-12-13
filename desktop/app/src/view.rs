@@ -1,12 +1,12 @@
 use crate::root::Root;
 use crate::theme::{MONO, SANS};
-use crate::widgets::key_hint;
 use gpui::{Context, Div, Window, div, prelude::*, px};
 
 impl Render for Root {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme;
         let gate = self.gate(cx);
+        let sheet = self.sheet(cx);
         let palette = self.palette_view(cx);
         let trust = self.trust_view(cx);
         div()
@@ -33,6 +33,7 @@ impl Render for Root {
             .child(self.status())
             .children(trust)
             .children(gate)
+            .children(sheet)
             .children(palette)
     }
 }
@@ -49,7 +50,8 @@ impl Root {
             .border_r_1()
             .border_color(theme.border)
             .child(self.tabs_bar(cx))
-            .child(self.chat(cx))
+            .children(self.flow_line())
+            .child(self.chats(cx))
             .children(self.card(cx))
             .child(self.editor())
     }
@@ -100,72 +102,6 @@ impl Root {
             .children(tabs)
     }
 
-    fn editor(&self) -> Div {
-        let theme = self.theme;
-        let busy = self.tab().is_some_and(|tab| tab.transcript.busy);
-        let queued = self
-            .tab()
-            .map_or(0, |tab| tab.queued.len().saturating_sub(usize::from(busy)));
-        let caret = || div().w(px(2.)).h(px(16.)).bg(theme.accent);
-        let lines: Vec<&str> = self.draft.split('\n').collect();
-        let last = lines.len() - 1;
-        let shown = match self.draft.is_empty() {
-            true => div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(caret())
-                .child(div().text_color(theme.dim).child(hint(busy))),
-            false => div().children(lines.into_iter().enumerate().map(|(at, line)| {
-                div()
-                    .flex()
-                    .items_center()
-                    .child(line.to_string())
-                    .when(at == last, |row| row.child(caret()))
-            })),
-        };
-        div()
-            .m_3()
-            .p_3()
-            .rounded_lg()
-            .border_1()
-            .border_color(if busy { theme.accent } else { theme.border })
-            .bg(theme.surface)
-            .font_family(MONO)
-            .flex()
-            .flex_col()
-            .gap_2()
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .child(div().text_color(theme.accent).child("❯"))
-                    .child(div().flex_1().child(shown)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap_3()
-                    .text_xs()
-                    .text_color(theme.dim)
-                    .child(key_hint("⏎", &theme))
-                    .child("enviar")
-                    .child(key_hint("⇧⏎", &theme))
-                    .child("nova linha")
-                    .child(key_hint("/", &theme))
-                    .child("comandos")
-                    .child(key_hint("⌘K", &theme))
-                    .child("paleta")
-                    .child(key_hint("esc", &theme))
-                    .child("interromper")
-                    .children((queued > 0).then(|| {
-                        div()
-                            .text_color(theme.yellow)
-                            .child(format!("⏵ {queued} na fila"))
-                    })),
-            )
-    }
-
     fn status(&self) -> Div {
         let theme = self.theme;
         let Some(tab) = self.tab() else {
@@ -207,12 +143,5 @@ impl Root {
             )
             .child(div().flex_1())
             .child(tab.root.clone())
-    }
-}
-
-fn hint(busy: bool) -> &'static str {
-    match busy {
-        true => "O agente está trabalhando; o que você escrever entra na fila",
-        false => "Peça algo, / para comandos, ! para shell",
     }
 }

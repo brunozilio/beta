@@ -3,8 +3,11 @@
 //! A future web screen can reuse all of it.
 
 pub mod console;
+pub mod draft;
+pub mod flow;
 pub mod front;
 pub mod git;
+pub mod replay;
 pub mod session;
 pub mod shown;
 pub mod tab;

@@ -1,10 +1,11 @@
 use crate::palette::Palette;
 use crate::theme::Theme;
+use desk::draft::Draft;
 use desk::git::{self, Worktree};
 use desk::tab::Tab;
 use desk::{Handle, Pending};
 use gpui::{Context, FocusHandle, ScrollHandle, SystemNotification};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -29,7 +30,14 @@ pub struct Root {
     pub repos: Vec<Repo>,
     pub tabs: Vec<Tab>,
     pub active: usize,
-    pub draft: String,
+    pub draft: Draft,
+    pub suggested: usize,
+    pub unsuggested: bool,
+    pub files: HashMap<String, Vec<String>>,
+    pub split: Option<usize>,
+    pub side_by_side: bool,
+    pub sheet_page: usize,
+    pub chat_beside: ScrollHandle,
     pub recalled: Option<usize>,
     pub focus: FocusHandle,
     pub side: Side,
@@ -62,7 +70,14 @@ impl Root {
             repos: Vec::new(),
             tabs: Vec::new(),
             active: 0,
-            draft: String::new(),
+            draft: Draft::default(),
+            suggested: 0,
+            unsuggested: false,
+            files: HashMap::new(),
+            split: None,
+            side_by_side: false,
+            sheet_page: 0,
+            chat_beside: ScrollHandle::new(),
             recalled: None,
             focus: cx.focus_handle(),
             side: Side::Diff,
@@ -150,6 +165,9 @@ impl Root {
             let mut tab = self.tabs.remove(at);
             tab.send("/exit");
             self.active = self.active.min(self.tabs.len().saturating_sub(1));
+            self.split = self
+                .split
+                .filter(|other| *other < self.tabs.len() && *other != self.active);
         }
     }
 
@@ -168,6 +186,9 @@ impl Root {
         for (at, tab) in self.tabs.iter_mut().enumerate() {
             let drained = tab.drain();
             changed |= drained.changed;
+            if drained.finished {
+                self.files.remove(&tab.root);
+            }
             if drained.finished || (tab.stale && !tab.transcript.busy) {
                 tab.refresh_diff();
             }
@@ -193,6 +214,7 @@ fn waiting(tab: &Tab) -> SystemNotification {
         Some(Pending::Approve { summary, .. }) => format!("Aprovar {summary}?"),
         Some(Pending::Ask { .. }) => "Uma pergunta espera sua resposta".to_string(),
         Some(Pending::Review { .. }) => "Um documento espera sua aprovação".to_string(),
+        Some(Pending::Sheet { .. }) => "Uma tela espera você".to_string(),
         None => String::new(),
     };
     SystemNotification {

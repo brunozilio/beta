@@ -30,4 +30,5 @@ fn a_question_is_copied_whole() {
     let asked = Asked::from(&question);
     assert_eq!(asked.choices, choices);
     assert!(asked.multi);
+    assert!(!asked.secret);
 }

@@ -57,7 +57,7 @@ impl Root {
                     .child(buttons)
             }
             Pending::Ask { questions, .. } => self.asking(questions, cx),
-            Pending::Review { .. } => return None,
+            Pending::Review { .. } | Pending::Sheet { .. } => return None,
         };
         Some(card.into_any_element())
     }
@@ -172,17 +172,17 @@ impl Root {
     }
 
     pub fn switch_question(&mut self, place: usize) {
-        let draft = std::mem::take(&mut self.draft);
+        let draft = self.draft.take();
         if let Some(tab) = self.tab_mut() {
             tab.type_answer(&draft);
             tab.choosing.question = place;
             let typed = tab.choosing.typed.get(place).cloned().unwrap_or_default();
-            self.draft = typed;
+            self.draft.set(&typed);
         }
     }
 
     pub fn submit_answers(&mut self) {
-        let draft = std::mem::take(&mut self.draft);
+        let draft = self.draft.take();
         if let Some(tab) = self.tab_mut() {
             tab.type_answer(&draft);
             tab.answer();

@@ -119,6 +119,7 @@ pub struct Asked {
     pub text: String,
     pub choices: Vec<(String, String)>,
     pub multi: bool,
+    pub secret: bool,
 }
 
 impl From<&Question<'_>> for Asked {
@@ -128,6 +129,7 @@ impl From<&Question<'_>> for Asked {
             text: question.text.to_string(),
             choices: question.choices.to_vec(),
             multi: question.multi,
+            secret: false,
         }
     }
 }

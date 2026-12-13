@@ -62,6 +62,16 @@ pub fn parse_worktrees(listed: &str) -> Vec<Worktree> {
         .collect()
 }
 
+/// The files a mention can name: tracked and new, without the ignored ones.
+pub fn files(folder: &str) -> Vec<String> {
+    git(
+        folder,
+        &["ls-files", "--cached", "--others", "--exclude-standard"],
+    )
+    .map(|listed| listed.lines().map(str::to_string).collect())
+    .unwrap_or_default()
+}
+
 pub fn branch(folder: &str) -> String {
     git(folder, &["branch", "--show-current"])
         .map(|name| name.trim().to_string())
@@ -124,6 +134,49 @@ pub fn parse_diff(text: &str) -> Vec<Changed> {
         file.lines.push((kind, line.to_string()));
     }
     files
+}
+
+/// The lines of a file's diff in two columns, before and after: a run of
+/// removed lines is paired with the run of added lines that follows it.
+/// One row of a diff in two columns: before and after.
+pub type Paired = (Option<(Line, String)>, Option<(Line, String)>);
+
+pub fn side_by_side(lines: &[(Line, String)]) -> Vec<Paired> {
+    let mut rows = Vec::new();
+    let mut removed: Vec<(Line, String)> = Vec::new();
+    let mut added: Vec<(Line, String)> = Vec::new();
+    let flush =
+        |rows: &mut Vec<_>, removed: &mut Vec<(Line, String)>, added: &mut Vec<(Line, String)>| {
+            let count = removed.len().max(added.len());
+            let mut left = removed.drain(..);
+            let mut right = added.drain(..);
+            for _ in 0..count {
+                rows.push((left.next(), right.next()));
+            }
+        };
+    for (kind, line) in lines {
+        let text = line.get(1..).unwrap_or_default().to_string();
+        match kind {
+            Line::Removed => {
+                if !added.is_empty() {
+                    flush(&mut rows, &mut removed, &mut added);
+                }
+                removed.push((Line::Removed, text));
+            }
+            Line::Added => added.push((Line::Added, text)),
+            Line::Same | Line::Hunk => {
+                flush(&mut rows, &mut removed, &mut added);
+                let shown = if *kind == Line::Hunk {
+                    line.clone()
+                } else {
+                    text
+                };
+                rows.push((Some((*kind, shown.clone())), Some((*kind, shown))));
+            }
+        }
+    }
+    flush(&mut rows, &mut removed, &mut added);
+    rows
 }
 
 #[cfg(test)]

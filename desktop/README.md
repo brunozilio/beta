@@ -20,8 +20,12 @@ No Linux, o GPUI precisa de `libxkbcommon`, `libxkbcommon-x11`, `libwayland`, `l
 
 - **Barra lateral:** repositórios do workspace e seus worktrees. Um clique abre a sessão daquele worktree. O `⎇` fica roxo quando o agente está trabalhando e um número amarelo conta as decisões pendentes. Em **Aprovações** ficam as decisões de todas as sessões abertas.
 - **Sessão:** a transcrição da CLI com `⏺`, `✻` e `❯`. Cada chamada de ferramenta ocupa uma linha (`Edit(src/x.rs) +12 −3 ✓`) e abre com um clique. Os subagentes aparecem ao vivo.
-- **Editor:** `⏎` envia, `⇧⏎` quebra a linha, `↑`/`↓` percorrem o histórico e `esc` interrompe o agente. O que você envia enquanto o agente trabalha entra na fila (`⏵`).
-- **Painel direito:** Diff do worktree (atualizado a cada ferramenta), Tarefas (`TodoWrite`), Agentes e Uso.
+- **Editor:** `⏎` envia, `⇧⏎` quebra a linha, `←`/`→` (com `⌥` por palavra), `⌘←`/`⌘→` e `↑`/`↓` no histórico; `esc` interrompe o agente. `/` no início sugere os comandos e `@` sugere os arquivos do worktree (`⇥` ou `⏎` completa). `⌘V` cola texto, arquivos (como `@caminho`) e imagens, que vão com a próxima mensagem. O que você envia enquanto o agente trabalha entra na fila (`⏵`).
+- **Linha do fluxo:** quando a sessão carrega as skills do fluxo (story, spec, scenarios, implement, review, deliver, release, validate), o topo mostra `História ✓ ─ Spec ⏸ você ─ …`. A etapa vem das skills carregadas e do portão que espera: leitura do desktop, até o beta informar a etapa por um evento próprio.
+- **Sessões lado a lado:** `⌘\` abre a sessão anterior ao lado da atual.
+- **Telas dos comandos:** `/status`, `/usage`, `/context`, `/config`, `/plugins`, `/memory`, `/metrics` e os outros que no terminal abrem abas viram uma folha sobre a sessão, com uma aba por página (`←`/`→`, `esc` fecha). Campos secretos aparecem como `•`.
+- **Painel direito:** Diff do worktree (atualizado a cada ferramenta; `⌘D` alterna entre unificado e lado a lado), Tarefas (`TodoWrite`), Agentes e Uso (custo da sessão e de todas as abertas, com um gráfico de custo por turno).
+- **`/resume`:** a conversa retomada volta inteira para a transcrição.
 - **Paleta (`⌘K` / `Ctrl+K`):** os comandos de barra da sessão, troca de sessão, tema claro/escuro e interromper.
 
 ### Decisões
@@ -45,10 +49,9 @@ Quando uma decisão chega numa sessão fora de foco, o sistema mostra uma notifi
 
 `desktop/` é um workspace à parte: é o único lugar do beta com crates externas (o GPUI), e a regra de "nenhuma crate externa" de `tests/architecture.rs` continua valendo no resto. Em `vendor/` estão `gpui` e `gpui-macros` 0.3.0 com duas trocas (`mem::DropGuard` e `str::trim_prefix`), porque essas duas APIs ainda são instáveis no nosso toolchain. Quando o toolchain as estabilizar, o `[patch]` sai.
 
-## Ainda não tem (fase 2)
+## Ainda não tem
 
-- `/resume` mostra só um resumo da conversa retomada, não a transcrição inteira.
-- Imagens coladas, menção `@` com sugestões e `!` com saída ao vivo.
-- Telas próprias para `/config`, `/connect`, `/tools`, `/plugins`, `/memory`, `/metrics`, frota, `/remote-control` e `/browser`. Hoje elas funcionam como perguntas e notas na transcrição.
-- Linha do fluxo da tarefa (portões do `presentation.html`), diff lado a lado, sessões em split e custo em gráfico.
-- Edição do texto do editor no meio da linha (por enquanto só no fim) e IME.
+- `!` mostra a saída do comando quando ele termina, não enquanto roda.
+- A etapa do fluxo é deduzida no desktop; um `Show::Stage` no `sdk` daria a etapa exata, com nota DD6/CIRK e link do Jira.
+- Pareamento com o celular (`/remote-control`) e a frota em segundo plano continuam só na CLI.
+- Seleção de texto com o mouse no editor e IME.

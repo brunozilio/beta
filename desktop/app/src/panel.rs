@@ -46,7 +46,11 @@ impl Root {
             Side::Usage => self.usage(),
         };
         div()
-            .w(px(440.))
+            .w(px(if self.side == Side::Diff && self.side_by_side {
+                820.
+            } else {
+                440.
+            }))
             .flex_none()
             .flex()
             .flex_col()
@@ -61,7 +65,7 @@ impl Root {
             .child(body)
     }
 
-    fn scrolled(&self, id: &'static str) -> Stateful<Div> {
+    pub fn scrolled(&self, id: &'static str) -> Stateful<Div> {
         div()
             .id(id)
             .flex_1()
@@ -113,6 +117,57 @@ impl Root {
                     cx.notify();
                 }))
         });
+        if self.side_by_side {
+            let rows = desk::git::side_by_side(&tab.diff[chosen].lines);
+            let cell = |side: Option<(Line, String)>| {
+                let cell = div()
+                    .flex_1()
+                    .min_w_0()
+                    .px_2()
+                    .font_family(MONO)
+                    .text_xs()
+                    .whitespace_nowrap()
+                    .overflow_hidden();
+                match side {
+                    Some((Line::Added, text)) => {
+                        cell.bg(theme.added).text_color(theme.green).child(text)
+                    }
+                    Some((Line::Removed, text)) => {
+                        cell.bg(theme.removed).text_color(theme.red).child(text)
+                    }
+                    Some((Line::Hunk, text)) => cell.text_color(theme.cyan).pt_2().child(text),
+                    Some((Line::Same, text)) => cell.text_color(theme.dim).child(text),
+                    None => cell.bg(theme.raised),
+                }
+            };
+            let rows: Vec<Div> = rows
+                .into_iter()
+                .map(|(left, right)| {
+                    div()
+                        .flex()
+                        .child(cell(left))
+                        .child(div().w(px(1.)).bg(theme.border))
+                        .child(cell(right))
+                })
+                .collect();
+            return div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .child(
+                    div()
+                        .id("files")
+                        .max_h(px(180.))
+                        .overflow_y_scroll()
+                        .p_2()
+                        .border_b_1()
+                        .border_color(theme.border)
+                        .children(files),
+                )
+                .child(self.scrolled("diff").children(rows))
+                .into_any_element();
+        }
         let lines = tab.diff[chosen].lines.iter().map(|(kind, line)| {
             let row = div()
                 .px_2()
@@ -219,31 +274,5 @@ impl Root {
                 .into_any_element(),
             false => self.scrolled("agents").children(rows).into_any_element(),
         }
-    }
-
-    fn usage(&self) -> AnyElement {
-        let theme = self.theme;
-        let Some(tab) = self.tab() else {
-            return div().into_any_element();
-        };
-        let calls = tab
-            .transcript
-            .items
-            .iter()
-            .filter(|item| matches!(item, desk::Item::Call(_)))
-            .count();
-        let line = |name: &str, value: String| {
-            div()
-                .flex()
-                .child(div().flex_1().text_color(theme.dim).child(name.to_string()))
-                .child(div().font_family(MONO).child(value))
-        };
-        self.scrolled("usage")
-            .gap_2()
-            .child(line("Contexto (último envio)", format!("{} tokens", tab.transcript.input)))
-            .child(line("Saída na sessão", format!("{} tokens", tab.transcript.output)))
-            .child(line("Chamadas de ferramenta", calls.to_string()))
-            .child(div().pt_3().text_sm().text_color(theme.dim).child("Custo e gráficos por sessão chegam na fase 2; /usage e /status mostram o detalhe agora."))
-            .into_any_element()
     }
 }

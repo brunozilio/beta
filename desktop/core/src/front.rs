@@ -24,6 +24,13 @@ pub enum Pending {
         pages: Vec<(String, String)>,
         reply: Sender<Verdict>,
     },
+    /// A screen of the slash commands (/status, /usage, /config…): tabs of
+    /// lines; `true` when the person asked to go back to where it came from.
+    Sheet {
+        tabs: Vec<(String, Vec<String>)>,
+        opened: usize,
+        reply: Sender<bool>,
+    },
 }
 
 #[derive(Debug)]
@@ -32,6 +39,7 @@ pub enum Update {
     Pending(Pending),
     Busy(bool),
     Clear,
+    Replay(Vec<crate::transcript::Item>),
     Menu(Vec<(String, String)>),
     Ended(Result<(), String>),
 }
@@ -42,7 +50,10 @@ pub struct DesktopFront {
     out: Mutex<Sender<Update>>,
     wake: Wake,
     stop: Arc<AtomicBool>,
+    pub(crate) pictures: Pictures,
 }
+
+pub type Pictures = Arc<Mutex<Vec<commands::Picture>>>;
 
 impl DesktopFront {
     pub fn new(out: Sender<Update>, wake: Wake, stop: Arc<AtomicBool>) -> Self {
@@ -50,7 +61,14 @@ impl DesktopFront {
             out: Mutex::new(out),
             wake,
             stop,
+            pictures: Pictures::default(),
         }
+    }
+
+    /// Shares the images the window pasted, which the next line sends with it.
+    pub fn with_pictures(mut self, pictures: Pictures) -> Self {
+        self.pictures = pictures;
+        self
     }
 
     pub fn send(&self, update: Update) {

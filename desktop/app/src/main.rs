@@ -2,13 +2,18 @@
 
 mod cards;
 mod chat;
+mod editing;
+mod editor;
+mod flow;
 mod gate;
 mod keys;
 mod palette;
 mod panel;
 mod root;
+mod sheet;
 mod sidebar;
 mod theme;
+mod usage;
 mod view;
 mod widgets;
 

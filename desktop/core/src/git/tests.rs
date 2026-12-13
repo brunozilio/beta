@@ -1,6 +1,26 @@
 use super::*;
 
 #[test]
+fn a_change_is_shown_beside_what_it_replaced() {
+    let lines = vec![
+        (Line::Same, " a".to_string()),
+        (Line::Removed, "-b".to_string()),
+        (Line::Added, "+c".to_string()),
+        (Line::Added, "+d".to_string()),
+    ];
+    let rows = side_by_side(&lines);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(
+        rows[1],
+        (
+            Some((Line::Removed, "b".to_string())),
+            Some((Line::Added, "c".to_string()))
+        )
+    );
+    assert_eq!(rows[2], (None, Some((Line::Added, "d".to_string()))));
+}
+
+#[test]
 fn worktrees_come_with_their_branches() {
     let listed = "worktree /r\nHEAD 1\nbranch refs/heads/main\n\nworktree /r/.agents/worktrees/x\nHEAD 2\ndetached\n";
     let found = parse_worktrees(listed);

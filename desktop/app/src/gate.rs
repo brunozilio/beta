@@ -67,15 +67,19 @@ impl Root {
                     cx.notify();
                 }))
         });
-        let comment = match self.draft.trim().is_empty() {
-            true => div()
-                .text_color(theme.dim)
-                .child("Clique num trecho para citá-lo e escreva o que mudar no editor."),
-            false => div()
-                .font_family(crate::theme::MONO)
-                .text_sm()
-                .children(self.draft.lines().map(|line| div().child(line.to_string()))),
-        };
+        let comment = div()
+            .p_2()
+            .rounded_md()
+            .border_1()
+            .border_color(theme.border)
+            .font_family(crate::theme::MONO)
+            .text_sm()
+            .child(crate::widgets::draft_view(
+                &self.draft,
+                &theme,
+                false,
+                "Clique num trecho para citá-lo e escreva aqui o que mudar.",
+            ));
         let buttons = div()
             .flex()
             .gap_2()
@@ -92,7 +96,7 @@ impl Root {
             .child(
                 button("change", "Pedir mudança", &theme, false).on_click(cx.listener(
                     |root, _, _, cx| {
-                        let asked = std::mem::take(&mut root.draft);
+                        let asked = root.draft.take();
                         decide(root, Verdict::Change(asked), cx);
                     },
                 )),
@@ -186,10 +190,11 @@ impl Root {
             .lines()
             .find(|line| !line.trim().is_empty())
             .unwrap_or_default();
-        if !self.draft.is_empty() && !self.draft.ends_with('\n') {
-            self.draft.push('\n');
+        self.draft.end();
+        if !self.draft.is_empty() && !self.draft.text.ends_with('\n') {
+            self.draft.insert("\n");
         }
-        self.draft.push_str(&format!("> {}\n", first.trim()));
+        self.draft.insert(&format!("> {}\n", first.trim()));
     }
 
     pub fn reviewing(&self) -> bool {

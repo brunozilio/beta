@@ -7,14 +7,14 @@ use gpui::{AnyElement, Context, Div, Stateful, div, prelude::*, px};
 const OPEN_LINES: usize = 40;
 
 impl Root {
-    pub fn chat(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub fn chat(&mut self, index: usize, cx: &mut Context<Self>) -> Stateful<Div> {
         let theme = self.theme;
-        let active = self.active;
+        let active = index;
         let mut rows: Vec<AnyElement> = Vec::new();
-        if let Some(tab) = self.tab() {
+        if let Some(tab) = self.tabs.get(index) {
             for (at, item) in tab.transcript.items.iter().enumerate() {
                 let open = self.open.contains(&(active, at));
-                rows.push(row(item, open, &theme, at, cx));
+                rows.push(row(item, open, &theme, (active, at), cx));
             }
             if tab.transcript.busy {
                 let running = tab
@@ -47,11 +47,15 @@ impl Root {
             );
         }
         div()
-            .id("chat")
+            .id(("chat", index))
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .track_scroll(&self.scroll)
+            .track_scroll(if index == self.active {
+                &self.scroll
+            } else {
+                &self.chat_beside
+            })
             .px_5()
             .py_4()
             .flex()
@@ -65,7 +69,13 @@ fn bullet(color: gpui::Rgba) -> Div {
     div().w(px(14.)).flex_none().text_color(color).child("⏺")
 }
 
-fn row(item: &Item, open: bool, theme: &Theme, at: usize, cx: &mut Context<Root>) -> AnyElement {
+fn row(
+    item: &Item,
+    open: bool,
+    theme: &Theme,
+    (tab, at): (usize, usize),
+    cx: &mut Context<Root>,
+) -> AnyElement {
     match item {
         Item::User(text) => div()
             .flex()
@@ -97,7 +107,7 @@ fn row(item: &Item, open: bool, theme: &Theme, at: usize, cx: &mut Context<Root>
             .text_color(theme.dim)
             .child(text.clone())
             .into_any_element(),
-        Item::Call(call) => call_row(call, open, theme, at, cx),
+        Item::Call(call) => call_row(call, open, theme, (tab, at), cx),
         Item::Agent(agent) => agent_row(agent, theme),
     }
 }
@@ -106,7 +116,7 @@ fn call_row(
     call: &Call,
     open: bool,
     theme: &Theme,
-    at: usize,
+    (tab, at): (usize, usize),
     cx: &mut Context<Root>,
 ) -> AnyElement {
     let (color, mark) = match &call.outcome {
@@ -130,7 +140,7 @@ fn call_row(
         .gap_1()
         .child(
             div()
-                .id(("call", at))
+                .id(("call", tab * 100_000 + at))
                 .flex()
                 .gap_2()
                 .cursor_pointer()
@@ -145,7 +155,7 @@ fn call_row(
                         .child(if open { "▾" } else { "▸" }),
                 )
                 .on_click(cx.listener(move |root, _, _, cx| {
-                    let key = (root.active, at);
+                    let key = (tab, at);
                     if !root.open.remove(&key) {
                         root.open.insert(key);
                     }

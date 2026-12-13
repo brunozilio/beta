@@ -129,5 +129,8 @@ fn label(pending: &Pending) -> String {
                 .map_or("", |question| question.header.as_str())
         ),
         Pending::Review { pages, .. } => format!("▤ revisar {} documento(s)", pages.len()),
+        Pending::Sheet { tabs, .. } => {
+            format!("▤ {}", tabs.first().map_or("tela", |tab| tab.0.as_str()))
+        }
     }
 }

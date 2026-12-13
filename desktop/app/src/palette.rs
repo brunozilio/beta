@@ -18,6 +18,8 @@ pub enum Action {
     Theme,
     Rescan,
     Interrupt,
+    Split,
+    SideBySide,
     Session(usize),
 }
 
@@ -38,6 +40,16 @@ impl Root {
                 "Interromper o agente".to_string(),
                 "esc".to_string(),
                 Action::Interrupt,
+            ),
+            (
+                "Sessões lado a lado".to_string(),
+                "⌘\\".to_string(),
+                Action::Split,
+            ),
+            (
+                "Diff lado a lado / unificado".to_string(),
+                "⌘D".to_string(),
+                Action::SideBySide,
             ),
         ];
         all.extend(self.tabs.iter().enumerate().map(|(at, tab)| {
@@ -76,9 +88,11 @@ impl Root {
                 } else {
                     format!("/{name}")
                 };
-                self.draft = format!("{name} ");
+                self.draft.set(&format!("{name} "));
             }
             Action::Theme => self.toggle_theme(),
+            Action::Split => self.toggle_split(),
+            Action::SideBySide => self.side_by_side = !self.side_by_side,
             Action::Rescan => self.rescan(),
             Action::Interrupt => {
                 if let Some(handle) = self.tab().and_then(|tab| tab.handle.as_ref()) {

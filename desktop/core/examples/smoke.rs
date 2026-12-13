@@ -28,6 +28,9 @@ fn main() {
             Update::Pending(Pending::Ask { reply, .. }) => {
                 let _ = reply.send(None);
             }
+            Update::Pending(Pending::Sheet { reply, .. }) => {
+                let _ = reply.send(false);
+            }
             Update::Pending(Pending::Review { reply, .. }) => {
                 let _ = reply.send(desk::Verdict::Dismissed);
             }

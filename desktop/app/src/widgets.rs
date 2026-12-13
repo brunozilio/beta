@@ -1,4 +1,5 @@
 use crate::theme::{MONO, Theme};
+use desk::draft::Draft;
 use gpui::{Div, ElementId, FontWeight, SharedString, Stateful, div, prelude::*, px};
 
 pub fn button(
@@ -24,6 +25,49 @@ pub fn button(
         .text_sm()
         .hover(|style| style.opacity(0.85))
         .child(label.into())
+}
+
+/// The editor's text with its caret where the cursor is; a secret shows as dots.
+pub fn draft_view(draft: &Draft, theme: &Theme, secret: bool, hint: &str) -> Div {
+    let caret = || div().w(px(2.)).h(px(16.)).bg(theme.accent);
+    if draft.is_empty() {
+        return div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .child(caret())
+            .child(div().text_color(theme.dim).child(hint.to_string()));
+    }
+    let masked = |text: &str| match secret {
+        true => "•".repeat(text.chars().count()),
+        false => text.to_string(),
+    };
+    let before = masked(draft.before());
+    let after = masked(draft.after());
+    let lines_before: Vec<&str> = before.split('\n').collect();
+    let lines_after: Vec<&str> = after.split('\n').collect();
+    let mut rows: Vec<Div> = Vec::new();
+    let last = lines_before.len() - 1;
+    for (at, line) in lines_before.iter().enumerate() {
+        if at < last {
+            rows.push(div().min_h(px(18.)).child(line.to_string()));
+        }
+    }
+    rows.push(
+        div()
+            .flex()
+            .items_center()
+            .min_h(px(18.))
+            .child(lines_before[last].to_string())
+            .child(caret())
+            .child(lines_after[0].to_string()),
+    );
+    rows.extend(
+        lines_after[1..]
+            .iter()
+            .map(|line| div().min_h(px(18.)).child(line.to_string())),
+    );
+    div().flex().flex_col().children(rows)
 }
 
 pub fn key_hint(key: &str, theme: &Theme) -> Div {
