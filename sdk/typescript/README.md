@@ -1,0 +1,51 @@
+# beta: core and SDK
+
+The core is mechanism only. Every implementation belongs to a channel (CLI, desktop, mobile, a server), each written from scratch, sharing no implementation code. The core never reads a file, runs a command or knows a setting.
+
+## The boundary
+
+| Stays in the core | Goes to each channel |
+|---|---|
+| the loop (`runtime`): stream, tool calls, parallel reads, retries | tools: Bash, Read, Write, Edit, Grep, Glob, LSP, REPL, WebFetch, WebSearch, connectors, TodoWrite, Monitor, cron |
+| the gate: `PreToolUse` hooks of the session, then the agent's; a call none answers is asked of the person | what were guardrails (secrets, sensitive, workspace, worktree, plain, frozen, failures, cycle), now `tool.before` hooks |
+| the hook events and their order (`hooks.ts`) | every hook: what were reminders, guardrails, command hooks, the veil and every text `sdk::Prompts` held (title, compaction, side questions, advisor, notes) |
+| `Agent` and `Skill` tools, threads, forks | agents (each with its model, tools, skills, subagents and hooks), permission modes, styles, `.agents/`, `AGENTS.md`, settings |
+| replacing messages safely (a tool result never leaves its call), the cached prefix for one-off calls | when and how to compact or mask |
+| metering every model call, telemetry (OTLP GenAI spans), and `Span` for a channel's own spans beneath the core's | metrics, `/status`, usage screens |
+| the `Provider` contract | provider definitions and instances, sign-ins, plugins |
+| ports: `Http`, `Clock`, `Random`; nothing is kept by the core |  their implementations, each provider instance's `Credentials`, and every saving: the conversation, calls and metadata through hooks (`UserPromptSubmit`, `PostModelCall`, `PostToolUse`, `ConversationRewritten`), handed back with `resume` |
+| the session protocol (`beta serve`) and this SDK | memory, watches, mail between sessions, remote control, browser extension, i18n, brand |
+
+**Every extension carries `metadata`**, free JSON fields given at definition and changed while the session runs; the session's own `metadata` is saved with its conversation. The core never reads them.
+
+**Every moment of the engine is a hook event.** A behaviour a channel wants to change is a new event in `hooks.ts`, never a new kind of extension and never a policy in the core. Events missing today are added as a channel needs them.
+
+## Types
+
+| File | What |
+|---|---|
+| `engine.ts` | `createEngine`, `Engine`, `Session`, `Turn`, `Agents` |
+| `extensions.ts` | `Tool`, `Agent`, `Skill`, `Style`, `Metadata` |
+| `hooks.ts` | every hook event, its input and its answer, and what a hook may do with the core |
+| `ports.ts` | the three ports the core reaches |
+| `provider.ts` | a provider's definition, its instance and the models it makes |
+| `events.ts`, `interaction.ts` | what a screen draws, and the one thing the core asks the person: may this call run |
+| `conversation.ts`, `models.ts`, `usage.ts`, `telemetry.ts` | data |
+| `protocol.ts` | the wire between the SDK and `beta serve` |
+| `define.ts` | `defineTool`, `defineAgent`, `defineHook`... `createProvider` and `createEngine` |
+| `example.ts` | a channel built from nothing: provider instances, agents with their models and subagents, tools in a sandbox, hooks for secrets, the meter, the title, compaction and the call limit |
+
+## Moving the Rust code
+
+The core already takes every implementation through `Parts`; most of the work is moving code, not redesigning it. The CLI's end-to-end tests must pass at every step, which is what keeps the CLI's features while the code moves.
+
+1. **Contract.** `sdk` gets one `Hook` with the events of `hooks.ts` in place of `Guardrail`, `Reminder`, `Veil` and `Prompts`; `Agent` carries its model, tools, skills, subagents and hooks; the ports narrow to the three above. `harness` fires the events where it used its texts, and `Store` gives way to those events and `resume`. Modes leave the core: a channel keeps its mode in the session's `metadata` and judges calls with its own `PreToolUse` hooks.
+2. **Move, same repository.** `src/` (all but telemetry), `crates/{ui,local,browser,remote,plugin,commands,cli,sys,httpd,ws,toml,regex,encoding}`, `plugins/` and `vendor/lsp/` move under `channels/cli/`. `tests/architecture.rs` gains a rule: no core crate depends on anything under `channels/`. Telemetry moves into the core.
+3. **Strip `harness` of policy**, one piece per pull request, each into the CLI channel behind a hook or a port: `Saved`, `kept`, `signin` (settings and sign-ins), the command hooks runner, `mask`, the compaction texts, the 100-call limit (`engine/rules.rs`), `advisor_tool`, `web_tool`, `isolated` (git worktrees), `mail`, `relay`, `feed`, `metrics`, trust.
+4. **`beta serve --stdio`** (JSON lines, the plugins' envelope; WebSocket for the mobile) and the TypeScript SDK over it, tested by running the CLI's scenarios through the SDK.
+5. **Rewrite `CLAUDE.md`** for the core alone (contracts, hook events, the protocol, the SDK); what it says today about the CLI, its tools, guardrails, modes and screens moves to `beta-cli`'s own.
+6. **Split the repositories:** `beta` (core and SDK), `beta-cli`, `beta-mobile`. The desktop app was moved out unchanged, for later.
+
+## Open questions
+
+- JSDoc in the SDK against the repository's no-comment rule.
