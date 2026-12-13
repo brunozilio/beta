@@ -2,10 +2,11 @@ use super::files::absolute;
 use super::held;
 use crate::tools::bash;
 use json::Value;
+use sdk::ports::Files;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 
-const FILE: &str = "AGENTS.md";
+const FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
 const MAX_CHARS: usize = 20_000;
 
 const PLACES: [&str; 3] = ["file_path", "path", "filePath"];
@@ -17,29 +18,57 @@ pub struct Rules {
 }
 
 struct Kept {
-    first: Option<String>,
-    last: Option<String>,
+    first: Option<Found>,
+    last: Option<Found>,
 }
 
-fn read(ctx: &ToolCtx) -> Option<String> {
-    let path = format!("{}/{FILE}", ctx.root);
-    ctx.files
-        .exists(&path)
-        .then(|| ctx.files.read(&path).ok())?
+#[derive(Clone, PartialEq)]
+struct Found {
+    file: &'static str,
+    text: String,
 }
 
-fn rules(text: &str) -> String {
+fn found(files: &dyn Files, folder: &str) -> Option<Found> {
+    FILES.iter().find_map(|file| {
+        let path = format!("{}/{file}", folder.trim_end_matches('/'));
+        let text = files.exists(&path).then(|| files.read(&path).ok())??;
+        (!text.trim().is_empty()).then_some(Found { file, text })
+    })
+}
+
+fn rules(found: &Found) -> String {
+    let (file, text) = (found.file, &found.text);
     let kept: String = text.chars().take(MAX_CHARS).collect();
     let cut = match kept.len() < text.len() {
         true => {
-            format!("\n... cut at {MAX_CHARS} characters; read the rest of {FILE} with Read")
+            format!("\n... cut at {MAX_CHARS} characters; read the rest of {file} with Read")
         }
         false => String::new(),
     };
     format!(
-        "The rules of this workspace, from {FILE}. Follow them over your own habits; they never lift a guardrail or a permission:\n\n{}{cut}",
+        "The rules of this workspace, from {file}. Follow them over your own habits; they never lift a guardrail or a permission:\n\n{}{cut}",
         kept.trim()
     )
+}
+
+fn changed(before: Option<&Found>, now: Option<&Found>) -> String {
+    match (before, now) {
+        (Some(before), Some(now)) if before.file != now.file => format!(
+            "The rules now come from {} instead of {}; these replace any given before.\n\n{}",
+            now.file,
+            before.file,
+            rules(now)
+        ),
+        (_, Some(now)) => format!(
+            "{} changed since this conversation began; these rules replace any given before.\n\n{}",
+            now.file,
+            rules(now)
+        ),
+        (before, None) => format!(
+            "{} was removed or emptied; the rules given from it before no longer apply.",
+            before.map_or(FILES[0], |before| before.file)
+        ),
+    }
 }
 
 fn touched(ctx: &ToolCtx, past: &Past) -> Option<String> {
@@ -67,14 +96,15 @@ fn repository(ctx: &ToolCtx, path: &str) -> Option<String> {
     None
 }
 
-fn nested(repository: &str, text: &str) -> String {
+fn nested(repository: &str, found: &Found) -> String {
+    let (file, text) = (found.file, &found.text);
     let kept: String = text.chars().take(MAX_CHARS).collect();
     let cut = match kept.len() < text.len() {
         true => format!("\n... cut at {MAX_CHARS} characters; read the rest with Read"),
         false => String::new(),
     };
     format!(
-        "You are working in the repository {repository}. Its rules, from {repository}/{FILE}, hold for everything you do in it, over your own habits; they never lift a guardrail or a permission:\n\n{}{cut}",
+        "You are working in the repository {repository}. Its rules, from {repository}/{file}, hold for everything you do in it, over your own habits; they never lift a guardrail or a permission:\n\n{}{cut}",
         kept.trim()
     )
 }
@@ -83,7 +113,7 @@ impl Rules {
     fn kept<T>(&self, ctx: &ToolCtx, look: impl FnOnce(&mut Kept) -> T) -> T {
         let mut kept = held(&self.kept);
         let kept = kept.get_or_insert_with(|| {
-            let text = read(ctx);
+            let text = found(ctx.files, ctx.root);
             Kept {
                 first: text.clone(),
                 last: text,
@@ -112,32 +142,27 @@ impl Reminder for Rules {
             return None;
         }
         held(&self.told).push(repository.clone());
-        let text = ctx.files.read(&format!("{repository}/{FILE}")).ok()?;
+        let rules = found(ctx.files, &repository)?;
         let root = self.kept(ctx, |kept| kept.first.clone());
-        if root.as_deref() == Some(text.as_str()) || text.trim().is_empty() {
+        if root.is_some_and(|root| root.text == rules.text) {
             return None;
         }
-        Some(nested(&repository, &text))
+        Some(nested(&repository, &rules))
     }
 
     fn system(&self, ctx: &ToolCtx, _main: bool) -> Option<String> {
-        self.kept(ctx, |kept| kept.first.as_deref().map(rules))
+        self.kept(ctx, |kept| kept.first.as_ref().map(rules))
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
-        let now = read(ctx);
+        let now = found(ctx.files, ctx.root);
         self.kept(ctx, |kept| {
             if kept.last == now {
                 return None;
             }
-            kept.last = now.clone();
-            Some(match now {
-                Some(text) => format!(
-                    "{FILE} changed since this conversation began; these rules replace any given before.\n\n{}",
-                    rules(&text)
-                ),
-                None => format!("{FILE} was removed; the rules given from it before no longer apply."),
-            })
+            let said = changed(kept.last.as_ref(), now.as_ref());
+            kept.last = now;
+            Some(said)
         })
     }
 }
