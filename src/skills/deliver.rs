@@ -18,7 +18,7 @@ const INSTRUCTIONS: &str = "Open the pull requests of a reviewed change and foll
 7. Follow each pull request with the monitor tool until it is merged or closed, as the note after `gh pr create` says, and on each of its notes read the pipeline with `gh pr checks` and the comments with `gh pr view --comments`. Fix what they report on the same branch, run the checks and push again, at most twice for the same failing step; after the second attempt, stop and hand it to the person with the step and its output.
 8. When the tracker is connected, add a comment to the task with the address of each pull request.
 9. Never merge, never approve, never push to the integration or release branches, never force a push.
-10. Report the address of each pull request and the state of its checks, in merge order, and say that once they are merged the person can remove the worktrees with `git worktree remove` and the lists `{folder}/worktrees/<task id>.frozen`.";
+10. Report the address of each pull request and the state of its checks, in merge order, and remove each worktree once its pull request is merged, as the note after `gh pr create` says; one with uncommitted changes, or whose pull request was closed without merging, stays and is named.";
 
 pub struct Deliver;
 

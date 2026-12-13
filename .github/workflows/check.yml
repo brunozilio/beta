@@ -27,6 +27,18 @@ jobs:
           cache-key: check
       - run: make check
 
+  version:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          BASE: origin/${{ github.base_ref }}
+        run: sh scripts/versioned.sh "$BASE"
+
   analyze:
     name: analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
