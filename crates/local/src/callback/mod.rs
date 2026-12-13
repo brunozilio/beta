@@ -107,6 +107,14 @@ fn valid_path(path: &str) -> Result<(), String> {
 }
 
 impl Callback {
+    fn held(&self, listener: usize) -> Result<(TcpListener, String), String> {
+        let inner = self.lock()?;
+        if self.stopped.load(Ordering::SeqCst) {
+            return Err(CANCELLED.to_string());
+        }
+        inner.listener(listener)
+    }
+
     fn wait_for(
         &self,
         listener: usize,
@@ -116,10 +124,7 @@ impl Callback {
         if state.is_empty() {
             return Err("the sign-in has no state to check; start it again".to_string());
         }
-        if self.stopped.load(Ordering::SeqCst) {
-            return Err(CANCELLED.to_string());
-        }
-        let (socket, path) = self.lock()?.listener(listener)?;
+        let (socket, path) = self.held(listener)?;
         let deadline = Instant::now() + self.wait;
         loop {
             let mut stream = accept(&socket, deadline, &self.stopped)?;
@@ -156,10 +161,7 @@ impl ports::Callback for Callback {
     }
 
     fn handed(&self, listener: usize, handoff: &Handoff) -> Result<String, String> {
-        if self.stopped.load(Ordering::SeqCst) {
-            return Err(CANCELLED.to_string());
-        }
-        let (socket, _) = self.lock()?.listener(listener)?;
+        let (socket, _) = self.held(listener)?;
         let deadline = Instant::now() + self.wait;
         loop {
             let mut stream = accept(&socket, deadline, &self.stopped)?;
