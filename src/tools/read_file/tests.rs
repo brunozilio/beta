@@ -50,6 +50,15 @@ fn a_script_reads_the_text_itself() {
 }
 
 #[test]
+fn a_script_is_told_to_read_an_image_outside_the_script() {
+    let rig = Rig::new().with_file("/work/shot.png", "PNGDATA");
+    let refused = ReadFile
+        .run_whole(&rig.ctx(), &args(r#"{"file_path":"shot.png"}"#))
+        .unwrap_err();
+    assert!(refused.contains("call Read on it directly, outside REPL"));
+}
+
+#[test]
 fn an_image_is_shown_to_the_model() {
     let rig = Rig::new().with_file("/work/shot.png", "PNGDATA");
     let out = ReadFile
