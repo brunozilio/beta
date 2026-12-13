@@ -51,3 +51,14 @@ fn a_refused_plan_inside_a_worktree_names_the_folder_of_the_workspace_root() {
     );
     assert!(reason.contains("never inside a worktree"), "{reason}");
 }
+
+#[test]
+fn new_work_in_plan_mode_is_planned_as_the_task_flow() {
+    let text = Plan.instructions();
+    assert!(text.contains("the plan is the team's task flow"));
+    assert!(text.contains("load the task skill"));
+    assert!(text.contains("presented with ExitPlanMode at its gate"));
+    assert!(
+        text.contains("for a trivial or internal change, or when the person says to skip the flow")
+    );
+}
