@@ -1,0 +1,111 @@
+name: Agent review
+description: Review a pull request with the agent in print mode and comment the result on it.
+branding:
+  icon: eye
+  color: purple
+inputs:
+  model:
+    description: The model as provider:id, such as compatible:gpt-5 or claude:claude-opus-5-5.
+    required: true
+  prompt:
+    description: What to ask instead of the default review of the pull request's diff.
+    required: false
+    default: ""
+  settings:
+    description: Settings for this run only, one key=value per line, such as language=Portuguese or review_model=<id>.
+    required: false
+    default: ""
+  version:
+    description: The release tag of the program to run, or latest.
+    required: false
+    default: latest
+  comment:
+    description: Comment the review on the pull request.
+    required: false
+    default: "true"
+  github-token:
+    description: The token that downloads the program and comments the review.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  review:
+    description: The path of the file holding the review.
+    value: ${{ steps.run.outputs.review }}
+runs:
+  using: composite
+  steps:
+    - name: Install the program
+      id: install
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        VERSION: ${{ inputs.version }}
+        SOURCE: ${{ github.action_repository || github.repository }}
+        BRAND: ${{ github.action_path }}/brand.toml
+      run: |
+        set -euo pipefail
+        if [ "$RUNNER_OS" != "Linux" ]; then
+          echo "::error::the agent review runs on Linux runners only"
+          exit 1
+        fi
+        case "$RUNNER_ARCH" in
+          X64) target=x86_64-unknown-linux-musl ;;
+          ARM64) target=aarch64-unknown-linux-musl ;;
+          *) echo "::error::no build for the $RUNNER_ARCH runner; use an x64 or arm64 one"; exit 1 ;;
+        esac
+        name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$BRAND")
+        tag=()
+        if [ "$VERSION" != "latest" ]; then
+          tag=("$VERSION")
+        fi
+        folder="$RUNNER_TEMP/agent-review"
+        mkdir -p "$folder/bin" "$folder/home"
+        cd "$folder"
+        gh release download "${tag[@]}" -R "$SOURCE" -p "$name-*-$target.tar.gz" -p "$name-*-$target.tar.gz.sha256" --clobber
+        sha256sum -c ./*.sha256
+        tar -xzf ./*.tar.gz
+        mv ./"$name"-*-"$target"/"$name" bin/
+        upper=$(printf '%s' "$name" | tr 'a-z-' 'A-Z_')
+        echo "program=$folder/bin/$name" >> "$GITHUB_OUTPUT"
+        echo "home=${upper}_HOME" >> "$GITHUB_OUTPUT"
+        echo "folder=$folder" >> "$GITHUB_OUTPUT"
+    - name: Review
+      id: run
+      shell: bash
+      env:
+        PROGRAM: ${{ steps.install.outputs.program }}
+        HOME_VARIABLE: ${{ steps.install.outputs.home }}
+        FOLDER: ${{ steps.install.outputs.folder }}
+        MODEL: ${{ inputs.model }}
+        PROMPT: ${{ inputs.prompt }}
+        SETTINGS: ${{ inputs.settings }}
+        BASE: ${{ github.base_ref }}
+      run: |
+        set -euo pipefail
+        if [ -z "$PROMPT" ]; then
+          if [ -z "$BASE" ]; then
+            echo "::error::without a pull request there is no diff to review; give the prompt input"
+            exit 1
+          fi
+          git fetch --no-tags origin "$BASE"
+          PROMPT="Review the changes of this pull request, the diff of \`git diff origin/$BASE...HEAD\`, reading the changed files and what they touch. Hand the diff to the quality_reviewer and security_reviewer agents in the same turn and check each of their findings yourself. Do not edit any file and do not run the project. Answer in Markdown: a two-line summary, then the findings, most severe first, each with its file:line, what goes wrong and how to fix it, then a verdict: approve, or request changes."
+        fi
+        given=()
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then
+            given+=(--setting "$line")
+          fi
+        done <<< "$SETTINGS"
+        review="$FOLDER/review.md"
+        export "$HOME_VARIABLE=$FOLDER/home"
+        "$PROGRAM" -p "$PROMPT" --model "$MODEL" --permission-mode default --output-format text "${given[@]}" > "$review"
+        echo "review=$review" >> "$GITHUB_OUTPUT"
+        cat "$review" >> "$GITHUB_STEP_SUMMARY"
+    - name: Comment the review
+      if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        NUMBER: ${{ github.event.pull_request.number }}
+        REVIEW: ${{ steps.run.outputs.review }}
+      run: gh pr comment "$NUMBER" -R "$GITHUB_REPOSITORY" --body-file "$REVIEW"

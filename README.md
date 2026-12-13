@@ -106,6 +106,35 @@ Ligue o Beta aos serviços do seu time:
 
 Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Cada serviço vem de um plugin, instalado junto com o programa pelo `make compile`, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
+## Revisar pull requests no CI
+
+O Beta revisa cada pull request numa GitHub Action, sem instalar nada no runner: a Action baixa o binário Linux do release, roda `beta -p` e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente; nada é gravado em disco.
+
+```yaml
+name: review
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: brunozilio/beta@v0.120.0
+        env:
+          COMPATIBLE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          COMPATIBLE_BASE_URL: https://openrouter.ai/api/v1
+        with:
+          model: compatible:anthropic/claude-opus-5.5
+          settings: |
+            language=Portuguese
+```
+
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está (sem ela, a da OpenAI). `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. Pull requests vindos de forks não recebem os secrets, então a revisão não roda neles.
+
 ---
 
 # Funcionalidades
