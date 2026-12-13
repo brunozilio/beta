@@ -1,8 +1,8 @@
 use crate::engine::Engine;
 use crate::session::Host;
-use runtime::{Outcome, Ran, Reply, held};
+use runtime::{Answered, Outcome, Ran, Reply, held};
 use sdk::ports::{Clock, Random};
-use sdk::{Content, Refusal, Role, Span, Tracer, Turn, Work};
+use sdk::{Content, Refusal, Retry, Role, Span, Tracer, Turn, Work};
 use std::sync::Mutex;
 
 const TRACE_ID: usize = 32;
@@ -81,6 +81,7 @@ struct Asked<'r> {
     provider: &'r str,
     turn: &'r Turn,
     reply: Result<&'r Reply, &'r Refusal>,
+    retries: &'r [Retry],
     cost: Option<f64>,
 }
 
@@ -101,6 +102,8 @@ fn chat(asked: &Asked) -> (Work, Option<String>) {
         max_tokens: asked.turn.max_tokens,
         effort: asked.turn.effort.clone(),
         cost: asked.cost,
+        refusal: asked.reply.err().map(|refusal| refusal.message.clone()),
+        retries: asked.retries.to_vec(),
     };
     let error = asked
         .reply
@@ -216,17 +219,12 @@ impl Engine<'_> {
         Trace::new(self.host, self.conversation).on(self.parts.task())
     }
 
-    pub(crate) fn chat(
-        &self,
-        who: &str,
-        started_ms: i64,
-        turn: &Turn,
-        reply: Result<&Reply, &Refusal>,
-    ) {
+    pub(crate) fn chat(&self, who: &str, started_ms: i64, turn: &Turn, answered: &Answered) {
         let trace = self.trace();
         if trace.tracer.is_none() {
             return;
         }
+        let reply = answered.reply.as_ref();
         let cost = reply
             .ok()
             .and_then(|reply| self.priced(&turn.model, &reply.usage));
@@ -234,6 +232,7 @@ impl Engine<'_> {
             provider: self.provider.info().id,
             turn,
             reply,
+            retries: &answered.retries,
             cost,
         };
         let (work, error) = chat(&asked);

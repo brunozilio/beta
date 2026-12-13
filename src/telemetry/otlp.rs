@@ -1,11 +1,12 @@
 use super::content;
 use json::Value;
-use sdk::{Span, Work};
+use sdk::{Retry, Span, Work};
 
 const INTERNAL: f64 = 1.0;
 const CLIENT: f64 = 3.0;
 const ERROR: f64 = 2.0;
 const NANOS: i64 = 1_000_000;
+const MESSAGE: usize = 1_000;
 const RELEASE: &str = env!("CARGO_PKG_VERSION");
 
 fn object(fields: Vec<(&str, Value)>) -> Value {
@@ -62,6 +63,7 @@ fn chat(attributes: &mut Vec<Value>, work: &Work) {
         max_tokens,
         effort,
         cost,
+        ..
     } = work
     else {
         return;
@@ -129,6 +131,7 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
         }
         Work::Chat { .. } => chat(&mut attributes, &span.work),
     }
+    attributes.extend(retried(retries(&span.work)));
     attributes.extend(span.error.iter().map(|kind| string("error.type", kind)));
     if let Some(sent) = &span.content {
         let finish = match &span.work {
@@ -159,14 +162,63 @@ fn span(span: &Span) -> Value {
     if !span.parent.is_empty() {
         fields.insert(2, ("parentSpanId", text(&span.parent)));
     }
+    let retries = retries(&span.work);
+    if !retries.is_empty() {
+        fields.push(("events", events(retries)));
+    }
     if let Some(kind) = &span.error {
         let status = object(vec![
             ("code", Value::Number(ERROR)),
-            ("message", text(kind)),
+            ("message", text(&explained(&span.work, kind))),
         ]);
         fields.push(("status", status));
     }
     object(fields)
+}
+
+fn explained(work: &Work, kind: &str) -> String {
+    match work {
+        Work::Chat {
+            refusal: Some(message),
+            ..
+        } if !message.trim().is_empty() => cut(message),
+        _ => kind.to_string(),
+    }
+}
+
+fn cut(message: &str) -> String {
+    message.chars().take(MESSAGE).collect()
+}
+
+fn retries(work: &Work) -> &[Retry] {
+    match work {
+        Work::Chat { retries, .. } => retries,
+        _ => &[],
+    }
+}
+
+fn retried(retries: &[Retry]) -> Option<Value> {
+    let lines: Vec<String> = retries
+        .iter()
+        .map(|retry| format!("{}: {}", retry.kind, cut(&retry.message)))
+        .collect();
+    let joined = lines.join("\n");
+    (!lines.is_empty()).then(|| string("langfuse.observation.metadata.retries", &joined))
+}
+
+fn events(retries: &[Retry]) -> Value {
+    let event = |retry: &Retry| {
+        let attributes = vec![
+            string("exception.type", &retry.kind),
+            string("exception.message", &cut(&retry.message)),
+        ];
+        object(vec![
+            ("timeUnixNano", nanos(retry.at_ms)),
+            ("name", text("exception")),
+            ("attributes", Value::Array(attributes)),
+        ])
+    };
+    Value::Array(retries.iter().map(event).collect())
 }
 
 pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {

@@ -34,6 +34,6 @@ pub use renamed::renamed;
 pub use settings::{Platform, Setting, Settings};
 pub use sign::{Signer, Signing};
 pub use tool::{Calls, Output, Tool, ToolCtx};
-pub use trace::{Content, Span, Tracer, Work};
+pub use trace::{Content, Retry, Span, Tracer, Work};
 pub use turn::{Block, Cache, Image, Intent, Message, Role, ToolSpec, Turn};
 pub use veil::Veil;
