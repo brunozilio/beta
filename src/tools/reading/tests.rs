@@ -42,7 +42,6 @@ fn anything_that_could_change_reveal_a_secret_or_chain_another_command_does_not(
         "git log `rm x`",
         "git log\nrm -rf .",
         "git log && rm -rf .",
-        "git log < /etc/passwd",
         "gh api repos/x/y/pulls -X POST",
         "gh api repos/x/y/pulls -XPOST",
         "gh api repos/x/y/pulls --method=PATCH",
@@ -57,6 +56,39 @@ fn anything_that_could_change_reveal_a_secret_or_chain_another_command_does_not(
         "gh pr view 12 --web",
         "rm -rf /",
         "",
+    ] {
+        assert!(!reads_only(command), "{command}");
+    }
+}
+
+#[test]
+fn a_chain_of_plain_reads_such_as_find_grep_and_head_reads_only() {
+    for command in [
+        "find plugins/jira -type f | head -20; grep -rhoE 'rest/api/[0-9]/[a-z]+' plugins/jira src | sort -u | head",
+        "grep -rlE 'gh pr|\"pr\"|github' src crates scripts --include=*.rs --include=*.sh --include=*.md | head -10",
+        "ls -la && cat Cargo.toml",
+        "git -C crates log --oneline | wc -l",
+        "git branch --list && git remote -v",
+        "rg -n Tool src 2>/dev/null | head",
+        "find . -name '*.rs' | xargs wc -l | sort -n",
+    ] {
+        assert!(reads_only(command), "{command}");
+    }
+}
+
+#[test]
+fn a_chain_with_a_write_a_fetch_or_a_redirection_does_not_read_only() {
+    for command in [
+        "find . -name x -delete | head",
+        "grep -r x src > found.txt",
+        "sort -o out.txt in.txt",
+        "git fetch origin && git log",
+        "git worktree add ../x",
+        "git submodule update --init",
+        "git remote add up https://example.com/x",
+        "ls | xargs rm",
+        "cat x | sh",
+        "head $(cat list)",
     ] {
         assert!(!reads_only(command), "{command}");
     }

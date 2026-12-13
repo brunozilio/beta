@@ -107,12 +107,15 @@ const named = (list) => {
   vm.runInContext(lines.join("\n"), context, { filename: "tools.js" });
 };
 
-const failure = (error) => {
+const failure = (error, code) => {
   if (error === null || typeof error !== "object") return String(error);
   const name = typeof error.name === "string" ? error.name : "Error";
-  const where = /script\.js:(\d+):(\d+)/.exec(String(error.stack ?? ""));
+  const stack = String(error.stack ?? "");
+  const where = /script\.js:(\d+)/.exec(stack);
   const line = where ? ` (line ${where[1]})` : "";
-  return `${name}: ${error.message}${line}`;
+  const written = where && /^script\.js:\d+\n/.test(stack) ? String(code ?? "").split("\n")[where[1] - 1] : undefined;
+  const pointed = written === undefined ? "" : `\n${written.slice(0, 300)}`;
+  return `${name}: ${error.message}${line}${pointed}`;
 };
 
 const settled = async (value) => {
@@ -139,7 +142,7 @@ async function start(message) {
     );
     result = value === undefined ? null : written(value);
   } catch (thrown) {
-    error = failure(thrown);
+    error = failure(thrown, message.run);
   }
   send({ done: { id: message.id, logs, result, error } });
 }

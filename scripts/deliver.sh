@@ -19,6 +19,35 @@ wait_seconds=${DELIVER_WAIT:-2400}
 [ -z "$(git -C "$main" status --porcelain --untracked-files=no)" ] || fail "the main checkout has uncommitted changes"
 command -v gh >/dev/null || fail "install the GitHub CLI (gh) and sign in with gh auth login"
 
+version_of() {
+  sed -n 's/^version = "\(.*\)"$/\1/p'
+}
+
+refresh() {
+  git fetch -q --tags origin main
+  if ! git merge-base --is-ancestor origin/main HEAD; then
+    if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
+      git checkout -q --theirs Cargo.toml Cargo.lock
+      git add Cargo.toml Cargo.lock
+      [ -z "$(git diff --name-only --diff-filter=U)" ] || fail "merging origin/main into $branch left conflicts outside the version: resolve them, commit and run make deliver again"
+      git commit -q --no-edit -m "chore: merge origin/main"
+    fi
+  fi
+  base=$(git show origin/main:Cargo.toml | version_of)
+  ours=$(version_of <Cargo.toml)
+  newer=$(printf '%s\n%s\n' "$base" "$ours" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+  if [ "$ours" = "$base" ] || [ "$newer" != "$ours" ] || git rev-parse -q --verify "refs/tags/v$ours" >/dev/null; then
+    own=$(git log --no-merges --format='%x1f%s%n%b' origin/main..HEAD | grep -v "^$(printf '\037')chore(release): " || true)
+    next=$(printf '%s\n' "$own" | sh "$scripts/version.sh" "$base")
+    sed "s/^version = \".*\"$/version = \"$next\"/" Cargo.toml >Cargo.toml.next
+    mv Cargo.toml.next Cargo.toml
+    cargo update --workspace --offline --quiet
+    git add Cargo.toml Cargo.lock
+    git commit -q -m "chore(release): v$next" -m "$(git log --no-merges --format='- %s' origin/main..HEAD | grep -v '^- chore(release): ')"
+    echo "deliver: main moved to $base, so $branch now delivers v$next"
+  fi
+}
+
 git fetch -q --tags origin main
 pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
 
@@ -42,6 +71,7 @@ if [ -z "$pr" ]; then
   git push -q -u origin "$branch"
   pr=$(gh pr create --base main --head "$branch" --title "$title" --body "$notes")
 else
+  refresh
   git push -q origin "$branch"
 fi
 
@@ -54,6 +84,12 @@ while :; do
   state=$(gh pr view "$pr" --json state --jq .state)
   [ "$state" != MERGED ] || break
   [ "$state" != CLOSED ] || fail "$pr was closed without merging; the worktree $tree stays"
+  if [ "$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)" = BEHIND ]; then
+    refresh
+    git push -q origin "$branch"
+    sleep 15
+    continue
+  fi
   checks=$(gh pr checks "$pr" --required 2>/dev/null || true)
   if printf '%s\n' "$checks" | cut -f2 | grep -qx fail; then
     fail "a required check failed on $pr: fix it on $branch, commit and run make deliver again"

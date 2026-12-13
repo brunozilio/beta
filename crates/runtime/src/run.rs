@@ -1,4 +1,4 @@
-use crate::ask::{Link, ask};
+use crate::ask::{Answered, Link, ask};
 use crate::batch::results;
 use crate::call::Call;
 use crate::fold::Reply;
@@ -32,7 +32,7 @@ pub trait Control {
         None
     }
 
-    fn spent(&mut self, _started_ms: i64, _turn: &Turn, _reply: Result<&Reply, &Refusal>) {}
+    fn spent(&mut self, _started_ms: i64, _turn: &Turn, _answered: &Answered) {}
 
     fn ran(&mut self, _ran: &Ran) {}
 }
@@ -88,9 +88,9 @@ pub fn run(
         made += 1;
         let started = job.ctx.clock.now_ms();
         let turn = job.turn(messages);
-        let asked = ask(&job.link, config, &turn, front);
-        control.spent(started, &turn, asked.as_ref());
-        let reply = asked?;
+        let answered = ask(&job.link, config, &turn, front);
+        control.spent(started, &turn, &answered);
+        let mut reply = answered.reply?;
         outcome.input = reply.input;
         outcome.output += reply.output;
         front.show(&Show::Usage {
@@ -104,6 +104,7 @@ pub fn run(
             outcome.text = note.to_string();
             return Ok(outcome);
         }
+        job.fit(&mut reply.blocks);
         let calls = calls_of(&reply.blocks);
         let said = text_of(&reply.blocks);
         if !reply.blocks.is_empty() {
@@ -183,6 +184,16 @@ fn text_of(blocks: &[Block]) -> String {
 }
 
 impl Job<'_> {
+    fn fit(&self, blocks: &mut [Block]) {
+        for block in blocks {
+            if let Block::ToolUse { name, input, .. } = block
+                && let Some(fixed) = self.fitted(name, input)
+            {
+                *input = fixed;
+            }
+        }
+    }
+
     pub fn turn(&self, messages: &[Message]) -> Turn {
         Turn {
             model: self.model.to_string(),

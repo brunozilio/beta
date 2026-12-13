@@ -17,11 +17,20 @@ pub enum Work {
         max_tokens: u64,
         effort: String,
         cost: Option<f64>,
+        refusal: Option<String>,
+        retries: Vec<Retry>,
     },
     Tool {
         name: String,
         call: String,
     },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Retry {
+    pub at_ms: i64,
+    pub kind: String,
+    pub message: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,8 +68,4 @@ pub trait Tracer: Send + Sync {
     fn record(&self, span: Span);
 
     fn export(&self) -> Result<(), String>;
-
-    fn content(&self) -> bool {
-        false
-    }
 }

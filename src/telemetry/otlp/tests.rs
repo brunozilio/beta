@@ -1,6 +1,6 @@
 use super::encode;
 use json::Value;
-use sdk::{Content, Span, Usage, Work};
+use sdk::{Content, Retry, Span, Usage, Work};
 
 fn span(id: &str, parent: &str, work: Work, error: Option<&str>) -> Span {
     Span {
@@ -33,6 +33,8 @@ fn chat() -> Work {
         max_tokens: 8000,
         effort: "high".to_string(),
         cost: Some(0.5),
+        refusal: None,
+        retries: Vec::new(),
     }
 }
 
@@ -178,6 +180,56 @@ fn a_failed_tool_call_has_an_error_status_and_type() {
     assert_eq!(
         attribute(failed, "gen_ai.operation.name").to_json(),
         r#"{"stringValue":"execute_tool"}"#
+    );
+}
+
+#[test]
+fn a_refused_model_call_says_why_in_its_status_and_keeps_each_attempt_tried_again() {
+    let mut refused = chat();
+    if let Work::Chat {
+        refusal, retries, ..
+    } = &mut refused
+    {
+        *refusal = Some("Overloaded: the API is busy, try again".to_string());
+        *retries = vec![Retry {
+            at_ms: 1_700_000_000_200,
+            kind: "overloaded".to_string(),
+            message: "Overloaded".to_string(),
+        }];
+    }
+    let payload = encode(&[span("1", "2", refused, Some("overloaded"))], &[]);
+    let failed = &spans_of(&payload)[0];
+    assert_eq!(
+        failed.get("status").map(Value::to_json).as_deref(),
+        Some(r#"{"code":2,"message":"Overloaded: the API is busy, try again"}"#)
+    );
+    assert_eq!(
+        attribute(failed, "error.type").to_json(),
+        r#"{"stringValue":"overloaded"}"#
+    );
+    assert_eq!(
+        failed.get("events").map(Value::to_json).as_deref(),
+        Some(concat!(
+            r#"[{"timeUnixNano":"1700000000200000000","name":"exception","attributes":["#,
+            r#"{"key":"exception.type","value":{"stringValue":"overloaded"}},"#,
+            r#"{"key":"exception.message","value":{"stringValue":"Overloaded"}}]}]"#
+        ))
+    );
+    assert_eq!(
+        attribute(failed, "langfuse.observation.metadata.retries").to_json(),
+        r#"{"stringValue":"overloaded: Overloaded"}"#
+    );
+}
+
+#[test]
+fn a_model_call_never_tried_again_has_no_events() {
+    let payload = encode(&[span("1", "2", chat(), None)], &[]);
+    let answered = &spans_of(&payload)[0];
+    assert_eq!(answered.get("events"), None);
+    assert_eq!(answered.get("status"), None);
+    assert_eq!(
+        attribute(answered, "langfuse.observation.metadata.retries"),
+        Value::Null
     );
 }
 

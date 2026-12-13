@@ -2,8 +2,8 @@ use super::Engine;
 use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
-use runtime::{Control, Ran, Reply, held};
-use sdk::{Attempt, Block, Decision, Front, Message, Past, Refusal, Turn};
+use runtime::{Answered, Control, Ran, held};
+use sdk::{Attempt, Block, Decision, Front, Message, Past, Turn};
 
 const SEEING: [&str; 2] = ["Advisor", "Agent"];
 const MAX_TURNS: usize = 100;
@@ -113,8 +113,10 @@ impl Control for Rules<'_> {
         } else {
             self.heard().into_iter().collect()
         };
+        let moved = main.then(|| engine.mode_change()).flatten();
         held(engine.gate).record(past);
-        joined(said.into_iter().chain(reminded).chain(letters).collect())
+        let notes = said.into_iter().chain(reminded).chain(letters);
+        joined(notes.chain(moved).collect())
     }
 
     fn turn(&mut self, made: usize) -> Result<(), String> {
@@ -149,8 +151,8 @@ impl Control for Rules<'_> {
         (!said.is_empty()).then(|| said.join("\n\n"))
     }
 
-    fn spent(&mut self, started_ms: i64, turn: &Turn, reply: Result<&Reply, &Refusal>) {
-        self.engine.metered(self.who, started_ms, turn, reply);
+    fn spent(&mut self, started_ms: i64, turn: &Turn, answered: &Answered) {
+        self.engine.metered(self.who, started_ms, turn, answered);
     }
 
     fn ran(&mut self, ran: &Ran) {

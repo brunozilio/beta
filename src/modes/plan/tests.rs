@@ -8,7 +8,7 @@ fn reads_are_allowed_and_changes_are_denied_with_a_reason() {
         let Decision::Deny(reason) = decide(&Plan, false, edits) else {
             panic!("expected a denial");
         };
-        assert!(reason.contains("write your plan to .agents/plans/"));
+        assert!(reason.contains("write your plan to /work/.agents/plans/<a short name>.md"));
     }
 }
 
@@ -37,4 +37,28 @@ fn the_plan_file_is_the_one_edit_plan_mode_allows() {
 fn tells_the_model_it_is_in_plan_mode() {
     assert!(Plan.instructions().contains("plan mode"));
     assert_eq!(Plan.footer(), "⏸ plan mode on");
+}
+
+#[test]
+fn a_refused_plan_inside_a_worktree_names_the_folder_of_the_workspace_root() {
+    let Decision::Deny(reason) = decided("/work/.agents/worktrees/task/.agents/plans/route.md")
+    else {
+        panic!("expected a denial");
+    };
+    assert!(
+        reason.contains("/work/.agents/plans/<a short name>.md"),
+        "{reason}"
+    );
+    assert!(reason.contains("never inside a worktree"), "{reason}");
+}
+
+#[test]
+fn new_work_in_plan_mode_is_planned_as_the_task_flow() {
+    let text = Plan.instructions();
+    assert!(text.contains("the plan is the team's task flow"));
+    assert!(text.contains("load the task skill"));
+    assert!(text.contains("presented with ExitPlanMode at its gate"));
+    assert!(
+        text.contains("for a trivial or internal change, or when the person says to skip the flow")
+    );
 }

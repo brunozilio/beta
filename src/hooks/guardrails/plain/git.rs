@@ -95,6 +95,15 @@ pub fn plain(words: &[&str]) -> bool {
     }
 }
 
+pub fn reads(words: &[&str]) -> bool {
+    match words {
+        ["-C", _, rest @ ..] | ["--no-pager", rest @ ..] => reads(rest),
+        ["worktree" | "fetch" | "submodule", ..] => false,
+        ["remote", rest @ ..] => matches!(rest, [] | ["-v" | "--verbose"] | ["get-url", ..]),
+        _ => plain(words),
+    }
+}
+
 fn risky(verb: &str, word: &str) -> bool {
     RISKY.iter().any(|flag| word.starts_with(flag)) || (verb == "grep" && word.starts_with("-O"))
 }

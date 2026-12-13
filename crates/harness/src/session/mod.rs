@@ -23,6 +23,7 @@ pub use shell::Ran;
 mod suggest;
 mod tallies;
 mod told;
+pub(crate) use told::Told;
 
 pub use insights::Insight;
 pub use parts::Parts;

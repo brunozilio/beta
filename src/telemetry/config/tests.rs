@@ -35,7 +35,6 @@ fn the_entry_gives_the_address_the_headers_from_variables_and_the_attributes() {
             ("team".to_string(), "payments".to_string()),
             ("repository".to_string(), "billing".to_string()),
         ],
-        content: false,
     };
     assert_eq!(read, Ok(Some(wanted)));
 }
@@ -49,14 +48,4 @@ fn a_plain_http_address_off_this_machine_or_a_missing_variable_is_refused() {
     assert!(unset.unwrap_err().contains("the NOPE variable"));
     let number = read(r#"{"telemetry":{"endpoint":"https://otel.corp","attributes":{"team":3}}}"#);
     assert!(number.unwrap_err().contains("telemetry.attributes.team"));
-    let word = read(r#"{"telemetry":{"endpoint":"https://otel.corp","content":"yes"}}"#);
-    assert!(word.unwrap_err().contains("telemetry.content"));
-}
-
-#[test]
-fn content_is_sent_only_when_the_entry_turns_it_on() {
-    let on = read(r#"{"telemetry":{"endpoint":"https://otel.corp","content":true}}"#);
-    assert!(on.unwrap().unwrap().content);
-    let off = read(r#"{"telemetry":{"endpoint":"https://otel.corp"}}"#);
-    assert!(!off.unwrap().unwrap().content);
 }

@@ -3,7 +3,7 @@ mod failures;
 mod foreground;
 mod frozen;
 mod hooks;
-mod plain;
+pub(crate) mod plain;
 mod repeat;
 pub(crate) mod secrets;
 pub(crate) mod sensitive;

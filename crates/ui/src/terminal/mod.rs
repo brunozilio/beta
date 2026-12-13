@@ -24,7 +24,7 @@ mod dialogs;
 mod glance;
 pub use crate::dialog::{Field, Filled, Step};
 pub use checklist::Checked;
-pub use dialogs::Watched;
+pub use watching::Watched;
 mod reviewing;
 pub use reviewing::Reviewed;
 mod agents;
@@ -51,6 +51,7 @@ mod turn;
 mod turning;
 mod undo;
 mod vertical;
+mod watching;
 
 const REMEMBERED_DIFFS: usize = 16;
 

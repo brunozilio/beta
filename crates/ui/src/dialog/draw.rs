@@ -74,7 +74,7 @@ impl Dialog {
             .iter()
             .map(|row| theme.bold(row))
             .collect();
-        inner.extend(self.body.iter().flat_map(|line| body_rows(line, room)));
+        inner.extend(self.body_lines(theme, room));
         if let Some(query) = &self.search {
             inner.push(format!("{} {query}{CARET}", theme.dim(tr!("Search:"))));
         }

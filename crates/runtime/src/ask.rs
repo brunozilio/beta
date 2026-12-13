@@ -4,8 +4,8 @@ use crate::held::held;
 use crate::veiled::{self, Revealing};
 use sdk::ports::Head;
 use sdk::{
-    Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Show, State,
-    TokenAnswer, Tokens, Turn, Veil,
+    Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Retry, Show,
+    State, TokenAnswer, Tokens, Turn, Veil,
 };
 use std::sync::Mutex;
 
@@ -22,43 +22,42 @@ pub struct Link<'a> {
     pub veil: Option<&'a dyn Veil>,
 }
 
+pub struct Answered {
+    pub reply: Result<Reply, Refusal>,
+    pub retries: Vec<Retry>,
+}
+
 struct Failure {
     refusal: Refusal,
     streamed: bool,
 }
 
-pub fn ask(
-    link: &Link,
-    config: &Mutex<Config>,
-    turn: &Turn,
-    front: &dyn Front,
-) -> Result<Reply, Refusal> {
+pub fn ask(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) -> Answered {
     let Some(veil) = link.veil else {
         return asked(link, config, turn, front);
     };
     let revealing = Revealing::new(front, veil);
-    let replied = asked(link, config, &veiled::hide(veil, turn), &revealing);
+    let mut answered = asked(link, config, &veiled::hide(veil, turn), &revealing);
     revealing.flush();
-    let mut reply = replied?;
-    reply.blocks = veiled::reveal(veil, reply.blocks);
-    Ok(reply)
+    answered.reply = answered.reply.map(|mut reply| {
+        reply.blocks = veiled::reveal(veil, reply.blocks);
+        reply
+    });
+    answered
 }
 
-fn asked(
-    link: &Link,
-    config: &Mutex<Config>,
-    turn: &Turn,
-    front: &dyn Front,
-) -> Result<Reply, Refusal> {
+fn asked(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) -> Answered {
     let mut waits = 0;
     let mut renewed = false;
+    let mut retries = Vec::new();
     loop {
         let current = held(config).clone();
         let failure = match once(link, &current, turn, front) {
-            Ok(reply) => return Ok(reply),
+            Ok(reply) => return answered(Ok(reply), retries),
             Err(failure) => failure,
         };
         let refusal = failure.refusal;
+        let at_ms = link.ctx.clock.now_ms();
         let again = match refusal.kind {
             Kind::Unauthorized if !renewed => {
                 renewed = true;
@@ -71,9 +70,18 @@ fn asked(
             _ => false,
         };
         if !again {
-            return Err(refusal);
+            return answered(Err(refusal), retries);
         }
+        retries.push(Retry {
+            at_ms,
+            kind: refusal.kind.as_str().to_string(),
+            message: refusal.message,
+        });
     }
+}
+
+fn answered(reply: Result<Reply, Refusal>, retries: Vec<Retry>) -> Answered {
+    Answered { reply, retries }
 }
 
 fn pause(link: &Link, refusal: &Refusal, waits: u32, front: &dyn Front) -> bool {
