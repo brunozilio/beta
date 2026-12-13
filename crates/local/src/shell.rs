@@ -210,9 +210,10 @@ impl ports::Shell for Shell {
         command: &str,
         folder: &str,
         timeout_ms: u64,
+        env: &[(&str, &str)],
         watch: &Watch,
     ) -> Result<Output, String> {
-        self.execute((command, folder, &[]), timeout_ms, watch)
+        self.execute((command, folder, env), timeout_ms, watch)
     }
 
     fn start(&self, command: &str, folder: &str) -> Result<String, String> {

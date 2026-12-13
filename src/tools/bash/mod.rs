@@ -4,6 +4,7 @@ use super::args;
 use super::reading::reads_only;
 use json::Value;
 use json::schema::{Schema, optional, required};
+use sdk::ports::Watch;
 use sdk::{Output, Tool, ToolCtx};
 use std::sync::{Mutex, PoisonError};
 
@@ -122,16 +123,24 @@ impl Bash {
         let ms = args::count(input, "timeout")?
             .unwrap_or(DEFAULT_MS)
             .clamp(1_000, MAX_MS);
+        let watch = Watch {
+            stop: &|| ctx.front.cancelled(),
+            printed: &|_| {},
+        };
         let output = ctx
             .shell
-            .run_with(
+            .run_watched(
                 &place::wrapped(command),
                 &folder,
                 ms as u64,
                 &[(&mark, "1")],
+                &watch,
             )
             .map_err(|error| shown(&error))?;
         let (printed, ended) = place::split(&output.text);
+        if ctx.front.cancelled() {
+            return Err(interrupted(&shown(&printed)));
+        }
         if let Some(ended) = ended {
             self.keep(ctx.agent, ended);
         }
@@ -145,6 +154,14 @@ impl Bash {
         }
         Err(format!("exit status {}:\n{text}", output.status))
     }
+}
+
+fn interrupted(text: &str) -> String {
+    let said = "the person interrupted the command and it was stopped";
+    if text.trim().is_empty() {
+        return said.to_string();
+    }
+    format!("{said}; it printed this before:\n{text}")
 }
 
 fn shown(ctx: &ToolCtx, text: &str) -> String {

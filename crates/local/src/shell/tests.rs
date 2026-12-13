@@ -16,6 +16,7 @@ fn what_a_command_prints_is_told_before_it_ends() {
             "echo one; sleep 1; echo two",
             &folder.text(),
             10_000,
+            &[],
             &watch,
         )
         .unwrap();
@@ -34,7 +35,13 @@ fn a_command_stops_when_asked_and_keeps_what_it_printed() {
         printed: &|_| {},
     };
     let out = Shell::default()
-        .run_watched("echo started; sleep 30", &folder.text(), 60_000, &watch)
+        .run_watched(
+            "echo started; sleep 30",
+            &folder.text(),
+            60_000,
+            &[],
+            &watch,
+        )
         .unwrap();
     assert!(started.elapsed() < Duration::from_secs(5));
     assert_eq!(out.status, STOPPED);

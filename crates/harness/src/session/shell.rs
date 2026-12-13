@@ -34,7 +34,7 @@ impl<'a> Session<'a> {
         let output =
             self.host
                 .shell
-                .run_watched(command, &self.host.root, SHELL_TIMEOUT_MS, &watch)?;
+                .run_watched(command, &self.host.root, SHELL_TIMEOUT_MS, &[], &watch)?;
         let interrupted = front.cancelled();
         let status = if interrupted {
             Some("(interrupted)".to_string())

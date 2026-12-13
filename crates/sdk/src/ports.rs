@@ -125,9 +125,10 @@ pub trait Shell: Send + Sync {
         command: &str,
         folder: &str,
         timeout_ms: u64,
+        env: &[(&str, &str)],
         _watch: &Watch,
     ) -> Result<Output, String> {
-        self.run(command, folder, timeout_ms)
+        self.run_with(command, folder, timeout_ms, env)
     }
     fn start(&self, command: &str, folder: &str) -> Result<String, String>;
     fn start_with(

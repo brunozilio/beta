@@ -105,3 +105,37 @@ fn a_background_command_returns_its_task_id_at_once() {
     assert!(!bash.read_only_for(&input));
     assert!(bash.read_only_for(&args(r#"{"command":"git status"}"#)));
 }
+
+#[test]
+fn the_command_is_watched_for_the_person_pressing_escape() {
+    let rig = Rig::new().shell_says(says(0, "hi\n"));
+    Bash::default()
+        .run(&rig.ctx(), &args(r#"{"command":"echo hi"}"#))
+        .unwrap();
+    assert_eq!(*rig.shell.stopped.lock().unwrap(), vec![false]);
+}
+
+#[test]
+fn an_interrupted_command_says_so_and_keeps_what_it_printed() {
+    let rig = Rig::new().cancelled().shell_says(says(130, "started\n"));
+    let failed = Bash::default()
+        .run(&rig.ctx(), &args(r#"{"command":"sleep 30"}"#))
+        .unwrap_err();
+    assert_eq!(*rig.shell.stopped.lock().unwrap(), vec![true]);
+    assert_eq!(
+        failed,
+        "the person interrupted the command and it was stopped; it printed this before:\nstarted\n"
+    );
+}
+
+#[test]
+fn an_interrupted_command_that_printed_nothing_says_only_that() {
+    let rig = Rig::new().cancelled().shell_says(says(130, ""));
+    let failed = Bash::default()
+        .run(&rig.ctx(), &args(r#"{"command":"sleep 30"}"#))
+        .unwrap_err();
+    assert_eq!(
+        failed,
+        "the person interrupted the command and it was stopped"
+    );
+}

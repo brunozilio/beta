@@ -467,9 +467,10 @@ impl Shell for Memory {
         command: &str,
         folder: &str,
         timeout_ms: u64,
+        env: &[(&str, &str)],
         watch: &Watch,
     ) -> Result<Output, String> {
-        let output = self.run(command, folder, timeout_ms)?;
+        let output = self.run_with(command, folder, timeout_ms, env)?;
         (watch.printed)(&output.text);
         Ok(output)
     }

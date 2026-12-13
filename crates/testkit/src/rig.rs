@@ -1,7 +1,7 @@
 use crate::{Memory, Shelf, held};
 use json::{Value, parse};
 use sdk::ports::{
-    Chunks, Clock, Files, Head, Headers, Http, Job, Output, Progress, Random, Reply, Shell,
+    Chunks, Clock, Files, Head, Headers, Http, Job, Output, Progress, Random, Reply, Shell, Watch,
 };
 use sdk::{Answer, Attempt, Decision, Front, Mode, Question, Show, Task, ToolCtx};
 use std::collections::VecDeque;
@@ -17,6 +17,7 @@ pub struct ScriptedShell {
     pub listed: Mutex<Vec<Job>>,
     pub kept: Mutex<Vec<String>>,
     pub marked: Mutex<Vec<Vec<String>>>,
+    pub stopped: Mutex<Vec<bool>>,
 }
 
 impl ScriptedShell {
@@ -51,6 +52,18 @@ impl Shell for ScriptedShell {
         held(&self.replies)
             .pop_front()
             .unwrap_or_else(|| Err("no scripted reply".into()))
+    }
+
+    fn run_watched(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        env: &[(&str, &str)],
+        watch: &Watch,
+    ) -> Result<Output, String> {
+        held(&self.stopped).push((watch.stop)());
+        self.run_with(command, folder, timeout_ms, env)
     }
 
     fn keep(&self, text: &str) -> Option<String> {
@@ -101,6 +114,7 @@ pub struct RecordingFront {
     answers: Mutex<VecDeque<Option<Vec<Vec<String>>>>>,
     approvals: Mutex<VecDeque<Answer>>,
     pub alone: bool,
+    pub cancelled: bool,
 }
 
 impl Front for RecordingFront {
@@ -127,7 +141,7 @@ impl Front for RecordingFront {
     }
 
     fn cancelled(&self) -> bool {
-        false
+        self.cancelled
     }
 
     fn attended(&self) -> bool {
@@ -247,6 +261,11 @@ impl Rig {
 
     pub fn shell_says(self, reply: Result<Output, String>) -> Self {
         held(&self.shell.replies).push_back(reply);
+        self
+    }
+
+    pub fn cancelled(mut self) -> Self {
+        self.front.cancelled = true;
         self
     }
 
