@@ -9,7 +9,7 @@ mod nested;
 mod run;
 mod veiled;
 
-pub use ask::{Link, ask, renewed};
+pub use ask::{Answered, Link, ask, renewed};
 pub use fold::Reply;
 pub use frames::Framer;
 pub use held::{held, inner};
