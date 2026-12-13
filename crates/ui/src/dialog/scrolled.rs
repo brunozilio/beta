@@ -62,12 +62,7 @@ impl Dialog {
         out.extend(region.iter().skip(top).take(height).cloned());
         if region.len() > height {
             let last = (top + height).min(region.len());
-            out.push(theme.dim(&tr!(
-                "{}–{} of {} · wheel or page up/down to scroll",
-                top + 1,
-                last,
-                region.len()
-            )));
+            out.push(theme.dim(&tr!("{}–{} of {}", top + 1, last, region.len())));
         }
         out.extend(wrapped(&self.body[end..]));
         out
