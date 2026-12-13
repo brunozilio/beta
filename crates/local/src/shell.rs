@@ -4,7 +4,7 @@ use sdk::ports::{self, Job, Output, Progress, Watch};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -13,6 +13,7 @@ const LIMIT: usize = 1_000_000;
 const CHUNK: usize = 4096;
 const REPORT: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_millis(10);
+const SWEEPS: usize = 100;
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
 const KEEP: &str = "eval \"$1\"";
 const STOPPED: i32 = 130;
@@ -77,13 +78,26 @@ impl Shell {
     }
 }
 
-pub(crate) fn kill_group(child: &mut Child) {
-    let group = format!("-{}", child.id());
-    let _ = Command::new("kill")
-        .args(["-KILL", "--", &group])
+fn kill(group: &str) -> bool {
+    Command::new("kill")
+        .args(["-KILL", "--", group])
         .stderr(Stdio::null())
-        .status();
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+pub(crate) fn stop_group(child: &mut Child) -> Option<ExitStatus> {
+    let group = format!("-{}", child.id());
+    kill(&group);
     let _ = child.kill();
+    let status = child.wait().ok();
+    for _ in 0..SWEEPS {
+        if !kill(&group) {
+            break;
+        }
+        thread::sleep(POLL);
+    }
+    status
 }
 
 type Heard = Arc<Mutex<Vec<u8>>>;
@@ -164,8 +178,7 @@ impl Shell {
         let (heard, reader) = collect(&mut child)?;
         let ended = wait(&mut child, timeout_ms, watch, &heard);
         if !matches!(ended, Ended::Exited(_)) {
-            kill_group(&mut child);
-            let _ = child.wait();
+            stop_group(&mut child);
         }
         let _ = reader.join();
         let text = String::from_utf8_lossy(&held(&heard)).into_owned();

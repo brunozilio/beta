@@ -1,4 +1,4 @@
-use crate::shell::kill_group;
+use crate::shell::stop_group;
 use sdk::ports::Process;
 use std::io::{Read, Write};
 use std::process::{Child, ChildStdin, ChildStdout};
@@ -34,8 +34,7 @@ fn pump(mut pipe: ChildStdout, sink: Sender<Vec<u8>>) {
 impl Opened {
     pub fn new(mut child: Child) -> Result<Opened, String> {
         let (Some(input), Some(pipe)) = (child.stdin.take(), child.stdout.take()) else {
-            kill_group(&mut child);
-            let _ = child.wait();
+            stop_group(&mut child);
             return Err("the process streams could not be opened; try again".to_string());
         };
         let (sink, output) = mpsc::channel();
@@ -92,8 +91,7 @@ impl Process for Opened {
 impl Drop for Opened {
     fn drop(&mut self) {
         let mut child = held(&self.child);
-        kill_group(&mut child);
-        let _ = child.wait();
+        stop_group(&mut child);
     }
 }
 
