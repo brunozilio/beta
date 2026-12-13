@@ -741,10 +741,8 @@ fn shift_tab_cycles_through_the_modes_it_was_given() {
     term.set_modes(modes.collect());
     assert!(!term.footer().contains("idle hint"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(1)));
-    assert!(
-        term.footer()
-            .contains("accept edits on (shift+tab to cycle)")
-    );
+    assert!(term.footer().contains("accept edits on"));
+    assert!(!term.footer().contains("shift+tab"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(2)));
     assert!(term.footer().contains("plan mode on"));
     assert_eq!(term.on_key(Key::BackTab), Some(Event::CycleMode(0)));
@@ -1124,7 +1122,7 @@ fn the_footer_names_the_background_tasks_and_lists_the_agents_below_it() {
     let frame = term.frame();
     let footer = frame
         .iter()
-        .position(|line| line.contains("1 shell · ↓ to manage"))
+        .position(|line| line.contains("  1 shell"))
         .expect("footer");
     assert!(
         frame[footer + 2].trim_start().starts_with("● main"),
@@ -1255,7 +1253,7 @@ fn the_footer_shows_no_shortcuts_and_names_the_running_shells() {
     assert!(!text_of(&term).contains("for commands"));
     let (term, _) = with_tasks();
     let text = text_of(&term);
-    assert!(text.contains("\n  1 shell · ↓ to manage"), "{text}");
+    assert!(text.contains("\n  1 shell"), "{text}");
 }
 
 #[test]
@@ -1282,7 +1280,7 @@ fn a_background_agent_shows_in_the_list_and_the_dialog_and_opens_as_its_chat() {
     term.set_background(Box::new(bench));
     term.poll_jobs();
     let text = text_of(&term);
-    assert!(text.contains("2 background tasks · ↓ to manage"), "{text}");
+    assert!(text.contains("2 background tasks"), "{text}");
     assert!(text.contains("○ scout  Demo subagent"), "{text}");
     term.on_key(Key::Down);
     term.on_key(Key::Enter);
@@ -1317,7 +1315,7 @@ fn many_agents_keep_the_conversation_on_screen_and_the_list_scrolls() {
     let frame = term.frame();
     let below = frame
         .iter()
-        .rposition(|line| line.contains("↓ to manage"))
+        .rposition(|line| line.starts_with("  1 shell"))
         .expect("footer");
     assert_eq!(frame.len() - below - 1, 9, "{frame:?}");
     assert!(
