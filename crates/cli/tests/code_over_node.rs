@@ -208,6 +208,40 @@ mod tests {
     }
 
     #[test]
+    fn a_syntax_error_names_its_line_and_shows_where() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("syntax");
+        let root = folder.to_string_lossy().into_owned();
+        let script = "const a = 1;\nlet b = (;\na";
+        let (results, _) = played(&root, &[script]);
+        let (text, failed) = &results[0];
+        assert!(failed, "{text}");
+        assert!(text.contains("SyntaxError"), "{text}");
+        assert!(text.contains("(line 2)\nlet b = (;\n"), "{text}");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_failed_shell_command_is_named_with_its_exit_and_output() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("failed");
+        let root = folder.to_string_lossy().into_owned();
+        let script = "await $`echo oops; exit 4`";
+        let (results, _) = played(&root, &[script]);
+        let (text, failed) = &results[0];
+        assert!(failed, "{text}");
+        assert!(
+            text.contains("`echo oops; exit 4` failed with exit 4:\noops"),
+            "{text}"
+        );
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn a_backslash_in_a_shell_template_reaches_the_shell_as_written() {
         if !recent_node() {
             return;
