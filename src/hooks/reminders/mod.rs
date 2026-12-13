@@ -8,6 +8,7 @@ mod memory;
 mod meter;
 mod monitor;
 mod pull_request;
+mod pushed;
 mod rules;
 mod shell;
 #[cfg(test)]
@@ -30,6 +31,7 @@ use memory::Memories;
 use meter::Meter;
 pub use monitor::Monitor;
 use pull_request::PullRequest;
+use pushed::Pushed;
 use rules::Rules;
 use sdk::{Platform, Reminder};
 use shell::Shell;
@@ -57,6 +59,7 @@ pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Box<dyn Reminder>
         Box::new(Shell::default()),
         Box::new(Untrusted),
         Box::new(PullRequest),
+        Box::new(Pushed::default()),
         Box::new(Worktree::new(checkouts)),
         Box::new(Meter::default()),
     ]

@@ -2,6 +2,7 @@ mod exceptions;
 mod failures;
 mod foreground;
 mod frozen;
+mod hooks;
 mod plain;
 mod repeat;
 pub(crate) mod secrets;
@@ -15,6 +16,7 @@ mod writes;
 use failures::Failures;
 use foreground::Foreground;
 use frozen::Frozen;
+use hooks::Hooks;
 use repeat::{Cycle, Loop, Retry};
 use sdk::Guardrail;
 use secrets::Secrets;
@@ -36,6 +38,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Vec<Box<
         }),
         Box::new(Sensitive),
         Box::new(Foreground),
+        Box::new(Hooks),
         Box::new(Failures { limit: 5 }),
         Box::new(Retry),
         Box::new(Loop { limit: 3 }),

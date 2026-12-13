@@ -36,7 +36,7 @@ git commit -q -m "chore(release): $tag" -m "$notes"
 
 git -C "$main" merge -q --ff-only "$branch"
 git -C "$main" tag -a "$tag" -m "$tag" -m "$notes"
-git -C "$main" push -q --atomic origin main "refs/tags/$tag"
+git -C "$main" push --atomic origin main "refs/tags/$tag"
 
 cd "$main"
 git worktree remove "$tree"

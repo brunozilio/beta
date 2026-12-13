@@ -3,7 +3,9 @@ use super::super::args;
 const MARK: &str = "\u{1e}cwd=";
 
 pub(super) fn wrapped(command: &str) -> String {
-    format!("{command}\n__status=$?\nprintf '\\n\\036cwd=%s\\n' \"$(pwd -P)\"\nexit $__status")
+    format!(
+        "{command}\n__status=$?\nprintf '\\n\\036cwd=%s\\n' \"$(pwd -P 2>/dev/null)\"\nexit $__status"
+    )
 }
 
 pub(super) fn split(text: &str) -> (String, Option<String>) {

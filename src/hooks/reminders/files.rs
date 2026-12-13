@@ -43,7 +43,7 @@ fn said(moved: &[String], gone: &[String]) -> Option<String> {
     let mut lines = Vec::new();
     if !moved.is_empty() {
         lines.push(format!(
-            "These files changed on disk since you last read or wrote them, by the person, a command or another program: {}. Read them again before you edit them or rely on what you remember of them; the change was deliberate, so do not undo it.",
+            "These files changed on disk since you last read or wrote them, by something other than your own edits: the person, a command, another session or a git operation such as a merge, a rebase or a release commit: {}. Read them again before you edit them or rely on what you remember of them, and do not undo the change. You do not know who made it: never tell the person they changed a file unless they said so.",
             moved.join(", ")
         ));
     }

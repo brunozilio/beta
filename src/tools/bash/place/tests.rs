@@ -10,6 +10,12 @@ fn the_folder_a_command_ends_in_is_read_off_its_output() {
 }
 
 #[test]
+fn a_folder_the_command_removed_prints_no_error_and_no_folder() {
+    assert!(wrapped("make").contains("$(pwd -P 2>/dev/null)"));
+    assert_eq!(split("done\n\n\u{1e}cwd=\n").1, None);
+}
+
+#[test]
 fn a_leading_cd_names_where_the_command_runs() {
     let at = |command: &str| entered("/work/app", command);
     assert_eq!(at("ls"), "/work/app");

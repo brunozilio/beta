@@ -21,6 +21,7 @@ fn a_file_read_then_changed_outside_is_named_once_and_a_removed_one_is_dropped()
     bed.disk.write("/work/a.rs", "uno").unwrap();
     let said = changed.message(&ctx, false).unwrap();
     assert!(said.contains("/work/a.rs") && !said.contains("b.rs"));
+    assert!(said.contains("another session") && said.contains("never tell the person"));
     assert_eq!(changed.message(&ctx, false), None);
     bed.disk.remove("/work/b.rs").unwrap();
     let said = changed.message(&ctx, false).unwrap();
