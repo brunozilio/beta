@@ -33,3 +33,12 @@ fn the_prompt_hands_mechanical_steps_to_the_implementer_and_verifies_them() {
     assert!(INSTRUCTIONS.contains("run the tests yourself before you trust its report"));
     assert!(INSTRUCTIONS.contains("Do a small or unclear task yourself."));
 }
+
+#[test]
+fn new_work_goes_through_the_task_flow_and_only_trivial_work_gets_a_free_plan() {
+    assert!(INSTRUCTIONS.contains("follows the team's task flow: load the task skill"));
+    assert!(INSTRUCTIONS.contains("from discover and story to the spec"));
+    assert!(INSTRUCTIONS.contains("presented with ExitPlanMode at its gate"));
+    assert!(INSTRUCTIONS.contains("Plan freely only a trivial or internal change"));
+    assert!(INSTRUCTIONS.contains("when the person says to skip the flow"));
+}
