@@ -4,7 +4,7 @@ use ui::theme::Level;
 
 fn wanted(pattern: &str) -> Wanted {
     Wanted {
-        owner: "brunozilio".into(),
+        owner: "repo".into(),
         pattern: pattern.into(),
     }
 }
@@ -34,9 +34,9 @@ fn a_pattern_clones_every_listed_repository_it_matches_in_order() {
     assert_eq!(
         memory.commands(),
         [
-            "gh repo list brunozilio --limit 1000 --json name --jq '.[].name'",
-            "gh repo clone brunozilio/big-ai-providers",
-            "gh repo clone brunozilio/big-workflow",
+            "gh repo list repo --limit 1000 --json name --jq '.[].name'",
+            "gh repo clone repo/big-ai-providers",
+            "gh repo clone repo/big-workflow",
         ]
     );
     assert!(memory.folders().iter().all(|folder| folder == "/w"));
@@ -47,7 +47,7 @@ fn a_name_without_wildcards_is_cloned_without_listing() {
     let memory = Memory::default();
     let (result, _) = cloned(&memory, "beta");
     assert_eq!(result, Ok(()));
-    assert_eq!(memory.commands(), ["gh repo clone brunozilio/beta"]);
+    assert_eq!(memory.commands(), ["gh repo clone repo/beta"]);
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn a_folder_that_exists_is_skipped() {
     assert!(said.contains("/w/big-a already exists, skipped"));
     assert_eq!(
         memory.commands().last().unwrap(),
-        "gh repo clone brunozilio/big-b"
+        "gh repo clone repo/big-b"
     );
 }
 
@@ -69,10 +69,7 @@ fn nothing_matching_is_an_error_naming_the_pattern() {
     let memory = Memory::default();
     memory.output(0, "beta\n");
     let (result, _) = cloned(&memory, "big-*");
-    assert_eq!(
-        result,
-        Err("no repository of brunozilio matches big-*".into())
-    );
+    assert_eq!(result, Err("no repository of repo matches big-*".into()));
 }
 
 #[test]
@@ -103,7 +100,7 @@ fn listed_lines_that_are_not_names_never_reach_the_shell() {
     assert_eq!(result, Ok(()));
     assert_eq!(
         memory.commands().last().unwrap(),
-        "gh repo clone brunozilio/big-ok"
+        "gh repo clone repo/big-ok"
     );
     assert_eq!(memory.commands().len(), 2);
 }

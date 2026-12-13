@@ -68,8 +68,8 @@ beta init
 Sem abrir uma sessão, o Beta clona do GitHub para a pasta atual. Com `*` no nome, ele clona todos os repositórios do dono que casam com o padrão:
 
 ```sh
-beta git clone brunozilio/big-*
-beta git clone brunozilio/beta
+beta git clone repo/sigla-*
+beta git clone myorg/repo
 ```
 
 Quando mais de um repositório casa com o padrão, abre uma lista com todos marcados: desmarque com espaço ou enter os que você não quer e escolha **Clone**. Ele usa o `gh` (faça `gh auth login` uma vez) e pula as pastas que já existem. No zsh, ponha o padrão entre aspas ou use `alias beta='noglob beta'`.

@@ -12,17 +12,15 @@ fn other_arguments_are_not_a_clone() {
 
 #[test]
 fn a_clone_takes_the_owner_and_the_pattern() {
-    let wanted = asked(&words("git clone brunozilio/big-*"))
-        .unwrap()
-        .unwrap();
-    assert_eq!(wanted.owner, "brunozilio");
+    let wanted = asked(&words("git clone repo/big-*")).unwrap().unwrap();
+    assert_eq!(wanted.owner, "repo");
     assert_eq!(wanted.pattern, "big-*");
     assert!(wanted.many());
 }
 
 #[test]
 fn a_name_without_wildcards_is_one_repository() {
-    let wanted = asked(&words("git clone brunozilio/beta")).unwrap().unwrap();
+    let wanted = asked(&words("git clone repo/beta")).unwrap().unwrap();
     assert!(!wanted.many());
 }
 
