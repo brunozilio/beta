@@ -99,3 +99,25 @@ fn a_key_from_the_provider_s_key_variable_connects_it_and_is_named_when_missing(
     assert!(!world.shelf.saved().contains("sk-env"));
     assert_eq!(kept(&world), None);
 }
+
+#[test]
+fn a_sign_in_lent_whole_renews_in_memory_and_a_broken_one_stops_the_session() {
+    let world = World::default();
+    let sign_in = r#"{"auth":{"access_token":"old","refresh_token":"ci-refresh"}}"#;
+    world
+        .disk
+        .set_var(&crate::signin::variable("listed"), sign_in);
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    session.set_model("listed:m1").unwrap();
+    world.bench.reply(401, "Invalid token");
+    world.bench.reply(200, "renewed-token");
+    world.bench.reply(200, "{}");
+    world.done();
+    session.send("hi", None).unwrap();
+    assert!(!world.shelf.saved().contains("ci-refresh"));
+    assert_eq!(kept(&world), None);
+    world.disk.set_var(&crate::signin::variable("listed"), "{");
+    let refused = Session::open(parts(), &host).err().unwrap_or_default();
+    assert!(refused.contains("sign-in listed"), "{refused}");
+}

@@ -133,7 +133,14 @@ jobs:
             language=Portuguese
 ```
 
-`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está (sem ela, a da OpenAI). Com o plugin do provedor instalado, a chave de cada um também conecta por variável: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok) e `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. Pull requests vindos de forks não recebem os secrets, então a revisão não roda neles.
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está (sem ela, a da OpenAI). Com o plugin do provedor instalado, a chave de cada um também conecta por variável: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok) e `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login. Para qualquer provedor com login OAuth (ChatGPT, Grok, Antigravity, Kiro...), faça o login numa pasta só para o CI e exporte-o:
+
+```sh
+BETA_HOME=~/.beta-ci beta            # /connect openai, depois /exit
+BETA_HOME=~/.beta-ci beta sign-in openai | gh secret set BETA_SIGN_IN_OPENAI
+```
+
+e passe `BETA_SIGN_IN_OPENAI: ${{ secrets.BETA_SIGN_IN_OPENAI }}` no `env` do passo. O login é renovado em memória a cada execução; um provedor que troca o refresh token a cada renovação invalida o secret depois da primeira. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. Pull requests vindos de forks não recebem os secrets, então a revisão não roda neles.
 
 ---
 

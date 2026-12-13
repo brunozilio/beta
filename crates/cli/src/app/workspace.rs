@@ -80,10 +80,11 @@ pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> 
         default.map(|setting| setting.default).chain(given)
     };
     let names = providers.iter().flat_map(named);
-    names
-        .filter(|name| !name.is_empty())
-        .map(str::to_string)
-        .collect()
+    let names = names.filter(|name| !name.is_empty()).map(str::to_string);
+    let signed = providers
+        .iter()
+        .map(|provider| harness::signin::variable(provider.info().id));
+    names.chain(signed).collect()
 }
 
 pub fn current() -> Result<String, String> {
