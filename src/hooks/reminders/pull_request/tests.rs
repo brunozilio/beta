@@ -43,3 +43,20 @@ fn nothing_but_a_successful_create_by_the_main_agent_is_followed() {
             .is_none()
     );
 }
+
+#[test]
+fn the_monitor_is_told_to_start_in_the_folder_the_pull_request_came_from() {
+    let bed = Bed::default();
+    let ctx = bed.ctx();
+    let note = |args: &str| {
+        PullRequest
+            .after(&ctx, &past("Bash", args, true), true)
+            .unwrap()
+    };
+    let moved = note(r#"{"command":"cd .agents/worktrees/init && gh pr create --fill"}"#);
+    assert!(moved.contains("`cd .agents/worktrees/init && `"), "{moved}");
+    let given = note(r#"{"command":"gh pr create --fill","folder":"/w/.agents/worktrees/x"}"#);
+    assert!(given.contains("`cd /w/.agents/worktrees/x && `"), "{given}");
+    let unknown = note(r#"{"command":"gh pr create --fill"}"#);
+    assert!(unknown.contains("`cd <that worktree> && `"), "{unknown}");
+}
