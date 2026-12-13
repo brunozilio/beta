@@ -1,0 +1,12 @@
+[package]
+name = "remote"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+json = { path = "../../../../crates/json" }
+sdk = { path = "../../../../crates/sdk" }
+sys = { path = "../../../../crates/sys" }
+
+[lints]
+workspace = true

@@ -1,0 +1,37 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+
+[features]
+bundled = ["builtin/bundled"]
+
+[lib]
+name = "cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "program"
+path = "src/main.rs"
+
+[dependencies]
+telemetry = { path = "../../../../crates/telemetry" }
+browser = { path = "../browser" }
+builtin = { path = "../..", default-features = false }
+commands = { path = "../commands" }
+harness = { path = "../../../../crates/harness" }
+json = { path = "../../../../crates/json" }
+local = { path = "../local" }
+plugin = { path = "../plugin" }
+remote = { path = "../remote" }
+sdk = { path = "../../../../crates/sdk" }
+sys = { path = "../../../../crates/sys" }
+ui = { path = "../ui" }
+
+[dev-dependencies]
+encoding = { path = "../encoding" }
+runtime = { path = "../../../../crates/runtime" }
+testkit = { path = "../../../../crates/testkit" }
+
+[lints]
+workspace = true
