@@ -133,9 +133,16 @@ pub fn channel(raw: &str) -> Option<String> {
     let valid = !raw.is_empty()
         && raw.len() <= 200
         && !raw.starts_with('/')
+        && raw.contains(char::is_alphanumeric)
+        && !hole(raw)
         && !raw.contains(char::is_whitespace)
         && !raw.contains("://");
     valid.then(|| raw.to_string())
+}
+
+fn hole(raw: &str) -> bool {
+    raw.match_indices('{')
+        .any(|(at, _)| !matches!(raw[..at].chars().next_back(), Some('$' | '#')))
 }
 
 #[cfg(test)]

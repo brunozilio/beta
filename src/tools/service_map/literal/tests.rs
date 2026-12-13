@@ -58,7 +58,18 @@ fn a_call_path_needs_a_path_or_a_base_address_before_it() {
 #[test]
 fn a_channel_is_a_short_name_never_a_path_or_an_address() {
     assert_eq!(channel(" order-created "), Some("order-created".into()));
-    for raw in ["", "/x", "a b", "http://q", &"x".repeat(201)] {
+    assert_eq!(channel("${orders.topic}"), Some("${orders.topic}".into()));
+    assert_eq!(channel("#{'orders'}"), Some("#{'orders'}".into()));
+    for raw in [
+        "",
+        "/x",
+        "a b",
+        "http://q",
+        &"x".repeat(201),
+        "{text}\\n",
+        ">",
+        ",",
+    ] {
         assert_eq!(channel(raw), None);
     }
 }
