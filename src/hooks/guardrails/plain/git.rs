@@ -1,4 +1,4 @@
-const PLAIN: [&str; 23] = [
+const PLAIN: [&str; 24] = [
     "worktree",
     "fetch",
     "status",
@@ -22,6 +22,7 @@ const PLAIN: [&str; 23] = [
     "count-objects",
     "cherry",
     "range-diff",
+    "ls-remote",
 ];
 const SUBMODULE: [&str; 3] = ["--init", "--recursive", "--remote"];
 const RISKY: [&str; 3] = ["--output", "--ext-diff", "--open-files-in-pager"];
@@ -105,7 +106,9 @@ pub fn reads(words: &[&str]) -> bool {
 }
 
 fn risky(verb: &str, word: &str) -> bool {
-    RISKY.iter().any(|flag| word.starts_with(flag)) || (verb == "grep" && word.starts_with("-O"))
+    RISKY.iter().any(|flag| word.starts_with(flag))
+        || (verb == "grep" && word.starts_with("-O"))
+        || (verb == "ls-remote" && (word.starts_with("--upload-pack") || word.starts_with("-u")))
 }
 
 pub fn short_has(word: &str, letters: &str) -> bool {
