@@ -1,3 +1,9 @@
+macro_rules! reading_bash {
+    () => {
+        "Use Bash only for commands that read: ls, git status, log, diff, show and blame, find, cat, head and tail, gh that reads, and the like. Never create, change, move or delete a file with it, never redirect output into a file, never install anything, commit, push or run something that changes the state of the machine or a service."
+    };
+}
+
 mod explore;
 mod fork;
 mod general_purpose;
@@ -5,6 +11,7 @@ mod implementer;
 mod main;
 mod plan;
 mod quality_reviewer;
+mod searching;
 mod security_reviewer;
 mod spec_reviewer;
 mod sre;

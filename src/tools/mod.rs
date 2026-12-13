@@ -57,6 +57,8 @@ pub fn with_configured() -> Vec<Box<dyn Tool>> {
     let servers = lsp::Servers::new(vec![lsp::testing::entry("java", ".java")]);
     tools.extend(lsp::tools(&servers, false));
     tools.extend(connector::tools(&connector::Shared::new(Vec::new())));
+    tools.extend(cron::tools(&cron::Crons::default()));
+    tools.push(monitor::pair().0);
     tools
 }
 

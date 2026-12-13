@@ -29,9 +29,14 @@ fn every_listed_tool_is_a_registered_tool() {
         .iter()
         .map(|tool| tool.name())
         .collect();
+    let engine = ["Skill", "WebFetch", "WebSearch"];
     for agent in all() {
         for name in agent.tools().unwrap_or_default() {
-            assert!(registered.contains(&name), "{} lists {name}", agent.name());
+            assert!(
+                registered.contains(&name) || engine.contains(&name),
+                "{} lists {name}",
+                agent.name()
+            );
         }
     }
 }
