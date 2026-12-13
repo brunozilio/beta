@@ -165,6 +165,10 @@ impl<'j> Job<'j> {
         }
     }
 
+    pub(crate) fn fitted(&self, name: &str, input: &Value) -> Option<Value> {
+        self.tool(name).ok()?.schema().coerced(input)
+    }
+
     fn tool(&self, name: &str) -> Result<&'j dyn Tool, String> {
         let found = self.tools.iter().find(|tool| tool.name() == name);
         found.copied().ok_or_else(|| {

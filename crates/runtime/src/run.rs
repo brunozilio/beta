@@ -90,7 +90,7 @@ pub fn run(
         let turn = job.turn(messages);
         let answered = ask(&job.link, config, &turn, front);
         control.spent(started, &turn, &answered);
-        let reply = answered.reply?;
+        let mut reply = answered.reply?;
         outcome.input = reply.input;
         outcome.output += reply.output;
         front.show(&Show::Usage {
@@ -104,6 +104,7 @@ pub fn run(
             outcome.text = note.to_string();
             return Ok(outcome);
         }
+        job.fit(&mut reply.blocks);
         let calls = calls_of(&reply.blocks);
         let said = text_of(&reply.blocks);
         if !reply.blocks.is_empty() {
@@ -183,6 +184,16 @@ fn text_of(blocks: &[Block]) -> String {
 }
 
 impl Job<'_> {
+    fn fit(&self, blocks: &mut [Block]) {
+        for block in blocks {
+            if let Block::ToolUse { name, input, .. } = block
+                && let Some(fixed) = self.fitted(name, input)
+            {
+                *input = fixed;
+            }
+        }
+    }
+
     pub fn turn(&self, messages: &[Message]) -> Turn {
         Turn {
             model: self.model.to_string(),

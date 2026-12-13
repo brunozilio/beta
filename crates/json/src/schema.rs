@@ -64,6 +64,26 @@ impl Schema {
         }
     }
 
+    pub fn coerced(&self, value: &Value) -> Option<Value> {
+        match (self, value) {
+            (Schema::Boolean, Value::String(text)) => match text.trim() {
+                "true" => Some(Value::Bool(true)),
+                "false" => Some(Value::Bool(false)),
+                _ => None,
+            },
+            (Schema::Integer, Value::String(text)) => text
+                .trim()
+                .parse::<i64>()
+                .ok()
+                .map(|number| Value::Number(number as f64)),
+            (Schema::Object(fields), Value::Object(entries)) => coerced_fields(fields, entries),
+            (Schema::Array(item) | Schema::List(item, ..), Value::Array(items)) => {
+                coerced_items(item, items)
+            }
+            _ => None,
+        }
+    }
+
     fn name(&self) -> &'static str {
         match self {
             Schema::String => "a string",
@@ -141,6 +161,39 @@ fn object_json(fields: &[Field]) -> Value {
         ("properties".into(), Value::Object(properties)),
         ("required".into(), Value::Array(required)),
     ])
+}
+
+fn coerced_fields(fields: &[Field], entries: &[(String, Value)]) -> Option<Value> {
+    let mut changed = false;
+    let fitted = entries
+        .iter()
+        .map(|(name, value)| {
+            let field = fields.iter().find(|field| &field.name == name);
+            match field.and_then(|field| field.schema.coerced(value)) {
+                Some(fixed) => {
+                    changed = true;
+                    (name.clone(), fixed)
+                }
+                None => (name.clone(), value.clone()),
+            }
+        })
+        .collect();
+    changed.then_some(Value::Object(fitted))
+}
+
+fn coerced_items(item: &Schema, items: &[Value]) -> Option<Value> {
+    let mut changed = false;
+    let fitted = items
+        .iter()
+        .map(|value| match item.coerced(value) {
+            Some(fixed) => {
+                changed = true;
+                fixed
+            }
+            None => value.clone(),
+        })
+        .collect();
+    changed.then_some(Value::Array(fitted))
 }
 
 fn validate_items(item: &Schema, items: &[Value]) -> Result<(), String> {

@@ -100,7 +100,10 @@ impl<'n, 'j> Nested<'n, 'j> {
         Call {
             id: format!("{}-{made}", self.caller),
             name: name.to_string(),
-            input: input.clone(),
+            input: self
+                .job
+                .fitted(name, input)
+                .unwrap_or_else(|| input.clone()),
         }
     }
 }
