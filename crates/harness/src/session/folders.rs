@@ -43,12 +43,43 @@ impl Session<'_> {
         if self.folders.iter().any(|added| within(added, &folder)) {
             return Err(format!("{folder} is already part of the workspace"));
         }
-        for guardrail in &self.parts.guardrails {
-            guardrail.widen(&folder, files);
-        }
-        self.folders.push(folder.clone());
+        self.log().widened(&self.id, &folder)?;
+        self.widen(&folder);
         self.told.widened.push(folder.clone());
         Ok(folder)
+    }
+
+    fn widen(&mut self, folder: &str) {
+        for guardrail in &self.parts.guardrails {
+            guardrail.widen(folder, self.host.files);
+        }
+        self.folders.push(folder.to_string());
+    }
+
+    pub(super) fn recall_folders(&mut self, id: &str) -> Vec<String> {
+        let kept = self.log().folders(id);
+        let files = self.host.files;
+        let fresh = |folder: &String| files.list(folder).is_ok();
+        let found: Vec<String> = kept.into_iter().filter(fresh).collect();
+        let new: Vec<String> = found
+            .into_iter()
+            .filter(|folder| !self.folders.contains(folder))
+            .collect();
+        for folder in &new {
+            self.widen(folder);
+        }
+        new
+    }
+
+    pub(super) fn keep_folders(&self) {
+        for folder in &self.folders {
+            let _ = self.log().widened(&self.id, folder);
+        }
+    }
+
+    pub(super) fn folder_notes(&self, folders: &[String]) -> String {
+        let note = |folder: &String| format!("{} {folder}", self.parts.prompts.widened);
+        folders.iter().map(note).collect::<Vec<_>>().join("\n")
     }
 
     pub fn folders(&self) -> &[String] {

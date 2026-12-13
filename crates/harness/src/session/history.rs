@@ -14,6 +14,7 @@ impl<'a> Session<'a> {
     pub fn resume(&mut self, id: &str) -> Result<(), String> {
         let messages = self.log().load(id)?;
         self.rename(id.to_string());
+        self.recall_folders(id);
         self.messages = messages;
         self.used = runtime::held(&self.spend).context(crate::engine::MAIN);
         self.told = super::told::Told::unknown();
