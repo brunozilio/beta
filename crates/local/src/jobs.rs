@@ -1,4 +1,4 @@
-use crate::shell::stop_group;
+use crate::shell::{stop_group, stop_orphans};
 use sdk::ports::{Job, Progress};
 use std::io::Read;
 use std::process::{Child, ChildStdout};
@@ -16,6 +16,7 @@ struct Running {
     unread: Arc<Mutex<Vec<u8>>>,
     log: Arc<Mutex<Vec<u8>>>,
     exit: Option<i32>,
+    swept: bool,
 }
 
 impl Running {
@@ -38,7 +39,12 @@ impl Running {
     }
 
     fn stop(&mut self) {
+        if self.swept {
+            return;
+        }
+        self.swept = true;
         if self.exit().is_some() {
+            stop_orphans(&self.child);
             return;
         }
         let status = stop_group(&mut self.child).and_then(|status| status.code());
@@ -100,6 +106,7 @@ impl Jobs {
             unread,
             log,
             exit: None,
+            swept: false,
         });
         Ok(id)
     }
