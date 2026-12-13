@@ -175,11 +175,14 @@ impl<W: Write> Terminal<W> {
     pub(super) fn pill_shown(&self) -> Option<String> {
         let pill = self.pill()?;
         let focused = self.tracker.focus == Focus::Pill;
-        let (pill, hint) = if focused {
-            (self.theme.inverse(&pill), tr!("enter to view tasks"))
-        } else {
-            (self.theme.dim(&pill), tr!("↓ to manage"))
-        };
-        Some(format!("{pill}{}", self.theme.dim(&format!(" · {hint}"))))
+        if !focused {
+            return Some(self.theme.dim(&pill));
+        }
+        let hint = tr!("enter to view tasks");
+        Some(format!(
+            "{}{}",
+            self.theme.inverse(&pill),
+            self.theme.dim(&format!(" · {hint}"))
+        ))
     }
 }
