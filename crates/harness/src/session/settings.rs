@@ -1,5 +1,5 @@
 use super::{Session, effort_of, small_effort_of, split};
-use sdk::settings::TOKEN_VARIABLE;
+use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 
 const DEFAULT_STYLE: &str = "default";
 const DEFAULT_LANGUAGE: &str = "default";
@@ -202,7 +202,10 @@ impl<'a> Session<'a> {
         let (provider, _) = split(model)
             .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
         self.parts.provider(provider)?;
-        let variable = self.setting(provider, TOKEN_VARIABLE);
+        let named = [KEY_VARIABLE, TOKEN_VARIABLE].map(|key| self.setting(provider, key));
+        let named: Vec<&str> = named.iter().map(String::as_str).collect();
+        let variable = named.into_iter().filter(|name| !name.is_empty());
+        let variable = variable.collect::<Vec<_>>().join(" or ");
         match (self.saved.config(provider), variable.as_str()) {
             (Some(_), _) => Ok(()),
             (None, "") => Err(format!("{provider} is not connected yet; connect it first")),

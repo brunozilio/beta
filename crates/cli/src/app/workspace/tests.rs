@@ -129,11 +129,11 @@ impl sdk::Provider for Lending {
 }
 
 #[test]
-fn a_provider_s_token_variable_never_reaches_a_command_even_when_listed() {
+fn a_provider_s_key_and_token_variables_never_reach_a_command_even_when_listed() {
     use super::lent;
     let user = json::parse(
-        r#"{"environment":["LENT_*","MINE_TOKEN"],
-            "settings":{"compatible":{"token_variable":"MINE_TOKEN"}}}"#,
+        r#"{"environment":["LENT_*","MINE_TOKEN","MINE_KEY","COMPATIBLE_API_KEY"],
+            "settings":{"compatible":{"token_variable":"MINE_TOKEN","key_variable":"MINE_KEY"}}}"#,
     )
     .unwrap();
     let mut providers = builtin::ai_providers::registry::registry();
@@ -144,6 +144,8 @@ fn a_provider_s_token_variable_never_reaches_a_command_even_when_listed() {
         ("LENT_TOKEN", "s3cret"),
         ("LENT_TEAM", "payments"),
         ("MINE_TOKEN", "m1ne"),
+        ("MINE_KEY", "k3y"),
+        ("COMPATIBLE_API_KEY", "sk-env"),
     ];
     let variables = variables.map(|(name, value)| (name.to_string(), value.to_string()));
     let passed = environment(&user, &lent, variables.to_vec()).unwrap();

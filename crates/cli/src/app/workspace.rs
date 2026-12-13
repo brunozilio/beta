@@ -8,7 +8,7 @@ use harness::{Host, Session};
 use json::Value;
 use sdk::Provider;
 use sdk::ports::{Files, Store};
-use sdk::settings::TOKEN_VARIABLE;
+use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 use std::env;
 use std::path::Path;
 use std::sync::Arc;
@@ -65,15 +65,17 @@ pub fn environment(
     builtin::tools::environment::passed(config, &withheld, variables)
 }
 
+const CREDENTIALS: [&str; 2] = [KEY_VARIABLE, TOKEN_VARIABLE];
+
 pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> {
     let named = |provider: &Arc<dyn Provider>| {
         let id = provider.info().id;
         let schema = provider.settings().iter();
-        let default = schema.filter(|setting| setting.key == TOKEN_VARIABLE);
-        let given = configs.iter().filter_map(move |config| {
+        let default = schema.filter(|setting| CREDENTIALS.contains(&setting.key));
+        let given = configs.iter().flat_map(move |config| {
             let own = config.get("settings").and_then(|all| all.get(id));
-            own.and_then(|own| own.get(TOKEN_VARIABLE))
-                .and_then(Value::as_str)
+            let named = CREDENTIALS.map(|key| own.and_then(|own| own.get(key)));
+            named.into_iter().flatten().filter_map(Value::as_str)
         });
         default.map(|setting| setting.default).chain(given)
     };

@@ -133,7 +133,7 @@ jobs:
             language=Portuguese
 ```
 
-`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está (sem ela, a da OpenAI). `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. Pull requests vindos de forks não recebem os secrets, então a revisão não roda neles.
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está (sem ela, a da OpenAI). Com o plugin do provedor instalado, a chave de cada um também conecta por variável: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok) e `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. Pull requests vindos de forks não recebem os secrets, então a revisão não roda neles.
 
 ---
 
