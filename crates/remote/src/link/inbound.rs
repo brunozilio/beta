@@ -1,0 +1,94 @@
+use std::ops::RangeInclusive;
+
+use json::Value;
+
+use super::{Link, Phone};
+use crate::value::{kind, text, whole};
+
+const LONGEST_KEYS: usize = 100_000;
+const COLUMNS: RangeInclusive<usize> = 20..=400;
+const ROWS: RangeInclusive<usize> = 8..=200;
+const FIRST_SIZE: (usize, usize) = (60, 30);
+
+fn size(value: &Value) -> Option<(usize, usize)> {
+    let columns = usize::try_from(whole(value, "columns")?).ok()?;
+    let rows = usize::try_from(whole(value, "rows")?).ok()?;
+    Some((
+        columns.clamp(*COLUMNS.start(), *COLUMNS.end()),
+        rows.clamp(*ROWS.start(), *ROWS.end()),
+    ))
+}
+
+impl Link {
+    pub(super) fn receive(&self, line: &str) {
+        let Ok(message) = json::parse(line) else {
+            return;
+        };
+        let phone = whole(&message, "phone");
+        let event = match (kind(&message), phone) {
+            ("join", Some(phone)) => self.joined(phone, &message),
+            ("leave", Some(phone)) => self.left(phone),
+            ("in", Some(phone)) => message.get("body").and_then(|body| self.said(phone, body)),
+            ("say", _) => {
+                let said = text(&message, "text");
+                (!said.is_empty() && said.len() <= LONGEST_KEYS).then(|| Phone::Said {
+                    text: said.to_string(),
+                })
+            }
+            ("end", _) => {
+                self.state().ended = true;
+                None
+            }
+            _ => None,
+        };
+        if let Some(event) = event {
+            self.tell(event);
+        }
+    }
+
+    fn joined(&self, phone: u64, message: &Value) -> Option<Phone> {
+        let (columns, rows) = size(message).unwrap_or(FIRST_SIZE);
+        let mut state = self.state();
+        if state.phones.contains(&phone) {
+            return Some(Phone::Resized {
+                phone,
+                columns,
+                rows,
+            });
+        }
+        state.phones.push(phone);
+        Some(Phone::Joined {
+            phone,
+            columns,
+            rows,
+        })
+    }
+
+    fn left(&self, phone: u64) -> Option<Phone> {
+        let mut state = self.state();
+        let before = state.phones.len();
+        state.phones.retain(|each| *each != phone);
+        (state.phones.len() != before).then_some(Phone::Left { phone })
+    }
+
+    fn said(&self, phone: u64, body: &Value) -> Option<Phone> {
+        if !self.state().phones.contains(&phone) {
+            return None;
+        }
+        match kind(body) {
+            "keys" => {
+                let keys = text(body, "data");
+                (!keys.is_empty() && keys.len() <= LONGEST_KEYS).then(|| Phone::Typed {
+                    phone,
+                    keys: keys.to_string(),
+                })
+            }
+            "size" => size(body).map(|(columns, rows)| Phone::Resized {
+                phone,
+                columns,
+                rows,
+            }),
+            _ => None,
+        }
+    }
+}

@@ -1,0 +1,147 @@
+use super::{Screen, lock};
+use commands::Aside;
+use std::collections::VecDeque;
+use std::io::Write;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::thread;
+use sys::tr;
+use ui::terminal::Event;
+
+use super::console::POLL;
+
+impl<W: Write + Send + 'static> Screen<W> {
+    pub fn follow(&self, mode: Arc<AtomicUsize>) {
+        let _ = self.mode.set(mode);
+    }
+
+    pub fn cycle(&self, chosen: usize) {
+        if let Some(mode) = self.mode.get() {
+            mode.store(chosen, Ordering::SeqCst);
+        }
+    }
+
+    fn move_away(&self) -> Result<(), String> {
+        if self.moving.swap(true, Ordering::SeqCst) {
+            return Ok(());
+        }
+        self.cancel(true);
+        self.flash(tr!(
+            "Moving this session to the background once its current step ends"
+        ))
+    }
+
+    pub fn take_moving(&self) -> bool {
+        self.moving.swap(false, Ordering::SeqCst)
+    }
+
+    pub fn take_queue(&self) -> Result<Vec<String>, String> {
+        self.hear()?;
+        let taken = std::mem::take(&mut *lock(&self.queue));
+        self.queue_shown(Vec::new())?;
+        Ok(taken.into_iter().map(|(_, text)| text).collect())
+    }
+
+    fn hear(&self) -> Result<(), String> {
+        let said = std::mem::take(&mut *lock(&self.mirrors.said));
+        if said.is_empty() {
+            return Ok(());
+        }
+        let shown = {
+            let mut queue = lock(&self.queue);
+            queue.extend(said.into_iter().map(|text| (None, text)));
+            texts(&queue)
+        };
+        self.queue_shown(shown)
+    }
+
+    pub fn queued(&self) -> Result<Option<(Option<u64>, String)>, String> {
+        self.hear()?;
+        let (next, rest) = {
+            let mut queue = lock(&self.queue);
+            let Some(next) = queue.pop_front() else {
+                return Ok(None);
+            };
+            (next, texts(&queue))
+        };
+        self.queue_shown(rest)?;
+        Ok(Some(next))
+    }
+
+    pub(super) fn pumped(
+        &self,
+        work: &mut dyn FnMut(),
+        aside: Option<&Aside>,
+    ) -> Result<(), String> {
+        let main = lock(&self.ui).interactive();
+        self.cancel(false);
+        let done = AtomicBool::new(false);
+        if !main && !self.remote.linked() {
+            work();
+            return Ok(());
+        }
+        thread::scope(|scope| {
+            let pumping = scope.spawn(|| self.pump(&done, main, aside));
+            work();
+            done.store(true, Ordering::SeqCst);
+            pumping.join().unwrap_or(Ok(()))
+        })
+    }
+
+    pub(super) fn pump(
+        &self,
+        done: &AtomicBool,
+        main: bool,
+        aside: Option<&Aside>,
+    ) -> Result<(), String> {
+        while !done.load(Ordering::SeqCst) {
+            self.hear()?;
+            let polled = self.poll(main).inspect_err(|_| self.cancel(true))?;
+            let Some((who, event)) = polled else {
+                thread::sleep(POLL);
+                continue;
+            };
+            match event {
+                Event::Line(text) => self.typed(who, text, aside)?,
+                Event::Unqueue => {
+                    let shown = {
+                        let mut queue = lock(&self.queue);
+                        queue.pop_back();
+                        texts(&queue)
+                    };
+                    self.queue_shown(shown)?;
+                }
+                Event::Interrupt => self.cancel(true),
+                Event::CycleMode(chosen) => self.moved(chosen)?,
+                Event::Sessions => match who {
+                    Some(phone) => self.remote.back(phone),
+                    None => self.move_away()?,
+                },
+                Event::Eof | Event::Rewind | Event::Ask(_) | Event::Draft(_) | Event::Tick => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn typed(&self, who: Option<u64>, text: String, aside: Option<&Aside>) -> Result<(), String> {
+        let beside = aside.and_then(|aside| aside(self, &text));
+        if let Some((tabs, opened)) = beside
+            && lock(&self.view(who)).glance(tabs, opened)?
+        {
+            return Ok(());
+        }
+        let shown = {
+            let mut queue = lock(&self.queue);
+            queue.push_back((who, text));
+            texts(&queue)
+        };
+        self.queue_shown(shown)
+    }
+}
+
+fn texts(queue: &VecDeque<(Option<u64>, String)>) -> Vec<String> {
+    queue.iter().map(|(_, text)| text.clone()).collect()
+}
+
+#[cfg(test)]
+mod tests;

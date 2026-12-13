@@ -1,0 +1,56 @@
+use super::Repl;
+use crate::screen::lock;
+use std::env;
+use sys::tr;
+use ui::terminal::Out;
+use ui::theme::Theme;
+
+const RESUME: &str = "--resume";
+const LABEL_WIDTH: usize = 10;
+const MARGIN: &str = "  ";
+
+pub(super) fn asked() -> Option<String> {
+    let mut args = env::args().skip(1);
+    args.find(|each| each == RESUME)?;
+    Some(args.next().unwrap_or_default())
+}
+
+pub(super) fn leave(repl: &Repl<'_, Out>) {
+    let session = &repl.app.session;
+    let mut term = lock(&repl.ui);
+    let theme = *term.theme();
+    let shown = if session.messages().is_empty() {
+        ended(&theme)
+    } else {
+        card(&theme, &session.title(), session.id())
+    };
+    term.farewell(shown);
+}
+
+fn ended(theme: &Theme) -> String {
+    framed(&[format!("{MARGIN}{}", theme.dim(tr!("Session ended.")))])
+}
+
+fn framed(rows: &[String]) -> String {
+    rows.iter()
+        .map(|row| format!("{row}\n"))
+        .collect::<String>()
+        + "\n"
+}
+
+fn card(theme: &Theme, title: &str, id: &str) -> String {
+    let name = sys::brand::name();
+    let row = |label: &str, value: &str| {
+        let label = theme.dim(&format!("{label:<LABEL_WIDTH$}"));
+        format!("{MARGIN}{label}{}", theme.bold(value))
+    };
+    let title = sys::ansi::strip(title);
+    let rows = [
+        row(tr!("Session"), title.trim()),
+        row(tr!("Continue"), &format!("{name} {RESUME} {id}")),
+    ];
+    framed(&rows)
+}
+
+#[cfg(test)]
+mod tests;

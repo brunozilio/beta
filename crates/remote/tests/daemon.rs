@@ -1,0 +1,329 @@
+#[cfg(test)]
+mod tests {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpStream;
+    use std::path::{Path, PathBuf};
+    use std::sync::{Arc, Mutex};
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    use remote::daemon::{self, Daemon};
+    use remote::{Joining, Link, Origin, Status, files};
+
+    fn scratch(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("remote-e2e-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        path
+    }
+
+    fn until<T>(mut ready: impl FnMut() -> Option<T>) -> T {
+        let start = Instant::now();
+        loop {
+            if let Some(found) = ready() {
+                return found;
+            }
+            assert!(start.elapsed() < Duration::from_secs(5), "timed out");
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn start_daemon(
+        home: &Path,
+        launched: Arc<Mutex<Vec<(String, String)>>>,
+    ) -> thread::JoinHandle<()> {
+        let home = home.to_path_buf();
+        thread::spawn(move || {
+            let launch: daemon::Launch = Arc::new(move |start: &daemon::Start| {
+                launched
+                    .lock()
+                    .unwrap()
+                    .push((start.workspace.to_string(), start.ticket.to_string()));
+                Ok(())
+            });
+            let gateway: daemon::Gateway = Arc::new(|agent: Option<u16>| match agent {
+                Some(_) => Ok(PHONE_PORT),
+                None => Ok(0),
+            });
+            let events: daemon::Events =
+                Arc::new(
+                    |delivery: &daemon::Delivery| match delivery.token.as_str() {
+                        "good" => Ok(()),
+                        _ => Err(daemon::Refused {
+                            status: 404,
+                            text: "no such webhook".to_string(),
+                        }),
+                    },
+                );
+            daemon::run(Daemon {
+                home: &home,
+                agent_address: "127.0.0.1:0",
+                computer: "Test Mac",
+                launch,
+                built: 7,
+                gateway,
+                events,
+            })
+            .unwrap();
+        })
+    }
+
+    const PHONE_PORT: u16 = 47_999;
+
+    struct Phone {
+        socket: TcpStream,
+        reader: BufReader<TcpStream>,
+        pending: Option<json::Value>,
+    }
+
+    impl Phone {
+        fn connect(home: &Path, key: &str) -> Result<Phone, String> {
+            let agent = files::read_ports(home).unwrap().agent;
+            let mut socket = TcpStream::connect(("127.0.0.1", agent)).unwrap();
+            writeln!(socket, r#"{{"type":"phone","key":"{key}"}}"#).unwrap();
+            let mut phone = Phone {
+                reader: BufReader::new(socket.try_clone().unwrap()),
+                socket,
+                pending: None,
+            };
+            let first = phone.line();
+            if first.get("type").and_then(json::Value::as_str) == Some("error") {
+                return Err(first.to_json());
+            }
+            phone.pending = Some(first);
+            Ok(phone)
+        }
+
+        fn line(&mut self) -> json::Value {
+            if let Some(first) = self.pending.take() {
+                return first;
+            }
+            let mut line = String::new();
+            self.reader.read_line(&mut line).unwrap();
+            json::parse(line.trim()).unwrap_or(json::Value::Null)
+        }
+
+        fn send(&mut self, text: &str) {
+            writeln!(self.socket, "{text}").unwrap();
+        }
+
+        fn next(&mut self, kind: &str) -> json::Value {
+            loop {
+                let value = self.line();
+                assert_ne!(value, json::Value::Null, "the daemon closed before {kind}");
+                if value.get("type").and_then(json::Value::as_str) == Some(kind) {
+                    return value;
+                }
+            }
+        }
+    }
+
+    fn start_from_phone(phone: &mut Phone, home: &Path, launched: &Mutex<Vec<(String, String)>>) {
+        let folder = std::env::temp_dir().display().to_string();
+        phone.send(&format!(r#"{{"type":"start","workspace":"{folder}"}}"#));
+        let (workspace, ticket) = until(|| launched.lock().unwrap().first().cloned());
+        assert_eq!(workspace, folder);
+        let started = Link::default();
+        let joining = Joining {
+            home,
+            session: "s2",
+            origin: Origin::Phone,
+            ticket: Some(&ticket),
+        };
+        started.connect(&joining, Status::default()).unwrap();
+        let opened = phone.next("started");
+        assert_eq!(
+            opened.get("session").and_then(json::Value::as_str),
+            Some("s2")
+        );
+        phone.send(r#"{"type":"end","session":"s2"}"#);
+        until(|| started.ended().then_some(()));
+    }
+
+    fn watched(link: &Link) -> Arc<Mutex<Vec<remote::Phone>>> {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&seen);
+        link.watch(Arc::new(move |event| kept.lock().unwrap().push(event)));
+        seen
+    }
+
+    fn drive(phone: &mut Phone, link: &Link, seen: &Arc<Mutex<Vec<remote::Phone>>>) {
+        phone.send(r#"{"type":"open","session":"s1","columns":52,"rows":38}"#);
+        let joined = until(|| seen.lock().unwrap().first().cloned());
+        let remote::Phone::Joined {
+            phone: id,
+            columns,
+            rows,
+        } = joined
+        else {
+            panic!("expected a join, got {joined:?}");
+        };
+        assert_eq!((columns, rows), (52, 38));
+
+        phone.send(r#"{"type":"keys","data":"/model\r"}"#);
+        let typed = until(|| seen.lock().unwrap().get(1).cloned());
+        assert_eq!(
+            typed,
+            remote::Phone::Typed {
+                phone: id,
+                keys: "/model\r".to_string()
+            }
+        );
+
+        link.screen(id, "\u{1b}[1;1H\u{1b}[2K❯ ");
+        let frame = phone.next("screen");
+        assert_eq!(
+            frame.get("session").and_then(json::Value::as_str),
+            Some("s1")
+        );
+        assert_eq!(
+            frame.get("data").and_then(json::Value::as_str),
+            Some("\u{1b}[1;1H\u{1b}[2K❯ ")
+        );
+    }
+
+    #[test]
+    fn a_phone_drives_a_terminal_session_through_its_screen_and_starts_a_new_one() {
+        let home = scratch("flow");
+        let launched = Arc::new(Mutex::new(Vec::new()));
+        let running = start_daemon(&home, Arc::clone(&launched));
+        let ports = until(|| files::read_ports(&home));
+        assert_eq!(ports.phone, 0);
+        let key = files::key(&home).unwrap();
+        assert!(remote::running(&home));
+        assert_eq!(remote::built(&home), Some(7));
+        let port = remote::phones(&home, true).unwrap();
+        assert_eq!(port, PHONE_PORT);
+        assert_eq!(remote::phones(&home, true).unwrap(), port);
+        assert_eq!(
+            files::read_ports(&home).map(|ports| ports.phone),
+            Some(port)
+        );
+        assert!(Phone::connect(&home, "0123456789abcdef0123456789abcdef").is_err());
+        assert!(!files::paired(&home));
+
+        let link = Link::default();
+        let seen = watched(&link);
+        let status = Status {
+            title: "Fix login".into(),
+            workspace: "/work/app".into(),
+            model: "opus".into(),
+            ..Status::default()
+        };
+        let joining = Joining {
+            home: &home,
+            session: "s1",
+            origin: Origin::Terminal,
+            ticket: None,
+        };
+        link.connect(&joining, status).unwrap();
+
+        let mut phone = Phone::connect(&home, &key).unwrap();
+        assert!(files::paired(&home));
+        let listed = until(|| {
+            let listing = phone.next("sessions");
+            let sessions = listing.get("sessions")?.as_array()?.to_vec();
+            (!sessions.is_empty()).then_some(sessions)
+        });
+        assert_eq!(
+            listed[0].get("title").and_then(json::Value::as_str),
+            Some("Fix login")
+        );
+
+        drive(&mut phone, &link, &seen);
+
+        start_from_phone(&mut phone, &home, &launched);
+
+        assert_eq!(remote::phones(&home, false).unwrap(), 0);
+        until(|| (phone.line() == json::Value::Null).then_some(()));
+        assert_eq!(files::read_ports(&home).map(|ports| ports.phone), Some(0));
+        assert!(remote::running(&home));
+
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
+        assert!(files::read_ports(&home).is_none());
+        until(|| (!link.linked()).then_some(()));
+    }
+
+    #[test]
+    fn a_terminal_views_a_session_without_pairing_and_keeps_it_when_phones_go_off() {
+        let home = scratch("viewer");
+        let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));
+        until(|| files::read_ports(&home));
+        let link = Link::default();
+        let seen = watched(&link);
+        let joining = Joining {
+            home: &home,
+            session: "s1",
+            origin: Origin::Phone,
+            ticket: None,
+        };
+        let status = Status {
+            title: "API errors".into(),
+            ..Status::default()
+        };
+        link.connect(&joining, status).unwrap();
+        let mut viewer = remote::Viewer::connect(&home).unwrap();
+        let listed = until(|| {
+            let listed = viewer.sessions().ok()?;
+            (!listed.is_empty()).then_some(listed)
+        });
+        assert_eq!(listed[0].title, "API errors");
+        assert!(!files::paired(&home));
+        viewer.open("s1", (80, 24)).unwrap();
+        let joined = until(|| seen.lock().unwrap().first().cloned());
+        let remote::Phone::Joined {
+            phone,
+            columns,
+            rows,
+        } = joined
+        else {
+            panic!("expected a join, got {joined:?}");
+        };
+        assert_eq!((columns, rows), (80, 24));
+        remote::phones(&home, true).unwrap();
+        remote::phones(&home, false).unwrap();
+        viewer.keys("hi").unwrap();
+        until(|| {
+            let typed =
+                seen.lock().unwrap().iter().any(
+                    |event| matches!(event, remote::Phone::Typed { keys, .. } if keys == "hi"),
+                );
+            typed.then_some(())
+        });
+        link.screen(phone, "frame");
+        let shown = until(|| match viewer.next(Duration::from_millis(100)) {
+            remote::Seen::Screen(data) => Some(data),
+            _ => None,
+        });
+        assert_eq!(shown, "frame");
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
+    }
+
+    fn delivered(home: &Path, hello: &str) -> String {
+        let agent = files::read_ports(home).unwrap().agent;
+        let mut socket = TcpStream::connect(("127.0.0.1", agent)).unwrap();
+        writeln!(socket, "{hello}").unwrap();
+        let mut answer = String::new();
+        BufReader::new(socket).read_line(&mut answer).unwrap();
+        answer.trim().to_string()
+    }
+
+    #[test]
+    fn an_event_needs_no_key_and_only_the_program_decides_whether_it_is_taken() {
+        let home = scratch("events");
+        let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));
+        until(|| files::read_ports(&home));
+        let good = r#"{"type":"event","watch":"w","token":"good","headers":[],"body":"{}"}"#;
+        assert_eq!(delivered(&home, good), r#"{"type":"accepted"}"#);
+        let bad = good.replace("good", "bad");
+        assert_eq!(
+            delivered(&home, &bad),
+            r#"{"type":"error","status":404,"text":"no such webhook"}"#
+        );
+        let keyless = r#"{"type":"phones","on":true}"#;
+        assert!(delivered(&home, keyless).contains("wrong remote key"));
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
+    }
+}

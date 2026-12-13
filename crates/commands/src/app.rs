@@ -1,0 +1,137 @@
+use crate::console::{Console, Tone};
+use crate::extension::Extension;
+use crate::plugins::Plugins;
+use crate::remote::Remote;
+use crate::slash;
+use crate::views::connectors::catalog::Catalog;
+use builtin::tools::connector;
+use builtin::tools::lsp::bundle::Bundled;
+use builtin::tools::run_command::Queue;
+use harness::{Glance, Host, Session};
+use sdk::front::Show;
+use sys::tr;
+
+pub type Started<'a> = (Session<'a>, connector::Shared, Bundled, Catalog, Queue);
+
+const SHELL_RESULT: &str = "!";
+
+pub struct App<'a> {
+    pub console: &'a dyn Console,
+    pub host: &'a Host<'a>,
+    pub extension: &'a dyn Extension,
+    pub remote: &'a dyn Remote,
+    pub plugins: &'a dyn Plugins,
+    pub session: Session<'a>,
+    pub services: connector::Shared,
+    pub languages: Bundled,
+    pub catalog: Catalog,
+    pub commands: Queue,
+    pub interactive: bool,
+    pub leaving: bool,
+}
+
+impl<'a> App<'a> {
+    pub fn new(
+        console: &'a dyn Console,
+        host: &'a Host<'a>,
+        (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
+        (session, services, languages, catalog, commands): Started<'a>,
+        interactive: bool,
+    ) -> Self {
+        let app = App {
+            console,
+            host,
+            extension,
+            remote,
+            plugins,
+            session,
+            services,
+            languages,
+            catalog,
+            commands,
+            interactive,
+            leaving: false,
+        };
+        app.menus(&[]);
+        app
+    }
+
+    pub fn menus(&self, models: &[String]) {
+        slash::menus(self, models);
+    }
+
+    pub fn shell(&mut self, command: &str) -> Result<(), String> {
+        let (console, session) = (self.console, &mut self.session);
+        let glance = session.glance();
+        let mut ran = None;
+        busy(console, &glance, &mut || ran = Some(session.shell(command)))?;
+        let Some(ran) = ran.transpose()? else {
+            return Ok(());
+        };
+        let shown = if ran.shown.is_empty() {
+            tr!("(no output)")
+        } else {
+            &ran.shown
+        };
+        if self.interactive {
+            self.host.front.show(&Show::Result {
+                name: SHELL_RESULT,
+                ok: ran.ok,
+                text: shown,
+                preview: None,
+            });
+            return self.next_command();
+        }
+        let output = self.console.tone(Tone::Dim, shown);
+        self.console.print(&format!(
+            "{} {}\n{output}",
+            self.console.tone(Tone::Bold, "!"),
+            command.trim(),
+        ))
+    }
+
+    pub fn command_for(&mut self, request: &str) -> Result<Option<String>, String> {
+        self.ask_command(request, false)
+    }
+
+    pub fn draft_command(&mut self, request: &str) -> Result<Option<String>, String> {
+        if !self.session.suggesting() {
+            return Ok(None);
+        }
+        self.ask_command(request, true)
+    }
+
+    fn ask_command(&mut self, request: &str, quiet: bool) -> Result<Option<String>, String> {
+        let (console, session) = (self.console, &mut self.session);
+        let mut command = None;
+        let mut work = || command = Some(session.command_for(request));
+        if quiet {
+            console.quietly(&mut work)?;
+        } else {
+            console.working(&mut work)?;
+        }
+        command.transpose().map(Option::flatten)
+    }
+
+    fn next_command(&mut self) -> Result<(), String> {
+        if !self.session.suggesting() {
+            return Ok(());
+        }
+        let (console, session) = (self.console, &mut self.session);
+        let mut next = None;
+        console.working(&mut || next = session.suggest().ok().flatten())?;
+        match next {
+            Some(next) => self.console.suggest(&next),
+            None => Ok(()),
+        }
+    }
+}
+
+pub(crate) fn busy(
+    console: &dyn Console,
+    glance: &Glance,
+    work: &mut dyn FnMut(),
+) -> Result<(), String> {
+    let aside = |console: &dyn Console, line: &str| slash::beside(console, glance, line);
+    console.working_beside(work, &aside)
+}

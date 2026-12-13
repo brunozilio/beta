@@ -1,0 +1,154 @@
+use json::Value;
+use sys::tr;
+
+const PRINT: [&str; 2] = ["-p", "--print"];
+const MODEL: &str = "--model";
+const EFFORT: &str = "--effort";
+const MODE: &str = "--permission-mode";
+const FORMAT: &str = "--output-format";
+const SETTING: &str = "--setting";
+const ONLY_WITH_PRINT: [&str; 5] = [MODEL, EFFORT, MODE, FORMAT, SETTING];
+const DEFAULT_MODE: &str = "default";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Format {
+    #[default]
+    Text,
+    Jsonl,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Asked {
+    pub prompt: String,
+    pub model: Option<String>,
+    pub effort: Option<String>,
+    pub mode: String,
+    pub format: Format,
+    pub settings: Vec<(String, Value)>,
+}
+
+fn split(arg: &str) -> (&str, Option<&str>) {
+    match arg.split_once('=') {
+        Some((flag, value)) if flag.starts_with("--") => (flag, Some(value)),
+        _ => (arg, None),
+    }
+}
+
+fn printing(args: &[String]) -> bool {
+    args.iter().any(|arg| PRINT.contains(&split(arg).0))
+}
+
+pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
+    if !printing(args) {
+        let stray = args.iter().map(|arg| split(arg).0);
+        return match stray
+            .into_iter()
+            .find(|flag| ONLY_WITH_PRINT.contains(flag))
+        {
+            Some(flag) => Err(tr!("{} works only with -p", flag)),
+            None => Ok(None),
+        };
+    }
+    let mut given: Vec<(&str, String)> = Vec::new();
+    let mut settings = Vec::new();
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        let (flag, inline) = split(arg);
+        if !PRINT.contains(&flag) && !ONLY_WITH_PRINT.contains(&flag) {
+            return Err(tr!(
+                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting",
+                arg
+            ));
+        }
+        let value = match inline {
+            Some(value) => value.to_string(),
+            None => rest
+                .next()
+                .cloned()
+                .ok_or(tr!("{} needs a value after it", flag))?,
+        };
+        let key = if PRINT.contains(&flag) {
+            PRINT[0]
+        } else {
+            flag
+        };
+        if key == SETTING {
+            settings.push(setting(&value, &settings)?);
+            continue;
+        }
+        if given.iter().any(|(known, _)| *known == key) {
+            return Err(tr!("{} is given twice", flag));
+        }
+        given.push((key, value));
+    }
+    let take = |key: &str| {
+        let found = given.iter().find(|(known, _)| *known == key);
+        found.map(|(_, value)| value.trim().to_string())
+    };
+    build(
+        take(PRINT[0]),
+        take(MODEL),
+        take(EFFORT),
+        take(MODE),
+        take(FORMAT),
+    )
+    .map(|asked| Some(Asked { settings, ..asked }))
+}
+
+fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), String> {
+    let (key, value) = given.split_once('=').ok_or(tr!(
+        "--setting takes key=value, such as --setting reminders=false"
+    ))?;
+    let key = key.trim();
+    if !harness::SETTINGS.contains(&key) {
+        return Err(tr!(
+            "--setting {} is not a setting; use one of: {}",
+            key,
+            harness::SETTINGS.join(", ")
+        ));
+    }
+    if earlier.iter().any(|(known, _)| known == key) {
+        return Err(tr!("--setting {} is given twice", key));
+    }
+    let value = json::parse(value).unwrap_or_else(|_| Value::String(value.to_string()));
+    Ok((key.to_string(), value))
+}
+
+fn build(
+    prompt: Option<String>,
+    model: Option<String>,
+    effort: Option<String>,
+    mode: Option<String>,
+    format: Option<String>,
+) -> Result<Asked, String> {
+    let prompt = prompt.filter(|prompt| !prompt.is_empty());
+    let prompt = prompt.ok_or(tr!(
+        "the prompt is empty; write what the agent should do after -p"
+    ))?;
+    if let Some(effort) = effort
+        .as_deref()
+        .filter(|effort| !commands::EFFORTS.contains(effort))
+    {
+        return Err(tr!(
+            "--effort takes one of: {} (not {})",
+            commands::EFFORTS.join(", "),
+            effort
+        ));
+    }
+    let format = match format.as_deref() {
+        None | Some("text") => Format::Text,
+        Some("jsonl") => Format::Jsonl,
+        Some(other) => return Err(tr!("--output-format takes text or jsonl (not {})", other)),
+    };
+    Ok(Asked {
+        prompt,
+        model,
+        effort,
+        mode: mode.unwrap_or_else(|| DEFAULT_MODE.to_string()),
+        format,
+        settings: Vec::new(),
+    })
+}
+
+#[cfg(test)]
+mod tests;

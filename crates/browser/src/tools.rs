@@ -1,0 +1,134 @@
+use std::sync::OnceLock;
+
+use json::Value;
+use json::schema::Schema;
+use sdk::front::Front;
+use sdk::{Image, Output, Tool, ToolCtx};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
+use std::time::Duration;
+
+use crate::batch;
+use crate::host;
+use crate::session::{Ask, CONNECT_WAIT, Session};
+use crate::spec;
+use crate::value::{is_true, list, text, texts};
+
+const READ_ONLY: [&str; 8] = [
+    "find",
+    "get_page_text",
+    "list_connected_browsers",
+    "read_console_messages",
+    "read_network_requests",
+    "read_page",
+    "shortcuts_list",
+    "tabs_context_mcp",
+];
+
+pub struct BrowserTool {
+    declared: &'static Value,
+    ask: Option<Ask>,
+}
+
+const CANCEL_POLL: Duration = Duration::from_millis(100);
+
+fn watch(front: &dyn Front, cancel: &AtomicBool, done: &AtomicBool) {
+    while !done.load(Ordering::SeqCst) {
+        cancel.fetch_or(front.cancelled(), Ordering::SeqCst);
+        thread::sleep(CANCEL_POLL);
+    }
+}
+
+pub fn tools(ask: Option<Ask>) -> Vec<Box<dyn Tool>> {
+    spec::tools()
+        .iter()
+        .map(|declared| {
+            Box::new(BrowserTool {
+                declared,
+                ask: ask.clone(),
+            }) as Box<dyn Tool>
+        })
+        .collect()
+}
+
+pub fn session_key() -> &'static str {
+    static KEY: OnceLock<String> = OnceLock::new();
+    KEY.get_or_init(|| format!("{}-{}", sys::brand::name(), std::process::id()))
+}
+
+pub fn read_only(name: &str, input: &Value) -> bool {
+    match name {
+        "computer" => matches!(text(input, "action"), "screenshot" | "zoom"),
+        "tabs_context_mcp" => !is_true(input, "createIfEmpty"),
+        "browser_batch" => batch::read_only(input, |item, item_input| {
+            item != "browser_batch" && read_only(item, item_input)
+        }),
+        _ => READ_ONLY.contains(&name),
+    }
+}
+
+pub fn output(answer: &Value) -> Result<Output, String> {
+    let body = texts(answer);
+    if is_true(answer, "isError") {
+        return Err(body);
+    }
+    let images = list(answer, "content")
+        .iter()
+        .filter(|part| text(part, "type") == "image")
+        .map(|part| Image {
+            media_type: match text(part, "mimeType") {
+                "" => "image/jpeg".to_string(),
+                given => given.to_string(),
+            },
+            data: text(part, "data").to_string(),
+        })
+        .collect();
+    Ok(Output { text: body, images })
+}
+
+impl Tool for BrowserTool {
+    fn name(&self) -> &'static str {
+        text(self.declared, "name")
+    }
+
+    fn description(&self) -> &'static str {
+        text(self.declared, "description")
+    }
+
+    fn schema(&self) -> Schema {
+        spec::schema(self.declared)
+    }
+
+    fn read_only(&self) -> bool {
+        READ_ONLY.contains(&self.name())
+    }
+
+    fn read_only_for(&self, args: &Value) -> bool {
+        read_only(self.name(), args)
+    }
+
+    fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+        self.run_output(ctx, args).map(|output| output.text)
+    }
+
+    fn run_output(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
+        let link = host::link()?;
+        let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
+        let answer = thread::scope(|scope| {
+            scope.spawn(|| watch(ctx.front, &cancel, &done));
+            let session = Session {
+                key: session_key(),
+                link,
+                root: Path::new(ctx.root),
+                ask: self.ask.as_ref(),
+                cancel: &cancel,
+                connect_wait: CONNECT_WAIT,
+            };
+            let answer = session.call(self.name(), args);
+            done.store(true, Ordering::SeqCst);
+            answer
+        });
+        output(&answer)
+    }
+}

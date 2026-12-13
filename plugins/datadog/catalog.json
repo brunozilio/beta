@@ -1,0 +1,115 @@
+{
+  "connectors": [
+    {
+      "name": "datadog",
+      "label": "Datadog",
+      "url": "https://api.datadoghq.com",
+      "token": "DD_API_KEY",
+      "header": "DD-API-KEY",
+      "headers": {
+        "DD-APPLICATION-KEY": "$DD_APP_KEY"
+      },
+      "places": [
+        {
+          "label": "Datadog US1, app.datadoghq.com",
+          "url": "https://api.datadoghq.com"
+        },
+        {
+          "label": "Datadog US3, us3.datadoghq.com",
+          "url": "https://api.us3.datadoghq.com"
+        },
+        {
+          "label": "Datadog US5, us5.datadoghq.com",
+          "url": "https://api.us5.datadoghq.com"
+        },
+        {
+          "label": "Datadog EU1, app.datadoghq.eu",
+          "url": "https://api.datadoghq.eu"
+        },
+        {
+          "label": "Datadog AP1, ap1.datadoghq.com",
+          "url": "https://api.ap1.datadoghq.com"
+        },
+        {
+          "label": "Datadog AP2, ap2.datadoghq.com",
+          "url": "https://api.ap2.datadoghq.com"
+        },
+        {
+          "label": "Datadog UK1, uk1.datadoghq.com",
+          "url": "https://api.uk1.datadoghq.com"
+        }
+      ],
+      "asks": [
+        {
+          "key": "DD_API_KEY",
+          "header": "API key",
+          "title": "Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own",
+          "secret": true
+        },
+        {
+          "key": "DD_APP_KEY",
+          "header": "App key",
+          "title": "Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once",
+          "secret": true
+        }
+      ],
+      "signin": {
+        "kind": "mcp",
+        "servers": [
+          {
+            "api": "https://api.datadoghq.com",
+            "mcp": "https://mcp.datadoghq.com/v1/mcp"
+          },
+          {
+            "api": "https://api.us3.datadoghq.com",
+            "mcp": "https://mcp.us3.datadoghq.com/v1/mcp"
+          },
+          {
+            "api": "https://api.us5.datadoghq.com",
+            "mcp": "https://mcp.us5.datadoghq.com/v1/mcp"
+          },
+          {
+            "api": "https://api.datadoghq.eu",
+            "mcp": "https://mcp.datadoghq.eu/v1/mcp"
+          },
+          {
+            "api": "https://api.ap1.datadoghq.com",
+            "mcp": "https://mcp.ap1.datadoghq.com/v1/mcp"
+          },
+          {
+            "api": "https://api.ap2.datadoghq.com",
+            "mcp": "https://mcp.ap2.datadoghq.com/v1/mcp"
+          },
+          {
+            "api": "https://api.uk1.datadoghq.com",
+            "mcp": "https://mcp.uk1.datadoghq.com/v1/mcp"
+          }
+        ]
+      },
+      "signin_label": "Sign in with Datadog in the browser: its MCP server, as you",
+      "token_label": "Use a service account: its API key and application key, the REST API",
+      "probes": [
+        {
+          "path": "/api/v1/validate",
+          "refused": "Datadog refused the API key. Copy the key itself from Organization Settings › API Keys: 32 characters, not its Key ID and not the application key, which has 40. If it is right, the organization may take API calls only from its own network (IP allowlist): connect from there or through the VPN."
+        },
+        {
+          "path": "/api/v1/monitor/search?per_page=1",
+          "refused": "Datadog accepted the API key but refused the application key. Copy it again from the service account's panel (40 characters) and check that its role reads monitors (monitors_read)."
+        }
+      ],
+      "about": "The observability service (Datadog API). Monitors are GET /api/v1/monitor/search?query=<text>. A metric query is GET /api/v1/query?from=<epoch>&to=<epoch>&query=<query>. Logs are searched with POST /api/v2/logs/events/search with {\"filter\":{\"query\":\"service:<name> status:error\",\"from\":\"now-15m\",\"to\":\"now\"},\"page\":{\"limit\":50}}; a search is a read, it changes nothing."
+    }
+  ],
+  "watches": [
+    {
+      "service": "datadog",
+      "name": "datadog-sre",
+      "label": "Datadog alerts, each investigated by the sre agent",
+      "path": "/api/v1/monitor/search?query=status%3Aalert&per_page=100",
+      "items": "monitors",
+      "key": "id",
+      "title": "name"
+    }
+  ]
+}

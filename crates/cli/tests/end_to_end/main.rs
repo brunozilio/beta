@@ -1,0 +1,197 @@
+#![cfg(test)]
+
+mod caching;
+mod commands;
+mod connectors;
+mod fleet;
+mod lsp;
+mod memory;
+mod metrics;
+mod mock;
+mod print;
+mod scenarios;
+mod telemetry;
+mod veil;
+
+use ::commands::views::connectors::catalog::{self, Catalog};
+use ::commands::{App, handle};
+use builtin::ai_providers::registry::registry;
+use builtin::tools::connector::Shared;
+use builtin::tools::lsp::bundle::Bundled;
+use builtin::tools::run_command::{self, Queue};
+use cli::app::startup::{languages, parts, tracer};
+use cli::app::{Hub, Phone, Started};
+use cli::screen::Screen;
+use harness::{Host, Parts, Session};
+use mock::{Mock, Offline, Tape};
+use sdk::Platform;
+use std::io::{self, Write};
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use testkit::{Bench, Memory, ScriptedHttp};
+use ui::terminal::Terminal;
+use ui::theme::strip;
+
+const BYPASS: usize = 3;
+const NOTES: &str = "/work/beta-demo/notes.md";
+
+#[derive(Clone, Default)]
+struct Sink(Arc<Mutex<Vec<u8>>>);
+
+impl Sink {
+    fn text(&self) -> String {
+        strip(&String::from_utf8_lossy(&self.0.lock().unwrap()))
+    }
+}
+
+impl Write for Sink {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+struct Unplugged;
+
+impl ::commands::Plugins for Unplugged {
+    fn installed(&self) -> Vec<::commands::Plugged> {
+        Vec::new()
+    }
+
+    fn install(&self, _from: &str) -> Result<::commands::Plugged, String> {
+        Err("no plugins in these tests".to_string())
+    }
+
+    fn remove(&self, _name: &str) -> Result<(), String> {
+        Err("no plugins in these tests".to_string())
+    }
+}
+
+#[derive(Default)]
+struct World {
+    bench: Bench,
+    disk: Memory,
+    sink: Sink,
+    tape: Tape,
+    collector: ScriptedHttp,
+    bundles: Vec<builtin::tools::lsp::bundle::Bundle>,
+}
+
+fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>> {
+    opened(world, mode, true, inputs)
+}
+
+fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Result<(), String>> {
+    with_app(world, mode, model, |app| {
+        inputs.iter().map(|input| handle(app, input)).collect()
+    })
+}
+
+fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut App<'_>) -> T) -> T {
+    assembled(world, (mode, model), None, act)
+}
+
+fn assembled<T>(
+    world: &World,
+    (mode, model): (usize, bool),
+    given: Option<&dyn ::commands::Remote>,
+    act: impl FnOnce(&mut App<'_>) -> T,
+) -> T {
+    let terminal = Terminal::new(world.sink.clone(), Vec::new(), false);
+    let screen = Screen::new(Arc::new(Mutex::new(terminal)));
+    let http = Offline {
+        real: &world.bench,
+        pace: Duration::ZERO,
+    };
+    let store = builtin::store::JsonFiles {
+        files: &world.disk,
+        home: "/home".to_string(),
+    };
+    let exporter = tracer(&store, &world.collector, &world.disk).unwrap();
+    let vault = builtin::store::JsonVault {
+        files: &world.disk,
+        home: "/home".to_string(),
+    };
+    let host = Host {
+        files: &world.disk,
+        store: &store,
+        vault: &vault,
+        shell: &world.disk,
+        front: &screen,
+        http: &http,
+        clock: &world.bench,
+        random: &world.bench,
+        browser: &world.bench,
+        callback: &world.bench,
+        tracer: exporter.as_ref().map(|each| each as &dyn sdk::Tracer),
+        launcher: None,
+        env: &world.disk,
+        platform: Platform {
+            os: "macos".to_string(),
+            arch: "aarch64".to_string(),
+        },
+        root: "/work".to_string(),
+        home: "/home".to_string(),
+    };
+    let services = builtin::tools::connector::Shared::default();
+    let (scripted, languages, commands) = scripted(world, &services, &host);
+    let mut session = Session::open(scripted, &host).unwrap();
+    if model {
+        let key = [("key".to_string(), "test".to_string())];
+        session.connect(mock::ID, &key).unwrap();
+        session.set_model(mock::MODEL).unwrap();
+    }
+    let phone = Phone::new(&screen, "/home", Started::Terminal);
+    let mut app = App::new(
+        &screen,
+        &host,
+        (&Hub, given.unwrap_or(&phone), &Unplugged),
+        (session, services, languages, plugged(), commands),
+        false,
+    );
+    app.session.mode().store(mode, Ordering::SeqCst);
+    act(&mut app)
+}
+
+fn scripted(world: &World, services: &Shared, host: &Host) -> (Parts, Bundled, Queue) {
+    let own = builtin::project::found(&world.disk, "/work");
+    let mut scripted = parts(registry(), services, host, own, &json::Value::Null);
+    let (tool, commands) = run_command::tool();
+    scripted.tools.push(tool);
+    let servers = builtin::tools::lsp::Servers::default();
+    let languages = languages(&mut scripted, servers, world.bundles.clone());
+    scripted.providers.push(Arc::new(Mock {
+        tape: Arc::clone(&world.tape),
+    }));
+    (scripted, languages, commands)
+}
+
+fn plugged() -> Catalog {
+    let offered = json::parse(testkit::PLUGGED).unwrap();
+    let listed = |key: &str| {
+        offered
+            .get(key)
+            .and_then(json::Value::as_array)
+            .unwrap()
+            .to_vec()
+    };
+    let mut catalog = Catalog::default();
+    for each in listed("connectors") {
+        catalog.add(catalog::preset(&each).unwrap()).unwrap();
+    }
+    for each in listed("watches") {
+        catalog.watch(catalog::watching(&each).unwrap()).unwrap();
+    }
+    catalog
+}
+
+fn all_ok(results: &[Result<(), String>]) {
+    for result in results {
+        assert_eq!(result, &Ok(()));
+    }
+}

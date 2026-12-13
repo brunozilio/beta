@@ -1,0 +1,22 @@
+use builtin::tools::{code, cron, monitor, present_plan};
+use harness::Host;
+use sdk::{Reminder, Tool};
+
+pub type Paired = (Vec<Box<dyn Tool>>, Vec<Box<dyn Reminder>>);
+
+pub fn paired(host: &Host, config: &json::Value) -> Paired {
+    let (monitor, heard) = monitor::pair();
+    let (plan, drafted) = present_plan::pair();
+    let crons = cron::Crons::default();
+    let mut tools = vec![monitor, plan];
+    tools.extend(cron::tools(&crons));
+    let mut reminders = vec![heard, cron::reminder(&crons), drafted];
+    let path = host.env.var("PATH").unwrap_or_default();
+    let node = || code::runnable(host.files, host.shell, &path, &host.root);
+    if code::switched_on(config.get(code::SWITCH)) && node() {
+        let (repl, background) = code::pair();
+        tools.push(repl);
+        reminders.push(background);
+    }
+    (tools, reminders)
+}

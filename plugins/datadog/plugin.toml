@@ -1,0 +1,4 @@
+name = "datadog"
+version = "1.0.0"
+description = "Datadog: logs, metrics and monitors, and the alerts watch for /tools"
+command = "datadog"

@@ -1,0 +1,152 @@
+use super::startup::everything;
+use builtin::hooks::guardrails::checkouts;
+use builtin::project::settings::{self, Layers};
+use builtin::tools::environment::Passed;
+use builtin::tools::lsp::bundle::Bundled;
+use builtin::tools::{coauthor, connector, run_command};
+use harness::{Host, Session};
+use json::Value;
+use sdk::Provider;
+use sdk::ports::{Files, Store};
+use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
+use std::env;
+use std::path::Path;
+use std::sync::Arc;
+
+pub struct Prepared {
+    pub root: String,
+    pub folders: Vec<String>,
+    pub config: Value,
+    pub hooks: Value,
+    pub problems: Vec<String>,
+    pub passed: Passed,
+}
+
+pub struct Laid {
+    pub config: Value,
+    pub hooks: Value,
+    pub problems: Vec<String>,
+}
+
+pub fn folders(files: &dyn Files, root: &str) -> Vec<String> {
+    let root = files.real(root);
+    let others = checkouts(files, &root)
+        .into_iter()
+        .filter(|each| *each != root);
+    std::iter::once(root.clone()).chain(others).collect()
+}
+
+pub fn repositories(files: &dyn Files, root: &str, trusted: bool) -> Vec<String> {
+    match trusted {
+        true => folders(files, root),
+        false => Vec::new(),
+    }
+}
+
+pub fn laid(files: &dyn Files, folders: &[String], user: &Value) -> Laid {
+    let Layers { found, problems } = settings::layers(files, folders);
+    let only = settings::layered(&Value::Null, &found);
+    Laid {
+        config: settings::layered(user, &found),
+        hooks: only
+            .get("hooks")
+            .cloned()
+            .unwrap_or(Value::Array(Vec::new())),
+        problems,
+    }
+}
+
+pub fn environment(
+    config: &Value,
+    withheld: &[String],
+    variables: Vec<(String, String)>,
+) -> Result<Passed, String> {
+    let withheld: Vec<&str> = withheld.iter().map(String::as_str).collect();
+    builtin::tools::environment::passed(config, &withheld, variables)
+}
+
+const CREDENTIALS: [&str; 2] = [KEY_VARIABLE, TOKEN_VARIABLE];
+
+pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> {
+    let named = |provider: &Arc<dyn Provider>| {
+        let id = provider.info().id;
+        let schema = provider.settings().iter();
+        let default = schema.filter(|setting| CREDENTIALS.contains(&setting.key));
+        let given = configs.iter().flat_map(move |config| {
+            let own = config.get("settings").and_then(|all| all.get(id));
+            let named = CREDENTIALS.map(|key| own.and_then(|own| own.get(key)));
+            named.into_iter().flatten().filter_map(Value::as_str)
+        });
+        default.map(|setting| setting.default).chain(given)
+    };
+    let names = providers.iter().flat_map(named);
+    let names = names.filter(|name| !name.is_empty()).map(str::to_string);
+    let signed = providers
+        .iter()
+        .map(|provider| harness::signin::variable(provider.info().id));
+    names.chain(signed).collect()
+}
+
+pub fn current() -> Result<String, String> {
+    let root = env::current_dir()
+        .map_err(|error| format!("the current folder is not readable: {error}"))?;
+    Ok(root.to_string_lossy().into_owned())
+}
+
+pub fn prepare(
+    store: &dyn Store,
+    home: &str,
+    (providers, secrets): (&[Arc<dyn Provider>], &[String]),
+    (root, trusted): (String, bool),
+) -> Result<Prepared, String> {
+    local::private_folder(Path::new(home))?;
+    let user = store.config()?.unwrap_or(Value::Null);
+    let folders = repositories(&local::files::Files, &root, trusted);
+    let Laid {
+        config,
+        hooks,
+        problems,
+    } = laid(&local::files::Files, &folders, &user);
+    let mut withheld = lent(providers, &[&user, &config]);
+    withheld.extend_from_slice(secrets);
+    let mut passed = environment(&config, &withheld, variables())?;
+    let mut problems = problems;
+    let shell = local::shell::Shell::new(passed.variables.clone());
+    match coauthor::install(&local::files::Files, &shell, home) {
+        Ok(folder) => coauthor::hooked(&mut passed.variables, &folder),
+        Err(problem) => problems.push(problem),
+    }
+    Ok(Prepared {
+        root,
+        folders,
+        config,
+        hooks,
+        problems,
+        passed,
+    })
+}
+
+fn variables() -> Vec<(String, String)> {
+    let all = env::vars_os();
+    let text =
+        all.filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
+    text.collect()
+}
+
+pub(crate) fn session<'a>(
+    plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
+    services: &connector::Shared,
+    host: &'a Host<'a>,
+    prepared: &Prepared,
+) -> Result<(Session<'a>, Bundled, Vec<String>, run_command::Queue), String> {
+    let folders = (&prepared.config, prepared.folders.as_slice());
+    let (mut parts, languages, problems) = everything(plugged, services, host, folders)?;
+    let (tool, commands) = run_command::tool();
+    parts.tools.push(tool);
+    let mut session = Session::open(parts, host)?;
+    session.add_hooks(&prepared.hooks)?;
+    Ok((session, languages, problems, commands))
+}
+
+#[cfg(test)]
+mod tests;

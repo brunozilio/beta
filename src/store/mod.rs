@@ -1,0 +1,142 @@
+mod vault;
+
+use json::Value;
+use sdk::ports::{Files, Store};
+use sdk::transcript::{message_from, message_json};
+use sdk::{Block, Message};
+
+pub use vault::JsonVault;
+
+const CONFIG: &str = "config.json";
+const SESSIONS: &str = "sessions";
+
+pub struct JsonFiles<'a> {
+    pub files: &'a dyn Files,
+    pub home: String,
+}
+
+fn safe(id: &str) -> Result<&str, String> {
+    let allowed = |letter: char| letter.is_ascii_alphanumeric() || letter == '-' || letter == '_';
+    if !id.is_empty() && id.chars().all(allowed) {
+        Ok(id)
+    } else {
+        Err(format!(
+            "`{id}` is not a session id; pick one from the list"
+        ))
+    }
+}
+
+fn lines(messages: &[Message]) -> String {
+    let line = |message: &Message| message_json(message).to_json() + "\n";
+    messages.iter().map(line).collect()
+}
+
+impl JsonFiles<'_> {
+    fn config_path(&self) -> String {
+        format!("{}/{CONFIG}", self.home)
+    }
+
+    fn conversation(&self, id: &str) -> Result<String, String> {
+        Ok(format!("{}/{SESSIONS}/{}.jsonl", self.home, safe(id)?))
+    }
+
+    fn title_path(&self, id: &str) -> Result<String, String> {
+        Ok(format!("{}/{SESSIONS}/{}.title", self.home, safe(id)?))
+    }
+
+    fn usage_path(&self, id: &str) -> Result<String, String> {
+        Ok(format!("{}/{SESSIONS}/{}.usage", self.home, safe(id)?))
+    }
+}
+
+impl Store for JsonFiles<'_> {
+    fn config(&self) -> Result<Option<Value>, String> {
+        let path = self.config_path();
+        if !self.files.exists(&path) {
+            return Ok(None);
+        }
+        let parsed = json::parse(&self.files.read(&path)?);
+        let value = parsed
+            .map_err(|error| format!("{path} is not valid JSON ({error}); fix or delete it"))?;
+        Ok(Some(value))
+    }
+
+    fn save_config(&self, config: &Value) -> Result<(), String> {
+        self.files
+            .write_private(&self.config_path(), &config.to_json())
+    }
+
+    fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
+        self.files.append(&self.conversation(id)?, &lines(messages))
+    }
+
+    fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
+        let path = self.conversation(id)?;
+        if messages.is_empty() {
+            return self.files.remove(&path);
+        }
+        self.files.write(&path, &lines(messages))
+    }
+
+    fn load(&self, id: &str) -> Result<Vec<Message>, String> {
+        let text = self.files.read(&self.conversation(id)?)?;
+        let lines = text.lines().filter(|line| !line.trim().is_empty());
+        lines
+            .map(|line| message_from(&json::parse(line)?).map(renamed))
+            .collect()
+    }
+
+    fn name(&self, id: &str, title: &str) -> Result<(), String> {
+        self.files.write(&self.title_path(id)?, title)
+    }
+
+    fn title(&self, id: &str) -> Option<String> {
+        let path = self.title_path(id).ok()?;
+        self.files
+            .exists(&path)
+            .then(|| self.files.read(&path).ok())?
+    }
+
+    fn conversations(&self) -> Vec<String> {
+        let folder = format!("{}/{SESSIONS}", self.home);
+        let entries = self.files.list(&folder).unwrap_or_default();
+        let id_of = |path: &str| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            name.strip_suffix(".jsonl").map(str::to_string)
+        };
+        entries
+            .iter()
+            .filter_map(|entry| id_of(&entry.path))
+            .collect()
+    }
+
+    fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
+        self.files
+            .append(&self.usage_path(id)?, &(call.to_json() + "\n"))
+    }
+
+    fn spending(&self, id: &str) -> Vec<Value> {
+        let Ok(path) = self.usage_path(id) else {
+            return Vec::new();
+        };
+        let text = self.files.read(&path).unwrap_or_default();
+        let lines = text.lines().filter(|line| !line.trim().is_empty());
+        lines.filter_map(|line| json::parse(line).ok()).collect()
+    }
+
+    fn location(&self) -> String {
+        self.config_path()
+    }
+}
+
+fn renamed(mut message: Message) -> Message {
+    for block in &mut message.blocks {
+        if let Block::ToolUse { name, .. } = block {
+            *name = sdk::renamed(name).to_string();
+        }
+    }
+    message
+}
+
+#[cfg(test)]
+mod tests;

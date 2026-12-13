@@ -1,0 +1,122 @@
+mod attach;
+mod call;
+mod config;
+mod get;
+pub mod grant;
+pub mod kept;
+mod listen;
+mod lookup;
+mod mcp;
+pub mod oauth;
+mod post;
+mod skill;
+#[cfg(test)]
+mod testing;
+mod wire;
+
+use grant::Grant;
+use json::Value;
+use oauth::Machine;
+use sdk::{Signer, Tool};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+pub use config::{load, service, variables};
+pub use listen::{EventType, Heard, Listening, event_types, listened};
+pub use mcp::union as mcp_union;
+pub use wire::{Wire, fetched, offered, reach};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Rest,
+    Mcp,
+    Browser,
+}
+
+impl Kind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Kind::Rest => "REST",
+            Kind::Mcp => "MCP",
+            Kind::Browser => "BROWSER",
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Shared {
+    services: Arc<Mutex<Vec<Service>>>,
+    signers: Arc<Vec<Arc<dyn Signer>>>,
+}
+
+impl Shared {
+    pub fn new(services: Vec<Service>) -> Self {
+        Shared {
+            services: Arc::new(Mutex::new(services)),
+            signers: Arc::default(),
+        }
+    }
+
+    pub fn signed_by(self, signers: Vec<Arc<dyn Signer>>) -> Self {
+        Shared {
+            signers: Arc::new(signers),
+            ..self
+        }
+    }
+
+    pub fn held(&self) -> MutexGuard<'_, Vec<Service>> {
+        self.services.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn signers(&self) -> &[Arc<dyn Signer>] {
+        &self.signers
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Signed {
+    pub scheme: String,
+    user: String,
+    secret: String,
+}
+
+impl std::fmt::Debug for Signed {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(out, "Signed({})", self.scheme)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Service {
+    pub name: String,
+    pub kind: Kind,
+    pub url: String,
+    pub about: String,
+    pub headers: Result<Vec<(String, String)>, String>,
+    pub signing: Option<Signed>,
+    pub signs_in: bool,
+    pub header: String,
+    pub grant: Option<Grant>,
+    pub machine: Option<Machine>,
+}
+
+fn field<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or("")
+}
+
+pub fn tools(services: &Shared) -> Vec<Box<dyn Tool>> {
+    vec![
+        Box::new(get::ConnectorGet {
+            services: services.clone(),
+            approved: skill::Approved::default(),
+        }),
+        Box::new(post::ConnectorPost {
+            services: services.clone(),
+        }),
+        Box::new(call::ConnectorCall {
+            services: services.clone(),
+        }),
+        Box::new(attach::ConnectorAttach {
+            services: services.clone(),
+        }),
+    ]
+}

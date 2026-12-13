@@ -1,0 +1,34 @@
+use super::registry;
+use crate::app::App;
+use crate::console::Entry;
+
+pub fn plain(names: &[&str]) -> Vec<Entry> {
+    names.iter().map(|name| Entry::new(name, "")).collect()
+}
+
+pub fn menus(app: &App<'_>, models: &[String]) {
+    let commands = registry::all();
+    let skills = app.session.skills();
+    let listed = commands
+        .iter()
+        .map(|command| Entry::new(command.name(), command.description()));
+    let skilled: Vec<Entry> = skills
+        .iter()
+        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)))
+        .collect();
+    let agents = app.session.agents();
+    let agents = agents
+        .iter()
+        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)))
+        .collect();
+    let menu = listed.chain(skilled.iter().cloned()).collect();
+    let arguments = commands
+        .iter()
+        .filter_map(|command| {
+            let entries = command.arguments(app, models)?;
+            Some((command.name().to_string(), entries))
+        })
+        .collect();
+    app.console.menu(menu, arguments);
+    app.console.mentions(agents, skilled);
+}
