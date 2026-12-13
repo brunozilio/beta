@@ -28,9 +28,10 @@ impl EntityInputHandler for Root {
         _cx: &mut Context<Self>,
     ) -> Option<UTF16Selection> {
         let cursor = self.draft.cursor;
+        let range = self.draft.selection().unwrap_or(cursor..cursor);
         Some(UTF16Selection {
-            range: range_to_utf16(&self.draft.text, &(cursor..cursor)),
-            reversed: false,
+            range: range_to_utf16(&self.draft.text, &range),
+            reversed: self.draft.anchor.is_some_and(|anchor| anchor > cursor),
         })
     }
 

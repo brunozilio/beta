@@ -39,6 +39,7 @@ impl Composing {
         range
             .map(|range| range_from_utf16(&draft.text, range))
             .or_else(|| self.marked.clone())
+            .or_else(|| draft.selection())
             .unwrap_or(draft.cursor..draft.cursor)
     }
 
@@ -47,6 +48,7 @@ impl Composing {
         let target = self.target(draft, range);
         draft.text.replace_range(target.clone(), text);
         draft.cursor = target.start + text.len();
+        draft.anchor = None;
         self.marked = None;
     }
 
@@ -61,6 +63,7 @@ impl Composing {
         let target = self.target(draft, range);
         draft.text.replace_range(target.clone(), text);
         self.marked = (!text.is_empty()).then(|| target.start..target.start + text.len());
+        draft.anchor = None;
         draft.cursor = match selected {
             Some(selected) => {
                 let start = to_utf16(&draft.text, target.start);

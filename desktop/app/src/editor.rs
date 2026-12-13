@@ -5,7 +5,10 @@ use crate::root::Root;
 use crate::theme::{MONO, Theme};
 use crate::widgets::{draft_view, key_hint};
 use desk::Pending;
-use gpui::{Context, Div, ElementInputHandler, canvas, div, prelude::*};
+use gpui::{
+    Context, Div, ElementInputHandler, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point,
+    canvas, div, prelude::*, px,
+};
 
 fn hint(busy: bool) -> &'static str {
     match busy {
@@ -15,6 +18,34 @@ fn hint(busy: bool) -> &'static str {
 }
 
 impl Root {
+    /// Keeps where the text is drawn, so a click can find its line and column.
+    fn measured(&self) -> impl IntoElement {
+        let held = self.text_box.clone();
+        canvas(
+            move |bounds, window, _| {
+                // The style here is the one the text inherits: its font and size.
+                let style = window.text_style();
+                let size = style.font_size.to_pixels(window.rem_size());
+                let system = window.text_system();
+                let advance = system.em_advance(system.resolve_font(&style.font()), size);
+                held.set(advance.ok().map(|advance| (bounds, advance)));
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full()
+    }
+
+    /// Places the cursor where the mouse is; with `extend`, selects up to it.
+    pub fn click(&mut self, position: Point<Pixels>, extend: bool) {
+        let Some((bounds, advance)) = self.text_box.get() else {
+            return;
+        };
+        let x = (position.x - bounds.origin.x).max(px(0.)) / advance;
+        let y = (position.y - bounds.origin.y).max(px(0.)) / px(crate::widgets::LINE);
+        self.draft.place(y as usize, x.round() as usize, extend);
+    }
+
     fn secret(&self) -> bool {
         let Some(tab) = self.tab() else {
             return false;
@@ -95,12 +126,28 @@ impl Root {
                     .flex()
                     .gap_2()
                     .child(div().text_color(theme.accent).child("❯"))
-                    .child(div().flex_1().child(draft_view(
-                        &self.draft,
-                        &theme,
-                        self.secret(),
-                        hint(busy),
-                    ))),
+                    .child(
+                        div()
+                            .id("draft")
+                            .relative()
+                            .flex_1()
+                            .cursor_text()
+                            .child(self.measured())
+                            .child(draft_view(&self.draft, &theme, self.secret(), hint(busy)))
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(|root, event: &MouseDownEvent, _, cx| {
+                                    root.click(event.position, event.modifiers.shift);
+                                    cx.notify();
+                                }),
+                            )
+                            .on_mouse_move(cx.listener(|root, event: &MouseMoveEvent, _, cx| {
+                                if event.pressed_button == Some(MouseButton::Left) {
+                                    root.click(event.position, true);
+                                    cx.notify();
+                                }
+                            })),
+                    ),
             )
             .child(
                 div()

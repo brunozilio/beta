@@ -18,7 +18,7 @@ impl Render for Root {
             .bg(theme.background)
             .text_color(theme.text)
             .font_family(SANS)
-            .text_size(px(14.))
+            .text_size(px(crate::theme::TEXT_SIZE))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
             .child(

@@ -27,7 +27,11 @@ pub fn button(
         .child(label.into())
 }
 
-/// The editor's text with its caret where the cursor is; a secret shows as dots.
+/// Height of a line of the editor, fixed so a click maps to its line.
+pub const LINE: f32 = 20.;
+
+/// The editor's text with its caret where the cursor is and the selection
+/// shaded; a secret shows as dots.
 pub fn draft_view(draft: &Draft, theme: &Theme, secret: bool, hint: &str) -> Div {
     let caret = || div().w(px(2.)).h(px(16.)).bg(theme.accent);
     if draft.is_empty() {
@@ -35,38 +39,45 @@ pub fn draft_view(draft: &Draft, theme: &Theme, secret: bool, hint: &str) -> Div
             .flex()
             .items_center()
             .gap_1()
+            .h(px(LINE))
             .child(caret())
             .child(div().text_color(theme.dim).child(hint.to_string()));
     }
-    let masked = |text: &str| match secret {
-        true => "•".repeat(text.chars().count()),
-        false => text.to_string(),
+    let selection = draft.selection().unwrap_or(draft.cursor..draft.cursor);
+    let shown = |piece: &str| match secret {
+        true => "•".repeat(piece.chars().count()),
+        false => piece.to_string(),
     };
-    let before = masked(draft.before());
-    let after = masked(draft.after());
-    let lines_before: Vec<&str> = before.split('\n').collect();
-    let lines_after: Vec<&str> = after.split('\n').collect();
     let mut rows: Vec<Div> = Vec::new();
-    let last = lines_before.len() - 1;
-    for (at, line) in lines_before.iter().enumerate() {
-        if at < last {
-            rows.push(div().min_h(px(18.)).child(line.to_string()));
+    let mut start = 0;
+    for line in draft.text.split('\n') {
+        let end = start + line.len();
+        let mut cuts = vec![
+            start,
+            end,
+            selection.start.clamp(start, end),
+            selection.end.clamp(start, end),
+            draft.cursor.clamp(start, end),
+        ];
+        cuts.sort_unstable();
+        cuts.dedup();
+        let mut row = div().flex().items_center().h(px(LINE)).whitespace_nowrap();
+        for pair in cuts.windows(2) {
+            if pair[0] == draft.cursor {
+                row = row.child(caret());
+            }
+            let piece = div().child(shown(&draft.text[pair[0]..pair[1]]));
+            row = row.child(match selection.contains(&pair[0]) {
+                true => piece.bg(Theme::faint(theme.accent)),
+                false => piece,
+            });
         }
+        if draft.cursor == end {
+            row = row.child(caret());
+        }
+        rows.push(row);
+        start = end + 1;
     }
-    rows.push(
-        div()
-            .flex()
-            .items_center()
-            .min_h(px(18.))
-            .child(lines_before[last].to_string())
-            .child(caret())
-            .child(lines_after[0].to_string()),
-    );
-    rows.extend(
-        lines_after[1..]
-            .iter()
-            .map(|line| div().min_h(px(18.)).child(line.to_string())),
-    );
     div().flex().flex_col().children(rows)
 }
 

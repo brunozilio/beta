@@ -23,6 +23,8 @@ pub struct Theme {
 }
 
 pub const MONO: &str = "Menlo";
+/// The window's text size; the editor's mouse math depends on it.
+pub const TEXT_SIZE: f32 = 14.;
 pub const SANS: &str = ".SystemUIFont";
 
 impl Theme {

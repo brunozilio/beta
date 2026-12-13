@@ -25,6 +25,9 @@ pub struct Repo {
     pub worktrees: Vec<Worktree>,
 }
 
+/// Where the editor's text was drawn and the width of one of its chars.
+pub type TextBox = std::rc::Rc<std::cell::Cell<Option<(gpui::Bounds<gpui::Pixels>, gpui::Pixels)>>>;
+
 pub struct Root {
     pub workspace: String,
     pub repos: Vec<Repo>,
@@ -32,6 +35,8 @@ pub struct Root {
     pub active: usize,
     pub draft: Draft,
     pub composing: desk::ime::Composing,
+    /// Where the editor's text is drawn and how wide one of its chars is.
+    pub text_box: TextBox,
     pub suggested: usize,
     pub unsuggested: bool,
     pub files: HashMap<String, Vec<String>>,
@@ -73,6 +78,7 @@ impl Root {
             active: 0,
             draft: Draft::default(),
             composing: desk::ime::Composing::default(),
+            text_box: Default::default(),
             suggested: 0,
             unsuggested: false,
             files: HashMap::new(),

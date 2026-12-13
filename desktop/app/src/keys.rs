@@ -3,8 +3,9 @@
 use crate::gate::decide;
 use crate::palette::Palette;
 use crate::root::Root;
+use desk::draft::Draft;
 use desk::{Answer, Pending, Verdict};
-use gpui::{ClipboardEntry, Context, KeyDownEvent, Window};
+use gpui::{ClipboardEntry, ClipboardItem, Context, KeyDownEvent, Window};
 
 impl Root {
     pub fn key(&mut self, event: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
@@ -15,7 +16,7 @@ impl Root {
         if self.composing.marked.is_some() {
             return;
         }
-        let consumed = if command && self.shortcut(key, cx) {
+        let consumed = if command && self.shortcut(key, stroke.modifiers.shift, cx) {
             true
         } else if self.palette.is_some() {
             self.palette_key(key)
@@ -31,7 +32,7 @@ impl Root {
         }
     }
 
-    fn shortcut(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+    fn shortcut(&mut self, key: &str, shift: bool, cx: &mut Context<Self>) -> bool {
         match key {
             "k" => {
                 self.palette = match self.palette {
@@ -44,13 +45,22 @@ impl Root {
             "\\" => self.toggle_split(),
             "d" => self.side_by_side = !self.side_by_side,
             "backspace" => {
-                self.draft.home();
-                let line_start = self.draft.cursor;
-                let text = self.draft.take();
-                self.draft.set(&text[..line_start]);
+                if !self.draft.delete_selection() {
+                    self.draft.moving(true, Draft::home);
+                    self.draft.delete_selection();
+                }
             }
-            "left" => self.draft.home(),
-            "right" => self.draft.end(),
+            "left" => self.draft.moving(shift, Draft::home),
+            "right" => self.draft.moving(shift, Draft::end),
+            "a" => self.draft.select_all(),
+            "c" | "x" => {
+                if let Some(selected) = self.draft.selected() {
+                    cx.write_to_clipboard(ClipboardItem::new_string(selected.to_string()));
+                    if key == "x" {
+                        self.draft.delete_selection();
+                    }
+                }
+            }
             "enter" if self.reviewing() => decide(self, Verdict::Bypass, cx),
             digit if digit.len() == 1 && digit.chars().all(|each| ('1'..='9').contains(&each)) => {
                 let at = digit.parse::<usize>().unwrap_or(1) - 1;
@@ -209,12 +219,12 @@ impl Root {
             "backspace" if word => draft.delete_word(),
             "backspace" => draft.backspace(),
             "delete" => draft.delete(),
-            "left" if word => draft.word_left(),
-            "right" if word => draft.word_right(),
-            "left" => draft.left(),
-            "right" => draft.right(),
-            "home" => draft.home(),
-            "end" => draft.end(),
+            "left" if word => draft.moving(shift, Draft::word_left),
+            "right" if word => draft.moving(shift, Draft::word_right),
+            "left" => draft.moving(shift, Draft::left),
+            "right" => draft.moving(shift, Draft::right),
+            "home" => draft.moving(shift, Draft::home),
+            "end" => draft.moving(shift, Draft::end),
             "escape" => {
                 if let Some(handle) = self.tab().and_then(|tab| tab.handle.as_ref()) {
                     handle.interrupt();

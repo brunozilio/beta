@@ -5,6 +5,8 @@
 pub struct Draft {
     pub text: String,
     pub cursor: usize,
+    /// Where a selection started; the selection runs from it to the cursor.
+    pub anchor: Option<usize>,
 }
 
 /// What the editor offers to complete at the cursor.
@@ -18,10 +20,12 @@ impl Draft {
     pub fn set(&mut self, text: &str) {
         self.text = text.to_string();
         self.cursor = self.text.len();
+        self.anchor = None;
     }
 
     pub fn take(&mut self) -> String {
         self.cursor = 0;
+        self.anchor = None;
         std::mem::take(&mut self.text)
     }
 
@@ -30,11 +34,15 @@ impl Draft {
     }
 
     pub fn insert(&mut self, typed: &str) {
+        self.delete_selection();
         self.text.insert_str(self.cursor, typed);
         self.cursor += typed.len();
     }
 
     pub fn backspace(&mut self) {
+        if self.delete_selection() {
+            return;
+        }
         if let Some(previous) = self.before().chars().next_back() {
             self.cursor -= previous.len_utf8();
             self.text.remove(self.cursor);
@@ -42,6 +50,9 @@ impl Draft {
     }
 
     pub fn delete(&mut self) {
+        if self.delete_selection() {
+            return;
+        }
         if self.cursor < self.text.len() {
             self.text.remove(self.cursor);
         }

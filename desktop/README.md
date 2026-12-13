@@ -21,6 +21,7 @@ No Linux, o GPUI precisa de `libxkbcommon`, `libxkbcommon-x11`, `libwayland`, `l
 - **Barra lateral:** repositórios do workspace e seus worktrees. Um clique abre a sessão daquele worktree. O `⎇` fica roxo quando o agente está trabalhando e um número amarelo conta as decisões pendentes. Em **Aprovações** ficam as decisões de todas as sessões abertas.
 - **Sessão:** a transcrição da CLI com `⏺`, `✻` e `❯`. Cada chamada de ferramenta ocupa uma linha (`Edit(src/x.rs) +12 −3 ✓`) e abre com um clique. Os subagentes aparecem ao vivo.
 - **Editor:** `⏎` envia, `⇧⏎` quebra a linha, `←`/`→` (com `⌥` por palavra), `⌘←`/`⌘→` e `↑`/`↓` no histórico; `esc` interrompe o agente. `/` no início sugere os comandos e `@` sugere os arquivos do worktree (`⇥` ou `⏎` completa). `⌘V` cola texto, arquivos (como `@caminho`) e imagens, que vão com a próxima mensagem. O que você envia enquanto o agente trabalha entra na fila (`⏵`). O texto chega pela entrada do sistema, então acentos, teclas mortas, IME, ditado e o seletor de emoji funcionam como em qualquer campo.
+- **Seleção:** `⇧` com as setas (e `⌥`, `⌘`) seleciona, `⌘A` seleciona tudo, `⌘C`/`⌘X` copiam e recortam; o mouse posiciona o cursor e arrastar seleciona. Digitar substitui a seleção.
 - **Saída ao vivo:** `!comando` e o Bash do agente mostram as últimas linhas da saída enquanto rodam.
 - **Linha do fluxo:** quando a sessão carrega as skills do fluxo (story, spec, scenarios, implement, review, deliver, release, validate), o topo mostra `História ✓ ─ Spec ⏸ você ─ …`. A etapa vem das skills carregadas e do portão que espera: leitura do desktop, até o beta informar a etapa por um evento próprio.
 - **Sessões lado a lado:** `⌘\` abre a sessão anterior ao lado da atual.
@@ -54,5 +55,5 @@ Quando uma decisão chega numa sessão fora de foco, o sistema mostra uma notifi
 
 - A etapa do fluxo é deduzida no desktop; um `Show::Stage` no `sdk` daria a etapa exata, com nota DD6/CIRK e link do Jira.
 - Pareamento com o celular (`/remote-control`) e a frota em segundo plano continuam só na CLI.
-- Seleção de texto com o mouse no editor (o cursor se move pelo teclado).
+- O clique e o arrasto no editor não foram testados por mim: cliques simulados não chegam ao app nesta máquina. Vale conferir com o mouse.
 - A composição de acentos e IME passa pela entrada de texto do sistema, mas só foi testada com teclas simuladas; vale conferir com um teclado de verdade.

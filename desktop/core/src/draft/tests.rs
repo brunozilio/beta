@@ -4,6 +4,7 @@ fn draft(text: &str, cursor: usize) -> Draft {
     Draft {
         text: text.to_string(),
         cursor,
+        anchor: None,
     }
 }
 

@@ -9,6 +9,7 @@ pub mod front;
 pub mod git;
 pub mod ime;
 pub mod replay;
+pub mod selection;
 pub mod session;
 pub mod shown;
 pub mod tab;
