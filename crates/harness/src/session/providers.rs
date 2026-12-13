@@ -1,8 +1,8 @@
 use super::catalog::catalog;
 use super::{Listed, Session};
 use crate::engine::ctx;
-use sdk::settings::TOKEN_VARIABLE;
-use sdk::{Config, Model, Provider, Tokens};
+use sdk::settings::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
+use sdk::{Access, Config, Model, Provider, Tokens};
 
 impl<'a> Session<'a> {
     pub fn providers(&self) -> Vec<Listed> {
@@ -20,28 +20,23 @@ impl<'a> Session<'a> {
     pub(super) fn lend(&mut self) {
         let mut lent = Vec::new();
         for provider in &self.parts.providers {
-            let id = provider.info().id;
-            let settings = self.saved.settings(id, provider.settings());
-            let token = match settings.get(TOKEN_VARIABLE) {
+            let info = provider.info();
+            let settings = self.saved.settings(info.id, provider.settings());
+            let read = |key: &str| match settings.get(key) {
                 "" => None,
                 variable => self.host.env.var(variable),
             };
-            let token = token.map(|token| token.trim().to_string());
-            lent.extend(
-                token
-                    .filter(|token| !token.is_empty())
-                    .map(|token| (id, token)),
-            );
+            let given = |key: &str| {
+                let value = read(key).map(|value| value.trim().to_string());
+                value.filter(|value| !value.is_empty())
+            };
+            let Some(token) = given(TOKEN_VARIABLE) else {
+                continue;
+            };
+            let address = given(ADDRESS_VARIABLE).unwrap_or_default();
+            lent.push((info.id, lent_config(info.access, token, address)));
         }
-        for (id, access_token) in lent {
-            let auth = Tokens {
-                access_token,
-                ..Tokens::default()
-            };
-            let config = Config {
-                auth: Some(auth),
-                ..Config::default()
-            };
+        for (id, config) in lent {
             self.saved.lend(id, config);
         }
     }
@@ -130,3 +125,25 @@ impl<'a> Session<'a> {
         }
     }
 }
+
+fn lent_config(access: Access, token: String, address: String) -> Config {
+    let base_url = address.trim_end_matches('/').to_string();
+    match access {
+        Access::Key => Config {
+            api_key: token,
+            base_url,
+            ..Config::default()
+        },
+        Access::Browser | Access::Code => Config {
+            auth: Some(Tokens {
+                access_token: token,
+                ..Tokens::default()
+            }),
+            base_url,
+            ..Config::default()
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests;

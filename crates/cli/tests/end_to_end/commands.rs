@@ -172,6 +172,25 @@ fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
 }
 
 #[test]
+fn the_compatible_api_connects_from_its_variables_alone_and_saves_nothing() {
+    let world = World::default();
+    world.disk.set_var("COMPATIBLE_API_KEY", "sk-ci");
+    world
+        .disk
+        .set_var("COMPATIBLE_BASE_URL", "https://openrouter.test/api/v1/");
+    world.bench.reply(200, r#"{"data":[{"id":"qwen-3"}]}"#);
+    let results = played(&world, 0, &["/model compatible:qwen-3"]);
+    all_ok(&results);
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        !saved.contains("sk-ci") && !saved.contains("openrouter.test"),
+        "{saved}"
+    );
+    let kept = world.disk.read("/home/grants.json").unwrap_or_default();
+    assert!(!kept.contains("sk-ci"), "{kept}");
+}
+
+#[test]
 fn commands_stay_out_of_the_conversation_and_messages_and_skills_are_shown() {
     for input in [
         "/connect",
