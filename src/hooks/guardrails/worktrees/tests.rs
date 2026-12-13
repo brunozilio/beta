@@ -162,7 +162,21 @@ fn a_command_runs_in_a_worktree_and_not_in_the_main_checkout() {
     let reason = ran("make test", None).unwrap_err();
     assert!(reason.contains("move into the task's worktree first"));
     assert!(ran("sed -i s/a/b/ src/main.rs", Some("services/pay")).is_err());
-    assert!(ran("touch a", Some("/work")).is_err());
+}
+
+#[test]
+fn a_folder_without_git_that_holds_a_checkout_runs_any_command() {
+    assert!(ran("docker images; touch a", Some("/work")).is_ok());
+    assert!(rail().check(&edit(&["/work/notes.md"]).get(), &[]).is_ok());
+    assert!(ran("touch a", Some("/work/app")).is_err());
+}
+
+#[test]
+fn a_refused_command_is_named_in_the_reason() {
+    let reason = ran("ls src && make test | head", None).unwrap_err();
+    assert!(reason.contains("/work/app is a main checkout and `make test` is not"));
+    let reason = ran("echo $(date)", None).unwrap_err();
+    assert!(reason.contains("a substitution, variable, subshell or redirection"));
 }
 
 #[test]

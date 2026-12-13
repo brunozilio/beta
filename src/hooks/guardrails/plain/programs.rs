@@ -73,6 +73,9 @@ pub fn reads(program: &str, words: &[&str]) -> bool {
         "command" => matches!(words, ["-v" | "-V", _, ..]),
         "cd" => words.len() <= 1,
         "sed" => sed(words),
+        "env" => words.iter().all(|word| matches!(*word, "-0" | "--null")),
+        "printenv" => true,
+        "docker" => docker(words),
         _ if matches!(words, ["--version"] | ["version"]) => !program.contains('/'),
         _ => READS.contains(&program) || ECHOES.contains(&program),
     }
@@ -119,4 +122,27 @@ fn printing(script: &str) -> bool {
                     .all(|c| c.is_ascii_digit() || c == ',' || c == '$')
         })
     })
+}
+
+const DOCKER: [&str; 6] = ["ps", "images", "inspect", "version", "info", "history"];
+const DOCKER_GROUPS: [&str; 4] = ["image", "container", "volume", "network"];
+const XARGS_VALUES: [&str; 8] = ["-n", "-I", "-L", "-P", "-d", "-s", "-E", "-a"];
+
+fn docker(words: &[&str]) -> bool {
+    match words {
+        [verb, ..] if DOCKER.contains(verb) => true,
+        [group, "ls" | "inspect", ..] => DOCKER_GROUPS.contains(group),
+        _ => false,
+    }
+}
+
+pub fn xargs<'a>(words: &'a [&'a str]) -> Option<&'a [&'a str]> {
+    let mut at = 0;
+    while let Some(word) = words.get(at) {
+        if !word.starts_with('-') {
+            return Some(&words[at..]);
+        }
+        at += if XARGS_VALUES.contains(word) { 2 } else { 1 };
+    }
+    None
 }

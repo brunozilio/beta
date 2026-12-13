@@ -110,7 +110,7 @@ class ShellPromise {
 const $ = (strings, ...values) =>
   typeof strings === "string"
     ? new ShellPromise(strings, values[0])
-    : new ShellPromise(strings.reduce((line, part, at) => line + __quote(values[at - 1]) + part), undefined);
+    : new ShellPromise(strings.raw.reduce((line, part, at) => line + __quote(values[at - 1]) + part), undefined);
 $.escape = __quote;
 $.ShellError = ShellError;
 const __count = (said) => Number((/Replaced (\d+)/.exec(said) || [0, 0])[1]);

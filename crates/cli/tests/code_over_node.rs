@@ -203,6 +203,20 @@ mod tests {
     }
 
     #[test]
+    fn a_backslash_in_a_shell_template_reaches_the_shell_as_written() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("raw");
+        let root = folder.to_string_lossy().into_owned();
+        let script = "const said = await $`echo a\\(b`.text();\nsaid.trim()";
+        let (results, _) = played(&root, &[script]);
+        let (text, failed) = &results[0];
+        assert!(!failed && text.contains("a(b"), "{text}");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn a_name_declared_without_a_value_starts_undefined_and_lives_on() {
         if !recent_node() {
             return;

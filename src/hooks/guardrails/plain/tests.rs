@@ -1,4 +1,8 @@
-use super::plain;
+use super::refusal;
+
+fn plain(command: &str) -> bool {
+    refusal(command).is_none()
+}
 
 fn passes(commands: &[&str]) {
     for command in commands {
@@ -193,5 +197,30 @@ fn reading_programs_used_to_write_or_run_something_are_refused() {
         "{ ls; }",
         "make test",
         "",
+    ]);
+}
+
+#[test]
+fn environment_docker_listings_and_xargs_over_a_read_pass() {
+    passes(&[
+        "env | grep -i doug | cut -d= -f1",
+        "printenv HOME",
+        "docker images 2>&1 | grep -i doug",
+        "docker ps -a",
+        "docker image ls",
+        "docker inspect web | jq .",
+        "grep -ril encrypt docs | xargs grep -il skill | head",
+        "find . -name '*.md' | xargs -n 1 -I x wc -l x",
+        "find . \\( -ipath '*skill*' -o -ipath '*agent*' \\) -print",
+    ]);
+    refused(&[
+        "env FOO=1 make test",
+        "env -i sh",
+        "docker run alpine",
+        "docker rm web",
+        "docker image rm web",
+        "find . | xargs rm",
+        "xargs -n 1",
+        "ls | xargs",
     ]);
 }

@@ -4,13 +4,17 @@ mod split;
 
 use crate::tools::reading::reads_words;
 
-pub fn plain(command: &str) -> bool {
-    split::segments(command).is_some_and(|segments| {
-        segments.iter().all(|owned| {
+pub fn refusal(command: &str) -> Option<String> {
+    let Some(segments) = split::segments(command) else {
+        return Some("a substitution, variable, subshell or redirection".to_string());
+    };
+    segments
+        .iter()
+        .find(|owned| {
             let words: Vec<&str> = owned.iter().map(String::as_str).collect();
-            simple(&words)
+            !simple(&words)
         })
-    })
+        .map(|owned| format!("`{}`", owned.join(" ")))
 }
 
 fn simple(words: &[&str]) -> bool {
@@ -23,6 +27,7 @@ fn simple(words: &[&str]) -> bool {
     match words {
         ["git", rest @ ..] => git::plain(rest),
         ["gh", rest @ ..] => programs::gh(rest),
+        ["xargs", rest @ ..] => programs::xargs(rest).is_some_and(simple),
         [program, rest @ ..] => programs::reads(program, rest),
         [] => false,
     }

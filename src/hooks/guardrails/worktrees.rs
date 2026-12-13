@@ -1,5 +1,5 @@
 use super::exceptions::{self, Exception};
-use super::plain::plain;
+use super::plain::refusal;
 use super::workspace::resolve;
 use json::Value;
 use sdk::ports::Files;
@@ -62,9 +62,13 @@ impl Worktrees {
     fn held(&self, path: &str) -> bool {
         let home = sys::brand::folder();
         let own = |checkout: &String| under(&format!("{checkout}/{home}"), path);
-        let touches =
-            |checkout: &String| path == checkout || under(checkout, path) || under(path, checkout);
-        !self.checkouts.iter().any(own) && self.checkouts.iter().any(touches)
+        !self.checkouts.iter().any(own) && self.inside(path)
+    }
+
+    fn inside(&self, path: &str) -> bool {
+        self.checkouts
+            .iter()
+            .any(|checkout| path == checkout || under(checkout, path))
     }
 
     fn configures(&self, path: &str) -> bool {
@@ -78,7 +82,7 @@ impl Worktrees {
                 let kept = format!("{checkout}/{home}/{name}");
                 path == kept || under(&kept, path) || (around && under(path, &kept))
             })
-        })
+        }) && self.inside(path)
     }
 }
 
@@ -106,11 +110,11 @@ impl Guardrail for Worktrees {
             let place = paths.first().unwrap_or(&root);
             let on = self.on.load(Ordering::Relaxed);
             let held = (on && self.held(place)) || self.config(place, on);
-            if !held || plain(command) {
+            let Some(refused) = refusal(command).filter(|_| held) else {
                 return Ok(());
-            }
+            };
             return Err(format!(
-                "{place} is a main checkout, where only plain commands run: git that reads (status, log, diff, show, blame, grep, branch and tag listing, config --get and the like), git worktree, fetch, remote and submodule status or update --init --remote, gh that reads (gh api without a method, field, input or header; list, view, checks, diff and search), the read-only aws commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, fd, tree, sort, cut, du, stat, diff, jq, sed -n <lines>p, which, echo, pwd and the like), joined by &&, ||, ; or |, with cd, < file and 2>&1 or a redirection to /dev/null; a write, a substitution, a variable, a subshell or another redirection is refused; move into the task's worktree first (`cd {folder}/<task id>`), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
+                "{place} is a main checkout and {refused} is not one of its plain commands. Only plain commands run there: git that reads (status, log, diff, show, blame, grep, branch and tag listing, config --get and the like), git worktree, fetch, remote and submodule status or update --init --remote, gh that reads (gh api without a method, field, input or header; list, view, checks, diff and search), the read-only aws commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, fd, tree, sort, cut, du, stat, diff, jq, sed -n <lines>p, which, echo, pwd, env, docker ps, images and inspect, xargs before any of them and the like), joined by &&, ||, ; or |, with cd, < file and 2>&1 or a redirection to /dev/null; a write, a substitution, a variable, a subshell or another redirection is refused; move into the task's worktree first (`cd {folder}/<task id>`), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
         }
         if let Some(path) = paths.iter().find(|path| self.configures(path)) {
