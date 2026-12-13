@@ -55,7 +55,7 @@ const __output = (ok, said) => {
   const failed = ok ? undefined : code === null ? text : undefined;
   const out = {
     stdout: failed === undefined ? text : "",
-    stderr: "",
+    stderr: failed === undefined ? "" : failed,
     exitCode: failed === undefined ? code : null,
     truncated: false,
     whole: true,
@@ -94,7 +94,7 @@ class ShellPromise {
       if (this.ms !== undefined) input.timeout = this.ms;
       this.started = __host.settle("Bash", input).then(([ok, said]) => {
         const out = __output(ok, said);
-        if (this.raising && (out.exitCode !== 0 || out.error !== undefined)) throw new ShellError(out);
+        if (out.error !== undefined || (this.raising && out.exitCode !== 0)) throw new ShellError(out);
         return out;
       });
     }

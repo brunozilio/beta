@@ -19,6 +19,11 @@ mod tests {
             let file = attempt.args.get("file_path").and_then(Value::as_str);
             match (attempt.tool, file) {
                 ("Write", Some("x.md")) => Decision::Deny("writes are refused here".to_string()),
+                ("Bash", _)
+                    if attempt.args.get("command").and_then(Value::as_str) == Some("touch y") =>
+                {
+                    Decision::Deny("this command is refused here".to_string())
+                }
                 _ => Decision::Allow,
             }
         }
@@ -148,7 +153,7 @@ mod tests {
         let found = builtin::tools::code::runnable(&machine.files, &machine.shell, &path, &root);
         assert!(found, "a recent node on PATH should be found");
         let first = "const [read, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`.text()]);\nconst kept = counted.trim();\nlog('read', read.file.content.includes('three'), read.file.numLines);\n({kept, listed: $`ls`.lines()})";
-        let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\n[kept, refused, failed.exitCode, typeof require]";
+        let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\nconst blocked = await $`touch y`.nothrow().then(() => 'ran', (error) => error.stderr);\n[kept, refused, failed.exitCode, typeof require, blocked]";
         let third = "await write('n.txt', 'alpha\\nbeta');\nconst changed = await edit('n.txt', [['alpha', 'one'], ['beta', 'two']]);\nconst found = await searchTools('read file', 3);\n[changed.replacements, await file('n.txt').slice(2), await file('gone.txt').exists(), found.some((tool) => tool.name === 'Read'), (await Glob({pattern: '*.txt'})).filenames.length]";
         let fourth = "const file = 1";
         let (results, past) = played(&root, &[first, second, third, fourth]);
@@ -163,7 +168,7 @@ mod tests {
         assert!(first.0.contains("\"notes.md\""), "{}", first.0);
         assert!(first.0.starts_with("<repl-output>"), "{}", first.0);
         assert!(!second.1, "{}", second.0);
-        let expected = "\"3\",\n  \"writes are refused here\",\n  3,\n  \"undefined\"";
+        let expected = "\"3\",\n  \"writes are refused here\",\n  3,\n  \"undefined\",\n  \"this command is refused here\"";
         assert!(second.0.contains(expected), "{}", second.0);
         let fourth = &results[3];
         assert!(
@@ -179,8 +184,8 @@ mod tests {
             third.0
         );
         let ran = [
-            "Read", "Bash", "Bash", "REPL", "Write", "Bash", "REPL", "Write", "Read", "Edit",
-            "Edit", "Read", "Read", "Glob", "REPL", "REPL",
+            "Read", "Bash", "Bash", "REPL", "Write", "Bash", "Bash", "REPL", "Write", "Read",
+            "Edit", "Edit", "Read", "Read", "Glob", "REPL", "REPL",
         ];
         assert_eq!(past, ran);
         assert!(!folder.join("x.md").exists());
