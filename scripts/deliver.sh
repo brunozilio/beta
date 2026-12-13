@@ -19,12 +19,20 @@ wait_seconds=${DELIVER_WAIT:-2400}
 [ -z "$(git -C "$main" status --porcelain --untracked-files=no)" ] || fail "the main checkout has uncommitted changes"
 command -v gh >/dev/null || fail "install the GitHub CLI (gh) and sign in with gh auth login"
 
+fetch() {
+  for _ in 1 2 3 4 5; do
+    git fetch -q "$@" origin main && return 0
+    sleep 3
+  done
+  fail "git fetch origin main kept failing; check the network and run make deliver again"
+}
+
 version_of() {
   sed -n 's/^version = "\(.*\)"$/\1/p'
 }
 
 refresh() {
-  git fetch -q --tags origin main
+  fetch --tags
   if ! git merge-base --is-ancestor origin/main HEAD; then
     if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
       git checkout -q --theirs Cargo.toml Cargo.lock
@@ -52,7 +60,7 @@ finish() {
   tag="v$(version_of <Cargo.toml)"
   merged=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
   notes=$(git log -1 --format=%b --grep='^chore(release): ' "$branch")
-  git fetch -q origin main
+  fetch
   git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
   git -C "$main" push -q origin "refs/tags/$tag"
   git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
@@ -64,7 +72,7 @@ finish() {
   echo "delivered $tag through $pr"
 }
 
-git fetch -q --tags origin main
+fetch --tags
 head=$(git rev-parse HEAD)
 pr=$(gh pr list --head "$branch" --state merged --json url,headRefOid --jq ".[] | select(.headRefOid == \"$head\") | .url" | head -n 1)
 if [ -n "$pr" ]; then
@@ -110,7 +118,8 @@ while :; do
   state=$(gh pr view "$pr" --json state --jq .state)
   [ "$state" != MERGED ] || break
   [ "$state" != CLOSED ] || fail "$pr was closed without merging; the worktree $tree stays"
-  if [ "$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)" = BEHIND ]; then
+  status=$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)
+  if [ "$status" = BEHIND ] || [ "$status" = DIRTY ]; then
     refresh
     git push -q origin "$branch"
     sleep 15
