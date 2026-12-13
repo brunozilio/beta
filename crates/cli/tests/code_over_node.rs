@@ -188,6 +188,21 @@ mod tests {
     }
 
     #[test]
+    fn every_shell_command_starts_in_the_root_unless_it_names_a_folder() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("starts");
+        let root = folder.to_string_lossy().into_owned();
+        let script = "await $`mkdir -p sub && cd sub && pwd`;\nconst after = (await $`pwd`.text()).trim();\nconst moved = (await $`pwd`.cwd('sub').text()).trim();\n[after.endsWith('/sub'), moved.endsWith('/sub')]";
+        let (results, _) = played(&root, &[script]);
+        let (text, failed) = &results[0];
+        assert!(!failed, "{text}");
+        assert!(text.contains("false,\n  true"), "{text}");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn a_name_declared_without_a_value_starts_undefined_and_lives_on() {
         if !recent_node() {
             return;

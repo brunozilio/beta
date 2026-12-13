@@ -1,9 +1,11 @@
+mod piped;
 mod place;
 
 use super::args;
 use super::reading::reads_only;
 use json::Value;
 use json::schema::{Schema, optional, required};
+use sdk::front::Show;
 use sdk::ports::Watch;
 use sdk::{Output, Tool, ToolCtx};
 use std::sync::{Mutex, PoisonError};
@@ -12,6 +14,8 @@ const DEFAULT_MS: usize = 120_000;
 const MAX_MS: usize = 600_000;
 const MAX_CHARS: usize = 8_000;
 const WHOLE_CHARS: usize = 16_000_000;
+const MAIN: &str = "main";
+const FOLDER: &str = "folder";
 const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 #[derive(Default)]
@@ -66,8 +70,8 @@ impl Tool for Bash {
     }
 
     fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
-        let current = self.held(ctx.agent);
         let command = input.get("command").and_then(Value::as_str).unwrap_or("");
+        let current = given(ctx, input).or_else(|| self.held(ctx.agent));
         match (current, place::target(command)) {
             (Some(current), _) => vec![place::entered(&current, command)],
             (None, Some(target)) => vec![target.to_string()],
@@ -113,7 +117,8 @@ impl Bash {
     ) -> Result<String, String> {
         let command = args::filled(input, "command")?;
         let mark = super::coauthor::mark();
-        let folder = self.folder(ctx);
+        let given = given(ctx, input);
+        let folder = given.clone().unwrap_or_else(|| self.folder(ctx));
         if args::flag(input, "run_in_background") {
             let id = ctx.shell.start_with(command, &folder, &[(&mark, "1")])?;
             return Ok(format!(
@@ -123,14 +128,21 @@ impl Bash {
         let ms = args::count(input, "timeout")?
             .unwrap_or(DEFAULT_MS)
             .clamp(1_000, MAX_MS);
+        let main = ctx.agent == MAIN;
+        let live = |text: &str| {
+            if main {
+                ctx.front
+                    .show(&Show::Running(place::split(text).0.as_str()));
+            }
+        };
         let watch = Watch {
             stop: &|| ctx.front.cancelled(),
-            printed: &|_| {},
+            printed: &live,
         };
         let output = ctx
             .shell
             .run_watched(
-                &place::wrapped(command),
+                &place::wrapped(command, piped::masked(command)),
                 &folder,
                 ms as u64,
                 &[(&mark, "1")],
@@ -141,10 +153,13 @@ impl Bash {
         if ctx.front.cancelled() {
             return Err(interrupted(&shown(&printed)));
         }
-        if let Some(ended) = ended {
+        if let (Some(ended), None) = (ended, given) {
             self.keep(ctx.agent, ended);
         }
-        let text = shown(&printed);
+        let text = match place::unpiped(&output.text) {
+            true => format!("{}\n\n{}", shown(&printed), piped::UNPIPED),
+            false => shown(&printed),
+        };
         if output.status == 0 {
             return Ok(if text.is_empty() {
                 "(no output)".into()
@@ -162,6 +177,12 @@ fn interrupted(text: &str) -> String {
         return said.to_string();
     }
     format!("{said}; it printed this before:\n{text}")
+}
+
+fn given(ctx: &ToolCtx, input: &Value) -> Option<String> {
+    let folder = input.get(FOLDER).and_then(Value::as_str)?;
+    let folder = folder.trim();
+    (!folder.is_empty()).then(|| args::resolve(ctx.root, folder))
 }
 
 fn shown(ctx: &ToolCtx, text: &str) -> String {

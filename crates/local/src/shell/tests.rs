@@ -13,14 +13,14 @@ fn what_a_command_prints_is_told_before_it_ends() {
     };
     let out = Shell::default()
         .run_watched(
-            "echo one; sleep 1; echo two",
+            "echo one; sleep 1; echo $WATCHED",
             &folder.text(),
             10_000,
-            &[],
+            &[("WATCHED", "yes")],
             &watch,
         )
         .unwrap();
-    assert_eq!(out.text, "one\ntwo\n");
+    assert_eq!(out.text, "one\nyes\n");
     let told = told.lock().unwrap();
     assert!(told.iter().any(|text| text == "one\n"), "{told:?}");
 }

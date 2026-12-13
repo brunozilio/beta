@@ -3,29 +3,6 @@ use json::Value;
 use sdk::{Past, Reminder, ToolCtx};
 use std::sync::Mutex;
 
-const FILTERS: [&str; 14] = [
-    "tail", "head", "grep", "sed", "awk", "cut", "sort", "uniq", "wc", "tee", "less", "more", "jq",
-    "tr",
-];
-const CHECKS: [&str; 16] = [
-    "test",
-    "check",
-    "build",
-    "lint",
-    "clippy",
-    "tsc",
-    "typecheck",
-    "make",
-    "pytest",
-    "vitest",
-    "jest",
-    "mvn",
-    "gradle",
-    "compile",
-    "vet",
-    "cargo",
-];
-const KEEPS_STATUS: [&str; 2] = ["pipefail", "PIPESTATUS"];
 const SHELLS: [&str; 5] = ["sh:", "bash:", "zsh:", "/bin/sh:", "/bin/bash:"];
 const SYNTAX: [&str; 6] = [
     "syntax error",
@@ -37,13 +14,11 @@ const SYNTAX: [&str; 6] = [
 ];
 const NO_REPOSITORY: &str = "not a git repository";
 
-const MASKED: &str = "That command pipes a check into a filter, and `sh` runs without pipefail: the exit status you got is the filter's, so a failed check still reads as success. Look for the failure in the output, or run the check alone (`cmd > out.log 2>&1; echo exit=$?`, then read the log) before you say it passed.";
 const UNPARSED: &str = "The shell could not parse that command. Do not add another layer of escaping: write the script to a file with Write and run the file, or pass the text through a quoted heredoc (`<<'EOF'`).";
 
 #[derive(Default)]
 struct State {
     absent: Vec<String>,
-    masked: bool,
 }
 
 #[derive(Default)]
@@ -60,22 +35,12 @@ impl Reminder for Shell {
         *held(&self.state) = State::default();
     }
 
-    fn message(&self, _ctx: &ToolCtx, _first: bool) -> Option<String> {
-        held(&self.state).masked = false;
-        None
-    }
-
     fn output(&self, _ctx: &ToolCtx, past: &Past, text: &str, _main: bool) -> Option<String> {
-        let command = command(past)?;
-        if !past.ok {
-            return self.failed(text);
-        }
-        let mut state = held(&self.state);
-        if state.masked || !masked(&command) {
+        command(past)?;
+        if past.ok {
             return None;
         }
-        state.masked = true;
-        Some(MASKED.to_string())
+        self.failed(text)
     }
 }
 
@@ -106,19 +71,6 @@ fn command(past: &Past) -> Option<String> {
     let args = json::parse(&past.args).ok()?;
     let command = args.get("command").and_then(Value::as_str)?;
     Some(command.to_string())
-}
-
-fn masked(command: &str) -> bool {
-    if KEEPS_STATUS.iter().any(|keep| command.contains(keep)) {
-        return false;
-    }
-    let single = command.replace("||", " ");
-    let stages: Vec<&str> = single.split('|').map(str::trim).collect();
-    let [first, .., last] = stages.as_slice() else {
-        return false;
-    };
-    let filter = last.split_whitespace().next().unwrap_or_default();
-    FILTERS.contains(&filter) && CHECKS.iter().any(|check| first.contains(check))
 }
 
 fn unparsed(line: &str) -> bool {

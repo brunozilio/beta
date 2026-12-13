@@ -86,12 +86,11 @@ class ShellPromise {
   env(vars) { Object.assign(this.vars, vars); return this; }
   line() {
     const exported = Object.entries(this.vars).map(([key, value]) => "export " + key + "=" + __quote(value) + "; ");
-    const moved = this.folder === null ? "" : "cd " + __quote(this.folder) + " && ";
-    return moved + exported.join("") + this.command;
+    return exported.join("") + this.command;
   }
   run() {
     if (this.started === null) {
-      const input = { command: this.line() };
+      const input = { command: this.line(), folder: this.folder ?? __host.root };
       if (this.ms !== undefined) input.timeout = this.ms;
       this.started = __host.settle("Bash", input).then(([ok, said]) => {
         const out = __output(ok, said);

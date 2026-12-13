@@ -7,35 +7,11 @@ fn bash(command: &str) -> String {
 }
 
 #[test]
-fn a_check_piped_into_a_filter_is_flagged_once_per_message() {
+fn a_passing_command_gets_no_note() {
     let bed = Bed::default();
     let ctx = bed.ctx();
-    let shell = Shell::default();
     let piped = past("Bash", &bash("cargo test 2>&1 | tail -20"), true);
-    let note = shell.output(&ctx, &piped, "ok", true).unwrap();
-    assert!(note.contains("pipefail"));
-    assert_eq!(shell.output(&ctx, &piped, "ok", true), None);
-    shell.message(&ctx, false);
-    assert!(shell.output(&ctx, &piped, "ok", false).is_some());
-}
-
-#[test]
-fn pipes_that_hide_no_check_are_left_alone() {
-    let bed = Bed::default();
-    let ctx = bed.ctx();
-    let shell = Shell::default();
-    for command in [
-        "grep -rn foo src | head",
-        "cargo test",
-        "set -o pipefail; npm test | tail",
-        "make check || echo failed",
-        "npm run build | node report.js",
-    ] {
-        let call = past("Bash", &bash(command), true);
-        assert_eq!(shell.output(&ctx, &call, "", true), None, "{command}");
-    }
-    let read = past("Read", &bash("cargo test | tail"), true);
-    assert_eq!(shell.output(&ctx, &read, "", true), None);
+    assert_eq!(Shell::default().output(&ctx, &piped, "ok", true), None);
 }
 
 #[test]

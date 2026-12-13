@@ -59,6 +59,7 @@ const typed = (schema) => {
 const about = (text) => String(text ?? "").split(/(?<=\.)\s/)[0];
 
 const host = {
+  root: process.cwd(),
   settle,
   log: (...values) => {
     const logs = scripts.getStore() ?? stray;

@@ -139,3 +139,35 @@ fn an_interrupted_command_that_printed_nothing_says_only_that() {
         "the person interrupted the command and it was stopped"
     );
 }
+
+#[test]
+fn the_main_agent_s_command_shows_its_output_while_it_runs() {
+    let rig = Rig::new().shell_says(ended("compiling", "/work"));
+    Bash::default()
+        .run(&rig.ctx(), &args(r#"{"command":"make"}"#))
+        .unwrap();
+    assert_eq!(*rig.front.running.lock().unwrap(), vec!["compiling"]);
+    let quiet = Rig::new().shell_says(ended("compiling", "/work"));
+    let mut helper = quiet.ctx();
+    helper.agent = "explore-1";
+    Bash::default()
+        .run(&helper, &args(r#"{"command":"make"}"#))
+        .unwrap();
+    assert!(quiet.front.running.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_given_folder_is_where_one_command_starts_and_is_not_kept() {
+    let rig = Rig::new()
+        .with_file("/work/app/x", "x")
+        .shell_says(ended("", "/work/app/sub"))
+        .shell_says(ended("", "/work"));
+    let bash = Bash::default();
+    let given = args(r#"{"command":"cd sub && make","folder":"app"}"#);
+    assert_eq!(bash.paths_in(&rig.ctx(), &given), vec!["/work/app/sub"]);
+    bash.run(&rig.ctx(), &given).unwrap();
+    bash.run(&rig.ctx(), &args(r#"{"command":"ls"}"#)).unwrap();
+    let calls = rig.shell.calls.lock().unwrap();
+    assert_eq!(calls[0].1, "/work/app");
+    assert_eq!(calls[1].1, "/work");
+}

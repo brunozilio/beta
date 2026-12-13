@@ -1758,6 +1758,22 @@ fn a_running_shell_command_shows_its_last_lines_until_the_turn_ends() {
 }
 
 #[test]
+fn a_tool_result_takes_the_place_of_the_live_lines_of_its_command() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.begin_turn().expect("begin");
+    term.running("compiling\nlinking\n").expect("running");
+    assert!(term.frame().iter().any(|row| row == "  linking"));
+    term.attach_result("Bash", "built", "built")
+        .expect("result");
+    let frame = term.frame();
+    assert!(
+        !frame.iter().any(|row| row.contains("linking")),
+        "{frame:?}"
+    );
+}
+
+#[test]
 fn the_rows_below_hint_names_no_key() {
     let mut term = full(60, 12);
     let lines: Vec<String> = (1..=60).map(|n| format!("row {n}")).collect();

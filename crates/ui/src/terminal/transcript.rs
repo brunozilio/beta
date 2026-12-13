@@ -51,6 +51,7 @@ impl<W: Write> Terminal<W> {
 
     pub fn attach_result(&mut self, name: &str, short: &str, full: &str) -> Result<(), String> {
         self.end_stream()?;
+        self.stop_running();
         let Some(index) = self.calls.iter().position(|(call, _)| call == name) else {
             return self.attach_folded(short, full);
         };

@@ -63,7 +63,9 @@ impl Shell for ScriptedShell {
         watch: &Watch,
     ) -> Result<Output, String> {
         held(&self.stopped).push((watch.stop)());
-        self.run_with(command, folder, timeout_ms, env)
+        let reply = self.run_with(command, folder, timeout_ms, env)?;
+        (watch.printed)(&reply.text);
+        Ok(reply)
     }
 
     fn keep(&self, text: &str) -> Option<String> {
@@ -110,6 +112,7 @@ pub type Asked = (String, String, Vec<(String, String)>, bool);
 #[derive(Default)]
 pub struct RecordingFront {
     pub tasks: Mutex<Vec<Vec<(String, Task)>>>,
+    pub running: Mutex<Vec<String>>,
     pub questions: Mutex<Vec<Asked>>,
     answers: Mutex<VecDeque<Option<Vec<Vec<String>>>>>,
     approvals: Mutex<VecDeque<Answer>>,
@@ -119,8 +122,10 @@ pub struct RecordingFront {
 
 impl Front for RecordingFront {
     fn show(&self, event: &Show) {
-        if let Show::Tasks(tasks) = event {
-            held(&self.tasks).push(tasks.to_vec());
+        match event {
+            Show::Tasks(tasks) => held(&self.tasks).push(tasks.to_vec()),
+            Show::Running(text) => held(&self.running).push((*text).to_string()),
+            _ => {}
         }
     }
 

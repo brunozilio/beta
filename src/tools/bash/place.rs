@@ -1,11 +1,25 @@
 use super::super::args;
 
 const MARK: &str = "\u{1e}cwd=";
+const NO_PIPEFAIL: &str = "\u{1e}nopipefail";
+const PIPEFAIL: &str =
+    "if (set -o pipefail) 2>/dev/null; then set -o pipefail; else __unpiped=1; fi\n";
+const SIGPIPE: &str = "[ \"$__status\" -ne 141 ] || [ -n \"${__unpiped:-}\" ] || __status=0\n";
+const UNPIPED: &str = "[ -z \"${__unpiped:-}\" ] || printf '\\036nopipefail\\n'\n";
 
-pub(super) fn wrapped(command: &str) -> String {
+pub(super) fn wrapped(command: &str, piped: bool) -> String {
+    let (before, after) = match piped {
+        true => (PIPEFAIL, SIGPIPE),
+        false => ("", ""),
+    };
     format!(
-        "{command}\n__status=$?\nprintf '\\n\\036cwd=%s\\n' \"$(pwd -P 2>/dev/null)\"\nexit $__status"
+        "{before}{command}\n__status=$?\n{after}printf '\\n\\036cwd=%s\\n' \"$(pwd -P 2>/dev/null)\"\n{UNPIPED}exit $__status"
     )
+}
+
+pub(super) fn unpiped(text: &str) -> bool {
+    text.rfind(MARK)
+        .is_some_and(|at| text[at..].lines().any(|line| line == NO_PIPEFAIL))
 }
 
 pub(super) fn split(text: &str) -> (String, Option<String>) {
