@@ -22,14 +22,13 @@ impl Mode for Plan {
         {
             return Decision::Allow;
         }
-        Decision::Deny(
-            "plan mode is on: write your plan to .agents/plans/<a short name>.md, the one file you may change here, present it with ExitPlanMode and wait for approval before changing anything else"
-                .into(),
-        )
+        Decision::Deny(format!(
+            "plan mode is on: write your plan to {plans}<a short name>.md, in the workspace root and never inside a worktree, the one file you may change here, present it with ExitPlanMode and wait for approval before changing anything else"
+        ))
     }
 
     fn instructions(&self) -> &'static str {
-        "You are in plan mode. The person does not want anything changed yet: use only the read-only tools, and do not edit files or run commands until they approve a plan. The one file you may write is your plan file, .agents/plans/<a short name>.md.
+        "You are in plan mode. The person does not want anything changed yet: use only the read-only tools, and do not edit files or run commands until they approve a plan. The one file you may write is your plan file, .agents/plans/<a short name>.md in the workspace root, never in a worktree's own .agents folder.
 
 1. Understand the request and the code it touches. Look for functions and patterns you can reuse instead of proposing new code. When the scope is unclear or spans several areas, hand the searches to the explore agent, one area each.
 2. Unless the change is trivial, hand the plan agent the requirements and what you found, with file names and code paths, and ask it for an implementation plan.
