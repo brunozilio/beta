@@ -8,7 +8,6 @@ pub struct Telemetry {
     pub endpoint: String,
     pub headers: Vec<(String, String)>,
     pub attributes: Vec<(String, String)>,
-    pub content: bool,
 }
 
 fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
@@ -25,16 +24,6 @@ fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
         )),
     };
     fields.iter().map(text).collect()
-}
-
-fn content(entry: &Value) -> Result<bool, String> {
-    match entry.get("content") {
-        None | Some(Value::Null) => Ok(false),
-        Some(Value::Bool(on)) => Ok(*on),
-        Some(_) => {
-            Err("telemetry.content in the settings must be true or false; fix it".to_string())
-        }
-    }
 }
 
 fn resolved(
@@ -72,7 +61,6 @@ pub fn settings(
         endpoint: endpoint.trim_end_matches('/').to_string(),
         headers: resolved(texts(entry, "headers")?, env)?,
         attributes: texts(entry, "attributes")?,
-        content: content(entry)?,
     }))
 }
 

@@ -9,8 +9,7 @@ use sdk::{Span, Tracer};
 use std::sync::{Mutex, PoisonError};
 
 const TRACES: &str = "/v1/traces";
-const SECONDS: u64 = 2;
-const WITH_CONTENT: u64 = 10;
+const SECONDS: u64 = 10;
 
 pub struct Exporter<'a> {
     telemetry: Telemetry,
@@ -39,10 +38,6 @@ impl Tracer for Exporter<'_> {
         spans.push(span);
     }
 
-    fn content(&self) -> bool {
-        self.telemetry.content
-    }
-
     fn export(&self) -> Result<(), String> {
         let spans = self.taken();
         if spans.is_empty() {
@@ -52,11 +47,7 @@ impl Tracer for Exporter<'_> {
         let mut headers = vec![("content-type".to_string(), "application/json".to_string())];
         headers.extend(self.telemetry.headers.iter().cloned());
         let url = format!("{}{TRACES}", self.telemetry.endpoint);
-        let seconds = match self.telemetry.content {
-            true => WITH_CONTENT,
-            false => SECONDS,
-        };
-        let reply = self.http.post_within(&url, &headers, &body, seconds);
+        let reply = self.http.post_within(&url, &headers, &body, SECONDS);
         let reply = reply.map_err(|error| format!("Telemetry was not sent: {error}"))?;
         if !(200..300).contains(&reply.status) {
             return Err(format!(

@@ -2682,14 +2682,9 @@ struct Spans {
     kept: std::sync::Mutex<Vec<Span>>,
     exports: AtomicUsize,
     broken: bool,
-    content: bool,
 }
 
 impl Tracer for Spans {
-    fn content(&self) -> bool {
-        self.content
-    }
-
     fn record(&self, span: Span) {
         self.kept.lock().unwrap().push(span);
     }
@@ -2761,7 +2756,7 @@ fn a_message_records_its_model_calls_tools_and_agents_under_one_span() {
     ids.dedup();
     assert_eq!(ids.len(), kept.len());
     assert!(matches!(&kept[1].work, Work::Chat { output: 4, provider, .. } if provider == "lines"));
-    assert!(kept.iter().all(|span| span.content.is_none()));
+    assert!(kept.iter().all(|span| span.content.is_some()));
     assert_eq!(spans.exports.load(Ordering::SeqCst), 1);
 }
 
@@ -2780,12 +2775,8 @@ fn single_result(messages: &[Message]) -> bool {
     matches!(messages, [message] if matches!(&message.blocks[..], [Block::ToolResult { .. }]))
 }
 
-fn looked_with_content() -> Vec<Span> {
-    let (world, random) = (World::default(), Counted::default());
-    let spans = Spans {
-        content: true,
-        ..Spans::default()
-    };
+fn looked() -> Vec<Span> {
+    let (world, random, spans) = (World::default(), Counted::default(), Spans::default());
     let host = traced(&world, &random, &spans);
     let mut session = ready(&host);
     world.call("look", r#"{"at":"door"}"#);
@@ -2795,8 +2786,8 @@ fn looked_with_content() -> Vec<Span> {
 }
 
 #[test]
-fn with_content_on_each_model_call_carries_only_what_is_new_since_the_last_reply() {
-    let kept = looked_with_content();
+fn each_model_call_carries_only_what_is_new_since_the_last_reply() {
+    let kept = looked();
     let (system, messages, reply) = chatted(&kept[0]);
     assert!(system.is_some());
     assert_eq!(messages.len(), 1);
@@ -2808,8 +2799,8 @@ fn with_content_on_each_model_call_carries_only_what_is_new_since_the_last_reply
 }
 
 #[test]
-fn with_content_on_a_tool_carries_its_arguments_and_the_message_its_prompt_and_answer() {
-    let kept = looked_with_content();
+fn a_tool_carries_its_arguments_and_the_message_its_prompt_and_answer() {
+    let kept = looked();
     let ran = kept[1].content.as_deref().cloned();
     assert!(
         matches!(ran, Some(Content::Tool { arguments, .. }) if arguments.to_json() == r#"{"at":"door"}"#)
