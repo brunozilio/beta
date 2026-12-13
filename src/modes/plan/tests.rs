@@ -38,3 +38,14 @@ fn tells_the_model_it_is_in_plan_mode() {
     assert!(Plan.instructions().contains("plan mode"));
     assert_eq!(Plan.footer(), "⏸ plan mode on");
 }
+
+#[test]
+fn new_work_in_plan_mode_is_planned_as_the_task_flow() {
+    let text = Plan.instructions();
+    assert!(text.contains("the plan is the team's task flow"));
+    assert!(text.contains("load the task skill"));
+    assert!(text.contains("presented with ExitPlanMode at its gate"));
+    assert!(
+        text.contains("for a trivial or internal change, or when the person says to skip the flow")
+    );
+}
