@@ -146,12 +146,7 @@ impl Dialog {
             return theme.accent(&"─".repeat(width));
         }
         let last = (top + height).min(total);
-        let place = tr!(
-            "{}–{} of {} · wheel or page up/down to scroll",
-            top + 1,
-            last,
-            total
-        );
+        let place = tr!("{}–{} of {}", top + 1, last, total);
         let place = theme::clip(&place, width.saturating_sub(6));
         let left = width.saturating_sub(theme::width(&place) + 4);
         format!(
