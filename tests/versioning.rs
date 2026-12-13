@@ -116,7 +116,8 @@ mod tests {
     }
 
     fn versioned(base: &str, head: &str) -> bool {
-        let folder = std::env::temp_dir().join(format!("versioned-{base}-{head}"));
+        let folder =
+            std::env::temp_dir().join(format!("versioned-{}-{base}-{head}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let git = |args: &[&str]| {
