@@ -1,4 +1,4 @@
-use super::{World, all_ok, played, with_app};
+use super::{BYPASS, World, all_ok, played, with_app};
 use ::commands::handle;
 use sdk::ports::Files;
 
@@ -425,4 +425,18 @@ fn plan_switches_the_session_to_plan_mode() {
         app.session.glance().mode().to_string()
     });
     assert_eq!(mode, "plan");
+}
+
+#[test]
+fn a_folder_outside_the_workspace_is_added_through_run_slash_command_and_then_read() {
+    let world = World::default();
+    world.disk.write("/srv/api/main.go", "package api").unwrap();
+    all_ok(&played(&world, BYPASS, &["demo outside", "demo outside"]));
+    let shown = world.sink.text();
+    assert!(shown.contains("`/add-dir <folder>`"), "{shown}");
+    assert!(
+        shown.contains("/srv/api is now part of the workspace for this session."),
+        "{shown}"
+    );
+    assert!(shown.contains("package api"), "{shown}");
 }

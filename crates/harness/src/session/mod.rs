@@ -3,6 +3,7 @@ mod command;
 mod compaction;
 mod detached;
 mod exchange;
+mod folders;
 mod glance;
 pub use glance::Glance;
 pub use tallies::Tally;
@@ -89,6 +90,7 @@ pub struct Session<'a> {
     spend: Arc<Mutex<Spend>>,
     insights: insights::Insights,
     told: told::Told,
+    folders: Vec<String>,
     message: Scope,
     background: bool,
 }
@@ -133,6 +135,7 @@ impl<'a> Session<'a> {
             spend: Arc::new(Mutex::new(Spend::default())),
             insights: insights::Insights::default(),
             told: told::Told::fresh(),
+            folders: Vec::new(),
             message: Scope::default(),
             background: false,
         };
@@ -237,6 +240,7 @@ impl<'a> Session<'a> {
         self.ran.clear();
         self.commanded = None;
         self.told = told::Told::fresh();
+        self.told.widened = self.folders.clone();
         self.parts.begin();
     }
 

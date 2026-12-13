@@ -1,3 +1,4 @@
+mod add_dir;
 mod advisor;
 mod background;
 mod browser;

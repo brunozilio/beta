@@ -1,10 +1,12 @@
+use super::checkouts::checkouts;
 use super::exceptions::{self, Exception};
 use super::plain::refusal;
-use super::workspace::resolve;
+use super::workspace::{expanded, resolve};
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Attempt, Guardrail, Past};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 pub const SWITCH: &str = "worktree_guardrail";
 pub const IGNORED: &str = "/*\n!/.gitignore\n!/settings.json\n!/hooks\n!/skills\n!/agents\n";
@@ -16,7 +18,8 @@ const CONFIG: [&str; 5] = [
     "agents",
 ];
 pub struct Worktrees {
-    checkouts: Vec<String>,
+    checkouts: Mutex<Vec<String>>,
+    home: String,
     team: Vec<Exception>,
     on: AtomicBool,
 }
@@ -47,12 +50,21 @@ fn under(folder: &str, path: &str) -> bool {
 }
 
 impl Worktrees {
-    pub fn new(checkouts: Vec<String>, config: &Value) -> Worktrees {
+    pub fn new(checkouts: Vec<String>, config: &Value, home: &str) -> Worktrees {
         Worktrees {
-            checkouts,
+            checkouts: Mutex::new(checkouts),
+            home: home.trim_end_matches('/').to_string(),
             team: exceptions::team(config),
             on: AtomicBool::new(enabled(config)),
         }
+    }
+
+    fn checkouts(&self) -> Vec<String> {
+        let held = self
+            .checkouts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        held.clone()
     }
 
     fn excepted(&self, path: &str) -> bool {
@@ -62,11 +74,11 @@ impl Worktrees {
     fn held(&self, path: &str) -> bool {
         let home = sys::brand::folder();
         let own = |checkout: &String| under(&format!("{checkout}/{home}"), path);
-        !self.checkouts.iter().any(own) && self.inside(path)
+        !self.checkouts().iter().any(own) && self.inside(path)
     }
 
     fn inside(&self, path: &str) -> bool {
-        self.checkouts
+        self.checkouts()
             .iter()
             .any(|checkout| path == checkout || under(checkout, path))
     }
@@ -77,7 +89,7 @@ impl Worktrees {
 
     fn config(&self, path: &str, around: bool) -> bool {
         let home = sys::brand::folder();
-        self.checkouts.iter().any(|checkout| {
+        self.checkouts().iter().any(|checkout| {
             CONFIG.iter().any(|name| {
                 let kept = format!("{checkout}/{home}/{name}");
                 path == kept || under(&kept, path) || (around && under(path, &kept))
@@ -95,6 +107,19 @@ impl Guardrail for Worktrees {
         self.on.store(enabled(config), Ordering::Relaxed);
     }
 
+    fn widen(&self, folder: &str, files: &dyn Files) {
+        let mut held = self
+            .checkouts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let found = checkouts(files, folder);
+        let new: Vec<String> = found
+            .into_iter()
+            .filter(|each| !held.contains(each))
+            .collect();
+        held.extend(new);
+    }
+
     fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.read_only {
             return Ok(());
@@ -102,7 +127,10 @@ impl Guardrail for Worktrees {
         let paths: Vec<String> = attempt
             .paths
             .iter()
-            .map(|path| resolve(attempt.root, path))
+            .map(|path| {
+                expanded(&self.home, attempt.root, path)
+                    .unwrap_or_else(|| resolve(attempt.root, path))
+            })
             .collect();
         let folder = worktrees();
         if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {

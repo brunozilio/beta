@@ -30,6 +30,7 @@ pub fn standard() -> Prompts {
         continues: compaction::CONTINUES,
         advisor_guidance: advisor::ADVISOR_GUIDANCE,
         advisor_off: advisor::ADVISOR_OFF,
+        widened: conversation::WIDENED,
         fetched: small_model::FETCHED,
         mode: conversation::MODE,
         language: conversation::LANGUAGE,

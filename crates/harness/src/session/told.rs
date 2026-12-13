@@ -9,6 +9,7 @@ const DEFAULT_MODE: usize = 0;
 pub(crate) struct Told {
     mode: Mutex<Option<usize>>,
     advisor: bool,
+    pub(super) widened: Vec<String>,
 }
 
 impl Told {
@@ -16,6 +17,7 @@ impl Told {
         Told {
             mode: Mutex::new(Some(DEFAULT_MODE)),
             advisor: false,
+            widened: Vec::new(),
         }
     }
 
@@ -23,6 +25,7 @@ impl Told {
         Told {
             mode: Mutex::new(None),
             advisor: false,
+            widened: Vec::new(),
         }
     }
 
@@ -57,6 +60,13 @@ impl Session<'_> {
             notes.push(note.to_string());
             self.told.advisor = advisor;
         }
+        let widened = std::mem::take(&mut self.told.widened);
+        let prompts = &self.parts.prompts;
+        notes.extend(
+            widened
+                .iter()
+                .map(|folder| format!("{} {folder}", prompts.widened)),
+        );
         notes
     }
 }

@@ -23,8 +23,18 @@ fn a_leading_cd_names_where_the_command_runs() {
     assert_eq!(at("cd '/tmp/x'; ls"), "/tmp/x");
     assert_eq!(at("cd .. && ls"), "/work");
     assert_eq!(at("cd ../.. && ls"), "/");
-    assert_eq!(target("cd ~ && ls"), None);
     assert_eq!(target("cd app/x && make"), Some("app/x"));
+    assert_eq!(target("cdk deploy"), None);
+    assert_eq!(target("cd - && ls"), None);
+}
+
+#[test]
+fn a_cd_to_the_home_is_named_as_written_so_the_guardrails_judge_it() {
+    let at = |command: &str| entered("/work/app", command);
+    assert_eq!(at("cd ~/Documents/service && ls"), "~/Documents/service");
+    assert_eq!(at("cd ~ && ls"), "~");
+    assert_eq!(at("cd && ls"), "~");
+    assert_eq!(at("cd $HOME/x && ls"), "/work/app");
 }
 
 #[test]

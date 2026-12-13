@@ -12,7 +12,7 @@ use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts};
-use sdk::ports::{Environment, Files, Http, Store};
+use sdk::ports::{Environment, Http, Store};
 use sdk::{Platform, Provider, Tracer};
 use std::env;
 use std::io::IsTerminal;
@@ -43,7 +43,7 @@ pub fn parts(
     tools.extend(connector::tools(services));
     let (more, heard) = super::paired::paired(host, config);
     tools.extend(more);
-    let held = checkouts(host.files, &host.root);
+    let held = guardrails::checkouts(host.files, &host.root);
     let mut reminders = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminders.extend(heard);
     Parts {
@@ -77,30 +77,6 @@ pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>)
     parts.tools.extend(lsp::tools(&languages.servers, bundled));
     parts.reminders.extend(reminders.into_iter().chain(touches));
     languages
-}
-
-pub fn checkouts(files: &dyn Files, root: &str) -> Vec<String> {
-    let root = files.real(root);
-    let inside = files.list(&root).unwrap_or_default();
-    let folders = inside.into_iter().filter(|each| each.folder);
-    std::iter::once(root.clone())
-        .chain(folders.map(|each| each.path))
-        .filter(|folder| repository(files, folder))
-        .collect()
-}
-
-fn repository(files: &dyn Files, folder: &str) -> bool {
-    files.exists(&format!("{folder}/.git/HEAD")) || submodule(files, folder)
-}
-
-fn submodule(files: &dyn Files, folder: &str) -> bool {
-    let pointer = files.read(&format!("{folder}/.git")).unwrap_or_default();
-    let Some(gitdir) = pointer.trim().strip_prefix("gitdir:") else {
-        return false;
-    };
-    let gitdir = gitdir.trim().trim_end_matches('/');
-    let parent = gitdir.rsplit('/').nth(1);
-    gitdir.contains(".git/modules/") && parent != Some("worktrees")
 }
 
 fn proxy_note(held: &[String], home: &str) -> Option<String> {

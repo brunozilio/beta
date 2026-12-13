@@ -1,5 +1,5 @@
 use super::{BYPASS, NOTES, World, all_ok, handle, opened, played, with_app};
-use cli::app::startup::checkouts;
+use builtin::hooks::guardrails::checkouts;
 use sdk::ports::Files;
 
 #[test]
