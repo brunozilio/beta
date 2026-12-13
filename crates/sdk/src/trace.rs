@@ -59,8 +59,4 @@ pub trait Tracer: Send + Sync {
     fn record(&self, span: Span);
 
     fn export(&self) -> Result<(), String>;
-
-    fn content(&self) -> bool {
-        false
-    }
 }

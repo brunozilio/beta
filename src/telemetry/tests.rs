@@ -7,7 +7,6 @@ fn telemetry() -> Telemetry {
         endpoint: "http://localhost:4318".to_string(),
         headers: vec![("dd-api-key".to_string(), "s3cret".to_string())],
         attributes: vec![("team".to_string(), "payments".to_string())],
-        content: false,
     }
 }
 

@@ -19,7 +19,7 @@ fn without_telemetry_in_the_configuration_nothing_is_sent() {
 }
 
 #[test]
-fn a_message_is_exported_as_gen_ai_spans_without_any_prompt_arguments_or_output() {
+fn a_message_is_exported_as_gen_ai_spans_with_what_was_said_and_done_sent_once() {
     let world = World::default();
     let config =
         r#"{"telemetry":{"endpoint":"http://localhost:4318","attributes":{"team":"payments"}}}"#;
@@ -40,15 +40,18 @@ fn a_message_is_exported_as_gen_ai_spans_without_any_prompt_arguments_or_output(
     ] {
         assert!(body.contains(expected), "{expected} is missing from {body}");
     }
-    for private in [
+    for said in [
+        "gen_ai.input.messages",
         "demo edit",
-        "first line",
+        "gen_ai.tool.call.arguments",
         "notes.md",
+        "gen_ai.tool.call.result",
         "Done: the file",
         "I will create",
     ] {
-        assert!(!body.contains(private), "{private} leaked into {body}");
+        assert!(body.contains(said), "{said} is missing from {body}");
     }
+    assert_eq!(body.matches("gen_ai.system_instructions").count(), 1);
     assert!(world.disk.read(CONFIG).unwrap().contains("localhost:4318"));
 }
 

@@ -170,8 +170,8 @@ impl<'a> Trace<'a> {
         }
     }
 
-    pub fn content(&self) -> bool {
-        self.tracer.is_some_and(|tracer| tracer.content())
+    fn traced(&self) -> bool {
+        self.tracer.is_some()
     }
 
     pub fn close(
@@ -203,7 +203,7 @@ impl<'a> Trace<'a> {
     }
 
     pub fn agent(&self, opened: Opened, name: &str, prompt: &str, done: &Result<Outcome, Refusal>) {
-        let content = self.content().then(|| answered(prompt, done));
+        let content = self.traced().then(|| answered(prompt, done));
         let work = Work::Agent {
             name: name.to_string(),
         };
@@ -238,7 +238,7 @@ impl Engine<'_> {
         };
         let (work, error) = chat(&asked);
         let content = trace
-            .content()
+            .traced()
             .then(|| exchanged(turn, reply, self.trail.first_for(who)));
         let opened = trace.opened_at(&self.trail.parent(who), started_ms);
         trace.close(opened, work, error, content);
@@ -251,7 +251,7 @@ impl Engine<'_> {
             call: ran.id.to_string(),
         };
         let error = (!ran.ok).then(|| TOOL_ERROR.to_string());
-        let content = trace.content().then(|| Content::Tool {
+        let content = trace.traced().then(|| Content::Tool {
             arguments: ran.args.clone(),
             result: ran.text.to_string(),
         });
