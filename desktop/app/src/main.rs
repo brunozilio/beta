@@ -6,6 +6,7 @@ mod editing;
 mod editor;
 mod flow;
 mod gate;
+mod input;
 mod keys;
 mod palette;
 mod panel;

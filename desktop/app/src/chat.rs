@@ -5,6 +5,7 @@ use desk::{Agent, Call, Item};
 use gpui::{AnyElement, Context, Div, Stateful, div, prelude::*, px};
 
 const OPEN_LINES: usize = 40;
+const LIVE_LINES: usize = 15;
 
 impl Root {
     pub fn chat(&mut self, index: usize, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -22,13 +23,30 @@ impl Root {
                     .running
                     .clone()
                     .unwrap_or_else(|| "Pensando…".to_string());
+                // A command's output so far (! or Bash) arrives whole; its tail is shown live.
+                let lines: Vec<&str> = running.lines().collect();
+                let (title, tail) = match lines.len() {
+                    0 | 1 => (running.clone(), Vec::new()),
+                    count => (
+                        "Executando…".to_string(),
+                        lines[count.saturating_sub(LIVE_LINES)..].to_vec(),
+                    ),
+                };
                 rows.push(
                     div()
                         .text_color(theme.accent)
                         .font_family(MONO)
-                        .child(format!("✻ {running}"))
+                        .child(format!("✻ {title}"))
                         .into_any_element(),
                 );
+                if !tail.is_empty() {
+                    rows.push(
+                        div()
+                            .pl(px(22.))
+                            .child(code_block(&tail.join("\n"), &theme))
+                            .into_any_element(),
+                    );
+                }
             }
             if let Some(ended) = &tab.ended {
                 rows.push(

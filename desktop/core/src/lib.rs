@@ -7,6 +7,7 @@ pub mod draft;
 pub mod flow;
 pub mod front;
 pub mod git;
+pub mod ime;
 pub mod replay;
 pub mod session;
 pub mod shown;

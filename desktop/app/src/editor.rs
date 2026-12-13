@@ -5,7 +5,7 @@ use crate::root::Root;
 use crate::theme::{MONO, Theme};
 use crate::widgets::{draft_view, key_hint};
 use desk::Pending;
-use gpui::{Div, div, prelude::*};
+use gpui::{Context, Div, ElementInputHandler, canvas, div, prelude::*};
 
 fn hint(busy: bool) -> &'static str {
     match busy {
@@ -57,8 +57,17 @@ impl Root {
         )
     }
 
-    pub fn editor(&self) -> Div {
+    pub fn editor(&self, cx: &mut Context<Self>) -> Div {
         let theme = self.theme;
+        let (entity, focus) = (cx.entity(), self.focus.clone());
+        let input = canvas(
+            |_, _, _| {},
+            move |bounds, (), window, cx| {
+                window.handle_input(&focus, ElementInputHandler::new(bounds, entity), cx);
+            },
+        )
+        .absolute()
+        .size_full();
         let busy = self.tab().is_some_and(|tab| tab.transcript.busy);
         let queued = self
             .tab()
@@ -68,6 +77,8 @@ impl Root {
             .and_then(|tab| tab.handle.as_ref())
             .map_or(0, |handle| handle.attached());
         div()
+            .relative()
+            .child(input)
             .m_3()
             .p_3()
             .rounded_lg()

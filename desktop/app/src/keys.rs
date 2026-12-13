@@ -11,27 +11,24 @@ impl Root {
         let stroke = &event.keystroke;
         let command = stroke.modifiers.secondary(cx);
         let key = stroke.key.as_str();
-        if command && self.shortcut(key, cx) {
-            cx.notify();
+        // While the system composes text (an accent, an IME candidate), its keys are its own.
+        if self.composing.marked.is_some() {
             return;
         }
-        if self.palette.is_some() {
-            self.palette_key(key, stroke.key_char.as_deref());
-        } else if !self.decision_key(key, command, cx) && !self.suggestion_key(key) {
-            let word = stroke.modifiers.alt;
-            self.edit_key(
-                key,
-                (stroke.modifiers.shift, word, command),
-                stroke.key_char.as_deref(),
-            );
-            if matches!(
-                self.draft.completing(),
-                Some((desk::draft::Completing::Mention, _))
-            ) {
-                self.know_files();
-            }
+        let consumed = if command && self.shortcut(key, cx) {
+            true
+        } else if self.palette.is_some() {
+            self.palette_key(key)
+        } else {
+            self.decision_key(key, command, cx)
+                || self.suggestion_key(key)
+                || self.edit_key(key, (stroke.modifiers.shift, stroke.modifiers.alt))
+        };
+        // A key used here never reaches the text input; other typed text does, through it.
+        if consumed {
+            cx.stop_propagation();
+            cx.notify();
         }
-        cx.notify();
     }
 
     fn shortcut(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
@@ -91,10 +88,10 @@ impl Root {
         }
     }
 
-    fn palette_key(&mut self, key: &str, typed: Option<&str>) {
+    fn palette_key(&mut self, key: &str) -> bool {
         let count = self.actions().len();
         let Some(palette) = self.palette.as_mut() else {
-            return;
+            return false;
         };
         match key {
             "escape" => self.palette = None,
@@ -110,13 +107,9 @@ impl Root {
                     self.run(action);
                 }
             }
-            _ => {
-                if let Some(typed) = typed {
-                    palette.query.push_str(typed);
-                    palette.selected = 0;
-                }
-            }
+            _ => return false,
         }
+        true
     }
 
     /// Keys that answer what waits at the front of the session; true when one did.
@@ -208,12 +201,7 @@ impl Root {
         }
     }
 
-    fn edit_key(
-        &mut self,
-        key: &str,
-        (shift, word, command): (bool, bool, bool),
-        typed: Option<&str>,
-    ) {
+    fn edit_key(&mut self, key: &str, (shift, word): (bool, bool)) -> bool {
         let draft = &mut self.draft;
         match key {
             "enter" if shift => draft.insert("\n"),
@@ -234,16 +222,9 @@ impl Root {
             }
             "up" if draft.is_empty() || self.recalled.is_some() => self.recall(true),
             "down" if self.recalled.is_some() => self.recall(false),
-            _ if command => {}
-            _ => {
-                if let Some(typed) = typed.filter(|typed| !typed.chars().any(char::is_control)) {
-                    self.draft.insert(typed);
-                    self.recalled = None;
-                    self.unsuggested = false;
-                    self.suggested = 0;
-                }
-            }
+            _ => return false,
         }
+        true
     }
 
     fn submit(&mut self) {

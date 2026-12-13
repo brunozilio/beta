@@ -53,7 +53,7 @@ impl Root {
             .children(self.flow_line())
             .child(self.chats(cx))
             .children(self.card(cx))
-            .child(self.editor())
+            .child(self.editor(cx))
     }
 
     fn tabs_bar(&mut self, cx: &mut Context<Self>) -> Div {
@@ -113,8 +113,9 @@ impl Root {
             (None, true) => tab
                 .transcript
                 .running
-                .clone()
-                .unwrap_or_else(|| "trabalhando…".to_string()),
+                .as_deref()
+                .and_then(|running| running.lines().last())
+                .map_or_else(|| "trabalhando…".to_string(), str::to_string),
             (None, false) => "pronto".to_string(),
         };
         div()
