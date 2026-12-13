@@ -76,3 +76,26 @@ fn a_stored_sign_in_wins_over_the_variable_and_disconnecting_drops_both_for_the_
     assert!(listed.iter().all(|each| !each.connected));
     assert!(session.set_model("listed:m1").is_err());
 }
+
+#[test]
+fn a_key_from_the_provider_s_key_variable_connects_it_and_is_named_when_missing() {
+    let world = World::default();
+    world
+        .shelf
+        .configure(r#"{"settings":{"listed":{"key_variable":"LISTED_KEY"}}}"#);
+    let host = world.host();
+    let mut session = Session::open(parts(), &host).unwrap();
+    let refused = session.set_model("listed:m1").unwrap_err();
+    assert!(refused.contains("or set LISTED_KEY"), "{refused}");
+    world.disk.set_var("LISTED_KEY", "sk-env");
+    let mut session = Session::open(parts(), &host).unwrap();
+    let listed = session.providers();
+    assert!(
+        listed
+            .iter()
+            .any(|each| each.info.id == "listed" && each.connected)
+    );
+    session.set_model("listed:m1").unwrap();
+    assert!(!world.shelf.saved().contains("sk-env"));
+    assert_eq!(kept(&world), None);
+}
