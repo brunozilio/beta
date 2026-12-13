@@ -50,6 +50,7 @@ pub struct Step {
     pub fills: Vec<(String, String)>,
     pub secret: bool,
     pub needs: Option<(usize, String)>,
+    pub optional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

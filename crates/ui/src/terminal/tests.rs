@@ -1387,6 +1387,7 @@ fn questions() -> Vec<Step> {
             .collect(),
         field: Field::Open { multi: false },
         needs: None,
+        optional: false,
     };
     vec![open("stack", &["Rust", "Go"]), open("store", &["SQLite"])]
 }

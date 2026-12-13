@@ -19,7 +19,10 @@ fn api<'a>(ctx: &'a Ctx) -> &'a str {
 }
 
 fn headers(config: &Config) -> Vec<(String, String)> {
-    vec![bearer(config.api_key.trim())]
+    match config.api_key.trim() {
+        "" => Vec::new(),
+        key => vec![bearer(key)],
+    }
 }
 
 impl Provider for Compatible {
@@ -40,7 +43,7 @@ impl Provider for Compatible {
     }
 
     fn check(&self, config: &Config) -> Result<(), String> {
-        if config.keyed() {
+        if config.keyed() || !config.base_url.trim().is_empty() {
             Ok(())
         } else {
             Err(format!(

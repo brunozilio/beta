@@ -24,3 +24,17 @@ fn the_models_are_listed_from_the_configured_address_with_the_key() {
             .contains(&("authorization".to_string(), "Bearer sk-1".to_string()))
     );
 }
+
+#[test]
+fn an_address_without_a_key_connects_and_sends_no_authorization() {
+    let open = Config {
+        base_url: "http://localhost:11434/v1".to_string(),
+        ..Config::default()
+    };
+    assert!(Compatible.check(&open).is_ok());
+    let env = Env::new(Compatible.settings(), FakeHost::default());
+    let call = Compatible.catalog(&env.ctx(), &open, "");
+    let call = call.unwrap_or_else(|| panic!("no catalog call"));
+    assert_eq!(call.url, "http://localhost:11434/v1/models");
+    assert!(!call.headers.iter().any(|(name, _)| name == "authorization"));
+}

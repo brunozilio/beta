@@ -32,8 +32,9 @@ fn steps(given: &str, key: &str, fills: &[(String, String)]) -> Vec<Step> {
     };
     let secret = Step {
         header: tr!("Key").to_string(),
-        title: tr!("API key, kept hidden").to_string(),
+        title: tr!("Key for the API").to_string(),
         secret: true,
+        optional: true,
         ..Step::default()
     };
     let asked = [(given.is_empty(), address), (key.is_empty(), secret)];
@@ -56,14 +57,14 @@ pub fn connect(
     }
     let key = app.host.env.var(asked.variable).unwrap_or_default();
     let (mut address, mut key) = (given.to_string(), key.trim().to_string());
-    if address.is_empty() || key.is_empty() {
-        if !app.interactive {
-            return Err(tr!(
-                "use /connect {} <address> with the key in {}",
-                asked.id,
-                asked.variable
-            ));
-        }
+    if !app.interactive && address.is_empty() {
+        return Err(tr!(
+            "use /connect {} <address> with the key in {}",
+            asked.id,
+            asked.variable
+        ));
+    }
+    if app.interactive && (address.is_empty() || key.is_empty()) {
         let steps = steps(&address, &key, fills);
         let mut answers = match app.console.form(&steps, tr!("Connect"), asked.back)? {
             Filled::Done(answers) => answers.into_iter(),

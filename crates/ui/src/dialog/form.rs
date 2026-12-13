@@ -17,6 +17,7 @@ pub struct Step {
     pub choices: Vec<(String, String)>,
     pub field: Field,
     pub needs: Option<(usize, String)>,
+    pub optional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +29,12 @@ pub enum Filled {
 
 impl Step {
     fn dialog(&self) -> Dialog {
+        let mut dialog = self.shown();
+        dialog.optional = self.optional;
+        dialog
+    }
+
+    fn shown(&self) -> Dialog {
         let labels: Vec<&str> = self
             .choices
             .iter()
@@ -85,11 +92,13 @@ impl Form {
     }
 
     pub(super) fn done(&self, index: usize) -> bool {
+        let optional = self.steps.get(index).is_some_and(|step| step.optional);
         self.answered.get(index).copied().unwrap_or(false)
-            && self
-                .dialogs
-                .get(index)
-                .is_some_and(|dialog| !dialog.picked().is_empty())
+            && (optional
+                || self
+                    .dialogs
+                    .get(index)
+                    .is_some_and(|dialog| !dialog.picked().is_empty()))
     }
 
     fn active(&self, index: usize) -> bool {
@@ -199,8 +208,10 @@ impl Form {
     }
 
     fn keep(&mut self) {
-        let typed = self.steps.get(self.at).is_some_and(Step::typed);
-        if typed && !self.current().picked().is_empty() {
+        let Some(step) = self.steps.get(self.at) else {
+            return;
+        };
+        if step.typed() && (step.optional || !self.current().picked().is_empty()) {
             self.answered[self.at] = true;
         }
     }

@@ -14,6 +14,7 @@ fn only_what_is_missing_is_asked_and_the_address_offers_its_suggestions() {
     assert_eq!(headers, ["Address", "Key"]);
     assert_eq!(both[0].fills, fills());
     assert!(both[1].secret && !both[0].secret);
+    assert!(both[1].optional && !both[0].optional);
     assert_eq!(steps("https://a.test", "", &fills())[0].header, "Key");
     assert_eq!(steps("", "sk-1", &fills())[0].header, "Address");
 }

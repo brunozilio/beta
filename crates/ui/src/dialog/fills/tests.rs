@@ -20,6 +20,7 @@ fn connect_steps() -> Vec<Step> {
             choices: fills(),
             field: Field::Text,
             needs: None,
+            optional: false,
         },
         Step {
             header: "Key".to_string(),
@@ -27,6 +28,7 @@ fn connect_steps() -> Vec<Step> {
             choices: Vec::new(),
             field: Field::Secret,
             needs: None,
+            optional: false,
         },
     ]
 }

@@ -46,5 +46,6 @@ fn step(step: &Step) -> terminal::Step {
         },
         field,
         needs: step.needs.clone(),
+        optional: step.optional,
     }
 }

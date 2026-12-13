@@ -63,7 +63,7 @@ impl<'a> Session<'a> {
             found.map_or("", |(_, value)| value.trim())
         };
         let (key, address) = (field("key"), field("address"));
-        let mut config = if key.is_empty() {
+        let mut config = if key.is_empty() && address.is_empty() {
             provider.sign_in(&ctx)?
         } else {
             Config {

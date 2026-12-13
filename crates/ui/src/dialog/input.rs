@@ -18,7 +18,9 @@ impl Dialog {
                 Some(None)
             }
             Key::Text(text) => Some(self.shortcut(text).and_then(|index| self.jump(index))),
-            Key::Enter => Some((!self.picked().is_empty()).then_some(Some(self.selected))),
+            Key::Enter => {
+                Some((self.optional || !self.picked().is_empty()).then_some(Some(self.selected)))
+            }
             _ => None,
         }
     }

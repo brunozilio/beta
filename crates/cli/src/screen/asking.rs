@@ -172,6 +172,7 @@ fn step(question: &Question) -> Step {
             },
         },
         needs: None,
+        optional: false,
     }
 }
 

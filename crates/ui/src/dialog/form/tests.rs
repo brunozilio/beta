@@ -11,6 +11,7 @@ fn step(header: &str, choices: &[&str], field: Field) -> Step {
             .collect(),
         field,
         needs: None,
+        optional: false,
     }
 }
 
@@ -240,4 +241,24 @@ fn the_caret_of_a_field_in_a_form_sits_below_the_tabs() {
     let (row, column) = form.cursor().unwrap();
     let before: String = lines[row].chars().take(column).collect();
     assert!(before.ends_with("abc"), "{lines:?} {column}");
+}
+
+#[test]
+fn an_optional_hidden_step_left_empty_still_reaches_the_submit_tab() {
+    let mut key = step("Key", &[], Field::Secret);
+    key.optional = true;
+    let steps = vec![step("Address", &[], Field::Text), key];
+    let mut form = Dialog::form(steps, "Connect", false);
+    typed(&mut form, "http://localhost:11434/v1");
+    form.answer(&Key::Enter);
+    assert!(drawn(&form).contains("Key?"), "{}", drawn(&form));
+    assert_eq!(form.answer(&Key::Enter), None);
+    let text = drawn(&form);
+    assert!(
+        text.contains("✔ Connect") && text.contains("● Key"),
+        "{text}"
+    );
+    assert_eq!(form.answer(&Key::Enter), Some(Some(0)));
+    let want = vec![vec!["http://localhost:11434/v1".to_string()], Vec::new()];
+    assert_eq!(form.filled(true), Filled::Done(want));
 }
