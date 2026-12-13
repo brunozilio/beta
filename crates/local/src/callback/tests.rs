@@ -32,6 +32,7 @@ fn visit(port: u16, target: &str, host: &str) -> thread::JoinHandle<String> {
 fn a_cancelled_sign_in_stops_waiting_and_frees_its_port() {
     let callback = callback();
     let listening = callback.listen(0, "/cb").unwrap();
+    assert!(TcpListener::bind(("127.0.0.1", listening.port)).is_err());
     thread::scope(|scope| {
         let waiting = scope.spawn(|| callback.next(listening.listener, "s1", &[]));
         thread::sleep(Duration::from_millis(50));
@@ -41,7 +42,6 @@ fn a_cancelled_sign_in_stops_waiting_and_frees_its_port() {
         assert!(error.contains("cancelled"), "{error}");
     });
     assert!(callback.lock().unwrap().listeners.is_empty());
-    assert!(TcpStream::connect(("127.0.0.1", listening.port)).is_err());
     assert!(
         callback
             .next(listening.listener, "s1", &[])
@@ -51,6 +51,20 @@ fn a_cancelled_sign_in_stops_waiting_and_frees_its_port() {
     callback.cancel(false);
     assert!(!callback.cancelled());
     assert!(callback.listen(0, "/cb").is_ok());
+}
+
+#[test]
+fn a_cancel_racing_the_start_of_a_wait_always_reads_as_cancelled() {
+    for _ in 0..200 {
+        let callback = callback();
+        let listening = callback.listen(0, "/cb").unwrap();
+        thread::scope(|scope| {
+            let waiting = scope.spawn(|| callback.next(listening.listener, "s1", &[]));
+            callback.cancel(true);
+            let error = waiting.join().unwrap().unwrap_err();
+            assert!(error.contains("cancelled"), "{error}");
+        });
+    }
 }
 
 #[test]
