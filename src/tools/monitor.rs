@@ -104,6 +104,14 @@ impl Tool for MonitorTool {
         false
     }
 
+    fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
+        input
+            .get("command")
+            .and_then(Value::as_str)
+            .map(|command| vec![super::bash::entered(ctx.root, command)])
+            .unwrap_or_default()
+    }
+
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let description = args::filled(input, "description")?;
         let (command, socket) = source(input)?;

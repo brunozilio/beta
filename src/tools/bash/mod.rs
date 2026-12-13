@@ -205,6 +205,10 @@ pub fn moved_to(command: &str) -> Option<&str> {
     place::target(command)
 }
 
+pub fn entered(root: &str, command: &str) -> String {
+    place::entered(root, command)
+}
+
 pub fn clip(text: &str) -> String {
     sdk::cut(text, MAX_CHARS, CUT_HINT)
 }

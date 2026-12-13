@@ -58,3 +58,27 @@ fn a_websocket_source_starts_a_listener_with_its_address() {
     );
     assert!(bad(r#"{"description":"d"}"#).contains("give command"));
 }
+
+#[test]
+fn a_monitor_declares_the_folder_its_leading_cd_moves_into() {
+    let rig = Rig::default();
+    let tool = MonitorTool {
+        monitors: Monitors::default(),
+    };
+    let ctx = rig.ctx();
+    let paths = |command: &str| {
+        tool.paths_in(
+            &ctx,
+            &args(&format!(r#"{{"command":{command:?},"description":"d"}}"#)),
+        )
+    };
+    assert_eq!(
+        paths("cd .agents/worktrees/init && while :; do sleep 60; done"),
+        [format!("{}/.agents/worktrees/init", ctx.root)]
+    );
+    assert_eq!(paths("tail -f app.log"), [ctx.root.to_string()]);
+    assert!(
+        tool.paths_in(&ctx, &args(r#"{"ws":{"url":"ws://x"},"description":"d"}"#))
+            .is_empty()
+    );
+}
