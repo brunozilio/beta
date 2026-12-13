@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "agency"
+version = "1.0.0"
+dependencies = [
+ "builtin",
+ "json",
+ "local",
+ "plugin",
+]
+
+[[package]]
 name = "browser"
 version = "0.122.0"
 dependencies = [
