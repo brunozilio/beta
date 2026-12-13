@@ -5,6 +5,7 @@ mod form;
 mod input;
 mod loading;
 mod review;
+mod scrolled;
 mod tabs;
 mod touch;
 mod typing;
@@ -14,6 +15,7 @@ pub use form::{Field, Filled, Step};
 use super::keys::Key;
 use super::slider::Slider;
 use form::Form;
+use scrolled::Scrolled;
 use std::cell::Cell;
 use std::time::Instant;
 
@@ -48,6 +50,7 @@ pub struct Dialog {
     tabs: Vec<Tab>,
     tab: usize,
     slider: Option<Slider>,
+    scrolled: Option<Scrolled>,
     form: Option<Box<Form>>,
     fills: Vec<(String, String)>,
     filling: Option<usize>,
@@ -81,6 +84,7 @@ impl Dialog {
             tabs: Vec::new(),
             tab: 0,
             slider: None,
+            scrolled: None,
             form: None,
             fills: Vec::new(),
             filling: None,
@@ -223,6 +227,9 @@ impl Dialog {
         }
         if self.panel {
             return self.scroll_panel(key);
+        }
+        if let Some(answer) = self.scrolled_key(key) {
+            return answer;
         }
         if let Some(answer) = self.checklist_key(key) {
             return answer;
