@@ -7,7 +7,7 @@ use sdk::{Attempt, Guardrail, Past};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const SWITCH: &str = "worktree_guardrail";
-pub const IGNORED: &str = "/*\n!/settings.json\n!/hooks\n!/skills\n!/agents\n";
+pub const IGNORED: &str = "/*\n!/.gitignore\n!/settings.json\n!/hooks\n!/skills\n!/agents\n";
 const CONFIG: [&str; 5] = [
     "settings.json",
     "settings.local.json",

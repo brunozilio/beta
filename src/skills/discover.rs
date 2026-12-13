@@ -18,7 +18,7 @@ const INSTRUCTIONS: &str = "Decide how much discovery a problem needs before its
    - Structured, 12 to 14: two to four sessions in phases, intent, then scope, then risks, each with its exit criterion.
    - Iterative, 15 or more: four or more sessions, with hypotheses tested one at a time and a spike or prototype when P is 3; propose splitting the problem when the sessions show more than one.
    A sum of 6 to 8 that does not meet the Skip conditions is Focused. Whatever the depth, I at 3 makes intent the first question, B at 3 makes scope the first phase, D at 3 needs the domain expert in a session, S at 3 needs every stakeholder named and heard before the spec, and T at 3 needs the acceptance criteria agreed with the person who will judge them.
-4. Write the record `{folder}/discovery/<task id or short name>.md` in the workspace (first `{folder}/.gitignore` holding the lines `/*`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents`, when it is missing or holds only `*`), with these sections in this order:
+4. Write the record `{folder}/discovery/<task id or short name>.md` in the workspace (first `{folder}/.gitignore` holding the lines `/*`, `!/.gitignore`, `!/settings.json`, `!/hooks`, `!/skills` and `!/agents`, when it is missing or holds only `*`), with these sections in this order:
    - DD6: the line `DD6: I<n> D<n> S<n> T<n> P<n> B<n> = <sum>, <depth>`, then one sentence of reason for each score.
    - Stakeholders: each person or role who must be heard, and why.
    - Sessions: one entry per session, with its date, who took part, the questions, the answers and the decisions.
