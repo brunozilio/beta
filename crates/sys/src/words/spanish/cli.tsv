@@ -121,3 +121,7 @@ usage: {0} mail list [--here] [--json] | {0} mail send (--to <session> | --workt
 the desktop app does not pair with a phone yet	la app de escritorio todavía no se vincula con un teléfono
 {0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /connect <provider>) so the copy never renews the sign-in of this machine.	{0} sign-in <provider> imprime el inicio de sesión de ese proveedor guardado en esta máquina, para prestarlo a una ejecución en otro lugar, como el CI: guarda lo que imprime en un secret y defínelo como la variable que nombra. Una ejecución que encuentra la variable conecta el proveedor con ella y no guarda nada. Inicia sesión antes en una carpeta propia ({1}=<carpeta> {0}, luego /connect <provider>) para que la copia nunca renueve el inicio de sesión de esta máquina.
 keep it in a secret and set it as {}; it holds the credentials of this sign-in	guárdalo en un secret y defínelo como {}; contiene las credenciales de este inicio de sesión
+1 skill	1 skill
+{} skills	{} skills
+1 agent	1 agente
+{} agents	{} agentes

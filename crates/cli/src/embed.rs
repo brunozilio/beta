@@ -100,8 +100,12 @@ pub fn run(
     let services = builtin::tools::connector::load(&prepared.config, host.env, host.vault)?;
     let services =
         builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
-    let (session, languages, problems, asked) =
-        session(loaded.providers.clone(), &services, &host, &prepared)?;
+    let (session, languages, problems, asked) = session(
+        (loaded.providers.clone(), &loaded.brought),
+        &services,
+        &host,
+        &prepared,
+    )?;
     let shelf = Shelf::new(&host.home, loaded.plugged.clone());
     let mut app = App::new(
         surface,

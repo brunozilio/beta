@@ -3,6 +3,7 @@ use crate::gateway::Gateway;
 use crate::host::open;
 use crate::manifest::Manifest;
 use crate::peer::Peer;
+use crate::written::Written;
 
 use json::Value;
 use sdk::{Signer, Signing};
@@ -62,6 +63,8 @@ fn offer() -> Offer {
         connectors: vec![json::parse(r#"{"name":"tracker","label":"Tracker"}"#).unwrap()],
         watches: vec![json::parse(r#"{"service":"tracker","name":"tracker-new"}"#).unwrap()],
         words: vec![("portuguese".into(), "Tracker\tRastreador\n".into())],
+        skills: vec![Written::new("brief", "---\nname: brief\n---\nAsk.")],
+        agents: vec![Written::new("planner", "---\nname: planner\n---\nPlan.")],
         ..Offer::default()
     }
 }
@@ -89,12 +92,14 @@ fn opened() -> (crate::host::Opened, Arc<Peer>) {
 }
 
 #[test]
-fn a_plugin_declares_its_connectors_watches_texts_and_signatures() {
+fn a_plugin_declares_its_connectors_watches_texts_skills_agents_and_signatures() {
     let (opened, _peer) = opened();
     assert!(opened.providers.is_empty());
     assert_eq!(opened.connectors, offer().connectors);
     assert_eq!(opened.watches, offer().watches);
     assert_eq!(opened.words, offer().words);
+    assert_eq!(opened.skills, offer().skills);
+    assert_eq!(opened.agents, offer().agents);
     let schemes: Vec<&str> = opened.signers.iter().map(|each| each.scheme()).collect();
     assert_eq!(schemes, ["echo"]);
 }

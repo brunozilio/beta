@@ -3,6 +3,7 @@ use crate::gateway::Gateway;
 use crate::manifest::Manifest;
 use crate::peer::{Answer, Asked, Fault, Handler, Peer};
 use crate::provider::{Declared, Remote};
+use crate::written::{Written, taken};
 use json::Value;
 use sdk::{Provider, Signer};
 use std::io::{Read, Write};
@@ -22,6 +23,8 @@ pub struct Opened {
     pub connectors: Vec<Value>,
     pub watches: Vec<Value>,
     pub words: Vec<(String, String)>,
+    pub skills: Vec<Written>,
+    pub agents: Vec<Written>,
 }
 
 struct Closed;
@@ -43,6 +46,8 @@ struct Described {
     connectors: Vec<Value>,
     watches: Vec<Value>,
     words: Vec<(String, String)>,
+    skills: Vec<Written>,
+    agents: Vec<Written>,
 }
 
 fn optional<T: crate::codec::Wire>(answer: &Value, name: &str) -> Result<Vec<T>, String> {
@@ -77,6 +82,8 @@ fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
         connectors: optional(answer, "connectors")?,
         watches: optional(answer, "watches")?,
         words: words(answer)?,
+        skills: taken(answer, "skills")?,
+        agents: taken(answer, "agents")?,
     })
 }
 
@@ -113,6 +120,8 @@ pub fn open(
         connectors: described.connectors,
         watches: described.watches,
         words: described.words,
+        skills: described.skills,
+        agents: described.agents,
         manifest,
         peer,
     })
