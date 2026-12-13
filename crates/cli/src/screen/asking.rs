@@ -3,6 +3,7 @@ use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
 use sdk::front::Request;
 use sdk::{Answer, Question, Verdict};
 use std::io::Write;
+use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -27,22 +28,26 @@ impl<W: Write + Send + 'static> Screen<W> {
             None => vec![tr!("Yes"), always.as_str(), tr!("No")],
         };
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            let (title, mut body) = match request.preview {
+            let (title, mut body, mut region) = match request.preview {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
                 None => {
                     let columns = term.columns().saturating_sub(DIALOG_EDGES);
                     let fields =
                         theme::call_fields(term.theme(), request.tool, request.args, columns);
                     let title = tr!("Allow the {} tool call?", request.tool);
-                    (title, fields.into_iter().skip(1).collect())
+                    (title, fields.into_iter().skip(1).collect(), None)
                 }
             };
             if let Some(warning) = request.warning {
                 let said = term.theme().red(&sys::words::translate(warning));
                 body.splice(0..0, [said, String::new()]);
+                region = region.map(|(lines, height)| (lines.start + 2..lines.end + 2, height));
             }
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
-            term.watch(&title, &body, &choices, changed)
+            match region {
+                Some(region) => term.watch_scrolled(&title, &body, region, &choices, changed),
+                None => term.watch(&title, &body, &choices, changed),
+            }
         };
         let Some((who, picked)) = self.race(&asked) else {
             return Ok(Answer::No);
@@ -176,11 +181,18 @@ fn step(question: &Question) -> Step {
     }
 }
 
-fn diff_prompt<W: Write>(term: &Terminal<W>, diff: &str, choices: usize) -> (String, Vec<String>) {
+type Region = Option<(Range<usize>, usize)>;
+
+fn diff_prompt<W: Write>(
+    term: &Terminal<W>,
+    diff: &str,
+    choices: usize,
+) -> (String, Vec<String>, Region) {
     let theme = term.theme();
     let view = diffview::render(theme, diff, term.columns().saturating_sub(DIALOG_EDGES));
     let room = term.rows().saturating_sub(DIALOG_CHROME + choices);
-    let mut body = view.capped(theme, room.max(DIALOG_MIN_ROWS), Vec::new(), "");
+    let mut body = view.rows.clone();
+    let region = (0..body.len(), room.max(DIALOG_MIN_ROWS));
     body.push(String::new());
     body.push(view.question());
     let title = if view.created {
@@ -188,7 +200,7 @@ fn diff_prompt<W: Write>(term: &Terminal<W>, diff: &str, choices: usize) -> (Str
     } else {
         tr!("Edit file")
     };
-    (title.to_string(), body)
+    (title.to_string(), body, Some(region))
 }
 
 #[cfg(test)]

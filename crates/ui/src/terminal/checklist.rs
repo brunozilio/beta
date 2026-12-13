@@ -1,5 +1,5 @@
 use super::Terminal;
-use super::dialogs::Watched;
+use super::Watched;
 use crate::dialog::Dialog;
 use std::io::Write;
 

@@ -1,16 +1,9 @@
-use super::{Input, Terminal};
+use super::{Input, Terminal, Watched};
 use crate::dialog::{Dialog, Filled, Step, Tab};
 use crate::keys::Key;
 use crate::slider::Slider;
 use std::io::Write;
 use sys::tr;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Watched {
-    Picked(usize),
-    Closed,
-    Changed,
-}
 
 impl<W: Write> Terminal<W> {
     pub fn choose(
@@ -27,25 +20,6 @@ impl<W: Write> Terminal<W> {
         let mut dialog = Dialog::new(title, body, choices);
         self.closed.restore(&mut dialog);
         self.show_dialog(dialog)
-    }
-
-    pub fn watch(
-        &mut self,
-        title: &str,
-        body: &[&str],
-        choices: &[&str],
-        changed: &mut dyn FnMut() -> bool,
-    ) -> Result<Watched, String> {
-        if !self.interactive || choices.is_empty() {
-            return Ok(Watched::Closed);
-        }
-        self.start()?;
-        self.end_stream()?;
-        self.dialog = Some(Dialog::new(title, body, choices));
-        self.refresh()?;
-        let answer = self.dialog_answer(changed);
-        self.close_dialog()?;
-        answer
     }
 
     pub fn form(

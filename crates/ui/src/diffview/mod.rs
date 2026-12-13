@@ -94,23 +94,6 @@ impl DiffView {
         full.extend(self.rows.iter().cloned());
         full
     }
-
-    pub fn capped(
-        &self,
-        theme: &Theme,
-        rows: usize,
-        mut out: Vec<String>,
-        hint: &str,
-    ) -> Vec<String> {
-        let hidden = self.rows.len().saturating_sub(rows);
-        let rows = if hidden == 0 { self.rows.len() } else { rows };
-        out.extend(self.rows.iter().take(rows).cloned());
-        if hidden > 0 {
-            let more = format!("… +{} {hint}", line_count(hidden));
-            out.push(theme.dim(more.trim_end()));
-        }
-        out
-    }
 }
 
 pub fn target(diff: &str) -> Option<(&str, bool)> {
