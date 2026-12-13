@@ -1,0 +1,83 @@
+import type { Transport, Welcome } from "./protocol";
+import type { Message, Outcome, Prompt } from "./conversation";
+import type { SessionEvent } from "./events";
+import type { Handlers } from "./interaction";
+import type { Ports } from "./ports";
+import type { Agent, Style, Metadata } from "./extensions";
+import type { AnyHook } from "./hooks";
+import type { Spend, ContextUsage } from "./usage";
+import type { Telemetry } from "./telemetry";
+
+/** The engine holds only what is the same for every session: its ports and telemetry. */
+export interface EngineOptions {
+  transport?: Transport;
+  ports: Ports;
+  telemetry?: Telemetry;
+}
+
+export interface Engine {
+  readonly welcome: Welcome;
+  /** Spans of the channel's own outside any session (a sign-in, a sync), on the same trace exporter. */
+  span(name: string, attributes?: Record<string, string | number | boolean>): import("./telemetry").Span;
+  session(options: SessionOptions): Promise<Session>;
+  close(): Promise<void>;
+}
+
+export interface SessionOptions {
+  /** A new id when absent. */
+  id?: string;
+  /** To resume: the conversation, the calls already made and the metadata the channel saved. */
+  resume?: { messages: Message[]; calls?: import("./usage").ModelCall[]; metadata?: Metadata; startedAt?: number };
+  root: string;
+  /** The agent the person talks to; its subagents, tools, skills and models come with it. */
+  agent: Agent;
+  styles?: Style[];
+  style?: string;
+  /** Hooks for every agent of the session, run before the agent's own. */
+  hooks?: AnyHook[];
+  handlers?: Handlers;
+}
+
+export interface Session {
+  readonly id: string;
+  readonly startedAt: number;
+  /** Free fields of the session; the channel saves them where it saves the conversation. */
+  metadata: Metadata;
+  messages(): Message[];
+
+  send(prompt: string | Prompt): Turn;
+  /** A turn with no words from the person (an `Idle` hook decided it). */
+  wake(text: string): Turn;
+  cancel(): void;
+
+  /** Replaces the main agent (another model, more tools); the conversation stays. */
+  setAgent(agent: Agent): void;
+  setStyle(style: string | null): void;
+
+  agents: Agents;
+  /** Fires an event, the engine's or the channel's own, through the session's hooks. */
+  fire<E extends import("./hooks").HookEvent>(event: E, input: import("./hooks").HookEvents[E]["input"]): Promise<import("./hooks").HookResult<E>>;
+
+  spend(): Spend;
+  context(): ContextUsage;
+  on(listener: (event: SessionEvent) => void): () => void;
+  close(): Promise<void>;
+}
+
+/** A turn is both a stream of events and a promise of its end. */
+export interface Turn extends AsyncIterable<SessionEvent>, PromiseLike<Outcome> {
+  cancel(): void;
+}
+
+/** The `Agent` and `Skill` tools, also callable from code. */
+export interface Agents {
+  run(agent: Agent, prompt: string): Promise<{ thread: string; report: string }>;
+  /** Carries a thread on. */
+  continue(thread: string, message: string): Promise<string>;
+  stop(thread: string): void;
+  /** A line to a running agent, handed to it after its next tool call. */
+  tell(thread: string, text: string): void;
+  threads(): { id: string; agent: string; state: "running" | "done" | "failed" | "stopped"; tokens: number }[];
+  /** Loads a skill: its allowed tools hold until the next message. */
+  skill(skill: import("./extensions").Skill, args?: string): void;
+}
