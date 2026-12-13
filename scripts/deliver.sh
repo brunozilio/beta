@@ -48,7 +48,29 @@ refresh() {
   fi
 }
 
+finish() {
+  tag="v$(version_of <Cargo.toml)"
+  merged=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
+  notes=$(git log -1 --format=%b --grep='^chore(release): ' "$branch")
+  git fetch -q origin main
+  git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
+  git -C "$main" push -q origin "refs/tags/$tag"
+  git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
+    echo "deliver: the main checkout's main has commits origin/main lacks, so it was not moved; put them on a branch and deliver them" >&2
+
+  cd "$main"
+  git worktree remove "$tree"
+  git branch -q -D "$branch"
+  echo "delivered $tag through $pr"
+}
+
 git fetch -q --tags origin main
+head=$(git rev-parse HEAD)
+pr=$(gh pr list --head "$branch" --state merged --json url,headRefOid --jq ".[] | select(.headRefOid == \"$head\") | .url" | head -n 1)
+if [ -n "$pr" ]; then
+  finish
+  exit 0
+fi
 pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
 
 if [ -z "$pr" ]; then
@@ -76,6 +98,10 @@ else
 fi
 
 tag="v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)"
+if [ "${DELIVER_MERGE:-yes}" = no ]; then
+  echo "deliver: $pr opened for $tag and left for review; once someone merges it, run make deliver again to tag it and clean up"
+  exit 0
+fi
 echo "deliver: $pr opened for $tag; it merges once the required checks pass"
 gh pr merge "$pr" --auto --merge >/dev/null 2>&1 || gh pr merge "$pr" --merge >/dev/null
 
@@ -99,15 +125,4 @@ while :; do
   waited=$((waited + 15))
 done
 
-merged=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
-notes=$(git log -1 --format=%b --grep='^chore(release): ' "$branch")
-git fetch -q origin main
-git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
-git -C "$main" push -q origin "refs/tags/$tag"
-git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
-  echo "deliver: the main checkout's main has commits origin/main lacks, so it was not moved; put them on a branch and deliver them" >&2
-
-cd "$main"
-git worktree remove "$tree"
-git branch -q -D "$branch"
-echo "delivered $tag through $pr"
+finish
