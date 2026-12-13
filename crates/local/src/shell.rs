@@ -91,13 +91,21 @@ pub(crate) fn stop_group(child: &mut Child) -> Option<ExitStatus> {
     kill(&group);
     let _ = child.kill();
     let status = child.wait().ok();
+    sweep(&group);
+    status
+}
+
+pub(crate) fn stop_orphans(child: &Child) {
+    sweep(&format!("-{}", child.id()));
+}
+
+fn sweep(group: &str) {
     for _ in 0..SWEEPS {
-        if !kill(&group) {
+        if !kill(group) {
             break;
         }
         thread::sleep(POLL);
     }
-    status
 }
 
 type Heard = Arc<Mutex<Vec<u8>>>;

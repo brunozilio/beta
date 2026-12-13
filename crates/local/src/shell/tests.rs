@@ -200,6 +200,28 @@ fn a_background_command_is_stopped_with_its_children() {
 }
 
 #[test]
+fn stopping_a_background_command_that_ended_stops_the_children_it_left() {
+    let folder = Folder::new("shell-orphans");
+    let shell = Shell::default();
+    let id = shell
+        .start("sleep 30 & echo $! > left; exit 0", &folder.text())
+        .unwrap();
+    assert_eq!(settled(&shell, &id).exit, Some(0));
+    let left = std::fs::read_to_string(folder.join("left")).unwrap();
+    let alive = || {
+        std::process::Command::new("kill")
+            .args(["-0", left.trim()])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .unwrap()
+            .success()
+    };
+    assert!(alive());
+    shell.stop(&id).unwrap();
+    assert!(!alive());
+}
+
+#[test]
 fn an_unknown_job_or_a_bad_start_says_what_to_do() {
     let folder = Folder::new("shell-unknown");
     let shell = Shell::default();
