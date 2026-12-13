@@ -32,12 +32,17 @@ impl Tool for SkillTool<'_> {
         true
     }
 
-    fn run(&self, _ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+    fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
         let name = text(args, "skill")?;
         let skills = &self.parts.skills;
         let found = skills.iter().find(|skill| skill.name() == name);
         if found.is_some() {
             held(self.gate).load(name);
+            let given = args.get("args").and_then(Value::as_str).unwrap_or_default();
+            ctx.front.show(&sdk::Show::Stage {
+                skill: name,
+                args: given,
+            });
         }
         found
             .map(|skill| skill.instructions().to_string())

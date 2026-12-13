@@ -1,7 +1,6 @@
 //! The line of the task's flow (presentation.html): which stage the session
-//! is in and whose turn it is, read from the skills it loaded and the gate
-//! that waits. Until the beta reports its stage (a `Show::Stage` that does
-//! not exist yet), this reading is the desktop's own.
+//! is in and whose turn it is. The engine reports every skill it loads
+//! (`Show::Stage`); a session replayed from before that reads the Skill calls.
 
 use crate::front::Pending;
 use crate::transcript::{Item, Transcript};
@@ -34,13 +33,17 @@ pub fn stages(
     transcript: &Transcript,
     waiting: Option<&Pending>,
 ) -> Vec<(&'static str, &'static str, State)> {
-    let reached = transcript
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::Call(call) => skill(&call.summary),
-            _ => None,
-        })
+    let reported = transcript.stages.iter().map(|(skill, _)| skill.as_str());
+    let called = transcript.items.iter().filter_map(|item| match item {
+        Item::Call(call) => skill(&call.summary),
+        _ => None,
+    });
+    let named: Vec<&str> = match transcript.stages.is_empty() {
+        true => called.collect(),
+        false => reported.collect(),
+    };
+    let reached = named
+        .into_iter()
         .filter_map(|name| STAGES.iter().position(|(skill, _, _)| *skill == name))
         .max();
     let Some(reached) = reached else {
@@ -60,6 +63,18 @@ pub fn stages(
             (*name, *owner, state)
         })
         .collect()
+}
+
+/// What the latest step of the flow was given, such as the task key.
+pub fn task(transcript: &Transcript) -> Option<&str> {
+    transcript
+        .stages
+        .iter()
+        .rev()
+        .find(|(skill, args)| {
+            !args.trim().is_empty() && STAGES.iter().any(|(each, _, _)| each == skill)
+        })
+        .map(|(_, args)| args.trim())
 }
 
 /// The cost of every turn, read from the note the engine prints after it.

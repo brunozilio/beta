@@ -28,6 +28,10 @@ pub enum Show<'a> {
     },
     Note(&'a str),
     Running(&'a str),
+    Stage {
+        skill: &'a str,
+        args: &'a str,
+    },
     Tasks(&'a [(String, Task)]),
     AgentStart {
         id: &'a str,

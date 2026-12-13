@@ -23,7 +23,7 @@ No Linux, o GPUI precisa de `libxkbcommon`, `libxkbcommon-x11`, `libwayland`, `l
 - **Editor:** `⏎` envia, `⇧⏎` quebra a linha, `←`/`→` (com `⌥` por palavra), `⌘←`/`⌘→` e `↑`/`↓` no histórico; `esc` interrompe o agente. `/` no início sugere os comandos e `@` sugere os arquivos do worktree (`⇥` ou `⏎` completa). `⌘V` cola texto, arquivos (como `@caminho`) e imagens, que vão com a próxima mensagem. O que você envia enquanto o agente trabalha entra na fila (`⏵`). O texto chega pela entrada do sistema, então acentos, teclas mortas, IME, ditado e o seletor de emoji funcionam como em qualquer campo.
 - **Seleção:** `⇧` com as setas (e `⌥`, `⌘`) seleciona, `⌘A` seleciona tudo, `⌘C`/`⌘X` copiam e recortam; o mouse posiciona o cursor e arrastar seleciona. Digitar substitui a seleção.
 - **Saída ao vivo:** `!comando` e o Bash do agente mostram as últimas linhas da saída enquanto rodam.
-- **Linha do fluxo:** quando a sessão carrega as skills do fluxo (story, spec, scenarios, implement, review, deliver, release, validate), o topo mostra `História ✓ ─ Spec ⏸ você ─ …`. A etapa vem das skills carregadas e do portão que espera: leitura do desktop, até o beta informar a etapa por um evento próprio.
+- **Linha do fluxo:** quando a sessão carrega as skills do fluxo (story, spec, scenarios, implement, review, deliver, release, validate), o topo mostra `História ✓ ─ Spec ⏸ você ─ …`. A etapa vem do evento `Show::Stage`, que o motor emite a cada skill carregada, e do portão que espera; o argumento da skill (a chave da tarefa no Jira, por exemplo) aparece no fim da linha. A nota DD6/CIRK ainda não: as skills não a informam ao motor.
 - **Sessões lado a lado:** `⌘\` abre a sessão anterior ao lado da atual.
 - **Telas dos comandos:** `/status`, `/usage`, `/context`, `/config`, `/plugins`, `/memory`, `/metrics` e os outros que no terminal abrem abas viram uma folha sobre a sessão, com uma aba por página (`←`/`→`, `esc` fecha). Campos secretos aparecem como `•`.
 - **Painel direito:** Diff do worktree (atualizado a cada ferramenta; `⌘D` alterna entre unificado e lado a lado), Tarefas (`TodoWrite`), Agentes e Uso (custo da sessão e de todas as abertas, com um gráfico de custo por turno).
@@ -53,7 +53,6 @@ Quando uma decisão chega numa sessão fora de foco, o sistema mostra uma notifi
 
 ## Ainda não tem
 
-- A etapa do fluxo é deduzida no desktop; um `Show::Stage` no `sdk` daria a etapa exata, com nota DD6/CIRK e link do Jira.
 - Pareamento com o celular (`/remote-control`) e a frota em segundo plano continuam só na CLI.
 - O clique e o arrasto no editor não foram testados por mim: cliques simulados não chegam ao app nesta máquina. Vale conferir com o mouse.
 - A composição de acentos e IME passa pela entrada de texto do sistema, mas só foi testada com teclas simuladas; vale conferir com um teclado de verdade.

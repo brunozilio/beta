@@ -48,7 +48,11 @@ impl Root {
                 .text_xs()
                 .border_b_1()
                 .border_color(theme.border)
-                .children(steps),
+                .children(steps)
+                .children(
+                    flow::task(&tab.transcript)
+                        .map(|task| div().pl_3().text_color(theme.cyan).child(task.to_string())),
+                ),
         )
     }
 

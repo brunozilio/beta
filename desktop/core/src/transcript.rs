@@ -50,6 +50,8 @@ pub struct Transcript {
     pub input: u64,
     pub output: u64,
     pub running: Option<String>,
+    /// The skills loaded, in order, with their arguments (`Show::Stage`).
+    pub stages: Vec<(String, String)>,
     pub busy: bool,
 }
 
@@ -90,6 +92,7 @@ impl Transcript {
             }
             Shown::Note(text) => self.items.push(Item::Note(text)),
             Shown::Running(text) => self.running = Some(text),
+            Shown::Stage { skill, args } => self.stages.push((skill, args)),
             Shown::Tasks(tasks) => self.tasks = tasks,
             Shown::AgentStart { id, agent, label } => self.items.push(Item::Agent(Agent {
                 id,

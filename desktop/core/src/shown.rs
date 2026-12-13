@@ -23,6 +23,10 @@ pub enum Shown {
     },
     Note(String),
     Running(String),
+    Stage {
+        skill: String,
+        args: String,
+    },
     Tasks(Vec<(String, Task)>),
     AgentStart {
         id: String,
@@ -80,6 +84,10 @@ impl From<&Show<'_>> for Shown {
             },
             Show::Note(text) => Shown::Note((*text).to_string()),
             Show::Running(text) => Shown::Running((*text).to_string()),
+            Show::Stage { skill, args } => Shown::Stage {
+                skill: (*skill).to_string(),
+                args: (*args).to_string(),
+            },
             Show::Tasks(tasks) => Shown::Tasks(tasks.to_vec()),
             Show::AgentStart {
                 id, agent, label, ..

@@ -43,6 +43,24 @@ fn a_gate_waiting_marks_the_stage_as_yours() {
 }
 
 #[test]
+fn reported_stages_win_and_carry_the_task() {
+    let transcript = Transcript {
+        stages: vec![
+            ("story".to_string(), String::new()),
+            ("commit".to_string(), "x".to_string()),
+            ("implement".to_string(), "BETA-42".to_string()),
+        ],
+        ..Transcript::default()
+    };
+    let states: Vec<State> = stages(&transcript, None)
+        .into_iter()
+        .map(|each| each.2)
+        .collect();
+    assert_eq!(states[3], State::Current);
+    assert_eq!(task(&transcript), Some("BETA-42"));
+}
+
+#[test]
 fn the_cost_comes_from_the_turn_note() {
     let note = "  1.6s · 13.8k de entrada · 4 de saída · 0% do cache · $0.1108 · 6.1 tok/s";
     assert_eq!(cost(note), Some(0.1108));
