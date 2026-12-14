@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createProvider, defineAgent, defineHook, defineTool } from "../src/index";
 import type { SessionEvent } from "../src/types";
-import { assembled, scripted, started } from "./scripted";
+import { assembled, key, script, scripted, started } from "./scripted";
 
 test("a turn runs the tool through the hook, streams its events, saves its messages and resumes", async (t) => {
   const engine = await started(t);
@@ -81,6 +82,45 @@ test("a call no hook allows is asked of the person, and a no keeps it from runni
     assert.deepEqual(asked, ["note"]);
     assert.deepEqual(world.ran, []);
     await session.close();
+  } finally {
+    server.close();
+    await engine.close();
+  }
+});
+
+test("closing the engine in the middle of a turn cancels the turn instead of waiting for the model", async (t) => {
+  const engine = await started(t);
+  if (engine === null) return;
+  const server = await scripted();
+  try {
+    let entered: () => void = () => undefined;
+    let release: () => void = () => undefined;
+    const running = new Promise<void>((resolve) => (entered = resolve));
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const provider = createProvider(script(server.url), { credentials: { get: async () => key, put: async () => undefined } });
+    const slow = defineTool<{ path: string }>({
+      name: "note",
+      description: "Writes a note at a path.",
+      schema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+      async run() {
+        entered();
+        await held;
+        return "noted";
+      },
+    });
+    const allow = defineHook({ name: "allow", event: "PreToolUse", run: () => ({ allow: true }) });
+    const agent = defineAgent({ name: "main", description: "Takes notes", instructions: "You take notes.", model: provider("m1"), tools: [slow] });
+    server.answer([{ call: "note", id: "c1", input: { path: "todo.md" } }, { done: true }]);
+    server.answer([{ text: "the model went on" }, { done: true }]);
+    const session = await engine.session({ root: "/work", agent, hooks: [allow] });
+    const turn = session.send("note the plan");
+    await running;
+    const closing = engine.close();
+    release();
+    const outcome = await turn;
+    assert.equal(outcome.ended, "cancelled", outcome.text);
+    assert.equal(server.bodies.length, 1);
+    await closing;
   } finally {
     server.close();
     await engine.close();
