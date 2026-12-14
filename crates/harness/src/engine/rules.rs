@@ -79,12 +79,13 @@ impl Rules<'_> {
 impl Control for Rules<'_> {
     fn rewrite(&mut self, attempt: &Attempt) -> Option<Value> {
         let mut hooked = self.before(attempt);
-        let args = match hooked.update.take() {
+        match hooked.update.take() {
             Some(Update::Args(args)) => Some(args),
-            _ => None,
-        };
-        self.before = Some(hooked);
-        args
+            _ => {
+                self.before = Some(hooked);
+                None
+            }
+        }
     }
 
     fn judge(&mut self, attempt: &Attempt) -> Decision {

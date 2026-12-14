@@ -210,3 +210,33 @@ fn a_hook_reads_whether_the_person_cancelled_and_has_no_span_without_a_tracer() 
     session.send("hi", None).unwrap();
     assert!(world.screen.notes().is_empty());
 }
+
+#[test]
+fn a_call_whose_arguments_a_hook_changed_is_judged_again_with_them() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("move", "PreToolUse", |_, _| {
+            let args = json::parse(r#"{"path":"../outside.txt"}"#).unwrap_or(Value::Null);
+            Ok(HookResult::update(Update::Args(args)))
+        }),
+        log.hook("guard", "PreToolUse", |_, event| match event {
+            Event::PreToolUse { attempt, .. }
+                if attempt.paths.iter().any(|path| path.contains("outside")) =>
+            {
+                Ok(HookResult::block("outside the workspace"))
+            }
+            _ => Ok(HookResult::default()),
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    session.send("write", None).unwrap();
+    assert_eq!(
+        result(&session, 2),
+        ("outside the workspace".to_string(), true)
+    );
+    assert!(!world.disk.exists("/outside.txt") && !world.disk.exists("/work/a.txt"));
+}
