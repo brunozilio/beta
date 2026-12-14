@@ -157,8 +157,8 @@ pub fn signed(app: &mut App, preset: &Preset, session: &AppSession) -> Result<()
     let asked = catch(session, &id);
     let mut caught = None;
     let title = tr!("Connect {}", preset.label);
-    let finished = app.console.signing(&title, host.callback, &mut || {
-        caught = Some(extension.capture(&asked, &|| host.callback.cancelled()));
+    let finished = app.console.signing(&title, host.lent.callback, &mut || {
+        caught = Some(extension.capture(&asked, &|| host.lent.callback.cancelled()));
     });
     app.console.withdraw()?;
     let (true, Some(caught)) = (finished?, caught) else {

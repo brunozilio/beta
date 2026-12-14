@@ -116,13 +116,7 @@ impl<'j> Job<'j> {
     }
 
     pub(crate) fn paths(&self, tool: &dyn Tool, input: &Value) -> Vec<String> {
-        let files = self.ctx.files;
-        let root = files.real(self.ctx.root);
-        let real = |path: &String| match path.starts_with(['/', '~']) {
-            true => files.real(path),
-            false => files.real(&format!("{root}/{path}")),
-        };
-        tool.paths_in(self.ctx, input).iter().map(real).collect()
+        tool.declared(self.ctx, input)
     }
 
     fn attempted<T>(
@@ -132,7 +126,7 @@ impl<'j> Job<'j> {
         input: &Value,
         work: impl FnOnce(&Attempt) -> T,
     ) -> T {
-        let root = self.ctx.files.real(self.ctx.root);
+        let root = self.ctx.real_root();
         let paths = self.paths(tool, input);
         work(&Attempt {
             tool: name,

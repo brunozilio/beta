@@ -7,7 +7,8 @@ use builtin::store::Store;
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::{coauthor, connector, run_command};
-use harness::{Host, Session};
+use commands::Host;
+use harness::Session;
 use json::Value;
 use sdk::Provider;
 use sdk::ports::Files;
@@ -189,7 +190,7 @@ pub(crate) fn session<'a>(
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);
-    let mut session = Session::open(parts, host)?;
+    let mut session = Session::open(parts, &host.core)?;
     if signins.migrated() {
         commands::signing::keep(&mut session, &signins)?;
     }

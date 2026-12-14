@@ -62,11 +62,11 @@ pub trait Command {
 
 pub fn beside(
     console: &dyn Console,
-    (glance, mode): (&Glance, &Current),
+    seen: (&Glance, &Current, &str),
     input: &str,
 ) -> Option<(Vec<Tab>, usize)> {
     let opened = glanced(input)?;
-    Some((crate::views::status::tabs(console, glance, mode), opened))
+    Some((crate::views::status::tabs(console, seen), opened))
 }
 
 fn glanced(input: &str) -> Option<usize> {

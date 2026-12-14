@@ -26,7 +26,7 @@ impl Command for Skills {
             } else {
                 named
             };
-            let copied = project::copy(app.host.files, &app.host.root, &names)?;
+            let copied = project::copy(app.host.lent.files, &app.host.root, &names)?;
             return panel::show(app, tr!("Skills copied"), &[&said(&copied)]);
         }
         let rows = app.session.skills();

@@ -65,7 +65,7 @@ pub fn config(app: &App) -> Value {
 }
 
 pub fn state(app: &App, bundle: &Bundle) -> State {
-    bundle::state(bundle, &config(app), &app.host.home, app.host.shell)
+    bundle::state(bundle, &config(app), &app.host.home, app.host.lent.shell)
 }
 
 fn others(app: &App, language: &str) -> Vec<(String, Value)> {
@@ -114,7 +114,12 @@ pub fn install(app: &mut App, bundle: &Bundle) -> Result<(), String> {
         named
     ))?;
     let host = app.host;
-    let done = bundle::install((host.files, host.shell), bundle, &host.home, PLATFORM);
+    let done = bundle::install(
+        (host.lent.files, host.lent.shell),
+        bundle,
+        &host.home,
+        PLATFORM,
+    );
     let mut listed = others(app, bundle.language);
     listed.push((bundle.language.to_string(), done?.entry));
     keep(app, listed)?;
@@ -133,7 +138,7 @@ pub fn remove(app: &mut App, bundle: &Bundle) -> Result<(), String> {
             bundle.label
         ));
     };
-    bundle::remove(app.host.shell, bundle, &app.host.home)?;
+    bundle::remove(app.host.lent.shell, bundle, &app.host.home)?;
     keep(app, others(app, bundle.language))?;
     app.console
         .brief(&tr!("Removed the {} language server.", bundle.label))

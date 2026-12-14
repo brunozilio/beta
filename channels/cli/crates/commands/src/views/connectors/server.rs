@@ -73,14 +73,14 @@ pub fn guided(app: &mut App) -> Result<(), String> {
 pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     let url = addressed(url);
     let host = app.host;
-    let held = grant::of(host.vault, name)
+    let held = grant::of(host.lent.vault, name)
         .ok()
         .flatten()
         .unwrap_or_default();
     let kept: Vec<String> = held.scope.split_whitespace().map(str::to_string).collect();
     let mut grant = None;
     let title = tr!("Connect {}", name);
-    let finished = app.console.signing(&title, host.callback, &mut || {
+    let finished = app.console.signing(&title, host.lent.callback, &mut || {
         grant = Some(signin::mcp(host, &url, &kept));
     });
     app.console.withdraw()?;

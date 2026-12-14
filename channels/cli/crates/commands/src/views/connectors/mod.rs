@@ -97,7 +97,7 @@ pub fn remove(app: &mut App, name: &str) -> Result<(), String> {
     }
     let kept = others(app, name);
     crate::switches::set_connectors(&mut app.session, kept)?;
-    grant::keep(app.host.vault, name, None)?;
+    grant::keep(app.host.lent.vault, name, None)?;
     app.services.held().retain(|each| each.name != name);
     app.console.brief(&tr!("Removed the connector {}.", name))
 }

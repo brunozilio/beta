@@ -122,8 +122,8 @@ fn measured(app: &App, period: Period, settings: Option<&Value>) -> Found {
     let scope = period.scope(host.clock.now_ms(), app.session.id());
     let metrics = gather(&app.kept(), &scope);
     let git = Git {
-        shell: host.shell,
-        files: host.files,
+        shell: host.lent.shell,
+        files: host.lent.files,
         root: &host.root,
     };
     let seen = &metrics.seen;

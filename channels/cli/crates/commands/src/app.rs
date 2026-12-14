@@ -1,3 +1,4 @@
+use crate::Host;
 use crate::console::{Console, Tone};
 use crate::extension::Extension;
 use crate::plugins::Plugins;
@@ -10,7 +11,7 @@ use builtin::signin::Signins;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::run_command::Queue;
-use harness::{Glance, Host, Session};
+use harness::{Glance, Session};
 use sdk::front::Show;
 use sys::tr;
 
@@ -77,7 +78,7 @@ impl<'a> App<'a> {
     }
 
     pub fn kept(&self) -> builtin::store::JsonFiles<'a> {
-        builtin::store::kept(self.host.files, &self.host.home)
+        builtin::store::kept(self.host.lent.files, &self.host.home)
     }
 
     pub fn menus(&self, models: &[String]) {
@@ -88,7 +89,7 @@ impl<'a> App<'a> {
         let (console, host) = (self.console, self.host);
         let glance = self.session.glance();
         let mut ran = None;
-        let seen = (&glance, &self.mode);
+        let seen = (&glance, &self.mode, self.host.home.as_str());
         busy(console, seen, &mut || {
             ran = Some(crate::shell::run(host, command))
         })?;
@@ -161,7 +162,7 @@ impl<'a> App<'a> {
 
 pub(crate) fn busy(
     console: &dyn Console,
-    seen: (&Glance, &Current),
+    seen: (&Glance, &Current, &str),
     work: &mut dyn FnMut(),
 ) -> Result<(), String> {
     let aside = |console: &dyn Console, line: &str| slash::beside(console, seen, line);
