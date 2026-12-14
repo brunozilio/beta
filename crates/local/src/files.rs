@@ -1,7 +1,8 @@
+mod real;
+mod whole;
+
 use sdk::ports::{self, Entry};
-use std::fs::{self, OpenOptions};
-use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::fs;
 use std::path::Path;
 
 pub struct Files;
@@ -26,6 +27,17 @@ fn parents(path: &Path, text: &str) -> Result<(), String> {
     }
 }
 
+fn plain<'a>(path: &'a str, action: &str) -> Result<&'a Path, String> {
+    let target = checked(path)?;
+    match real::link(target) {
+        Some(lands) => Err(format!(
+            "could not {action} {path}: it is a symbolic link to {}; write that path instead",
+            lands.display()
+        )),
+        None => Ok(target),
+    }
+}
+
 impl ports::Files for Files {
     fn read(&self, path: &str) -> Result<String, String> {
         fs::read_to_string(checked(path)?).map_err(|error| failed("read", path, &error))
@@ -36,7 +48,7 @@ impl ports::Files for Files {
     }
 
     fn write(&self, path: &str, text: &str) -> Result<(), String> {
-        let target = checked(path)?;
+        let target = plain(path, "write")?;
         parents(target, path)?;
         fs::write(target, text).map_err(|error| failed("write", path, &error))
     }
@@ -44,33 +56,19 @@ impl ports::Files for Files {
     fn write_private(&self, path: &str, text: &str) -> Result<(), String> {
         let target = checked(path)?;
         parents(target, path)?;
-        let failure = |error: std::io::Error| failed("write", path, &error);
-        let mut file = OpenOptions::new()
-            .create(true)
-            .write(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(target)
-            .map_err(failure)?;
-        fs::set_permissions(target, fs::Permissions::from_mode(0o600)).map_err(failure)?;
-        file.write_all(text.as_bytes()).map_err(failure)
+        whole::replace(target, text.as_bytes()).map_err(|error| failed("write", path, &error))
     }
 
     fn write_bytes(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
-        let target = checked(path)?;
+        let target = plain(path, "write")?;
         parents(target, path)?;
         fs::write(target, bytes).map_err(|error| failed("write", path, &error))
     }
 
     fn append(&self, path: &str, text: &str) -> Result<(), String> {
-        let target = checked(path)?;
+        let target = plain(path, "append to")?;
         parents(target, path)?;
-        OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(target)
-            .and_then(|mut file| file.write_all(text.as_bytes()))
-            .map_err(|error| failed("append to", path, &error))
+        whole::extend(target, text).map_err(|error| failed("append to", path, &error))
     }
 
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
@@ -102,19 +100,10 @@ impl ports::Files for Files {
     }
 
     fn real(&self, path: &str) -> String {
-        let target = Path::new(path);
-        let mut missing = Vec::new();
-        for known in target.ancestors() {
-            if let Ok(real) = fs::canonicalize(known) {
-                let rest = missing
-                    .iter()
-                    .rev()
-                    .fold(real, |whole, name| whole.join(name));
-                return rest.to_string_lossy().into_owned();
-            }
-            missing.extend(known.file_name());
+        match checked(path) {
+            Ok(target) => real::real(target).to_string_lossy().into_owned(),
+            Err(_) => path.to_string(),
         }
-        path.to_string()
     }
 }
 

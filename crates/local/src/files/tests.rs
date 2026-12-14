@@ -1,6 +1,7 @@
 use super::*;
 use crate::testing::Folder;
 use ports::Files as _;
+use std::os::unix::fs::PermissionsExt;
 
 #[test]
 fn a_private_file_is_left_readable_by_its_owner_alone_even_when_it_was_open_before() {
@@ -95,4 +96,67 @@ fn errors_say_what_to_do_and_bad_paths_are_refused() {
     assert!(Files.read("").is_err());
     assert!(Files.write("a\0b", "x").is_err());
     assert!(!Files.exists(""));
+}
+
+#[test]
+fn a_path_with_dot_dot_after_a_missing_folder_is_judged_where_it_would_be_written() {
+    let folder = Folder::new("files-dotdot");
+    let root = Files.real(&folder.text());
+    let asked = folder.join(".agents/worktrees/t1/zz/../../../../src/main.rs");
+    assert_eq!(Files.real(&asked), format!("{root}/src/main.rs"));
+}
+
+#[test]
+fn a_dangling_link_is_judged_at_its_target_and_never_written_through() {
+    let folder = Folder::new("files-dangling");
+    let outside = Folder::new("files-dangling-outside");
+    let target = outside.join("zshenv");
+    std::os::unix::fs::symlink(&target, folder.join("notes.md")).unwrap();
+    let judged = Files.real(&folder.join("notes.md"));
+    assert_eq!(judged, format!("{}/zshenv", Files.real(&outside.text())));
+    for done in [
+        Files.write(&folder.join("notes.md"), "x"),
+        Files.append(&folder.join("notes.md"), "x"),
+        Files.write_bytes(&folder.join("notes.md"), b"x"),
+    ] {
+        let error = done.unwrap_err();
+        assert!(error.contains("symbolic link"), "{error}");
+        assert!(error.contains(&judged), "{error}");
+    }
+    assert!(!Path::new(&target).exists());
+}
+
+#[test]
+fn a_link_to_an_existing_file_is_refused_and_names_the_file_to_write() {
+    let folder = Folder::new("files-linked");
+    Files.write(&folder.join("real.md"), "kept").unwrap();
+    std::os::unix::fs::symlink(folder.join("real.md"), folder.join("alias.md")).unwrap();
+    let error = Files.write(&folder.join("alias.md"), "new").unwrap_err();
+    assert!(
+        error.contains(&Files.real(&folder.join("real.md"))),
+        "{error}"
+    );
+    assert_eq!(Files.read(&folder.join("real.md")).unwrap(), "kept");
+}
+
+#[test]
+fn a_file_inside_a_linked_folder_is_still_written() {
+    let folder = Folder::new("files-linked-folder");
+    let outside = Folder::new("files-linked-folder-outside");
+    std::os::unix::fs::symlink(outside.text(), folder.join("link")).unwrap();
+    Files.write(&folder.join("link/a.txt"), "x").unwrap();
+    assert_eq!(Files.read(&outside.join("a.txt")).unwrap(), "x");
+}
+
+#[test]
+fn a_private_write_over_a_dangling_link_replaces_the_link_itself() {
+    let folder = Folder::new("files-private-dangling");
+    let outside = Folder::new("files-private-dangling-outside");
+    let target = outside.join("made.json");
+    std::os::unix::fs::symlink(&target, folder.join("grants.json")).unwrap();
+    Files
+        .write_private(&folder.join("grants.json"), "{}")
+        .unwrap();
+    assert!(!Path::new(&target).exists());
+    assert_eq!(Files.read(&folder.join("grants.json")).unwrap(), "{}");
 }
