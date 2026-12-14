@@ -43,6 +43,7 @@ pub(crate) struct Moment<'m> {
     pub front: &'m dyn Front,
     pub session: &'m str,
     pub metadata: &'m Mutex<Value>,
+    pub task: &'m Mutex<Option<String>>,
     pub turn: TurnRef,
     pub thread: &'m str,
     pub main: bool,
@@ -71,10 +72,9 @@ impl<'m> Moment<'m> {
     }
 }
 
-pub(crate) fn task(metadata: &Mutex<Value>) -> Option<String> {
-    let metadata = runtime::held(metadata);
-    let task = metadata.get("task").and_then(Value::as_str);
-    task.filter(|task| !task.is_empty()).map(str::to_string)
+pub(crate) fn task(named: &Mutex<Option<String>>) -> Option<String> {
+    let named = runtime::held(named);
+    named.clone().filter(|task| !task.is_empty())
 }
 
 pub(crate) fn listened(hooks: &[Box<dyn Hook>], name: &str) -> bool {

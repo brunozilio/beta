@@ -30,6 +30,26 @@ fn assignment(task: Task, told: String) -> Assignment {
     }
 }
 
+fn carried(app: &App, task: &mut Task) {
+    if let json::Value::Object(_) = task.metadata {
+        let metadata = std::mem::replace(&mut task.metadata, json::Value::Null);
+        let named = metadata.get("task").and_then(json::Value::as_str);
+        app.session.set_task(named);
+        app.session.set_metadata(metadata);
+    }
+}
+
+fn widened(app: &mut App, folders: Vec<String>, told: impl FnOnce(&[String]) -> String) -> String {
+    let inherited: Vec<String> = folders
+        .into_iter()
+        .filter(|folder| app.session.add_folder(folder))
+        .collect();
+    match inherited.is_empty() {
+        true => String::new(),
+        false => told(&inherited),
+    }
+}
+
 pub fn run(
     app: &mut App,
     (name, mut task): (&str, Task),
@@ -38,18 +58,8 @@ pub fn run(
 ) -> Result<(), String> {
     let host = app.host;
     let _ = host.files.remove(&task_path(&host.home, name)?);
-    let inherited: Vec<String> = folders
-        .into_iter()
-        .filter(|folder| app.session.add_folder(folder))
-        .collect();
-    let told = match inherited.is_empty() {
-        true => String::new(),
-        false => told(&inherited),
-    };
-    if let json::Value::Object(_) = task.metadata {
-        let metadata = std::mem::replace(&mut task.metadata, json::Value::Null);
-        app.session.set_metadata(metadata);
-    }
+    let told = widened(app, folders, told);
+    carried(app, &mut task);
     let (parent, id, label, quiet) = (
         task.parent.clone(),
         task.id.clone(),

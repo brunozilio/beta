@@ -261,11 +261,12 @@ fn the_settings_reach_their_hooks_when_the_session_opens_and_after_every_save() 
 }
 
 #[test]
-fn the_task_a_hook_names_in_the_metadata_goes_on_every_call_it_meters() {
+fn the_task_a_hook_names_goes_on_every_call_it_meters_and_a_metadata_key_does_not() {
     let log = Log::default();
     let hooks = vec![log.hook("task", "UserPromptSubmit", |ctx, _| {
-        let task = Value::String("PAY-7".to_string());
+        let task = Value::String("OTHER-1".to_string());
         *ctx.metadata.lock().unwrap() = Value::Object(vec![("task".to_string(), task)]);
+        ctx.core.set_task(Some("PAY-7"));
         Ok(HookResult::default())
     })];
     let world = World::default();

@@ -65,6 +65,10 @@ impl Core for Lent<'_> {
         self.engine.fire(&self.seat(), event)
     }
 
+    fn set_task(&self, task: Option<&str>) {
+        *held(self.engine.task) = task.map(str::to_string);
+    }
+
     fn session(&self) -> String {
         self.engine.conversation.to_string()
     }
