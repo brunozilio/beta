@@ -125,3 +125,4 @@ keep it in a secret and set it as {}; it holds the credentials of this sign-in	g
 {} skills	{} skills
 1 agent	1 agent
 {} agents	{} agents
+{0} serve speaks the session protocol over its standard input and output; run {0} serve --stdio	{0} serve parle le protocole de session sur son entrée et sa sortie standard ; lancez {0} serve --stdio

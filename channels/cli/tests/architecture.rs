@@ -58,6 +58,7 @@ const LAYERS: [(&str, &[&str]); 21] = [
             "remote",
             "runtime",
             "sdk",
+            "serve",
             "sys",
             "telemetry",
             "testkit",

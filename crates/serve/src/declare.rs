@@ -8,6 +8,8 @@ use sdk::{Agent, Skill, Tool};
 use std::sync::Arc;
 use wire::peer::Peer;
 
+const ANY: &str = "*";
+
 fn listed<'v>(params: &'v Value, name: &str) -> Result<&'v [Value], String> {
     match params.get(name) {
         None | Some(Value::Null) => Ok(&[]),
@@ -28,10 +30,10 @@ fn events<'v>(params: &'v Value) -> Result<Vec<&'v str>, String> {
 pub(crate) fn heard(params: &Value, listens: &[String]) -> Result<(), String> {
     let unheard = events(params)?
         .into_iter()
-        .find(|event| !listens.iter().any(|each| each == event));
+        .find(|event| !listens.iter().any(|each| each == event || each == ANY));
     match unheard {
         Some(event) => Err(format!(
-            "a hook listens to {event}, which hello did not name in listens; name every event the channel has hooks for"
+            "a hook listens to {event}, which hello did not name in listens; name every event the channel has hooks for, or `*`"
         )),
         None => Ok(()),
     }
