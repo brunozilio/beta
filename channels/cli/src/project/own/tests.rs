@@ -82,3 +82,21 @@ fn a_skill_or_agent_written_to_a_file_reads_back_the_same() {
         assert_eq!(back.read_only(), each.read_only());
     }
 }
+
+#[test]
+fn an_agent_names_its_model_the_skills_it_may_load_and_the_agents_it_may_hand_work_to() {
+    let text = "---\ndescription: Reviews\nmodel: claude-haiku\nskills: [review, mutation]\nsubagents: explore, plan\n---\nReview.";
+    let read = agent(parse(text).unwrap(), "reviewer").unwrap();
+    assert_eq!(read.model(), Some("claude-haiku"));
+    assert_eq!(read.skills(), Some(vec!["review", "mutation"]));
+    assert_eq!(read.subagents(), Some(vec!["explore", "plan"]));
+    let back = agent(parse(&agent_file(&read)).unwrap(), "reviewer").unwrap();
+    assert_eq!(back.model(), read.model());
+    assert_eq!(back.skills(), read.skills());
+    assert_eq!(back.subagents(), read.subagents());
+    let plain = agent(parse("---\ndescription: d\n---\nGo.").unwrap(), "helper").unwrap();
+    assert_eq!(
+        (plain.model(), plain.skills(), plain.subagents()),
+        (None, None, None)
+    );
+}
