@@ -118,10 +118,6 @@ impl Control for Rules<'_> {
         decision
     }
 
-    fn always(&mut self, tool: &str) {
-        held(self.engine.gate).always(tool);
-    }
-
     fn result(&mut self, past: &Past, text: &str) -> Option<String> {
         let mut posted = self.fire(&Event::PostToolUse { past, text });
         let replaced = match posted.update.take() {

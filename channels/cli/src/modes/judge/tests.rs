@@ -83,3 +83,19 @@ fn a_read_is_allowed_in_every_mode() {
         assert!(fired(&hooks, &bed.ctx(), &event, true).allow, "{mode}");
     }
 }
+
+#[test]
+fn a_tool_the_person_always_allowed_runs_without_asking_and_plan_mode_still_refuses_it() {
+    let bed = Bed::default();
+    let attempt = change(&bed);
+    let event = Event::PreToolUse {
+        attempt: &attempt,
+        past: &[],
+    };
+    let current = Current::default();
+    let hooks = [judge(&current)];
+    current.always().remember("Bash");
+    assert!(fired(&hooks, &bed.ctx(), &event, true).allow);
+    current.index().store(2, Ordering::SeqCst);
+    assert!(fired(&hooks, &bed.ctx(), &event, true).block.is_some());
+}

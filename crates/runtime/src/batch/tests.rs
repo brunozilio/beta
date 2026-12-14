@@ -155,8 +155,6 @@ impl Control for Open {
         self.groups.clone()
     }
 
-    fn always(&mut self, _tool: &str) {}
-
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
         self.heard.push(text.to_string());
         let noted = self.note.filter(|_| past.tool == "meet");

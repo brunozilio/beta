@@ -37,10 +37,6 @@ impl Control for Noting<'_> {
         self.inner.judge(attempt)
     }
 
-    fn always(&mut self, tool: &str) {
-        self.inner.always(tool);
-    }
-
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
         let note = self.inner.after(past, text)?;
         if !self.notes.contains(&note) {

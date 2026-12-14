@@ -18,7 +18,6 @@ pub struct Asker<'a> {
 fn answer_word(answer: Answer) -> &'static str {
     match answer {
         Answer::Yes => "yes",
-        Answer::Always => "always",
         Answer::No => "no",
     }
 }
@@ -26,7 +25,6 @@ fn answer_word(answer: Answer) -> &'static str {
 pub fn answer_from(value: &Value) -> Answer {
     match text(value, "answer") {
         "yes" => Answer::Yes,
-        "always" => Answer::Always,
         _ => Answer::No,
     }
 }
@@ -95,7 +93,7 @@ fn choices_of(value: &Value) -> Vec<(String, String)> {
     listed.unwrap_or_default().iter().map(pair).collect()
 }
 
-fn answered(ask: &Value, front: &dyn Front) -> Option<Value> {
+fn answered(ask: &Value, front: &dyn Front, task: &str) -> Option<Value> {
     front.show(&Show::Note(&format!(
         "The background agent {} ({}) asks:",
         text(ask, "agent"),
@@ -111,6 +109,7 @@ fn answered(ask: &Value, front: &dyn Front) -> Option<Value> {
                 args: &args,
                 preview,
                 warning,
+                from: Some(task),
             };
             let said = answer_word(front.approve(&request));
             Some(object(vec![("answer", string(said))]))
@@ -201,7 +200,8 @@ impl Relay<'_> {
             let name = path.rsplit('/').next().unwrap_or_default();
             let name = name.trim_end_matches(".json");
             let ask = read.ok().and_then(|read| json::parse(&read).ok());
-            let Some(said) = ask.and_then(|ask| answered(&ask, front)) else {
+            let task = name.rsplit_once('-').map_or(name, |(task, _)| task);
+            let Some(said) = ask.and_then(|ask| answered(&ask, front, task)) else {
                 continue;
             };
             if valid(name)

@@ -225,13 +225,10 @@ impl<'j> Job<'j> {
                     args: attempt.args,
                     preview,
                     warning: None,
+                    from: None,
                 };
                 match self.ctx.front.approve(&request) {
                     Answer::Yes => Ok(()),
-                    Answer::Always => {
-                        control.always(attempt.tool);
-                        Ok(())
-                    }
                     Answer::No => Err(DECLINED.to_string()),
                 }
             }
@@ -244,9 +241,10 @@ impl<'j> Job<'j> {
                     args: attempt.args,
                     preview,
                     warning: Some(&reason),
+                    from: None,
                 };
                 match self.ctx.front.approve(&request) {
-                    Answer::Yes | Answer::Always => Ok(()),
+                    Answer::Yes => Ok(()),
                     Answer::No => Err(format!("{reason}; {DECLINED}")),
                 }
             }

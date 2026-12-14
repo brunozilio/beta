@@ -71,14 +71,6 @@ fn a_loaded_skill_allows_what_it_names_until_the_next_request() {
 }
 
 #[test]
-fn always_turns_asking_into_allowing() {
-    let mut gate = Gate::default();
-    gate.always("Bash");
-    assert_eq!(judged(&gate, "Bash"), Decision::Allow);
-    assert_eq!(judged(&gate, "launch"), Decision::Ask);
-}
-
-#[test]
 fn a_tool_of_a_skill_runs_only_while_that_skill_is_loaded_and_then_asks_nothing() {
     let mut gate = Gate::default();
     let files = testkit::Memory::default();
