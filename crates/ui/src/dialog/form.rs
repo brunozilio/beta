@@ -1,5 +1,6 @@
 use super::{Answer, Dialog};
 use crate::keys::Key;
+use crate::safe;
 use words::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +52,7 @@ impl Step {
             }
             Field::Pick => {
                 let mut dialog = Dialog::new(&self.title, &[], &labels);
-                dialog.hints = hints.iter().map(|hint| hint.to_string()).collect();
+                dialog.hints = hints.iter().map(|hint| safe::styled(hint)).collect();
                 dialog
             }
         }
@@ -73,7 +74,11 @@ pub(super) struct Form {
 }
 
 impl Form {
-    pub(super) fn new(steps: Vec<Step>, submit: &str, back: bool) -> Form {
+    pub(super) fn new(mut steps: Vec<Step>, submit: &str, back: bool) -> Form {
+        for step in &mut steps {
+            step.header = safe::styled(&step.header);
+            step.title = safe::styled(&step.title);
+        }
         let mut form = Form {
             dialogs: steps.iter().map(Step::dialog).collect(),
             answered: vec![false; steps.len()],

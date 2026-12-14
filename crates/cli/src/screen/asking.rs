@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 use ui::diffview;
+use ui::safe;
 use ui::terminal::{Field, Filled, Reviewed, Step, Terminal, Watched};
 use ui::theme;
 use words::tr;
@@ -22,24 +23,26 @@ type Won<R> = Option<(Option<u64>, Result<R, String>)>;
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
-        let always = tr!("Always allow {} in this session", request.tool);
+        let tool = &safe::text(request.tool);
+        let args = &safe::value(request.args);
+        let preview = request.preview.map(safe::text);
+        let always = tr!("Always allow {} in this session", tool);
         let choices = match request.warning {
             Some(_) => vec![tr!("Yes"), tr!("No")],
             None => vec![tr!("Yes"), always.as_str(), tr!("No")],
         };
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            let (title, mut body, mut region) = match request.preview {
+            let (title, mut body, mut region) = match preview.as_deref() {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
                 None => {
                     let columns = term.columns().saturating_sub(DIALOG_EDGES);
-                    let fields =
-                        theme::call_fields(term.theme(), request.tool, request.args, columns);
-                    let title = tr!("Allow the {} tool call?", request.tool);
+                    let fields = theme::call_fields(term.theme(), tool, args, columns);
+                    let title = tr!("Allow the {} tool call?", tool);
                     (title, fields.into_iter().skip(1).collect(), None)
                 }
             };
             if let Some(warning) = request.warning {
-                let said = term.theme().red(&words::translate(warning));
+                let said = term.theme().red(&safe::text(&words::translate(warning)));
                 body.splice(0..0, [said, String::new()]);
                 region = region.map(|(lines, height)| (lines.start + 2..lines.end + 2, height));
             }
@@ -170,9 +173,9 @@ fn answer<W: Write, R>(view: View<W>, asked: Asked<W, R>, fired: &AtomicBool, wo
 
 fn step(question: &Question) -> Step {
     Step {
-        header: question.header.to_string(),
-        title: question.text.to_string(),
-        choices: question.choices.to_vec(),
+        header: safe::text(question.header),
+        title: safe::text(question.text),
+        choices: question.choices.iter().map(safe_choice).collect(),
         field: match question.choices.is_empty() {
             true => Field::Text,
             false => Field::Open {
@@ -182,6 +185,10 @@ fn step(question: &Question) -> Step {
         needs: None,
         optional: false,
     }
+}
+
+fn safe_choice((label, hint): &(String, String)) -> (String, String) {
+    (safe::text(label), safe::text(hint))
 }
 
 type Region = Option<(Range<usize>, usize)>;

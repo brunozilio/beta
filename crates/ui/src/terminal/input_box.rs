@@ -5,6 +5,7 @@ use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::mention;
 use crate::mention::Known;
+use crate::safe;
 use crate::theme;
 use crate::theme::{POINTER, SHELL};
 use crate::theme::{Theme, Tone};
@@ -184,7 +185,14 @@ pub(super) fn laid(
     known: &Known,
     columns: usize,
 ) -> (Vec<String>, Option<(usize, usize)>) {
-    let shown = known.shown_at(&line.text, Some((line.cursor, CURSOR_MARK)));
+    let shown: String = known
+        .shown_at(&line.text, Some((line.cursor, CURSOR_MARK)))
+        .chars()
+        .map(|c| match c {
+            '\n' | CURSOR_MARK => c,
+            other => safe::glyph(other),
+        })
+        .collect();
     let rows = mention::spaced(shown.split('\n').flat_map(|row| theme::wrap(row, columns)));
     let at = rows.iter().enumerate().find_map(|(index, row)| {
         let before = &row[..row.find(CURSOR_MARK)?];

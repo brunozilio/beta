@@ -11,6 +11,7 @@ use crate::editor::MenuEntry;
 use crate::keys::Key;
 use crate::live::Live;
 use crate::mention::{Known, Symbols};
+use crate::safe;
 use crate::screen::LEAVE;
 use crate::screen::Screen;
 use crate::theme;
@@ -68,7 +69,7 @@ impl<W: Write> Terminal<W> {
             screen: screen_for(interactive),
             theme: theme_for(interactive),
             interactive,
-            menu,
+            menu: safe::entries(menu),
             arguments: Vec::new(),
             known: Known::default(),
             symbols: Symbols::default(),
@@ -150,7 +151,10 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn set_arguments(&mut self, arguments: Vec<(String, Vec<MenuEntry>)>) {
-        self.arguments = arguments;
+        self.arguments = arguments
+            .into_iter()
+            .map(|(name, each)| (name, safe::entries(each)))
+            .collect();
     }
 
     pub fn set_line(&mut self, text: &str) {
@@ -167,13 +171,14 @@ impl<W: Write> Terminal<W> {
 
     pub fn set_modes(&mut self, modes: Vec<(String, String)>) {
         if !modes.is_empty() {
-            self.modes = modes;
+            let safe = |(name, footer): (String, String)| (name, safe::text(&footer));
+            self.modes = modes.into_iter().map(safe).collect();
             self.mode = 0;
         }
     }
 
     pub fn set_queued(&mut self, queued: Vec<String>) -> Result<(), String> {
-        self.queued = queued;
+        self.queued = queued.iter().map(|text| safe::text(text)).collect();
         self.refresh()
     }
 
@@ -189,12 +194,12 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn set_mentions(&mut self, agents: Vec<MenuEntry>, skills: Vec<MenuEntry>) {
-        self.known.agents = agents;
-        self.known.skills = skills;
+        self.known.agents = safe::entries(agents);
+        self.known.skills = safe::entries(skills);
     }
 
     pub fn set_menu(&mut self, menu: Vec<MenuEntry>) {
-        self.menu = menu;
+        self.menu = safe::entries(menu);
         self.menu_index = 0;
     }
 
@@ -256,7 +261,7 @@ impl<W: Write> Drop for Terminal<W> {
         let left = if self.farewell.is_empty() {
             format!("{}\n", self.transcript[self.dumped..].join("\n"))
         } else {
-            std::mem::take(&mut self.farewell)
+            safe::styled(&std::mem::take(&mut self.farewell))
         };
         let _ = self.emit(&left);
     }

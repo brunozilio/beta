@@ -13,6 +13,7 @@ mod typing;
 pub use form::{Field, Filled, Step};
 
 use super::keys::Key;
+use super::safe;
 use super::slider::Slider;
 use form::Form;
 use scrolled::Scrolled;
@@ -21,6 +22,10 @@ use std::time::Instant;
 
 fn other() -> &'static str {
     words::tr!("Other")
+}
+
+fn safe_rows(rows: &[String]) -> Vec<String> {
+    rows.iter().map(|row| safe::styled(row)).collect()
 }
 
 pub const CARET: char = '\u{1}';
@@ -64,9 +69,9 @@ pub struct Dialog {
 impl Dialog {
     pub fn new(title: &str, body: &[&str], choices: &[&str]) -> Dialog {
         Dialog {
-            title: title.to_string(),
-            body: body.iter().map(|line| line.to_string()).collect(),
-            choices: choices.iter().map(|choice| choice.to_string()).collect(),
+            title: safe::styled(title),
+            body: body.iter().map(|line| safe::styled(line)).collect(),
+            choices: choices.iter().map(|choice| safe::styled(choice)).collect(),
             previews: Vec::new(),
             selected: 0,
             search: None,
@@ -97,6 +102,10 @@ impl Dialog {
     }
 
     pub fn panel(tabs: Vec<Tab>) -> Dialog {
+        let tabs: Vec<Tab> = tabs
+            .iter()
+            .map(|(title, body)| (safe::styled(title), safe_rows(body)))
+            .collect();
         let (title, body) = tabs.first().cloned().unwrap_or_default();
         let mut dialog = Dialog::new(&title, &[], &[]);
         dialog.body = body;
@@ -121,7 +130,7 @@ impl Dialog {
     }
 
     pub fn open_ended(mut self, hints: &[&str], multi: bool) -> Dialog {
-        self.hints = hints.iter().map(|hint| hint.to_string()).collect();
+        self.hints = hints.iter().map(|hint| safe::styled(hint)).collect();
         if multi {
             self.marked = Some(vec![false; self.choices.len()]);
         }
@@ -149,7 +158,7 @@ impl Dialog {
     }
 
     pub fn searchable(mut self, previews: Vec<Vec<String>>) -> Dialog {
-        self.previews = previews;
+        self.previews = previews.iter().map(|rows| safe_rows(rows)).collect();
         self.search = Some(String::new());
         self
     }

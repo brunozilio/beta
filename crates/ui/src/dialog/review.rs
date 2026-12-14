@@ -3,6 +3,7 @@ use super::tabs::window;
 use super::{Answer, CARET, Dialog};
 use crate::keys::Key;
 use crate::markdown::Markdown;
+use crate::safe;
 use crate::theme::{self, Theme};
 use words::tr;
 
@@ -19,7 +20,7 @@ impl Dialog {
         let mut dialog = Dialog::new(tr!("Ready to go ahead?"), &[], choices).telling(tell);
         dialog.tabs = pages
             .iter()
-            .map(|(name, text)| (name.clone(), rendered(theme, text)))
+            .map(|(name, text)| (safe::text(name), rendered(theme, &safe::text(text))))
             .collect();
         dialog.body = dialog
             .tabs

@@ -1,4 +1,5 @@
 use super::{Fold, Terminal};
+use crate::safe;
 use crate::theme;
 use std::io::Write;
 use std::time::Instant;
@@ -37,7 +38,7 @@ impl<W: Write> Terminal<W> {
         if self.keys.is_none() {
             return self.attach(text);
         }
-        self.flash = Some((text.to_string(), Instant::now()));
+        self.flash = Some((safe::styled(text), Instant::now()));
         self.refresh()
     }
 

@@ -4,6 +4,7 @@ use super::{
     ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS,
     THOUGHT_ROWS, TICK, TITLE_SAVE, Terminal,
 };
+use crate::safe;
 use crate::screen::ENTER;
 use crate::theme;
 use crate::tty;
@@ -20,6 +21,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn put(&mut self, text: &str) -> Result<(), String> {
+        let text = &safe::styled(text);
         if !self.interactive {
             return self.emit(&format!("{text}\n"));
         }

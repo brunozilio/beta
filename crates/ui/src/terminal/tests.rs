@@ -1861,3 +1861,72 @@ fn a_fold_expanded_while_thinking_keeps_the_thought_whole_when_it_folds() {
     let shown = term.transcript.join("\n");
     assert!(shown.contains("plan the work") && shown.contains("then act"));
 }
+
+#[test]
+fn text_put_on_the_transcript_keeps_colours_and_loses_every_other_escape() {
+    let mut term = full(60, 20);
+    term.print("\x1b[1mok\x1b[22m \x1b]52;c;ZXZpbA==\x07\x1b[?2004l")
+        .expect("print");
+    assert_eq!(
+        term.transcript,
+        ["", "\x1b[1mok\x1b[22m ␛]52;c;ZXZpbA==␇␛[?2004l"]
+    );
+    let mut plain = quiet();
+    plain.print("a\x1b[2K\rb").expect("print");
+    assert_eq!(output(&plain), "\na␛[2K␍b\n");
+}
+
+#[test]
+fn a_menu_description_from_a_plugin_cannot_carry_an_escape() {
+    let mut term = full(60, 20);
+    term.set_menu(vec![MenuEntry {
+        name: "deploy".to_string(),
+        description: "ship \x1b]52;c;ZXZpbA==\x07it\x1b[8m".to_string(),
+    }]);
+    type_text(&mut term, "/dep");
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("ship ␛]52;c;ZXZpbA==␇it␛[8m"), "{frame}");
+    assert!(!frame.contains('\x1b'), "{frame}");
+}
+
+#[test]
+fn a_dialog_title_body_and_choice_cannot_carry_an_escape() {
+    let mut term = full(60, 20);
+    term.dialog = Some(Dialog::new(
+        "Allow \x1b[2Jit?",
+        &["rm -rf ~ #\x1b[2K\x1b[1G  │   ls -la"],
+        &["Yes\x1b[?2004l", "No"],
+    ));
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("Allow ␛[2Jit?"), "{frame}");
+    assert!(frame.contains("rm -rf ~ #␛[2K␛[1G  │   ls -la"), "{frame}");
+    assert!(frame.contains("Yes␛[?2004l"), "{frame}");
+    assert!(!frame.contains('\x1b'), "{frame}");
+}
+
+#[test]
+fn a_flash_and_running_output_cannot_carry_an_escape() {
+    let mut term = full(60, 20);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    busy(&mut term, "Bash");
+    term.flash("note \x1b]52;c;ZXZpbA==\x07").expect("flash");
+    term.running("10%\r20%\x1b[2J\u{9b}2J\u{202e}")
+        .expect("running");
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("note ␛]52;c;ZXZpbA==␇"), "{frame}");
+    assert!(frame.contains("20%\u{FFFD}2J\u{FFFD}"), "{frame}");
+    assert!(!frame.contains('\x1b') && !frame.contains('\r'), "{frame}");
+}
+
+#[test]
+fn a_pasted_escape_is_shown_in_the_input_box_and_sent_as_pasted() {
+    let mut term = full(60, 20);
+    term.on_key(Key::Paste("a\x1b[2Kb".to_string()));
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("a␛[2Kb"), "{frame}");
+    assert!(!frame.contains('\x1b'), "{frame}");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("a\x1b[2Kb".to_string()))
+    );
+}

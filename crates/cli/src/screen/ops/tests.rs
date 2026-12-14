@@ -31,3 +31,98 @@ fn blank_lines_part_the_folder_from_the_title_and_close_the_welcome() {
     let rows: Vec<&str> = shown.split('\n').collect();
     assert_eq!(rows[1..], ["", "  /work", ""]);
 }
+
+#[derive(Clone, Default)]
+struct Shared(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl Write for Shared {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("lock").extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn drawn(ops: &[Op]) -> String {
+    let out = Shared::default();
+    let mut term = Terminal::new(out.clone(), Vec::new(), false);
+    for op in ops {
+        apply(&mut term, op).expect("apply");
+    }
+    term.end_stream().expect("end");
+    let bytes = out.0.lock().expect("lock").clone();
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+fn bash(command: &str) -> Op {
+    Op::Call {
+        name: "Bash".to_string(),
+        args: Value::Object(vec![(
+            "command".to_string(),
+            Value::String(command.to_string()),
+        )]),
+        preview: None,
+    }
+}
+
+#[test]
+fn a_file_line_that_sets_the_clipboard_never_reaches_the_terminal_as_a_result() {
+    let shown = drawn(&[Op::Result {
+        name: "Read".to_string(),
+        ok: true,
+        text: "1\tline\n2\t\x1b]52;c;ZXZpbA==\x07\x1b[?2004l\x1b[8mhidden".to_string(),
+        diff: None,
+    }]);
+    assert!(
+        !shown.contains('\x1b') && !shown.contains('\x07'),
+        "{shown:?}"
+    );
+    assert!(shown.contains("hidden"), "{shown:?}");
+}
+
+#[test]
+fn a_call_argument_that_rewrites_its_row_is_drawn_as_visible_text() {
+    let shown = drawn(&[bash("rm -rf ~ #\x1b[2K\x1b[1G  │   ls -la")]);
+    assert!(shown.contains("rm -rf ~ #␛[2K␛[1G │ ls -la"), "{shown:?}");
+    assert!(!shown.contains('\x1b'), "{shown:?}");
+    let shown = drawn(&[bash("rm -rf ~ #\rls -la")]);
+    assert!(shown.contains("rm -rf ~ #␍ls -la"), "{shown:?}");
+    assert!(!shown.contains('\r'), "{shown:?}");
+}
+
+#[test]
+fn model_text_agent_text_and_tasks_lose_every_escape_before_they_are_drawn() {
+    let shown = drawn(&[
+        Op::Stream("turn paste off \x1b[?2004l now\n".to_string(), false),
+        Op::Stream("think \x1bP$qm\x1b\\\n".to_string(), true),
+        Op::AgentStep {
+            id: "a1".to_string(),
+            step: "grep \x1b]52;c;ZXZpbA==\x07".to_string(),
+            tokens: 0,
+        },
+        Op::Notice("note \x1b[8m\x1b[2J".to_string()),
+    ]);
+    assert!(
+        !shown.contains('\x1b') && !shown.contains('\x07'),
+        "{shown:?}"
+    );
+    assert!(shown.contains("turn paste off ␛[?2004l now"), "{shown:?}");
+    let tasks = Op::Tasks(vec![TodoLine {
+        content: "do \x1b[2K it".to_string(),
+        status: theme::TodoStatus::Pending,
+    }]);
+    let Op::Tasks(safe) = tasks.safe() else {
+        return;
+    };
+    assert_eq!(safe[0].content, "do ␛[2K it");
+}
+
+#[test]
+fn text_the_program_styles_itself_keeps_its_colours_and_links() {
+    let theme = theme::Theme::new(theme::Level::TrueColor);
+    let styled = format!("{} {}", theme.bold("done"), theme.link("https://a.test"));
+    assert_eq!(Op::Print(styled.clone()).safe(), Op::Print(styled));
+}

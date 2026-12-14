@@ -12,6 +12,7 @@ pub mod live;
 pub mod markdown;
 pub mod mention;
 pub mod qr;
+pub mod safe;
 pub mod screen;
 pub mod slider;
 pub mod syntax;

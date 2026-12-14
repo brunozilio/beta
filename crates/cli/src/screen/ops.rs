@@ -1,3 +1,5 @@
+mod clean;
+
 use super::agents;
 use json::Value;
 use std::io::Write;
@@ -79,7 +81,7 @@ impl Op {
 }
 
 pub fn apply<W: Write>(term: &mut Terminal<W>, op: &Op) -> Result<(), String> {
-    match op {
+    match &op.safe() {
         Op::Welcome(lines) => welcome(term, lines),
         Op::Print(text) => term.print(text),
         Op::Notice(text) => notice(term, text),
