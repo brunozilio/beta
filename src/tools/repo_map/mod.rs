@@ -148,7 +148,7 @@ fn gather(ctx: &ToolCtx, folder: &str) -> Result<(Vec<Source>, Vec<String>), Str
     Ok((sources, notes))
 }
 
-pub(crate) fn outline(path: &str, text: &str) -> Vec<(String, String)> {
+pub fn outline(path: &str, text: &str) -> Vec<(String, String)> {
     declarations::extract(path, text)
         .into_iter()
         .filter_map(|found| Some((found.text, found.name?)))

@@ -8,12 +8,8 @@ pub mod choices;
 mod explore;
 mod fork;
 mod general_purpose;
-mod implementer;
 mod main;
-mod plan;
-mod quality_reviewer;
 mod searching;
-mod security_reviewer;
 
 use sdk::Agent;
 
@@ -21,12 +17,8 @@ pub fn all() -> Vec<Box<dyn Agent>> {
     vec![
         Box::new(main::Main),
         Box::new(explore::Explore),
-        Box::new(plan::Plan),
-        Box::new(implementer::Implementer),
         Box::new(general_purpose::GeneralPurpose),
         Box::new(fork::Fork),
-        Box::new(quality_reviewer::QualityReviewer),
-        Box::new(security_reviewer::SecurityReviewer),
     ]
 }
 

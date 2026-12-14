@@ -5,7 +5,6 @@ use crate::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail, worktrees
 use sdk::hook::HookCtx;
 use sdk::{Past, ToolCtx};
 
-const LIST: &str = ".frozen";
 const README: &str = "README.md";
 const WORK: [&str; 4] = ["Bash", "Monitor", "Edit", "Write"];
 
@@ -62,8 +61,8 @@ fn named(text: &str) -> Option<String> {
             .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')))
             .unwrap_or(rest.len());
         let name = rest[..end].trim_end_matches('.');
-        let id = name.strip_suffix(LIST).unwrap_or(name);
-        (!id.is_empty() && id != README).then(|| id.to_string())
+        let id = name.split('.').next().unwrap_or(name);
+        (!id.is_empty() && name != README).then(|| id.to_string())
     })
 }
 

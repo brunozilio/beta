@@ -32,7 +32,7 @@ fn a_plugin_brings_skills_and_agents_in_the_order_offered() {
 
 #[test]
 fn a_name_already_built_in_is_left_out_and_named() {
-    let found = offered(&[one("commit", "Mine.")], &[one("plan", "Mine.")]);
+    let found = offered(&[one("commit", "Mine.")], &[one("explore", "Mine.")]);
     assert!(found.skills.is_empty());
     assert!(found.agents.is_empty());
     assert_eq!(found.problems.len(), 2);

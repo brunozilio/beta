@@ -1,11 +1,10 @@
-const RENAMED: [(&str, &str); 29] = [
+const RENAMED: [(&str, &str); 28] = [
     ("read_file", "Read"),
     ("write_file", "Write"),
     ("edit_file", "Edit"),
     ("list_files", "Glob"),
     ("grep", "Grep"),
     ("repo_map", "RepoMap"),
-    ("service_map", "ServiceMap"),
     ("bash", "Bash"),
     ("bash_background", "Bash"),
     ("bash_output", "TaskOutput"),

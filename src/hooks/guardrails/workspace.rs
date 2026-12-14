@@ -9,7 +9,7 @@ pub struct Workspace {
 
 const SCRATCH: [&str; 2] = ["/tmp", "/private/tmp"];
 
-pub(crate) fn resolve(root: &str, path: &str) -> String {
+pub fn resolve(root: &str, path: &str) -> String {
     let joined = if path.starts_with('/') {
         path.to_string()
     } else {

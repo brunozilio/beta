@@ -96,14 +96,14 @@ fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
 }
 
 #[test]
-fn a_worktree_folder_a_frozen_list_or_a_bare_folder_name_their_task_or_none() {
+fn a_worktree_folder_a_file_kept_beside_it_or_a_bare_folder_name_their_task_or_none() {
     assert_eq!(
         named(&toolbox::brand::fill("/repo/{folder}/worktrees/PAY-12/")).as_deref(),
         Some("PAY-12")
     );
     assert_eq!(
         named(&toolbox::brand::fill(
-            "cat /repo/{folder}/worktrees/PAY-12.frozen"
+            "cat /repo/{folder}/worktrees/PAY-12.notes"
         ))
         .as_deref(),
         Some("PAY-12")

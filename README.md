@@ -82,14 +82,6 @@ beta
 
 Escreva o que você precisa em linguagem natural. Digite `/` a qualquer momento para ver todos os comandos.
 
-## Preparar um repositório
-
-Na pasta do repositório, `beta init` cria a pasta `.agents/` do time: o `.gitignore` e um `settings.json` com as chaves que um repositório pode definir (`connectors`, `hooks`, `environment`, `lsp`, `worktree_exceptions`). Ele nunca sobrescreve um arquivo que já existe. Depois, faça commit da pasta.
-
-```sh
-beta init
-```
-
 ## Clonar repositórios
 
 Sem abrir uma sessão, o Beta clona do GitHub para a pasta atual. Com `*` no nome, ele clona todos os repositórios do dono que casam com o padrão:
@@ -135,46 +127,14 @@ Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracod
 
 ## Revisar pull requests no CI
 
-O Beta revisa cada pull request numa GitHub Action, sem instalar nada no runner: a Action baixa o binário Linux do release, roda `beta -p` e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente; nada é gravado em disco.
-
-```yaml
-name: review
-on: pull_request
-permissions:
-  contents: read
-  pull-requests: write
-jobs:
-  review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: brunozilio/beta-cli@main
-        env:
-          COMPATIBLE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          COMPATIBLE_BASE_URL: https://openrouter.ai/api/v1
-        with:
-          model: compatible:anthropic/claude-opus-5.5
-          settings: |
-            language=Portuguese
-```
-
-`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está (sem ela, a da OpenAI). Com o plugin do provedor instalado, a chave de cada um também conecta por variável: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok) e `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login. Para qualquer provedor com login OAuth (ChatGPT, Grok, Antigravity, Kiro...), faça o login numa pasta só para o CI e exporte-o:
-
-```sh
-BETA_HOME=~/.beta-ci beta            # /connect openai, depois /exit
-BETA_HOME=~/.beta-ci beta sign-in openai | gh secret set BETA_SIGN_IN_OPENAI
-```
-
-e passe `BETA_SIGN_IN_OPENAI: ${{ secrets.BETA_SIGN_IN_OPENAI }}` no `env` do passo. O login é renovado em memória a cada execução; um provedor que troca o refresh token a cada renovação invalida o secret depois da primeira. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release (troque `main` no `uses` por uma tag para fixar também a Action) e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. Pull requests vindos de forks não recebem os secrets, então a revisão não roda neles. O que o repositório traz em `.agents/` (skills, agents, configurações e hooks) fica de fora da revisão: o `beta -p` só usa isso numa pasta já confiável ou com `--trust-workspace`, que a Action passa apenas com `trust-workspace: true`. Ligar essa entrada faz os hooks do próprio pull request rodarem comandos no runner antes de qualquer merge, então não a ligue onde chegam pull requests de forks ou de branches em que você não confia.
+A GitHub Action que revisa cada pull request com `beta -p` e os revisores de qualidade e de segurança vem com o plugin do fluxo de desenvolvimento: veja o README do [beta-development-workflow](https://github.com/brunozilio/beta-development-workflow).
 
 ---
 
 # Funcionalidades
 
 ## Time de agentes
-Um agente principal coordena especialistas: um que explora o código, um que planeja, um que implementa e dois revisores (qualidade e segurança); o plugin do fluxo de desenvolvimento acrescenta o revisor da especificação e o de SRE. Eles trabalham em paralelo e você acompanha cada um.
+Um agente principal coordena especialistas: um que explora o código e um de propósito geral, e os que os plugins acrescentam (o do fluxo de desenvolvimento traz quem planeja, implementa e revisa a especificação, a qualidade e a segurança, e o de SRE). Eles trabalham em paralelo e você acompanha cada um.
 
 ## Modo plano
 Com `shift+tab`, o Beta só lê e pensa: entende o pedido, faz as perguntas que faltam e apresenta um plano para você aprovar antes de mexer em qualquer coisa.

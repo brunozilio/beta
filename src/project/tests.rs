@@ -164,13 +164,13 @@ fn copying_writes_each_file_once_and_reads_back_as_the_built_in() {
         &toolbox::brand::fill("/w/{folder}/skills/commit/SKILL.md"),
         "---\ndescription: Ours\n---\nOur commit.",
     )]);
-    let names = ["commit", "run-and-check", "plan", "nothing"];
+    let names = ["commit", "run-and-check", "explore", "nothing"];
     let copied = copy(&files, "/w", &names).unwrap();
     assert_eq!(
         copied.written,
         [
             toolbox::brand::fill("{folder}/skills/run-and-check/SKILL.md"),
-            toolbox::brand::fill("{folder}/agents/plan.md"),
+            toolbox::brand::fill("{folder}/agents/explore.md"),
         ]
     );
     assert_eq!(
@@ -178,10 +178,10 @@ fn copying_writes_each_file_once_and_reads_back_as_the_built_in() {
         [toolbox::brand::fill("{folder}/skills/commit/SKILL.md")]
     );
     assert_eq!(copied.unknown, ["nothing"]);
-    let again = copy(&files, "/w", &["plan"]).unwrap();
+    let again = copy(&files, "/w", &["explore"]).unwrap();
     assert_eq!(
         again.kept,
-        [toolbox::brand::fill("{folder}/agents/plan.md")]
+        [toolbox::brand::fill("{folder}/agents/explore.md")]
     );
     let found = found(&files, "/w");
     assert!(found.problems.is_empty(), "{:?}", found.problems);

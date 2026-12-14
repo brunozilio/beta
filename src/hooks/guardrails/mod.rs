@@ -3,7 +3,6 @@ pub(crate) mod commands;
 mod exceptions;
 mod failures;
 mod foreground;
-mod frozen;
 mod guard;
 mod hooks;
 mod moves;
@@ -13,14 +12,13 @@ pub(crate) mod secrets;
 pub(crate) mod sensitive;
 #[cfg(test)]
 mod testing;
-mod touched;
+pub mod touched;
 mod workspace;
 mod worktrees;
 mod writes;
 
 use failures::Failures;
 use foreground::Foreground;
-use frozen::Frozen;
 use guard::Guard;
 use hooks::Hooks;
 use repeat::{Cycle, Loop, Retry};
@@ -32,11 +30,15 @@ use workspace::Workspace;
 use worktrees::Worktrees;
 
 pub use checkouts::checkouts;
+pub use secrets::globbed::alike;
+pub use secrets::lexer::LOOSE;
 pub use secrets::protected;
+pub use workspace::resolve;
 pub use worktrees::{
     IGNORED, SWITCH as WORKTREE_GUARDRAIL, keep_out_of_git, switched_on as worktree_guardrail,
     worktrees,
 };
+pub use writes::writes;
 
 pub use guard::BEFORE;
 
@@ -107,7 +109,6 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
         Guard::checking("retry", Arc::new(Retry), Retry::check),
         Guard::checking("loop", Arc::new(Loop { limit: 3 }), Loop::check),
         Guard::checking("cycle", Arc::new(Cycle), Cycle::check),
-        Guard::checking("frozen", Arc::new(Frozen), Frozen::check),
         Guard::checking("worktree", Arc::clone(&worktrees), Worktrees::check),
     ];
     Guards { hooks }

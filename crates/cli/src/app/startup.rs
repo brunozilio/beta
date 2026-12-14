@@ -177,9 +177,6 @@ pub fn run(providers: Providers) -> Result<(), String> {
     if let Some(provider) = crate::signin::asked(&args)? {
         return crate::signin::run(&provider);
     }
-    if crate::init::asked(&args)? {
-        return crate::init::run();
-    }
     if let Some(asked) = crate::print::asked(&args)? {
         return crate::print::run(super::plugins::added(providers, &home()?), &asked);
     }

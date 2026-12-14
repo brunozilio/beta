@@ -25,7 +25,6 @@ fn only_the_tools_that_change_things_are_not_read_only() {
             "NotebookEdit",
             "Bash",
             "TaskStop",
-            "Present",
             "WebFetch"
         ]
     );

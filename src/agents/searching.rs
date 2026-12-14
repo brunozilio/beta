@@ -3,7 +3,6 @@ pub const TOOLS: &[&str] = &[
     "Glob",
     "Grep",
     "RepoMap",
-    "ServiceMap",
     "LSP",
     "Bash",
     "TaskOutput",

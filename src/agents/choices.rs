@@ -4,13 +4,12 @@ use sdk::{Choosing, Models, Offered, Pick};
 pub const SMALL_MODEL: &str = "small_model";
 pub const SMALL_EFFORT: &str = "small_effort";
 pub const EXECUTE_MODEL: &str = "execute_model";
-pub const REVIEW_MODEL: &str = "review_model";
-pub const KEYS: [&str; 4] = [SMALL_MODEL, SMALL_EFFORT, EXECUTE_MODEL, REVIEW_MODEL];
+pub const KEYS: [&str; 3] = [SMALL_MODEL, SMALL_EFFORT, EXECUTE_MODEL];
 pub const DEFAULT_SMALL_EFFORT: &str = "low";
 pub const SMALL: &str = "small";
 pub const PLAN: &str = "plan";
-pub const BUILT_IN: [&str; 10] = [
-    SMALL, "explore", "haiku", "execute", "sonnet", "review", PLAN, "main", "opus", "fable",
+pub const BUILT_IN: [&str; 9] = [
+    SMALL, "explore", "haiku", "execute", "sonnet", PLAN, "main", "opus", "fable",
 ];
 const ROLE_KEY: &str = "_model";
 
@@ -134,7 +133,6 @@ impl Models for Choices {
         let (tier, setting, small) = match name {
             SMALL | "explore" | "haiku" => (name, SMALL_MODEL, true),
             "execute" | "sonnet" => ("execute", EXECUTE_MODEL, false),
-            "review" => (name, REVIEW_MODEL, false),
             PLAN | "main" | "opus" | "fable" => (name, "", false),
             _ => return self.role(name, choosing),
         };
