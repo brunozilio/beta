@@ -50,3 +50,13 @@ fn mistakes_name_the_line_and_the_fix() {
 fn an_empty_file_is_an_empty_table() {
     assert_eq!(json_of("\n# nothing\n"), "{}");
 }
+
+#[test]
+fn a_value_nested_too_deep_is_refused_instead_of_overflowing_the_stack() {
+    let deep = format!("x = {}", "[".repeat(100_000));
+    assert!(parse(&deep).unwrap_err().contains("flatten the value"));
+    let tables = format!("x = {}", "{a = ".repeat(100_000));
+    assert!(parse(&tables).unwrap_err().contains("flatten the value"));
+    let fine = format!("x = {}1{}\n", "[".repeat(60), "]".repeat(60));
+    assert!(parse(&fine).is_ok());
+}

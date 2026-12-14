@@ -10,19 +10,20 @@ const PAGE_CHARS: usize = 100_000;
 pub struct WebFetch;
 
 fn skipped(html: &str, tag: &str) -> String {
+    let lower = html.to_ascii_lowercase();
     let mut out = String::new();
-    let mut rest = html;
+    let mut from = 0;
     let open = format!("<{tag}");
     let close = format!("</{tag}>");
-    while let Some(at) = rest.to_ascii_lowercase().find(&open) {
-        out.push_str(&rest[..at]);
-        let after = &rest[at..];
-        match after.to_ascii_lowercase().find(&close) {
-            Some(end) => rest = &after[end + close.len()..],
+    while let Some(found) = lower[from..].find(&open) {
+        let at = from + found;
+        out.push_str(&html[from..at]);
+        match lower[at..].find(&close) {
+            Some(end) => from = at + end + close.len(),
             None => return out,
         }
     }
-    out.push_str(rest);
+    out.push_str(&html[from..]);
     out
 }
 

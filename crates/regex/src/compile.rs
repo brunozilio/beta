@@ -2,6 +2,7 @@ use crate::class::{Class, fold};
 use crate::parse::{Assert, Node};
 
 const MAX_PROGRAM: usize = 20_000;
+const MAX_WORK: usize = 10 * MAX_PROGRAM;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Inst {
@@ -17,12 +18,14 @@ pub enum Inst {
 struct Compiler {
     program: Vec<Inst>,
     ignore_case: bool,
+    work: usize,
 }
 
 pub fn compile(node: &Node, ignore_case: bool) -> Result<Vec<Inst>, String> {
     let mut compiler = Compiler {
         program: Vec::new(),
         ignore_case,
+        work: 0,
     };
     compiler.emit(node)?;
     compiler.program.push(Inst::Match);
@@ -30,12 +33,17 @@ pub fn compile(node: &Node, ignore_case: bool) -> Result<Vec<Inst>, String> {
 }
 
 impl Compiler {
-    fn push(&mut self, inst: Inst) -> Result<usize, String> {
-        if self.program.len() >= MAX_PROGRAM {
+    fn within(&self, used: usize, most: usize) -> Result<(), String> {
+        if used >= most {
             return Err(format!(
                 "the pattern expands past {MAX_PROGRAM} steps; use smaller repeat counts"
             ));
         }
+        Ok(())
+    }
+
+    fn push(&mut self, inst: Inst) -> Result<usize, String> {
+        self.within(self.program.len(), MAX_PROGRAM)?;
         self.program.push(inst);
         Ok(self.program.len() - 1)
     }
@@ -47,6 +55,8 @@ impl Compiler {
     }
 
     fn emit(&mut self, node: &Node) -> Result<(), String> {
+        self.within(self.work, MAX_WORK)?;
+        self.work += 1;
         match node {
             Node::Char(c) => {
                 let c = if self.ignore_case { fold(*c) } else { *c };
