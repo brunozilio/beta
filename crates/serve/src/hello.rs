@@ -25,11 +25,22 @@ impl Hello {
             "telemetry".to_string(),
             params.get("telemetry").cloned().unwrap_or(Value::Null),
         )]);
+        let telemetry = telemetry::settings(Some(&given), &Nothing)?;
         Ok(Hello {
             listens: listens.unwrap_or_default(),
-            telemetry: telemetry::settings(Some(&given), &Nothing)?,
+            telemetry: telemetry.map(|kept| client(params, kept)).transpose()?,
         })
     }
+}
+
+fn client(params: &Value, kept: Telemetry) -> Result<Telemetry, String> {
+    let Some(client) = params.get("client").filter(|given| **given != Value::Null) else {
+        return Ok(kept);
+    };
+    let name: Option<String> = get(client, "name").map_err(|error| format!("client: {error}"))?;
+    let version: Option<String> =
+        get(client, "version").map_err(|error| format!("client: {error}"))?;
+    Ok(telemetry::client(kept, name, version))
 }
 
 pub(crate) fn welcome(machine: &Machine) -> Value {
@@ -44,3 +55,6 @@ pub(crate) fn welcome(machine: &Machine) -> Value {
         .value("problems", Value::Array(Vec::new()))
         .done()
 }
+
+#[cfg(test)]
+mod tests;

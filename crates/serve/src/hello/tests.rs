@@ -1,0 +1,47 @@
+use super::Hello;
+
+fn attributes(params: &str) -> Vec<(String, String)> {
+    let params = json::parse(params).unwrap();
+    let hello = Hello::take(&params).unwrap();
+    hello.telemetry.unwrap().attributes
+}
+
+const TELEMETRY: &str = "\"telemetry\":{\"endpoint\":\"http://localhost:4318\"";
+
+#[test]
+fn the_client_named_in_hello_marks_the_resource_of_every_span_exported() {
+    let said = attributes(&format!(
+        "{{\"protocol\":1,\"client\":{{\"name\":\"desk\",\"version\":\"2.1.0\"}},{TELEMETRY}}}}}"
+    ));
+    assert_eq!(
+        said,
+        [
+            ("beta.client.name".to_string(), "desk".to_string()),
+            ("beta.client.version".to_string(), "2.1.0".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn an_attribute_the_channel_sets_itself_wins_over_the_client() {
+    let said = attributes(&format!(
+        "{{\"protocol\":1,\"client\":{{\"name\":\"desk\"}},{TELEMETRY},\"attributes\":{{\"beta.client.name\":\"mine\"}}}}}}"
+    ));
+    assert_eq!(said, [("beta.client.name".to_string(), "mine".to_string())]);
+}
+
+#[test]
+fn a_client_that_is_not_an_object_of_texts_is_refused() {
+    let params = json::parse(&format!(
+        "{{\"protocol\":1,\"client\":{{\"name\":7}},{TELEMETRY}}}}}"
+    ))
+    .unwrap();
+    let refused = Hello::take(&params).unwrap_err();
+    assert!(refused.starts_with("client:"), "{refused}");
+}
+
+#[test]
+fn without_telemetry_the_client_changes_nothing() {
+    let params = json::parse("{\"protocol\":1,\"client\":{\"name\":\"desk\"}}").unwrap();
+    assert_eq!(Hello::take(&params).unwrap().telemetry, None);
+}
