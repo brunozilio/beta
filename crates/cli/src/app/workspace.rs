@@ -156,8 +156,10 @@ pub(crate) fn session<'a>(
     parts
         .hooks
         .push(builtin::store::configured(&host.home, Vec::new()));
-    let mut session = Session::open(parts, host)?;
-    session.add_hooks(&prepared.hooks)?;
+    let user = host.config.as_ref().and_then(|config| config.get("hooks"));
+    let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
+    builtin::hooks::commands::insert(&mut parts.hooks, hooked);
+    let session = Session::open(parts, host)?;
     Ok((session, languages, problems, commands, mode))
 }
 
