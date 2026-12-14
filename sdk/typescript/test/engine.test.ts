@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { createProvider, defineAgent, defineHook, defineTool } from "../src/index";
+import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "../src/index";
 import type { SessionEvent } from "../src/types";
 import { assembled, key, script, scripted, started } from "./scripted";
 
@@ -124,5 +127,28 @@ test("closing the engine in the middle of a turn cancels the turn instead of wai
   } finally {
     server.close();
     await engine.close();
+  }
+});
+
+const LAST_WORDS = `#!/usr/bin/env node
+process.stdin.once("data", () => {
+  const welcome = { protocol: 1, engine: { name: "last-words", version: "1", build: "x".repeat(4 * 1024 * 1024) }, home: "/", problems: [] };
+  process.stdout.write(JSON.stringify({ id: 1, result: welcome }) + "\\n", () => process.exit(0));
+});
+`;
+
+test("what the engine wrote before it stopped is read before its requests are failed", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "sdk-last-"));
+  try {
+    const program = join(folder, "engine.js");
+    writeFileSync(program, LAST_WORDS);
+    chmodSync(program, 0o755);
+    for (let round = 0; round < 5; round += 1) {
+      const engine = await createEngine({ binary: program });
+      assert.equal(engine.welcome.engine.name, "last-words");
+      await engine.close();
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
 });
