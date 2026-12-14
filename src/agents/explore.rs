@@ -34,7 +34,7 @@ impl Agent for Explore {
         Some(super::searching::TOOLS.to_vec())
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("explore")
     }
 }

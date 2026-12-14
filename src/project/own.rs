@@ -72,16 +72,12 @@ impl Agent for OwnAgent {
         self.read_only
     }
 
-    fn tier(&self) -> Option<&str> {
-        self.tier.as_deref()
-    }
-
     fn effort(&self) -> Option<&str> {
         self.effort.as_deref()
     }
 
     fn model(&self) -> Option<&str> {
-        self.model.as_deref()
+        self.model.as_deref().or(self.tier.as_deref())
     }
 
     fn skills(&self) -> Option<Vec<&str>> {
@@ -204,9 +200,6 @@ pub fn agent_file(agent: &dyn Agent) -> String {
     ];
     if let Some(tools) = agent.tools() {
         fields.push(("tools", tools.join(", ")));
-    }
-    if let Some(tier) = agent.tier() {
-        fields.push(("tier", tier.to_string()));
     }
     if let Some(effort) = agent.effort() {
         fields.push(("effort", effort.to_string()));

@@ -36,7 +36,7 @@ impl Agent for SecurityReviewer {
         true
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("review")
     }
 }

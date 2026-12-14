@@ -68,6 +68,7 @@ pub fn parts(
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         styles: builtin::styles::all(),
+        models: Some(Box::new(builtin::agents::choices::Choices)),
         hooks,
     }
 }

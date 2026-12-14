@@ -324,7 +324,7 @@ fn the_execute_model_is_chosen_by_name_and_off_returns_to_the_provider_default()
     );
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(saved.contains("\"execute_model\":\"\""), "{saved}");
-    assert!(saved.contains("\"small_model\":\"\""), "{saved}");
+    assert!(!saved.contains("\"small_model\""), "{saved}");
 }
 
 #[test]

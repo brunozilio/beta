@@ -38,7 +38,7 @@ impl Agent for QualityReviewer {
         true
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("review")
     }
 }

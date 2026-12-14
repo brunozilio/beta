@@ -1,5 +1,6 @@
 mod told;
 
+use crate::agents::choices::PLAN;
 use crate::prompts::{ADVISOR, ADVISOR_OFF};
 use json::Value;
 use json::schema::Schema;
@@ -73,7 +74,7 @@ impl Tool for Advisor {
         let transcript = format!("<transcript>\n{}\n</transcript>", lines.join("\n\n"));
         core.llm(Llm {
             label: "advisor",
-            model: Some("plan"),
+            model: Some(PLAN),
             system: Some(ADVISOR),
             messages: vec![Message {
                 role: Role::User,
