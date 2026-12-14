@@ -1,5 +1,5 @@
 use super::views::View;
-use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
+use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, GRACE, Screen, Ui, lock};
 use builtin::tools::review::Verdict;
 use sdk::front::Request;
 use sdk::{Answer, Question};
@@ -16,7 +16,6 @@ use ui::theme;
 use words::tr;
 
 const WARNING_ROWS: usize = 2;
-const GRACE: Duration = Duration::from_millis(400);
 const LOOK: Duration = Duration::from_millis(50);
 
 type Asked<'a, W, R> =
@@ -79,7 +78,7 @@ impl<W: Write + Send + 'static> Screen<W> {
     ) -> Result<Option<Vec<Vec<String>>>, String> {
         let steps: Vec<Step> = questions.iter().map(step).collect();
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.form(steps.clone(), tr!("Submit"), false, changed)
+            term.question(steps.clone(), tr!("Submit"), GRACE, changed)
         };
         let Some((_, filled)) = self.race(&asked) else {
             return Ok(None);
@@ -97,7 +96,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         ];
         let tell = tr!("Tell the agent what to change");
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.review(pages, &choices, tell, changed)
+            term.review(pages, &choices, (tell, GRACE), changed)
         };
         let Some((_, reviewed)) = self.race(&asked) else {
             return Ok(Verdict::Dismissed);
@@ -126,6 +125,12 @@ impl<W: Write + Send + 'static> Screen<W> {
                 .position(|(each, _)| each == name)
         };
         at.map_or(Ok(()), |at| self.moved(at))
+    }
+
+    pub(super) fn answerable(&self) -> bool {
+        let seen = |(_, ui, _): View<W>| lock(&ui).interactive();
+        let watched = self.remote.headless() && !self.remote.ended();
+        watched || self.views().into_iter().any(seen)
     }
 
     fn race<R: Send>(&self, asked: Asked<W, R>) -> Won<R> {

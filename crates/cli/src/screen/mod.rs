@@ -35,6 +35,7 @@ use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
 use ui::terminal::Terminal;
 use ui::theme::{TodoLine, TodoStatus};
 
@@ -42,6 +43,7 @@ const AGENT_TOOL: &str = "Agent";
 const DIALOG_EDGES: usize = 5;
 const DIALOG_CHROME: usize = 9;
 const DIALOG_MIN_ROWS: usize = 6;
+pub(crate) const GRACE: Duration = Duration::from_millis(400);
 
 pub type Ui<W> = Arc<Mutex<Terminal<W>>>;
 
@@ -217,6 +219,10 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
 
     fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::SeqCst)
+    }
+
+    fn attended(&self) -> bool {
+        self.answerable()
     }
 
     fn stopped(&self, id: &str) -> bool {

@@ -114,6 +114,14 @@ pub trait Console {
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String>;
 
+    fn offer(
+        &self,
+        title: &str,
+        body: &[&str],
+        choices: &[&str],
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Seen, String>;
+
     fn text(&self, title: &str) -> Result<Option<String>, String>;
 
     fn secret(&self, title: &str) -> Result<Option<String>, String>;

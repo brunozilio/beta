@@ -168,7 +168,7 @@ fn told(world: &World) -> String {
 
 #[test]
 fn the_agent_connects_an_mcp_server_itself_when_its_turn_ends_and_hears_how_it_went() {
-    let world = World::default();
+    let world = super::watched();
     world.bench.answer(404, &[MCP_UNKNOWN]);
     world.bench.answer(200, &[MCP_READY]);
     world.bench.answer(202, &[]);
@@ -187,7 +187,7 @@ fn the_agent_connects_an_mcp_server_itself_when_its_turn_ends_and_hears_how_it_w
 
 #[test]
 fn a_command_the_agent_asked_for_and_the_person_declined_never_runs() {
-    let world = World::default();
+    let world = super::watched();
     all_ok(&played(&world, 0, &["demo settings"]));
     assert!(world.sink.text().contains("declined this call"));
     let saved = world.disk.read("/home/config.json").unwrap_or_default();

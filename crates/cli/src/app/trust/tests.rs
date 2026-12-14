@@ -76,3 +76,42 @@ fn an_untrusted_workspace_opens_without_its_memory_and_a_trusted_one_keeps_it() 
     assert_eq!(remembering(&untrusted), 0);
     assert_eq!(untrusted.len(), all - remembering(&trusted));
 }
+
+fn answered(ahead: &[ui::keys::Key], later: ui::keys::Key) -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let (keys, receiver) = std::sync::mpsc::channel();
+    for key in ahead {
+        keys.send(key.clone()).unwrap();
+    }
+    let term = ui::terminal::Terminal::mirror(Vec::new(), 80, 24, receiver);
+    let ui = std::sync::Arc::new(std::sync::Mutex::new(term));
+    let done = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            while !done.load(Ordering::SeqCst) {
+                let _ = keys.send(later.clone());
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
+        });
+        let trusted = super::asked(&ui, "/w", std::time::Duration::ZERO);
+        done.store(true, Ordering::SeqCst);
+        trusted.unwrap()
+    })
+}
+
+#[test]
+fn a_key_typed_before_the_trust_question_opens_never_trusts_the_folder() {
+    use ui::keys::Key;
+    assert!(!answered(&[Key::Enter], Key::Escape));
+    assert!(!answered(
+        &[Key::Text("y".into()), Key::Text("1".into())],
+        Key::Escape
+    ));
+}
+
+#[test]
+fn the_trust_question_is_answered_by_enter_once_it_is_shown() {
+    use ui::keys::Key;
+    assert!(answered(&[], Key::Enter));
+}

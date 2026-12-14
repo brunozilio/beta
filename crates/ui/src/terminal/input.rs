@@ -6,6 +6,7 @@ use crate::safe;
 use crate::theme::Shade;
 use std::io;
 use std::io::Write;
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::TryRecvError;
@@ -55,13 +56,11 @@ impl<W: Write> Terminal<W> {
             Some((sent, shown)) if sent == text => shown,
             _ => text.to_string(),
         };
-        let echo = crate::theme::echo_with(
-            &self.theme,
-            &shown,
-            &self.known,
-            self.columns().saturating_sub(TEXT_INDENT),
-        );
-        self.print(&echo)
+        let (theme, known) = (self.theme, self.known.clone());
+        self.print_laid(Arc::new(move |columns| {
+            let room = columns.saturating_sub(TEXT_INDENT);
+            crate::theme::echo_with(&theme, &shown, &known, room)
+        }))
     }
 
     pub fn poll_event(&mut self) -> Result<Event, String> {
@@ -128,7 +127,10 @@ impl<W: Write> Terminal<W> {
     pub(super) fn special_key(&mut self, key: &Key) -> Option<Option<Event>> {
         match key {
             Key::Background { light } => self.shade(*light),
-            Key::Resize { columns, rows } => self.screen.redraw(*columns, *rows),
+            Key::Resize { columns, rows } => {
+                self.screen.redraw(*columns, *rows);
+                self.reflow();
+            }
             Key::BackTab => {
                 self.mode = (self.mode + 1) % self.modes.len().max(1);
                 return Some(Some(Event::CycleMode(self.mode)));

@@ -1,5 +1,5 @@
 use super::workspace::{self, Prepared, prepare};
-use crate::screen::{Ui, lock};
+use crate::screen::{GRACE, Ui, lock};
 use builtin::memory;
 use builtin::project::trust;
 use builtin::store::Store;
@@ -7,8 +7,10 @@ use json::Value;
 use sdk::Provider;
 use sdk::hook::Hook;
 use sdk::ports::Files;
+use std::io::Write;
 use std::sync::Arc;
-use ui::terminal::Out;
+use std::time::Duration;
+use ui::terminal::{Out, Watched};
 use words::tr;
 
 pub(crate) fn unattended(
@@ -50,18 +52,23 @@ fn decided(ui: &Ui<Out>, store: &dyn Store, root: &str, asking: bool) -> Result<
     if !asking {
         return Ok(unasked(&local::files::Files, &user, root, false));
     }
+    if !asked(ui, root, GRACE)? {
+        return Ok(false);
+    }
+    store.save_config(&trust::trusting(&user, root))?;
+    Ok(true)
+}
+
+fn asked<W: Write>(ui: &Ui<W>, root: &str, grace: Duration) -> Result<bool, String> {
     let warning = tr!(
         "Its repositories bring skills, agents, settings, hooks or memory in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.",
         toolbox::brand::folder()
     );
     let choices = [tr!("Yes, trust this folder"), tr!("No, open without them")];
     let title = tr!("Do you trust the files in this folder?");
-    let picked = lock(ui).choose(title, &[root, "", &warning], &choices)?;
-    if picked != Some(0) {
-        return Ok(false);
-    }
-    store.save_config(&trust::trusting(&user, root))?;
-    Ok(true)
+    let body = [root, "", warning.as_str()];
+    let picked = lock(ui).propose(title, &body, (&choices, grace), &mut || false)?;
+    Ok(picked == Watched::Picked(0))
 }
 
 fn untrusted() -> String {
