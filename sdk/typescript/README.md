@@ -35,7 +35,7 @@ const note = defineTool<{ path: string }>({
 const guard = defineHook({ name: "guard", event: "PreToolUse", run: (_ctx, { attempt }) => (attempt.tool === "note" ? { allow: true } : undefined) });
 const keep = defineHook({ name: "keep", event: "MessagesAppended", run: (ctx, { messages }) => db.append(ctx.session.id, messages) });
 
-const engine = await createEngine({ transport: { kind: "stdio", binary: "/path/to/beta-engine" } });
+const engine = await createEngine({ binary: "/path/to/beta-engine" });
 const session = await engine.session({
   root: "/work",
   agent: defineAgent({ name: "main", description: "Takes notes", instructions: "You take notes.", model: openai("gpt-5", { effort: "low" }), tools: [note] }),
@@ -69,7 +69,7 @@ const outcome = await turn;
 | `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
 | `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
 
-The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries, then the first runnable `beta-engine` in a folder of the `PATH` (searched by the SDK itself, without a shell).
+The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries, then the first runnable `beta-engine` in a folder of the `PATH` (searched by the SDK itself, without a shell).
 
 Spans: `ctx.span` stands for the engine's span of that moment (the message's, or the subagent's); its `child` opens a span beneath it that `end` sends as `telemetry.span`, exported with the engine's own spans of that session, and `engine.span` opens one in a trace of its own, exported when the engine closes. Without `telemetry` in `createEngine` both record nothing. A tool's `ctx.session.metadata`, changed while it runs, is sent back with its result and becomes the session's, as a hook's is. `tool_call` and `tool_result` events carry the id the model gave the call.
 
@@ -93,7 +93,7 @@ Publishing is not done: it needs an npm account that owns the `@beta` scope (the
 
 | File of `src/types/` | What |
 |---|---|
-| `engine.ts` | `Engine`, `Session`, `Turn`, `Agents`, the options of each and the `Transport` |
+| `engine.ts` | `Engine`, `Session`, `Turn`, `Agents`, and the options of each |
 | `extensions.ts` | `Tool`, `Agent`, `Skill` and what a hook or a tool is told of the session, the turn, the agent and a call (`Attempt`, `Past`) |
 | `hooks.ts` | every hook event (`HookEvents`), its input and its `update`, the `HookResult`, and the `Context` a hook or a tool gets |
 | `events.ts` | what a screen draws (`SessionEvent`) and the one thing the engine asks the person, `Approval` |
