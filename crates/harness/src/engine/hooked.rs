@@ -12,7 +12,7 @@ impl Engine<'_> {
         let front = self.host.front;
         let Some(agent) = self.parts.agents.iter().find(|agent| agent.name() == name) else {
             return Err(format!(
-                "a hook names the agent `{name}`, which does not exist; fix the hooks in the configuration"
+                "a hook names the agent `{name}`, which the session does not have; name one of its agents in the hook"
             ));
         };
         let quiet = Inner::new(front, name);

@@ -82,7 +82,7 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 | `session.assign` | `session`, `thread`, `agent` (a subagent of the main agent), `prompt`, `label` (optional, the agent's name), `history` (optional, the `Message[]` it starts from), `root`, `model`, `effort` (optional) | the report: the agent runs apart under the thread id the channel gives, from that history, in that folder, on that model (named as an agent names one) and effort, and is not kept; a channel answering `SubagentStart` with `update.report` runs a background agent this way in an engine of its own, with the session's `metadata` set first |
 | `session.continue_agent` | `session`, `thread`, `message` | the report: the thread carries on with what it already knows |
 | `session.threads` | `session` | `[{"id", "agent", "label"}]`, the threads kept |
-| `session.skill` | `session`, `skill` | null: the skill is loaded for the next message, as `/<skill>` loads it |
+| `session.skill` | `session`, `skill` | null: the skill is loaded for the next message, as if the person had loaded it |
 | `session.set_task` | `session`, `task` (or null) | null: the task every call and span is accounted to |
 | `session.set_agent` | `session`, `agent` (as in `session.open`) | null: the main agent from now on; its tools, skills, subagents and provider must have been declared when the session opened, its hooks are new |
 | `session.close` | `session` | null; fires `SessionEnd` and exports the spans |
@@ -103,7 +103,6 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 | `text`, `thinking` | `text` |
 | `tool_call` | `id` (the id the model gave the call), `name`, `args`, `preview` |
 | `tool_result` | `id` (the call's), `name`, `ok`, `text`, `preview` |
-| `running` | `text`: what a running tool printed so far |
 | `usage` | `input`, `output`, `window`: the main agent's last model call |
 | `note` | `text`: a retry, or a hook's `show` |
 | `skill` | `skill`, `args` |
@@ -112,12 +111,11 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 | `agent_text` | `id`, `text` |
 | `agent_result` | `id`, `ok`, `text` |
 | `agent_done` | `id`, `label`, `ok`, `text` |
-| `custom` | `name`, `data` |
 | `turn_end` | `outcome` |
 
 ### `hook.run`
 
-`{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/src/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `SubagentStop` carries `kept`: whether the thread stays for `core.tell` to carry on, which a channel may name in the report it answers. `ctx`:
+`{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/src/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`, where `edits` is true only for a tool that does not only read and declares at least one path, so a tool declared over this protocol, which declares none, gets false; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `SubagentStop` carries `kept`: whether the thread stays for `core.tell` to carry on, which a channel may name in the report it answers. `ctx`:
 
 ```json
 {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"},

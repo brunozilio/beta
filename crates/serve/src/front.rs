@@ -27,7 +27,9 @@ impl Remote {
 impl Front for Remote {
     fn show(&self, event: &Show) {
         let window = self.window.load(Ordering::SeqCst);
-        self.emit(show::event(event, window));
+        if let Some(said) = show::event(event, window) {
+            self.emit(said);
+        }
         if let Show::AgentDone { id, .. } = event {
             self.steering.ended(id);
         }

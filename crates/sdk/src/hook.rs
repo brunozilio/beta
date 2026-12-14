@@ -125,7 +125,7 @@ pub struct Thread {
 }
 
 pub const NO_SEARCH: &str =
-    "the provider in use offers no web search; fetch a page you know instead";
+    "the provider in use offers no web search; check `searches` before calling `search`";
 
 pub trait Core {
     fn messages(&self) -> Vec<Message>;
