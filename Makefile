@@ -1,45 +1,7 @@
-.PHONY: run check engine engine-linux npm sdk-check hooks compile plugins linux linux-x86_64 linux-aarch64 deliver
+.PHONY: check engine engine-linux npm sdk-check hooks deliver
 
-BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
-PLUGINS ?= $(HOME)/.$(NAME)/plugins
-CHOSEN ?= $(notdir $(wildcard channels/cli/plugins/*))
-
-run:
-	cargo run --release -p cli --bin program --features bundled
-
-compile:
-	cargo build --release -p cli --bin program --features bundled
-	mkdir -p "$(BINDIR)"
-	cp target/release/program "$(BINDIR)/.$(NAME).new"
-	mv -f "$(BINDIR)/.$(NAME).new" "$(BINDIR)/$(NAME)"
-	@echo "$(NAME) -> $(BINDIR)/$(NAME)"
-	$(MAKE) --no-print-directory plugins
-
-plugins:
-	$(if $(strip $(CHOSEN)),cargo build --release $(addprefix -p ,$(CHOSEN)))
-	for plugin in $(CHOSEN); do $(MAKE) --no-print-directory installed-$$plugin; done
-
-plugin-%:
-	cargo build --release -p $*
-	$(MAKE) --no-print-directory installed-$*
-
-installed-%:
-	mkdir -p "$(PLUGINS)/$*"
-	cp "channels/cli/plugins/$*/plugin.toml" "$(PLUGINS)/$*/plugin.toml"
-	cp "$(TARGET_DIR)/release/$*" "$(PLUGINS)/$*/.$*.new"
-	mv -f "$(PLUGINS)/$*/.$*.new" "$(PLUGINS)/$*/$*"
-	@echo "$* -> $(PLUGINS)/$* (restart $(NAME) to use it)"
-
-linux: linux-x86_64 linux-aarch64
-
-linux-x86_64 linux-aarch64: linux-%:
-	cargo build --release --target $*-unknown-linux-musl --config 'target.$*-unknown-linux-musl.linker="rust-lld"' -p cli --bin program --features bundled
-	mkdir -p dist/linux
-	cp "$(TARGET_DIR)/$*-unknown-linux-musl/release/program" "dist/linux/.$(NAME)-$*.new"
-	mv -f "dist/linux/.$(NAME)-$*.new" "dist/linux/$(NAME)-$*"
-	@echo "$(NAME) -> dist/linux/$(NAME)-$*"
 
 check:
 	cargo fmt --check
