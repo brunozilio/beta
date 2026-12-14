@@ -1,9 +1,6 @@
-import type { Json, Ports, Message, Metadata, ProviderDefinition, Credentials } from "./index";
-import {
-  createEngine, createProvider, defineTool, defineAgent, defineSkill, defineHook,
-} from "./index";
+import type { Json, Message, Metadata, ProviderDefinition, Credentials } from "../src/index";
+import { createEngine, createProvider, defineTool, defineAgent, defineSkill, defineHook } from "../src/index";
 
-declare const ports: Ports;
 declare const openaiApi: ProviderDefinition;
 declare const anthropicApi: ProviderDefinition;
 declare function keyFrom(name: string): Credentials;
@@ -17,14 +14,12 @@ declare const db: {
   list(table: string, where: Record<string, unknown>): Promise<Record<string, unknown>[]>;
 };
 
-declare module "./hooks" {
+declare module "../src/types/hooks" {
   interface HookEvents {
     SessionNameSet: { input: { title: string }; update: never };
     ModeChange: { input: { from: string; to: string }; update: never };
   }
 }
-declare const process: { stdout: { write(text: string): void } };
-declare const console: { log(...values: unknown[]): void };
 
 const openai = createProvider(openaiApi, { credentials: keyFrom("OPENAI_API_KEY") });
 const anthropic = createProvider(anthropicApi, { credentials: keyFrom("ANTHROPIC_API_KEY") });
@@ -179,28 +174,18 @@ const saveName = defineHook({
   run: (ctx, { title }) => db.update("sessions", ctx.session.id, { title }),
 });
 
-const savePrompt = defineHook({
-  name: "save-prompt",
-  event: "UserPromptSubmit",
-  agents: "main",
-  run: (ctx, { message }) => db.insert("messages", { session: ctx.session.id, message }),
-});
-
-const saveReply = defineHook({
-  name: "save-reply",
-  event: "PostModelCall",
-  agents: "main",
-  run: async (ctx, { reply, call }) => {
-    await db.insert("messages", { session: ctx.session.id, message: reply });
-    await db.insert("calls", { session: ctx.session.id, call });
+const saveMessages = defineHook({
+  name: "save-messages",
+  event: "MessagesAppended",
+  run: async (ctx, { messages }) => {
+    for (const message of messages) await db.insert("messages", { session: ctx.session.id, message });
   },
 });
 
-const saveResult = defineHook({
-  name: "save-result",
-  event: "PostToolUse",
-  agents: "main",
-  run: (ctx, { result }) => db.insert("messages", { session: ctx.session.id, message: { role: "user", blocks: [result] } }),
+const saveCall = defineHook({
+  name: "save-call",
+  event: "PostModelCall",
+  run: (ctx, { call }) => db.insert("calls", { session: ctx.session.id, call }),
 });
 
 const saveRewrite = defineHook({
@@ -299,7 +284,7 @@ const terse = defineHook({
 });
 
 export async function run() {
-  const engine = await createEngine({ ports, telemetry: { endpoint: "https://otel.example.com", content: false } });
+  const engine = await createEngine({ telemetry: { endpoint: "https://otel.example.com" } });
   const startup = engine.span("channel.startup", { "channel.name": "example" });
   startup.end();
 
@@ -309,26 +294,21 @@ export async function run() {
     resume: await resumed(id),
     root: "/work/shop",
     agent: main,
-    hooks: [terse, permissions, planInstructions, secrets, migrations, reviewReadsDiff, parallelReads, title, compaction, createRow, saveName, savePrompt, saveReply, saveResult, saveRewrite, closeRow],
+    hooks: [terse, permissions, planInstructions, secrets, migrations, reviewReadsDiff, parallelReads, title, compaction, createRow, saveName, saveMessages, saveCall, saveRewrite, closeRow],
     handlers: {
       approve: async (request) => (request.reason ? "no" : "yes"),
     },
   });
 
   session.metadata.ticket = "SHOP-42";
-  const found = await session.agents.run(explore, "where is the checkout total computed?");
-  console.log(found.report);
-
   for await (const event of session.send("fix the rounding of the checkout total")) {
-    if (event.type === "text") process.stdout.write(event.text);
+    if (event.type === "text") console.log(event.text);
     if (event.type === "tool_call") console.log(`\n→ ${event.name}`);
   }
 
-  await session.agents.run(reviewer, "review the change in git diff");
   const from = String(session.metadata.mode ?? "default");
   session.metadata.mode = "plan";
   await session.fire("ModeChange", { from, to: "plan" });
-  session.setAgent({ ...main, model: opus });
   console.log(session.spend().total);
   await engine.close();
 }

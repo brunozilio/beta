@@ -16,5 +16,5 @@
     "declaration": true,
     "noEmitOnError": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "example"]
 }

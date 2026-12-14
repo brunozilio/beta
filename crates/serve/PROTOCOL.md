@@ -109,7 +109,7 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 
 ### `hook.run`
 
-`{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `ctx`:
+`{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/src/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `ctx`:
 
 ```json
 {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"},
