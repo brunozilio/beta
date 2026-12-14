@@ -7,7 +7,7 @@ export class BetaError extends Error {
   }
 }
 
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export function said(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

@@ -85,7 +85,7 @@ impl Agent for Declared {
         self.effort.as_deref()
     }
 
-    fn inherits(&self) -> bool {
+    fn fork(&self) -> bool {
         self.fork
     }
 

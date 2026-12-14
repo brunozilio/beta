@@ -3,7 +3,7 @@ use json::Value;
 use telemetry::Telemetry;
 use wire::codec::{Fields, get};
 
-pub const PROTOCOL: u64 = 1;
+pub const PROTOCOL: u64 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Hello {
@@ -76,7 +76,6 @@ pub(crate) fn welcome(machine: &Machine) -> Value {
         .with("protocol", &PROTOCOL)
         .value("engine", engine.done())
         .with("home", &machine.home)
-        .value("problems", Value::Array(Vec::new()))
         .done()
 }
 

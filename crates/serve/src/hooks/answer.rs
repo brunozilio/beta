@@ -70,7 +70,7 @@ pub(crate) fn update(event: &str, value: &Value) -> Result<Option<Update>, Strin
         "SubagentStart" => match (text(value, "root"), text(value, "report")) {
             (Some(root), _) => Ok(Some(Update::Root(root))),
             (None, Some(report)) => Ok(Some(Update::Report(report))),
-            (None, None) => some(prompt(value), Update::Task),
+            (None, None) => some(prompt(value), Update::Prompt),
         },
         "SubagentStop" => some(text(value, "report"), Update::Report),
         "ModelRequest" => request(value).map(Some),
@@ -118,7 +118,6 @@ fn update_json(update: &Update) -> Value {
     match update {
         Update::System(system) => one("system", system),
         Update::Prompt(prompt) => Fields::new().value("prompt", one("text", prompt)).done(),
-        Update::Task(task) => one("prompt", task),
         Update::Root(root) => one("root", root),
         Update::Report(report) => one("report", report),
         Update::Text(given) => one("text", given),
