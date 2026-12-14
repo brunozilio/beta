@@ -28,6 +28,8 @@ An organization's sign-in is followed only to an AWS IAM Identity Center address
 
 Kiro's page then opens with them filled in, and "Your organization" signs in there whatever the answer names.
 
+Without those settings, when the browser comes back naming an organization, the tab shows its address and AWS region and asks you to continue or cancel before anything is sent there: continue only if that is your organization. Cancelling, closing the tab or not answering in time ends the sign-in. This needs a `beta` recent enough to ask in the browser; an older one refuses the organization sign-in until it is updated or the two settings are set.
+
 ## Develop
 
 `make check` runs the formatter, clippy and the tests; `make hooks` turns on the git hooks. The rules, the layout and how a change is delivered are in [CLAUDE.md](CLAUDE.md).

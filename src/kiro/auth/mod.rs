@@ -88,6 +88,27 @@ fn failing<T>(ctx: &Ctx, answer: usize, result: Result<T, String>) -> Result<T, 
     result
 }
 
+fn agreed(ctx: &Ctx, answer: usize, start_url: &str, region: &str) -> Result<(), String> {
+    let named = center::named(start_url);
+    let asked = ctx.callback.confirm(
+        answer,
+        &format!(
+            "Kiro's sign-in page asks to sign in through the organization {named} in the AWS region {region}. Continue only if that is your organization."
+        ),
+    );
+    let refusal = match asked {
+        Ok(true) => return Ok(()),
+        Ok(false) => format!(
+            "the sign-in stopped because the organization {named} in the AWS region {region} was not confirmed in the browser; start it again, or set idc_start_url and idc_region to your organization"
+        ),
+        Err(error) => format!(
+            "the organization {named} could not be confirmed in the browser ({error}); update the program, or set idc_start_url and idc_region to your organization, and sign in again"
+        ),
+    };
+    let _ = ctx.callback.finish(answer, Some(&refusal));
+    Err(refusal)
+}
+
 fn organization_sign_in(
     ctx: &Ctx,
     answer: usize,
@@ -148,6 +169,12 @@ pub fn sign_in(ctx: &Ctx) -> Result<Tokens, String> {
     match found {
         Portal::Social => social(ctx, arrived.answer, &arrived.query, &listened, &verifier),
         Portal::Organization { start_url, region } => {
+            let fixed = pinned
+                .as_ref()
+                .is_some_and(|(url, at)| *url == start_url && *at == region);
+            if !fixed && start_url != ctx.settings.get("builder_id_url") {
+                agreed(ctx, arrived.answer, &start_url, &region)?;
+            }
             organization_sign_in(ctx, arrived.answer, &listened, &start_url, &region)
         }
     }

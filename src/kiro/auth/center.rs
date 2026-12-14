@@ -3,6 +3,7 @@ use sdk::Ctx;
 
 const ISSUER: &str = "identitycenter.amazonaws.com";
 const INSTANCE: &str = "ssoins-";
+const SHOWN: usize = 120;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Center {
@@ -50,6 +51,17 @@ pub fn center(start_url: &str) -> Option<Center> {
     (plain && host.split('.').all(label))
         .then(|| placed(host, path))
         .flatten()
+}
+
+pub fn named(start_url: &str) -> String {
+    let rest = start_url.strip_prefix("https://").unwrap_or(start_url);
+    let whole = rest.find(['?', '#']).unwrap_or(rest.len());
+    let host = rest.find('/').unwrap_or(whole).min(whole);
+    let shown = match &rest[..host] == ISSUER {
+        true => &rest[..whole],
+        false => &rest[..host],
+    };
+    shown.chars().take(SHOWN).collect()
 }
 
 pub fn checked(start_url: &str, region: &str, configured: bool) -> Result<(), String> {

@@ -8,6 +8,7 @@ use builtin::ai_providers::support::host::{Env, FakeHost, encode, header, turn_o
 use builtin::ai_providers::support::oauth::challenge;
 use json::Value;
 use sdk::{Config, Provider, Session, Setting, Tokens};
+use std::sync::atomic::Ordering;
 
 const REFRESH: &str = "https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken";
 const TOKEN: &str = "https://prod.us-east-1.auth.desktop.kiro.dev/oauth/token";
@@ -447,4 +448,66 @@ fn an_account_without_a_profile_is_told_so() {
         ],
     );
     assert!(outcome.err().is_some_and(|e| e.contains("no Kiro profile")));
+}
+
+#[test]
+fn an_organization_the_portal_names_is_shown_to_the_person_before_anything_is_sent_to_it() {
+    let (config, env) = organization(ORGANIZATION);
+    assert!(config.is_ok());
+    let asked = env.host.asked.borrow();
+    assert_eq!(asked.len(), 1);
+    assert!(
+        asked[0].contains("the organization acme.awsapps.com in the AWS region eu-west-1"),
+        "{}",
+        asked[0]
+    );
+}
+
+#[test]
+fn an_organization_the_person_does_not_confirm_ends_the_sign_in_without_reaching_it() {
+    let host = FakeHost::default()
+        .reply(200, REGISTERED)
+        .visit("/signin/callback", ORGANIZATION);
+    host.declined.store(true, Ordering::SeqCst);
+    let env = Env::new(Kiro.settings(), host);
+    let refused = super::sign_in(&env.ctx()).err().unwrap_or_default();
+    assert!(
+        refused.contains("acme.awsapps.com in the AWS region eu-west-1 was not confirmed"),
+        "{refused}"
+    );
+    assert!(env.host.sent.borrow().is_empty());
+    assert_eq!(
+        env.host.answered.borrow().as_slice(),
+        [format!("failed {refused}")]
+    );
+}
+
+#[test]
+fn only_an_organization_the_settings_do_not_already_name_is_asked_about() {
+    let (_, fixed) = pinned("https://acme.awsapps.com/start", "eu-west-1", ORGANIZATION);
+    assert!(fixed.host.asked.borrow().is_empty());
+    let (_, builder) = organization("login_option=builderid&state=s");
+    assert!(builder.host.asked.borrow().is_empty());
+    let other = "login_option=builderid&issuer_url=https%3A%2F%2Fother.awsapps.com%2Fstart";
+    let (_, steered) = organization(other);
+    assert!(steered.host.asked.borrow()[0].contains("other.awsapps.com"));
+    let (_, both) = pinned("https://acme.awsapps.com/start", "eu-west-1", other);
+    assert!(both.host.asked.borrow()[0].contains("other.awsapps.com"));
+}
+
+#[test]
+fn the_question_names_the_host_or_the_whole_issuer_and_nothing_after_it() {
+    let named = super::center::named;
+    assert_eq!(
+        named("https://acme.awsapps.com/start?x=1"),
+        "acme.awsapps.com"
+    );
+    assert_eq!(
+        named("https://identitycenter.amazonaws.com/ssoins-1234abcd#x"),
+        "identitycenter.amazonaws.com/ssoins-1234abcd"
+    );
+    assert_eq!(
+        named("https://ssoins-1234abcd.portal.eu-west-1.app.aws"),
+        "ssoins-1234abcd.portal.eu-west-1.app.aws"
+    );
 }
