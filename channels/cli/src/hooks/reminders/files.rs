@@ -1,7 +1,8 @@
 use super::held;
+use super::hooked::{AFTER, Group, PROMPT, Reminded, START, context, done};
 use json::Value;
 use sdk::ports::Files;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -78,9 +79,18 @@ impl Changed {
     }
 }
 
-impl Reminder for Changed {
-    fn name(&self) -> &'static str {
-        "files"
+impl Changed {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("files", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn begin(&self) {

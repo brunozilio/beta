@@ -1,9 +1,8 @@
-use super::held;
+use super::hooked::{
+    AFTER, Group, PROMPT, Reminded, START, SYSTEM, Settings, Task, appended, context, done,
+};
 use crate::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail, worktrees};
-use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use sdk::{Past, ToolCtx};
 
 const LIST: &str = ".frozen";
 const README: &str = "README.md";
@@ -12,18 +11,36 @@ const WORK: [&str; 4] = ["Bash", "Monitor", "Edit", "Write"];
 const RULE: &str = "Worktrees: the worktree guardrail is on, so the main checkout of each repository here ({checkouts}) is never changed. There no file is edited or written and bash runs only plain commands run: git that reads (status, log, diff, show, blame, grep, branch and tag listing, config --get and the like), git worktree, fetch, remote and submodule status or update --init --remote, gh that reads (gh api without a method, field, input or header; list, view, checks, diff and search), the read-only aws commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, fd, tree, sort, cut, du, stat, diff, jq, sed -n <lines>p, which, echo, pwd and the like), joined by &&, ||, ; or |, with cd, < file and 2>&1 or a redirection to /dev/null; a write, a substitution, a variable, a subshell or another redirection is refused there, builds and tests included. Before the first change, open the task's worktree with bash in the repository: `git fetch`, then `git worktree add {worktrees}/<task id> -b <task id> origin/<integration branch>`. Then edit only inside {worktrees}/<task id>, and `cd` into it before every other command. Reading the main checkout needs no worktree, and the paths a repository lists under {key} in its {folder}/settings.json may be edited in place. Only the person can turn the guardrail off, in /config.";
 
 pub struct Worktree {
-    task: Mutex<Option<String>>,
+    task: Task,
     checkouts: Vec<String>,
-    on: AtomicBool,
+    settings: Settings,
 }
 
 impl Worktree {
     pub fn new(checkouts: Vec<String>) -> Worktree {
         Worktree {
-            task: Mutex::new(None),
+            task: Task::default(),
             checkouts,
-            on: AtomicBool::new(true),
+            settings: Settings::default(),
         }
+    }
+
+    pub(super) fn reminded(self) -> Reminded {
+        let (settings, task) = (self.settings.clone(), self.task.clone());
+        Group::sharing("worktree", self, settings)
+            .tasked(task)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .on(SYSTEM, |me, ctx, event| {
+                appended(event, me.system(ctx.tools, ctx.main))
+            })
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 }
 
@@ -48,22 +65,14 @@ fn named(text: &str) -> Option<String> {
     })
 }
 
-impl Reminder for Worktree {
-    fn name(&self) -> &'static str {
-        "worktree"
-    }
-
+impl Worktree {
     fn begin(&self) {
-        *held(&self.task) = None;
-    }
-
-    fn configure(&self, config: &Value) {
-        let on = worktree_guardrail(config.get(WORKTREE_GUARDRAIL));
-        self.on.store(on, Ordering::SeqCst);
+        self.task.set(None);
     }
 
     fn system(&self, _ctx: &ToolCtx, _main: bool) -> Option<String> {
-        let on = self.on.load(Ordering::SeqCst) && !self.checkouts.is_empty();
+        let guarded = worktree_guardrail(self.settings.get(WORKTREE_GUARDRAIL).as_ref());
+        let on = guarded && !self.checkouts.is_empty();
         on.then(|| {
             sys::brand::fill(RULE)
                 .replace("{checkouts}", &self.checkouts.join(", "))
@@ -74,9 +83,8 @@ impl Reminder for Worktree {
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
         self.explain(ctx);
-        let mut task = held(&self.task);
-        if task.is_none() {
-            *task = named(&format!("{}/", ctx.root));
+        if self.task.get().is_none() {
+            self.task.set(named(&format!("{}/", ctx.root)));
         }
         None
     }
@@ -86,14 +94,10 @@ impl Reminder for Worktree {
             && WORK.contains(&past.tool.as_str())
             && let Some(found) = named(&past.args)
         {
-            *held(&self.task) = Some(found);
+            self.task.set(Some(found));
             self.explain(ctx);
         }
         None
-    }
-
-    fn task(&self) -> Option<String> {
-        held(&self.task).clone()
     }
 }
 

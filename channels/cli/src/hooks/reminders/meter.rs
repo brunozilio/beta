@@ -1,6 +1,6 @@
+use super::hooked::{Group, Reminded, STEP, SYSTEM, Settings, appended, context, reading};
 use json::Value;
-use sdk::{Reading, Reminder, ToolCtx};
-use std::sync::atomic::{AtomicBool, Ordering};
+use sdk::{Reading, ToolCtx};
 use std::sync::{Mutex, PoisonError};
 
 const SWITCH: &str = "meter";
@@ -18,21 +18,27 @@ struct Marks {
     minutes: usize,
 }
 
+#[derive(Default)]
 pub struct Meter {
-    on: AtomicBool,
+    settings: Settings,
     passed: Mutex<(u64, Marks)>,
 }
 
-impl Default for Meter {
-    fn default() -> Self {
-        Meter {
-            on: AtomicBool::new(true),
-            passed: Mutex::new((0, Marks::default())),
-        }
-    }
-}
-
 impl Meter {
+    pub(super) fn reminded(self) -> Reminded {
+        let settings = self.settings.clone();
+        Group::sharing(SWITCH, self, settings)
+            .on(SYSTEM, |me, ctx, event| {
+                appended(event, me.system(ctx.tools, ctx.main))
+            })
+            .main(STEP, |me, _, event| context(me.stepped(reading(event)?)))
+            .done()
+    }
+
+    fn on(&self) -> bool {
+        !matches!(self.settings.get(SWITCH), Some(Value::Bool(false)))
+    }
+
     fn crossed(&self, reading: &Reading) -> bool {
         let mut passed = self.passed.lock().unwrap_or_else(PoisonError::into_inner);
         let (turn, before) = *passed;
@@ -75,23 +81,14 @@ fn marks(reading: &Reading) -> Marks {
     }
 }
 
-impl Reminder for Meter {
-    fn name(&self) -> &'static str {
-        SWITCH
-    }
-
-    fn configure(&self, config: &Value) {
-        let on = !matches!(config.get(SWITCH), Some(Value::Bool(false)));
-        self.on.store(on, Ordering::SeqCst);
-    }
-
+impl Meter {
     fn system(&self, _ctx: &ToolCtx, main: bool) -> Option<String> {
-        let on = main && self.on.load(Ordering::SeqCst);
+        let on = main && self.on();
         on.then(|| sys::brand::fill(ABOUT))
     }
 
     fn stepped(&self, reading: &Reading) -> Option<String> {
-        let on = self.on.load(Ordering::SeqCst) && self.crossed(reading);
+        let on = self.on() && self.crossed(reading);
         on.then(|| line(reading))
     }
 }

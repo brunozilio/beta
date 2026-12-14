@@ -1,5 +1,6 @@
 use super::held;
-use sdk::{Past, Reminder, ToolCtx};
+use super::hooked::{AFTER, Group, Reminded, START, context, done};
+use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
 
 const TOOL: &str = "TodoWrite";
@@ -33,9 +34,17 @@ pub struct Todo {
     state: Mutex<State>,
 }
 
-impl Reminder for Todo {
-    fn name(&self) -> &'static str {
-        "todo"
+impl Todo {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("todo", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn begin(&self) {

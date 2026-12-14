@@ -1,5 +1,6 @@
 use super::Runners;
-use sdk::{Past, Reminder, ToolCtx};
+use crate::hooks::reminders::{Group, IDLE, PROMPT, Reminded, context, woken};
+use sdk::ToolCtx;
 use std::sync::TryLockError;
 
 const MAIN: &str = "main";
@@ -29,17 +30,19 @@ impl Background {
     }
 }
 
-impl Reminder for Background {
-    fn name(&self) -> &'static str {
-        "repl"
+impl Background {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("repl", self)
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools)))
+            .main(IDLE, |me, ctx, _| {
+                let waiting = me.waiting(ctx.tools);
+                woken(waiting.then(|| me.message(ctx.tools)).flatten())
+            })
+            .done()
     }
 
-    fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
+    fn message(&self, ctx: &ToolCtx) -> Option<String> {
         self.heard(ctx, true)
-    }
-
-    fn after(&self, _ctx: &ToolCtx, _past: &Past, _main: bool) -> Option<String> {
-        None
     }
 
     fn waiting(&self, ctx: &ToolCtx) -> bool {

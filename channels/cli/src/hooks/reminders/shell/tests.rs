@@ -1,6 +1,5 @@
 use super::Shell;
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 
 fn bash(command: &str) -> String {
     format!(r#"{{"command":"{command}"}}"#)
