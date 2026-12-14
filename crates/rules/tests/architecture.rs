@@ -1,5 +1,5 @@
-use rules::comments::{hash_comment, rust_comment};
-use rules::files::{entries, packages_in, read, relative, sources};
+use rules::comments::{hash_comment, rust_comment, script_comment};
+use rules::files::{entries, packages_in, read, relative, sources, with_extension};
 use rules::machine::{machine_uses, port_calls};
 use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, locked_sources};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
@@ -54,6 +54,13 @@ const PLAIN_FILES: [&str; 7] = [
     ".cargo/config.toml",
 ];
 const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflows", "scripts"];
+const SCRIPT_FOLDERS: [&str; 4] = [
+    "sdk/typescript/src",
+    "sdk/typescript/test",
+    "sdk/typescript/example",
+    "sdk/typescript/scripts",
+];
+const DOCUMENTED: &str = "sdk/typescript/src/types";
 
 fn crate_folders() -> Vec<(String, PathBuf)> {
     let mut found = Vec::new();
@@ -234,6 +241,19 @@ fn plain_files() -> Vec<PathBuf> {
     found
 }
 
+fn scripts() -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for folder in SCRIPT_FOLDERS {
+        found.extend(with_extension(&root().join(folder), "ts"));
+        found.extend(with_extension(&root().join(folder), "js"));
+    }
+    found
+}
+
+fn documented(path: &std::path::Path) -> bool {
+    path.starts_with(root().join(DOCUMENTED))
+}
+
 #[test]
 fn no_file_has_a_comment() {
     let mut broken = Vec::new();
@@ -245,9 +265,34 @@ fn no_file_has_a_comment() {
         let line = hash_comment(&read(&file));
         broken.extend(line.map(|line| format!("{}:{line}", named(&file))));
     }
+    for file in scripts() {
+        let line = script_comment(&read(&file), documented(&file));
+        broken.extend(line.map(|line| format!("{}:{line}", named(&file))));
+    }
     assert!(
         broken.is_empty(),
-        "remove the comment; explain in README.md or CLAUDE.md instead: {broken:?}"
+        "remove the comment; explain in README.md or CLAUDE.md instead, or in a /** */ block of {DOCUMENTED}: {broken:?}"
+    );
+}
+
+#[test]
+fn only_the_typescript_types_may_carry_doc_blocks() {
+    let types = root().join(DOCUMENTED).join("hooks.ts");
+    let elsewhere = root().join("sdk/typescript/src/session.ts");
+    assert!(documented(&types));
+    assert!(!documented(&elsewhere));
+    assert!(scripts().contains(&types) && scripts().contains(&elsewhere));
+    assert_eq!(
+        script_comment("/** Doc. */\nlet a;\n", documented(&types)),
+        None
+    );
+    assert_eq!(
+        script_comment("/** Doc. */\nlet a;\n", documented(&elsewhere)),
+        Some(1)
+    );
+    assert_eq!(
+        script_comment("let a; // note\n", documented(&types)),
+        Some(1)
     );
 }
 
