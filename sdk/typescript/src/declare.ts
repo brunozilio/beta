@@ -1,0 +1,113 @@
+import { BetaError } from "./errors";
+import type { Agent, AnyHook, Json, Provider, SessionOptions, Skill, Tool } from "./types";
+import * as wire from "./wire";
+
+export interface Declared {
+  hooks: Map<string, AnyHook>;
+  tools: Map<string, Tool<any>>;
+  agents: Map<string, Agent>;
+  providers: Provider[];
+  params: Json;
+}
+
+function once<T extends { name: string }>(kept: Map<string, T>, kind: string, item: T): void {
+  const found = kept.get(item.name);
+  if (found !== undefined && found !== item) {
+    throw new BetaError(`two ${kind}s are named ${item.name}; give each its own name`);
+  }
+  kept.set(item.name, item);
+}
+
+function reached(main: Agent): Agent[] {
+  const agents = new Map<string, Agent>();
+  const waiting = [main];
+  while (waiting.length > 0) {
+    const agent = waiting.shift() as Agent;
+    if (agents.get(agent.name) === agent) continue;
+    once(agents, "agent", agent);
+    waiting.push(...(agent.subagents ?? []));
+  }
+  return [...agents.values()];
+}
+
+class Hooks {
+  kept = new Map<string, AnyHook>();
+  private next = 0;
+
+  declare(hook: AnyHook): Json {
+    this.next += 1;
+    const id = String(this.next);
+    this.kept.set(id, hook);
+    return { id, name: hook.name, event: hook.event, tools: hook.tools ?? null, agents: hook.agents ?? "all" };
+  }
+}
+
+function names(items: { name: string }[] | undefined): Json {
+  return (items ?? []).map((item) => item.name);
+}
+
+export function declare(options: SessionOptions, own: AnyHook[], id: string, attended: boolean): Declared {
+  const agents = reached(options.agent);
+  const tools = new Map<string, Tool<any>>();
+  const skills = new Map<string, Skill>();
+  const providers = new Map<string, Provider>();
+  const hooks = new Hooks();
+  const declaredAgents = agents.map((agent) => {
+    (agent.tools ?? []).forEach((tool) => once(tools, "tool", tool));
+    (agent.skills ?? []).forEach((skill) => once(skills, "skill", skill));
+    const provider = agent.model.provider;
+    providers.set(provider.id, provider);
+    return {
+      name: agent.name,
+      description: agent.description,
+      instructions: agent.instructions,
+      model: `${provider.id}:${agent.model.id}`,
+      effort: agent.model.effort,
+      tools: names(agent.tools),
+      skills: names(agent.skills),
+      subagents: names(agent.subagents),
+      fork: agent.fork ?? false,
+      read_only: agent.readOnly ?? false,
+      hooks: (agent.hooks ?? []).map((hook) => hooks.declare(hook)),
+    };
+  });
+  const sessionHooks = [...own, ...(options.hooks ?? [])].map((hook) => hooks.declare(hook));
+  const params: Json = {
+    id,
+    root: options.root,
+    config: options.config ?? null,
+    resume: resumed(options),
+    attended,
+    providers: [...providers.values()].map((provider) => ({
+      declared: wire.declared(provider.definition),
+      settings: Object.entries(provider.settings),
+    })),
+    agents: declaredAgents,
+    tools: [...tools.values()].map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      schema: tool.schema,
+      read_only: tool.readOnly ?? false,
+      preview: typeof tool.preview === "function",
+    })),
+    skills: [...skills.values()].map((skill) => ({
+      name: skill.name,
+      description: skill.description,
+      instructions: skill.instructions,
+      user_invocable: skill.userInvocable ?? true,
+    })),
+    hooks: sessionHooks,
+  };
+  return { hooks: hooks.kept, tools, agents: new Map(agents.map((agent) => [agent.name, agent])), providers: [...providers.values()], params };
+}
+
+function resumed(options: SessionOptions): Json {
+  const resume = options.resume;
+  if (resume === undefined) return null;
+  return {
+    messages: resume.messages.map(wire.message),
+    calls: (resume.calls ?? []) as unknown as Json,
+    folders: resume.folders ?? [],
+    metadata: resume.metadata ?? {},
+  };
+}

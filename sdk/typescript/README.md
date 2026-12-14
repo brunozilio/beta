@@ -20,6 +20,55 @@ The core is mechanism only. Every implementation belongs to a channel (CLI, desk
 
 **Every moment of the engine is a hook event.** A behaviour a channel wants to change is a new event in `hooks.ts`, never a new kind of extension and never a policy in the core. Events missing today are added as a channel needs them.
 
+## Using the SDK
+
+`src/` is the SDK, `@beta/sdk`: a channel written in TypeScript runs the engine as a child process (`beta serve --stdio`) and brings everything else in its own process. `types/` stays the reference the SDK implements; `src/types.ts` is what it exports today, and where the two differ it says so below. It has no runtime dependency; `typescript` is its only development one.
+
+```ts
+import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "@beta/sdk";
+
+const openai = createProvider(openaiApi, { credentials: { get: async () => ({ api_key: key, base_url: "", method: "key", auth: null }), put: async () => {} } });
+const note = defineTool<{ path: string }>({
+  name: "note", description: "Writes a note.", schema: { type: "object", properties: { path: { type: "string" } } },
+  run: async (ctx, args) => `noted ${args.path}`,
+});
+const guard = defineHook({ name: "guard", event: "PreToolUse", run: (_ctx, { attempt }) => (attempt.tool === "note" ? { allow: true } : undefined) });
+const keep = defineHook({ name: "keep", event: "MessagesAppended", run: (ctx, { messages }) => db.append(ctx.session.id, messages) });
+
+const engine = await createEngine({ transport: { kind: "stdio", binary: "/path/to/beta" } });
+const session = await engine.session({
+  root: "/work",
+  agent: defineAgent({ name: "main", description: "Takes notes", instructions: "You take notes.", model: openai("gpt-5", { effort: "low" }), tools: [note] }),
+  hooks: [guard, keep],
+  handlers: { approve: async (request) => (await askThePerson(request)) ? "yes" : "no" },
+});
+const turn = session.send("note the plan");
+for await (const event of turn) draw(event);
+const outcome = await turn;
+```
+
+`session.send` returns a `Turn`, both the stream of `SessionEvent`s and the promise of the `Outcome`. To resume, open a session with the same `id` and `resume: { messages, metadata, calls, folders }`, as the channel's hooks saved them.
+
+### How it maps to the protocol
+
+| The SDK | The wire (`crates/serve/PROTOCOL.md`) |
+|---|---|
+| `createEngine` | spawns the binary with `serve --stdio`, says `hello` with `listens: ["*"]` and the telemetry; `welcome` is the answer |
+| `engine.session` | `session.open`: the agent and every subagent it reaches, their tools, skills and hooks (each hook numbered), the providers of their models, `attended` when `handlers.approve` is given; the session's id is made here when not given, so hooks fired while it opens already reach it |
+| `session.send`, `wake` | `session.metadata` with the session's `metadata`, then `session.send` or `session.wake`; `session.event` notifications feed the `Turn` and every `on` listener; the answer is the `Outcome` |
+| `session.cancel`, `turn.cancel` | the `session.cancel` notification, and the turn's `signal` aborts |
+| a hook's `run` | `hook.run`, routed by session and hook number; `ctx.llm`, `tool`, `runAgent`, `fire`, `searches`, `search` are `core.*` requests sent `within` it; the answer carries the session's `metadata`; a hook past its `timeout` (30 s) fails |
+| a tool's `run`, `preview` | `tool.run`, `tool.preview`; a string or `{ text, images }` |
+| a provider definition | the plugin provider methods: `encode` keeps the stream's state under a number until `provider.release`, `frame` is called once per frame, `catalog` answers through `finish`; `credentials.get` and `put` reach the instance's `Credentials` |
+| `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
+| `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
+
+The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta`), which ships the program built without `bundled` as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries; building and publishing those packages is not done yet.
+
+Where it differs from `types/`: `Context.agent` is the `AgentRef` and running an agent is `ctx.runAgent` (`types/hooks.ts` declares `agent` twice and does not compile); `searches()` is a promise; `session.agents` offers only `threads()`, since the protocol has no call yet to run, continue, stop or tell an agent from code or to load a skill; `setAgent` is missing; `ctx.span` and `engine.span` are spans that record nothing, since the engine's spans are exported by the engine itself; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider is called with `refresh` never, since the plugin provider protocol renews a sign-in through `session.refresh` and `session.tokens`, which a definition does not have yet.
+
+`make sdk-check` builds the program and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
+
 ## Types
 
 | File | What |
@@ -46,7 +95,7 @@ The core already takes every implementation through `Parts`; most of the work is
    - `READ_ONLY` and `FORKED` stay in `notes.rs` as texts of the core's own mechanisms (a read-only agent's refusal, the fork's first message).
    - A declared path is resolved through the tool's own `Files::real` by `Tool::declared`, the contract's provided method: resolving is part of declaring a path, and the runtime only asks the tool.
    - The session's `metadata` stays a free value the core keeps for hooks and never reads.
-4. **`beta serve --stdio`** (JSON lines, the plugins' envelope; WebSocket for the mobile) and the TypeScript SDK over it, tested by running the CLI's scenarios through the SDK.
+4. **`beta serve --stdio`** (JSON lines, the plugins' envelope; WebSocket for the mobile) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the program's subcommand and the SDK above with its end-to-end tests. Left: the WebSocket transport, the agent calls of `session.agents`, sign-in renewal for a definition, the platform packages, and running the CLI's scenarios through the SDK.
 5. **Rewrite `CLAUDE.md`** for the core alone (contracts, hook events, the protocol, the SDK); what it says today about the CLI, its tools, guardrails, modes and screens moves to `beta-cli`'s own.
 6. **Split the repositories:** `beta` (core and SDK), `beta-cli`, `beta-mobile`. The desktop app was moved out unchanged, for later.
 

@@ -27,6 +27,19 @@ jobs:
           cache-key: check
       - run: make check
 
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: sdk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make sdk-check
+
   version:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
