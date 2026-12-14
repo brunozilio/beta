@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { NAME, VARIABLE, VERSION } from "../src/brand";
-import { binary } from "../src/engine";
+import { binary, onPath } from "../src/engine";
 
 const root = join(__dirname, "..", "..", "..", "..");
 
@@ -13,6 +13,29 @@ test("the engine is the transport's, then the variable's, then the platform pack
   assert.equal(binary({ kind: "stdio", binary: "/given" }, {}), "/given");
   assert.equal(binary({ kind: "stdio" }, { [`${VARIABLE}_BINARY`]: "/chosen" }), "/chosen");
   assert.throws(() => binary({ kind: "stdio" }, {}, "plan9-mips"), new RegExp(`@${NAME}/sdk-plan9-mips`));
+});
+
+test("without a platform package the engine is the first runnable one on the PATH, found without a shell", () => {
+  const folder = mkdtempSync(join(tmpdir(), "sdk-path-"));
+  try {
+    const empty = join(folder, "empty");
+    const bin = join(folder, "bin");
+    mkdirSync(empty);
+    mkdirSync(bin);
+    const program = join(bin, `${NAME}-engine`);
+    writeFileSync(program, "#!/bin/sh\n");
+    chmodSync(program, 0o644);
+    const path = ["", empty, bin].join(delimiter);
+    assert.equal(onPath(`${NAME}-engine`, path), undefined);
+    assert.throws(() => binary({ kind: "stdio" }, { PATH: path }, "plan9-mips"), /make compile/);
+    chmodSync(program, 0o755);
+    assert.equal(onPath(`${NAME}-engine`, path), program);
+    assert.equal(binary({ kind: "stdio" }, { PATH: path }, "plan9-mips"), program);
+    assert.equal(onPath(`${NAME}-engine`, undefined), undefined);
+    assert.equal(onPath("engine", `a${delimiter}b`, (candidate) => candidate === join("b", "engine")), join("b", "engine"));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("the npm script packs the SDK and one package per engine built, named after the brand", () => {

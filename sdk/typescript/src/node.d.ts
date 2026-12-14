@@ -37,3 +37,13 @@ declare module "node:crypto" {
   export function randomUUID(): string;
   export function randomBytes(size: number): { toString(encoding: "hex"): string };
 }
+
+declare module "node:fs" {
+  export const constants: { X_OK: number };
+  export function accessSync(path: string, mode: number): void;
+}
+
+declare module "node:path" {
+  export const delimiter: string;
+  export function join(...parts: string[]): string;
+}

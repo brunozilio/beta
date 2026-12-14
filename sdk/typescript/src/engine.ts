@@ -1,4 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { accessSync, constants } from "node:fs";
+import { delimiter, join } from "node:path";
 import { NAME, VARIABLE, VERSION } from "./brand";
 import { declare } from "./declare";
 import { BetaError, PROTOCOL } from "./errors";
@@ -15,6 +17,20 @@ function fields(value: Json): Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
+function runnable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function onPath(program: string, path: string | undefined, found = runnable): string | undefined {
+  const folders = (path ?? "").split(delimiter).filter((folder) => folder.length > 0);
+  return folders.map((folder) => join(folder, program)).find((candidate) => found(candidate));
+}
+
 export function binary(transport: Extract<Transport, { kind: "stdio" }>, env = process.env, platform = `${process.platform}-${process.arch}`): string {
   if (transport.binary !== undefined) return transport.binary;
   const chosen = env[`${VARIABLE}_BINARY`];
@@ -23,8 +39,10 @@ export function binary(transport: Extract<Transport, { kind: "stdio" }>, env = p
   try {
     return require.resolve(`${name}/bin/${NAME}-engine`);
   } catch {
+    const installed = onPath(`${NAME}-engine`, env.PATH);
+    if (installed !== undefined) return installed;
     throw new BetaError(
-      `no engine for ${platform}: install ${name}, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass transport.binary`,
+      `no engine for ${platform}: install ${name}, run make compile in the engine's repository to put ${NAME}-engine on the PATH, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass transport.binary`,
     );
   }
 }
