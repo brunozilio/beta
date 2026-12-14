@@ -57,6 +57,7 @@ pub fn parts(
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
         veil: veil(host, config),
+        hooks: Vec::new(),
     }
 }
 
