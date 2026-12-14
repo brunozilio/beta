@@ -46,8 +46,8 @@ pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
         http: host.http,
         clock: host.clock,
         random: host.random,
-        browser: host.browser,
-        callback: host.callback,
+        browser: host.lent.browser,
+        callback: host.lent.callback,
     }
 }
 

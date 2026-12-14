@@ -11,7 +11,8 @@ use crate::app::startup;
 use crate::app::workspace::{self, Prepared, prepare};
 use builtin::store::{Overlaid, Store};
 use builtin::tools::connector;
-use harness::{Host, Session};
+use commands::Host;
+use harness::Session;
 use sdk::Tracer;
 use std::io::Write;
 
@@ -47,20 +48,24 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let printer = Printer::new(std::io::stdout(), asked.format);
     let host = Host {
-        files: &machine.files,
-        config: store.config()?,
-        vault: &vault,
-        shell: &machine.shell,
-        front: &printer,
-        http: &machine.http,
-        clock: &machine.clock,
-        random: &machine.random,
-        browser: &machine.browser,
-        callback: &machine.callback,
-        tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+        core: harness::Host {
+            config: store.config()?,
+            front: &printer,
+            http: &machine.http,
+            clock: &machine.clock,
+            random: &machine.random,
+            tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+            platform: startup::platform(),
+            root,
+            lent: harness::Lent {
+                files: &machine.files,
+                shell: &machine.shell,
+                vault: &vault,
+                browser: &machine.browser,
+                callback: &machine.callback,
+            },
+        },
         env: &machine.env,
-        platform: startup::platform(),
-        root,
         home,
     };
     let laid = (config, folders, hooks, laid);
@@ -68,8 +73,8 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let used = Machine {
         signins: &signins,
         clock: host.clock,
-        shell: host.shell,
-        kept: builtin::store::kept(host.files, &host.home),
+        shell: host.lent.shell,
+        kept: builtin::store::kept(host.lent.files, &host.home),
     };
     once(&mut session, asked, &printer, (&used, &mode))
 }
@@ -88,7 +93,7 @@ fn opened<'a>(
     (config, folders, hooks, laid): Laid,
     given: &[(String, json::Value)],
 ) -> Result<Opened<'a>, String> {
-    let services = connector::load(&config, host.env, host.vault)?;
+    let services = connector::load(&config, host.env, host.lent.vault)?;
     let services = connector::Shared::new(services).signed_by(loaded.signers);
     let mode = builtin::modes::Current::default();
     let (mut parts, _languages, problems, signins) = startup::everything(
@@ -108,7 +113,7 @@ fn opened<'a>(
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);
-    let mut session = Session::open(parts, host)?;
+    let mut session = Session::open(parts, &host.core)?;
     if signins.migrated() {
         commands::signing::keep(&mut session, &signins)?;
     }

@@ -15,7 +15,7 @@ const WAIT_MS: i64 = 30_000;
 pub fn offer(app: &mut App) -> Result<(), String> {
     let config = config(app);
     let (languages, host) = (&app.languages, app.host);
-    let place = (host.home.as_str(), host.shell);
+    let place = (host.home.as_str(), host.lent.shell);
     let found = bundle::recommend(&languages.touched, &languages.bundles, &config, place);
     let Some(offer) = found else {
         return Ok(());

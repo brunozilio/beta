@@ -24,13 +24,13 @@ pub(crate) fn placed<'a>(
     ToolCtx {
         root,
         agent,
-        files: host.files,
-        shell: host.shell,
+        files: host.lent.files,
+        shell: host.lent.shell,
         front,
         http: host.http,
         clock: host.clock,
         random: host.random,
-        vault: host.vault,
+        vault: host.lent.vault,
         core: None,
     }
 }

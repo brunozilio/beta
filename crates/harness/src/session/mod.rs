@@ -25,7 +25,7 @@ use crate::engine::Threads;
 use crate::gate::Gate;
 use crate::saved::Saved;
 use crate::trace::{Scope, Trace};
-use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Vault};
+use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell, Vault};
 use sdk::spend::{Spend, Spent};
 use sdk::{Front, Message, Model, Platform, Tracer};
 use std::sync::Arc;
@@ -35,21 +35,23 @@ const DEFAULT_EFFORT: &str = "low";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 
 pub struct Host<'a> {
-    pub files: &'a dyn Files,
     pub config: Option<json::Value>,
-    pub vault: &'a dyn Vault,
-    pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
     pub http: &'a dyn Http,
     pub clock: &'a dyn Clock,
     pub random: &'a dyn Random,
-    pub browser: &'a dyn Browser,
-    pub callback: &'a dyn Callback,
     pub tracer: Option<&'a dyn Tracer>,
-    pub env: &'a dyn Environment,
     pub platform: Platform,
     pub root: String,
-    pub home: String,
+    pub lent: Lent<'a>,
+}
+
+pub struct Lent<'a> {
+    pub files: &'a dyn Files,
+    pub shell: &'a dyn Shell,
+    pub vault: &'a dyn Vault,
+    pub browser: &'a dyn Browser,
+    pub callback: &'a dyn Callback,
 }
 
 pub struct Session<'a> {

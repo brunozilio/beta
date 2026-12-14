@@ -92,9 +92,9 @@ fn flip(app: &mut App, row: Row, key: &str) -> Result<(), String> {
 
 fn index(app: &App) -> Result<String, String> {
     let path = format!("{}/{INDEX}", memory::folder(&app.host.root));
-    if !app.host.files.exists(&path) {
-        app.host.files.write(&path, "")?;
-        keep_out_of_git(app.host.files, &app.host.root);
+    if !app.host.lent.files.exists(&path) {
+        app.host.lent.files.write(&path, "")?;
+        keep_out_of_git(app.host.lent.files, &app.host.root);
     }
     Ok(path)
 }
@@ -106,8 +106,8 @@ fn edit_index(app: &mut App) -> Result<(), String> {
 }
 
 fn edit(app: &mut App, path: &str, shown: &str) -> Result<(), String> {
-    if !app.host.files.exists(path) {
-        app.host.files.write(path, "")?;
+    if !app.host.lent.files.exists(path) {
+        app.host.lent.files.write(path, "")?;
     }
     let editor = app.console.edit(path)?;
     app.console.brief(&tr!(

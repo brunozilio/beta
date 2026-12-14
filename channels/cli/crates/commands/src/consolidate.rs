@@ -14,7 +14,7 @@ pub fn consolidate(app: &mut App) {
         return;
     }
     let host = app.host;
-    let Some(due) = memory::due(host.files, &host.root, host.clock.now_ms()) else {
+    let Some(due) = memory::due(host.lent.files, &host.root, host.clock.now_ms()) else {
         return;
     };
     let prompt = memory::background(&memory::folder(&host.root));
@@ -29,6 +29,6 @@ pub fn consolidate(app: &mut App) {
         input: &input,
     };
     if app.session.fire(&event).context.is_none() {
-        due.undo(host.files);
+        due.undo(host.lent.files);
     }
 }

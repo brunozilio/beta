@@ -96,7 +96,7 @@ fn signed_in(app: &mut App, args: &str, back: bool) -> Result<bool, String> {
     };
     let fields = [("key".to_string(), key)];
     let title = tr!("Connect {}", named.map_or(id, |each| each.info.label));
-    let (console, callback, host) = (app.console, app.host.callback, app.host);
+    let (console, callback, host) = (app.console, app.host.lent.callback, app.host);
     let (session, signins) = (&mut app.session, &app.signins);
     let mut connected = None;
     let finished = console.signing(&title, callback, &mut || {

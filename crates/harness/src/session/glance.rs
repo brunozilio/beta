@@ -43,10 +43,6 @@ impl Glance<'_> {
         }
     }
 
-    pub fn home(&self) -> &str {
-        &self.host.home
-    }
-
     pub fn spend(&self) -> Spend {
         runtime::held(&self.spend).clone()
     }
