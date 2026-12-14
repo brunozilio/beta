@@ -6,6 +6,7 @@ mod extension;
 mod pasted;
 mod plugins;
 mod remote;
+pub mod side;
 mod slash;
 mod tally;
 mod turn;
