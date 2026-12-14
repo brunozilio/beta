@@ -1,4 +1,5 @@
 use crate::ai_providers::jv::{Jv, parse};
+use crate::ai_providers::wires::denied::forbidden;
 use json::Value;
 use sdk::{Kind, Refusal};
 
@@ -9,7 +10,8 @@ pub fn stream_error(error: &Value) -> Refusal {
         return Refusal::new(Kind::TooLong, message);
     }
     let kind = match kind {
-        "authentication_error" | "permission_error" => Kind::Unauthorized,
+        "authentication_error" => Kind::Unauthorized,
+        "permission_error" => forbidden(message),
         "request_too_large" => Kind::TooLong,
         "overloaded_error" | "rate_limit_error" | "api_error" => Kind::Overloaded,
         _ => Kind::Provider,
@@ -23,7 +25,8 @@ pub fn classify(status: u16, text: &str) -> Refusal {
         return stream_error(&error);
     }
     match status {
-        401 | 403 => Refusal::new(Kind::Unauthorized, text),
+        401 => Refusal::new(Kind::Unauthorized, text),
+        403 => Refusal::new(forbidden(text), text),
         413 => Refusal::new(Kind::TooLong, text),
         429 | 500..=u16::MAX => Refusal::new(Kind::Overloaded, format!("HTTP {status}")),
         _ => Refusal::new(Kind::Provider, format!("HTTP {status}: {text}")),

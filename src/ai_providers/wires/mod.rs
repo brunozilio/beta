@@ -2,6 +2,7 @@ pub mod catalog;
 pub mod chat;
 pub mod cloud_code;
 pub mod common;
+pub mod denied;
 pub mod event_stream;
 pub mod messages;
 pub mod responses;
