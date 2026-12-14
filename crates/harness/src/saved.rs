@@ -58,7 +58,7 @@ impl Saved {
     pub fn set_section(&mut self, key: &str, value: Option<Value>) -> Result<(), String> {
         if KEYS.contains(&key) {
             return Err(format!(
-                "{key} is kept by its own setting in config.json; change it with its command"
+                "{key} is not a section; set it with Session::set_{key}"
             ));
         }
         self.sections.retain(|(name, _)| name != key);
