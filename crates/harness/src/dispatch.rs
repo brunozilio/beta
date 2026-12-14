@@ -39,7 +39,7 @@ pub(crate) trait Reach {
         Vec::new()
     }
 
-    fn tell(&self, thread: &str, _message: &str) -> Result<String, String> {
+    fn tell(&self, _started: &Started, thread: &str, _message: &str) -> Result<String, String> {
         Err(format!(
             "the thread {thread} can be carried on only while a turn runs"
         ))
@@ -92,8 +92,17 @@ pub(crate) fn listened(hooks: &[Box<dyn Hook>], name: &str) -> bool {
 }
 
 pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
+    each(moment, event).0
+}
+
+fn seen<'u>(event: Event<'u>, updates: &'u [Update]) -> Event<'u> {
+    let after = |shown: Event<'u>, update: &'u Update| shown.updated(update).unwrap_or(shown);
+    updates.iter().fold(event, after)
+}
+
+pub(crate) fn each(moment: &Moment, event: &Event) -> (HookResult, Vec<Update>) {
     let mut combined = HookResult::default();
-    let mut current: Option<Update> = None;
+    let mut updates: Vec<Update> = Vec::new();
     let mut asked_for: Vec<(String, Vec<Work>)> = Vec::new();
     let mut notes = Vec::new();
     for hook in moment.hooks.iter().chain(moment.own) {
@@ -101,21 +110,21 @@ pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
         if !moment.listens(hook, event) {
             continue;
         }
-        let shown = current.as_ref().and_then(|update| event.updated(update));
-        let answered = asked(hook, moment, shown.as_ref().unwrap_or(event));
+        let answered = asked(hook, moment, &seen(*event, &updates));
         let mut answer =
             answered.unwrap_or_else(|error| failed(moment, hook.name(), event, &error));
         if let Some(args) = rewritten(event, &mut answer) {
-            return HookResult {
+            let again = HookResult {
                 update: Some(Update::Args(args)),
                 ..HookResult::default()
             };
+            return (again, Vec::new());
         }
         asked_for.push((hook.name().to_string(), std::mem::take(&mut answer.run)));
         notes.extend(answer.show.clone());
         if merged(
             &mut combined,
-            &mut current,
+            &mut updates,
             answer,
             (moment, hook.name(), event),
         ) {
@@ -125,9 +134,9 @@ pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
     for note in &notes {
         moment.front.show(&Show::Note(note));
     }
-    combined.update = current;
+    combined.update = updates.iter().cloned().reduce(Update::then);
     combined.run = worked(moment, event, asked_for);
-    combined
+    (combined, updates)
 }
 
 fn rewritten(event: &Event, answer: &mut HookResult) -> Option<Value> {
@@ -205,7 +214,7 @@ fn failed(moment: &Moment, hook: &str, event: &Event, error: &str) -> HookResult
 
 fn merged(
     combined: &mut HookResult,
-    current: &mut Option<Update>,
+    updates: &mut Vec<Update>,
     answer: HookResult,
     (moment, hook, event): (&Moment, &str, &Event),
 ) -> bool {
@@ -227,12 +236,7 @@ fn merged(
         ))),
         (Some(_), None) => {}
     }
-    if let Some(update) = answer.update {
-        *current = Some(match current.take() {
-            Some(before) => before.then(update),
-            None => update,
-        });
-    }
+    updates.extend(answer.update);
     false
 }
 

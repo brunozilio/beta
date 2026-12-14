@@ -202,3 +202,36 @@ fn a_piece_shaped_only_for_the_screen_keeps_the_model_s_own_text() {
     );
     assert_eq!(screen.thought(), "use secret here");
 }
+
+#[test]
+fn a_usage_report_with_one_cache_count_keeps_the_other_already_reported() {
+    let screen = Screen::default();
+    let mut fold = Fold::shaped(None);
+    let written = Usage {
+        input: Some(10),
+        cache_write: Some(50),
+        ..Usage::default()
+    };
+    let read = Usage {
+        cache_read: Some(90),
+        ..Usage::default()
+    };
+    fold.take(vec![Event::Usage(written), Event::Usage(read)], &screen);
+    let kept = &fold.reply.usage;
+    assert_eq!((kept.cache_read, kept.cache_write), (Some(90), Some(50)));
+    assert_eq!(fold.reply.input, 150);
+}
+
+#[test]
+fn counts_too_large_to_add_stay_at_the_largest_input() {
+    let screen = Screen::default();
+    let mut fold = Fold::shaped(None);
+    let huge = Usage {
+        input: Some(u64::MAX),
+        cache_read: Some(u64::MAX),
+        cache_write: Some(7),
+        ..Usage::default()
+    };
+    fold.take(vec![Event::Usage(huge)], &screen);
+    assert_eq!(fold.reply.input, u64::MAX);
+}

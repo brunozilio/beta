@@ -45,8 +45,9 @@ impl Core for Lent<'_> {
     }
 
     fn tool(&self, name: &str, args: &Value) -> Result<String, String> {
-        self.engine
-            .hook_tool(&self.seat(), self.started, name, args)
+        let seat = self.seat();
+        let by = self.engine.caller(&seat);
+        self.engine.hook_tool(by, &seat, self.started, (name, args))
     }
 
     fn agent(&self, name: &str, prompt: &str) -> Result<String, String> {
@@ -104,6 +105,7 @@ impl Core for Lent<'_> {
     }
 
     fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
-        self.engine.carry(self.front, thread, message)
+        self.engine
+            .carry(self.front, (thread, message), self.started)
     }
 }

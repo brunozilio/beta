@@ -1,6 +1,19 @@
-use super::{Engine, MAIN, Place};
+use super::{Engine, MAIN, Place, Threads};
+use runtime::held;
 use sdk::hook::Hook;
 use sdk::{Agent, Model, Refusal};
+use std::sync::Mutex;
+
+pub(super) struct Sitting<'t> {
+    threads: &'t Mutex<Threads>,
+    who: String,
+}
+
+impl Drop for Sitting<'_> {
+    fn drop(&mut self) {
+        held(self.threads).rise(&self.who);
+    }
+}
 
 impl Engine<'_> {
     pub(super) fn model_of(
@@ -29,16 +42,25 @@ impl Engine<'_> {
         own.unwrap_or_else(|| self.effort.to_string())
     }
 
-    pub(crate) fn own_hooks(&self, thread: &str) -> &[Box<dyn Hook>] {
+    pub(super) fn sit(&self, who: &str, agent: &str) -> Sitting<'_> {
+        held(self.threads).sit(who, agent);
+        Sitting {
+            threads: self.threads,
+            who: who.to_string(),
+        }
+    }
+
+    pub(super) fn sitting(&self, who: &str) -> Option<&dyn Agent> {
         let agents = &self.parts.agents;
-        let name = match thread {
-            MAIN => agents.first().map(|main| main.name()),
-            _ => thread
-                .rsplit_once('-')
-                .filter(|(_, made)| !made.is_empty() && made.chars().all(|c| c.is_ascii_digit()))
-                .map(|(name, _)| name),
+        let seated = held(self.threads).seated(who);
+        let found = match seated {
+            Some(name) => agents.iter().find(|agent| agent.name() == name),
+            None => agents.first().filter(|_| who == MAIN),
         };
-        let found = name.and_then(|name| agents.iter().find(|agent| agent.name() == name));
-        found.map_or(&[], |agent| agent.hooks())
+        found.map(|agent| agent.as_ref())
+    }
+
+    pub(crate) fn own_hooks(&self, who: &str) -> &[Box<dyn Hook>] {
+        self.sitting(who).map_or(&[], |agent| agent.hooks())
     }
 }

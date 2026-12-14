@@ -210,6 +210,46 @@ fn a_replacement_outside_the_conversation_or_that_orphans_a_result_changes_nothi
 }
 
 #[test]
+fn a_replacement_that_leaves_a_call_without_its_result_changes_nothing() {
+    let mut messages = vec![text(Role::User, "go"), call("a"), result("a")];
+    let before = messages.clone();
+    let unanswered = Replace {
+        from: 2,
+        to: None,
+        with: vec![text(Role::User, "carry on")],
+    };
+    let refused = unanswered.applied(&mut messages).unwrap_err();
+    assert!(refused.contains("a call without its result"), "{refused}");
+    let apart = Replace {
+        from: 2,
+        to: Some(2),
+        with: vec![text(Role::User, "wait"), text(Role::Assistant, "ok")],
+    };
+    assert!(apart.applied(&mut messages).is_err());
+    assert_eq!(messages, before);
+}
+
+#[test]
+fn a_replacement_may_end_on_a_call_still_running_and_leave_an_older_gap_as_it_was() {
+    let mut running = vec![text(Role::User, "go"), call("a")];
+    let summary = Replace {
+        from: 0,
+        to: Some(1),
+        with: vec![text(Role::User, "summary")],
+    };
+    summary.applied(&mut running).unwrap();
+    assert_eq!(running, vec![text(Role::User, "summary"), call("a")]);
+    let mut broken = vec![call("a"), text(Role::User, "killed"), text(Role::User, "x")];
+    let tail = Replace {
+        from: 2,
+        to: None,
+        with: vec![text(Role::User, "later")],
+    };
+    tail.applied(&mut broken).unwrap();
+    assert_eq!(broken.len(), 3);
+}
+
+#[test]
 fn an_answer_built_from_one_field_holds_only_that_field() {
     assert!(HookResult::default().is_empty());
     let blocked = HookResult::block("no");

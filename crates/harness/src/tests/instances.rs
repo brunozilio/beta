@@ -149,3 +149,53 @@ fn an_agents_own_hooks_hold_for_its_work_after_the_sessions() {
         ]
     );
 }
+
+fn guarded(log: &Log) -> Parts<'static> {
+    helping(Carrier {
+        hooks: vec![log.hook("mine", "PreToolUse", nothing)],
+        ..Carrier::default()
+    })
+}
+
+#[test]
+fn an_agent_a_hook_runs_keeps_its_own_hooks() {
+    let log = Log::default();
+    let mut parts = guarded(&log);
+    parts.hooks.push(log.hook("review", "Stop", |ctx, _| {
+        ctx.core.agent("carrier", "check it")?;
+        Ok(sdk::hook::HookResult::default())
+    }));
+    let world = World::default();
+    let host = world.host();
+    let mut session = opened(&host, parts);
+    world.done();
+    world.call("look", "{}");
+    world.done();
+    session.send("finish", None).unwrap();
+    assert_eq!(log.seen(), vec!["review:Stop", "mine:PreToolUselook"]);
+}
+
+#[test]
+fn an_assignment_finds_the_agents_own_hooks_by_its_name_whatever_the_thread_is_called() {
+    let log = Log::default();
+    let world = World::default();
+    let host = world.host();
+    let mut session = opened(&host, guarded(&log));
+    let assignment = |thread: &str, agent: &str| crate::Assignment {
+        thread: thread.to_string(),
+        agent: agent.to_string(),
+        label: "Carry".to_string(),
+        prompt: "carry it".to_string(),
+        ..crate::Assignment::default()
+    };
+    world.call("look", "{}");
+    world.done();
+    let apart = assignment("bg_7", "carrier");
+    session.assign(&world.screen, apart).unwrap();
+    assert_eq!(log.seen(), vec!["mine:PreToolUselook"]);
+    world.call("look", "{}");
+    world.done();
+    let other = assignment("carrier-9", "scout");
+    session.assign(&world.screen, other).unwrap();
+    assert_eq!(log.seen(), vec!["mine:PreToolUselook"]);
+}

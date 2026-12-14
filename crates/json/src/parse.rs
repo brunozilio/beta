@@ -120,18 +120,46 @@ impl Parser<'_> {
         }
     }
 
-    fn number(&mut self) -> Result<Value, String> {
+    fn digits(&mut self) -> usize {
         let start = self.pos;
-        while matches!(
-            self.peek(),
-            Some(b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9')
-        ) {
+        while matches!(self.peek(), Some(b'0'..=b'9')) {
             self.pos += 1;
         }
+        self.pos - start
+    }
+
+    fn number(&mut self) -> Result<Value, String> {
+        let start = self.pos;
+        if self.peek() == Some(b'-') {
+            self.pos += 1;
+        }
+        let leading = self.peek();
+        let whole = self.digits();
+        if whole == 0 || (whole > 1 && leading == Some(b'0')) {
+            return Err(self.error(
+                "a number needs digits before any fraction and no leading zero, as in 0.5 or 10",
+            ));
+        }
+        if self.peek() == Some(b'.') {
+            self.pos += 1;
+            if self.digits() == 0 {
+                return Err(self.error("a fraction needs a digit after the point, as in 1.0"));
+            }
+        }
+        if matches!(self.peek(), Some(b'e' | b'E')) {
+            self.pos += 1;
+            if matches!(self.peek(), Some(b'-' | b'+')) {
+                self.pos += 1;
+            }
+            if self.digits() == 0 {
+                return Err(self.error("an exponent needs a digit, as in 1e3"));
+            }
+        }
         let text = std::str::from_utf8(&self.bytes[start..self.pos]).unwrap_or("");
-        text.parse::<f64>()
-            .map(Value::Number)
-            .map_err(|_| self.error("bad number"))
+        match text.parse::<f64>() {
+            Ok(number) if number.is_finite() => Ok(Value::Number(number)),
+            _ => Err(self.error("the number is too large to hold; write a smaller one")),
+        }
     }
 
     fn string(&mut self) -> Result<String, String> {
@@ -182,21 +210,34 @@ impl Parser<'_> {
 
     fn unicode(&mut self) -> Result<char, String> {
         let high = self.hex4()?;
-        if (0xD800..0xDC00).contains(&high) {
-            self.expect(b'\\')?;
-            self.expect(b'u')?;
-            let low = self.hex4()?;
-            let code = 0x10000 + ((high - 0xD800) << 10) + (low.wrapping_sub(0xDC00) & 0x3FF);
-            return char::from_u32(code).ok_or_else(|| self.error("bad surrogate pair"));
+        if !(0xD800..0xDC00).contains(&high) {
+            return char::from_u32(high).ok_or_else(|| {
+                self.error("a low surrogate with no high one before it; escape the pair")
+            });
         }
-        char::from_u32(high).ok_or_else(|| self.error("bad unicode escape"))
+        let paired = self.bytes[self.pos..].starts_with(b"\\u");
+        if paired {
+            self.pos += 2;
+        }
+        let low = match paired {
+            true => self.hex4()?,
+            false => 0,
+        };
+        if !(0xDC00..0xE000).contains(&low) {
+            return Err(
+                self.error("a high surrogate needs a low one (\\uDC00 to \\uDFFF) right after it")
+            );
+        }
+        let code = 0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00);
+        char::from_u32(code).ok_or_else(|| self.error("bad surrogate pair"))
     }
 
     fn hex4(&mut self) -> Result<u32, String> {
-        let digits = self
-            .bytes
-            .get(self.pos..self.pos + 4)
-            .ok_or_else(|| self.error("short unicode escape"))?;
+        let digits = self.bytes.get(self.pos..self.pos + 4);
+        let digits = digits.filter(|digits| digits.iter().all(u8::is_ascii_hexdigit));
+        let digits = digits.ok_or_else(|| {
+            self.error("a unicode escape needs exactly four hex digits, as in \\u00e9")
+        })?;
         let text = std::str::from_utf8(digits).map_err(|_| self.error("bad unicode escape"))?;
         self.pos += 4;
         u32::from_str_radix(text, 16).map_err(|_| self.error("bad unicode escape"))

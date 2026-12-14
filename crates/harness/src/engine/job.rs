@@ -16,6 +16,7 @@ impl Engine<'_> {
         let host = self.host;
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
+        let _sitting = self.sit(caller, agent.name());
         let helpers = match main {
             true => self.parts.helpers(),
             false => Vec::new(),
@@ -75,7 +76,7 @@ impl Engine<'_> {
             core: Some(&lent),
             ..placed(host, front, caller, root)
         };
-        let kit = kit::Kit::new(self, agent);
+        let kit = kit::Kit::new(self, agent, &place.started_by);
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let conversation = part.key(self.conversation, agent.name());

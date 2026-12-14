@@ -41,19 +41,21 @@ impl Engine<'_> {
             root,
             messages: &thread.messages,
         };
-        let answer = self.fire(&self.thread_seat(front, thread), &event);
+        let (answer, updates) = self.fire_each(&self.thread_seat(front, thread), &event);
         if let Some(reason) = answer.block {
             return Err(reason);
         }
-        match answer.update {
-            Some(Update::Prompt(prompt)) => Ok(Began::Here(prompt)),
-            Some(Update::Root(root)) => {
-                thread.place.root = Some(root);
-                Ok(Began::Here(prompt.to_string()))
+        let mut prompt = prompt.to_string();
+        let mut report = None;
+        for update in updates {
+            match update {
+                Update::Prompt(named) => prompt = named,
+                Update::Root(root) => thread.place.root = Some(root),
+                Update::Report(said) => report = Some(said),
+                _ => {}
             }
-            Some(Update::Report(report)) => Ok(Began::Elsewhere(report)),
-            _ => Ok(Began::Here(prompt.to_string())),
         }
+        Ok(report.map_or(Began::Here(prompt), Began::Elsewhere))
     }
 
     pub(super) fn stopping(

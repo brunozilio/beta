@@ -638,3 +638,217 @@ fn an_assignment_runs_one_agent_from_its_history_on_the_front_it_is_given() {
     };
     assert!(session.assign(&world.screen, unknown).is_err());
 }
+
+fn noted(text: String) -> Result<HookResult, String> {
+    Ok(HookResult {
+        show: Some(text),
+        ..HookResult::default()
+    })
+}
+
+#[test]
+fn a_task_and_a_folder_two_start_hooks_answer_both_reach_the_agent_and_the_next_hook() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("tasked", "SubagentStart", |_, _| {
+            Ok(HookResult::update(Update::Prompt("look twice".to_string())))
+        }),
+        log.hook("placed", "SubagentStart", |_, _| {
+            Ok(HookResult::update(Update::Root("/elsewhere".to_string())))
+        }),
+        log.hook("reader", "SubagentStart", |_, event| match event {
+            Event::SubagentStart { prompt, root, .. } => noted(format!("{prompt} at {root}")),
+            _ => Ok(HookResult::default()),
+        }),
+        log.hook("ended", "SubagentStop", |ctx, event| match event {
+            Event::SubagentStop { messages, .. } => {
+                noted(format!("ran {:?} in {}", messages[0].blocks[0], ctx.root))
+            }
+            _ => Ok(HookResult::default()),
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("look around", None).unwrap();
+    let notes = world.screen.notes();
+    assert!(
+        notes.contains(&"look twice at /elsewhere".to_string()),
+        "{notes:?}"
+    );
+    assert!(
+        notes.contains(&"ran Text(\"look twice\") in /elsewhere".to_string()),
+        "{notes:?}"
+    );
+}
+
+fn again(_: &HookCtx, _: &Event) -> Result<HookResult, String> {
+    Ok(HookResult {
+        run: vec![sdk::hook::Work::Agent {
+            agent: "scout".to_string(),
+            prompt: "look once more".to_string(),
+        }],
+        ..HookResult::default()
+    })
+}
+
+const LOOK: &str = r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#;
+
+fn heard(log: &Log, name: &str) -> Vec<String> {
+    let seen = log.seen().into_iter();
+    seen.filter(|line| line.starts_with(name)).collect()
+}
+
+#[test]
+fn an_agent_a_stop_hook_asks_for_never_reaches_that_hook_when_it_stops() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("again", "SubagentStop", again),
+        log.hook("again", "SubagentStart", nothing),
+        log.hook("watch", "SubagentStop", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("Agent", LOOK);
+    for _ in 0..6 {
+        world.done();
+    }
+    session.send("look around", None).unwrap();
+    assert_eq!(
+        heard(&log, "again"),
+        vec!["again:SubagentStartscout", "again:SubagentStop"]
+    );
+    assert_eq!(heard(&log, "watch").len(), 2);
+    assert_eq!(world.bench.requests().len(), 4);
+    assert_eq!(session.threads().len(), 2);
+}
+
+#[test]
+fn a_thread_a_hook_carries_on_never_reaches_that_hook_until_someone_else_does() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("teller", "Stop", |ctx, _| {
+            if ctx.main {
+                ctx.core.tell("scout-1", "and the window?")?;
+            }
+            Ok(HookResult::default())
+        }),
+        log.hook("teller", "SubagentStop", nothing),
+        log.hook("watch", "SubagentStop", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("Agent", LOOK);
+    for _ in 0..4 {
+        world.done();
+    }
+    session.send("look around", None).unwrap();
+    assert_eq!(heard(&log, "teller:SubagentStop").len(), 1);
+    assert_eq!(heard(&log, "watch").len(), 2);
+    assert_eq!(world.bench.requests().len(), 4);
+    session
+        .carry_on(&world.screen, "scout-1", "and the roof?")
+        .unwrap();
+    assert_eq!(heard(&log, "teller:SubagentStop").len(), 2);
+}
+
+#[test]
+fn a_fork_a_channel_starts_between_turns_inherits_the_conversation_so_far() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, Vec::new());
+    world.done();
+    session.send("fix the proxy", None).unwrap();
+    world.done();
+    session
+        .delegate(&world.screen, ("twin", "Carry on"), "do the tests")
+        .unwrap();
+    let forked = &world.bench.requests()[1];
+    assert!(forked.contains("\"messages\":3"), "{forked}");
+}
+
+#[test]
+fn a_fork_a_hook_asks_for_when_the_answer_ends_inherits_the_last_step_and_the_answer() {
+    let log = Log::default();
+    let hooks = vec![log.hook("forker", "Stop", |_, _| {
+        Ok(HookResult {
+            run: vec![sdk::hook::Work::Agent {
+                agent: "twin".to_string(),
+                prompt: "check the answer".to_string(),
+            }],
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("look", "{}");
+    world.done();
+    world.done();
+    session.send("look around", None).unwrap();
+    let requests = world.bench.requests();
+    assert_eq!(requests.len(), 3);
+    assert!(requests[2].contains("\"messages\":5"), "{}", requests[2]);
+}
+
+struct Saving {
+    full: Arc<Mutex<bool>>,
+    saved: Arc<Mutex<Vec<Message>>>,
+}
+
+impl Hook for Saving {
+    fn name(&self) -> &str {
+        "saving"
+    }
+
+    fn event(&self) -> &str {
+        "MessagesAppended"
+    }
+
+    fn run(&self, _: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        let Event::MessagesAppended { messages } = event else {
+            return Ok(HookResult::default());
+        };
+        if *runtime::held(&self.full) {
+            return Ok(HookResult::block("the disk is full; free some space"));
+        }
+        runtime::held(&self.saved).extend(messages.iter().cloned());
+        Ok(HookResult::default())
+    }
+}
+
+#[test]
+fn messages_a_turn_could_not_save_end_the_turn_all_the_same_and_are_offered_again() {
+    let log = Log::default();
+    let full = Arc::new(Mutex::new(true));
+    let saved = Arc::new(Mutex::new(Vec::new()));
+    let saving = Saving {
+        full: full.clone(),
+        saved: saved.clone(),
+    };
+    let hooks = vec![
+        Box::new(saving) as Box<dyn Hook>,
+        log.hook("end", "TurnEnd", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    let refused = session.send("first", None).unwrap_err();
+    assert!(refused.message.contains("the disk is full"), "{refused}");
+    assert_eq!(log.seen(), vec!["end:TurnEnd"]);
+    assert!(runtime::held(&saved).is_empty());
+    *runtime::held(&full) = false;
+    world.done();
+    session.send("second", None).unwrap();
+    assert_eq!(session.messages().len(), 4);
+    assert_eq!(*runtime::held(&saved), session.messages());
+}

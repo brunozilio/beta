@@ -36,7 +36,7 @@ impl Session<'_> {
         thread: &str,
         message: &str,
     ) -> Result<String, String> {
-        let done = self.with_engine(|engine| engine.carry(front, thread, message));
+        let done = self.with_engine(|engine| engine.carry(front, (thread, message), &[]));
         done.map_err(|refusal| refusal.message)?
     }
 

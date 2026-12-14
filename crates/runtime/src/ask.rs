@@ -56,7 +56,10 @@ pub fn ask(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) 
             }
             Kind::Overloaded | Kind::Network if !failure.streamed && waits < RETRIES => {
                 waits += 1;
-                pause(link, &refusal, waits, front)
+                if !pause(link, &refusal, waits, front) {
+                    return answered(Ok(Fold::shaped(None).reply), retries);
+                }
+                true
             }
             _ => false,
         };

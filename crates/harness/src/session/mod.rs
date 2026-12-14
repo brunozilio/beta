@@ -70,6 +70,7 @@ pub struct Session<'a> {
     folders: Vec<String>,
     message: Scope,
     hooked: fired::Hooked,
+    unsaved: Option<(usize, usize)>,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -108,6 +109,7 @@ impl<'a> Session<'a> {
             folders: Vec::new(),
             message: Scope::default(),
             hooked: fired::Hooked::default(),
+            unsaved: None,
         };
         let config = session.saved.value();
         session.fire(&sdk::hook::Event::SettingsSaved {
@@ -134,6 +136,7 @@ impl<'a> Session<'a> {
         *runtime::held(&self.spend) = Spend::default();
         self.id = id;
         self.hooked = fired::Hooked::default();
+        self.unsaved = None;
         *runtime::held(&self.threads) = Threads::default();
     }
 
