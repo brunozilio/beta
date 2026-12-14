@@ -45,3 +45,33 @@ fn without_telemetry_the_client_changes_nothing() {
     let params = json::parse("{\"protocol\":1,\"client\":{\"name\":\"desk\"}}").unwrap();
     assert_eq!(Hello::take(&params).unwrap().telemetry, None);
 }
+
+#[test]
+fn a_header_value_is_sent_as_given_even_when_it_starts_with_a_dollar() {
+    let params = json::parse(
+        "{\"protocol\":1,\"telemetry\":{\"endpoint\":\"https://otel.corp\",\"headers\":{\"k\":\"$KEY\"}}}",
+    )
+    .unwrap();
+    let kept = Hello::take(&params).unwrap().telemetry.unwrap();
+    assert_eq!(kept.headers, [("k".to_string(), "$KEY".to_string())]);
+}
+
+#[test]
+fn an_endpoint_whose_host_only_starts_like_this_machine_or_a_header_that_is_no_text_is_refused() {
+    for endpoint in ["http://localhost.evil.com", "http://127.0.0.1@evil.com"] {
+        let params = json::parse(&format!(
+            "{{\"protocol\":1,\"telemetry\":{{\"endpoint\":\"{endpoint}\"}}}}"
+        ))
+        .unwrap();
+        assert!(Hello::take(&params).unwrap_err().contains("use https://"));
+    }
+    let params = json::parse(
+        "{\"protocol\":1,\"telemetry\":{\"endpoint\":\"https://otel.corp\",\"headers\":{\"k\":3}}}",
+    )
+    .unwrap();
+    assert!(
+        Hello::take(&params)
+            .unwrap_err()
+            .contains("telemetry.headers.k")
+    );
+}
