@@ -27,7 +27,7 @@ impl<'a> App<'a> {
         let host = self.host;
         let saved = self.kept();
         let pictures = self.console.pictures();
-        let kept = crate::pasted::keep(host.files, &host.root, host.clock.now_ms(), pictures);
+        let kept = crate::pasted::keep(host.lent.files, &host.root, host.clock.now_ms(), pictures);
         let told = match (extra, kept.note.as_deref()) {
             (Some(extra), Some(note)) => Some(format!("{extra}\n\n{note}")),
             (extra, note) => extra.or(note).map(str::to_string),
@@ -120,7 +120,7 @@ impl<'a> App<'a> {
         let mut work = Some(work);
         let mut result = None;
         self.remote.busy(true);
-        let seen = (&glance, &self.mode);
+        let seen = (&glance, &self.mode, self.host.home.as_str());
         let worked = crate::app::busy(console, seen, &mut || {
             result = work.take().map(|work| work(session));
         });

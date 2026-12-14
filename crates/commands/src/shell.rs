@@ -1,4 +1,4 @@
-use harness::Host;
+use crate::Host;
 use sdk::front::Show;
 use sdk::ports::Watch;
 
@@ -22,6 +22,7 @@ pub fn run(host: &Host, command: &str) -> Result<Ran, String> {
     };
     front.show(&Show::Running(""));
     let output = host
+        .lent
         .shell
         .run_watched(command, &host.root, SHELL_TIMEOUT_MS, &[], &watch)?;
     let interrupted = front.cancelled();

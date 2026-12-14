@@ -233,8 +233,8 @@ fn joined(
     let mut service = connector::service(&entry, &env)?;
     service.grant = secret.grant();
     match &secret {
-        Secret::Kept(values) => kept::keep(host.vault, name, values)?,
-        _ => grant::keep(host.vault, name, service.grant.as_ref())?,
+        Secret::Kept(values) => kept::keep(host.lent.vault, name, values)?,
+        _ => grant::keep(host.lent.vault, name, service.grant.as_ref())?,
     }
     save(app, entry, service)?;
     Ok(said)
@@ -266,6 +266,6 @@ pub fn session(
         values: values.clone(),
     };
     let service = connector::service(&entry, &env)?;
-    kept::keep(app.host.vault, &preset.name, &values)?;
+    kept::keep(app.host.lent.vault, &preset.name, &values)?;
     save(app, entry, service)
 }
