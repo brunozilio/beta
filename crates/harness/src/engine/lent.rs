@@ -53,6 +53,14 @@ impl Core for Lent<'_> {
         self.engine.hook_agent(self.started, name, prompt)
     }
 
+    fn searches(&self) -> bool {
+        self.engine.searches()
+    }
+
+    fn search(&self, query: &str) -> Result<Vec<sdk::Hit>, String> {
+        self.engine.search(query)
+    }
+
     fn fire(&self, event: &Event) -> HookResult {
         self.engine.fire(&self.seat(), event)
     }

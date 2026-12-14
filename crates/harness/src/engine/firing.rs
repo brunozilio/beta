@@ -44,6 +44,14 @@ impl Reach for Reaching<'_> {
         self.engine.hook_agent(started, name, prompt)
     }
 
+    fn searches(&self) -> bool {
+        self.engine.searches()
+    }
+
+    fn search(&self, query: &str) -> Result<Vec<sdk::Hit>, String> {
+        self.engine.search(query)
+    }
+
     fn work(&self, started: &Started, work: Work) -> Option<Work> {
         let (hook, event) = started
             .last()

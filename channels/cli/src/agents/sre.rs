@@ -20,6 +20,7 @@ const TOOLS: &[&str] = &[
     "LSP",
     "ConnectorGet",
     "Bash",
+    "WebSearch",
 ];
 
 pub struct Sre;

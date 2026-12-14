@@ -11,7 +11,16 @@ Files changed: one absolute path per line, with what changed.
 Commands run: each command, then PASS or FAIL and the line that shows it.
 Open problems: what is unfinished, failing or unverified, or `none`.";
 
-const TOOLS: &[&str] = &["Read", "Glob", "Grep", "LSP", "Edit", "Write", "Bash"];
+const TOOLS: &[&str] = &[
+    "Read",
+    "Glob",
+    "Grep",
+    "LSP",
+    "Edit",
+    "Write",
+    "Bash",
+    "WebSearch",
+];
 
 pub struct Implementer;
 
