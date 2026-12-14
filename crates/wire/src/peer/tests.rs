@@ -137,3 +137,29 @@ fn a_plugin_that_writes_anything_but_json_is_stopped() {
     let message = answer.unwrap_err().message;
     assert!(message.contains("not JSON"), "{message}");
 }
+
+#[test]
+fn a_request_no_thread_could_be_started_for_is_answered_with_an_error_and_the_peer_goes_on() {
+    use std::io::{BufRead, BufReader, Write};
+    let (peer_reads, mut written) = pipe().unwrap();
+    let (answers, peer_writes) = pipe().unwrap();
+    let peer = Peer::start(
+        named("demo"),
+        Box::new(peer_reads),
+        Box::new(peer_writes),
+        Arc::new(Doubler),
+    );
+    super::answered(&peer, 7, Err(std::io::Error::other("no threads left")));
+    super::answered(&peer, 8, Ok(()));
+    written
+        .write_all(b"{\"id\":9,\"method\":\"fail\",\"params\":null}\n")
+        .unwrap();
+    let mut lines = BufReader::new(answers).lines();
+    let refused = json::parse(&lines.next().unwrap().unwrap()).unwrap();
+    assert_eq!(refused.get("id"), Some(&Value::Number(7.0)));
+    let message = refused.get("error").and_then(|error| error.get("message"));
+    let message = message.and_then(Value::as_str).unwrap();
+    assert!(message.contains("ask again"), "{message}");
+    let next = json::parse(&lines.next().unwrap().unwrap()).unwrap();
+    assert_eq!(next.get("id"), Some(&Value::Number(9.0)));
+}
