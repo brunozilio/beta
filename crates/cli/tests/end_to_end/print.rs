@@ -3,9 +3,9 @@ use builtin::ai_providers::registry::registry;
 use builtin::store::Store;
 use cli::app::startup::{languages, parts};
 use cli::print::{Asked, Format, Machine, Printer, once};
-use harness::{Host, Session};
+use commands::Host;
+use harness::Session;
 use json::Value;
-use sdk::Platform;
 use sdk::ports::{Files, Shell};
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,7 +24,7 @@ fn asked(prompt: &str, mode: &str) -> Asked {
 type Signed<'a> = (builtin::signin::Signins<'a>, Vec<sdk::Instance<'a>>);
 
 fn signed<'a>(host: &'a Host<'a>) -> Result<Signed<'a>, String> {
-    let signins = builtin::signin::Signins::load(host.config.as_ref(), host.vault, host.env)?;
+    let signins = builtin::signin::Signins::load(host.config.as_ref(), host.lent.vault, host.env)?;
     let providers = signins.instances(registry())?;
     Ok((signins, providers))
 }
@@ -44,26 +44,7 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         files: &world.disk,
         home: "/home".to_string(),
     };
-    let host = Host {
-        files: &world.disk,
-        config: store.config()?,
-        vault: &vault,
-        shell: &world.disk,
-        front: &printer,
-        http: &http,
-        clock: &world.bench,
-        random: &world.bench,
-        browser: &world.bench,
-        callback: &world.bench,
-        tracer: None,
-        env: &world.disk,
-        platform: Platform {
-            os: "macos".to_string(),
-            arch: "aarch64".to_string(),
-        },
-        root: "/work".to_string(),
-        home: "/home".to_string(),
-    };
+    let host = super::host_on(world, (&printer, &http, &vault), (store.config()?, None));
     let services = builtin::tools::connector::Shared::default();
     let own = builtin::project::found(&world.disk, "/work");
     let mode = builtin::modes::Current::default();
@@ -77,14 +58,14 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         .push(signins.instance(Arc::new(mock::Mock { tape }))?);
     let configured = builtin::store::configured(&host.home, asked.settings.clone());
     scripted.hooks.push(configured);
-    let mut session = Session::open(scripted, &host)?;
+    let mut session = Session::open(scripted, &host.core)?;
     let key = [("key".to_string(), "test".to_string())];
     commands::signing::connect((&mut session, &signins, &host), mock::ID, &key)?;
     let machine = Machine {
         signins: &signins,
         clock: host.clock,
-        shell: host.shell,
-        kept: builtin::store::kept(host.files, &host.home),
+        shell: host.lent.shell,
+        kept: builtin::store::kept(host.lent.files, &host.home),
     };
     once(&mut session, asked, &printer, (&machine, &mode))
 }
