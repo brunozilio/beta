@@ -55,6 +55,15 @@ export interface Session {
   wake(text: string): Turn;
   cancel(): void;
 
+  /**
+   * Runs one agent alone on this session from its starting messages, for a channel that
+   * started a process for a background agent; its events reach this session's listeners
+   * and its report comes back.
+   */
+  assign(assignment: { thread: string; agent: string; label: string; prompt: string; history?: Message[]; root?: string; model?: string; effort?: string }): Promise<string>;
+  /** Names the task the session works on, for the accounting and the spans; `null` forgets it. */
+  setTask(task: string | null): void;
+
   /** Replaces the main agent (another model, more tools); the conversation stays. */
   setAgent(agent: Agent): void;
   /** A folder outside the workspace for this session: fires `FolderAdded` once; the channel checks it first. */
@@ -84,7 +93,7 @@ export interface Agents {
   /** Carries a thread on. */
   continue(thread: string, message: string): Promise<string>;
   stop(thread: string): void;
-  /** A line to a running agent, handed to it after its next tool call. */
+  /** A line to a running agent, handed to it as it is after its next tool call: the channel writes any note around it. */
   tell(thread: string, text: string): void;
   threads(): { id: string; agent: string; state: "running" | "done" | "failed" | "stopped"; tokens: number }[];
   /** Loads a skill: its allowed tools hold until the next message. */

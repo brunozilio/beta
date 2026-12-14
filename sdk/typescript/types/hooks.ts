@@ -33,11 +33,13 @@ export interface HookEvents {
    */
   UserPromptSubmit: { input: { prompt: Prompt; message: Message; room: Room }; update: { prompt: Prompt } };
   /**
-   * A subagent about to start, with its thread id and the Agent call's arguments (the channel's
-   * own options among them, `agentOptions`). `update`: what it is told, or `root`, the folder it
-   * works in (a worktree). `block` refuses the call.
+   * A subagent about to start, with its thread id, the Agent call's arguments (the channel's
+   * own options among them, `agentOptions`), the folder it works in and its starting messages
+   * (a fork's conversation). `update`: what it is told, `root`, the folder it works in (a
+   * worktree), or `report`: the agent ran elsewhere (a process the channel started), this is the
+   * call's result and no `SubagentStop` follows. `block` refuses the call.
    */
-  SubagentStart: { input: { agent: string; thread: string; task: string; fork: boolean; args: Json }; update: { prompt: string } | { root: string } };
+  SubagentStart: { input: { agent: string; thread: string; task: string; fork: boolean; args: Json; root: string; messages: Message[] }; update: { prompt: string } | { root: string } | { report: string } };
   /** A subagent finished; `stopped` when the person stopped it. `update`: what its caller gets. */
   SubagentStop: { input: { agent: string; thread: string; ok: boolean; stopped: boolean; report: string; messages: Message[] }; update: { report: string } };
   /** Before each model call. `block` ends the turn with its reason to the person. */
@@ -237,6 +239,12 @@ export interface Context {
   search(query: string): Promise<{ title: string; url: string; snippet: string }[]>;
   /** Runs a tool now and waits for its result; the other hooks judge it like any call. */
   tool(name: string, args: Json): Promise<{ ok: boolean; text: string }>;
+  /** The agent threads of this session that `continue` carries on: each one's id, agent and label. */
+  threads(): { id: string; agent: string; label: string }[];
+  /** Carries a thread of this session on with a message and waits for its report; how a channel's own tool (`SendMessage`) reaches another agent. */
+  continue(thread: string, message: string): Promise<string>;
+  /** Names the task the session works on: it goes on every model call the core accounts and on the spans; `null` forgets it. */
+  setTask(task: string | null): void;
   /** Runs an agent apart, under the label `hook <agent>`, and waits for its answer; the hook that asked never hears of its work. */
   agent(name: string, prompt: string): Promise<string>;
   /** Fires an event, the engine's or one the channel declared (`SessionNameSet`), and waits for its hooks' answer. */
