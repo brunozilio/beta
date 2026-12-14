@@ -1,4 +1,3 @@
-use crate::compact;
 use crate::prompt;
 use crate::session::Parts;
 use sdk::{Message, Tool};
@@ -34,12 +33,12 @@ pub struct Measure<'a> {
 }
 
 fn text(text: &str) -> u64 {
-    compact::text_tokens(text.len())
+    sdk::estimate::text_tokens(text.len())
 }
 
 fn tool(tool: &dyn Tool) -> u64 {
     let schema = tool.schema().to_json().to_json();
-    compact::text_tokens(tool.name().len() + tool.description().len() + schema.len())
+    sdk::estimate::text_tokens(tool.name().len() + tool.description().len() + schema.len())
 }
 
 pub fn measure(measure: &Measure) -> Usage {
@@ -56,7 +55,7 @@ pub fn measure(measure: &Measure) -> Usage {
         &parts.skills_for(main),
     ));
     let fixed = system + tools + agents + skills;
-    let estimated = compact::estimate(measure.messages);
+    let estimated = sdk::estimate(measure.messages);
     let messages = match measure.reported {
         0 => estimated,
         reported => reported.saturating_sub(fixed).max(estimated),

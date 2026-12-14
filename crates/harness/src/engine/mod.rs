@@ -218,16 +218,6 @@ impl Engine<'_> {
         self.work(main, self.host.front, messages, Part::Main, "main")
     }
 
-    pub fn summarize(&self, prompt: &str) -> Result<String, Refusal> {
-        let quick = Quick {
-            tier: None,
-            system: self.parts.prompts.summarizer,
-            messages: vec![user(vec![Block::Text(prompt.to_string())])],
-            label: "compact",
-        };
-        self.once(quick)
-    }
-
     pub fn once(&self, quick: Quick) -> Result<String, Refusal> {
         let picked = self.model_for(quick.tier);
         let effort = self.effort_for(quick.tier, None);

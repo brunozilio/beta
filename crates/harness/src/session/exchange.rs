@@ -1,9 +1,8 @@
-use super::compaction::{fitted, masked};
+use super::compaction::masked;
 use super::prompted::{ended, replaced, submitted};
 use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
-use crate::compact;
 use crate::engine::{Activity, Begun, Engine, user};
 use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace, Trail};
@@ -150,7 +149,7 @@ impl<'a> Session<'a> {
         self.measured(&opened, turned.activity, &turned.result);
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
-            Err(_) if turned.rewritten => compact::estimate(&self.messages),
+            Err(_) if turned.rewritten => sdk::estimate(&self.messages),
             Err(_) => self.used,
         };
         turned.result
@@ -190,9 +189,7 @@ fn converse(
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
     let freed = masked(engine, messages, room);
     let full = room.used.saturating_sub(freed) >= room.limit;
-    let compacted = full
-        && (replaced(engine, messages, room, false)
-            || fitted(engine, messages, room, crate::notes::FULL, true));
+    let compacted = full && replaced(engine, messages, room, false);
     let mut rewritten = compacted || freed > 0;
     if rewritten {
         engine.rewrite(messages)?;
@@ -202,9 +199,7 @@ fn converse(
     messages.push(user(blocks));
     let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
-    let overflowed = overflowed
-        && (replaced(engine, messages, room, true)
-            || fitted(engine, messages, room, crate::notes::OVERFLOWED, false));
+    let overflowed = overflowed && replaced(engine, messages, room, true);
     if overflowed {
         rewritten = true;
         engine.rewrite(messages)?;

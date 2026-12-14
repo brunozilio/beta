@@ -1,8 +1,6 @@
 use sdk::Prompts;
 
 pub const PROMPTS: Prompts = Prompts {
-    summarizer: "summarizer text",
-    summarize: "summarize text",
     advisor_guidance: "advisor guidance text",
     advisor_off: "advisor off text",
     fetched: "fetched page text",

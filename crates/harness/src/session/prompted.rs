@@ -43,23 +43,31 @@ pub(super) fn replaced(
     let event = Event::ContextFull {
         used: room.used,
         limit: room.limit,
+        window: room.window,
         refused,
     };
-    hooked(engine, messages, &event)
+    hooked(engine, messages, &event).unwrap_or(false)
 }
 
-pub(super) fn hooked(engine: &Engine, messages: &mut Vec<Message>, event: &Event) -> bool {
+pub(super) fn hooked(
+    engine: &Engine,
+    messages: &mut Vec<Message>,
+    event: &Event,
+) -> Result<bool, String> {
     let answer = engine.fire(&engine.seat(messages), event);
+    if let Some(reason) = answer.block {
+        return Err(reason);
+    }
     let Some(replace) = answer.messages else {
-        return false;
+        return Ok(false);
     };
     if let Err(problem) = replace.applied(messages) {
         let note = format!("A hook's compaction was not used: {problem}");
         engine.host.front.show(&Show::Note(&note));
-        return false;
+        return Ok(false);
     }
     rewritten(engine, messages, "hook");
-    true
+    Ok(true)
 }
 
 pub(super) fn rewritten(engine: &Engine, messages: &[Message], by: &str) {

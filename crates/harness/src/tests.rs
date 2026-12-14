@@ -1,3 +1,4 @@
+mod compacting;
 mod events;
 mod folders;
 mod hooked;
@@ -1644,106 +1645,6 @@ fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
     assert!(!first.contains("bash-input"), "{first}");
 }
 
-fn summary(world: &World) {
-    world.bench.answer(
-        200,
-        &["{\"text\":\"<summary>asked for first</summary>\"}\n{\"done\":true}\n"],
-    );
-}
-
-fn summarized(session: &Session) -> bool {
-    matches!(
-        &session.messages()[0].blocks[0],
-        Block::Reminder(text) if text.contains("asked for first")
-    )
-}
-
-#[test]
-fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    session.send("first", None).unwrap();
-    world.bench.answer(200, &["{\"error\":true}\n"]);
-    summary(&world);
-    world.done();
-    let outcome = session.send("second", None).unwrap();
-    assert_eq!(outcome.text, "done");
-    assert!(summarized(&session));
-    assert_eq!(session.messages().len(), 4);
-    assert_eq!(world.bench.requests().len(), 4);
-    let transcript = &world.bench.requests()[2];
-    assert_eq!(field(transcript, "tools"), "[]");
-    assert_eq!(field(transcript, "system"), "\"summarizer text\"");
-    assert!(
-        world
-            .screen
-            .notes()
-            .iter()
-            .any(|note| note.contains(crate::notes::OVERFLOWED))
-    );
-    let id = session.id().to_string();
-    let mut later = Session::open(parts(), &host).unwrap();
-    later.resume(&id).unwrap();
-    assert_eq!(later.messages(), session.messages());
-}
-
-#[test]
-fn a_nearly_full_window_is_compacted_before_the_next_message() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.bench.answer(
-        200,
-        &["{\"text\":\"done\"}\n{\"output\":1,\"input\":950}\n{\"done\":true}\n"],
-    );
-    session.send("first", None).unwrap();
-    assert_eq!(session.used(), 950);
-    summary(&world);
-    world.done();
-    session.send("second", None).unwrap();
-    assert!(summarized(&session));
-    let requests = world.bench.requests();
-    assert_eq!(requests.len(), 3);
-    same_prefix(&requests[0], &requests[1]);
-    assert!(requests[1].contains("\"messages\":1"), "{}", requests[1]);
-    assert!(
-        world
-            .screen
-            .notes()
-            .iter()
-            .any(|note| note.contains(crate::notes::FULL))
-    );
-}
-
-#[test]
-fn compacting_on_request_keeps_only_the_last_answer_and_rewrites_the_saved_conversation() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    session.send("first", None).unwrap();
-    world.done();
-    session.send("second", None).unwrap();
-    summary(&world);
-    assert_eq!(session.compact("the file names"), Ok(true));
-    assert!(summarized(&session));
-    assert_eq!(session.messages().len(), 2);
-    let requests = world.bench.requests();
-    assert_eq!(requests.len(), 3);
-    assert_eq!(
-        field(&requests[1], "messages"),
-        field(&requests[2], "messages")
-    );
-    let id = session.id().to_string();
-    let mut later = Session::open(parts(), &host).unwrap();
-    later.resume(&id).unwrap();
-    assert_eq!(later.messages(), session.messages());
-    session.clear();
-    assert_eq!(session.compact(""), Ok(false));
-}
-
 #[test]
 fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resume() {
     let world = World::default();
@@ -1783,67 +1684,6 @@ fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resum
     world.done();
     later.send("eighth", None).unwrap();
     assert_eq!(result(&later, 2), (hidden, false));
-}
-
-#[test]
-fn a_compaction_whose_shared_call_asks_for_a_tool_summarizes_the_transcript_instead() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    session.send("first", None).unwrap();
-    world.done();
-    session.send("second", None).unwrap();
-    world.call("note", r#"{"path":"a.txt"}"#);
-    summary(&world);
-    assert_eq!(session.compact(""), Ok(true));
-    assert!(summarized(&session));
-    let requests = world.bench.requests();
-    assert_eq!(requests.len(), 4);
-    same_prefix(&requests[0], &requests[2]);
-    assert!(requests[2].contains("\"messages\":3"), "{}", requests[2]);
-    assert_eq!(field(&requests[3], "tools"), "[]");
-    assert!(world.disk.read("/work/a.txt").is_err());
-}
-
-#[test]
-fn a_cancelled_compaction_asks_nothing_and_changes_nothing() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    session.send("first", None).unwrap();
-    world.done();
-    session.send("second", None).unwrap();
-    let before = session.messages().to_vec();
-    world.screen.cancel();
-    let failed = session.compact("").unwrap_err();
-    assert!(failed.message.contains("cancelled"), "{failed}");
-    assert_eq!(world.bench.requests().len(), 2);
-    assert_eq!(session.messages(), before);
-}
-
-#[test]
-fn a_failed_compaction_leaves_the_conversation_as_it_was() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    session.send("first", None).unwrap();
-    world.done();
-    session.send("second", None).unwrap();
-    let before = session.messages().to_vec();
-    world
-        .bench
-        .answer(200, &["{\"text\":\"  \"}\n{\"done\":true}\n"]);
-    world
-        .bench
-        .answer(200, &["{\"text\":\"<summary>\"}\n{\"done\":true}\n"]);
-    summary(&world);
-    let failed = session.compact("").unwrap_err();
-    assert!(failed.message.contains("try /compact again"), "{failed}");
-    assert_eq!(world.bench.requests().len(), 4);
-    assert_eq!(session.messages(), before);
 }
 
 fn user(text: &str) -> Message {
