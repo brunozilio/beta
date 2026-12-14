@@ -1,5 +1,6 @@
 use super::*;
-use crate::hooks::parse;
+use crate::hooks::commands::model::{Hook, When};
+use crate::hooks::commands::parse::parse;
 use sdk::ports::Files;
 use testkit::Memory;
 

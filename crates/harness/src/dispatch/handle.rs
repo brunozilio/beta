@@ -33,6 +33,10 @@ impl Core for Handle<'_> {
         self.moment.reach.tool(&self.started, name, args)
     }
 
+    fn agent(&self, name: &str, prompt: &str) -> Result<String, String> {
+        self.moment.reach.agent(&self.started, name, prompt)
+    }
+
     fn fire(&self, event: &Event) -> HookResult {
         let moment = Moment {
             started: &self.started,

@@ -1,3 +1,4 @@
+pub mod commands;
 mod compaction;
 pub mod context;
 pub mod guardrails;

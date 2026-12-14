@@ -58,7 +58,6 @@ impl<'a> Session<'a> {
             configuration: self.saved.value(),
             style: self.parts.style(&self.saved.style),
             conversation: &self.id,
-            hooks: &self.saved.hooks,
             gate: &self.gate,
             config: Mutex::new(config.clone()),
             threads: &self.threads,

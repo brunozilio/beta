@@ -1,9 +1,3 @@
-mod parse;
-mod run;
-
-pub use parse::parse;
-pub use run::{Event, Place, Said, answer, run};
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum When {
     Prompt,

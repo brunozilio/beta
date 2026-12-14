@@ -80,7 +80,7 @@ fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
     files.save_config(&saved.value()).unwrap();
     let again = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert_eq!(again, saved);
-    assert_eq!(again.hooks.len(), 1);
+    assert!(files.saved().contains("make check"));
     assert!(files.saved().contains("JIRA_TOKEN"));
     assert!(files.saved().contains("localhost:4318"));
     assert!(files.saved().contains("ORACLE_HOME"));
@@ -201,12 +201,4 @@ fn settings_start_from_the_provider_defaults_and_the_file_overrides_them() {
         ("http://local", "on")
     );
     assert_eq!(saved.settings("other", &schema).get("api"), "https://api");
-}
-
-#[test]
-fn a_broken_hook_says_where_to_fix_it() {
-    let files = Files::default();
-    files.configure(r#"{"hooks":[{"on":"never","command":"x"}]}"#);
-    let refused = Saved::load(files.config().as_ref(), &files.vault).unwrap_err();
-    assert!(refused.contains("hooks in the configuration"), "{refused}");
 }

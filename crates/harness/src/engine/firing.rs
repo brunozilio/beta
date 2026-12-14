@@ -40,6 +40,10 @@ impl Reach for Reaching<'_> {
         self.engine.hook_tool(self.seat, started, name, args)
     }
 
+    fn agent(&self, started: &Started, name: &str, prompt: &str) -> Result<String, String> {
+        self.engine.hook_agent(started, name, prompt)
+    }
+
     fn work(&self, started: &Started, work: Work) -> Option<Work> {
         let (hook, event) = started
             .last()

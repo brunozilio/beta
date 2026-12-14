@@ -1,5 +1,5 @@
 use super::parse;
-use crate::hooks::{Action, Hook, When};
+use crate::hooks::commands::model::{Action, Hook, When};
 
 fn parsed(text: &str) -> Result<Vec<Hook>, String> {
     parse(Some(&json::parse(text).unwrap()))

@@ -1,5 +1,4 @@
 use crate::codec::{config_from, config_json, holds_secret, object, string, text};
-use crate::hooks::{self, Hook};
 use crate::kept;
 use json::Value;
 use sdk::ports::Vault;
@@ -32,7 +31,6 @@ pub struct Saved {
     pub code_mode: Option<bool>,
     pub providers: Vec<(String, Config)>,
     lent: Vec<(String, Config)>,
-    pub hooks: Vec<Hook>,
     pub secrets_in_config: bool,
     dropped: Vec<String>,
     settings: Option<Value>,
@@ -95,8 +93,6 @@ impl Saved {
             lent: Vec::new(),
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
             dropped: Vec::new(),
-            hooks: hooks::parse(raw_hooks.as_ref())
-                .map_err(|error| format!("the hooks in the configuration: {error}"))?,
             settings: value.get("settings").cloned(),
             raw_hooks,
             connectors: value.get("connectors").cloned(),

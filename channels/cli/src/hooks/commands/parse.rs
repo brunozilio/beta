@@ -1,5 +1,4 @@
-use super::{Action, Hook, When};
-use crate::codec::text;
+use super::model::{Action, Hook, When};
 use json::Value;
 
 fn hook(value: &Value) -> Result<Hook, String> {
@@ -30,6 +29,10 @@ fn hook(value: &Value) -> Result<Hook, String> {
         action,
         folder: (!folder.is_empty()).then(|| folder.to_string()),
     })
+}
+
+fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
 pub fn parse(value: Option<&Value>) -> Result<Vec<Hook>, String> {

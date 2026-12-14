@@ -17,6 +17,12 @@ pub(crate) trait Reach {
 
     fn tool(&self, started: &Started, name: &str, args: &Value) -> Result<String, String>;
 
+    fn agent(&self, _started: &Started, name: &str, _prompt: &str) -> Result<String, String> {
+        Err(format!(
+            "the agent {name} can run for a hook only while a turn runs"
+        ))
+    }
+
     fn work(&self, _started: &Started, work: Work) -> Option<Work> {
         Some(work)
     }

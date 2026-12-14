@@ -218,6 +218,8 @@ export interface Context {
   llm(request: { label: string; model?: LanguageModel; prefix?: "main" | "none"; system?: string; messages: Message[] }): Promise<string>;
   /** Runs a tool now and waits for its result; the other hooks judge it like any call. */
   tool(name: string, args: Json): Promise<{ ok: boolean; text: string }>;
+  /** Runs an agent apart, under the label `hook <agent>`, and waits for its answer; the hook that asked never hears of its work. */
+  agent(name: string, prompt: string): Promise<string>;
   /** Fires an event, the engine's or one the channel declared (`SessionNameSet`), and waits for its hooks' answer. */
   fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;
 }
