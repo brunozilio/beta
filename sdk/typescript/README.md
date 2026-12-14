@@ -130,7 +130,7 @@ Hooks run in order, the session's before the agent's, each given the value the o
 | `ModelStream` | each piece of the answer in order, `last` closing a block: `update.text` replaces the piece shown and kept (empty holds it back for a later one), `update.shown` only the piece shown, so a signed thinking stays valid |
 | `PostModelCall` | after each model call: the reply as it joins the conversation, its label, model, stop reason and what it cost |
 | `PreToolBatch` | the calls of one reply before any runs: `update.groups` lists the ones that run together; one at a time without it |
-| `PreToolUse` | before a call, the session's hooks then the agent's: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments, and the call is judged again with them |
+| `PreToolUse` | before a call, the session's hooks then the agent's: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments: that pass stops there, showing and running nothing, and every hook runs again on the call rebuilt from them (its paths too); a hook that changes them again then refuses the call, so a hook that rewrites answers the same arguments when it sees them already changed. `context` reaches the model with the call's result |
 | `PostToolUse` | after a call: `update.text` replaces the result the model reads |
 | `StepEnd` | after each step of the main agent: a reading of the turn, the context, the tokens, the cost and the time |
 | `Stop` | the agent wants to stop: `block` sends it back to work with the reason |
