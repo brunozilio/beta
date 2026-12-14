@@ -43,7 +43,7 @@ jobs:
       actions: read
 
   engine:
-    name: engine (${{ matrix.platform }})
+    name: engine (${{ matrix.name }})
     needs: verify
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -51,33 +51,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, platform: linux-x64 }
-          - { os: ubuntu-24.04-arm, platform: linux-arm64 }
-          - { os: macos-latest, platform: darwin-arm64 }
-          - { os: macos-latest, platform: darwin-x64 }
+          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl, builds: engine-linux-x64 }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl, builds: engine-linux-arm64 }
+          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin, builds: engine-darwin-arm64 engine-darwin-x64 }
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-      - name: Target
-        id: target
-        shell: bash
-        run: |
-          case "${{ matrix.platform }}" in
-            linux-x64) echo "triple=x86_64-unknown-linux-musl" >> "$GITHUB_OUTPUT" ;;
-            linux-arm64) echo "triple=aarch64-unknown-linux-musl" >> "$GITHUB_OUTPUT" ;;
-            darwin-x64) echo "triple=x86_64-apple-darwin" >> "$GITHUB_OUTPUT" ;;
-            darwin-arm64) echo "triple=aarch64-apple-darwin" >> "$GITHUB_OUTPUT" ;;
-          esac
       - uses: ./.github/actions/setup-rust
         with:
-          targets: ${{ steps.target.outputs.triple }}
-          cache-key: engine-${{ matrix.platform }}
+          targets: ${{ matrix.targets }}
+          cache-key: engine-${{ matrix.name }}
       - name: Build
-        run: make "engine-${{ matrix.platform }}"
+        run: make ${{ matrix.builds }}
       - uses: actions/upload-artifact@v4
         with:
-          name: engine-${{ matrix.platform }}
+          name: engine-${{ matrix.name }}
           path: dist/engine/
           if-no-files-found: error
 
