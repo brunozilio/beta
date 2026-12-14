@@ -64,13 +64,19 @@ const outcome = await turn;
 | `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
 | `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
 
-The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries; building and publishing those packages is not done yet.
+The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries.
 
 Spans: `ctx.span` stands for the engine's span of that moment (the message's, or the subagent's); its `child` opens a span beneath it that `end` sends as `telemetry.span`, exported with the engine's own spans of that session, and `engine.span` opens one in a trace of its own, exported when the engine closes. Without `telemetry` in `createEngine` both record nothing. A tool's `ctx.session.metadata`, changed while it runs, is sent back with its result and becomes the session's, as a hook's is. `tool_call` and `tool_result` events carry the id the model gave the call.
 
 Not there yet: `session.agents` offers only `threads()`, since the protocol has no call yet to run, continue, stop or tell an agent from code or to load a skill; `setAgent`, `assign` and `setTask` are missing, and so are `ctx.threads`, `ctx.continue` and `ctx.setTask`; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider definition has no `session.refresh`, so a sign-in is never renewed.
 
 `make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
+
+## Packages
+
+`make npm` (from the repository's root) builds the engine for this machine and the SDK and assembles the packages in `dist/npm/`: `sdk/` is `@beta/sdk`, and `sdk-<platform>/` is `@beta/sdk-<platform>` for each engine found in `dist/engine/<platform>/` (`make engine-linux` adds the two static Linux builds, `make engine-darwin-x64` and the others one more). Everything is named from `brand.toml` and versioned from `Cargo.toml`: `npm run build` writes `src/brand.ts` before compiling, and `scripts/npm.sh` writes each `package.json`. For a tag, `release.yml` builds the four engines (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), packs the five packages and attaches the `.tgz` files to the GitHub release.
+
+Publishing is not done: it needs an npm account that owns the `@beta` scope (the name in `brand.toml`), an automation token kept as a repository secret (`NPM_TOKEN`), and a step after `npm` in `release.yml` running `npm publish <file>.tgz --access public` (or `restricted` for a private scope) for each platform package first and `@beta/sdk` last, ideally with `--provenance` and `id-token: write`. Until then a channel installs the two `.tgz` files of the release it wants, the SDK and its platform's engine.
 
 ## Types
 

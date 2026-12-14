@@ -39,6 +39,20 @@ declare module "node:http" {
 
 declare module "node:fs" {
   export function existsSync(path: string): boolean;
+  export function mkdtempSync(prefix: string): string;
+  export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
+  export function writeFileSync(path: string, text: string): void;
+  export function readFileSync(path: string, encoding: "utf8"): string;
+  export function statSync(path: string): { mode: number };
+  export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
+}
+
+declare module "node:os" {
+  export function tmpdir(): string;
+}
+
+declare module "node:child_process" {
+  export function execFileSync(file: string, args: string[], options?: { encoding?: "utf8" }): string;
 }
 
 declare module "node:path" {

@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { NAME, VARIABLE, VERSION } from "./brand";
 import { declare } from "./declare";
 import { BetaError, PROTOCOL } from "./errors";
 import { Peer, type Asked } from "./peer";
@@ -10,22 +11,20 @@ import type { Engine as EngineApi, EngineOptions, Json, Ports, SessionEvent, Ses
 
 type Fields = { [key: string]: Json };
 
-const VERSION = "0.1.0";
-
 function fields(value: Json): Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
-export function binary(transport: Extract<Transport, { kind: "stdio" }>): string {
+export function binary(transport: Extract<Transport, { kind: "stdio" }>, env = process.env, platform = `${process.platform}-${process.arch}`): string {
   if (transport.binary !== undefined) return transport.binary;
-  const variable = process.env.BETA_BINARY;
-  if (variable !== undefined && variable.length > 0) return variable;
-  const name = `@beta/sdk-${process.platform}-${process.arch}`;
+  const chosen = env[`${VARIABLE}_BINARY`];
+  if (chosen !== undefined && chosen.length > 0) return chosen;
+  const name = `@${NAME}/sdk-${platform}`;
   try {
-    return require.resolve(`${name}/bin/beta-engine`);
+    return require.resolve(`${name}/bin/${NAME}-engine`);
   } catch {
     throw new BetaError(
-      `no engine for ${process.platform}-${process.arch}: install ${name}, set BETA_BINARY to a beta-engine program, or pass transport.binary`,
+      `no engine for ${platform}: install ${name}, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass transport.binary`,
     );
   }
 }
@@ -103,12 +102,12 @@ export async function createEngine(options: EngineOptions = {}): Promise<EngineA
     throw new BetaError("only the stdio transport is built for now; leave transport out or give kind stdio");
   }
   const env: Record<string, string | undefined> = { ...process.env, ...(transport.env ?? {}) };
-  if (transport.home !== undefined) env.BETA_HOME = transport.home;
+  if (transport.home !== undefined) env[`${VARIABLE}_HOME`] = transport.home;
   const child = spawn(binary(transport), ["--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
   const engine = new Engine(child, options.ports ?? standard, options.telemetry !== undefined);
   const hello: Json = {
     protocol: PROTOCOL,
-    client: options.client ?? { name: "@beta/sdk", version: VERSION },
+    client: options.client ?? { name: `@${NAME}/sdk`, version: VERSION },
     listens: ["*"],
     telemetry: (options.telemetry ?? null) as unknown as Json,
   };

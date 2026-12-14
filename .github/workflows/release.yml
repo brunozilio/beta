@@ -86,8 +86,79 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  engine:
+    name: engine (${{ matrix.platform }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux-x64 }
+          - { os: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { os: macos-latest, platform: darwin-arm64 }
+          - { os: macos-latest, platform: darwin-x64 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Target
+        id: target
+        shell: bash
+        run: |
+          case "${{ matrix.platform }}" in
+            linux-x64) echo "triple=x86_64-unknown-linux-musl" >> "$GITHUB_OUTPUT" ;;
+            linux-arm64) echo "triple=aarch64-unknown-linux-musl" >> "$GITHUB_OUTPUT" ;;
+            darwin-x64) echo "triple=x86_64-apple-darwin" >> "$GITHUB_OUTPUT" ;;
+            darwin-arm64) echo "triple=aarch64-apple-darwin" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ steps.target.outputs.triple }}
+          cache-key: engine-${{ matrix.platform }}
+      - name: Build
+        run: make "engine-${{ matrix.platform }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.platform }}
+          path: dist/engine/
+          if-no-files-found: error
+
+  npm:
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: engine-*
+          path: dist/engine
+          merge-multiple: true
+      - name: Build the SDK
+        working-directory: sdk/typescript
+        run: npm ci && npm run build
+      - name: Assemble and pack the packages
+        run: |
+          sh scripts/npm.sh
+          mkdir -p out
+          for package in dist/npm/*/; do
+            (cd "$package" && npm pack --pack-destination "$GITHUB_WORKSPACE/out")
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm
+          path: out/*.tgz
+          if-no-files-found: error
+
   publish:
-    needs: [check, build]
+    needs: [check, build, npm]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
