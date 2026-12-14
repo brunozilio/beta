@@ -14,7 +14,7 @@ The core is mechanism only. Every implementation belongs to a channel (CLI, desk
 | metering every model call, telemetry (OTLP GenAI spans), and `Span` for a channel's own spans beneath the core's | metrics, `/status`, usage screens |
 | the `Provider` contract | provider definitions and instances, sign-ins, plugins |
 | ports: `Http`, `Clock`, `Random`; nothing is kept by the core |  their implementations, each provider instance's `Credentials`, and every saving: the conversation, calls, records and settings through hooks (`MessagesAppended`, `ConversationRewritten`, `PostModelCall`, `TurnEnd`, `SubagentStop`, `FolderAdded`, `SettingsSaved`), handed back with `resume` and `config` |
-| the session protocol (`beta serve`) and this SDK | memory, watches, mail between sessions, remote control, browser extension, i18n, brand |
+| the session protocol (`beta-engine`) and this SDK | memory, watches, mail between sessions, remote control, browser extension, i18n, brand |
 
 **Every extension carries `metadata`**, free JSON fields given at definition and changed while the session runs; the session's own `metadata` is saved with its conversation. The core never reads them.
 
@@ -22,7 +22,7 @@ The core is mechanism only. Every implementation belongs to a channel (CLI, desk
 
 ## Using the SDK
 
-`src/` is the SDK, `@beta/sdk`: a channel written in TypeScript runs the engine as a child process (`beta serve --stdio`) and brings everything else in its own process. Its types, in `src/types/`, are the one description of the contract in TypeScript: what the hook events carry, what a session offers and what a provider definition must do. It has no runtime dependency; `typescript` is its only development one.
+`src/` is the SDK, `@beta/sdk`: a channel written in TypeScript runs the engine as a child process (`beta-engine --stdio`, built from `engine/stdio/` in this repository) and brings everything else in its own process. Its types, in `src/types/`, are the one description of the contract in TypeScript: what the hook events carry, what a session offers and what a provider definition must do. It has no runtime dependency; `typescript` is its only development one.
 
 ```ts
 import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "@beta/sdk";
@@ -53,7 +53,7 @@ const outcome = await turn;
 
 | The SDK | The wire (`crates/serve/PROTOCOL.md`) |
 |---|---|
-| `createEngine` | spawns the binary with `serve --stdio`, says `hello` with `listens: ["*"]` and the telemetry; `welcome` is the answer |
+| `createEngine` | spawns the engine with `--stdio`, says `hello` with `listens: ["*"]` and the telemetry; `welcome` is the answer |
 | `engine.session` | `session.open`: the agent and every subagent it reaches, their tools, skills and hooks (each hook numbered), the providers of their models, `attended` when `handlers.approve` is given; the session's id is made here when not given, so hooks fired while it opens already reach it |
 | `session.send`, `wake` | `session.metadata` with the session's `metadata`, then `session.send` or `session.wake`; `session.event` notifications feed the `Turn` and every `on` listener; the answer is the `Outcome` |
 | `session.cancel`, `turn.cancel` | the `session.cancel` notification, and the turn's `signal` aborts |
@@ -64,11 +64,11 @@ const outcome = await turn;
 | `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
 | `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
 
-The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta`), which ships the program built without `bundled` as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries; building and publishing those packages is not done yet.
+The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries; building and publishing those packages is not done yet.
 
 Not there yet: `session.agents` offers only `threads()`, since the protocol has no call yet to run, continue, stop or tell an agent from code or to load a skill; `setAgent`, `assign` and `setTask` are missing, and so are `ctx.threads`, `ctx.continue` and `ctx.setTask`; `ctx.span` and `engine.span` are spans that record nothing; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider definition has no `session.refresh`, so a sign-in is never renewed.
 
-`make sdk-check` builds the program and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
+`make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 
 ## Types
 
@@ -136,7 +136,7 @@ The core already takes every implementation through `Parts`; most of the work is
    - `READ_ONLY` and `FORKED` stay in `notes.rs` as texts of the core's own mechanisms (a read-only agent's refusal, the fork's first message).
    - A declared path is resolved through the tool's own `Files::real` by `Tool::declared`, the contract's provided method: resolving is part of declaring a path, and the runtime only asks the tool.
    - The session's `metadata` stays a free value the core keeps for hooks and never reads.
-4. **`beta serve --stdio`** (JSON lines, the plugins' envelope; WebSocket for the mobile) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the program's subcommand and the SDK above with its end-to-end tests. Left: the WebSocket transport, the agent calls of `session.agents`, sign-in renewal for a definition, the platform packages, and running the CLI's scenarios through the SDK.
+4. **The engine program (`beta-engine --stdio`)** (JSON lines, the plugins' envelope; WebSocket for the mobile) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the engine program (`engine/stdio`, at first the CLI's `serve` subcommand) and the SDK above with its end-to-end tests. Left: the WebSocket transport, the agent calls of `session.agents`, sign-in renewal for a definition, the platform packages, and running the CLI's scenarios through the SDK.
 5. **Rewrite `CLAUDE.md`** for the core alone (contracts, hook events, the protocol, the SDK); what it says today about the CLI, its tools, guardrails, modes and screens moves to `beta-cli`'s own.
 6. **Split the repositories:** `beta` (core and SDK), `beta-cli`, `beta-mobile`. The desktop app was moved out unchanged, for later.
 

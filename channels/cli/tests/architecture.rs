@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 21] = [
+const LAYERS: [(&str, &[&str]); 23] = [
     ("json", &[]),
     ("encoding", &[]),
     ("regex", &[]),
@@ -25,7 +25,9 @@ const LAYERS: [(&str, &[&str]); 21] = [
             "wire",
         ],
     ),
-    ("local", &["sdk", "sys"]),
+    ("machine", &["sdk", "sys"]),
+    ("stdio", &["json", "machine", "sdk", "serve", "sys"]),
+    ("local", &["machine", "sdk", "sys"]),
     ("ws", &["encoding"]),
     ("httpd", &[]),
     (
@@ -58,7 +60,6 @@ const LAYERS: [(&str, &[&str]); 21] = [
             "remote",
             "runtime",
             "sdk",
-            "serve",
             "sys",
             "telemetry",
             "testkit",
@@ -121,6 +122,8 @@ const PROVIDERS: &str = "channels/cli/src/ai_providers";
 const CRATES: &str = "crates";
 const CHANNEL: &str = "channels/cli";
 const CHANNEL_CRATES: &str = "channels/cli/crates";
+const ENGINE: &str = "engine";
+const CHANNELS: &str = "channels";
 const PLUGINS: &str = "channels/cli/plugins";
 const DOMAIN: &str = "builtin";
 const PLUGIN_MANIFEST: &str = "plugin.toml";
@@ -161,16 +164,15 @@ fn names_in(folder: &str) -> Vec<String> {
 
 fn crate_names() -> Vec<String> {
     let mut names = names_in(CRATES);
+    names.extend(names_in(ENGINE));
     names.extend(names_in(CHANNEL_CRATES));
     names
 }
 
 fn crate_folder(name: &str) -> PathBuf {
-    let core = root().join(CRATES).join(name);
-    match core.is_dir() {
-        true => core,
-        false => root().join(CHANNEL_CRATES).join(name),
-    }
+    let found = [CRATES, ENGINE].map(|folder| root().join(folder).join(name));
+    let found = found.into_iter().find(|folder| folder.is_dir());
+    found.unwrap_or_else(|| root().join(CHANNEL_CRATES).join(name))
 }
 
 fn manifests() -> Vec<PathBuf> {
@@ -178,7 +180,7 @@ fn manifests() -> Vec<PathBuf> {
         root().join("Cargo.toml"),
         root().join(CHANNEL).join("Cargo.toml"),
     ];
-    for folder in [CRATES, CHANNEL_CRATES, PLUGINS] {
+    for folder in [CRATES, ENGINE, CHANNEL_CRATES, PLUGINS] {
         let names = names_in(folder);
         found.extend(
             names
@@ -205,6 +207,7 @@ fn sources(folder: &Path) -> Vec<PathBuf> {
 
 fn all_sources() -> Vec<PathBuf> {
     let mut found = sources(&root().join(CRATES));
+    found.extend(sources(&root().join(ENGINE)));
     found.extend(sources(&root().join(CHANNEL_CRATES)));
     found.extend(sources(&root().join(CHANNEL).join("src")));
     found.extend(sources(&root().join(PLUGINS)));
@@ -332,6 +335,24 @@ fn the_core_depends_on_nothing_of_a_channel() {
             broken.push(format!(
                 "the core crate {name} depends on {dependency}, which is not in {CRATES}/; move what it needs into the core or leave it to the channel"
             ));
+        }
+    }
+    assert!(broken.is_empty(), "{}", broken.join("\n"));
+}
+
+#[test]
+fn nothing_outside_the_channels_depends_on_a_channel() {
+    let mut broken = Vec::new();
+    for folder in [CRATES, ENGINE] {
+        for name in names_in(folder) {
+            let manifest = read(&root().join(folder).join(&name).join("Cargo.toml"));
+            for line in dependency_lines(&manifest) {
+                if line.contains(&format!("{CHANNELS}/")) {
+                    broken.push(format!(
+                        "{folder}/{name} depends on {line}, which lives under {CHANNELS}/; the core and the engine must build without any channel"
+                    ));
+                }
+            }
         }
     }
     assert!(broken.is_empty(), "{}", broken.join("\n"));

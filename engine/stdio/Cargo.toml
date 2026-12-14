@@ -1,0 +1,20 @@
+[package]
+name = "stdio"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "engine"
+path = "src/main.rs"
+
+[dependencies]
+machine = { path = "../machine" }
+sdk = { path = "../../crates/sdk" }
+serve = { path = "../../crates/serve" }
+sys = { path = "../../crates/sys" }
+
+[dev-dependencies]
+json = { path = "../../crates/json" }
+
+[lints]
+workspace = true

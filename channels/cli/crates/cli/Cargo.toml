@@ -25,7 +25,6 @@ local = { path = "../local" }
 plugin = { path = "../plugin" }
 remote = { path = "../remote" }
 sdk = { path = "../../../../crates/sdk" }
-serve = { path = "../../../../crates/serve" }
 sys = { path = "../../../../crates/sys" }
 ui = { path = "../ui" }
 

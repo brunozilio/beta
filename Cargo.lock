@@ -53,7 +53,6 @@ dependencies = [
  "remote",
  "runtime",
  "sdk",
- "serve",
  "sys",
  "telemetry",
  "testkit",
@@ -153,6 +152,15 @@ dependencies = [
 name = "local"
 version = "0.136.2"
 dependencies = [
+ "machine",
+ "sdk",
+ "sys",
+]
+
+[[package]]
+name = "machine"
+version = "0.136.2"
+dependencies = [
  "sdk",
  "sys",
 ]
@@ -220,6 +228,17 @@ dependencies = [
  "local",
  "plugin",
  "testkit",
+]
+
+[[package]]
+name = "stdio"
+version = "0.136.2"
+dependencies = [
+ "json",
+ "machine",
+ "sdk",
+ "serve",
+ "sys",
 ]
 
 [[package]]

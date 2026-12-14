@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+machine = { path = "../../../../engine/machine" }
 sdk = { path = "../../../../crates/sdk" }
 sys = { path = "../../../../crates/sys" }
 

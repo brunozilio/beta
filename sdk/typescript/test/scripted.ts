@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "../src/index";
 import type { Config, Engine, Json, Message, ProviderDefinition, StreamEvent } from "../src/types";
 
-const program = process.env.BETA_BINARY ?? join(__dirname, "..", "..", "..", "..", "target", "debug", "program");
+const program = process.env.BETA_BINARY ?? join(__dirname, "..", "..", "..", "..", "target", "debug", "engine");
 
 export interface Scripted {
   url: string;
@@ -131,7 +131,7 @@ export function assembled(url: string) {
 
 export async function started(t: { skip(message?: string): void }): Promise<Engine | null> {
   if (!existsSync(program)) {
-    t.skip(`build the engine first (cargo build -p cli --bin program) or set BETA_BINARY; ${program} is missing`);
+    t.skip(`build the engine first (cargo build -p stdio --bin engine) or set BETA_BINARY; ${program} is missing`);
     return null;
   }
   return createEngine({ transport: { kind: "stdio", binary: program, home: join(__dirname, "home") } });
