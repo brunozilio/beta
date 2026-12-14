@@ -169,7 +169,8 @@ fn assembled<T>(
     let mut session = Session::open(scripted, &host.core).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];
-        ::commands::signing::connect((&mut session, &signins, &host), mock::ID, &key).unwrap();
+        ::commands::signing::connect((&mut session, &signins, &host, &Unplugged), mock::ID, &key)
+            .unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
     let phone = Phone::new(&screen, "/home", Started::Terminal);
@@ -201,7 +202,14 @@ fn scripted<'a>(
         builtin::signin::Signins::load(host.config.as_ref(), host.lent.vault, host.env).unwrap();
     let own = builtin::project::found(&world.disk, "/work");
     let providers = signins.instances(registry()).unwrap();
-    let mut scripted = parts(providers, services, host, own, &json::Value::Null, mode);
+    let mut scripted = parts(
+        providers,
+        services,
+        host,
+        (own, Vec::new()),
+        &json::Value::Null,
+        mode,
+    );
     let (tool, commands) = run_command::tool();
     scripted.tools.push(tool);
     let servers = builtin::tools::lsp::Servers::default();

@@ -1,3 +1,5 @@
+use sdk::{Config, Ctx};
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plugged {
     pub name: String,
@@ -7,10 +9,16 @@ pub struct Plugged {
     pub problem: Option<String>,
 }
 
-pub trait Plugins {
+pub trait Plugins: Send + Sync {
     fn installed(&self) -> Vec<Plugged>;
 
     fn install(&self, from: &str) -> Result<Plugged, String>;
 
     fn remove(&self, name: &str) -> Result<(), String>;
+
+    fn sign_in(&self, provider: &str, _ctx: &Ctx) -> Result<Config, String> {
+        Err(format!(
+            "{provider} connects with an API key; there is no sign-in"
+        ))
+    }
 }

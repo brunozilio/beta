@@ -1,4 +1,4 @@
-use crate::Host;
+use crate::{Host, Plugins};
 use builtin::signin::Signins;
 use harness::Session;
 use sdk::{Config, Ctx};
@@ -6,7 +6,7 @@ use sdk::{Config, Ctx};
 const PROVIDERS: &str = "providers";
 
 pub fn connect(
-    (session, signins, host): (&mut Session, &Signins, &Host),
+    (session, signins, host, plugins): (&mut Session, &Signins, &Host, &dyn Plugins),
     id: &str,
     fields: &[(String, String)],
 ) -> Result<(), String> {
@@ -27,7 +27,7 @@ pub fn connect(
     };
     let (key, address) = (field("key"), field("address"));
     let config = match key.is_empty() && address.is_empty() {
-        true => provider.sign_in(&ctx)?,
+        true => plugins.sign_in(id, &ctx)?,
         false => Config {
             api_key: key.to_string(),
             base_url: address.trim_end_matches('/').to_string(),

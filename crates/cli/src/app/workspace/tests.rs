@@ -81,7 +81,6 @@ impl sdk::Provider for Lending {
             name: "Lending",
             label: "Lending",
             access: sdk::Access::Key,
-            rank: 1,
             window: 1,
             framing: sdk::Framing::Sse,
         }
@@ -89,7 +88,7 @@ impl sdk::Provider for Lending {
 
     fn settings(&self) -> &'static [sdk::Setting] {
         &[sdk::Setting {
-            key: sdk::settings::TOKEN_VARIABLE,
+            key: builtin::signin::TOKEN_VARIABLE,
             default: "LENT_TOKEN",
         }]
     }

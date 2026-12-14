@@ -7,7 +7,7 @@ fn started(bed: &Bed, hooks: &[Box<dyn sdk::Hook>], args: &str) -> sdk::HookResu
     let event = Event::SubagentStart {
         agent: "builder",
         thread: "builder-1",
-        task: "go",
+        prompt: "go",
         fork: false,
         args: &args,
         root: "/work",

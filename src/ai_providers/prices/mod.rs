@@ -1,9 +1,7 @@
 pub mod bedrock;
 pub mod openai;
 
-use sdk::price::{Audio, CacheWrite, Dated, Price, Prices, Rates, Search, SearchUnit, Tier};
-
-pub const PRICE_DATE: &str = "2026-11-23";
+use sdk::price::{CacheWrite, Dated, Price, Prices, Rates, Tier};
 
 pub fn flat(write: f64) -> CacheWrite {
     CacheWrite::Flat(write)
@@ -17,8 +15,6 @@ pub fn usd(input: f64, output: f64, cache_read: f64, cache_write: CacheWrite) ->
     Price {
         rates: rates(input, output, cache_read, cache_write),
         tiers: Vec::new(),
-        audio: None,
-        search: None,
     }
 }
 
@@ -34,8 +30,6 @@ fn rates(input: f64, output: f64, cache_read: f64, cache_write: CacheWrite) -> R
 pub trait Priced {
     fn over(self, above: u64, input: f64, output: f64, cache_read: f64, write: CacheWrite)
     -> Price;
-    fn heard(self, input: f64, cache_read: f64) -> Price;
-    fn searched(self, usd: f64, per: SearchUnit) -> Price;
 }
 
 impl Priced for Price {
@@ -51,16 +45,6 @@ impl Priced for Price {
             above,
             rates: rates(input, output, cache_read, write),
         });
-        self
-    }
-
-    fn heard(mut self, input: f64, cache_read: f64) -> Price {
-        self.audio = Some(Audio { input, cache_read });
-        self
-    }
-
-    fn searched(mut self, usd: f64, per: SearchUnit) -> Price {
-        self.search = Some(Search { usd, per });
         self
     }
 }

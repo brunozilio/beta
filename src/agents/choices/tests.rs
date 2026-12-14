@@ -1,6 +1,6 @@
-use super::{Choices, checked};
+use super::{Choices, Tiered, checked};
 use json::Value;
-use sdk::provider::{Info, Routing};
+use sdk::provider::Info;
 use sdk::{
     Call, Choosing, Config, Ctx, EncodeInput, Event, Frame, Model, Models, Page, Pick, Provider,
     Refusal, Refused, Request, Setting, State,
@@ -48,13 +48,6 @@ impl Provider for Routed {
     fn page(&self, ctx: &Ctx, config: &Config, value: &Value) -> Result<Page, String> {
         Lines.page(ctx, config, value)
     }
-
-    fn routing(&self) -> Routing {
-        Routing {
-            tier_models: vec![("small", "mini"), ("execute", "mid"), ("plan", "big")],
-            ..Routing::default()
-        }
-    }
 }
 
 fn picked(name: &str, config: &str, listed: &[&str]) -> Option<Pick> {
@@ -68,7 +61,17 @@ fn picked(name: &str, config: &str, listed: &[&str]) -> Option<Pick> {
         provider: &Routed,
         models: &models,
     };
-    Choices.pick(name, &choosing)
+    let tiered = |tier: &str, model: &str| Tiered {
+        provider: "routed".to_string(),
+        tier: tier.to_string(),
+        model: model.to_string(),
+    };
+    let tiers = vec![
+        tiered("small", "mini"),
+        tiered("execute", "mid"),
+        tiered("plan", "big"),
+    ];
+    Choices::new(tiers).pick(name, &choosing)
 }
 
 fn model(pick: Option<Pick>) -> Option<String> {

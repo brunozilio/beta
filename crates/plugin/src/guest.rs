@@ -2,11 +2,12 @@ use crate::codec::{Fields, Wire};
 use crate::gateway::{self, Gateway};
 use crate::host::{DESCRIBE, PROTOCOL};
 use crate::peer::{Answer, Asked, Handler, Peer};
-use crate::provider::{Declared, Served};
+use crate::provider::{Declared, Served, SignIn};
 use crate::signer::{SIGN, signed};
 use crate::written::{self, Written};
 use json::Value;
-use sdk::{Provider, Signer};
+use sdk::Provider;
+use signing::Signer;
 use std::io::Write;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -17,6 +18,8 @@ mod tests;
 #[derive(Default)]
 pub struct Offer {
     pub providers: Vec<Arc<dyn Provider>>,
+    pub sign_ins: Vec<(&'static str, SignIn)>,
+    pub tiers: Vec<[&'static str; 3]>,
     pub signers: Vec<Arc<dyn Signer>>,
     pub gateways: Vec<Arc<dyn Gateway>>,
     pub connectors: Vec<Value>,
@@ -24,6 +27,17 @@ pub struct Offer {
     pub words: Vec<(String, String)>,
     pub skills: Vec<Written>,
     pub agents: Vec<Written>,
+}
+
+fn tiers(tiers: &[[&'static str; 3]]) -> Value {
+    let each = |tier: &[&'static str; 3]| {
+        Value::Array(
+            tier.iter()
+                .map(|part| Value::String(part.to_string()))
+                .collect(),
+        )
+    };
+    Value::Array(tiers.iter().map(each).collect())
 }
 
 pub struct Guest {
@@ -34,7 +48,7 @@ pub struct Guest {
 impl Guest {
     pub fn new(offer: Offer) -> Guest {
         Guest {
-            served: Served::new(offer.providers.clone()),
+            served: Served::new(offer.providers.clone(), offer.sign_ins.clone()),
             offer,
         }
     }
@@ -69,6 +83,7 @@ impl Guest {
         Fields::new()
             .with("protocol", &PROTOCOL)
             .value("providers", declared.put())
+            .value("tiers", tiers(&offer.tiers))
             .with("signers", &schemes)
             .with("gateways", &gateways)
             .with("connectors", &offer.connectors)

@@ -27,7 +27,7 @@ macro_rules! files {
 pub struct Language {
     pub name: &'static str,
     stems: &'static [&'static str],
-    codes: &'static [&'static str],
+    pub codes: &'static [&'static str],
     pub files: [&'static str; AREAS.len()],
 }
 

@@ -7,6 +7,7 @@ edition.workspace = true
 encoding = { path = "../../crates/encoding" }
 plugin = { path = "../../crates/plugin" }
 sdk = { workspace = true }
+signing = { path = "../../crates/signing" }
 
 [dev-dependencies]
 commands = { path = "../../crates/commands", features = ["testing"] }

@@ -1,7 +1,10 @@
 use super::codec::config_from;
 use sdk::ports::Environment;
-use sdk::settings::{ADDRESS_VARIABLE, KEY_VARIABLE, TOKEN_VARIABLE};
 use sdk::{Config, Settings, Tokens};
+
+pub const TOKEN_VARIABLE: &str = "token_variable";
+pub const KEY_VARIABLE: &str = "key_variable";
+pub const ADDRESS_VARIABLE: &str = "address_variable";
 
 pub fn variable(provider: &str) -> String {
     let id = provider.to_ascii_uppercase().replace('-', "_");

@@ -5,7 +5,7 @@ use plugin::guest::{Guest, Offer};
 use plugin::manifest::Manifest;
 use plugin::peer::Peer;
 use plugin::written::Written;
-use sdk::{Signer, Signing};
+use signing::{Signer, Signing};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -34,7 +34,7 @@ fn a_plugin_is_installed_from_its_folder_listed_and_removed() {
     let home = scratch("home");
     let source = scratch("source");
     built(&source, "sample");
-    let shelf = Shelf::new(home.to_str().unwrap(), Vec::new());
+    let shelf = Shelf::new(home.to_str().unwrap(), Vec::new(), Vec::new());
     let plugged = shelf.install(source.to_str().unwrap()).unwrap();
     assert_eq!(
         (plugged.name.as_str(), plugged.version.as_str()),
@@ -59,7 +59,7 @@ fn a_plugin_is_installed_from_its_folder_listed_and_removed() {
 fn a_folder_without_a_manifest_or_its_program_is_not_installed() {
     let home = scratch("empty-home");
     let source = scratch("empty-source");
-    let shelf = Shelf::new(home.to_str().unwrap(), Vec::new());
+    let shelf = Shelf::new(home.to_str().unwrap(), Vec::new(), Vec::new());
     assert!(
         shelf
             .install(source.to_str().unwrap())
@@ -83,7 +83,7 @@ fn a_plugin_that_does_not_start_is_named_and_the_program_goes_on() {
     let home = scratch("broken-home");
     let source = scratch("broken-source");
     built(&source, "broken");
-    let shelf = Shelf::new(home.to_str().unwrap(), Vec::new());
+    let shelf = Shelf::new(home.to_str().unwrap(), Vec::new(), Vec::new());
     shelf.install(source.to_str().unwrap()).unwrap();
     let loaded = added(Vec::new(), home.to_str().unwrap());
     assert!(loaded.providers.is_empty());
@@ -151,6 +151,7 @@ fn a_plugin_adds_its_services_watches_and_signatures_and_a_bad_or_taken_one_is_n
         problems: Vec::new(),
         plugged: Vec::new(),
         signers: Vec::new(),
+        sign_ins: Vec::new(),
         gateways: Vec::new(),
         catalog: Catalog::default(),
         brought: Default::default(),
@@ -212,4 +213,37 @@ fn a_plugin_brings_its_skills_and_agents_named_by_their_plugin() {
         .collect();
     assert_eq!(names, [("agency", "brief"), ("agency", "plan")]);
     assert_eq!(loaded.brought.agents[0].document, "three");
+}
+
+fn signed(_ctx: &sdk::Ctx) -> Result<sdk::Config, String> {
+    Ok(sdk::Config {
+        api_key: "signed".to_string(),
+        ..sdk::Config::default()
+    })
+}
+
+#[test]
+fn a_plugin_provider_signs_in_through_the_shelf_and_brings_its_tiers() {
+    let mut loaded = added(Vec::new(), scratch("signing").to_str().unwrap());
+    let offer = Offer {
+        providers: vec![Arc::new(testkit::Lines)],
+        sign_ins: vec![("lines", signed)],
+        tiers: vec![["lines", "small", "m1"]],
+        ..Offer::default()
+    };
+    let (plugged, _peer) = opened("lines", offer);
+    joined(&mut loaded, plugged);
+    let tiers: Vec<(&str, &str)> = loaded
+        .brought
+        .tiers
+        .iter()
+        .map(|each| (each.tier.as_str(), each.model.as_str()))
+        .collect();
+    assert_eq!(tiers, [("small", "m1")]);
+    let shelf = Shelf::new("/nowhere", Vec::new(), loaded.sign_ins.clone());
+    let bench = testkit::Bench::default();
+    let config = shelf.sign_in("lines", &bench.ctx()).unwrap();
+    assert_eq!(config.api_key, "signed");
+    let refused = shelf.sign_in("other", &bench.ctx()).unwrap_err();
+    assert!(refused.contains("there is no sign-in"), "{refused}");
 }

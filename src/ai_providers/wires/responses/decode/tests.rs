@@ -35,10 +35,9 @@ fn a_recorded_answer_folds_into_reasoning_text_and_a_call() {
             usage.input,
             usage.output,
             usage.cache_read,
-            usage.cache_write,
-            usage.searches
+            usage.cache_write
         ),
-        (12, 87, 4000, 0, 0)
+        (12, 87, 4000, 0)
     );
 }
 

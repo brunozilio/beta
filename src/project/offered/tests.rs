@@ -5,6 +5,7 @@ fn offered(skills: &[Offered], agents: &[Offered]) -> Found {
     super::offered(&Brought {
         skills: skills.to_vec(),
         agents: agents.to_vec(),
+        ..Brought::default()
     })
 }
 

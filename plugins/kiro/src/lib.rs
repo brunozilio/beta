@@ -18,6 +18,8 @@ pub fn offer() -> Offer {
         .map(|(language, text)| (language.to_string(), text.to_string()));
     Offer {
         providers: vec![Arc::new(kiro::Kiro)],
+        sign_ins: vec![(kiro::ID, kiro::sign_in)],
+        tiers: kiro::TIERS.to_vec(),
         words: words.collect(),
         ..Offer::default()
     }

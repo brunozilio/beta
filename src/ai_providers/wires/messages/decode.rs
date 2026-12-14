@@ -21,7 +21,6 @@ fn usage(out: &mut Vec<Event>, given: &Value) {
         output: number(given.at("output_tokens")),
         cache_read: number(given.at("cache_read_input_tokens")),
         cache_write: number(given.at("cache_creation_input_tokens")),
-        searches: number(given.at("server_tool_use").at("web_search_requests")),
         ..Usage::default()
     };
     let writes = given.at("cache_creation");

@@ -3,7 +3,7 @@ use super::decode::{Fold, close_text, close_thinking, or_else};
 use crate::ai_providers::jv::Jv;
 use crate::ai_providers::wires::common::put;
 use json::Value;
-use sdk::{Block, Event, Usage};
+use sdk::{Block, Event};
 
 fn asked(fold: &mut Fold, queries: &Value) {
     for query in queries.as_list() {
@@ -12,29 +12,6 @@ fn asked(fold: &mut Fold, queries: &Value) {
             fold.queries.push(text.to_string());
         }
     }
-}
-
-fn per_prompt(model: &str) -> bool {
-    model
-        .strip_prefix("models/")
-        .unwrap_or(model)
-        .starts_with("gemini-2")
-}
-
-pub(super) fn billed(fold: &mut Fold, out: &mut Vec<Event>) {
-    let unsourced = per_prompt(&fold.model) && fold.sources.is_empty();
-    let searches = if unsourced {
-        0
-    } else {
-        fold.queries.len() as u64
-    };
-    if searches != fold.searches {
-        out.push(Event::Usage(Usage {
-            searches: Some(searches),
-            ..Usage::default()
-        }));
-    }
-    fold.searches = searches;
 }
 
 fn search_id(fold: &Fold, at: usize) -> String {

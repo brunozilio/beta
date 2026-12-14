@@ -34,7 +34,7 @@ fn start<'a>(args: &'a Value, messages: &'a [Message]) -> Event<'a> {
     Event::SubagentStart {
         agent: "scout",
         thread: "scout-1",
-        task: "look",
+        prompt: "look",
         fork: !messages.is_empty(),
         args,
         root: "/work",

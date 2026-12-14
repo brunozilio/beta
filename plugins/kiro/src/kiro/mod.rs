@@ -6,15 +6,15 @@ mod search;
 
 use crate::defaults;
 use builtin::ai_providers::prices::bedrock::bedrock;
+use builtin::ai_providers::prices::merge;
 use builtin::ai_providers::prices::openai::openai;
-use builtin::ai_providers::prices::{PRICE_DATE, merge};
 use builtin::ai_providers::support::refreshable;
 use builtin::ai_providers::wires::event_stream;
 use builtin::ai_providers::wires::{classify_with, encode_with, frame_with};
 use json::Value;
 use sdk::{
-    Access, Account, Call, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Page, PlanLimits,
-    Pricing, Provider, Refusal, Refused, Request, Routing, Session, Setting, State, WebSearch,
+    Access, Call, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Page, PlanLimits, Pricing,
+    Provider, Refusal, Refused, Request, Session, Setting, State, WebSearch,
 };
 
 pub const ID: &str = "kiro";
@@ -23,6 +23,26 @@ pub(crate) const PROFILES: &str = "AmazonCodeWhispererService.ListAvailableProfi
 
 pub struct Kiro;
 
+pub const TIERS: [[&str; 3]; 6] = [
+    [ID, "main", "claude-opus-5.5"],
+    [ID, "plan", "claude-opus-5.5"],
+    [ID, "execute", "claude-sonnet-5.5"],
+    [ID, "explore", "claude-haiku-4.5"],
+    [ID, "small", "claude-haiku-4.5"],
+    [ID, "background", "claude-haiku-4.5"],
+];
+
+pub fn sign_in(ctx: &Ctx) -> Result<Config, String> {
+    let mut auth = auth::sign_in(ctx)?;
+    let (email, subject) = account::person(ctx, &auth);
+    auth.email = email;
+    auth.subject = subject;
+    Ok(Config {
+        auth: Some(auth),
+        ..Config::default()
+    })
+}
+
 impl Provider for Kiro {
     fn info(&self) -> Info {
         Info {
@@ -30,7 +50,6 @@ impl Provider for Kiro {
             name: "Kiro Subscription",
             label: "Kiro",
             access: Access::Browser,
-            rank: 70,
             window: 200_000,
             framing: Framing::Binary,
         }
@@ -75,40 +94,10 @@ impl Provider for Kiro {
         catalog::page(value).ok_or_else(|| "model catalog has no model array".to_string())
     }
 
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let mut auth = auth::sign_in(ctx)?;
-        let (email, subject) = account::person(ctx, &auth);
-        auth.email = email;
-        auth.subject = subject;
-        Ok(Config {
-            auth: Some(auth),
-            ..Config::default()
-        })
-    }
-
-    fn routing(&self) -> Routing {
-        Routing {
-            owns: Vec::new(),
-            serves_all: false,
-            aliases: Vec::new(),
-            tier_models: vec![
-                ("main", "claude-opus-5.5"),
-                ("plan", "claude-opus-5.5"),
-                ("execute", "claude-sonnet-5.5"),
-                ("explore", "claude-haiku-4.5"),
-                ("small", "claude-haiku-4.5"),
-                ("background", "claude-haiku-4.5"),
-            ],
-        }
-    }
-
     fn pricing(&self) -> Pricing {
         Pricing {
             prices: merge(vec![bedrock(), openai()]),
             prefixes: vec!["global.", "us.", "eu.", "apac.", "anthropic.", "openai."],
-            date: PRICE_DATE,
-            later_discount: None,
-            search_price: None,
         }
     }
 
@@ -121,10 +110,6 @@ impl Provider for Kiro {
     }
 
     fn web_search(&self) -> Option<&dyn WebSearch> {
-        Some(self)
-    }
-
-    fn account(&self) -> Option<&dyn Account> {
         Some(self)
     }
 }

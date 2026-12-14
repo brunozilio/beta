@@ -25,10 +25,11 @@ pub use phone::PhoneOut;
 pub use signin::{Announced, Signing, signing};
 pub use views::context;
 
+use builtin::tools::review::{self, Verdict};
 use mirrors::{Mirrors, Passing};
 use ops::Op;
 use sdk::front::Request;
-use sdk::{Answer, Front, Question, Show, Task, Verdict};
+use sdk::{Answer, Front, Question, Show, Task};
 use signin::Offer;
 use std::collections::VecDeque;
 use std::io::Write;
@@ -206,17 +207,12 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
     }
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        if let Some(pages) = review::pages(questions) {
+            let verdict = self.reviewed(&pages);
+            return review::answer(&self.settle(verdict, Verdict::Dismissed));
+        }
         let answer = self.question(questions);
         self.settle(answer, None)
-    }
-
-    fn review(&self, plan: &str) -> Verdict {
-        self.review_pages(&[(String::new(), plan.to_string())])
-    }
-
-    fn review_pages(&self, pages: &[(String, String)]) -> Verdict {
-        let verdict = self.reviewed(pages);
-        self.settle(verdict, Verdict::Dismissed)
     }
 
     fn cancelled(&self) -> bool {

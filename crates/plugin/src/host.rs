@@ -2,10 +2,11 @@ use crate::codec::{Fields, get};
 use crate::gateway::Gateway;
 use crate::manifest::Manifest;
 use crate::peer::{Answer, Asked, Fault, Handler, Party, Peer};
-use crate::provider::{Declared, Remote, lent};
+use crate::provider::{Declared, Remote, Signs, lent};
 use crate::written::{Written, taken};
 use json::Value;
-use sdk::{Provider, Signer};
+use sdk::Provider;
+use signing::Signer;
 use std::io::{Read, Write};
 use std::sync::Arc;
 use std::time::Duration;
@@ -18,6 +19,8 @@ pub struct Opened {
     pub manifest: Manifest,
     pub peer: Arc<Peer>,
     pub providers: Vec<Arc<dyn Provider>>,
+    pub sign_ins: Vec<Signs>,
+    pub tiers: Vec<[String; 3]>,
     pub signers: Vec<Arc<dyn Signer>>,
     pub gateways: Vec<Arc<dyn Gateway>>,
     pub connectors: Vec<Value>,
@@ -41,6 +44,7 @@ impl Handler for Closed {
 
 struct Described {
     providers: Vec<Declared>,
+    tiers: Vec<[String; 3]>,
     signers: Vec<String>,
     gateways: Vec<String>,
     connectors: Vec<Value>,
@@ -67,6 +71,15 @@ fn words(answer: &Value) -> Result<Vec<(String, String)>, String> {
     languages.iter().map(text).collect()
 }
 
+fn tiers(answer: &Value) -> Result<Vec<[String; 3]>, String> {
+    let listed: Vec<Vec<String>> = optional(answer, "tiers")?;
+    let tier = |each: Vec<String>| {
+        <[String; 3]>::try_from(each)
+            .map_err(|_| "tiers: each is a provider, a tier and a model".to_string())
+    };
+    listed.into_iter().map(tier).collect()
+}
+
 fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
     let protocol: u64 = get(answer, "protocol")?;
     if protocol != PROTOCOL {
@@ -77,6 +90,7 @@ fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
     }
     Ok(Described {
         providers: optional(answer, "providers")?,
+        tiers: tiers(answer)?,
         signers: optional(answer, "signers")?,
         gateways: optional(answer, "gateways")?,
         connectors: optional(answer, "connectors")?,
@@ -116,9 +130,16 @@ pub fn open(
             manifest.name
         )
     })?;
-    let providers = described.providers.into_iter();
-    let providers = providers
-        .map(|each| Arc::new(Remote::new(Arc::clone(&peer), each, lent)) as Arc<dyn Provider>);
+    let remotes: Vec<Arc<Remote>> = described
+        .providers
+        .into_iter()
+        .map(|each| Arc::new(Remote::new(Arc::clone(&peer), each, lent)))
+        .collect();
+    let providers: Vec<Arc<dyn Provider>> = remotes
+        .iter()
+        .map(|each| Arc::clone(each) as Arc<dyn Provider>)
+        .collect();
+    let sign_ins = remotes.into_iter().map(Signs::new).collect();
     let signers = described.signers.into_iter().map(|scheme| {
         Arc::new(crate::signer::Remote::new(Arc::clone(&peer), scheme)) as Arc<dyn Signer>
     });
@@ -126,7 +147,9 @@ pub fn open(
         Arc::new(crate::gateway::Remote::new(Arc::clone(&peer), name)) as Arc<dyn Gateway>
     });
     Ok(Opened {
-        providers: providers.collect(),
+        providers,
+        sign_ins,
+        tiers: described.tiers,
         signers: signers.collect(),
         gateways: gateways.collect(),
         connectors: described.connectors,

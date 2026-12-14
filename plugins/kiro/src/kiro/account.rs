@@ -8,7 +8,7 @@ use builtin::ai_providers::support::{email, regional, text_field, with_accept_js
 use builtin::ai_providers::wires::expect_object;
 use builtin::obj;
 use json::Value;
-use sdk::{Account, Call, Config, Ctx, Plan, PlanLimits, Tokens, Window};
+use sdk::{Call, Config, Ctx, Plan, PlanLimits, Tokens, Window};
 
 const USAGE: &str = "AmazonCodeWhispererService.GetUsageLimits";
 
@@ -188,22 +188,6 @@ impl PlanLimits for Kiro {
 
     fn windows(&self, _ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
         windows(value, language)
-    }
-}
-
-impl Account for Kiro {
-    fn account_key(&self, config: &Config) -> Option<String> {
-        config.auth.as_ref().and_then(|auth| auth.subject.clone())
-    }
-
-    fn account_name(&self, shown: &str) -> String {
-        if shown.starts_with("arn:") {
-            let rest = shown.split(':').skip(5).collect::<Vec<_>>().join(":");
-            if !rest.is_empty() {
-                return rest;
-            }
-        }
-        shown.to_string()
     }
 }
 

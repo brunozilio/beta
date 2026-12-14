@@ -1,7 +1,8 @@
 use super::views::View;
 use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
+use builtin::tools::review::Verdict;
 use sdk::front::Request;
-use sdk::{Answer, Question, Verdict};
+use sdk::{Answer, Question};
 use std::io::Write;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,7 +29,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         let tool = &safe::text(request.tool);
         let args = &safe::value(request.args);
         let preview = request.preview.map(safe::text);
-        let scope = match request.warning {
+        let scope = match request.reason {
             Some(_) => None,
             None => builtin::modes::scope(request.tool, request.args),
         };
@@ -42,8 +43,8 @@ impl<W: Write + Send + 'static> Screen<W> {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
                 None => call_prompt(term, tool, args, choices.len()),
             };
-            if let Some(warning) = request.warning {
-                let said = term.theme().red(&safe::text(&words::translate(warning)));
+            if let Some(reason) = request.reason {
+                let said = term.theme().red(&safe::text(&words::translate(reason)));
                 body.splice(0..0, [said, String::new()]);
                 lines = lines.start + WARNING_ROWS..lines.end + WARNING_ROWS;
                 height = height.saturating_sub(WARNING_ROWS).max(DIALOG_MIN_ROWS);

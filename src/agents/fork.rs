@@ -24,7 +24,7 @@ impl Agent for Fork {
         INSTRUCTIONS
     }
 
-    fn inherits(&self) -> bool {
+    fn fork(&self) -> bool {
         true
     }
 }

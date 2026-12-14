@@ -114,7 +114,7 @@ mod tests {
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
             hooks,
-            models: Some(Box::new(builtin::agents::choices::Choices)),
+            models: Some(Box::new(builtin::agents::choices::Choices::default())),
             agent_options: Vec::new(),
             agent_about: None,
         }

@@ -1,5 +1,5 @@
 use crate::kiro::testing::{ARN, env, json_of, signed_in};
-use crate::kiro::{ID, Kiro};
+use crate::kiro::{ID, Kiro, TIERS};
 use builtin::ai_providers::jv::Jv;
 use builtin::ai_providers::support::host::{encode, model_of, turn_of};
 use json::Value;
@@ -62,10 +62,9 @@ fn a_turn_asks_a_thinking_model_for_its_effort_beside_the_conversation() {
 
 #[test]
 fn each_tier_model_takes_the_effort_its_agent_asks_for_or_none_it_cannot_take() {
-    let routing = Kiro.routing();
     let tier = |wanted: &str| {
-        let found = routing.tier_models.iter().find(|(name, _)| *name == wanted);
-        model(found.map_or("", |(_, id)| *id))
+        let found = TIERS.iter().find(|[_, name, _]| *name == wanted);
+        model(found.map_or("", |[_, _, id]| *id))
     };
     assert_eq!(tier("execute").bare_id(), "claude-sonnet-5.5");
     assert_eq!(

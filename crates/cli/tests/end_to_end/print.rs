@@ -1,4 +1,4 @@
-use super::{NOTES, World, mock};
+use super::{NOTES, Unplugged, World, mock};
 use builtin::ai_providers::registry::registry;
 use builtin::store::Store;
 use cli::app::startup::{languages, parts};
@@ -50,7 +50,14 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     let own = builtin::project::found(&world.disk, "/work");
     let mode = builtin::modes::Current::default();
     let (signins, providers) = signed(&host)?;
-    let mut scripted = parts(providers, &services, &host, own, &Value::Null, &mode);
+    let mut scripted = parts(
+        providers,
+        &services,
+        &host,
+        (own, Vec::new()),
+        &Value::Null,
+        &mode,
+    );
     let servers = builtin::tools::lsp::Servers::default();
     let _languages = languages(&mut scripted, servers, Vec::new());
     let tape = Arc::clone(&world.tape);
@@ -61,7 +68,7 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     scripted.hooks.push(configured);
     let mut session = Session::open(scripted, &host.core)?;
     let key = [("key".to_string(), "test".to_string())];
-    commands::signing::connect((&mut session, &signins, &host), mock::ID, &key)?;
+    commands::signing::connect((&mut session, &signins, &host, &Unplugged), mock::ID, &key)?;
     let machine = Machine {
         signins: &signins,
         clock: host.clock,

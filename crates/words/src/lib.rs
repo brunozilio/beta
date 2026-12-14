@@ -50,6 +50,15 @@ pub fn choose(language: &str) {
     CHOSEN.store(found, Ordering::Relaxed);
 }
 
+pub fn code() -> &'static str {
+    let at = CHOSEN.load(Ordering::Relaxed);
+    let codes = LANGUAGES.get(at).map(|language| language.codes);
+    codes
+        .and_then(|codes| codes.first())
+        .copied()
+        .unwrap_or("en")
+}
+
 pub fn tr(english: &str) -> &str {
     match chosen() {
         Some(catalog) => catalog.exact.get(english).map_or(english, String::as_str),

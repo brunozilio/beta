@@ -1,8 +1,8 @@
 use super::codec::{config_json, holds_secret};
+use super::lent::{KEY_VARIABLE, TOKEN_VARIABLE};
 use super::{Listed, kept, lent, stored};
 use json::Value;
 use sdk::ports::{Environment, Vault};
-use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 use sdk::{Config, Credentials, Instance, Provider, Settings};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 

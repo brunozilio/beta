@@ -28,6 +28,7 @@ fn a_text_without_a_translation_is_shown_as_it_is() {
 fn the_chosen_language_translates_and_any_other_goes_back_to_english() {
     let _speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner);
     choose("Portuguese");
+    assert_eq!(code(), "pt");
     assert_eq!(tr("Back"), "Voltar");
     assert_eq!(crate::tr!("{} turned {}", "Advisor", "on"), "Advisor: on");
     assert_eq!(
@@ -35,6 +36,7 @@ fn the_chosen_language_translates_and_any_other_goes_back_to_english() {
         "O agente responde em Klingon a partir da próxima mensagem"
     );
     choose("Japanese");
+    assert_eq!(code(), "en");
     assert_eq!(tr("Back"), "Back");
     choose("default");
     assert_eq!(tr("Back"), "Back");
