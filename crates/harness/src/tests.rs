@@ -2250,21 +2250,28 @@ fn an_execute_model_from_another_provider_is_ignored_for_the_provider_default() 
 }
 
 #[test]
-fn a_message_ends_with_a_note_after_a_hundred_model_turns() {
+fn a_model_call_a_hook_refuses_ends_the_message_with_its_reason_as_a_note() {
+    let log = hooked::Log::default();
+    let hooks = vec![log.hook("limit", "PreModelCall", |_, event| match event {
+        hook::Event::PreModelCall { calls } if *calls >= 3 => {
+            Ok(HookResult::block("three calls are enough"))
+        }
+        _ => Ok(HookResult::default()),
+    })];
     let world = World::default();
     let host = world.host();
-    let mut session = ready(&host);
-    for _ in 0..101 {
+    let mut session = hooked::hooked(&host, hooks);
+    for _ in 0..5 {
         world.call("look", "{}");
     }
     let outcome = session.send("look forever", None).unwrap();
-    assert_eq!(outcome.text, crate::notes::TURNS);
-    assert_eq!(world.bench.requests().len(), 100);
+    assert_eq!(outcome.text, "three calls are enough");
+    assert_eq!(world.bench.requests().len(), 3);
     assert!(
         world
             .screen
             .notes()
-            .contains(&crate::notes::TURNS.to_string())
+            .contains(&"three calls are enough".to_string())
     );
 }
 

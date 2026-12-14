@@ -2,6 +2,7 @@ mod compaction;
 pub mod context;
 pub mod guardrails;
 pub mod language;
+pub mod limit;
 mod prompted;
 pub mod reminders;
 
