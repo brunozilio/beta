@@ -124,7 +124,11 @@ fn stops_and_errors_are_classified() {
     let counted = r#"{"message":"The input token count (2000000) exceeds the maximum number of tokens allowed"}"#;
     assert_eq!(classify(400, counted).kind, Kind::TooLong);
     assert_eq!(
-        classify(403, r#"{"error":{"message":"no"}}"#).kind,
+        classify(
+            403,
+            r#"{"error":{"message":"the access token is expired"}}"#
+        )
+        .kind,
         Kind::Unauthorized
     );
     assert_eq!(

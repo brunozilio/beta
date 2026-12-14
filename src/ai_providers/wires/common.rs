@@ -1,3 +1,4 @@
+use super::denied::forbidden;
 use crate::ai_providers::jv::{Jv, parse};
 use json::Value;
 use sdk::{Block, Event, Frame, Kind, Model, Refusal};
@@ -72,7 +73,8 @@ pub fn plain_refusal(status: u16, body: &str) -> Refusal {
         format!("provider returned HTTP {status}: {shown}")
     };
     let kind = match status {
-        401 | 403 => Kind::Unauthorized,
+        401 => Kind::Unauthorized,
+        403 => forbidden(body),
         413 => Kind::TooLong,
         429 | 500..=u16::MAX => Kind::Overloaded,
         _ => Kind::Provider,
