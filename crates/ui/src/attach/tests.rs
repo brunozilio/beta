@@ -59,3 +59,30 @@ fn dropped_image_paths_are_recognised_with_quotes_and_escapes() {
 fn images_over_five_megabytes_are_refused() {
     assert!(sized(png(&vec![0; IMAGE_BYTES + 1])).is_err());
 }
+
+#[test]
+fn a_paste_tag_is_matched_whole_so_the_first_never_swallows_the_tenth() {
+    let mut attachments = Attachments::default();
+    let tags: Vec<String> = (1..=10)
+        .map(|number| attachments.paste(&format!("paste {number}\nb\nc")))
+        .collect();
+    assert_eq!(tags[9], "[Pasted text #10 +2 lines]");
+    assert_eq!(attachments.expand(&tags[9]), "paste 10\nb\nc");
+    assert_eq!(
+        attachments.expand(&format!("{} {}", tags[9], tags[0])),
+        "paste 10\nb\nc paste 1\nb\nc"
+    );
+    assert_eq!(attachments.expand("[Pasted text #1"), "[Pasted text #1");
+}
+
+#[test]
+fn a_tag_inside_expanded_content_is_left_as_written() {
+    let mut attachments = Attachments::default();
+    let first = attachments.paste("see [Pasted text #2 +2 lines]\nb\nc");
+    let second = attachments.paste("secret\nb\nc");
+    assert_eq!(second, "[Pasted text #2 +2 lines]");
+    assert_eq!(
+        attachments.expand(&first),
+        "see [Pasted text #2 +2 lines]\nb\nc"
+    );
+}

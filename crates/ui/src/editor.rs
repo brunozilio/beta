@@ -6,6 +6,7 @@ use super::keys::Key;
 use json::{Value, parse, write_string};
 
 const HISTORY_ENTRIES: usize = 500;
+const CONNECT: &str = "/connect";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Line {
@@ -150,7 +151,8 @@ impl History {
     }
 
     pub fn add(&mut self, text: &str) -> Result<(), String> {
-        let fresh = !text.is_empty() && self.entries.last().map(String::as_str) != Some(text);
+        let repeated = self.entries.last().map(String::as_str) == Some(text);
+        let fresh = !text.is_empty() && !repeated && !carries_a_key(text);
         if fresh {
             self.entries.push(text.to_string());
         }
@@ -191,6 +193,11 @@ impl History {
             self.entries.get(self.index).cloned()
         }
     }
+}
+
+fn carries_a_key(text: &str) -> bool {
+    let mut words = text.split_whitespace();
+    words.next() == Some(CONNECT) && words.nth(1).is_some()
 }
 
 fn append_entry(file: &PathBuf, text: &str) -> Result<(), String> {

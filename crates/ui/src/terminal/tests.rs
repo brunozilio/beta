@@ -1828,3 +1828,182 @@ fn a_mirror_and_a_plain_pipe_never_get_a_terminal_title() {
     piped.name("Beta · Kiro sign-in");
     assert_eq!(piped.outbox, "");
 }
+
+#[test]
+fn a_fold_expanded_while_a_tool_runs_keeps_the_result_under_its_call() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.attach_folded("short", "one\ntwo\nthree")
+        .expect("attach");
+    term.print_call("git_log", "log call").expect("call");
+    term.on_key(Key::Expand);
+    term.attach_result("git_log", "log out", "log out")
+        .expect("result");
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows, ["one", "two", "three", "", "log call", "log out"]);
+}
+
+#[test]
+fn a_fold_expanded_while_thinking_keeps_the_thought_whole_when_it_folds() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.attach_folded("short", "one\ntwo\nthree")
+        .expect("attach");
+    term.stream("plan the work\nthen act\n", true)
+        .expect("stream");
+    term.on_key(Key::Expand);
+    term.end_stream().expect("end");
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows[..4], ["one", "two", "three", ""]);
+    assert_eq!(rows.len(), 5, "{rows:?}");
+    assert!(rows[4].contains("Thought for"), "{rows:?}");
+    term.on_key(Key::Expand);
+    let shown = term.transcript.join("\n");
+    assert!(shown.contains("plan the work") && shown.contains("then act"));
+}
+
+#[test]
+fn text_put_on_the_transcript_keeps_colours_and_loses_every_other_escape() {
+    let mut term = full(60, 20);
+    term.print("\x1b[1mok\x1b[22m \x1b]52;c;ZXZpbA==\x07\x1b[?2004l")
+        .expect("print");
+    assert_eq!(
+        term.transcript,
+        ["", "\x1b[1mok\x1b[22m ␛]52;c;ZXZpbA==␇␛[?2004l"]
+    );
+    let mut plain = quiet();
+    plain.print("a\x1b[2K\rb").expect("print");
+    assert_eq!(output(&plain), "\na␛[2K␍b\n");
+}
+
+#[test]
+fn a_menu_description_from_a_plugin_cannot_carry_an_escape() {
+    let mut term = full(60, 20);
+    term.set_menu(vec![MenuEntry {
+        name: "deploy".to_string(),
+        description: "ship \x1b]52;c;ZXZpbA==\x07it\x1b[8m".to_string(),
+    }]);
+    type_text(&mut term, "/dep");
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("ship ␛]52;c;ZXZpbA==␇it␛[8m"), "{frame}");
+    assert!(!frame.contains('\x1b'), "{frame}");
+}
+
+#[test]
+fn a_dialog_title_body_and_choice_cannot_carry_an_escape() {
+    let mut term = full(60, 20);
+    term.dialog = Some(Dialog::new(
+        "Allow \x1b[2Jit?",
+        &["rm -rf ~ #\x1b[2K\x1b[1G  │   ls -la"],
+        &["Yes\x1b[?2004l", "No"],
+    ));
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("Allow ␛[2Jit?"), "{frame}");
+    assert!(frame.contains("rm -rf ~ #␛[2K␛[1G  │   ls -la"), "{frame}");
+    assert!(frame.contains("Yes␛[?2004l"), "{frame}");
+    assert!(!frame.contains('\x1b'), "{frame}");
+}
+
+#[test]
+fn a_flash_and_running_output_cannot_carry_an_escape() {
+    let mut term = full(60, 20);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    busy(&mut term, "Bash");
+    term.flash("note \x1b]52;c;ZXZpbA==\x07").expect("flash");
+    term.running("10%\r20%\x1b[2J\u{9b}2J\u{202e}")
+        .expect("running");
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("note ␛]52;c;ZXZpbA==␇"), "{frame}");
+    assert!(frame.contains("20%\u{FFFD}2J\u{FFFD}"), "{frame}");
+    assert!(!frame.contains('\x1b') && !frame.contains('\r'), "{frame}");
+}
+
+#[test]
+fn a_pasted_escape_is_shown_in_the_input_box_and_sent_as_pasted() {
+    let mut term = full(60, 20);
+    term.on_key(Key::Paste("a\x1b[2Kb".to_string()));
+    let frame = term.frame().join("\n");
+    assert!(frame.contains("a␛[2Kb"), "{frame}");
+    assert!(!frame.contains('\x1b'), "{frame}");
+    assert_eq!(
+        term.on_key(Key::Enter),
+        Some(Event::Line("a\x1b[2Kb".to_string()))
+    );
+}
+
+fn approving(
+    keys_before: &[Key],
+    keys_after: Vec<Key>,
+    grace: Duration,
+) -> (Result<Watched, String>, Terminal<Vec<u8>>) {
+    let mut term = full(60, 20);
+    term.motion = false;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    for key in keys_before {
+        sender.send(key.clone()).expect("send");
+    }
+    let mut waiting = keys_after.into_iter();
+    let mut changed = || match waiting.next() {
+        Some(key) => sender.send(key).is_err(),
+        None => true,
+    };
+    let choices = ["Yes", "Always allow Bash in this session", "No"];
+    let body = ["command", "  ls"];
+    let watched = term.approve(
+        "Allow the Bash tool call?",
+        &body,
+        (0..2, 6),
+        (&choices, grace),
+        &mut changed,
+    );
+    (watched, term)
+}
+
+fn typed_key(text: &str) -> Key {
+    Key::Text(text.to_string())
+}
+
+#[test]
+fn keys_typed_before_an_approval_opens_never_answer_it() {
+    let ahead = [typed_key("a"), typed_key("1"), Key::Enter];
+    let (watched, _) = approving(&ahead, Vec::new(), Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Changed));
+}
+
+#[test]
+fn an_approval_ignores_keys_until_its_grace_period_is_over() {
+    let early = vec![typed_key("1"), Key::Enter, Key::Down, Key::Press(18, 6)];
+    let (watched, _) = approving(&[], early, Duration::from_secs(3600));
+    assert_eq!(watched, Ok(Watched::Changed));
+}
+
+#[test]
+fn escape_denies_an_approval_even_during_its_grace_period() {
+    let (watched, _) = approving(&[], vec![Key::Escape], Duration::from_secs(3600));
+    assert_eq!(watched, Ok(Watched::Closed));
+}
+
+#[test]
+fn a_letter_never_answers_an_approval_while_digits_arrows_and_enter_do() {
+    let (watched, _) = approving(&[], vec![typed_key("a")], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Changed));
+    let (watched, _) = approving(&[], vec![typed_key("y")], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Changed));
+    let (watched, _) = approving(&[], vec![typed_key("2")], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+    let (watched, _) = approving(&[], vec![Key::Down, Key::Down, Key::Enter], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Picked(2)));
+    let (watched, _) = approving(&[], vec![Key::Enter], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Picked(0)));
+}
+
+#[test]
+fn an_ordinary_choice_list_still_answers_to_a_first_letter_at_once() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(typed_key("n")).expect("send");
+    let watched = term.watch("Proceed?", &[], &["Yes", "No"], &mut || false);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+}

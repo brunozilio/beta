@@ -1,10 +1,11 @@
 use super::reader::spawn_reader;
 use super::selection::ordered;
 use super::{
-    ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_ON, QUICK, REVEAL, REVEAL_STEP_MS,
-    THOUGHT_ROWS, TICK, TITLE_SAVE, Terminal,
+    ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_OFF, PASTE_ON, QUICK, REVEAL,
+    REVEAL_STEP_MS, THOUGHT_ROWS, TICK, TITLE_RESTORE, TITLE_SAVE, Terminal,
 };
-use crate::screen::ENTER;
+use crate::safe;
+use crate::screen::{ENTER, LEAVE};
 use crate::theme;
 use crate::tty;
 use std::io::Write;
@@ -20,6 +21,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn put(&mut self, text: &str) -> Result<(), String> {
+        let text = &safe::styled(text);
         if !self.interactive {
             return self.emit(&format!("{text}\n"));
         }
@@ -72,7 +74,8 @@ impl<W: Write> Terminal<W> {
         if !self.interactive || self.keys.is_some() {
             return Ok(());
         }
-        self.raw = Some(tty::enter_raw()?);
+        let leave = format!("{PASTE_OFF}{LEAVE}{TITLE_RESTORE}");
+        self.raw = Some(tty::enter_raw(&leave)?);
         self.keys = Some(spawn_reader());
         self.emit(&format!("{TITLE_SAVE}{ENTER}{PASTE_ON}{ASK_BACKGROUND}"))
     }

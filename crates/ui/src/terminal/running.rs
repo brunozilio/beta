@@ -1,4 +1,5 @@
 use super::Terminal;
+use crate::safe;
 use crate::theme::{self, line_count};
 use std::io::Write;
 use words::tr;
@@ -14,9 +15,9 @@ pub(super) struct Running {
 
 impl Running {
     fn of(text: &str) -> Running {
-        let lines: Vec<String> = sys::ansi::as_shown(text)
+        let lines: Vec<String> = safe::text(&sys::ansi::as_shown(text))
             .lines()
-            .map(|line| line.replace('\t', " "))
+            .map(str::to_string)
             .collect();
         let hidden = lines.len().saturating_sub(RUNNING_ROWS);
         Running {

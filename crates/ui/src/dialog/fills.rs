@@ -1,10 +1,12 @@
 use super::{Answer, Dialog};
 use crate::keys::Key;
+use crate::safe;
 use crate::theme::{self, POINTER, Theme};
 
 impl Dialog {
     pub fn with_fills(mut self, fills: &[(String, String)]) -> Dialog {
-        self.fills = fills.to_vec();
+        let safe = |(label, value): &(String, String)| (safe::styled(label), safe::text(value));
+        self.fills = fills.iter().map(safe).collect();
         self
     }
 

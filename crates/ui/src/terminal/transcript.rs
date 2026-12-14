@@ -1,4 +1,5 @@
 use super::{Fold, Terminal};
+use crate::safe;
 use crate::theme;
 use std::io::Write;
 use std::time::Instant;
@@ -37,7 +38,7 @@ impl<W: Write> Terminal<W> {
         if self.keys.is_none() {
             return self.attach(text);
         }
-        self.flash = Some((text.to_string(), Instant::now()));
+        self.flash = Some((safe::styled(text), Instant::now()));
         self.refresh()
     }
 
@@ -123,6 +124,12 @@ impl<W: Write> Terminal<W> {
         self.transcript.splice(fold.at..end, rows);
         for later in self.folds.iter_mut().filter(|later| later.at >= end) {
             later.at = later.at - fold.rows + count;
+        }
+        for call in self.calls.iter_mut().filter(|call| call.1 >= end) {
+            call.1 = call.1 - fold.rows + count;
+        }
+        if self.stream.at >= end {
+            self.stream.at = self.stream.at - fold.rows + count;
         }
         if self.scroll > 0 {
             self.scroll = (self.scroll + count).saturating_sub(fold.rows);

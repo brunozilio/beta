@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use words::tr;
 
+const PASTE_OPEN: &str = "[Pasted text #";
 const COLLAPSE_LINES: usize = 3;
 const COLLAPSE_CHARS: usize = 800;
 const IMAGE_BYTES: usize = 5 * 1024 * 1024;
@@ -27,13 +28,11 @@ pub struct Attachments {
 
 impl Attachments {
     pub fn paste(&mut self, text: &str) -> String {
-        let lines = text.lines().count();
-        if lines < COLLAPSE_LINES && text.chars().count() <= COLLAPSE_CHARS {
+        if text.lines().count() < COLLAPSE_LINES && text.chars().count() <= COLLAPSE_CHARS {
             return text.to_string();
         }
         self.pastes.push(text.to_string());
-        let extra = lines.saturating_sub(1);
-        format!("{} +{extra} lines]", paste_tag(self.pastes.len()))
+        paste_tag(self.pastes.len(), text)
     }
 
     pub fn image(&mut self, image: Image) -> String {
@@ -42,18 +41,25 @@ impl Attachments {
     }
 
     pub fn expand(&self, text: &str) -> String {
-        let mut out = text.to_string();
-        for (index, paste) in self.pastes.iter().enumerate() {
-            let tag = paste_tag(index + 1);
-            let Some(start) = out.find(&tag) else {
-                continue;
-            };
-            let end = out[start..]
-                .find(']')
-                .map_or(out.len(), |at| start + at + 1);
-            out.replace_range(start..end, paste);
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(at) = rest.find(PASTE_OPEN) {
+            out.push_str(&rest[..at]);
+            rest = &rest[at..];
+            let (shown, used) = self.tagged(rest).unwrap_or((PASTE_OPEN, PASTE_OPEN.len()));
+            out.push_str(shown);
+            rest = &rest[used..];
         }
+        out.push_str(rest);
         out
+    }
+
+    fn tagged(&self, rest: &str) -> Option<(&str, usize)> {
+        self.pastes.iter().enumerate().find_map(|(index, paste)| {
+            let tag = paste_tag(index + 1, paste);
+            rest.starts_with(&tag)
+                .then_some((paste.as_str(), tag.len()))
+        })
     }
 
     pub fn take_images(&mut self, text: &str) -> Vec<Image> {
@@ -68,8 +74,9 @@ impl Attachments {
     }
 }
 
-fn paste_tag(number: usize) -> String {
-    format!("[Pasted text #{number}")
+fn paste_tag(number: usize, text: &str) -> String {
+    let extra = text.lines().count().saturating_sub(1);
+    format!("{PASTE_OPEN}{number} +{extra} lines]")
 }
 
 fn image_tag(number: usize) -> String {

@@ -1,5 +1,6 @@
 use super::{ESC, Key, escape_len};
 
+const EIGHT_BIT_CSI: char = '\u{9b}';
 const SHIFT: u32 = 1;
 const ALT: u32 = 2;
 const CTRL: u32 = 4;
@@ -7,7 +8,7 @@ const SUPER: u32 = 8;
 const MODIFIERS: u32 = SHIFT | ALT | CTRL | SUPER;
 
 fn is_control(c: char) -> bool {
-    c < ' ' || c == '\x7f'
+    c < ' ' || ('\x7f'..='\u{9f}').contains(&c)
 }
 
 fn control(c: char) -> Key {
@@ -205,9 +206,18 @@ fn read_escape(rest: &str) -> (Key, usize) {
     (Key::Unknown, escape_len(rest))
 }
 
+fn eight_bit_len(rest: &str) -> usize {
+    let body = &rest[EIGHT_BIT_CSI.len_utf8()..];
+    let end = body.find(|c: char| c.is_ascii_alphabetic() || c == '~');
+    EIGHT_BIT_CSI.len_utf8() + end.map_or(body.len(), |at| at + 1)
+}
+
 pub(super) fn read_key(rest: &str, first: char) -> (Key, usize) {
     if first == ESC {
         return read_escape(rest);
+    }
+    if first == EIGHT_BIT_CSI {
+        return (Key::Unknown, eight_bit_len(rest));
     }
     if is_control(first) {
         return (control(first), first.len_utf8());

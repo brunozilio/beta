@@ -1,13 +1,18 @@
 #![allow(unsafe_code)]
 
-use std::ffi::{c_int, c_ulong};
+use std::ffi::{c_int, c_ulong, c_void};
 use std::io::IsTerminal;
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 const STDIN: c_int = 0;
 const STDOUT: c_int = 1;
 const FALLBACK_COLUMNS: usize = 80;
 const FALLBACK_ROWS: usize = 24;
 const TCSANOW: c_int = 0;
+const SIGHUP: c_int = 1;
+const SIGTERM: c_int = 15;
+const DEFAULT: usize = 0;
+const IGNORED: usize = 1;
 
 #[cfg(target_os = "macos")]
 mod sys {
@@ -135,6 +140,60 @@ unsafe extern "C" {
     fn tcgetattr(fd: c_int, termios: *mut Termios) -> c_int;
     fn tcsetattr(fd: c_int, action: c_int, termios: *const Termios) -> c_int;
     fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
+    fn signal(number: c_int, handler: usize) -> usize;
+    fn raise(number: c_int) -> c_int;
+    fn write(fd: c_int, bytes: *const c_void, count: usize) -> isize;
+}
+
+struct Rescue {
+    fd: c_int,
+    saved: Termios,
+    leave: Box<str>,
+}
+
+static RESCUE: AtomicPtr<Rescue> = AtomicPtr::new(std::ptr::null_mut());
+
+fn arm(fd: c_int, saved: Termios, leave: &str) {
+    let rescue = Box::new(Rescue {
+        fd,
+        saved,
+        leave: leave.into(),
+    });
+    RESCUE.store(Box::into_raw(rescue), Ordering::SeqCst);
+}
+
+fn disarm() -> Option<&'static Rescue> {
+    let armed = RESCUE.swap(std::ptr::null_mut(), Ordering::SeqCst);
+    unsafe { armed.as_ref() }
+}
+
+fn rescue_on(out: c_int) -> bool {
+    let Some(rescue) = disarm() else {
+        return false;
+    };
+    let leave = rescue.leave.as_bytes();
+    let _ = unsafe { write(out, leave.as_ptr().cast(), leave.len()) };
+    let _ = unsafe { tcsetattr(rescue.fd, TCSANOW, &rescue.saved) };
+    true
+}
+
+pub fn rescue() -> bool {
+    rescue_on(STDOUT)
+}
+
+extern "C" fn on_signal(number: c_int) {
+    rescue_on(STDOUT);
+    let _ = unsafe { signal(number, DEFAULT) };
+    let _ = unsafe { raise(number) };
+}
+
+pub fn watch_signals() {
+    let handler = on_signal as extern "C" fn(c_int) as usize;
+    for number in [SIGHUP, SIGTERM] {
+        if unsafe { signal(number, handler) } == IGNORED {
+            let _ = unsafe { signal(number, IGNORED) };
+        }
+    }
 }
 
 pub fn interactive() -> bool {
@@ -189,20 +248,22 @@ pub struct RawMode {
     saved: Termios,
 }
 
-fn enter_raw_on(fd: c_int) -> Result<RawMode, String> {
+fn enter_raw_on(fd: c_int, leave: &str) -> Result<RawMode, String> {
     let saved = read_settings(fd)?;
     let mut next = saved;
     make_raw(&mut next);
     write_settings(fd, &next)?;
+    arm(fd, saved, leave);
     Ok(RawMode { fd, saved })
 }
 
-pub fn enter_raw() -> Result<RawMode, String> {
-    enter_raw_on(STDIN)
+pub fn enter_raw(leave: &str) -> Result<RawMode, String> {
+    enter_raw_on(STDIN, leave)
 }
 
 impl Drop for RawMode {
     fn drop(&mut self) {
+        disarm();
         let _ = write_settings(self.fd, &self.saved);
     }
 }

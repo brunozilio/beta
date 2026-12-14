@@ -4,6 +4,7 @@ use super::{
     prefix,
 };
 use crate::markdown::inline;
+use crate::safe;
 use crate::theme;
 use crate::theme::STAR;
 use crate::theme::TodoStatus;
@@ -72,6 +73,7 @@ impl<W: Write> Terminal<W> {
         let room = self.columns().saturating_sub(theme::BRANCH_INDENT);
         let mut rows = Vec::new();
         for (name, thought) in &names {
+            let name = &safe::text(name);
             let label = match name.as_str() {
                 OBSERVER_NAME => format!("{OBSERVER_ICON} {}", tr!("Observer reviewing…")),
                 _ => format!("{OBSERVER_ICON} {}", tr!("Observer · {} reviewing…", name)),
@@ -79,7 +81,7 @@ impl<W: Write> Terminal<W> {
             rows.push(self.theme.cyan(&label));
             let wrapped: Vec<String> = thought
                 .iter()
-                .flat_map(|line| theme::wrap(line, room))
+                .flat_map(|line| theme::wrap(&safe::text(line), room))
                 .collect();
             let tail = &wrapped[wrapped.len().saturating_sub(THOUGHT_ROWS)..];
             let lines: Vec<String> = tail.iter().map(|line| self.theme.thought(line)).collect();

@@ -1,4 +1,4 @@
-use super::{Answer, Dialog, shortcuts};
+use super::{Answer, Dialog};
 use crate::editor::{Line, edit};
 use crate::keys::Key;
 
@@ -97,9 +97,7 @@ impl Dialog {
             return (1..=self.choices.len()).contains(&digit).then(|| digit - 1);
         }
         let wanted = first.to_ascii_lowercase();
-        shortcuts(&self.choices)
-            .iter()
-            .position(|key| *key == Some(wanted))
+        self.lettered().iter().position(|key| *key == Some(wanted))
     }
 
     pub(super) fn typed(&mut self, text: &str, visible: &[usize]) -> Answer {
@@ -115,7 +113,7 @@ impl Dialog {
                 .contains(&digit)
                 .then(|| Some(visible[digit - 1]));
         }
-        let keys = shortcuts(&self.choices);
+        let keys = self.lettered();
         let wanted = first.to_ascii_lowercase();
         keys.iter().position(|key| *key == Some(wanted)).map(Some)
     }
