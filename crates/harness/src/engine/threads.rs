@@ -21,6 +21,7 @@ pub struct Threads {
     kept: Vec<Thread>,
     made: usize,
     counted: bool,
+    seated: Vec<(String, String)>,
 }
 
 fn numbered(part: &str) -> Option<usize> {
@@ -49,6 +50,21 @@ impl Threads {
             place: Place::default(),
             kept: true,
         }
+    }
+
+    pub(super) fn sit(&mut self, who: &str, agent: &str) {
+        self.seated.push((who.to_string(), agent.to_string()));
+    }
+
+    pub(super) fn rise(&mut self, who: &str) {
+        if let Some(at) = self.seated.iter().rposition(|(each, _)| each == who) {
+            self.seated.remove(at);
+        }
+    }
+
+    pub(super) fn seated(&self, who: &str) -> Option<String> {
+        let found = self.seated.iter().rev().find(|(each, _)| each == who);
+        found.map(|(_, agent)| agent.clone())
     }
 
     pub fn take(&mut self, id: &str) -> Option<Thread> {
@@ -165,6 +181,7 @@ impl Engine<'_> {
         text: &str,
         args: &Value,
     ) -> (Result<String, String>, Option<Thread>) {
+        let _sitting = self.sit(&thread.id, &thread.agent);
         let started = self.helper(&thread.agent).and_then(|agent| {
             let began = self.starting(front, &mut thread, agent, (text, args))?;
             Ok((agent, began))

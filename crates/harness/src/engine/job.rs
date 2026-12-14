@@ -16,6 +16,7 @@ impl Engine<'_> {
         let host = self.host;
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
+        let _sitting = self.sit(caller, agent.name());
         let helpers = match main {
             true => self.parts.helpers(),
             false => Vec::new(),
