@@ -74,6 +74,8 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 |---|---|---|
 | `session.wake` | `session`, `text` | an `Outcome`: a turn with no words from the person |
 | `session.fire` | `session`, `event` (a name the engine does not use), `input` | the `HookResult` the session's hooks answered |
+| `session.compact` | `session`, `focus` (optional) | whether the conversation was compacted: fires `Compact` with the `focus`, and a hook's `messages` replace the conversation (firing `ConversationRewritten`); false when no hook answered with them; a hook's `block` is the error |
+| `session.waiting` | `session` | whether to wake the session: fires `Idle`, and true when a hook asked for a message (`run`), which the next `session.wake` carries |
 | `session.messages` | `session` | the conversation, `Message[]` |
 | `session.metadata` | `session`, `metadata` (optional) | the session's `metadata`; given, it replaces it first |
 | `session.add_folder` | `session`, `folder` | whether it was new; fires `FolderAdded` |

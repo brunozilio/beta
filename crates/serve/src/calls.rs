@@ -79,6 +79,20 @@ pub(crate) fn fire(params: &Value) -> Result<Job, Fault> {
     }))
 }
 
+pub(crate) fn compact(params: &Value) -> Result<Job, Fault> {
+    let focus: Option<String> = get(params, "focus")?;
+    Ok(Box::new(move |seat: &mut Seat| {
+        let focus = focus.unwrap_or_default();
+        let done = seat.session.compact(&focus);
+        let compacted = done.map_err(|refusal| Fault::from(refusal.message))?;
+        Ok(Value::Bool(compacted))
+    }))
+}
+
+pub(crate) fn waiting() -> Job {
+    Box::new(|seat: &mut Seat| Ok(Value::Bool(seat.session.waiting())))
+}
+
 pub(crate) fn messages() -> Job {
     Box::new(|seat: &mut Seat| Ok(input::messages(seat.session.messages())))
 }
