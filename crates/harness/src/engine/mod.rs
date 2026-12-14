@@ -1,4 +1,3 @@
-mod advisor_tool;
 mod agent_tool;
 mod agents_tool;
 mod consult;
@@ -10,6 +9,7 @@ mod instance;
 mod isolated;
 mod job;
 mod kit;
+mod lent;
 mod message_tool;
 mod meter;
 mod part;
@@ -73,13 +73,6 @@ pub struct Activity {
     pub first_edit: Option<i64>,
 }
 
-pub struct Quick<'a> {
-    pub tier: Option<&'a str>,
-    pub system: &'a str,
-    pub messages: Vec<Message>,
-    pub label: &'a str,
-}
-
 pub struct Engine<'a> {
     pub parts: &'a Parts,
     pub begun: Begun,
@@ -103,7 +96,6 @@ pub struct Engine<'a> {
     pub threads: &'a Mutex<Threads>,
     pub spend: &'a Mutex<Spend>,
     pub seen: Mutex<Vec<Message>>,
-    pub advisor: bool,
     pub trail: crate::trace::Trail,
     pub kept: AtomicUsize,
     pub activity: Mutex<Activity>,
@@ -216,18 +208,5 @@ impl Engine<'_> {
     pub fn reply(&self, messages: &mut Vec<Message>) -> Result<Outcome, Refusal> {
         let main = self.parts.agents[0].as_ref();
         self.work(main, self.host.front, messages, Part::Main, "main")
-    }
-
-    pub fn once(&self, quick: Quick) -> Result<String, Refusal> {
-        let picked = self.model_for(quick.tier);
-        let effort = self.effort_for(quick.tier, None);
-        let bare = consult::Bare {
-            label: quick.label,
-            effort,
-            system: quick.system,
-            started: &[],
-        };
-        let (_, reply) = self.bare(picked, &bare, quick.messages)?;
-        Ok(side::said(&reply.blocks))
     }
 }

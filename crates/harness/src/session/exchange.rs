@@ -96,7 +96,6 @@ impl<'a> Session<'a> {
             spend: &self.spend,
             seen: Mutex::new(Vec::new()),
             trail: Trail::new(self.message.clone()),
-            advisor: self.saved.advisor,
             kept: AtomicUsize::new(0),
             activity: Mutex::new(Activity::default()),
             metadata: &self.hooked.metadata,

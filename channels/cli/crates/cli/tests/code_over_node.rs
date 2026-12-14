@@ -115,6 +115,7 @@ mod tests {
             clock: &machine.clock,
             random: &machine.random,
             vault: &Shelf::default(),
+            core: None,
         };
         let mut tools = builtin::tools::all();
         tools.push(Box::new(Code::default()));

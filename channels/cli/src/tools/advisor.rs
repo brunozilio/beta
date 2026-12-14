@@ -1,15 +1,43 @@
-use super::{Engine, Quick, user};
+mod told;
+
+use crate::prompts::{ADVISOR, ADVISOR_OFF};
 use json::Value;
 use json::schema::Schema;
+use sdk::hook::{Hook, Llm};
 use sdk::{Block, Message, Role, Tool, ToolCtx};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+pub const ADVISOR_KEY: &str = "advisor";
 const RESULT_BYTES: usize = 2_000;
 
-pub struct AdvisorTool<'a> {
-    pub engine: &'a Engine<'a>,
+#[derive(Default)]
+struct Switch {
+    on: AtomicBool,
+    told: AtomicBool,
 }
 
-impl Tool for AdvisorTool<'_> {
+pub struct Advisor {
+    switch: Arc<Switch>,
+}
+
+pub fn pair() -> (Box<dyn Tool>, Vec<Box<dyn Hook>>) {
+    let switch = Arc::new(Switch::default());
+    let tool = Advisor {
+        switch: Arc::clone(&switch),
+    };
+    (Box::new(tool), told::hooks(&switch))
+}
+
+pub fn on(config: &Value) -> bool {
+    chosen(config.get(ADVISOR_KEY))
+}
+
+pub fn chosen(section: Option<&Value>) -> bool {
+    matches!(section, Some(Value::Bool(true)))
+}
+
+impl Tool for Advisor {
     fn name(&self) -> &'static str {
         "Advisor"
     }
@@ -26,24 +54,33 @@ impl Tool for AdvisorTool<'_> {
         true
     }
 
-    fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
-        if !self.engine.advisor {
-            return Err(self.engine.parts.prompts.advisor_off.to_string());
+    fn main_only(&self) -> bool {
+        true
+    }
+
+    fn run(&self, ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        if !self.switch.on.load(Ordering::SeqCst) {
+            return Err(ADVISOR_OFF.to_string());
         }
-        let seen = runtime::held(&self.engine.seen);
+        let core = ctx
+            .core
+            .ok_or("the advisor runs only inside a session; ask in the conversation")?;
+        let seen = core.messages();
         if seen.is_empty() {
             return Err("there is no transcript to review yet".to_string());
         }
         let lines: Vec<String> = seen.iter().map(rendered).collect();
         let transcript = format!("<transcript>\n{}\n</transcript>", lines.join("\n\n"));
-        drop(seen);
-        let advice = self.engine.once(Quick {
-            tier: Some("plan"),
-            system: self.engine.parts.prompts.advisor,
-            messages: vec![user(vec![Block::Text(transcript)])],
+        core.llm(Llm {
             label: "advisor",
-        });
-        advice.map_err(|refusal| refusal.message)
+            model: Some("plan"),
+            system: Some(ADVISOR),
+            messages: vec![Message {
+                role: Role::User,
+                blocks: vec![Block::Text(transcript)],
+            }],
+            ..Llm::default()
+        })
     }
 }
 
@@ -71,3 +108,6 @@ fn shown(block: &Block) -> Option<String> {
         Block::Thinking { .. } | Block::Native { .. } => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

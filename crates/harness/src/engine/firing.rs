@@ -166,7 +166,7 @@ impl Engine<'_> {
         self.fire(seat, &event);
     }
 
-    fn hook_tool(
+    pub(super) fn hook_tool(
         &self,
         seat: &Seat,
         started: &Started,

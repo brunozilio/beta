@@ -9,7 +9,10 @@ const FORMAT: &str = "--output-format";
 const SETTING: &str = "--setting";
 const ONLY_WITH_PRINT: [&str; 5] = [MODEL, EFFORT, MODE, FORMAT, SETTING];
 const DEFAULT_MODE: &str = "default";
-const OWN: [&str; 1] = [builtin::hooks::reminders::REMINDERS];
+const OWN: [&str; 2] = [
+    builtin::hooks::reminders::REMINDERS,
+    builtin::tools::advisor::ADVISOR_KEY,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Format {

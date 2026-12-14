@@ -1,4 +1,5 @@
 use crate::front::Front;
+use crate::hook::Core;
 use crate::ports::{Clock, Files, Http, Random, Shell, Vault};
 use crate::turn::Image;
 use json::Value;
@@ -14,6 +15,7 @@ pub struct ToolCtx<'a> {
     pub clock: &'a dyn Clock,
     pub random: &'a dyn Random,
     pub vault: &'a dyn Vault,
+    pub core: Option<&'a (dyn Core + Sync)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -74,6 +76,10 @@ pub trait Tool: Send + Sync {
     }
 
     fn calls_tools(&self) -> bool {
+        false
+    }
+
+    fn main_only(&self) -> bool {
         false
     }
 

@@ -302,6 +302,7 @@ fn refused(world: &World, hooks: &[Box<dyn sdk::Hook>], attempt: &sdk::Attempt) 
         clock: &world.bench,
         random: &world.bench,
         vault: &shelf,
+        core: None,
     };
     let metadata = Mutex::new(json::Value::Null);
     let ctx = HookCtx {

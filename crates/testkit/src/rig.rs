@@ -295,6 +295,7 @@ impl Rig {
             clock: &Fixed,
             random: &Fixed,
             vault: &self.vault,
+            core: None,
         }
     }
 

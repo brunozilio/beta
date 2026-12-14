@@ -136,6 +136,7 @@ fn ran(bench: &Bench, screen: &Screen, rules: &mut Rules) -> (Outcome, Vec<Messa
         clock: bench,
         random: bench,
         vault: &Shelf::default(),
+        core: None,
     };
     let job = job(&ctx, &tool_ctx, "c1", Cache::Long);
     let mut messages = vec![said("hello")];
@@ -167,6 +168,7 @@ fn every_turn_names_its_cache_lifetime_and_its_conversation_as_the_cache_key() {
         clock: &bench,
         random: &bench,
         vault: &Shelf::default(),
+        core: None,
     };
     let turn = job(&ctx, &tool_ctx, "c1", Cache::Short).turn(&[]);
     assert_eq!(turn.cache(), Cache::Short);
@@ -189,6 +191,7 @@ fn a_turn_without_a_conversation_names_no_cache_key() {
         clock: &bench,
         random: &bench,
         vault: &Shelf::default(),
+        core: None,
     };
     let turn = job(&ctx, &tool_ctx, "", Cache::None).turn(&[]);
     assert_eq!(turn.cache(), Cache::None);
@@ -265,6 +268,7 @@ fn a_refused_model_call_is_reported_before_the_run_fails() {
         clock: &bench,
         random: &bench,
         vault: &Shelf::default(),
+        core: None,
     };
     let mut rules = Rules::default();
     let config = Mutex::new(Config::default());
