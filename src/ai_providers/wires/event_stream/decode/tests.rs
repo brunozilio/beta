@@ -169,3 +169,31 @@ fn an_exception_in_the_stream_is_classified_and_an_empty_stream_is_cut() {
         Some(Kind::Network)
     );
 }
+
+fn cut_call(stop: &str) -> Folded {
+    let mut bytes = event(
+        "toolUseEvent",
+        r#"{"toolUseId":"t1","name":"Write","input":"{\"content\":\"half a fi"}"#,
+    );
+    bytes.extend(event(
+        "metadataEvent",
+        &format!(r#"{{"stopReason":"{stop}"}}"#),
+    ));
+    decode(&bytes, None)
+}
+
+#[test]
+fn a_call_cut_by_the_output_limit_is_dropped_and_the_reply_stops_out_of_room() {
+    let folded = cut_call("MAX_TOKENS");
+    assert_eq!(folded.error, None);
+    assert_eq!(folded.stop, StopReason::MaxTokens);
+    assert!(folded.blocks.is_empty());
+}
+
+#[test]
+fn a_broken_call_in_a_reply_that_stopped_normally_is_still_refused() {
+    let error = cut_call("TOOL_USE").error;
+    assert!(
+        matches!(error, Some(Refusal { kind: Kind::Provider, message, .. }) if message.contains("Write"))
+    );
+}

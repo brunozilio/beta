@@ -128,3 +128,49 @@ fn a_server_search_is_kept_whole_and_shown_as_a_search() {
         ]
     );
 }
+
+const CUT_CALL: [&str; 3] = [
+    r#"{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t","name":"Write"}}"#,
+    r#"{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"content\":\"half a fi"}}"#,
+    r#"{"type":"content_block_stop","index":0}"#,
+];
+
+#[test]
+fn a_call_cut_by_the_output_limit_is_dropped_and_the_reply_stops_out_of_room() {
+    let mut frames = CUT_CALL.to_vec();
+    frames.push(r#"{"type":"message_delta","delta":{"stop_reason":"max_tokens"}}"#);
+    frames.push(r#"{"type":"message_stop"}"#);
+    let folded = run(Wire::Messages, &datas(&frames));
+    assert_eq!(folded.error, None);
+    assert_eq!(folded.stop, StopReason::MaxTokens);
+    assert!(folded.blocks.is_empty() && folded.done);
+}
+
+#[test]
+fn a_broken_call_in_a_reply_that_stopped_normally_is_still_refused() {
+    let mut frames = CUT_CALL.to_vec();
+    frames.push(r#"{"type":"message_delta","delta":{"stop_reason":"tool_use"}}"#);
+    frames.push(r#"{"type":"message_stop"}"#);
+    let folded = run(Wire::Messages, &datas(&frames));
+    let error = folded.error.map(|error| (error.kind, error.message));
+    assert!(matches!(error, Some((Kind::Provider, said)) if said.contains("Write")));
+}
+
+#[test]
+fn redacted_thinking_is_kept_whole_and_sent_back_as_it_came() {
+    let folded = run(
+        Wire::Messages,
+        &datas(&[
+            r#"{"type":"content_block_start","index":0,"content_block":{"type":"redacted_thinking","data":"EmwKAhgBEgy3va3pzix"}}"#,
+            r#"{"type":"content_block_stop","index":0}"#,
+            r#"{"type":"message_delta","delta":{"stop_reason":"end_turn"}}"#,
+            r#"{"type":"message_stop"}"#,
+        ]),
+    );
+    let item = r#"{"type":"redacted_thinking","data":"EmwKAhgBEgy3va3pzix"}"#;
+    assert!(
+        matches!(&folded.blocks[..], [Block::Native { origin, item: kept }] if origin == ORIGIN && kept.to_json() == item),
+        "{:?}",
+        folded.blocks
+    );
+}

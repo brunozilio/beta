@@ -119,3 +119,31 @@ fn reasoning_summaries_stream_apart_as_they_are_kept() {
     );
     assert_eq!(folded.said(true), "**Plan**\n\n**Design**");
 }
+
+fn cut_call(status: &str, end: &str) -> crate::ai_providers::wires::testing::Folded {
+    let item = format!(
+        r#"{{"type":"response.output_item.done","item":{{"type":"function_call","status":"{status}","call_id":"c1","name":"Write","arguments":"{{\"content\":\"half a fi"}}}}"#
+    );
+    run(Wire::Responses, &datas(&[&item, end]))
+}
+
+#[test]
+fn a_call_cut_by_the_output_limit_is_dropped_and_the_reply_stops_out_of_room() {
+    let folded = cut_call(
+        "incomplete",
+        r#"{"type":"response.incomplete","response":{"usage":{"input_tokens":5,"output_tokens":9}}}"#,
+    );
+    assert_eq!(folded.error, None);
+    assert_eq!(folded.stop, StopReason::MaxTokens);
+    assert!(folded.blocks.is_empty());
+}
+
+#[test]
+fn a_broken_call_the_provider_calls_complete_is_still_refused() {
+    let folded = cut_call(
+        "completed",
+        r#"{"type":"response.completed","response":{}}"#,
+    );
+    let error = folded.error.map(|error| (error.kind, error.message));
+    assert!(matches!(error, Some((Kind::Provider, said)) if said.contains("Write")));
+}

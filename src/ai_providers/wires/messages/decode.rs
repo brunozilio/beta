@@ -6,7 +6,7 @@ use crate::ai_providers::wires::common::{
 };
 use crate::ai_providers::wires::{Step, fail};
 use json::Value;
-use sdk::{Block, Event, Frame, Kind, StopReason, Usage};
+use sdk::{Block, Event, Frame, Kind, Refusal, StopReason, Usage};
 
 fn number(value: &Value) -> Option<u64> {
     value.as_f64().map(|n| n.max(0.0) as u64)
@@ -56,7 +56,6 @@ enum Open {
         name: String,
         json: String,
     },
-    Other,
     Server {
         block: Value,
         json: String,
@@ -79,7 +78,6 @@ fn opened(block: &Value) -> Open {
             name: block.text("name").to_string(),
             json: String::new(),
         },
-        "redacted_thinking" => Open::Other,
         _ => Open::Server {
             block: block.clone(),
             json: String::new(),
@@ -165,7 +163,6 @@ fn close(open: Open, out: &mut Vec<Event>) -> Step {
                 },
             );
         }
-        Open::Other => {}
     }
     Ok(())
 }
@@ -174,6 +171,7 @@ fn close(open: Open, out: &mut Vec<Event>) -> Step {
 pub struct Fold {
     pub over: bool,
     open: Vec<(u64, Open)>,
+    broken: Option<Refusal>,
 }
 
 impl Fold {
@@ -201,16 +199,29 @@ pub fn step(fold: &mut Fold, frame: &Frame, out: &mut Vec<Event>) -> Step {
         }
         "content_block_stop" => {
             if let Some(open) = fold.take(index) {
-                close(open, out)?;
+                fold.broken = close(open, out).err().or(fold.broken.take());
             }
         }
         "message_delta" => {
             if let Some(reason) = event.at("delta").at("stop_reason").as_str() {
-                out.push(Event::Stop(stop_reason(reason)));
+                let reason = stop_reason(reason);
+                if let Some(broken) = fold
+                    .broken
+                    .take()
+                    .filter(|_| reason != StopReason::MaxTokens)
+                {
+                    return Err(broken);
+                }
+                out.push(Event::Stop(reason));
             }
             usage(out, event.at("usage"));
         }
-        "message_stop" => finished(&mut fold.over, out),
+        "message_stop" => {
+            if let Some(broken) = fold.broken.take() {
+                return Err(broken);
+            }
+            finished(&mut fold.over, out);
+        }
         "error" => {
             let error = stream_error(event.at("error"));
             return fail(error.kind, error.message);
@@ -220,8 +231,11 @@ pub fn step(fold: &mut Fold, frame: &Frame, out: &mut Vec<Event>) -> Step {
     Ok(())
 }
 
-pub fn end() -> Step {
-    fail(Kind::Network, "the answer stopped before it was complete")
+pub fn end(fold: &mut Fold) -> Step {
+    match fold.broken.take() {
+        Some(broken) => Err(broken),
+        None => fail(Kind::Network, "the answer stopped before it was complete"),
+    }
 }
 
 #[cfg(test)]

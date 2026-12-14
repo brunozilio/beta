@@ -86,7 +86,14 @@ fn search_item(fold: &mut Fold, item: &Value, out: &mut Vec<Event>) {
 
 fn call_item(fold: &mut Fold, item: &Value, out: &mut Vec<Event>) -> Step {
     let name = item.text("name").to_string();
-    let input = call_input(&name, item.text("arguments"))?;
+    let input = match call_input(&name, item.text("arguments")) {
+        Ok(input) => input,
+        Err(_) if item.text("status") == "incomplete" => {
+            fold.any = true;
+            return Ok(());
+        }
+        Err(broken) => return Err(broken),
+    };
     let id = match item.text("call_id") {
         "" => item.text("id"),
         call => call,
