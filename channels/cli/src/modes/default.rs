@@ -1,4 +1,5 @@
-use sdk::{Attempt, Decision, Mode};
+use super::Mode;
+use sdk::{Attempt, Decision};
 
 pub struct Default;
 
@@ -9,10 +10,6 @@ impl Mode for Default {
 
     fn footer(&self) -> &'static str {
         ""
-    }
-
-    fn decide(&self, _attempt: &Attempt) -> Decision {
-        Decision::Ask
     }
 }
 

@@ -100,7 +100,7 @@ pub fn run(
     let services = builtin::tools::connector::load(&prepared.config, host.env, host.vault)?;
     let services =
         builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
-    let (session, languages, problems, asked) = session(
+    let (session, languages, problems, asked, mode) = session(
         (loaded.providers.clone(), &loaded.brought),
         &services,
         &host,
@@ -111,7 +111,14 @@ pub fn run(
         surface,
         &host,
         (&Hub, &Alone, &shelf),
-        (session, services, languages, loaded.catalog.clone(), asked),
+        (
+            session,
+            services,
+            languages,
+            loaded.catalog.clone(),
+            asked,
+            mode,
+        ),
         true,
     );
     for problem in [prepared.problems.clone(), loaded.problems.clone(), problems].concat() {

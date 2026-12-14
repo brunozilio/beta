@@ -81,18 +81,6 @@ pub enum Decision {
     Deny(String),
 }
 
-pub trait Mode: Send + Sync {
-    fn name(&self) -> &'static str;
-
-    fn footer(&self) -> &'static str;
-
-    fn decide(&self, attempt: &Attempt) -> Decision;
-
-    fn instructions(&self) -> &'static str {
-        ""
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Past {
     pub tool: String,

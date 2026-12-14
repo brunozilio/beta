@@ -4,6 +4,7 @@ use crate::plugins::Plugins;
 use crate::remote::Remote;
 use crate::slash;
 use crate::views::connectors::catalog::Catalog;
+use builtin::modes::Current;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::run_command::Queue;
@@ -11,7 +12,14 @@ use harness::{Glance, Host, Session};
 use sdk::front::Show;
 use sys::tr;
 
-pub type Started<'a> = (Session<'a>, connector::Shared, Bundled, Catalog, Queue);
+pub type Started<'a> = (
+    Session<'a>,
+    connector::Shared,
+    Bundled,
+    Catalog,
+    Queue,
+    Current,
+);
 
 const SHELL_RESULT: &str = "!";
 
@@ -26,6 +34,7 @@ pub struct App<'a> {
     pub languages: Bundled,
     pub catalog: Catalog,
     pub commands: Queue,
+    pub mode: Current,
     pub interactive: bool,
     pub leaving: bool,
 }
@@ -35,7 +44,7 @@ impl<'a> App<'a> {
         console: &'a dyn Console,
         host: &'a Host<'a>,
         (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
-        (session, services, languages, catalog, commands): Started<'a>,
+        (session, services, languages, catalog, commands, mode): Started<'a>,
         interactive: bool,
     ) -> Self {
         let app = App {
@@ -49,6 +58,7 @@ impl<'a> App<'a> {
             languages,
             catalog,
             commands,
+            mode,
             interactive,
             leaving: false,
         };
@@ -64,7 +74,8 @@ impl<'a> App<'a> {
         let (console, session) = (self.console, &mut self.session);
         let glance = session.glance();
         let mut ran = None;
-        busy(console, &glance, &mut || ran = Some(session.shell(command)))?;
+        let seen = (&glance, &self.mode);
+        busy(console, seen, &mut || ran = Some(session.shell(command)))?;
         let Some(ran) = ran.transpose()? else {
             return Ok(());
         };
@@ -129,9 +140,9 @@ impl<'a> App<'a> {
 
 pub(crate) fn busy(
     console: &dyn Console,
-    glance: &Glance,
+    seen: (&Glance, &Current),
     work: &mut dyn FnMut(),
 ) -> Result<(), String> {
-    let aside = |console: &dyn Console, line: &str| slash::beside(console, glance, line);
+    let aside = |console: &dyn Console, line: &str| slash::beside(console, seen, line);
     console.working_beside(work, &aside)
 }

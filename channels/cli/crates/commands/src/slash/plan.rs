@@ -1,6 +1,5 @@
 use super::Command;
 use crate::app::App;
-use std::sync::atomic::Ordering;
 use sys::tr;
 
 const PLAN: &str = "plan";
@@ -17,12 +16,8 @@ impl Command for Plan {
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
-        let modes = app.session.modes();
-        let at = modes
-            .iter()
-            .position(|(name, _)| *name == PLAN)
-            .ok_or_else(|| tr!("this harness has no plan mode"))?;
-        app.session.mode().store(at, Ordering::SeqCst);
+        let at = builtin::modes::named(PLAN).map_err(|_| tr!("this harness has no plan mode"))?;
+        app.mode.set(at);
         app.console.moved(at)?;
         match args.is_empty() {
             true => Ok(()),

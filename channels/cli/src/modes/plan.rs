@@ -1,4 +1,5 @@
-use sdk::{Attempt, Decision, Mode};
+use super::Mode;
+use sdk::{Attempt, Decision};
 
 pub struct Plan;
 
@@ -9,10 +10,6 @@ impl Mode for Plan {
 
     fn footer(&self) -> &'static str {
         sys::drawn!("⏸ plan mode on")
-    }
-
-    fn decide(&self, _attempt: &Attempt) -> Decision {
-        Decision::Ask
     }
 
     fn instructions(&self) -> &'static str {

@@ -1,6 +1,5 @@
 use super::{Session, split};
 use crate::usage::{self, Measure, Usage};
-use std::sync::atomic::Ordering;
 
 const LIMIT_SHARE: u64 = 90;
 const BUDGET_SHARE: u64 = 75;
@@ -38,7 +37,6 @@ impl<'a> Session<'a> {
         let window = self.window();
         usage::measure(&Measure {
             parts: &self.parts,
-            mode: self.mode.load(Ordering::SeqCst),
             root: &self.host.root,
             messages: &self.messages,
             reported: self.used,

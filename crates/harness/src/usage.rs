@@ -26,7 +26,6 @@ impl Usage {
 
 pub struct Measure<'a> {
     pub parts: &'a Parts,
-    pub mode: usize,
     pub root: &'a str,
     pub messages: &'a [Message],
     pub reported: u64,
@@ -46,8 +45,7 @@ fn tool(tool: &dyn Tool) -> u64 {
 pub fn measure(measure: &Measure) -> Usage {
     let parts = measure.parts;
     let main = parts.agents[0].as_ref();
-    let mode = parts.mode_at(measure.mode).instructions();
-    let system = text(&prompt::base(main, measure.root)) + text(mode);
+    let system = text(&prompt::base(main, measure.root));
     let tools = parts.offered(main).into_iter().map(tool).sum();
     let agents = text(&prompt::helpers(
         parts.prompts.agents_heading,

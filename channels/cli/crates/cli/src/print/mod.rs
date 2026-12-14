@@ -75,11 +75,10 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     )?;
     warn(&[loaded.problems, laid, problems].concat());
     let mut session = Session::open(parts, &host)?;
-    mode.follow(session.mode());
     session.add_hooks(&hooks)?;
     let used = Machine {
         clock: host.clock,
         shell: host.shell,
     };
-    once(&mut session, asked, &printer, &used)
+    once(&mut session, asked, &printer, (&used, &mode))
 }

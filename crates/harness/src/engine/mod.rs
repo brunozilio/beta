@@ -36,17 +36,17 @@ pub use threads::Threads;
 use crate::gate::Gate;
 use crate::hooks::Hook;
 use crate::mail::Mail;
-use crate::session::{Host, Parts, Told};
+use crate::session::{Host, Parts};
 use crate::spend::Spend;
 use rules::Rules;
 use runtime::{Outcome, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::{
-    Agent, Block, Config, Ctx, Front, Message, Mode, Model, Provider, Refusal, Role, Settings,
-    Show, Style,
+    Agent, Block, Config, Ctx, Front, Message, Model, Provider, Refusal, Role, Settings, Show,
+    Style,
 };
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 
 pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
     Ctx {
@@ -100,13 +100,11 @@ pub struct Engine<'a> {
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
     pub gate: &'a Mutex<Gate>,
-    pub mode: &'a AtomicUsize,
     pub config: Mutex<Config>,
     pub threads: &'a Mutex<Threads>,
     pub spend: &'a Mutex<Spend>,
     pub seen: Mutex<Vec<Message>>,
     pub advisor: bool,
-    pub(crate) told: &'a Told,
     pub trail: crate::trace::Trail,
     pub kept: AtomicUsize,
     pub activity: Mutex<Activity>,
@@ -116,15 +114,6 @@ pub struct Engine<'a> {
 }
 
 impl Engine<'_> {
-    pub(crate) fn mode(&self) -> &dyn Mode {
-        self.parts.mode_at(self.mode.load(Ordering::SeqCst))
-    }
-
-    pub(crate) fn mode_change(&self) -> Option<String> {
-        let at = self.mode.load(Ordering::SeqCst);
-        self.told.mode_change(self.parts, at)
-    }
-
     pub(crate) fn mail(&self) -> Mail<'_> {
         Mail {
             files: self.host.files,

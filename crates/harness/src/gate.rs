@@ -1,4 +1,4 @@
-use sdk::{Attempt, Decision, Mode, Past, Skill};
+use sdk::{Attempt, Decision, Past, Skill};
 
 #[derive(Default)]
 pub struct Gate {
@@ -14,7 +14,7 @@ impl Gate {
         self.loaded = std::mem::take(&mut self.armed);
     }
 
-    pub fn judge(&self, mode: &dyn Mode, skills: &[Box<dyn Skill>], attempt: &Attempt) -> Decision {
+    pub fn judge(&self, skills: &[Box<dyn Skill>], attempt: &Attempt) -> Decision {
         if let Some(skill) = attempt.skill
             && !self.loaded.iter().any(|known| known == skill)
         {
@@ -23,11 +23,12 @@ impl Gate {
                 attempt.tool
             ));
         }
-        match mode.decide(attempt) {
-            Decision::Ask if attempt.skill.is_some() => Decision::Allow,
-            Decision::Ask if self.always.iter().any(|tool| tool == attempt.tool) => Decision::Allow,
-            Decision::Ask if self.skilled(skills, attempt) => Decision::Allow,
-            decision => decision,
+        let lifted = attempt.skill.is_some()
+            || self.always.iter().any(|tool| tool == attempt.tool)
+            || self.skilled(skills, attempt);
+        match lifted {
+            true => Decision::Allow,
+            false => Decision::Ask,
         }
     }
 

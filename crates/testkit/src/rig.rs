@@ -3,7 +3,7 @@ use json::{Value, parse};
 use sdk::ports::{
     Chunks, Clock, Files, Head, Headers, Http, Job, Output, Progress, Random, Reply, Shell, Watch,
 };
-use sdk::{Answer, Attempt, Decision, Front, Mode, Question, Show, Task, ToolCtx};
+use sdk::{Answer, Front, Question, Show, Task, ToolCtx};
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
@@ -305,18 +305,4 @@ impl Rig {
 
 pub fn args(text: &str) -> Value {
     parse(text).unwrap_or(Value::Null)
-}
-
-pub fn decide(mode: &dyn Mode, read_only: bool, edits: bool) -> Decision {
-    let args = Value::Null;
-    mode.decide(&Attempt {
-        tool: "t",
-        args: &args,
-        read_only,
-        edits,
-        paths: &[],
-        root: "/work",
-        files: &Memory::default(),
-        skill: None,
-    })
 }

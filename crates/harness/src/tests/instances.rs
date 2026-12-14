@@ -129,7 +129,10 @@ fn an_agents_own_hooks_hold_for_its_work_after_the_sessions() {
         ..Carrier::default()
     };
     let mut parts = helping(carrier);
-    parts.hooks = vec![log.hook("watch", "PreToolUse", nothing)];
+    parts.hooks = vec![
+        log.hook("watch", "PreToolUse", nothing),
+        Box::new(super::Moded("PreToolUse")),
+    ];
     let world = World::default();
     let host = world.host();
     let mut session = opened(&host, parts);

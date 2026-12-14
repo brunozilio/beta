@@ -6,7 +6,6 @@ use crate::relay::Relay;
 use json::Value;
 use sdk::Message;
 use sdk::transcript::{message_from, message_json};
-use std::sync::atomic::Ordering;
 
 const NO_LAUNCHER: &str =
     "this program cannot start background agents here; run the agent without background";
@@ -18,7 +17,7 @@ pub struct Task {
     pub agent: String,
     pub label: String,
     pub prompt: String,
-    pub mode: usize,
+    pub metadata: Value,
     pub history: Vec<Message>,
     pub quiet: bool,
     pub place: Place,
@@ -37,7 +36,6 @@ pub fn task_path(home: &str, name: &str) -> Result<String, String> {
 
 impl Task {
     pub fn read(value: &Value) -> Result<Task, String> {
-        let mode = value.get("mode").and_then(Value::as_f64).unwrap_or(0.0);
         let history = value.get("history").and_then(Value::as_array);
         let history = history.unwrap_or_default().iter().map(message_from);
         Ok(Task {
@@ -46,7 +44,7 @@ impl Task {
             agent: text(value, "agent").to_string(),
             label: text(value, "label").to_string(),
             prompt: text(value, "prompt").to_string(),
-            mode: mode as usize,
+            metadata: value.get("metadata").cloned().unwrap_or(Value::Null),
             history: history.collect::<Result<_, _>>()?,
             quiet: matches!(value.get("quiet"), Some(Value::Bool(true))),
             place: Place {
@@ -66,7 +64,7 @@ impl Task {
             ("agent", string(&self.agent)),
             ("label", string(&self.label)),
             ("prompt", string(&self.prompt)),
-            ("mode", Value::Number(self.mode as f64)),
+            ("metadata", self.metadata.clone()),
             ("history", Value::Array(history)),
             ("quiet", Value::Bool(self.quiet)),
             (
@@ -95,8 +93,8 @@ impl Engine<'_> {
     }
 
     pub(super) fn detach(&self, thread: Thread, prompt: &str) -> Result<String, String> {
-        let mode = self.mode.load(Ordering::SeqCst);
-        let job = self.launch(thread, prompt, mode, false)?;
+        let metadata = runtime::held(self.metadata).clone();
+        let job = self.launch(thread, prompt, metadata, false)?;
         Ok(format!("Started {job}. {}", self.parts.prompts.detached))
     }
 
@@ -105,18 +103,18 @@ impl Engine<'_> {
         agent: &str,
         label: &str,
         prompt: &str,
-        mode: usize,
+        metadata: Value,
     ) -> Result<String, String> {
         let agent = self.helper(agent)?;
         let thread = runtime::held(self.threads).open(agent.name(), label);
-        self.launch(thread, prompt, mode, true)
+        self.launch(thread, prompt, metadata, true)
     }
 
     fn launch(
         &self,
         thread: Thread,
         prompt: &str,
-        mode: usize,
+        metadata: Value,
         quiet: bool,
     ) -> Result<String, String> {
         let launcher = self.host.launcher.ok_or(NO_LAUNCHER)?;
@@ -127,7 +125,7 @@ impl Engine<'_> {
             agent: thread.agent.to_string(),
             label: thread.label,
             prompt: prompt.to_string(),
-            mode,
+            metadata,
             history: thread.messages,
             quiet,
             place: thread.place,

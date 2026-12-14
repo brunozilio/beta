@@ -1,45 +1,29 @@
 use super::Gate;
 use json::Value;
-use sdk::{Attempt, Decision, Mode, Skill};
+use sdk::{Attempt, Decision, Skill};
 
-struct Careful;
-
-impl Mode for Careful {
-    fn name(&self) -> &'static str {
-        "careful"
-    }
-
-    fn footer(&self) -> &'static str {
-        ""
-    }
-
-    fn decide(&self, attempt: &Attempt) -> Decision {
-        match attempt.tool {
-            "read" => Decision::Allow,
-            "launch" => Decision::Deny("never".to_string()),
-            _ => Decision::Ask,
-        }
-    }
-}
-
-fn judged(gate: &Gate, tool: &str) -> Decision {
-    let attempt = Attempt {
+fn attempt<'a>(tool: &'a str, skill: Option<&'a str>, files: &'a testkit::Memory) -> Attempt<'a> {
+    Attempt {
         tool,
         args: &Value::Null,
         read_only: false,
         edits: false,
         paths: &[],
         root: "/work",
-        files: &testkit::Memory::default(),
-        skill: None,
-    };
-    gate.judge(&Careful, &[], &attempt)
+        files,
+        skill,
+    }
+}
+
+fn judged(gate: &Gate, tool: &str) -> Decision {
+    let files = testkit::Memory::default();
+    gate.judge(&[], &attempt(tool, None, &files))
 }
 
 #[test]
-fn the_mode_decides_what_no_skill_or_always_lifts() {
+fn a_call_no_skill_or_always_lifts_is_asked_of_the_person() {
     let gate = Gate::default();
-    assert_eq!(judged(&gate, "read"), Decision::Allow);
+    assert_eq!(judged(&gate, "read"), Decision::Ask);
     assert_eq!(judged(&gate, "Bash"), Decision::Ask);
 }
 
@@ -65,26 +49,16 @@ impl Skill for Lenient {
 
 fn skilled(gate: &Gate, tool: &str) -> Decision {
     let skills: Vec<Box<dyn Skill>> = vec![Box::new(Lenient)];
-    let attempt = Attempt {
-        tool,
-        args: &Value::Null,
-        read_only: false,
-        edits: false,
-        paths: &[],
-        root: "/work",
-        files: &testkit::Memory::default(),
-        skill: None,
-    };
-    gate.judge(&Careful, &skills, &attempt)
+    let files = testkit::Memory::default();
+    gate.judge(&skills, &attempt(tool, None, &files))
 }
 
 #[test]
-fn a_loaded_skill_allows_what_it_names_until_the_next_request_and_never_lifts_a_denial() {
+fn a_loaded_skill_allows_what_it_names_until_the_next_request() {
     let mut gate = Gate::default();
     assert_eq!(skilled(&gate, "Bash"), Decision::Ask);
     gate.load("lenient");
     assert_eq!(skilled(&gate, "Bash"), Decision::Allow);
-    assert!(matches!(skilled(&gate, "launch"), Decision::Deny(_)));
     assert_eq!(skilled(&gate, "write"), Decision::Ask);
     gate.begin();
     assert_eq!(skilled(&gate, "Bash"), Decision::Ask);
@@ -97,32 +71,23 @@ fn a_loaded_skill_allows_what_it_names_until_the_next_request_and_never_lifts_a_
 }
 
 #[test]
-fn always_turns_asking_into_allowing_but_never_lifts_a_denial() {
+fn always_turns_asking_into_allowing() {
     let mut gate = Gate::default();
     gate.always("Bash");
-    gate.always("launch");
     assert_eq!(judged(&gate, "Bash"), Decision::Allow);
-    assert!(matches!(judged(&gate, "launch"), Decision::Deny(_)));
+    assert_eq!(judged(&gate, "launch"), Decision::Ask);
 }
 
 #[test]
 fn a_tool_of_a_skill_runs_only_while_that_skill_is_loaded_and_then_asks_nothing() {
     let mut gate = Gate::default();
-    let attempt = Attempt {
-        tool: "Present",
-        args: &Value::Null,
-        read_only: false,
-        edits: false,
-        paths: &[],
-        root: "/work",
-        files: &testkit::Memory::default(),
-        skill: Some("init"),
-    };
-    let refused = gate.judge(&Careful, &[], &attempt);
+    let files = testkit::Memory::default();
+    let attempt = attempt("Present", Some("init"), &files);
+    let refused = gate.judge(&[], &attempt);
     assert_eq!(
         refused,
         Decision::Deny("Present works only while the init skill runs".to_string())
     );
     gate.load("init");
-    assert_eq!(gate.judge(&Careful, &[], &attempt), Decision::Allow);
+    assert_eq!(gate.judge(&[], &attempt), Decision::Allow);
 }

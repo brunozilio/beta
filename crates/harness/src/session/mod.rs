@@ -26,7 +26,6 @@ pub use shell::Ran;
 mod suggest;
 mod tallies;
 mod told;
-pub(crate) use told::Told;
 
 pub use insights::Insight;
 pub use parts::Parts;
@@ -45,7 +44,6 @@ use sdk::ports::{
 use sdk::{Front, Info, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicUsize;
 
 const DEFAULT_EFFORT: &str = "low";
 const DEFAULT_SMALL_EFFORT: &str = "low";
@@ -81,7 +79,6 @@ pub struct Session<'a> {
     host: &'a Host<'a>,
     saved: Saved,
     gate: Mutex<Gate>,
-    mode: Arc<AtomicUsize>,
     messages: Vec<Message>,
     models: Vec<Model>,
     id: String,
@@ -127,7 +124,6 @@ impl<'a> Session<'a> {
             host,
             saved,
             gate: Mutex::new(Gate::default()),
-            mode: Arc::new(AtomicUsize::new(0)),
             messages: Vec::new(),
             models: Vec::new(),
             id: String::new(),

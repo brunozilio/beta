@@ -4,7 +4,6 @@ use json::Value;
 use sdk::hook::{Event, Hook, HookCtx, HookResult, Llm, Update};
 use sdk::ports::Files;
 use sdk::{Answer, Block, Message, Role};
-use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 pub(super) type Act = fn(&HookCtx, &Event) -> Result<HookResult, String>;
@@ -175,7 +174,7 @@ fn an_allowing_hook_lifts_the_modes_question_but_never_a_guardrails_refusal() {
     let world = World::default();
     let host = world.host();
     let mut session = hooked(&host, hooks);
-    session.mode().store(2, Ordering::SeqCst);
+    super::moded(&session, "careful");
     world.call("note", r#"{"path":"a.txt"}"#);
     world.call("note", r#"{"path":"../b.txt"}"#);
     world.done();

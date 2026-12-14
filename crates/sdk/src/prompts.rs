@@ -25,7 +25,6 @@ pub struct Prompts {
     pub advisor_off: &'static str,
     pub widened: &'static str,
     pub fetched: &'static str,
-    pub mode: &'static str,
     pub language: &'static str,
     pub background: &'static str,
     pub advisor: &'static str,
