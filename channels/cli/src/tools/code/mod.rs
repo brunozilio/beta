@@ -5,13 +5,14 @@ mod script;
 mod watch;
 
 use super::args;
+use crate::hooks::reminders::Reminded;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use node::Node;
 use runner::Runner;
 use script::Ended;
 use sdk::ports::{Files, Shell};
-use sdk::{Calls, Output, Reminder, Tool, ToolCtx};
+use sdk::{Calls, Output, Tool, ToolCtx};
 use std::sync::{Arc, Mutex, PoisonError};
 
 pub const SWITCH: &str = "code_mode";
@@ -86,12 +87,12 @@ pub struct Code {
     runners: Runners,
 }
 
-pub fn pair() -> (Box<dyn Tool>, Box<dyn Reminder>) {
+pub fn pair() -> (Box<dyn Tool>, Reminded) {
     let runners = Runners::default();
     let watch = watch::Background {
         runners: runners.clone(),
     };
-    (Box::new(Code { runners }), Box::new(watch))
+    (Box::new(Code { runners }), watch.reminded())
 }
 
 pub fn switched_on(value: Option<&Value>) -> bool {

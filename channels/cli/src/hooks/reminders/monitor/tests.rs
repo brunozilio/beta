@@ -1,7 +1,6 @@
 use super::Monitor;
 use crate::hooks::reminders::testing::{Bed, past};
 use crate::tools::monitor::Monitors;
-use sdk::Reminder;
 use sdk::ports::Shell;
 
 fn watching(bed: &Bed) -> (Monitor, String) {

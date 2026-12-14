@@ -2,7 +2,6 @@ use super::Touches;
 use crate::hooks::reminders::testing::{Bed, past};
 use crate::tools::lsp::bundle::testing::python;
 use crate::tools::lsp::bundle::{Touched, recommend};
-use sdk::Reminder;
 
 #[test]
 fn a_file_tool_of_any_agent_marks_its_language_and_tells_the_model_nothing() {

@@ -1,6 +1,5 @@
 use super::Untrusted;
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 
 #[test]
 fn what_a_service_or_a_page_returns_is_marked_as_data_for_every_agent() {

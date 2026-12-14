@@ -10,7 +10,14 @@ fn every_reminder_has_its_own_short_snake_case_name() {
     };
     let mut reminders = all(&platform, Vec::new());
     reminders.extend(diagnostics(&Servers::default(), true));
-    let mut names: Vec<&str> = reminders.iter().map(|each| each.name()).collect();
+    let mut names: Vec<&str> = reminders.iter().map(|each| each.reminder.name()).collect();
+    for each in &reminders {
+        let own = each
+            .hooks
+            .iter()
+            .all(|hook| hook.name() == each.reminder.name());
+        assert!(own, "{}", each.reminder.name());
+    }
     let snake = |name: &&str| {
         name.chars()
             .all(|letter| letter.is_ascii_lowercase() || letter == '_')

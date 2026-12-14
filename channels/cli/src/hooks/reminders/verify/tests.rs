@@ -1,6 +1,5 @@
 use super::Verify;
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 
 #[test]
 fn an_answer_after_an_edit_with_nothing_run_is_sent_back_once_per_message() {

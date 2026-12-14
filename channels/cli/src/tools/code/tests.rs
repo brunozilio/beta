@@ -4,7 +4,9 @@ use super::runner::{Detached, Runner};
 use super::script::{self, Ended, Ran, Stop};
 use super::testing::{Lent, Talk};
 use super::{Code, Runners, watch};
-use sdk::{Reminder, Tool};
+use crate::hooks::reminders::testing::{fired, woke};
+use sdk::Tool;
+use sdk::hook::Event;
 use testkit::{Rig, Screen, args};
 
 fn runner(chunks: &[&str]) -> (Runner, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
@@ -155,13 +157,12 @@ fn the_tool_returns_a_receipt_for_a_slow_script_and_the_reminder_brings_its_resu
         .unwrap()
         .finished
         .push("Background script #0 finished:\nok".into());
-    let reminder = watch::Background { runners };
-    assert!(reminder.waiting(&rig.ctx()));
+    let hooks = watch::Background { runners }.reminded().hooks;
     assert_eq!(
-        reminder.message(&rig.ctx(), false).as_deref(),
-        Some("Background script #0 finished:\nok")
+        woke(&fired(&hooks, &rig.ctx(), &Event::Idle, true)),
+        vec!["Background script #0 finished:\nok".to_string()]
     );
-    assert!(!reminder.waiting(&rig.ctx()));
+    assert!(fired(&hooks, &rig.ctx(), &Event::Idle, true).is_empty());
 }
 
 #[test]

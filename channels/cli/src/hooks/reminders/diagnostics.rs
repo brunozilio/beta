@@ -1,7 +1,8 @@
 use super::files::absolute;
+use super::hooked::{AFTER, Group, Reminded, context, done};
 use crate::tools::lsp::Servers;
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 
 const EDITS: [&str; 2] = ["Edit", "Write"];
 
@@ -9,12 +10,16 @@ pub struct Diagnostics {
     pub servers: Servers,
 }
 
-impl Reminder for Diagnostics {
-    fn name(&self) -> &'static str {
-        "diagnostics"
+impl Diagnostics {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("diagnostics", self)
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
-    fn after(&self, ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
+    pub fn after(&self, ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
         if !past.ok || !EDITS.contains(&past.tool.as_str()) {
             return None;
         }

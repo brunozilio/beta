@@ -1,4 +1,6 @@
 use super::*;
+use crate::hooks::reminders::testing::{fired, woke};
+use sdk::hook::Event;
 use sdk::ports::Output;
 use testkit::{NOW_MS, Rig, args};
 
@@ -46,13 +48,14 @@ fn a_due_task_wakes_the_session_and_a_one_shot_is_gone_after_it_fires() {
     });
     let scheduled = reminder(&crons);
     let rig = Rig::new();
-    assert!(scheduled.waiting(&rig.ctx()));
-    let said = scheduled.message(&rig.ctx(), false).unwrap();
+    let woken = woke(&fired(&scheduled.hooks, &rig.ctx(), &Event::Idle, true));
+    let said = woken.concat();
     assert!(
         said.contains("Scheduled task a1 (0 9 * * *) is due now")
             && said.contains("run the smoke test")
     );
-    assert!(!scheduled.waiting(&rig.ctx()));
+    assert_eq!(woken.len(), 1);
+    assert!(fired(&scheduled.hooks, &rig.ctx(), &Event::Idle, true).is_empty());
     assert!(crons.held().jobs.is_empty());
 }
 
@@ -68,7 +71,8 @@ fn a_recurring_task_past_thirty_days_runs_once_more_and_ends() {
         next_ms: NOW_MS - 1,
         until_ms: NOW_MS - 1,
     });
-    let said = reminder(&crons).message(&Rig::new().ctx(), false).unwrap();
+    let hooks = reminder(&crons).hooks;
+    let said = woke(&fired(&hooks, &Rig::new().ctx(), &Event::Idle, true)).concat();
     assert!(said.contains("This is its last run"));
     assert!(crons.held().jobs.is_empty());
 }
