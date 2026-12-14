@@ -14,6 +14,8 @@ use ui::terminal::{Field, Filled, Reviewed, Step, Terminal, Watched};
 use ui::theme;
 use words::tr;
 
+const WARNING_ROWS: usize = 2;
+const GRACE: Duration = Duration::from_millis(400);
 const LOOK: Duration = Duration::from_millis(50);
 
 type Asked<'a, W, R> =
@@ -32,25 +34,18 @@ impl<W: Write + Send + 'static> Screen<W> {
             None => vec![tr!("Yes"), always.as_str(), tr!("No")],
         };
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            let (title, mut body, mut region) = match preview.as_deref() {
+            let (title, mut body, (mut lines, mut height)) = match preview.as_deref() {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
-                None => {
-                    let columns = term.columns().saturating_sub(DIALOG_EDGES);
-                    let fields = theme::call_fields(term.theme(), tool, args, columns);
-                    let title = tr!("Allow the {} tool call?", tool);
-                    (title, fields.into_iter().skip(1).collect(), None)
-                }
+                None => call_prompt(term, tool, args, choices.len()),
             };
             if let Some(warning) = request.warning {
                 let said = term.theme().red(&safe::text(&words::translate(warning)));
                 body.splice(0..0, [said, String::new()]);
-                region = region.map(|(lines, height)| (lines.start + 2..lines.end + 2, height));
+                lines = lines.start + WARNING_ROWS..lines.end + WARNING_ROWS;
+                height = height.saturating_sub(WARNING_ROWS).max(DIALOG_MIN_ROWS);
             }
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
-            match region {
-                Some(region) => term.watch_scrolled(&title, &body, region, &choices, changed),
-                None => term.watch(&title, &body, &choices, changed),
-            }
+            term.approve(&title, &body, (lines, height), (&choices, GRACE), changed)
         };
         let Some((who, picked)) = self.race(&asked) else {
             return Ok(Answer::No);
@@ -191,7 +186,21 @@ fn safe_choice((label, hint): &(String, String)) -> (String, String) {
     (safe::text(label), safe::text(hint))
 }
 
-type Region = Option<(Range<usize>, usize)>;
+type Region = (Range<usize>, usize);
+
+fn call_prompt<W: Write>(
+    term: &Terminal<W>,
+    tool: &str,
+    args: &json::Value,
+    choices: usize,
+) -> (String, Vec<String>, Region) {
+    let columns = term.columns().saturating_sub(DIALOG_EDGES);
+    let fields = theme::call_whole(term.theme(), tool, args, columns);
+    let body: Vec<String> = fields.into_iter().skip(1).collect();
+    let room = term.rows().saturating_sub(DIALOG_CHROME + choices);
+    let region = (0..body.len(), room.max(DIALOG_MIN_ROWS));
+    (tr!("Allow the {} tool call?", tool), body, region)
+}
 
 fn diff_prompt<W: Write>(
     term: &Terminal<W>,
@@ -210,7 +219,7 @@ fn diff_prompt<W: Write>(
     } else {
         tr!("Edit file")
     };
-    (title.to_string(), body, Some(region))
+    (title.to_string(), body, region)
 }
 
 #[cfg(test)]

@@ -6,7 +6,9 @@ mod text;
 mod wrap;
 
 pub use blocks::{TodoLine, TodoStatus, box_text, echo, echo_with, frame, todo_lines};
-pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
+pub use calls::{
+    branch, call_fields, call_label, call_line, call_whole, result_full, result_preview,
+};
 pub use cells::{cell_width, cells, fitting};
 pub use palette::{DiffCodes, Side};
 pub use sys::figures::{format_tokens, plural};

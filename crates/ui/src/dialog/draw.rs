@@ -1,4 +1,4 @@
-use super::{CARET, Dialog, shortcuts};
+use super::{CARET, Dialog};
 use crate::theme::{self, POINTER, Theme, Tone};
 use words::tr;
 
@@ -143,7 +143,7 @@ impl Dialog {
         let keys = if self.search.is_some() {
             vec![None; self.choices.len()]
         } else {
-            shortcuts(&self.choices)
+            self.lettered()
         };
         theme::window_around(visible.len(), self.selected, DIALOG_ROWS)
             .flat_map(|row| self.row(theme, columns, row, visible[row], keys[visible[row]]))

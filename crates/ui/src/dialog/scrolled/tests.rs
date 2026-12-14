@@ -61,3 +61,29 @@ fn a_file_that_fits_shows_whole_and_the_wheel_moves_the_choice() {
     assert_eq!(dialog.answer(&Key::WheelDown(0, 0)), None);
     assert_eq!(dialog.selected, 1);
 }
+
+#[test]
+fn an_approval_shows_no_letter_shortcut_and_says_how_to_scroll_to_the_rest() {
+    let armed = std::time::Instant::now();
+    let dialog = approval(100, 10).guarded(armed);
+    let text = drawn(&dialog);
+    assert!(
+        text.contains("1–10 of 100 · wheel or PgUp/PgDn to scroll"),
+        "{text}"
+    );
+    assert!(!text.contains("(y)") && !text.contains("(n)"), "{text}");
+    assert!(drawn(&approval(100, 10)).contains("(y)"));
+    assert!(dialog.held(armed - std::time::Duration::from_millis(1)));
+    assert!(!dialog.held(armed));
+}
+
+#[test]
+fn every_line_of_a_long_approval_can_be_reached_by_scrolling() {
+    let mut dialog = approval(13, 6).guarded(std::time::Instant::now());
+    assert!(!shows(&drawn(&dialog), 13));
+    assert_eq!(dialog.answer(&Key::WheelDown(0, 0)), None);
+    assert_eq!(dialog.answer(&Key::PageDown), None);
+    let text = drawn(&dialog);
+    assert!(shows(&text, 13), "{text}");
+    assert!(text.contains("8–13 of 13"), "{text}");
+}

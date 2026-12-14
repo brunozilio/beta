@@ -56,6 +56,14 @@ pub fn call_label(theme: &Theme, name: &str, args: &Value, max_chars: usize) -> 
 }
 
 pub fn call_fields(theme: &Theme, name: &str, args: &Value, columns: usize) -> Vec<String> {
+    fields(theme, name, args, (columns, FIELD_ROWS))
+}
+
+pub fn call_whole(theme: &Theme, name: &str, args: &Value, columns: usize) -> Vec<String> {
+    fields(theme, name, args, (columns, usize::MAX))
+}
+
+fn fields(theme: &Theme, name: &str, args: &Value, (columns, most): (usize, usize)) -> Vec<String> {
     let mut out = vec![theme.bold(name)];
     let Value::Object(fields) = args else {
         return out;
@@ -65,7 +73,7 @@ pub fn call_fields(theme: &Theme, name: &str, args: &Value, columns: usize) -> V
         out.push(theme.dim(key));
         match field_code(theme, key, value, room) {
             Some(rows) => out.extend(rows.iter().map(|row| format!("{FIELD_INDENT}{row}"))),
-            None => out.extend(field_rows(theme, &arg_text(value), room)),
+            None => out.extend(field_rows(theme, &arg_text(value), room, most)),
         }
     }
     out
@@ -79,16 +87,16 @@ fn field_code(theme: &Theme, key: &str, value: &Value, columns: usize) -> Option
     }
 }
 
-fn field_rows(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
+fn field_rows(theme: &Theme, text: &str, columns: usize, most: usize) -> Vec<String> {
     let rows: Vec<String> = text
         .trim_end()
         .split('\n')
         .flat_map(|line| wrap(line.trim_end(), columns))
         .collect();
-    let hidden = rows.len().saturating_sub(FIELD_ROWS);
+    let hidden = rows.len().saturating_sub(most);
     let mut out: Vec<String> = rows
         .iter()
-        .take(FIELD_ROWS)
+        .take(most)
         .map(|row| format!("{FIELD_INDENT}{row}"))
         .collect();
     if hidden > 0 {

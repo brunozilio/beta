@@ -143,7 +143,10 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
                 .contains("Allow the Bash tool call?")
                 .then_some(())
         });
-        typed(&screen, "\r");
+        until(|| {
+            typed(&screen, "\r");
+            asking.is_finished().then_some(())
+        });
         asking.join().unwrap()
     });
     assert_eq!(answer, Answer::Yes);

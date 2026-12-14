@@ -60,6 +60,7 @@ pub struct Dialog {
     fills: Vec<(String, String)>,
     filling: Option<usize>,
     since: Option<Instant>,
+    armed: Option<Instant>,
     caret: usize,
     view: Cell<usize>,
     spot: Cell<Option<(usize, usize)>>,
@@ -94,6 +95,7 @@ impl Dialog {
             fills: Vec::new(),
             filling: None,
             since: None,
+            armed: None,
             caret: 0,
             view: Cell::new(0),
             spot: Cell::new(None),
@@ -121,6 +123,22 @@ impl Dialog {
             self.body = body;
         }
         self
+    }
+
+    pub fn guarded(mut self, armed: Instant) -> Dialog {
+        self.armed = Some(armed);
+        self
+    }
+
+    pub fn held(&self, now: Instant) -> bool {
+        self.armed.is_some_and(|armed| now < armed)
+    }
+
+    pub(super) fn lettered(&self) -> Vec<Option<char>> {
+        match self.armed {
+            Some(_) => vec![None; self.choices.len()],
+            None => shortcuts(&self.choices),
+        }
     }
 
     pub fn slider(slider: Slider) -> Dialog {

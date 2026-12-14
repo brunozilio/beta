@@ -1930,3 +1930,80 @@ fn a_pasted_escape_is_shown_in_the_input_box_and_sent_as_pasted() {
         Some(Event::Line("a\x1b[2Kb".to_string()))
     );
 }
+
+fn approving(
+    keys_before: &[Key],
+    keys_after: Vec<Key>,
+    grace: Duration,
+) -> (Result<Watched, String>, Terminal<Vec<u8>>) {
+    let mut term = full(60, 20);
+    term.motion = false;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    for key in keys_before {
+        sender.send(key.clone()).expect("send");
+    }
+    let mut waiting = keys_after.into_iter();
+    let mut changed = || match waiting.next() {
+        Some(key) => sender.send(key).is_err(),
+        None => true,
+    };
+    let choices = ["Yes", "Always allow Bash in this session", "No"];
+    let body = ["command", "  ls"];
+    let watched = term.approve(
+        "Allow the Bash tool call?",
+        &body,
+        (0..2, 6),
+        (&choices, grace),
+        &mut changed,
+    );
+    (watched, term)
+}
+
+fn typed_key(text: &str) -> Key {
+    Key::Text(text.to_string())
+}
+
+#[test]
+fn keys_typed_before_an_approval_opens_never_answer_it() {
+    let ahead = [typed_key("a"), typed_key("1"), Key::Enter];
+    let (watched, _) = approving(&ahead, Vec::new(), Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Changed));
+}
+
+#[test]
+fn an_approval_ignores_keys_until_its_grace_period_is_over() {
+    let early = vec![typed_key("1"), Key::Enter, Key::Down, Key::Press(18, 6)];
+    let (watched, _) = approving(&[], early, Duration::from_secs(3600));
+    assert_eq!(watched, Ok(Watched::Changed));
+}
+
+#[test]
+fn escape_denies_an_approval_even_during_its_grace_period() {
+    let (watched, _) = approving(&[], vec![Key::Escape], Duration::from_secs(3600));
+    assert_eq!(watched, Ok(Watched::Closed));
+}
+
+#[test]
+fn a_letter_never_answers_an_approval_while_digits_arrows_and_enter_do() {
+    let (watched, _) = approving(&[], vec![typed_key("a")], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Changed));
+    let (watched, _) = approving(&[], vec![typed_key("y")], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Changed));
+    let (watched, _) = approving(&[], vec![typed_key("2")], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+    let (watched, _) = approving(&[], vec![Key::Down, Key::Down, Key::Enter], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Picked(2)));
+    let (watched, _) = approving(&[], vec![Key::Enter], Duration::ZERO);
+    assert_eq!(watched, Ok(Watched::Picked(0)));
+}
+
+#[test]
+fn an_ordinary_choice_list_still_answers_to_a_first_letter_at_once() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(typed_key("n")).expect("send");
+    let watched = term.watch("Proceed?", &[], &["Yes", "No"], &mut || false);
+    assert_eq!(watched, Ok(Watched::Picked(1)));
+}
