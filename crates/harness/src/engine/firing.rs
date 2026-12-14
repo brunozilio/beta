@@ -139,6 +139,7 @@ impl Engine<'_> {
             front: seat.front,
             session: self.conversation,
             metadata: self.metadata,
+            task: self.task,
             turn: TurnRef {
                 number: self.turn,
                 started_ms: self.begun.at_ms,

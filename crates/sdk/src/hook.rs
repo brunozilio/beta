@@ -144,6 +144,8 @@ pub trait Core {
 
     fn fire(&self, event: &Event) -> HookResult;
 
+    fn set_task(&self, _task: Option<&str>) {}
+
     fn session(&self) -> String {
         String::new()
     }

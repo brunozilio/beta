@@ -470,6 +470,7 @@ fn tasked(ctx: &HookCtx) {
     let named = ctx.metadata.lock().unwrap().get("task").is_some();
     if !named {
         put(ctx, "task", Value::String("ABC-1".to_string()));
+        ctx.core.set_task(Some("ABC-1"));
     }
 }
 

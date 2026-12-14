@@ -60,6 +60,7 @@ impl<'a> Session<'a> {
             kept: AtomicUsize::new(0),
             activity: Mutex::new(Activity::default()),
             metadata: &self.hooked.metadata,
+            task: &self.hooked.task,
             woken: &self.hooked.woken,
             turn: self.hooked.turns,
         };
