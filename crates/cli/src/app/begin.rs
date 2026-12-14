@@ -43,16 +43,15 @@ pub(super) fn begin(
 ) -> Result<(), String> {
     match started {
         Started::Agent => {
-            let task = phone::task();
-            repl.app.mode.take(&repl.app.session.task_metadata(&task)?);
-            let always = builtin::modes::relayed_path(&repl.app.host.home, &task);
+            let name = phone::task();
+            let task = super::detached::task(&repl.app, &name)?;
+            repl.app.mode.take(&task.metadata);
+            let always = builtin::modes::relayed_path(&repl.app.host.home, &name);
             repl.app.mode.always().relay(always.clone());
             let kept = repl.app.kept();
-            let done = repl.app.session.detached(
-                &task,
-                |parent| commands::folders::existing(kept.files, kept.folders(parent)),
-                builtin::hooks::widened::told,
-            );
+            let folders = commands::folders::existing(kept.files, kept.folders(&task.parent));
+            let told = builtin::hooks::widened::told;
+            let done = super::detached::run(&mut repl.app, (&name, task), folders, told);
             let _ = repl.app.host.files.remove(&always);
             return done;
         }

@@ -1,6 +1,6 @@
 use super::lock;
 use crate::app::launcher;
-use harness::{Fed as Wire, Feed};
+use builtin::background::{Fed as Wire, Feed};
 use sdk::ports::{Files, Job};
 use std::sync::Mutex;
 use ui::live::{End, Fed};

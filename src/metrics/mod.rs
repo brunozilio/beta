@@ -1,4 +1,4 @@
-mod fields;
+pub(crate) mod fields;
 mod helper;
 mod transcript;
 mod turn;

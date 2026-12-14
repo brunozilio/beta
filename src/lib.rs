@@ -1,5 +1,6 @@
 pub mod agents;
 pub mod ai_providers;
+pub mod background;
 pub mod hooks;
 pub mod memory;
 pub mod metrics;

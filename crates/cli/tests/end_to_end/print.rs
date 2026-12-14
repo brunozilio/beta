@@ -56,7 +56,6 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         browser: &world.bench,
         callback: &world.bench,
         tracer: None,
-        launcher: None,
         env: &world.disk,
         platform: Platform {
             os: "macos".to_string(),

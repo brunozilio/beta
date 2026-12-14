@@ -1,17 +1,20 @@
 use super::*;
+use builtin::background::Launcher;
 use testkit::Memory;
 
 #[test]
 fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name() {
     let shell = Memory::default();
     let detacher = Detacher {
-        shell: &shell,
         program: "/Apps/My Beta/beta".to_string(),
         home: format!("/Users/o'neil/{}", sys::brand::home()),
         root: "/work".to_string(),
         environment: vec![("JIRA_TOKEN".to_string(), "secret".to_string())],
     };
-    assert_eq!(detacher.agent("explore-1-abc"), Ok("bg_1".to_string()));
+    assert_eq!(
+        detacher.agent(&shell, "explore-1-abc"),
+        Ok("bg_1".to_string())
+    );
     assert_eq!(
         shell.commands(),
         [format!(
@@ -25,8 +28,8 @@ fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name
         [vec![("JIRA_TOKEN".to_string(), "secret".to_string())]]
     );
     assert!(!shell.commands()[0].contains("secret"));
-    assert!(detacher.agent("x; rm -rf /").is_err());
-    assert!(detacher.agent("").is_err());
+    assert!(detacher.agent(&shell, "x; rm -rf /").is_err());
+    assert!(detacher.agent(&shell, "").is_err());
 }
 
 #[test]

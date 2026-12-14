@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod background;
 mod caching;
 mod commands;
 mod connectors;
@@ -130,7 +131,6 @@ fn assembled<T>(
         browser: &world.bench,
         callback: &world.bench,
         tracer: exporter.as_ref().map(|each| each as &dyn sdk::Tracer),
-        launcher: None,
         env: &world.disk,
         platform: Platform {
             os: "macos".to_string(),
@@ -191,6 +191,9 @@ fn scripted<'a>(
     scripted.providers.push(mock.unwrap());
     let shelled = builtin::hooks::shelled::Shelled::default();
     scripted.hooks.extend(shelled.hooks());
+    let background = builtin::background::hooks(None, &host.home);
+    scripted.hooks.extend(background);
+    scripted.agent_options.push(builtin::background::option());
     (scripted, languages, commands, (signins, shelled))
 }
 
