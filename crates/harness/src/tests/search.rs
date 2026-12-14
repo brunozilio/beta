@@ -146,7 +146,7 @@ fn a_tool_searches_through_the_provider_in_use_and_a_hook_knows_whether_it_can()
 }
 
 #[test]
-fn without_a_search_the_core_says_to_fetch_a_page_instead() {
+fn without_a_search_the_core_says_to_check_for_one_first() {
     let world = World::default();
     let host = world.host();
     let told = Arc::new(AtomicBool::new(true));
@@ -161,5 +161,5 @@ fn without_a_search_the_core_says_to_fetch_a_page_instead() {
     session.send("search", None).unwrap();
     assert!(!told.load(Ordering::SeqCst));
     let (said, failed) = result(&session, 2);
-    assert!(failed && said.contains("fetch a page"), "{said}");
+    assert!(failed && said.contains("no web search"), "{said}");
 }

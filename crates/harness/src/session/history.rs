@@ -13,7 +13,7 @@ impl<'a> Session<'a> {
     pub fn resume(&mut self, id: &str, resumed: Resumed) -> Result<(), String> {
         if !crate::ids::valid(id) {
             return Err(format!(
-                "`{id}` is not a session id; pick one from the list"
+                "`{id}` is not a session id; use letters, digits, hyphens and underscores"
             ));
         }
         self.rename(id.to_string());
