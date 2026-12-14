@@ -6,6 +6,8 @@ pub mod language;
 pub mod limit;
 mod prompted;
 pub mod reminders;
+pub mod shelled;
+pub mod widened;
 
 pub use compaction::hooks as compaction;
 pub use prompted::{backgrounded, prompted};

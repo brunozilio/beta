@@ -1029,7 +1029,9 @@ fn a_fork_in_the_background_takes_the_conversation_with_it() {
     world
         .bench
         .answer(200, &["{\"text\":\"done again\"}\n{\"done\":true}\n"]);
-    child.detached(&name, |_| Vec::new()).unwrap();
+    child
+        .detached(&name, |_| Vec::new(), |_| String::new())
+        .unwrap();
     let sent = world.bench.requests().last().cloned().unwrap();
     assert!(
         sent.contains("\"messages\":3") && sent.contains("You are a fork."),
@@ -1066,7 +1068,9 @@ fn a_chore_runs_a_helper_apart_with_the_metadata_it_names_and_mails_nothing_back
     world
         .bench
         .answer(200, &["{\"text\":\"tidied\"}\n{\"done\":true}\n"]);
-    child.detached(&name, |_| Vec::new()).unwrap();
+    child
+        .detached(&name, |_| Vec::new(), |_| String::new())
+        .unwrap();
     assert!(!parent.waiting());
 }
 
@@ -1096,7 +1100,9 @@ fn a_background_agent_asks_the_session_that_started_it_and_follows_its_answer() 
         .unwrap();
     world.call("note", r#"{"path":"n.txt"}"#);
     world.done();
-    child.detached("builder-4-x", |_| Vec::new()).unwrap();
+    child
+        .detached("builder-4-x", |_| Vec::new(), |_| String::new())
+        .unwrap();
     assert_eq!(world.disk.read("/work/n.txt"), Ok("noted".to_string()));
     let asked = format!("/home/agents/asks/{}/builder-4-x-1.json", parent.id());
     let ask = world.disk.read(&asked).unwrap();
@@ -1115,7 +1121,11 @@ fn a_background_agent_whose_session_closed_is_refused_instead_of_waiting() {
     background_task(&world, "gone-1", "builder-4-y");
     world.call("note", r#"{"path":"n.txt"}"#);
     world.done();
-    assert!(child.detached("builder-4-y", |_| Vec::new()).is_err());
+    assert!(
+        child
+            .detached("builder-4-y", |_| Vec::new(), |_| String::new())
+            .is_err()
+    );
     assert!(!world.disk.exists("/work/n.txt"));
     assert!(
         !world
@@ -1178,7 +1188,9 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
         .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
     let carried = child.task_metadata("scout-4-x").unwrap();
     assert_eq!(carried.get("mode").and_then(Value::as_str), Some("closed"));
-    child.detached("scout-4-x", |_| Vec::new()).unwrap();
+    child
+        .detached("scout-4-x", |_| Vec::new(), |_| String::new())
+        .unwrap();
     assert!(!world.disk.exists("/home/agents/tasks/scout-4-x.json"));
     assert!(parent.waiting());
     world.done();
@@ -1195,7 +1207,11 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
             && all.contains("all clear"),
         "{all}{seen}"
     );
-    assert!(child.detached("../escape", |_| Vec::new()).is_err());
+    assert!(
+        child
+            .detached("../escape", |_| Vec::new(), |_| String::new())
+            .is_err()
+    );
 }
 
 #[test]
@@ -1223,7 +1239,9 @@ fn a_background_agent_feeds_its_conversation_and_hears_the_person_through_files(
     world
         .bench
         .answer(200, &["{\"text\":\"src too\"}\n{\"done\":true}\n"]);
-    child.detached("scout-4-x", |_| Vec::new()).unwrap();
+    child
+        .detached("scout-4-x", |_| Vec::new(), |_| String::new())
+        .unwrap();
     let fed = feed.read("scout-4-x");
     let text = |said: &str| crate::Fed::Text {
         id: "scout-4".to_string(),
@@ -1549,94 +1567,6 @@ fn rewinding_drops_the_last_exchange_from_memory_and_from_the_saved_conversation
     assert_eq!(session.rewind(), Ok(Some("first".to_string())));
     assert_eq!(session.rewind(), Ok(None));
     assert!(kept.ids().is_empty());
-}
-
-#[test]
-fn a_shell_command_runs_in_the_root_and_the_next_message_carries_its_output() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(3, "boom\n");
-    let ran = session.shell(" make test ").unwrap();
-    assert_eq!(ran.shown, "boom\n(exit 3)");
-    assert!(!ran.ok);
-    assert_eq!(world.disk.commands(), vec!["make test"]);
-    assert!(session.messages().is_empty() && world.bench.requests().is_empty());
-    world.done();
-    session.send("why did it fail?", None).unwrap();
-    let first = &session.messages()[0].blocks;
-    assert_eq!(first[0], Block::Text("why did it fail?".to_string()));
-    assert_eq!(
-        first[1],
-        Block::Reminder(format!(
-            "{}\n<bash-input>make test</bash-input>\n<bash-output>boom\n(exit 3)</bash-output>",
-            crate::notes::SHELL_RAN
-        ))
-    );
-    world.done();
-    session.send("again", None).unwrap();
-    assert_eq!(session.messages()[2].blocks.len(), 1);
-}
-
-#[test]
-fn an_interrupted_shell_command_keeps_its_output_and_says_it_was_interrupted() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(130, "64 bytes from 8.8.8.8\n");
-    world.screen.cancel();
-    let ran = session.shell("ping google.com").unwrap();
-    assert_eq!(ran.shown, "64 bytes from 8.8.8.8\n(interrupted)");
-    assert!(ran.ok);
-}
-
-#[test]
-fn a_shell_command_shows_what_it_prints_while_it_runs() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(0, "64 bytes from 8.8.8.8\n");
-    session.shell("ping google.com").unwrap();
-    assert_eq!(
-        world.screen.running(),
-        vec!["".to_string(), "64 bytes from 8.8.8.8\n".to_string()]
-    );
-}
-
-#[test]
-fn a_shell_command_output_is_kept_as_a_terminal_would_show_it() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world
-        .disk
-        .output(0, "\u{1b}[32m  0%\r100%\u{1b}[0m\r\ndone\n");
-    let ran = session.shell("curl google.com").unwrap();
-    assert_eq!(ran.shown, "100%\ndone");
-    assert!(ran.ok);
-}
-
-#[test]
-fn an_empty_shell_command_says_what_to_type_and_runs_nothing() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    assert!(session.shell("  ").unwrap_err().contains("!git status"));
-    assert!(world.disk.commands().is_empty());
-}
-
-#[test]
-fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(0, "");
-    assert_eq!(session.shell("true").unwrap().shown, "");
-    session.clear();
-    world.done();
-    session.send("hi", None).unwrap();
-    let first = format!("{:?}", session.messages()[0].blocks);
-    assert!(!first.contains("bash-input"), "{first}");
 }
 
 fn user(text: &str) -> Message {

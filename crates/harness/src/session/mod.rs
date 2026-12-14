@@ -18,9 +18,6 @@ mod providers;
 mod relayed;
 mod room;
 mod settings;
-mod shell;
-pub use shell::Ran;
-mod told;
 
 pub use parts::Parts;
 
@@ -69,11 +66,8 @@ pub struct Session<'a> {
     models: Vec<Model>,
     id: String,
     used: u64,
-    ran: Vec<String>,
-    commanded: Option<String>,
     threads: Mutex<Threads>,
     spend: Arc<Mutex<Spend>>,
-    told: told::Told,
     folders: Vec<String>,
     message: Scope,
     hooked: fired::Hooked,
@@ -104,11 +98,8 @@ impl<'a> Session<'a> {
             models: Vec::new(),
             id: String::new(),
             used: 0,
-            ran: Vec::new(),
-            commanded: None,
             threads: Mutex::new(Threads::default()),
             spend: Arc::new(Mutex::new(Spend::default())),
-            told: told::Told::default(),
             folders: Vec::new(),
             message: Scope::default(),
             hooked: fired::Hooked::default(),
@@ -190,10 +181,6 @@ impl<'a> Session<'a> {
         self.rename(id);
         self.messages.clear();
         self.used = 0;
-        self.ran.clear();
-        self.commanded = None;
-        self.told = told::Told::default();
-        self.told.widened = self.folders.clone();
         self.fire(&sdk::hook::Event::SessionStart { resumed: false });
     }
 

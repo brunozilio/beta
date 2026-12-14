@@ -27,7 +27,3 @@ pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `agent`
 
 pub const SKILLS_HEADING: &str =
     "Skills: load one with the `skill` tool before doing the task it describes:";
-
-pub const SHELL_RAN: &str = "The user ran a shell command in the project root.";
-
-pub const WIDENED: &str = "The person added a folder to the workspace for this session: read, search, edit and run commands there as inside the workspace itself. Folder:";

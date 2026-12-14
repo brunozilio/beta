@@ -21,8 +21,6 @@ impl<'a> Session<'a> {
         self.recall_folders(resumed.folders);
         self.messages = resumed.messages;
         self.used = runtime::held(&self.spend).context(crate::engine::MAIN);
-        self.told = super::told::Told::default();
-        self.told.widened = self.folders.clone();
         self.fire(&sdk::hook::Event::SessionStart { resumed: true });
         Ok(())
     }

@@ -17,7 +17,7 @@ pub use feed::{Fed, Feed};
 pub use runtime::Outcome;
 pub use saved::KEYS as SETTINGS;
 pub use sdk::spend::{Call, Spend, Spent};
-pub use session::{Glance, Host, Parts, Ran, Resumed, Session};
+pub use session::{Glance, Host, Parts, Resumed, Session};
 pub use usage::Usage;
 
 #[cfg(test)]

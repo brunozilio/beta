@@ -141,7 +141,8 @@ fn assembled<T>(
     };
     let services = builtin::tools::connector::Shared::default();
     let current = builtin::modes::Current::default();
-    let (mut scripted, languages, commands, signins) = scripted(world, &services, &host, &current);
+    let (mut scripted, languages, commands, (signins, shelled)) =
+        scripted(world, &services, &host, &current);
     let configured = builtin::store::configured(&host.home, Vec::new());
     scripted.hooks.push(configured);
     let mut session = Session::open(scripted, &host).unwrap();
@@ -151,9 +152,10 @@ fn assembled<T>(
         session.set_model(mock::MODEL).unwrap();
     }
     let phone = Phone::new(&screen, "/home", Started::Terminal);
-    let opened = (session, signins, services, languages, plugged());
+    let opened = (session, signins, shelled, services, languages, plugged());
+    let (session, signins, shelled, services, languages, catalog) = opened;
     let opened = (
-        opened.0, opened.1, opened.2, opened.3, opened.4, commands, current,
+        session, signins, shelled, services, languages, catalog, commands, current,
     );
     let ports = (&Hub as _, given.unwrap_or(&phone), &Unplugged as _);
     let mut app = App::new(&screen, &host, ports, opened, false);
@@ -161,7 +163,12 @@ fn assembled<T>(
     act(&mut app)
 }
 
-type Scripted<'a> = (Parts<'a>, Bundled, Queue, builtin::signin::Signins<'a>);
+type Signed<'a> = (
+    builtin::signin::Signins<'a>,
+    builtin::hooks::shelled::Shelled,
+);
+
+type Scripted<'a> = (Parts<'a>, Bundled, Queue, Signed<'a>);
 
 fn scripted<'a>(
     world: &World,
@@ -182,7 +189,9 @@ fn scripted<'a>(
         tape: Arc::clone(&world.tape),
     }));
     scripted.providers.push(mock.unwrap());
-    (scripted, languages, commands, signins)
+    let shelled = builtin::hooks::shelled::Shelled::default();
+    scripted.hooks.extend(shelled.hooks());
+    (scripted, languages, commands, (signins, shelled))
 }
 
 fn plugged() -> Catalog {
