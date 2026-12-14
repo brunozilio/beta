@@ -1,4 +1,4 @@
-use sdk::{Agent, Hook, Prompts, Provider, Skill, Style, Tool, Veil};
+use sdk::{Agent, Hook, Prompts, Provider, Skill, Style, Tool};
 use std::sync::Arc;
 
 pub struct Parts {
@@ -8,7 +8,6 @@ pub struct Parts {
     pub skills: Vec<Box<dyn Skill>>,
     pub styles: Vec<Box<dyn Style>>,
     pub prompts: Prompts,
-    pub veil: Option<Box<dyn Veil>>,
     pub hooks: Vec<Box<dyn Hook>>,
 }
 

@@ -1,5 +1,5 @@
 use super::{Engine, Seat};
-use runtime::{Shape, Stream};
+use runtime::{Piece, Shape, Stream};
 use sdk::Turn;
 use sdk::hook::{Event, Update};
 
@@ -32,13 +32,14 @@ impl Shape for Shaping<'_> {
         Ok(())
     }
 
-    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<String> {
+    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<Piece> {
         if !self.engine.hooked("ModelStream") {
             return None;
         }
         let event = Event::ModelStream { kind, text, last };
         match self.engine.fire(&self.seat, &event).update {
-            Some(Update::Text(text)) => Some(text),
+            Some(Update::Text(text)) => Some(Piece::Both(text)),
+            Some(Update::Shown(text)) => Some(Piece::Shown(text)),
             _ => None,
         }
     }

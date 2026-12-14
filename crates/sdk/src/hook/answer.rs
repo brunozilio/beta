@@ -33,6 +33,7 @@ pub enum Update {
     Prompt(String),
     Args(Value),
     Text(String),
+    Shown(String),
     Task(String),
     Report(String),
     Request {

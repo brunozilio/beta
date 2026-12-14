@@ -79,14 +79,19 @@ impl Hook for Revealing {
         let Event::ModelStream { kind, text, last } = event else {
             return Ok(HookResult::default());
         };
-        let shown = match kind {
-            Stream::Text => self.held.piece(&self.veil, ctx.thread, text, *last),
-            Stream::ToolInput => revealed_input(&self.veil, text),
-            Stream::Thinking => None,
+        let update = match kind {
+            Stream::Text => {
+                let shown = self.held.piece(&self.veil, ctx.thread, text, *last);
+                shown.map(Update::Text)
+            }
+            Stream::ToolInput => revealed_input(&self.veil, text).map(Update::Text),
+            Stream::Thinking => {
+                let stream = format!("{}:thinking", ctx.thread);
+                let shown = self.held.piece(&self.veil, &stream, text, *last);
+                shown.map(Update::Shown)
+            }
         };
-        Ok(shown.map_or_else(HookResult::default, |text| {
-            HookResult::update(Update::Text(text))
-        }))
+        Ok(update.map_or_else(HookResult::default, HookResult::update))
     }
 }
 

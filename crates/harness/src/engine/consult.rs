@@ -32,7 +32,6 @@ impl Engine<'_> {
             provider: self.provider,
             ctx: &ctx,
             model,
-            veil: self.parts.veil.as_deref(),
             shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
         };
         let turn = Turn {

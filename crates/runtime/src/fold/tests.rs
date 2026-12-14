@@ -1,5 +1,5 @@
 use super::Fold;
-use crate::shape::{Shape, Stream};
+use crate::shape::{Piece, Shape, Stream};
 use sdk::{Block, Event, Kind, Refusal, StopReason, Usage};
 use testkit::Screen;
 
@@ -105,17 +105,22 @@ impl Shape for Holding {
         Ok(())
     }
 
-    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<String> {
+    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<Piece> {
         crate::held(&self.seen).push((kind, text.to_string(), last));
         if kind == Stream::ToolInput {
-            return Some(text.replace("[code]", "secret"));
+            return Some(Piece::Both(text.replace("[code]", "secret")));
+        }
+        if kind == Stream::Thinking {
+            return Some(Piece::Shown(text.replace("[code]", "secret")));
         }
         let mut held = crate::held(&self.held);
         held.push_str(text);
         if !last && held.contains('[') && !held.contains(']') {
-            return Some(String::new());
+            return Some(Piece::Both(String::new()));
         }
-        Some(std::mem::take(&mut *held).replace("[code]", "secret"))
+        Some(Piece::Both(
+            std::mem::take(&mut *held).replace("[code]", "secret"),
+        ))
     }
 }
 
@@ -175,4 +180,25 @@ fn a_shape_changes_a_tool_calls_arguments_through_their_json() {
         })
         .collect();
     assert_eq!(inputs, vec![r#"{"key":"secret"}"#, r#"{"secret":1}"#]);
+}
+
+#[test]
+fn a_piece_shaped_only_for_the_screen_keeps_the_model_s_own_text() {
+    let screen = Screen::default();
+    let holding = Holding::default();
+    let mut fold = Fold::shaped(Some(&holding));
+    fold.take(
+        vec![Event::Thinking("use [code] here".to_string())],
+        &screen,
+    );
+    fold.settle(&screen);
+    assert_eq!(
+        fold.reply.blocks,
+        vec![Block::Thinking {
+            text: "use [code] here".to_string(),
+            payload: None,
+            origin: None,
+        }]
+    );
+    assert_eq!(screen.thought(), "use secret here");
 }

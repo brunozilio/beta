@@ -48,9 +48,6 @@ impl Engine<'_> {
         if let Some(Update::System(updated)) = self.fire(&seat, &built).update {
             system = updated;
         }
-        if let Some(note) = self.parts.veil.as_deref().and_then(|veil| veil.note()) {
-            system = format!("{system}\n\n{note}");
-        }
         self.with_system(agent, front, (part, who), place, &system, work)
     }
 
@@ -88,7 +85,6 @@ impl Engine<'_> {
                 provider: self.provider,
                 ctx: &ctx,
                 model,
-                veil: self.parts.veil.as_deref(),
                 shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
             },
             model: model_id,

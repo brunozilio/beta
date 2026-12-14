@@ -217,7 +217,6 @@ fn controlled(
             provider: &Lines,
             ctx: &ctx,
             model: None,
-            veil: None,
             shape: None,
         },
         model: "model-1",

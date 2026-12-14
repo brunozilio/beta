@@ -110,7 +110,6 @@ fn job<'a>(
             provider: &Lines,
             ctx,
             model: None,
-            veil: None,
             shape: None,
         },
         model: "model-1",

@@ -1,4 +1,4 @@
-use crate::shape::{Shape, Stream};
+use crate::shape::{Piece, Shape, Stream};
 use sdk::{Block, Event, Front, Refusal, Show, StopReason, Usage};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,8 +56,10 @@ impl<'s> Fold<'s> {
         let (Some(shape), Some(kind)) = (self.shape, self.streaming.take()) else {
             return;
         };
-        if let Some(rest) = shape.piece(kind, "", true) {
-            self.shown(kind, &rest, front);
+        match shape.piece(kind, "", true) {
+            Some(Piece::Both(rest)) => self.shown(kind, &rest, front),
+            Some(Piece::Shown(rest)) => show(kind, &rest, front),
+            None => {}
         }
     }
 
@@ -90,21 +92,24 @@ impl<'s> Fold<'s> {
         };
         self.streaming = Some(kind);
         match shape.piece(kind, piece, false) {
-            Some(changed) => self.shown(kind, &changed, front),
+            Some(Piece::Both(changed)) => self.shown(kind, &changed, front),
+            Some(Piece::Shown(changed)) => {
+                show(kind, &changed, front);
+                self.kept(kind, piece);
+            }
             None => self.shown(kind, piece, front),
         }
     }
 
     fn shown(&mut self, kind: Stream, piece: &str, front: &dyn Front) {
-        if piece.is_empty() {
-            return;
+        show(kind, piece, front);
+        self.kept(kind, piece);
+    }
+
+    fn kept(&mut self, kind: Stream, piece: &str) {
+        if !piece.is_empty() {
+            self.append(kind == Stream::Thinking, piece);
         }
-        let thinking = kind == Stream::Thinking;
-        match thinking {
-            true => front.show(&Show::Thinking(piece)),
-            false => front.show(&Show::Text(piece)),
-        }
-        self.append(thinking, piece);
     }
 
     fn whole(&self, block: Block, front: &dyn Front) -> Block {
@@ -112,11 +117,15 @@ impl<'s> Fold<'s> {
             return block;
         };
         match block {
-            Block::Text(text) => {
-                Block::Text(shape.piece(Stream::Text, &text, true).unwrap_or(text))
-            }
+            Block::Text(text) => match shape.piece(Stream::Text, &text, true) {
+                Some(Piece::Both(changed)) => Block::Text(changed),
+                _ => Block::Text(text),
+            },
             Block::ToolUse { id, name, input } => {
-                let changed = shape.piece(Stream::ToolInput, &input.to_json(), true);
+                let changed = match shape.piece(Stream::ToolInput, &input.to_json(), true) {
+                    Some(Piece::Both(changed)) => Some(changed),
+                    _ => None,
+                };
                 let input = match changed.map(|text| json::parse(&text)) {
                     Some(Ok(value)) => value,
                     Some(Err(_)) => {
@@ -194,6 +203,14 @@ impl<'s> Fold<'s> {
         let cached = kept.cache_read.unwrap_or(0) + kept.cache_write.unwrap_or(0);
         self.reply.input = kept.input.unwrap_or(0) + cached;
         self.reply.output = kept.output.unwrap_or(0);
+    }
+}
+
+fn show(kind: Stream, piece: &str, front: &dyn Front) {
+    match (piece.is_empty(), kind == Stream::Thinking) {
+        (true, _) => {}
+        (false, true) => front.show(&Show::Thinking(piece)),
+        (false, false) => front.show(&Show::Text(piece)),
     }
 }
 

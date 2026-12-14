@@ -144,9 +144,6 @@ impl<'a> Session<'a> {
             session.save()?;
         }
         let config = session.saved.value();
-        if let Some(veil) = &session.parts.veil {
-            veil.configure(&config);
-        }
         session.fire(&sdk::hook::Event::SettingsSaved { config: &config });
         session.clear();
         Ok(session)
@@ -156,9 +153,6 @@ impl<'a> Session<'a> {
         self.saved.keep_secrets(self.host.vault)?;
         let config = self.saved.value();
         self.host.store.save_config(&config)?;
-        if let Some(veil) = &self.parts.veil {
-            veil.configure(&config);
-        }
         self.fire(&sdk::hook::Event::SettingsSaved { config: &config });
         Ok(())
     }

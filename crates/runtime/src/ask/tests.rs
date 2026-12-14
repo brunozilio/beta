@@ -9,7 +9,6 @@ fn asked(bench: &Bench, screen: &Screen, config: &Mutex<Config>) -> Result<Vec<B
         provider: &Lines,
         ctx: &ctx,
         model: None,
-        veil: None,
         shape: None,
     };
     ask(&link, config, &turn(), screen)
@@ -80,7 +79,6 @@ fn every_attempt_tried_again_is_kept_with_its_refusal() {
         provider: &Lines,
         ctx: &ctx,
         model: None,
-        veil: None,
         shape: None,
     };
     let answered = ask(&link, &Mutex::default(), &turn(), &Screen::default());
@@ -108,7 +106,6 @@ fn a_refusal_given_up_on_keeps_only_the_attempts_tried_again() {
         provider: &Lines,
         ctx: &ctx,
         model: None,
-        veil: None,
         shape: None,
     };
     let answered = ask(&link, &Mutex::default(), &turn(), &Screen::default());
@@ -155,7 +152,6 @@ fn a_refusal_never_carries_the_request_headers() {
         provider: &Lines,
         ctx: &ctx,
         model: None,
-        veil: None,
         shape: None,
     };
     let config = Mutex::new(Config {
@@ -199,8 +195,8 @@ impl crate::Shape for Stamping {
         Ok(())
     }
 
-    fn piece(&self, _kind: crate::Stream, text: &str, _last: bool) -> Option<String> {
-        Some(text.to_uppercase())
+    fn piece(&self, _kind: crate::Stream, text: &str, _last: bool) -> Option<crate::Piece> {
+        Some(crate::Piece::Both(text.to_uppercase()))
     }
 }
 
@@ -210,7 +206,6 @@ fn shaped(bench: &Bench, stamping: &Stamping) -> crate::Answered {
         provider: &Lines,
         ctx: &ctx,
         model: None,
-        veil: None,
         shape: Some(stamping),
     };
     ask(&link, &Mutex::default(), &turn(), &Screen::default())
