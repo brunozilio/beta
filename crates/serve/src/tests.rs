@@ -1,3 +1,6 @@
+mod compacting;
+mod prompting;
+
 use crate::{Machine, Named, serve};
 use json::Value;
 use sdk::{Config, EncodeInput, Frame, Model, Platform, Provider, State, Turn};
@@ -59,6 +62,8 @@ impl Channel {
                 json::parse("{\"allow\":true,\"metadata\":{\"seen\":\"note\"}}").unwrap()
             }
             "Custom" | "Mode" => json::parse("{\"context\":\"moded\"}").unwrap(),
+            "Compact" => json::parse(compacting::SUMMARY).unwrap(),
+            "Idle" => json::parse(compacting::WAKE).unwrap(),
             _ => Value::Null,
         })
     }
@@ -125,6 +130,8 @@ impl Handler for Channel {
                 if let Some(pause) = &self.pause {
                     pause.wait();
                 }
+                let ctx = params.get("ctx").cloned().unwrap_or(Value::Null);
+                self.heard.lock().unwrap().push(prompting::told(&ctx));
                 let said = peer.call("core.messages", Value::Null, Some(asked.id), &|_, _| {
                     Err(Fault::from("nothing"))
                 })?;
@@ -236,9 +243,9 @@ impl sdk::ports::Http for Replaying {
 
 pub(crate) fn hello(connected: &Connected, listens: &str) {
     let said = connected
-        .ask("hello", &format!("{{\"protocol\":1,\"client\":{{\"name\":\"test\",\"version\":\"1\"}},\"listens\":{listens}}}"))
+        .ask("hello", &format!("{{\"protocol\":2,\"client\":{{\"name\":\"test\",\"version\":\"1\"}},\"listens\":{listens}}}"))
         .unwrap();
-    assert_eq!(said.get("protocol"), Some(&Value::Number(1.0)));
+    assert_eq!(said.get("protocol"), Some(&Value::Number(2.0)));
 }
 
 pub(crate) fn opening(resume: &str) -> String {
@@ -340,7 +347,7 @@ fn a_resumed_session_starts_from_the_conversation_the_channel_kept() {
 }
 
 #[test]
-fn a_channel_event_fired_by_the_channel_reaches_its_hook_and_comes_back() {
+fn a_channel_event_fired_by_the_channel_reaches_its_hook_and_a_core_event_is_refused() {
     let connected = connect(Channel::default());
     hello(&connected, LISTENS);
     connected.ask("session.open", &opening("null")).unwrap();
@@ -351,6 +358,17 @@ fn a_channel_event_fired_by_the_channel_reaches_its_hook_and_comes_back() {
         )
         .unwrap();
     assert_eq!(answer.get("context"), Some(&Value::String("moded".into())));
+    let refused = connected
+        .ask(
+            "session.fire",
+            "{\"session\":\"s-1\",\"event\":\"PreToolUse\",\"input\":{}}",
+        )
+        .unwrap_err();
+    assert!(
+        refused.message.contains("the core fires itself"),
+        "{}",
+        refused.message
+    );
 }
 
 #[test]
@@ -382,14 +400,14 @@ fn a_channel_that_listens_to_any_event_may_hook_every_one() {
 fn another_protocol_is_refused_naming_both() {
     let connected = connect(Channel::default());
     let refused = connected
-        .ask("hello", "{\"protocol\":2,\"listens\":[]}")
+        .ask("hello", "{\"protocol\":1,\"listens\":[]}")
         .unwrap_err();
     assert!(
-        refused.message.contains("protocol 2"),
+        refused.message.contains("protocol 1"),
         "{}",
         refused.message
     );
-    assert!(refused.message.contains("speaks 1"), "{}", refused.message);
+    assert!(refused.message.contains("speaks 2"), "{}", refused.message);
 }
 
 #[test]

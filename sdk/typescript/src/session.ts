@@ -131,6 +131,16 @@ export class Session implements SessionApi, Seated {
     return this.begin("session.wake", { text });
   }
 
+  async compact(focus?: string): Promise<boolean> {
+    await this.ask("session.metadata", { metadata: this.metadata });
+    return (await this.ask("session.compact", { focus: focus ?? null })) === true;
+  }
+
+  async waiting(): Promise<boolean> {
+    await this.ask("session.metadata", { metadata: this.metadata });
+    return (await this.ask("session.waiting", {})) === true;
+  }
+
   cancel(): void {
     this.aborting.abort();
     this.peer.notify("session.cancel", { session: this.id });
@@ -157,9 +167,9 @@ export class Session implements SessionApi, Seated {
     return found;
   }
 
-  async fire(event: string, input: unknown): Promise<HookResult<never>> {
+  async fire(event: string, input: Json): Promise<HookResult> {
     await this.ask("session.metadata", { metadata: this.metadata });
-    return (await this.ask("session.fire", { event, input: input as Json })) as unknown as HookResult<never>;
+    return (await this.ask("session.fire", { event, input })) as unknown as HookResult;
   }
 
   spend(): Spend {

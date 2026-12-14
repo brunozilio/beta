@@ -1,8 +1,10 @@
+mod client;
 mod config;
 mod content;
 mod otlp;
 
-pub use config::{Telemetry, settings};
+pub use client::client;
+pub use config::Telemetry;
 
 use sdk::ports::Http;
 use sdk::{Span, Tracer};

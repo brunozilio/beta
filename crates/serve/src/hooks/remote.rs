@@ -3,7 +3,7 @@ use crate::link::{Link, field, text};
 use crate::reach;
 use json::Value;
 use runtime::held;
-use sdk::hook::{Agents, By, Event, Hook, HookCtx, HookResult};
+use sdk::hook::{Agents, By, Event, Hook, HookCtx, HookResult, TurnRef};
 use std::sync::Arc;
 use wire::codec::{Fields, get};
 
@@ -43,7 +43,7 @@ pub(crate) struct Remote {
     pub(crate) link: Arc<Link>,
 }
 
-fn by(by: &By) -> Value {
+pub(crate) fn by(by: &By) -> Value {
     match by {
         By::Agent(thread) => Fields::new()
             .with("kind", &"agent".to_string())
@@ -56,21 +56,26 @@ fn by(by: &By) -> Value {
     .done()
 }
 
+pub(crate) fn turned(turn: &TurnRef) -> Value {
+    Fields::new()
+        .with("number", &turn.number)
+        .value("started_ms", Value::Number(turn.started_ms as f64))
+        .with("calls", &turn.calls)
+        .done()
+}
+
 pub(crate) fn context(ctx: &HookCtx) -> Value {
     let metadata = held(ctx.metadata).clone();
     let session = Fields::new()
         .with("id", &ctx.session.to_string())
         .value("metadata", metadata);
-    let turn = Fields::new()
-        .with("number", &ctx.turn.number)
-        .value("startedAt", Value::Number(ctx.turn.started_ms as f64))
-        .with("calls", &ctx.turn.calls);
+    let turn = turned(&ctx.turn);
     let agent = Fields::new()
         .with("thread", &ctx.thread.to_string())
         .with("main", &ctx.main);
     Fields::new()
         .value("session", session.done())
-        .value("turn", turn.done())
+        .value("turn", turn)
         .value("agent", agent.done())
         .value("by", by(&ctx.by))
         .with("root", &ctx.root.to_string())

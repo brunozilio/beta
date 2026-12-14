@@ -2,7 +2,7 @@ import { BetaError } from "./errors";
 import type { Peer } from "./peer";
 import { beneath } from "./span";
 import type {
-  Agent, AnyHook, By, Context, HookContext, HookEvent, HookEvents, HookResult, Json, Message, Metadata, Signal,
+  Agent, AnyHook, By, Context, HookContext, HookResult, Json, Message, Metadata, Signal,
   SessionEvent, Tool, ToolContext,
 } from "./types";
 import * as wire from "./wire";
@@ -26,10 +26,10 @@ function fields(value: Json | undefined): Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
-function by(value: Json | undefined): By {
+function by(value: Json | undefined, thread: string): By {
   const given = fields(value);
   if (given.kind === "hook") return { kind: "hook", hook: String(given.hook ?? ""), event: String(given.event ?? "") };
-  return { kind: "agent", thread: String(given.thread ?? "main") };
+  return { kind: "agent", thread: String(given.thread ?? thread) };
 }
 
 export function context(seated: Seated, peer: Peer, given: Json, within: number): Context {
@@ -49,9 +49,9 @@ export function context(seated: Seated, peer: Peer, given: Json, within: number)
         seated.metadata = value;
       },
     },
-    turn: { number: Number(turn.number ?? 0), startedAt: Number(turn.startedAt ?? 0), calls: Number(turn.calls ?? 0) },
+    turn: { number: Number(turn.number ?? 0), startedAt: Number(turn.started_ms ?? 0), calls: Number(turn.calls ?? 0) },
     agent: { thread, definition: seated.agent(thread) },
-    by: by(ctx.by),
+    by: by(ctx.by, thread),
     root: String(ctx.root ?? ""),
     span: beneath((span) => seated.record(span), String(fields(ctx.span).trace ?? ""), String(fields(ctx.span).id ?? "")),
     signal: seated.signal,
@@ -77,8 +77,7 @@ export function context(seated: Seated, peer: Peer, given: Json, within: number)
     threads: async () => (await ask("core.threads", null)) as unknown as { id: string; agent: string; label: string }[],
     continue: async (thread, message) => String(await ask("core.continue", { thread, message })),
     setTask: async (task) => void (await ask("core.set_task", { task })),
-    fire: async <E extends HookEvent>(event: E, input: HookEvents[E]["input"]) =>
-      (await ask("core.fire", { event, input: input as unknown as Json })) as unknown as HookResult<E>,
+    fire: async (event: string, input: Json) => (await ask("core.fire", { event, input })) as unknown as HookResult,
   };
 }
 

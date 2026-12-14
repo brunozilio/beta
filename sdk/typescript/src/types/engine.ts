@@ -1,7 +1,7 @@
 import type { Message, Outcome, Prompt } from "./conversation";
 import type { Handlers, SessionEvent } from "./events";
 import type { Agent, Skill } from "./extensions";
-import type { AnyHook, HookEvent, HookEvents, HookResult } from "./hooks";
+import type { AnyHook, HookResult } from "./hooks";
 import type { Json, Metadata } from "./json";
 import type { Model } from "./models";
 import type { Ports } from "./ports";
@@ -17,8 +17,6 @@ export interface Welcome {
   engine: { name: string; version: string; build: string };
   /** Its home folder, where its log goes. */
   home: string;
-  /** What it found wrong when it started; empty today. */
-  problems: string[];
 }
 
 
@@ -129,6 +127,10 @@ export interface Session {
   wake(text: string): Turn;
   /** Stops the turn under way. */
   cancel(): void;
+  /** Compacts the conversation: fires `Compact` with the `focus`, and a hook's `messages` replace the conversation. False when no hook answered with them; a hook's `block` rejects with its reason. */
+  compact(focus?: string): Promise<boolean>;
+  /** Says the session waits for its person: fires `Idle`, and is true when a hook asked for a message (`run`), which the next `wake` carries. */
+  waiting(): Promise<boolean>;
   /** Adds a folder to the workspace, firing `FolderAdded`; false when it was there. */
   addFolder(folder: string): boolean;
   /** The folders added. */
@@ -143,9 +145,7 @@ export interface Session {
   setAgent(agent: Agent): Promise<void>;
   /** Names the task every call and span is accounted to; null clears it. */
   setTask(task: string | null): Promise<void>;
-  /** Fires an event through the session's hooks and answers what they said. */
-  fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;
-  /** Fires a channel's own event through the session's hooks. */
+  /** Fires a channel's own event through the session's hooks and answers what they said; a name the engine fires itself is refused. */
   fire(event: string, input: Json): Promise<HookResult>;
   /** What the session spent, from the calls `PostModelCall` gave. */
   spend(): Spend;

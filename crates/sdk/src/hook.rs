@@ -1,7 +1,9 @@
 mod answer;
+mod custom;
 mod event;
 
 pub use answer::{HookResult, Replace, Update, Work};
+pub use custom::{BUILT_IN, custom};
 pub use event::{Ending, Event, Room, Stream};
 
 use crate::model::Hit;
@@ -154,6 +156,14 @@ pub trait Core {
 
     fn session(&self) -> String {
         String::new()
+    }
+
+    fn turn(&self) -> TurnRef {
+        TurnRef::default()
+    }
+
+    fn by(&self) -> Option<By<'_>> {
+        None
     }
 
     fn threads(&self) -> Vec<Thread> {

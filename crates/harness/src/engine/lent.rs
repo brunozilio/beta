@@ -2,7 +2,7 @@ use super::{Engine, Seat};
 use crate::dispatch::Started;
 use json::Value;
 use runtime::held;
-use sdk::hook::{Core, Event, HookResult, Llm, Thread};
+use sdk::hook::{By, Core, Event, HookResult, Llm, Thread, TurnRef};
 use sdk::{Front, Message};
 
 pub(super) struct Lent<'l> {
@@ -67,6 +67,23 @@ impl Core for Lent<'_> {
 
     fn set_metadata(&self, metadata: Value) {
         *held(self.engine.metadata) = metadata;
+    }
+
+    fn turn(&self) -> TurnRef {
+        let engine = self.engine;
+        let made = held(engine.spend).count().saturating_sub(engine.begun.from);
+        TurnRef {
+            number: engine.turn,
+            started_ms: engine.begun.at_ms,
+            calls: made as u64,
+        }
+    }
+
+    fn by(&self) -> Option<By<'_>> {
+        Some(match self.started.last() {
+            Some((hook, event)) => By::Hook { hook, event },
+            None => By::Agent(self.thread),
+        })
     }
 
     fn span(&self) -> (String, String) {

@@ -13,22 +13,6 @@ impl Gate {
         self.loaded = std::mem::take(&mut self.armed);
     }
 
-    pub fn judge(&self, skills: &[Box<dyn Skill>], attempt: &Attempt) -> Decision {
-        if let Some(skill) = attempt.skill
-            && !self.loaded.iter().any(|known| known == skill)
-        {
-            return Decision::Deny(format!(
-                "{} works only while the {skill} skill runs",
-                attempt.tool
-            ));
-        }
-        let lifted = attempt.skill.is_some() || self.skilled(skills, attempt);
-        match lifted {
-            true => Decision::Allow,
-            false => Decision::Ask,
-        }
-    }
-
     pub fn loaded(&self) -> Vec<String> {
         self.loaded.clone()
     }
@@ -47,15 +31,29 @@ impl Gate {
         self.armed = vec![skill.to_string()];
     }
 
-    fn skilled(&self, skills: &[Box<dyn Skill>], attempt: &Attempt) -> bool {
-        let loaded = |name: &str| self.loaded.iter().any(|known| known == name);
-        skills
-            .iter()
-            .any(|skill| loaded(skill.name()) && skill.allows(attempt))
-    }
-
     pub fn record(&mut self, past: Past) {
         self.past.push(past);
+    }
+}
+
+pub fn judge(loaded: &[String], skills: &[Box<dyn Skill>], attempt: &Attempt) -> Decision {
+    let known = |name: &str| loaded.iter().any(|each| each == name);
+    if let Some(skill) = attempt.skill
+        && !known(skill)
+    {
+        return Decision::Deny(format!(
+            "{} works only while the {skill} skill runs",
+            attempt.tool
+        ));
+    }
+    let skilled = || {
+        skills
+            .iter()
+            .any(|skill| known(skill.name()) && skill.allows(attempt))
+    };
+    match attempt.skill.is_some() || skilled() {
+        true => Decision::Allow,
+        false => Decision::Ask,
     }
 }
 

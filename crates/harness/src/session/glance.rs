@@ -36,9 +36,9 @@ impl<'a> Session<'a> {
 }
 
 impl Glance<'_> {
-    pub fn plan_limits(&self) -> Result<Plan, String> {
+    pub fn plan_limits(&self, language: &str) -> Result<Plan, String> {
         match &self.limits {
-            Ok(limits) => limits.read(self.host),
+            Ok(limits) => limits.read(self.host, language),
             Err(problem) => Err(problem.clone()),
         }
     }

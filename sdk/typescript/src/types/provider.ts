@@ -144,8 +144,6 @@ export interface TokenUsage {
   cache_read: number | null;
   /** Input tokens written to the cache. */
   cache_write: number | null;
-  /** Web searches made. */
-  searches: number | null;
   /** Credits charged, when the provider counts in credits. */
   credits: number | null;
 }
@@ -205,8 +203,6 @@ export interface ProviderDefinition {
     label: string;
     /** How a person signs in. */
     access: "key" | "browser" | "code";
-    /** Where a channel lists it among others. */
-    rank: number;
     /** The context window of a model it does not describe. */
     window: number;
     /** How its answers are cut into frames. */
@@ -214,8 +210,6 @@ export interface ProviderDefinition {
   };
   /** Its settings and their defaults, such as `max_output_tokens`. */
   settings: [string, string][];
-  /** The model names it owns, whether it serves any model, and aliases. */
-  routing?: { owns: string[]; serves_all: boolean; aliases: [string, string][] };
   /** The rates of its models, for the estimated cost of a call. */
   pricing?: Json;
   /** The API's address. */

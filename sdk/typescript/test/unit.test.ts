@@ -8,7 +8,7 @@ import type { Json, ProviderDefinition, SessionEvent } from "../src/types";
 import * as wire from "../src/wire";
 
 const definition: ProviderDefinition = {
-  info: { id: "script", name: "Script", label: "Script", access: "key", rank: 0, window: 1000, framing: "ndjson" },
+  info: { id: "script", name: "Script", label: "Script", access: "key", window: 1000, framing: "ndjson" },
   settings: [["max_output_tokens", "100"]],
   base: () => "http://127.0.0.1",
   headers: () => [],
@@ -87,13 +87,19 @@ test("a provider instance makes models with their effort", () => {
 
 test("the wire forms fill every field the engine reads", () => {
   assert.deepEqual(wire.frame({ type: "sse", event: "e", data: "d" }), { kind: "sse", event: "e", data: "d" });
-  const usage = wire.event({ type: "usage", usage: { input: 1, output: 2, cache_read: null, cache_write: null, searches: null, credits: null } });
+  const usage = wire.event({ type: "usage", usage: { input: 1, output: 2, cache_read: null, cache_write: null, credits: null } });
   assert.deepEqual((usage as { usage: Json[] }).usage, {
-    input: 1, output: 2, cache_read: null, cache_write: null, searches: null, cache_writes: null, modalities: [], credits: null,
+    input: 1, output: 2, cache_read: null, cache_write: null, cache_writes: null, credits: null,
   });
   const model = wire.model({ id: "m1", label: "M1", provider: "script", window: 10, capabilities: null }, "script");
   assert.equal((model as { id: string }).id, "script:m1");
   assert.deepEqual(wire.config(null), null);
+});
+
+test("a model id is prefixed with its provider unless it already starts with it", () => {
+  const listed = (id: string) => (wire.model({ id, label: id, provider: "ollama", window: null, capabilities: null }, "ollama") as { id: string }).id;
+  assert.equal(listed("llama3:8b"), "ollama:llama3:8b");
+  assert.equal(listed("ollama:llama3:8b"), "ollama:llama3:8b");
 });
 
 test("spend adds the calls up by part and by model", () => {

@@ -1,7 +1,7 @@
 use super::Wire;
-use super::fields::{Fields, field, get, interned, list, text};
+use super::fields::{Fields, get, interned, list, text};
 use json::Value;
-use sdk::price::{Audio, CacheWrite, Dated, Price, Prices, Rates, Search, SearchUnit, Tier};
+use sdk::price::{CacheWrite, Dated, Price, Prices, Rates, Tier};
 
 impl Wire for CacheWrite {
     fn put(&self) -> Value {
@@ -60,54 +60,11 @@ impl Wire for Tier {
     }
 }
 
-impl Wire for Audio {
-    fn put(&self) -> Value {
-        Fields::new()
-            .with("input", &self.input)
-            .with("cache_read", &self.cache_read)
-            .done()
-    }
-
-    fn take(value: &Value) -> Result<Self, String> {
-        Ok(Audio {
-            input: get(value, "input")?,
-            cache_read: get(value, "cache_read")?,
-        })
-    }
-}
-
-impl Wire for Search {
-    fn put(&self) -> Value {
-        let per = match self.per {
-            SearchUnit::Query => "query",
-            SearchUnit::Prompt => "prompt",
-        };
-        Fields::new()
-            .with("usd", &self.usd)
-            .value("per", Value::String(per.to_string()))
-            .done()
-    }
-
-    fn take(value: &Value) -> Result<Self, String> {
-        let per = match text(field(value, "per"))? {
-            "query" => SearchUnit::Query,
-            "prompt" => SearchUnit::Prompt,
-            other => return Err(format!("unknown search unit {other}")),
-        };
-        Ok(Search {
-            usd: get(value, "usd")?,
-            per,
-        })
-    }
-}
-
 impl Wire for Price {
     fn put(&self) -> Value {
         Fields::new()
             .with("rates", &self.rates)
             .with("tiers", &self.tiers)
-            .with("audio", &self.audio)
-            .with("search", &self.search)
             .done()
     }
 
@@ -115,8 +72,6 @@ impl Wire for Price {
         Ok(Price {
             rates: get(value, "rates")?,
             tiers: get(value, "tiers")?,
-            audio: get(value, "audio")?,
-            search: get(value, "search")?,
         })
     }
 }

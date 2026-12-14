@@ -126,3 +126,34 @@ test("spans a hook and the engine open are exported with the engine's own", asyn
   traces.close();
   assert.ok(traces.bodies.some((body) => body.includes("channel.startup")), traces.bodies.join("\n"));
 });
+
+test("a tool is told the turn it runs in and who started it", async (t) => {
+  const engine = await started(t);
+  if (engine === null) return;
+  const server = await scripted();
+  try {
+    const world = assembled(server.url);
+    const told: string[] = [];
+    const where = defineTool<Record<string, never>>({
+      name: "where",
+      description: "Says where it runs.",
+      schema: { type: "object", properties: {} },
+      readOnly: true,
+      async run(ctx) {
+        told.push(`${ctx.turn.number} ${ctx.by.kind === "agent" ? ctx.by.thread : ctx.by.hook}`);
+        return "here";
+      },
+    });
+    const allowed = defineHook({ name: "allowed", event: "PreToolUse", run: () => ({ allow: true as const }) });
+    const agent = defineAgent({ ...world.agent, tools: [where] });
+    server.answer([{ call: "where", id: "w1", input: {} }, { done: true }]);
+    server.answer([{ text: "done" }, { done: true }]);
+    const session = await engine.session({ root: "/work", agent, hooks: [allowed] });
+    await session.send("where are you?");
+    assert.deepEqual(told, ["1 main"]);
+    await session.close();
+  } finally {
+    server.close();
+    await engine.close();
+  }
+});

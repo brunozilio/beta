@@ -13,7 +13,7 @@ interface Seen {
 
 function closing(seen: Seen): ProviderDefinition {
   return {
-    info: { id: "closing", name: "Closing", label: "Closing", access: "key", rank: 0, window: 1000, framing: "ndjson" },
+    info: { id: "closing", name: "Closing", label: "Closing", access: "key", window: 1000, framing: "ndjson" },
     settings: [["api", "https://default.example"], ["max_output_tokens", "100"]],
     base: (ctx) => ctx.settings.api ?? "",
     headers: () => [],

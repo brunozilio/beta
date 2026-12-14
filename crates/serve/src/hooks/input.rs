@@ -42,7 +42,7 @@ fn room(room: &Room) -> Value {
     Fields::new()
         .with("used", &room.used)
         .with("window", &room.window)
-        .with("compactAt", &room.compact_at)
+        .with("compact_at", &room.compact_at)
         .done()
 }
 
@@ -164,7 +164,7 @@ fn subagent(event: &Event) -> Value {
         Event::SubagentStart {
             agent,
             thread,
-            task,
+            prompt,
             fork,
             args,
             root,
@@ -172,7 +172,7 @@ fn subagent(event: &Event) -> Value {
         } => Fields::new()
             .with("agent", &agent.to_string())
             .with("thread", &thread.to_string())
-            .with("task", &task.to_string())
+            .with("prompt", &prompt.to_string())
             .with("fork", fork)
             .with("args", *args)
             .with("root", &root.to_string())
@@ -229,10 +229,10 @@ fn ending_input(event: &Event) -> Value {
             calls,
         } => Fields::new()
             .value("outcome", ending(outcome))
-            .value("beganMs", Value::Number(*began_ms as f64))
+            .value("began_ms", Value::Number(*began_ms as f64))
             .with("asked", asked)
             .value(
-                "firstEditMs",
+                "first_edit_ms",
                 first_edit_ms.map_or(Value::Null, |ms| Value::Number(ms as f64)),
             )
             .value(
@@ -244,7 +244,7 @@ fn ending_input(event: &Event) -> Value {
         }
         Event::Compact { focus, window } => Fields::new()
             .with("focus", &focus.to_string())
-            .value("usage", Fields::new().with("window", window).done()),
+            .with("window", window),
         _ => Fields::new(),
     };
     fields.done()

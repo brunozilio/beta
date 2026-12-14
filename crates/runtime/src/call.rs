@@ -220,7 +220,7 @@ impl<'j> Job<'j> {
                     tool: attempt.tool,
                     args: attempt.args,
                     preview,
-                    warning: None,
+                    reason: None,
                     from: None,
                 };
                 match self.ctx.front.approve(&request) {
@@ -236,7 +236,7 @@ impl<'j> Job<'j> {
                     tool: attempt.tool,
                     args: attempt.args,
                     preview,
-                    warning: Some(&reason),
+                    reason: Some(&reason),
                     from: None,
                 };
                 match self.ctx.front.approve(&request) {

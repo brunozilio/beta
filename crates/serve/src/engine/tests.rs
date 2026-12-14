@@ -104,7 +104,12 @@ fn a_span_of_the_channel_is_dropped_while_telemetry_is_off() {
     engine.notified("telemetry.span", &span());
     assert!(held(&engine.loose).is_empty());
     engine
-        .hello(&json::parse("{\"protocol\":1,\"listens\":[]}").unwrap())
+        .hello(
+            &json::parse(
+                "{\"protocol\":2,\"client\":{\"name\":\"test\",\"version\":\"1\"},\"listens\":[]}",
+            )
+            .unwrap(),
+        )
         .unwrap();
     engine.notified("telemetry.span", &span());
     assert!(held(&engine.loose).is_empty());
@@ -113,7 +118,7 @@ fn a_span_of_the_channel_is_dropped_while_telemetry_is_off() {
 #[test]
 fn a_span_of_the_channel_is_kept_once_hello_gave_telemetry() {
     let engine = engine();
-    let greeting = "{\"protocol\":1,\"listens\":[],\"telemetry\":{\"endpoint\":\"https://collector.example\",\"headers\":{},\"attributes\":{}}}";
+    let greeting = "{\"protocol\":2,\"client\":{\"name\":\"test\",\"version\":\"1\"},\"listens\":[],\"telemetry\":{\"endpoint\":\"https://collector.example\",\"headers\":{},\"attributes\":{}}}";
     engine.hello(&json::parse(greeting).unwrap()).unwrap();
     engine.notified("telemetry.span", &span());
     assert_eq!(held(&engine.loose).len(), 1);

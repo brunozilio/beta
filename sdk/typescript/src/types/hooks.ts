@@ -24,7 +24,7 @@ export interface HookEvents {
    * `update.prompt` is what it is told, `update.root` the folder it works in (a worktree), `update.report` means it ran elsewhere and is the call's result, with no `SubagentStop` after; `block` refuses the call.
    */
   SubagentStart: {
-    input: { agent: string; thread: string; task: string; fork: boolean; args: Json; root: string; messages: Message[] };
+    input: { agent: string; thread: string; prompt: string; fork: boolean; args: Json; root: string; messages: Message[] };
     update: { prompt: string } | { root: string } | { report: string };
   };
   /** A subagent finished (`stopped` when the person stopped it, `kept` when its thread stays to carry on): `update.report` is what its caller gets. */
@@ -39,7 +39,7 @@ export interface HookEvents {
   PostModelCall: { input: { label: string; model: string; reply: Message; call: ModelCall; stop: string }; update: never };
   /** The calls of one reply before any runs: `update.groups` lists, by index, the ones that run together, naming each call once; without it they run one at a time, or all at once when all only read. */
   PreToolBatch: { input: { calls: Attempt[] }; update: { groups: number[][] } };
-  /** Before a call, with the calls already made: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments, and the call is judged again with them. */
+  /** Before a call, with the calls already made: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments: that pass stops, showing and running nothing, and every hook runs again on the call rebuilt from them; a change in that second pass refuses the call. `context` reaches the model with the call's result. */
   PreToolUse: { input: { attempt: Attempt; past: Past[] }; update: { args: Json } };
   /** After a call: `update.text` replaces the result the model reads. */
   PostToolUse: { input: { past: Past; text: string }; update: { text: string } };
@@ -51,11 +51,11 @@ export interface HookEvents {
   /** The agent wants to stop with its `answer`: `block` sends it back to work with the reason. */
   Stop: { input: { answer: string }; update: never };
   /** The turn ended: how, when it began, the approvals asked, its first edit and every call it made. */
-  TurnEnd: { input: { outcome: { text: string; ended: string }; beganMs: number; asked: number; firstEditMs: number | null; calls: ModelCall[] }; update: never };
+  TurnEnd: { input: { outcome: { text: string; ended: string }; began_ms: number; asked: number; first_edit_ms: number | null; calls: ModelCall[] }; update: never };
   /** The provider refused the turn as too long: `messages` is applied and the turn sent once more; no answer fails it. */
   ContextFull: { input: { used: number; window: number }; update: never };
   /** The person asked for a compaction, with a `focus`: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact. */
-  Compact: { input: { focus: string; usage: { window: number } }; update: never };
+  Compact: { input: { focus: string; window: number }; update: never };
   /** Earlier messages were replaced (`by` names what did): the whole conversation, to save in place of the old one. */
   ConversationRewritten: { input: { messages: Message[]; by: string }; update: never };
   /** Messages joined the main conversation, exactly those, after each step and at the end of the turn: saving them as they come keeps a conversation that resumes to the same bytes. */
@@ -156,8 +156,8 @@ export interface Context {
   continue(thread: string, message: string): Promise<string>;
   /** Names the task every call and span is accounted to; null clears it. */
   setTask(task: string | null): Promise<void>;
-  /** Fires an event through the engine's hooks, the one asking left out, and answers what they said. */
-  fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;
+  /** Fires a channel's own event through the engine's hooks, the one asking left out, and answers what they said; a name the engine fires itself is refused. */
+  fire(event: string, input: Json): Promise<HookResult>;
 }
 
 
