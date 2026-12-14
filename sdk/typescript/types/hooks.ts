@@ -56,12 +56,26 @@ export interface HookEvents {
   Stop: { input: { answer: string }; update: never };
   /** The turn ended, the person's turn now. */
   TurnEnd: { input: { outcome: Outcome }; update: never };
-  /** The context is near its end, or the provider refused it as too long. Answer `messages`. */
+  /**
+   * The context is near its end, or the provider refused it as too long. Answer
+   * `messages`: the core applies the replacement and the turn goes on. Nothing
+   * else compacts; with no answer the conversation stays as it is.
+   */
   ContextFull: { input: { usage: ContextUsage; refused: boolean }; update: never };
+  /**
+   * The person asked for a compaction (`/compact [focus]`). Answer `messages`
+   * to replace the conversation, or `block` with the reason it failed; no
+   * answer means there was nothing to compact.
+   */
+  Compact: { input: { focus: string; usage: ContextUsage }; update: never };
   /** Earlier messages were replaced by a hook (a compaction, a redaction): the whole conversation now. */
   ConversationRewritten: { input: { messages: Message[]; by: string }; update: never };
   /** The session waits for its person. `run` with a message wakes it. */
   Idle: { input: {}; update: never };
+  /** The configuration as saved: once when the session opens and after every change. */
+  SettingsSaved: { input: { config: Json }; update: never };
+  /** The person added a folder to this session's workspace. */
+  FolderAdded: { input: { folder: string }; update: never };
 }
 
 export type HookEvent = keyof HookEvents;
@@ -177,8 +191,12 @@ export interface Context {
    * through the core so the call is counted and traced under `label`, uses the
    * provider's credentials and passes the `ModelRequest` and `ModelStream`
    * hooks, so a secret stays hidden here too. `model`: the agent's when absent.
-   * `prefix: "main"` sends the conversation first, which the provider has
-   * cached, so a summary of it costs less.
+   * `prefix: "main"` sends `messages` under the main agent's own system prompt,
+   * tools and cache key, so a request that starts with the conversation (or a
+   * part of it) reads the provider's cache, as a compaction does; the hook
+   * gives every message sent. It answers at every event, outside a turn too
+   * (`SessionStart`, `Idle`, a channel's own), counted under `label` and left
+   * out of the next message's usage.
    */
   llm(request: { label: string; model?: LanguageModel; prefix?: "main" | "none"; system?: string; messages: Message[] }): Promise<string>;
   /** Runs a tool now and waits for its result; the other hooks judge it like any call. */
