@@ -53,24 +53,30 @@ pub fn parts(
     hooks.push(builtin::modes::judge(mode));
     hooks.extend(heard);
     hooks.extend(builtin::hooks::prompted());
+    let mut guardrails = vec![guards.widening];
+    if let Some(veil) = veil(host, config) {
+        let (veiled, switch) = builtin::veil::hooks(veil);
+        hooks.extend(veiled);
+        guardrails.push(switch);
+    }
     Parts {
         providers,
         tools,
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         modes: builtin::modes::all(),
-        guardrails: vec![guards.widening],
+        guardrails,
         reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
-        veil: veil(host, config),
+        veil: None,
         hooks,
     }
 }
 
-fn veil(host: &Host, config: &json::Value) -> Option<Box<dyn sdk::Veil>> {
+fn veil(host: &Host, config: &json::Value) -> Option<builtin::veil::Veil> {
     let key = builtin::veil::key(host.vault, host.random).ok()?;
-    Some(Box::new(builtin::veil::Veil::new(&key, config)))
+    Some(builtin::veil::Veil::new(&key, config))
 }
 
 pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>) -> Bundled {
