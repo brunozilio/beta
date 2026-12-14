@@ -72,6 +72,15 @@ fn counted(files: &Memory, path: &str) -> u32 {
     read.and_then(|text| text.parse().ok()).unwrap_or(0)
 }
 
+fn counted_once_more(files: &Memory) {
+    locked(files, "/home/count", || {
+        let now = counted(files, "/home/count");
+        std::thread::yield_now();
+        files.write("/home/count", &(now + 1).to_string())
+    })
+    .unwrap();
+}
+
 #[test]
 fn sessions_that_break_the_same_dead_lock_together_still_run_one_at_a_time() {
     for round in 0..100 {
@@ -82,14 +91,7 @@ fn sessions_that_break_the_same_dead_lock_together_still_run_one_at_a_time() {
             .unwrap();
         std::thread::scope(|scope| {
             for _ in 0..6 {
-                scope.spawn(|| {
-                    locked(&files, "/home/count", || {
-                        let now = counted(&files, "/home/count");
-                        std::thread::yield_now();
-                        files.write("/home/count", &(now + 1).to_string())
-                    })
-                    .unwrap();
-                });
+                scope.spawn(|| counted_once_more(&files));
             }
         });
         assert_eq!(counted(&files, "/home/count"), 6, "round {round}");

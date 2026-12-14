@@ -66,3 +66,10 @@ fn a_claim_and_a_save_made_together_never_let_a_late_message_slip_in() {
         assert_eq!(seen.1, on_disk, "round {round}: {seen:?}");
     }
 }
+
+#[test]
+fn claiming_a_conversation_that_was_never_saved_leaves_nothing_behind() {
+    let files = Memory::default();
+    store(&files).claim("0009-z").unwrap();
+    assert!(!files.exists("/home/sessions"));
+}

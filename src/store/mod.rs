@@ -112,7 +112,11 @@ impl JsonFiles<'_> {
     }
 
     pub fn claim(&self, id: &str) -> Result<(), String> {
-        owned::claim(self.files, &self.conversation(id)?, owned::me())
+        let path = self.conversation(id)?;
+        match self.files.exists(&path) {
+            true => owned::claim(self.files, &path, owned::me()),
+            false => Ok(()),
+        }
     }
 
     pub fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
