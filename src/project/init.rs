@@ -6,7 +6,7 @@ pub const SETTINGS: &str = "{\n  \"connectors\": [],\n  \"hooks\": [],\n  \"envi
 
 pub fn init(files: &dyn Files, root: &str) -> Result<Copied, String> {
     let root = root.trim_end_matches('/');
-    let folder = sys::brand::folder();
+    let folder = toolbox::brand::folder();
     let mut made = Copied::default();
     let ignore = format!("{folder}/.gitignore");
     let full = format!("{root}/{ignore}");

@@ -55,7 +55,7 @@ impl Tool for WriteFile {
             .files
             .read(&args::resolve(ctx.root, shown))
             .unwrap_or_default();
-        sys::diff::unified(shown, &before, content)
+        toolbox::diff::unified(shown, &before, content)
     }
 }
 

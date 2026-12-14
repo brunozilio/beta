@@ -53,7 +53,7 @@ fn images_asked_to_be_saved_land_in_the_folder_and_are_named_in_the_answer() {
         .unwrap()
         .trim_start_matches("Saved to: ");
     assert_eq!(fs::read(path).unwrap(), b"jpeg");
-    assert!(path.contains(&sys::brand::fill("{folder}/browser/screenshot-")));
+    assert!(path.contains(&toolbox::brand::fill("{folder}/browser/screenshot-")));
     let again = keep(&root, "x.gif", b"1").unwrap();
     assert_ne!(keep(&root, "x.gif", b"2").unwrap(), again);
     let _ = fs::remove_dir_all(root);

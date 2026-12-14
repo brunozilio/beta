@@ -101,13 +101,13 @@ fn described(overview: &Overview, offered: bool) -> Vec<String> {
         lines.push(String::new());
         lines.push(tr!(
             "{} refuses the extension until you reconnect.",
-            sys::brand::title()
+            toolbox::brand::title()
         ));
     } else if !offered {
         lines.push(String::new());
         lines.push(tr!(
             "The browser tools reach the agent from the next {} session.",
-            sys::brand::title()
+            toolbox::brand::title()
         ));
     }
     lines

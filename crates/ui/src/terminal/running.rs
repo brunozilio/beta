@@ -14,7 +14,7 @@ pub(super) struct Running {
 
 impl Running {
     fn of(text: &str) -> Running {
-        let lines: Vec<String> = sys::ansi::as_shown(text)
+        let lines: Vec<String> = toolbox::ansi::as_shown(text)
             .lines()
             .map(|line| line.replace('\t', " "))
             .collect();

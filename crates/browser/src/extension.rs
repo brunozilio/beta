@@ -170,7 +170,7 @@ fn rendered(port: u16, key: &str) -> Vec<(&'static str, String)> {
         .iter()
         .map(|(path, source)| {
             let text = source
-                .replace("{{NAME}}", &sys::brand::title())
+                .replace("{{NAME}}", &toolbox::brand::title())
                 .replace("{{PORT}}", &port.to_string())
                 .replace("{{LOGIC_KEY}}", key)
                 .replace("{{VERSION}}", env!("CARGO_PKG_VERSION"));

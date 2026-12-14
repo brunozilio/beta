@@ -4,7 +4,7 @@ use crate::hooks::reminders::testing::{Bed, past};
 use sdk::ports::Files;
 
 fn memory() -> String {
-    format!("/work/{}/memory", sys::brand::folder())
+    format!("/work/{}/memory", toolbox::brand::folder())
 }
 
 #[test]
@@ -68,7 +68,7 @@ fn saving_a_memory_keeps_the_folder_out_of_git_and_other_writes_do_not() {
     let bed = Bed::default();
     let (files, ctx) = (&bed.disk, bed.ctx());
     let memories = Memories::default();
-    let ignore = format!("/work/{}/.gitignore", sys::brand::folder());
+    let ignore = format!("/work/{}/.gitignore", toolbox::brand::folder());
     let elsewhere = past("Write", r#"{"file_path":"src/a.rs"}"#, true);
     assert_eq!(memories.after(&ctx, &elsewhere, true), None);
     assert!(!files.exists(&ignore));
@@ -77,7 +77,7 @@ fn saving_a_memory_keeps_the_folder_out_of_git_and_other_writes_do_not() {
     assert!(!files.exists(&ignore));
     let relative = format!(
         r#"{{"file_path":"./{}/memory/x.md"}}"#,
-        sys::brand::folder()
+        toolbox::brand::folder()
     );
     assert_eq!(
         memories.after(&ctx, &past("Edit", &relative, true), true),

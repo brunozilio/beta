@@ -30,7 +30,7 @@ pub fn overview() -> Result<Overview, String> {
         Link::Local(_) => format!("this session, on 127.0.0.1:{PORT}"),
         Link::Remote { .. } => format!(
             "another {} session, on 127.0.0.1:{PORT}",
-            sys::brand::title()
+            toolbox::brand::title()
         ),
     };
     Ok(Overview {
@@ -72,7 +72,7 @@ pub fn status() -> Result<String, String> {
     if first {
         lines.push(format!(
             "The browser tools reach the agent from the next {} session.",
-            sys::brand::title()
+            toolbox::brand::title()
         ));
     }
     Ok(lines.join("\n"))

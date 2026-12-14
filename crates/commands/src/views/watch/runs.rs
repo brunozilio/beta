@@ -3,7 +3,7 @@ use super::{shelf, shown, state};
 use crate::app::App;
 use crate::slash::back;
 use builtin::watches::{Run, Trigger, Watch};
-use sys::calendar::spoken;
+use toolbox::calendar::spoken;
 use words::tr;
 
 const SHOWN: usize = 20;

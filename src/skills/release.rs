@@ -22,7 +22,7 @@ impl Skill for Release {
 
     fn instructions(&self) -> &'static str {
         static TEXT: OnceLock<String> = OnceLock::new();
-        sys::brand::filled(&TEXT, INSTRUCTIONS)
+        toolbox::brand::filled(&TEXT, INSTRUCTIONS)
     }
 }
 

@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use sys::diff::{Op, script};
+use toolbox::diff::{Op, script};
 
 const REWRITTEN: f32 = 0.6;
 

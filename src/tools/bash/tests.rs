@@ -60,18 +60,18 @@ fn runs_in_the_root_with_the_default_timeout_and_the_co_author_mark() {
 
 #[test]
 fn the_folder_a_command_moves_to_is_where_the_next_one_runs() {
-    let worktree = sys::brand::fill("/work/{folder}/worktrees/ABC-1");
+    let worktree = toolbox::brand::fill("/work/{folder}/worktrees/ABC-1");
     let rig = Rig::new()
         .with_file(&format!("{worktree}/README.md"), "x")
         .shell_says(ended("", &worktree))
         .shell_says(ended("built", &worktree));
     let bash = Bash::default();
-    let into = args(&sys::brand::fill(
+    let into = args(&toolbox::brand::fill(
         r#"{"command":"cd {folder}/worktrees/ABC-1"}"#,
     ));
     assert_eq!(
         bash.paths_in(&rig.ctx(), &into),
-        vec![sys::brand::fill("{folder}/worktrees/ABC-1")]
+        vec![toolbox::brand::fill("{folder}/worktrees/ABC-1")]
     );
     bash.run(&rig.ctx(), &into).unwrap();
     let make = args(r#"{"command":"make","timeout":300000}"#);

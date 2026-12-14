@@ -20,7 +20,7 @@ fn the_extension_is_written_with_the_port_and_key_and_rewritten_only_when_it_cha
     );
     assert_eq!(
         manifest.get("name").and_then(json::Value::as_str),
-        Some(sys::brand::title().as_str())
+        Some(toolbox::brand::title().as_str())
     );
     let config = fs::read_to_string(folder.join("config.js")).unwrap();
     assert!(config.contains("PORT = 4321;"));

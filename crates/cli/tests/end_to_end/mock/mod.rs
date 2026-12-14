@@ -77,12 +77,12 @@ impl Provider for Mock {
         )
     }
 
-    fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
-        Some(Call {
+    fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Result<Option<Call>, String> {
+        Ok(Some(Call {
             url: format!("{SCHEME}model/models"),
             headers: Vec::new(),
             body: None,
-        })
+        }))
     }
 
     fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {

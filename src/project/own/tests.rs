@@ -8,7 +8,7 @@ fn a_skill_takes_its_folder_name_and_points_to_its_other_files() {
     let read = skill(
         document,
         "spec",
-        Some(&sys::brand::fill("/w/{folder}/skills/spec")),
+        Some(&toolbox::brand::fill("/w/{folder}/skills/spec")),
     )
     .unwrap();
     assert_eq!(read.name(), "spec");
@@ -16,7 +16,7 @@ fn a_skill_takes_its_folder_name_and_points_to_its_other_files() {
     assert!(read.instructions().starts_with("1. Do."));
     assert!(
         read.instructions()
-            .contains(&sys::brand::fill("/w/{folder}/skills/spec"))
+            .contains(&toolbox::brand::fill("/w/{folder}/skills/spec"))
     );
 }
 

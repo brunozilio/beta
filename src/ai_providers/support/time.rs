@@ -1,7 +1,8 @@
 const LIMIT_MS: i64 = 253_402_300_799_999;
 const DAY_MS: i64 = 86_400_000;
 
-use sys::calendar::{civil_from_days, days_from_civil};
+use sys::calendar::civil_from_days;
+use toolbox::calendar::days_from_civil;
 
 pub fn valid(ms: i64) -> bool {
     ms.abs() <= LIMIT_MS

@@ -11,7 +11,7 @@ fn reads_the_task_from_the_tracker_or_asks_for_a_paste() {
     let text = Spec.instructions();
     assert!(text.contains("ConnectorGet"));
     assert!(text.contains("ask the person to paste the task"));
-    assert!(text.contains(&sys::brand::fill("{folder}/.gitignore")));
+    assert!(text.contains(&toolbox::brand::fill("{folder}/.gitignore")));
     for policy in [
         "Blocked",
         "Supervised",
@@ -50,7 +50,7 @@ fn writes_the_spec_once_in_the_specs_repository_with_every_submodule_up_to_date(
 #[test]
 fn starts_from_the_discovery_record_and_lets_its_scores_raise_review() {
     let text = Spec.instructions();
-    assert!(text.contains(&sys::brand::fill("{folder}/discovery/")));
+    assert!(text.contains(&toolbox::brand::fill("{folder}/discovery/")));
     assert!(text.find("discovery record") < text.find("Write `specs/changes/<task id>.md`"));
     assert!(text.contains("scored T at 3, R is at least 2"));
     assert!(text.contains("When C is 3, add the context the agent must load"));

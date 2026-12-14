@@ -52,7 +52,7 @@ pub fn help() -> String {
     tr!(
         "{0} mail talks to the agents of {0} sessions from outside a session: from a terminal, a script or an agent of another program.\n\n{0} mail list [--here] [--json]\n  Every session known on this machine: its id, open or closed, the task of its worktree, its workspace, when it was last active and its title. A closed session stays listed for a week. --here keeps the sessions of the current folder.\n\n{0} mail send (--to <session> | --worktree <path>) [--from <name>] <message>\n  Leaves a letter for a session's agent. --worktree finds the session that works in that worktree, a folder under {1}/worktrees/. A closed session gets the letter when it is resumed. --from is the name the agent answers to, terminal by default.\n\n{0} mail read [--as <name>] [--follow] [--json]\n  Prints the answers sent to that name, each once. --follow keeps waiting for more until it is stopped; --json prints one JSON object per line.\n\nThe agent reads a letter as coming from another agent, never as the person's approval, and answers with its SendMessage tool.",
         sys::brand::name(),
-        sys::brand::folder()
+        toolbox::brand::folder()
     )
 }
 

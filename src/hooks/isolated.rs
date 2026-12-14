@@ -64,7 +64,7 @@ pub fn open(ctx: &ToolCtx, thread: &str) -> Result<(String, String, String), Str
     let base = ran(ctx, "git rev-parse HEAD", ctx.root).map_err(|problem| {
         format!("isolation needs the workspace to be a git repository with a commit ({problem}); run the agent without isolation")
     })?;
-    let folder = format!("{}/{}/worktrees/{thread}", ctx.root, sys::brand::FOLDER);
+    let folder = format!("{}/{}/worktrees/{thread}", ctx.root, toolbox::brand::FOLDER);
     let branch = format!("agent/{thread}");
     let command = format!(
         "git worktree add -b {} {} HEAD",

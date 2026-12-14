@@ -151,7 +151,7 @@ impl Link {
         let body = post(*port, &object(fields).to_json()).map_err(|e| {
             format!(
                 "cannot reach the {} session that hosts the browser link: {e}. Try again.",
-                sys::brand::title()
+                toolbox::brand::title()
             )
         })?;
         json::parse(&String::from_utf8_lossy(&body))

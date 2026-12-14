@@ -71,9 +71,9 @@ impl Provider for Compatible {
         classify_with(chat::classify, refused)
     }
 
-    fn catalog(&self, ctx: &Ctx, config: &Config, _after: &str) -> Option<Call> {
+    fn catalog(&self, ctx: &Ctx, config: &Config, _after: &str) -> Result<Option<Call>, String> {
         let sent = with_accept_json(headers(config));
-        Some(get(config, api(ctx), sent, "/models"))
+        Ok(Some(get(config, api(ctx), sent, "/models")))
     }
 
     fn page(&self, _ctx: &Ctx, _config: &Config, value: &Value) -> Result<Page, String> {

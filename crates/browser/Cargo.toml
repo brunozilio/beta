@@ -9,6 +9,7 @@ httpd = { path = "../httpd" }
 json = { workspace = true }
 sdk = { workspace = true }
 sys = { workspace = true }
+toolbox = { path = "../toolbox" }
 ws = { path = "../ws" }
 
 [lints]

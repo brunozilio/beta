@@ -6,8 +6,8 @@ fn text() -> &'static str {
 
 #[test]
 fn the_rules_file_tells_agents_of_other_tools_how_to_reach_a_session() {
-    assert!(text().contains(&sys::brand::fill("`{name} mail --help`")));
-    assert!(text().contains(&sys::brand::fill("under `{folder}/worktrees/`")));
+    assert!(text().contains(&toolbox::brand::fill("`{name} mail --help`")));
+    assert!(text().contains(&toolbox::brand::fill("under `{folder}/worktrees/`")));
 }
 
 #[test]
@@ -40,7 +40,7 @@ fn it_asks_then_presents_the_file_and_the_hooks_before_any_worktree() {
         at("Plan with the person before you draft") < at("present the whole draft with Present")
     );
     assert!(at("present the whole draft with Present") < at("git worktree add"));
-    assert!(text().contains(&sys::brand::fill("{folder}/worktrees/init")));
+    assert!(text().contains(&toolbox::brand::fill("{folder}/worktrees/init")));
     assert!(text().contains("Never merge"));
 }
 

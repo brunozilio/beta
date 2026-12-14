@@ -11,6 +11,6 @@ fn keeps_only_what_repeated_prefers_a_machine_check_and_never_ranks_people() {
     assert!(said.contains("Never merge"));
     assert!(
         said.contains("cost per accepted change")
-            && said.contains(&sys::brand::fill("{name}.task.id"))
+            && said.contains(&toolbox::brand::fill("{name}.task.id"))
     );
 }

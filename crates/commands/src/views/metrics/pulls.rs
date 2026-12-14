@@ -1,7 +1,7 @@
 use super::git::{Git, quoted};
 use builtin::metrics::Commit;
 use json::Value;
-use sys::calendar::instant_seconds;
+use toolbox::calendar::instant_seconds;
 
 const MOST: usize = 30;
 const FIELDS: &str = "state,createdAt,mergedAt,closedAt,reviews,commits";

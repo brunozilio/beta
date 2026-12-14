@@ -35,7 +35,7 @@ fn an_isolated_agent_works_in_its_own_worktree_which_goes_when_it_changes_nothin
     for said in ["abc123\n", "", "", "abc123\n", ""] {
         bed.disk.output(0, said);
     }
-    let folder = sys::brand::fill("/work/{folder}/worktrees/builder-1");
+    let folder = toolbox::brand::fill("/work/{folder}/worktrees/builder-1");
     let answer = started(&bed, &hooks, r#"{"isolation":"worktree"}"#);
     assert_eq!(answer.update, Some(Update::Root(folder.clone())));
     let commands = bed.disk.commands();

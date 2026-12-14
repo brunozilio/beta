@@ -7,8 +7,8 @@ mod wrap;
 pub use blocks::{TodoLine, TodoStatus, box_text, echo, echo_with, frame, todo_lines};
 pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
 pub use palette::{DiffCodes, Side};
-pub use sys::figures::{format_tokens, plural};
 pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
+pub use toolbox::figures::{format_tokens, plural};
 use words::tr;
 pub use wrap::{cut, fold, hang, wrap};
 

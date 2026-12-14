@@ -15,7 +15,7 @@ fn a_search_from_the_checkout_skips_the_worktrees_and_one_from_inside_sees_them(
     let disk = Memory::default();
     for path in [
         "/work/src/main.rs",
-        &sys::brand::fill("/work/{folder}/worktrees/ABC-1/src/main.rs"),
+        &toolbox::brand::fill("/work/{folder}/worktrees/ABC-1/src/main.rs"),
     ] {
         disk.write(path, "").unwrap();
     }
@@ -25,9 +25,9 @@ fn a_search_from_the_checkout_skips_the_worktrees_and_one_from_inside_sees_them(
     };
     assert_eq!(paths("/work"), vec!["/work/src", "/work/src/main.rs"]);
     assert!(
-        paths(&sys::brand::fill("/work/{folder}/worktrees/ABC-1")).contains(&sys::brand::fill(
-            "/work/{folder}/worktrees/ABC-1/src/main.rs"
-        ))
+        paths(&toolbox::brand::fill("/work/{folder}/worktrees/ABC-1")).contains(
+            &toolbox::brand::fill("/work/{folder}/worktrees/ABC-1/src/main.rs")
+        )
     );
 }
 

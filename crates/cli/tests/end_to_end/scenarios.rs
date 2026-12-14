@@ -185,17 +185,17 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
         refused(&world, &guards.hooks, &attempt)
     };
     assert!(held("pay/src/lib.rs"));
-    assert!(!held(&sys::brand::fill(
+    assert!(!held(&toolbox::brand::fill(
         "pay/{folder}/worktrees/ABC-1/src/lib.rs"
     )));
     assert!(!held("docs/readme.md"));
     assert!(!held("tree/src/lib.rs"));
     assert!(held("api/src/Main.java"));
-    assert!(!held(&sys::brand::fill(
+    assert!(!held(&toolbox::brand::fill(
         "api/{folder}/worktrees/ABC-1/src/Main.java"
     )));
     assert!(!held("copy/src/Main.java"));
-    assert!(held(&sys::brand::fill("pay/{folder}/settings.json")));
+    assert!(held(&toolbox::brand::fill("pay/{folder}/settings.json")));
 }
 
 #[test]

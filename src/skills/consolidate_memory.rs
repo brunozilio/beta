@@ -14,7 +14,7 @@ impl Skill for ConsolidateMemory {
 
     fn instructions(&self) -> &'static str {
         static TEXT: OnceLock<String> = OnceLock::new();
-        TEXT.get_or_init(|| crate::memory::skill(&sys::brand::fill("{folder}/memory")))
+        TEXT.get_or_init(|| crate::memory::skill(&toolbox::brand::fill("{folder}/memory")))
     }
 
     fn user_invocable(&self) -> bool {

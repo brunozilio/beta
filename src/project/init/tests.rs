@@ -4,11 +4,11 @@ use crate::project::settings::layers;
 use testkit::Memory;
 
 fn at(path: &str) -> String {
-    sys::brand::fill(&format!("/w/{{folder}}/{path}"))
+    toolbox::brand::fill(&format!("/w/{{folder}}/{path}"))
 }
 
 fn relative(path: &str) -> String {
-    sys::brand::fill(&format!("{{folder}}/{path}"))
+    toolbox::brand::fill(&format!("{{folder}}/{path}"))
 }
 
 #[test]
