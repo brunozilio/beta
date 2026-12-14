@@ -92,6 +92,7 @@ fn converse(
     let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
     engine.saved_up_to(messages.len());
     messages.push(user(blocks));
+    *held(&engine.seen) = messages.clone();
     let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
     let overflowed = overflowed && replaced(engine, messages, room);

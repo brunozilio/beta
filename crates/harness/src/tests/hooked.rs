@@ -759,3 +759,42 @@ fn a_thread_a_hook_carries_on_never_reaches_that_hook_until_someone_else_does() 
         .unwrap();
     assert_eq!(heard(&log, "teller:SubagentStop").len(), 2);
 }
+
+#[test]
+fn a_fork_a_channel_starts_between_turns_inherits_the_conversation_so_far() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, Vec::new());
+    world.done();
+    session.send("fix the proxy", None).unwrap();
+    world.done();
+    session
+        .delegate(&world.screen, ("twin", "Carry on"), "do the tests")
+        .unwrap();
+    let forked = &world.bench.requests()[1];
+    assert!(forked.contains("\"messages\":3"), "{forked}");
+}
+
+#[test]
+fn a_fork_a_hook_asks_for_when_the_answer_ends_inherits_the_last_step_and_the_answer() {
+    let log = Log::default();
+    let hooks = vec![log.hook("forker", "Stop", |_, _| {
+        Ok(HookResult {
+            run: vec![sdk::hook::Work::Agent {
+                agent: "twin".to_string(),
+                prompt: "check the answer".to_string(),
+            }],
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("look", "{}");
+    world.done();
+    world.done();
+    session.send("look around", None).unwrap();
+    let requests = world.bench.requests();
+    assert_eq!(requests.len(), 3);
+    assert!(requests[2].contains("\"messages\":5"), "{}", requests[2]);
+}

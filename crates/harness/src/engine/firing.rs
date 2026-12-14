@@ -221,6 +221,9 @@ impl Engine<'_> {
             true => Part::Main,
             false => Part::Helper,
         };
+        if seat.thread == MAIN && !seat.messages.is_empty() {
+            *held(&self.seen) = seat.messages.to_vec();
+        }
         let front = seat.front;
         let _sitting = self.sit(&who, by.name());
         let done = self.with_system(by, front, (part, &who), &place, "", |job| {

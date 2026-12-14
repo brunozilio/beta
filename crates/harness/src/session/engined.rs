@@ -55,7 +55,7 @@ impl<'a> Session<'a> {
             config: Mutex::new(config.clone()),
             threads: &self.threads,
             spend: &self.spend,
-            seen: Mutex::new(Vec::new()),
+            seen: Mutex::new(self.messages.clone()),
             trail: Trail::new(self.message.clone()),
             kept: AtomicUsize::new(0),
             activity: Mutex::new(Activity::default()),
