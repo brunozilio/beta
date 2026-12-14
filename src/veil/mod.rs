@@ -1,4 +1,6 @@
+mod forms;
 mod hooked;
+mod outbound;
 mod shown;
 mod text;
 
@@ -16,6 +18,8 @@ pub const OPEN: char = '⟦';
 pub const CLOSE: char = '⟧';
 const KEPT: &str = "veil";
 const REMEMBERED: usize = 4_096;
+const CODE_BYTES: usize = 8;
+const SECRET: &str = "secret";
 
 pub struct Veil {
     key: Vec<u8>,
@@ -52,11 +56,18 @@ impl Veil {
     fn scanned(&self, text: &str) -> String {
         let mut table = self.table();
         for (kind, value) in every(text) {
-            if !table.iter().any(|(known, _)| *known == value) {
-                let code = self.code(kind, &value);
-                table.push((value, code));
-                table.sort_by_key(|(known, _)| std::cmp::Reverse(known.len()));
+            if table.iter().any(|(known, _)| *known == value) {
+                continue;
             }
+            for form in forms::forms(&value) {
+                if !table.iter().any(|(known, _)| *known == form) {
+                    let code = self.code(kind, &form);
+                    table.push((form, code));
+                }
+            }
+            let code = self.code(kind, &value);
+            table.push((value, code));
+            table.sort_by_key(|(known, _)| std::cmp::Reverse(known.len()));
         }
         table
             .iter()
@@ -68,7 +79,7 @@ impl Veil {
 
     fn code(&self, kind: &str, value: &str) -> String {
         let digest = encoding::hmac::hmac_sha256(&self.key, value.as_bytes());
-        let hex: String = digest[..4]
+        let hex: String = digest[..CODE_BYTES]
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect();
@@ -124,6 +135,19 @@ impl Veil {
             .fold(text.to_string(), |shown, (value, code)| {
                 shown.replace(code.as_str(), value)
             })
+    }
+
+    pub fn held(&self, text: &str, personal: bool) -> Option<String> {
+        if !self.on.load(Ordering::SeqCst) {
+            return None;
+        }
+        let secret = format!("{OPEN}{SECRET}:");
+        let table = self.table();
+        let mut kept = table
+            .iter()
+            .filter(|(_, code)| personal || code.starts_with(&secret));
+        let found = kept.find(|(value, code)| text.contains(value.as_str()) || text.contains(code));
+        found.map(|(_, code)| code.clone())
     }
 
     pub fn note(&self) -> Option<&str> {

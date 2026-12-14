@@ -54,3 +54,49 @@ fn written_frames_are_read_back() {
         assert_eq!(read_text(&mut wire.as_slice()), Ok(Some(text)));
     }
 }
+
+const FROM_A_CLIENT: Reading = Reading {
+    masked: true,
+    largest: 1024,
+};
+
+#[test]
+fn a_frame_a_client_did_not_mask_is_refused() {
+    let mut wire = Vec::new();
+    write_text(&mut wire, "hello").unwrap();
+    let refused = read_message(&mut wire.as_slice(), FROM_A_CLIENT).unwrap_err();
+    assert!(refused.contains("not masked"), "{refused}");
+    let mut wire = Vec::new();
+    write_masked(&mut wire, "hello", [9, 8, 7, 6]).unwrap();
+    assert_eq!(
+        read_message(&mut wire.as_slice(), FROM_A_CLIENT),
+        Ok(Message::Text("hello".to_string()))
+    );
+}
+
+#[test]
+fn a_frame_or_a_message_over_the_limit_is_refused_before_it_is_read() {
+    let declared = [0x81u8, 0x80 | 127, 0, 0, 0, 0, 0x10, 0, 0, 0];
+    let refused = read_message(&mut declared.as_slice(), FROM_A_CLIENT).unwrap_err();
+    assert!(refused.contains("is over 1 KiB"), "{refused}");
+    let mut wire = masked(TEXT, false, &[b'a'; 600]);
+    wire.extend(masked(CONTINUATION, true, &[b'b'; 600]));
+    let refused = read_message(&mut wire.as_slice(), FROM_A_CLIENT).unwrap_err();
+    assert!(refused.contains("is over"), "{refused}");
+    let mut fits = masked(TEXT, false, &[b'a'; 600]);
+    fits.extend(masked(CONTINUATION, true, &[b'b'; 424]));
+    assert!(read_message(&mut fits.as_slice(), FROM_A_CLIENT).is_ok());
+}
+
+#[test]
+fn a_ping_is_handed_over_to_be_answered_with_its_own_bytes() {
+    let wire = masked(0x9, true, b"still there?");
+    let ping = read_message(&mut wire.as_slice(), FROM_A_CLIENT);
+    assert_eq!(ping, Ok(Message::Ping(b"still there?".to_vec())));
+    let mut pong = Vec::new();
+    write_pong(&mut pong, b"still there?").unwrap();
+    assert_eq!(pong[..2], [0x8a, 12]);
+    assert_eq!(&pong[2..], b"still there?");
+    let long = masked(0x9, true, &[0u8; 200]);
+    assert!(read_message(&mut long.as_slice(), FROM_A_CLIENT).is_err());
+}

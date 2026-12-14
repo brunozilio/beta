@@ -61,7 +61,7 @@ struct Pending {
 }
 
 struct Pairing {
-    devices: Vec<String>,
+    connections: Vec<u64>,
     picked: Sender<(String, String)>,
 }
 
@@ -125,6 +125,13 @@ impl Hub {
             self.fail_pending(old);
         }
         connection
+    }
+
+    pub fn device(&self, connection: u64) -> Option<String> {
+        let state = self.state();
+        let mut linked = state.browsers.iter();
+        let found = linked.find(|linked| linked.connection == connection);
+        found.map(|linked| linked.info.device_id.clone())
     }
 
     pub fn drop_all(&self) {

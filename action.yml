@@ -19,6 +19,10 @@ inputs:
     description: The release tag of the program to run, or latest.
     required: false
     default: latest
+  trust-workspace:
+    description: Use the skills, agents, settings and hooks the checked-out repository brings. Hooks run commands on the runner, so turn it on only where every pull request comes from a trusted branch.
+    required: false
+    default: "false"
   comment:
     description: Comment the review on the pull request.
     required: false
@@ -79,6 +83,7 @@ runs:
         MODEL: ${{ inputs.model }}
         PROMPT: ${{ inputs.prompt }}
         SETTINGS: ${{ inputs.settings }}
+        TRUST: ${{ inputs.trust-workspace }}
         BASE: ${{ github.base_ref }}
       run: |
         set -euo pipefail
@@ -96,6 +101,9 @@ runs:
             given+=(--setting "$line")
           fi
         done <<< "$SETTINGS"
+        if [ "$TRUST" = "true" ]; then
+          given+=(--trust-workspace)
+        fi
         review="$FOLDER/review.md"
         export "$HOME_VARIABLE=$FOLDER/home"
         "$PROGRAM" -p "$PROMPT" --model "$MODEL" --permission-mode default --output-format text "${given[@]}" > "$review"

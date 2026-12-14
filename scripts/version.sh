@@ -12,6 +12,7 @@ printf '%s\n' "$current" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9]
 log=$(cat)
 separator=$(printf '\037')
 headers=$(printf '%s\n' "$log" | sed -n "s/^$separator//p")
+[ -n "$headers" ] || fail "no commits were given, so there is nothing to version; commit the change first"
 
 level() {
   if printf '%s\n' "$headers" | grep -Eq '^[a-z]+(\([a-z0-9-]+\))?!:' || printf '%s\n' "$log" | grep -Eq '^BREAKING[ -]CHANGE:'; then

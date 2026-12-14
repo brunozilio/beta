@@ -1,4 +1,5 @@
 use super::Veil;
+use super::outbound::Outbound;
 use super::shown::{Held, hidden, revealed_input};
 use sdk::hook::{Event, Hook, HookCtx, HookResult, Stream, Update};
 use std::sync::Arc;
@@ -24,6 +25,7 @@ pub fn hooks(veil: Veil) -> Vec<Box<dyn Hook>> {
             veil: Arc::clone(&veil),
             held: Held::default(),
         }),
+        Box::new(Outbound(Arc::clone(&veil))),
     ]
 }
 

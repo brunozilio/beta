@@ -25,6 +25,7 @@ fn print_alone_runs_the_prompt_in_the_default_mode_and_prints_text() {
             mode: "default".to_string(),
             format: Format::Text,
             settings: Vec::new(),
+            trusting: false,
         }
     );
 }
@@ -98,4 +99,23 @@ fn settings_repeat_read_json_or_plain_text_and_refuse_unknown_keys() {
     ]);
     assert!(twice.contains("--setting advisor is given twice"));
     assert!(error(&["--setting", "advisor=true"]).contains("works only with -p"));
+}
+
+#[test]
+fn the_workspace_is_trusted_only_when_the_flag_says_so() {
+    let trusting = |args: &[&str]| parsed(args).unwrap().unwrap().trusting;
+    assert!(!trusting(&["-p", "x"]));
+    assert!(trusting(&["-p", "x", "--trust-workspace"]));
+    assert!(trusting(&[
+        "--trust-workspace",
+        "-p",
+        "x",
+        "--effort",
+        "low"
+    ]));
+    assert!(trusting(&["-p", "x", "--trust-workspace=true"]));
+    assert!(!trusting(&["-p", "x", "--trust-workspace=false"]));
+    let error = |args: &[&str]| parsed(args).unwrap_err();
+    assert!(error(&["-p", "x", "--trust-workspace=yes"]).contains("true or false"));
+    assert!(error(&["--trust-workspace"]).contains("works only with -p"));
 }

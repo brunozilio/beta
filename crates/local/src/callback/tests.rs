@@ -275,3 +275,55 @@ fn a_token_is_taken_only_from_the_page_of_the_service_being_connected() {
     assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
     assert!(taken.starts_with("HTTP/1.1 200"), "{taken}");
 }
+
+fn fetched(port: u16, target: &str, headers: &str) -> thread::JoinHandle<String> {
+    sent(
+        port,
+        format!("GET {target} HTTP/1.1\r\nHost: localhost\r\n{headers}\r\n"),
+    )
+}
+
+#[test]
+fn a_page_that_fetches_or_frames_the_callback_is_refused_and_a_navigation_gets_through() {
+    let callback = impatient();
+    let listening = callback.listen(0, "/cb").unwrap();
+    let port = listening.port;
+    let fetch =
+        "Sec-Fetch-Site: cross-site\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: image\r\n";
+    let image = fetched(port, "/other?login_option=awsidc", fetch);
+    let frame = "Sec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: iframe\r\n";
+    let framed = fetched(port, "/cb?code=x&state=S1", frame);
+    let waited = callback.next(listening.listener, "S1", &["/other"]);
+    assert!(waited.unwrap_err().contains("timed out"));
+    assert!(image.join().unwrap().starts_with("HTTP/1.1 400"));
+    assert!(framed.join().unwrap().starts_with("HTTP/1.1 400"));
+    let tab =
+        "Sec-Fetch-Site: cross-site\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: document\r\n";
+    let _ = fetched(port, "/cb?code=real&state=S1", tab);
+    let arrival = callback
+        .next(listening.listener, "S1", &["/other"])
+        .unwrap();
+    assert_eq!(arrival.query, "code=real&state=S1");
+}
+
+#[test]
+fn a_visitor_that_trickles_its_request_is_dropped_after_one_deadline_for_the_whole_head() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let slow = thread::spawn(move || {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        for byte in b"GET /cb HTTP/1.1\r\nHost: localhost\r\n" {
+            if stream.write_all(&[*byte]).is_err() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(40));
+        }
+    });
+    let (mut stream, _) = listener.accept().unwrap();
+    let began = Instant::now();
+    let head = visit::read_head_within(&mut stream, Duration::from_millis(300));
+    assert_eq!(head, None);
+    assert!(began.elapsed() < Duration::from_secs(1));
+    drop(stream);
+    slow.join().unwrap();
+}

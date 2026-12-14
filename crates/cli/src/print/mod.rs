@@ -8,7 +8,8 @@ pub use turn::{Machine, once};
 
 use crate::app::plugins::Loaded;
 use crate::app::startup;
-use crate::app::workspace::{self, Prepared, prepare};
+use crate::app::trust;
+use crate::app::workspace::Prepared;
 use builtin::store::{Overlaid, Store};
 use builtin::tools::connector;
 use commands::Host;
@@ -38,11 +39,11 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         hooks,
         problems: laid,
         passed,
-    } = prepare(
+    } = trust::unattended(
         &store,
         &home,
         (&loaded.providers, &loaded.catalog.secrets()),
-        (workspace::current()?, true),
+        asked.trusting,
     )?;
     let machine = local::Machine::new(passed.variables);
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;

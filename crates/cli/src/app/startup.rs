@@ -149,6 +149,7 @@ pub(crate) fn everything<'a>(
     let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, own, config, mode);
+    super::trust::forgetful(&mut parts.hooks, folders);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     use builtin::hooks::reminders::{NAMES, REMINDERS, reminder_problems};
@@ -262,9 +263,10 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     let app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
     let problems = [prepared.problems.clone(), loaded.problems, problems].concat();
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
+    let trusted = !prepared.folders.is_empty();
     begin(
         Repl::new(ui, &screen, app),
-        started,
+        (started, trusted),
         &remote,
         (&host.root, notes),
     )

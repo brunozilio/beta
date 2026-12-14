@@ -119,3 +119,29 @@ fn a_call_without_an_id_gets_one() {
         matches!(&folded.blocks[0], Block::ToolUse { id, input, .. } if id.starts_with("call_") && input.to_json() == "{}")
     );
 }
+
+fn called(arguments: &str, finish: &str) -> Folded {
+    let arguments = Value::String(arguments.to_string()).to_json();
+    let chunk = format!(
+        r#"{{"choices":[{{"delta":{{"tool_calls":[{{"index":0,"id":"c1","function":{{"name":"Write","arguments":{arguments}}}}}]}},"finish_reason":"{finish}"}}]}}"#
+    );
+    run(Wire::Chat, &datas(&[&chunk, "[DONE]"]))
+}
+
+#[test]
+fn a_call_cut_by_the_output_limit_is_dropped_and_the_reply_stops_out_of_room() {
+    let folded = called(r#"{"content":"half a fi"#, "length");
+    assert_eq!(folded.error, None);
+    assert_eq!(folded.stop, StopReason::MaxTokens);
+    assert!(folded.blocks.is_empty());
+    let whole = called(r#"{"content":"all of it"}"#, "length");
+    assert_eq!(whole.stop, StopReason::ToolUse);
+    assert_eq!(whole.blocks.len(), 1);
+}
+
+#[test]
+fn a_broken_call_in_a_reply_that_stopped_normally_is_still_refused() {
+    let folded = called(r#"{"content":"half a fi"#, "tool_calls");
+    let error = folded.error.map(|error| (error.kind, error.message));
+    assert!(matches!(error, Some((Kind::Provider, said)) if said.contains("Write")));
+}

@@ -58,7 +58,8 @@ Yes, and switch to bypass permissions for this session	Sì, e passa a ignorare i
 Yes, manually approve edits	Sì, approva le modifiche manualmente
 Tell the agent what to change	Di' all'agente cosa cambiare
 {} works only with -p	{} funziona solo con -p
-unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting	argomento sconosciuto {}; con -p usa --model, --effort, --permission-mode, --output-format e --setting
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting and --trust-workspace	argomento sconosciuto {}; con -p usa --model, --effort, --permission-mode, --output-format, --setting e --trust-workspace
+--trust-workspace takes true or false (not {})	--trust-workspace accetta true o false (non {})
 --setting takes key=value, such as --setting reminders=false	--setting accetta chiave=valore, come --setting reminders=false
 --setting {} is not a setting; use one of: {}	--setting {} non è un'impostazione; usa una tra: {}
 --setting {} is given twice	--setting {} è indicato due volte
@@ -69,10 +70,11 @@ the prompt is empty; write what the agent should do after -p	il prompt è vuoto;
 --output-format takes text or jsonl (not {})	--output-format accetta text o jsonl (non {})
 there is no permission mode named {}; use one of: {}	non esiste una modalità di permessi chiamata {}; usa una tra: {}
 Do you trust the files in this folder?	Ti fidi dei file in questa cartella?
-Its repositories bring skills, agents, settings or hooks in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.	I suoi repository portano skill, agenti, impostazioni o hook in {}/, e gli hook eseguono comandi su questo computer. Fidati solo se sai da dove vengono i suoi file.
+Its repositories bring skills, agents, settings, hooks or memory in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.	I suoi repository portano skill, agenti, impostazioni, hook o memoria in {}/, e gli hook eseguono comandi su questo computer. Fidati solo se sai da dove vengono i suoi file.
 Yes, trust this folder	Sì, fidati di questa cartella
 No, open without them	No, apri senza di essi
-this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	questa cartella non è attendibile, quindi le skill, gli agenti, le impostazioni e gli hook dei suoi repository sono stati esclusi; apri di nuovo {} qui per rispondere
+this folder is not trusted, so the skills, agents, settings, hooks and memory of its repositories were left out; open {} here again to be asked	questa cartella non è attendibile, quindi le skill, gli agenti, le impostazioni, gli hook e la memoria dei suoi repository sono stati esclusi; apri di nuovo {} qui per rispondere
+this folder is not trusted, so the skills, agents, settings, hooks and memory of its repositories were left out; pass --trust-workspace with -p to use them, only where you know where its files came from	questa cartella non è attendibile, quindi le skill, gli agenti, le impostazioni, gli hook e la memoria dei suoi repository sono stati esclusi; passa --trust-workspace con -p per usarli, solo dove sai da dove vengono i suoi file
 The plugin in {} did not start: {}	Il plugin in {} non è partito: {}
 The plugin {} offers the provider {}, which this program already has; it was left out.	Il plugin {} offre il provider {}, che il programma ha già; è stato escluso.
 The plugin {} brought texts that were left out: {}	Il plugin {} ha portato testi che sono stati esclusi: {}

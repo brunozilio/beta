@@ -33,6 +33,9 @@ version_of() {
 
 refresh() {
   fetch --tags
+  if git merge-base --is-ancestor HEAD origin/main; then
+    return 0
+  fi
   if ! git merge-base --is-ancestor origin/main HEAD; then
     if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
       git checkout -q --theirs Cargo.toml Cargo.lock
@@ -57,10 +60,13 @@ refresh() {
 }
 
 finish() {
-  tag="v$(version_of <Cargo.toml)"
   merged=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
+  [ -n "$merged" ] || fail "$pr names no merge commit; check it on GitHub and run make deliver again"
   notes=$(git log -1 --format=%b --grep='^chore(release): ' "$branch")
   fetch
+  tag="v$(git show "$merged:Cargo.toml" | version_of)"
+  [ "$tag" != v ] || fail "the merge commit $merged of $pr holds no version in Cargo.toml, so nothing was tagged"
+  ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "tag $tag already exists, so the merge commit $merged of $pr was not tagged; compare the two before tagging by hand"
   git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
   git -C "$main" push -q origin "refs/tags/$tag"
   git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
@@ -70,6 +76,22 @@ finish() {
   git worktree remove "$tree"
   git branch -q -D "$branch"
   echo "delivered $tag through $pr"
+}
+
+checked() {
+  tries=0
+  while :; do
+    if seen=$(gh pr checks "$pr" "$@" --watch 2>&1); then
+      return 0
+    fi
+    case "$seen" in
+      *"no required checks reported"* | *"no checks reported"*) ;;
+      *) fail "a check did not pass on $pr: fix it on $branch, commit and run make deliver again. gh said: $seen" ;;
+    esac
+    tries=$((tries + 1))
+    [ "$tries" -lt 6 ] || return 1
+    sleep 10
+  done
 }
 
 fetch --tags
@@ -111,7 +133,11 @@ if [ "${DELIVER_MERGE:-yes}" = no ]; then
   exit 0
 fi
 echo "deliver: $pr opened for $tag; it merges once the required checks pass"
-gh pr merge "$pr" --auto --merge >/dev/null 2>&1 || gh pr merge "$pr" --merge >/dev/null
+if ! gh pr merge "$pr" --auto --merge >/dev/null 2>&1; then
+  checked --required || checked || fail "$pr reports no checks, so nothing shows it is safe to merge: merge it yourself once it is reviewed, then run make deliver again to tag it"
+  state=$(gh pr view "$pr" --json state --jq .state)
+  [ "$state" = MERGED ] || gh pr merge "$pr" --merge >/dev/null
+fi
 
 waited=0
 while :; do
@@ -120,6 +146,8 @@ while :; do
   [ "$state" != CLOSED ] || fail "$pr was closed without merging; the worktree $tree stays"
   status=$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)
   if [ "$status" = BEHIND ] || [ "$status" = DIRTY ]; then
+    state=$(gh pr view "$pr" --json state --jq .state)
+    [ "$state" != MERGED ] || break
     refresh
     git push -q origin "$branch"
     sleep 15
