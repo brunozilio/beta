@@ -1,4 +1,4 @@
-use super::{covers, described, host_of, plain};
+use super::{covers, described, host_of};
 use json::Value;
 use sdk::provider::Info;
 use sdk::{
@@ -59,12 +59,6 @@ impl WebSearch for Searching {
     fn hits(&self, _value: &Value) -> Result<Vec<Hit>, String> {
         Ok(Vec::new())
     }
-}
-
-#[test]
-fn a_page_reads_as_its_text_without_scripts_styles_or_tags() {
-    let html = "<html><head><style>p{}</style><script>alert(1)</script></head><body><h1>Title</h1><p>a &amp; b &lt;ok&gt;</p></body></html>";
-    assert_eq!(plain(html), "Title\na & b <ok>");
 }
 
 #[test]

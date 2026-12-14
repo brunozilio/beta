@@ -2,6 +2,7 @@ use crate::app::App;
 use crate::slash::back;
 use crate::views::{lsp, reminders, styles};
 use builtin::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail};
+use builtin::tools::advisor::{ADVISOR_KEY, chosen};
 use builtin::veil;
 use json::Value;
 use sys::tr;
@@ -70,7 +71,7 @@ impl Setting {
         match self {
             Setting::Language => app.session.language().to_string(),
             Setting::Style => app.session.style().to_string(),
-            Setting::Advisor => switch(app.session.advisor()).to_string(),
+            Setting::Advisor => switch(chosen(app.session.section(ADVISOR_KEY))).to_string(),
             Setting::Suggestions => switch(app.session.suggesting()).to_string(),
             Setting::Insights => switch(app.session.insightful()).to_string(),
             Setting::Worktree => switch(guarded(app)).to_string(),
@@ -175,8 +176,9 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Reminders => return reminders::open(app),
         Setting::Lsp => return lsp::handle(app, ""),
         Setting::Advisor => {
-            let on = !app.session.advisor();
-            app.session.set_advisor(on).map(|()| on)?
+            let on = !chosen(app.session.section(ADVISOR_KEY));
+            let value = Some(json::Value::Bool(on));
+            app.session.set_section(ADVISOR_KEY, value).map(|()| on)?
         }
         Setting::Suggestions => {
             let on = !app.session.suggesting();

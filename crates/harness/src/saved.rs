@@ -5,7 +5,7 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 19] = [
+pub const KEYS: [&str; 18] = [
     "model",
     "effort",
     "style",
@@ -14,7 +14,6 @@ pub const KEYS: [&str; 19] = [
     "small_effort",
     "execute_model",
     "review_model",
-    "advisor",
     "insights",
     "suggest",
     "meter",
@@ -37,7 +36,6 @@ pub struct Saved {
     pub small_effort: String,
     pub execute_model: String,
     pub review_model: String,
-    pub advisor: bool,
     pub insights: bool,
     pub suggest: bool,
     pub meter: Option<bool>,
@@ -98,7 +96,6 @@ impl Saved {
             small_effort: text(&value, "small_effort").to_string(),
             execute_model: text(&value, "execute_model").to_string(),
             review_model: text(&value, "review_model").to_string(),
-            advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
             meter: match value.get("meter") {
@@ -149,7 +146,6 @@ impl Saved {
             ("small_effort", string(&self.small_effort)),
             ("execute_model", string(&self.execute_model)),
             ("review_model", string(&self.review_model)),
-            ("advisor", Value::Bool(self.advisor)),
             ("insights", Value::Bool(self.insights)),
             ("suggest", Value::Bool(self.suggest)),
             ("providers", Value::Object(providers.collect())),

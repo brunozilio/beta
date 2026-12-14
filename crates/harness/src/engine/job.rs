@@ -1,7 +1,7 @@
-use super::{Engine, MAIN, Part, Place, Seat, ctx, kit, placed};
+use super::{Engine, MAIN, Part, Place, Seat, ctx, kit, lent, placed};
 use runtime::{Job, Link, Shape};
 use sdk::hook::{Event, Update};
-use sdk::{Agent, Front, Refusal};
+use sdk::{Agent, Front, Refusal, ToolCtx};
 
 impl Engine<'_> {
     pub(super) fn with_job<T>(
@@ -63,7 +63,18 @@ impl Engine<'_> {
         let ctx = ctx(host, &self.settings);
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
-        let tool_ctx = placed(host, front, caller, root);
+        let lent = lent::Lent {
+            engine: self,
+            thread: caller,
+            main,
+            front,
+            root,
+            started: &place.started_by,
+        };
+        let tool_ctx = ToolCtx {
+            core: Some(&lent),
+            ..placed(host, front, caller, root)
+        };
         let kit = kit::Kit::new(self, agent);
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);

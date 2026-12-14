@@ -59,6 +59,7 @@ impl Parts {
             .is_some_and(|first| first.name() == agent.name());
         let named = agent.tools();
         let wanted = |tool: &&dyn Tool| match &named {
+            _ if tool.main_only() && !main => false,
             Some(names) => names.contains(&tool.name()),
             None => main || !tool.calls_tools(),
         };

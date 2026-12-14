@@ -1,3 +1,4 @@
+pub mod advisor;
 mod args;
 mod ask_user;
 mod background;
@@ -22,8 +23,11 @@ pub(crate) mod reading;
 mod repo_map;
 pub mod run_command;
 mod service_map;
+#[cfg(test)]
+pub(crate) mod testing;
 mod todo_write;
 mod walk;
+mod web_fetch;
 mod write_file;
 
 use sdk::Tool;
@@ -48,6 +52,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(ask_user::AskUser),
         Box::new(present::Present),
         Box::new(todo_write::TodoWrite),
+        Box::new(web_fetch::WebFetch),
     ]
 }
 

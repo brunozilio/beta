@@ -95,15 +95,6 @@ impl<'a> Session<'a> {
         self.save()
     }
 
-    pub fn advisor(&self) -> bool {
-        self.saved.advisor
-    }
-
-    pub fn set_advisor(&mut self, on: bool) -> Result<(), String> {
-        self.saved.advisor = on;
-        self.save()
-    }
-
     pub fn coding(&self) -> bool {
         self.saved.code_mode != Some(false)
     }

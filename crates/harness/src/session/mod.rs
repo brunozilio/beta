@@ -125,7 +125,7 @@ impl<'a> Session<'a> {
             commanded: None,
             threads: Mutex::new(Threads::default()),
             spend: Arc::new(Mutex::new(Spend::default())),
-            told: told::Told::fresh(),
+            told: told::Told::default(),
             folders: Vec::new(),
             message: Scope::default(),
             hooked: fired::Hooked::default(),
@@ -219,7 +219,7 @@ impl<'a> Session<'a> {
         self.used = 0;
         self.ran.clear();
         self.commanded = None;
-        self.told = told::Told::fresh();
+        self.told = told::Told::default();
         self.told.widened = self.folders.clone();
         self.fire(&sdk::hook::Event::SessionStart { resumed: false });
     }

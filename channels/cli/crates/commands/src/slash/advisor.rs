@@ -2,6 +2,7 @@ use super::Command;
 use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
+use builtin::tools::advisor::{ADVISOR_KEY, chosen};
 use sys::tr;
 
 pub struct Advisor;
@@ -25,7 +26,7 @@ impl Command for Advisor {
         let on = match args.trim() {
             "on" => true,
             "off" => false,
-            "" => !app.session.advisor(),
+            "" => !chosen(app.session.section(ADVISOR_KEY)),
             other => {
                 return Err(tr!(
                     "`{}` is not on or off; use /advisor on or /advisor off",
@@ -33,7 +34,8 @@ impl Command for Advisor {
                 ));
             }
         };
-        app.session.set_advisor(on)?;
+        app.session
+            .set_section(ADVISOR_KEY, Some(json::Value::Bool(on)))?;
         let said = if on {
             tr!(
                 "The advisor is on: the agent can consult a stronger model, which reads the whole conversation."

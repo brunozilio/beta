@@ -211,6 +211,7 @@ fn controlled(
         clock: &bench,
         random: &bench,
         vault: &Shelf::default(),
+        core: None,
     };
     let job = Job {
         link: Link {

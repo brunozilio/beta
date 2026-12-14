@@ -4,6 +4,7 @@ mod folders;
 mod hooked;
 mod instances;
 mod lent;
+mod lent_core;
 mod measured;
 
 use crate::{Host, Parts, Session};
@@ -2035,56 +2036,6 @@ fn a_reminder_with_something_to_say_wakes_a_waiting_session_and_says_it() {
 }
 
 #[test]
-fn the_advisor_is_always_offered_answers_only_when_on_and_reviews_the_whole_transcript() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.call("Advisor", "{}");
-    world.done();
-    session.send("plan the proxy change", None).unwrap();
-    let off = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(off.contains("\"Advisor\""), "{off}");
-    assert_eq!(result(&session, 2), (PROMPTS.advisor_off.to_string(), true));
-    assert!(!blocks(&session, 0).contains(PROMPTS.advisor_guidance));
-    session.set_advisor(true).unwrap();
-    assert!(world.shelf.saved().contains("\"advisor\":true"));
-    world.call("Advisor", "{}");
-    world.bench.answer(
-        200,
-        &["{\"text\":\"Verify the proxy also covers the refresh call.\"}\n{\"done\":true}\n"],
-    );
-    world.done();
-    session.send("go on", None).unwrap();
-    let requests = world.bench.requests();
-    let asked = requests
-        .iter()
-        .find(|r| r.contains(PROMPTS.advisor))
-        .cloned()
-        .unwrap_or_default();
-    assert!(
-        asked.contains("\"tools\":[]") && asked.contains("\"messages\":1"),
-        "{asked}"
-    );
-    assert!(blocks(&session, 4).contains(PROMPTS.advisor_guidance));
-    assert!(
-        !requests
-            .iter()
-            .any(|r| r.contains(PROMPTS.advisor_guidance))
-    );
-    assert_eq!(
-        result(&session, 6),
-        (
-            "Verify the proxy also covers the refresh call.".to_string(),
-            false
-        )
-    );
-    session.set_advisor(false).unwrap();
-    world.done();
-    session.send("thanks", None).unwrap();
-    assert!(blocks(&session, 8).contains(PROMPTS.advisor_off));
-}
-
-#[test]
 fn a_fork_starts_from_the_conversation_and_a_plain_agent_from_nothing() {
     let world = World::default();
     let host = world.host();
@@ -2700,37 +2651,6 @@ fn an_agent_asked_for_an_effort_thinks_at_it() {
     session.send("build it", None).unwrap();
     let inner = &world.bench.requests()[1];
     assert!(inner.contains("\"effort\":\"max\""), "{inner}");
-}
-
-#[test]
-fn a_fetched_page_is_read_by_the_small_model_and_only_its_answer_comes_back() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.call(
-        "WebFetch",
-        r#"{"url":"http://example.com/docs","prompt":"What is the title?"}"#,
-    );
-    world.bench.reply(
-        200,
-        "<html><script>steal()</script><h1>Rust Book</h1><p>chapter one</p></html>",
-    );
-    world.bench.answer(
-        200,
-        &["{\"text\":\"The title is Rust Book.\"}\n{\"done\":true}\n"],
-    );
-    world.done();
-    session.send("read it", None).unwrap();
-    let (said, failed) = result(&session, 2);
-    assert!(
-        !failed && said.starts_with("The title is Rust Book."),
-        "{said}"
-    );
-    let asked = &world.bench.requests()[1];
-    assert!(
-        asked.contains("\"system\":\"fetched page text\"") && asked.contains("\"tools\":[]"),
-        "{asked}"
-    );
 }
 
 #[test]

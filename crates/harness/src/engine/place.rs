@@ -31,5 +31,6 @@ pub(crate) fn placed<'a>(
         clock: host.clock,
         random: host.random,
         vault: host.vault,
+        core: None,
     }
 }

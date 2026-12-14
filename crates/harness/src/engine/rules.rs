@@ -6,9 +6,8 @@ use crate::hooks::{Said, When};
 use json::Value;
 use runtime::{Answered, Control, Ran, held};
 use sdk::hook::{Event, HookResult, Update};
-use sdk::{Attempt, Block, Decision, Front, Message, Past, Turn};
+use sdk::{Attempt, Decision, Front, Message, Past, Turn};
 
-const SEEING: [&str; 2] = ["Advisor", "Agent"];
 const MAX_TURNS: usize = 100;
 const EDITS: [&str; 2] = ["Edit", "Write"];
 
@@ -176,11 +175,7 @@ impl Control for Rules<'_> {
     }
 
     fn calling(&mut self, messages: &[Message]) {
-        let wanted = |block: &Block| matches!(block, Block::ToolUse { name, .. } if SEEING.contains(&name.as_str()));
-        let last = messages
-            .last()
-            .map_or(&[][..], |message| &message.blocks[..]);
-        if self.main && last.iter().any(wanted) {
+        if self.main {
             *held(&self.engine.seen) = messages.to_vec();
         }
         self.see(messages);
