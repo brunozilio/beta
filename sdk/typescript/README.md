@@ -96,6 +96,8 @@ Publishing is not done: it needs an npm account that owns the `@beta` scope (the
 | `provider.ts` | a provider's definition, its instance, its `Credentials` and the stream it reads |
 | `models.ts`, `ports.ts`, `conversation.ts`, `usage.ts`, `telemetry.ts`, `json.ts` | data and the three ports |
 
+Every exported type, field and method of `src/types/` carries a JSDoc block (`/** ... */`), which an editor shows; it is the one place a comment is allowed (`crates/rules/tests/architecture.rs`).
+
 `example/channel.ts` is a channel built from nothing: provider instances, agents with their models and subagents, tools in a sandbox, hooks for secrets, the meter, the title, compaction, the call limit and saving to a database. `npm test` compiles it.
 
 A channel adds events of its own by merging into `HookEvents` and fires them with `ctx.fire` or `session.fire`:
