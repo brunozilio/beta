@@ -1,6 +1,6 @@
 # Session protocol
 
-What a channel speaks to the engine when the engine runs as a program of its own (`beta-engine --stdio`, `engine/stdio/`). The TypeScript SDK (`sdk/typescript/`) speaks it for a channel written in TypeScript; anything else may speak it too. `crates/serve` is the engine's side, over any pair of byte streams, so the same protocol runs over a process's standard input and output today and over a WebSocket later.
+What a channel speaks to the engine when the engine runs as a program of its own (`beta-engine --stdio`, `engine/stdio/`). The TypeScript SDK (`sdk/typescript/`) speaks it for a channel written in TypeScript; anything else may speak it too. `crates/serve` is the engine's side, over any pair of byte streams: `beta-engine` speaks it over its standard input and output, and any other transport is a channel's, which bridges those or, written in Rust, calls `serve::serve` with its own reader and writer.
 
 The engine is mechanism only. The channel brings everything else and the engine calls it back over the same wire: the providers (how to speak to each API, and the sign-ins), the agents, the tools, the skills and the hooks. The engine keeps nothing on disk: what a channel wants saved reaches it through hook events, and comes back with `resume` and `config`.
 

@@ -172,9 +172,9 @@ export interface HookContext extends Context {
 export interface ToolContext extends Context {
   /** The tool running. */
   self: Tool<any>;
-  /** Shows what the tool printed so far as a `running` event on the channel's own screen; it never crosses to the engine. */
+  /** What the tool printed so far, a `running` event for the channel's own screen, by design: it never crosses to the engine. */
   printed(text: string): void;
-  /** Hands a `custom` event to the channel's own screen; it never reaches the engine's hooks, which `fire` reaches. */
+  /** A channel's own `custom` event for its own screen, by design: it never crosses to the engine; `fire` is how an event reaches the engine's hooks. */
   emit(event: Extract<SessionEvent, { type: "custom" }>): void;
 }
 

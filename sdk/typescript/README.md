@@ -35,7 +35,7 @@ const note = defineTool<{ path: string }>({
 const guard = defineHook({ name: "guard", event: "PreToolUse", run: (_ctx, { attempt }) => (attempt.tool === "note" ? { allow: true } : undefined) });
 const keep = defineHook({ name: "keep", event: "MessagesAppended", run: (ctx, { messages }) => db.append(ctx.session.id, messages) });
 
-const engine = await createEngine({ transport: { kind: "stdio", binary: "/path/to/beta" } });
+const engine = await createEngine({ transport: { kind: "stdio", binary: "/path/to/beta-engine" } });
 const session = await engine.session({
   root: "/work",
   agent: defineAgent({ name: "main", description: "Takes notes", instructions: "You take notes.", model: openai("gpt-5", { effort: "low" }), tools: [note] }),
@@ -75,7 +75,9 @@ Spans: `ctx.span` stands for the engine's span of that moment (the message's, or
 
 A provider definition with `session` (`refresh`, answering the `Form` to post, `tokens`, reading the answer, and optionally `retriesAfterRefresh`) has its expired sign-in renewed by the engine on the first unauthorized refusal, and the new one reaches its `Credentials.put`.
 
-Not there yet: `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition.
+`ToolContext.printed` and `emit` reach the session's own listeners, as `running` and `custom` events for the channel's own screen; they never cross to the engine, and `ctx.fire` is how an event reaches the engine's hooks. `relist` lists through the provider definition.
+
+Transports: the SDK starts the engine and speaks over its standard input and output. Any other transport (a WebSocket, a socket to another machine) is a channel's: it bridges `beta-engine`'s standard input and output, or a channel in Rust calls `serve::serve` with any reader and writer.
 
 `make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 
@@ -155,7 +157,7 @@ The core already takes every implementation through `Parts`; most of the work is
    - `READ_ONLY` and `FORKED` stay in `notes.rs` as texts of the core's own mechanisms (a read-only agent's refusal, the fork's first message).
    - A declared path is resolved through the tool's own `Files::real` by `Tool::declared`, the contract's provided method: resolving is part of declaring a path, and the runtime only asks the tool.
    - The session's `metadata` stays a free value the core keeps for hooks and never reads.
-4. **The engine program (`beta-engine --stdio`)** (JSON lines, the wire protocol's envelope, `crates/wire/PROTOCOL.md`; a WebSocket later) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the engine program (`engine/stdio`, at first the CLI's `serve` subcommand) and the SDK above with its end-to-end tests. Left: the WebSocket transport, the agent calls of `session.agents`, sign-in renewal for a definition, the platform packages, and running the CLI's scenarios through the SDK.
+4. **The engine program (`beta-engine --stdio`)** (JSON lines, the wire protocol's envelope, `crates/wire/PROTOCOL.md`) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the engine program (`engine/stdio`, at first the CLI's `serve` subcommand) and the SDK above with its end-to-end tests. Then the agent calls (`session.agents`, `session.assign`), sign-in renewal for a definition and the platform packages. Left: running the CLI's scenarios through the SDK. Transports other than stdio are a channel's.
 5. **Rewrite `CLAUDE.md`** for the core alone (contracts, hook events, the protocol, the SDK). Done: what it said about the CLI, its tools, guardrails, modes and screens is `beta-cli`'s own `CLAUDE.md`.
 6. **Split the repositories.** Done: `beta` (core, engine and SDK) and `beta-cli` (https://github.com/brunozilio/beta-cli, the terminal channel with its history since it moved under `channels/cli/`, taking the core crates by git tag). There is no mobile or desktop repository for now.
 
