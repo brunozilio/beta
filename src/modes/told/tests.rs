@@ -12,6 +12,7 @@ fn said(hooks: &[Box<dyn sdk::Hook>], bed: &Bed) -> Option<String> {
     let event = Event::UserPromptSubmit {
         text: "go",
         message: &message,
+        room: sdk::hook::Room::default(),
     };
     fired(hooks, &bed.ctx(), &event, true).context
 }

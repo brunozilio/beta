@@ -16,10 +16,12 @@ struct Compaction {
 }
 
 pub fn hooks() -> Vec<Box<dyn Hook>> {
-    ["ContextFull", "Compact"]
+    let mut hooks: Vec<Box<dyn Hook>> = ["ContextFull", "Compact"]
         .into_iter()
         .map(|event| Box::new(Compaction { event }) as Box<dyn Hook>)
-        .collect()
+        .collect();
+    hooks.push(super::context::hook());
+    hooks
 }
 
 impl Hook for Compaction {
@@ -32,44 +34,67 @@ impl Hook for Compaction {
     }
 
     fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
-        let (window, focus, shared, done) = match *event {
-            Event::ContextFull {
-                window, refused, ..
-            } => (
+        let asked = match *event {
+            Event::ContextFull { window, .. } => Asked {
                 window,
-                None,
-                !refused,
-                Some(if refused { OVERFLOWED } else { FULL }),
-            ),
-            Event::Compact { focus, window } => (window, Some(focus), true, None),
+                focus: None,
+                shared: false,
+                done: Some(OVERFLOWED),
+            },
+            Event::Compact { focus, window } => Asked {
+                window,
+                focus: Some(focus),
+                shared: true,
+                done: None,
+            },
             _ => return Ok(HookResult::default()),
         };
-        let plan = Plan {
-            keep: if done.is_some() {
-                window / KEEP_DIVISOR
-            } else {
-                0
-            },
-            budget: window * BUDGET_SHARE / 100,
-            focus,
-            shared,
-            cancelled: &|| ctx.cancelled(),
-        };
-        let messages = ctx.core.messages();
-        let asked = summarized(&messages, &plan, &mut |older, text| ask(ctx, older, text));
-        Ok(match (asked, done) {
-            (Ok(Some((cut, summary))), done) => HookResult {
-                messages: Some(replaced(cut, &summary)),
-                show: done.map(str::to_string),
-                ..HookResult::default()
-            },
-            (Ok(None), _) => HookResult::default(),
-            (Err(problem), Some(_)) => HookResult {
-                show: Some(format!("Compaction skipped: {problem}")),
-                ..HookResult::default()
-            },
-            (Err(problem), None) => HookResult::block(problem),
-        })
+        Ok(compacted(ctx, &ctx.core.messages(), &asked))
+    }
+}
+
+pub(crate) struct Asked<'a> {
+    pub window: u64,
+    pub focus: Option<&'a str>,
+    pub shared: bool,
+    pub done: Option<&'static str>,
+}
+
+pub(crate) fn full(window: u64) -> Asked<'static> {
+    Asked {
+        window,
+        focus: None,
+        shared: true,
+        done: Some(FULL),
+    }
+}
+
+pub(crate) fn compacted(ctx: &HookCtx, messages: &[Message], asked: &Asked) -> HookResult {
+    let done = asked.done;
+    let plan = Plan {
+        keep: if done.is_some() {
+            asked.window / KEEP_DIVISOR
+        } else {
+            0
+        },
+        budget: asked.window * BUDGET_SHARE / 100,
+        focus: asked.focus,
+        shared: asked.shared,
+        cancelled: &|| ctx.cancelled(),
+    };
+    let summary = summarized(messages, &plan, &mut |older, text| ask(ctx, older, text));
+    match (summary, done) {
+        (Ok(Some((cut, summary))), done) => HookResult {
+            messages: Some(replaced(cut, &summary)),
+            show: done.map(str::to_string),
+            ..HookResult::default()
+        },
+        (Ok(None), _) => HookResult::default(),
+        (Err(problem), Some(_)) => HookResult {
+            show: Some(format!("Compaction skipped: {problem}")),
+            ..HookResult::default()
+        },
+        (Err(problem), None) => HookResult::block(problem),
     }
 }
 

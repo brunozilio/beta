@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::console::{Console, Meter, Tab};
 use crate::views::usage;
+use builtin::hooks::context::limit;
 use builtin::modes::Current;
 use harness::Glance;
 use sys::tr;
@@ -81,7 +82,9 @@ fn context(console: &dyn Console, glance: &Glance) -> Vec<String> {
     console.gauge(&Meter {
         title: shown(&glance.model).to_string(),
         window: usage.window,
-        buffer: usage.buffer,
+        buffer: usage
+            .window
+            .saturating_sub(limit(usage.window, glance.compact_at).min(usage.window)),
         slices: slices
             .into_iter()
             .map(|(label, tokens)| (label.to_string(), tokens))

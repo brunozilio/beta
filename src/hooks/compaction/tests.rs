@@ -2,7 +2,7 @@ use super::hooks;
 use crate::hooks::reminders::testing::Bed;
 use crate::prompts::{CONTINUES, FULL, OVERFLOWED, SUMMARIZER};
 use json::Value;
-use sdk::hook::{By, Core, Event, HookCtx, HookResult, Llm, Prefix, SpanRef, TurnRef};
+use sdk::hook::{By, Core, Event, HookCtx, HookResult, Llm, Prefix, Room, SpanRef, TurnRef};
 use sdk::{Block, Message, Role};
 use std::sync::Mutex;
 
@@ -24,6 +24,15 @@ impl Scripted {
             messages: vec![said(Role::User, "one"), said(Role::Assistant, "two")],
             replies: Mutex::new(replies.collect()),
             asked: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl Scripted {
+    fn holding(messages: Vec<Message>) -> Self {
+        Scripted {
+            messages,
+            ..Scripted::new(Vec::new())
         }
     }
 }
@@ -88,11 +97,24 @@ fn answered(core: &Scripted, event: &Event) -> HookResult {
 }
 
 fn full(refused: bool) -> Event<'static> {
-    Event::ContextFull {
-        used: 900,
-        limit: 900,
-        window: 1_000,
-        refused,
+    if refused {
+        return Event::ContextFull {
+            used: 900,
+            window: 1_000,
+        };
+    }
+    let message: &'static Message = Box::leak(Box::new(Message {
+        role: Role::User,
+        blocks: vec![Block::Text("next".to_string())],
+    }));
+    Event::UserPromptSubmit {
+        text: "next",
+        message,
+        room: Room {
+            used: 900,
+            window: 1_000,
+            compact_at: Some(900),
+        },
     }
 }
 
@@ -102,7 +124,7 @@ fn a_full_window_is_summarized_on_the_main_prefix_and_said_on_screen() {
     let answer = answered(&core, &full(false));
     assert_eq!(answer.show.as_deref(), Some(FULL));
     let replace = answer.messages.unwrap();
-    assert_eq!((replace.from, replace.to), (0, Some(1)));
+    assert_eq!((replace.from, replace.to), (0, None));
     assert_eq!(
         replace.with[0].blocks,
         vec![Block::Reminder(format!("{CONTINUES}\n\nthe work"))]
@@ -145,4 +167,62 @@ fn a_compaction_asked_for_keeps_only_the_last_answer_and_a_failure_blocks_it() {
     let core = Scripted::new(vec![Ok("<summary>"), Ok("")]);
     let answer = answered(&core, &asked);
     assert!(answer.block.unwrap().contains("try /compact again"));
+}
+
+fn looked(id: &str, output: &str) -> Vec<Message> {
+    let call = Message {
+        role: Role::Assistant,
+        blocks: vec![Block::ToolUse {
+            id: id.to_string(),
+            name: "look".to_string(),
+            input: Value::Object(Vec::new()),
+        }],
+    };
+    let result = Message {
+        role: Role::User,
+        blocks: vec![Block::ToolResult {
+            id: id.to_string(),
+            content: output.to_string(),
+            is_error: false,
+            images: None,
+        }],
+    };
+    vec![call, result]
+}
+
+fn submitted(used: u64) -> Event<'static> {
+    let message: &'static Message = Box::leak(Box::new(said(Role::User, "next")));
+    Event::UserPromptSubmit {
+        text: "next",
+        message,
+        room: Room {
+            used,
+            window: 1_000,
+            compact_at: None,
+        },
+    }
+}
+
+#[test]
+fn old_tool_outputs_are_hidden_once_half_the_limit_is_used_and_the_calls_stay() {
+    let mut messages = vec![said(Role::User, "first")];
+    messages.extend(looked("t1", &"x".repeat(2_000)));
+    for turn in ["a", "b", "c", "d", "e"] {
+        messages.push(said(Role::Assistant, turn));
+        messages.push(said(Role::User, turn));
+    }
+    let core = Scripted::holding(messages.clone());
+    assert!(answered(&core, &submitted(400)).messages.is_none());
+    let replace = answered(&core, &submitted(600)).messages.unwrap();
+    assert_eq!((replace.from, replace.to), (0, None));
+    let hidden = format!(
+        "[output of look: 2000 chars; {}]",
+        crate::hooks::context::HIDDEN
+    );
+    assert!(matches!(
+        &replace.with[2].blocks[0],
+        Block::ToolResult { content, .. } if *content == hidden
+    ));
+    assert_eq!(replace.with[1], messages[1]);
+    assert!(core.asked.lock().unwrap().is_empty());
 }
