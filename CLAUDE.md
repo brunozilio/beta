@@ -114,7 +114,7 @@ The hook (`sdk::hook`) is the one extension kind; it replaced reminders, guardra
 A provider is pure: it never does IO. It builds the request (`encode`), turns response frames into events (`frame`) and names a refused response (`classify`); the host does HTTP and opens the browser through the ports in `sdk::ports`, handed over in `Ctx`.
 
 - Required: `info`, `settings`, `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`. The test in `crates/sdk/src/provider.rs` is the smallest provider that compiles.
-- Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`), `Account` (`account`). `routing` and `pricing` have empty defaults.
+- Optional, each a small trait the provider also implements and returns from an accessor: `Session` (`session`: token refresh), `PlanLimits` (`plan_limits`), `WebSearch` (`web_search`). `pricing` has an empty default. Signing in, the variables that lend a sign-in and the model tiers are a channel's: the core neither asks for a sign-in nor routes a model.
 - `encode` fails with a `Refusal`, whose `kind` tells the core whether to wait, sign in again or give up; a plain error text converts to `Kind::Provider`.
 - A turn asks for as many output tokens as the model declares (`Capabilities::max_output_tokens`); when it declares none, the provider's `max_output_tokens` setting (`sdk::settings::MAX_OUTPUT_TOKENS`) decides, and without either the turn is refused with what to set.
 - Every implementation of a provider is a channel's; the core only calls the contract, here or across the wire.

@@ -1,6 +1,6 @@
 use json::Value;
 use sdk::front::Request;
-use sdk::{Answer, Front, Question, Show, Verdict};
+use sdk::{Answer, Front, Question, Show};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 const BRIEF: usize = 60;
@@ -84,14 +84,6 @@ impl Front for Inner<'_> {
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
         self.outer.ask(questions)
-    }
-
-    fn review(&self, plan: &str) -> Verdict {
-        self.outer.review(plan)
-    }
-
-    fn review_pages(&self, pages: &[(String, String)]) -> Verdict {
-        self.outer.review_pages(pages)
     }
 
     fn cancelled(&self) -> bool {

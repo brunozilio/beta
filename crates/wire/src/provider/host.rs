@@ -3,8 +3,8 @@ use crate::codec::{Fields, Wire, pairs, pairs_of};
 use crate::peer::{Answer, Peer};
 use json::Value;
 use sdk::{
-    Account, Call, Config, Ctx, EncodeInput, Event, Frame, Info, Kind, Model, Page, PlanLimits,
-    Pricing, Provider, Refusal, Refused, Request, Routing, Session, Setting, State, WebSearch,
+    Call, Config, Ctx, EncodeInput, Event, Frame, Info, Kind, Model, Page, PlanLimits, Pricing,
+    Provider, Refusal, Refused, Request, Session, Setting, State, WebSearch,
 };
 use std::sync::Arc;
 
@@ -169,14 +169,6 @@ impl Provider for Remote {
         self.ask_for(Some(ctx), "finish", call).unwrap_or(models)
     }
 
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        self.ask_for(Some(ctx), "sign_in", Fields::new())
-    }
-
-    fn routing(&self) -> Routing {
-        self.declared.routing.clone()
-    }
-
     fn pricing(&self) -> Pricing {
         self.declared.pricing.clone()
     }
@@ -191,9 +183,5 @@ impl Provider for Remote {
 
     fn web_search(&self) -> Option<&dyn WebSearch> {
         self.declared.web_search.then_some(self as &dyn WebSearch)
-    }
-
-    fn account(&self) -> Option<&dyn Account> {
-        self.declared.account.then_some(self as &dyn Account)
     }
 }
