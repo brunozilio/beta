@@ -1,44 +1,39 @@
-use super::{Engine, Inner, Part, user};
-use crate::hooks::{self, Event, Place, Said, When};
-use json::Value;
+use super::{Engine, Inner, Part, Place, user};
+use crate::dispatch::Started;
 use sdk::{Block, Show};
 
 impl Engine<'_> {
-    pub fn hooks(&self, when: When, tool: Option<&str>, fields: Vec<(&str, Value)>) -> Said {
-        let host = self.host;
-        let place = Place {
-            files: host.files,
-            shell: host.shell,
-            home: &host.home,
-            root: &host.root,
-        };
-        let event = Event { when, tool, fields };
-        hooks::run(self.hooks, event, &place, &|name, text| {
-            self.hook_agent(name, text)
-        })
-    }
-
-    fn hook_agent(&self, name: &str, text: &str) -> Said {
+    pub(crate) fn hook_agent(
+        &self,
+        started: &Started,
+        name: &str,
+        text: &str,
+    ) -> Result<String, String> {
         let front = self.host.front;
         let Some(agent) = self.parts.agents.iter().find(|agent| agent.name() == name) else {
-            return Said::Blocked(format!(
+            return Err(format!(
                 "a hook names the agent `{name}`, which does not exist; fix the hooks in the configuration"
             ));
         };
         let quiet = Inner::new(front, name);
         let mut messages = vec![user(vec![Block::Text(text.to_string())])];
         let who = format!("hook {name}");
+        let place = Place {
+            started_by: started.to_vec(),
+            ..Place::default()
+        };
         let done = self.invoked(&who, (name, text), || {
-            self.work(agent.as_ref(), &quiet, &mut messages, Part::Helper, &who)
+            let part = (Part::Helper, who.as_str());
+            self.work_in(agent.as_ref(), &quiet, &mut messages, part, &place)
         });
         match done {
+            Ok(outcome) => Ok(outcome.text),
             Err(refusal) => {
                 front.show(&Show::Note(&format!(
                     "The hook agent {name} failed: {refusal}"
                 )));
-                Said::Quiet
+                Ok(String::new())
             }
-            Ok(outcome) => hooks::answer(&outcome.text),
         }
     }
 }

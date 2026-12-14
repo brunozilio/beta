@@ -1,8 +1,6 @@
 mod fired;
 
 use super::{Engine, Place};
-use crate::codec::string;
-use crate::hooks::{Said, When};
 use json::Value;
 use runtime::{Answered, Control, Ran, held};
 use sdk::hook::{Event, HookResult, Update};
@@ -15,7 +13,6 @@ pub struct Rules<'a> {
     front: &'a dyn Front,
     main: bool,
     read_only: bool,
-    stopped: bool,
     who: &'a str,
     place: &'a Place,
     seen: Vec<Message>,
@@ -38,7 +35,6 @@ impl<'a> Rules<'a> {
             front,
             main,
             read_only,
-            stopped: false,
             who,
             place,
             seen: Vec::new(),
@@ -57,20 +53,6 @@ impl Rules<'_> {
         }
         let words = heard.join("\n\n");
         Some(format!("{}\n\n{words}", crate::notes::HEARD))
-    }
-
-    fn hooked(&self, past: &Past, text: &str) -> Option<String> {
-        let args = json::parse(&past.args).unwrap_or(Value::Null);
-        let fields = vec![
-            ("tool", string(&past.tool)),
-            ("args", args),
-            ("ok", Value::Bool(past.ok)),
-            ("result", string(text)),
-        ];
-        match self.engine.hooks(When::AfterTool, Some(&past.tool), fields) {
-            Said::Blocked(said) | Said::Context(said) => Some(said),
-            Said::Quiet => None,
-        }
     }
 }
 
@@ -99,17 +81,7 @@ impl Control for Rules<'_> {
         }
         let engine = self.engine;
         let decision = held(engine.gate).judge(&engine.parts.skills, attempt);
-        if !self.main || matches!(decision, Decision::Deny(_)) {
-            return fired::lifted(decision, &hooked);
-        }
-        let fields = vec![
-            ("tool", string(attempt.tool)),
-            ("args", attempt.args.clone()),
-        ];
-        let decision = match engine.hooks(When::BeforeTool, Some(attempt.tool), fields) {
-            Said::Blocked(reason) => Decision::Deny(reason),
-            Said::Context(_) | Said::Quiet => fired::lifted(decision, &hooked),
-        };
+        let decision = fired::lifted(decision, &hooked);
         let asks = matches!(decision, Decision::Ask | Decision::Confirm(_));
         if asks && self.front.attended() {
             held(&engine.activity).asked += 1;
@@ -145,7 +117,6 @@ impl Control for Rules<'_> {
             None => self.fire(&Event::PostToolUse { past: &past, text }),
         };
         let context = posted.context;
-        let said = main.then(|| self.hooked(&past, text)).flatten();
         if main {
             engine.relay_asks();
         }
@@ -155,7 +126,7 @@ impl Control for Rules<'_> {
             self.heard().into_iter().collect()
         };
         held(engine.gate).record(past);
-        let notes = context.into_iter().chain(said).chain(letters);
+        let notes = context.into_iter().chain(letters);
         joined(notes.collect())
     }
 
@@ -210,19 +181,7 @@ impl Control for Rules<'_> {
         if let Some(reason) = self.sent_back(text) {
             return Some(reason);
         }
-        if !self.main || self.stopped {
-            return None;
-        }
-        match self
-            .engine
-            .hooks(When::Stop, None, vec![("answer", string(text))])
-        {
-            Said::Blocked(reason) => {
-                self.stopped = true;
-                Some(reason)
-            }
-            Said::Context(_) | Said::Quiet => None,
-        }
+        None
     }
 }
 

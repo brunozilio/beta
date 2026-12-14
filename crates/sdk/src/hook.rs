@@ -124,6 +124,12 @@ pub trait Core {
 
     fn tool(&self, name: &str, args: &Value) -> Result<String, String>;
 
+    fn agent(&self, name: &str, _prompt: &str) -> Result<String, String> {
+        Err(format!(
+            "the agent {name} can run for a hook only while a turn runs"
+        ))
+    }
+
     fn fire(&self, event: &Event) -> HookResult;
 }
 

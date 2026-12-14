@@ -49,6 +49,10 @@ impl Core for Lent<'_> {
             .hook_tool(&self.seat(), self.started, name, args)
     }
 
+    fn agent(&self, name: &str, prompt: &str) -> Result<String, String> {
+        self.engine.hook_agent(self.started, name, prompt)
+    }
+
     fn fire(&self, event: &Event) -> HookResult {
         self.engine.fire(&self.seat(), event)
     }

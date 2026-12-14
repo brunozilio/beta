@@ -1,9 +1,7 @@
 use super::Session;
 use super::measured::{Opened, ended};
 use super::prompted::{replaced, submitted};
-use crate::codec::string;
 use crate::engine::{Engine, user};
-use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace};
 use runtime::Outcome;
 use runtime::held;
@@ -115,15 +113,6 @@ fn converse(
     held(engine.gate).begin();
     let mut blocks = blocks;
     let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
-    let text = match blocks.first() {
-        Some(Block::Text(text)) => text.clone(),
-        _ => String::new(),
-    };
-    match engine.hooks(When::Prompt, None, vec![("prompt", string(&text))]) {
-        Said::Blocked(reason) => return Err(Refusal::from(reason)),
-        Said::Context(context) => blocks.push(Block::Reminder(context)),
-        Said::Quiet => {}
-    }
     blocks.extend(ran.drain(..).map(Block::Reminder));
     let style = engine.style.map_or("", |style| style.reminder());
     if !style.is_empty() {

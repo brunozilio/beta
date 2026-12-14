@@ -1,5 +1,4 @@
-use super::{Action, Hook, When};
-use crate::codec::{object, string};
+use super::model::{Action, Hook, When};
 use json::Value;
 use sdk::ports::{Files, Shell};
 
@@ -85,6 +84,15 @@ pub fn answer(text: &str) -> Said {
         None if text.trim().is_empty() => Said::Quiet,
         None => Said::Context(text.trim().to_string()),
     }
+}
+
+pub(super) fn string(text: &str) -> Value {
+    Value::String(text.to_string())
+}
+
+fn object(fields: Vec<(&str, Value)>) -> Value {
+    let named = |(name, value): (&str, Value)| (name.to_string(), value);
+    Value::Object(fields.into_iter().map(named).collect())
 }
 
 #[cfg(test)]

@@ -95,7 +95,9 @@ fn opened<'a>(
     warn(&[loaded.problems, laid, problems].concat());
     let configured = builtin::store::configured(&host.home, given.to_vec());
     parts.hooks.push(configured);
-    let mut session = Session::open(parts, host)?;
-    session.add_hooks(&hooks)?;
+    let user = host.config.as_ref().and_then(|config| config.get("hooks"));
+    let hooked = builtin::hooks::commands::hooks(&host.home, user, &hooks)?;
+    builtin::hooks::commands::insert(&mut parts.hooks, hooked);
+    let session = Session::open(parts, host)?;
     Ok((session, mode))
 }

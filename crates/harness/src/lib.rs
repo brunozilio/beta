@@ -3,7 +3,6 @@ mod dispatch;
 mod engine;
 mod feed;
 mod gate;
-mod hooks;
 mod ids;
 mod kept;
 pub mod mail;

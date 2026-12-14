@@ -35,7 +35,6 @@ pub use reading::Begun;
 pub use threads::Threads;
 
 use crate::gate::Gate;
-use crate::hooks::Hook;
 use crate::mail::Mail;
 use crate::session::{Host, Parts};
 use rules::Rules;
@@ -87,7 +86,6 @@ pub struct Engine<'a> {
     pub configuration: json::Value,
     pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
-    pub hooks: &'a [Hook],
     pub gate: &'a Mutex<Gate>,
     pub config: Mutex<Config>,
     pub threads: &'a Mutex<Threads>,

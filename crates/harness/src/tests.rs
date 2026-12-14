@@ -18,8 +18,8 @@ use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
     Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, EncodeInput, Event, Frame,
-    Kind, Model, Page, Plan, PlanLimits, Platform, Provider, Refusal, Refused, Request, Role,
-    Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx, Window,
+    Model, Page, Plan, PlanLimits, Platform, Provider, Refusal, Refused, Request, Role, Routing,
+    Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx, Window,
 };
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
@@ -583,10 +583,6 @@ impl World {
             root: "/work".to_string(),
             home: "/home".to_string(),
         }
-    }
-
-    fn hooks(&self, hooks: &str) {
-        self.configure(&format!("{{\"hooks\":{hooks}}}"));
     }
 
     fn configure(&self, text: &str) {
@@ -1339,67 +1335,18 @@ fn a_loaded_skill_lets_the_tools_it_allows_run_without_asking_until_the_next_mes
 }
 
 #[test]
-fn a_failing_command_hook_blocks_the_tool_call_it_guards() {
+fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_answer_for_it() {
+    let log = hooked::Log::default();
+    let hooks = vec![log.hook("review", "Stop", |ctx, _| {
+        let said = ctx.core.agent("scout", "Were the tests run?")?;
+        Ok(match said.strip_prefix("BLOCK: ") {
+            Some(reason) => HookResult::block(reason),
+            None => HookResult::default(),
+        })
+    })];
     let world = World::default();
-    world.hooks(r#"[{"on":"before_tool","tool":"note","command":"./deny"}]"#);
     let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(1, "notes are frozen today\n");
-    world.call("note", r#"{"path":"a.txt"}"#);
-    world.call("look", "{}");
-    world.done();
-    session.send("write", None).unwrap();
-    assert_eq!(
-        result(&session, 2),
-        ("notes are frozen today".to_string(), true)
-    );
-    assert_eq!(result(&session, 4), ("seen".to_string(), false));
-    assert_eq!(world.disk.commands().len(), 1);
-    assert_eq!(world.disk.commands(), vec!["./deny"]);
-    assert!(!world.disk.exists("/work/a.txt"));
-}
-
-#[test]
-fn hook_output_reaches_the_model_after_a_tool_and_with_the_prompt() {
-    let world = World::default();
-    world
-        .hooks(r#"[{"on":"prompt","command":"./context"},{"on":"after_tool","command":"./lint"}]"#);
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(0, "today is release day");
-    world.disk.output(0, "lint: 2 warnings");
-    world.call("look", "{}");
-    world.done();
-    session.send("go", None).unwrap();
-    let first = &session.messages()[0].blocks;
-    assert_eq!(
-        first[1],
-        Block::Reminder("today is release day".to_string())
-    );
-    assert_eq!(result(&session, 2).0, "seen\n\nlint: 2 warnings");
-}
-
-#[test]
-fn a_prompt_hook_can_refuse_the_message() {
-    let world = World::default();
-    world.hooks(r#"[{"on":"prompt","command":"./policy"}]"#);
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.output(2, "no secrets in prompts");
-    let refusal = session.send("my password is x", None).unwrap_err();
-    assert_eq!(
-        (refusal.kind, refusal.message.as_str()),
-        (Kind::Provider, "no secrets in prompts")
-    );
-    assert!(session.messages().is_empty() && world.bench.requests().is_empty());
-}
-
-#[test]
-fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_be_the_hook() {
-    let world = World::default();
-    world.hooks(r#"[{"on":"stop","agent":"scout","prompt":"Were the tests run?"}]"#);
-    let host = world.host();
-    let mut session = ready(&host);
+    let mut session = hooked::hooked(&host, hooks);
     world.done();
     world.bench.answer(
         200,
@@ -1591,33 +1538,6 @@ fn rewinding_drops_the_last_exchange_from_memory_and_from_the_saved_conversation
     assert_eq!(session.rewind(), Ok(Some("first".to_string())));
     assert_eq!(session.rewind(), Ok(None));
     assert!(kept.ids().is_empty());
-}
-
-#[test]
-fn a_command_hook_can_read_what_happened_from_the_event_file() {
-    let world = World::default();
-    world.hooks(r#"[{"on":"before_tool","command":"./check"}]"#);
-    let host = world.host();
-    let mut session = ready(&host);
-    world.call("note", r#"{"path":"a.txt"}"#);
-    world.done();
-    session.send("write", None).unwrap();
-    assert_eq!(world.disk.commands(), vec!["./check"]);
-    let given = (
-        sys::brand::variable("HOOK_EVENT"),
-        "/home/hook-event.json".to_string(),
-    );
-    assert_eq!(world.disk.environments(), vec![vec![given]]);
-    let event = json::parse(&world.disk.read("/home/hook-event.json").unwrap()).unwrap();
-    assert_eq!(
-        event.get("event").and_then(Value::as_str),
-        Some("before_tool")
-    );
-    assert_eq!(event.get("tool").and_then(Value::as_str), Some("note"));
-    assert_eq!(
-        event.get("args").map(Value::to_json),
-        Some(r#"{"path":"a.txt"}"#.to_string())
-    );
 }
 
 #[test]
