@@ -68,14 +68,17 @@ impl Tool for EditFile {
 
 fn plan(ctx: &ToolCtx, input: &Value) -> Result<Change, String> {
     let shown = args::filled(input, "file_path")?;
-    let old = args::filled(input, "old_string")?;
+    let old = sdk::tool::text(input, "old_string")?;
+    if old.is_empty() {
+        return Err("old_string is empty; pass the exact text to replace".into());
+    }
     let new = sdk::tool::text(input, "new_string")?;
     if old == new {
         return Err(
             "old_string and new_string are identical; pass the text you want instead".into(),
         );
     }
-    let path = args::resolve(ctx.root, shown);
+    let path = args::landing(ctx, shown);
     let before = ctx.files.read(&path)?;
     let found = before.matches(old).count();
     if found == 0 {

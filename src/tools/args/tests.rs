@@ -33,3 +33,27 @@ fn flags_default_to_false() {
     assert!(flag(&args, "on"));
     assert!(!flag(&args, "off"));
 }
+
+#[test]
+fn dots_are_resolved_before_the_path_is_used() {
+    assert_eq!(
+        resolve("/work", ".agents/worktrees/t1/zz/../../../../src/main.rs"),
+        "/work/src/main.rs"
+    );
+    assert_eq!(resolve("/work", "zz/../../../home/.zshrc"), "/home/.zshrc");
+    assert_eq!(resolve("/work", "/a/./b/../c/"), "/a/c");
+    assert_eq!(resolve("/work", "../../../.."), "/");
+    assert_eq!(resolve("/work", "./"), "/work");
+    assert_eq!(resolve("/work", "a//b"), "/work/a/b");
+    assert_eq!(resolve("work", "../../x"), "../x");
+    assert_eq!(resolve("work", ".."), ".");
+}
+
+#[test]
+fn the_landing_path_is_the_one_the_guards_are_shown() {
+    let rig = testkit::Rig::new();
+    let input = parse(r#"{"file_path":"zz/../../etc/passwd"}"#).unwrap();
+    let declared = sdk::Tool::declared(&crate::tools::write_file::WriteFile, &rig.ctx(), &input);
+    assert_eq!(landing(&rig.ctx(), "zz/../../etc/passwd"), "/etc/passwd");
+    assert_eq!(resolve("/", &declared[0]), "/etc/passwd");
+}

@@ -98,3 +98,34 @@ fn is_not_read_only_and_exposes_its_path() {
     assert!(!EditFile.read_only());
     assert_eq!(EditFile.paths(&args(r#"{"file_path":"a"}"#)), vec!["a"]);
 }
+
+#[test]
+fn whitespace_alone_can_be_replaced_but_an_empty_old_text_cannot() {
+    let rig = Rig::new().with_file("/work/t.txt", "a\tb\n");
+    EditFile
+        .run(
+            &rig.ctx(),
+            &args(r#"{"file_path":"t.txt","old_string":"\t","new_string":"  "}"#),
+        )
+        .unwrap();
+    assert_eq!(rig.content("/work/t.txt"), "a  b\n");
+    let error = EditFile
+        .run(
+            &rig.ctx(),
+            &args(r#"{"file_path":"t.txt","old_string":"","new_string":"x"}"#),
+        )
+        .unwrap_err();
+    assert!(error.contains("old_string is empty"), "{error}");
+}
+
+#[test]
+fn an_edit_through_dot_dot_changes_the_file_the_path_names() {
+    let rig = Rig::new().with_file("/work/a.txt", "one\n");
+    EditFile
+        .run(
+            &rig.ctx(),
+            &args(r#"{"file_path":"zz/../a.txt","old_string":"one","new_string":"two"}"#),
+        )
+        .unwrap();
+    assert_eq!(rig.content("/work/a.txt"), "two\n");
+}
