@@ -1,5 +1,6 @@
-.PHONY: check engine engine-linux npm sdk-check hooks deliver
+.PHONY: check engine engine-linux npm compile sdk-check hooks deliver
 
+BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 
@@ -32,6 +33,15 @@ engine-linux-x64 engine-linux-arm64 engine-darwin-x64 engine-darwin-arm64: engin
 npm: engine
 	cd sdk/typescript && npm ci && npm run build
 	sh scripts/npm.sh
+
+compile:
+	cargo build --release -p stdio --bin engine
+	mkdir -p "$(BINDIR)"
+	cp "$(TARGET_DIR)/release/engine" "$(BINDIR)/.$(NAME)-engine.new"
+	mv -f "$(BINDIR)/.$(NAME)-engine.new" "$(BINDIR)/$(NAME)-engine"
+	@echo "$(NAME)-engine -> $(BINDIR)/$(NAME)-engine"
+	cd sdk/typescript && npm ci && npm run build && npm link
+	@echo "@$(NAME)/sdk -> $(abspath sdk/typescript); in a channel run npm link @$(NAME)/sdk"
 
 sdk-check:
 	cargo build -p stdio --bin engine
