@@ -2,7 +2,6 @@ use sdk::{Attempt, Decision, Past, Skill};
 
 #[derive(Default)]
 pub struct Gate {
-    always: Vec<String>,
     past: Vec<Past>,
     loaded: Vec<String>,
     armed: Vec<String>,
@@ -23,9 +22,7 @@ impl Gate {
                 attempt.tool
             ));
         }
-        let lifted = attempt.skill.is_some()
-            || self.always.iter().any(|tool| tool == attempt.tool)
-            || self.skilled(skills, attempt);
+        let lifted = attempt.skill.is_some() || self.skilled(skills, attempt);
         match lifted {
             true => Decision::Allow,
             false => Decision::Ask,
@@ -55,12 +52,6 @@ impl Gate {
         skills
             .iter()
             .any(|skill| loaded(skill.name()) && skill.allows(attempt))
-    }
-
-    pub fn always(&mut self, tool: &str) {
-        if !self.always.iter().any(|known| known == tool) {
-            self.always.push(tool.to_string());
-        }
     }
 
     pub fn record(&mut self, past: Past) {

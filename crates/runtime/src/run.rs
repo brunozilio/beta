@@ -20,8 +20,6 @@ pub trait Control {
 
     fn judge(&mut self, attempt: &Attempt) -> Decision;
 
-    fn always(&mut self, tool: &str);
-
     fn result(&mut self, _past: &Past, _text: &str) -> Option<String> {
         None
     }

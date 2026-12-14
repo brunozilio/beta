@@ -102,6 +102,10 @@ impl Screen {
         self.lines("agent:")
     }
 
+    pub fn approvals(&self) -> Vec<String> {
+        self.lines("approve:")
+    }
+
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::SeqCst);
     }
@@ -151,7 +155,10 @@ impl Front for Screen {
         }
     }
 
-    fn approve(&self, _request: &Approval) -> Answer {
+    fn approve(&self, request: &Approval) -> Answer {
+        let from = request.from.map(|from| format!(" from {from}"));
+        let asked = format!("approve:{}{}", request.tool, from.unwrap_or_default());
+        held(&self.shown).push(asked);
         held(&self.answers).pop_front().unwrap_or(Answer::No)
     }
 

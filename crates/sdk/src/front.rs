@@ -69,12 +69,12 @@ pub struct Request<'a> {
     pub args: &'a Value,
     pub preview: Option<&'a str>,
     pub warning: Option<&'a str>,
+    pub from: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answer {
     Yes,
-    Always,
     No,
 }
 

@@ -40,7 +40,6 @@ impl Tool for Shout {
 #[derive(Default)]
 struct Rules {
     decision: Option<Decision>,
-    always: Vec<String>,
     past: Vec<Past>,
     keep_going: Vec<String>,
     turns: Option<usize>,
@@ -51,15 +50,8 @@ struct Rules {
 }
 
 impl Control for Rules {
-    fn judge(&mut self, attempt: &Attempt) -> Decision {
-        if self.always.iter().any(|tool| tool == attempt.tool) {
-            return Decision::Allow;
-        }
+    fn judge(&mut self, _attempt: &Attempt) -> Decision {
         self.decision.clone().unwrap_or(Decision::Allow)
-    }
-
-    fn always(&mut self, tool: &str) {
-        self.always.push(tool.to_string());
     }
 
     fn after(&mut self, past: Past, _text: &str) -> Option<String> {
@@ -292,7 +284,7 @@ fn a_denied_call_tells_the_model_why_and_does_not_run() {
 }
 
 #[test]
-fn asking_respects_no_and_remembers_always() {
+fn asking_respects_no_and_yes() {
     let bench = Bench::default();
     bench.answer(200, &[CALL]);
     bench.answer(200, &[CALL]);
@@ -300,7 +292,8 @@ fn asking_respects_no_and_remembers_always() {
     bench.answer(200, &[DONE]);
     let screen = Screen::default();
     screen.answer(Answer::No);
-    screen.answer(Answer::Always);
+    screen.answer(Answer::Yes);
+    screen.answer(Answer::Yes);
     let mut rules = Rules {
         decision: Some(Decision::Ask),
         ..Rules::default()
@@ -309,7 +302,6 @@ fn asking_respects_no_and_remembers_always() {
     assert!(result_of(&messages, 2).1);
     assert_eq!(result_of(&messages, 4), ("HI".to_string(), false));
     assert_eq!(result_of(&messages, 6), ("HI".to_string(), false));
-    assert_eq!(rules.always, vec!["shout"]);
 }
 
 #[test]

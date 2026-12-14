@@ -28,8 +28,6 @@ mod tests {
             }
         }
 
-        fn always(&mut self, _tool: &str) {}
-
         fn after(&mut self, past: Past, _text: &str) -> Option<String> {
             self.past.push(past.tool);
             None

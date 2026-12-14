@@ -1,3 +1,4 @@
+use super::always::Always;
 use super::{JUDGES, KEY, all};
 use crate::hooks::guardrails::BEFORE;
 use json::Value;
@@ -7,11 +8,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, PoisonError};
 
 #[derive(Clone, Default)]
-pub struct Current(Arc<AtomicUsize>);
+pub struct Current(Arc<AtomicUsize>, Always);
 
 impl Current {
     pub fn index(&self) -> Arc<AtomicUsize> {
         Arc::clone(&self.0)
+    }
+
+    pub fn always(&self) -> Always {
+        self.1.clone()
     }
 
     pub fn at(&self) -> usize {
@@ -78,6 +83,10 @@ impl Hook for Judge {
                 ..HookResult::default()
             },
             Decision::Deny(reason) => HookResult::block(reason),
+            Decision::Ask if self.current.1.holds(ctx.tools.files, attempt.tool) => HookResult {
+                allow: true,
+                ..HookResult::default()
+            },
             Decision::Ask | Decision::Confirm(_) => HookResult::default(),
         })
     }

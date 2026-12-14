@@ -1102,8 +1102,9 @@ fn the_session_answers_a_background_agents_requests_with_its_own_dialogs() {
         .unwrap();
     disk.write(&format!("{folder}/builder-4-x-2.json"), question)
         .unwrap();
-    world.screen.answer(Answer::Always);
+    world.screen.answer(Answer::Yes);
     assert_eq!(session.relay_asks(), 2);
+    assert_eq!(world.screen.approvals(), vec!["note from builder-4-x"]);
     assert_eq!(session.relay_asks(), 0);
     let first = disk
         .read("/home/agents/answers/builder-4-x-1.json")
@@ -1111,7 +1112,7 @@ fn the_session_answers_a_background_agents_requests_with_its_own_dialogs() {
     let second = disk
         .read("/home/agents/answers/builder-4-x-2.json")
         .unwrap();
-    assert_eq!(first, r#"{"answer":"always"}"#);
+    assert_eq!(first, r#"{"answer":"yes"}"#);
     assert_eq!(second, r#"{"picked":null}"#);
     let notes = world.screen.notes();
     assert!(
