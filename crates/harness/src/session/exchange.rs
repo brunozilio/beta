@@ -1,16 +1,14 @@
+use super::Session;
 use super::compaction::masked;
 use super::prompted::{ended, replaced, submitted};
 use super::room::Room;
-use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
-use crate::engine::{Activity, Begun, Engine, user};
+use crate::engine::{Activity, Engine, user};
 use crate::hooks::{Said, When};
-use crate::trace::{Scope, Trace, Trail};
+use crate::trace::{Scope, Trace};
 use runtime::Outcome;
-use runtime::{held, inner};
+use runtime::held;
 use sdk::{Block, Image, Kind, Message, Refusal, Show};
-use std::sync::Mutex;
-use std::sync::atomic::AtomicUsize;
 
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
     let mut blocks = vec![Block::Text(text.to_string())];
@@ -57,57 +55,6 @@ impl<'a> Session<'a> {
         let mut blocks = vec![Block::Reminder(woken.to_string())];
         blocks.extend(self.woken().into_iter().map(Block::Reminder));
         self.exchange(woken, |session| session.answer(blocks))
-    }
-
-    pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
-        let chosen = self.saved.model.clone();
-        let (id, model_id) = split(&chosen)?;
-        let config = self.saved.config(id).cloned();
-        let mut config =
-            config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;
-        self.learn(id, &mut config);
-        let provider = self.parts.provider(id)?;
-        let begun = Begun {
-            at_ms: self.host.clock.now_ms(),
-            from: held(&self.spend).count(),
-            window: self.window(),
-        };
-        let engine = Engine {
-            parts: &self.parts,
-            begun,
-            host: self.host,
-            provider,
-            settings: self.saved.settings(id, provider.settings()),
-            model: self.models.iter().find(|model| model.id == chosen),
-            model_id,
-            models: &self.models,
-            small: &self.saved.small_model,
-            execute: &self.saved.execute_model,
-            review: &self.saved.review_model,
-            effort: effort_of(&self.saved),
-            small_effort: small_effort_of(&self.saved),
-            style: self.parts.style(&self.saved.style),
-            conversation: &self.id,
-            hooks: &self.saved.hooks,
-            gate: &self.gate,
-            config: Mutex::new(config.clone()),
-            threads: &self.threads,
-            spend: &self.spend,
-            seen: Mutex::new(Vec::new()),
-            trail: Trail::new(self.message.clone()),
-            kept: AtomicUsize::new(0),
-            activity: Mutex::new(Activity::default()),
-            metadata: &self.hooked.metadata,
-            woken: &self.hooked.woken,
-            turn: self.hooked.turns,
-        };
-        let done = work(&engine);
-        let renewed = inner(engine.config);
-        if renewed != config {
-            self.saved.keep(id, renewed);
-            self.save()?;
-        }
-        Ok(done)
     }
 
     fn exchange(

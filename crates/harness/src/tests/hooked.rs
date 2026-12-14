@@ -458,3 +458,45 @@ fn an_idle_hook_wakes_the_waiting_session_with_its_message() {
         Some(&Block::Reminder("the nightly build failed".to_string()))
     );
 }
+
+#[test]
+fn an_idle_hook_asks_a_model_outside_a_turn_metered_under_its_label() {
+    let log = Log::default();
+    let hooks = vec![log.hook("watch", "Idle", |ctx, _| {
+        let said = ctx.core.llm(sdk::hook::Llm {
+            label: "watch",
+            system: Some("Say what changed."),
+            ..sdk::hook::Llm::default()
+        })?;
+        Ok(HookResult {
+            run: vec![sdk::hook::Work::Message(said)],
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    session.send("hello", None).unwrap();
+    let before = session.calls();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"the build broke\"}\n{\"done\":true}\n"]);
+    assert!(session.waiting());
+    assert_eq!(session.calls(), before + 1);
+    let parts: Vec<String> = session
+        .spend()
+        .parts()
+        .into_iter()
+        .map(|spent| spent.part)
+        .collect();
+    assert!(parts.contains(&"watch".to_string()), "{parts:?}");
+    let from = session.calls();
+    world.done();
+    session.wake().unwrap();
+    assert_eq!(
+        session.messages()[2].blocks.get(1),
+        Some(&Block::Reminder("the build broke".to_string()))
+    );
+    assert_eq!(session.spent_since(from).calls, 1);
+}
