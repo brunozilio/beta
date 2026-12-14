@@ -60,7 +60,7 @@ const outcome = await turn;
 | `session.cancel`, `turn.cancel` | the `session.cancel` notification, and the turn's `signal` aborts |
 | a hook's `run` | `hook.run`, routed by session and hook number; `ctx.llm`, `tool`, `runAgent`, `fire`, `searches`, `search` are `core.*` requests sent `within` it; the answer carries the session's `metadata`; a hook past its `timeout` (30 s) fails |
 | a tool's `run`, `preview` | `tool.run`, `tool.preview`; a string or `{ text, images }` |
-| a provider definition | the plugin provider methods: `encode` keeps the stream's state under a number until `provider.release`, `frame` is called once per frame, `catalog` answers through `finish`; `credentials.get` and `put` reach the instance's `Credentials` |
+| a provider definition | the plugin provider methods: `encode` keeps the stream's state under a number until `provider.release`, `frame` is called once per frame, its `end` true for the last frame of a stream that closed, and the optional `end(state)` gives the events of a stream that closed with no frame left; `classify` gets the status, the body and the headers of a refused answer; `catalog` answers through `finish`; `credentials.get` and `put` reach the instance's `Credentials` |
 | `agentTool` | `agent_tool` of `session.open`: the `Agent` tool's description and the options the channel adds to it |
 | `session.agents.run`, `continue`, `threads` | `session.run_agent`, `session.continue_agent`; `threads()` is kept from the events |
 | `session.assign` | `session.metadata` with the session's `metadata`, then `session.assign`: a subagent run apart under the thread id given, from the `history` given, in `root`, on `model` and `effort`, not kept; how a channel runs a background agent in an engine of its own |
