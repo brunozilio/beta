@@ -41,7 +41,7 @@ Disable all recommendations	Alle Empfehlungen abschalten
 Disconnect	Trennen
 Disconnect this session	Diese Session trennen
 Disconnected {}.	{} getrennt.
-Each new alert starts a run: the sre agent investigates, reading only, and a bug is filed only after the person on call approves it.	Jeder neue Alarm startet einen Lauf: der sre-Agent untersucht nur lesend, und ein Bug wird erst angelegt, wenn die Person in Bereitschaft zustimmt.
+Each new alert starts a run that follows the prompt the plugin gave this watch.	Jeder neue Alarm startet einen Lauf, der dem Prompt folgt, den das Plugin dieser Überwachung gegeben hat.
 Each run is a session the daemon starts in this folder.	Jeder Lauf ist eine Session, die der Daemon in diesem Ordner startet.
 Every	Alle
 Every {} minutes the daemon asks {} which monitors are alerting, without a model.	Alle {} Minuten fragt der Daemon {}, welche Monitore alarmieren, ohne Modell.

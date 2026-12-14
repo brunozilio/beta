@@ -1,4 +1,4 @@
-use super::{FLOW, agents, copy, found, gathered, skills};
+use super::{agents, copy, found, gathered, skills};
 use sdk::ports::Files;
 use testkit::Memory;
 
@@ -130,8 +130,8 @@ fn a_workspace_without_a_harness_folder_brings_nothing() {
 fn the_workspace_replaces_a_built_in_by_name_and_adds_the_rest() {
     let files = disk(&[
         (
-            &toolbox::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
-            "---\ndescription: Ours\n---\nOur spec.",
+            &toolbox::brand::fill("/w/{folder}/skills/commit/SKILL.md"),
+            "---\ndescription: Ours\n---\nOur commit.",
         ),
         (
             &toolbox::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
@@ -144,11 +144,14 @@ fn the_workspace_replaces_a_built_in_by_name_and_adds_the_rest() {
     ]);
     let found = found(&files, "/w");
     let built = crate::skills::all();
-    let at = built.iter().position(|each| each.name() == "spec");
+    let at = built.iter().position(|each| each.name() == "commit");
     let merged = skills(built, found.skills);
-    let spec = merged.iter().position(|each| each.name() == "spec");
-    assert_eq!(spec, at);
-    assert_eq!(merged[spec.unwrap_or_default()].instructions(), "Our spec.");
+    let commit = merged.iter().position(|each| each.name() == "commit");
+    assert_eq!(commit, at);
+    assert_eq!(
+        merged[commit.unwrap_or_default()].instructions(),
+        "Our commit."
+    );
     assert_eq!(merged.last().map(|each| each.name()), Some("notes"));
     let merged = agents(crate::agents::all(), found.agents);
     assert_eq!(merged[0].instructions(), "Lead.");
@@ -156,47 +159,41 @@ fn the_workspace_replaces_a_built_in_by_name_and_adds_the_rest() {
 }
 
 #[test]
-fn copying_the_flow_writes_each_file_once_and_reads_back_as_the_built_in() {
+fn copying_writes_each_file_once_and_reads_back_as_the_built_in() {
     let files = disk(&[(
-        &toolbox::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
-        "---\ndescription: Ours\n---\nOur spec.",
+        &toolbox::brand::fill("/w/{folder}/skills/commit/SKILL.md"),
+        "---\ndescription: Ours\n---\nOur commit.",
     )]);
-    let copied = copy(&files, "/w", &FLOW).unwrap();
-    assert_eq!(copied.written.len(), FLOW.len() - 1);
+    let names = ["commit", "run-and-check", "plan", "nothing"];
+    let copied = copy(&files, "/w", &names).unwrap();
+    assert_eq!(
+        copied.written,
+        [
+            toolbox::brand::fill("{folder}/skills/run-and-check/SKILL.md"),
+            toolbox::brand::fill("{folder}/agents/plan.md"),
+        ]
+    );
     assert_eq!(
         copied.kept,
-        [toolbox::brand::fill("{folder}/skills/spec/SKILL.md")]
+        [toolbox::brand::fill("{folder}/skills/commit/SKILL.md")]
     );
-    assert!(
-        copied
-            .written
-            .contains(&toolbox::brand::fill("{folder}/agents/spec_reviewer.md"))
-    );
-    let again = copy(&files, "/w", &["task", "nothing"]).unwrap();
+    assert_eq!(copied.unknown, ["nothing"]);
+    let again = copy(&files, "/w", &["plan"]).unwrap();
     assert_eq!(
         again.kept,
-        [toolbox::brand::fill("{folder}/skills/task/SKILL.md")]
+        [toolbox::brand::fill("{folder}/agents/plan.md")]
     );
-    assert_eq!(again.unknown, ["nothing"]);
     let found = found(&files, "/w");
     assert!(found.problems.is_empty(), "{:?}", found.problems);
-    assert_eq!(found.skills.len() + found.agents.len(), FLOW.len());
-    let task = found.skills.iter().find(|each| each.name() == "task");
+    assert_eq!(found.skills.len() + found.agents.len(), 3);
+    let checked = found
+        .skills
+        .iter()
+        .find(|each| each.name() == "run-and-check");
     let built = crate::skills::all();
-    let original = built.iter().find(|each| each.name() == "task");
+    let original = built.iter().find(|each| each.name() == "run-and-check");
     assert_eq!(
-        task.map(|each| each.instructions()),
+        checked.map(|each| each.instructions()),
         original.map(|each| each.instructions().trim())
     );
-}
-
-#[test]
-fn the_flow_names_only_built_in_skills_and_agents() {
-    let skills = crate::skills::all();
-    let agents = crate::agents::all();
-    for name in FLOW {
-        let known = skills.iter().any(|each| each.name() == name)
-            || agents.iter().any(|each| each.name() == name);
-        assert!(known, "{name}");
-    }
 }

@@ -83,35 +83,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "confluence"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
-name = "datadog"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
 name = "encoding"
 version = "0.144.0"
-
-[[package]]
-name = "figma"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
 
 [[package]]
 name = "harness"
@@ -127,15 +100,6 @@ dependencies = [
 [[package]]
 name = "httpd"
 version = "0.144.0"
-
-[[package]]
-name = "jira"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
 
 [[package]]
 name = "json"
@@ -228,15 +192,6 @@ name = "signing"
 version = "0.144.0"
 
 [[package]]
-name = "sonarqube"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
 name = "sys"
 version = "0.155.0"
 source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
@@ -286,20 +241,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "veracode"
-version = "1.0.0"
-dependencies = [
- "commands",
- "encoding",
- "json",
- "local",
- "plugin",
- "sdk",
- "signing",
- "words",
-]
-
-[[package]]
 name = "wire"
 version = "0.155.0"
 source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
@@ -317,13 +258,4 @@ name = "ws"
 version = "0.144.0"
 dependencies = [
  "encoding",
-]
-
-[[package]]
-name = "zephyr"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
 ]
