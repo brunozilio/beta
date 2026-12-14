@@ -18,7 +18,14 @@ export interface Approval {
   args: Json;
   /** The reason a `confirm` gave; absent when no hook answered. */
   reason?: string;
+  /** The background task the request comes from, when a background agent asks its parent session. */
+  from?: string;
 }
 
-/** "Always" is the channel's: a hook that remembers the answer in `metadata`. */
+/**
+ * "Always" is the channel's: its dialog remembers the tool and its `PreToolUse`
+ * hook answers `allow` for it. For a background agent's request (`from`) the
+ * channel keeps the choice where that agent's own hook reads it, so it holds
+ * only there.
+ */
 export type ApprovalAnswer = "yes" | "no";
