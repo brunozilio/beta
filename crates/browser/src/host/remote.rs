@@ -1,35 +1,13 @@
-use std::io::{Read, Write};
-use std::net::TcpStream;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use encoding::base64;
 use json::Value;
 
-use super::RPC;
+use super::knock;
 use super::wire::{browsers_of, resolved_of};
 use crate::hub::{BrowserInfo, Hub, Resolved};
 use crate::value::{number, object, string};
-
-const REMOTE_WAIT: Duration = Duration::from_secs(200);
-
-fn post(port: u16, body: &str) -> Result<Vec<u8>, String> {
-    let failed = |error: std::io::Error| error.to_string();
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(failed)?;
-    stream.set_read_timeout(Some(REMOTE_WAIT)).map_err(failed)?;
-    let head = format!(
-        "POST {RPC} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        body.len()
-    );
-    stream.write_all(head.as_bytes()).map_err(failed)?;
-    stream.write_all(body.as_bytes()).map_err(failed)?;
-    let mut answer = Vec::new();
-    stream.read_to_end(&mut answer).map_err(failed)?;
-    let end = answer.windows(4).position(|window| window == b"\r\n\r\n");
-    let start = end.ok_or("the answer has no body")? + 4;
-    Ok(answer.split_off(start))
-}
 
 #[derive(Clone)]
 pub enum Link {
@@ -144,11 +122,10 @@ impl Link {
             return Err("not a remote browser hub".to_string());
         };
         fields.push(("op", string(op)));
-        fields.push(("key", string(base64::encode(key))));
         if cancel.load(Ordering::SeqCst) {
             return Err("the call was cancelled".to_string());
         }
-        let body = post(*port, &object(fields).to_json()).map_err(|e| {
+        let body = knock::asked(*port, key, &object(fields).to_json()).map_err(|e| {
             format!(
                 "cannot reach the {} session that hosts the browser link: {e}. Try again.",
                 sys::brand::title()

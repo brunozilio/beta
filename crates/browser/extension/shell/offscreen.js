@@ -2,7 +2,7 @@ import { BUILD, HOME, LOGIC_KEY, SOCKET, VERSION } from "../config.js";
 
 const RETRY_MS = 3000;
 const SANDBOX_KINDS = new Set(["chrome", "ask", "cancel", "identity"]);
-const link = { state: "disconnected", socket: null, retry: null, sandbox: null, code: null };
+const link = { state: "disconnected", socket: null, retry: null, sandbox: null, code: null, expected: null, welcomed: false };
 
 export async function worker(type, extra = {}) {
   const answer = await chrome.runtime.sendMessage({ type, ...extra });
@@ -25,6 +25,16 @@ function later() {
 
 function bytesOf(text) {
   return Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+}
+
+function textOf(bytes) {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+async function mac(key, parts) {
+  const imported = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const message = new Uint8Array(await new Blob(parts).arrayBuffer());
+  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, message));
 }
 
 export async function verified(key, signature, code) {
@@ -62,21 +72,47 @@ function send(message) {
   if (link.socket?.readyState === WebSocket.OPEN) link.socket.send(JSON.stringify(message));
 }
 
-function receive(raw) {
+async function greet(socket, challenge) {
+  try {
+    await loadLogic();
+    const me = await worker("identity");
+    const text = new TextEncoder();
+    const theirs = bytesOf(challenge);
+    if (theirs.length !== 32) throw new Error("the challenge is not 32 bytes");
+    const key = await mac(bytesOf(LOGIC_KEY), [text.encode("browser socket")]);
+    const nonce = crypto.getRandomValues(new Uint8Array(32));
+    link.expected = textOf(await mac(key, [text.encode("hub"), nonce, theirs]));
+    const proof = textOf(await mac(key, [text.encode("extension"), theirs, text.encode(me.deviceId)]));
+    socket.send(JSON.stringify({ type: "hello", ...me, version: VERSION, build: BUILD, nonce: textOf(nonce), proof }));
+  } catch {
+    socket.close();
+  }
+}
+
+function welcome(proof) {
+  if (!link.expected || proof !== link.expected) {
+    link.socket?.close();
+    return;
+  }
+  link.expected = null;
+  link.welcomed = true;
+  setState("connected");
+}
+
+function receive(socket, raw) {
   let message;
   try {
     message = JSON.parse(raw);
   } catch {
     return;
   }
-  if (message.type === "ping") send({ type: "pong" });
-  else if (message.type === "reload") worker("reload", { build: message.build }).catch(() => {});
+  if (socket !== link.socket) return;
+  if (message.type === "reload") worker("reload", { build: message.build }).catch(() => {});
+  else if (message.type === "challenge" && !link.welcomed) greet(socket, String(message.nonce || ""));
+  else if (message.type === "welcome" && !link.welcomed) welcome(message.proof);
+  else if (!link.welcomed) return;
+  else if (message.type === "ping") send({ type: "pong" });
   else toSandbox({ type: "server", message });
-}
-
-async function hello() {
-  const me = await worker("identity");
-  return { type: "hello", ...me, version: VERSION, build: BUILD };
 }
 
 function open() {
@@ -90,20 +126,14 @@ function open() {
     return;
   }
   link.socket = opened;
+  link.expected = null;
+  link.welcomed = false;
   setState("connecting");
-  opened.onopen = async () => {
-    try {
-      await loadLogic();
-      opened.send(JSON.stringify(await hello()));
-      setState("connected");
-    } catch {
-      opened.close();
-    }
-  };
-  opened.onmessage = (event) => receive(event.data);
+  opened.onmessage = (event) => receive(opened, event.data);
   opened.onclose = () => {
     if (link.socket !== opened) return;
     link.socket = null;
+    link.welcomed = false;
     setState("disconnected");
     later();
   };
@@ -113,7 +143,7 @@ function open() {
 window.addEventListener("message", async (event) => {
   const message = event.data;
   if (!link.sandbox || event.source !== link.sandbox.contentWindow || !message) return;
-  if (message.type === "send") send(message.message);
+  if (message.type === "send" && link.welcomed) send(message.message);
   if (message.type !== "call" || !SANDBOX_KINDS.has(message.kind)) return;
   try {
     const value = await worker(message.kind, message.payload);
