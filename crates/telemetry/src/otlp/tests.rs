@@ -150,7 +150,10 @@ fn standard_attributes_come_first_and_langfuse_ones_only_for_what_has_no_standar
         assert_eq!(attribute(model, key), Value::Null, "{key}");
     }
     let own = model.to_json();
-    assert!(!own.contains(&sys::brand::fill("\"{name}.")), "{own}");
+    assert!(
+        !own.contains(&format!("\"{}.", sys::brand::name())),
+        "{own}"
+    );
 }
 
 #[test]
@@ -261,8 +264,9 @@ fn content_goes_in_the_gen_ai_attributes_of_the_span() {
 fn the_resource_names_the_service_and_carries_the_configured_attributes() {
     let given = [("team".to_string(), "payments".to_string())];
     let payload = encode(&[], &given).to_json();
-    assert!(payload.contains(&sys::brand::fill(
-        r#"{"key":"service.name","value":{"stringValue":"{name}"}}"#
+    assert!(payload.contains(&format!(
+        r#"{{"key":"service.name","value":{{"stringValue":"{}"}}}}"#,
+        sys::brand::name()
     )));
     assert!(payload.contains(r#"{"key":"team","value":{"stringValue":"payments"}}"#));
     let version = format!(
@@ -272,5 +276,5 @@ fn the_resource_names_the_service_and_carries_the_configured_attributes() {
     assert!(payload.contains(&version), "{payload}");
     let renamed = [("service.name".to_string(), "beta-payments".to_string())];
     let payload = encode(&[], &renamed).to_json();
-    assert!(!payload.contains(&sys::brand::fill(r#""stringValue":"{name}"}"#)));
+    assert!(!payload.contains(&format!(r#""stringValue":"{}"}}"#, sys::brand::name())));
 }
