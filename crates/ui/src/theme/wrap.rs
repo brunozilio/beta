@@ -1,3 +1,4 @@
+use super::cells::fitting;
 use super::text::{closing, strip, width};
 use super::{BULLET, ESC};
 use crate::keys::escape_len;
@@ -7,11 +8,15 @@ pub fn wrap(text: &str, columns: usize) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut lines = Vec::new();
     let mut start = 0;
-    while chars.len() - start > columns {
-        let cut = (1..=columns)
+    loop {
+        let fit = fitting(chars[start..].iter().copied(), columns);
+        if start + fit >= chars.len() {
+            break;
+        }
+        let cut = (1..=fit)
             .rev()
             .find(|&k| chars[start + k] == ' ')
-            .unwrap_or(columns);
+            .unwrap_or(fit);
         lines.push(chars[start..start + cut].iter().collect());
         start += cut;
         if chars.get(start) == Some(&' ') {
@@ -60,20 +65,18 @@ fn hang_indent(text: &str) -> usize {
     }
 }
 
-pub fn cut(spaces: &[bool], columns: usize) -> usize {
-    cut_after(spaces, columns, 0)
+pub fn cut(shown: &[char], columns: usize) -> usize {
+    cut_after(shown, columns, 0)
 }
 
-fn cut_after(spaces: &[bool], columns: usize, keep: usize) -> usize {
-    let columns = columns.max(1);
-    let first = spaces
-        .iter()
-        .position(|space| !space)
-        .unwrap_or(spaces.len());
-    (first.max(keep) + 1..=columns.min(spaces.len().saturating_sub(1)))
+fn cut_after(shown: &[char], columns: usize, keep: usize) -> usize {
+    let limit = fitting(shown.iter().copied(), columns.max(1));
+    let space = |at: usize| shown[at] == ' ';
+    let first = shown.iter().position(|c| *c != ' ').unwrap_or(shown.len());
+    (first.max(keep) + 1..=limit.min(shown.len().saturating_sub(1)))
         .rev()
-        .find(|&k| spaces[k - 1] && !spaces[k])
-        .unwrap_or(columns)
+        .find(|&k| space(k - 1) && !space(k))
+        .unwrap_or(limit)
 }
 
 pub fn fold(text: &str, columns: usize) -> Vec<String> {
@@ -85,7 +88,7 @@ fn folded(text: &str, columns: usize, keep: usize) -> Vec<String> {
     if width(text) <= columns {
         return vec![text.to_string()];
     }
-    let mut starts = breaks(&shown_spaces(text), columns, keep).into_iter();
+    let mut starts = breaks(&shown_chars(text), columns, keep).into_iter();
     let mut next = starts.next();
     let mut rows = Vec::new();
     let mut styles = String::new();
@@ -113,27 +116,27 @@ fn folded(text: &str, columns: usize, keep: usize) -> Vec<String> {
     rows
 }
 
-fn shown_spaces(text: &str) -> Vec<bool> {
-    let mut spaces = Vec::new();
+fn shown_chars(text: &str) -> Vec<char> {
+    let mut shown = Vec::new();
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
         let len = if c == ESC {
             escape_len(rest)
         } else {
-            spaces.push(c == ' ');
+            shown.push(c);
             c.len_utf8()
         };
         rest = &rest[len..];
     }
-    spaces
+    shown
 }
 
-fn breaks(spaces: &[bool], columns: usize, keep: usize) -> Vec<usize> {
+fn breaks(shown: &[char], columns: usize, keep: usize) -> Vec<usize> {
     let mut starts = Vec::new();
     let mut start = 0;
-    while spaces.len() - start > columns {
+    while fitting(shown[start..].iter().copied(), columns) < shown.len() - start {
         let keep = if start == 0 { keep } else { 0 };
-        start += cut_after(&spaces[start..], columns, keep);
+        start += cut_after(&shown[start..], columns, keep);
         starts.push(start);
     }
     starts

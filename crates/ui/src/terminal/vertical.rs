@@ -119,7 +119,7 @@ fn edges(row: &str) -> Vec<usize> {
     let mut at = 0;
     let mut edges = vec![0];
     for c in row.chars() {
-        at += theme::width(c.encode_utf8(&mut [0; 4]));
+        at += theme::cell_width(c);
         edges.push(at);
     }
     edges

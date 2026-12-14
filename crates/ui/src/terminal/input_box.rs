@@ -188,7 +188,7 @@ pub(super) fn laid(
     let rows = mention::spaced(shown.split('\n').flat_map(|row| theme::wrap(row, columns)));
     let at = rows.iter().enumerate().find_map(|(index, row)| {
         let before = &row[..row.find(CURSOR_MARK)?];
-        Some((index, before.chars().count()))
+        Some((index, theme::width(before)))
     });
     (rows, at)
 }

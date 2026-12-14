@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use super::cells::{cell_width, cells};
 use super::{ESC, LINK_OFF, LINK_ON, RESET, SELECT_ON};
 use crate::keys::escape_len;
 
@@ -18,7 +19,7 @@ pub fn strip(text: &str) -> String {
 }
 
 pub fn width(text: &str) -> usize {
-    strip(text).chars().count()
+    cells(&strip(text))
 }
 
 pub fn clip(text: &str, max: usize) -> String {
@@ -29,15 +30,17 @@ pub fn clip(text: &str, max: usize) -> String {
     let mut out = String::new();
     let mut shown = 0;
     let mut rest = text;
-    while let Some(c) = rest.chars().next().filter(|_| shown < keep) {
-        if c == ESC {
+    while let Some(c) = rest.chars().next() {
+        if c == ESC && shown < keep {
             let len = escape_len(rest);
             out.push_str(&rest[..len]);
             rest = &rest[len..];
-        } else {
+        } else if c != ESC && shown + cell_width(c) <= keep {
             out.push(c);
-            shown += 1;
+            shown += cell_width(c);
             rest = &rest[c.len_utf8()..];
+        } else {
+            break;
         }
     }
     out.push('…');
@@ -84,13 +87,14 @@ pub fn highlight(line: &str, from: usize, to: usize) -> String {
             }
             continue;
         }
-        if shown == from && from < to {
+        let wide = cell_width(c);
+        if !on && wide > 0 && shown + wide > from && shown < to {
             out.push_str(SELECT_ON);
             on = true;
         }
         out.push_str(piece);
-        shown += 1;
-        if on && shown == to {
+        shown += wide;
+        if on && shown >= to {
             out.push_str(RESET);
             out.push_str(&seen);
             on = false;

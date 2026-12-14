@@ -1,4 +1,4 @@
-use super::text::clip;
+use super::text::{clip, width};
 use super::wrap::wrap;
 use super::{BRANCH_INDENT, BULLET, Theme, counted, expand_hint, line_count};
 use crate::diffview;
@@ -50,7 +50,7 @@ fn args_text(args: &Value) -> String {
 }
 
 pub fn call_label(theme: &Theme, name: &str, args: &Value, max_chars: usize) -> String {
-    let room = max_chars.saturating_sub(name.chars().count() + 2).max(1);
+    let room = max_chars.saturating_sub(width(name) + 2).max(1);
     let text = clip(&collapse_spaces(&args_text(args)), room);
     format!("{}({text})", theme.bold(name))
 }
@@ -101,7 +101,7 @@ fn field_rows(theme: &Theme, text: &str, columns: usize) -> Vec<String> {
 pub fn call_line(theme: &Theme, name: &str, args: &Value, columns: usize) -> String {
     let room = columns.saturating_sub(2);
     let text = args_text(args);
-    let fits = name.chars().count() + 2 + text.chars().count() <= room;
+    let fits = width(name) + 2 + width(&text) <= room;
     let script = args
         .get(SCRIPT_FIELD)
         .is_some_and(|value| value.as_str().is_some());

