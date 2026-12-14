@@ -8,7 +8,7 @@ mod plan;
 mod testing;
 mod told;
 
-pub use always::{Always, relayed_path, remember_relayed};
+pub use always::{Always, relayed_path, remember_relayed, scope};
 pub use judge::{Current, judge};
 use sdk::{Attempt, Decision};
 pub use told::told;
