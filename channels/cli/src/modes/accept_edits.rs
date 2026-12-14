@@ -11,12 +11,16 @@ impl Mode for AcceptEdits {
         sys::drawn!("⏵⏵ accept edits on")
     }
 
-    fn decide(&self, attempt: &Attempt) -> Decision {
-        if attempt.read_only || attempt.edits {
-            Decision::Allow
-        } else {
-            Decision::Ask
-        }
+    fn decide(&self, _attempt: &Attempt) -> Decision {
+        Decision::Ask
+    }
+}
+
+pub(super) fn judged(attempt: &Attempt) -> Decision {
+    if attempt.read_only || attempt.edits {
+        Decision::Allow
+    } else {
+        Decision::Ask
     }
 }
 

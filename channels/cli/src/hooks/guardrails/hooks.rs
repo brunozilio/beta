@@ -1,6 +1,6 @@
 use super::secrets::lexer::{Token, tokens};
 use json::Value;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 
 const RUN_TOOL: &str = "Bash";
 const SKIP: &str = "--no-verify";
@@ -9,12 +9,8 @@ const HOOKED: [&str; 6] = ["commit", "push", "merge", "rebase", "am", "cherry-pi
 
 pub struct Hooks;
 
-impl Guardrail for Hooks {
-    fn name(&self) -> &'static str {
-        "hooks"
-    }
-
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+impl Hooks {
+    pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.tool != RUN_TOOL {
             return Ok(());
         }

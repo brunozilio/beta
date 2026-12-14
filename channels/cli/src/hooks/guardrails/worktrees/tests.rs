@@ -1,6 +1,5 @@
 use super::Worktrees;
 use crate::hooks::guardrails::testing::{attempt, edit, read};
-use sdk::Guardrail;
 
 const CHECKOUTS: [&str; 2] = ["/work/app", "/work/app/services/pay"];
 

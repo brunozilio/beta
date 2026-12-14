@@ -1,6 +1,5 @@
 use super::{Workspace, resolve};
 use crate::hooks::guardrails::testing::attempt;
-use sdk::Guardrail;
 use testkit::Memory;
 
 fn allowed(path: &str) -> bool {

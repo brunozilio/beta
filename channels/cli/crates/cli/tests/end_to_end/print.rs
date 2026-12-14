@@ -58,13 +58,15 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     };
     let services = builtin::tools::connector::Shared::default();
     let own = builtin::project::found(&world.disk, "/work");
-    let mut scripted = parts(registry(), &services, &host, own, &Value::Null);
+    let mode = builtin::modes::Current::default();
+    let mut scripted = parts(registry(), &services, &host, own, &Value::Null, &mode);
     let servers = builtin::tools::lsp::Servers::default();
     let _languages = languages(&mut scripted, servers, Vec::new());
     scripted.providers.push(Arc::new(mock::Mock {
         tape: Arc::clone(&world.tape),
     }));
     let mut session = Session::open(scripted, &host)?;
+    mode.follow(session.mode());
     let key = [("key".to_string(), "test".to_string())];
     session.connect(mock::ID, &key)?;
     let machine = Machine {

@@ -1,5 +1,5 @@
 use sdk::ports::Files;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 use std::sync::{Mutex, PoisonError};
 
 pub struct Workspace {
@@ -63,19 +63,15 @@ impl Workspace {
     }
 }
 
-impl Guardrail for Workspace {
-    fn name(&self) -> &'static str {
-        "workspace"
-    }
-
-    fn widen(&self, folder: &str, _files: &dyn Files) {
+impl Workspace {
+    pub(super) fn widen(&self, folder: &str, _files: &dyn Files) {
         let mut added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
         if !added.iter().any(|each| each == folder) {
             added.push(folder.to_string());
         }
     }
 
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+    pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         match attempt
             .paths
             .iter()

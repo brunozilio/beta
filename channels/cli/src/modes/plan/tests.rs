@@ -1,11 +1,11 @@
 use super::*;
-use testkit::decide;
+use crate::modes::testing::decide;
 
 #[test]
 fn reads_are_allowed_and_changes_are_denied_with_a_reason() {
-    assert_eq!(decide(&Plan, true, false), Decision::Allow);
+    assert_eq!(decide(judged, true, false), Decision::Allow);
     for edits in [true, false] {
-        let Decision::Deny(reason) = decide(&Plan, false, edits) else {
+        let Decision::Deny(reason) = decide(judged, false, edits) else {
             panic!("expected a denial");
         };
         assert!(reason.contains("write your plan to /work/.agents/plans/<a short name>.md"));
@@ -15,7 +15,7 @@ fn reads_are_allowed_and_changes_are_denied_with_a_reason() {
 fn decided(path: &str) -> Decision {
     let (args, files) = (json::Value::Null, testkit::Memory::default());
     let paths = [path.to_string()];
-    Plan.decide(&sdk::Attempt {
+    judged(&sdk::Attempt {
         tool: "Write",
         args: &args,
         read_only: false,
