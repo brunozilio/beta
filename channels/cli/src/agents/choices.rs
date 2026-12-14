@@ -1,5 +1,5 @@
 use json::Value;
-use sdk::{Choosing, Models, Pick};
+use sdk::{Choosing, Models, Offered, Pick};
 
 pub const SMALL_MODEL: &str = "small_model";
 pub const SMALL_EFFORT: &str = "small_effort";
@@ -58,6 +58,8 @@ fn routed(choosing: &Choosing, tier: &str) -> Option<String> {
     Some(found.id.clone())
 }
 
+const MODELS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
+
 impl Models for Choices {
     fn pick(&self, name: &str, choosing: &Choosing) -> Option<Pick> {
         let (tier, setting, small) = match name {
@@ -71,6 +73,13 @@ impl Models for Choices {
         let model = chosen(choosing, setting).or_else(|| routed(choosing, tier));
         let effort = small.then(|| small_effort(choosing.config.get(SMALL_EFFORT)).to_string());
         Some(Pick { model, effort })
+    }
+
+    fn offered(&self) -> Option<Offered> {
+        Some(Offered {
+            names: &MODELS,
+            about: "Optional model for this agent: haiku for the small model, sonnet for the execute model, opus or fable for the main one",
+        })
     }
 }
 
