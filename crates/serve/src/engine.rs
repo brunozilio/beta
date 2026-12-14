@@ -56,6 +56,12 @@ impl Engine {
         let peer = peer.ok_or_else(|| Fault::from(crate::link::GONE))?;
         let mut setup = Setup::take(params, &self.machine)?;
         setup.telemetry = hello.telemetry;
+        if held(&self.sessions).contains_key(&setup.id) {
+            return Err(Fault::from(format!(
+                "the session {} is already open; close it with session.close first or open this one under another id",
+                setup.id
+            )));
+        }
         let link = Link::new(Arc::downgrade(&peer));
         *held(&link.session) = setup.id.clone();
         link.keep(setup.metadata.clone());
@@ -84,6 +90,7 @@ impl Engine {
 
     fn close(&self, params: &Value) -> Answer {
         let opened = self.found(params)?;
+        opened.cancelled.store(true, Ordering::SeqCst);
         held(&self.sessions).remove(&calls::session(params)?);
         opened.run(calls::close())
     }
@@ -147,7 +154,16 @@ impl Engine {
         }
     }
 
+    fn traced(&self) -> bool {
+        held(&self.hello)
+            .as_ref()
+            .is_some_and(|hello| hello.telemetry.is_some())
+    }
+
     fn span(&self, params: &Value) {
+        if !self.traced() {
+            return;
+        }
         let given = params.get("span").unwrap_or(&Value::Null);
         match params.get("session").and_then(Value::as_str) {
             Some(id) => {
@@ -187,3 +203,6 @@ impl Handler for Engine {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
