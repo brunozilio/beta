@@ -200,7 +200,7 @@ fn a_background_command_is_stopped_with_its_children() {
 }
 
 #[test]
-fn stopping_a_background_command_that_ended_stops_the_children_it_left() {
+fn a_background_command_seen_to_end_takes_the_children_it_left_with_it() {
     let folder = Folder::new("shell-orphans");
     let shell = Shell::default();
     let id = shell
@@ -216,9 +216,8 @@ fn stopping_a_background_command_that_ended_stops_the_children_it_left() {
             .unwrap()
             .success()
     };
-    assert!(alive());
-    shell.stop(&id).unwrap();
     assert!(!alive());
+    assert_eq!(shell.stop(&id).unwrap().exit, Some(0));
 }
 
 #[test]

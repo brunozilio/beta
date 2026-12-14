@@ -12,19 +12,20 @@ const STOPPED: i32 = -1;
 struct Running {
     id: String,
     command: String,
-    child: Child,
+    child: Option<Child>,
     unread: Arc<Mutex<Vec<u8>>>,
     log: Arc<Mutex<Vec<u8>>>,
     exit: Option<i32>,
-    swept: bool,
 }
 
 impl Running {
     fn exit(&mut self) -> Option<i32> {
-        if self.exit.is_none()
-            && let Ok(Some(status)) = self.child.try_wait()
+        if let Some(child) = self.child.as_mut()
+            && let Ok(Some(status)) = child.try_wait()
         {
             self.exit = Some(status.code().unwrap_or(STOPPED));
+            stop_orphans(child);
+            self.child = None;
         }
         self.exit
     }
@@ -39,15 +40,13 @@ impl Running {
     }
 
     fn stop(&mut self) {
-        if self.swept {
-            return;
-        }
-        self.swept = true;
         if self.exit().is_some() {
-            stop_orphans(&self.child);
             return;
         }
-        let status = stop_group(&mut self.child).and_then(|status| status.code());
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let status = stop_group(&mut child).and_then(|status| status.code());
         self.exit = Some(status.unwrap_or(STOPPED));
     }
 }
@@ -102,11 +101,10 @@ impl Jobs {
         list.push(Running {
             id: id.clone(),
             command: command.to_string(),
-            child,
+            child: Some(child),
             unread,
             log,
             exit: None,
-            swept: false,
         });
         Ok(id)
     }
@@ -147,3 +145,6 @@ impl Drop for Jobs {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
