@@ -327,4 +327,37 @@ esac
         assert_eq!(calls.matches("pr merge").count(), 1, "{calls}");
         assert_eq!(delivery.git("origin.git", &["tag", "-l"]), "");
     }
+
+    fn pinned(used: &str) -> bool {
+        let first_party = ["./", "actions/", "github/"];
+        if first_party.iter().any(|owner| used.starts_with(owner)) {
+            return true;
+        }
+        used.rsplit_once('@').is_some_and(|(_, commit)| {
+            commit.len() == 40 && commit.chars().all(|c| c.is_ascii_hexdigit())
+        })
+    }
+
+    #[test]
+    fn an_action_from_outside_github_is_pinned_by_its_full_commit() {
+        assert!(pinned("actions/checkout@v4") && pinned("./.github/actions/setup-rust"));
+        assert!(!pinned("Swatinem/rust-cache@v2") && !pinned("someone/action@1a2b3c4"));
+        let root = rules::root().join(".github");
+        let loose: Vec<String> = rules::files::with_extension(&root, "yml")
+            .iter()
+            .flat_map(|path| {
+                let text = rules::files::read(path);
+                let used = text.lines().filter_map(|line| {
+                    let line = line.trim().trim_start_matches("- ");
+                    line.strip_prefix("uses:")
+                        .map(|used| used.trim().to_string())
+                });
+                used.filter(|used| !pinned(used)).collect::<Vec<_>>()
+            })
+            .collect();
+        assert!(
+            loose.is_empty(),
+            "pin each action from outside GitHub by its full commit, the tag it moves with can be moved: {loose:?}"
+        );
+    }
 }
