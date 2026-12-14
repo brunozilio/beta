@@ -11,7 +11,7 @@ O Beta continua completo sem ele: o agente principal, o modo plano, o agente de 
 | Skills | `task`, `discover`, `story`, `spec`, `scenarios`, `automate`, `implement`, `mutation`, `review`, `deliver`, `cross-specs`, `release`, `validate`, `retro`, `incident`, `init` |
 | Agentes | `plan` (desenha o plano, só lê), `implementer` (faz um passo bem especificado no modelo de execução), `quality_reviewer`, `security_reviewer` e `spec_reviewer` (no modelo de revisão) e `sre` (só lê) |
 | Ferramentas | `ServiceMap` (como os repositórios do workspace se conectam e como cada um está montado) e `Present` (mostra numa aba por arquivo o que o `/init` propõe, para uma aprovação) |
-| Hook | `frozen`: recusa qualquer edição nos testes de aceite congelados em `.agents/worktrees/<tarefa>.frozen` e na própria lista |
+| Hook | `frozen`: recusa qualquer edição nos testes de aceite congelados em `.agents/worktrees/<tarefa>.frozen` e na própria lista; `frozen_changed`: depois de cada comando que não só lê, compara os arquivos congelados com o que eram antes e, se algum mudou, manda o agente parar, restaurar com `git checkout HEAD -- <caminho>` e avisar você, e mostra o aviso na tela |
 | Modelo | `review`: o modelo dos revisores, escolhido com `/model review <id>`; de preferência outro que não o do autor |
 | Conectores (`/tools`) | `jira`, `confluence`, `zephyr`, `sonarqube`, `veracode` (com a assinatura HMAC que a API pede), `figma` e `datadog` |
 | Vigia (`/watch`) | `datadog-sre`: cada alerta novo do Datadog abre uma investigação com a skill `incident` e o agente `sre` |

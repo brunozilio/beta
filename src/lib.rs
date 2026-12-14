@@ -9,7 +9,7 @@ use plugin::model::Model;
 use std::sync::Arc;
 
 pub use flow::{AGENTS, SKILLS};
-pub use frozen::Frozen;
+pub use frozen::{Changed, Frozen};
 pub use present::Present;
 pub use service_map::ServiceMap;
 pub use veracode::Veracode;
@@ -34,7 +34,7 @@ pub fn offer() -> Result<Offer, String> {
     offer.skills = flow::written(SKILLS);
     offer.agents = flow::written(AGENTS);
     offer.tools = vec![Arc::new(ServiceMap), Arc::new(Present)];
-    offer.hooks = vec![Arc::new(Frozen)];
+    offer.hooks = frozen::hooks();
     offer.models = vec![Model::new(REVIEW, REVIEWERS)];
     Ok(offer)
 }
