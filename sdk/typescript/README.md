@@ -55,6 +55,7 @@ const outcome = await turn;
 |---|---|
 | `createEngine` | spawns the engine with `--stdio`, says `hello` with `listens: ["*"]` and the telemetry; `welcome` is the answer |
 | `engine.session` | `session.open`: the agent and every subagent it reaches, their tools, skills and hooks (each hook numbered), the providers of their models, `attended` when `handlers.approve` is given; the session's id is made here when not given, so hooks fired while it opens already reach it |
+| `session.compact`, `waiting` | `session.metadata` with the session's `metadata`, then `session.compact` (firing `Compact`; true when a hook's `messages` replaced the conversation) or `session.waiting` (firing `Idle`; true when a hook asked for a message, which the next `wake` carries) |
 | `session.send`, `wake` | `session.metadata` with the session's `metadata`, then `session.send` or `session.wake`; `session.event` notifications feed the `Turn` and every `on` listener; the answer is the `Outcome` |
 | `session.cancel`, `turn.cancel` | the `session.cancel` notification, and the turn's `signal` aborts |
 | a hook's `run` | `hook.run`, routed by session and hook number; `ctx.llm`, `tool`, `runAgent`, `fire`, `searches`, `search` are `core.*` requests sent `within` it; the answer carries the session's `metadata`; a hook past its `timeout` (30 s) fails |
@@ -69,7 +70,7 @@ const outcome = await turn;
 | `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
 | `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
 
-The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries, then the first runnable `beta-engine` in a folder of the `PATH` (searched by the SDK itself, without a shell).
+The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>` (`linux-x64`, `linux-arm64`, `darwin-x64` or `darwin-arm64`; `bin/beta-engine`), which ships the engine as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries, then the first runnable `beta-engine` in a folder of the `PATH` (searched by the SDK itself, without a shell).
 
 Spans: `ctx.span` stands for the engine's span of that moment (the message's, or the subagent's); its `child` opens a span beneath it that `end` sends as `telemetry.span`, exported with the engine's own spans of that session, and `engine.span` opens one in a trace of its own, exported when the engine closes. Without `telemetry` in `createEngine` both record nothing. A tool's `ctx.session.metadata`, changed while it runs, is sent back with its result and becomes the session's, as a hook's is. `tool_call` and `tool_result` events carry the id the model gave the call.
 
@@ -129,16 +130,16 @@ Hooks run in order, the session's before the agent's, each given the value the o
 | `ModelStream` | each piece of the answer in order, `last` closing a block: `update.text` replaces the piece shown and kept (empty holds it back for a later one), `update.shown` only the piece shown, so a signed thinking stays valid |
 | `PostModelCall` | after each model call: the reply as it joins the conversation, its label, model, stop reason and what it cost |
 | `PreToolBatch` | the calls of one reply before any runs: `update.groups` lists the ones that run together; one at a time without it |
-| `PreToolUse` | before a call, the session's hooks then the agent's: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments, and the call is judged again with them |
+| `PreToolUse` | before a call, the session's hooks then the agent's: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments: that pass stops there, showing and running nothing, and every hook runs again on the call rebuilt from them (its paths too); a hook that changes them again then refuses the call, so a hook that rewrites answers the same arguments when it sees them already changed. `context` reaches the model with the call's result |
 | `PostToolUse` | after a call: `update.text` replaces the result the model reads |
 | `StepEnd` | after each step of the main agent: a reading of the turn, the context, the tokens, the cost and the time |
 | `Stop` | the agent wants to stop: `block` sends it back to work with the reason |
 | `TurnEnd` | the turn ended: how, when it began, the approvals asked, its first edit and every call it made |
 | `ContextFull` | the provider refused the turn as too long: `messages` is applied and the turn sent once more; no answer fails it |
-| `Compact` | the person asked for a compaction: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact |
+| `Compact` | `session.compact` asked for a compaction: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact |
 | `ConversationRewritten` | earlier messages were replaced: the whole conversation, to save in place of the old one |
 | `MessagesAppended` | messages joined the main conversation, exactly those, after each step and at the end of the turn: saving them as they come keeps a conversation that resumes to the same bytes |
-| `Idle` | the session waits for its person: `run` with a message wakes it |
+| `Idle` | `session.waiting` says the session waits for its person: `run` with a message makes it answer true, and the next `wake` carries the message |
 | `SettingsSaved` | the configuration, once when the session opens (`changed` false) and after every change (`changed` true, for the channel to write) |
 | `FolderAdded` | a folder joined the session's workspace |
 

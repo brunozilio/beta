@@ -26,10 +26,10 @@ function fields(value: Json | undefined): Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
-function by(value: Json | undefined): By {
+function by(value: Json | undefined, thread: string): By {
   const given = fields(value);
   if (given.kind === "hook") return { kind: "hook", hook: String(given.hook ?? ""), event: String(given.event ?? "") };
-  return { kind: "agent", thread: String(given.thread ?? "main") };
+  return { kind: "agent", thread: String(given.thread ?? thread) };
 }
 
 export function context(seated: Seated, peer: Peer, given: Json, within: number): Context {
@@ -51,7 +51,7 @@ export function context(seated: Seated, peer: Peer, given: Json, within: number)
     },
     turn: { number: Number(turn.number ?? 0), startedAt: Number(turn.startedAt ?? 0), calls: Number(turn.calls ?? 0) },
     agent: { thread, definition: seated.agent(thread) },
-    by: by(ctx.by),
+    by: by(ctx.by, thread),
     root: String(ctx.root ?? ""),
     span: beneath((span) => seated.record(span), String(fields(ctx.span).trace ?? ""), String(fields(ctx.span).id ?? "")),
     signal: seated.signal,

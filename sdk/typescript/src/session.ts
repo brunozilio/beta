@@ -131,6 +131,16 @@ export class Session implements SessionApi, Seated {
     return this.begin("session.wake", { text });
   }
 
+  async compact(focus?: string): Promise<boolean> {
+    await this.ask("session.metadata", { metadata: this.metadata });
+    return (await this.ask("session.compact", { focus: focus ?? null })) === true;
+  }
+
+  async waiting(): Promise<boolean> {
+    await this.ask("session.metadata", { metadata: this.metadata });
+    return (await this.ask("session.waiting", {})) === true;
+  }
+
   cancel(): void {
     this.aborting.abort();
     this.peer.notify("session.cancel", { session: this.id });

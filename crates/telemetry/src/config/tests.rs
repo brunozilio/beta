@@ -1,51 +1,58 @@
-use super::{Telemetry, settings};
-use testkit::Memory;
+use super::Telemetry;
 
-fn variable() -> Memory {
-    let env = Memory::default();
-    env.set_var("DD_API_KEY", "s3cret");
-    env
-}
-
-fn read(text: &str) -> Result<Option<Telemetry>, String> {
-    settings(Some(&json::parse(text).unwrap()), &variable())
+fn endpoint(given: &str) -> Result<String, String> {
+    Telemetry::new(given, Vec::new(), Vec::new()).map(|kept| kept.endpoint)
 }
 
 #[test]
-fn without_a_telemetry_entry_nothing_is_set_up() {
-    assert_eq!(read(r#"{"model":"a:b"}"#), Ok(None));
-    assert_eq!(read(r#"{"telemetry":null}"#), Ok(None));
-    assert_eq!(settings(None, &variable()), Ok(None));
-}
-
-#[test]
-fn the_entry_gives_the_address_the_headers_from_variables_and_the_attributes() {
-    let read = read(
-        r#"{"telemetry":{"endpoint":"http://localhost:4318/",
-            "headers":{"dd-api-key":"$DD_API_KEY","x-team":"payments"},
-            "attributes":{"team":"payments","repository":"billing"}}}"#,
+fn the_value_keeps_the_address_without_its_last_slash_and_the_headers_as_given() {
+    let headers = vec![("dd-api-key".to_string(), "$DD_API_KEY".to_string())];
+    let attributes = vec![("team".to_string(), "payments".to_string())];
+    let kept = Telemetry::new(
+        "http://localhost:4318/",
+        headers.clone(),
+        attributes.clone(),
     );
     let wanted = Telemetry {
         endpoint: "http://localhost:4318".to_string(),
-        headers: vec![
-            ("dd-api-key".to_string(), "s3cret".to_string()),
-            ("x-team".to_string(), "payments".to_string()),
-        ],
-        attributes: vec![
-            ("team".to_string(), "payments".to_string()),
-            ("repository".to_string(), "billing".to_string()),
-        ],
+        headers,
+        attributes,
     };
-    assert_eq!(read, Ok(Some(wanted)));
+    assert_eq!(kept, Ok(wanted));
 }
 
 #[test]
-fn a_plain_http_address_off_this_machine_or_a_missing_variable_is_refused() {
-    let remote = read(r#"{"telemetry":{"endpoint":"http://collector.corp:4318"}}"#);
-    assert!(remote.unwrap_err().contains("use https://"));
-    assert!(read(r#"{"telemetry":{}}"#).is_err());
-    let unset = read(r#"{"telemetry":{"endpoint":"https://otel.corp","headers":{"k":"$NOPE"}}}"#);
-    assert!(unset.unwrap_err().contains("the NOPE variable"));
-    let number = read(r#"{"telemetry":{"endpoint":"https://otel.corp","attributes":{"team":3}}}"#);
-    assert!(number.unwrap_err().contains("telemetry.attributes.team"));
+fn https_anywhere_and_plain_http_to_this_machine_are_taken() {
+    for given in [
+        "https://otel.corp",
+        "https://otel.corp:4318/v1",
+        "http://localhost",
+        "http://localhost:4318",
+        "http://127.0.0.1:4318/",
+        "http://[::1]:4318",
+        "HTTP://LOCALHOST:4318",
+    ] {
+        assert!(endpoint(given).is_ok(), "{given} was refused");
+    }
+}
+
+#[test]
+fn plain_http_whose_host_only_looks_local_is_refused() {
+    for given in [
+        "http://collector.corp:4318",
+        "http://localhost.evil.com",
+        "http://localhost.evil.com:4318",
+        "http://127.0.0.1@evil.com",
+        "http://localhost:4318@evil.com",
+        "http://127.0.0.1.evil.com",
+        "http://localhost:evil",
+        "http://[::1].evil.com",
+        "https://user@",
+        "https://",
+        "ftp://localhost",
+        "",
+    ] {
+        let refused = endpoint(given).unwrap_err();
+        assert!(refused.contains("use https://"), "{given}: {refused}");
+    }
 }

@@ -25,7 +25,7 @@ The channel sends `hello` first; any other request before it is refused.
  "telemetry": {"endpoint": "https://collector.example", "headers": {}, "attributes": {}}}
 ```
 
-`listens` names the hook events the channel may have hooks for, or `"*"` for any. A session's hook for an event outside it is refused when the session opens. Within it, the hooks each session declares decide what crosses the wire: the engine sends `hook.run` only for an event some declared hook listens to, so an event nobody listens to (a piece of the stream, `ModelStream`) costs nothing. `telemetry` is optional: OTLP/HTTP spans of every message, agent, model call and tool call, posted by the engine (an `https://` or local endpoint; headers are given as their values). A protocol other than 1 is refused naming both.
+`listens` names the hook events the channel may have hooks for, or `"*"` for any. A session's hook for an event outside it is refused when the session opens. Within it, the hooks each session declares decide what crosses the wire: the engine sends `hook.run` only for an event some declared hook listens to, so an event nobody listens to (a piece of the stream, `ModelStream`) costs nothing. `telemetry` is optional: OTLP/HTTP spans of every message, agent, model call and tool call, posted by the engine (an `https://` endpoint, or `http://` to `localhost`, `127.0.0.1` or `[::1]` by its parsed host; headers are given as their values, sent as written, a `$` included); `client`, optional, names the channel, and its `name` and `version` become the resource attributes `beta.client.name` and `beta.client.version` (the brand's name in place of `beta`) of every span exported, unless the channel's `attributes` set them. A protocol other than 1 is refused naming both.
 
 The answer:
 
@@ -49,7 +49,7 @@ The answer:
 - `config`: the channel's configuration of this session (the settings the engine keeps: `model`, `effort` and sections it hands back), fired back with `SettingsSaved`.
 - `resume`: the conversation (`Message`s), the model calls already made (as `PostModelCall` gave them), the folders and the session's `metadata`, as the channel saved them. With `id` and no `resume` the session starts empty under that id.
 - `attended`: whether the channel answers `approve`. A call no hook allows is refused when it does not.
-- `providers`: each provider instance, `declared` as the wire protocol declares one (`crates/wire/PROTOCOL.md`) (`info`, `settings`, `routing`, `pricing`, `session` true when it renews a sign-in, and `plan_limits`, `web_search`, `account` false) and its `settings` as pairs. The engine calls its methods as the wire protocol says (below).
+- `providers`: each provider instance, `declared` as the wire protocol declares one (`crates/wire/PROTOCOL.md`) (`info`, `settings`, `pricing`, `session` true when it renews a sign-in, and `plan_limits` and `web_search` false) and its `settings` as pairs. The engine calls its methods as the wire protocol says (below).
 - `agents`: the first is the one the person talks to; every other one is a subagent some agent may hand work to. Each is `{"name", "description", "instructions", "model": "<provider>:<id>" or null, "effort", "tools": [names] or null, "skills": [names] or null, "subagents": [names] or null, "fork", "read_only", "hooks": [hooks]}`. The first agent's `model` and `effort` are the session's; a subagent without a `model` runs on it.
 - `agent_tool`: optional, `{"description", "options": [{"name", "schema", "description", "required"}]}`: the `Agent` tool's description in place of the engine's own (which names no tool of a channel), and arguments the channel adds to it for its own `SubagentStart` hooks to read (`run_in_background`, `isolation`).
 - `tools`: every tool any agent names, once: `{"name", "description", "schema" (JSON Schema of the arguments), "read_only", "preview"}`.
@@ -60,7 +60,7 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 
 ### `session.send`
 
-`{"session", "prompt": {"text", "images": [{"media_type", "data"}], "extra"}}`: one message of the person and the whole turn it starts. While it runs the engine sends `session.event` notifications (below), then answers the `Outcome`:
+`{"session", "prompt": {"text", "images": [{"media_type", "data"}], "extra"}}`: one message of the person and the whole turn it starts; `images` that are not such a list refuse the call. While it runs the engine sends `session.event` notifications (below), then answers the `Outcome`:
 
 ```json
 {"text": "the last answer", "input": 1200, "output": 80, "ended": "done"}
@@ -74,6 +74,8 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 |---|---|---|
 | `session.wake` | `session`, `text` | an `Outcome`: a turn with no words from the person |
 | `session.fire` | `session`, `event` (a name the engine does not use), `input` | the `HookResult` the session's hooks answered |
+| `session.compact` | `session`, `focus` (optional) | whether the conversation was compacted: fires `Compact` with the `focus`, and a hook's `messages` replace the conversation (firing `ConversationRewritten`); false when no hook answered with them; a hook's `block` is the error |
+| `session.waiting` | `session` | whether to wake the session: fires `Idle`, and true when a hook asked for a message (`run`), which the next `session.wake` carries |
 | `session.messages` | `session` | the conversation, `Message[]` |
 | `session.metadata` | `session`, `metadata` (optional) | the session's `metadata`; given, it replaces it first |
 | `session.add_folder` | `session`, `folder` | whether it was new; fires `FolderAdded` |
@@ -129,7 +131,7 @@ The answer is a `HookResult`, every field optional: `context`, `show`, `block`, 
 
 ### `tool.run` and `tool.preview`
 
-`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "agent": {"thread"}, "root", "span": {"trace", "id"}}}`. `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
+`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"}, "agent": {"thread"}, "by", "root", "span": {"trace", "id"}}}`, where `turn` and `by` are as in `hook.run` (`by` null when the engine cannot tell). `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
 
 ### `core.*`, sent with `within`
 

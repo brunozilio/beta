@@ -96,6 +96,8 @@ impl Engine {
             "session.send" => calls::send(params)?,
             "session.wake" => calls::wake(params)?,
             "session.fire" => calls::fire(params)?,
+            "session.compact" => calls::compact(params)?,
+            "session.waiting" => calls::waiting(),
             "session.messages" => calls::messages(),
             "session.metadata" => calls::metadata(params),
             "session.add_folder" => calls::add_folder(params)?,

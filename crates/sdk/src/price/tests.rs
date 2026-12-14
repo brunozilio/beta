@@ -10,8 +10,6 @@ fn price(input: f64) -> Price {
             cache_write: CacheWrite::Flat(0.0),
         },
         tiers: Vec::new(),
-        audio: None,
-        search: None,
     }
 }
 
@@ -53,8 +51,6 @@ fn opus() -> Price {
             },
         },
         tiers: Vec::new(),
-        audio: None,
-        search: None,
     }
 }
 

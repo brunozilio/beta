@@ -156,6 +156,14 @@ pub trait Core {
         String::new()
     }
 
+    fn turn(&self) -> TurnRef {
+        TurnRef::default()
+    }
+
+    fn by(&self) -> Option<By<'_>> {
+        None
+    }
+
     fn threads(&self) -> Vec<Thread> {
         Vec::new()
     }

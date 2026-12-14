@@ -19,26 +19,14 @@ pub struct Info {
     pub name: &'static str,
     pub label: &'static str,
     pub access: Access,
-    pub rank: u32,
     pub window: u64,
     pub framing: Framing,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Routing {
-    pub owns: Vec<&'static str>,
-    pub serves_all: bool,
-    pub aliases: Vec<(&'static str, &'static str)>,
-    pub tier_models: Vec<(&'static str, &'static str)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Pricing {
     pub prices: Prices,
     pub prefixes: Vec<&'static str>,
-    pub date: &'static str,
-    pub later_discount: Option<f64>,
-    pub search_price: Option<f64>,
 }
 
 impl Pricing {
@@ -128,14 +116,6 @@ pub trait Provider: Send + Sync {
         models
     }
 
-    fn sign_in(&self, _ctx: &Ctx) -> Result<Config, String> {
-        Err("this provider connects with an API key; there is no sign-in".to_string())
-    }
-
-    fn routing(&self) -> Routing {
-        Routing::default()
-    }
-
     fn pricing(&self) -> Pricing {
         Pricing::default()
     }
@@ -149,10 +129,6 @@ pub trait Provider: Send + Sync {
     }
 
     fn web_search(&self) -> Option<&dyn WebSearch> {
-        None
-    }
-
-    fn account(&self) -> Option<&dyn Account> {
         None
     }
 }
@@ -177,12 +153,6 @@ pub trait WebSearch {
     fn search(&self, ctx: &Ctx, config: &Config, query: &str) -> Option<Call>;
 
     fn hits(&self, value: &Value) -> Result<Vec<Hit>, String>;
-}
-
-pub trait Account {
-    fn account_key(&self, config: &Config) -> Option<String>;
-
-    fn account_name(&self, shown: &str) -> String;
 }
 
 #[cfg(test)]

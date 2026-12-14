@@ -47,7 +47,8 @@ pub(crate) fn send(params: &Value) -> Result<Job, Fault> {
         Some(said) => said.to_string(),
         None => get(prompt, "text").map_err(|error| Fault::from(format!("prompt: {error}")))?,
     };
-    let images: Option<Vec<Image>> = get(prompt, "images").unwrap_or_default();
+    let images: Option<Vec<Image>> =
+        get(prompt, "images").map_err(|error| Fault::from(format!("prompt.images: {error}")))?;
     let extra = prompt
         .get("extra")
         .and_then(Value::as_str)
@@ -77,6 +78,20 @@ pub(crate) fn fire(params: &Value) -> Result<Job, Fault> {
         };
         Ok(answer::json(&seat.session.fire(&event)))
     }))
+}
+
+pub(crate) fn compact(params: &Value) -> Result<Job, Fault> {
+    let focus: Option<String> = get(params, "focus")?;
+    Ok(Box::new(move |seat: &mut Seat| {
+        let focus = focus.unwrap_or_default();
+        let done = seat.session.compact(&focus);
+        let compacted = done.map_err(|refusal| Fault::from(refusal.message))?;
+        Ok(Value::Bool(compacted))
+    }))
+}
+
+pub(crate) fn waiting() -> Job {
+    Box::new(|seat: &mut Seat| Ok(Value::Bool(seat.session.waiting())))
 }
 
 pub(crate) fn messages() -> Job {
