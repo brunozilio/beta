@@ -2,8 +2,6 @@ use super::{Session, split};
 use crate::usage::{self, Measure, Usage};
 
 const LIMIT_SHARE: u64 = 90;
-const BUDGET_SHARE: u64 = 75;
-const KEEP_DIVISOR: u64 = 4;
 const MASK_SHARE: u64 = 50;
 const GAIN_SHARE: u64 = 10;
 
@@ -12,8 +10,7 @@ pub(super) struct Room {
     pub(super) limit: u64,
     pub(super) mask: u64,
     pub(super) gain: u64,
-    pub(super) keep: u64,
-    pub(super) budget: u64,
+    pub(super) window: u64,
 }
 
 impl<'a> Session<'a> {
@@ -45,10 +42,6 @@ impl<'a> Session<'a> {
         })
     }
 
-    pub(super) fn budget(&self) -> u64 {
-        self.window() * BUDGET_SHARE / 100
-    }
-
     pub(super) fn room(&self) -> Room {
         let window = self.window();
         let chosen = self
@@ -67,8 +60,7 @@ impl<'a> Session<'a> {
             limit,
             mask: limit / 100 * MASK_SHARE,
             gain: limit / 100 * GAIN_SHARE,
-            keep: window / KEEP_DIVISOR,
-            budget: self.budget(),
+            window,
         }
     }
 }

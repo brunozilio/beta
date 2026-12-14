@@ -1,5 +1,4 @@
 mod codec;
-mod compact;
 mod dispatch;
 mod engine;
 mod feed;

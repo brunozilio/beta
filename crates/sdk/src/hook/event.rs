@@ -85,10 +85,12 @@ pub enum Event<'a> {
     ContextFull {
         used: u64,
         limit: u64,
+        window: u64,
         refused: bool,
     },
     Compact {
         focus: &'a str,
+        window: u64,
     },
     ConversationRewritten {
         messages: &'a [Message],

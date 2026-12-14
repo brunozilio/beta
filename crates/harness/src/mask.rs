@@ -1,4 +1,4 @@
-use crate::compact::{estimate, head};
+use sdk::estimate::{estimate, head};
 use sdk::{Block, Message, Role};
 
 const KEEP_TURNS: usize = 5;

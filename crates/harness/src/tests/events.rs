@@ -300,7 +300,7 @@ fn a_wake_up_fires_the_prompt_hooks_with_no_words_and_carries_their_notes() {
 fn a_compact_hook_replaces_the_conversation_on_request_without_the_built_in_summary() {
     let log = Log::default();
     let hooks = vec![log.hook("short", "Compact", |_, event| {
-        let Event::Compact { focus } = event else {
+        let Event::Compact { focus, .. } = event else {
             return Ok(HookResult::default());
         };
         let summary = sdk::Message {

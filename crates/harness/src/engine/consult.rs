@@ -2,7 +2,7 @@ use super::{Engine, Inner, Place, Seat, side};
 use crate::dispatch::Started;
 use runtime::{Link, Reply, Shape, ask};
 use sdk::hook::{Llm, Prefix};
-use sdk::{Cache, Intent, Message, Model, Refusal, Role, Turn};
+use sdk::{Cache, Intent, Message, Model, Refusal, Turn};
 
 pub(super) struct Bare<'b> {
     pub(super) label: &'b str,
@@ -68,13 +68,12 @@ impl Engine<'_> {
     ) -> Result<String, Refusal> {
         let (turn, reply) = match request.prefix {
             Prefix::Main => {
-                let messages = prefixed(seat.messages, request.messages);
                 let place = Place {
                     started_by: started.to_vec(),
                     ..Place::default()
                 };
                 let quiet = Inner::new(seat.front, request.label);
-                self.shared(&messages, request.label, &quiet, &place)?
+                self.shared(&request.messages, request.label, &quiet, &place)?
             }
             Prefix::None => {
                 let tier = request.model.filter(|model| !model.contains(':'));
@@ -98,17 +97,4 @@ impl Engine<'_> {
         self.answered(&by_hook, request.label, &turn, &reply);
         Ok(side::said(&reply.blocks))
     }
-}
-
-fn prefixed(conversation: &[Message], more: Vec<Message>) -> Vec<Message> {
-    let mut messages = conversation.to_vec();
-    for message in more {
-        match messages.last_mut() {
-            Some(last) if last.role == Role::User && message.role == Role::User => {
-                last.blocks.extend(message.blocks);
-            }
-            _ => messages.push(message),
-        }
-    }
-    messages
 }

@@ -1,4 +1,5 @@
 pub mod cut;
+pub mod estimate;
 pub mod event;
 pub mod extend;
 pub mod front;
@@ -17,6 +18,7 @@ pub mod transcript;
 pub mod turn;
 
 pub use cut::cut;
+pub use estimate::estimate;
 pub use event::{
     CacheWrites, Event, Frame, Framing, Kind, Modal, Refusal, State, StopReason, Usage,
 };

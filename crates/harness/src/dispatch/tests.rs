@@ -200,6 +200,7 @@ fn the_first_replacement_of_messages_wins_and_a_later_one_is_dropped_with_a_note
     let full = Event::ContextFull {
         used: 10,
         limit: 9,
+        window: 12,
         refused: false,
     };
     let answer = fired(&hooks, &screen, true, &full);
