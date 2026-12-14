@@ -7,7 +7,7 @@ use sdk::{Answer, Block, Message, Role};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
-type Act = fn(&HookCtx, &Event) -> Result<HookResult, String>;
+pub(super) type Act = fn(&HookCtx, &Event) -> Result<HookResult, String>;
 
 struct Recording {
     name: &'static str,
@@ -28,6 +28,8 @@ impl Hook for Recording {
     fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         let detail = match event {
             Event::PreToolUse { attempt, .. } => attempt.tool.to_string(),
+            Event::PreToolBatch { calls } => calls.len().to_string(),
+            Event::SubagentStart { agent, .. } => agent.to_string(),
             Event::PostModelCall { label, .. } => label.to_string(),
             _ => String::new(),
         };
@@ -37,15 +39,15 @@ impl Hook for Recording {
     }
 }
 
-fn nothing(_: &HookCtx, _: &Event) -> Result<HookResult, String> {
+pub(super) fn nothing(_: &HookCtx, _: &Event) -> Result<HookResult, String> {
     Ok(HookResult::default())
 }
 
 #[derive(Default)]
-struct Log(Arc<Mutex<Vec<String>>>);
+pub(super) struct Log(Arc<Mutex<Vec<String>>>);
 
 impl Log {
-    fn hook(&self, name: &'static str, event: &'static str, act: Act) -> Box<dyn Hook> {
+    pub(super) fn hook(&self, name: &'static str, event: &'static str, act: Act) -> Box<dyn Hook> {
         Box::new(Recording {
             name,
             event,
@@ -54,12 +56,12 @@ impl Log {
         })
     }
 
-    fn seen(&self) -> Vec<String> {
+    pub(super) fn seen(&self) -> Vec<String> {
         runtime::held(&self.0).clone()
     }
 }
 
-fn hooked<'a>(host: &'a Host<'a>, hooks: Vec<Box<dyn Hook>>) -> Session<'a> {
+pub(super) fn hooked<'a>(host: &'a Host<'a>, hooks: Vec<Box<dyn Hook>>) -> Session<'a> {
     let mut parts = parts();
     parts.hooks = hooks;
     let mut session = Session::open(parts, host).unwrap();

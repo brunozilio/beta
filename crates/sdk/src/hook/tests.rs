@@ -189,3 +189,28 @@ fn an_answer_built_from_one_field_holds_only_that_field() {
     };
     assert!(!later.is_empty());
 }
+
+#[test]
+fn request_updates_add_up_field_by_field_and_reach_the_next_hook() {
+    let first = Update::Request {
+        system: Some("short".to_string()),
+        messages: None,
+    };
+    let later = Update::Request {
+        system: None,
+        messages: Some(vec![text(Role::User, "hi")]),
+    };
+    let both = first.then(later);
+    let kept = [text(Role::User, "hello")];
+    let event = Event::ModelRequest {
+        system: "long",
+        messages: &kept,
+    };
+    match event.updated(&both) {
+        Some(Event::ModelRequest { system, messages }) => {
+            assert_eq!((system, messages.len()), ("short", 1));
+            assert_eq!(messages[0], text(Role::User, "hi"));
+        }
+        _ => unreachable!(),
+    }
+}

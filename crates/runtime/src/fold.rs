@@ -1,3 +1,4 @@
+use crate::shape::{Shape, Stream};
 use sdk::{Block, Event, Front, Refusal, Show, StopReason, Usage};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -10,15 +11,17 @@ pub struct Reply {
     pub served: Option<String>,
 }
 
-pub struct Fold {
+pub struct Fold<'s> {
     pub reply: Reply,
     pub error: Option<Refusal>,
     pub done: bool,
     open: bool,
+    shape: Option<&'s dyn Shape>,
+    streaming: Option<Stream>,
 }
 
-impl Fold {
-    pub fn new() -> Self {
+impl<'s> Fold<'s> {
+    pub fn shaped(shape: Option<&'s dyn Shape>) -> Self {
         Fold {
             reply: Reply {
                 blocks: Vec::new(),
@@ -31,6 +34,8 @@ impl Fold {
             error: None,
             done: false,
             open: false,
+            shape,
+            streaming: None,
         }
     }
 
@@ -47,20 +52,27 @@ impl Fold {
         }
     }
 
+    pub fn settle(&mut self, front: &dyn Front) {
+        let (Some(shape), Some(kind)) = (self.shape, self.streaming.take()) else {
+            return;
+        };
+        if let Some(rest) = shape.piece(kind, "", true) {
+            self.shown(kind, &rest, front);
+        }
+    }
+
     fn one(&mut self, event: Event, front: &dyn Front) {
+        if self.streaming.is_some() && !continues(&event, self.streaming) {
+            self.settle(front);
+        }
         match event {
-            Event::Text(piece) => {
-                front.show(&Show::Text(&piece));
-                self.append(false, &piece);
-            }
-            Event::Thinking(piece) => {
-                front.show(&Show::Thinking(&piece));
-                self.append(true, &piece);
-            }
+            Event::Text(piece) => self.piece(Stream::Text, &piece, front),
+            Event::Thinking(piece) => self.piece(Stream::Thinking, &piece, front),
             Event::Seal { payload, origin } => self.seal(payload, origin),
             Event::Break => self.open = false,
             Event::Block(block) => {
                 self.open = false;
+                let block = self.whole(block, front);
                 self.reply.blocks.push(block);
             }
             Event::ToolInput { .. } | Event::Searching { .. } | Event::Searched { .. } => {}
@@ -69,6 +81,53 @@ impl Fold {
             Event::Served(model) => self.reply.served = Some(model),
             Event::Error(refusal) => self.error = Some(refusal),
             Event::Done => self.done = true,
+        }
+    }
+
+    fn piece(&mut self, kind: Stream, piece: &str, front: &dyn Front) {
+        let Some(shape) = self.shape else {
+            return self.shown(kind, piece, front);
+        };
+        self.streaming = Some(kind);
+        match shape.piece(kind, piece, false) {
+            Some(changed) => self.shown(kind, &changed, front),
+            None => self.shown(kind, piece, front),
+        }
+    }
+
+    fn shown(&mut self, kind: Stream, piece: &str, front: &dyn Front) {
+        if piece.is_empty() {
+            return;
+        }
+        let thinking = kind == Stream::Thinking;
+        match thinking {
+            true => front.show(&Show::Thinking(piece)),
+            false => front.show(&Show::Text(piece)),
+        }
+        self.append(thinking, piece);
+    }
+
+    fn whole(&self, block: Block, front: &dyn Front) -> Block {
+        let Some(shape) = self.shape else {
+            return block;
+        };
+        match block {
+            Block::Text(text) => {
+                Block::Text(shape.piece(Stream::Text, &text, true).unwrap_or(text))
+            }
+            Block::ToolUse { id, name, input } => {
+                let changed = shape.piece(Stream::ToolInput, &input.to_json(), true);
+                let input = match changed.map(|text| json::parse(&text)) {
+                    Some(Ok(value)) => value,
+                    Some(Err(_)) => {
+                        front.show(&Show::Note(&format!("A hook changed the arguments of {name} into text that is not JSON; the model's own arguments are kept")));
+                        input
+                    }
+                    None => input,
+                };
+                Block::ToolUse { id, name, input }
+            }
+            other => other,
         }
     }
 
@@ -135,6 +194,15 @@ impl Fold {
         let cached = kept.cache_read.unwrap_or(0) + kept.cache_write.unwrap_or(0);
         self.reply.input = kept.input.unwrap_or(0) + cached;
         self.reply.output = kept.output.unwrap_or(0);
+    }
+}
+
+fn continues(event: &Event, streaming: Option<Stream>) -> bool {
+    match event {
+        Event::Text(_) => streaming == Some(Stream::Text),
+        Event::Thinking(_) => streaming == Some(Stream::Thinking),
+        Event::Usage(_) | Event::Stop(_) | Event::Served(_) | Event::ToolInput { .. } => true,
+        _ => false,
     }
 }
 

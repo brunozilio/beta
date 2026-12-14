@@ -10,6 +10,7 @@ fn asked(bench: &Bench, screen: &Screen, config: &Mutex<Config>) -> Result<Vec<B
         ctx: &ctx,
         model: None,
         veil: None,
+        shape: None,
     };
     ask(&link, config, &turn(), screen)
         .reply
@@ -80,6 +81,7 @@ fn every_attempt_tried_again_is_kept_with_its_refusal() {
         ctx: &ctx,
         model: None,
         veil: None,
+        shape: None,
     };
     let answered = ask(&link, &Mutex::default(), &turn(), &Screen::default());
     assert!(answered.reply.is_ok());
@@ -107,6 +109,7 @@ fn a_refusal_given_up_on_keeps_only_the_attempts_tried_again() {
         ctx: &ctx,
         model: None,
         veil: None,
+        shape: None,
     };
     let answered = ask(&link, &Mutex::default(), &turn(), &Screen::default());
     assert!(answered.reply.is_err());
@@ -153,6 +156,7 @@ fn a_refusal_never_carries_the_request_headers() {
         ctx: &ctx,
         model: None,
         veil: None,
+        shape: None,
     };
     let config = Mutex::new(Config {
         api_key: "sk-secret".to_string(),
@@ -180,4 +184,55 @@ fn an_error_event_in_the_stream_is_the_refusal() {
     bench.answer(200, &["{\"error\":\"too_long\"}\n"]);
     let result = asked(&bench, &Screen::default(), &Mutex::default());
     assert_eq!(result, Err(Kind::TooLong));
+}
+
+struct Stamping {
+    refuse: bool,
+}
+
+impl crate::Shape for Stamping {
+    fn request(&self, turn: &mut sdk::Turn) -> Result<(), String> {
+        if self.refuse {
+            return Err("the request names a secret".to_string());
+        }
+        turn.system = "Stamped.".to_string();
+        Ok(())
+    }
+
+    fn piece(&self, _kind: crate::Stream, text: &str, _last: bool) -> Option<String> {
+        Some(text.to_uppercase())
+    }
+}
+
+fn shaped(bench: &Bench, stamping: &Stamping) -> crate::Answered {
+    let ctx = bench.ctx();
+    let link = Link {
+        provider: &Lines,
+        ctx: &ctx,
+        model: None,
+        veil: None,
+        shape: Some(stamping),
+    };
+    ask(&link, &Mutex::default(), &turn(), &Screen::default())
+}
+
+#[test]
+fn a_shape_changes_the_request_sent_and_the_answer_kept_but_never_the_turn() {
+    let bench = Bench::default();
+    bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
+    let kept = turn();
+    let answered = shaped(&bench, &Stamping { refuse: false });
+    let blocks = answered.reply.map(|reply| reply.blocks);
+    assert_eq!(blocks, Ok(vec![Block::Text("OK".to_string())]));
+    assert!(bench.requests()[0].contains("Stamped."));
+    assert_eq!(kept.system, "Help.");
+}
+
+#[test]
+fn a_shape_that_refuses_the_request_sends_nothing() {
+    let bench = Bench::default();
+    let answered = shaped(&bench, &Stamping { refuse: true });
+    let refusal = answered.reply.map(|_| ()).unwrap_err();
+    assert_eq!(refusal.message, "the request names a secret");
+    assert!(bench.requests().is_empty());
 }

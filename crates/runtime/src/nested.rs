@@ -21,6 +21,18 @@ struct Noting<'n> {
 }
 
 impl Control for Noting<'_> {
+    fn rewrite(&mut self, attempt: &Attempt) -> Option<Value> {
+        self.inner.rewrite(attempt)
+    }
+
+    fn result(&mut self, past: &Past, text: &str) -> Option<String> {
+        self.inner.result(past, text)
+    }
+
+    fn groups(&mut self, calls: &[Attempt]) -> Option<Vec<Vec<usize>>> {
+        self.inner.groups(calls)
+    }
+
     fn judge(&mut self, attempt: &Attempt) -> Decision {
         self.inner.judge(attempt)
     }

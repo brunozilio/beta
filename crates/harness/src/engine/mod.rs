@@ -16,6 +16,7 @@ mod place;
 mod reading;
 mod rules;
 mod saving;
+mod shaping;
 mod side;
 mod skill_tool;
 mod subagents;
@@ -110,6 +111,7 @@ pub struct Engine<'a> {
     pub kept: AtomicUsize,
     pub activity: Mutex<Activity>,
     pub metadata: &'a Mutex<json::Value>,
+    pub woken: &'a Mutex<Vec<String>>,
     pub turn: u64,
 }
 
@@ -264,6 +266,7 @@ impl Engine<'_> {
             label: quick.label,
             effort,
             system: quick.system,
+            started: &[],
         };
         let (_, reply) = self.bare(picked, &bare, quick.messages)?;
         Ok(side::said(&reply.blocks))

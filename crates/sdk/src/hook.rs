@@ -5,6 +5,7 @@ pub use answer::{HookResult, Replace, Update, Work};
 pub use event::{Ending, Event, Stream};
 
 use crate::tool::ToolCtx;
+use crate::trace::{Span, Tracer};
 use crate::turn::Message;
 use json::Value;
 use std::sync::Mutex;
@@ -66,6 +67,35 @@ pub struct HookCtx<'a> {
     pub root: &'a str,
     pub tools: &'a ToolCtx<'a>,
     pub core: &'a dyn Core,
+    pub span: SpanRef<'a>,
+}
+
+impl HookCtx<'_> {
+    pub fn cancelled(&self) -> bool {
+        self.tools.front.cancelled()
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct SpanRef<'a> {
+    pub trace: &'a str,
+    pub id: &'a str,
+    pub tracer: Option<&'a dyn Tracer>,
+}
+
+impl SpanRef<'_> {
+    pub fn record(&self, mut span: Span) {
+        let Some(tracer) = self.tracer else {
+            return;
+        };
+        if span.trace.is_empty() {
+            span.trace = self.trace.to_string();
+        }
+        if span.parent.is_empty() {
+            span.parent = self.id.to_string();
+        }
+        tracer.record(span);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

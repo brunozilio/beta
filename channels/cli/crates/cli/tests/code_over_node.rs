@@ -125,6 +125,7 @@ mod tests {
                 ctx: &ctx,
                 model: None,
                 veil: None,
+                shape: None,
             },
             model: "model-1",
             system: "Help.",

@@ -18,6 +18,7 @@ pub(crate) struct Call {
 
 pub(crate) struct Ready<'t> {
     tool: &'t dyn Tool,
+    input: Value,
     preview: Option<String>,
     allowed: Result<(), String>,
     started_ms: i64,
@@ -29,11 +30,11 @@ fn capped(text: &str) -> String {
 }
 
 impl Ready<'_> {
-    pub(crate) fn run(&self, job: &Job, call: &Call) -> Result<Output, String> {
+    pub(crate) fn run(&self, job: &Job) -> Result<Output, String> {
         self.allowed.clone()?;
         match self.whole {
-            true => self.tool.run_whole(job.ctx, &call.input),
-            false => self.tool.run_output(job.ctx, &call.input),
+            true => self.tool.run_whole(job.ctx, &self.input),
+            false => self.tool.run_output(job.ctx, &self.input),
         }
     }
 
@@ -44,11 +45,11 @@ impl Ready<'_> {
         control: &mut dyn Control,
     ) -> Result<Output, String> {
         if !self.tool.calls_tools() {
-            return self.run(job, call);
+            return self.run(job);
         }
         self.allowed.clone()?;
         let nested = Nested::new(job, control, &call.name);
-        let outcome = self.tool.run_calling(job.ctx, &call.input, &nested);
+        let outcome = self.tool.run_calling(job.ctx, &self.input, &nested);
         nested.noted(outcome)
     }
 }
@@ -84,40 +85,64 @@ impl<'j> Job<'j> {
         let tool = self.tool(name)?;
         let valid = tool.schema().validate(&call.input);
         valid.map_err(|error| format!("the arguments of {name} are invalid: {error}"))?;
+        let rewritten = self.attempted(tool, name, &call.input, |attempt| control.rewrite(attempt));
+        let input = match rewritten {
+            Some(input) => {
+                let valid = tool.schema().validate(&input);
+                valid.map_err(|error| {
+                    format!("a hook changed the arguments of {name} and they are invalid: {error}")
+                })?;
+                input
+            }
+            None => call.input.clone(),
+        };
+        let preview = tool.preview(self.ctx, &input);
+        self.ctx.front.show(&Show::Call {
+            name,
+            args: &input,
+            preview: preview.as_deref(),
+        });
+        let allowed = self.attempted(tool, name, &input, |attempt| {
+            self.permit(attempt, preview.as_deref(), control)
+        });
+        Ok(Ready {
+            tool,
+            input,
+            preview,
+            allowed,
+            started_ms: self.ctx.clock.now_ms(),
+            whole,
+        })
+    }
+
+    pub(crate) fn paths(&self, tool: &dyn Tool, input: &Value) -> Vec<String> {
         let files = self.ctx.files;
         let root = files.real(self.ctx.root);
         let real = |path: &String| match path.starts_with(['/', '~']) {
             true => files.real(path),
             false => files.real(&format!("{root}/{path}")),
         };
-        let paths: Vec<String> = tool
-            .paths_in(self.ctx, &call.input)
-            .iter()
-            .map(real)
-            .collect();
-        let preview = tool.preview(self.ctx, &call.input);
-        let attempt = Attempt {
+        tool.paths_in(self.ctx, input).iter().map(real).collect()
+    }
+
+    fn attempted<T>(
+        &self,
+        tool: &dyn Tool,
+        name: &str,
+        input: &Value,
+        work: impl FnOnce(&Attempt) -> T,
+    ) -> T {
+        let root = self.ctx.files.real(self.ctx.root);
+        let paths = self.paths(tool, input);
+        work(&Attempt {
             tool: name,
-            args: &call.input,
-            read_only: tool.read_only_for(&call.input),
+            args: input,
+            read_only: tool.read_only_for(input),
             edits: tool.edits() && !paths.is_empty(),
             paths: &paths,
             root: &root,
-            files,
+            files: self.ctx.files,
             skill: tool.skill(),
-        };
-        self.ctx.front.show(&Show::Call {
-            name,
-            args: &call.input,
-            preview: preview.as_deref(),
-        });
-        let allowed = self.permit(&attempt, preview.as_deref(), control);
-        Ok(Ready {
-            tool,
-            preview,
-            allowed,
-            started_ms: self.ctx.clock.now_ms(),
-            whole,
         })
     }
 
@@ -142,26 +167,30 @@ impl<'j> Job<'j> {
         control.ran(&Ran {
             id: &call.id,
             tool: name,
-            args: &call.input,
+            args: &ready.input,
             ok,
             text,
             started_ms: ready.started_ms,
         });
         let past = Past {
             tool: name.to_string(),
-            args: call.input.to_json(),
+            args: ready.input.to_json(),
             ok,
         };
-        let Some(extra) = control.after(past, text) else {
-            return outcome;
+        let replaced = control.result(&past, text);
+        let text = replaced.as_deref().unwrap_or(text);
+        let extra = control.after(past, text);
+        let text = match extra {
+            Some(extra) => format!("{text}\n\n{extra}"),
+            None if replaced.is_none() => return outcome,
+            None => text.to_string(),
         };
-        let joined = format!("{text}\n\n{extra}");
         match outcome {
             Ok(output) => Ok(Output {
-                text: joined,
+                text,
                 images: output.images,
             }),
-            Err(_) => Err(joined),
+            Err(_) => Err(text),
         }
     }
 
@@ -169,7 +198,7 @@ impl<'j> Job<'j> {
         self.tool(name).ok()?.schema().coerced(input)
     }
 
-    fn tool(&self, name: &str) -> Result<&'j dyn Tool, String> {
+    pub(crate) fn tool(&self, name: &str) -> Result<&'j dyn Tool, String> {
         let found = self.tools.iter().find(|tool| tool.name() == name);
         found.copied().ok_or_else(|| {
             let known: Vec<&str> = self.tools.iter().map(|tool| tool.name()).collect();

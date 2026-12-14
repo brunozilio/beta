@@ -168,6 +168,16 @@ impl Event<'_> {
             (Event::PostToolUse { past, .. }, Update::Text(text)) => {
                 Event::PostToolUse { past, text }
             }
+            (
+                Event::ModelRequest { system, messages },
+                Update::Request {
+                    system: new_system,
+                    messages: new_messages,
+                },
+            ) => Event::ModelRequest {
+                system: new_system.as_deref().unwrap_or(system),
+                messages: new_messages.as_deref().unwrap_or(messages),
+            },
             (Event::ModelStream { kind, last, .. }, Update::Text(text)) => {
                 Event::ModelStream { kind, text, last }
             }

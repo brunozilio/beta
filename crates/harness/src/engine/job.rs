@@ -1,5 +1,5 @@
 use super::{Engine, MAIN, Part, Place, Seat, ctx, kit, placed};
-use runtime::{Job, Link};
+use runtime::{Job, Link, Shape};
 use sdk::hook::{Event, Update};
 use sdk::{Agent, Front, Refusal};
 
@@ -75,12 +75,22 @@ impl Engine<'_> {
             Some(tier) => self.model_for(Some(tier)),
             None => self.model_for(agent.tier()),
         };
+        let seat = Seat {
+            thread: caller,
+            main,
+            front,
+            started: &place.started_by,
+            messages: &[],
+            root,
+        };
+        let shaping = self.shaping(seat);
         let job = Job {
             link: Link {
                 provider: self.provider,
                 ctx: &ctx,
                 model,
                 veil: self.parts.veil.as_deref(),
+                shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
             },
             model: model_id,
             system,

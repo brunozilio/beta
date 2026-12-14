@@ -5,7 +5,8 @@ use crate::gate::Gate;
 use json::Value;
 use runtime::held;
 use sdk::Message;
-use sdk::hook::{Event, HookResult, Llm, TurnRef, Work};
+use sdk::Show;
+use sdk::hook::{Event, HookResult, Llm, SpanRef, TurnRef, Work};
 use std::sync::Mutex;
 
 pub(super) struct Hooked {
@@ -27,6 +28,8 @@ impl Default for Hooked {
 struct Resting<'r> {
     messages: &'r [Message],
     gate: &'r Mutex<Gate>,
+    woken: &'r Mutex<Vec<String>>,
+    front: &'r dyn sdk::Front,
 }
 
 fn outside(started: &Started) -> String {
@@ -52,6 +55,18 @@ impl Reach for Resting<'_> {
     fn tool(&self, started: &Started, _name: &str, _args: &Value) -> Result<String, String> {
         Err(outside(started))
     }
+
+    fn work(&self, started: &Started, work: Work) -> Option<Work> {
+        match work {
+            Work::Message(text) => held(self.woken).push(text),
+            Work::Tool { .. } | Work::Agent { .. } => {
+                let hook = started.last().map_or("", |(hook, _)| hook.as_str());
+                let note = format!("The {hook} hook asked for work: {}", outside(started));
+                self.front.show(&Show::Note(&note));
+            }
+        }
+        None
+    }
 }
 
 impl Session<'_> {
@@ -64,6 +79,8 @@ impl Session<'_> {
         let reach = Resting {
             messages: &self.messages,
             gate: &self.gate,
+            woken: &self.hooked.woken,
+            front: host.front,
         };
         let moment = Moment {
             hooks: &self.parts.hooks,
@@ -79,6 +96,7 @@ impl Session<'_> {
             tools: &tools,
             started: &[],
             reach: &reach,
+            span: SpanRef::default(),
         };
         dispatch::fire(&moment, event)
     }
@@ -97,16 +115,8 @@ impl Session<'_> {
     }
 
     pub(super) fn idle(&self) -> bool {
-        let asked = self.fire(&Event::Idle).run.into_iter();
-        let woke: Vec<String> = asked
-            .filter_map(|work| match work {
-                Work::Message(text) => Some(text),
-                Work::Tool { .. } | Work::Agent { .. } => None,
-            })
-            .collect();
-        let waking = !woke.is_empty();
-        held(&self.hooked.woken).extend(woke);
-        waking
+        self.fire(&Event::Idle);
+        !held(&self.hooked.woken).is_empty()
     }
 
     pub(super) fn woken(&self) -> Vec<String> {

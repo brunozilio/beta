@@ -1,4 +1,5 @@
 use crate::call::{Call, Ready, block};
+use crate::grouped::groups;
 use crate::run::{Control, Job};
 use json::Value;
 use sdk::{Block, Output};
@@ -35,8 +36,27 @@ pub(crate) fn outcomes(
     control: &mut dyn Control,
     whole: bool,
 ) -> Vec<Result<Output, String>> {
-    let together = calls.len() > 1 && calls.iter().all(|call| job.concurrent(call));
-    if !together {
+    let mut done: Vec<Option<Result<Output, String>>> = calls.iter().map(|_| None).collect();
+    for group in groups(job, calls, control) {
+        let members: Vec<&Call> = group.iter().map(|at| &calls[*at]).collect();
+        let ran = together(job, &members, control, whole);
+        for (at, outcome) in group.into_iter().zip(ran) {
+            done[at] = Some(outcome);
+        }
+    }
+    let missing = || Err(STOPPED.to_string());
+    done.into_iter()
+        .map(|outcome| outcome.unwrap_or_else(missing))
+        .collect()
+}
+
+fn together(
+    job: &Job,
+    calls: &[&Call],
+    control: &mut dyn Control,
+    whole: bool,
+) -> Vec<Result<Output, String>> {
+    if calls.len() < 2 {
         let each = calls.iter();
         return each.map(|call| job.attempt(call, control, whole)).collect();
     }
@@ -44,7 +64,7 @@ pub(crate) fn outcomes(
         .iter()
         .map(|call| job.ready(call, control, whole))
         .collect();
-    let ran = run_together(job, calls, &ready);
+    let ran = run_together(job, &ready);
     let finished = calls.iter().zip(ready).zip(ran);
     finished
         .map(|((call, ready), outcome)| {
@@ -53,18 +73,13 @@ pub(crate) fn outcomes(
         .collect()
 }
 
-fn run_together(
-    job: &Job,
-    calls: &[Call],
-    ready: &[Result<Ready, String>],
-) -> Vec<Result<Output, String>> {
+fn run_together(job: &Job, ready: &[Result<Ready, String>]) -> Vec<Result<Output, String>> {
     thread::scope(|scope| {
-        let started: Vec<_> = calls
+        let started: Vec<_> = ready
             .iter()
-            .zip(ready)
-            .map(|(call, ready)| {
+            .map(|ready| {
                 let ready = ready.as_ref().ok()?;
-                Some(scope.spawn(move || ready.run(job, call)))
+                Some(scope.spawn(move || ready.run(job)))
             })
             .collect();
         started

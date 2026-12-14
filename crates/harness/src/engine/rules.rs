@@ -5,7 +5,7 @@ use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
 use runtime::{Answered, Control, Ran, held};
-use sdk::hook::Event;
+use sdk::hook::{Event, HookResult, Update};
 use sdk::{Attempt, Block, Decision, Front, Message, Past, Turn};
 
 const SEEING: [&str; 2] = ["Advisor", "Agent"];
@@ -22,6 +22,8 @@ pub struct Rules<'a> {
     place: &'a Place,
     seen: Vec<Message>,
     sent_back: bool,
+    before: Option<HookResult>,
+    posted: Option<HookResult>,
 }
 
 impl<'a> Rules<'a> {
@@ -43,6 +45,8 @@ impl<'a> Rules<'a> {
             place,
             seen: Vec::new(),
             sent_back: false,
+            before: None,
+            posted: None,
         }
     }
 }
@@ -73,8 +77,21 @@ impl Rules<'_> {
 }
 
 impl Control for Rules<'_> {
+    fn rewrite(&mut self, attempt: &Attempt) -> Option<Value> {
+        let mut hooked = self.before(attempt);
+        let args = match hooked.update.take() {
+            Some(Update::Args(args)) => Some(args),
+            _ => None,
+        };
+        self.before = Some(hooked);
+        args
+    }
+
     fn judge(&mut self, attempt: &Attempt) -> Decision {
-        let hooked = self.before(attempt);
+        let hooked = match self.before.take() {
+            Some(hooked) => hooked,
+            None => self.before(attempt),
+        };
         if let Some(reason) = hooked.block {
             return Decision::Deny(reason);
         }
@@ -110,10 +127,34 @@ impl Control for Rules<'_> {
         held(self.engine.gate).always(tool);
     }
 
+    fn result(&mut self, past: &Past, text: &str) -> Option<String> {
+        let mut posted = self.fire(&Event::PostToolUse { past, text });
+        let replaced = match posted.update.take() {
+            Some(Update::Text(text)) => Some(text),
+            _ => None,
+        };
+        self.posted = Some(posted);
+        replaced
+    }
+
+    fn groups(&mut self, calls: &[Attempt]) -> Option<Vec<Vec<usize>>> {
+        if !self.engine.hooked("PreToolBatch") {
+            return None;
+        }
+        match self.fire(&Event::PreToolBatch { calls }).update {
+            Some(Update::Groups(groups)) => Some(groups),
+            _ => None,
+        }
+    }
+
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
         let engine = self.engine;
         let main = self.main;
-        let context = self.fire(&Event::PostToolUse { past: &past, text }).context;
+        let posted = match self.posted.take() {
+            Some(posted) => posted,
+            None => self.fire(&Event::PostToolUse { past: &past, text }),
+        };
+        let context = posted.context;
         let said = main.then(|| self.hooked(&past, text)).flatten();
         let reminded = engine.remind(|reminder, ctx| {
             let after = reminder.after(ctx, &past, main);

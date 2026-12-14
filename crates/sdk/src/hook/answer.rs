@@ -69,6 +69,24 @@ impl HookResult {
     }
 }
 
+impl Update {
+    pub fn then(self, later: Update) -> Update {
+        match (self, later) {
+            (
+                Update::Request { system, messages },
+                Update::Request {
+                    system: later_system,
+                    messages: later_messages,
+                },
+            ) => Update::Request {
+                system: later_system.or(system),
+                messages: later_messages.or(messages),
+            },
+            (_, later) => later,
+        }
+    }
+}
+
 impl Replace {
     pub fn applied(&self, messages: &mut Vec<Message>) -> Result<(), String> {
         let to = self.to.unwrap_or(messages.len());
