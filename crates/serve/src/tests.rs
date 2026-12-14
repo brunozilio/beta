@@ -1,3 +1,4 @@
+mod closing;
 mod compacting;
 mod prompting;
 
@@ -22,6 +23,7 @@ struct Channel {
     states: Mutex<HashMap<u64, State>>,
     heard: Mutex<Vec<String>>,
     block: bool,
+    gate: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 impl Channel {
@@ -106,6 +108,10 @@ impl Handler for Channel {
             "credentials.put" => Ok(Value::Null),
             "approve" => Ok(Value::String("yes".into())),
             "tool.run" => {
+                let gate = self.gate.lock().unwrap().take();
+                if let Some(gate) = gate {
+                    let _ = gate.recv();
+                }
                 let ctx = params.get("ctx").cloned().unwrap_or(Value::Null);
                 self.heard.lock().unwrap().push(prompting::told(&ctx));
                 let said = peer.call("core.messages", Value::Null, Some(asked.id), &|_, _| {
