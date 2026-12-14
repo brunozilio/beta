@@ -57,8 +57,9 @@ impl Reach for Reaching<'_> {
         held(self.engine.threads).listed()
     }
 
-    fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
-        self.engine.carry(self.seat.front, thread, message)
+    fn tell(&self, started: &Started, thread: &str, message: &str) -> Result<String, String> {
+        let front = self.seat.front;
+        self.engine.carry(front, (thread, message), started)
     }
 
     fn work(&self, started: &Started, work: Work) -> Option<Work> {

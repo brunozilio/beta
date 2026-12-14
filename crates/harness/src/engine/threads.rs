@@ -1,6 +1,7 @@
 use super::subagents::Began;
 use super::{Engine, Inner, Part, Place, user};
 use crate::codec::{object, string};
+use crate::dispatch::Started;
 use crate::session::Assignment;
 use json::Value;
 use runtime::held;
@@ -143,14 +144,15 @@ impl Engine<'_> {
     pub(crate) fn carry(
         &self,
         front: &dyn Front,
-        thread: &str,
-        message: &str,
+        (thread, message): (&str, &str),
+        started: &Started,
     ) -> Result<String, String> {
-        let Some(found) = held(self.threads).take(thread) else {
+        let Some(mut found) = held(self.threads).take(thread) else {
             return Err(format!(
                 "no agent thread of this session is called {thread}; use the id of a thread an agent ran in"
             ));
         };
+        found.place.started_by = started.to_vec();
         let args = object(vec![("to", string(thread)), ("message", string(message))]);
         self.talk(front, found, message, &args)
     }

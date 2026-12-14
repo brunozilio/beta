@@ -1,4 +1,5 @@
 use super::Engine;
+use crate::dispatch::Started;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use runtime::held;
@@ -13,6 +14,7 @@ const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 pub struct AgentTool<'a> {
     pub engine: &'a Engine<'a>,
+    pub started: &'a Started,
 }
 
 impl Tool for AgentTool<'_> {
@@ -71,6 +73,7 @@ impl Tool for AgentTool<'_> {
         if agent.inherits() {
             thread.messages = inherited(&held(&engine.seen), crate::notes::FORKED);
         }
+        thread.place.started_by = self.started.to_vec();
         thread.place.model = args
             .get("model")
             .and_then(Value::as_str)

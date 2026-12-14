@@ -1,6 +1,7 @@
 use super::agent_tool::AgentTool;
 use super::skill_tool::SkillTool;
 use super::{Engine, Part};
+use crate::dispatch::Started;
 use sdk::{Agent, Tool};
 
 pub(super) struct Kit<'e> {
@@ -9,9 +10,9 @@ pub(super) struct Kit<'e> {
 }
 
 impl<'e> Kit<'e> {
-    pub(super) fn new(engine: &'e Engine<'e>, agent: &dyn Agent) -> Self {
+    pub(super) fn new(engine: &'e Engine<'e>, agent: &dyn Agent, started: &'e Started) -> Self {
         Kit {
-            helper: AgentTool { engine },
+            helper: AgentTool { engine, started },
             skill: SkillTool {
                 skills: engine.parts.skills_for(agent),
                 gate: engine.gate,

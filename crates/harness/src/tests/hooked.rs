@@ -687,3 +687,75 @@ fn a_task_and_a_folder_two_start_hooks_answer_both_reach_the_agent_and_the_next_
         "{notes:?}"
     );
 }
+
+fn again(_: &HookCtx, _: &Event) -> Result<HookResult, String> {
+    Ok(HookResult {
+        run: vec![sdk::hook::Work::Agent {
+            agent: "scout".to_string(),
+            prompt: "look once more".to_string(),
+        }],
+        ..HookResult::default()
+    })
+}
+
+const LOOK: &str = r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#;
+
+fn heard(log: &Log, name: &str) -> Vec<String> {
+    let seen = log.seen().into_iter();
+    seen.filter(|line| line.starts_with(name)).collect()
+}
+
+#[test]
+fn an_agent_a_stop_hook_asks_for_never_reaches_that_hook_when_it_stops() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("again", "SubagentStop", again),
+        log.hook("again", "SubagentStart", nothing),
+        log.hook("watch", "SubagentStop", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("Agent", LOOK);
+    for _ in 0..6 {
+        world.done();
+    }
+    session.send("look around", None).unwrap();
+    assert_eq!(
+        heard(&log, "again"),
+        vec!["again:SubagentStartscout", "again:SubagentStop"]
+    );
+    assert_eq!(heard(&log, "watch").len(), 2);
+    assert_eq!(world.bench.requests().len(), 4);
+    assert_eq!(session.threads().len(), 2);
+}
+
+#[test]
+fn a_thread_a_hook_carries_on_never_reaches_that_hook_until_someone_else_does() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("teller", "Stop", |ctx, _| {
+            if ctx.main {
+                ctx.core.tell("scout-1", "and the window?")?;
+            }
+            Ok(HookResult::default())
+        }),
+        log.hook("teller", "SubagentStop", nothing),
+        log.hook("watch", "SubagentStop", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("Agent", LOOK);
+    for _ in 0..4 {
+        world.done();
+    }
+    session.send("look around", None).unwrap();
+    assert_eq!(heard(&log, "teller:SubagentStop").len(), 1);
+    assert_eq!(heard(&log, "watch").len(), 2);
+    assert_eq!(world.bench.requests().len(), 4);
+    session
+        .carry_on(&world.screen, "scout-1", "and the roof?")
+        .unwrap();
+    assert_eq!(heard(&log, "teller:SubagentStop").len(), 2);
+}

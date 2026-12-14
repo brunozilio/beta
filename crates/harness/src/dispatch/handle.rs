@@ -50,7 +50,7 @@ impl Core for Handle<'_> {
     }
 
     fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
-        self.moment.reach.tell(thread, message)
+        self.moment.reach.tell(&self.started, thread, message)
     }
 
     fn set_task(&self, task: Option<&str>) {

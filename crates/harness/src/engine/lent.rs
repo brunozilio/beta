@@ -88,6 +88,7 @@ impl Core for Lent<'_> {
     }
 
     fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
-        self.engine.carry(self.front, thread, message)
+        self.engine
+            .carry(self.front, (thread, message), self.started)
     }
 }
