@@ -40,12 +40,13 @@ impl Rules<'_> {
     }
 
     pub(super) fn sent_back(&mut self, answer: &str) -> Option<String> {
-        let reason = self.fire(&Event::Stop { answer }).block?;
-        if self.sent_back {
+        let back = self.engine.sent_back(&self.seat(), answer, &self.sent_back);
+        if back.is_empty() {
             return None;
         }
-        self.sent_back = true;
-        Some(reason)
+        let (names, reasons): (Vec<String>, Vec<String>) = back.into_iter().unzip();
+        self.sent_back.extend(names);
+        Some(reasons.join("\n\n"))
     }
 }
 

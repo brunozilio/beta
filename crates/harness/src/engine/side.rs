@@ -53,7 +53,7 @@ impl Engine<'_> {
         });
         let mut text = said(&reply.blocks);
         if text.is_empty() && called(&reply.blocks) {
-            text = self.parts.prompts.aside_tools.to_string();
+            text = crate::notes::ASIDE_TOOLS.to_string();
             front.show(&Show::Note(&text));
         }
         Ok(Outcome {

@@ -3,7 +3,6 @@ use crate::Session;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use sdk::ports::Files;
 use std::sync::{Arc, Mutex};
-use testkit::PROMPTS;
 
 struct Widened(Arc<Mutex<Vec<String>>>);
 
@@ -26,7 +25,8 @@ impl Hook for Widened {
 
 fn told(session: &Session) -> usize {
     let all = session.messages().iter().map(|m| format!("{:?}", m.blocks));
-    all.map(|text| text.matches(PROMPTS.widened).count()).sum()
+    all.map(|text| text.matches(crate::notes::WIDENED).count())
+        .sum()
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn an_added_folder_reaches_its_hooks_and_the_agent_hears_of_it_once() {
     session.send("first", None).unwrap();
     let first = format!("{:?}", session.messages()[0].blocks);
     assert!(
-        first.contains(&format!("{} /home/ana/service", PROMPTS.widened)),
+        first.contains(&format!("{} /home/ana/service", crate::notes::WIDENED)),
         "{first}"
     );
     session.send("second", None).unwrap();
@@ -134,7 +134,7 @@ fn a_resumed_conversation_gets_back_the_folders_it_had_while_they_still_exist() 
         .map(|m| format!("{:?}", m.blocks))
         .collect();
     assert!(
-        all.contains(&format!("{} /srv/api", PROMPTS.widened)),
+        all.contains(&format!("{} /srv/api", crate::notes::WIDENED)),
         "{last}"
     );
 }
@@ -169,7 +169,7 @@ fn a_background_agent_reaches_the_folders_its_session_added_and_is_told_of_them(
         home: "/home",
     };
     let fed = feed.read("scout-4-x");
-    let told = format!("look\n\n{} /srv/api", PROMPTS.widened);
+    let told = format!("look\n\n{} /srv/api", crate::notes::WIDENED);
     assert!(
         matches!(&fed[0], crate::Fed::Start { prompt, .. } if *prompt == told),
         "{fed:?}"

@@ -50,7 +50,7 @@ impl Session<'_> {
         match result {
             Err(_) => Stop::Error,
             Ok(outcome) if outcome.cancelled => Stop::Cancelled,
-            Ok(outcome) if outcome.text == self.parts.prompts.turns => Stop::Limit,
+            Ok(outcome) if outcome.text == crate::notes::TURNS => Stop::Limit,
             Ok(outcome) => Stop::said(&outcome.text),
         }
     }

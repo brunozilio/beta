@@ -26,13 +26,11 @@ impl Engine<'_> {
             root,
             helpers: &helpers,
             skills: &skills,
-            delegated: !main,
             style: self
                 .style
                 .filter(|_| main)
                 .map_or("", |style| style.instructions()),
             language: if main { self.language } else { "" },
-            background: main && self.background,
             texts: &self.parts.prompts,
         };
         let mut system = crate::prompt::system(agent, &prompt);

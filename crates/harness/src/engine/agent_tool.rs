@@ -87,7 +87,7 @@ impl Tool for AgentTool<'_> {
         let agent = engine.helper(name)?;
         let mut thread = held(engine.threads).open(agent.name(), label);
         if agent.inherits() {
-            thread.messages = inherited(&held(&engine.seen), engine.parts.prompts.forked);
+            thread.messages = inherited(&held(&engine.seen), crate::notes::FORKED);
         }
         thread.place.model = args.get("model").and_then(Value::as_str).map(tier);
         thread.place.effort = args

@@ -55,7 +55,7 @@ impl Session<'_> {
             from: self.id.clone(),
             text: format!(
                 "{}\n\n[{id}: {label}]\n\n{report}",
-                self.parts.prompts.detached_report
+                crate::notes::DETACHED_REPORT
             ),
             outside: false,
         };

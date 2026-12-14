@@ -31,7 +31,7 @@ pub fn shrink(
         role: Role::User,
         blocks: vec![Block::Reminder(format!(
             "{}\n\n{summary}",
-            plan.texts.continues
+            crate::notes::CONTINUES
         ))],
     }];
     next.extend(messages.drain(cut..));

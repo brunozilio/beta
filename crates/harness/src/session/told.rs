@@ -37,11 +37,10 @@ impl Session<'_> {
             self.told.advisor = advisor;
         }
         let widened = std::mem::take(&mut self.told.widened);
-        let prompts = &self.parts.prompts;
         notes.extend(
             widened
                 .iter()
-                .map(|folder| format!("{} {folder}", prompts.widened)),
+                .map(|folder| format!("{} {folder}", crate::notes::WIDENED)),
         );
         notes
     }

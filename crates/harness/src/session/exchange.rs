@@ -38,7 +38,7 @@ impl<'a> Session<'a> {
 
     pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
         let mut side = self.messages.clone();
-        side.push(user(opening(question, Some(self.parts.prompts.aside))));
+        side.push(user(opening(question, Some(crate::notes::ASIDE))));
         self.exchange(question, |session| {
             session.with_engine(|engine| engine.aside(&side))?
         })
@@ -54,7 +54,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
-        let woken = self.parts.prompts.woken;
+        let woken = crate::notes::WOKEN;
         let mut blocks = vec![Block::Reminder(woken.to_string())];
         blocks.extend(self.woken().into_iter().map(Block::Reminder));
         self.exchange(woken, |session| session.answer(blocks))
@@ -89,7 +89,6 @@ impl<'a> Session<'a> {
             small_effort: small_effort_of(&self.saved),
             style: self.parts.style(&self.saved.style),
             language: &self.saved.language,
-            background: self.background,
             conversation: &self.id,
             hooks: &self.saved.hooks,
             gate: &self.gate,
@@ -193,7 +192,7 @@ fn converse(
     let full = room.used.saturating_sub(freed) >= room.limit;
     let compacted = full
         && (replaced(engine, messages, room, false)
-            || fitted(engine, messages, room, engine.parts.prompts.full, true));
+            || fitted(engine, messages, room, crate::notes::FULL, true));
     let mut rewritten = compacted || freed > 0;
     if rewritten {
         engine.rewrite(messages)?;
@@ -205,13 +204,7 @@ fn converse(
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
     let overflowed = overflowed
         && (replaced(engine, messages, room, true)
-            || fitted(
-                engine,
-                messages,
-                room,
-                engine.parts.prompts.overflowed,
-                false,
-            ));
+            || fitted(engine, messages, room, crate::notes::OVERFLOWED, false));
     if overflowed {
         rewritten = true;
         engine.rewrite(messages)?;

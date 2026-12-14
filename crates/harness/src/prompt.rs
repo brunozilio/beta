@@ -51,37 +51,21 @@ pub struct Prompt<'a> {
     pub root: &'a str,
     pub helpers: &'a [&'a dyn Agent],
     pub skills: &'a [&'a dyn Skill],
-    pub delegated: bool,
     pub style: &'a str,
     pub language: &'a str,
-    pub background: bool,
     pub texts: &'a Prompts,
 }
 
 pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
-    let texts = prompt.texts;
     format!(
-        "{}{}{}{}{}{}{}",
+        "{}{}{}{}{}",
         base(agent, prompt.root),
         section(prompt.style),
-        language(texts.language, prompt.language),
-        section(if prompt.background {
-            texts.background
-        } else {
-            ""
-        }),
-        helpers(texts.agents_heading, prompt.helpers),
-        skills(texts.skills_heading, prompt.skills),
-        section(if prompt.delegated {
-            texts.delegated
-        } else {
-            ""
-        })
+        language(prompt.texts.language, prompt.language),
+        helpers(crate::notes::AGENTS_HEADING, prompt.helpers),
+        skills(crate::notes::SKILLS_HEADING, prompt.skills),
     )
 }
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod background_tests;

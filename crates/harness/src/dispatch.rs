@@ -108,6 +108,28 @@ pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
     combined
 }
 
+pub(crate) fn sent_back(moment: &Moment, event: &Event, done: &[String]) -> Vec<(String, String)> {
+    let mut back = Vec::new();
+    let mut asked_for = Vec::new();
+    for hook in moment.hooks.iter().chain(moment.own) {
+        let (hook, name) = (hook.as_ref(), hook.name());
+        if !moment.listens(hook, event) || done.iter().any(|each| each == name) {
+            continue;
+        }
+        let mut answer =
+            asked(hook, moment, event).unwrap_or_else(|error| failed(moment, name, event, &error));
+        if let Some(show) = &answer.show {
+            moment.front.show(&Show::Note(show));
+        }
+        asked_for.push((name.to_string(), std::mem::take(&mut answer.run)));
+        if let Some(reason) = answer.block.filter(|reason| !reason.is_empty()) {
+            back.push((name.to_string(), reason));
+        }
+    }
+    worked(moment, event, asked_for);
+    back
+}
+
 fn worked(moment: &Moment, event: &Event, asked_for: Vec<(String, Vec<Work>)>) -> Vec<Work> {
     let mut left = Vec::new();
     for (hook, run) in asked_for {

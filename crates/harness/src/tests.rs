@@ -870,7 +870,7 @@ fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
     world.done();
     session.send("check", None).unwrap();
     let (said, failed) = result(&session, 2);
-    assert!(said.starts_with("stopped text") && !failed, "{said}");
+    assert!(said.starts_with(crate::notes::STOPPED) && !failed, "{said}");
     assert_eq!(world.bench.requests().len(), 2);
 }
 
@@ -913,7 +913,10 @@ fn a_background_agent_is_launched_with_its_task_and_the_call_returns_at_once() {
     let (said, failed) = result(&session, 2);
     assert_eq!(
         said,
-        "Started scout-1 in the background as bg_1. detached text"
+        format!(
+            "Started scout-1 in the background as bg_1. {}",
+            crate::notes::DETACHED
+        )
     );
     assert!(!failed);
     let name = format!("scout-1-{}", session.id());
@@ -1114,7 +1117,7 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
         .map(|m| format!("{:?}", m.blocks))
         .collect();
     assert!(
-        all.contains("detached report text")
+        all.contains(crate::notes::DETACHED_REPORT)
             && all.contains("[scout-4: Look around]")
             && all.contains("all clear"),
         "{all}{seen}"
@@ -1484,25 +1487,17 @@ fn a_side_question_is_sent_on_the_main_prefix_and_leaves_the_conversation_alone(
 }
 
 #[test]
-fn a_side_question_is_never_told_it_was_handed_a_task_by_another_agent() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    session.aside("why?").unwrap();
-    let system = field(&world.bench.requests()[0], "system");
-    assert!(!system.contains(PROMPTS.delegated), "{system}");
-}
-
-#[test]
 fn a_tool_a_side_question_calls_is_never_run_and_the_answer_ends_there() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
     world.call("note", r#"{"path":"a.txt"}"#);
     let outcome = session.aside("write it").unwrap();
-    assert_eq!(outcome.text, PROMPTS.aside_tools);
-    assert_eq!(world.screen.notes(), vec![PROMPTS.aside_tools.to_string()]);
+    assert_eq!(outcome.text, crate::notes::ASIDE_TOOLS);
+    assert_eq!(
+        world.screen.notes(),
+        vec![crate::notes::ASIDE_TOOLS.to_string()]
+    );
     world.bench.answer(
         200,
         &["{\"text\":\"I would look\"}\n{\"call\":\"look\",\"input\":{}}\n{\"done\":true}\n"],
@@ -1580,7 +1575,7 @@ fn a_shell_command_runs_in_the_root_and_the_next_message_carries_its_output() {
         first[1],
         Block::Reminder(format!(
             "{}\n<bash-input>make test</bash-input>\n<bash-output>boom\n(exit 3)</bash-output>",
-            PROMPTS.shell_ran
+            crate::notes::SHELL_RAN
         ))
     );
     world.done();
@@ -1686,7 +1681,7 @@ fn a_turn_the_window_cannot_hold_is_compacted_and_carried_on() {
             .screen
             .notes()
             .iter()
-            .any(|note| note.contains(PROMPTS.overflowed))
+            .any(|note| note.contains(crate::notes::OVERFLOWED))
     );
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
@@ -1718,7 +1713,7 @@ fn a_nearly_full_window_is_compacted_before_the_next_message() {
             .screen
             .notes()
             .iter()
-            .any(|note| note.contains(PROMPTS.full))
+            .any(|note| note.contains(crate::notes::FULL))
     );
 }
 
@@ -1772,13 +1767,15 @@ fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resum
     assert!(world.screen.notes().is_empty());
     world.done();
     session.send("seventh", None).unwrap();
-    let hidden = "[output of look: 2000 chars; hidden text]".to_string();
+    let hidden =
+        "[output of look: 2000 chars; hidden to save room; run the call again if you need it]"
+            .to_string();
     assert_eq!(result(&session, 2), (hidden.clone(), false));
     assert!(matches!(
         &session.messages()[1].blocks[0],
         Block::ToolUse { name, .. } if name == "look"
     ));
-    assert_eq!(world.screen.notes(), vec![PROMPTS.masked.to_string()]);
+    assert_eq!(world.screen.notes(), vec![crate::notes::MASKED.to_string()]);
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
     later.resume(&id).unwrap();
@@ -1937,7 +1934,7 @@ fn a_hook_adds_its_text_to_the_system_prompt_of_every_turn_with_the_texts_of_the
         session.send("hi", None).unwrap();
         let asked = world.bench.requests().last().cloned().unwrap_or_default();
         assert!(asked.contains("Keep the tests green."), "{asked}");
-        assert!(asked.contains(PROMPTS.agents_heading), "{asked}");
+        assert!(asked.contains(crate::notes::AGENTS_HEADING), "{asked}");
     }
 }
 
@@ -2173,7 +2170,7 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     let woken = &receiver.messages()[0].blocks;
     assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));
     let seen = blocks(&receiver, 0);
-    assert!(seen.contains(PROMPTS.woken) && seen.contains("review is done"));
+    assert!(seen.contains(crate::notes::WOKEN) && seen.contains("review is done"));
     assert_eq!(receiver.rewind().unwrap(), None);
 }
 
@@ -2193,7 +2190,7 @@ fn a_reminder_with_something_to_say_wakes_a_waiting_session_and_says_it() {
     assert!(!session.waiting());
     let seen = blocks(&session, 0);
     assert!(
-        seen.contains(PROMPTS.woken) && seen.contains("build finished"),
+        seen.contains(crate::notes::WOKEN) && seen.contains("build finished"),
         "{seen}"
     );
 }
@@ -2579,9 +2576,14 @@ fn a_message_ends_with_a_note_after_a_hundred_model_turns() {
         world.call("look", "{}");
     }
     let outcome = session.send("look forever", None).unwrap();
-    assert_eq!(outcome.text, "turns text");
+    assert_eq!(outcome.text, crate::notes::TURNS);
     assert_eq!(world.bench.requests().len(), 100);
-    assert!(world.screen.notes().contains(&"turns text".to_string()));
+    assert!(
+        world
+            .screen
+            .notes()
+            .contains(&crate::notes::TURNS.to_string())
+    );
 }
 
 #[derive(Default)]

@@ -51,7 +51,7 @@ impl<'a> Session<'a> {
         self.commanded = Some(command.to_string());
         self.ran.push(format!(
             "{}\n<bash-input>{command}</bash-input>\n<bash-output>{}</bash-output>",
-            self.parts.prompts.shell_ran,
+            crate::notes::SHELL_RAN,
             clip(&shown)
         ));
         Ok(Ran {

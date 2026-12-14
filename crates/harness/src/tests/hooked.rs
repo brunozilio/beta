@@ -301,7 +301,38 @@ fn a_stop_hook_that_always_blocks_sends_the_agent_back_only_once() {
         vec![Block::Reminder("check once more".to_string())]
     );
     assert_eq!(world.bench.requests().len(), 2);
-    assert_eq!(log.seen(), vec!["again:Stop", "again:Stop"]);
+    assert_eq!(log.seen(), vec!["again:Stop"]);
+}
+
+#[test]
+fn several_stop_hooks_each_send_the_agent_back_once_with_their_reasons_joined() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("tests", "Stop", |_, _| {
+            Ok(HookResult::block("run the tests"))
+        }),
+        log.hook("quiet", "Stop", nothing),
+        log.hook("server", "Stop", |_, _| {
+            Ok(HookResult::block("say how to start it"))
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    world.done();
+    session.send("finish", None).unwrap();
+    assert_eq!(
+        session.messages()[2].blocks,
+        vec![Block::Reminder(
+            "run the tests\n\nsay how to start it".to_string()
+        )]
+    );
+    assert_eq!(world.bench.requests().len(), 2);
+    assert_eq!(
+        log.seen(),
+        vec!["tests:Stop", "quiet:Stop", "server:Stop", "quiet:Stop"]
+    );
 }
 
 fn rate(ctx: &HookCtx, _: &Event) -> Result<HookResult, String> {
