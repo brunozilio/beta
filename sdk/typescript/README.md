@@ -22,7 +22,7 @@ The core is mechanism only. Every implementation belongs to a channel (CLI, desk
 
 ## Using the SDK
 
-`src/` is the SDK, `@beta/sdk`: a channel written in TypeScript runs the engine as a child process (`beta serve --stdio`) and brings everything else in its own process. `types/` stays the reference the SDK implements; `src/types.ts` is what it exports today, and where the two differ it says so below. It has no runtime dependency; `typescript` is its only development one.
+`src/` is the SDK, `@beta/sdk`: a channel written in TypeScript runs the engine as a child process (`beta serve --stdio`) and brings everything else in its own process. Its types, in `src/types/`, are the one description of the contract in TypeScript: what the hook events carry, what a session offers and what a provider definition must do. It has no runtime dependency; `typescript` is its only development one.
 
 ```ts
 import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "@beta/sdk";
@@ -65,24 +65,64 @@ const outcome = await turn;
 
 The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `transport.binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>-<arch>` (`bin/beta`), which ships the program built without `bundled` as an optional dependency of `@beta/sdk`, one per platform, the way esbuild ships its binaries; building and publishing those packages is not done yet.
 
-Where it differs from `types/`: `Context.agent` is the `AgentRef` and running an agent is `ctx.runAgent` (`types/hooks.ts` declares `agent` twice and does not compile); `searches()` is a promise; `session.agents` offers only `threads()`, since the protocol has no call yet to run, continue, stop or tell an agent from code or to load a skill; `setAgent` is missing; `ctx.span` and `engine.span` are spans that record nothing, since the engine's spans are exported by the engine itself; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider is called with `refresh` never, since the plugin provider protocol renews a sign-in through `session.refresh` and `session.tokens`, which a definition does not have yet.
+Not there yet: `session.agents` offers only `threads()`, since the protocol has no call yet to run, continue, stop or tell an agent from code or to load a skill; `setAgent`, `assign`, `setTask` and `agentOptions` are missing, and so are `ctx.threads`, `ctx.continue` and `ctx.setTask`; `ctx.span` and `engine.span` are spans that record nothing; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider definition has no `session.refresh`, so a sign-in is never renewed.
 
 `make sdk-check` builds the program and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 
 ## Types
 
-| File | What |
+| File of `src/types/` | What |
 |---|---|
-| `engine.ts` | `createEngine`, `Engine`, `Session`, `Turn`, `Agents` |
-| `extensions.ts` | `Tool`, `Agent`, `Skill`, `Style`, `Metadata` |
-| `hooks.ts` | every hook event, its input and its answer, and what a hook may do with the core |
-| `ports.ts` | the three ports the core reaches |
-| `provider.ts` | a provider's definition, its instance and the models it makes |
-| `events.ts`, `interaction.ts` | what a screen draws, and the one thing the core asks the person: may this call run |
-| `conversation.ts`, `models.ts`, `usage.ts`, `telemetry.ts` | data |
-| `protocol.ts` | the wire between the SDK and `beta serve` |
-| `define.ts` | `defineTool`, `defineAgent`, `defineHook`... `createProvider` and `createEngine` |
-| `example.ts` | a channel built from nothing: provider instances, agents with their models and subagents, tools in a sandbox, hooks for secrets, the meter, the title, compaction and the call limit |
+| `engine.ts` | `Engine`, `Session`, `Turn`, `Agents`, the options of each and the `Transport` |
+| `extensions.ts` | `Tool`, `Agent`, `Skill` and what a hook or a tool is told of the session, the turn, the agent and a call (`Attempt`, `Past`) |
+| `hooks.ts` | every hook event (`HookEvents`), its input and its `update`, the `HookResult`, and the `Context` a hook or a tool gets |
+| `events.ts` | what a screen draws (`SessionEvent`) and the one thing the engine asks the person, `Approval` |
+| `provider.ts` | a provider's definition, its instance, its `Credentials` and the stream it reads |
+| `models.ts`, `ports.ts`, `conversation.ts`, `usage.ts`, `telemetry.ts`, `json.ts` | data and the three ports |
+
+`example/channel.ts` is a channel built from nothing: provider instances, agents with their models and subagents, tools in a sandbox, hooks for secrets, the meter, the title, compaction, the call limit and saving to a database. `npm test` compiles it.
+
+A channel adds events of its own by merging into `HookEvents` and fires them with `ctx.fire` or `session.fire`:
+
+```ts
+declare module "@beta/sdk/dist/src/types/hooks" {
+  interface HookEvents { SessionNameSet: { input: { title: string }; update: never } }
+}
+```
+
+### Hook events
+
+Hooks run in order, the session's before the agent's, each given the value the one before it answered as `update`.
+
+| Event | When, and what an answer does |
+|---|---|
+| `SessionStart` | a session opened or resumed (`resumed`) |
+| `SessionEnd` | the session closes |
+| `SystemPrompt` | an agent's system prompt is built: the engine gives only the agent's instructions, with the agents it may hand work to and its skills as data; `update.system` adds the rest (the workspace, a style, the listings) |
+| `UserPromptSubmit` | a message of the person, before it joins the conversation: `block` refuses it, `messages` replaces earlier messages first (masking, or a compaction when `room` says the context is near its end; the engine holds no threshold of its own), `update.prompt` changes it |
+| `SubagentStart` | a subagent about to start, with its thread, the `Agent` call's arguments (the channel's own options among them), its root and starting messages (a fork's copy): `update.prompt` is what it is told, `update.root` the folder it works in (a worktree), `update.report` means it ran elsewhere and is the call's result, with no `SubagentStop` after; `block` refuses the call |
+| `SubagentStop` | a subagent finished (`stopped` when the person stopped it): `update.report` is what its caller gets |
+| `PreModelCall` | before each model call: `block` ends the turn with its reason |
+| `ModelRequest` | the request on its way out, a copy: `update` changes what the model sees, never what is kept; `block` refuses the call |
+| `ModelStream` | each piece of the answer in order, `last` closing a block: `update.text` replaces the piece shown and kept (empty holds it back for a later one), `update.shown` only the piece shown, so a signed thinking stays valid |
+| `PostModelCall` | after each model call: the reply as it joins the conversation, its label, model, stop reason and what it cost |
+| `PreToolBatch` | the calls of one reply before any runs: `update.groups` lists the ones that run together; one at a time without it |
+| `PreToolUse` | before a call, the session's hooks then the agent's: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments, and the call is judged again with them |
+| `PostToolUse` | after a call: `update.text` replaces the result the model reads |
+| `StepEnd` | after each step of the main agent: a reading of the turn, the context, the tokens, the cost and the time |
+| `Stop` | the agent wants to stop: `block` sends it back to work with the reason |
+| `TurnEnd` | the turn ended: how, when it began, the approvals asked, its first edit and every call it made |
+| `ContextFull` | the provider refused the turn as too long: `messages` is applied and the turn sent once more; no answer fails it |
+| `Compact` | the person asked for a compaction: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact |
+| `ConversationRewritten` | earlier messages were replaced: the whole conversation, to save in place of the old one |
+| `MessagesAppended` | messages joined the main conversation, exactly those, after each step and at the end of the turn: saving them as they come keeps a conversation that resumes to the same bytes |
+| `Idle` | the session waits for its person: `run` with a message wakes it |
+| `SettingsSaved` | the configuration, once when the session opens (`changed` false) and after every change (`changed` true, for the channel to write) |
+| `FolderAdded` | a folder joined the session's workspace |
+
+Every `HookResult` field means the same at every event: `context` is text the model reads with what it gets next, `show` a line on every screen that the model never sees, `block` stops what the event is about and wins over every other answer, `confirm` asks the person yes or no (a no is a block), `allow` goes on without asking unless another hook blocks or confirms, `messages` replaces a range of the conversation (the first hook's wins, and a tool result never leaves its call), `run` asks for a message, a tool call or an agent right after this moment, and `update` is the event's new value. A hook that throws or runs past its `timeout` (30 s) fails closed where it guards (`PreToolUse`, `UserPromptSubmit`) and open elsewhere. Work a hook starts (`ctx.llm`, `ctx.tool`, `ctx.fire`) goes through every hook of its events except the one that started it, so a hook never calls itself without end.
+
+What the `Context` offers a hook or a tool: `session` (its id, start, main agent and free `metadata`), `turn`, `agent` (the thread, `main` or `explore-1`, and its definition), `by` (an agent, or the hook whose work this is), `root`, `span`, `signal` (aborted when the person interrupts), `messages()`, `skills()` (loaded since the person's last message), `llm` (one model call answered here, without tools, counted and traced under its `label` and passing the `ModelRequest` and `ModelStream` hooks; `prefix: "main"` sends it under the main agent's own system prompt, tools and cache key, as a compaction does; `shown` streams it to the screens), `searches()` and `search` (the web search of the agent's provider), `tool` (a call judged like any other), `runAgent` (an agent run apart, under the label `hook <agent>`) and `fire`.
 
 ## Moving the Rust code
 

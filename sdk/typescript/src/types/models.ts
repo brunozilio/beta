@@ -1,12 +1,5 @@
-/** `sdk::Model`, `sdk::Capabilities`: what a provider lists. */
-export interface Model {
-  /** `<provider>:<id>`. */
-  id: string;
-  label: string;
-  provider: string;
-  window: number | null;
-  capabilities: Capabilities | null;
-}
+import type { Metadata } from "./json";
+import type { Provider } from "./provider";
 
 export interface Capabilities {
   reasoning: boolean;
@@ -18,15 +11,25 @@ export interface Capabilities {
   complete: boolean;
 }
 
+
+export interface Model {
+  id: string;
+  label: string;
+  provider: string;
+  window: number | null;
+  capabilities: Capabilities | null;
+}
+
+
 export type Effort = "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
-/** A model of a provider instance, with its effort: what an agent runs on. */
+
 export interface LanguageModel {
   readonly id: string;
-  readonly provider: import("./provider").Provider;
+  readonly provider: Provider;
   readonly effort: Effort;
-  metadata: import("./extensions").Metadata;
-  /** Its window and capabilities, asked of the provider. */
+  metadata: Metadata;
   describe(): Promise<Model>;
   with(options: { effort?: Effort }): LanguageModel;
 }
+
