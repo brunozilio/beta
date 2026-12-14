@@ -70,5 +70,90 @@ pub fn hash_comment(text: &str) -> Option<usize> {
         .map(|(at, _)| at + 1)
 }
 
+const WORDS_BEFORE_PATTERN: [&str; 11] = [
+    "return",
+    "typeof",
+    "case",
+    "in",
+    "of",
+    "yield",
+    "await",
+    "void",
+    "delete",
+    "new",
+    "instanceof",
+];
+
+fn closed(rest: &[char], quote: char) -> usize {
+    let mut at = 1;
+    while let Some(letter) = rest.get(at) {
+        match letter {
+            '\\' => at += 2,
+            letter if *letter == quote => return at + 1,
+            _ => at += 1,
+        }
+    }
+    rest.len()
+}
+
+fn pattern(rest: &[char]) -> usize {
+    let (mut at, mut class) = (1, false);
+    while let Some(letter) = rest.get(at) {
+        match letter {
+            '\\' => at += 1,
+            '\n' => return at,
+            '[' => class = true,
+            ']' => class = false,
+            '/' if !class => return at + 1,
+            _ => {}
+        }
+        at += 1;
+    }
+    rest.len()
+}
+
+fn starts_pattern(before: &[char]) -> bool {
+    let mut back = before
+        .iter()
+        .rev()
+        .skip_while(|letter| letter.is_whitespace());
+    let word: String = back
+        .clone()
+        .take_while(|letter| letter.is_alphanumeric() || **letter == '_' || **letter == '$')
+        .collect();
+    match back.next() {
+        None => true,
+        Some(_) if !word.is_empty() => {
+            let word: String = word.chars().rev().collect();
+            WORDS_BEFORE_PATTERN.contains(&word.as_str())
+        }
+        Some(letter) => !matches!(letter, ')' | ']' | '}' | '"' | '\'' | '`'),
+    }
+}
+
+fn documented(rest: &[char]) -> usize {
+    let end = (3..rest.len()).find(|at| rest[*at - 1] == '*' && rest[*at] == '/');
+    end.map_or(rest.len(), |at| at + 1)
+}
+
+pub fn script_comment(source: &str, docs: bool) -> Option<usize> {
+    let text: Vec<char> = source.chars().collect();
+    let (mut at, mut line) = (0, 1);
+    while at < text.len() {
+        let rest = &text[at..];
+        let skip = match rest {
+            ['/', '*', '*', next, ..] if docs && *next != '/' => documented(rest),
+            ['/', '/' | '*', ..] => return Some(line),
+            ['/', ..] if starts_pattern(&text[..at]) => pattern(rest),
+            [quote @ ('"' | '\'' | '`'), ..] => closed(rest, *quote),
+            _ => 1,
+        };
+        let passed = rest.iter().take(skip);
+        line += passed.filter(|letter| **letter == '\n').count();
+        at += skip;
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests;

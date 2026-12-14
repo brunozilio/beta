@@ -47,14 +47,14 @@ Enforced by the tools:
 | The mechanism (`harness`, `runtime`) never calls the ports it lends to tools and providers | `crates/rules/tests/architecture.rs` (`MECHANISM`) |
 | No `unsafe` anywhere in the core | `crates/rules/tests/architecture.rs` |
 | No `#[allow]` or `#[expect]`: fix the code | `crates/rules/tests/architecture.rs` |
-| No comments in code, manifests, `.cargo/config.toml`, the Makefile, scripts, git and Claude Code hooks or workflows | `crates/rules/tests/architecture.rs` |
+| No comments in code, manifests, `.cargo/config.toml`, the Makefile, scripts, git and Claude Code hooks or workflows, or the TypeScript SDK (`src/`, `test/`, `example/`, `scripts/`); only `sdk/typescript/src/types/` may carry JSDoc (`/** ... */`, never `//` or `/* */`) on its exported types, fields and methods, what a developer reads in the editor | `crates/rules/tests/architecture.rs` (`rules::comments::script_comment`) |
 | The version `make deliver` computes follows Conventional Commits | `crates/rules/tests/versioning.rs` (`scripts/version.sh`) |
 | Conventional Commits | `.githooks/commit-msg` |
 | No vendor or model in a commit message: no `Co-authored-by` naming one, no session trailer | `.githooks/commit-msg` |
 | `main` changes only through a pull request with `check` and `version` passing | the `main only through pull requests` ruleset on GitHub, `.githooks/pre-push` |
 | A new SemVer version in every pull request | `version` in `.github/workflows/check.yml` (`scripts/versioned.sh`), `make deliver` |
 
-`crates/rules` is the library those tests are written with, published with the core so a channel's own rule tests use the same helpers: `rules::root()` (this repository's root, wherever cargo checked it out), `files` (reading, walking, listing packages), `manifests` (dependency lines, the lints opt-in, `Cargo.lock` sources), `comments` (a comment in Rust or in a `#` file), `machine` (machine access and calls to lent ports in a source) and `placement` (inline tests, test-only files, `FILE_LINES`).
+`crates/rules` is the library those tests are written with, published with the core so a channel's own rule tests use the same helpers: `rules::root()` (this repository's root, wherever cargo checked it out), `files` (reading, walking, listing packages), `manifests` (dependency lines, the lints opt-in, `Cargo.lock` sources), `comments` (a comment in Rust, in a `#` file or in TypeScript and JavaScript, where a JSDoc block may be allowed), `machine` (machine access and calls to lent ports in a source) and `placement` (inline tests, test-only files, `FILE_LINES`).
 
 Not enforced by a tool, still required:
 
