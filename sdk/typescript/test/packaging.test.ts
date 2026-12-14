@@ -38,7 +38,7 @@ test("without a platform package the engine is the first runnable one on the PAT
   }
 });
 
-test("the npm script packs the SDK and one package per engine built, named after the brand", () => {
+test("the npm script packs the SDK and one package per engine built, named after the brand, and the SDK asks a registry for nothing", () => {
   const folder = mkdtempSync(join(tmpdir(), "sdk-npm-"));
   try {
     const engines = join(folder, "engines");
@@ -52,7 +52,12 @@ test("the npm script packs the SDK and one package per engine built, named after
     assert.equal(statSync(join(out, "sdk-linux-arm64", "bin", `${NAME}-engine`)).mode & 0o111, 0o111);
     const sdk = JSON.parse(readFileSync(join(out, "sdk", "package.json"), "utf8"));
     assert.equal(sdk.name, `@${NAME}/sdk`);
-    assert.equal(sdk.optionalDependencies[`@${NAME}/sdk-darwin-arm64`], VERSION);
+    assert.equal(sdk.version, VERSION);
+    for (const kind of ["dependencies", "optionalDependencies", "peerDependencies", "bundledDependencies", "scripts"]) {
+      assert.equal(sdk[kind], undefined, `the packed SDK must name no package npm would fetch from a registry (${kind})`);
+    }
+    assert.equal(platform.scripts, undefined);
+    assert.equal(platform.dependencies, undefined);
     assert.ok(readFileSync(join(out, "sdk", "dist", "src", "brand.js"), "utf8").includes(NAME));
   } finally {
     rmSync(folder, { recursive: true, force: true });

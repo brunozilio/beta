@@ -7,6 +7,7 @@ use json::Value;
 use sdk::{Config, EncodeInput, Frame, Model, Platform, Provider, State, Turn};
 use std::collections::HashMap;
 use std::io::pipe;
+use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use testkit::{Bench, Lines};
 use wire::codec::{Wire, get};
@@ -18,15 +19,35 @@ const TOOL_TURN: &str =
 const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
 
 #[derive(Default)]
-struct Channel {
+pub(crate) struct Channel {
     bench: Bench,
     states: Mutex<HashMap<u64, State>>,
     heard: Mutex<Vec<String>>,
     block: bool,
+    pause: Option<Pause>,
     gate: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
+pub(crate) struct Pause {
+    pub(crate) reached: Mutex<Sender<()>>,
+    pub(crate) resume: Mutex<Receiver<()>>,
+}
+
+impl Pause {
+    fn wait(&self) {
+        let _ = self.reached.lock().unwrap().send(());
+        let _ = self.resume.lock().unwrap().recv();
+    }
+}
+
 impl Channel {
+    pub(crate) fn pausing(pause: Pause) -> Channel {
+        Channel {
+            pause: Some(pause),
+            ..Channel::default()
+        }
+    }
+
     fn heard(&self) -> Vec<String> {
         self.heard.lock().unwrap().clone()
     }
@@ -108,6 +129,9 @@ impl Handler for Channel {
             "credentials.put" => Ok(Value::Null),
             "approve" => Ok(Value::String("yes".into())),
             "tool.run" => {
+                if let Some(pause) = &self.pause {
+                    pause.wait();
+                }
                 let gate = self.gate.lock().unwrap().take();
                 if let Some(gate) = gate {
                     let _ = gate.recv();
@@ -149,20 +173,20 @@ impl Handler for Channel {
     }
 }
 
-struct Connected {
-    peer: Arc<Peer>,
-    channel: Arc<Channel>,
+pub(crate) struct Connected {
+    pub(crate) peer: Arc<Peer>,
+    pub(crate) channel: Arc<Channel>,
 }
 
 impl Connected {
-    fn ask(&self, method: &str, params: &str) -> Answer {
+    pub(crate) fn ask(&self, method: &str, params: &str) -> Answer {
         let params = json::parse(params).unwrap();
         self.peer
             .call(method, params, None, &|_, _| Err(Fault::from("nothing")))
     }
 }
 
-fn connect(channel: Channel) -> Connected {
+pub(crate) fn connect(channel: Channel) -> Connected {
     let channel = Arc::new(channel);
     let (engine_reads, channel_writes) = pipe().unwrap();
     let (channel_reads, engine_writes) = pipe().unwrap();
@@ -223,14 +247,14 @@ impl sdk::ports::Http for Replaying {
     }
 }
 
-fn hello(connected: &Connected, listens: &str) {
+pub(crate) fn hello(connected: &Connected, listens: &str) {
     let said = connected
         .ask("hello", &format!("{{\"protocol\":2,\"client\":{{\"name\":\"test\",\"version\":\"1\"}},\"listens\":{listens}}}"))
         .unwrap();
     assert_eq!(said.get("protocol"), Some(&Value::Number(2.0)));
 }
 
-fn opening(resume: &str) -> String {
+pub(crate) fn opening(resume: &str) -> String {
     let declared = Declared::of(&Lines).put().to_json();
     format!(
         "{{\"id\":\"s-1\",\"root\":\"/work\",\"attended\":true,\"resume\":{resume},\
@@ -241,7 +265,7 @@ fn opening(resume: &str) -> String {
     )
 }
 
-const LISTENS: &str = "[\"PreToolUse\",\"MessagesAppended\",\"Mode\"]";
+pub(crate) const LISTENS: &str = "[\"PreToolUse\",\"MessagesAppended\",\"Mode\"]";
 
 #[test]
 fn a_turn_streams_its_events_runs_the_tool_through_the_hook_and_answers_its_outcome() {

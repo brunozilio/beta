@@ -49,7 +49,7 @@ impl Drop for Spilled {
 }
 
 fn carried(body: &str) -> Result<Option<Spilled>, String> {
-    if body.len() <= INLINE {
+    if body.len() <= INLINE && !body.starts_with(curl::FILE_MARK) {
         return Ok(None);
     }
     if body.contains('\0') {

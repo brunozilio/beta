@@ -8,9 +8,10 @@ use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const MOST_BYTES: u64 = 10 * 1024 * 1024;
+const STALE: Duration = Duration::from_secs(60);
 
 static LOG: OnceLock<Log> = OnceLock::new();
 
@@ -109,12 +110,39 @@ impl Log {
         }
     }
 
+    fn full(&self) -> bool {
+        std::fs::metadata(&self.path).is_ok_and(|found| found.len() > MOST_BYTES)
+    }
+
     fn rotate(&self) {
-        let full = std::fs::metadata(&self.path).is_ok_and(|found| found.len() > MOST_BYTES);
-        if full {
+        if !self.full() {
+            return;
+        }
+        let lock = format!("{}.lock", self.path.display());
+        let taken = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&lock);
+        if taken.is_err() {
+            release_stale(&lock);
+            return;
+        }
+        if self.full() {
             let older = format!("{}.1", self.path.display());
             let _ = std::fs::rename(&self.path, older);
         }
+        let _ = std::fs::remove_file(&lock);
+    }
+}
+
+fn release_stale(lock: &str) {
+    let age = std::fs::metadata(lock)
+        .and_then(|found| found.modified())
+        .ok()
+        .and_then(|modified| modified.elapsed().ok());
+    if age.is_some_and(|age| age > STALE) {
+        let _ = std::fs::remove_file(lock);
     }
 }
 

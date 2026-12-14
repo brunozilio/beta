@@ -52,7 +52,7 @@ Um canal em TypeScript instala o `@beta/sdk` e o pacote do engine da sua platafo
 ```ts
 import { createEngine } from "@beta/sdk";
 
-const engine = await createEngine({ transport: { kind: "stdio", binary: "/caminho/do/beta-engine" } });
+const engine = await createEngine({ binary: "/caminho/do/beta-engine" });
 ```
 
 O resto (agentes, ferramentas, hooks e provedores) está em [`sdk/typescript/README.md`](sdk/typescript/README.md), e `sdk/typescript/example/channel.ts` é um canal inteiro.

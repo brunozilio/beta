@@ -6,7 +6,7 @@ use sdk::{
     Call, Config, Ctx, EncodeInput, Event, Frame, Info, Kind, Model, Page, PlanLimits, Pricing,
     Provider, Refusal, Refused, Request, Session, Setting, State, WebSearch,
 };
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 pub type Lend = fn(&Ctx, &str, &Value) -> Answer;
 
@@ -14,6 +14,7 @@ pub struct Remote {
     peer: Arc<Peer>,
     declared: Declared,
     lend: Lend,
+    failed: Mutex<Vec<(&'static str, String)>>,
 }
 
 pub fn context(ctx: &Ctx) -> Value {
@@ -29,6 +30,7 @@ impl Remote {
             peer,
             declared,
             lend,
+            failed: Mutex::new(Vec::new()),
         }
     }
 
@@ -70,6 +72,27 @@ impl Remote {
     fn config(config: &Config) -> Fields {
         Fields::new().with("config", config)
     }
+
+    fn noted<T: Default>(&self, method: &'static str, answer: Result<T, String>) -> T {
+        let mut failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
+        failed.retain(|(each, _)| *each != method);
+        answer.unwrap_or_else(|error| {
+            failed.push((method, error));
+            T::default()
+        })
+    }
+
+    fn unbuilt(&self) -> Result<(), Refusal> {
+        let mut failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
+        let said: Vec<String> = failed
+            .drain(..)
+            .map(|(method, error)| format!("{method} failed: {error}"))
+            .collect();
+        match said.is_empty() {
+            true => Ok(()),
+            false => Err(Refusal::new(Kind::Provider, said.join("; "))),
+        }
+    }
 }
 
 fn refused(refusal: &Refused) -> Fields {
@@ -100,19 +123,20 @@ impl Provider for Remote {
     }
 
     fn base(&self, ctx: &Ctx, config: &Config) -> String {
-        self.ask_for(Some(ctx), "base", Self::config(config))
-            .unwrap_or_default()
+        self.noted(
+            "base",
+            self.ask_for(Some(ctx), "base", Self::config(config)),
+        )
     }
 
     fn headers(&self, ctx: &Ctx, config: &Config) -> Vec<(String, String)> {
         let answer: Result<Value, String> =
             self.ask_for(Some(ctx), "headers", Self::config(config));
-        answer
-            .and_then(|value| pairs_of(&value))
-            .unwrap_or_default()
+        self.noted("headers", answer.and_then(|value| pairs_of(&value)))
     }
 
     fn encode(&self, ctx: &Ctx, input: &EncodeInput) -> Result<Request, Refusal> {
+        self.unbuilt()?;
         let call = Fields::new()
             .with("turn", input.turn)
             .with("model", &input.model.cloned())

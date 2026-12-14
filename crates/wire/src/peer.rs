@@ -90,7 +90,10 @@ impl Peer {
             ended: Condvar::new(),
         });
         let weak = Arc::downgrade(&peer);
-        thread::spawn(move || read_loop(&weak, reader, &handler));
+        let reading = thread::Builder::new().spawn(move || read_loop(&weak, reader, &handler));
+        if reading.is_err() {
+            peer.close(&peer.stopped());
+        }
         peer
     }
 
@@ -263,19 +266,28 @@ fn route(peer: &Arc<Peer>, handler: &Arc<dyn Handler>, line: &str) -> Result<(),
             }
         }
         (Some(id), Some(method), None) => {
-            let (peer, handler, method) =
+            let (asker, handler, method) =
                 (Arc::clone(peer), Arc::clone(handler), method.to_string());
-            thread::spawn(move || {
+            let answering = thread::Builder::new().spawn(move || {
                 let asked = Asked {
                     id,
                     method: &method,
                     params: &params,
                 };
-                peer.reply(id, handler.handle(&peer, asked));
+                asker.reply(id, handler.handle(&asker, asked));
             });
+            answered(peer, id, answering.map(drop));
         }
         (None, Some(method), _) => handler.notified(method, &params),
         (None, None, _) => {}
     }
     Ok(())
+}
+
+fn answered(peer: &Peer, id: u64, answering: std::io::Result<()>) {
+    if answering.is_err() {
+        let busy =
+            "no thread could be started to answer this request; ask again once fewer are in flight";
+        peer.reply(id, Err(Fault::from(busy)));
+    }
 }

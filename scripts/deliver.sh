@@ -11,6 +11,7 @@ tree=$(git rev-parse --show-toplevel)
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 branch=$(git symbolic-ref --short HEAD)
 wait_seconds=${DELIVER_WAIT:-2400}
+pause=${DELIVER_PAUSE:-15}
 
 [ "$tree" != "$main" ] || fail "run it in the worktree of the change, not in the main checkout"
 [ "$branch" != main ] || fail "run it on the branch of the change, not on main"
@@ -31,8 +32,15 @@ version_of() {
   sed -n 's/^version = "\(.*\)"$/\1/p'
 }
 
+landed() {
+  git merge-base --is-ancestor HEAD origin/main
+}
+
 refresh() {
   fetch --tags
+  if landed; then
+    return 0
+  fi
   if ! git merge-base --is-ancestor origin/main HEAD; then
     if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
       git checkout -q --theirs Cargo.toml Cargo.lock
@@ -46,6 +54,7 @@ refresh() {
   newer=$(printf '%s\n%s\n' "$base" "$ours" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
   if [ "$ours" = "$base" ] || [ "$newer" != "$ours" ] || git rev-parse -q --verify "refs/tags/v$ours" >/dev/null; then
     own=$(git log --no-merges --format='%x1f%s%n%b' origin/main..HEAD | grep -v "^$(printf '\037')chore(release): " || true)
+    [ -n "$own" ] || fail "$branch has no commit of its own beyond origin/main, so there is nothing to version: check whether $pr already merged and run make deliver again"
     next=$(printf '%s\n' "$own" | sh "$scripts/version.sh" "$base")
     sed "s/^version = \".*\"$/version = \"$next\"/" Cargo.toml >Cargo.toml.next
     mv Cargo.toml.next Cargo.toml
@@ -56,11 +65,26 @@ refresh() {
   fi
 }
 
+update() {
+  refresh
+  landed || git push -q origin "$branch"
+}
+
+merge() {
+  if gh pr merge "$pr" --auto --merge >/dev/null 2>&1; then
+    return 0
+  fi
+  gh pr checks "$pr" --required --watch >/dev/null 2>&1 || fail "$pr could not be set to merge itself and its required checks did not pass, or none has reported yet: fix what failed on $branch and commit, or wait for them to start, then run make deliver again"
+  gh pr merge "$pr" --merge >/dev/null
+}
+
 finish() {
-  tag="v$(version_of <Cargo.toml)"
   merged=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
-  notes=$(git log -1 --format=%b --grep='^chore(release): ' "$branch")
   fetch
+  version=$(git show "$merged:Cargo.toml" | version_of)
+  [ -n "$version" ] || fail "the merge commit $merged of $pr has no version in Cargo.toml: fetch origin and run make deliver again"
+  tag="v$version"
+  notes=$(git log -1 --format=%b --grep='^chore(release): ' "$merged")
   git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
   git -C "$main" push -q origin "refs/tags/$tag"
   git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
@@ -101,8 +125,7 @@ if [ -z "$pr" ]; then
   git push -q -u origin "$branch"
   pr=$(gh pr create --base main --head "$branch" --title "$title" --body "$notes")
 else
-  refresh
-  git push -q origin "$branch"
+  update
 fi
 
 tag="v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)"
@@ -111,27 +134,29 @@ if [ "${DELIVER_MERGE:-yes}" = no ]; then
   exit 0
 fi
 echo "deliver: $pr opened for $tag; it merges once the required checks pass"
-gh pr merge "$pr" --auto --merge >/dev/null 2>&1 || gh pr merge "$pr" --merge >/dev/null
+merge
 
 waited=0
 while :; do
   state=$(gh pr view "$pr" --json state --jq .state)
   [ "$state" != MERGED ] || break
   [ "$state" != CLOSED ] || fail "$pr was closed without merging; the worktree $tree stays"
+  [ "$waited" -lt "$wait_seconds" ] || fail "$pr is still open after $wait_seconds seconds: run make deliver again to keep waiting"
   status=$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)
   if [ "$status" = BEHIND ] || [ "$status" = DIRTY ]; then
-    refresh
-    git push -q origin "$branch"
-    sleep 15
+    state=$(gh pr view "$pr" --json state --jq .state)
+    [ "$state" != MERGED ] || break
+    update
+    sleep "$pause"
+    waited=$((waited + pause))
     continue
   fi
   checks=$(gh pr checks "$pr" --required 2>/dev/null || true)
   if printf '%s\n' "$checks" | cut -f2 | grep -qx fail; then
     fail "a required check failed on $pr: fix it on $branch, commit and run make deliver again"
   fi
-  [ "$waited" -lt "$wait_seconds" ] || fail "$pr is still open after $wait_seconds seconds: run make deliver again to keep waiting"
-  sleep 15
-  waited=$((waited + 15))
+  sleep "$pause"
+  waited=$((waited + pause))
 done
 
 finish

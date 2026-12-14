@@ -8,6 +8,7 @@ const BUFFER: usize = 16 * 1024;
 const SEPARATOR: &[u8] = b"\r\n\r\n";
 const TIMED_OUT: i32 = 28;
 const SAID_MOST: usize = 300;
+pub const FILE_MARK: char = '@';
 
 pub struct Call<'a> {
     pub method: &'a str,
@@ -55,7 +56,7 @@ fn address(url: &str) -> Result<(), String> {
 fn setup(url: &str, headers: &Headers) -> Result<String, String> {
     address(url)?;
     let mut config = format!(
-        "silent\nshow-error\nurl = {}\nproto = \"=http,https\"\nconnect-timeout = {CONNECT_SECONDS}\nspeed-limit = 1\nspeed-time = {STALL_SECONDS}\n",
+        "silent\nshow-error\ngloboff\nurl = {}\nproto = \"=http,https\"\nconnect-timeout = {CONNECT_SECONDS}\nspeed-limit = 1\nspeed-time = {STALL_SECONDS}\n",
         quote(url)
     );
     for (name, value) in headers {
@@ -83,11 +84,20 @@ fn exchange_config(call: &Call) -> Result<String, String> {
         if body.contains('\0') {
             return Err("the request body has a NUL byte; send text only".to_string());
         }
+        if body.starts_with(FILE_MARK) {
+            return Err(
+                "a request body that starts with @ would be read by curl as a file name; send it as an upload from a file"
+                    .to_string(),
+            );
+        }
         config.push_str(&format!("data-binary = {}\n", quote(body)));
     }
     if let Some(path) = call.upload {
         plain("upload path", path)?;
-        config.push_str(&format!("data-binary = {}\n", quote(&format!("@{path}"))));
+        config.push_str(&format!(
+            "data-binary = {}\n",
+            quote(&format!("{FILE_MARK}{path}"))
+        ));
     }
     Ok(config)
 }

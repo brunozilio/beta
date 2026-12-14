@@ -57,17 +57,15 @@ impl<'a> Exchange<'a> {
         }];
         if detailed {
             lines.extend(
-                self.headers
-                    .iter()
-                    .map(|(name, value)| format!("> {name}: {}", redact::header(name, value))),
+                self.headers.iter().map(|(name, value)| {
+                    format!("> {name}: {}", redact::request_header(name, value))
+                }),
             );
             lines.push(format!("> body: {} bytes", self.sent));
             if let Ok(head) = result {
-                lines.extend(
-                    head.headers
-                        .iter()
-                        .map(|(name, value)| format!("< {name}: {}", redact::header(name, value))),
-                );
+                lines.extend(head.headers.iter().map(|(name, value)| {
+                    format!("< {name}: {}", redact::response_header(name, value))
+                }));
             }
         }
         let failed = !matches!(result, Ok(head) if head.status < 400);
