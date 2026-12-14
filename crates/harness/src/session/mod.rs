@@ -12,13 +12,13 @@ mod history;
 mod insights;
 mod limits;
 mod measured;
+mod metering;
 mod naming;
 mod parts;
 mod prompted;
 mod providers;
 mod recap;
 mod relayed;
-mod reminding;
 mod room;
 mod settings;
 mod shell;
@@ -148,12 +148,10 @@ impl<'a> Session<'a> {
             session.save()?;
         }
         let config = session.saved.value();
-        for reminder in &session.parts.reminders {
-            reminder.configure(&config);
-        }
         if let Some(veil) = &session.parts.veil {
             veil.configure(&config);
         }
+        session.fire(&sdk::hook::Event::SettingsSaved { config: &config });
         session.clear();
         Ok(session)
     }
@@ -165,12 +163,10 @@ impl<'a> Session<'a> {
         for guardrail in &self.parts.guardrails {
             guardrail.configure(&config);
         }
-        for reminder in &self.parts.reminders {
-            reminder.configure(&config);
-        }
         if let Some(veil) = &self.parts.veil {
             veil.configure(&config);
         }
+        self.fire(&sdk::hook::Event::SettingsSaved { config: &config });
         Ok(())
     }
 
@@ -196,7 +192,7 @@ impl<'a> Session<'a> {
 
     pub(super) fn announce(&self) {
         let now = self.host.clock.now_ms();
-        let task = self.parts.task();
+        let task = crate::dispatch::task(&self.hooked.metadata);
         let _ = self
             .mail()
             .present(&self.id, &self.host.root, now, task.as_deref());
@@ -247,7 +243,6 @@ impl<'a> Session<'a> {
         self.commanded = None;
         self.told = told::Told::fresh();
         self.told.widened = self.folders.clone();
-        self.parts.begin();
         self.fire(&sdk::hook::Event::SessionStart { resumed: false });
     }
 

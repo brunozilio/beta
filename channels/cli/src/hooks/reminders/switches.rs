@@ -1,7 +1,30 @@
 use json::Value;
-use sdk::Reminder;
 
 pub const REMINDERS: &str = "reminders";
+
+pub const NAMES: [&str; 21] = [
+    "background",
+    "context",
+    "discovery",
+    "files",
+    "long",
+    "todo",
+    "rules",
+    "memory",
+    "verify",
+    "untrusted",
+    "pull_request",
+    "pushed",
+    "worktree",
+    "monitor",
+    "diagnostics",
+    "touches",
+    "meter",
+    "shell",
+    "cron",
+    "plans",
+    "repl",
+];
 
 pub fn reminded(setting: Option<&Value>, name: &str) -> bool {
     match setting {
@@ -13,22 +36,7 @@ pub fn reminded(setting: Option<&Value>, name: &str) -> bool {
     }
 }
 
-pub(crate) fn heard<'p>(
-    reminders: &'p [Box<dyn Reminder>],
-    setting: Option<&Value>,
-) -> Vec<&'p dyn Reminder> {
-    let on = reminders
-        .iter()
-        .filter(|reminder| reminded(setting, reminder.name()));
-    on.map(|reminder| reminder.as_ref()).collect()
-}
-
-pub(crate) fn switched(
-    setting: Option<&Value>,
-    names: &[&str],
-    name: &str,
-    on: bool,
-) -> Option<Value> {
+pub fn switched(setting: Option<&Value>, names: &[&str], name: &str, on: bool) -> Option<Value> {
     let silent = |each: &&str| {
         if *each == name {
             !on

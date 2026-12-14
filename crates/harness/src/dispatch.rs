@@ -57,6 +57,12 @@ impl<'m> Moment<'m> {
     }
 }
 
+pub(crate) fn task(metadata: &Mutex<Value>) -> Option<String> {
+    let metadata = runtime::held(metadata);
+    let task = metadata.get("task").and_then(Value::as_str);
+    task.filter(|task| !task.is_empty()).map(str::to_string)
+}
+
 pub(crate) fn listened(hooks: &[Box<dyn Hook>], name: &str) -> bool {
     hooks.iter().any(|hook| hook.event() == name)
 }

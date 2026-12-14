@@ -240,3 +240,39 @@ fn a_call_whose_arguments_a_hook_changed_is_judged_again_with_them() {
     );
     assert!(!world.disk.exists("/outside.txt") && !world.disk.exists("/work/a.txt"));
 }
+
+#[test]
+fn the_settings_reach_their_hooks_when_the_session_opens_and_after_every_save() {
+    let log = Log::default();
+    let hooks = vec![log.hook("settings", "SettingsSaved", |ctx, event| {
+        let Event::SettingsSaved { config } = event else {
+            return Ok(HookResult::default());
+        };
+        let style = config.get("style").and_then(Value::as_str).unwrap_or("");
+        ctx.tools.files.write("/work/style", style)?;
+        Ok(HookResult::default())
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    assert!(log.seen().len() >= 2, "{:?}", log.seen());
+    session.set_style("brief").unwrap();
+    assert_eq!(world.disk.read("/work/style").unwrap(), "brief");
+}
+
+#[test]
+fn the_task_a_hook_names_in_the_metadata_goes_on_every_call_it_meters() {
+    let log = Log::default();
+    let hooks = vec![log.hook("task", "UserPromptSubmit", |ctx, _| {
+        let task = Value::String("PAY-7".to_string());
+        *ctx.metadata.lock().unwrap() = Value::Object(vec![("task".to_string(), task)]);
+        Ok(HookResult::default())
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    session.send("fix it", None).unwrap();
+    let tasks = session.spend().tasks();
+    assert_eq!((tasks[0].part.as_str(), tasks[0].calls), ("PAY-7", 1));
+}

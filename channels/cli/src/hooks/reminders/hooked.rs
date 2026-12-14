@@ -1,7 +1,8 @@
 use super::held;
+use super::switches::{REMINDERS, reminded};
 use json::Value;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult, Update, Work};
-use sdk::{Past, Reading, Reminder};
+use sdk::{Past, Reading};
 use std::sync::{Arc, Mutex};
 
 pub const START: &str = "SessionStart";
@@ -11,11 +12,12 @@ pub const AFTER: &str = "PostToolUse";
 pub const STEP: &str = "StepEnd";
 pub const STOP: &str = "Stop";
 pub const IDLE: &str = "Idle";
+pub const SAVED: &str = "SettingsSaved";
 
-const SWITCHES: &str = "reminders";
+const TASK: &str = "task";
 
 pub struct Reminded {
-    pub reminder: Box<dyn Reminder>,
+    pub name: &'static str,
     pub hooks: Vec<Box<dyn Hook>>,
 }
 
@@ -38,46 +40,43 @@ impl Settings {
     }
 
     fn reminded(&self, name: &str) -> bool {
-        match self.get(SWITCHES) {
-            Some(Value::Bool(false)) => false,
-            Some(Value::Object(fields)) => !fields
-                .iter()
-                .any(|(key, value)| key == name && *value == Value::Bool(false)),
-            _ => true,
+        reminded(self.get(REMINDERS).as_ref(), name)
+    }
+}
+
+pub fn task(ctx: &HookCtx) -> Option<String> {
+    let metadata = held(ctx.metadata);
+    let task = metadata.get(TASK).and_then(Value::as_str);
+    task.map(str::to_string)
+}
+
+pub fn set_task(ctx: &HookCtx, task: Option<String>) {
+    let mut metadata = held(ctx.metadata);
+    let mut fields = match &*metadata {
+        Value::Object(fields) => fields.clone(),
+        _ => Vec::new(),
+    };
+    fields.retain(|(key, _)| key != TASK);
+    fields.extend(task.map(|task| (TASK.to_string(), Value::String(task))));
+    *metadata = Value::Object(fields);
+}
+
+struct Configured(&'static str, Settings);
+
+impl Hook for Configured {
+    fn name(&self) -> &str {
+        self.0
+    }
+
+    fn event(&self) -> &str {
+        SAVED
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::SettingsSaved { config } = event {
+            self.1.set(config);
         }
-    }
-}
-
-#[derive(Clone, Default)]
-pub struct Task(Arc<Mutex<Option<String>>>);
-
-impl Task {
-    pub fn set(&self, task: Option<String>) {
-        *held(&self.0) = task;
-    }
-
-    pub fn get(&self) -> Option<String> {
-        held(&self.0).clone()
-    }
-}
-
-struct Switch {
-    name: &'static str,
-    settings: Settings,
-    task: Option<Task>,
-}
-
-impl Reminder for Switch {
-    fn name(&self) -> &'static str {
-        self.name
-    }
-
-    fn configure(&self, config: &Value) {
-        self.settings.set(config);
-    }
-
-    fn task(&self) -> Option<String> {
-        self.task.as_ref().and_then(Task::get)
+        Ok(HookResult::default())
     }
 }
 
@@ -117,7 +116,6 @@ pub struct Group<T> {
     name: &'static str,
     state: Arc<T>,
     settings: Settings,
-    task: Option<Task>,
     hooks: Vec<Box<dyn Hook>>,
 }
 
@@ -131,14 +129,8 @@ impl<T: Send + Sync + 'static> Group<T> {
             name,
             state: Arc::new(state),
             settings,
-            task: None,
             hooks: Vec::new(),
         }
-    }
-
-    pub fn tasked(mut self, task: Task) -> Group<T> {
-        self.task = Some(task);
-        self
     }
 
     pub fn on(self, event: &'static str, answer: Answer<T>) -> Group<T> {
@@ -161,29 +153,18 @@ impl<T: Send + Sync + 'static> Group<T> {
         self
     }
 
-    pub fn done(self) -> Reminded {
-        let switch = Switch {
-            name: self.name,
-            settings: self.settings,
-            task: self.task,
-        };
+    pub fn done(mut self) -> Reminded {
+        let configured = Configured(self.name, self.settings);
+        self.hooks.push(Box::new(configured));
         Reminded {
-            reminder: Box::new(switch),
+            name: self.name,
             hooks: self.hooks,
         }
     }
 }
 
-pub type Split = (Vec<Box<dyn Reminder>>, Vec<Box<dyn Hook>>);
-
-pub fn split(all: Vec<Reminded>) -> Split {
-    let mut reminders = Vec::new();
-    let mut hooks = Vec::new();
-    for each in all {
-        reminders.push(each.reminder);
-        hooks.extend(each.hooks);
-    }
-    (reminders, hooks)
+pub fn split(all: Vec<Reminded>) -> Vec<Box<dyn Hook>> {
+    all.into_iter().flat_map(|each| each.hooks).collect()
 }
 
 pub fn context(text: Option<String>) -> Option<HookResult> {

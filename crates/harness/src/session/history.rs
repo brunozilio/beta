@@ -19,7 +19,6 @@ impl<'a> Session<'a> {
         self.used = runtime::held(&self.spend).context(crate::engine::MAIN);
         self.told = super::told::Told::unknown();
         self.told.widened = self.folders.clone();
-        self.parts.begin();
         self.fire(&sdk::hook::Event::SessionStart { resumed: true });
         Ok(())
     }

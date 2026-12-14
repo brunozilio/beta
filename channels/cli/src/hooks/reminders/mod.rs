@@ -12,6 +12,7 @@ mod pull_request;
 mod pushed;
 mod rules;
 mod shell;
+mod switches;
 #[cfg(test)]
 pub(crate) mod testing;
 mod todo;
@@ -38,6 +39,7 @@ use rules::Rules;
 use sdk::Platform;
 use shell::Shell;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+pub use switches::{NAMES, REMINDERS, reminded, reminder_problems, switched};
 use todo::Todo;
 use touches::Touches;
 use untrusted::Untrusted;

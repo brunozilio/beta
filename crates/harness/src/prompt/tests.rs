@@ -23,7 +23,6 @@ fn only_an_agent_handed_a_task_is_told_that_agent_messages_are_not_approval() {
     let agent = Helper;
     let mut prompt = Prompt {
         root: "/work",
-        context: "",
         helpers: &[],
         skills: &[],
         delegated: false,
@@ -42,7 +41,6 @@ fn a_chosen_language_follows_the_style_and_none_adds_nothing() {
     let agent = Helper;
     let mut prompt = Prompt {
         root: "/work",
-        context: "",
         helpers: &[],
         skills: &[],
         delegated: false,

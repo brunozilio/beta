@@ -52,6 +52,7 @@ fn every_event_is_named_in_pascal_case_and_a_custom_one_by_its_own_name() {
             "TurnEnd",
         ),
         (Event::Idle, "Idle"),
+        (Event::SettingsSaved { config: &input }, "SettingsSaved"),
         (
             Event::Custom {
                 name: "SessionNameSet",

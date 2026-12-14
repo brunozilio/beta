@@ -1,6 +1,5 @@
 use crate::hook::Hook;
 use crate::ports::Files;
-use crate::tool::ToolCtx;
 use json::Value;
 
 pub trait Agent: Send + Sync {
@@ -138,44 +137,4 @@ pub struct Reading {
     pub cost: Option<f64>,
     pub credits: Option<f64>,
     pub elapsed_ms: u64,
-}
-
-pub trait Reminder: Send + Sync {
-    fn name(&self) -> &'static str;
-
-    fn begin(&self) {}
-
-    fn configure(&self, _config: &Value) {}
-
-    fn system(&self, _ctx: &ToolCtx, _main: bool) -> Option<String> {
-        None
-    }
-
-    fn message(&self, _ctx: &ToolCtx, _first: bool) -> Option<String> {
-        None
-    }
-
-    fn after(&self, _ctx: &ToolCtx, _past: &Past, _main: bool) -> Option<String> {
-        None
-    }
-
-    fn output(&self, _ctx: &ToolCtx, _past: &Past, _text: &str, _main: bool) -> Option<String> {
-        None
-    }
-
-    fn stopping(&self, _ctx: &ToolCtx, _answer: &str) -> Option<String> {
-        None
-    }
-
-    fn stepped(&self, _reading: &Reading) -> Option<String> {
-        None
-    }
-
-    fn waiting(&self, _ctx: &ToolCtx) -> bool {
-        false
-    }
-
-    fn task(&self) -> Option<String> {
-        None
-    }
 }

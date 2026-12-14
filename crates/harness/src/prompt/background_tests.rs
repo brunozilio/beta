@@ -22,7 +22,6 @@ impl Agent for Main {
 fn only_a_background_session_is_told_how_to_say_where_its_job_stands() {
     let mut prompt = Prompt {
         root: "/work",
-        context: "",
         helpers: &[],
         skills: &[],
         delegated: false,

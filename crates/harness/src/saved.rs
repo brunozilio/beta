@@ -5,7 +5,7 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 20] = [
+pub const KEYS: [&str; 19] = [
     "model",
     "effort",
     "style",
@@ -17,7 +17,6 @@ pub const KEYS: [&str; 20] = [
     "advisor",
     "insights",
     "suggest",
-    "reminders",
     "meter",
     "code_mode",
     "providers",
@@ -41,7 +40,6 @@ pub struct Saved {
     pub advisor: bool,
     pub insights: bool,
     pub suggest: bool,
-    pub reminders: Option<Value>,
     pub meter: Option<bool>,
     pub code_mode: Option<bool>,
     pub providers: Vec<(String, Config)>,
@@ -103,7 +101,6 @@ impl Saved {
             advisor: matches!(value.get("advisor"), Some(Value::Bool(true))),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
-            reminders: value.get("reminders").cloned(),
             meter: match value.get("meter") {
                 Some(Value::Bool(on)) => Some(*on),
                 _ => None,
@@ -174,7 +171,6 @@ impl Saved {
             ),
         ];
         fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
-        fields.extend(self.reminders.clone().map(|kept| ("reminders", kept)));
         fields.extend(self.meter.map(|on| ("meter", Value::Bool(on))));
         fields.extend(self.code_mode.map(|on| ("code_mode", Value::Bool(on))));
         let sections = self.sections.iter();

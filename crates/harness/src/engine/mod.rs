@@ -42,8 +42,8 @@ use rules::Rules;
 use runtime::{Outcome, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::{
-    Agent, Block, Config, Ctx, Front, Message, Mode, Model, Provider, Refusal, Reminder, Role,
-    Settings, Show, Style, ToolCtx,
+    Agent, Block, Config, Ctx, Front, Message, Mode, Model, Provider, Refusal, Role, Settings,
+    Show, Style,
 };
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -82,7 +82,6 @@ pub struct Quick<'a> {
 
 pub struct Engine<'a> {
     pub parts: &'a Parts,
-    pub reminders: Vec<&'a dyn Reminder>,
     pub begun: Begun,
     pub host: &'a Host<'a>,
     pub provider: &'a dyn Provider,
@@ -124,17 +123,6 @@ impl Engine<'_> {
     pub(crate) fn mode_change(&self) -> Option<String> {
         let at = self.mode.load(Ordering::SeqCst);
         self.told.mode_change(self.parts, at)
-    }
-
-    pub(crate) fn remind(
-        &self,
-        each: impl Fn(&dyn Reminder, &ToolCtx) -> Option<String>,
-    ) -> Vec<String> {
-        let ctx = tool_ctx(self.host, self.host.front);
-        let reminders = self.reminders.iter();
-        reminders
-            .filter_map(|reminder| each(*reminder, &ctx))
-            .collect()
     }
 
     pub(crate) fn mail(&self) -> Mail<'_> {
@@ -235,14 +223,6 @@ impl Engine<'_> {
                 self.provider.info().id
             ))
         })
-    }
-
-    fn context(&self, ctx: &ToolCtx, main: bool) -> String {
-        let reminders = self.reminders.iter();
-        let texts: Vec<String> = reminders
-            .filter_map(|each| each.system(ctx, main))
-            .collect();
-        texts.join("\n\n")
     }
 
     pub fn reply(&self, messages: &mut Vec<Message>) -> Result<Outcome, Refusal> {
