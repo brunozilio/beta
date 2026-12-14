@@ -10,7 +10,7 @@ const TOKEN: &str = "ghp_7Kq2mZ9xV4bN1cR8tY3wE6uI0oP5aS2dF7gH";
 #[test]
 fn the_model_gets_codes_and_the_note_and_the_person_gets_the_values() {
     let bed = Bed::default();
-    let (hooks, switch) = hooks(Veil::new("k", &json::Value::Null));
+    let hooks = hooks(Veil::new("k", &json::Value::Null));
     let prompt = Event::SystemPrompt { system: "base" };
     let noted = fired(&hooks, &bed.ctx(), &prompt, true).update;
     assert_eq!(noted, Some(Update::System(format!("base\n\n{NOTE}"))));
@@ -39,14 +39,20 @@ fn the_model_gets_codes_and_the_note_and_the_person_gets_the_values() {
     };
     let shown = fired(&hooks, &bed.ctx(), &piece, true).update;
     assert_eq!(shown, Some(Update::Text(TOKEN.to_string())));
-    switch.configure(&json::parse(r#"{"hide_sensitive":false}"#).unwrap());
+    let off = json::parse(r#"{"hide_sensitive":false}"#).unwrap();
+    fired(
+        &hooks,
+        &bed.ctx(),
+        &Event::SettingsSaved { config: &off },
+        true,
+    );
     assert!(fired(&hooks, &bed.ctx(), &prompt, true).is_empty());
 }
 
 #[test]
 fn thinking_is_left_as_the_model_wrote_it() {
     let bed = Bed::default();
-    let (hooks, _) = hooks(Veil::new("k", &json::Value::Null));
+    let hooks = hooks(Veil::new("k", &json::Value::Null));
     let piece = Event::ModelStream {
         kind: Stream::Thinking,
         text: "⟦secret:00000000⟧",

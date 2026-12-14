@@ -21,8 +21,7 @@ use frozen::Frozen;
 use guard::Guard;
 use hooks::Hooks;
 use repeat::{Cycle, Loop, Retry};
-use sdk::ports::Files;
-use sdk::{Guardrail, Hook};
+use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use secrets::Secrets;
 use sensitive::Sensitive;
 use std::sync::Arc;
@@ -40,7 +39,6 @@ pub use guard::BEFORE;
 
 pub struct Guards {
     pub hooks: Vec<Box<dyn Hook>>,
-    pub widening: Box<dyn Guardrail>,
 }
 
 struct Widening {
@@ -48,22 +46,40 @@ struct Widening {
     worktrees: Arc<Worktrees>,
 }
 
-impl Guardrail for Widening {
-    fn name(&self) -> &'static str {
+impl Hook for Widening {
+    fn name(&self) -> &str {
         "widening"
     }
 
-    fn check(&self, _attempt: &sdk::Attempt, _past: &[sdk::Past]) -> Result<(), String> {
-        Ok(())
+    fn event(&self) -> &str {
+        "FolderAdded"
     }
 
-    fn configure(&self, config: &json::Value) {
-        self.worktrees.configure(config);
+    fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::FolderAdded { folder } = event {
+            self.workspace.widen(folder, ctx.tools.files);
+            self.worktrees.widen(folder, ctx.tools.files);
+        }
+        Ok(HookResult::default())
+    }
+}
+
+struct Configured(Arc<Worktrees>);
+
+impl Hook for Configured {
+    fn name(&self) -> &str {
+        "worktree_settings"
     }
 
-    fn widen(&self, folder: &str, files: &dyn Files) {
-        self.workspace.widen(folder, files);
-        self.worktrees.widen(folder, files);
+    fn event(&self) -> &str {
+        "SettingsSaved"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::SettingsSaved { config } = event {
+            self.0.configure(config);
+        }
+        Ok(HookResult::default())
     }
 }
 
@@ -73,7 +89,12 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
     let secrets = Arc::new(Secrets {
         home: home.to_string(),
     });
-    let hooks = vec![
+    let hooks: Vec<Box<dyn Hook>> = vec![
+        Box::new(Configured(Arc::clone(&worktrees))),
+        Box::new(Widening {
+            workspace: Arc::clone(&workspace),
+            worktrees: Arc::clone(&worktrees),
+        }),
         Guard::checking("workspace", Arc::clone(&workspace), Workspace::check),
         Guard::checking("secrets", secrets, Secrets::check),
         Guard::asking("sensitive", Arc::new(Sensitive), Sensitive::confirm),
@@ -86,11 +107,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
         Guard::checking("frozen", Arc::new(Frozen), Frozen::check),
         Guard::checking("worktree", Arc::clone(&worktrees), Worktrees::check),
     ];
-    let widening = Box::new(Widening {
-        workspace,
-        worktrees,
-    });
-    Guards { hooks, widening }
+    Guards { hooks }
 }
 
 #[cfg(test)]
