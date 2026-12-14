@@ -76,6 +76,7 @@ const CORE_CRATES: [&str; 12] = [
 const CORE_REPOSITORY: &str = "git = \"https://github.com/brunozilio/beta\"";
 const CORE_TAG: &str = "tag = \"v";
 const CORE_SOURCE: &str = "source = \"git+https://github.com/brunozilio/beta?";
+const LOCKED_TAG: &str = "tag=v";
 const DOMAIN_RULES: [&str; 9] = [
     "src/ai_providers",
     "src/prompts",
@@ -242,6 +243,69 @@ fn every_dependency_is_a_crate_of_this_workspace_or_of_the_core() {
         broken.is_empty(),
         "external crates are not allowed; write it in crates/ or take it from the core ({CORE_REPOSITORY} with a tag):\n{}",
         broken.join("\n")
+    );
+}
+
+fn pinned_tag(line: &str) -> Option<&str> {
+    let (_, rest) = line.split_once(CORE_TAG)?;
+    rest.split('"').next()
+}
+
+fn locked_tag(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix(CORE_SOURCE)?.strip_prefix(LOCKED_TAG)?;
+    rest.split(['#', '&', '"']).next()
+}
+
+fn core_tags() -> Vec<String> {
+    let mut tags = Vec::new();
+    for manifest in manifests() {
+        let text = read(&manifest);
+        let mut lines = dependency_lines(&text);
+        lines.extend(shared_dependency_lines(&text));
+        let core = lines
+            .into_iter()
+            .filter(|line| line.contains(CORE_REPOSITORY));
+        let found = core.map(|line| pinned_tag(line).unwrap_or("none").to_string());
+        tags.extend(found);
+    }
+    tags.sort();
+    tags.dedup();
+    tags
+}
+
+#[test]
+fn every_core_crate_comes_from_one_tag_and_the_lock_holds_the_same() {
+    let tags = core_tags();
+    assert!(
+        tags.len() == 1,
+        "every core dependency must carry the same tag; bump them together: {tags:?}"
+    );
+    let lock = read(&root().join("Cargo.lock"));
+    let locked = locked_sources(&lock).into_iter();
+    let locked = locked.filter(|line| line.starts_with(CORE_SOURCE));
+    let stray: Vec<&str> = locked
+        .filter(|line| locked_tag(line) != Some(tags[0].as_str()))
+        .collect();
+    assert!(
+        stray.is_empty(),
+        "Cargo.lock takes the core from another tag than v{}; run cargo update:\n{}",
+        tags[0],
+        stray.join("\n")
+    );
+}
+
+#[test]
+fn a_tag_is_read_from_a_dependency_line_and_from_a_locked_source() {
+    let line = "sdk = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.2.3\" }";
+    assert_eq!(pinned_tag(line), Some("1.2.3"));
+    assert_eq!(pinned_tag("sdk = { workspace = true }"), None);
+    let source = "source = \"git+https://github.com/brunozilio/beta?tag=v1.2.3#624ea53d\"";
+    assert_eq!(locked_tag(source), Some("1.2.3"));
+    let branch = "source = \"git+https://github.com/brunozilio/beta?branch=main#624ea53d\"";
+    assert_eq!(locked_tag(branch), None);
+    assert_ne!(
+        locked_tag("source = \"git+https://github.com/brunozilio/beta?tag=v1.2.4#0\""),
+        Some("1.2.3")
     );
 }
 

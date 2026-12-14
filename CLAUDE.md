@@ -42,7 +42,7 @@ Enforced by the tools:
 | Functions up to 60 lines, 7 arguments, 5 levels of nesting, cognitive complexity 15 | `clippy.toml` |
 | Files up to 300 lines, one responsibility each; `tests.rs`, `*_tests.rs`, `testing.rs` and `testkit` are exempt | `tests/architecture.rs` |
 | Tests in their own file: `foo.rs` declares `#[cfg(test)] mod tests;` and the tests live in `foo/tests.rs`, never inline | `tests/architecture.rs` |
-| No external crates: every dependency is a path in this workspace or a core crate from `git = "https://github.com/brunozilio/beta"` with a tag, and `Cargo.lock` has no other source | `tests/architecture.rs` |
+| No external crates: every dependency is a path in this workspace or a core crate from `git = "https://github.com/brunozilio/beta"` with a tag, the same tag for all of them, and `Cargo.lock` has no other source and no other tag | `tests/architecture.rs` |
 | A crate depends only on what its layer allows | `tests/architecture.rs` (`LAYERS`) |
 | The domain (`src/ai_providers`, `prompts`, `store`, `watches`, `hooks`, `tools`, `agents`, `skills`, `modes`) never uses `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr | `tests/architecture.rs` (`DOMAIN_RULES`) |
 | `unsafe` only in `crates/ui/src/tty.rs` | `tests/architecture.rs` |
