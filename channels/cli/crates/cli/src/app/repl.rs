@@ -121,7 +121,11 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         if when.elapsed() < MAIL_EVERY {
             return Ok(Some(when));
         }
-        if self.app.session.relay_asks() > 0 {
+        let relay = builtin::background::Relay {
+            files: self.app.host.files,
+            home: &self.app.host.home,
+        };
+        if relay.serve(self.app.session.id(), self.app.host.front) > 0 {
             self.prompt()?;
         }
         if !self.app.session.waiting() {

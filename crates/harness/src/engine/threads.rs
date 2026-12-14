@@ -1,5 +1,7 @@
-use super::{Engine, Inner, Part, Place, Task, user};
+use super::subagents::Began;
+use super::{Engine, Inner, Part, Place, user};
 use crate::codec::{object, string};
+use crate::session::Assignment;
 use json::Value;
 use runtime::held;
 use sdk::{Agent, Block, Front, Message, Show};
@@ -70,20 +72,28 @@ impl Engine<'_> {
     ) -> Result<String, String> {
         let id = thread.id.clone();
         let (done, thread) = self.ran(front, thread, text, args);
+        let Some(thread) = thread else {
+            return done;
+        };
         held(self.threads).keep(thread);
         done.map(|said| {
             format!("{said}\n\n[agent {id}: SendMessage to {id} continues it with what it already knows]")
         })
     }
 
-    pub(crate) fn alone(&self, front: &dyn Front, task: Task) -> Result<String, String> {
+    pub(crate) fn alone(&self, front: &dyn Front, task: Assignment) -> Result<String, String> {
         let agent = self.helper(&task.agent)?;
         let thread = Thread {
-            id: task.id,
+            id: task.thread,
             agent: agent.name().to_string(),
             label: task.label,
             messages: task.history,
-            place: task.place,
+            place: Place {
+                root: task.root,
+                model: task.model,
+                effort: task.effort,
+                started_by: Vec::new(),
+            },
         };
         let args = object(vec![("prompt", string(&task.prompt))]);
         self.ran(front, thread, &task.prompt, &args).0
@@ -95,14 +105,15 @@ impl Engine<'_> {
         mut thread: Thread,
         text: &str,
         args: &Value,
-    ) -> (Result<String, String>, Thread) {
+    ) -> (Result<String, String>, Option<Thread>) {
         let started = self.helper(&thread.agent).and_then(|agent| {
-            let task = self.starting(front, &mut thread, agent, (text, args))?;
-            Ok((agent, task))
+            let began = self.starting(front, &mut thread, agent, (text, args))?;
+            Ok((agent, began))
         });
         let (agent, text) = match started {
-            Ok(started) => started,
-            Err(problem) => return (Err(problem), thread),
+            Ok((agent, Began::Here(text))) => (agent, text),
+            Ok((_, Began::Elsewhere(report))) => return (Ok(report), None),
+            Err(problem) => return (Err(problem), Some(thread)),
         };
         let text = text.as_str();
         front.show(&Show::AgentStart {
@@ -145,6 +156,6 @@ impl Engine<'_> {
         if done.is_err() {
             thread.messages.truncate(before);
         }
-        (done, thread)
+        (done, Some(thread))
     }
 }

@@ -58,7 +58,6 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         browser: &machine.browser,
         callback: &machine.callback,
         tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
-        launcher: None,
         env: &machine.env,
         platform: startup::platform(),
         root,
@@ -100,6 +99,10 @@ fn opened<'a>(
         &mode,
     )?;
     warn(&[loaded.problems, laid, problems].concat());
+    parts
+        .hooks
+        .extend(builtin::background::hooks(None, &host.home));
+    parts.agent_options.push(builtin::background::option());
     let configured = builtin::store::configured(&host.home, given.to_vec());
     parts.hooks.push(configured);
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));

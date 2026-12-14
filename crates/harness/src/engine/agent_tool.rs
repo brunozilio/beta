@@ -20,8 +20,7 @@ impl Tool for AgentTool<'_> {
         "Hands a task to another agent, which works on its own and reports back. \
          It starts with no memory of this conversation, so the prompt must carry everything it needs, \
          except an agent that inherits the conversation (fork), which only needs the directive. \
-         The report ends with the agent's id; SendMessage to that id continues it with what it already knows. \
-         With run_in_background, it runs in a separate process and the call returns at once; its report arrives later as a message."
+         The report ends with the agent's id; SendMessage to that id continues it with what it already knows."
     }
 
     fn schema(&self) -> Schema {
@@ -42,11 +41,6 @@ impl Tool for AgentTool<'_> {
                 "The type of agent to use, from the list in the instructions",
             ),
             optional(
-                "run_in_background",
-                Schema::Boolean,
-                "Run it apart and carry on: for long work you do not need to wait for",
-            ),
-            optional(
                 "effort",
                 Schema::Choice(&EFFORTS),
                 "Reasoning effort for this agent; the provider keeps it to what the model takes",
@@ -55,7 +49,7 @@ impl Tool for AgentTool<'_> {
         let models = self.engine.parts.models.as_ref();
         if let Some(offered) = models.and_then(|models| models.offered()) {
             fields.insert(
-                5,
+                4,
                 optional("model", Schema::Choice(offered.names), offered.about),
             );
         }
@@ -84,10 +78,6 @@ impl Tool for AgentTool<'_> {
             .get("effort")
             .and_then(Value::as_str)
             .map(str::to_string);
-        if matches!(args.get("run_in_background"), Some(Value::Bool(true))) {
-            let prompt = engine.starting(ctx.front, &mut thread, agent, (prompt, args))?;
-            return engine.detach(thread, &prompt);
-        }
         engine.talk(ctx.front, thread, prompt, args)
     }
 }

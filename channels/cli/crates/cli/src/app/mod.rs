@@ -1,4 +1,5 @@
 mod begin;
+pub mod detached;
 mod extension;
 mod farewell;
 mod front;
@@ -8,6 +9,7 @@ mod machine;
 mod paired;
 mod phone;
 pub mod plugins;
+mod relayed;
 mod repl;
 pub mod startup;
 mod trust;

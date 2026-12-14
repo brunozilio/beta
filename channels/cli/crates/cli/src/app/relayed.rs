@@ -1,13 +1,12 @@
-use crate::feed::Feed;
-use crate::mail::Mail;
-use crate::relay::{Asker, Relay, answer_from, approval, picked_from, questions};
+use builtin::background::{Asker, Feed, Relay, answer_from, approval, picked_from, questions};
+use harness::mail::Mail;
 use json::Value;
 use sdk::front::Request;
 use sdk::ports::Clock;
 use sdk::{Answer, Front, Question, Show};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-pub struct Relayed<'a> {
+pub(super) struct Relayed<'a> {
     pub outer: &'a dyn Front,
     pub relay: Relay<'a>,
     pub mail: Mail<'a>,

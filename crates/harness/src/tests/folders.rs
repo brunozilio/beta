@@ -1,7 +1,6 @@
 use super::{World, parts};
 use crate::Session;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
-use sdk::ports::Files;
 use std::sync::{Arc, Mutex};
 
 struct Widened(Arc<Mutex<Vec<String>>>);
@@ -63,36 +62,4 @@ fn a_resumed_conversation_gets_back_the_folders_it_is_given() {
         ["/srv/web".to_string(), "/srv/api".to_string()]
     );
     assert_eq!(seen.lock().unwrap().len(), 2);
-}
-
-#[test]
-fn a_background_agent_reaches_the_folders_its_session_added_and_is_told_of_them() {
-    let world = World::default();
-    let host = world.host();
-    let parent = super::ready(&host);
-    let seen = Arc::new(Mutex::new(Vec::new()));
-    let mut child = widening(&host, &seen);
-    let task = format!(
-        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look","prompt":"look","mode":1}}"#,
-        parent.id()
-    );
-    world
-        .disk
-        .write("/home/agents/tasks/scout-4-x.json", &task)
-        .unwrap();
-    world.done();
-    let told = |folders: &[String]| format!("added: {}", folders.join(", "));
-    child
-        .detached("scout-4-x", |_| vec!["/srv/api".to_string()], told)
-        .unwrap();
-    assert_eq!(*seen.lock().unwrap(), vec!["/srv/api".to_string()]);
-    let feed = crate::Feed {
-        files: &world.disk,
-        home: "/home",
-    };
-    let fed = feed.read("scout-4-x");
-    assert!(
-        matches!(&fed[0], crate::Fed::Start { prompt, .. } if prompt == "look\n\nadded: /srv/api"),
-        "{fed:?}"
-    );
 }

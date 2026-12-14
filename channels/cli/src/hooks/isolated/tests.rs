@@ -10,6 +10,8 @@ fn started(bed: &Bed, hooks: &[Box<dyn sdk::Hook>], args: &str) -> sdk::HookResu
         task: "go",
         fork: false,
         args: &args,
+        root: "/work",
+        messages: &[],
     };
     fired(hooks, &bed.ctx(), &event, false)
 }

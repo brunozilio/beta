@@ -117,9 +117,6 @@ impl Control for Rules<'_> {
             None => self.fire(&Event::PostToolUse { past: &past, text }),
         };
         let context = posted.context;
-        if main {
-            engine.relay_asks();
-        }
         let letters = if main {
             engine.letters()
         } else {
