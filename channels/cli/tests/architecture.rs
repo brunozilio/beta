@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 19] = [
+const LAYERS: [(&str, &[&str]); 20] = [
     ("json", &[]),
     ("encoding", &[]),
     ("regex", &[]),
@@ -12,6 +12,7 @@ const LAYERS: [(&str, &[&str]); 19] = [
     ("runtime", &["json", "sdk", "testkit"]),
     ("harness", &["json", "runtime", "sdk", "sys", "testkit"]),
     ("telemetry", &["json", "sdk", "sys", "testkit"]),
+    ("wire", &["json", "sdk", "testkit"]),
     ("local", &["sdk", "sys"]),
     ("ws", &["encoding"]),
     ("httpd", &[]),
@@ -22,7 +23,7 @@ const LAYERS: [(&str, &[&str]); 19] = [
     ("remote", &["httpd", "json", "sdk", "sys", "ws"]),
     (
         "plugin",
-        &["encoding", "json", "sdk", "sys", "testkit", "toml"],
+        &["encoding", "json", "sdk", "sys", "testkit", "toml", "wire"],
     ),
     ("ui", &["encoding", "json", "sdk", "sys"]),
     (
@@ -52,7 +53,7 @@ const LAYERS: [(&str, &[&str]); 19] = [
         ],
     ),
 ];
-const CORE: [&str; 13] = [
+const CORE: [&str; 14] = [
     "channels/cli/src/ai_providers",
     "channels/cli/src/prompts",
     "channels/cli/src/store",
@@ -60,6 +61,7 @@ const CORE: [&str; 13] = [
     "channels/cli/src/watches",
     "crates/sdk",
     "crates/runtime",
+    "crates/wire",
     "channels/cli/src/hooks",
     "crates/harness",
     "channels/cli/src/tools",

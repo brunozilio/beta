@@ -1,4 +1,8 @@
-use super::{Answer, Asked, Fault, Handler, Peer};
+use super::{Answer, Asked, Fault, Handler, Party, Peer};
+
+fn named(name: &str) -> Party {
+    Party::new(name, &format!("the plugin {name}"), "restart it")
+}
 use json::Value;
 use std::io::pipe;
 use std::sync::{Arc, Mutex};
@@ -36,8 +40,18 @@ impl Handler for Quiet {
 fn pair(guest: Arc<dyn Handler>, host: Arc<dyn Handler>) -> (Arc<Peer>, Arc<Peer>) {
     let (host_reads, guest_writes) = pipe().unwrap();
     let (guest_reads, host_writes) = pipe().unwrap();
-    let host_peer = Peer::start("host", Box::new(host_reads), Box::new(host_writes), host);
-    let guest_peer = Peer::start("demo", Box::new(guest_reads), Box::new(guest_writes), guest);
+    let host_peer = Peer::start(
+        named("host"),
+        Box::new(host_reads),
+        Box::new(host_writes),
+        host,
+    );
+    let guest_peer = Peer::start(
+        named("demo"),
+        Box::new(guest_reads),
+        Box::new(guest_writes),
+        guest,
+    );
     (host_peer, guest_peer)
 }
 
@@ -95,7 +109,12 @@ fn a_plugin_that_ends_fails_every_waiting_call_with_what_to_do() {
     let (host_reads, guest_writes) = pipe().unwrap();
     let (_guest_reads, host_writes) = pipe().unwrap();
     let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
-    let host = Peer::start("demo", Box::new(host_reads), Box::new(host_writes), quiet);
+    let host = Peer::start(
+        named("demo"),
+        Box::new(host_reads),
+        Box::new(host_writes),
+        quiet,
+    );
     drop(guest_writes);
     let answer = host.call("double", Value::Null, None, &|_, _| Ok(Value::Null));
     let message = answer.unwrap_err().message;
@@ -107,7 +126,12 @@ fn a_plugin_that_writes_anything_but_json_is_stopped() {
     let (host_reads, mut guest_writes) = pipe().unwrap();
     let (_guest_reads, host_writes) = pipe().unwrap();
     let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
-    let host = Peer::start("demo", Box::new(host_reads), Box::new(host_writes), quiet);
+    let host = Peer::start(
+        named("demo"),
+        Box::new(host_reads),
+        Box::new(host_writes),
+        quiet,
+    );
     std::io::Write::write_all(&mut guest_writes, b"hello\n").unwrap();
     let answer = host.call("double", Value::Null, None, &|_, _| Ok(Value::Null));
     let message = answer.unwrap_err().message;

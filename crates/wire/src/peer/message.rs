@@ -76,7 +76,7 @@ pub fn answer_of(message: &Value) -> Answer {
             message: error
                 .get("message")
                 .and_then(Value::as_str)
-                .unwrap_or("the plugin failed without saying why")
+                .unwrap_or("the other side failed without saying why")
                 .to_string(),
             data: error.get("data").cloned().unwrap_or(Value::Null),
         }),

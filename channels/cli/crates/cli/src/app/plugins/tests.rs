@@ -114,7 +114,7 @@ fn opened(name: &str, offer: Offer) -> (plugin::host::Opened, Arc<Peer>) {
     let (guest_reads, host_writes) = std::io::pipe().unwrap();
     let guest = Arc::new(Guest::new(offer));
     let peer = Peer::start(
-        "program",
+        plugin::host::guest(),
         Box::new(guest_reads),
         Box::new(guest_writes),
         guest,

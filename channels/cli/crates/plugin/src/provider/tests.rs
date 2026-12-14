@@ -143,7 +143,7 @@ fn plugged() -> Plugged {
         ..crate::guest::Offer::default()
     }));
     let peer = crate::peer::Peer::start(
-        "program",
+        crate::host::guest(),
         Box::new(guest_reads),
         Box::new(guest_writes),
         guest.clone(),

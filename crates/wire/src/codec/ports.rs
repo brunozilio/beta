@@ -1,4 +1,5 @@
-use crate::codec::{Fields, Wire, get};
+use super::Wire;
+use super::fields::{Fields, get};
 use json::Value;
 use sdk::ports::{Arrival, Handoff, Listening, Reply};
 

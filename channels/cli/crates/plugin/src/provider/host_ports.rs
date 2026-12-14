@@ -1,5 +1,5 @@
 use super::param;
-use super::ports_wire::index;
+use crate::codec::index;
 use crate::codec::{Wire, pairs_of};
 use crate::peer::{Answer, Fault};
 use json::Value;
@@ -103,10 +103,4 @@ pub fn answer(ctx: &Ctx, method: &str, params: &Value) -> Answer {
         _ if method.starts_with("callback.") => callback(ctx, method, params),
         other => Err(Fault::from(format!("the program lends no {other}"))),
     }
-}
-
-pub fn none(method: &str, _params: &Value) -> Answer {
-    Err(Fault::from(format!(
-        "{method} is not lent to this call; the provider must ask for it where a context is given"
-    )))
 }
