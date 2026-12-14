@@ -56,6 +56,10 @@ pub(crate) fn field(name: &str, value: Value) -> (String, Value) {
     (name.to_string(), value)
 }
 
+pub(crate) fn span(trace: &str, id: &str) -> Value {
+    Value::Object(vec![field("trace", text(trace)), field("id", text(id))])
+}
+
 pub(crate) fn text(value: &str) -> Value {
     Value::String(value.to_string())
 }

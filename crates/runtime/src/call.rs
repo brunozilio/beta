@@ -98,6 +98,7 @@ impl<'j> Job<'j> {
         };
         let preview = tool.preview(self.ctx, &input);
         self.ctx.front.show(&Show::Call {
+            id: &call.id,
             name,
             args: &input,
             preview: preview.as_deref(),
@@ -153,6 +154,7 @@ impl<'j> Job<'j> {
             Err(text) => (false, text.as_str()),
         };
         self.ctx.front.show(&Show::Result {
+            id: &call.id,
             name,
             ok,
             text,

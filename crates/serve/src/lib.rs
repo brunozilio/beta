@@ -14,6 +14,7 @@ mod reach;
 mod refused;
 mod seat;
 mod show;
+mod spans;
 mod tools;
 
 pub use hello::PROTOCOL;

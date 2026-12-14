@@ -139,6 +139,10 @@ export class Session implements SessionApi, Seated {
     await this.ask("session.close", {});
   }
 
+  record(span: Json): void {
+    this.peer.notify("telemetry.span", { session: this.id, span });
+  }
+
   publish(event: SessionEvent): void {
     this.watch(event);
     this.turn?.push(event);
@@ -210,8 +214,8 @@ export class Session implements SessionApi, Seated {
     const args = (params.args ?? null) as never;
     if (asked.method === "tool.preview") return (await tool.preview?.(ctx, args)) ?? null;
     const output = await tool.run(ctx, args);
-    if (typeof output === "string") return { text: output, images: [] };
-    return { text: output.text, images: (output.images ?? []) as unknown as Json };
+    if (typeof output === "string") return { text: output, images: [], metadata: this.metadata };
+    return { text: output.text, images: (output.images ?? []) as unknown as Json, metadata: this.metadata };
   }
 
   private async approve(params: Fields): Promise<Json> {

@@ -1680,6 +1680,7 @@ fn operation(span: &Span) -> String {
         Work::Agent { name } => format!("invoke_agent {name}"),
         Work::Chat { .. } => "chat".to_string(),
         Work::Tool { name, .. } => format!("execute_tool {name}"),
+        Work::Custom { name, .. } => name.clone(),
     }
 }
 

@@ -5,7 +5,7 @@ import { Peer, type Asked } from "./peer";
 import { ports as standard } from "./ports";
 import { Providers } from "./providers";
 import { Session } from "./session";
-import { quiet } from "./span";
+import { quiet, root } from "./span";
 import type { Engine as EngineApi, EngineOptions, Json, Ports, SessionEvent, SessionOptions, Span, Transport, Welcome } from "./types";
 
 type Fields = { [key: string]: Json };
@@ -36,7 +36,7 @@ class Engine implements EngineApi {
   private sessions = new Map<string, Session>();
   private providers: Providers;
 
-  constructor(private child: ChildProcess, private ports: Ports) {
+  constructor(private child: ChildProcess, private ports: Ports, private traced: boolean) {
     this.providers = new Providers(ports);
     this.peer = new Peer({
       write: (line) => void child.stdin.write(line),
@@ -49,8 +49,9 @@ class Engine implements EngineApi {
     child.stdin.on("error", () => undefined);
   }
 
-  span(): Span {
-    return quiet();
+  span(name: string, attributes?: Record<string, string | number | boolean>): Span {
+    if (!this.traced) return quiet();
+    return root((span) => this.peer.notify("telemetry.span", { span }), name, attributes);
   }
 
   async session(options: SessionOptions): Promise<Session> {
@@ -104,7 +105,7 @@ export async function createEngine(options: EngineOptions = {}): Promise<EngineA
   const env: Record<string, string | undefined> = { ...process.env, ...(transport.env ?? {}) };
   if (transport.home !== undefined) env.BETA_HOME = transport.home;
   const child = spawn(binary(transport), ["--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
-  const engine = new Engine(child, options.ports ?? standard);
+  const engine = new Engine(child, options.ports ?? standard, options.telemetry !== undefined);
   const hello: Json = {
     protocol: PROTOCOL,
     client: options.client ?? { name: "@beta/sdk", version: VERSION },

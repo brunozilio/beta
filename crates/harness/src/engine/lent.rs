@@ -65,6 +65,15 @@ impl Core for Lent<'_> {
         self.engine.fire(&self.seat(), event)
     }
 
+    fn set_metadata(&self, metadata: Value) {
+        *held(self.engine.metadata) = metadata;
+    }
+
+    fn span(&self) -> (String, String) {
+        let scope = self.engine.trail.parent(self.thread);
+        (scope.trace, scope.span)
+    }
+
     fn set_task(&self, task: Option<&str>) {
         *held(self.engine.task) = task.map(str::to_string);
     }

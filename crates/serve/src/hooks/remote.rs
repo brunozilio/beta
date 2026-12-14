@@ -74,6 +74,7 @@ pub(crate) fn context(ctx: &HookCtx) -> Value {
         .value("agent", agent.done())
         .value("by", by(&ctx.by))
         .with("root", &ctx.root.to_string())
+        .value("span", crate::link::span(ctx.span.trace, ctx.span.id))
         .done()
 }
 

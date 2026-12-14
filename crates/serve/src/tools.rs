@@ -43,10 +43,12 @@ impl Remote {
             .with("id", &self.link.session())
             .value("metadata", self.link.metadata());
         let agent = Fields::new().with("thread", &ctx.agent.to_string());
+        let (trace, id) = ctx.core.map(|core| core.span()).unwrap_or_default();
         let context = Fields::new()
             .value("session", session.done())
             .value("agent", agent.done())
-            .with("root", &ctx.root.to_string());
+            .with("root", &ctx.root.to_string())
+            .value("span", crate::link::span(&trace, &id));
         vec![
             field("tool", text(self.name)),
             field("args", args.clone()),
@@ -93,6 +95,15 @@ impl Tool for Remote {
             None => reach::absent(method, params),
         };
         let answer = self.link.call("tool.run", self.params(ctx, args), &serve)?;
+        if let Some(metadata) = answer
+            .get("metadata")
+            .filter(|kept| kept.as_object().is_some())
+        {
+            if let Some(core) = ctx.core {
+                core.set_metadata(metadata.clone());
+            }
+            self.link.keep(metadata.clone());
+        }
         output(&answer).map_err(|error| {
             format!(
                 "the tool {} answered in a shape the engine does not read ({error}); answer a text or {{text, images}}",

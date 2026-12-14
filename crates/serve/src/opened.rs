@@ -3,6 +3,7 @@ use crate::link::Link;
 use crate::machine::Machine;
 use crate::refused::Nothing;
 use crate::seat::{self, Job, Jobs, gone};
+use crate::spans::{Gathered, Inbox};
 use harness::{Host, Parts, Resumed, Session};
 use json::Value;
 use runtime::held;
@@ -18,6 +19,7 @@ use wire::peer::Answer;
 pub(crate) struct Opened {
     jobs: Mutex<Sender<(Job, Sender<Answer>)>>,
     pub(crate) cancelled: Arc<AtomicBool>,
+    pub(crate) spans: Inbox,
 }
 
 impl Opened {
@@ -100,6 +102,7 @@ pub(crate) struct Worker {
     pub(crate) machine: Arc<Machine>,
     pub(crate) link: Arc<Link>,
     pub(crate) cancelled: Arc<AtomicBool>,
+    pub(crate) spans: Inbox,
 }
 
 type Ready = Sender<Result<String, String>>;
@@ -111,6 +114,7 @@ impl Worker {
         setup: Setup,
     ) -> Result<(String, Opened), String> {
         let cancelled = Arc::clone(&self.cancelled);
+        let spans = Arc::clone(&self.spans);
         let (jobs, inbox) = mpsc::channel();
         let (ready, started) = mpsc::channel();
         thread::spawn(move || self.run(parts, setup, &inbox, &ready));
@@ -120,6 +124,7 @@ impl Worker {
         let opened = Opened {
             jobs: Mutex::new(jobs),
             cancelled,
+            spans,
         };
         Ok((id, opened))
     }
@@ -137,13 +142,17 @@ impl Worker {
             .telemetry
             .clone()
             .map(|kept| Exporter::new(kept, http));
+        let gathered = exporter.as_ref().map(|exporter| Gathered {
+            tracer: exporter,
+            inbox: Arc::clone(&self.spans),
+        });
         let host = Host {
             config: Some(setup.config.clone()),
             front: &front,
             http,
             clock: self.machine.clock.as_ref(),
             random: self.machine.random.as_ref(),
-            tracer: exporter.as_ref().map(|exporter| exporter as &dyn Tracer),
+            tracer: gathered.as_ref().map(|gathered| gathered as &dyn Tracer),
             platform: self.machine.platform.clone(),
             root: setup.root.clone(),
             lent: harness::Lent {

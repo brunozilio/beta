@@ -12,11 +12,13 @@ pub enum Show<'a> {
     Text(&'a str),
     Thinking(&'a str),
     Call {
+        id: &'a str,
         name: &'a str,
         args: &'a Value,
         preview: Option<&'a str>,
     },
     Result {
+        id: &'a str,
         name: &'a str,
         ok: bool,
         text: &'a str,

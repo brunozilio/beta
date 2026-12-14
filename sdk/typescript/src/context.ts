@@ -1,6 +1,6 @@
 import { BetaError } from "./errors";
 import type { Peer } from "./peer";
-import { quiet } from "./span";
+import { beneath } from "./span";
 import type {
   Agent, AnyHook, By, Context, HookContext, HookEvent, HookEvents, HookResult, Json, Message, Metadata, Signal,
   SessionEvent, Tool, ToolContext,
@@ -19,6 +19,7 @@ export interface Seated {
   messages(): Message[];
   skills(): string[];
   publish(event: SessionEvent): void;
+  record(span: Json): void;
 }
 
 function fields(value: Json | undefined): Fields {
@@ -52,7 +53,7 @@ export function context(seated: Seated, peer: Peer, given: Json, within: number)
     agent: { thread, definition: seated.agent(thread) },
     by: by(ctx.by),
     root: String(ctx.root ?? ""),
-    span: quiet(),
+    span: beneath((span) => seated.record(span), String(fields(ctx.span).trace ?? ""), String(fields(ctx.span).id ?? "")),
     signal: seated.signal,
     messages: () => seated.messages(),
     skills: () => seated.skills(),
