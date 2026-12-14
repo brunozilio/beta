@@ -1,6 +1,5 @@
 use super::{Prompt, system};
 use sdk::Agent;
-use testkit::PROMPTS;
 
 struct Helper;
 
@@ -19,18 +18,15 @@ impl Agent for Helper {
 }
 
 #[test]
-fn a_chosen_language_follows_the_style_and_none_adds_nothing() {
-    let agent = Helper;
+fn the_style_follows_the_agent_and_its_workspace_and_none_adds_nothing() {
     let mut prompt = Prompt {
         root: "/work",
         helpers: &[],
         skills: &[],
         style: "Be brief.",
-        language: "",
-        texts: &PROMPTS,
     };
-    assert!(!system(&agent, &prompt).contains(PROMPTS.language));
-    prompt.language = "Portuguese";
-    let told = format!("Be brief.\n\n{} Portuguese.", PROMPTS.language);
-    assert!(system(&agent, &prompt).contains(&told));
+    let told = "You help.\n\nThe workspace is /work.";
+    assert_eq!(system(&Helper, &prompt), format!("{told}\n\nBe brief."));
+    prompt.style = "";
+    assert_eq!(system(&Helper, &prompt), told);
 }

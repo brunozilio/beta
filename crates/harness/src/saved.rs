@@ -5,11 +5,10 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 17] = [
     "model",
     "effort",
     "style",
-    "language",
     "small_model",
     "small_effort",
     "execute_model",
@@ -31,7 +30,6 @@ pub struct Saved {
     pub model: String,
     pub effort: String,
     pub style: String,
-    pub language: String,
     pub small_model: String,
     pub small_effort: String,
     pub execute_model: String,
@@ -91,7 +89,6 @@ impl Saved {
             model: text(&value, "model").to_string(),
             effort: text(&value, "effort").to_string(),
             style: text(&value, "style").to_string(),
-            language: text(&value, "language").to_string(),
             small_model: text(&value, "small_model").to_string(),
             small_effort: text(&value, "small_effort").to_string(),
             execute_model: text(&value, "execute_model").to_string(),
@@ -141,7 +138,6 @@ impl Saved {
             ("model", string(model)),
             ("effort", string(effort)),
             ("style", string(&self.style)),
-            ("language", string(&self.language)),
             ("small_model", string(&self.small_model)),
             ("small_effort", string(&self.small_effort)),
             ("execute_model", string(&self.execute_model)),

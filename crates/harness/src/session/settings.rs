@@ -2,8 +2,6 @@ use super::{Session, effort_of, small_effort_of, split};
 use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 
 const DEFAULT_STYLE: &str = "default";
-const DEFAULT_LANGUAGE: &str = "default";
-const LANGUAGE_CHARS: usize = 40;
 
 impl<'a> Session<'a> {
     pub fn skills(&self) -> Vec<(&str, &str)> {
@@ -69,28 +67,6 @@ impl<'a> Session<'a> {
             String::new()
         } else {
             name.to_string()
-        };
-        self.save()
-    }
-
-    pub fn language(&self) -> &str {
-        match self.saved.language.as_str() {
-            "" => DEFAULT_LANGUAGE,
-            chosen => chosen,
-        }
-    }
-
-    pub fn set_language(&mut self, language: &str) -> Result<(), String> {
-        let language = language.trim();
-        if !is_language(language) {
-            return Err(format!(
-                "`{language}` is not a language name; give one in up to {LANGUAGE_CHARS} letters, such as Portuguese, or {DEFAULT_LANGUAGE}"
-            ));
-        }
-        self.saved.language = if language.eq_ignore_ascii_case(DEFAULT_LANGUAGE) {
-            String::new()
-        } else {
-            language.to_string()
         };
         self.save()
     }
@@ -209,11 +185,4 @@ impl<'a> Session<'a> {
     pub fn settings_location(&self) -> String {
         self.host.store.location()
     }
-}
-
-fn is_language(name: &str) -> bool {
-    let letters = name
-        .chars()
-        .all(|c| c.is_alphabetic() || c == ' ' || c == '-');
-    letters && name.chars().count() <= LANGUAGE_CHARS
 }
