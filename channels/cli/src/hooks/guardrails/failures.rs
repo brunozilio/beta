@@ -1,15 +1,11 @@
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 
 pub struct Failures {
     pub limit: usize,
 }
 
-impl Guardrail for Failures {
-    fn name(&self) -> &'static str {
-        "failures"
-    }
-
-    fn check(&self, _attempt: &Attempt, past: &[Past]) -> Result<(), String> {
+impl Failures {
+    pub(super) fn check(&self, _attempt: &Attempt, past: &[Past]) -> Result<(), String> {
         let failed = past.iter().rev().take_while(|each| !each.ok).count();
         if failed < self.limit {
             return Ok(());

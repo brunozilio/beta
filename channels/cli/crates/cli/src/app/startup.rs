@@ -38,6 +38,7 @@ pub fn parts(
     host: &Host,
     own: Found,
     config: &json::Value,
+    mode: &builtin::modes::Current,
 ) -> Parts {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
@@ -46,14 +47,18 @@ pub fn parts(
     let held = guardrails::checkouts(host.files, &host.root);
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
-    let (reminders, hooks) = builtin::hooks::reminders::split(reminded);
+    let (reminders, heard) = builtin::hooks::reminders::split(reminded);
+    let guards = guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default());
+    let mut hooks = guards.hooks;
+    hooks.push(builtin::modes::judge(mode));
+    hooks.extend(heard);
     Parts {
         providers,
         tools,
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         modes: builtin::modes::all(),
-        guardrails: guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default()),
+        guardrails: vec![guards.widening],
         reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
@@ -121,12 +126,13 @@ pub(crate) fn everything(
     services: &connector::Shared,
     host: &Host,
     (config, folders): (&json::Value, &[String]),
+    mode: &builtin::modes::Current,
 ) -> Result<(Parts, Bundled, Vec<String>), String> {
     let home = host.env.var("HOME").unwrap_or_default();
     let gathered = project::gathered(host.files, folders, &home);
     let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
-    let mut parts = parts(providers, services, host, own, config);
+    let mut parts = parts(providers, services, host, own, config, mode);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     let names: Vec<&str> = parts.reminders.iter().map(|each| each.name()).collect();

@@ -4,7 +4,7 @@ use super::plain::refusal;
 use super::workspace::{expanded, resolve};
 use json::Value;
 use sdk::ports::Files;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
@@ -98,16 +98,12 @@ impl Worktrees {
     }
 }
 
-impl Guardrail for Worktrees {
-    fn name(&self) -> &'static str {
-        "worktree"
-    }
-
-    fn configure(&self, config: &Value) {
+impl Worktrees {
+    pub(super) fn configure(&self, config: &Value) {
         self.on.store(enabled(config), Ordering::Relaxed);
     }
 
-    fn widen(&self, folder: &str, files: &dyn Files) {
+    pub(super) fn widen(&self, folder: &str, files: &dyn Files) {
         let mut held = self
             .checkouts
             .lock()
@@ -120,7 +116,7 @@ impl Guardrail for Worktrees {
         held.extend(new);
     }
 
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+    pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.read_only {
             return Ok(());
         }

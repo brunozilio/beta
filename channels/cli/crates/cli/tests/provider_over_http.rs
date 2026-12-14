@@ -93,14 +93,18 @@ mod tests {
 
     fn parts(host: &Host) -> Parts {
         let reminded = builtin::hooks::reminders::all(&host.platform, Vec::new());
-        let (reminders, hooks) = builtin::hooks::reminders::split(reminded);
+        let (reminders, heard) = builtin::hooks::reminders::split(reminded);
+        let guards = builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home);
+        let mut hooks = guards.hooks;
+        hooks.push(builtin::modes::judge(&builtin::modes::Current::default()));
+        hooks.extend(heard);
         Parts {
             providers: builtin::ai_providers::registry::registry(),
             tools: builtin::tools::all(),
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
             modes: builtin::modes::all(),
-            guardrails: builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home),
+            guardrails: vec![guards.widening],
             reminders,
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
