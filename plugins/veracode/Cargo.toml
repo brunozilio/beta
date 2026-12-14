@@ -6,11 +6,11 @@ edition.workspace = true
 [dependencies]
 encoding = { path = "../../crates/encoding" }
 plugin = { path = "../../crates/plugin" }
-sdk = { path = "../../../../crates/sdk" }
+sdk = { workspace = true }
 
 [dev-dependencies]
 commands = { path = "../../crates/commands", features = ["testing"] }
-json = { path = "../../../../crates/json" }
+json = { workspace = true }
 local = { path = "../../crates/local" }
 words = { path = "../../crates/words" }
 

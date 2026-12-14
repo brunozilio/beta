@@ -5,8 +5,8 @@ edition.workspace = true
 
 [dependencies]
 encoding = { path = "../encoding" }
-json = { path = "../../../../crates/json" }
-sys = { path = "../../../../crates/sys" }
+json = { workspace = true }
+sys = { workspace = true }
 words = { path = "../words" }
 
 [lints]

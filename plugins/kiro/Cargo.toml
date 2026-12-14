@@ -5,16 +5,16 @@ edition.workspace = true
 
 [dependencies]
 builtin = { path = "../.." }
-json = { path = "../../../../crates/json" }
+json = { workspace = true }
 plugin = { path = "../../crates/plugin" }
-sdk = { path = "../../../../crates/sdk" }
+sdk = { workspace = true }
 
 [dev-dependencies]
 builtin = { path = "../..", features = ["testing"] }
 commands = { path = "../../crates/commands", features = ["testing"] }
 encoding = { path = "../../crates/encoding" }
 local = { path = "../../crates/local" }
-testkit = { path = "../../../../crates/testkit" }
+testkit = { workspace = true }
 
 [lints]
 workspace = true

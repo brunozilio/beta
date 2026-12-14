@@ -1,3 +1,47 @@
+[workspace]
+members = ["crates/*", "plugins/*"]
+default-members = [".", "crates/*", "plugins/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.142.0"
+edition = "2024"
+
+[workspace.dependencies]
+harness = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+json = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+machine = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+rules = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+runtime = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+sdk = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+sys = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+telemetry = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+testkit = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+wire = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+unused_must_use = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+exit = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+wildcard_imports = "warn"
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+excessive_nesting = "warn"
+
+[profile.dev.package.encoding]
+opt-level = 3
+
 [package]
 name = "builtin"
 version.workspace = true
@@ -13,16 +57,16 @@ path = "src/lib.rs"
 
 [dependencies]
 encoding = { path = "crates/encoding" }
-json = { path = "../../crates/json" }
+json = { workspace = true }
 regex = { path = "crates/regex" }
-sdk = { path = "../../crates/sdk" }
-sys = { path = "../../crates/sys" }
+sdk = { workspace = true }
+sys = { workspace = true }
 toml = { path = "crates/toml" }
 words = { path = "crates/words" }
 
 [dev-dependencies]
-rules = { path = "../../crates/rules" }
-testkit = { path = "../../crates/testkit" }
+rules = { workspace = true }
+testkit = { workspace = true }
 ui = { path = "crates/ui" }
 
 [lints]

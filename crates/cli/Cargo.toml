@@ -18,22 +18,22 @@ path = "src/main.rs"
 browser = { path = "../browser" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }
-harness = { path = "../../../../crates/harness" }
-json = { path = "../../../../crates/json" }
+harness = { workspace = true }
+json = { workspace = true }
 local = { path = "../local" }
 plugin = { path = "../plugin" }
 remote = { path = "../remote" }
-sdk = { path = "../../../../crates/sdk" }
-sys = { path = "../../../../crates/sys" }
-telemetry = { path = "../../../../crates/telemetry" }
+sdk = { workspace = true }
+sys = { workspace = true }
+telemetry = { workspace = true }
 ui = { path = "../ui" }
 words = { path = "../words" }
 
 [dev-dependencies]
 commands = { path = "../commands", features = ["testing"] }
 encoding = { path = "../encoding" }
-runtime = { path = "../../../../crates/runtime" }
-testkit = { path = "../../../../crates/testkit" }
+runtime = { workspace = true }
+testkit = { workspace = true }
 
 [lints]
 workspace = true

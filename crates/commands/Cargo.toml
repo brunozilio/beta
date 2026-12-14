@@ -13,14 +13,14 @@ path = "src/lib.rs"
 [dependencies]
 builtin = { path = "../..", default-features = false }
 encoding = { path = "../encoding" }
-harness = { path = "../../../../crates/harness" }
-json = { path = "../../../../crates/json" }
-sdk = { path = "../../../../crates/sdk" }
-sys = { path = "../../../../crates/sys" }
+harness = { workspace = true }
+json = { workspace = true }
+sdk = { workspace = true }
+sys = { workspace = true }
 words = { path = "../words" }
 
 [dev-dependencies]
-testkit = { path = "../../../../crates/testkit" }
+testkit = { workspace = true }
 
 [lints]
 workspace = true

@@ -5,14 +5,14 @@ edition.workspace = true
 
 [dependencies]
 encoding = { path = "../encoding" }
-json = { path = "../../../../crates/json" }
-sdk = { path = "../../../../crates/sdk" }
-sys = { path = "../../../../crates/sys" }
+json = { workspace = true }
+sdk = { workspace = true }
+sys = { workspace = true }
 toml = { path = "../toml" }
-wire = { path = "../../../../crates/wire" }
+wire = { workspace = true }
 
 [dev-dependencies]
-testkit = { path = "../../../../crates/testkit" }
+testkit = { workspace = true }
 
 [lints]
 workspace = true

@@ -6,9 +6,9 @@ edition.workspace = true
 [dependencies]
 encoding = { path = "../encoding" }
 httpd = { path = "../httpd" }
-json = { path = "../../../../crates/json" }
-sdk = { path = "../../../../crates/sdk" }
-sys = { path = "../../../../crates/sys" }
+json = { workspace = true }
+sdk = { workspace = true }
+sys = { workspace = true }
 ws = { path = "../ws" }
 
 [lints]
