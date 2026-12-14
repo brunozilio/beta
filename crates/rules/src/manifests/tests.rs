@@ -1,4 +1,4 @@
-use super::{dependency_lines, dependency_name, locked_sources};
+use super::{dependency_lines, dependency_name, locked_sources, shared_dependency_lines};
 
 #[test]
 fn dependency_lines_come_only_from_dependency_tables() {
@@ -21,9 +21,13 @@ fn a_lock_names_the_sources_of_crates_from_elsewhere() {
 }
 
 #[test]
-fn the_dependencies_a_workspace_shares_count_too() {
-    let manifest = "[workspace.dependencies]\nsdk = { git = \"https://x.test/core\", tag = \"v1.0.0\" }\n\n[workspace.lints.rust]\nunsafe_code = \"warn\"\n";
-    let lines = dependency_lines(manifest);
+fn the_dependencies_a_workspace_shares_are_read_apart_from_its_own() {
+    let manifest = "[workspace.dependencies]\nsdk = { git = \"https://x.test/core\", tag = \"v1.0.0\" }\n\n[workspace.lints.rust]\nunsafe_code = \"warn\"\n\n[dependencies]\nsdk = { workspace = true }\n";
+    assert_eq!(
+        dependency_lines(manifest),
+        vec!["sdk = { workspace = true }"]
+    );
+    let lines = shared_dependency_lines(manifest);
     assert_eq!(
         lines,
         vec!["sdk = { git = \"https://x.test/core\", tag = \"v1.0.0\" }"]
