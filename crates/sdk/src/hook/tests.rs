@@ -63,7 +63,13 @@ fn every_event_is_named_in_pascal_case_and_a_custom_one_by_its_own_name() {
             },
             "Compact",
         ),
-        (Event::SettingsSaved { config: &input }, "SettingsSaved"),
+        (
+            Event::SettingsSaved {
+                config: &input,
+                changed: true,
+            },
+            "SettingsSaved",
+        ),
         (Event::FolderAdded { folder: "/shared" }, "FolderAdded"),
         (
             Event::Custom {

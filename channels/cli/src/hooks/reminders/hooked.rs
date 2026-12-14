@@ -73,7 +73,7 @@ impl Hook for Configured {
     }
 
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
-        if let Event::SettingsSaved { config } = event {
+        if let Event::SettingsSaved { config, .. } = event {
             self.1.set(config);
         }
         Ok(HookResult::default())

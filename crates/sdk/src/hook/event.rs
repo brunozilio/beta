@@ -107,6 +107,7 @@ pub enum Event<'a> {
     Idle,
     SettingsSaved {
         config: &'a Value,
+        changed: bool,
     },
     FolderAdded {
         folder: &'a str,

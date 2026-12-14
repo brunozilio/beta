@@ -1,44 +1,15 @@
 use json::Value;
-use sdk::ports::{Store, Vault};
+use sdk::ports::Vault;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[derive(Default)]
 pub struct Shelf {
-    config: Mutex<Option<Value>>,
     secrets: Mutex<BTreeMap<String, Value>>,
 }
 
 fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-impl Shelf {
-    pub fn configure(&self, text: &str) {
-        *held(&self.config) = json::parse(text).ok();
-    }
-
-    pub fn saved(&self) -> String {
-        held(&self.config)
-            .as_ref()
-            .map(Value::to_json)
-            .unwrap_or_default()
-    }
-}
-
-impl Store for Shelf {
-    fn config(&self) -> Result<Option<Value>, String> {
-        Ok(held(&self.config).clone())
-    }
-
-    fn save_config(&self, config: &Value) -> Result<(), String> {
-        *held(&self.config) = Some(config.clone());
-        Ok(())
-    }
-
-    fn location(&self) -> String {
-        "memory".to_string()
-    }
 }
 
 impl Vault for Shelf {

@@ -18,7 +18,10 @@ fn saved(hooks: &[Box<dyn Hook>], bed: &Bed, on: bool) {
     fired(
         hooks,
         &bed.ctx(),
-        &Event::SettingsSaved { config: &config },
+        &Event::SettingsSaved {
+            config: &config,
+            changed: true,
+        },
         true,
     );
 }

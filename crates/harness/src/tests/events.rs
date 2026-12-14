@@ -245,7 +245,7 @@ fn a_call_whose_arguments_a_hook_changed_is_judged_again_with_them() {
 fn the_settings_reach_their_hooks_when_the_session_opens_and_after_every_save() {
     let log = Log::default();
     let hooks = vec![log.hook("settings", "SettingsSaved", |ctx, event| {
-        let Event::SettingsSaved { config } = event else {
+        let Event::SettingsSaved { config, .. } = event else {
             return Ok(HookResult::default());
         };
         let style = config.get("style").and_then(Value::as_str).unwrap_or("");

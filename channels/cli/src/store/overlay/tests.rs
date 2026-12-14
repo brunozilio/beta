@@ -1,7 +1,7 @@
 use super::Overlaid;
+use crate::store::{Store, kept};
 use json::Value;
-use sdk::ports::Store;
-use testkit::Shelf;
+use testkit::Memory;
 
 fn given(pairs: &[(&str, &str)]) -> Vec<(String, Value)> {
     let parsed = pairs
@@ -12,8 +12,11 @@ fn given(pairs: &[(&str, &str)]) -> Vec<(String, Value)> {
 
 #[test]
 fn the_given_values_are_read_over_the_file_and_never_written_to_it() {
-    let shelf = Shelf::default();
-    shelf.configure(r#"{"model":"lines:m1","advisor":true}"#);
+    let files = Memory::default();
+    let shelf = kept(&files, "/home");
+    shelf
+        .save_config(&json::parse(r#"{"model":"lines:m1","advisor":true}"#).unwrap())
+        .unwrap();
     let store = Overlaid {
         store: &shelf,
         given: given(&[("advisor", "false"), ("reminders", r#"{"verify":false}"#)]),
@@ -36,7 +39,8 @@ fn the_given_values_are_read_over_the_file_and_never_written_to_it() {
 
 #[test]
 fn with_nothing_given_the_store_is_read_and_written_as_it_is() {
-    let shelf = Shelf::default();
+    let files = Memory::default();
+    let shelf = kept(&files, "/home");
     let store = Overlaid {
         store: &shelf,
         given: Vec::new(),
@@ -45,5 +49,6 @@ fn with_nothing_given_the_store_is_read_and_written_as_it_is() {
     store
         .save_config(&json::parse(r#"{"suggest":true}"#).unwrap())
         .unwrap();
-    assert!(shelf.saved().contains(r#""suggest":true"#));
+    let saved = shelf.config().unwrap().unwrap().to_json();
+    assert!(saved.contains(r#""suggest":true"#));
 }

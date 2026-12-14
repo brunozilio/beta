@@ -1,9 +1,10 @@
 use super::workspace::{self, Prepared, prepare};
 use crate::screen::{Ui, lock};
 use builtin::project::trust;
+use builtin::store::Store;
 use json::Value;
 use sdk::Provider;
-use sdk::ports::{Files, Store};
+use sdk::ports::Files;
 use std::sync::Arc;
 use sys::tr;
 use ui::terminal::Out;

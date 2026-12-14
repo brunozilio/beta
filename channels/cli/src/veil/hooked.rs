@@ -105,7 +105,7 @@ impl Hook for Switch {
     }
 
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
-        if let Event::SettingsSaved { config } = event {
+        if let Event::SettingsSaved { config, .. } = event {
             self.0.configure(config);
         }
         Ok(HookResult::default())

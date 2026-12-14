@@ -24,7 +24,8 @@ pub fn help() -> String {
 pub fn run(provider: &str) -> Result<(), String> {
     let home = crate::app::startup::home()?;
     let (store, vault) = crate::app::startup::stores(&home);
-    let exported = harness::signin::export(&store, &vault, provider)?;
+    let config = builtin::store::Store::config(&store)?;
+    let exported = harness::signin::export(config.as_ref(), &vault, provider)?;
     written(
         provider,
         &exported,

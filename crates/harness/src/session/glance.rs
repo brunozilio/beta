@@ -12,7 +12,6 @@ pub struct Glance<'a> {
     pub model: String,
     pub effort: String,
     pub id: String,
-    pub settings: String,
     pub used: u64,
     pub window: u64,
     pub usage: Usage,
@@ -27,7 +26,6 @@ impl<'a> Session<'a> {
             model: self.model().to_string(),
             effort: self.effort().to_string(),
             id: self.id.clone(),
-            settings: self.settings_location(),
             used: self.used,
             window: self.window(),
             usage: self.usage(),
@@ -41,6 +39,10 @@ impl Glance<'_> {
             Ok(limits) => limits.read(self.host),
             Err(problem) => Err(problem.clone()),
         }
+    }
+
+    pub fn home(&self) -> &str {
+        &self.host.home
     }
 
     pub fn spend(&self) -> Spend {

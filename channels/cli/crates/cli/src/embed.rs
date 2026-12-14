@@ -14,14 +14,14 @@ pub trait Surface: Front + Console + Sync {
 
 pub fn trusted(root: &str) -> Result<bool, String> {
     let (store, _) = startup::stores(&startup::home()?);
-    let user = sdk::ports::Store::config(&store)?.unwrap_or(json::Value::Null);
+    let user = builtin::store::Store::config(&store)?.unwrap_or(json::Value::Null);
     Ok(builtin::project::trust::trusted(&user, root))
 }
 
 pub fn trust(root: &str) -> Result<(), String> {
     let (store, _) = startup::stores(&startup::home()?);
-    let user = sdk::ports::Store::config(&store)?.unwrap_or(json::Value::Null);
-    sdk::ports::Store::save_config(&store, &builtin::project::trust::trusting(&user, root))
+    let user = builtin::store::Store::config(&store)?.unwrap_or(json::Value::Null);
+    builtin::store::Store::save_config(&store, &builtin::project::trust::trusting(&user, root))
 }
 
 pub struct Opening {
@@ -81,7 +81,7 @@ pub fn run(
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let host = Host {
         files: &machine.files,
-        store: &store,
+        config: builtin::store::Store::config(&store)?,
         vault: &vault,
         shell: &machine.shell,
         front: surface,

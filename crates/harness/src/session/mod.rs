@@ -32,7 +32,7 @@ use crate::relay::Relay;
 use crate::saved::Saved;
 use crate::trace::{Scope, Trace};
 use sdk::ports::{
-    Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Store, Vault,
+    Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Vault,
 };
 use sdk::spend::{Spend, Spent};
 use sdk::{Front, Info, Message, Model, Platform, Tracer};
@@ -44,7 +44,7 @@ const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a mo
 
 pub struct Host<'a> {
     pub files: &'a dyn Files,
-    pub store: &'a dyn Store,
+    pub config: Option<json::Value>,
     pub vault: &'a dyn Vault,
     pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
@@ -101,7 +101,7 @@ fn split(model: &str) -> Result<(&str, &str), String> {
 impl<'a> Session<'a> {
     pub fn open(parts: Parts, host: &'a Host<'a>) -> Result<Self, String> {
         parts.check()?;
-        let saved = Saved::load(host.store, host.vault)?;
+        let saved = Saved::load(host.config.as_ref(), host.vault)?;
         let mut session = Session {
             parts,
             host,
@@ -125,7 +125,10 @@ impl<'a> Session<'a> {
             session.save()?;
         }
         let config = session.saved.value();
-        session.fire(&sdk::hook::Event::SettingsSaved { config: &config });
+        session.fire(&sdk::hook::Event::SettingsSaved {
+            config: &config,
+            changed: false,
+        });
         session.clear();
         Ok(session)
     }
@@ -133,9 +136,14 @@ impl<'a> Session<'a> {
     pub(super) fn save(&self) -> Result<(), String> {
         self.saved.keep_secrets(self.host.vault)?;
         let config = self.saved.value();
-        self.host.store.save_config(&config)?;
-        self.fire(&sdk::hook::Event::SettingsSaved { config: &config });
-        Ok(())
+        let event = sdk::hook::Event::SettingsSaved {
+            config: &config,
+            changed: true,
+        };
+        match self.fire(&event).block {
+            Some(reason) => Err(reason),
+            None => Ok(()),
+        }
     }
 
     pub(super) fn mail(&self) -> Mail<'a> {

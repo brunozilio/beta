@@ -26,6 +26,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use testkit::{Bench, Kept, Lines, Memory, Screen, Shelf};
 
+const CONFIG: &str = "/home/config.json";
 const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
 
 struct Note;
@@ -529,6 +530,7 @@ fn nudges() -> Vec<Box<dyn Hook>> {
         Box::new(Moded("Mode")),
     ];
     hooks.extend(nudged.map(|event| Box::new(Nudge(event)) as Box<dyn Hook>));
+    hooks.push(testkit::configured(CONFIG));
     hooks
 }
 
@@ -562,7 +564,7 @@ impl World {
     fn host(&self) -> Host<'_> {
         Host {
             files: &self.disk,
-            store: &self.shelf,
+            config: self.config(),
             vault: &self.shelf,
             shell: &self.disk,
             front: &self.screen,
@@ -584,7 +586,22 @@ impl World {
     }
 
     fn hooks(&self, hooks: &str) {
-        self.shelf.configure(&format!("{{\"hooks\":{hooks}}}"));
+        self.configure(&format!("{{\"hooks\":{hooks}}}"));
+    }
+
+    fn configure(&self, text: &str) {
+        self.disk.write(CONFIG, text).unwrap();
+    }
+
+    fn config(&self) -> Option<Value> {
+        let text = self.disk.read(CONFIG).ok()?;
+        json::parse(&text).ok()
+    }
+
+    fn saved(&self) -> String {
+        self.config()
+            .map(|config| config.to_json())
+            .unwrap_or_default()
     }
 
     fn call(&self, tool: &str, input: &str) {
@@ -689,7 +706,6 @@ fn a_key_given_with_an_address_is_kept_only_once_the_address_lists_its_models() 
         .unwrap();
     assert!(
         world
-            .shelf
             .saved()
             .contains("\"base_url\":\"http://gateway.test/v1\"")
     );
@@ -755,7 +771,8 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     assert_eq!(outcome.text, "done");
     let id = session.id().to_string();
 
-    let mut later = Session::open(parts(), &host).unwrap();
+    let again = world.host();
+    let mut later = Session::open(parts(), &again).unwrap();
     assert_eq!(later.model(), "lines:m1");
     assert!(later.providers()[0].connected);
     let resumed = Resumed {
@@ -1218,7 +1235,7 @@ fn a_background_agent_feeds_its_conversation_and_hears_the_person_through_files(
 fn an_agent_with_a_tier_runs_on_the_model_its_provider_lists_for_it() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -1402,7 +1419,7 @@ fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_be_the_hook() {
 fn a_sign_in_renewed_during_a_turn_is_saved() {
     let world = World::default();
     let saved = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.answer(401, &["expired"]);
@@ -1416,14 +1433,14 @@ fn a_sign_in_renewed_during_a_turn_is_saved() {
         .unwrap()
         .to_json();
     assert!(kept.contains("\"access_token\":\"fresh\""), "{kept}");
-    assert!(!world.shelf.saved().contains("access_token"));
+    assert!(!world.saved().contains("access_token"));
 }
 
 const EXPIRED: &str =
     r#"{"providers":{"listed":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
 
 fn asked_limit(world: &World, saved: &str) -> Result<String, String> {
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     session.models();
@@ -1453,7 +1470,7 @@ fn the_output_limit_comes_from_the_model_then_from_the_settings_and_is_never_gue
 #[test]
 fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let world = World::default();
-    world.shelf.configure(EXPIRED);
+    world.configure(EXPIRED);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
@@ -1474,7 +1491,7 @@ fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
 #[test]
 fn a_sign_in_still_refused_after_renewal_is_named_by_its_provider() {
     let world = World::default();
-    world.shelf.configure(EXPIRED);
+    world.configure(EXPIRED);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
@@ -1725,7 +1742,8 @@ fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resum
     ));
     assert_eq!(world.screen.notes(), vec![crate::notes::MASKED.to_string()]);
     let id = session.id().to_string();
-    let mut later = Session::open(parts(), &host).unwrap();
+    let again = world.host();
+    let mut later = Session::open(parts(), &again).unwrap();
     later.resume(&id, kept_messages(&kept, &id)).unwrap();
     assert_eq!(later.messages(), session.messages());
     world.done();
@@ -1785,7 +1803,7 @@ fn a_chosen_style_shapes_the_main_prompt_and_reminds_every_turn_and_is_saved() {
             .contains("default, brief")
     );
     session.set_style("brief").unwrap();
-    assert!(world.shelf.saved().contains("\"style\":\"brief\""));
+    assert!(world.saved().contains("\"style\":\"brief\""));
     world.done();
     session.send("hi", None).unwrap();
     let asked = world.bench.requests().last().cloned().unwrap_or_default();
@@ -2077,7 +2095,8 @@ fn suggestions_start_off_and_a_saved_choice_to_have_them_is_honoured() {
     let world = World::default();
     let host = world.host();
     assert!(!Session::open(parts(), &host).unwrap().suggesting());
-    world.shelf.configure("{\"suggest\":true}");
+    world.configure("{\"suggest\":true}");
+    let host = world.host();
     assert!(Session::open(parts(), &host).unwrap().suggesting());
 }
 
@@ -2088,7 +2107,7 @@ fn the_insight_switch_starts_off_and_is_saved() {
     let mut session = ready(&host);
     assert!(!session.insightful());
     session.set_insightful(true).unwrap();
-    assert!(world.shelf.saved().contains("\"insights\":true"));
+    assert!(world.saved().contains("\"insights\":true"));
 }
 
 #[test]
@@ -2133,7 +2152,7 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     let host = world.host();
     let mut session = ready(&host);
     chose(&mut session, "small_model", "lines:m9").unwrap();
-    assert!(world.shelf.saved().contains("\"small_model\":\"lines:m9\""));
+    assert!(world.saved().contains("\"small_model\":\"lines:m9\""));
     world.call(
         "Agent",
         r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
@@ -2198,7 +2217,7 @@ fn the_small_tier_thinks_with_the_small_effort_and_the_main_agent_with_its_own()
     let mut session = ready(&host);
     session.set_effort("high").unwrap();
     chose(&mut session, "small_effort", "medium").unwrap();
-    assert!(world.shelf.saved().contains("\"small_effort\":\"medium\""));
+    assert!(world.saved().contains("\"small_effort\":\"medium\""));
     world.call(
         "Agent",
         r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
@@ -2223,7 +2242,7 @@ fn the_small_tier_thinks_with_the_small_effort_and_the_main_agent_with_its_own()
 fn the_execute_tier_runs_on_the_model_the_provider_lists_for_it() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -2238,12 +2257,7 @@ fn an_execute_model_the_person_chose_runs_the_execute_tier_of_its_provider() {
     let host = world.host();
     let mut session = ready(&host);
     chose(&mut session, "execute_model", "lines:m7").unwrap();
-    assert!(
-        world
-            .shelf
-            .saved()
-            .contains("\"execute_model\":\"lines:m7\"")
-    );
+    assert!(world.saved().contains("\"execute_model\":\"lines:m7\""));
     let (main, builder) = build_once(&world, &mut session);
     assert!(main.contains("\"model\":\"m1\""), "{main}");
     assert!(builder.contains("\"model\":\"m7\""), "{builder}");
@@ -2260,12 +2274,7 @@ fn a_review_model_the_person_chose_runs_the_reviewers_and_otherwise_the_main_mod
     let (_, critic) = hand_once(&world, &mut session, "critic");
     assert!(critic.contains("\"model\":\"m1\""), "{critic}");
     chose(&mut session, "review_model", "lines:m8").unwrap();
-    assert!(
-        world
-            .shelf
-            .saved()
-            .contains("\"review_model\":\"lines:m8\"")
-    );
+    assert!(world.saved().contains("\"review_model\":\"lines:m8\""));
     let (main, critic) = hand_once(&world, &mut session, "critic");
     assert!(main.contains("\"model\":\"m1\""), "{main}");
     assert!(critic.contains("\"model\":\"m8\""), "{critic}");
@@ -2275,7 +2284,7 @@ fn a_review_model_the_person_chose_runs_the_reviewers_and_otherwise_the_main_mod
 fn an_execute_model_from_another_provider_is_ignored_for_the_provider_default() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","execute_model":"lines:m7","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -2522,7 +2531,7 @@ fn a_glance_taken_before_a_turn_follows_what_the_turn_spends() {
 fn a_glance_reads_the_plan_limits_as_the_session_does() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let session = Session::open(parts(), &host).unwrap();
     let glance = session.glance();
@@ -2543,7 +2552,7 @@ fn a_glance_reads_the_plan_limits_as_the_session_does() {
 fn the_plan_limits_of_the_current_provider_are_read_or_their_refusal_is_named() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
-    world.shelf.configure(saved);
+    world.configure(saved);
     let host = world.host();
     let session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, r#"{"week":99.1}"#);

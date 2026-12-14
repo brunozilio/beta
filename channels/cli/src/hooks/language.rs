@@ -64,7 +64,7 @@ impl Hook for Language {
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         let mut chosen = self.chosen.lock().unwrap_or_else(PoisonError::into_inner);
         match event {
-            Event::SettingsSaved { config } => {
+            Event::SettingsSaved { config, .. } => {
                 *chosen = match self::chosen(config.get(LANGUAGE_KEY)) {
                     DEFAULT_LANGUAGE => String::new(),
                     language => language.to_string(),

@@ -216,12 +216,6 @@ pub trait Callback: Send + Sync {
     }
 }
 
-pub trait Store: Send + Sync {
-    fn config(&self) -> Result<Option<json::Value>, String>;
-    fn save_config(&self, config: &json::Value) -> Result<(), String>;
-    fn location(&self) -> String;
-}
-
 pub trait Vault: Send + Sync {
     fn get(&self, name: &str) -> Result<Option<json::Value>, String>;
     fn put(&self, name: &str, value: Option<&json::Value>) -> Result<(), String>;

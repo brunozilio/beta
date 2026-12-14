@@ -2,7 +2,7 @@ use crate::codec::{config_from, config_json, holds_secret, object, string, text}
 use crate::hooks::{self, Hook};
 use crate::kept;
 use json::Value;
-use sdk::ports::{Store, Vault};
+use sdk::ports::Vault;
 use sdk::{Config, Setting, Settings};
 
 pub const KEYS: [&str; 13] = [
@@ -72,8 +72,8 @@ fn sections(value: &Value) -> Vec<(String, Value)> {
 }
 
 impl Saved {
-    pub fn load(store: &dyn Store, vault: &dyn Vault) -> Result<Saved, String> {
-        let Some(value) = store.config()? else {
+    pub fn load(config: Option<&Value>, vault: &dyn Vault) -> Result<Saved, String> {
+        let Some(value) = config.cloned() else {
             return Ok(Saved::default());
         };
         let raw_hooks = value.get("hooks").cloned();

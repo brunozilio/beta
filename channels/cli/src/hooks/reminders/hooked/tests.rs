@@ -35,7 +35,10 @@ fn a_reminder_turned_off_by_name_answers_nothing_until_it_is_turned_on_again() {
     let said = fired(&reminded.hooks, &bed.ctx(), &event, true);
     assert_eq!(said.context.as_deref(), Some("first: true"));
     let saved = |config: &json::Value| {
-        let event = Event::SettingsSaved { config };
+        let event = Event::SettingsSaved {
+            config,
+            changed: true,
+        };
         fired(&reminded.hooks, &bed.ctx(), &event, true);
     };
     saved(&json::parse(r#"{"reminders":{"counted":false}}"#).unwrap());

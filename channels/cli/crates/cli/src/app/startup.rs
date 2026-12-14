@@ -7,12 +7,13 @@ use super::{Hub, Repl};
 use crate::screen::Announced;
 use builtin::hooks::{compaction, guardrails, prompted};
 use builtin::project::{self, Found};
+use builtin::store::Store;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts};
-use sdk::ports::{Environment, Http, Store};
-use sdk::{Platform, Provider, Tracer};
+use sdk::ports::{Environment, Http};
+use sdk::{Provider, Tracer};
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -20,15 +21,7 @@ use std::sync::Arc;
 use sys::tr;
 use telemetry::Exporter;
 
-pub(crate) fn home() -> Result<String, String> {
-    let variable = remote::process::home_variable();
-    if let Ok(chosen) = env::var(&variable) {
-        return Ok(chosen);
-    }
-    let home = env::var("HOME")
-        .map_err(|_| format!("set HOME or {variable} to choose where the settings live"))?;
-    Ok(format!("{home}/{}", sys::brand::home()))
-}
+pub(crate) use super::machine::{home, platform, speak, stores};
 
 pub type Providers = Vec<Arc<dyn Provider>>;
 
@@ -172,36 +165,6 @@ pub fn run(providers: Providers) -> Result<(), String> {
     }
 }
 
-pub(crate) fn speak(store: &dyn Store) {
-    let user = store.config().ok().flatten();
-    let language = user.as_ref().and_then(|user| user.get("language"));
-    sys::words::choose(language.and_then(json::Value::as_str).unwrap_or_default());
-}
-
-pub(crate) fn stores(
-    home: &str,
-) -> (
-    builtin::store::JsonFiles<'static>,
-    builtin::store::JsonVault<'static>,
-) {
-    let store = builtin::store::JsonFiles {
-        files: &local::files::Files,
-        home: home.to_string(),
-    };
-    let vault = builtin::store::JsonVault {
-        files: &local::files::Files,
-        home: home.to_string(),
-    };
-    (store, vault)
-}
-
-pub(crate) fn platform() -> Platform {
-    Platform {
-        os: env::consts::OS.to_string(),
-        arch: env::consts::ARCH.to_string(),
-    }
-}
-
 fn detacher<'a>(
     machine: &'a local::Machine,
     home: &str,
@@ -255,7 +218,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     };
     let host = Host {
         files: &machine.files,
-        store: &store,
+        config: store.config()?,
         vault: &vault,
         shell: &machine.shell,
         front: &screen,
