@@ -9,6 +9,10 @@ pub const KEYS: [&str; 4] = [SMALL_MODEL, SMALL_EFFORT, EXECUTE_MODEL, REVIEW_MO
 pub const DEFAULT_SMALL_EFFORT: &str = "low";
 pub const SMALL: &str = "small";
 pub const PLAN: &str = "plan";
+pub const BUILT_IN: [&str; 10] = [
+    SMALL, "explore", "haiku", "execute", "sonnet", "review", PLAN, "main", "opus", "fable",
+];
+const ROLE_KEY: &str = "_model";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tiered {
@@ -17,14 +21,51 @@ pub struct Tiered {
     pub model: String,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Role {
+    pub plugin: String,
+    pub name: String,
+    pub about: String,
+}
+
+impl Role {
+    pub fn key(&self) -> String {
+        key(&self.name)
+    }
+}
+
+pub fn key(role: &str) -> String {
+    format!("{role}{ROLE_KEY}")
+}
+
+pub fn role_key(key: &str) -> bool {
+    let Some(name) = key.strip_suffix(ROLE_KEY) else {
+        return false;
+    };
+    let mut chars = name.chars();
+    let starts = chars.next().is_some_and(|first| first.is_ascii_lowercase());
+    starts && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
 #[derive(Default)]
 pub struct Choices {
     tiers: Vec<Tiered>,
+    roles: Vec<String>,
 }
 
 impl Choices {
     pub fn new(tiers: Vec<Tiered>) -> Choices {
-        Choices { tiers }
+        Choices {
+            tiers,
+            roles: Vec::new(),
+        }
+    }
+
+    pub fn with_roles(self, roles: &[Role]) -> Choices {
+        Choices {
+            roles: roles.iter().map(|role| role.name.clone()).collect(),
+            ..self
+        }
     }
 }
 
@@ -77,6 +118,17 @@ fn routed(tiers: &[Tiered], choosing: &Choosing, tier: &str) -> Option<String> {
 
 const MODELS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
 
+impl Choices {
+    fn role(&self, name: &str, choosing: &Choosing) -> Option<Pick> {
+        let role = self.roles.iter().find(|role| *role == name)?;
+        let model = chosen(choosing, &key(role)).or_else(|| routed(&self.tiers, choosing, role));
+        Some(Pick {
+            model,
+            effort: None,
+        })
+    }
+}
+
 impl Models for Choices {
     fn pick(&self, name: &str, choosing: &Choosing) -> Option<Pick> {
         let (tier, setting, small) = match name {
@@ -84,7 +136,7 @@ impl Models for Choices {
             "execute" | "sonnet" => ("execute", EXECUTE_MODEL, false),
             "review" => (name, REVIEW_MODEL, false),
             PLAN | "main" | "opus" | "fable" => (name, "", false),
-            _ => return None,
+            _ => return self.role(name, choosing),
         };
         let tier = if name == "haiku" { SMALL } else { tier };
         let model = chosen(choosing, setting).or_else(|| routed(&self.tiers, choosing, tier));

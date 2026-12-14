@@ -18,21 +18,39 @@ enum Role {
     Small,
     Execute,
     Review,
+    Plugged(usize),
 }
 
 impl Role {
-    fn title(self) -> &'static str {
+    fn title(self, app: &App) -> String {
         match self {
-            Role::Main => tr!("Main model"),
-            Role::Small => tr!("Small model"),
-            Role::Execute => tr!("Execute model"),
-            Role::Review => tr!("Review model"),
+            Role::Main => tr!("Main model").to_string(),
+            Role::Small => tr!("Small model").to_string(),
+            Role::Execute => tr!("Execute model").to_string(),
+            Role::Review => tr!("Review model").to_string(),
+            Role::Plugged(at) => tr!("{} model", plugged(app, at).name),
         }
     }
 }
 
+fn plugged(app: &App, at: usize) -> choices::Role {
+    app.plugins.models().get(at).cloned().unwrap_or_default()
+}
+
+fn named(app: &App, name: &str) -> Option<Role> {
+    let roles = app.plugins.models();
+    roles
+        .iter()
+        .position(|role| role.name == name)
+        .map(Role::Plugged)
+}
+
 pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
-    match wanted.split_once(' ').unwrap_or((wanted, "")) {
+    let (first, rest) = wanted.split_once(' ').unwrap_or((wanted, ""));
+    if let Some(role) = named(app, first) {
+        return set_tiered(app, role, tiered_id(rest.trim()));
+    }
+    match (first, rest) {
         ("", _) => steps(app),
         ("small", rest) => set_tiered(app, Role::Small, tiered_id(rest.trim())),
         ("execute", rest) => set_tiered(app, Role::Execute, tiered_id(rest.trim())),
@@ -50,8 +68,9 @@ fn tiered_id(wanted: &str) -> &str {
 
 fn steps(app: &mut App) -> Result<(), String> {
     loop {
-        let roles = [Role::Main, Role::Small, Role::Execute, Role::Review];
-        let labels = roles.map(|role| label(app, role));
+        let mut roles = vec![Role::Main, Role::Small, Role::Execute, Role::Review];
+        roles.extend((0..app.plugins.models().len()).map(Role::Plugged));
+        let labels: Vec<String> = roles.iter().map(|role| label(app, *role)).collect();
         let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
         choices.push(back());
         let picked = app.console.pick(tr!("Which model?"), &choices)?;
@@ -63,7 +82,7 @@ fn steps(app: &mut App) -> Result<(), String> {
 }
 
 fn label(app: &App, role: Role) -> String {
-    let title = role.title();
+    let title = role.title(app);
     match role {
         Role::Main => format!(
             "{title}  {} · {}",
@@ -86,6 +105,14 @@ fn label(app: &App, role: Role) -> String {
             shown(chosen(app, REVIEW_MODEL)),
             tr!("the three reviewers; another model than the author's catches what it misses")
         ),
+        Role::Plugged(at) => {
+            let offered = plugged(app, at);
+            format!(
+                "{title}  {}  {}",
+                shown(chosen(app, &offered.key())),
+                words::translate(&offered.about)
+            )
+        }
     }
 }
 
@@ -93,6 +120,7 @@ fn tiered(app: &App, role: Role) -> String {
     match role {
         Role::Execute => chosen(app, EXECUTE_MODEL).to_string(),
         Role::Review => chosen(app, REVIEW_MODEL).to_string(),
+        Role::Plugged(at) => chosen(app, &plugged(app, at).key()).to_string(),
         _ => chosen(app, SMALL_MODEL).to_string(),
     }
 }
@@ -121,7 +149,7 @@ fn step(app: &mut App, role: Role) -> Result<(), String> {
         Role::Main => set_main(app, &id)?,
         _ => set_tiered(app, role, &id)?,
     }
-    if matches!(role, Role::Execute | Role::Review) {
+    if matches!(role, Role::Execute | Role::Review | Role::Plugged(_)) {
         return Ok(());
     }
     match pick_effort(app, role)? {
@@ -132,7 +160,8 @@ fn step(app: &mut App, role: Role) -> Result<(), String> {
 
 fn pick_main(app: &mut App) -> Result<Option<String>, String> {
     loop {
-        let (models, problems) = listed(app, Role::Main.title())?;
+        let title = Role::Main.title(app);
+        let (models, problems) = listed(app, &title)?;
         let ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
         app.menus(&ids);
         let current = app.session.model().to_string();
@@ -143,7 +172,7 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
         labels.extend(ids.iter().map(|id| marked(id, id, &current)));
         labels.push(back().to_string());
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-        let Some(at) = app.console.pick(Role::Main.title(), &labels)? else {
+        let Some(at) = app.console.pick(&title, &labels)? else {
             return Ok(None);
         };
         if let Some((id, _)) = problems.get(at) {
@@ -157,7 +186,7 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
 fn pick_tiered(app: &mut App, role: Role) -> Result<Option<String>, String> {
     let main = app.session.model().to_string();
     let provider = main.split(':').next().unwrap_or_default().to_string();
-    let title = tr!("{}, from {}", role.title(), provider);
+    let title = tr!("{}, from {}", role.title(app), provider);
     let (models, _) = listed(app, &title)?;
     let current = tiered(app, role);
     let mut ids = vec![String::new()];
@@ -224,18 +253,20 @@ fn set_main(app: &mut App, id: &str) -> Result<(), String> {
 
 fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
     let key = match role {
-        Role::Execute => EXECUTE_MODEL,
-        Role::Review => REVIEW_MODEL,
-        _ => SMALL_MODEL,
+        Role::Execute => EXECUTE_MODEL.to_string(),
+        Role::Review => REVIEW_MODEL.to_string(),
+        Role::Plugged(at) => plugged(app, at).key(),
+        _ => SMALL_MODEL.to_string(),
     };
     let providers = app.signins.listed();
     let ids: Vec<&str> = providers.iter().map(|each| each.info.id).collect();
     choices::checked(id, &ids)?;
     let value = Some(Value::String(id.to_string()));
-    app.session.set_section(key, value)?;
+    app.session.set_section(&key, value)?;
     let said = match role {
         Role::Execute => tr!("The execute model is now {}", shown(id)),
         Role::Review => tr!("The review model is now {}", shown(id)),
+        Role::Plugged(at) => tr!("The {} model is now {}", plugged(app, at).name, shown(id)),
         _ => tr!("The small model is now {}", shown(id)),
     };
     app.console.brief(&said)

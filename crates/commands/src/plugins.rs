@@ -1,3 +1,4 @@
+use builtin::agents::choices::Role;
 use sdk::{Config, Ctx};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -15,6 +16,10 @@ pub trait Plugins: Send + Sync {
     fn install(&self, from: &str) -> Result<Plugged, String>;
 
     fn remove(&self, name: &str) -> Result<(), String>;
+
+    fn models(&self) -> Vec<Role> {
+        Vec::new()
+    }
 
     fn sign_in(&self, provider: &str, _ctx: &Ctx) -> Result<Config, String> {
         Err(format!(

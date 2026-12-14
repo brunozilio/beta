@@ -132,7 +132,8 @@ fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), 
     let known = known.chain(&builtin::store::KEYS);
     let known = known.chain(&[builtin::styles::KEY]);
     let known = known.chain(&OWN).chain(tiers);
-    if !known.clone().any(|known| *known == key) {
+    let role = builtin::agents::choices::role_key(key);
+    if !role && !known.clone().any(|known| *known == key) {
         let known: Vec<&str> = known.copied().collect();
         return Err(tr!(
             "--setting {} is not a setting; use one of: {}",

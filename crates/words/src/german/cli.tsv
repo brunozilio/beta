@@ -128,3 +128,12 @@ keep it in a secret and set it as {}; it holds the credentials of this sign-in	b
 1 agent	1 Agent
 {} agents	{} Agenten
 The keyboard reader stopped, so the turn was cancelled	Der Tastaturleser ist stehen geblieben, deshalb wurde der Durchgang abgebrochen
+1 hook	1 Hook
+{} hooks	{} Hooks
+1 tool	1 Werkzeug
+{} tools	{} Werkzeuge
+1 model role	1 Modellrolle
+{} model roles	{} Modellrollen
+The plugin {} offers the hook {}, which another plugin already offers; it was left out.	Das Plugin {} bietet den Hook {}, den ein anderes Plugin schon bietet; er wurde weggelassen.
+The plugin {} offers the tool {}, which this program already has; it was left out.	Das Plugin {} bietet das Werkzeug {}, das das Programm schon hat; es wurde weggelassen.
+The plugin {} offers the {} model, which this program already has; it was left out.	Das Plugin {} bietet das Modell {}, das das Programm schon hat; es wurde weggelassen.

@@ -1,5 +1,6 @@
 use super::copy::{copied, replaced};
 use super::{FILE, described, folder, installed, plugged};
+use builtin::agents::choices::Role;
 use commands::{Plugged, Plugins};
 use plugin::provider::Signs;
 use sdk::{Config, Ctx};
@@ -11,6 +12,7 @@ pub struct Shelf {
     home: String,
     started: Vec<Plugged>,
     sign_ins: Vec<Arc<Signs>>,
+    roles: Vec<Role>,
 }
 
 impl Shelf {
@@ -19,7 +21,12 @@ impl Shelf {
             home: home.to_string(),
             started,
             sign_ins,
+            roles: Vec::new(),
         }
+    }
+
+    pub fn with_roles(self, roles: Vec<Role>) -> Shelf {
+        Shelf { roles, ..self }
     }
 }
 
@@ -63,6 +70,10 @@ impl Plugins for Shelf {
             .ok_or_else(|| format!("no plugin named {name} is installed; /plugins lists them"))?;
         fs::remove_dir_all(&folder)
             .map_err(|error| format!("cannot remove {}: {error}", folder.display()))
+    }
+
+    fn models(&self) -> Vec<Role> {
+        self.roles.clone()
     }
 
     fn sign_in(&self, provider: &str, ctx: &Ctx) -> Result<Config, String> {

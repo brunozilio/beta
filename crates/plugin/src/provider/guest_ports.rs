@@ -16,7 +16,7 @@ impl<'a> Lent<'a> {
         Lent { peer, within }
     }
 
-    fn ask(&self, method: &str, params: Fields) -> Result<Value, String> {
+    pub(crate) fn ask(&self, method: &str, params: Fields) -> Result<Value, String> {
         let refuse = |asked: &str, _: &Value| {
             Err(crate::peer::Fault::from(format!(
                 "a provider plugin serves no {asked} while it waits on the program"
@@ -27,7 +27,7 @@ impl<'a> Lent<'a> {
             .call(method, params.done(), Some(self.within), &refuse)?)
     }
 
-    fn ask_for<T: Wire>(&self, method: &str, params: Fields) -> Result<T, String> {
+    pub(crate) fn ask_for<T: Wire>(&self, method: &str, params: Fields) -> Result<T, String> {
         T::take(&self.ask(method, params)?).map_err(|error| format!("{method}: {error}"))
     }
 

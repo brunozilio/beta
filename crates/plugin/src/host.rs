@@ -1,6 +1,7 @@
 use crate::codec::{Fields, get};
 use crate::gateway::Gateway;
 use crate::manifest::Manifest;
+use crate::model::Model;
 use crate::peer::{Answer, Asked, Fault, Handler, Party, Peer};
 use crate::provider::{Declared, Remote, Signs, lent};
 use crate::written::{Written, taken};
@@ -28,6 +29,9 @@ pub struct Opened {
     pub words: Vec<(String, String)>,
     pub skills: Vec<Written>,
     pub agents: Vec<Written>,
+    pub tools: Vec<crate::tool::Remote>,
+    pub hooks: Vec<crate::hook::Remote>,
+    pub models: Vec<Model>,
 }
 
 struct Closed;
@@ -52,6 +56,9 @@ struct Described {
     words: Vec<(String, String)>,
     skills: Vec<Written>,
     agents: Vec<Written>,
+    tools: Vec<crate::tool::Declared>,
+    hooks: Vec<crate::hook::Declared>,
+    models: Vec<Model>,
 }
 
 fn optional<T: crate::codec::Wire>(answer: &Value, name: &str) -> Result<Vec<T>, String> {
@@ -98,6 +105,9 @@ fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
         words: words(answer)?,
         skills: taken(answer, "skills")?,
         agents: taken(answer, "agents")?,
+        tools: crate::tool::taken(answer)?,
+        hooks: crate::hook::taken(answer)?,
+        models: crate::model::taken(answer)?,
     })
 }
 
@@ -146,7 +156,18 @@ pub fn open(
     let gateways = described.gateways.into_iter().map(|name| {
         Arc::new(crate::gateway::Remote::new(Arc::clone(&peer), name)) as Arc<dyn Gateway>
     });
+    let tools = described
+        .tools
+        .into_iter()
+        .map(|each| crate::tool::Remote::new(Arc::clone(&peer), each));
+    let hooks = described
+        .hooks
+        .into_iter()
+        .map(|each| crate::hook::Remote::new(Arc::clone(&peer), each));
     Ok(Opened {
+        tools: tools.collect(),
+        hooks: hooks.collect(),
+        models: described.models,
         providers,
         sign_ins,
         tiers: described.tiers,

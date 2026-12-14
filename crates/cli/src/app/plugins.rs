@@ -15,6 +15,7 @@ use words::tr;
 
 mod brought;
 mod copy;
+mod lent;
 mod shelf;
 
 pub use shelf::Shelf;
@@ -170,6 +171,12 @@ fn joined(loaded: &mut Loaded, mut opened: Opened) {
     gateways(loaded, &mut opened, &mut shown);
     presets(loaded, &opened, &mut shown);
     brought::taken(&mut loaded.brought, &mut opened, &mut shown);
+    lent::lent(
+        &mut loaded.brought,
+        &mut opened,
+        &mut shown,
+        &mut loaded.problems,
+    );
     loaded.plugged.push(shown);
 }
 

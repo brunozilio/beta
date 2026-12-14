@@ -1,6 +1,6 @@
 # Plugin protocol
 
-What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need, the gateways a long-running daemon opens to the network, the skills and agents it brings and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
+What the program speaks to a plugin. A plugin is a program of its own, kept in its own repository, that adds to this one what is not built in: AI providers, the services `/tools` connects, the watches it offers, the signatures some services need, the gateways a long-running daemon opens to the network, the skills and agents it brings, the tools and hooks it lends every session, the model roles the person picks a model for, and the texts to show them in other languages. This file is the contract both sides follow; `crates/plugin` implements both sides, so a plugin written in Rust links it and calls `plugin::guest::serve` with an `Offer` of what it brings.
 
 ## Installing
 
@@ -23,7 +23,7 @@ The envelope is the core's wire protocol (`crates/wire/PROTOCOL.md` of the core 
 
 ## Starting
 
-The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "skills": [...], "agents": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
+The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "skills": [...], "agents": [...], "tools": [...], "hooks": [...], "models": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
 
 Each provider is declared as the wire protocol declares one (`crates/wire/PROTOCOL.md`, Providers).
 
@@ -40,6 +40,38 @@ Each entry of `watches` is a preset `/watch` offers once its service is connecte
 ## Skills and agents
 
 `skills` and `agents` list documents, each `{"name", "document"}`: the whole text of a skill's `SKILL.md` or of an agent's file, in the format a repository keeps under `.agents/skills/<name>/SKILL.md` and `.agents/agents/<name>.md` (frontmatter, then the instructions), 256 KB at most. A skill's `name` in its frontmatter must be the one offered. They join the program's own after the built-in ones: a name the program or an earlier plugin already has is left out and named in the welcome, and a skill or agent of the same name in a repository's `.agents/` or the person's `~/.agents/skills/` replaces the plugin's, so a team adapts one without forking the plugin. A document carries no other files: what a skill needs to say is in its text.
+
+## Tools
+
+Each entry of `tools` is a tool every session offers the agent: `{"name", "description", "schema", "read_only", "edits", "skill", "main_only"}`. `name` starts with a letter and holds only letters, digits and `_`, 64 at most; `schema` is the JSON Schema object of its arguments, which the program checks a call against before sending it; `read_only` and `edits` tell the gate whether the call only reads or changes files; `skill` names the skill the tool belongs to, refused while that skill is not loaded; `main_only` keeps it to the main agent. A name the program or an earlier plugin already has is left out and named in the welcome. The gate and every hook judge a call before it reaches the plugin.
+
+The program runs a call with `tool.run`, `{"tool", "args", "root", "agent"}` (the workspace root and the agent's thread), and the answer is the text the model reads, or `{"text"}`; an error answer is a failed call whose message the model reads. While answering, the plugin may ask the program, with `within`, for what it lends (below).
+
+## Hooks
+
+Each entry of `hooks` is a hook every session runs: `{"name", "event", "tools", "agents"}`, as the core's hooks are declared (`tools` a list of tool names or null for every tool, `agents` one of `all`, `main` or `subagents`). A plugin's hook listens to `SessionStart`, `SessionEnd`, `PreToolUse`, `PostToolUse`, `Stop` or an event of the program's or a hook's own (any name the core does not fire); another event is refused when the plugin describes itself. A name another plugin already took is left out and named. The program's own guardrails run first; a `block` wins wherever it comes from.
+
+When the event fires the program sends `hook.run`, `{"hook", "event", "input", "ctx": {"session", "root", "thread", "main"}}`, `input` being the event's as the core's session protocol writes it: `SessionStart` `{"resumed"}`, `SessionEnd` `{}`, `PreToolUse` `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}` (the paths already resolved to absolute ones), `PostToolUse` `{"past", "text"}`, `Stop` `{"answer"}`, an event of its own the input it was fired with. The answer is `{"context", "show", "block", "confirm", "allow"}`, each optional, or null for nothing to say: `context` the model reads with what it gets next, `show` a note on screen, `block` refuses the call or the step with that reason, `confirm` asks the person with that question, `allow` lifts the gate's question but never another hook's `block`. An error answer blocks at `PreToolUse` and is a note elsewhere.
+
+## What a tool or a hook reaches
+
+A plugin does no input or output of its own. While answering `tool.run` or `hook.run` it may ask the program, with `within` that call's id:
+
+| Method | Params | Result |
+|---|---|---|
+| `files.read` | `path` | the file's text |
+| `files.exists` | `path` | true or false |
+| `files.list` | `folder` | `[{"path", "folder"}]` |
+| `front.ask` | `questions`: `[{"header", "text", "choices": [[label, description]], "multi"}]`, 1 to 40 | `[[picked]]`, or null when the person closed it |
+| `front.attended` | | whether a person is there to answer |
+| `clock.now_ms` | | the time in milliseconds |
+| `random.uuid` | | a random UUID |
+
+Every path is absolute and inside the call's `root`, without `.` or `..`; another is refused. Nothing else is lent: a plugin never writes a file, runs a command or reads a secret through the program, and a write the agent should make is handed back to it in the answer.
+
+## Model roles
+
+Each entry of `models` is a role the person picks a model for, `{"name", "about"}`: `name` a lowercase letter followed by lowercase letters, digits or `_`, 32 at most, and `about` what the role runs, 200 characters at most, shown in `/model`. The person chooses it with `/model <name> <provider:model>` (`off` for the default), kept as the setting `<name>_model`; an agent that says `tier: <name>` (or `model: <name>`) runs on it, then on the model a provider's `tiers` names for it, then on the main model. A role the program has (`main`, `small`, `explore`, `execute`, `plan`, `review` and the agent tool's names) or an earlier plugin took is left out and named. In print mode `--setting <name>_model=<id>` sets it for the run.
 
 ## Texts
 
