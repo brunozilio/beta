@@ -21,7 +21,9 @@ impl Rules<'_> {
     }
 
     pub(super) fn see(&mut self, messages: &[Message]) {
-        if !self.engine.parts.hooks.is_empty() {
+        let parts = self.engine.parts;
+        let own = parts.agents.iter().any(|agent| !agent.hooks().is_empty());
+        if own || !parts.hooks.is_empty() {
             self.seen = messages.to_vec();
         }
     }

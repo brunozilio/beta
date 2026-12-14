@@ -1,3 +1,4 @@
+use crate::hook::Hook;
 use crate::ports::Files;
 use crate::tool::ToolCtx;
 use json::Value;
@@ -27,6 +28,22 @@ pub trait Agent: Send + Sync {
 
     fn inherits(&self) -> bool {
         false
+    }
+
+    fn model(&self) -> Option<&str> {
+        None
+    }
+
+    fn skills(&self) -> Option<Vec<&str>> {
+        None
+    }
+
+    fn subagents(&self) -> Option<Vec<&str>> {
+        None
+    }
+
+    fn hooks(&self) -> &[Box<dyn Hook>] {
+        &[]
     }
 }
 

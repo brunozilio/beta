@@ -1,5 +1,5 @@
 use super::{Engine, MAIN, Part, Place, placed, rules::Rules};
-use crate::dispatch::{self, Moment, Reach, Started, listened};
+use crate::dispatch::{self, Moment, Reach, Started};
 use json::Value;
 use runtime::{Reply, held};
 use sdk::hook::{Event, HookResult, Llm, SpanRef, TurnRef, Work};
@@ -91,7 +91,9 @@ impl Engine<'_> {
     }
 
     pub(crate) fn hooked(&self, name: &str) -> bool {
-        listened(&self.parts.hooks, name)
+        let own = self.parts.agents.iter().flat_map(|agent| agent.hooks());
+        own.chain(&self.parts.hooks)
+            .any(|hook| hook.event() == name)
     }
 
     pub(crate) fn fire(&self, seat: &Seat, event: &Event) -> HookResult {
@@ -104,6 +106,7 @@ impl Engine<'_> {
         let scope = self.trail.parent(seat.thread);
         let moment = Moment {
             hooks: &self.parts.hooks,
+            own: self.own_hooks(seat.thread),
             front: seat.front,
             session: self.conversation,
             metadata: self.metadata,

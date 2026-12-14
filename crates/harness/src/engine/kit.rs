@@ -5,7 +5,7 @@ use super::message_tool::MessageTool;
 use super::skill_tool::SkillTool;
 use super::web_tool::{WebFetchTool, WebSearchTool};
 use super::{Engine, Part};
-use sdk::Tool;
+use sdk::{Agent, Tool};
 
 pub(super) struct Kit<'e> {
     helper: AgentTool<'e>,
@@ -18,7 +18,7 @@ pub(super) struct Kit<'e> {
 }
 
 impl<'e> Kit<'e> {
-    pub(super) fn new(engine: &'e Engine<'e>) -> Self {
+    pub(super) fn new(engine: &'e Engine<'e>, agent: &dyn Agent) -> Self {
         Kit {
             helper: AgentTool { engine },
             message: MessageTool { engine },
@@ -27,7 +27,7 @@ impl<'e> Kit<'e> {
             fetch: WebFetchTool { engine },
             search: WebSearchTool { engine },
             skill: SkillTool {
-                parts: engine.parts,
+                skills: engine.parts.skills_for(agent),
                 gate: engine.gate,
             },
         }
@@ -42,7 +42,7 @@ impl<'e> Kit<'e> {
             tools.push(&self.agents);
             tools.push(&self.advisor);
         }
-        if !engine.parts.skills.is_empty() {
+        if !self.skill.skills.is_empty() {
             tools.push(&self.skill);
         }
         tools.push(&self.fetch);

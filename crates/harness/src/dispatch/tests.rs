@@ -102,6 +102,7 @@ fn fired(hooks: &[Box<dyn Hook>], screen: &Screen, main: bool, event: &Event) ->
     let metadata = Mutex::new(Value::Object(Vec::new()));
     let moment = Moment {
         hooks,
+        own: &[],
         front: screen,
         session: "s1",
         metadata: &metadata,

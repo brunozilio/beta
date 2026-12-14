@@ -17,13 +17,18 @@ impl Engine<'_> {
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
         let tool_ctx = placed(host, front, caller, root);
-        let helpers: &[Box<dyn Agent>] = if main { self.parts.helpers() } else { &[] };
+        let helpers = if main {
+            self.parts.helpers()
+        } else {
+            Vec::new()
+        };
+        let skills = self.parts.skills_for(agent);
         let context = self.context(&tool_ctx, main);
         let prompt = crate::prompt::Prompt {
             root,
             context: &context,
-            helpers,
-            skills: &self.parts.skills,
+            helpers: &helpers,
+            skills: &skills,
             delegated: !main,
             style: self
                 .style
@@ -67,14 +72,11 @@ impl Engine<'_> {
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
         let tool_ctx = placed(host, front, caller, root);
-        let kit = kit::Kit::new(self);
+        let kit = kit::Kit::new(self, agent);
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let conversation = part.key(self.conversation, agent.name());
-        let (model, model_id) = match &place.model {
-            Some(tier) => self.model_for(Some(tier)),
-            None => self.model_for(agent.tier()),
-        };
+        let (model, model_id) = self.model_of(agent, place)?;
         let seat = Seat {
             thread: caller,
             main,
@@ -94,10 +96,7 @@ impl Engine<'_> {
             },
             model: model_id,
             system,
-            effort: match &place.effort {
-                Some(effort) => effort,
-                None => self.effort_for(agent.tier(), agent.effort()),
-            },
+            effort: self.effort_of(agent, place),
             max_tokens: self.output_limit(model)?,
             conversation: &conversation,
             cache: part.cache(),

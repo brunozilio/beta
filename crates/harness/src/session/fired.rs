@@ -84,6 +84,7 @@ impl Session<'_> {
         };
         let moment = Moment {
             hooks: &self.parts.hooks,
+            own: &[],
             front: host.front,
             session: &self.id,
             metadata: &self.hooked.metadata,
