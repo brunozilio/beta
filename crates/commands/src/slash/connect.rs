@@ -18,7 +18,7 @@ impl Command for Connect {
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
-        let providers = app.session.providers();
+        let providers = app.signins.listed();
         let entries = providers
             .iter()
             .map(|each| Entry::new(each.info.id, each.info.label));

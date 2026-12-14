@@ -210,6 +210,7 @@ fn pick_effort(app: &App, role: Role) -> Result<Option<&'static str>, String> {
 
 fn set_main(app: &mut App, id: &str) -> Result<(), String> {
     let changed = app.session.model() != id && !app.session.messages().is_empty();
+    app.signins.check(id)?;
     app.session.set_model(id)?;
     let said = match changed {
         true => tr!(
@@ -227,7 +228,7 @@ fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
         Role::Review => REVIEW_MODEL,
         _ => SMALL_MODEL,
     };
-    let providers = app.session.providers();
+    let providers = app.signins.listed();
     let ids: Vec<&str> = providers.iter().map(|each| each.info.id).collect();
     choices::checked(id, &ids)?;
     let value = Some(Value::String(id.to_string()));

@@ -100,7 +100,7 @@ pub fn run(
     let services = builtin::tools::connector::load(&prepared.config, host.env, host.vault)?;
     let services =
         builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
-    let (session, languages, problems, asked, mode) = session(
+    let (session, signins, languages, problems, asked, mode) = session(
         (loaded.providers.clone(), &loaded.brought),
         &services,
         &host,
@@ -113,6 +113,7 @@ pub fn run(
         (&Hub, &Alone, &shelf),
         (
             session,
+            signins,
             services,
             languages,
             loaded.catalog.clone(),

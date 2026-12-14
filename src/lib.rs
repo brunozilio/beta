@@ -6,6 +6,7 @@ pub mod metrics;
 pub mod modes;
 pub mod project;
 pub mod prompts;
+pub mod signin;
 pub mod skills;
 pub mod store;
 pub mod styles;

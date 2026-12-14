@@ -1,0 +1,26 @@
+use super::codec::{secret_json, with_secret};
+use sdk::Config;
+use sdk::ports::Vault;
+
+fn key(id: &str) -> String {
+    format!("provider:{id}")
+}
+
+pub fn read(vault: &dyn Vault, id: &str, config: Config) -> Result<Config, String> {
+    let held = vault.get(&key(id))?;
+    Ok(match held {
+        Some(secret) => with_secret(config, &secret),
+        None => config,
+    })
+}
+
+pub fn write(vault: &dyn Vault, id: &str, config: Option<&Config>) -> Result<(), String> {
+    let secret = config.and_then(secret_json);
+    if vault.get(&key(id))? == secret {
+        return Ok(());
+    }
+    vault.put(&key(id), secret.as_ref())
+}
+
+#[cfg(test)]
+mod tests;

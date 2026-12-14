@@ -21,6 +21,14 @@ fn asked(prompt: &str, mode: &str) -> Asked {
     }
 }
 
+type Signed<'a> = (builtin::signin::Signins<'a>, Vec<sdk::Instance<'a>>);
+
+fn signed<'a>(host: &'a Host<'a>) -> Result<Signed<'a>, String> {
+    let signins = builtin::signin::Signins::load(host.config.as_ref(), host.vault, host.env)?;
+    let providers = signins.instances(registry())?;
+    Ok((signins, providers))
+}
+
 fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     let printer = Printer::new(world.sink.clone(), asked.format);
     let http = mock::Offline {
@@ -60,20 +68,21 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     let services = builtin::tools::connector::Shared::default();
     let own = builtin::project::found(&world.disk, "/work");
     let mode = builtin::modes::Current::default();
-    let mut scripted = parts(registry(), &services, &host, own, &Value::Null, &mode);
+    let (signins, providers) = signed(&host)?;
+    let mut scripted = parts(providers, &services, &host, own, &Value::Null, &mode);
     let servers = builtin::tools::lsp::Servers::default();
     let _languages = languages(&mut scripted, servers, Vec::new());
-    scripted.providers.push(Arc::new(mock::Mock {
-        tape: Arc::clone(&world.tape),
-    }));
-    let given = asked.settings.clone();
+    let tape = Arc::clone(&world.tape);
     scripted
-        .hooks
-        .push(builtin::store::configured(&host.home, given));
+        .providers
+        .push(signins.instance(Arc::new(mock::Mock { tape }))?);
+    let configured = builtin::store::configured(&host.home, asked.settings.clone());
+    scripted.hooks.push(configured);
     let mut session = Session::open(scripted, &host)?;
     let key = [("key".to_string(), "test".to_string())];
-    session.connect(mock::ID, &key)?;
+    commands::signing::connect((&mut session, &signins, &host), mock::ID, &key)?;
     let machine = Machine {
+        signins: &signins,
         clock: host.clock,
         shell: host.shell,
         kept: builtin::store::kept(host.files, &host.home),

@@ -91,7 +91,7 @@ mod tests {
         path
     }
 
-    fn parts(host: &Host) -> Parts {
+    fn parts<'a>(host: &'a Host<'a>) -> Parts<'a> {
         let reminded = builtin::hooks::reminders::all(&host.platform, Vec::new());
         let heard = builtin::hooks::reminders::split(reminded);
         let guards = builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home);
@@ -101,7 +101,14 @@ mod tests {
         hooks.extend(builtin::hooks::prompted());
         hooks.extend(builtin::store::saving(&host.home));
         Parts {
-            providers: builtin::ai_providers::registry::registry(),
+            providers: {
+                let signins =
+                    builtin::signin::Signins::load(host.config.as_ref(), host.vault, host.env)
+                        .unwrap();
+                signins
+                    .instances(builtin::ai_providers::registry::registry())
+                    .unwrap()
+            },
             tools: builtin::tools::all(),
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),

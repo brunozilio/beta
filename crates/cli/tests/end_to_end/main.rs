@@ -141,44 +141,48 @@ fn assembled<T>(
     };
     let services = builtin::tools::connector::Shared::default();
     let current = builtin::modes::Current::default();
-    let (scripted, languages, commands) = scripted(world, &services, &host, &current);
-    let mut scripted = scripted;
+    let (mut scripted, languages, commands, signins) = scripted(world, &services, &host, &current);
     let configured = builtin::store::configured(&host.home, Vec::new());
     scripted.hooks.push(configured);
     let mut session = Session::open(scripted, &host).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];
-        session.connect(mock::ID, &key).unwrap();
+        ::commands::signing::connect((&mut session, &signins, &host), mock::ID, &key).unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
     let phone = Phone::new(&screen, "/home", Started::Terminal);
-    let mut app = App::new(
-        &screen,
-        &host,
-        (&Hub, given.unwrap_or(&phone), &Unplugged),
-        (session, services, languages, plugged(), commands, current),
-        false,
+    let opened = (session, signins, services, languages, plugged());
+    let opened = (
+        opened.0, opened.1, opened.2, opened.3, opened.4, commands, current,
     );
+    let ports = (&Hub as _, given.unwrap_or(&phone), &Unplugged as _);
+    let mut app = App::new(&screen, &host, ports, opened, false);
     app.mode.set(mode);
     act(&mut app)
 }
 
-fn scripted(
+type Scripted<'a> = (Parts<'a>, Bundled, Queue, builtin::signin::Signins<'a>);
+
+fn scripted<'a>(
     world: &World,
     services: &Shared,
-    host: &Host,
+    host: &'a Host<'a>,
     mode: &builtin::modes::Current,
-) -> (Parts, Bundled, Queue) {
+) -> Scripted<'a> {
+    let signins =
+        builtin::signin::Signins::load(host.config.as_ref(), host.vault, host.env).unwrap();
     let own = builtin::project::found(&world.disk, "/work");
-    let mut scripted = parts(registry(), services, host, own, &json::Value::Null, mode);
+    let providers = signins.instances(registry()).unwrap();
+    let mut scripted = parts(providers, services, host, own, &json::Value::Null, mode);
     let (tool, commands) = run_command::tool();
     scripted.tools.push(tool);
     let servers = builtin::tools::lsp::Servers::default();
     let languages = languages(&mut scripted, servers, world.bundles.clone());
-    scripted.providers.push(Arc::new(Mock {
+    let mock = signins.instance(Arc::new(Mock {
         tape: Arc::clone(&world.tape),
     }));
-    (scripted, languages, commands)
+    scripted.providers.push(mock.unwrap());
+    (scripted, languages, commands, signins)
 }
 
 fn plugged() -> Catalog {

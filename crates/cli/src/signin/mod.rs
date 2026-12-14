@@ -25,7 +25,7 @@ pub fn run(provider: &str) -> Result<(), String> {
     let home = crate::app::startup::home()?;
     let (store, vault) = crate::app::startup::stores(&home);
     let config = builtin::store::Store::config(&store)?;
-    let exported = harness::signin::export(config.as_ref(), &vault, provider)?;
+    let exported = builtin::signin::export(config.as_ref(), &vault, provider)?;
     written(
         provider,
         &exported,
@@ -42,7 +42,7 @@ fn written(provider: &str, exported: &str, out: &mut dyn Write, told: &mut dyn W
         "{}",
         tr!(
             "keep it in a secret and set it as {}; it holds the credentials of this sign-in",
-            harness::signin::variable(provider)
+            builtin::signin::variable(provider)
         )
     );
 }
