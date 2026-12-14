@@ -129,6 +129,10 @@ export interface Session {
   wake(text: string): Turn;
   /** Stops the turn under way. */
   cancel(): void;
+  /** Compacts the conversation: fires `Compact` with the `focus`, and a hook's `messages` replace the conversation. False when no hook answered with them; a hook's `block` rejects with its reason. */
+  compact(focus?: string): Promise<boolean>;
+  /** Says the session waits for its person: fires `Idle`, and is true when a hook asked for a message (`run`), which the next `wake` carries. */
+  waiting(): Promise<boolean>;
   /** Adds a folder to the workspace, firing `FolderAdded`; false when it was there. */
   addFolder(folder: string): boolean;
   /** The folders added. */

@@ -55,6 +55,7 @@ const outcome = await turn;
 |---|---|
 | `createEngine` | spawns the engine with `--stdio`, says `hello` with `listens: ["*"]` and the telemetry; `welcome` is the answer |
 | `engine.session` | `session.open`: the agent and every subagent it reaches, their tools, skills and hooks (each hook numbered), the providers of their models, `attended` when `handlers.approve` is given; the session's id is made here when not given, so hooks fired while it opens already reach it |
+| `session.compact`, `waiting` | `session.metadata` with the session's `metadata`, then `session.compact` (firing `Compact`; true when a hook's `messages` replaced the conversation) or `session.waiting` (firing `Idle`; true when a hook asked for a message, which the next `wake` carries) |
 | `session.send`, `wake` | `session.metadata` with the session's `metadata`, then `session.send` or `session.wake`; `session.event` notifications feed the `Turn` and every `on` listener; the answer is the `Outcome` |
 | `session.cancel`, `turn.cancel` | the `session.cancel` notification, and the turn's `signal` aborts |
 | a hook's `run` | `hook.run`, routed by session and hook number; `ctx.llm`, `tool`, `runAgent`, `fire`, `searches`, `search` are `core.*` requests sent `within` it; the answer carries the session's `metadata`; a hook past its `timeout` (30 s) fails |
@@ -135,10 +136,10 @@ Hooks run in order, the session's before the agent's, each given the value the o
 | `Stop` | the agent wants to stop: `block` sends it back to work with the reason |
 | `TurnEnd` | the turn ended: how, when it began, the approvals asked, its first edit and every call it made |
 | `ContextFull` | the provider refused the turn as too long: `messages` is applied and the turn sent once more; no answer fails it |
-| `Compact` | the person asked for a compaction: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact |
+| `Compact` | `session.compact` asked for a compaction: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact |
 | `ConversationRewritten` | earlier messages were replaced: the whole conversation, to save in place of the old one |
 | `MessagesAppended` | messages joined the main conversation, exactly those, after each step and at the end of the turn: saving them as they come keeps a conversation that resumes to the same bytes |
-| `Idle` | the session waits for its person: `run` with a message wakes it |
+| `Idle` | `session.waiting` says the session waits for its person: `run` with a message makes it answer true, and the next `wake` carries the message |
 | `SettingsSaved` | the configuration, once when the session opens (`changed` false) and after every change (`changed` true, for the channel to write) |
 | `FolderAdded` | a folder joined the session's workspace |
 
