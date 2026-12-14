@@ -1,3 +1,4 @@
+mod globbed;
 pub(crate) mod lexer;
 mod reads;
 
@@ -48,9 +49,10 @@ impl Secrets {
         let files = attempt.files;
         let secret =
             |path: &String| files.exists(path) && (protected(path) || protected(&files.real(path)));
-        let found = reads::reads(command, &folder, &self.home)
-            .into_iter()
-            .find(secret)?;
+        let read = reads::reads(command, &folder, &self.home);
+        let fitting = |pattern: &String| globbed::expand(files, pattern);
+        let matched: Vec<String> = read.patterns.iter().flat_map(fitting).collect();
+        let found = read.paths.into_iter().chain(matched).find(secret)?;
         let inside = found.strip_prefix(&format!("{}/", attempt.root));
         Some(inside.map_or_else(|| found.clone(), str::to_string))
     }

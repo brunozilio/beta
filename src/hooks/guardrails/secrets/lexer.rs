@@ -1,3 +1,7 @@
+mod loose;
+
+pub use loose::{ANY, BRACE, GLOB, LOOSE};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
     Word(String),
@@ -13,6 +17,7 @@ struct Lexer {
     chars: Vec<char>,
     at: usize,
     word: String,
+    quoted: bool,
     tokens: Vec<Token>,
     depth: usize,
     resume: Vec<(char, usize)>,
@@ -43,7 +48,7 @@ impl Lexer {
     }
 
     fn flush(&mut self) {
-        if !self.word.is_empty() {
+        if std::mem::take(&mut self.quoted) || !self.word.is_empty() {
             let word = std::mem::take(&mut self.word);
             self.tokens.push(Token::Word(word));
         }
@@ -77,12 +82,15 @@ impl Lexer {
             '\\' => self.escaped(),
             '$' if self.peek(0) == Some('(') => {
                 self.at += 1;
+                self.quoted = false;
                 self.cut(Token::Break);
                 self.depth += 1;
                 self.resume.push((')', self.depth));
                 return None;
             }
+            '$' => self.variable(),
             '`' => {
+                self.quoted = false;
                 self.cut(Token::Break);
                 self.resume.push(('`', self.depth));
                 return None;
@@ -94,7 +102,10 @@ impl Lexer {
 
     fn plain(&mut self, c: char) -> Option<char> {
         match c {
-            '\'' | '"' => return Some(c),
+            '\'' | '"' => {
+                self.quoted = true;
+                return Some(c);
+            }
             '\\' => self.escaped(),
             '#' if self.word.is_empty() => {
                 while self.peek(0).is_some_and(|next| next != '\n') {
@@ -115,6 +126,11 @@ impl Lexer {
                 self.at += 1;
                 self.open();
             }
+            '$' if matches!(self.peek(0), Some('\'' | '"')) => {}
+            '$' => self.variable(),
+            '*' | '?' => self.word.push(GLOB),
+            '[' => self.class(),
+            '{' => self.brace(),
             '(' => self.open(),
             ')' => return self.close(')'),
             '`' => return self.close('`'),

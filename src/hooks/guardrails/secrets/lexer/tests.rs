@@ -1,4 +1,4 @@
-use super::{Token, tokens};
+use super::{ANY, BRACE, GLOB, Token, tokens};
 
 fn words(command: &str) -> Vec<String> {
     let shown = tokens(command).into_iter().map(|token| match token {
@@ -57,5 +57,49 @@ fn the_body_of_a_heredoc_and_a_comment_are_left_out() {
     assert_eq!(
         words(message),
         ["git", "commit", "-m", "|", "cat", "|", "|"]
+    );
+}
+
+#[test]
+fn an_empty_quoted_word_is_still_a_word() {
+    assert_eq!(words("grep '' .env"), ["grep", "", ".env"]);
+    assert_eq!(words("grep \"\" .env"), ["grep", "", ".env"]);
+}
+
+#[test]
+fn what_the_shell_would_expand_is_marked_and_a_quoted_one_stays_text() {
+    let marked = |text: &str| text.replace('G', &GLOB.to_string());
+    assert_eq!(
+        words("cat .en* .e[n]v ?x '*.pem' \\*"),
+        [
+            "cat",
+            &marked(".enG"),
+            &marked(".eGv"),
+            &marked("Gx"),
+            "*.pem",
+            "*"
+        ]
+    );
+    assert_eq!(
+        words("cat $PWD/.env \"${ROOT}/x\" '$A' $1"),
+        [
+            "cat",
+            &format!("{ANY}/.env"),
+            &format!("{ANY}/x"),
+            "$A",
+            &ANY.to_string()
+        ]
+    );
+    assert_eq!(
+        words("cat .en{v,v} {} { x; }"),
+        ["cat", &format!(".en{BRACE}"), "{}", "{", "x", "|", "}"]
+    );
+    assert_eq!(
+        words("cat $HOME/x ${HOME}/y [ -f a ]"),
+        ["cat", "$HOME/x", "${HOME}/y", "[", "-f", "a", "]"]
+    );
+    assert_eq!(
+        words("git commit $'--no-verify' $\"-n\""),
+        ["git", "commit", "--no-verify", "-n"]
     );
 }
