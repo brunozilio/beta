@@ -85,13 +85,14 @@ fn interface_texts() -> BTreeSet<String> {
     found
 }
 
-const CORE: [&str; 9] = [
+const CORE: [&str; 10] = [
     "crates/harness/src",
     "crates/runtime/src",
     "crates/telemetry/src",
     "channels/cli/crates/browser/src",
     "channels/cli/crates/remote/src",
     "channels/cli/crates/local/src",
+    "engine/machine/src",
     "channels/cli/crates/cli/src",
     "channels/cli/crates/commands/src",
     "channels/cli/src",
