@@ -1,6 +1,5 @@
 use super::Foreground;
 use crate::hooks::guardrails::testing::attempt;
-use sdk::Guardrail;
 
 fn checked(tool: &str, command: &str) -> Result<(), String> {
     let args = json::Value::Object(vec![(

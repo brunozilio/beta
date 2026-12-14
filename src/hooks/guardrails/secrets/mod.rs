@@ -3,7 +3,7 @@ mod reads;
 
 use crate::hooks::guardrails::workspace::resolve;
 use json::Value;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 
 const NAMES: [&str; 6] = [
     ".env",
@@ -56,12 +56,8 @@ impl Secrets {
     }
 }
 
-impl Guardrail for Secrets {
-    fn name(&self) -> &'static str {
-        "secrets"
-    }
-
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+impl Secrets {
+    pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if let Some(path) = attempt.paths.iter().find(|path| protected(path)) {
             return Err(format!(
                 "{path} usually holds credentials; ask the person to handle it themselves"

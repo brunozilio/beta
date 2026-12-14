@@ -139,8 +139,10 @@ fn assembled<T>(
         home: "/home".to_string(),
     };
     let services = builtin::tools::connector::Shared::default();
-    let (scripted, languages, commands) = scripted(world, &services, &host);
+    let current = builtin::modes::Current::default();
+    let (scripted, languages, commands) = scripted(world, &services, &host, &current);
     let mut session = Session::open(scripted, &host).unwrap();
+    current.follow(session.mode());
     if model {
         let key = [("key".to_string(), "test".to_string())];
         session.connect(mock::ID, &key).unwrap();
@@ -158,9 +160,14 @@ fn assembled<T>(
     act(&mut app)
 }
 
-fn scripted(world: &World, services: &Shared, host: &Host) -> (Parts, Bundled, Queue) {
+fn scripted(
+    world: &World,
+    services: &Shared,
+    host: &Host,
+    mode: &builtin::modes::Current,
+) -> (Parts, Bundled, Queue) {
     let own = builtin::project::found(&world.disk, "/work");
-    let mut scripted = parts(registry(), services, host, own, &json::Value::Null);
+    let mut scripted = parts(registry(), services, host, own, &json::Value::Null, mode);
     let (tool, commands) = run_command::tool();
     scripted.tools.push(tool);
     let servers = builtin::tools::lsp::Servers::default();

@@ -1,6 +1,5 @@
 use super::Failures;
 use crate::hooks::guardrails::testing::{attempt, past};
-use sdk::Guardrail;
 
 #[test]
 fn calls_are_refused_once_the_limit_of_failures_in_a_row_is_reached() {

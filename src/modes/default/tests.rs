@@ -1,11 +1,11 @@
 use super::*;
-use testkit::decide;
+use crate::modes::testing::decide;
 
 #[test]
 fn reads_are_allowed_and_everything_else_asks() {
-    assert_eq!(decide(&Default, true, false), Decision::Allow);
-    assert_eq!(decide(&Default, false, true), Decision::Ask);
-    assert_eq!(decide(&Default, false, false), Decision::Ask);
+    assert_eq!(decide(judged, true, false), Decision::Allow);
+    assert_eq!(decide(judged, false, true), Decision::Ask);
+    assert_eq!(decide(judged, false, false), Decision::Ask);
 }
 
 #[test]

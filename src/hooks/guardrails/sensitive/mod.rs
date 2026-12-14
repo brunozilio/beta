@@ -7,7 +7,7 @@ mod scan;
 use super::writes::writes;
 use crate::memory;
 use json::Value;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::Attempt;
 
 pub use scan::Found;
 
@@ -60,16 +60,8 @@ fn command(attempt: &Attempt) -> Option<String> {
 
 pub struct Sensitive;
 
-impl Guardrail for Sensitive {
-    fn name(&self) -> &'static str {
-        "sensitive"
-    }
-
-    fn check(&self, _attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        Ok(())
-    }
-
-    fn confirm(&self, attempt: &Attempt) -> Option<String> {
+impl Sensitive {
+    pub(super) fn confirm(&self, attempt: &Attempt) -> Option<String> {
         if let Some(reason) = command(attempt) {
             return Some(reason);
         }
