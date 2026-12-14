@@ -25,7 +25,7 @@ The channel sends `hello` first; any other request before it is refused.
  "telemetry": {"endpoint": "https://collector.example", "headers": {}, "attributes": {}}}
 ```
 
-`listens` names the hook events the channel has hooks for. A session's hook for an event not in `listens` is refused when the session opens, so what crosses the wire is decided once: an event nobody listens to (a piece of the stream, `ModelStream`) costs nothing. `telemetry` is optional: OTLP/HTTP spans of every message, agent, model call and tool call, posted by the engine (an `https://` or local endpoint; headers are given as their values). A protocol other than 1 is refused naming both.
+`listens` names the hook events the channel may have hooks for, or `"*"` for any. A session's hook for an event outside it is refused when the session opens. Within it, the hooks each session declares decide what crosses the wire: the engine sends `hook.run` only for an event some declared hook listens to, so an event nobody listens to (a piece of the stream, `ModelStream`) costs nothing. `telemetry` is optional: OTLP/HTTP spans of every message, agent, model call and tool call, posted by the engine (an `https://` or local endpoint; headers are given as their values). A protocol other than 1 is refused naming both.
 
 The answer:
 

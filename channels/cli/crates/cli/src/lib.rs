@@ -6,5 +6,6 @@ pub mod init;
 pub mod mail;
 pub mod print;
 pub mod screen;
+pub mod serving;
 pub mod signin;
 pub mod watching;

@@ -53,6 +53,7 @@ dependencies = [
  "remote",
  "runtime",
  "sdk",
+ "serve",
  "sys",
  "telemetry",
  "testkit",
