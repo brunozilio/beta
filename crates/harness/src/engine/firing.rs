@@ -3,7 +3,7 @@ use crate::dispatch::{self, Moment, Reach, Started};
 use json::Value;
 use runtime::{Reply, held};
 use sdk::hook::{Event, HookResult, Llm, SpanRef, TurnRef, Update, Work};
-use sdk::{Front, Message, Role, Show, Turn};
+use sdk::{Agent, Front, Message, Role, Show, Turn};
 
 const ANSWERING: [&str; 2] = ["ModelRequest", "ModelStream"];
 
@@ -37,7 +37,8 @@ impl Reach for Reaching<'_> {
     }
 
     fn tool(&self, started: &Started, name: &str, args: &Value) -> Result<String, String> {
-        self.engine.hook_tool(self.seat, started, name, args)
+        let by = self.engine.caller(self.seat);
+        self.engine.hook_tool(by, self.seat, started, (name, args))
     }
 
     fn agent(&self, started: &Started, name: &str, prompt: &str) -> Result<String, String> {
@@ -64,7 +65,8 @@ impl Reach for Reaching<'_> {
         let (hook, event) = started
             .last()
             .map_or(("", ""), |(hook, event)| (hook.as_str(), event.as_str()));
-        let (name, args) = match work {
+        let engine = self.engine;
+        let (by, name, args) = match work {
             Work::Message(text) => {
                 held(self.engine.woken).push(text);
                 return None;
@@ -76,7 +78,7 @@ impl Reach for Reaching<'_> {
                 self.seat.front.show(&Show::Note(&note));
                 return None;
             }
-            Work::Tool { tool, args } => (tool, args),
+            Work::Tool { tool, args } => (engine.caller(self.seat), tool, args),
             Work::Agent { agent, prompt } => {
                 let args = json::Value::Object(vec![
                     (
@@ -86,10 +88,10 @@ impl Reach for Reaching<'_> {
                     ("prompt".to_string(), json::Value::String(prompt)),
                     ("subagent_type".to_string(), json::Value::String(agent)),
                 ]);
-                ("Agent".to_string(), args)
+                (engine.parts.agents[0].as_ref(), "Agent".to_string(), args)
             }
         };
-        if let Err(problem) = self.engine.hook_tool(self.seat, started, &name, &args) {
+        if let Err(problem) = engine.hook_tool(by, self.seat, started, (&name, &args)) {
             let note =
                 format!("The {name} call the {hook} hook asked for at {event} failed: {problem}");
             self.seat.front.show(&Show::Note(&note));
@@ -195,12 +197,17 @@ impl Engine<'_> {
         self.fire(seat, &event);
     }
 
+    pub(super) fn caller(&self, seat: &Seat) -> &dyn Agent {
+        let sitting = self.sitting(seat.thread);
+        sitting.unwrap_or(self.parts.agents[0].as_ref())
+    }
+
     pub(super) fn hook_tool(
         &self,
+        by: &dyn Agent,
         seat: &Seat,
         started: &Started,
-        name: &str,
-        args: &Value,
+        (name, args): (&str, &Value),
     ) -> Result<String, String> {
         let hook = started.last().map_or("", |(hook, _)| hook.as_str());
         let who = format!("hook {hook}");
@@ -209,10 +216,14 @@ impl Engine<'_> {
             started_by: started.to_vec(),
             ..Place::default()
         };
-        let main = self.parts.agents[0].as_ref();
+        let part = match by.name() == self.parts.agents[0].name() {
+            true => Part::Main,
+            false => Part::Helper,
+        };
         let front = seat.front;
-        let done = self.with_system(main, front, (Part::Main, &who), &place, "", |job| {
-            let mut rules = Rules::new(self, front, false, false, &who, &place);
+        let _sitting = self.sit(&who, by.name());
+        let done = self.with_system(by, front, (part, &who), &place, "", |job| {
+            let mut rules = Rules::new(self, front, seat.main, by.read_only(), &who, &place);
             runtime::single(job, &who, name, args, &mut rules)
         });
         let output = done.map_err(|refusal| refusal.message)??;
