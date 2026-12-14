@@ -39,7 +39,7 @@ export interface HookEvents {
   PostModelCall: { input: { label: string; model: string; reply: Message; call: ModelCall; stop: string }; update: never };
   /** The calls of one reply before any runs: `update.groups` lists, by index, the ones that run together, naming each call once; without it they run one at a time, or all at once when all only read. */
   PreToolBatch: { input: { calls: Attempt[] }; update: { groups: number[][] } };
-  /** Before a call, with the calls already made: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments, and the call is judged again with them. */
+  /** Before a call, with the calls already made: `block` refuses it and always wins, `confirm` asks the person, `allow` runs it; with none of the three the person is asked. `update.args` replaces its arguments: that pass stops, showing and running nothing, and every hook runs again on the call rebuilt from them; a change in that second pass refuses the call. `context` reaches the model with the call's result. */
   PreToolUse: { input: { attempt: Attempt; past: Past[] }; update: { args: Json } };
   /** After a call: `update.text` replaces the result the model reads. */
   PostToolUse: { input: { past: Past; text: string }; update: { text: string } };

@@ -17,6 +17,7 @@ pub struct Rules<'a> {
     sent_back: Vec<String>,
     before: Option<HookResult>,
     posted: Option<HookResult>,
+    told: Vec<(String, String, String)>,
 }
 
 impl<'a> Rules<'a> {
@@ -39,6 +40,7 @@ impl<'a> Rules<'a> {
             sent_back: Vec::new(),
             before: None,
             posted: None,
+            told: Vec::new(),
         }
     }
 }
@@ -71,6 +73,10 @@ impl Control for Rules<'_> {
             Some(hooked) => hooked,
             None => self.before(attempt),
         };
+        if let Some(Update::Args(_)) = hooked.update {
+            return Decision::Deny(fired::rewritten_again(attempt.tool));
+        }
+        self.tell(attempt, hooked.context.clone());
         if let Some(reason) = hooked.block {
             return Decision::Deny(reason);
         }
@@ -78,7 +84,8 @@ impl Control for Rules<'_> {
             return Decision::Deny(crate::notes::READ_ONLY.to_string());
         }
         let engine = self.engine;
-        let decision = held(engine.gate).judge(&engine.parts.skills, attempt);
+        let loaded = held(engine.gate).loaded();
+        let decision = crate::gate::judge(&loaded, &engine.parts.skills, attempt);
         let decision = fired::lifted(decision, &hooked);
         let asks = matches!(decision, Decision::Ask | Decision::Confirm(_));
         if asks && self.front.attended() {
@@ -114,10 +121,11 @@ impl Control for Rules<'_> {
             Some(posted) => posted,
             None => self.fire(&Event::PostToolUse { past: &past, text }),
         };
+        let told = self.told(&past);
         let context = posted.context;
         let heard = if main { None } else { self.heard() };
         held(engine.gate).record(past);
-        let notes = context.into_iter().chain(heard);
+        let notes = told.into_iter().chain(context).chain(heard);
         joined(notes.collect())
     }
 
