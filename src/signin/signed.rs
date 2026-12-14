@@ -152,6 +152,21 @@ impl<'a> Signins<'a> {
             .cloned()
     }
 
+    fn fresh(&self, id: &str) -> Option<Config> {
+        let Some(cached) = found(&self.state().stored, id).cloned() else {
+            return self.config(id);
+        };
+        let Ok(read) = kept::read(self.held.vault, id, cached.clone()) else {
+            return Some(cached);
+        };
+        if read != cached {
+            let mut state = self.state();
+            state.stored.retain(|(known, _)| known != id);
+            state.stored.push((id.to_string(), read.clone()));
+        }
+        Some(read)
+    }
+
     pub fn lent(&self, id: &str) -> bool {
         let state = self.state();
         found(&state.stored, id).is_none() && found(&state.lent, id).is_some()
@@ -223,7 +238,7 @@ impl<'a> Signins<'a> {
 
 impl Credentials for Signed<'_> {
     fn get(&self) -> Result<Option<Config>, String> {
-        Ok(self.signins.config(&self.id))
+        Ok(self.signins.fresh(&self.id))
     }
 
     fn put(&self, config: &Config) -> Result<(), String> {

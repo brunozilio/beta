@@ -53,29 +53,18 @@ fn nothing_is_written_or_said_without_images() {
 }
 
 #[test]
-fn an_ignore_file_that_hides_everything_is_replaced_and_one_of_the_team_is_kept() {
+fn an_ignore_file_that_exists_is_kept_whatever_it_holds() {
     let files = Memory::default();
-    files
-        .write(&toolbox::brand::fill("/work/{folder}/.gitignore"), "*\n")
-        .unwrap();
-    keep(&files, "/work", 1, vec![picture("image/png", b"one")]);
-    assert_eq!(
+    for (stamp, text) in [(1, "*\n"), (2, "/*\n!/hooks\n")] {
         files
-            .read(&toolbox::brand::fill("/work/{folder}/.gitignore"))
-            .unwrap(),
-        IGNORED
-    );
-    files
-        .write(
-            &toolbox::brand::fill("/work/{folder}/.gitignore"),
-            "/*\n!/hooks\n",
-        )
-        .unwrap();
-    keep(&files, "/work", 2, vec![picture("image/png", b"two")]);
-    assert_eq!(
-        files
-            .read(&toolbox::brand::fill("/work/{folder}/.gitignore"))
-            .unwrap(),
-        "/*\n!/hooks\n"
-    );
+            .write(&toolbox::brand::fill("/work/{folder}/.gitignore"), text)
+            .unwrap();
+        keep(&files, "/work", stamp, vec![picture("image/png", b"one")]);
+        assert_eq!(
+            files
+                .read(&toolbox::brand::fill("/work/{folder}/.gitignore"))
+                .unwrap(),
+            text
+        );
+    }
 }

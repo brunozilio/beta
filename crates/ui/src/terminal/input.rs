@@ -2,6 +2,7 @@ use super::reader::plain_answer;
 use super::{Event, Input, TEXT_INDENT, Terminal, WHEEL_ROWS};
 use crate::attach::Image;
 use crate::keys::Key;
+use crate::safe;
 use crate::theme::Shade;
 use std::io;
 use std::io::Write;
@@ -20,27 +21,28 @@ impl<W: Write> Terminal<W> {
 
     pub fn prompt(&mut self, hint: &str, model: &str) -> Result<(), String> {
         self.end_stream()?;
-        self.hint = hint.to_string();
-        self.model = model.to_string();
+        self.hint = safe::styled(hint);
+        self.model = safe::text(model);
         self.start()?;
         self.refresh()
     }
 
     pub fn suggest(&mut self, text: &str) -> Result<(), String> {
-        self.suggestion = text.to_string();
+        self.suggestion = safe::text(text);
         self.refresh()
     }
 
     pub fn set_hint(&mut self, hint: &str, model: &str) {
-        self.hint = hint.to_string();
-        self.model = model.to_string();
+        self.hint = safe::styled(hint);
+        self.model = safe::text(model);
     }
 
     pub fn context(&mut self, hint: &str) -> Result<(), String> {
+        let hint = safe::styled(hint);
         if self.hint == hint {
             return Ok(());
         }
-        hint.clone_into(&mut self.hint);
+        self.hint = hint;
         self.refresh()
     }
 

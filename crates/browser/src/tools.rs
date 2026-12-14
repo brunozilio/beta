@@ -68,6 +68,22 @@ pub fn read_only(name: &str, input: &Value) -> bool {
     }
 }
 
+pub fn uploads(name: &str, input: &Value) -> Vec<String> {
+    let listed = |input: &Value| -> Vec<String> {
+        let paths = list(input, "paths").iter().filter_map(Value::as_str);
+        paths.map(str::to_string).collect()
+    };
+    match name {
+        "file_upload" => listed(input),
+        "browser_batch" => list(input, "actions")
+            .iter()
+            .filter(|action| text(action, "name") == "file_upload")
+            .flat_map(|action| action.get("input").map(listed).unwrap_or_default())
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 pub fn output(answer: &Value) -> Result<Output, String> {
     let body = texts(answer);
     if is_true(answer, "isError") {
@@ -108,6 +124,14 @@ impl Tool for BrowserTool {
         read_only(self.name(), args)
     }
 
+    fn edits(&self) -> bool {
+        false
+    }
+
+    fn paths(&self, args: &Value) -> Vec<String> {
+        uploads(self.name(), args)
+    }
+
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
         self.run_output(ctx, args).map(|output| output.text)
     }
@@ -132,3 +156,6 @@ impl Tool for BrowserTool {
         output(&answer)
     }
 }
+
+#[cfg(test)]
+mod tests;

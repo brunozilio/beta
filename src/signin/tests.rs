@@ -147,3 +147,28 @@ fn settings_start_from_the_provider_defaults_and_the_file_overrides_them() {
     let lines = fresh.instance(Arc::new(Lines)).unwrap();
     assert_eq!(lines.settings.get("max_output_tokens"), "1000");
 }
+
+#[test]
+fn a_token_renewed_by_another_session_is_the_one_the_next_call_uses() {
+    let (vault, env) = (Shelf::default(), Memory::default());
+    let config = parsed(r#"{"providers":{"lines":{"base_url":"http://local"}}}"#);
+    let first = json::parse(r#"{"auth":{"access_token":"a1","refresh_token":"r1"}}"#).unwrap();
+    vault.put("provider:lines", Some(&first)).unwrap();
+    let signins = Signins::load(config.as_ref(), &vault, &env).unwrap();
+    let lines = signins.instance(Arc::new(Lines)).unwrap();
+    let got = lines.credentials.get().unwrap().unwrap();
+    assert_eq!(got.auth.unwrap().refresh_token, "r1");
+    let rotated = json::parse(r#"{"auth":{"access_token":"a2","refresh_token":"r2"}}"#).unwrap();
+    vault.put("provider:lines", Some(&rotated)).unwrap();
+    let got = lines.credentials.get().unwrap().unwrap();
+    assert_eq!(got.base_url, "http://local");
+    let auth = got.auth.unwrap();
+    assert_eq!(
+        (auth.access_token.as_str(), auth.refresh_token.as_str()),
+        ("a2", "r2")
+    );
+    assert_eq!(
+        signins.config("lines").unwrap().auth.unwrap().refresh_token,
+        "r2"
+    );
+}

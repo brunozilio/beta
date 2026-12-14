@@ -34,7 +34,7 @@ impl Tool for WriteFile {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let path = args::path(ctx, input, "file_path")?;
+        let path = args::landing(ctx, args::filled(input, "file_path")?);
         let content = sdk::tool::text(input, "content")?;
         ctx.files.write(&path, content)?;
         Ok(format!(
@@ -53,7 +53,7 @@ impl Tool for WriteFile {
         let content = sdk::tool::text(input, "content").ok()?;
         let before = ctx
             .files
-            .read(&args::resolve(ctx.root, shown))
+            .read(&args::landing(ctx, shown))
             .unwrap_or_default();
         toolbox::diff::unified(shown, &before, content)
     }

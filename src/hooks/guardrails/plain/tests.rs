@@ -206,8 +206,6 @@ fn reading_programs_used_to_write_or_run_something_are_refused() {
 #[test]
 fn environment_docker_listings_and_xargs_over_a_read_pass() {
     passes(&[
-        "env | grep -i doug | cut -d= -f1",
-        "printenv HOME",
         "docker images 2>&1 | grep -i doug",
         "docker ps -a",
         "docker image ls",
@@ -225,5 +223,142 @@ fn environment_docker_listings_and_xargs_over_a_read_pass() {
         "find . | xargs rm",
         "xargs -n 1",
         "ls | xargs",
+        "env | grep -i doug | cut -d= -f1",
+        "env",
+        "printenv",
+        "printenv HOME",
+        "jq -n env",
+        "jq -n '$ENV.TOKEN'",
+    ]);
+}
+
+#[test]
+fn a_word_the_shell_would_expand_into_something_else_is_refused() {
+    refused(&[
+        "find . {-delete,-print}",
+        "find . $'-delete'",
+        "git log -1 --format=tformat:TEXT $'--output=/abs/path/.agents/settings.json'",
+        "sort $'-o' out in",
+        "sort $\"-o\" out in",
+        "cat a{b,c}",
+        "ls }",
+        "ls ~",
+        "cat ~/notes.md",
+        "ls *",
+        "find . *",
+        "cat *.rs",
+        "ls ?.rs",
+        "ls [a-z].rs",
+        "sort -?out in",
+        "sort -* in",
+        "sort --o*=out in",
+        "find . -- *",
+        "uniq src/*",
+        "uniq -- *",
+    ]);
+    passes(&[
+        "ls src/*.rs",
+        "cat src/*.rs | head",
+        "grep foo -- *.md",
+        "grep -rn x src --include=*.rs",
+        "ls '*' \"~\" \\{a,b\\}",
+        "echo \"cost: $\"",
+        "grep -n '{' src/main.rs",
+    ]);
+}
+
+#[test]
+fn the_word_version_is_a_read_only_for_programs_that_take_it_as_a_subcommand() {
+    refused(&[
+        "sh version",
+        "rm version",
+        "bash version",
+        "node version",
+        "xargs sh version",
+        "FOO=1 --version",
+        "bin/tool --version",
+    ]);
+    passes(&[
+        "git version",
+        "git --version",
+        "go version",
+        "cargo version",
+        "gh version",
+        "docker version",
+        "kubectl version",
+        "node --version",
+        "sh --version",
+    ]);
+}
+
+#[test]
+fn xargs_runs_only_a_program_that_cannot_write_behind_flags_it_is_known_to_take() {
+    refused(&[
+        "ls | xargs -J cat rm -rf",
+        "xargs -J cat sh -c 'touch pwn'",
+        "ls | xargs -R 1 cat",
+        "ls | xargs -S 1 cat",
+        "ls | xargs -o cat",
+        "ls | xargs -p cat",
+        "ls | xargs --process-slot-var cat rm",
+        "ls | xargs -I{} cat",
+        "ls | xargs -Ix cat x",
+        "ls | xargs -- cat",
+        "echo -delete | xargs find .",
+        "echo --output=x | xargs git log",
+        "echo -oout | xargs sort",
+        "ls | xargs sed -n 1p",
+    ]);
+    passes(&[
+        "ls | xargs -0 -r -t -x cat",
+        "ls | xargs -n1 -P4 wc -l",
+        "ls | xargs --null --no-run-if-empty head -3",
+        "ls | xargs -a list.txt cat",
+    ]);
+}
+
+#[test]
+fn a_git_flag_shortened_or_placed_to_write_or_run_something_is_refused() {
+    refused(&[
+        "git grep --op='touch pwn;:' hello",
+        "git grep -nOvim hello",
+        "git ls-remote --exec='touch pwn;git-upload-pack' .",
+        "git ls-remote --upload-pa='touch pwn;git-upload-pack' .",
+        "git ls-remote -tu 'touch x' origin",
+        "git config -- core.fsmonitor 'touch pwn;:' --get",
+        "git config core.fsmonitor 'touch pwn;:' --get",
+        "git config --get a --edit",
+        "git config --file other --list",
+        "git branch newb --format=x",
+        "git branch --del --forc feature --sort=refname",
+        "git branch -v newb",
+        "git branch --sort refname",
+        "git tag v9 --sort=refname",
+        "git tag -v v1",
+        "git fetch --upload-pack='cmd' .",
+        "git fetch --upl='cmd' .",
+        "git log --outp=x",
+        "git diff --ext",
+        "git stash show -p --outp=x",
+        "git reflog show --ou=x",
+        "sort --outp=file in",
+        "sort --compress-program=sh in",
+        "tree --o x",
+        "file --comp -m magic",
+        "fd -Hx rm",
+        "rg --hostname-bin ./run.sh x",
+    ]);
+    passes(&[
+        "git log --oneline --exclude=x --exit-code",
+        "git branch --list 'feat*' --sort=refname",
+        "git branch -avv --format='%(refname)'",
+        "git branch --contains HEAD",
+        "git tag --list 'v*' --sort=-creatordate",
+        "git tag -n5 -l",
+        "git tag --merged main",
+        "git config --global --get-regexp '^alias'",
+        "git config --list --show-origin",
+        "git config list",
+        "git stash show -p",
     ]);
 }

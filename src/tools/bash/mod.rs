@@ -71,7 +71,7 @@ impl Tool for Bash {
 
     fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
         let command = input.get("command").and_then(Value::as_str).unwrap_or("");
-        let current = given(ctx, input).or_else(|| self.held(ctx.agent));
+        let current = given(ctx, input).or_else(|| self.kept(ctx));
         match (current, place::target(command)) {
             (Some(current), _) => vec![place::entered(&current, command)],
             (None, Some(target)) => vec![target.to_string()],
@@ -102,11 +102,16 @@ impl Bash {
         folders.push((agent.to_string(), folder));
     }
 
+    fn kept(&self, ctx: &ToolCtx) -> Option<String> {
+        let held = self.held(ctx.agent)?;
+        match ctx.files.list(&held) {
+            Ok(_) => Some(held),
+            Err(_) => Some(ctx.root.to_string()),
+        }
+    }
+
     fn folder(&self, ctx: &ToolCtx) -> String {
-        let kept = self
-            .held(ctx.agent)
-            .filter(|folder| ctx.files.list(folder).is_ok());
-        kept.unwrap_or_else(|| ctx.root.to_string())
+        self.kept(ctx).unwrap_or_else(|| ctx.root.to_string())
     }
 
     fn ran(

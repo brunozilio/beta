@@ -3,7 +3,7 @@ use crate::ai_providers::jv::{Jv, parse};
 use crate::ai_providers::wires::common::{call_input, cut, finished, put, say, seal, think};
 use crate::ai_providers::wires::{Step, fail};
 use json::Value;
-use sdk::{Block, Event, Frame, Kind, Model, StopReason, Usage};
+use sdk::{Block, Event, Frame, Kind, Model, Refusal, StopReason, Usage};
 
 struct Tool {
     id: String,
@@ -25,6 +25,7 @@ pub struct Fold {
     context: Option<f64>,
     window: Option<u64>,
     credits: Option<f64>,
+    broken: Option<Refusal>,
 }
 
 impl Fold {
@@ -52,12 +53,18 @@ fn close_thinking(fold: &mut Fold, out: &mut Vec<Event>) {
     fold.signature = None;
 }
 
-fn close_tool(fold: &mut Fold, out: &mut Vec<Event>) -> Step {
+fn close_tool(fold: &mut Fold, out: &mut Vec<Event>) {
     let Some(tool) = fold.tool.take() else {
-        return Ok(());
+        return;
+    };
+    let input = match call_input(&tool.name, &tool.json) {
+        Ok(input) => input,
+        Err(broken) => {
+            fold.broken = Some(broken);
+            return;
+        }
     };
     fold.called = true;
-    let input = call_input(&tool.name, &tool.json)?;
     put(
         out,
         Block::ToolUse {
@@ -66,7 +73,6 @@ fn close_tool(fold: &mut Fold, out: &mut Vec<Event>) -> Step {
             input,
         },
     );
-    Ok(())
 }
 
 fn text(fold: &mut Fold, piece: &str, out: &mut Vec<Event>) {
@@ -94,7 +100,7 @@ fn reasoning(fold: &mut Fold, given: &Value, out: &mut Vec<Event>) {
 fn tool(fold: &mut Fold, given: &Value, out: &mut Vec<Event>) -> Step {
     let id = given.text("toolUseId");
     if fold.tool.as_ref().is_some_and(|open| open.id != id) {
-        close_tool(fold, out)?;
+        close_tool(fold, out);
     }
     if fold.tool.is_none() {
         close_text(fold, out);
@@ -111,7 +117,7 @@ fn tool(fold: &mut Fold, given: &Value, out: &mut Vec<Event>) -> Step {
         open.json.push_str(piece);
     }
     if given.at("stop") == &Value::Bool(true) {
-        close_tool(fold, out)?;
+        close_tool(fold, out);
     }
     Ok(())
 }
@@ -200,7 +206,14 @@ pub fn end(fold: &mut Fold, out: &mut Vec<Event>) -> Step {
     }
     close_thinking(fold, out);
     close_text(fold, out);
-    close_tool(fold, out)?;
+    close_tool(fold, out);
+    if let Some(broken) = fold
+        .broken
+        .take()
+        .filter(|_| fold.stop != Some(StopReason::MaxTokens))
+    {
+        return Err(broken);
+    }
     let stop = fold.stop.unwrap_or(if fold.called {
         StopReason::ToolUse
     } else {

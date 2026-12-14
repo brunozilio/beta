@@ -122,8 +122,12 @@ impl Mail<'_> {
             if self.files.remove(&path).is_err() {
                 continue;
             }
+            let from = text(&value, "from");
+            if !valid(from) {
+                continue;
+            }
             letters.push(Letter {
-                from: text(&value, "from").to_string(),
+                from: from.to_string(),
                 text: text(&value, "text").to_string(),
                 outside: value.get("outside") == Some(&Value::Bool(true)),
             });

@@ -76,6 +76,10 @@ impl Hook for Judge {
         if ctx.main {
             noted(ctx, self.current.name());
         }
+        let always = &self.current.1;
+        if ctx.main {
+            always.within(self.current.at());
+        }
         let judged = JUDGES[self.current.at()];
         Ok(match judged(attempt) {
             Decision::Allow => HookResult {
@@ -83,10 +87,14 @@ impl Hook for Judge {
                 ..HookResult::default()
             },
             Decision::Deny(reason) => HookResult::block(reason),
-            Decision::Ask if self.current.1.holds(ctx.tools.files, attempt.tool) => HookResult {
+            Decision::Ask if ctx.main && always.holds(attempt) => HookResult {
                 allow: true,
                 ..HookResult::default()
             },
+            Decision::Ask if ctx.main => {
+                always.asked(attempt);
+                HookResult::default()
+            }
             Decision::Ask | Decision::Confirm(_) => HookResult::default(),
         })
     }

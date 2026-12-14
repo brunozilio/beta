@@ -6,7 +6,7 @@ use crate::console::{Filled, Step};
 use crate::slash::back;
 use crate::views::connectors::catalog::Watching;
 use builtin::tools::connector::{Kind, Service};
-use builtin::watches::{ALERT, Poll, Trigger, Watch, named};
+use builtin::watches::{Poll, Trigger, Watch, named};
 use words::tr;
 use words::translate;
 
@@ -52,7 +52,7 @@ fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
     let watch = Watch {
         name: preset.name.to_string(),
         folder: app.host.root.clone(),
-        prompt: ALERT.to_string(),
+        prompt: preset.prompt.to_string(),
         every: ALERT_EVERY,
         paused: false,
         trigger: Trigger::Poll(Poll {
@@ -146,7 +146,8 @@ pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
             ALERT_EVERY,
             service
         ),
-        tr!("Each new alert starts a run: the sre agent investigates, reading only, and a bug is filed only after the person on call approves it.").to_string(),
+        tr!("Each new alert starts a run that follows the prompt the plugin gave this watch.")
+            .to_string(),
     ];
     let body: Vec<&str> = body.iter().map(String::as_str).collect();
     let title = tr!("Watch {} alerts?", service);

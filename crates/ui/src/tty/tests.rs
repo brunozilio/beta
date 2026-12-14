@@ -38,7 +38,7 @@ fn a_pipe_is_not_a_terminal_so_raw_mode_is_refused() {
         .spawn()
         .expect("spawn sleep");
     let fd = child.stdin.as_ref().map(|pipe| pipe.as_raw_fd());
-    let result = enter_raw_on(fd.unwrap_or(-1));
+    let result = enter_raw_on(fd.unwrap_or(-1), "");
     let _ = child.wait();
     assert!(result.is_err());
     assert!(
@@ -60,4 +60,28 @@ fn a_pipe_has_no_window_size() {
     let size = window_of(fd.unwrap_or(-1));
     let _ = child.wait();
     assert_eq!(size, None);
+}
+
+#[test]
+fn a_rescue_writes_the_leave_sequences_once_and_only_while_raw_mode_is_on() {
+    use std::io::Read;
+    let mut child = Command::new("cat")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn cat");
+    let fd = child.stdin.as_ref().map_or(-1, |pipe| pipe.as_raw_fd());
+    assert!(!rescue_on(fd));
+    arm(-1, sys::blank(), "\x1b[?2004l\x1b[?1049l");
+    assert!(rescue_on(fd));
+    assert!(!rescue_on(fd));
+    arm(-1, sys::blank(), "again");
+    assert!(disarm().is_some());
+    assert!(!rescue_on(fd));
+    drop(child.stdin.take());
+    let mut left = String::new();
+    let mut out = child.stdout.take().expect("stdout");
+    out.read_to_string(&mut left).expect("read");
+    let _ = child.wait();
+    assert_eq!(left, "\x1b[?2004l\x1b[?1049l");
 }

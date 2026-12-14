@@ -141,13 +141,22 @@ fn complete(fold: &mut Fold, out: &mut Vec<Event>) -> Step {
     cut(out);
     let calls = std::mem::take(&mut fold.calls);
     let any = !calls.is_empty();
+    let limited = fold.finish.as_deref() == Some("length");
+    let mut dropped = false;
     for (at, each) in calls.into_iter().enumerate() {
         let id = if each.id.is_empty() {
             format!("call_{}{at}", fold.seed)
         } else {
             each.id
         };
-        let input = call_input(&each.name, &each.arguments)?;
+        let input = match call_input(&each.name, &each.arguments) {
+            Ok(input) => input,
+            Err(_) if limited => {
+                dropped = true;
+                continue;
+            }
+            Err(broken) => return Err(broken),
+        };
         put(
             out,
             Block::ToolUse {
@@ -157,9 +166,9 @@ fn complete(fold: &mut Fold, out: &mut Vec<Event>) -> Step {
             },
         );
     }
-    let reason = match (any, fold.finish.as_deref()) {
-        (true, _) => StopReason::ToolUse,
-        (false, Some("length")) => StopReason::MaxTokens,
+    let reason = match (any, limited) {
+        (true, _) if !dropped => StopReason::ToolUse,
+        (_, true) => StopReason::MaxTokens,
         _ => StopReason::EndTurn,
     };
     out.push(Event::Stop(reason));

@@ -10,10 +10,13 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 use ui::diffview;
+use ui::safe;
 use ui::terminal::{Field, Filled, Reviewed, Step, Terminal, Watched};
 use ui::theme;
 use words::tr;
 
+const WARNING_ROWS: usize = 2;
+const GRACE: Duration = Duration::from_millis(400);
 const LOOK: Duration = Duration::from_millis(50);
 
 type Asked<'a, W, R> =
@@ -23,39 +26,38 @@ type Won<R> = Option<(Option<u64>, Result<R, String>)>;
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
-        let always = tr!("Always allow {} in this session", request.tool);
-        let choices = match request.reason {
-            Some(_) => vec![tr!("Yes"), tr!("No")],
-            None => vec![tr!("Yes"), always.as_str(), tr!("No")],
+        let tool = &safe::text(request.tool);
+        let args = &safe::value(request.args);
+        let preview = request.preview.map(safe::text);
+        let scope = match request.reason {
+            Some(_) => None,
+            None => builtin::modes::scope(request.tool, request.args),
+        };
+        let always = scope.map(|scope| tr!("Always allow {} in this session", safe::text(&scope)));
+        let choices = match always.as_deref() {
+            Some(always) => vec![tr!("Yes"), always, tr!("No")],
+            None => vec![tr!("Yes"), tr!("No")],
         };
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            let (title, mut body, mut region) = match request.preview {
+            let (title, mut body, (mut lines, mut height)) = match preview.as_deref() {
                 Some(diff) => diff_prompt(term, diff, choices.len()),
-                None => {
-                    let columns = term.columns().saturating_sub(DIALOG_EDGES);
-                    let fields =
-                        theme::call_fields(term.theme(), request.tool, request.args, columns);
-                    let title = tr!("Allow the {} tool call?", request.tool);
-                    (title, fields.into_iter().skip(1).collect(), None)
-                }
+                None => call_prompt(term, tool, args, choices.len()),
             };
             if let Some(reason) = request.reason {
-                let said = term.theme().red(&words::translate(reason));
+                let said = term.theme().red(&safe::text(&words::translate(reason)));
                 body.splice(0..0, [said, String::new()]);
-                region = region.map(|(lines, height)| (lines.start + 2..lines.end + 2, height));
+                lines = lines.start + WARNING_ROWS..lines.end + WARNING_ROWS;
+                height = height.saturating_sub(WARNING_ROWS).max(DIALOG_MIN_ROWS);
             }
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
-            match region {
-                Some(region) => term.watch_scrolled(&title, &body, region, &choices, changed),
-                None => term.watch(&title, &body, &choices, changed),
-            }
+            term.approve(&title, &body, (lines, height), (&choices, GRACE), changed)
         };
         let Some((who, picked)) = self.race(&asked) else {
             return Ok(Answer::No);
         };
         let (answer, always) = match picked? {
             Watched::Picked(0) => (Answer::Yes, false),
-            Watched::Picked(1) if request.reason.is_none() => (Answer::Yes, true),
+            Watched::Picked(1) if always.is_some() => (Answer::Yes, true),
             _ => (Answer::No, false),
         };
         if always {
@@ -171,9 +173,9 @@ fn answer<W: Write, R>(view: View<W>, asked: Asked<W, R>, fired: &AtomicBool, wo
 
 fn step(question: &Question) -> Step {
     Step {
-        header: question.header.to_string(),
-        title: question.text.to_string(),
-        choices: question.choices.to_vec(),
+        header: safe::text(question.header),
+        title: safe::text(question.text),
+        choices: question.choices.iter().map(safe_choice).collect(),
         field: match question.choices.is_empty() {
             true => Field::Text,
             false => Field::Open {
@@ -185,7 +187,25 @@ fn step(question: &Question) -> Step {
     }
 }
 
-type Region = Option<(Range<usize>, usize)>;
+fn safe_choice((label, hint): &(String, String)) -> (String, String) {
+    (safe::text(label), safe::text(hint))
+}
+
+type Region = (Range<usize>, usize);
+
+fn call_prompt<W: Write>(
+    term: &Terminal<W>,
+    tool: &str,
+    args: &json::Value,
+    choices: usize,
+) -> (String, Vec<String>, Region) {
+    let columns = term.columns().saturating_sub(DIALOG_EDGES);
+    let fields = theme::call_whole(term.theme(), tool, args, columns);
+    let body: Vec<String> = fields.into_iter().skip(1).collect();
+    let room = term.rows().saturating_sub(DIALOG_CHROME + choices);
+    let region = (0..body.len(), room.max(DIALOG_MIN_ROWS));
+    (tr!("Allow the {} tool call?", tool), body, region)
+}
 
 fn diff_prompt<W: Write>(
     term: &Terminal<W>,
@@ -204,7 +224,7 @@ fn diff_prompt<W: Write>(
     } else {
         tr!("Edit file")
     };
-    (title.to_string(), body, Some(region))
+    (title.to_string(), body, region)
 }
 
 #[cfg(test)]

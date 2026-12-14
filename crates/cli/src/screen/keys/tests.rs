@@ -79,3 +79,30 @@ fn the_mode_key_moves_the_mode_the_screen_follows_and_nothing_before() {
     screen.cycle(1);
     assert_eq!(mode.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn a_pump_that_panics_cancels_the_turn_and_says_so_instead_of_going_quiet() {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let term = Terminal::mirror(Vec::new(), 80, 24, receiver);
+    let screen = Screen::new(Arc::new(Mutex::new(term)));
+    let broken = |_: &dyn commands::Console, _: &str| -> Option<(Vec<commands::Tab>, usize)> {
+        panic!("the pump broke")
+    };
+    for key in [ui::keys::Key::Text("hi".to_string()), ui::keys::Key::Enter] {
+        sender.send(key).expect("send");
+    }
+    let mut cancelled = false;
+    let mut work = || {
+        let started = std::time::Instant::now();
+        while !cancelled && started.elapsed() < std::time::Duration::from_secs(5) {
+            cancelled = screen.cancel.load(Ordering::SeqCst);
+            thread::sleep(POLL);
+        }
+    };
+    let pumped = screen.pumped(&mut work, Some(&broken));
+    assert!(cancelled);
+    assert_eq!(
+        pumped,
+        Err("The keyboard reader stopped, so the turn was cancelled".to_string())
+    );
+}

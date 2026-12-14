@@ -13,7 +13,7 @@ mod relayed;
 mod repl;
 pub mod startup;
 mod telemetry;
-mod trust;
+pub(crate) mod trust;
 pub(crate) mod workspace;
 
 use crate::screen::{Screen, Ui, context};

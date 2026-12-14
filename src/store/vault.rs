@@ -33,13 +33,16 @@ impl Vault for JsonVault<'_> {
     }
 
     fn put(&self, name: &str, value: Option<&Value>) -> Result<(), String> {
-        let mut all = self.held()?;
-        all.retain(|(key, _)| key != name);
-        if let Some(value) = value {
-            all.push((name.to_string(), value.clone()));
-        }
-        self.files
-            .write_private(&self.path(), &Value::Object(all).to_json())
+        let path = self.path();
+        super::lock::locked(self.files, &path, || {
+            let mut all = self.held()?;
+            all.retain(|(key, _)| key != name);
+            if let Some(value) = value {
+                all.push((name.to_string(), value.clone()));
+            }
+            self.files
+                .write_private(&path, &Value::Object(all).to_json())
+        })
     }
 }
 

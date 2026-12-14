@@ -200,6 +200,7 @@ pub fn watching(value: &Value) -> Result<Watching, String> {
         items: read("items")?,
         key: read("key")?,
         title: read("title")?,
+        prompt: read("prompt")?,
     };
     let lower = |name: &str| named(&name.replace('-', "_"));
     check(
@@ -207,10 +208,16 @@ pub fn watching(value: &Value) -> Result<Watching, String> {
         "it names its service and itself in lower case",
     )?;
     check(found.path.starts_with('/'), "its path starts with /")?;
-    let given = [&found.label, &found.items, &found.key, &found.title];
+    let given = [
+        &found.label,
+        &found.items,
+        &found.key,
+        &found.title,
+        &found.prompt,
+    ];
     check(
-        given.iter().all(|each| !each.is_empty()),
-        "it gives its label, items, key and title",
+        given.iter().all(|each| !each.trim().is_empty()),
+        "it gives its label, items, key, title and the prompt each run starts from",
     )?;
     Ok(found)
 }

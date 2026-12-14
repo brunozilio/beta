@@ -1,4 +1,4 @@
-use super::{Handler, Request, Responder, serve};
+use super::{Handler, Request, Responder, serve, serve_within};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -168,5 +168,27 @@ fn says_what_to_do_when_the_address_is_taken() {
     let taken = format!("127.0.0.1:{}", server.port);
     let error = serve(&taken, 1, echo()).err().unwrap();
     assert!(error.contains("Pick a free address"));
+    server.stop();
+}
+
+#[test]
+fn a_request_that_trickles_in_is_dropped_at_one_deadline_and_frees_its_worker() {
+    let patience = std::time::Duration::from_millis(300);
+    let server = serve_within("127.0.0.1:0", 1, echo(), patience).unwrap();
+    let port = server.port;
+    let began = std::time::Instant::now();
+    let mut slow = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    for byte in b"GET /echo HTTP/1.1\r\nX-Slow: yes" {
+        if slow.write_all(&[*byte]).is_err() {
+            break;
+        }
+        thread::sleep(std::time::Duration::from_millis(30));
+    }
+    let mut reply = Vec::new();
+    let _ = slow.read_to_end(&mut reply);
+    assert!(String::from_utf8_lossy(&reply).starts_with("HTTP/1.1 400 "));
+    let served = exchange(port, b"GET /echo?after HTTP/1.1\r\n\r\n");
+    assert!(served.starts_with("HTTP/1.1 200 "), "{served}");
+    assert!(began.elapsed() < std::time::Duration::from_secs(5));
     server.stop();
 }

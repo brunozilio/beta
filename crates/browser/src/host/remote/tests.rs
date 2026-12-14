@@ -15,7 +15,7 @@ fn another_process_reaches_the_hub_through_the_rpc_route_with_the_key() {
     let key = b"0123456789abcdef0123456789abcdef".to_vec();
     let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), key.clone())).unwrap();
     let (outbox, inbox) = channel();
-    hub.link(info("a"), outbox);
+    let linked = hub.link(info("a"), outbox);
     let answering = hub.clone();
     thread::spawn(move || {
         let sent = json::parse(&inbox.recv().unwrap()).unwrap();
@@ -23,7 +23,7 @@ fn another_process_reaches_the_hub_through_the_rpc_route_with_the_key() {
             r#"{{"type":"result","id":{},"result":"done"}}"#,
             whole(&sent, "id").unwrap()
         );
-        socket::receive(&answering, "a", &reply);
+        socket::receive(&answering, linked, &reply);
     });
     let cancel = AtomicBool::new(false);
     let remote = Link::Remote {

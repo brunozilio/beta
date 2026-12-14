@@ -2,7 +2,7 @@ use super::args::Format;
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show};
-use std::io::Write;
+use std::io::{IsTerminal, Write};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const LONGEST_TEXT: usize = 4_000;
@@ -30,6 +30,7 @@ struct Printed<W> {
 
 pub struct Printer<W: Write + Send> {
     format: Format,
+    terminal: bool,
     printed: Mutex<Printed<W>>,
 }
 
@@ -37,6 +38,7 @@ impl<W: Write + Send> Printer<W> {
     pub fn new(out: W, format: Format) -> Self {
         Printer {
             format,
+            terminal: std::io::stdout().is_terminal(),
             printed: Mutex::new(Printed {
                 out,
                 said: String::new(),
@@ -57,6 +59,7 @@ impl<W: Write + Send> Printer<W> {
         let mut printed = self.held();
         self.flush(&mut printed);
         let line = match self.format {
+            Format::Text if self.terminal => ui::safe::text(answer.trim_end()),
             Format::Text => answer.trim_end().to_string(),
             Format::Jsonl => result.to_json(),
         };

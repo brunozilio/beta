@@ -1,12 +1,61 @@
 use super::JsonFiles;
 use crate::store::Store;
+use crate::tools::testing::Answering;
+use sdk::ToolCtx;
+use sdk::hook::{By, Event, Hook, HookCtx, HookResult, SpanRef, TurnRef};
 use sdk::ports::Files;
-use testkit::{Memory, said};
+use std::sync::Mutex;
+use testkit::{Memory, Rig, said};
 
-fn store(files: &Memory) -> JsonFiles<'_> {
+pub(super) fn store(files: &Memory) -> JsonFiles<'_> {
     JsonFiles {
         files,
         home: "/home".to_string(),
+    }
+}
+
+pub(super) struct Fired<'a> {
+    rig: Rig,
+    files: &'a Memory,
+    core: Answering,
+    metadata: Mutex<json::Value>,
+    session: &'a str,
+    root: &'a str,
+    pub main: bool,
+}
+
+impl<'a> Fired<'a> {
+    pub fn new(files: &'a Memory, session: &'a str, root: &'a str) -> Self {
+        Fired {
+            rig: Rig::new(),
+            files,
+            core: Answering::new(Vec::new(), ""),
+            metadata: Mutex::new(json::Value::Null),
+            session,
+            root,
+            main: true,
+        }
+    }
+
+    pub fn run(&self, hook: &dyn Hook, event: &Event) -> HookResult {
+        let tools = ToolCtx {
+            files: self.files,
+            ..self.rig.ctx()
+        };
+        let ctx = HookCtx {
+            session: self.session,
+            metadata: &self.metadata,
+            turn: TurnRef::default(),
+            thread: "main",
+            main: self.main,
+            by: By::Agent("main"),
+            root: self.root,
+            tools: &tools,
+            core: &self.core,
+            span: SpanRef::default(),
+        };
+        assert_eq!(hook.event(), event.name());
+        hook.run(&ctx, event).unwrap()
     }
 }
 
@@ -81,4 +130,31 @@ fn an_id_that_could_leave_the_folder_is_refused() {
     assert!(store.load("../config").is_err());
     assert!(store.append("a/b", &[]).is_err());
     assert!(store.name("", "t").is_err());
+}
+
+#[test]
+fn a_conversation_cut_in_its_last_line_still_loads_and_is_mended_once() {
+    let files = Memory::default();
+    let store = store(&files);
+    store.append("0001-a", &[said("first")]).unwrap();
+    files
+        .append("/home/sessions/0001-a.jsonl", "{\"role\":\"us")
+        .unwrap();
+    assert_eq!(store.load("0001-a").unwrap(), vec![said("first")]);
+    store.mend("0001-a").unwrap();
+    let text = files.read("/home/sessions/0001-a.jsonl").unwrap();
+    assert_eq!(text.lines().count(), 1);
+    assert!(text.ends_with('\n'));
+    store.mend("0009-missing").unwrap();
+}
+
+#[test]
+fn saving_the_configuration_leaves_no_lock_behind() {
+    let files = Memory::default();
+    let store = store(&files);
+    store
+        .save_config(&json::parse(r#"{"a":1}"#).unwrap())
+        .unwrap();
+    assert_eq!(files.read("/home/config.json").unwrap(), r#"{"a":1}"#);
+    assert!(!files.exists("/home/config.json.lock"));
 }

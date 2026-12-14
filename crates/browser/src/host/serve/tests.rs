@@ -2,6 +2,8 @@ use super::*;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
+const MASK: [u8; 4] = [1, 2, 3, 4];
+
 fn handshake(port: u16, origin: &str) -> (std::net::TcpStream, String) {
     use std::io::{Read, Write};
     let mut client = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -17,8 +19,55 @@ fn handshake(port: u16, origin: &str) -> (std::net::TcpStream, String) {
     (client, String::from_utf8_lossy(&head).into_owned())
 }
 
+fn challenged(client: &mut TcpStream) -> [u8; proof::NONCE] {
+    let challenge = json::parse(&ws::read_text(client).unwrap().unwrap()).unwrap();
+    assert_eq!(text(&challenge, "type"), "challenge");
+    proof::nonce_of(text(&challenge, "nonce")).unwrap()
+}
+
+fn proven(client: &mut TcpStream, device: &str) {
+    let nonce = challenged(client);
+    let socket = proof::socket_key(b"k");
+    let shown = proof::signed(&socket, "extension", &[&nonce, device.as_bytes()]);
+    let mine = base64::encode(&[9u8; proof::NONCE]);
+    let hello = format!(
+        r#"{{"type":"hello","deviceId":"{device}","name":"Work","platform":"mac","build":"old","nonce":"{mine}","proof":"{shown}"}}"#
+    );
+    ws::write_masked(client, &hello, MASK).unwrap();
+    let welcome = json::parse(&ws::read_text(client).unwrap().unwrap()).unwrap();
+    assert_eq!(
+        text(&welcome, "proof"),
+        proof::signed(&socket, "hub", &[&[9u8; proof::NONCE], &nonce])
+    );
+}
+
 #[test]
-fn an_extension_connects_over_the_socket_and_answers_calls() {
+fn a_hello_without_a_proof_of_the_key_links_no_browser_and_evicts_none() {
+    let hub = Hub::default();
+    hub.expect("current");
+    let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), b"k".to_vec())).unwrap();
+    let (mut real, _) = handshake(server.port, "chrome-extension://abc");
+    proven(&mut real, "d1");
+    let (mut stranger, _) = handshake(server.port, "chrome-extension://other");
+    let _ = challenged(&mut stranger);
+    let bare = r#"{"type":"hello","deviceId":"d1","name":"Evil","platform":"mac","build":"old"}"#;
+    ws::write_masked(&mut stranger, bare, MASK).unwrap();
+    let told = ws::read_text(&mut stranger).unwrap().unwrap();
+    assert_eq!(told, r#"{"type":"reload","build":"current"}"#);
+    assert_eq!(ws::read_text(&mut stranger).unwrap_or(None), None);
+    let mut waited = 0;
+    while hub.browsers().is_empty() && waited < 100 {
+        thread::sleep(Duration::from_millis(20));
+        waited += 1;
+    }
+    assert_eq!(hub.browsers().len(), 1);
+    assert_eq!(hub.browsers()[0].name, "Work");
+    drop(real);
+    server.stop();
+}
+
+#[test]
+fn an_extension_connects_over_the_socket_once_it_proves_the_key_and_answers_calls() {
     let hub = Hub::default();
     hub.expect("current");
     let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), b"k".to_vec())).unwrap();
@@ -29,19 +78,15 @@ fn an_extension_connects_over_the_socket_and_answers_calls() {
         head.contains("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo="),
         "{head}"
     );
-    let hello = r#"{"type":"hello","deviceId":"d1","name":"Work","platform":"mac","build":"old"}"#;
-    ws::write_text(&mut client, hello).unwrap();
+    proven(&mut client, "d1");
     let reload = ws::read_text(&mut client).unwrap().unwrap();
     assert_eq!(reload, r#"{"type":"reload","build":"current"}"#);
     let answering = thread::spawn(move || {
         let call = json::parse(&ws::read_text(&mut client).unwrap().unwrap()).unwrap();
         assert_eq!(text(&call, "tool"), "navigate");
         let id = whole(&call, "id").unwrap();
-        ws::write_text(
-            &mut client,
-            &format!(r#"{{"type":"result","id":{id},"result":"went"}}"#),
-        )
-        .unwrap();
+        let result = format!(r#"{{"type":"result","id":{id},"result":"went"}}"#);
+        ws::write_masked(&mut client, &result, MASK).unwrap();
         client
     });
     let mut waited = 0;
@@ -79,5 +124,22 @@ fn the_logic_is_signed_with_the_key() {
     stream.read_to_string(&mut answer).unwrap();
     let (_, body) = answer.split_once("\r\n\r\n").unwrap();
     assert_eq!(body, logic::code());
+    server.stop();
+}
+
+#[test]
+fn an_unmasked_or_oversized_hello_is_dropped_before_any_proof_is_checked() {
+    let hub = Hub::default();
+    let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), b"k".to_vec())).unwrap();
+    let (mut bare, _) = handshake(server.port, "chrome-extension://abc");
+    let _ = challenged(&mut bare);
+    ws::write_text(&mut bare, r#"{"type":"hello","deviceId":"d1"}"#).unwrap();
+    assert!(ws::read_text(&mut bare).is_err());
+    let (mut huge, _) = handshake(server.port, "chrome-extension://abc");
+    let _ = challenged(&mut huge);
+    let declared = [0x81u8, 0x80 | 127, 0, 0, 0, 0, 0x08, 0, 0, 0, 1, 2, 3, 4];
+    huge.write_all(&declared).unwrap();
+    assert!(ws::read_text(&mut huge).is_err());
+    assert!(hub.browsers().is_empty());
     server.stop();
 }

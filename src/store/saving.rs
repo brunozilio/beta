@@ -1,6 +1,7 @@
 use super::JsonFiles;
 use sdk::Message;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult};
+use std::sync::{Mutex, PoisonError};
 
 const APPENDED: &str = "MessagesAppended";
 const REWRITTEN: &str = "ConversationRewritten";
@@ -8,6 +9,7 @@ const REWRITTEN: &str = "ConversationRewritten";
 struct Saving {
     home: String,
     event: &'static str,
+    mended: Mutex<String>,
 }
 
 pub fn saving(home: &str) -> Vec<Box<dyn Hook>> {
@@ -15,6 +17,7 @@ pub fn saving(home: &str) -> Vec<Box<dyn Hook>> {
         Box::new(Saving {
             home: home.to_string(),
             event,
+            mended: Mutex::new(String::new()),
         })
     };
     vec![made(APPENDED), made(REWRITTEN)]
@@ -29,6 +32,16 @@ fn saved(store: &JsonFiles, id: &str, event: &Event) -> Result<(), String> {
         Event::MessagesAppended { messages } => write(messages, false),
         Event::ConversationRewritten { messages, .. } => write(messages, true),
         _ => Ok(()),
+    }
+}
+
+impl Saving {
+    fn mend(&self, store: &JsonFiles, id: &str) {
+        let mut mended = self.mended.lock().unwrap_or_else(PoisonError::into_inner);
+        if *mended != id {
+            let _ = store.mend(id);
+            *mended = id.to_string();
+        }
     }
 }
 
@@ -53,6 +66,9 @@ impl Hook for Saving {
             files: ctx.tools.files,
             home: self.home.clone(),
         };
+        if self.event == APPENDED {
+            self.mend(&store, ctx.session);
+        }
         match saved(&store, ctx.session, event) {
             Ok(()) => Ok(HookResult::default()),
             Err(problem) => Ok(HookResult::block(format!(
@@ -61,3 +77,6 @@ impl Hook for Saving {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

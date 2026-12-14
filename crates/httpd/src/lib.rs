@@ -15,6 +15,7 @@ pub use responder::Responder;
 use responder::Stage;
 
 const IDLE: Duration = Duration::from_secs(30);
+const WHOLE: Duration = Duration::from_secs(60);
 const LINGER: Duration = Duration::from_millis(500);
 
 pub type Handler = Arc<dyn Fn(&Request, &mut Responder) -> Result<(), String> + Send + Sync>;
@@ -43,6 +44,15 @@ impl Server {
 }
 
 pub fn serve(address: &str, workers: usize, handler: Handler) -> Result<Server, String> {
+    serve_within(address, workers, handler, WHOLE)
+}
+
+fn serve_within(
+    address: &str,
+    workers: usize,
+    handler: Handler,
+    whole: Duration,
+) -> Result<Server, String> {
     let listener = TcpListener::bind(address)
         .map_err(|e| format!("cannot listen on {address}: {e}. Pick a free address."))?;
     let bound = listener
@@ -53,7 +63,7 @@ pub fn serve(address: &str, workers: usize, handler: Handler) -> Result<Server, 
     let workers = (0..workers.max(1))
         .map(|_| {
             let (listener, stop, handler) = (listener.clone(), stop.clone(), handler.clone());
-            thread::spawn(move || work(&listener, &stop, &handler))
+            thread::spawn(move || work(&listener, &stop, &handler, whole))
         })
         .collect();
     Ok(Server {
@@ -73,20 +83,20 @@ fn reachable(bound: SocketAddr) -> SocketAddr {
     SocketAddr::new(ip, bound.port())
 }
 
-fn work(listener: &TcpListener, stop: &AtomicBool, handler: &Handler) {
+fn work(listener: &TcpListener, stop: &AtomicBool, handler: &Handler, whole: Duration) {
     loop {
         let accepted = listener.accept();
         if stop.load(Ordering::SeqCst) {
             return;
         }
         match accepted {
-            Ok((socket, _)) => answer(socket, handler),
+            Ok((socket, _)) => answer(socket, handler, whole),
             Err(_) => thread::sleep(Duration::from_millis(50)),
         }
     }
 }
 
-fn answer(socket: TcpStream, handler: &Handler) {
+fn answer(socket: TcpStream, handler: &Handler, whole: Duration) {
     let timed = socket
         .set_read_timeout(Some(IDLE))
         .and_then(|_| socket.set_write_timeout(Some(IDLE)));
@@ -97,7 +107,7 @@ fn answer(socket: TcpStream, handler: &Handler) {
         socket,
         stage: Stage::Waiting,
     };
-    let outcome = read_request(&mut responder.socket).and_then(|request| {
+    let outcome = read_request(&mut responder.socket, (IDLE, whole)).and_then(|request| {
         handler(&request, &mut responder).map_err(|text| Refusal { status: 500, text })
     });
     match outcome {

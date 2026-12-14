@@ -19,14 +19,10 @@ every minute	ogni minuto
 every value under [{}] must be text between quotes	ogni valore sotto [{}] deve essere testo tra virgolette
 every {} minutes	ogni {} minuti
 Explains the choices it makes and the patterns of the codebase along the way	Spiega strada facendo le scelte che fa e i pattern del codice
-Find the open specs that touch the same things and the ones the integration branch has overtaken.	Trova le spec aperte che toccano le stesse cose e quelle superate dal branch di integrazione.
-Have the change reviewed against its spec by three independent agents, then fix and review again.	Fai rivedere la modifica rispetto alla sua spec da tre agenti indipendenti, poi correggi e rivedi di nuovo.
 ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	ignorato `{}` in {}: un repository imposta solo connectors, hooks, environment, lsp e worktree_exceptions; il resto resta nel config.json di ciascuno
 ignored {}: it is not valid JSON ({})	ignorato {}: non è JSON valido ({})
 ignored {}: it must be a JSON object	ignorato {}: deve essere un oggetto JSON
-Implement an approved change spec on the task branch, with tests and evidence.	Implementa una spec di modifica approvata sul branch dell'attività, con test ed evidenze.
 invalid token response; sign in again	risposta non valida per il token; accedi di nuovo
-Investigate a production incident read-only with the sre agent and turn it into a bug in the tracker.	Indaga su un incidente di produzione in sola lettura con l'agente sre e trasformalo in un bug nel tracker.
 it has no instructions after the closing `---` line	non ha istruzioni dopo la riga `---` di chiusura
 it is larger than {} KB	supera {} KB
 it must start with a `---` line, then `name:` and `description:` lines, a closing `---` line and the instructions	deve iniziare con una riga `---`, poi le righe `name:` e `description:`, una riga `---` di chiusura e le istruzioni
@@ -37,17 +33,12 @@ monitor {} ({}): {}	monitor {} ({}): {}
 needs Java {}+, found none	richiede Java {}+, non trovato
 needs Java {}+, found {}	richiede Java {}+, trovato {}
 Older tool outputs were hidden to save room; the calls and the answers stay.	Gli output più vecchi degli strumenti sono stati nascosti per risparmiare spazio; le chiamate e le risposte restano.
-Open the pull request for a reviewed change and follow its checks. Never merges.	Apri la pull request per una modifica revisionata e segui i suoi controlli. Non fa mai merge.
-Open the pull request from the integration branch to the release branch and follow its checks. Never merges.	Apri la pull request dal branch di integrazione al branch di release e segui i suoi controlli. Non fa mai merge.
 Pauses to ask you to write small pieces of code yourself, to learn by doing	Si ferma per chiederti di scrivere tu piccoli pezzi di codice, per imparare facendo
 provider returned HTTP {}	il provider ha restituito HTTP {}
 provider returned HTTP {}: {}	il provider ha restituito HTTP {}: {}
 Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Da leggere prima del primo passo che usa gli strumenti del browser (tabs_context_mcp, navigate, read_page, computer, browser_batch e gli altri), che agiscono nel Chrome della persona tramite l'estensione del browser, con i suoi accessi, in un gruppo di schede proprio. Usali per verificare a mano una modifica web. Sono offerti solo dopo che la persona ha eseguito /browser.
-Run mutation testing on the changed lines and kill or explain every surviving mutant.	Esegui il mutation testing sulle righe modificate e uccidi o spiega ogni mutante sopravvissuto.
-Run the automated scenarios of a release in the homologation environment and hand the evidence to the QA.	Esegui gli scenari automatizzati di una release nell'ambiente di omologazione e consegna le evidenze al QA.
 runs {}	esegue {}
 skipped {}: {}	saltato {}: {}
-Take one task from the tracker to an open pull request, stopping at each human gate.	Porta un'attività dal tracker fino a una pull request aperta, fermandoti a ogni passaggio umano.
 Telemetry was not sent: {}	La telemetria non è stata inviata: {}
 Telemetry was not sent: {} answered {}; check the collector and the telemetry setting	La telemetria non è stata inviata: {} ha risposto {}; controlla il collector e l'impostazione telemetry
 telemetry.endpoint is `{}`; use https:// or a local address such as http://localhost:4318	telemetry.endpoint è `{}`; usa https:// o un indirizzo locale come http://localhost:4318
@@ -84,13 +75,7 @@ the {} sign-in was cancelled; start it again when you are ready	l'accesso a {} �
 the {} variable for telemetry is not set; set it and start again	la variabile {} per la telemetria non è impostata; impostala e riavvia
 this build does not carry the {} language server; build it with make compile	questa build non include il language server per {}; compilala con make compile
 token response has no access_token; sign in again	la risposta del token non ha access_token; accedi di nuovo
-Turn the scenarios of an approved spec into test cases, get the QA's approval and register them.	Trasforma gli scenari di una spec approvata in casi di test, ottieni l'approvazione del QA e registrali.
-Weekly harness retrospective: measure the flow against its baseline and turn what went wrong twice into a rule a machine enforces.	Retrospettiva settimanale dell'harness: misura il flusso rispetto alla sua baseline e trasforma ciò che è andato storto due volte in una regola fatta rispettare da una macchina.
 Write a Conventional Commit message for the staged change.	Scrivi un messaggio Conventional Commit per la modifica in stage.
-Write a user story with the person who owns the product: intent, story, acceptance criteria and attachments, then create it in the tracker after approval.	Scrivi una user story con la persona responsabile del prodotto: intento, storia, criteri di accettazione e allegati, poi creala nel tracker dopo l'approvazione.
-Write the change spec for one task from the tracker and stop for approval.	Scrivi la spec di modifica per un'attività del tracker e fermati per l'approvazione.
-Set up each repository of the workspace for the agent: its AGENTS.md, written as the repository needs it from what it shows and how it connects to the others, the format, lint and test setup it lacks, and git hooks that run them before a commit or a push. Run again to bring them up to date.	Prepara ogni repository del workspace per l'agente: il suo AGENTS.md, scritto secondo ciò che serve al repository a partire da ciò che mostra e da come si collega agli altri, la configurazione di formattazione, lint e test che gli manca e git hook che li eseguono prima di un commit o di un push. Eseguilo di nuovo per aggiornarli.
-Write the test automation for the approved scenarios of a task, where the repository keeps its automation.	Scrivi l'automazione dei test per gli scenari approvati di un'attività, dove il repository tiene la sua automazione.
 {} answered more than {} bytes; ask for fewer items in the path	{} ha risposto con più di {} byte; chiedi meno elementi nel percorso
 {} cannot be reached: {}	{} non è raggiungibile: {}
 {} did not answer JSON at {}	{} non ha risposto in JSON su {}

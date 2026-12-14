@@ -64,7 +64,7 @@ impl Machine {
 
     fn end(&mut self, out: &mut Vec<Event>) -> Step {
         match self {
-            Machine::Messages(_) => messages::end(),
+            Machine::Messages(fold) => messages::end(fold),
             Machine::Responses(_) => responses::end(),
             Machine::Chat(fold) => chat::end(fold, out),
             Machine::CloudCode(fold) => cloud_code::end(fold, out),

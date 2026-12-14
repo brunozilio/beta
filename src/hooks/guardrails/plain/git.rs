@@ -1,3 +1,5 @@
+use super::flags::{abbreviates, named, short_has, shorts};
+
 const PLAIN: [&str; 24] = [
     "worktree",
     "fetch",
@@ -25,42 +27,36 @@ const PLAIN: [&str; 24] = [
     "ls-remote",
 ];
 const SUBMODULE: [&str; 3] = ["--init", "--recursive", "--remote"];
-const RISKY: [&str; 3] = ["--output", "--ext-diff", "--open-files-in-pager"];
-const BRANCH_SHORT: &str = "dDmMcCfut";
-const BRANCH_LONG: [&str; 10] = [
-    "--delete",
-    "--move",
-    "--copy",
-    "--force",
-    "--set-upstream-to",
-    "--unset-upstream",
-    "--edit-description",
-    "--track",
-    "--no-track",
-    "--create-reflog",
+const RUNS: [&str; 5] = [
+    "--output",
+    "--ext-diff",
+    "--open-files-in-pager",
+    "--upload-pack",
+    "--exec",
 ];
-const TAG_SHORT: &str = "dasufmFe";
-const TAG_LONG: [&str; 9] = [
-    "--delete",
-    "--annotate",
-    "--sign",
-    "--local-user",
-    "--force",
-    "--message",
-    "--file",
-    "--edit",
-    "--create-reflog",
-];
-const FILTERS: [&str; 8] = [
+const LISTS: [&str; 6] = [
     "--list",
     "--contains",
     "--no-contains",
     "--merged",
     "--no-merged",
     "--points-at",
+];
+const SHOWN: [&str; 10] = [
     "--sort",
     "--format",
+    "--color",
+    "--no-color",
+    "--column",
+    "--no-column",
+    "--ignore-case",
+    "--omit-empty",
+    "--abbrev",
+    "--no-abbrev",
 ];
+const BRANCH: [&str; 4] = ["--all", "--remotes", "--verbose", "--show-current"];
+const BRANCH_SHORT: &str = "arvli";
+const TAG_SHORT: &str = "lin0123456789";
 const CONFIG_READS: [&str; 6] = [
     "--get",
     "--get-all",
@@ -69,29 +65,44 @@ const CONFIG_READS: [&str; 6] = [
     "--list",
     "-l",
 ];
-const CONFIG_WRITES: [&str; 8] = [
-    "--unset",
-    "--unset-all",
-    "--add",
-    "--replace-all",
-    "--edit",
-    "-e",
-    "--remove-section",
-    "--rename-section",
+const CONFIG_SHOWN: [&str; 21] = [
+    "--global",
+    "--system",
+    "--local",
+    "--worktree",
+    "--show-origin",
+    "--show-scope",
+    "--null",
+    "-z",
+    "--name-only",
+    "--bool",
+    "--int",
+    "--bool-or-int",
+    "--path",
+    "--type",
+    "--includes",
+    "--no-includes",
+    "--all",
+    "--regexp",
+    "--fixed-value",
+    "--value",
+    "--url",
 ];
 
 pub fn plain(words: &[&str]) -> bool {
     match words {
         ["-C", _, rest @ ..] | ["--no-pager", rest @ ..] => plain(rest),
-        ["submodule", "status", ..] => true,
+        ["version" | "--version"] | ["reflog"] | ["submodule", "status", ..] => true,
         ["submodule", "update", rest @ ..] => rest
             .iter()
             .all(|word| SUBMODULE.contains(word) || !word.starts_with('-')),
-        ["branch", rest @ ..] => listing(rest, BRANCH_SHORT, &BRANCH_LONG),
-        ["tag", rest @ ..] => listing(rest, TAG_SHORT, &TAG_LONG),
+        ["branch", rest @ ..] => listing(rest, BRANCH_SHORT, &BRANCH),
+        ["tag", rest @ ..] => listing(rest, TAG_SHORT, &[]),
         ["config", rest @ ..] => config(rest),
-        ["stash", "list" | "show", ..] | ["reflog"] | ["reflog", "show", ..] => true,
-        [verb, rest @ ..] => PLAIN.contains(verb) && !rest.iter().any(|word| risky(verb, word)),
+        ["stash", "list" | "show", rest @ ..] | ["reflog", "show", rest @ ..] => {
+            !rest.iter().any(|word| runs("log", word))
+        }
+        [verb, rest @ ..] => PLAIN.contains(verb) && !rest.iter().any(|word| runs(verb, word)),
         [] => false,
     }
 }
@@ -105,41 +116,46 @@ pub fn reads(words: &[&str]) -> bool {
     }
 }
 
-fn risky(verb: &str, word: &str) -> bool {
-    RISKY.iter().any(|flag| word.starts_with(flag))
-        || (verb == "grep" && word.starts_with("-O"))
-        || (verb == "ls-remote" && (word.starts_with("--upload-pack") || word.starts_with("-u")))
+fn runs(verb: &str, word: &str) -> bool {
+    RUNS.iter().any(|flag| abbreviates(word, flag))
+        || (verb == "grep" && short_has(word, "O"))
+        || (verb == "ls-remote" && short_has(word, "u"))
 }
 
-pub fn short_has(word: &str, letters: &str) -> bool {
-    word.strip_prefix('-')
-        .is_some_and(|rest| !rest.starts_with('-') && rest.chars().any(|c| letters.contains(c)))
-}
-
-fn long_has(word: &str, flags: &[&str]) -> bool {
-    flags.iter().any(|flag| {
-        word.strip_prefix(flag)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('='))
-    })
-}
-
-fn listing(words: &[&str], short: &str, long: &[&str]) -> bool {
-    if words
-        .iter()
-        .any(|word| short_has(word, short) || long_has(word, long))
-    {
-        return false;
+fn listing(words: &[&str], short: &str, own: &[&str]) -> bool {
+    let mut lists = false;
+    let mut operand = false;
+    for word in words {
+        if named(word, &LISTS) {
+            lists = true;
+        } else if let Some(letters) = shorts(word) {
+            if !letters.chars().all(|c| short.contains(c)) {
+                return false;
+            }
+            lists |= letters.contains('l');
+        } else if word.starts_with('-') {
+            if !named(word, &SHOWN) && !named(word, own) {
+                return false;
+            }
+        } else {
+            operand = true;
+        }
     }
-    let filtered = words
-        .iter()
-        .any(|word| short_has(word, "l") || long_has(word, &FILTERS));
-    filtered || words.iter().all(|word| word.starts_with('-'))
+    lists || !operand
 }
 
 fn config(words: &[&str]) -> bool {
-    if words.iter().any(|word| CONFIG_WRITES.contains(word)) {
-        return false;
+    let mut reads = false;
+    for word in words {
+        if CONFIG_READS.contains(word) || (!reads && matches!(*word, "get" | "list")) {
+            reads = true;
+        } else if word.starts_with('-') {
+            if !named(word, &CONFIG_SHOWN) {
+                return false;
+            }
+        } else if !reads {
+            return false;
+        }
     }
-    matches!(words.first(), Some(&"get" | &"list"))
-        || words.iter().any(|word| CONFIG_READS.contains(word))
+    reads
 }

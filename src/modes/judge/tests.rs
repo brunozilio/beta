@@ -85,17 +85,30 @@ fn a_read_is_allowed_in_every_mode() {
 }
 
 #[test]
-fn a_tool_the_person_always_allowed_runs_without_asking_and_plan_mode_still_refuses_it() {
+fn a_command_the_person_always_allowed_runs_without_asking_and_plan_mode_still_refuses_it() {
     let bed = Bed::default();
-    let attempt = change(&bed);
-    let event = Event::PreToolUse {
-        attempt: &attempt,
-        past: &[],
-    };
+    let status = json::parse(r#"{"command":"git status"}"#).unwrap();
+    let push = json::parse(r#"{"command":"git push --force"}"#).unwrap();
     let current = Current::default();
     let hooks = [judge(&current)];
+    let fire = |args: &json::Value, main: bool| {
+        let attempt = Attempt {
+            args,
+            ..change(&bed)
+        };
+        let event = Event::PreToolUse {
+            attempt: &attempt,
+            past: &[],
+        };
+        fired(&hooks, &bed.ctx(), &event, main)
+    };
+    assert!(!fire(&status, true).allow);
     current.always().remember("Bash");
-    assert!(fired(&hooks, &bed.ctx(), &event, true).allow);
+    assert!(fire(&status, true).allow);
+    assert!(!fire(&push, true).allow);
+    assert!(!fire(&status, false).allow);
     current.index().store(2, Ordering::SeqCst);
-    assert!(fired(&hooks, &bed.ctx(), &event, true).block.is_some());
+    assert!(fire(&status, true).block.is_some());
+    current.index().store(0, Ordering::SeqCst);
+    assert!(!fire(&status, true).allow);
 }

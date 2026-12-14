@@ -1,3 +1,6 @@
+mod guard;
+mod knock;
+pub(crate) mod proof;
 mod remote;
 mod serve;
 mod wire;

@@ -1,9 +1,9 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use json::Value;
 
@@ -16,6 +16,55 @@ use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text};
 
 const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
+const LARGEST_LINE: u64 = 8 * 1024 * 1024;
+
+struct Hurried {
+    socket: TcpStream,
+    deadline: Option<Instant>,
+}
+
+impl Read for Hurried {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        if let Some(deadline) = self.deadline {
+            let left = deadline.checked_duration_since(Instant::now());
+            let Some(left) = left.filter(|left| !left.is_zero()) else {
+                return Err(ErrorKind::TimedOut.into());
+            };
+            self.socket.set_read_timeout(Some(left))?;
+        }
+        self.socket.read(buffer)
+    }
+}
+
+struct Lines<R: Read> {
+    reader: BufReader<R>,
+    largest: u64,
+}
+
+impl<R: Read> Iterator for Lines<R> {
+    type Item = String;
+
+    fn next(&mut self) -> Option<String> {
+        let mut line = Vec::new();
+        let mut capped = self.reader.by_ref().take(self.largest + 1);
+        let read = capped.read_until(b'\n', &mut line).ok()?;
+        let whole = line.ends_with(b"\n");
+        if read == 0 || (!whole && read as u64 > self.largest) {
+            return None;
+        }
+        let text = String::from_utf8(line).ok()?;
+        Some(text.trim_end_matches(['\n', '\r']).to_string())
+    }
+}
+
+impl Lines<Hurried> {
+    fn unhurried(mut self) -> Option<Self> {
+        let hurried = self.reader.get_mut();
+        hurried.deadline = None;
+        hurried.socket.set_read_timeout(None).ok()?;
+        Some(self)
+    }
+}
 
 pub struct Agents {
     pub router: Router,
@@ -43,14 +92,18 @@ fn reply(socket: &TcpStream, value: &Value) -> bool {
 }
 
 fn serve(agents: &Agents, socket: TcpStream) {
-    if socket.set_read_timeout(Some(FIRST_LINE_WAIT)).is_err() {
-        return;
-    }
     let Ok(reading) = socket.try_clone() else {
         return;
     };
-    let mut lines = BufReader::new(reading).lines();
-    let Some(Ok(first)) = lines.next() else {
+    let hurried = Hurried {
+        socket: reading,
+        deadline: Some(Instant::now() + FIRST_LINE_WAIT),
+    };
+    let mut lines = Lines {
+        reader: BufReader::new(hurried),
+        largest: LARGEST_LINE,
+    };
+    let Some(first) = lines.next() else {
         return;
     };
     let hello = json::parse(&first).unwrap_or(Value::Null);
@@ -83,14 +136,14 @@ fn serve(agents: &Agents, socket: TcpStream) {
         "phones" => {
             reply(&socket, &phones(&agents.gate, &hello));
         }
-        "register" if socket.set_read_timeout(None).is_ok() => {
-            session(agents, &socket, &hello, lines);
-        }
-        "view" if socket.set_read_timeout(None).is_ok() => {
-            watching(agents, &socket, lines, true);
-        }
-        "phone" if socket.set_read_timeout(None).is_ok() => {
-            watching(agents, &socket, lines, false);
+        joined @ ("register" | "view" | "phone") => {
+            let Some(lines) = lines.unhurried() else {
+                return;
+            };
+            match joined {
+                "register" => session(agents, &socket, &hello, lines),
+                viewing => watching(agents, &socket, lines, viewing == "view"),
+            }
         }
         _ => {}
     }
@@ -108,12 +161,7 @@ fn phones(gate: &Gate, hello: &Value) -> Value {
     }
 }
 
-fn session(
-    agents: &Agents,
-    socket: &TcpStream,
-    hello: &Value,
-    lines: std::io::Lines<BufReader<TcpStream>>,
-) {
+fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurried>) {
     let Ok(writer) = socket.try_clone() else {
         return;
     };
@@ -133,9 +181,6 @@ fn session(
     };
     thread::spawn(move || write(writer, &inbox));
     for line in lines {
-        let Ok(line) = line else {
-            break;
-        };
         if let Ok(message) = json::parse(&line) {
             agents.router.agent_said(&id, &message);
         }
@@ -144,12 +189,7 @@ fn session(
     let _ = socket.shutdown(Shutdown::Both);
 }
 
-fn watching(
-    agents: &Agents,
-    socket: &TcpStream,
-    lines: std::io::Lines<BufReader<TcpStream>>,
-    local: bool,
-) {
+fn watching(agents: &Agents, socket: &TcpStream, lines: Lines<Hurried>, local: bool) {
     let Ok(writer) = socket.try_clone() else {
         return;
     };
@@ -160,9 +200,6 @@ fn watching(
     };
     thread::spawn(move || write(writer, &inbox));
     for line in lines {
-        let Ok(line) = line else {
-            break;
-        };
         let Ok(body) = json::parse(&line) else {
             continue;
         };
@@ -186,3 +223,6 @@ fn write(mut socket: TcpStream, inbox: &Receiver<String>) {
     }
     let _ = socket.shutdown(Shutdown::Both);
 }
+
+#[cfg(test)]
+mod tests;

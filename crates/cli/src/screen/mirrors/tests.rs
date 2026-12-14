@@ -143,10 +143,46 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
                 .contains("Allow the Bash tool call?")
                 .then_some(())
         });
-        typed(&screen, "\r");
+        until(|| {
+            typed(&screen, "\r");
+            asking.is_finished().then_some(())
+        });
         asking.join().unwrap()
     });
     assert_eq!(answer, Answer::Yes);
+}
+
+fn offered(tool: &str, command: &str) -> String {
+    let (screen, phone) = screen();
+    join(&screen);
+    let field = ("command".to_string(), Value::String(command.to_string()));
+    let args = Value::Object(vec![field]);
+    let request = Request {
+        tool,
+        args: &args,
+        preview: None,
+        reason: None,
+        from: None,
+    };
+    thread::scope(|scope| {
+        let asking = scope.spawn(|| screen.approve(&request));
+        until(|| phone.text().contains("Yes").then_some(()));
+        thread::sleep(std::time::Duration::from_millis(300));
+        until(|| {
+            typed(&screen, "\x1b");
+            asking.is_finished().then_some(())
+        });
+        assert_eq!(asking.join().unwrap(), Answer::No);
+    });
+    phone.text()
+}
+
+#[test]
+fn an_approval_offers_always_for_the_command_asked_and_never_for_a_tracker_write() {
+    let command = offered("Bash", "cargo test");
+    assert!(command.contains("Always allow Bash(cargo"), "{command}");
+    let write = offered("ConnectorPost", "cargo test");
+    assert!(!write.contains("Always allow"), "{write}");
 }
 
 #[test]

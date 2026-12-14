@@ -80,9 +80,9 @@ fn line_rows(ctx: &Ctx, sign: char, number: usize, cells: &[Cell]) -> Vec<String
 fn split(cells: &[Cell], room: usize) -> Vec<&[Cell]> {
     let mut chunks = Vec::new();
     let mut rest = cells;
-    while rest.len() > room {
-        let spaces: Vec<bool> = rest.iter().map(|cell| cell.c == ' ').collect();
-        let (head, tail) = rest.split_at(theme::cut(&spaces, room));
+    while span(rest) > room {
+        let shown: Vec<char> = rest.iter().map(|cell| cell.c).collect();
+        let (head, tail) = rest.split_at(theme::cut(&shown, room));
         chunks.push(head);
         rest = tail;
     }
@@ -90,6 +90,10 @@ fn split(cells: &[Cell], room: usize) -> Vec<&[Cell]> {
         chunks.push(rest);
     }
     chunks
+}
+
+fn span(cells: &[Cell]) -> usize {
+    cells.iter().map(|cell| theme::cell_width(cell.c)).sum()
 }
 
 fn row(ctx: &Ctx, codes: Option<DiffCodes>, label: &str, chunk: &[Cell], room: usize) -> String {
@@ -116,7 +120,12 @@ fn row(ctx: &Ctx, codes: Option<DiffCodes>, label: &str, chunk: &[Cell], room: u
         start = end;
     }
     if !line.is_empty() {
-        paint(&mut out, theme, &[line], &" ".repeat(room - chunk.len()));
+        paint(
+            &mut out,
+            theme,
+            &[line],
+            &" ".repeat(room.saturating_sub(span(chunk))),
+        );
     }
     if theme.colored() {
         out.push_str("\x1b[0m");

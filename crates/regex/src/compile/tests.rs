@@ -47,3 +47,17 @@ fn a_repeat_that_expands_too_far_is_refused() {
             .contains("smaller repeat")
     );
 }
+
+#[test]
+fn nested_repeats_of_an_empty_group_are_refused_instead_of_looping_forever() {
+    let node = parse("((((((){1000}){1000}){1000}){1000}){1000}){1000}").unwrap();
+    let began = std::time::Instant::now();
+    assert!(
+        compile(&node, false)
+            .unwrap_err()
+            .contains("smaller repeat")
+    );
+    assert!(began.elapsed() < std::time::Duration::from_secs(5));
+    assert!(compile(&parse("(){1000}").unwrap(), false).is_ok());
+    assert!(compile(&parse("(ab|cd){0,900}x{1000}").unwrap(), false).is_ok());
+}

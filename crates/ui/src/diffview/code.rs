@@ -1,5 +1,6 @@
 use super::rows::hunk_rows;
 use super::{Ctx, Hunk, TAB};
+use crate::safe;
 use crate::syntax;
 use crate::theme::Theme;
 use json::Value;
@@ -45,7 +46,8 @@ pub fn json(theme: &Theme, text: &str, columns: usize) -> Option<Vec<String>> {
 pub fn json_value(theme: &Theme, value: &Value, columns: usize) -> Option<Vec<String>> {
     match value {
         Value::Object(_) | Value::Array(_) => {
-            Some(code(theme, DATA, &value.to_indented(JSON_STEP), columns))
+            let laid = safe::text(&value.to_indented(JSON_STEP));
+            Some(code(theme, DATA, &laid, columns))
         }
         _ => None,
     }

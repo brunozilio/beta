@@ -12,14 +12,14 @@ fn relative(path: &str) -> String {
 }
 
 #[test]
-fn a_new_folder_gets_the_ignore_file_the_settings_and_the_flow() {
+fn a_new_folder_gets_the_ignore_file_and_the_settings_and_no_skill_or_agent() {
     let memory = Memory::default();
     let made = init(&memory, "/w/").unwrap();
     assert_eq!(memory.read(&at(".gitignore")).unwrap(), IGNORED);
     assert_eq!(memory.read(&at("settings.json")).unwrap(), SETTINGS);
-    assert!(memory.exists(&at("skills/story/SKILL.md")));
-    assert!(memory.exists(&at("agents/sre.md")));
-    assert_eq!(made.written.len(), FLOW.len() + 2);
+    assert!(memory.list(&at("skills")).unwrap_or_default().is_empty());
+    assert!(memory.list(&at("agents")).unwrap_or_default().is_empty());
+    assert_eq!(made.written.len(), 2);
     assert!(made.kept.is_empty());
 }
 
@@ -33,7 +33,7 @@ fn running_it_again_changes_nothing_and_keeps_what_the_team_wrote() {
     init(&memory, "/w").unwrap();
     let again = init(&memory, "/w").unwrap();
     assert!(again.written.is_empty());
-    assert_eq!(again.kept.len(), FLOW.len() + 2);
+    assert_eq!(again.kept.len(), 2);
     assert_eq!(
         memory.read(&at("settings.json")).unwrap(),
         "{\"hooks\": []}"
@@ -42,12 +42,13 @@ fn running_it_again_changes_nothing_and_keeps_what_the_team_wrote() {
 }
 
 #[test]
-fn an_ignore_file_that_hid_everything_is_replaced() {
+fn an_ignore_file_that_exists_is_never_overwritten_even_when_it_hides_everything() {
     let memory = Memory::default();
     memory.write(&at(".gitignore"), "*\n").unwrap();
     let made = init(&memory, "/w").unwrap();
-    assert!(made.written.contains(&relative(".gitignore")));
-    assert_eq!(memory.read(&at(".gitignore")).unwrap(), IGNORED);
+    assert!(made.kept.contains(&relative(".gitignore")));
+    assert!(!made.written.contains(&relative(".gitignore")));
+    assert_eq!(memory.read(&at(".gitignore")).unwrap(), "*\n");
 }
 
 #[test]

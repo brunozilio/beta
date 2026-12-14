@@ -82,6 +82,7 @@ pub struct Watching {
     pub items: String,
     pub key: String,
     pub title: String,
+    pub prompt: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
