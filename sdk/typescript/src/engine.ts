@@ -9,7 +9,7 @@ import { ports as standard } from "./ports";
 import { Providers } from "./providers";
 import { Session } from "./session";
 import { quiet, root } from "./span";
-import type { Engine as EngineApi, EngineOptions, Json, Ports, SessionEvent, SessionOptions, Span, Transport, Welcome } from "./types";
+import type { Engine as EngineApi, EngineOptions, Json, Ports, SessionEvent, SessionOptions, Span, Welcome } from "./types";
 
 type Fields = { [key: string]: Json };
 
@@ -31,8 +31,8 @@ export function onPath(program: string, path: string | undefined, found = runnab
   return folders.map((folder) => join(folder, program)).find((candidate) => found(candidate));
 }
 
-export function binary(transport: Extract<Transport, { kind: "stdio" }>, env = process.env, platform = `${process.platform}-${process.arch}`): string {
-  if (transport.binary !== undefined) return transport.binary;
+export function binary(options: Pick<EngineOptions, "binary">, env = process.env, platform = `${process.platform}-${process.arch}`): string {
+  if (options.binary !== undefined) return options.binary;
   const chosen = env[`${VARIABLE}_BINARY`];
   if (chosen !== undefined && chosen.length > 0) return chosen;
   const name = `@${NAME}/sdk-${platform}`;
@@ -42,7 +42,7 @@ export function binary(transport: Extract<Transport, { kind: "stdio" }>, env = p
     const installed = onPath(`${NAME}-engine`, env.PATH);
     if (installed !== undefined) return installed;
     throw new BetaError(
-      `no engine for ${platform}: install ${name}, run make compile in the engine's repository to put ${NAME}-engine on the PATH, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass transport.binary`,
+      `no engine for ${platform}: install ${name}, run make compile in the engine's repository to put ${NAME}-engine on the PATH, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass binary`,
     );
   }
 }
@@ -115,13 +115,9 @@ class Engine implements EngineApi {
 }
 
 export async function createEngine(options: EngineOptions = {}): Promise<EngineApi> {
-  const transport = options.transport ?? { kind: "stdio" };
-  if (transport.kind !== "stdio") {
-    throw new BetaError("the engine speaks over its standard input and output; leave transport out or give kind stdio, and bridge them to any other transport in the channel");
-  }
-  const env: Record<string, string | undefined> = { ...process.env, ...(transport.env ?? {}) };
-  if (transport.home !== undefined) env[`${VARIABLE}_HOME`] = transport.home;
-  const child = spawn(binary(transport), ["--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
+  const env: Record<string, string | undefined> = { ...process.env, ...(options.env ?? {}) };
+  if (options.home !== undefined) env[`${VARIABLE}_HOME`] = options.home;
+  const child = spawn(binary(options), ["--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
   const engine = new Engine(child, options.ports ?? standard, options.telemetry !== undefined);
   const hello: Json = {
     protocol: PROTOCOL,

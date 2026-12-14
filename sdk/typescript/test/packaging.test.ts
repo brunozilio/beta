@@ -9,10 +9,10 @@ import { binary, onPath } from "../src/engine";
 
 const root = join(__dirname, "..", "..", "..", "..");
 
-test("the engine is the transport's, then the variable's, then the platform package's", () => {
-  assert.equal(binary({ kind: "stdio", binary: "/given" }, {}), "/given");
-  assert.equal(binary({ kind: "stdio" }, { [`${VARIABLE}_BINARY`]: "/chosen" }), "/chosen");
-  assert.throws(() => binary({ kind: "stdio" }, {}, "plan9-mips"), new RegExp(`@${NAME}/sdk-plan9-mips`));
+test("the engine is the one given, then the variable's, then the platform package's", () => {
+  assert.equal(binary({ binary: "/given" }, {}), "/given");
+  assert.equal(binary({}, { [`${VARIABLE}_BINARY`]: "/chosen" }), "/chosen");
+  assert.throws(() => binary({}, {}, "plan9-mips"), new RegExp(`@${NAME}/sdk-plan9-mips`));
 });
 
 test("without a platform package the engine is the first runnable one on the PATH, found without a shell", () => {
@@ -27,10 +27,10 @@ test("without a platform package the engine is the first runnable one on the PAT
     chmodSync(program, 0o644);
     const path = ["", empty, bin].join(delimiter);
     assert.equal(onPath(`${NAME}-engine`, path), undefined);
-    assert.throws(() => binary({ kind: "stdio" }, { PATH: path }, "plan9-mips"), /make compile/);
+    assert.throws(() => binary({}, { PATH: path }, "plan9-mips"), /make compile/);
     chmodSync(program, 0o755);
     assert.equal(onPath(`${NAME}-engine`, path), program);
-    assert.equal(binary({ kind: "stdio" }, { PATH: path }, "plan9-mips"), program);
+    assert.equal(binary({}, { PATH: path }, "plan9-mips"), program);
     assert.equal(onPath(`${NAME}-engine`, undefined), undefined);
     assert.equal(onPath("engine", `a${delimiter}b`, (candidate) => candidate === join("b", "engine")), join("b", "engine"));
   } finally {

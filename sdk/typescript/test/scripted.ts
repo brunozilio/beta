@@ -140,5 +140,5 @@ export async function started(t: { skip(message?: string): void }, telemetry?: T
     t.skip(`build the engine first (cargo build -p stdio --bin engine) or set ${VARIABLE}_BINARY; ${program} is missing`);
     return null;
   }
-  return createEngine({ transport: { kind: "stdio", binary: program, home: join(__dirname, "home") }, telemetry });
+  return createEngine({ binary: program, home: join(__dirname, "home"), telemetry });
 }
