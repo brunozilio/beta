@@ -7,6 +7,7 @@ use runtime::Outcome;
 use runtime::held;
 use sdk::hook::Room;
 use sdk::{Block, Image, Kind, Message, Refusal, Show};
+use std::sync::atomic::Ordering;
 
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
     let mut blocks = vec![Block::Text(text.to_string())];
@@ -63,11 +64,17 @@ impl<'a> Session<'a> {
         self.hooked.turns += 1;
         let room = self.room();
         let opened = self.opened();
+        let pending = self
+            .unsaved
+            .filter(|(_, held)| *held == self.messages.len());
+        let pending = pending.map(|(from, _)| from);
         let mut messages = std::mem::take(&mut self.messages);
-        let done =
-            self.with_engine(|engine| converse(engine, (&mut messages, blocks), (&room, &opened)));
+        let done = self.with_engine(|engine| {
+            converse(engine, (&mut messages, blocks), (&room, &opened), pending)
+        });
         self.messages = messages;
         let turned = done??;
+        self.unsaved = turned.unsaved;
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
             Err(_) if turned.rewritten => sdk::estimate(&self.messages),
@@ -80,17 +87,20 @@ impl<'a> Session<'a> {
 struct Turned {
     result: Result<Outcome, Refusal>,
     rewritten: bool,
+    unsaved: Option<(usize, usize)>,
 }
 
 fn converse(
     engine: &Engine,
     (messages, blocks): (&mut Vec<Message>, Vec<Block>),
     (room, opened): (&Room, &Opened),
+    pending: Option<usize>,
 ) -> Result<Turned, Refusal> {
     held(engine.gate).begin();
     let mut blocks = blocks;
     let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
-    engine.saved_up_to(messages.len());
+    let saved = pending.filter(|_| !rewritten);
+    engine.saved_up_to(saved.unwrap_or(messages.len()));
     messages.push(user(blocks));
     *held(&engine.seen) = messages.clone();
     let mut result = engine.reply(messages);
@@ -101,7 +111,18 @@ fn converse(
         engine.saved_up_to(messages.len());
         result = engine.reply(messages);
     }
-    engine.keep(messages)?;
+    let kept = engine.keep(messages);
     ended(engine, messages, opened, &result);
-    Ok(Turned { result, rewritten })
+    let unsaved = kept
+        .is_err()
+        .then(|| (engine.kept.load(Ordering::SeqCst), messages.len()));
+    let result = match kept {
+        Ok(()) => result,
+        Err(reason) => Err(Refusal::from(reason)),
+    };
+    Ok(Turned {
+        result,
+        rewritten,
+        unsaved,
+    })
 }

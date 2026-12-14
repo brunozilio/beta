@@ -798,3 +798,57 @@ fn a_fork_a_hook_asks_for_when_the_answer_ends_inherits_the_last_step_and_the_an
     assert_eq!(requests.len(), 3);
     assert!(requests[2].contains("\"messages\":5"), "{}", requests[2]);
 }
+
+struct Saving {
+    full: Arc<Mutex<bool>>,
+    saved: Arc<Mutex<Vec<Message>>>,
+}
+
+impl Hook for Saving {
+    fn name(&self) -> &str {
+        "saving"
+    }
+
+    fn event(&self) -> &str {
+        "MessagesAppended"
+    }
+
+    fn run(&self, _: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        let Event::MessagesAppended { messages } = event else {
+            return Ok(HookResult::default());
+        };
+        if *runtime::held(&self.full) {
+            return Ok(HookResult::block("the disk is full; free some space"));
+        }
+        runtime::held(&self.saved).extend(messages.iter().cloned());
+        Ok(HookResult::default())
+    }
+}
+
+#[test]
+fn messages_a_turn_could_not_save_end_the_turn_all_the_same_and_are_offered_again() {
+    let log = Log::default();
+    let full = Arc::new(Mutex::new(true));
+    let saved = Arc::new(Mutex::new(Vec::new()));
+    let saving = Saving {
+        full: full.clone(),
+        saved: saved.clone(),
+    };
+    let hooks = vec![
+        Box::new(saving) as Box<dyn Hook>,
+        log.hook("end", "TurnEnd", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    let refused = session.send("first", None).unwrap_err();
+    assert!(refused.message.contains("the disk is full"), "{refused}");
+    assert_eq!(log.seen(), vec!["end:TurnEnd"]);
+    assert!(runtime::held(&saved).is_empty());
+    *runtime::held(&full) = false;
+    world.done();
+    session.send("second", None).unwrap();
+    assert_eq!(session.messages().len(), 4);
+    assert_eq!(*runtime::held(&saved), session.messages());
+}
