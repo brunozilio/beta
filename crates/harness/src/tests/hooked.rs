@@ -651,13 +651,13 @@ fn a_task_and_a_folder_two_start_hooks_answer_both_reach_the_agent_and_the_next_
     let log = Log::default();
     let hooks = vec![
         log.hook("tasked", "SubagentStart", |_, _| {
-            Ok(HookResult::update(Update::Task("look twice".to_string())))
+            Ok(HookResult::update(Update::Prompt("look twice".to_string())))
         }),
         log.hook("placed", "SubagentStart", |_, _| {
             Ok(HookResult::update(Update::Root("/elsewhere".to_string())))
         }),
         log.hook("reader", "SubagentStart", |_, event| match event {
-            Event::SubagentStart { task, root, .. } => noted(format!("{task} at {root}")),
+            Event::SubagentStart { prompt, root, .. } => noted(format!("{prompt} at {root}")),
             _ => Ok(HookResult::default()),
         }),
         log.hook("ended", "SubagentStop", |ctx, event| match event {

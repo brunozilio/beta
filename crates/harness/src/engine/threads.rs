@@ -128,7 +128,7 @@ impl Engine<'_> {
     ) -> Result<(String, String), String> {
         let agent = self.helper(name)?;
         let mut thread = self.open(agent.name(), label);
-        if agent.inherits() {
+        if agent.fork() {
             thread.messages = super::agent_tool::inherited(&held(&self.seen), crate::notes::FORKED);
         }
         let id = thread.id.clone();

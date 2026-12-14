@@ -59,6 +59,6 @@ export interface Outcome {
   input: number;
   /** The output tokens of the turn's last model call. */
   output: number;
-  /** `done`, `cancelled` (stopped with `cancel`) or `error` (`text` is then the refusal); the engine sends no `stopped`. */
-  ended: "done" | "cancelled" | "stopped" | "error";
+  /** `done`, `cancelled` (stopped with `cancel`) or `error` (`text` is then the refusal). */
+  ended: "done" | "cancelled" | "error";
 }

@@ -3,7 +3,6 @@ use crate::link::{field, text};
 use crate::seat::{Job, Seat};
 use json::Value;
 use runtime::Outcome;
-use sdk::hook::Event;
 use sdk::spend::Spent;
 use sdk::{Image, Refusal};
 use std::sync::atomic::Ordering;
@@ -71,11 +70,9 @@ pub(crate) fn wake(params: &Value) -> Result<Job, Fault> {
 pub(crate) fn fire(params: &Value) -> Result<Job, Fault> {
     let name: String = get(params, "event")?;
     let given = params.get("input").cloned().unwrap_or(Value::Null);
+    sdk::hook::custom(&name, &given)?;
     Ok(Box::new(move |seat: &mut Seat| {
-        let event = Event::Custom {
-            name: &name,
-            input: &given,
-        };
+        let event = sdk::hook::custom(&name, &given)?;
         Ok(answer::json(&seat.session.fire(&event)))
     }))
 }
@@ -145,13 +142,6 @@ pub(crate) fn spend() -> Job {
             .value("by_model", all(spend.models()))
             .value("calls", Value::Array(calls.collect()))
             .done())
-    })
-}
-
-pub(crate) fn close() -> Job {
-    Box::new(|seat: &mut Seat| {
-        seat.closing = true;
-        Ok(Value::Null)
     })
 }
 

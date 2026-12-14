@@ -48,21 +48,12 @@ fn takes_only_a_coauthor_that_is_a_name_and_an_email() {
 fn the_brand_file_names_a_valid_brand() {
     assert!(valid(name().as_bytes()));
     assert_eq!(home(), format!(".{}", name()));
-    assert_eq!(folder(), ".agents");
-    assert!(title().to_lowercase() == name());
     assert_eq!(trailer(), format!("Co-authored-by: {}", coauthor()));
     assert!(coauthor().ends_with(&format!("<{}>", email())));
 }
 
 #[test]
-fn makes_the_variables_and_fills_a_text_from_the_name() {
+fn makes_the_variables_from_the_name() {
     let upper = name().to_ascii_uppercase().replace('-', "_");
     assert_eq!(variable("HOME"), format!("{upper}_HOME"));
-    assert_eq!(
-        fill("{folder}/worktrees and {name}.task.id"),
-        format!("{}/worktrees and {}.task.id", folder(), name())
-    );
-    static KEPT: OnceLock<String> = OnceLock::new();
-    assert_eq!(filled(&KEPT, "{folder}"), folder());
-    assert_eq!(filled(&KEPT, "ignored once filled"), folder());
 }

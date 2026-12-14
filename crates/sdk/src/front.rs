@@ -70,7 +70,7 @@ pub struct Request<'a> {
     pub tool: &'a str,
     pub args: &'a Value,
     pub preview: Option<&'a str>,
-    pub warning: Option<&'a str>,
+    pub reason: Option<&'a str>,
     pub from: Option<&'a str>,
 }
 

@@ -9,7 +9,7 @@ use harness::{Host, Parts, Resumed, Session};
 use json::Value;
 use runtime::held;
 use sdk::{Message, Tracer};
-use std::sync::atomic::{AtomicBool, AtomicU64};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -18,7 +18,8 @@ use wire::codec::get;
 use wire::peer::Answer;
 
 pub(crate) struct Opened {
-    jobs: Mutex<Sender<(Job, Sender<Answer>)>>,
+    jobs: Mutex<Sender<(Option<Job>, Sender<Answer>)>>,
+    closing: Arc<AtomicBool>,
     pub(crate) cancelled: Arc<AtomicBool>,
     pub(crate) spans: Inbox,
     pub(crate) steering: Arc<Steering>,
@@ -27,6 +28,15 @@ pub(crate) struct Opened {
 
 impl Opened {
     pub(crate) fn run(&self, job: Job) -> Answer {
+        self.asked(Some(job))
+    }
+
+    pub(crate) fn close(&self) -> Answer {
+        self.closing.store(true, Ordering::SeqCst);
+        self.asked(None)
+    }
+
+    fn asked(&self, job: Option<Job>) -> Answer {
         let (reply, answer) = mpsc::channel();
         held(&self.jobs).send((job, reply)).map_err(|_| gone())?;
         answer.recv().map_err(|_| gone())?
@@ -123,12 +133,15 @@ impl Worker {
         let link = Arc::clone(&self.link);
         let (jobs, inbox) = mpsc::channel();
         let (ready, started) = mpsc::channel();
-        thread::spawn(move || self.run(parts, setup, &inbox, &ready));
+        let closing = Arc::new(AtomicBool::new(false));
+        let shut = Arc::clone(&closing);
+        thread::spawn(move || self.run(parts, setup, (&inbox, &shut), &ready));
         let id = started
             .recv()
             .map_err(|_| "the session stopped while opening; open it again".to_string())??;
         let opened = Opened {
             jobs: Mutex::new(jobs),
+            closing,
             cancelled,
             spans,
             steering,
@@ -137,7 +150,7 @@ impl Worker {
         Ok((id, opened))
     }
 
-    fn run(self, parts: Parts<'static>, setup: Setup, inbox: &Jobs, ready: &Ready) {
+    fn run(self, parts: Parts<'static>, setup: Setup, inbox: (&Jobs, &AtomicBool), ready: &Ready) {
         let nothing = Nothing;
         let front = front::Remote {
             link: Arc::clone(&self.link),

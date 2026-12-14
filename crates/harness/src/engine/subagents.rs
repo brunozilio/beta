@@ -26,17 +26,17 @@ impl Engine<'_> {
         front: &dyn Front,
         thread: &mut Thread,
         agent: &dyn Agent,
-        (task, args): (&str, &Value),
+        (prompt, args): (&str, &Value),
     ) -> Result<Began, String> {
         if !self.hooked("SubagentStart") {
-            return Ok(Began::Here(task.to_string()));
+            return Ok(Began::Here(prompt.to_string()));
         }
         let root = thread.place.root.as_deref().unwrap_or(&self.host.root);
         let event = Event::SubagentStart {
             agent: &thread.agent,
             thread: &thread.id,
-            task,
-            fork: agent.inherits(),
+            prompt,
+            fork: agent.fork(),
             args,
             root,
             messages: &thread.messages,
@@ -45,17 +45,17 @@ impl Engine<'_> {
         if let Some(reason) = answer.block {
             return Err(reason);
         }
-        let mut task = task.to_string();
+        let mut prompt = prompt.to_string();
         let mut report = None;
         for update in updates {
             match update {
-                Update::Task(named) => task = named,
+                Update::Prompt(named) => prompt = named,
                 Update::Root(root) => thread.place.root = Some(root),
                 Update::Report(said) => report = Some(said),
                 _ => {}
             }
         }
-        Ok(report.map_or(Began::Here(task), Began::Elsewhere))
+        Ok(report.map_or(Began::Here(prompt), Began::Elsewhere))
     }
 
     pub(super) fn stopping(

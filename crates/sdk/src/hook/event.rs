@@ -45,7 +45,7 @@ pub enum Event<'a> {
     SubagentStart {
         agent: &'a str,
         thread: &'a str,
-        task: &'a str,
+        prompt: &'a str,
         fork: bool,
         args: &'a Value,
         root: &'a str,
@@ -229,7 +229,7 @@ impl Event<'_> {
                 Event::SubagentStart {
                     agent,
                     thread,
-                    task,
+                    prompt,
                     fork,
                     args,
                     root,
@@ -237,15 +237,15 @@ impl Event<'_> {
                 },
                 update,
             ) => {
-                let (task, root) = match update {
-                    Update::Task(task) => (task.as_str(), root),
-                    Update::Root(root) => (task, root.as_str()),
+                let (prompt, root) = match update {
+                    Update::Prompt(prompt) => (prompt.as_str(), root),
+                    Update::Root(root) => (prompt, root.as_str()),
                     _ => return None,
                 };
                 Some(Event::SubagentStart {
                     agent,
                     thread,
-                    task,
+                    prompt,
                     fork,
                     args,
                     root,

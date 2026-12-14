@@ -34,7 +34,6 @@ pub enum Update {
     Args(Value),
     Text(String),
     Shown(String),
-    Task(String),
     Root(String),
     Report(String),
     Request {
