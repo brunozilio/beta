@@ -58,7 +58,8 @@ Yes, and switch to bypass permissions for this session	Oui, et passer en contour
 Yes, manually approve edits	Oui, approuver les modifications manuellement
 Tell the agent what to change	Dire à l'agent quoi changer
 {} works only with -p	{} ne fonctionne qu'avec -p
-unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting	argument inconnu {} ; avec -p, utilisez --model, --effort, --permission-mode, --output-format et --setting
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting and --trust-workspace	argument inconnu {} ; avec -p, utilisez --model, --effort, --permission-mode, --output-format, --setting et --trust-workspace
+--trust-workspace takes true or false (not {})	--trust-workspace prend true ou false (pas {})
 --setting takes key=value, such as --setting reminders=false	--setting prend clé=valeur, par exemple --setting reminders=false
 --setting {} is not a setting; use one of: {}	--setting {} n'est pas un réglage ; utilisez l'un de : {}
 --setting {} is given twice	--setting {} est donné deux fois
@@ -73,6 +74,7 @@ Its repositories bring skills, agents, settings or hooks in {}/, and hooks run c
 Yes, trust this folder	Oui, faire confiance à ce dossier
 No, open without them	Non, ouvrir sans eux
 this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	ce dossier n'est pas de confiance, donc les skills, les agents, les réglages et les hooks de ses dépôts ont été laissés de côté ; ouvrez {} ici à nouveau pour qu'il vous le demande
+this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; pass --trust-workspace with -p to use them, only where you know where its files came from	ce dossier n'est pas de confiance, donc les skills, les agents, les réglages et les hooks de ses dépôts ont été laissés de côté ; passez --trust-workspace avec -p pour les utiliser, seulement là où vous savez d'où viennent ses fichiers
 The plugin in {} did not start: {}	Le plugin dans {} n'a pas démarré : {}
 The plugin {} offers the provider {}, which this program already has; it was left out.	Le plugin {} propose le fournisseur {}, que le programme a déjà ; il a été écarté.
 The plugin {} brought texts that were left out: {}	Le plugin {} a apporté des textes qui ont été laissés de côté : {}

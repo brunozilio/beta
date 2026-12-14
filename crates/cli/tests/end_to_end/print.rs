@@ -18,6 +18,7 @@ fn asked(prompt: &str, mode: &str) -> Asked {
         mode: mode.to_string(),
         format: Format::Jsonl,
         settings: Vec::new(),
+        trusting: false,
     }
 }
 

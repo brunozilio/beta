@@ -58,7 +58,8 @@ Yes, and switch to bypass permissions for this session	Sí, y cambiar a omitir p
 Yes, manually approve edits	Sí, aprobar las ediciones manualmente
 Tell the agent what to change	Decir al agente qué cambiar
 {} works only with -p	{} solo funciona con -p
-unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting	argumento desconocido {}; con -p usa --model, --effort, --permission-mode, --output-format y --setting
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting and --trust-workspace	argumento desconocido {}; con -p usa --model, --effort, --permission-mode, --output-format, --setting y --trust-workspace
+--trust-workspace takes true or false (not {})	--trust-workspace recibe true o false (no {})
 --setting takes key=value, such as --setting reminders=false	--setting acepta clave=valor, como --setting reminders=false
 --setting {} is not a setting; use one of: {}	--setting {} no es un ajuste; usa uno de: {}
 --setting {} is given twice	--setting {} se pasó dos veces
@@ -73,6 +74,7 @@ Its repositories bring skills, agents, settings or hooks in {}/, and hooks run c
 Yes, trust this folder	Sí, confiar en esta carpeta
 No, open without them	No, abrir sin ellos
 this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	esta carpeta no es de confianza, así que se dejaron fuera las skills, los agentes, las configuraciones y los hooks de sus repositorios; abre {} aquí otra vez para que te pregunte
+this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; pass --trust-workspace with -p to use them, only where you know where its files came from	esta carpeta no es de confianza, así que se dejaron fuera las skills, los agentes, las configuraciones y los hooks de sus repositorios; pasa --trust-workspace con -p para usarlos, solo donde sepas de dónde vienen sus archivos
 The plugin in {} did not start: {}	El plugin en {} no arrancó: {}
 The plugin {} offers the provider {}, which this program already has; it was left out.	El plugin {} ofrece el proveedor {}, que el programa ya tiene; se dejó fuera.
 The plugin {} brought texts that were left out: {}	El plugin {} trajo textos que quedaron fuera: {}

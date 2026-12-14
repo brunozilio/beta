@@ -9,6 +9,22 @@ use std::sync::Arc;
 use ui::terminal::Out;
 use words::tr;
 
+pub(crate) fn unattended(
+    store: &dyn Store,
+    home: &str,
+    (providers, secrets): (&[Arc<dyn Provider>], &[String]),
+    opted: bool,
+) -> Result<Prepared, String> {
+    let root = workspace::current()?;
+    let user = store.config()?.unwrap_or(Value::Null);
+    let trusted = unasked(&local::files::Files, &user, &root, opted);
+    let mut prepared = prepare(store, home, (providers, secrets), (root, trusted))?;
+    if !trusted {
+        prepared.problems.push(left_out());
+    }
+    Ok(prepared)
+}
+
 pub(super) fn prepared(
     ui: &Ui<Out>,
     store: &dyn Store,
@@ -25,12 +41,12 @@ pub(super) fn prepared(
 }
 
 fn decided(ui: &Ui<Out>, store: &dyn Store, root: &str, asking: bool) -> Result<bool, String> {
-    if !asking {
-        return Ok(true);
-    }
     let user = store.config()?.unwrap_or(Value::Null);
     if !needed(&local::files::Files, &user, root) {
         return Ok(true);
+    }
+    if !asking {
+        return Ok(unasked(&local::files::Files, &user, root, false));
     }
     let warning = tr!(
         "Its repositories bring skills, agents, settings or hooks in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.",
@@ -51,6 +67,17 @@ fn untrusted() -> String {
         "this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked",
         sys::brand::name()
     )
+}
+
+fn left_out() -> String {
+    tr!(
+        "this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; pass --trust-workspace with -p to use them, only where you know where its files came from"
+    )
+    .to_string()
+}
+
+fn unasked(files: &dyn Files, user: &Value, root: &str, opted: bool) -> bool {
+    opted || !needed(files, user, root)
 }
 
 fn needed(files: &dyn Files, user: &Value, root: &str) -> bool {
