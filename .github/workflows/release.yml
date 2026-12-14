@@ -38,7 +38,7 @@ jobs:
     uses: ./.github/workflows/check.yml
 
   build:
-    name: build (${{ matrix.platform }})
+    name: build (${{ matrix.name }})
     needs: verify
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -46,23 +46,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, platform: linux-x64, triple: x86_64-unknown-linux-musl }
-          - { os: ubuntu-latest, platform: linux-arm64, triple: aarch64-unknown-linux-musl }
-          - { os: macos-latest, platform: darwin-x64, triple: x86_64-apple-darwin }
-          - { os: macos-latest, platform: darwin-arm64, triple: aarch64-apple-darwin }
+          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl, builds: dist-linux-x64 }
+          - { os: ubuntu-latest, name: linux-arm64, targets: aarch64-unknown-linux-musl, builds: dist-linux-arm64 }
+          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin, builds: dist-darwin-arm64 dist-darwin-x64 }
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
       - uses: ./.github/actions/setup-rust
         with:
-          targets: ${{ matrix.triple }}
-          cache-key: dist-${{ matrix.platform }}
+          targets: ${{ matrix.targets }}
+          cache-key: dist-${{ matrix.name }}
       - name: Build
-        run: make "dist-${{ matrix.platform }}"
+        run: make ${{ matrix.builds }}
       - uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.platform }}
+          name: dist-${{ matrix.name }}
           path: dist/*.tar.gz
           if-no-files-found: error
 
