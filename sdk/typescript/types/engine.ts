@@ -26,8 +26,10 @@ export interface Engine {
 export interface SessionOptions {
   /** A new id when absent. */
   id?: string;
-  /** To resume: the conversation, the calls already made and the metadata the channel saved. */
-  resume?: { messages: Message[]; calls?: import("./usage").ModelCall[]; metadata?: Metadata; startedAt?: number };
+  /** To resume: the conversation, the calls already made, the folders it had and the metadata the channel saved. */
+  resume?: { messages: Message[]; calls?: import("./usage").ModelCall[]; folders?: string[]; metadata?: Metadata; startedAt?: number };
+  /** The person's configuration, as the channel keeps it; the session fires `SettingsSaved` with `changed` for the channel to write it back. */
+  config?: import("./protocol").Json;
   root: string;
   /** The agent the person talks to; its subagents, tools, skills and models come with it. */
   agent: Agent;
