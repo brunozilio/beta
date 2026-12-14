@@ -116,13 +116,6 @@ export interface Past {
   ok: boolean;
 }
 
-/** `sdk::Style`. */
-export interface Style extends Extension {
-  description: string;
-  instructions: string;
-  reminder?: string;
-}
-
 /** The input of `StepEnd`. */
 export interface Reading {
   turn: number;
