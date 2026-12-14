@@ -1,5 +1,5 @@
 use super::{Git, examine, signed};
-use harness::metrics::Commit;
+use builtin::metrics::Commit;
 use sdk::ports::Files;
 use testkit::Memory;
 

@@ -38,10 +38,10 @@ use crate::gate::Gate;
 use crate::hooks::Hook;
 use crate::mail::Mail;
 use crate::session::{Host, Parts};
-use crate::spend::Spend;
 use rules::Rules;
 use runtime::{Outcome, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
+use sdk::spend::Spend;
 use sdk::{
     Agent, Block, Config, Ctx, Front, Message, Model, Provider, Refusal, Role, Settings, Show,
     Style,

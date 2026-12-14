@@ -27,7 +27,7 @@ export interface HookEvents {
   /** A subagent about to start. `update`: what it is told. */
   SubagentStart: { input: { task: string; fork: boolean }; update: { prompt: string } };
   /** A subagent finished. `update`: what its caller gets. */
-  SubagentStop: { input: { thread: string; ok: boolean; report: string; messages: Message[] }; update: { report: string } };
+  SubagentStop: { input: { agent: string; thread: string; ok: boolean; report: string; messages: Message[] }; update: { report: string } };
   /** Before each model call. `block` ends the turn with its reason to the person. */
   PreModelCall: { input: { calls: number }; update: never };
   /** The request on its way out, a copy: `update` changes what the model sees, never what is kept. */
@@ -54,8 +54,8 @@ export interface HookEvents {
   StepEnd: { input: Reading; update: never };
   /** The agent wants to stop. `block` sends it back to work with the reason. */
   Stop: { input: { answer: string }; update: never };
-  /** The turn ended, the person's turn now. */
-  TurnEnd: { input: { outcome: Outcome }; update: never };
+  /** The turn ended, the person's turn now: how, when it began, the approvals it asked, its first edit and every call it made. */
+  TurnEnd: { input: { outcome: Outcome; beganMs: number; asked: number; firstEditMs: number | null; calls: ModelCall[] }; update: never };
   /**
    * The context is near its end, or the provider refused it as too long. Answer
    * `messages`: the core applies the replacement and the turn goes on. Nothing

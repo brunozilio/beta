@@ -66,8 +66,8 @@ pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
 
 pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     if let Ok(session) = env::var(remote::process::resume()) {
-        let messages = repl.app.kept().load(&session)?;
-        repl.app.session.resume(&session, messages)?;
+        let resumed = commands::resumed(&repl.app.kept(), &session)?;
+        repl.app.session.resume(&session, resumed)?;
         repl.leave_idle = Some(RUN_IDLE);
     }
     Ok(())
@@ -75,7 +75,7 @@ pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
 
 pub fn opened(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     if repl.leave_idle.is_some() {
-        return commands::replay(repl.screen, &repl.app.session);
+        return commands::replay(repl.screen, &repl.app.session, &repl.app.kept());
     }
     match named() {
         Some((name, id)) => repl.watched((&name, &id)),

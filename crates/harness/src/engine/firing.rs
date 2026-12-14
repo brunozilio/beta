@@ -146,7 +146,12 @@ impl Engine<'_> {
         work(&moment)
     }
 
-    pub(crate) fn answered(&self, seat: &Seat, label: &str, turn: &Turn, reply: &Reply) {
+    pub(crate) fn answered(
+        &self,
+        seat: &Seat,
+        (label, turn, reply): (&str, &Turn, &Reply),
+        call: &sdk::spend::Call,
+    ) {
         if !self.hooked("PostModelCall") {
             return;
         }
@@ -160,8 +165,7 @@ impl Engine<'_> {
             model,
             reply: &message,
             stop: reply.stop,
-            usage: &reply.usage,
-            cost: self.priced(&turn.model, &reply.usage),
+            call,
         };
         self.fire(seat, &event);
     }

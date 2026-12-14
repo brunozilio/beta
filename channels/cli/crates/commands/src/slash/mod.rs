@@ -24,7 +24,7 @@ mod recap;
 mod registry;
 mod remote_control;
 mod rename;
-mod resume;
+pub(crate) mod resume;
 mod skills;
 mod status;
 mod style;

@@ -122,7 +122,16 @@ fn a_resumed_conversation_gets_back_the_folders_it_had_while_they_still_exist() 
     later.connect("lines", &key).unwrap();
     later.set_model("lines:m1").unwrap();
     assert!(later.folders().is_empty());
-    later.resume(&id, first.messages().to_vec()).unwrap();
+    later
+        .resume(
+            &id,
+            crate::Resumed {
+                messages: first.messages().to_vec(),
+                folders: vec!["/srv/api".to_string(), "/srv/web".to_string()],
+                ..crate::Resumed::default()
+            },
+        )
+        .unwrap();
     assert_eq!(later.folders(), ["/srv/api".to_string()]);
     assert_eq!(*seen.lock().unwrap(), vec!["/srv/api".to_string()]);
     world.done();
@@ -162,7 +171,9 @@ fn a_background_agent_reaches_the_folders_its_session_added_and_is_told_of_them(
         .write("/home/agents/tasks/scout-4-x.json", &task)
         .unwrap();
     world.done();
-    child.detached("scout-4-x").unwrap();
+    child
+        .detached("scout-4-x", |_| vec!["/srv/api".to_string()])
+        .unwrap();
     assert_eq!(*seen.lock().unwrap(), vec!["/srv/api".to_string()]);
     let feed = crate::Feed {
         files: &world.disk,

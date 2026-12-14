@@ -1,16 +1,25 @@
 use super::Session;
+use sdk::spend::{Call, Spend};
 use sdk::{Block, Message, Role};
 
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Resumed {
+    pub messages: Vec<Message>,
+    pub calls: Vec<Call>,
+    pub folders: Vec<String>,
+}
+
 impl<'a> Session<'a> {
-    pub fn resume(&mut self, id: &str, messages: Vec<Message>) -> Result<(), String> {
-        if !crate::log::valid(id) {
+    pub fn resume(&mut self, id: &str, resumed: Resumed) -> Result<(), String> {
+        if !crate::ids::valid(id) {
             return Err(format!(
                 "`{id}` is not a session id; pick one from the list"
             ));
         }
         self.rename(id.to_string());
-        self.recall_folders(id);
-        self.messages = messages;
+        *runtime::held(&self.spend) = Spend::new(resumed.calls);
+        self.recall_folders(resumed.folders);
+        self.messages = resumed.messages;
         self.used = runtime::held(&self.spend).context(crate::engine::MAIN);
         self.told = super::told::Told::default();
         self.told.widened = self.folders.clone();

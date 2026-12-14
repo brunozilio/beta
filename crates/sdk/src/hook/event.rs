@@ -1,6 +1,7 @@
 use super::Update;
-use crate::event::{StopReason, Usage};
+use crate::event::StopReason;
 use crate::extend::{Attempt, Past, Reading};
+use crate::spend::Call;
 use crate::turn::Message;
 use json::Value;
 
@@ -37,6 +38,7 @@ pub enum Event<'a> {
         fork: bool,
     },
     SubagentStop {
+        agent: &'a str,
         thread: &'a str,
         ok: bool,
         report: &'a str,
@@ -59,8 +61,7 @@ pub enum Event<'a> {
         model: &'a str,
         reply: &'a Message,
         stop: StopReason,
-        usage: &'a Usage,
-        cost: Option<f64>,
+        call: &'a Call,
     },
     PreToolBatch {
         calls: &'a [Attempt<'a>],
@@ -81,6 +82,10 @@ pub enum Event<'a> {
     },
     TurnEnd {
         outcome: Ending<'a>,
+        began_ms: i64,
+        asked: u64,
+        first_edit_ms: Option<i64>,
+        calls: &'a [Call],
     },
     ContextFull {
         used: u64,
@@ -171,6 +176,7 @@ impl Event<'_> {
             }
             (
                 Event::SubagentStop {
+                    agent,
                     thread,
                     ok,
                     messages,
@@ -178,6 +184,7 @@ impl Event<'_> {
                 },
                 Update::Report(report),
             ) => Event::SubagentStop {
+                agent,
                 thread,
                 ok,
                 report,

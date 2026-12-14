@@ -12,6 +12,7 @@ pub mod provider;
 pub mod renamed;
 pub mod settings;
 pub mod sign;
+pub mod spend;
 pub mod tool;
 pub mod trace;
 pub mod transcript;

@@ -6,7 +6,11 @@ use crate::relay::Asker;
 use std::sync::atomic::AtomicUsize;
 
 impl Session<'_> {
-    pub fn detached(&mut self, name: &str) -> Result<(), String> {
+    pub fn detached(
+        &mut self,
+        name: &str,
+        folders: impl FnOnce(&str) -> Vec<String>,
+    ) -> Result<(), String> {
         let path = task_path(&self.host.home, name)?;
         let read = self.host.files.read(&path)?;
         let _ = self.host.files.remove(&path);
@@ -14,7 +18,7 @@ impl Session<'_> {
             .map_err(|problem| format!("the task file is not JSON: {problem}"))?;
         let mut task = Task::read(&value)?;
         let parent = task.parent.clone();
-        let inherited = self.recall_folders(&parent);
+        let inherited = self.recall_folders(folders(&parent));
         if !inherited.is_empty() {
             task.prompt = format!("{}\n\n{}", task.prompt, self.folder_notes(&inherited));
         }

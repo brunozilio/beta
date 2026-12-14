@@ -83,7 +83,15 @@ fn a_turn_the_window_cannot_hold_asks_the_context_hooks_and_carries_on() {
     assert_eq!(field(&requests[2], "system"), "\"you summarize\"");
     let id = session.id().to_string();
     let mut later = crate::Session::open(super::parts(), &host).unwrap();
-    later.resume(&id, kept.load(&id)).unwrap();
+    later
+        .resume(
+            &id,
+            crate::Resumed {
+                messages: kept.load(&id),
+                ..crate::Resumed::default()
+            },
+        )
+        .unwrap();
     assert_eq!(later.messages(), session.messages());
 }
 

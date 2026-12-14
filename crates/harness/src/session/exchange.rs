@@ -1,9 +1,10 @@
 use super::Session;
 use super::compaction::masked;
-use super::prompted::{ended, replaced, submitted};
+use super::measured::{Opened, ended};
+use super::prompted::{replaced, submitted};
 use super::room::Room;
 use crate::codec::string;
-use crate::engine::{Activity, Engine, user};
+use crate::engine::{Engine, user};
 use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace};
 use runtime::Outcome;
@@ -85,13 +86,13 @@ impl<'a> Session<'a> {
         let opened = self.opened();
         let mut messages = std::mem::take(&mut self.messages);
         let mut ran = std::mem::take(&mut self.ran);
-        let done =
-            self.with_engine(|engine| converse(engine, &mut messages, blocks, &mut ran, &room));
+        let done = self.with_engine(|engine| {
+            converse(engine, (&mut messages, blocks), &mut ran, (&room, &opened))
+        });
         self.messages = messages;
         self.ran = ran;
         let turned = done??;
         self.announce();
-        self.measured(&opened, turned.activity, &turned.result);
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
             Err(_) if turned.rewritten => sdk::estimate(&self.messages),
@@ -104,15 +105,13 @@ impl<'a> Session<'a> {
 struct Turned {
     result: Result<Outcome, Refusal>,
     rewritten: bool,
-    activity: Activity,
 }
 
 fn converse(
     engine: &Engine,
-    messages: &mut Vec<Message>,
-    blocks: Vec<Block>,
+    (messages, blocks): (&mut Vec<Message>, Vec<Block>),
     ran: &mut Vec<String>,
-    room: &Room,
+    (room, opened): (&Room, &Opened),
 ) -> Result<Turned, Refusal> {
     held(engine.gate).begin();
     let mut blocks = blocks;
@@ -147,11 +146,6 @@ fn converse(
         result = engine.reply(messages);
     }
     engine.keep(messages)?;
-    ended(engine, messages, &result);
-    let activity = *held(&engine.activity);
-    Ok(Turned {
-        result,
-        rewritten,
-        activity,
-    })
+    ended(engine, messages, opened, &result);
+    Ok(Turned { result, rewritten })
 }

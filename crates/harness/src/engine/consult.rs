@@ -2,6 +2,7 @@ use super::{Engine, Inner, Place, Seat, side};
 use crate::dispatch::Started;
 use runtime::{Link, Reply, Shape, ask};
 use sdk::hook::{Llm, Prefix};
+use sdk::spend::Call;
 use sdk::{Cache, Intent, Message, Model, Refusal, Turn};
 
 pub(super) struct Bare<'b> {
@@ -17,7 +18,7 @@ impl Engine<'_> {
         (model, model_id): (Option<&Model>, &str),
         bare: &Bare,
         messages: Vec<Message>,
-    ) -> Result<(Turn, Reply), Refusal> {
+    ) -> Result<(Turn, Reply, Call), Refusal> {
         let ctx = super::ctx(self.host, &self.settings);
         let seat = Seat {
             thread: bare.label,
@@ -48,10 +49,10 @@ impl Engine<'_> {
             conversation: String::new(),
         };
         let quiet = Inner::new(self.host.front, bare.label);
-        let reply = self.called(bare.label, &turn, || {
+        let (reply, call) = self.called(bare.label, &turn, || {
             ask(&link, &self.config, &turn, &quiet)
         })?;
-        Ok((turn, reply))
+        Ok((turn, reply, call))
     }
 
     pub(crate) fn consult(
@@ -60,7 +61,7 @@ impl Engine<'_> {
         started: &Started,
         request: Llm,
     ) -> Result<String, Refusal> {
-        let (turn, reply) = match request.prefix {
+        let (turn, reply, call) = match request.prefix {
             Prefix::Main => {
                 let place = Place {
                     started_by: started.to_vec(),
@@ -88,7 +89,7 @@ impl Engine<'_> {
             started,
             ..*seat
         };
-        self.answered(&by_hook, request.label, &turn, &reply);
+        self.answered(&by_hook, (request.label, &turn, &reply), &call);
         Ok(side::said(&reply.blocks))
     }
 }
