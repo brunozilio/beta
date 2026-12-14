@@ -44,8 +44,10 @@ pub enum Event<'a> {
     },
     SubagentStart {
         agent: &'a str,
+        thread: &'a str,
         task: &'a str,
         fork: bool,
+        args: &'a Value,
     },
     SubagentStop {
         agent: &'a str,
@@ -191,9 +193,51 @@ impl Event<'_> {
                     room,
                 }
             }
-            (Event::SubagentStart { agent, fork, .. }, Update::Task(task)) => {
-                Event::SubagentStart { agent, task, fork }
+            (Event::SubagentStart { .. } | Event::SubagentStop { .. }, _) => {
+                return self.agent_updated(update);
             }
+            (Event::PostToolUse { past, .. }, Update::Text(text)) => {
+                Event::PostToolUse { past, text }
+            }
+            (
+                Event::ModelRequest { system, messages },
+                Update::Request {
+                    system: new_system,
+                    messages: new_messages,
+                },
+            ) => Event::ModelRequest {
+                system: new_system.as_deref().unwrap_or(system),
+                messages: new_messages.as_deref().unwrap_or(messages),
+            },
+            (Event::ModelStream { kind, last, .. }, Update::Text(text) | Update::Shown(text)) => {
+                Event::ModelStream { kind, text, last }
+            }
+            _ => return None,
+        };
+        Some(event)
+    }
+
+    fn agent_updated<'u>(&self, update: &'u Update) -> Option<Event<'u>>
+    where
+        Self: 'u,
+    {
+        let event = match (*self, update) {
+            (
+                Event::SubagentStart {
+                    agent,
+                    thread,
+                    fork,
+                    args,
+                    ..
+                },
+                Update::Task(task),
+            ) => Event::SubagentStart {
+                agent,
+                thread,
+                task,
+                fork,
+                args,
+            },
             (
                 Event::SubagentStop {
                     agent,
@@ -212,22 +256,6 @@ impl Event<'_> {
                 report,
                 messages,
             },
-            (Event::PostToolUse { past, .. }, Update::Text(text)) => {
-                Event::PostToolUse { past, text }
-            }
-            (
-                Event::ModelRequest { system, messages },
-                Update::Request {
-                    system: new_system,
-                    messages: new_messages,
-                },
-            ) => Event::ModelRequest {
-                system: new_system.as_deref().unwrap_or(system),
-                messages: new_messages.as_deref().unwrap_or(messages),
-            },
-            (Event::ModelStream { kind, last, .. }, Update::Text(text) | Update::Shown(text)) => {
-                Event::ModelStream { kind, text, last }
-            }
             _ => return None,
         };
         Some(event)

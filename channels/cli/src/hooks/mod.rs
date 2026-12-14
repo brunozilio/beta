@@ -2,6 +2,7 @@ pub mod commands;
 mod compaction;
 pub mod context;
 pub mod guardrails;
+pub mod isolated;
 pub mod language;
 pub mod limit;
 mod prompted;

@@ -121,10 +121,13 @@ fn an_update_gives_the_next_hook_the_new_value_only_when_it_fits_the_event() {
     }
     let report = Update::Report("brief".to_string());
     assert!(built.updated(&report).is_none());
+    let args = json::Value::Null;
     let start = Event::SubagentStart {
         agent: "scout",
+        thread: "scout-1",
         task: "look",
         fork: true,
+        args: &args,
     };
     let task = Update::Task("look closer".to_string());
     match start.updated(&task) {

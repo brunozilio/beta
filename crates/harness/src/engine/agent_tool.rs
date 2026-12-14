@@ -1,12 +1,10 @@
 use super::Engine;
-use super::isolated;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use runtime::held;
 use sdk::tool::text;
 use sdk::{Block, Message, Role, Tool, ToolCtx};
 
-const ISOLATIONS: [&str; 1] = ["worktree"];
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 pub struct AgentTool<'a> {
@@ -53,11 +51,6 @@ impl Tool for AgentTool<'_> {
                 Schema::Choice(&EFFORTS),
                 "Reasoning effort for this agent; the provider keeps it to what the model takes",
             ),
-            optional(
-                "isolation",
-                Schema::Choice(&ISOLATIONS),
-                "worktree gives the agent its own git worktree of the workspace; it is removed when the agent changes nothing",
-            ),
         ];
         let models = self.engine.parts.models.as_ref();
         if let Some(offered) = models.and_then(|models| models.offered()) {
@@ -66,6 +59,7 @@ impl Tool for AgentTool<'_> {
                 optional("model", Schema::Choice(offered.names), offered.about),
             );
         }
+        fields.extend(self.engine.parts.agent_options.iter().cloned());
         Schema::Object(fields)
     }
 
@@ -90,19 +84,11 @@ impl Tool for AgentTool<'_> {
             .get("effort")
             .and_then(Value::as_str)
             .map(str::to_string);
-        let worktree = match args.get("isolation").and_then(Value::as_str) {
-            Some(_) => Some(isolated::open(ctx, &thread.id)?),
-            None => None,
-        };
-        thread.place.root = worktree.as_ref().map(|made| made.folder.clone());
         if matches!(args.get("run_in_background"), Some(Value::Bool(true))) {
-            return engine.detach(thread, prompt);
+            let prompt = engine.starting(ctx.front, &mut thread, agent, (prompt, args))?;
+            return engine.detach(thread, &prompt);
         }
-        let said = engine.talk(ctx.front, thread, prompt, args);
-        match worktree {
-            Some(made) => said.map(|said| format!("{said}\n\n{}", made.close(ctx))),
-            None => said,
-        }
+        engine.talk(ctx.front, thread, prompt, args)
     }
 }
 

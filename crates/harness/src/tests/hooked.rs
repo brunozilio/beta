@@ -526,3 +526,33 @@ fn a_stop_hook_hears_that_the_person_stopped_the_agent_and_may_say_so_in_its_rep
     let (said, failed) = result(&session, 2);
     assert!(said.starts_with("stopped=true: ") && !failed, "{said}");
 }
+
+#[test]
+fn a_start_hook_reads_the_call_and_may_place_the_agent_in_another_folder() {
+    let log = Log::default();
+    let hooks = vec![log.hook("placed", "SubagentStart", |_, event| {
+        let Event::SubagentStart { thread, args, .. } = event else {
+            return Ok(HookResult::default());
+        };
+        let wanted = args.get("isolation").and_then(Value::as_str);
+        Ok(match wanted {
+            Some(place) => HookResult::update(Update::Root(format!("/elsewhere/{place}/{thread}"))),
+            None => HookResult::default(),
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look","isolation":"worktree"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("look around", None).unwrap();
+    let inner = &world.bench.requests()[1];
+    assert!(
+        inner.contains("The workspace is /elsewhere/worktree/scout-1."),
+        "{inner}"
+    );
+}

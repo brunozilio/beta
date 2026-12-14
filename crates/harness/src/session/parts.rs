@@ -1,3 +1,4 @@
+use json::schema::Field;
 use sdk::{Agent, Hook, Instance, Models, Skill, Tool};
 
 pub struct Parts<'a> {
@@ -7,6 +8,7 @@ pub struct Parts<'a> {
     pub skills: Vec<Box<dyn Skill>>,
     pub hooks: Vec<Box<dyn Hook>>,
     pub models: Option<Box<dyn Models>>,
+    pub agent_options: Vec<Field>,
 }
 
 impl<'a> Parts<'a> {
