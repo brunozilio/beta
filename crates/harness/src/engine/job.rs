@@ -30,8 +30,6 @@ impl Engine<'_> {
                 .style
                 .filter(|_| main)
                 .map_or("", |style| style.instructions()),
-            language: if main { self.language } else { "" },
-            texts: &self.parts.prompts,
         };
         let mut system = crate::prompt::system(agent, &prompt);
         let seat = Seat {

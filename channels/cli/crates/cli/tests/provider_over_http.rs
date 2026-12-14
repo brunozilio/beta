@@ -105,7 +105,6 @@ mod tests {
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
             styles: builtin::styles::all(),
-            prompts: builtin::prompts::standard(),
             hooks,
         }
     }

@@ -55,6 +55,7 @@ pub fn parts(
     hooks.push(builtin::modes::judge(mode));
     hooks.splice(0..0, builtin::modes::told(mode));
     hooks.splice(0..0, told);
+    hooks.splice(0..0, builtin::hooks::language::hooks());
     hooks.extend(heard);
     hooks.extend(builtin::hooks::prompted());
     hooks.extend(builtin::hooks::compaction());
@@ -67,7 +68,6 @@ pub fn parts(
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         styles: builtin::styles::all(),
-        prompts: builtin::prompts::standard(),
         hooks,
     }
 }

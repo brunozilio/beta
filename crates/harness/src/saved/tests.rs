@@ -113,18 +113,6 @@ fn the_chosen_small_and_execute_models_are_saved_and_read_back() {
 }
 
 #[test]
-fn the_chosen_language_is_saved_and_read_back() {
-    let files = Shelf::default();
-    let saved = Saved {
-        language: "Portuguese".to_string(),
-        ..Saved::default()
-    };
-    files.save_config(&saved.value()).unwrap();
-    assert!(files.saved().contains(r#""language":"Portuguese""#));
-    assert_eq!(Saved::load(&files, &files).unwrap().language, "Portuguese");
-}
-
-#[test]
 fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_absent() {
     let files = Shelf::default();
     files.configure(r#"{"reminders":{"verify":false}}"#);

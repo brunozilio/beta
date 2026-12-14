@@ -1,4 +1,4 @@
-use sdk::{Agent, Prompts, Skill};
+use sdk::{Agent, Skill};
 
 fn listing(title: &str, items: &[(&str, &str)]) -> String {
     if items.is_empty() {
@@ -16,14 +16,6 @@ fn section(text: &str) -> String {
         String::new()
     } else {
         format!("\n\n{text}")
-    }
-}
-
-fn language(text: &str, language: &str) -> String {
-    if language.is_empty() {
-        String::new()
-    } else {
-        format!("\n\n{text} {language}.")
     }
 }
 
@@ -52,16 +44,13 @@ pub struct Prompt<'a> {
     pub helpers: &'a [&'a dyn Agent],
     pub skills: &'a [&'a dyn Skill],
     pub style: &'a str,
-    pub language: &'a str,
-    pub texts: &'a Prompts,
 }
 
 pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
     format!(
-        "{}{}{}{}{}",
+        "{}{}{}{}",
         base(agent, prompt.root),
         section(prompt.style),
-        language(prompt.texts.language, prompt.language),
         helpers(crate::notes::AGENTS_HEADING, prompt.helpers),
         skills(crate::notes::SKILLS_HEADING, prompt.skills),
     )
