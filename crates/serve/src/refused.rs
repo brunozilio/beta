@@ -1,7 +1,6 @@
 use json::Value;
 use sdk::ports::{
-    Arrival, Browser, Callback, Entry, Environment, Files, Job, Listening, Output, Progress, Shell,
-    Vault,
+    Arrival, Browser, Callback, Entry, Files, Job, Listening, Output, Progress, Shell, Vault,
 };
 
 const CHANNEL: &str = "the engine reaches no files, commands or sign-ins of its own; do this in a tool or hook of the channel";
@@ -105,12 +104,6 @@ impl Callback for Nothing {
 
     fn finish(&self, _answer: usize, _error: Option<&str>) -> Result<(), String> {
         refused()
-    }
-}
-
-impl Environment for Nothing {
-    fn var(&self, _name: &str) -> Option<String> {
-        None
     }
 }
 

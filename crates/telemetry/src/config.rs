@@ -1,7 +1,4 @@
-use json::Value;
-use sdk::ports::Environment;
-
-const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
+const LOCAL: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Telemetry {
@@ -10,58 +7,51 @@ pub struct Telemetry {
     pub attributes: Vec<(String, String)>,
 }
 
-fn texts(entry: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
-    let Some(found) = entry.get(key) else {
-        return Ok(Vec::new());
-    };
-    let fields = found.as_object().ok_or_else(|| {
-        format!("telemetry.{key} in the settings must be an object of texts; fix it")
-    })?;
-    let text = |(name, value): &(String, Value)| match value.as_str() {
-        Some(text) => Ok((name.clone(), text.to_string())),
-        None => Err(format!(
-            "telemetry.{key}.{name} in the settings must be a text; fix it"
-        )),
-    };
-    fields.iter().map(text).collect()
+impl Telemetry {
+    pub fn new(
+        endpoint: &str,
+        headers: Vec<(String, String)>,
+        attributes: Vec<(String, String)>,
+    ) -> Result<Telemetry, String> {
+        if !safe(endpoint) {
+            return Err(format!(
+                "telemetry.endpoint is `{endpoint}`; use https:// or a local address such as http://localhost:4318"
+            ));
+        }
+        Ok(Telemetry {
+            endpoint: endpoint.trim_end_matches('/').to_string(),
+            headers,
+            attributes,
+        })
+    }
 }
 
-fn resolved(
-    headers: Vec<(String, String)>,
-    env: &dyn Environment,
-) -> Result<Vec<(String, String)>, String> {
-    let resolve = |(name, given): (String, String)| match given.strip_prefix('$') {
-        None => Ok((name, given)),
-        Some(wanted) => env.var(wanted).map(|found| (name, found)).ok_or_else(|| {
-            format!("the {wanted} variable for telemetry is not set; set it and start again")
-        }),
-    };
-    headers.into_iter().map(resolve).collect()
+fn safe(endpoint: &str) -> bool {
+    let lower = endpoint.to_ascii_lowercase();
+    match (
+        lower.strip_prefix("https://"),
+        lower.strip_prefix("http://"),
+    ) {
+        (Some(rest), _) => host(rest).is_some_and(|host| !host.is_empty()),
+        (None, Some(rest)) => host(rest).is_some_and(|host| LOCAL.contains(&host)),
+        (None, None) => false,
+    }
 }
 
-pub fn settings(
-    config: Option<&Value>,
-    env: &dyn Environment,
-) -> Result<Option<Telemetry>, String> {
-    let Some(entry) = config.and_then(|config| config.get("telemetry")) else {
-        return Ok(None);
+fn host(rest: &str) -> Option<&str> {
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..end];
+    if authority.contains('@') {
+        return None;
+    }
+    let split = match authority.starts_with('[') {
+        true => authority.find(']')? + 1,
+        false => authority.find(':').unwrap_or(authority.len()),
     };
-    if *entry == Value::Null {
-        return Ok(None);
-    }
-    let endpoint = entry.get("endpoint").and_then(Value::as_str).unwrap_or("");
-    let safe =
-        endpoint.starts_with("https://") || LOCAL.iter().any(|local| endpoint.starts_with(local));
-    if !safe {
-        return Err(format!(
-            "telemetry.endpoint is `{endpoint}`; use https:// or a local address such as http://localhost:4318"
-        ));
-    }
-    Ok(Some(Telemetry {
-        endpoint: endpoint.trim_end_matches('/').to_string(),
-        headers: resolved(texts(entry, "headers")?, env)?,
-        attributes: texts(entry, "attributes")?,
-    }))
+    let (host, port) = authority.split_at(split);
+    let digits = |given: &str| !given.is_empty() && given.bytes().all(|byte| byte.is_ascii_digit());
+    let port_ok = port.is_empty() || port.strip_prefix(':').is_some_and(digits);
+    port_ok.then_some(host)
 }
 
 #[cfg(test)]

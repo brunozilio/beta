@@ -1,5 +1,4 @@
 use crate::machine::Machine;
-use crate::refused::Nothing;
 use json::Value;
 use telemetry::Telemetry;
 use wire::codec::{Fields, get};
@@ -21,16 +20,41 @@ impl Hello {
             ));
         }
         let listens: Option<Vec<String>> = get(params, "listens")?;
-        let given = Value::Object(vec![(
-            "telemetry".to_string(),
-            params.get("telemetry").cloned().unwrap_or(Value::Null),
-        )]);
-        let telemetry = telemetry::settings(Some(&given), &Nothing)?;
+        let telemetry = params
+            .get("telemetry")
+            .filter(|given| **given != Value::Null)
+            .map(telemetry_of)
+            .transpose()?;
         Ok(Hello {
             listens: listens.unwrap_or_default(),
             telemetry: telemetry.map(|kept| client(params, kept)).transpose()?,
         })
     }
+}
+
+fn telemetry_of(given: &Value) -> Result<Telemetry, String> {
+    let endpoint = given.get("endpoint").and_then(Value::as_str).unwrap_or("");
+    Telemetry::new(
+        endpoint,
+        texts(given, "headers")?,
+        texts(given, "attributes")?,
+    )
+}
+
+fn texts(given: &Value, key: &str) -> Result<Vec<(String, String)>, String> {
+    let Some(found) = given.get(key).filter(|found| **found != Value::Null) else {
+        return Ok(Vec::new());
+    };
+    let fields = found
+        .as_object()
+        .ok_or_else(|| format!("telemetry.{key} must be an object of texts; fix the hello"))?;
+    let text = |(name, value): &(String, Value)| match value.as_str() {
+        Some(text) => Ok((name.clone(), text.to_string())),
+        None => Err(format!(
+            "telemetry.{key}.{name} must be a text; fix the hello"
+        )),
+    };
+    fields.iter().map(text).collect()
 }
 
 fn client(params: &Value, kept: Telemetry) -> Result<Telemetry, String> {
