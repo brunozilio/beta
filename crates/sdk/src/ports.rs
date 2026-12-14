@@ -205,6 +205,12 @@ pub trait Callback: Send + Sync {
     fn next(&self, listener: usize, state: &str, others: &[&str]) -> Result<Arrival, String>;
     fn code(&self, answer: usize) -> Result<String, String>;
     fn redirect(&self, answer: usize, to: &str) -> Result<(), String>;
+    fn confirm(&self, _answer: usize, _text: &str) -> Result<bool, String> {
+        Err(
+            "this program cannot ask you to confirm a sign-in in the browser; update it and sign in again"
+                .to_string(),
+        )
+    }
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String>;
     fn cancel(&self, _cancelled: bool) {}
     fn cancelled(&self) -> bool {
@@ -216,3 +222,6 @@ pub trait Vault: Send + Sync {
     fn get(&self, name: &str) -> Result<Option<json::Value>, String>;
     fn put(&self, name: &str, value: Option<&json::Value>) -> Result<(), String>;
 }
+
+#[cfg(test)]
+mod tests;
