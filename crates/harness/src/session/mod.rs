@@ -1,7 +1,8 @@
 mod asked;
+mod assigned;
 mod catalog;
 mod compaction;
-mod detached;
+pub use assigned::Assignment;
 mod engined;
 mod exchange;
 mod fired;
@@ -15,7 +16,6 @@ mod measured;
 mod parts;
 mod prompted;
 mod providers;
-mod relayed;
 mod room;
 mod settings;
 
@@ -24,12 +24,9 @@ pub use parts::Parts;
 use crate::engine::Threads;
 use crate::gate::Gate;
 use crate::mail::Mail;
-use crate::relay::Relay;
 use crate::saved::Saved;
 use crate::trace::{Scope, Trace};
-use sdk::ports::{
-    Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Vault,
-};
+use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Vault};
 use sdk::spend::{Spend, Spent};
 use sdk::{Front, Message, Model, Platform, Tracer};
 use std::sync::Arc;
@@ -50,7 +47,6 @@ pub struct Host<'a> {
     pub browser: &'a dyn Browser,
     pub callback: &'a dyn Callback,
     pub tracer: Option<&'a dyn Tracer>,
-    pub launcher: Option<&'a dyn Launcher>,
     pub env: &'a dyn Environment,
     pub platform: Platform,
     pub root: String,
@@ -127,13 +123,6 @@ impl<'a> Session<'a> {
 
     pub(super) fn mail(&self) -> Mail<'a> {
         Mail {
-            files: self.host.files,
-            home: &self.host.home,
-        }
-    }
-
-    pub(super) fn relay(&self) -> Relay<'a> {
-        Relay {
             files: self.host.files,
             home: &self.host.home,
         }

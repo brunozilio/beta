@@ -2,7 +2,6 @@ mod agent_tool;
 mod agents_tool;
 mod choosing;
 mod consult;
-mod detach;
 mod firing;
 mod hooked;
 mod inner;
@@ -24,7 +23,6 @@ mod skill_tool;
 mod subagents;
 mod threads;
 
-pub use detach::{Task, task_path};
 pub(crate) use firing::Seat;
 pub use inner::Inner;
 pub use part::Part;

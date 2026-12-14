@@ -1,11 +1,11 @@
-use sdk::ports::{Launcher, Shell};
+use builtin::background::Launcher;
+use sdk::ports::Shell;
 use std::env;
 use sys::tr;
 
 pub const AGENT_RUN: &str = "agent-run";
 
-pub struct Detacher<'a> {
-    pub shell: &'a dyn Shell,
+pub struct Detacher {
     pub program: String,
     pub home: String,
     pub root: String,
@@ -33,7 +33,7 @@ fn plain(task: &str) -> bool {
     !task.is_empty() && task.chars().all(allowed)
 }
 
-impl Detacher<'_> {
+impl Detacher {
     fn command(&self, task: &str) -> Result<String, String> {
         if !plain(task) {
             return Err(format!("`{task}` is not a background task name"));
@@ -47,15 +47,14 @@ impl Detacher<'_> {
     }
 }
 
-impl Launcher for Detacher<'_> {
-    fn agent(&self, task: &str) -> Result<String, String> {
+impl Launcher for Detacher {
+    fn agent(&self, shell: &dyn Shell, task: &str) -> Result<String, String> {
         let pairs: Vec<(&str, &str)> = self
             .environment
             .iter()
             .map(|(name, value)| (name.as_str(), value.as_str()))
             .collect();
-        self.shell
-            .start_with(&self.command(task)?, &self.root, &pairs)
+        shell.start_with(&self.command(task)?, &self.root, &pairs)
     }
 }
 

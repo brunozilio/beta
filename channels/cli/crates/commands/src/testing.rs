@@ -24,7 +24,6 @@ impl Machine {
             browser: &self.bench,
             callback: &self.bench,
             tracer: None,
-            launcher: None,
             env: &self.disk,
             platform: Platform {
                 os: "macos".to_string(),

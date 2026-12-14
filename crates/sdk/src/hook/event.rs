@@ -48,6 +48,8 @@ pub enum Event<'a> {
         task: &'a str,
         fork: bool,
         args: &'a Value,
+        root: &'a str,
+        messages: &'a [Message],
     },
     SubagentStop {
         agent: &'a str,
@@ -221,23 +223,34 @@ impl Event<'_> {
     where
         Self: 'u,
     {
-        let event = match (*self, update) {
+        match (*self, update) {
             (
                 Event::SubagentStart {
                     agent,
                     thread,
+                    task,
                     fork,
                     args,
-                    ..
+                    root,
+                    messages,
                 },
-                Update::Task(task),
-            ) => Event::SubagentStart {
-                agent,
-                thread,
-                task,
-                fork,
-                args,
-            },
+                update,
+            ) => {
+                let (task, root) = match update {
+                    Update::Task(task) => (task.as_str(), root),
+                    Update::Root(root) => (task, root.as_str()),
+                    _ => return None,
+                };
+                Some(Event::SubagentStart {
+                    agent,
+                    thread,
+                    task,
+                    fork,
+                    args,
+                    root,
+                    messages,
+                })
+            }
             (
                 Event::SubagentStop {
                     agent,
@@ -248,16 +261,15 @@ impl Event<'_> {
                     ..
                 },
                 Update::Report(report),
-            ) => Event::SubagentStop {
+            ) => Some(Event::SubagentStop {
                 agent,
                 thread,
                 ok,
                 stopped,
                 report,
                 messages,
-            },
-            _ => return None,
-        };
-        Some(event)
+            }),
+            _ => None,
+        }
     }
 }

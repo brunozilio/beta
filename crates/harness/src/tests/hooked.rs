@@ -556,3 +556,85 @@ fn a_start_hook_reads_the_call_and_may_place_the_agent_in_another_folder() {
         "{inner}"
     );
 }
+
+#[test]
+fn a_start_hook_that_reports_runs_the_agent_elsewhere_and_the_call_returns_that_report() {
+    let log = Log::default();
+    let hooks = vec![log.hook("away", "SubagentStart", |_, event| {
+        let Event::SubagentStart {
+            thread,
+            root,
+            messages,
+            fork,
+            ..
+        } = event
+        else {
+            return Ok(HookResult::default());
+        };
+        let said = format!(
+            "{thread} at {root} from {} messages, fork {fork}",
+            messages.len()
+        );
+        Ok(HookResult::update(Update::Report(said)))
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"twin","description":"Again","prompt":"go"}"#,
+    );
+    world.done();
+    session.send("check", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert_eq!(said, "twin-1 at /work from 2 messages, fork true");
+    assert!(!failed);
+    assert_eq!(world.bench.requests().len(), 2);
+    assert!(world.screen.agents().is_empty());
+}
+
+#[test]
+fn an_assignment_runs_one_agent_from_its_history_on_the_front_it_is_given() {
+    let log = Log::default();
+    let hooks = vec![log.hook("mode", "SubagentStart", |ctx, _| {
+        let metadata = ctx.metadata.lock().unwrap().clone();
+        match metadata.get("mode").and_then(Value::as_str) {
+            Some("closed") => Ok(HookResult::default()),
+            _ => Ok(HookResult::block("the metadata was not set")),
+        }
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    session.set_metadata(json::parse(r#"{"mode":"closed"}"#).unwrap());
+    world
+        .bench
+        .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
+    let history = vec![
+        Message {
+            role: Role::User,
+            blocks: vec![Block::Text("before".to_string())],
+        },
+        Message {
+            role: Role::Assistant,
+            blocks: vec![Block::Text("noted".to_string())],
+        },
+    ];
+    let assignment = crate::Assignment {
+        thread: "scout-4".to_string(),
+        agent: "scout".to_string(),
+        label: "Look".to_string(),
+        prompt: "look".to_string(),
+        history,
+        ..crate::Assignment::default()
+    };
+    let said = session.assign(&world.screen, assignment.clone()).unwrap();
+    assert_eq!(said, "all clear");
+    let sent = world.bench.requests().last().cloned().unwrap();
+    assert!(sent.contains("\"messages\":3"), "{sent}");
+    let unknown = crate::Assignment {
+        agent: "nobody".to_string(),
+        ..assignment
+    };
+    assert!(session.assign(&world.screen, unknown).is_err());
+}

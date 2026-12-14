@@ -4,6 +4,11 @@ use json::Value;
 use sdk::hook::{Event, Update};
 use sdk::{Agent, Front};
 
+pub(super) enum Began {
+    Here(String),
+    Elsewhere(String),
+}
+
 impl Engine<'_> {
     fn thread_seat<'s>(&'s self, front: &'s dyn Front, thread: &'s Thread) -> Seat<'s> {
         Seat {
@@ -22,28 +27,32 @@ impl Engine<'_> {
         thread: &mut Thread,
         agent: &dyn Agent,
         (task, args): (&str, &Value),
-    ) -> Result<String, String> {
+    ) -> Result<Began, String> {
         if !self.hooked("SubagentStart") {
-            return Ok(task.to_string());
+            return Ok(Began::Here(task.to_string()));
         }
+        let root = thread.place.root.as_deref().unwrap_or(&self.host.root);
         let event = Event::SubagentStart {
             agent: &thread.agent,
             thread: &thread.id,
             task,
             fork: agent.inherits(),
             args,
+            root,
+            messages: &thread.messages,
         };
         let answer = self.fire(&self.thread_seat(front, thread), &event);
         if let Some(reason) = answer.block {
             return Err(reason);
         }
         match answer.update {
-            Some(Update::Task(task)) => Ok(task),
+            Some(Update::Task(task)) => Ok(Began::Here(task)),
             Some(Update::Root(root)) => {
                 thread.place.root = Some(root);
-                Ok(task.to_string())
+                Ok(Began::Here(task.to_string()))
             }
-            _ => Ok(task.to_string()),
+            Some(Update::Report(report)) => Ok(Began::Elsewhere(report)),
+            _ => Ok(Began::Here(task.to_string())),
         }
     }
 

@@ -23,7 +23,12 @@ pub fn consolidate(app: &mut App) {
         json::Value::String(MODE.to_string()),
     );
     let metadata = json::Value::Object(vec![mode]);
-    if app.session.chore(AGENT, LABEL, &prompt, metadata).is_err() {
+    let input = builtin::background::chore(AGENT, LABEL, &prompt, metadata);
+    let event = sdk::hook::Event::Custom {
+        name: builtin::background::CHORE,
+        input: &input,
+    };
+    if app.session.fire(&event).context.is_none() {
         due.undo(host.files);
     }
 }

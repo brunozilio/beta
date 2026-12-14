@@ -178,13 +178,8 @@ pub fn run(providers: Providers) -> Result<(), String> {
     }
 }
 
-fn detacher<'a>(
-    machine: &'a local::Machine,
-    home: &str,
-    root: &str,
-) -> Result<Detacher<'a>, String> {
+fn detacher(home: &str, root: &str) -> Result<Detacher, String> {
     Ok(Detacher {
-        shell: &machine.shell,
         program: program()?,
         home: home.to_string(),
         root: root.to_string(),
@@ -224,7 +219,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     let machine = Arc::new(local::Machine::new(passed.variables.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let screen = front(&ui, &machine, &home, root);
-    let detacher = detacher(&machine, &home, root)?;
+    let detacher: Arc<dyn builtin::background::Launcher> = Arc::new(detacher(&home, root)?);
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
@@ -241,7 +236,6 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
         browser: &browser,
         callback: &machine.callback,
         tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
-        launcher: Some(&detacher),
         env: &machine.env,
         platform: platform(),
         root: root.clone(),
@@ -249,7 +243,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     };
     let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let opened = session(plugged, &services, &host, &prepared)?;
+    let opened = session(plugged, &services, &host, (&prepared, Some(detacher)))?;
     screen.follow(opened.mode.index());
     screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);

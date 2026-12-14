@@ -91,7 +91,6 @@ pub fn run(
         browser: &machine.browser,
         callback: &machine.callback,
         tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
-        launcher: None,
         env: &machine.env,
         platform: startup::platform(),
         root: root.clone(),
@@ -104,7 +103,7 @@ pub fn run(
         (loaded.providers.clone(), &loaded.brought),
         &services,
         &host,
-        &prepared,
+        (&prepared, None),
     )?;
     let shelf = Shelf::new(&host.home, loaded.plugged.clone());
     let problems = opened.problems.clone();
