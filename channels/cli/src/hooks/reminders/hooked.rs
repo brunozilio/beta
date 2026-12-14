@@ -51,6 +51,7 @@ pub fn task(ctx: &HookCtx) -> Option<String> {
 }
 
 pub fn set_task(ctx: &HookCtx, task: Option<String>) {
+    ctx.core.set_task(task.as_deref());
     let mut metadata = held(ctx.metadata);
     let mut fields = match &*metadata {
         Value::Object(fields) => fields.clone(),

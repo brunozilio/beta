@@ -85,6 +85,7 @@ pub struct Engine<'a> {
     pub kept: AtomicUsize,
     pub activity: Mutex<Activity>,
     pub metadata: &'a Mutex<json::Value>,
+    pub task: &'a Mutex<Option<String>>,
     pub woken: &'a Mutex<Vec<String>>,
     pub turn: u64,
 }

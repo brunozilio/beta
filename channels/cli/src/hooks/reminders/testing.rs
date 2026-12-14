@@ -40,6 +40,7 @@ pub fn past(tool: &str, args: &str, ok: bool) -> Past {
 pub struct Still {
     pub messages: Vec<Message>,
     pub metadata: Mutex<Value>,
+    pub task: Mutex<Option<String>>,
 }
 
 impl Default for Still {
@@ -47,6 +48,7 @@ impl Default for Still {
         Still {
             messages: Vec::new(),
             metadata: Mutex::new(Value::Object(Vec::new())),
+            task: Mutex::new(None),
         }
     }
 }
@@ -70,6 +72,13 @@ impl Core for Still {
 
     fn fire(&self, _event: &Event) -> HookResult {
         HookResult::default()
+    }
+
+    fn set_task(&self, task: Option<&str>) {
+        *self
+            .task
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = task.map(str::to_string);
     }
 }
 

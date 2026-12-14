@@ -100,12 +100,14 @@ fn fired(hooks: &[Box<dyn Hook>], screen: &Screen, main: bool, event: &Event) ->
     let rig = Rig::new();
     let tools = rig.ctx();
     let metadata = Mutex::new(Value::Object(Vec::new()));
+    let task = Mutex::new(None);
     let moment = Moment {
         hooks,
         own: &[],
         front: screen,
         session: "s1",
         metadata: &metadata,
+        task: &task,
         turn: TurnRef::default(),
         thread: if main { "main" } else { "scout-1" },
         main,

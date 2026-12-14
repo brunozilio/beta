@@ -28,10 +28,12 @@ fn the_rule_is_in_the_system_prompt_while_the_guardrail_holds_a_checkout() {
 
 fn task_of(still: &Still) -> Option<String> {
     let metadata = still.metadata.lock().unwrap();
-    metadata
+    let kept = metadata
         .get("task")
         .and_then(json::Value::as_str)
-        .map(str::to_string)
+        .map(str::to_string);
+    assert_eq!(kept, *still.task.lock().unwrap());
+    kept
 }
 
 #[test]
