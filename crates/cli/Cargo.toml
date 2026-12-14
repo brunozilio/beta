@@ -18,6 +18,7 @@ path = "src/main.rs"
 browser = { path = "../browser" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }
+encoding = { path = "../encoding" }
 harness = { workspace = true }
 json = { workspace = true }
 local = { path = "../local" }
@@ -33,7 +34,6 @@ words = { path = "../words" }
 
 [dev-dependencies]
 commands = { path = "../commands", features = ["testing"] }
-encoding = { path = "../encoding" }
 runtime = { workspace = true }
 testkit = { workspace = true }
 

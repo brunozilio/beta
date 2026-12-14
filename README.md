@@ -60,13 +60,25 @@ O programa traz só o provedor `compatible` (qualquer API compatível com a da O
 | GitHub Copilot | https://github.com/brunozilio/beta-provider-github-copilot |
 | Antigravity | https://github.com/brunozilio/beta-provider-antigravity |
 
-Para instalar um, clone o repositório e rode `make compile` nele; o plugin vai para `~/.beta/plugins/provider-<nome>/` e entra na próxima vez que o `beta` abrir:
+Para instalar um, basta um comando; o plugin vai para `~/.beta/plugins/provider-<nome>/` e entra na próxima vez que o `beta` abrir:
 
 ```sh
-git clone https://github.com/brunozilio/beta-provider-claude.git
-cd beta-provider-claude
-make compile
+beta plugins install brunozilio/beta-provider-claude
 ```
+
+## Plugins com um comando
+
+`beta plugins install <dono/repositório>` (ou `/plugins install` dentro do Beta) baixa do release no GitHub o binário pronto para a sua máquina (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` do mesmo release e instala o plugin. Sem binário para a sua máquina, ele clona o repositório na tag e compila com `make compile` (precisa do Rust). `@<tag>` fixa uma versão; um endereço `https://` de outro servidor git também serve.
+
+Os provedores e o fluxo de desenvolvimento de uma vez:
+
+```sh
+for plugin in beta-provider-claude beta-provider-chatgpt beta-provider-grok beta-provider-github-copilot beta-provider-kiro beta-provider-antigravity beta-development-workflow; do
+  beta plugins install "brunozilio/$plugin"
+done
+```
+
+`beta plugins list` mostra os instalados, `beta plugins update <nome>` leva um plugin ao último release e `beta plugins remove <nome>` o remove. O que muda vale a partir do próximo início do `beta`.
 
 Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.beta/plugins/kiro`: o `provider-kiro` o substitui.
 
@@ -123,7 +135,7 @@ Ligue o Beta aos serviços do seu time:
 /tools
 ```
 
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Cada serviço vem de um plugin, instalado junto com o programa pelo `make compile`, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
+Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm do plugin `development-workflow` (`beta plugins install brunozilio/beta-development-workflow`), e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
 ## Revisar pull requests no CI
 
@@ -196,12 +208,10 @@ O que acontece quando você envia uma mensagem:
 
 ## Fluxo agêntico
 
-O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, as revisões, a investigação de incidentes, o `/init` que prepara cada repositório e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) é um plugin, no repositório [beta-development-workflow](https://github.com/brunozilio/beta-development-workflow). Instale com:
+O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) é um plugin, no repositório [beta-development-workflow](https://github.com/brunozilio/beta-development-workflow). O Beta não conhece nada dele e funciona inteiro sem ele. Instale com:
 
 ```sh
-git clone https://github.com/brunozilio/beta-development-workflow.git
-cd beta-development-workflow
-make compile
+beta plugins install brunozilio/beta-development-workflow
 ```
 
 O Beta nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.

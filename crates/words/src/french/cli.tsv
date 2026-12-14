@@ -133,3 +133,8 @@ The keyboard reader stopped, so the turn was cancelled	Le lecteur du clavier s�
 The plugin {} offers the hook {}, which another plugin already offers; it was left out.	Le plugin {} propose le hook {}, qu'un autre plugin propose déjà ; il a été écarté.
 The plugin {} offers the tool {}, which this program already has; it was left out.	Le plugin {} propose l'outil {}, que le programme a déjà ; il a été écarté.
 The plugin {} offers the {} model, which this program already has; it was left out.	Le plugin {} propose le modèle {}, que le programme a déjà ; il a été écarté.
+Installed the plugin {} {}; it starts with the program.	Plugin {} {} installé ; il démarre avec le programme.
+No plugin is installed.	Aucun plugin n'est installé.
+Removed the plugin {}.	Plugin {} supprimé.
+Updated the plugin {} to {}; it starts with the program.	Plugin {} mis à jour en {} ; il démarre avec le programme.
+{0} plugins list shows the installed plugins; {0} plugins install <owner/repo>[@tag] installs one from its GitHub release (or builds it from the repository), an https:// git address or a folder; {0} plugins update <name> brings one to its latest release; {0} plugins remove <name> removes one.	{0} plugins list montre les plugins installés ; {0} plugins install <propriétaire/dépôt>[@tag] en installe un depuis sa version GitHub (ou le compile depuis le dépôt), une adresse git https:// ou un dossier ; {0} plugins update <nom> l'amène à sa dernière version ; {0} plugins remove <nom> le supprime.
