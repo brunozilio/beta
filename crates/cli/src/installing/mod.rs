@@ -39,8 +39,17 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
 
 pub fn run(asked: &Asked) -> Result<(), String> {
     let home = crate::app::startup::home()?;
-    let shelf = Shelf::new(&home, Vec::new(), Vec::new());
-    told(&shelf, asked, &mut std::io::stdout())
+    let mut out = std::io::stdout();
+    if *asked == Asked::List {
+        let loaded = crate::app::plugins::added(Vec::new(), &home);
+        let shelf = Shelf::new(&home, loaded.plugged, Vec::new());
+        told(&shelf, asked, &mut out)?;
+        for problem in &loaded.problems {
+            let _ = writeln!(out, "{}", words::translate(problem));
+        }
+        return Ok(());
+    }
+    told(&Shelf::new(&home, Vec::new(), Vec::new()), asked, &mut out)
 }
 
 fn told(shelf: &dyn Plugins, asked: &Asked, out: &mut dyn Write) -> Result<(), String> {
@@ -52,14 +61,7 @@ fn told(shelf: &dyn Plugins, asked: &Asked, out: &mut dyn Write) -> Result<(), S
             } else {
                 let lines: Vec<String> = installed
                     .iter()
-                    .map(|each| {
-                        format!(
-                            "{} {}  {}",
-                            each.name,
-                            each.version,
-                            words::translate(&each.description)
-                        )
-                    })
+                    .map(commands::views::plugins::line)
                     .collect();
                 lines.join("\n")
             }
