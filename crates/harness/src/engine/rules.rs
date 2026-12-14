@@ -117,13 +117,9 @@ impl Control for Rules<'_> {
             None => self.fire(&Event::PostToolUse { past: &past, text }),
         };
         let context = posted.context;
-        let letters = if main {
-            engine.letters()
-        } else {
-            self.heard().into_iter().collect()
-        };
+        let heard = if main { None } else { self.heard() };
         held(engine.gate).record(past);
-        let notes = context.into_iter().chain(letters);
+        let notes = context.into_iter().chain(heard);
         joined(notes.collect())
     }
 

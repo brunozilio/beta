@@ -1,5 +1,4 @@
 mod agent_tool;
-mod agents_tool;
 mod choosing;
 mod consult;
 mod firing;
@@ -9,7 +8,6 @@ mod instance;
 mod job;
 mod kit;
 mod lent;
-mod message_tool;
 mod meter;
 mod part;
 mod place;
@@ -32,15 +30,12 @@ pub use reading::Begun;
 pub use threads::Threads;
 
 use crate::gate::Gate;
-use crate::mail::Mail;
 use crate::session::{Host, Parts};
 use rules::Rules;
 use runtime::{Outcome, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::spend::Spend;
-use sdk::{
-    Agent, Block, Config, Ctx, Front, Message, Model, Provider, Refusal, Role, Settings, Show,
-};
+use sdk::{Agent, Block, Config, Ctx, Front, Message, Model, Provider, Refusal, Role, Settings};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 
@@ -95,24 +90,6 @@ pub struct Engine<'a> {
 }
 
 impl Engine<'_> {
-    pub(crate) fn mail(&self) -> Mail<'_> {
-        Mail {
-            files: self.host.files,
-            home: &self.host.home,
-        }
-    }
-
-    pub(crate) fn letters(&self) -> Vec<String> {
-        let letters = self.mail().take(self.conversation);
-        for letter in &letters {
-            self.host.front.show(&Show::Note(&format!(
-                "A message arrived from session {}",
-                letter.from
-            )));
-        }
-        letters.iter().map(|letter| letter.note()).collect()
-    }
-
     pub fn work(
         &self,
         agent: &dyn Agent,
