@@ -1,43 +1,15 @@
-use crate::codec::{config_from, config_json, holds_secret, object, string, text};
-use crate::kept;
+use crate::codec::{object, string, text};
 use json::Value;
-use sdk::ports::Vault;
-use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 5] = ["model", "effort", "style", "providers", "settings"];
+pub const KEYS: [&str; 3] = ["model", "effort", "style"];
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Saved {
     pub model: String,
     pub effort: String,
     pub style: String,
-    pub providers: Vec<(String, Config)>,
-    lent: Vec<(String, Config)>,
-    pub secrets_in_config: bool,
-    dropped: Vec<String>,
-    settings: Option<Value>,
     sections: Vec<(String, Value)>,
     pinned: Option<(String, String)>,
-}
-
-fn listed(value: &Value) -> &[(String, Value)] {
-    let listed = value.get("providers").and_then(Value::as_object);
-    listed.unwrap_or_default()
-}
-
-fn providers(value: &Value, vault: &dyn Vault) -> Result<Vec<(String, Config)>, String> {
-    let read = |(id, config): &(String, Value)| {
-        if holds_secret(config) {
-            return Ok((id.clone(), config_from(config)));
-        }
-        Ok((id.clone(), kept::read(vault, id, config_from(config))?))
-    };
-    listed(value).iter().map(read).collect()
-}
-
-fn found<'a>(listed: &'a [(String, Config)], provider: &str) -> Option<&'a Config> {
-    let found = listed.iter().find(|(id, _)| id == provider);
-    found.map(|(_, config)| config)
 }
 
 fn sections(value: &Value) -> Vec<(String, Value)> {
@@ -48,22 +20,17 @@ fn sections(value: &Value) -> Vec<(String, Value)> {
 }
 
 impl Saved {
-    pub fn load(config: Option<&Value>, vault: &dyn Vault) -> Result<Saved, String> {
-        let Some(value) = config.cloned() else {
-            return Ok(Saved::default());
+    pub fn load(config: Option<&Value>) -> Saved {
+        let Some(value) = config else {
+            return Saved::default();
         };
-        Ok(Saved {
-            model: text(&value, "model").to_string(),
-            effort: text(&value, "effort").to_string(),
-            style: text(&value, "style").to_string(),
-            providers: providers(&value, vault)?,
-            lent: Vec::new(),
-            secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
-            dropped: Vec::new(),
-            settings: value.get("settings").cloned(),
-            sections: sections(&value),
+        Saved {
+            model: text(value, "model").to_string(),
+            effort: text(value, "effort").to_string(),
+            style: text(value, "style").to_string(),
+            sections: sections(value),
             pinned: None,
-        })
+        }
     }
 
     pub fn pin(&mut self, model: &str, effort: &str) {
@@ -75,8 +42,6 @@ impl Saved {
     }
 
     pub fn value(&self) -> Value {
-        let providers = self.providers.iter();
-        let providers = providers.map(|(id, config)| (id.clone(), config_json(config)));
         let (model, effort) = match &self.pinned {
             Some((model, effort)) => (model, effort),
             None => (&self.model, &self.effort),
@@ -85,66 +50,10 @@ impl Saved {
             ("model", string(model)),
             ("effort", string(effort)),
             ("style", string(&self.style)),
-            ("providers", Value::Object(providers.collect())),
-            (
-                "settings",
-                self.settings.clone().unwrap_or(Value::Object(Vec::new())),
-            ),
         ];
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
-    }
-
-    pub fn config(&self, provider: &str) -> Option<&Config> {
-        found(&self.providers, provider).or_else(|| found(&self.lent, provider))
-    }
-
-    pub fn lend(&mut self, provider: &str, config: Config) {
-        self.lent.retain(|(id, _)| id != provider);
-        self.lent.push((provider.to_string(), config));
-    }
-
-    pub fn lent(&self, provider: &str) -> bool {
-        let stored = self.providers.iter().any(|(id, _)| id == provider);
-        !stored && self.lent.iter().any(|(id, _)| id == provider)
-    }
-
-    pub fn keep(&mut self, provider: &str, config: Config) {
-        if self.lent(provider) {
-            self.lend(provider, config);
-        } else {
-            self.connect(provider, config);
-        }
-    }
-
-    pub fn connected(&self) -> Vec<String> {
-        let mut ids: Vec<String> = self.providers.iter().map(|(id, _)| id.clone()).collect();
-        let lent = self.lent.iter().map(|(id, _)| id);
-        ids.extend(lent.filter(|id| self.lent(id)).cloned());
-        ids
-    }
-
-    pub fn connect(&mut self, provider: &str, config: Config) {
-        self.providers.retain(|(id, _)| id != provider);
-        self.dropped.retain(|id| id != provider);
-        self.providers.push((provider.to_string(), config));
-    }
-
-    pub fn disconnect(&mut self, provider: &str) {
-        self.providers.retain(|(id, _)| id != provider);
-        self.lent.retain(|(id, _)| id != provider);
-        self.dropped.push(provider.to_string());
-    }
-
-    pub fn keep_secrets(&self, vault: &dyn Vault) -> Result<(), String> {
-        for (id, config) in &self.providers {
-            kept::write(vault, id, Some(config))?;
-        }
-        for id in &self.dropped {
-            kept::write(vault, id, None)?;
-        }
-        Ok(())
     }
 
     pub fn section(&self, key: &str) -> Option<&Value> {
@@ -162,20 +71,6 @@ impl Saved {
         self.sections
             .extend(value.map(|value| (key.to_string(), value)));
         Ok(())
-    }
-
-    pub fn settings(&self, provider: &str, schema: &[Setting]) -> Settings {
-        let all = self.settings.as_ref();
-        let given = all
-            .and_then(|all| all.get(provider))
-            .and_then(Value::as_object);
-        let mut settings = Settings::from_defaults(schema);
-        for (key, value) in given.unwrap_or_default() {
-            if let Some(value) = value.as_str() {
-                settings = settings.with(key, value);
-            }
-        }
-        settings
     }
 }
 

@@ -1,7 +1,6 @@
 use super::Host;
 use crate::engine::ctx;
-use crate::saved::Saved;
-use sdk::{Config, Ctx, Kind, Model, Provider, Refused};
+use sdk::{Config, Ctx, Instance, Kind, Model, Provider, Refused};
 
 const PAGES: usize = 20;
 
@@ -20,13 +19,12 @@ impl From<String> for Unlisted {
 }
 
 pub(super) fn catalog(
-    provider: &dyn Provider,
+    instance: &Instance,
     host: &Host,
-    saved: &Saved,
     config: &mut Config,
 ) -> Result<Vec<Model>, String> {
-    let settings = saved.settings(provider.info().id, provider.settings());
-    let ctx = ctx(host, &settings);
+    let provider = instance.provider.as_ref();
+    let ctx = ctx(host, &instance.settings);
     let unlisted = match pages(provider, host, &ctx, config) {
         Ok(models) => return Ok(models),
         Err(unlisted) => unlisted,

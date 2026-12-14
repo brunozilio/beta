@@ -65,8 +65,9 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         home,
     };
     let laid = (config, folders, hooks, laid);
-    let (mut session, mode) = opened(loaded, &host, laid, &asked.settings)?;
+    let (mut session, mode, signins) = opened(loaded, &host, laid, &asked.settings)?;
     let used = Machine {
+        signins: &signins,
         clock: host.clock,
         shell: host.shell,
         kept: builtin::store::kept(host.files, &host.home),
@@ -76,16 +77,22 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
 
 type Laid = (json::Value, Vec<String>, json::Value, Vec<String>);
 
+type Opened<'a> = (
+    Session<'a>,
+    builtin::modes::Current,
+    builtin::signin::Signins<'a>,
+);
+
 fn opened<'a>(
     loaded: Loaded,
     host: &'a Host<'a>,
     (config, folders, hooks, laid): Laid,
     given: &[(String, json::Value)],
-) -> Result<(Session<'a>, builtin::modes::Current), String> {
+) -> Result<Opened<'a>, String> {
     let services = connector::load(&config, host.env, host.vault)?;
     let services = connector::Shared::new(services).signed_by(loaded.signers);
     let mode = builtin::modes::Current::default();
-    let (mut parts, _languages, problems) = startup::everything(
+    let (mut parts, _languages, problems, signins) = startup::everything(
         (loaded.providers, &loaded.brought),
         &services,
         host,
@@ -98,6 +105,9 @@ fn opened<'a>(
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);
-    let session = Session::open(parts, host)?;
-    Ok((session, mode))
+    let mut session = Session::open(parts, host)?;
+    if signins.migrated() {
+        commands::signing::keep(&mut session, &signins)?;
+    }
+    Ok((session, mode, signins))
 }

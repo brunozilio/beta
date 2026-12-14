@@ -3,6 +3,7 @@ mod configured;
 mod kept;
 mod rig;
 mod shelf;
+mod signed;
 
 pub use catalogs::untranslated;
 pub use configured::configured;
@@ -11,6 +12,7 @@ pub use rig::{
     Asked, Fixed, NOW_MS, RecordingFront, Rig, ScriptedHttp, ScriptedShell, Sent, UUID, args,
 };
 pub use shelf::Shelf;
+pub use signed::Signins;
 
 pub const PLUGGED: &str = include_str!("plugged.json");
 

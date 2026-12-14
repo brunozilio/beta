@@ -1,4 +1,5 @@
 pub mod choose;
+pub mod credentials;
 pub mod cut;
 pub mod estimate;
 pub mod event;
@@ -19,6 +20,7 @@ pub mod transcript;
 pub mod turn;
 
 pub use choose::{Choosing, Models, Offered, Pick};
+pub use credentials::{Credentials, Instance};
 pub use cut::cut;
 pub use estimate::estimate;
 pub use event::{

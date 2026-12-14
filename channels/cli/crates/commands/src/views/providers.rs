@@ -13,12 +13,12 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     }
 }
 
-fn mark(each: &harness::Listed) -> &'static str {
+fn mark(each: &builtin::signin::Listed) -> &'static str {
     if each.connected { CONNECTED } else { "" }
 }
 
-fn listed(providers: &[harness::Listed]) -> String {
-    let line = |each: &harness::Listed| {
+fn listed(providers: &[builtin::signin::Listed]) -> String {
+    let line = |each: &builtin::signin::Listed| {
         format!("{:<12} {} {}", each.info.id, each.info.label, mark(each))
             .trim_end()
             .to_string()
@@ -33,7 +33,7 @@ fn listed(providers: &[harness::Listed]) -> String {
 
 fn choose(app: &mut App) -> Result<(), String> {
     loop {
-        let providers = app.session.providers();
+        let providers = app.signins.listed();
         let names: Vec<String> = providers
             .iter()
             .map(|each| format!("{} {}", each.info.label, mark(each)))
@@ -71,7 +71,7 @@ pub fn sign_in(app: &mut App, args: &str) -> Result<(), String> {
 fn signed_in(app: &mut App, args: &str, back: bool) -> Result<bool, String> {
     let (id, key) = args.split_once(' ').unwrap_or((args, ""));
     let variable = variable(id);
-    let providers = app.session.providers();
+    let providers = app.signins.listed();
     let named = providers.iter().find(|each| each.info.id == id);
     let keyed = named.is_some_and(|each| each.info.access == Access::Key);
     let fills = addressed::suggested(app, id);
@@ -96,11 +96,15 @@ fn signed_in(app: &mut App, args: &str, back: bool) -> Result<bool, String> {
     };
     let fields = [("key".to_string(), key)];
     let title = tr!("Connect {}", named.map_or(id, |each| each.info.label));
-    let (console, callback) = (app.console, app.host.callback);
-    let session = &mut app.session;
+    let (console, callback, host) = (app.console, app.host.callback, app.host);
+    let (session, signins) = (&mut app.session, &app.signins);
     let mut connected = None;
     let finished = console.signing(&title, callback, &mut || {
-        connected = Some(session.connect(id, &fields));
+        connected = Some(crate::signing::connect(
+            (session, signins, host),
+            id,
+            &fields,
+        ));
     });
     console.withdraw()?;
     let connected = match (finished?, connected) {
@@ -137,7 +141,7 @@ pub(super) fn typed_refusal(id: &str, variable: &str) -> String {
 }
 
 fn turn_off(app: &mut App, id: &str) -> Result<(), String> {
-    let providers = app.session.providers();
+    let providers = app.signins.listed();
     let connected = providers
         .iter()
         .any(|each| each.connected && each.info.id == id);
@@ -148,7 +152,7 @@ fn turn_off(app: &mut App, id: &str) -> Result<(), String> {
 }
 
 fn disconnect(app: &mut App, id: &str) -> Result<(), String> {
-    app.session.disconnect(id)?;
+    crate::signing::disconnect(&mut app.session, &app.signins, id)?;
     refresh(app);
     app.console.brief(&tr!("Disconnected {}.", id))
 }

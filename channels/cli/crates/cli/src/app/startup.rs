@@ -7,13 +7,14 @@ use super::{Hub, Repl};
 use crate::screen::Announced;
 use builtin::hooks::{compaction, guardrails, prompted};
 use builtin::project::{self, Found};
+use builtin::signin::Signins;
 use builtin::store::Store;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
 use harness::{Host, Parts};
 use sdk::ports::{Environment, Http};
-use sdk::{Provider, Tracer};
+use sdk::{Instance, Provider, Tracer};
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -25,14 +26,14 @@ pub(crate) use super::machine::{home, platform, speak, stores};
 
 pub type Providers = Vec<Arc<dyn Provider>>;
 
-pub fn parts(
-    providers: Providers,
+pub fn parts<'a>(
+    providers: Vec<Instance<'a>>,
     services: &connector::Shared,
     host: &Host,
     own: Found,
     config: &json::Value,
     mode: &builtin::modes::Current,
-) -> Parts {
+) -> Parts<'a> {
     let mut tools = builtin::tools::all();
     tools.extend(connector::tools(services));
     let (more, heard) = super::paired::paired(host, config);
@@ -120,13 +121,17 @@ pub fn tracer<'a>(
     Ok(telemetry.map(|telemetry| Exporter::new(telemetry, http)))
 }
 
-pub(crate) fn everything(
+pub(crate) type Everything<'a> = (Parts<'a>, Bundled, Vec<String>, Signins<'a>);
+
+pub(crate) fn everything<'a>(
     (providers, brought): (Providers, &project::Brought),
     services: &connector::Shared,
-    host: &Host,
+    host: &'a Host<'a>,
     (config, folders): (&json::Value, &[String]),
     mode: &builtin::modes::Current,
-) -> Result<(Parts, Bundled, Vec<String>), String> {
+) -> Result<Everything<'a>, String> {
+    let signins = Signins::load(host.config.as_ref(), host.vault, host.env)?;
+    let providers = signins.instances(providers)?;
     let home = host.env.var("HOME").unwrap_or_default();
     let gathered = project::gathered(host.files, folders, &home);
     let mut own = project::layered(project::offered(brought), gathered);
@@ -140,7 +145,7 @@ pub(crate) fn everything(
         parts.tools.extend(browser::tools(None));
         browser::start();
     }
-    Ok((parts, languages, problems))
+    Ok((parts, languages, problems, signins))
 }
 
 pub fn run(providers: Providers) -> Result<(), String> {
@@ -237,19 +242,17 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     };
     let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let (session, languages, problems, asked, mode) =
+    let (session, signins, languages, problems, asked, mode) =
         session(plugged, &services, &host, &prepared)?;
     screen.follow(mode.index());
     screen.remember_in(mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
-    let app = App::new(
-        &screen,
-        &host,
-        (&Hub, &remote, &shelf),
-        (session, services, languages, loaded.catalog, asked, mode),
-        interactive,
+    let opened = (session, signins, services, languages, loaded.catalog);
+    let opened = (
+        opened.0, opened.1, opened.2, opened.3, opened.4, asked, mode,
     );
+    let app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
     let problems = [prepared.problems.clone(), loaded.problems, problems].concat();
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     begin(

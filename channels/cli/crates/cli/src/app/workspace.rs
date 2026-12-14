@@ -1,6 +1,7 @@
 use super::startup::everything;
 use builtin::hooks::guardrails::checkouts;
 use builtin::project::settings::{self, Layers};
+use builtin::signin::Signins;
 use builtin::store::Store;
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::Bundled;
@@ -84,7 +85,7 @@ pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> 
     let names = names.filter(|name| !name.is_empty()).map(str::to_string);
     let signed = providers
         .iter()
-        .map(|provider| harness::signin::variable(provider.info().id));
+        .map(|provider| builtin::signin::variable(provider.info().id));
     names.chain(signed).collect()
 }
 
@@ -136,6 +137,7 @@ fn variables() -> Vec<(String, String)> {
 
 pub(crate) type Opened<'a> = (
     Session<'a>,
+    Signins<'a>,
     Bundled,
     Vec<String>,
     run_command::Queue,
@@ -150,7 +152,8 @@ pub(crate) fn session<'a>(
 ) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
-    let (mut parts, languages, problems) = everything(plugged, services, host, folders, &mode)?;
+    let (mut parts, languages, problems, signins) =
+        everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
     parts
@@ -159,8 +162,11 @@ pub(crate) fn session<'a>(
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);
-    let session = Session::open(parts, host)?;
-    Ok((session, languages, problems, commands, mode))
+    let mut session = Session::open(parts, host)?;
+    if signins.migrated() {
+        commands::signing::keep(&mut session, &signins)?;
+    }
+    Ok((session, signins, languages, problems, commands, mode))
 }
 
 #[cfg(test)]

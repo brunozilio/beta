@@ -66,8 +66,7 @@ pub(super) fn hooked<'a>(host: &'a Host<'a>, hooks: Vec<Box<dyn Hook>>) -> Sessi
     hooks.append(&mut parts.hooks);
     parts.hooks = hooks;
     let mut session = Session::open(parts, host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     session.set_model("lines:m1").unwrap();
     session
 }

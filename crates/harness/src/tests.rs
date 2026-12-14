@@ -3,7 +3,6 @@ mod events;
 mod folders;
 mod hooked;
 mod instances;
-mod lent;
 mod lent_core;
 mod measured;
 
@@ -13,7 +12,6 @@ use json::schema::{Schema, required};
 use sdk::hook::{self, Hook, HookCtx, HookResult, Llm, Update};
 use sdk::ports::Files;
 use sdk::ports::Random;
-use sdk::ports::Vault;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
@@ -541,9 +539,47 @@ fn nudges() -> Vec<Box<dyn Hook>> {
     hooks
 }
 
-fn parts() -> Parts {
+thread_local! {
+    static SIGNINS: testkit::Signins = testkit::Signins::default();
+}
+
+pub(crate) fn signins() -> testkit::Signins {
+    SIGNINS.with(Clone::clone)
+}
+
+pub(crate) fn keyed() {
+    signins().sign("lines", key("sk-test"));
+}
+
+fn key(key: &str) -> Config {
+    Config {
+        api_key: key.to_string(),
+        ..Config::default()
+    }
+}
+
+fn tokens(access: &str, refresh: &str) -> Config {
+    Config {
+        auth: Some(sdk::Tokens {
+            access_token: access.to_string(),
+            refresh_token: refresh.to_string(),
+            ..sdk::Tokens::default()
+        }),
+        ..Config::default()
+    }
+}
+
+fn parts() -> Parts<'static> {
+    parts_with(sdk::Settings::from_defaults(Lines.settings()))
+}
+
+fn parts_with(settings: sdk::Settings) -> Parts<'static> {
+    let signins = signins();
     Parts {
-        providers: vec![Arc::new(Lines), Arc::new(Listed)],
+        providers: vec![
+            signins.instance_with(Arc::new(Lines), settings),
+            signins.instance(Arc::new(Listed)),
+        ],
         tools: vec![Box::new(Note), Box::new(Look)],
         agents: vec![
             Box::new(Main),
@@ -635,8 +671,7 @@ fn kept_messages(kept: &Kept, id: &str) -> Resumed {
 }
 
 fn connected(mut session: Session<'_>) -> Session<'_> {
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    keyed();
     session.set_model("lines:m1").unwrap();
     session
 }
@@ -664,54 +699,27 @@ fn sending_needs_a_model_and_a_connected_provider_and_says_so() {
     );
     assert!(
         session
-            .set_model("lines:m1")
-            .unwrap_err()
-            .contains("not connected")
-    );
-    assert!(
-        session
             .set_model("nobody:m1")
             .unwrap_err()
             .contains("use one of: lines")
     );
-    assert!(
-        session
-            .connect("lines", &[])
-            .unwrap_err()
-            .contains("API key")
-    );
-    assert!(!session.providers()[0].connected);
+    session.set_model("lines:m1").unwrap();
+    let refused = session.send("hi", None).unwrap_err().message;
+    assert!(refused.contains("lines is not connected"), "{refused}");
 }
 
 #[test]
-fn a_key_given_with_an_address_is_kept_only_once_the_address_lists_its_models() {
+fn relisting_a_provider_reads_its_sign_in_again_and_says_when_the_list_fails() {
     let world = World::default();
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
-    let fields = |address: &str| {
-        [
-            ("key".to_string(), "sk-1".to_string()),
-            ("address".to_string(), address.to_string()),
-        ]
-    };
+    assert_eq!(session.relist("listed"), Ok(Vec::new()));
+    signins().sign("listed", key("sk-1"));
     world.bench.reply(404, "no such route");
-    let refused = session
-        .connect("listed", &fields("http://wrong.test"))
-        .unwrap_err();
-    assert!(
-        refused.contains("http://wrong.test did not list its models"),
-        "{refused}"
-    );
-    assert!(!session.providers()[1].connected);
+    assert!(session.relist("listed").is_err());
     world.bench.reply(200, "{}");
-    session
-        .connect("listed", &fields("http://gateway.test/v1/"))
-        .unwrap();
-    assert!(
-        world
-            .saved()
-            .contains("\"base_url\":\"http://gateway.test/v1\"")
-    );
+    let listed = session.relist("listed").unwrap();
+    assert_eq!(listed.len(), 2);
     let (models, problems) = session.models();
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(models.len(), 2);
@@ -726,8 +734,7 @@ fn each_finished_step_is_saved_at_once_so_a_turn_killed_midway_keeps_what_was_do
     crashing.tools.push(Box::new(Crash));
     crashing.hooks.extend(kept.hooks());
     let mut session = Session::open(crashing, &host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    keyed();
     session.set_model("lines:m1").unwrap();
     world.call("note", r#"{"path":"a.md"}"#);
     world.call("crash", "{}");
@@ -777,7 +784,6 @@ fn a_conversation_is_answered_saved_and_can_be_resumed() {
     let again = world.host();
     let mut later = Session::open(parts(), &again).unwrap();
     assert_eq!(later.model(), "lines:m1");
-    assert!(later.providers()[0].connected);
     let resumed = Resumed {
         messages: kept.load(&id),
         calls: session.spend().calls().to_vec(),
@@ -1237,8 +1243,9 @@ fn a_background_agent_feeds_its_conversation_and_hears_the_person_through_files(
 #[test]
 fn an_agent_with_a_tier_runs_on_the_model_its_provider_lists_for_it() {
     let world = World::default();
-    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    let saved = r#"{"model":"listed:m1"}"#;
     world.configure(saved);
+    signins().sign("listed", tokens("t", ""));
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -1372,31 +1379,33 @@ fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_answer_for_it() {
 #[test]
 fn a_sign_in_renewed_during_a_turn_is_saved() {
     let world = World::default();
-    let saved = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
-    world.configure(saved);
+    world.configure(r#"{"model":"lines:m1"}"#);
+    signins().sign("lines", tokens("old", "r"));
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.answer(401, &["expired"]);
     world.bench.reply(200, "fresh");
     world.done();
     session.send("hi", None).unwrap();
-    let kept = world
-        .shelf
-        .get("provider:lines")
-        .unwrap()
-        .unwrap()
-        .to_json();
-    assert!(kept.contains("\"access_token\":\"fresh\""), "{kept}");
+    let kept = signins().get("lines").and_then(|config| config.auth);
+    assert_eq!(
+        kept.map(|auth| auth.access_token),
+        Some("fresh".to_string())
+    );
     assert!(!world.saved().contains("access_token"));
 }
 
-const EXPIRED: &str =
-    r#"{"providers":{"listed":{"auth":{"access_token":"old","refresh_token":"r"}}}}"#;
-
-fn asked_limit(world: &World, saved: &str) -> Result<String, String> {
-    world.configure(saved);
+fn asked_limit(world: &World, model: &str, output: Option<&str>) -> Result<String, String> {
+    world.configure(&format!(r#"{{"model":"{model}"}}"#));
+    signins().sign("lines", key("k"));
+    signins().sign("listed", tokens("t", ""));
+    let defaults = sdk::Settings::from_defaults(Lines.settings());
+    let settings = match output {
+        Some(limit) => defaults.with("max_output_tokens", limit),
+        None => defaults,
+    };
     let host = world.host();
-    let mut session = Session::open(parts(), &host).unwrap();
+    let mut session = Session::open(parts_with(settings), &host).unwrap();
     session.models();
     world.done();
     let sent = session.send("hi", None).map_err(|refusal| refusal.message);
@@ -1405,26 +1414,22 @@ fn asked_limit(world: &World, saved: &str) -> Result<String, String> {
 
 #[test]
 fn the_output_limit_comes_from_the_model_then_from_the_settings_and_is_never_guessed() {
-    let lines = r#"{"model":"lines:m1","providers":{"lines":{"auth":{"api_key":"k"}}}"#;
-    let asked = asked_limit(&World::default(), &format!("{lines}}}")).unwrap();
+    let asked = asked_limit(&World::default(), "lines:m1", None).unwrap();
     assert!(asked.contains("\"max_tokens\":1000"), "{asked}");
-    let set = format!(r#"{lines},"settings":{{"lines":{{"max_output_tokens":"500"}}}}}}"#);
-    let asked = asked_limit(&World::default(), &set).unwrap();
+    let asked = asked_limit(&World::default(), "lines:m1", Some("500")).unwrap();
     assert!(asked.contains("\"max_tokens\":500"), "{asked}");
-    let listed = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
     let world = World::default();
     world.bench.reply(200, "{}");
-    let asked = asked_limit(&world, listed).unwrap();
+    let asked = asked_limit(&world, "listed:m1", None).unwrap();
     assert!(asked.contains("\"max_tokens\":64"), "{asked}");
-    let unset = format!(r#"{lines},"settings":{{"lines":{{"max_output_tokens":""}}}}}}"#);
-    let refused = asked_limit(&World::default(), &unset).unwrap_err();
+    let refused = asked_limit(&World::default(), "lines:m1", Some("")).unwrap_err();
     assert!(refused.contains("set max_output_tokens"), "{refused}");
 }
 
 #[test]
 fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let world = World::default();
-    world.configure(EXPIRED);
+    signins().sign("listed", tokens("old", "r"));
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
@@ -1433,19 +1438,17 @@ fn listing_models_with_an_expired_sign_in_renews_it_and_saves_it() {
     let (models, problems) = session.models();
     assert!(problems.is_empty());
     assert_eq!(models[0].id, "listed:m1");
-    let kept = world
-        .shelf
-        .get("provider:listed")
-        .unwrap()
-        .unwrap()
-        .to_json();
-    assert!(kept.contains("\"access_token\":\"fresh\""), "{kept}");
+    let kept = signins().get("listed").and_then(|config| config.auth);
+    assert_eq!(
+        kept.map(|auth| auth.access_token),
+        Some("fresh".to_string())
+    );
 }
 
 #[test]
 fn a_sign_in_still_refused_after_renewal_is_named_by_its_provider() {
     let world = World::default();
-    world.configure(EXPIRED);
+    signins().sign("listed", tokens("old", "r"));
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(401, "Invalid token");
@@ -2118,8 +2121,9 @@ fn the_small_tier_thinks_with_the_small_effort_and_the_main_agent_with_its_own()
 #[test]
 fn the_execute_tier_runs_on_the_model_the_provider_lists_for_it() {
     let world = World::default();
-    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    let saved = r#"{"model":"listed:m1"}"#;
     world.configure(saved);
+    signins().sign("listed", tokens("t", ""));
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -2160,8 +2164,9 @@ fn a_review_model_the_person_chose_runs_the_reviewers_and_otherwise_the_main_mod
 #[test]
 fn an_execute_model_from_another_provider_is_ignored_for_the_provider_default() {
     let world = World::default();
-    let saved = r#"{"model":"listed:m1","execute_model":"lines:m7","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    let saved = r#"{"model":"listed:m1","execute_model":"lines:m7"}"#;
     world.configure(saved);
+    signins().sign("listed", tokens("t", ""));
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
@@ -2414,8 +2419,9 @@ fn a_glance_taken_before_a_turn_follows_what_the_turn_spends() {
 #[test]
 fn a_glance_reads_the_plan_limits_as_the_session_does() {
     let world = World::default();
-    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    let saved = r#"{"model":"listed:m1"}"#;
     world.configure(saved);
+    signins().sign("listed", tokens("t", ""));
     let host = world.host();
     let session = Session::open(parts(), &host).unwrap();
     let glance = session.glance();
@@ -2435,8 +2441,9 @@ fn a_glance_reads_the_plan_limits_as_the_session_does() {
 #[test]
 fn the_plan_limits_of_the_current_provider_are_read_or_their_refusal_is_named() {
     let world = World::default();
-    let saved = r#"{"model":"listed:m1","providers":{"listed":{"auth":{"access_token":"t"}}}}"#;
+    let saved = r#"{"model":"listed:m1"}"#;
     world.configure(saved);
+    signins().sign("listed", tokens("t", ""));
     let host = world.host();
     let session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, r#"{"week":99.1}"#);

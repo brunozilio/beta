@@ -51,8 +51,7 @@ fn a_tool_reads_the_main_conversation_and_asks_a_model_without_tools() {
     let mut parts = parts();
     parts.tools.push(Box::new(Consult));
     let mut session = Session::open(parts, &host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     session.set_model("lines:m1").unwrap();
     world.call("consult", "{}");
     world
@@ -76,8 +75,7 @@ fn a_tool_only_for_the_main_agent_is_never_offered_to_another() {
     let mut parts = parts();
     parts.tools.push(Box::new(Consult));
     let mut session = Session::open(parts, &host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     session.set_model("lines:m1").unwrap();
     world.call(
         "Agent",

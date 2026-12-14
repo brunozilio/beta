@@ -42,8 +42,7 @@ fn an_added_folder_reaches_its_hooks_and_the_agent_hears_of_it_once() {
     let mut widening = parts();
     widening.hooks.push(Box::new(Widened(Arc::clone(&seen))));
     let mut session = Session::open(widening, &host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     session.set_model("lines:m1").unwrap();
     let added = session.add_folder("~/service").unwrap();
     assert_eq!(added, "/home/ana/service");
@@ -118,8 +117,7 @@ fn a_resumed_conversation_gets_back_the_folders_it_had_while_they_still_exist() 
     let mut widening = parts();
     widening.hooks.push(Box::new(Widened(Arc::clone(&seen))));
     let mut later = Session::open(widening, &host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    later.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     later.set_model("lines:m1").unwrap();
     assert!(later.folders().is_empty());
     later
@@ -159,8 +157,7 @@ fn a_background_agent_reaches_the_folders_its_session_added_and_is_told_of_them(
     let mut widening = parts();
     widening.hooks.push(Box::new(Widened(Arc::clone(&seen))));
     let mut child = Session::open(widening, &host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    child.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     child.set_model("lines:m1").unwrap();
     let task = format!(
         r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look","prompt":"look","mode":1}}"#,
