@@ -109,8 +109,8 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "json",
  "runtime",
@@ -133,8 +133,8 @@ dependencies = [
 
 [[package]]
 name = "json"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 
 [[package]]
 name = "kiro"
@@ -161,8 +161,8 @@ dependencies = [
 
 [[package]]
 name = "machine"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "sdk",
  "sys",
@@ -196,13 +196,13 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 
 [[package]]
 name = "runtime"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "json",
  "sdk",
@@ -210,8 +210,8 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "json",
 ]
@@ -227,13 +227,13 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 
 [[package]]
 name = "telemetry"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "json",
  "sdk",
@@ -242,8 +242,8 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "json",
  "sdk",
@@ -281,8 +281,8 @@ dependencies = [
 
 [[package]]
 name = "wire"
-version = "0.142.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.142.0#9b2a5ce64c79052c3523f8216b581d1515eb76d0"
+version = "0.143.1"
+source = "git+https://github.com/brunozilio/beta?tag=v0.143.1#624ea53d9f19665e47e795b8e847a2f9d8a7de06"
 dependencies = [
  "json",
  "sdk",

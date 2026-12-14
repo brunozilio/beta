@@ -8,16 +8,16 @@ version = "0.142.0"
 edition = "2024"
 
 [workspace.dependencies]
-harness = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-json = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-machine = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-rules = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-runtime = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-sdk = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-sys = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-telemetry = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-testkit = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
-wire = { git = "https://github.com/brunozilio/beta", tag = "v0.142.0" }
+harness = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+json = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+machine = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+rules = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+runtime = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+sdk = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+sys = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+telemetry = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+testkit = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
+wire = { git = "https://github.com/brunozilio/beta", tag = "v0.143.1" }
 
 [workspace.lints.rust]
 unsafe_code = "warn"
