@@ -188,8 +188,8 @@ impl<'s> Fold<'s> {
         newer(&mut kept.output, usage.output);
         newer(&mut kept.searches, usage.searches);
         if usage.cache_read.is_some() || usage.cache_write.is_some() {
-            kept.cache_read = Some(usage.cache_read.unwrap_or(0));
-            kept.cache_write = Some(usage.cache_write.unwrap_or(0));
+            kept.cache_read = Some(usage.cache_read.or(kept.cache_read).unwrap_or(0));
+            kept.cache_write = Some(usage.cache_write.or(kept.cache_write).unwrap_or(0));
         }
         if usage.cache_writes.is_some() {
             kept.cache_writes = usage.cache_writes;
@@ -200,8 +200,11 @@ impl<'s> Fold<'s> {
         if !usage.modalities.is_empty() {
             kept.modalities.clone_from(&usage.modalities);
         }
-        let cached = kept.cache_read.unwrap_or(0) + kept.cache_write.unwrap_or(0);
-        self.reply.input = kept.input.unwrap_or(0) + cached;
+        let cached = kept
+            .cache_read
+            .unwrap_or(0)
+            .saturating_add(kept.cache_write.unwrap_or(0));
+        self.reply.input = kept.input.unwrap_or(0).saturating_add(cached);
         self.reply.output = kept.output.unwrap_or(0);
     }
 }

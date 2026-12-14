@@ -161,3 +161,24 @@ fn usage_adds_up_by_task_leaving_out_the_calls_of_no_task() {
     );
     assert_eq!(spend.total().cost, Some(2.0));
 }
+
+#[test]
+fn counts_too_large_to_add_stay_at_the_largest_instead_of_wrapping() {
+    let resumed = call_from(&json::Value::Object(vec![
+        ("part".to_string(), json::Value::String("main".to_string())),
+        ("input".to_string(), json::Value::Number(f64::MAX)),
+        ("cache_read".to_string(), json::Value::Number(f64::MAX)),
+        ("took".to_string(), json::Value::Number(f64::MAX)),
+    ]));
+    assert_eq!(resumed.usage.input, Some(u64::MAX));
+    let mut spend = Spend::new(vec![resumed.clone(), resumed]);
+    spend.record(call("main", tokens(100, 10, Some(300)), None));
+    let total = spend.total();
+    assert_eq!((total.calls, total.input, total.output), (3, u64::MAX, 10));
+    assert_eq!((total.peak, total.took), (u64::MAX, u64::MAX));
+    assert_eq!(total.prompt(), u64::MAX);
+    assert_eq!(
+        Spend::new(spend.calls()[..1].to_vec()).context("main"),
+        u64::MAX
+    );
+}

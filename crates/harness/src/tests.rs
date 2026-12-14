@@ -1865,6 +1865,32 @@ fn a_glance_taken_before_a_turn_follows_what_the_turn_spends() {
 }
 
 #[test]
+fn a_resumed_count_too_large_to_multiply_reads_as_a_full_context() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let huge = sdk::spend::Call {
+        part: "main".to_string(),
+        model: "lines:m1".to_string(),
+        at: 0,
+        took: 0,
+        usage: sdk::Usage {
+            input: Some(u64::MAX),
+            ..sdk::Usage::default()
+        },
+        cost: None,
+        task: None,
+    };
+    let resumed = Resumed {
+        calls: vec![huge],
+        ..Resumed::default()
+    };
+    session.resume("s1", resumed).unwrap();
+    assert_eq!(session.used(), u64::MAX);
+    assert_eq!(session.glance().context_percent(), 100);
+}
+
+#[test]
 fn a_glance_reads_the_plan_limits_as_the_session_does() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1"}"#;

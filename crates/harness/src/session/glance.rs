@@ -48,6 +48,6 @@ impl Glance<'_> {
     }
 
     pub fn context_percent(&self) -> u64 {
-        (self.used * 100 / self.window.max(1)).min(100)
+        (self.used.saturating_mul(100) / self.window.max(1)).min(100)
     }
 }

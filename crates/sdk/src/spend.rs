@@ -47,26 +47,32 @@ fn plus(sum: Option<f64>, more: Option<f64>) -> Option<f64> {
     }
 }
 
+fn sent(usage: &Usage) -> u64 {
+    let parts = [usage.input, usage.cache_read, usage.cache_write];
+    let sum = |sum: u64, each: &Option<u64>| sum.saturating_add(each.unwrap_or(0));
+    parts.iter().fold(0, sum)
+}
+
 impl Spent {
     fn add(&mut self, call: &Call) {
         let usage = &call.usage;
-        self.calls += 1;
-        self.input += usage.input.unwrap_or(0);
-        self.output += usage.output.unwrap_or(0);
-        self.cache_read += usage.cache_read.unwrap_or(0);
-        self.cache_write += usage.cache_write.unwrap_or(0);
-        let sent = [usage.input, usage.cache_read, usage.cache_write];
-        self.peak = self
-            .peak
-            .max(sent.iter().map(|each| each.unwrap_or(0)).sum());
-        self.took += call.took;
+        let more = |sum: u64, count: Option<u64>| sum.saturating_add(count.unwrap_or(0));
+        self.calls = self.calls.saturating_add(1);
+        self.input = more(self.input, usage.input);
+        self.output = more(self.output, usage.output);
+        self.cache_read = more(self.cache_read, usage.cache_read);
+        self.cache_write = more(self.cache_write, usage.cache_write);
+        self.peak = self.peak.max(sent(usage));
+        self.took = self.took.saturating_add(call.took);
         self.cached |= usage.cache_read.is_some() || usage.cache_write.is_some();
         self.credits = plus(self.credits, usage.credits);
         self.cost = plus(self.cost, call.cost);
     }
 
     pub fn prompt(&self) -> u64 {
-        self.input + self.cache_read + self.cache_write
+        self.input
+            .saturating_add(self.cache_read)
+            .saturating_add(self.cache_write)
     }
 
     pub fn hit_rate(&self) -> Option<f64> {
@@ -120,11 +126,7 @@ impl Spend {
 
     pub fn context(&self, part: &str) -> u64 {
         let last = self.calls.iter().rev().find(|call| call.part == part);
-        last.map_or(0, |call| {
-            let usage = &call.usage;
-            let sent = [usage.input, usage.cache_read, usage.cache_write];
-            sent.iter().map(|each| each.unwrap_or(0)).sum()
-        })
+        last.map_or(0, |call| sent(&call.usage))
     }
 
     pub fn made(&self, from: usize, part: &str) -> Vec<&Call> {
