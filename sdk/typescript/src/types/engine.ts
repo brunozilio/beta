@@ -8,12 +8,11 @@ import type { Ports } from "./ports";
 import type { Span, Telemetry } from "./telemetry";
 import type { ContextUsage, ModelCall, Spend } from "./usage";
 
-/** How the SDK reaches the engine. */
-export type Transport =
-  /** Starts `<name>-engine --stdio` as a child process: `binary`, else the `<NAME>_BINARY` variable, else the platform package; `home` is where its log goes, `env` added to its environment. */
-  | { kind: "stdio"; binary?: string; home?: string; env?: Record<string, string> }
-  /** Refused by `createEngine`. */
-  | { kind: "websocket"; url: string; key: string };
+/**
+ * How the SDK reaches the engine: it starts `<name>-engine --stdio` as a child process (`binary`, else the `<NAME>_BINARY` variable, else the platform package, else `<name>-engine` on the `PATH`); `home` is where its log goes, `env` is added to its environment.
+ * Any other transport is a channel's: it bridges the engine's standard input and output to it.
+ */
+export type Transport = { kind: "stdio"; binary?: string; home?: string; env?: Record<string, string> };
 
 
 /** The engine's answer to `hello`. */
