@@ -1,6 +1,6 @@
 use super::*;
 use crate::Named;
-use crate::tests::{Channel, Connected, LISTENS, Pause, connect, hello, opening};
+use crate::tests::{Channel, Connected, LISTENS, Pause, connect, connect_to, hello, opening};
 use sdk::Platform;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -51,6 +51,34 @@ fn closing_a_session_in_the_middle_of_a_turn_stops_the_turn() {
     );
     let closed = closed.recv_timeout(Duration::from_secs(10)).unwrap();
     assert_eq!(closed.unwrap(), Value::Null);
+}
+
+#[test]
+fn a_turn_taken_just_as_the_session_closes_is_refused_before_any_event_or_hook_of_it() {
+    let (connected, engine) = connect_to(Channel::default());
+    hello(&connected, "[\"*\"]");
+    let prompted = "\"hooks\":[{\"id\":9,\"name\":\"prompt\",\"event\":\"UserPromptSubmit\"},";
+    let opening = opening("null").replace("\"hooks\":[", prompted);
+    connected.ask("session.open", &opening).unwrap();
+    let params = json::parse(SEND).unwrap();
+    let opened = engine.found(&params).unwrap();
+    let before = connected.channel.heard();
+    let refused = opened
+        .run(Box::new(move |seat| {
+            seat.front.closing.store(true, Ordering::SeqCst);
+            calls::send(&params)?(seat)
+        }))
+        .unwrap_err();
+    assert!(
+        refused.message.contains("the session is closed"),
+        "{}",
+        refused.message
+    );
+    assert_eq!(connected.channel.heard(), before);
+    let heard = connected.channel.heard();
+    let of_the_turn =
+        |line: &&String| *line == "event turn_start" || *line == "hook UserPromptSubmit";
+    assert_eq!(heard.iter().filter(of_the_turn).count(), 0, "{heard:?}");
 }
 
 #[test]

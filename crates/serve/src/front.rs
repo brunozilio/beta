@@ -1,5 +1,6 @@
 use crate::link::{Link, field, text};
 use crate::reach;
+use crate::seat::gone;
 use crate::show;
 use crate::steering::Steering;
 use json::Value;
@@ -8,6 +9,7 @@ use sdk::{Answer, Front, Question, Show};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use wire::codec::Wire;
+use wire::peer::Fault;
 
 pub(crate) struct Remote {
     pub(crate) link: Arc<Link>,
@@ -19,6 +21,14 @@ pub(crate) struct Remote {
 }
 
 impl Remote {
+    pub(crate) fn begin(&self) -> Result<(), Fault> {
+        self.cancelled.store(false, Ordering::SeqCst);
+        match self.closing.load(Ordering::SeqCst) {
+            true => Err(gone()),
+            false => Ok(()),
+        }
+    }
+
     pub(crate) fn emit(&self, event: Value) {
         self.link
             .notify("session.event", vec![field("event", event)]);

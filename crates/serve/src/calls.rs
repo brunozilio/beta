@@ -26,7 +26,7 @@ fn outcome(done: &Result<Outcome, Refusal>) -> Value {
 }
 
 fn turned(seat: &mut Seat, work: impl FnOnce(&mut Seat) -> Result<Outcome, Refusal>) -> Answer {
-    seat.front.cancelled.store(false, Ordering::SeqCst);
+    seat.front.begin()?;
     let window = seat.session.window();
     seat.front.window.store(window, Ordering::SeqCst);
     seat.front

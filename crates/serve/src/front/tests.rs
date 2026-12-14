@@ -15,8 +15,8 @@ fn a_turn_that_starts_as_the_session_closes_is_cancelled_though_it_reset_the_can
         window: AtomicU64::new(0),
         steering: Arc::new(Steering::default()),
     };
-    assert!(!front.cancelled());
+    assert!(front.begin().is_ok() && !front.cancelled());
     front.closing.store(true, Ordering::SeqCst);
-    front.cancelled.store(false, Ordering::SeqCst);
+    assert!(front.begin().is_err());
     assert!(front.cancelled());
 }
