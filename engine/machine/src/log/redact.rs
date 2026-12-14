@@ -35,8 +35,13 @@ const HARMLESS: [&str; 12] = [
     "user-agent",
 ];
 
+const DESCRIBING: [&str; 4] = ["_type", "_endpoint", "_expires_in", "_expires_at"];
+
 fn sensitive(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
+    let lower = name.to_ascii_lowercase().replace('-', "_");
+    if DESCRIBING.iter().any(|suffix| lower.ends_with(suffix)) {
+        return false;
+    }
     EXACT.contains(&lower.as_str()) || WORDS.iter().any(|word| lower.contains(word))
 }
 

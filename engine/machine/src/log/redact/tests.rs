@@ -32,7 +32,7 @@ fn a_redirect_address_in_a_response_loses_its_secret_values() {
     );
     assert_eq!(
         response_header("location", "/cb#access_token=gho_x&token_type=bearer"),
-        "/cb#access_token=[hidden]&token_type=[hidden]"
+        "/cb#access_token=[hidden]&token_type=bearer"
     );
 }
 
@@ -122,7 +122,7 @@ fn an_address_hides_a_signature_and_the_secrets_of_a_fragment_without_a_query() 
 fn a_form_body_is_still_a_form_with_a_line_break_around_it() {
     assert_eq!(
         body(b"access_token=gho_x&token_type=bearer\n"),
-        "access_token=[hidden]&token_type=[hidden]"
+        "access_token=[hidden]&token_type=bearer"
     );
     assert_eq!(body(b"\n access_token=gho_x\n"), "access_token=[hidden]");
     assert_eq!(body(b""), "");
@@ -141,5 +141,17 @@ fn a_secret_key_hides_its_value_whatever_its_type() {
     assert_eq!(
         body(br#"{"id":"x","api_keys":["sk-1","sk-"#),
         r#"{"id":"x","api_keys":"[hidden]""#
+    );
+}
+
+#[test]
+fn a_name_that_only_describes_a_secret_keeps_its_value() {
+    assert_eq!(
+        body(b"access_token=a&refresh_token=r&id_token=i&sig=s&token_type=bearer&expires_in=3600"),
+        "access_token=[hidden]&refresh_token=[hidden]&id_token=[hidden]&sig=[hidden]&token_type=bearer&expires_in=3600"
+    );
+    assert_eq!(
+        body(br#"{"token_endpoint":"https://id.example/token","token_type":"Bearer","refresh_token_expires_in":86400,"access_token":"t"}"#),
+        r#"{"token_endpoint":"https://id.example/token","token_type":"Bearer","refresh_token_expires_in":86400,"access_token":"[hidden]"}"#
     );
 }
