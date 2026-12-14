@@ -56,6 +56,7 @@ pub fn parts<'a>(
     hooks.splice(0..0, builtin::hooks::widened::hooks());
     hooks.splice(0..0, builtin::hooks::system::hooks());
     hooks.insert(0, builtin::hooks::stopped::hook());
+    hooks.extend(builtin::hooks::isolated::hooks());
     hooks.extend(heard);
     hooks.extend([prompted(), compaction()].into_iter().flatten());
     hooks.extend(builtin::store::hooks(&host.home));
@@ -69,6 +70,7 @@ pub fn parts<'a>(
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         models: Some(Box::new(builtin::agents::choices::Choices)),
+        agent_options: vec![builtin::hooks::isolated::option()],
         hooks,
     }
 }
