@@ -52,16 +52,19 @@ impl<W: Write + Send + 'static> Screen<W> {
         let Some((who, picked)) = self.race(&asked) else {
             return Ok(Answer::No);
         };
-        let answer = match picked? {
-            Watched::Picked(0) => Answer::Yes,
-            Watched::Picked(1) if request.warning.is_none() => Answer::Always,
-            _ => Answer::No,
+        let (answer, always) = match picked? {
+            Watched::Picked(0) => (Answer::Yes, false),
+            Watched::Picked(1) if request.warning.is_none() => (Answer::Yes, true),
+            _ => (Answer::No, false),
         };
+        if always {
+            self.remember(request)?;
+        }
         if who.is_some() && lock(&self.ui).interactive() {
-            self.brief(match answer {
-                Answer::Yes => tr!("Allowed on the phone."),
-                Answer::Always => tr!("Always allowed on the phone."),
-                Answer::No => tr!("Denied on the phone."),
+            self.brief(match (answer, always) {
+                (Answer::Yes, true) => tr!("Always allowed on the phone."),
+                (Answer::Yes, false) => tr!("Allowed on the phone."),
+                (Answer::No, _) => tr!("Denied on the phone."),
             })?;
         }
         Ok(answer)

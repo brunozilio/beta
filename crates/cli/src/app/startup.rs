@@ -276,6 +276,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     let (session, languages, problems, asked, mode) =
         session(plugged, &services, &host, &prepared)?;
     screen.follow(mode.index());
+    screen.remember_in(mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
     let app = App::new(

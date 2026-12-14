@@ -1,5 +1,6 @@
 use super::{Screen, lock};
 use commands::Aside;
+use sdk::front::Request;
 use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::Arc;
@@ -13,6 +14,26 @@ use super::console::POLL;
 impl<W: Write + Send + 'static> Screen<W> {
     pub fn follow(&self, mode: Arc<AtomicUsize>) {
         let _ = self.mode.set(mode);
+    }
+
+    pub fn remember_in(&self, always: builtin::modes::Always, home: &str) {
+        let _ = self.always.set((always, home.to_string()));
+    }
+
+    pub(super) fn remember(&self, request: &Request) -> Result<(), String> {
+        let Some((always, home)) = self.always.get() else {
+            return Ok(());
+        };
+        match request.from {
+            Some(task) => {
+                let path = builtin::modes::relayed_path(home, task);
+                builtin::modes::remember_relayed(&local::files::Files, &path, request.tool)
+            }
+            None => {
+                always.remember(request.tool);
+                Ok(())
+            }
+        }
     }
 
     pub fn cycle(&self, chosen: usize) {

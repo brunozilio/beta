@@ -1,4 +1,5 @@
 mod accept_edits;
+mod always;
 mod bypass;
 mod default;
 mod judge;
@@ -7,6 +8,7 @@ mod plan;
 mod testing;
 mod told;
 
+pub use always::{Always, relayed_path, remember_relayed};
 pub use judge::{Current, judge};
 use sdk::{Attempt, Decision};
 pub use told::told;

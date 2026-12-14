@@ -45,7 +45,11 @@ pub(super) fn begin(
         Started::Agent => {
             let task = phone::task();
             repl.app.mode.take(&repl.app.session.task_metadata(&task)?);
-            return repl.app.session.detached(&task);
+            let always = builtin::modes::relayed_path(&repl.app.host.home, &task);
+            repl.app.mode.always().relay(always.clone());
+            let done = repl.app.session.detached(&task);
+            let _ = repl.app.host.files.remove(&always);
+            return done;
         }
         Started::Phone => {
             repl.app.session.fire(&builtin::hooks::backgrounded());
