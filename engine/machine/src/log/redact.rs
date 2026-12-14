@@ -18,22 +18,50 @@ const WORDS: [&str; 12] = [
     "csrf",
 ];
 
+const EXACT: [&str; 2] = ["code", "sig"];
+
+const HARMLESS: [&str; 12] = [
+    "accept",
+    "accept-encoding",
+    "accept-language",
+    "cache-control",
+    "connection",
+    "content-encoding",
+    "content-length",
+    "content-type",
+    "host",
+    "idempotency-key",
+    "transfer-encoding",
+    "user-agent",
+];
+
 fn sensitive(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
-    lower == "code" || WORDS.iter().any(|word| lower.contains(word))
+    EXACT.contains(&lower.as_str()) || WORDS.iter().any(|word| lower.contains(word))
 }
 
-pub fn header(name: &str, value: &str) -> String {
+pub fn request_header(name: &str, value: &str) -> String {
     let lower = name.to_ascii_lowercase();
     if lower == "cookie" {
         let pairs = value.split(';').map(str::trim).map(cookie);
         return pairs.collect::<Vec<_>>().join("; ");
     }
+    match HARMLESS.contains(&lower.as_str()) {
+        true => value.to_string(),
+        false => HIDDEN.to_string(),
+    }
+}
+
+pub fn response_header(name: &str, value: &str) -> String {
+    let lower = name.to_ascii_lowercase();
     if lower == "set-cookie" {
         return match value.split_once(';') {
             Some((pair, rest)) => format!("{};{rest}", cookie(pair.trim())),
             None => cookie(value.trim()),
         };
+    }
+    if lower == "location" || lower == "content-location" {
+        return url(value);
     }
     match sensitive(name) {
         true => HIDDEN.to_string(),
@@ -49,17 +77,25 @@ fn cookie(pair: &str) -> String {
 }
 
 pub fn url(address: &str) -> String {
-    let (base, query) = match address.split_once('?') {
-        Some((base, query)) => (base, Some(query)),
-        None => (address, None),
-    };
-    let base = match base.split_once("://") {
+    let (rest, fragment) = parted(address, '#');
+    let (base, query) = parted(rest, '?');
+    let mut shown = match base.split_once("://") {
         Some((scheme, rest)) => format!("{scheme}://{}", without_user(rest)),
         None => base.to_string(),
     };
-    match query {
-        Some(query) => format!("{base}?{}", pairs(query)),
-        None => base,
+    for (mark, part) in [('?', query), ('#', fragment)] {
+        if let Some(part) = part {
+            shown.push(mark);
+            shown.push_str(&pairs(part));
+        }
+    }
+    shown
+}
+
+fn parted(text: &str, mark: char) -> (&str, Option<&str>) {
+    match text.split_once(mark) {
+        Some((before, after)) => (before, Some(after)),
+        None => (text, None),
     }
 }
 
@@ -88,12 +124,12 @@ pub fn body(bytes: &[u8]) -> String {
             false => c,
         })
         .collect();
-    let form = !shown.is_empty()
-        && shown.contains('=')
-        && !shown.chars().any(char::is_whitespace)
-        && !shown.starts_with(['{', '[']);
+    let trimmed = shown.trim();
+    let form = trimmed.contains('=')
+        && !trimmed.chars().any(char::is_whitespace)
+        && !trimmed.starts_with(['{', '[']);
     match form {
-        true => pairs(&shown),
+        true => pairs(trimmed),
         false => scrub(&shown),
     }
 }
@@ -160,7 +196,8 @@ fn hide_value(chars: &mut Peekable<Chars>, out: &mut String) {
             chars.next();
             quoted(chars);
         }
-        Some('{' | '[') | None => return,
+        Some('{' | '[') => nested(chars),
+        None => return,
         Some(_) => {
             let mut scalar = String::new();
             while let Some(&c) = chars
@@ -177,6 +214,23 @@ fn hide_value(chars: &mut Peekable<Chars>, out: &mut String) {
         }
     }
     out.push_str(&format!("\"{HIDDEN}\""));
+}
+
+fn nested(chars: &mut Peekable<Chars>) {
+    let mut depth = 0usize;
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => {
+                quoted(chars);
+            }
+            '{' | '[' => depth += 1,
+            '}' | ']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if depth == 0 {
+            return;
+        }
+    }
 }
 
 #[cfg(test)]
