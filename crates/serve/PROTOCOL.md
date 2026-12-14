@@ -165,7 +165,7 @@ Each provider instance is called as the wire protocol calls a provider (`crates/
 
 ### `approve`
 
-`{"session", "tool", "args", "preview", "reason", "from"}`: whether a call may run, when a hook answered `confirm` (`reason` holds its words) or no hook answered. The answer is `"yes"` or `"no"`.
+`{"session", "tool", "args", "preview", "reason", "from"}`: whether a call may run, when a hook answered `confirm` (`reason` holds its words) or no hook answered; `from` is the thread of the agent that made the call (`explore-1`, or the agent a hook ran), null for the main agent. The answer is `"yes"` or `"no"`.
 
 ## Versioning
 

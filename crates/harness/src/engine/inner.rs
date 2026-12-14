@@ -76,7 +76,10 @@ impl Front for Inner<'_> {
     }
 
     fn approve(&self, request: &Request) -> Answer {
-        self.outer.approve(request)
+        self.outer.approve(&Request {
+            from: request.from.or(Some(self.id)),
+            ..request.clone()
+        })
     }
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
