@@ -56,7 +56,7 @@ fn with_suggestions_on_a_bang_asks_the_small_model_for_the_next_command() {
         handle(app, "!pwd")
     });
     assert_eq!(result, Ok(()));
-    let suggester = builtin::prompts::standard().suggester;
+    let suggester = builtin::prompts::SUGGESTER;
     let tape = world.tape.lock().unwrap();
     let asked: Vec<String> = tape
         .iter()
@@ -89,7 +89,7 @@ fn a_request_in_words_asks_the_small_model_with_the_last_command_ran() {
     assert!(first.unwrap().is_some());
     assert!(second.unwrap().is_some());
     assert_eq!(quiet, Ok(None));
-    let commander = builtin::prompts::standard().commander;
+    let commander = builtin::prompts::COMMANDER;
     let tape = world.tape.lock().unwrap();
     let asked: Vec<String> = tape
         .iter()

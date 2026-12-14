@@ -7,9 +7,4 @@ pub struct Prompts {
     pub fetched: &'static str,
     pub language: &'static str,
     pub advisor: &'static str,
-    pub namer: &'static str,
-    pub recap: &'static str,
-    pub suggester: &'static str,
-    pub commander: &'static str,
-    pub observer: &'static str,
 }

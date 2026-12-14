@@ -35,6 +35,7 @@ pub struct App<'a> {
     pub catalog: Catalog,
     pub commands: Queue,
     pub mode: Current,
+    pub insights: crate::side::Insights,
     pub interactive: bool,
     pub leaving: bool,
 }
@@ -59,6 +60,7 @@ impl<'a> App<'a> {
             catalog,
             commands,
             mode,
+            insights: crate::side::Insights::default(),
             interactive,
             leaving: false,
         };
@@ -114,8 +116,9 @@ impl<'a> App<'a> {
 
     fn ask_command(&mut self, request: &str, quiet: bool) -> Result<Option<String>, String> {
         let (console, session) = (self.console, &mut self.session);
+        let platform = &self.host.platform;
         let mut command = None;
-        let mut work = || command = Some(session.command_for(request));
+        let mut work = || command = Some(crate::side::command_for(session, platform, request));
         if quiet {
             console.quietly(&mut work)?;
         } else {
@@ -130,7 +133,7 @@ impl<'a> App<'a> {
         }
         let (console, session) = (self.console, &mut self.session);
         let mut next = None;
-        console.working(&mut || next = session.suggest().ok().flatten())?;
+        console.working(&mut || next = crate::side::suggest(session).ok().flatten())?;
         match next {
             Some(next) => self.console.suggest(&next),
             None => Ok(()),

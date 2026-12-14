@@ -8,7 +8,7 @@ mod measured;
 use crate::{Host, Parts, Session};
 use json::Value;
 use json::schema::{Schema, required};
-use sdk::hook::{self, Hook, HookCtx, HookResult, Update};
+use sdk::hook::{self, Hook, HookCtx, HookResult, Llm, Update};
 use sdk::ports::Files;
 use sdk::ports::Random;
 use sdk::ports::Vault;
@@ -799,7 +799,7 @@ fn every_call_is_accounted_by_part_and_kept_beside_the_conversation() {
         200,
         &["{\"text\":\"run the tests\"}\n{\"output\":2}\n{\"done\":true}\n"],
     );
-    session.suggest().unwrap();
+    session.llm(small("suggestion")).unwrap();
     let spend = session.spend();
     let parts = spend.parts();
     let named: Vec<&str> = parts.iter().map(|spent| spent.part.as_str()).collect();
@@ -1846,26 +1846,46 @@ fn a_failed_compaction_leaves_the_conversation_as_it_was() {
     assert_eq!(session.messages(), before);
 }
 
+fn user(text: &str) -> Message {
+    Message {
+        role: Role::User,
+        blocks: vec![Block::Text(text.to_string())],
+    }
+}
+
+fn small(label: &str) -> Llm<'_> {
+    Llm {
+        label,
+        model: Some("small"),
+        system: Some("Name it."),
+        messages: vec![user("the kiro sign-in fails behind the proxy")],
+        ..Llm::default()
+    }
+}
+
 #[test]
-fn a_conversation_is_named_by_the_model_or_by_the_person_and_listed_by_that_name() {
+fn a_one_off_call_outside_a_turn_runs_without_tools_and_a_title_is_kept() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert!(session.name(None).unwrap_err().contains("nothing to name"));
     world.done();
     session
         .send("the kiro sign-in fails behind the proxy", None)
         .unwrap();
     world.bench.answer(
         200,
-        &["{\"text\":\"{\\\"title\\\": \\\"Kiro sign-in proxy\\\"}\"}\n{\"done\":true}\n"],
+        &["{\"text\":\"Kiro sign-in proxy\"}\n{\"done\":true}\n"],
     );
-    assert_eq!(session.name(None).unwrap(), "Kiro sign-in proxy");
+    assert_eq!(session.llm(small("title")).unwrap(), "Kiro sign-in proxy");
     let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(asked.contains("\"tools\":[]"), "{asked}");
-    assert_eq!(session.sessions()[0].title, "Kiro sign-in proxy");
-    session.name(Some("Proxy notes")).unwrap();
+    assert!(
+        asked.contains("\"tools\":[]") && asked.contains("Name it."),
+        "{asked}"
+    );
+    assert_eq!(session.spend().parts().last().unwrap().part, "title");
+    session.set_title("  Proxy notes ").unwrap();
     assert_eq!(session.sessions()[0].title, "Proxy notes");
+    assert!(session.set_title(" ").is_err());
 }
 
 #[test]
@@ -2132,27 +2152,6 @@ fn clearing_forgets_the_agents_and_moves_the_presence_to_the_new_id() {
 }
 
 #[test]
-fn a_recap_is_asked_of_the_small_model_without_tools() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    assert!(session.recap().unwrap_err().contains("nothing to recap"));
-    world.done();
-    session.send("move the sign-in to the proxy", None).unwrap();
-    world.bench.answer(
-        200,
-        &["{\"text\":\"Moving the sign-in behind the proxy; next, run the tests.\"}\n{\"done\":true}\n"],
-    );
-    let said = session.recap().unwrap();
-    assert!(said.starts_with("Moving the sign-in"), "{said}");
-    let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(
-        asked.contains("\"tools\":[]") && asked.contains(PROMPTS.recap),
-        "{asked}"
-    );
-}
-
-#[test]
 fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     let (world, random) = (World::default(), Counted::default());
     let host = counted(&world, &random);
@@ -2268,72 +2267,6 @@ fn a_fork_starts_from_the_conversation_and_a_plain_agent_from_nothing() {
 }
 
 #[test]
-fn a_next_prompt_is_suggested_on_the_small_model_and_can_be_turned_off() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    assert!(!session.suggesting());
-    session.set_suggesting(true).unwrap();
-    assert!(session.suggesting());
-    assert_eq!(session.suggest(), Ok(None));
-    world.done();
-    session
-        .send("fix the proxy and run the tests", None)
-        .unwrap();
-    world
-        .bench
-        .answer(200, &["{\"text\":\"run the tests\"}\n{\"done\":true}\n"]);
-    assert_eq!(session.suggest(), Ok(Some("run the tests".to_string())));
-    let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(asked.contains("\"tools\":[]") && asked.contains(PROMPTS.suggester));
-    session.set_suggesting(false).unwrap();
-    assert!(!session.suggesting());
-    assert!(world.shelf.saved().contains("\"suggest\":false"));
-}
-
-#[test]
-fn a_request_in_words_becomes_one_command_on_the_small_model() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    assert_eq!(session.command_for("  "), Ok(None));
-    assert!(world.bench.requests().is_empty());
-    world.bench.answer(
-        200,
-        &["{\"text\":\"```sh\\ncurl ifconfig.me\\n```\"}\n{\"done\":true}\n"],
-    );
-    assert_eq!(
-        session.command_for("pegar o meu ip externo"),
-        Ok(Some("curl ifconfig.me".to_string()))
-    );
-    let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(asked.contains("\"tools\":[]") && asked.contains(PROMPTS.commander));
-    world
-        .bench
-        .answer(200, &["{\"text\":\"\"}\n{\"done\":true}\n"]);
-    assert_eq!(session.command_for("apague tudo"), Ok(None));
-    assert!(session.messages().is_empty());
-}
-
-#[test]
-fn a_next_command_is_suggested_from_the_shell_commands_just_ran() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world
-        .disk
-        .output(101, "error[E0425]: cannot find value `x`\n");
-    session.shell("cargo test").unwrap();
-    world
-        .bench
-        .answer(200, &["{\"text\":\"`!cargo build`\"}\n{\"done\":true}\n"]);
-    assert_eq!(session.suggest(), Ok(Some("!cargo build".to_string())));
-    let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(asked.contains(PROMPTS.suggester), "{asked}");
-    assert!(session.messages().is_empty());
-}
-
-#[test]
 fn suggestions_start_off_and_a_saved_choice_to_have_them_is_honoured() {
     let world = World::default();
     let host = world.host();
@@ -2343,30 +2276,11 @@ fn suggestions_start_off_and_a_saved_choice_to_have_them_is_honoured() {
 }
 
 #[test]
-fn an_insight_is_kept_until_understood_and_its_switch_is_saved() {
+fn the_insight_switch_starts_off_and_is_saved() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
     assert!(!session.insightful());
-    world.done();
-    session.send("move sign-in behind the proxy", None).unwrap();
-    world
-        .bench
-        .answer(200, &["{\"text\":\"learn: none\"}\n{\"done\":true}\n"]);
-    assert_eq!(session.insight(), Ok(None));
-    let said = "learn: The refresh call skips the proxy.\\ntag: Heads up\\nexplain:\\n**Refresh skips the proxy**\\nIt goes straight out.";
-    world.bench.answer(
-        200,
-        &[&format!("{{\"text\":\"{said}\"}}\n{{\"done\":true}}\n")],
-    );
-    let found = session.insight().unwrap().unwrap();
-    assert_eq!(found.tag, "Heads up");
-    assert_eq!(session.last_insight(), Some(&found));
-    assert_eq!(
-        session.understood().as_deref(),
-        Some("The refresh call skips the proxy.")
-    );
-    assert_eq!(session.last_insight(), None);
     session.set_insightful(true).unwrap();
     assert!(world.shelf.saved().contains("\"insights\":true"));
 }
@@ -2781,7 +2695,7 @@ fn calls_outside_a_message_start_their_own_trace() {
     world
         .bench
         .answer(200, &["{\"text\":\"Greeting\"}\n{\"done\":true}\n"]);
-    let _ = session.name(None);
+    let _ = session.llm(small("title"));
     let kept = spans.kept.lock().unwrap().clone();
     let named = kept.last().unwrap();
     assert_eq!(operation(named), "chat");

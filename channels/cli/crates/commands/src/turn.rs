@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::console::Tone;
-use harness::{Insight, Outcome, Session};
+use crate::side::{Insight, Insights};
+use harness::{Outcome, Session};
 use sdk::ports::Clock;
 use sdk::{Block, Kind, Refusal, Role};
 use sys::tr;
@@ -39,17 +40,20 @@ impl<'a> App<'a> {
             cancelled = outcome.cancelled;
             finished = interactive && !outcome.cancelled;
             if !finished && headless && first {
-                let _ = session.name(None);
+                let _ = crate::side::name(session);
             }
             Ok(outcome)
         })?;
         self.tally(tally.as_deref())?;
         if finished {
             crate::views::lsp::offer(self)?;
-            self.run(|session| {
-                later = afterwards(session, first);
+            let mut insights = std::mem::take(&mut self.insights);
+            let ran = self.run(|session| {
+                later = afterwards(session, &mut insights, first);
                 Ok(Outcome::default())
-            })?;
+            });
+            self.insights = insights;
+            ran?;
         }
         if let Some(insight) = later.insight {
             self.console.brief(&tr!(
@@ -137,9 +141,9 @@ struct Later {
     next: Option<String>,
 }
 
-fn afterwards(session: &mut Session, first: bool) -> Later {
+fn afterwards(session: &mut Session, insights: &mut Insights, first: bool) -> Later {
     if first {
-        let _ = session.name(None);
+        let _ = crate::side::name(session);
     }
     let asked = session.messages().iter().filter(|message| {
         let mut blocks = message.blocks.iter();
@@ -147,11 +151,11 @@ fn afterwards(session: &mut Session, first: bool) -> Later {
     });
     let due = asked.count().is_multiple_of(INSIGHT_EVERY);
     let insight = (session.insightful() && due)
-        .then(|| session.insight().ok().flatten())
+        .then(|| insights.ask(session).ok().flatten())
         .flatten();
     let next = session
         .suggesting()
-        .then(|| session.suggest().ok().flatten())
+        .then(|| crate::side::suggest(session).ok().flatten())
         .flatten();
     Later { insight, next }
 }
