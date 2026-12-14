@@ -1,5 +1,5 @@
 use super::{Input, REVEAL, Terminal};
-use crate::dialog::Dialog;
+use crate::dialog::{Dialog, Filled, Step};
 use crate::keys::Key;
 use std::io::Write;
 use std::ops::Range;
@@ -31,16 +31,34 @@ impl<W: Write> Terminal<W> {
         (choices, grace): (&[&str], Duration),
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Watched, String> {
-        let shown = if self.motion { REVEAL } else { Duration::ZERO };
-        let armed = Instant::now() + shown + grace;
         let dialog = Dialog::new(title, body, choices)
             .scrolling(lines, height)
-            .guarded(armed);
+            .guarded(self.armed(grace));
         self.drain();
         self.watching(dialog, changed)
     }
 
-    fn drain(&mut self) {
+    pub fn question(
+        &mut self,
+        steps: Vec<Step>,
+        submit: &str,
+        grace: Duration,
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Filled, String> {
+        if !self.interactive || steps.is_empty() {
+            return Ok(Filled::Left);
+        }
+        let dialog = Dialog::form(steps, submit, false).guarded(self.armed(grace));
+        self.drain();
+        self.filling(dialog, changed)
+    }
+
+    pub(super) fn armed(&self, grace: Duration) -> Instant {
+        let shown = if self.motion { REVEAL } else { Duration::ZERO };
+        Instant::now() + shown + grace
+    }
+
+    pub(super) fn drain(&mut self) {
         while let Input::Key(key) = self.receive(Duration::ZERO) {
             if let Key::Background { .. } | Key::Resize { .. } = key {
                 self.special_key(&key);

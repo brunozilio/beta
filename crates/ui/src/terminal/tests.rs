@@ -2007,3 +2007,66 @@ fn an_ordinary_choice_list_still_answers_to_a_first_letter_at_once() {
     let watched = term.watch("Proceed?", &[], &["Yes", "No"], &mut || false);
     assert_eq!(watched, Ok(Watched::Picked(1)));
 }
+
+fn questioned(ahead: &[Key], keys: Vec<Key>, grace: Duration) -> (Filled, Terminal<Vec<u8>>) {
+    let mut term = full(60, 20);
+    term.motion = false;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    for key in ahead {
+        sender.send(key.clone()).expect("send");
+    }
+    let mut waiting = keys.into_iter();
+    let mut changed = || match waiting.next() {
+        Some(key) => sender.send(key).is_err(),
+        None => true,
+    };
+    let step = Step {
+        header: "Deploy".to_string(),
+        title: "Deploy to production?".to_string(),
+        choices: vec![
+            ("Yes".to_string(), String::new()),
+            ("No".to_string(), String::new()),
+        ],
+        field: Field::Pick,
+        needs: None,
+        optional: false,
+    };
+    let filled = term.question(vec![step], "Submit", grace, &mut changed);
+    (filled.expect("question"), term)
+}
+
+#[test]
+fn a_question_the_model_asks_is_guarded_like_an_approval() {
+    let ahead = [typed_key("1"), Key::Enter];
+    let (filled, _) = questioned(&ahead, Vec::new(), Duration::ZERO);
+    assert_eq!(filled, Filled::Left);
+    let early = vec![Key::Enter, typed_key("1")];
+    let (filled, _) = questioned(&[], early, Duration::from_secs(3600));
+    assert_eq!(filled, Filled::Left);
+    let (filled, _) = questioned(&[], vec![typed_key("y")], Duration::ZERO);
+    assert_eq!(filled, Filled::Left);
+    let (filled, _) = questioned(&[], vec![Key::Enter], Duration::ZERO);
+    assert_eq!(filled, Filled::Done(vec![vec!["Yes".to_string()]]));
+}
+
+#[test]
+fn a_form_the_person_opened_still_answers_to_a_first_letter_at_once() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(typed_key("n")).expect("send");
+    let step = Step {
+        header: "Keep".to_string(),
+        title: "Keep it?".to_string(),
+        choices: vec![
+            ("Yes".to_string(), String::new()),
+            ("No".to_string(), String::new()),
+        ],
+        field: Field::Pick,
+        needs: None,
+        optional: false,
+    };
+    let filled = term.form(vec![step], "Submit", false, &mut || false);
+    assert_eq!(filled, Ok(Filled::Done(vec![vec!["No".to_string()]])));
+}

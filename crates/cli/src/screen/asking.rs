@@ -79,7 +79,7 @@ impl<W: Write + Send + 'static> Screen<W> {
     ) -> Result<Option<Vec<Vec<String>>>, String> {
         let steps: Vec<Step> = questions.iter().map(step).collect();
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.form(steps.clone(), tr!("Submit"), false, changed)
+            term.question(steps.clone(), tr!("Submit"), GRACE, changed)
         };
         let Some((_, filled)) = self.race(&asked) else {
             return Ok(None);
@@ -97,7 +97,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         ];
         let tell = tr!("Tell the agent what to change");
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
-            term.review(pages, &choices, tell, changed)
+            term.review(pages, &choices, (tell, GRACE), changed)
         };
         let Some((_, reviewed)) = self.race(&asked) else {
             return Ok(Verdict::Dismissed);

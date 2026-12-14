@@ -23,12 +23,33 @@ fn a_question_with_choices_keeps_other_and_its_multi_flag() {
     assert_eq!(asked(&choices).field, Field::Open { multi: true });
 }
 
+#[derive(Clone, Default)]
+struct Drawn(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Drawn {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        lock(&self.0).extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Drawn {
+    fn armed(&self, title: &str) {
+        while !String::from_utf8_lossy(&lock(&self.0)).contains(title) {
+            thread::sleep(LOOK);
+        }
+        thread::sleep(GRACE + Duration::from_millis(300));
+    }
+}
+
 fn reviewing(keys: &[Key]) -> (Verdict, usize) {
     let (sender, receiver) = mpsc::channel();
-    for key in keys {
-        sender.send(key.clone()).unwrap();
-    }
-    let term = Terminal::mirror(Vec::new(), 80, 24, receiver);
+    let drawn = Drawn::default();
+    let term = Terminal::mirror(drawn.clone(), 80, 24, receiver);
     let screen = Screen::new(Arc::new(Mutex::new(term)));
     let names = ["default", "accept_edits", "plan", "bypass"];
     let modes = names.map(|name| (name.to_string(), String::new()));
@@ -36,8 +57,57 @@ fn reviewing(keys: &[Key]) -> (Verdict, usize) {
     let mode = Arc::new(AtomicUsize::new(2));
     screen.follow(Arc::clone(&mode));
     let pages = [(String::new(), "# Plan\n1. step".to_string())];
-    let verdict = builtin::tools::review::review(&screen, &pages);
+    let verdict = thread::scope(|scope| {
+        let asking = scope.spawn(|| builtin::tools::review::review(&screen, &pages));
+        drawn.armed("Ready to go ahead?");
+        for key in keys {
+            sender.send(key.clone()).unwrap();
+        }
+        asking.join().unwrap()
+    });
     (verdict, mode.load(Ordering::SeqCst))
+}
+
+#[test]
+fn a_key_typed_before_a_plan_review_never_approves_the_plan() {
+    let (sender, receiver) = mpsc::channel();
+    sender.send(Key::Enter).unwrap();
+    let drawn = Drawn::default();
+    let term = Terminal::mirror(drawn.clone(), 80, 24, receiver);
+    let screen = Screen::new(Arc::new(Mutex::new(term)));
+    let pages = [(String::new(), "# Plan\n1. step".to_string())];
+    let verdict = thread::scope(|scope| {
+        let asking = scope.spawn(|| builtin::tools::review::review(&screen, &pages));
+        drawn.armed("Ready to go ahead?");
+        assert!(!asking.is_finished());
+        sender.send(Key::Escape).unwrap();
+        asking.join().unwrap()
+    });
+    assert_eq!(verdict, Verdict::Dismissed);
+}
+
+#[test]
+fn a_key_typed_before_a_question_opens_never_answers_it() {
+    let (sender, receiver) = mpsc::channel();
+    sender.send(Key::Enter).unwrap();
+    let drawn = Drawn::default();
+    let term = Terminal::mirror(drawn.clone(), 80, 24, receiver);
+    let screen = Screen::new(Arc::new(Mutex::new(term)));
+    let choices = [("Yes".to_string(), String::new())];
+    let question = Question {
+        header: "Deploy",
+        text: "Deploy to production?",
+        choices: &choices,
+        multi: false,
+    };
+    let answer = thread::scope(|scope| {
+        let asking = scope.spawn(|| sdk::Front::ask(&screen, &[question]));
+        drawn.armed("Deploy to production?");
+        assert!(!asking.is_finished());
+        sender.send(Key::Enter).unwrap();
+        asking.join().unwrap()
+    });
+    assert_eq!(answer, Some(vec![vec!["Yes".to_string()]]));
 }
 
 #[test]

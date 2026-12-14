@@ -4,6 +4,12 @@ use std::time::Instant;
 impl Dialog {
     pub fn guarded(mut self, armed: Instant) -> Dialog {
         self.armed = Some(armed);
+        if let Some(form) = self.form.as_mut() {
+            form.review.armed = Some(armed);
+            for step in &mut form.dialogs {
+                step.armed = Some(armed);
+            }
+        }
         self
     }
 

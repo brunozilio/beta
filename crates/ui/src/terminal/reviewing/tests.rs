@@ -1,23 +1,51 @@
 use super::*;
 use crate::keys::Key;
 use std::sync::mpsc;
+use std::time::Duration;
 
-fn answered(keys: &[Key]) -> (Reviewed, Terminal<Vec<u8>>) {
+fn reviewing(ahead: &[Key], keys: &[Key], grace: Duration) -> (Reviewed, Terminal<Vec<u8>>) {
     let (sender, receiver) = mpsc::channel();
-    for key in keys {
+    for key in ahead {
         sender.send(key.clone()).unwrap();
     }
     let mut term = Terminal::mirror(Vec::new(), 60, 20, receiver);
+    term.motion = false;
+    let mut waiting = keys.iter().cloned();
+    let mut changed = || match waiting.next() {
+        Some(key) => sender.send(key).is_err(),
+        None => true,
+    };
     let choices = ["Yes, bypass", "Yes, manually"];
-    let reviewed = term
-        .review(
-            &[(String::new(), "# Plan\n1. step".to_string())],
-            &choices,
-            "Tell what to change",
-            &mut || false,
-        )
-        .unwrap();
-    (reviewed, term)
+    let pages = [(String::new(), "# Plan\n1. step".to_string())];
+    let tell = ("Tell what to change", grace);
+    let reviewed = term.review(&pages, &choices, tell, &mut changed);
+    (reviewed.unwrap(), term)
+}
+
+fn answered(keys: &[Key]) -> (Reviewed, Terminal<Vec<u8>>) {
+    reviewing(&[], keys, Duration::ZERO)
+}
+
+#[test]
+fn keys_typed_before_a_plan_review_opens_never_answer_it() {
+    let ahead = [Key::Text("1".into()), Key::Enter];
+    let (reviewed, _) = reviewing(&ahead, &[], Duration::ZERO);
+    assert_eq!(reviewed, Reviewed::Closed);
+}
+
+#[test]
+fn a_plan_review_ignores_keys_until_its_grace_period_is_over() {
+    let early = [Key::Text("2".into()), Key::Enter, Key::Down];
+    let (reviewed, _) = reviewing(&[], &early, Duration::from_secs(3600));
+    assert_eq!(reviewed, Reviewed::Closed);
+    let (reviewed, _) = reviewing(&[], &[Key::Enter], Duration::ZERO);
+    assert_eq!(reviewed, Reviewed::Picked(0));
+}
+
+#[test]
+fn a_letter_never_answers_a_plan_review() {
+    let (reviewed, _) = reviewing(&[], &[Key::Text("y".into())], Duration::ZERO);
+    assert_eq!(reviewed, Reviewed::Closed);
 }
 
 #[test]
