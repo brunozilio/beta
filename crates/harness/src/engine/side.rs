@@ -1,7 +1,7 @@
 use super::{Engine, Part, Place};
-use runtime::{Outcome, Reply, ask};
+use runtime::{Reply, ask};
 use sdk::spend::Call;
-use sdk::{Block, Front, Message, Refusal, Show, Turn};
+use sdk::{Block, Front, Message, Refusal, Turn};
 
 pub(super) fn said(blocks: &[Block]) -> String {
     let texts = blocks.iter().filter_map(|block| match block {
@@ -9,12 +9,6 @@ pub(super) fn said(blocks: &[Block]) -> String {
         _ => None,
     });
     texts.collect::<Vec<_>>().join("\n")
-}
-
-fn called(blocks: &[Block]) -> bool {
-    blocks
-        .iter()
-        .any(|block| matches!(block, Block::ToolUse { .. }))
 }
 
 impl Engine<'_> {
@@ -31,26 +25,5 @@ impl Engine<'_> {
             let called = self.called(label, &turn, || ask(&job.link, &self.config, &turn, front));
             called.map(|(reply, call)| (turn, reply, call))
         })?
-    }
-
-    pub fn aside(&self, messages: &[Message]) -> Result<Outcome, Refusal> {
-        let front = self.host.front;
-        let (turn, reply, call) = self.shared(messages, "aside", front, &Place::default())?;
-        self.answered(&self.seat(messages), ("aside", &turn, &reply), &call);
-        front.show(&Show::Usage {
-            input: reply.input,
-            output: reply.output,
-        });
-        let mut text = said(&reply.blocks);
-        if text.is_empty() && called(&reply.blocks) {
-            text = crate::notes::ASIDE_TOOLS.to_string();
-            front.show(&Show::Note(&text));
-        }
-        Ok(Outcome {
-            text,
-            input: reply.input,
-            output: reply.output,
-            cancelled: front.cancelled(),
-        })
     }
 }

@@ -16,22 +16,20 @@ impl Engine<'_> {
         let host = self.host;
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
-        let helpers = if main {
-            self.parts.helpers()
-        } else {
-            Vec::new()
+        let helpers = match main {
+            true => self.parts.helpers(),
+            false => Vec::new(),
         };
+        let agents: Vec<(&str, &str)> = helpers
+            .iter()
+            .map(|each| (each.name(), each.description()))
+            .collect();
         let skills = self.parts.skills_for(agent);
-        let prompt = crate::prompt::Prompt {
-            root,
-            helpers: &helpers,
-            skills: &skills,
-            style: self
-                .style
-                .filter(|_| main)
-                .map_or("", |style| style.instructions()),
-        };
-        let mut system = crate::prompt::system(agent, &prompt);
+        let skills: Vec<(&str, &str)> = skills
+            .iter()
+            .map(|each| (each.name(), each.description()))
+            .collect();
+        let mut system = agent.instructions().to_string();
         let seat = Seat {
             thread: caller,
             main,
@@ -40,7 +38,11 @@ impl Engine<'_> {
             messages: &[],
             root,
         };
-        let built = Event::SystemPrompt { system: &system };
+        let built = Event::SystemPrompt {
+            system: &system,
+            agents: &agents,
+            skills: &skills,
+        };
         if let Some(Update::System(updated)) = self.fire(&seat, &built).update {
             system = updated;
         }

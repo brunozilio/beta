@@ -112,7 +112,6 @@ mod tests {
             tools: builtin::tools::all(),
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
-            styles: builtin::styles::all(),
             hooks,
             models: Some(Box::new(builtin::agents::choices::Choices)),
         }

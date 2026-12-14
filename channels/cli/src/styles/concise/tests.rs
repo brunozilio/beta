@@ -1,5 +1,5 @@
 use super::Concise;
-use sdk::Style;
+use crate::styles::Style;
 
 #[test]
 fn brevity_shortens_the_report_and_never_the_work() {

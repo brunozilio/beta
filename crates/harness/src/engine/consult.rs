@@ -68,7 +68,11 @@ impl Engine<'_> {
                     ..Place::default()
                 };
                 let quiet = Inner::new(seat.front, request.label);
-                self.shared(&request.messages, request.label, &quiet, &place)?
+                let front = match request.shown {
+                    true => seat.front,
+                    false => &quiet,
+                };
+                self.shared(&request.messages, request.label, front, &place)?
             }
             Prefix::None => {
                 let named = self.named(request.model).unwrap_or_else(|_| self.main());

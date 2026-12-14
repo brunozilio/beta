@@ -6,7 +6,6 @@ mod gate;
 mod ids;
 pub mod mail;
 pub mod notes;
-mod prompt;
 mod relay;
 mod saved;
 mod session;

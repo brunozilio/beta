@@ -241,13 +241,13 @@ fn system_prompt_hooks_chain_their_updates_into_what_the_model_reads() {
     let log = Log::default();
     let hooks = vec![
         log.hook("first", "SystemPrompt", |_, event| match event {
-            Event::SystemPrompt { system } => Ok(HookResult::update(Update::System(format!(
+            Event::SystemPrompt { system, .. } => Ok(HookResult::update(Update::System(format!(
                 "{system} [first]"
             )))),
             _ => Ok(HookResult::default()),
         }),
         log.hook("second", "SystemPrompt", |_, event| match event {
-            Event::SystemPrompt { system } if system.ends_with("[first]") => Ok(
+            Event::SystemPrompt { system, .. } if system.ends_with("[first]") => Ok(
                 HookResult::update(Update::System(format!("{system} [second]"))),
             ),
             _ => Err("the first hook did not answer first".to_string()),
@@ -450,7 +450,7 @@ fn an_idle_hook_wakes_the_waiting_session_with_its_message() {
     let mut session = hooked(&host, hooks);
     assert!(session.waiting());
     world.done();
-    session.wake().unwrap();
+    session.wake("Woken up.").unwrap();
     let blocks = &session.messages()[0].blocks;
     assert_eq!(
         blocks.get(1),
@@ -492,10 +492,37 @@ fn an_idle_hook_asks_a_model_outside_a_turn_metered_under_its_label() {
     assert!(parts.contains(&"watch".to_string()), "{parts:?}");
     let from = session.calls();
     world.done();
-    session.wake().unwrap();
+    session.wake("Woken up.").unwrap();
     assert_eq!(
         session.messages()[2].blocks.get(1),
         Some(&Block::Reminder("the build broke".to_string()))
     );
     assert_eq!(session.spent_since(from).calls, 1);
+}
+
+#[test]
+fn a_stop_hook_hears_that_the_person_stopped_the_agent_and_may_say_so_in_its_report() {
+    let log = Log::default();
+    let hooks = vec![log.hook("stopped", "SubagentStop", |_, event| {
+        let Event::SubagentStop {
+            stopped, report, ..
+        } = event
+        else {
+            return Ok(HookResult::default());
+        };
+        let said = format!("stopped={stopped}: {report}");
+        Ok(HookResult::update(Update::Report(said)))
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.screen.stop("scout-1");
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look around","prompt":"look"}"#,
+    );
+    world.done();
+    session.send("check", None).unwrap();
+    let (said, failed) = result(&session, 2);
+    assert!(said.starts_with("stopped=true: ") && !failed, "{said}");
 }

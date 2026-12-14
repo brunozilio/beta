@@ -50,7 +50,6 @@ impl<'a> Session<'a> {
             models: &self.models,
             effort: effort_of(&self.saved),
             configuration: self.saved.value(),
-            style: self.parts.style(&self.saved.style),
             conversation: &self.id,
             gate: &self.gate,
             config: Mutex::new(config.clone()),

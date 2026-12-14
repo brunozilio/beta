@@ -71,7 +71,7 @@ impl Setting {
     fn value(self, app: &App) -> String {
         match self {
             Setting::Language => chosen_language(app).to_string(),
-            Setting::Style => app.session.style().to_string(),
+            Setting::Style => styles::current(app),
             Setting::Advisor => switch(chosen(app.session.section(ADVISOR_KEY))).to_string(),
             Setting::Suggestions => {
                 switch(crate::switches::on(&app.session, crate::switches::SUGGEST)).to_string()
@@ -162,8 +162,8 @@ fn turn(app: &mut App, setting: Setting, step: isize) -> Result<(), String> {
             set_language(app, next)
         }
         Setting::Style => {
-            let names: Vec<&str> = styles::listed(app).iter().map(|(name, _)| *name).collect();
-            let current = app.session.style().to_string();
+            let names: Vec<&str> = styles::listed().iter().map(|(name, _)| *name).collect();
+            let current = styles::current(app);
             let next = next(&names, &current, step);
             styles::open(app, next)
         }

@@ -1,11 +1,10 @@
-use sdk::{Agent, Hook, Instance, Models, Skill, Style, Tool};
+use sdk::{Agent, Hook, Instance, Models, Skill, Tool};
 
 pub struct Parts<'a> {
     pub providers: Vec<Instance<'a>>,
     pub tools: Vec<Box<dyn Tool>>,
     pub agents: Vec<Box<dyn Agent>>,
     pub skills: Vec<Box<dyn Skill>>,
-    pub styles: Vec<Box<dyn Style>>,
     pub hooks: Vec<Box<dyn Hook>>,
     pub models: Option<Box<dyn Models>>,
 }
@@ -40,11 +39,6 @@ impl<'a> Parts<'a> {
                 known.join(", ")
             )
         })
-    }
-
-    pub(crate) fn style(&self, name: &str) -> Option<&dyn Style> {
-        let found = self.styles.iter().find(|style| style.name() == name);
-        found.map(|style| style.as_ref())
     }
 
     pub(crate) fn offered(&self, agent: &dyn Agent) -> Vec<&dyn Tool> {

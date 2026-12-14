@@ -91,7 +91,11 @@ fn a_message_after_the_first_is_told_the_conversation_is_under_way() {
 fn a_system_prompt_text_is_added_after_the_prompt_built_so_far() {
     let bed = Bed::default();
     let reminded = counting(&Settings::default());
-    let event = Event::SystemPrompt { system: "base" };
+    let event = Event::SystemPrompt {
+        system: "base",
+        agents: &[],
+        skills: &[],
+    };
     let said = fired(&reminded.hooks, &bed.ctx(), &event, false);
     assert_eq!(
         said.update,

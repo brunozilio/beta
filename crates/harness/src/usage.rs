@@ -1,4 +1,3 @@
-use crate::prompt;
 use crate::session::Parts;
 use sdk::{Message, Tool};
 
@@ -20,7 +19,6 @@ impl Usage {
 
 pub struct Measure<'a> {
     pub parts: &'a Parts<'a>,
-    pub root: &'a str,
     pub messages: &'a [Message],
     pub reported: u64,
     pub window: u64,
@@ -35,19 +33,20 @@ fn tool(tool: &dyn Tool) -> u64 {
     sdk::estimate::text_tokens(tool.name().len() + tool.description().len() + schema.len())
 }
 
+fn listed<'n>(named: impl Iterator<Item = (&'n str, &'n str)>) -> u64 {
+    let line = |(name, about): (&str, &str)| name.len() + about.len() + 5;
+    sdk::estimate::text_tokens(named.map(line).sum())
+}
+
 pub fn measure(measure: &Measure) -> Usage {
     let parts = measure.parts;
     let main = parts.agents[0].as_ref();
-    let system = text(&prompt::base(main, measure.root));
+    let system = text(main.instructions());
     let tools = parts.offered(main).into_iter().map(tool).sum();
-    let agents = text(&prompt::helpers(
-        crate::notes::AGENTS_HEADING,
-        &parts.helpers(),
-    ));
-    let skills = text(&prompt::skills(
-        crate::notes::SKILLS_HEADING,
-        &parts.skills_for(main),
-    ));
+    let helpers = parts.helpers().into_iter();
+    let agents = listed(helpers.map(|each| (each.name(), each.description())));
+    let skills = parts.skills_for(main).into_iter();
+    let skills = listed(skills.map(|each| (each.name(), each.description())));
     let fixed = system + tools + agents + skills;
     let estimated = sdk::estimate(measure.messages);
     let messages = match measure.reported {

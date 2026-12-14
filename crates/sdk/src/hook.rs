@@ -109,6 +109,7 @@ pub enum Prefix {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Llm<'a> {
     pub label: &'a str,
+    pub shown: bool,
     pub model: Option<&'a str>,
     pub effort: Option<&'a str>,
     pub prefix: Prefix,

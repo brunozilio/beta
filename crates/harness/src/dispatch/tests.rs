@@ -35,7 +35,7 @@ impl Hook for Fake {
 
     fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         let detail = match event {
-            Event::SystemPrompt { system } => system.to_string(),
+            Event::SystemPrompt { system, .. } => system.to_string(),
             Event::UserPromptSubmit { text, .. } => text.to_string(),
             _ => String::new(),
         };
@@ -212,19 +212,23 @@ fn each_hook_gets_the_value_the_one_before_it_answered() {
     let board = Board::new();
     let hooks = vec![
         board.hook("short", "SystemPrompt", |_, event| match event {
-            Event::SystemPrompt { system } => {
+            Event::SystemPrompt { system, .. } => {
                 Ok(HookResult::update(Update::System(format!("{system} +a"))))
             }
             _ => Ok(HookResult::default()),
         }),
         board.hook("long", "SystemPrompt", |_, event| match event {
-            Event::SystemPrompt { system } => {
+            Event::SystemPrompt { system, .. } => {
                 Ok(HookResult::update(Update::System(format!("{system} +b"))))
             }
             _ => Ok(HookResult::default()),
         }),
     ];
-    let built = Event::SystemPrompt { system: "base" };
+    let built = Event::SystemPrompt {
+        system: "base",
+        agents: &[],
+        skills: &[],
+    };
     let answer = fired(&hooks, &Screen::default(), true, &built);
     assert_eq!(
         answer.update,

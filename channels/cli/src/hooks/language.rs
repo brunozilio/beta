@@ -70,7 +70,7 @@ impl Hook for Language {
                     language => language.to_string(),
                 };
             }
-            Event::SystemPrompt { system } if !chosen.is_empty() => {
+            Event::SystemPrompt { system, .. } if !chosen.is_empty() => {
                 let told = format!("{system}\n\n{LANGUAGE} {chosen}.");
                 return Ok(HookResult::update(Update::System(told)));
             }

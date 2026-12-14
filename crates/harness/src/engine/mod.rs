@@ -43,7 +43,6 @@ use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::spend::Spend;
 use sdk::{
     Agent, Block, Config, Ctx, Front, Message, Model, Provider, Refusal, Role, Settings, Show,
-    Style,
 };
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
@@ -84,7 +83,6 @@ pub struct Engine<'a> {
     pub models: &'a [Model],
     pub effort: &'a str,
     pub configuration: json::Value,
-    pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
     pub gate: &'a Mutex<Gate>,
     pub config: Mutex<Config>,

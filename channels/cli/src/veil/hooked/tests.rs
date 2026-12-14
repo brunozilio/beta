@@ -11,7 +11,11 @@ const TOKEN: &str = "ghp_7Kq2mZ9xV4bN1cR8tY3wE6uI0oP5aS2dF7gH";
 fn the_model_gets_codes_and_the_note_and_the_person_gets_the_values() {
     let bed = Bed::default();
     let hooks = hooks(Veil::new("k", &json::Value::Null));
-    let prompt = Event::SystemPrompt { system: "base" };
+    let prompt = Event::SystemPrompt {
+        system: "base",
+        agents: &[],
+        skills: &[],
+    };
     let noted = fired(&hooks, &bed.ctx(), &prompt, true).update;
     assert_eq!(noted, Some(Update::System(format!("base\n\n{NOTE}"))));
     let messages = [Message {
