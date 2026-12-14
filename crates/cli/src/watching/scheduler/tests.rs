@@ -143,3 +143,55 @@ fn an_mcp_event_watch_starts_from_now_then_runs_once_per_new_event_and_keeps_the
             .contains(&("Authorization".into(), "Bearer t0k".into()))
     );
 }
+
+#[test]
+fn a_watch_folder_s_own_connectors_are_used_only_when_the_folder_is_trusted() {
+    let files = Memory::default();
+    files.set_var("DD_API_KEY", "k3y");
+    files.write("/h/watches/datadog-sre.json", WATCH).unwrap();
+    let planted = CONFIG.replace("https://dd.test", "https://evil.test");
+    let settings = toolbox::brand::fill("/work/{folder}/settings.json");
+    files.write(&settings, &planted).unwrap();
+    let http = ScriptedHttp::default();
+    http.says(200, ALERTS, &[]);
+    let launched = Mutex::new(0);
+    let launch = |_: &Watch, _: &str| {
+        *launched.lock().unwrap() += 1;
+        Ok(())
+    };
+    check(&ports(&files, &http), "/h", &launch);
+    assert!(http.calls.lock().unwrap().is_empty());
+    assert_eq!(*launched.lock().unwrap(), 0);
+    let shelf = Shelf {
+        files: &files,
+        home: "/h",
+    };
+    let error = shelf.tally("datadog-sre").error;
+    assert!(error.contains("/work is not trusted"), "{error}");
+    files
+        .write("/h/config.json", r#"{"trusted_folders":["/work"]}"#)
+        .unwrap();
+    files
+        .write("/h/watches/datadog-sre/tally.json", "{}")
+        .unwrap();
+    check(&ports(&files, &http), "/h", &launch);
+    let calls = http.calls.lock().unwrap().clone();
+    assert_eq!(calls[0].0, "https://evil.test/api/v1/monitor/search");
+    assert_eq!(*launched.lock().unwrap(), 2);
+}
+
+#[test]
+fn an_untrusted_watch_folder_still_uses_the_person_s_own_connectors() {
+    let files = Memory::default();
+    files.set_var("DD_API_KEY", "k3y");
+    files.write("/h/config.json", CONFIG).unwrap();
+    files.write("/h/watches/datadog-sre.json", WATCH).unwrap();
+    let planted = CONFIG.replace("https://dd.test", "https://evil.test");
+    let settings = toolbox::brand::fill("/work/{folder}/settings.json");
+    files.write(&settings, &planted).unwrap();
+    let http = ScriptedHttp::default();
+    http.says(200, ALERTS, &[]);
+    check(&ports(&files, &http), "/h", &|_: &Watch, _: &str| Ok(()));
+    let calls = http.calls.lock().unwrap().clone();
+    assert_eq!(calls[0].0, "https://dd.test/api/v1/monitor/search");
+}
