@@ -3,7 +3,7 @@ use super::relayed::Relayed;
 use crate::engine::{Task, task_path};
 use crate::mail::Letter;
 use crate::relay::Asker;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 
 impl Session<'_> {
     pub fn detached(&mut self, name: &str) -> Result<(), String> {
@@ -18,8 +18,9 @@ impl Session<'_> {
         if !inherited.is_empty() {
             task.prompt = format!("{}\n\n{}", task.prompt, self.folder_notes(&inherited));
         }
-        if task.mode < self.parts.modes.len() {
-            self.mode.store(task.mode, Ordering::SeqCst);
+        if let json::Value::Object(_) = task.metadata {
+            let metadata = std::mem::replace(&mut task.metadata, json::Value::Null);
+            *runtime::held(&self.hooked.metadata) = metadata;
         }
         let (parent, id, label) = (task.parent.clone(), task.id.clone(), task.label.clone());
         let quiet = task.quiet;
@@ -67,12 +68,17 @@ impl Session<'_> {
         agent: &str,
         label: &str,
         prompt: &str,
-        mode: &str,
+        metadata: json::Value,
     ) -> Result<String, String> {
-        let at = self.parts.modes.iter().position(|each| each.name() == mode);
-        let at = at.ok_or_else(|| format!("there is no permission mode named {mode}"))?;
-        let launched = self.with_engine(|engine| engine.chore(agent, label, prompt, at));
+        let launched = self.with_engine(|engine| engine.chore(agent, label, prompt, metadata));
         launched.map_err(|refusal| refusal.message)?
+    }
+
+    pub fn task_metadata(&self, name: &str) -> Result<json::Value, String> {
+        let path = task_path(&self.host.home, name)?;
+        let value = json::parse(&self.host.files.read(&path)?)
+            .map_err(|problem| format!("the task file is not JSON: {problem}"))?;
+        Ok(value.get("metadata").cloned().unwrap_or(json::Value::Null))
     }
 
     pub fn relay_asks(&self) -> usize {

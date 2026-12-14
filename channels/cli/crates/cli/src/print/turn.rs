@@ -4,7 +4,6 @@ use harness::{Session, Spent};
 use json::Value;
 use sdk::ports::{Clock, Shell};
 use std::io::Write;
-use std::sync::atomic::Ordering;
 use sys::tr;
 
 pub struct Machine<'a> {
@@ -16,13 +15,13 @@ pub fn once<W: Write + Send>(
     session: &mut Session,
     asked: &Asked,
     printer: &Printer<W>,
-    machine: &Machine,
+    (machine, mode): (&Machine, &builtin::modes::Current),
 ) -> Result<(), String> {
     let begun = machine.clock.now_ms();
     if asked.model.is_some() || asked.effort.is_some() {
         session.pin(asked.model.as_deref(), asked.effort.as_deref())?;
     }
-    choose(session, &asked.mode)?;
+    mode.set(chosen(&asked.mode)?);
     let sent = session.send(&asked.prompt, None);
     if sent.is_ok() {
         let _ = session.name(None);
@@ -35,21 +34,16 @@ pub fn once<W: Write + Send>(
     Ok(())
 }
 
-fn choose(session: &Session, wanted: &str) -> Result<(), String> {
-    let modes = session.modes();
-    let names: Vec<&str> = modes.iter().map(|(name, _)| *name).collect();
-    let at = names
-        .iter()
-        .position(|name| *name == wanted)
-        .ok_or_else(|| {
-            tr!(
-                "there is no permission mode named {}; use one of: {}",
-                wanted,
-                names.join(", ")
-            )
-        })?;
-    session.mode().store(at, Ordering::SeqCst);
-    Ok(())
+fn chosen(wanted: &str) -> Result<usize, String> {
+    builtin::modes::named(wanted).map_err(|_| {
+        let names: Vec<(&str, &str)> = builtin::modes::listed();
+        let names: Vec<&str> = names.iter().map(|(name, _)| *name).collect();
+        tr!(
+            "there is no permission mode named {}; use one of: {}",
+            wanted,
+            names.join(", ")
+        )
+    })
 }
 
 fn stop(shell: &dyn Shell) {

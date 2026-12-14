@@ -26,7 +26,6 @@ use harness::{Host, Parts, Session};
 use mock::{Mock, Offline, Tape};
 use sdk::Platform;
 use std::io::{self, Write};
-use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use testkit::{Bench, Memory, ScriptedHttp};
@@ -142,7 +141,6 @@ fn assembled<T>(
     let current = builtin::modes::Current::default();
     let (scripted, languages, commands) = scripted(world, &services, &host, &current);
     let mut session = Session::open(scripted, &host).unwrap();
-    current.follow(session.mode());
     if model {
         let key = [("key".to_string(), "test".to_string())];
         session.connect(mock::ID, &key).unwrap();
@@ -153,10 +151,10 @@ fn assembled<T>(
         &screen,
         &host,
         (&Hub, given.unwrap_or(&phone), &Unplugged),
-        (session, services, languages, plugged(), commands),
+        (session, services, languages, plugged(), commands, current),
         false,
     );
-    app.session.mode().store(mode, Ordering::SeqCst);
+    app.mode.set(mode);
     act(&mut app)
 }
 

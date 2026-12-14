@@ -1,4 +1,5 @@
-use sdk::{Attempt, Decision, Mode};
+use super::Mode;
+use sdk::{Attempt, Decision};
 
 pub struct AcceptEdits;
 
@@ -9,10 +10,6 @@ impl Mode for AcceptEdits {
 
     fn footer(&self) -> &'static str {
         sys::drawn!("⏵⏵ accept edits on")
-    }
-
-    fn decide(&self, _attempt: &Attempt) -> Decision {
-        Decision::Ask
     }
 }
 

@@ -112,7 +112,8 @@ impl<'a> App<'a> {
         let mut work = Some(work);
         let mut result = None;
         self.remote.busy(true);
-        let worked = crate::app::busy(console, &glance, &mut || {
+        let seen = (&glance, &self.mode);
+        let worked = crate::app::busy(console, seen, &mut || {
             result = work.take().map(|work| work(session));
         });
         self.remote.busy(false);

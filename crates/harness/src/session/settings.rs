@@ -4,22 +4,8 @@ use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 const DEFAULT_STYLE: &str = "default";
 const DEFAULT_LANGUAGE: &str = "default";
 const LANGUAGE_CHARS: usize = 40;
-use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
 
 impl<'a> Session<'a> {
-    pub fn mode(&self) -> Arc<AtomicUsize> {
-        Arc::clone(&self.mode)
-    }
-
-    pub fn modes(&self) -> Vec<(&'static str, &'static str)> {
-        self.parts
-            .modes
-            .iter()
-            .map(|mode| (mode.name(), mode.footer()))
-            .collect()
-    }
-
     pub fn skills(&self) -> Vec<(&str, &str)> {
         self.parts
             .skills

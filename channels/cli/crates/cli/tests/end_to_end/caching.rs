@@ -3,7 +3,6 @@ use ::commands::handle;
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Block, Role, Turn};
-use std::sync::atomic::Ordering;
 
 const PLAN: usize = 2;
 
@@ -14,7 +13,7 @@ fn two_turns(world: &World) -> (Turn, Turn) {
         .unwrap();
     with_app(world, 0, true, |app| {
         handle(app, "hello").unwrap();
-        app.session.mode().store(PLAN, Ordering::SeqCst);
+        app.mode.set(PLAN);
         handle(app, "/advisor on").unwrap();
         world
             .disk

@@ -4,7 +4,6 @@ mod hooked;
 mod instances;
 mod lent;
 mod measured;
-mod told;
 mod veiled;
 
 use crate::{Host, Parts, Session};
@@ -17,10 +16,9 @@ use sdk::ports::Vault;
 use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
-    Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event,
-    Frame, Kind, Mode, Model, Page, Plan, PlanLimits, Platform, Provider, Refusal, Refused,
-    Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
-    Window,
+    Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, EncodeInput, Event, Frame,
+    Kind, Model, Page, Plan, PlanLimits, Platform, Provider, Refusal, Refused, Request, Role,
+    Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx, Window,
 };
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
@@ -363,64 +361,54 @@ impl Style for Brief {
     }
 }
 
-struct Open;
+fn mode_of(ctx: &HookCtx) -> String {
+    let metadata = ctx.metadata.lock().unwrap();
+    let named = metadata.get("mode").and_then(Value::as_str);
+    named.unwrap_or("open").to_string()
+}
 
-impl Mode for Open {
-    fn name(&self) -> &'static str {
-        "open"
-    }
-
-    fn footer(&self) -> &'static str {
-        "open"
-    }
-
-    fn decide(&self, _attempt: &Attempt) -> Decision {
-        Decision::Allow
+fn judged(mode: &str, attempt: &Attempt) -> HookResult {
+    let allow = HookResult {
+        allow: true,
+        ..HookResult::default()
+    };
+    match mode {
+        "open" => allow,
+        _ if attempt.read_only => allow,
+        "closed" => HookResult::block("closed mode only reads"),
+        _ => HookResult::default(),
     }
 }
 
-struct Careful;
+struct Moded(&'static str);
 
-impl Mode for Careful {
-    fn name(&self) -> &'static str {
-        "careful"
+impl Hook for Moded {
+    fn name(&self) -> &str {
+        "mode"
     }
 
-    fn footer(&self) -> &'static str {
-        "careful"
+    fn event(&self) -> &str {
+        self.0
     }
 
-    fn decide(&self, attempt: &Attempt) -> Decision {
-        if attempt.read_only {
-            Decision::Allow
-        } else {
-            Decision::Ask
-        }
+    fn run(&self, ctx: &HookCtx, event: &hook::Event) -> Result<HookResult, String> {
+        Ok(match event {
+            hook::Event::PreToolUse { attempt, .. } => judged(&mode_of(ctx), attempt),
+            hook::Event::Custom { input, .. } => {
+                put(ctx, "mode", (*input).clone());
+                HookResult::default()
+            }
+            _ => HookResult::default(),
+        })
     }
 }
 
-struct Closed;
-
-impl Mode for Closed {
-    fn name(&self) -> &'static str {
-        "closed"
-    }
-
-    fn footer(&self) -> &'static str {
-        "closed"
-    }
-
-    fn decide(&self, attempt: &Attempt) -> Decision {
-        if attempt.read_only {
-            Decision::Allow
-        } else {
-            Decision::Deny("closed mode only reads".to_string())
-        }
-    }
-
-    fn instructions(&self) -> &'static str {
-        "Only read."
-    }
+fn moded(session: &Session, mode: &str) {
+    let input = Value::String(mode.to_string());
+    session.fire(&hook::Event::Custom {
+        name: "Mode",
+        input: &input,
+    });
 }
 
 struct Inside;
@@ -447,15 +435,19 @@ impl Hook for Inside {
 
 struct Nudge(&'static str);
 
-fn tasked(ctx: &HookCtx) {
+fn put(ctx: &HookCtx, key: &str, value: Value) {
     let mut metadata = ctx.metadata.lock().unwrap();
-    if metadata.get("task").is_some() {
-        return;
+    let mut fields = metadata.as_object().unwrap_or_default().to_vec();
+    fields.retain(|(name, _)| name != key);
+    fields.push((key.to_string(), value));
+    *metadata = Value::Object(fields);
+}
+
+fn tasked(ctx: &HookCtx) {
+    let named = ctx.metadata.lock().unwrap().get("task").is_some();
+    if !named {
+        put(ctx, "task", Value::String("ABC-1".to_string()));
     }
-    *metadata = Value::Object(vec![(
-        "task".to_string(),
-        Value::String("ABC-1".to_string()),
-    )]);
 }
 
 impl Hook for Nudge {
@@ -495,7 +487,11 @@ impl Hook for Nudge {
 
 fn nudges() -> Vec<Box<dyn Hook>> {
     let nudged = ["SystemPrompt", "UserPromptSubmit", "Idle"].into_iter();
-    let mut hooks: Vec<Box<dyn Hook>> = vec![Box::new(Inside)];
+    let mut hooks: Vec<Box<dyn Hook>> = vec![
+        Box::new(Inside),
+        Box::new(Moded("PreToolUse")),
+        Box::new(Moded("Mode")),
+    ];
     hooks.extend(nudged.map(|event| Box::new(Nudge(event)) as Box<dyn Hook>));
     hooks
 }
@@ -512,7 +508,6 @@ fn parts() -> Parts {
             Box::new(Critic),
         ],
         skills: vec![Box::new(Tidy)],
-        modes: vec![Box::new(Open), Box::new(Closed), Box::new(Careful)],
         styles: vec![Box::new(Brief)],
         prompts: PROMPTS,
         veil: None,
@@ -969,12 +964,19 @@ fn a_fork_in_the_background_takes_the_conversation_with_it() {
     );
 }
 
+fn careful() -> Value {
+    Value::Object(vec![(
+        "mode".to_string(),
+        Value::String("careful".to_string()),
+    )])
+}
+
 #[test]
-fn a_chore_runs_a_helper_apart_in_the_mode_it_names_and_mails_nothing_back() {
+fn a_chore_runs_a_helper_apart_with_the_metadata_it_names_and_mails_nothing_back() {
     let world = World::default();
     let host = world.host();
     let mut parent = ready(&host);
-    let started = parent.chore("scout", "Tidy", "tidy up", "careful").unwrap();
+    let started = parent.chore("scout", "Tidy", "tidy up", careful()).unwrap();
     assert_eq!(started, "scout-1 in the background as bg_1");
     let name = format!("scout-1-{}", parent.id());
     assert_eq!(world.disk.commands(), [format!("agent-run {name}")]);
@@ -984,8 +986,9 @@ fn a_chore_runs_a_helper_apart_in_the_mode_it_names_and_mails_nothing_back() {
         .unwrap();
     let value = json::parse(&task).unwrap();
     assert_eq!(value.get("quiet"), Some(&Value::Bool(true)));
-    assert!(parent.chore("scout", "Tidy", "x", "nowhere").is_err());
-    assert!(parent.chore("nobody", "Tidy", "x", "careful").is_err());
+    let metadata = value.get("metadata").and_then(|kept| kept.get("mode"));
+    assert_eq!(metadata.and_then(Value::as_str), Some("careful"));
+    assert!(parent.chore("nobody", "Tidy", "x", careful()).is_err());
     let mut child = ready(&host);
     world
         .bench
@@ -996,7 +999,7 @@ fn a_chore_runs_a_helper_apart_in_the_mode_it_names_and_mails_nothing_back() {
 
 fn background_task(world: &World, parent: &str, name: &str) {
     let task = format!(
-        r#"{{"parent":"{parent}","id":"builder-4","agent":"builder","label":"Build","prompt":"write","mode":2}}"#
+        r#"{{"parent":"{parent}","id":"builder-4","agent":"builder","label":"Build","prompt":"write","metadata":{{"mode":"careful"}}}}"#
     );
     world
         .disk
@@ -1089,7 +1092,7 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
     parent.send("hello", None).ok();
     let mut child = ready(&host);
     let task = format!(
-        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look around","prompt":"look","mode":1}}"#,
+        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look around","prompt":"look","metadata":{{"mode":"closed"}}}}"#,
         parent.id()
     );
     world
@@ -1099,9 +1102,10 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
     world
         .bench
         .answer(200, &["{\"text\":\"all clear\"}\n{\"done\":true}\n"]);
+    let carried = child.task_metadata("scout-4-x").unwrap();
+    assert_eq!(carried.get("mode").and_then(Value::as_str), Some("closed"));
     child.detached("scout-4-x").unwrap();
     assert!(!world.disk.exists("/home/agents/tasks/scout-4-x.json"));
-    assert_eq!(child.mode().load(std::sync::atomic::Ordering::SeqCst), 1);
     assert!(parent.waiting());
     world.done();
     parent.wake().unwrap();
@@ -1127,7 +1131,7 @@ fn a_background_agent_feeds_its_conversation_and_hears_the_person_through_files(
     let parent = ready(&host);
     let mut child = ready(&host);
     let task = format!(
-        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look around","prompt":"look","mode":1}}"#,
+        r#"{{"parent":"{}","id":"scout-4","agent":"scout","label":"Look around","prompt":"look","metadata":{{"mode":"closed"}}}}"#,
         parent.id()
     );
     world
@@ -1221,7 +1225,7 @@ fn guardrails_and_the_current_mode_decide_each_call() {
     assert_eq!(result(&session, 4), ("noted".to_string(), false));
     assert!(world.disk.exists("/work/inside.txt"));
 
-    session.mode().store(1, Ordering::SeqCst);
+    moded(&session, "closed");
     world.call("note", r#"{"path":"later.txt"}"#);
     world.done();
     session.send("write more", None).unwrap();
@@ -1251,7 +1255,7 @@ fn a_loaded_skill_lets_the_tools_it_allows_run_without_asking_until_the_next_mes
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    session.mode().store(2, std::sync::atomic::Ordering::SeqCst);
+    moded(&session, "careful");
     world.call("note", r#"{"path":"a.md"}"#);
     world.call("Skill", r#"{"skill":"tidy"}"#);
     world.call("note", r#"{"path":"b.md"}"#);
@@ -2580,57 +2584,6 @@ fn a_message_ends_with_a_note_after_a_hundred_model_turns() {
     assert_eq!(outcome.text, "turns text");
     assert_eq!(world.bench.requests().len(), 100);
     assert!(world.screen.notes().contains(&"turns text".to_string()));
-}
-
-#[test]
-fn a_mode_change_is_a_note_on_the_next_message_and_never_touches_the_system_prompt() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    for _ in 0..4 {
-        world.done();
-    }
-    session.send("first", None).unwrap();
-    assert!(!blocks(&session, 0).contains(PROMPTS.mode));
-    session.mode().store(1, Ordering::SeqCst);
-    session.send("second", None).unwrap();
-    let told = blocks(&session, 2);
-    assert!(
-        told.contains(&format!("{} closed.\\n\\nOnly read.", PROMPTS.mode)),
-        "{told}"
-    );
-    session.send("third", None).unwrap();
-    assert!(!blocks(&session, 4).contains(PROMPTS.mode));
-    session.mode().store(0, Ordering::SeqCst);
-    session.send("fourth", None).unwrap();
-    assert!(blocks(&session, 6).contains(&format!("{} open.", PROMPTS.mode)));
-    let requests = world.bench.requests();
-    let system = |at: usize| json::parse(&requests[at]).unwrap().get("system").cloned();
-    assert!((1..4).all(|at| system(at) == system(0)));
-    assert!(!requests.iter().any(|r| r.contains("Only read.")));
-}
-
-#[test]
-fn a_resumed_conversation_is_told_the_mode_again_and_a_cleared_one_only_when_it_is_not_the_default()
-{
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.done();
-    world.done();
-    world.done();
-    session.mode().store(1, Ordering::SeqCst);
-    session.send("first", None).unwrap();
-    assert!(blocks(&session, 0).contains("closed"));
-    let id = session.id().to_string();
-    session.mode().store(0, Ordering::SeqCst);
-    session.clear();
-    session.send("fresh", None).unwrap();
-    assert!(!blocks(&session, 0).contains(PROMPTS.mode));
-    session.resume(&id).unwrap();
-    session.send("back again", None).unwrap();
-    let last = session.messages().len() - 2;
-    assert!(blocks(&session, last).contains(&format!("{} open.", PROMPTS.mode)));
 }
 
 #[derive(Default)]

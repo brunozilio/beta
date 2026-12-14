@@ -5,9 +5,11 @@ mod judge;
 mod plan;
 #[cfg(test)]
 mod testing;
+mod told;
 
 pub use judge::{Current, judge};
-use sdk::{Attempt, Decision, Mode};
+use sdk::{Attempt, Decision};
+pub use told::told;
 
 type Judged = fn(&Attempt) -> Decision;
 
@@ -18,6 +20,18 @@ const JUDGES: [Judged; 4] = [
     bypass::judged,
 ];
 
+pub const KEY: &str = "mode";
+
+pub trait Mode: Send + Sync {
+    fn name(&self) -> &'static str;
+
+    fn footer(&self) -> &'static str;
+
+    fn instructions(&self) -> &'static str {
+        ""
+    }
+}
+
 pub fn all() -> Vec<Box<dyn Mode>> {
     vec![
         Box::new(default::Default),
@@ -25,6 +39,24 @@ pub fn all() -> Vec<Box<dyn Mode>> {
         Box::new(plan::Plan),
         Box::new(bypass::Bypass),
     ]
+}
+
+pub fn listed() -> Vec<(&'static str, &'static str)> {
+    let all = all();
+    all.iter()
+        .map(|mode| (mode.name(), mode.footer()))
+        .collect()
+}
+
+pub fn named(name: &str) -> Result<usize, String> {
+    let all = all();
+    let names: Vec<&str> = all.iter().map(|mode| mode.name()).collect();
+    names.iter().position(|each| *each == name).ok_or_else(|| {
+        format!(
+            "there is no permission mode named {name}; use one of: {}",
+            names.join(", ")
+        )
+    })
 }
 
 #[cfg(test)]

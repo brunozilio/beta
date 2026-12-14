@@ -42,7 +42,11 @@ pub(super) fn begin(
     (root, mut notes): (&str, Vec<String>),
 ) -> Result<(), String> {
     match started {
-        Started::Agent => return repl.app.session.detached(&phone::task()),
+        Started::Agent => {
+            let task = phone::task();
+            repl.app.mode.take(&repl.app.session.task_metadata(&task)?);
+            return repl.app.session.detached(&task);
+        }
         Started::Phone => {
             repl.app.session.in_background();
             repl.app.session.fire(&builtin::hooks::backgrounded());

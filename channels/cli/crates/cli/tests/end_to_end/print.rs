@@ -66,14 +66,13 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         tape: Arc::clone(&world.tape),
     }));
     let mut session = Session::open(scripted, &host)?;
-    mode.follow(session.mode());
     let key = [("key".to_string(), "test".to_string())];
     session.connect(mock::ID, &key)?;
     let machine = Machine {
         clock: host.clock,
         shell: host.shell,
     };
-    once(&mut session, asked, &printer, &machine)
+    once(&mut session, asked, &printer, (&machine, &mode))
 }
 
 fn events(world: &World, asked: &Asked) -> Vec<Value> {

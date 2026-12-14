@@ -36,6 +36,7 @@ mod watch;
 use crate::app::App;
 use crate::console::{Console, Entry, Tab};
 use crate::views::panel;
+use builtin::modes::Current;
 use harness::Glance;
 use sys::tr;
 
@@ -59,9 +60,13 @@ pub trait Command {
     }
 }
 
-pub fn beside(console: &dyn Console, glance: &Glance, input: &str) -> Option<(Vec<Tab>, usize)> {
+pub fn beside(
+    console: &dyn Console,
+    (glance, mode): (&Glance, &Current),
+    input: &str,
+) -> Option<(Vec<Tab>, usize)> {
     let opened = glanced(input)?;
-    Some((crate::views::status::tabs(console, glance), opened))
+    Some((crate::views::status::tabs(console, glance, mode), opened))
 }
 
 fn glanced(input: &str) -> Option<usize> {

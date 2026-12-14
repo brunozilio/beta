@@ -9,23 +9,26 @@ pub(super) fn submitted(
     messages: &[Message],
     blocks: &mut Vec<Block>,
 ) -> Result<(), Refusal> {
-    let Some(Block::Text(text)) = blocks.first() else {
-        return Ok(());
-    };
     if !engine.hooked("UserPromptSubmit") {
         return Ok(());
     }
+    let text = match blocks.first() {
+        Some(Block::Text(text)) => Some(text.as_str()),
+        _ => None,
+    };
     let message = user(blocks.clone());
     let event = Event::UserPromptSubmit {
-        text,
+        text: text.unwrap_or_default(),
         message: &message,
     };
     let answer = engine.fire(&engine.seat(messages), &event);
     if let Some(reason) = answer.block {
         return Err(Refusal::from(reason));
     }
-    if let Some(Update::Prompt(text)) = answer.update {
-        blocks[0] = Block::Text(text);
+    if let (Some(Update::Prompt(text)), Some(Block::Text(first))) =
+        (answer.update, blocks.first_mut())
+    {
+        *first = text;
     }
     blocks.extend(answer.context.map(Block::Reminder));
     Ok(())

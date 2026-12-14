@@ -276,3 +276,22 @@ fn the_task_a_hook_names_in_the_metadata_goes_on_every_call_it_meters() {
     let tasks = session.spend().tasks();
     assert_eq!((tasks[0].part.as_str(), tasks[0].calls), ("PAY-7", 1));
 }
+
+#[test]
+fn a_wake_up_fires_the_prompt_hooks_with_no_words_and_carries_their_notes() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("noted", "UserPromptSubmit", |_, event| match event {
+            Event::UserPromptSubmit { text: "", .. } => Ok(HookResult::context("mode is plan")),
+            _ => Ok(HookResult::default()),
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    session.wake().unwrap();
+    let woken = &session.messages()[0].blocks;
+    assert!(woken.contains(&Block::Reminder("mode is plan".to_string())));
+    assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));
+}

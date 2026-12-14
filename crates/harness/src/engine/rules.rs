@@ -100,7 +100,7 @@ impl Control for Rules<'_> {
             return Decision::Deny(self.engine.parts.prompts.read_only.to_string());
         }
         let engine = self.engine;
-        let decision = held(engine.gate).judge(engine.mode(), &engine.parts.skills, attempt);
+        let decision = held(engine.gate).judge(&engine.parts.skills, attempt);
         if !self.main || matches!(decision, Decision::Deny(_)) {
             return fired::lifted(decision, &hooked);
         }
@@ -160,10 +160,9 @@ impl Control for Rules<'_> {
         } else {
             self.heard().into_iter().collect()
         };
-        let moved = main.then(|| engine.mode_change()).flatten();
         held(engine.gate).record(past);
         let notes = context.into_iter().chain(said).chain(letters);
-        joined(notes.chain(moved).collect())
+        joined(notes.collect())
     }
 
     fn turn(&mut self, made: usize) -> Result<(), String> {

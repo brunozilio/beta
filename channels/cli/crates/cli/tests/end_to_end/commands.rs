@@ -441,7 +441,7 @@ fn plan_switches_the_session_to_plan_mode() {
     let world = World::default();
     let mode = with_app(&world, 0, true, |app| {
         handle(app, "/plan").unwrap();
-        app.session.glance().mode().to_string()
+        app.mode.name().to_string()
     });
     assert_eq!(mode, "plan");
 }

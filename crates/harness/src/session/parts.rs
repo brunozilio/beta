@@ -1,4 +1,4 @@
-use sdk::{Agent, Hook, Mode, Prompts, Provider, Skill, Style, Tool, Veil};
+use sdk::{Agent, Hook, Prompts, Provider, Skill, Style, Tool, Veil};
 use std::sync::Arc;
 
 pub struct Parts {
@@ -6,7 +6,6 @@ pub struct Parts {
     pub tools: Vec<Box<dyn Tool>>,
     pub agents: Vec<Box<dyn Agent>>,
     pub skills: Vec<Box<dyn Skill>>,
-    pub modes: Vec<Box<dyn Mode>>,
     pub styles: Vec<Box<dyn Style>>,
     pub prompts: Prompts,
     pub veil: Option<Box<dyn Veil>>,
@@ -54,10 +53,6 @@ impl Parts {
         found.map(|style| style.as_ref())
     }
 
-    pub(crate) fn mode_at(&self, at: usize) -> &dyn Mode {
-        self.modes[at % self.modes.len().max(1)].as_ref()
-    }
-
     pub(crate) fn offered(&self, agent: &dyn Agent) -> Vec<&dyn Tool> {
         let main = self
             .agents
@@ -73,8 +68,8 @@ impl Parts {
     }
 
     pub(crate) fn check(&self) -> Result<(), String> {
-        if self.agents.is_empty() || self.modes.is_empty() {
-            return Err("the harness needs at least one agent and one permission mode".to_string());
+        if self.agents.is_empty() {
+            return Err("the harness needs at least one agent".to_string());
         }
         Ok(())
     }
