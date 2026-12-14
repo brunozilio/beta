@@ -47,12 +47,7 @@ impl<'a> Rules<'a> {
 
 impl Rules<'_> {
     fn heard(&self) -> Option<String> {
-        let heard = self.front.heard(self.who);
-        if heard.is_empty() {
-            return None;
-        }
-        let words = heard.join("\n\n");
-        Some(format!("{}\n\n{words}", crate::notes::HEARD))
+        self.front.heard(self.who)
     }
 }
 
@@ -117,13 +112,9 @@ impl Control for Rules<'_> {
             None => self.fire(&Event::PostToolUse { past: &past, text }),
         };
         let context = posted.context;
-        let letters = if main {
-            engine.letters()
-        } else {
-            self.heard().into_iter().collect()
-        };
+        let heard = if main { None } else { self.heard() };
         held(engine.gate).record(past);
-        let notes = context.into_iter().chain(letters);
+        let notes = context.into_iter().chain(heard);
         joined(notes.collect())
     }
 

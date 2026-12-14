@@ -45,6 +45,10 @@ impl Core for Handle<'_> {
         self.moment.reach.search(query)
     }
 
+    fn set_task(&self, task: Option<&str>) {
+        *runtime::held(self.moment.task) = task.map(str::to_string);
+    }
+
     fn fire(&self, event: &Event) -> HookResult {
         let moment = Moment {
             started: &self.started,

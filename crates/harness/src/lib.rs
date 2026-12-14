@@ -3,7 +3,6 @@ mod dispatch;
 mod engine;
 mod gate;
 mod ids;
-pub mod mail;
 pub mod notes;
 mod saved;
 mod session;

@@ -47,7 +47,7 @@ impl Engine<'_> {
             took,
             usage: usage.clone(),
             cost: self.priced(model, usage),
-            task: crate::dispatch::task(self.metadata),
+            task: crate::dispatch::task(self.task),
         };
         held(self.spend).record(call.clone());
         call

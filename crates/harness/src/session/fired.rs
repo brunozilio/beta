@@ -10,6 +10,7 @@ use std::sync::Mutex;
 
 pub(super) struct Hooked {
     pub(super) metadata: Mutex<Value>,
+    pub(super) task: Mutex<Option<String>>,
     pub(super) turns: u64,
     pub(super) woken: Mutex<Vec<String>>,
 }
@@ -18,6 +19,7 @@ impl Default for Hooked {
     fn default() -> Self {
         Hooked {
             metadata: Mutex::new(Value::Object(Vec::new())),
+            task: Mutex::new(None),
             turns: 0,
             woken: Mutex::new(Vec::new()),
         }
@@ -91,6 +93,7 @@ impl Session<'_> {
             front: host.front,
             session: &self.id,
             metadata: &self.hooked.metadata,
+            task: &self.hooked.task,
             turn: TurnRef {
                 number: self.hooked.turns,
                 ..TurnRef::default()
