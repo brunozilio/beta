@@ -1,5 +1,6 @@
 use super::threads::Thread;
 use super::{Engine, Seat};
+use json::Value;
 use sdk::hook::{Event, Update};
 use sdk::{Agent, Front};
 
@@ -18,17 +19,19 @@ impl Engine<'_> {
     pub(super) fn starting(
         &self,
         front: &dyn Front,
-        thread: &Thread,
+        thread: &mut Thread,
         agent: &dyn Agent,
-        task: &str,
+        (task, args): (&str, &Value),
     ) -> Result<String, String> {
         if !self.hooked("SubagentStart") {
             return Ok(task.to_string());
         }
         let event = Event::SubagentStart {
             agent: &thread.agent,
+            thread: &thread.id,
             task,
             fork: agent.inherits(),
+            args,
         };
         let answer = self.fire(&self.thread_seat(front, thread), &event);
         if let Some(reason) = answer.block {
@@ -36,6 +39,10 @@ impl Engine<'_> {
         }
         match answer.update {
             Some(Update::Task(task)) => Ok(task),
+            Some(Update::Root(root)) => {
+                thread.place.root = Some(root);
+                Ok(task.to_string())
+            }
             _ => Ok(task.to_string()),
         }
     }

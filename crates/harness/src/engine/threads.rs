@@ -96,9 +96,10 @@ impl Engine<'_> {
         text: &str,
         args: &Value,
     ) -> (Result<String, String>, Thread) {
-        let started = self
-            .helper(&thread.agent)
-            .and_then(|agent| Ok((agent, self.starting(front, &thread, agent, text)?)));
+        let started = self.helper(&thread.agent).and_then(|agent| {
+            let task = self.starting(front, &mut thread, agent, (text, args))?;
+            Ok((agent, task))
+        });
         let (agent, text) = match started {
             Ok(started) => started,
             Err(problem) => return (Err(problem), thread),

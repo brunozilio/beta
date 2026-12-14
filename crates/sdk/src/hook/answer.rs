@@ -35,6 +35,7 @@ pub enum Update {
     Text(String),
     Shown(String),
     Task(String),
+    Root(String),
     Report(String),
     Request {
         system: Option<String>,
