@@ -175,6 +175,19 @@ fn cancelling_stops_the_stream_and_keeps_what_arrived() {
 }
 
 #[test]
+fn cancelling_while_waiting_to_try_again_ends_with_an_empty_answer_and_no_refusal() {
+    let bench = Bench::default();
+    bench.answer(529, &["busy"]);
+    bench.answer(200, &["{\"text\":\"ok\"}\n{\"done\":true}\n"]);
+    let screen = Screen::default();
+    screen.cancel_after_shows(1);
+    let blocks = asked(&bench, &screen, &Mutex::default());
+    assert_eq!(blocks, Ok(Vec::new()));
+    assert_eq!(bench.requests().len(), 1);
+    assert_eq!(bench.slept(), 0);
+}
+
+#[test]
 fn an_error_event_in_the_stream_is_the_refusal() {
     let bench = Bench::default();
     bench.answer(200, &["{\"error\":\"too_long\"}\n"]);
