@@ -124,6 +124,12 @@ impl<W: Write> Terminal<W> {
         for later in self.folds.iter_mut().filter(|later| later.at >= end) {
             later.at = later.at - fold.rows + count;
         }
+        for call in self.calls.iter_mut().filter(|call| call.1 >= end) {
+            call.1 = call.1 - fold.rows + count;
+        }
+        if self.stream.at >= end {
+            self.stream.at = self.stream.at - fold.rows + count;
+        }
         if self.scroll > 0 {
             self.scroll = (self.scroll + count).saturating_sub(fold.rows);
         }

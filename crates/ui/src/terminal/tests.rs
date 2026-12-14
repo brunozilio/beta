@@ -1828,3 +1828,36 @@ fn a_mirror_and_a_plain_pipe_never_get_a_terminal_title() {
     piped.name("Beta · Kiro sign-in");
     assert_eq!(piped.outbox, "");
 }
+
+#[test]
+fn a_fold_expanded_while_a_tool_runs_keeps_the_result_under_its_call() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.attach_folded("short", "one\ntwo\nthree")
+        .expect("attach");
+    term.print_call("git_log", "log call").expect("call");
+    term.on_key(Key::Expand);
+    term.attach_result("git_log", "log out", "log out")
+        .expect("result");
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows, ["one", "two", "three", "", "log call", "log out"]);
+}
+
+#[test]
+fn a_fold_expanded_while_thinking_keeps_the_thought_whole_when_it_folds() {
+    let mut term = full(60, 30);
+    term.keys = Some(std::sync::mpsc::channel().1);
+    term.attach_folded("short", "one\ntwo\nthree")
+        .expect("attach");
+    term.stream("plan the work\nthen act\n", true)
+        .expect("stream");
+    term.on_key(Key::Expand);
+    term.end_stream().expect("end");
+    let rows: Vec<&str> = term.transcript.iter().map(String::as_str).collect();
+    assert_eq!(rows[..4], ["one", "two", "three", ""]);
+    assert_eq!(rows.len(), 5, "{rows:?}");
+    assert!(rows[4].contains("Thought for"), "{rows:?}");
+    term.on_key(Key::Expand);
+    let shown = term.transcript.join("\n");
+    assert!(shown.contains("plan the work") && shown.contains("then act"));
+}
