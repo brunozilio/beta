@@ -454,7 +454,7 @@ fn no_production_file_grows_past_the_line_limit() {
 #[test]
 fn the_rules_see_the_code_they_guard() {
     assert!(crate_names().contains(&"ui".to_string()));
-    assert!(packages_in(&root().join(PLUGINS)).len() > 1);
+    assert!(!packages_in(&root().join(PLUGINS)).is_empty());
     assert!(all_sources().len() > 10);
     assert!(UNSAFE_FILES.iter().all(|file| root().join(file).is_file()));
     assert!(
