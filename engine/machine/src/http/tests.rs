@@ -174,3 +174,36 @@ fn urls_and_headers_with_line_breaks_or_other_schemes_are_refused() {
     assert!(Http.get("http://127.0.0.1:1/", &injected).is_err());
     assert!(Http.post("http://127.0.0.1:1/", &[], "a\0b").is_err());
 }
+
+#[test]
+fn a_body_that_starts_with_an_at_sign_is_sent_as_text_and_never_names_a_file_to_curl() {
+    let folder = crate::testing::Folder::new("secret");
+    let secret = format!("{}/id_rsa", folder.text());
+    std::fs::write(&secret, "PRIVATE KEY").unwrap();
+    let server = Server::start(vec![Server::reply(200, "ok"), Server::reply(200, "ok")]);
+    let body = format!("@{secret}");
+    assert_eq!(
+        Http.post(&server.url("/p"), &[], &body).unwrap().status,
+        200
+    );
+    assert_eq!(Http.put(&server.url("/p"), &[], &body).unwrap().status, 200);
+    for seen in server.requests() {
+        assert!(seen.ends_with(&body), "{seen:?}");
+        assert!(!seen.contains("PRIVATE KEY"), "{seen:?}");
+    }
+}
+
+#[test]
+fn brackets_and_braces_in_an_address_reach_the_server_as_one_request() {
+    let server = Server::start(vec![Server::reply(200, "one"), Server::reply(200, "two")]);
+    let reply = Http
+        .get(&server.url("/x?ids[]=1&range=[1-2]&pick={a,b}"), &[])
+        .unwrap();
+    assert_eq!((reply.status, reply.body.as_str()), (200, "one"));
+    let seen = server.requests();
+    assert_eq!(seen.len(), 1);
+    assert!(
+        seen[0].starts_with("GET /x?ids[]=1&range=[1-2]&pick={a,b} "),
+        "{seen:?}"
+    );
+}
