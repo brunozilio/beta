@@ -3,19 +3,41 @@ import type { Json, Metadata } from "./json";
 import type { Effort, LanguageModel, Model } from "./models";
 import type { Clock, Http, Random } from "./ports";
 
+export interface Tokens {
+  access_token: string;
+  refresh_token: string;
+  account_id: string;
+  expires_at: string | null;
+  email: string | null;
+  subject: string | null;
+  client: Json | null;
+}
+
 export interface Config {
   api_key: string;
   base_url: string;
   method: string;
-  auth: {
-    access_token: string;
-    refresh_token: string;
-    account_id: string;
-    expires_at: string | null;
-    email: string | null;
-    subject: string | null;
-    client: Json | null;
-  } | null;
+  auth: Tokens | null;
+}
+
+export interface Form {
+  url: string;
+  content_type: string;
+  body: string;
+  headers: [string, string][];
+}
+
+export interface TokenAnswer {
+  status: number;
+  body: string;
+  previous: Tokens | null;
+  now_ms: number;
+}
+
+export interface Renewal {
+  refresh(ctx: ProviderContext, previous: Tokens): Form | null | Promise<Form | null>;
+  tokens(ctx: ProviderContext, answer: TokenAnswer): Tokens | Promise<Tokens>;
+  retriesAfterRefresh?(status: number): boolean;
 }
 
 
@@ -112,6 +134,7 @@ export interface ProviderDefinition {
   frame(state: unknown, frame: Frame): StreamEvent[];
   classify(status: number, body: string): Refusal;
   catalog(ctx: ProviderContext, config: Config): Promise<Model[]>;
+  session?: Renewal;
 }
 
 

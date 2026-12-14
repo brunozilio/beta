@@ -72,7 +72,9 @@ The engine does the HTTP of every model call itself, through curl, so streams ne
 
 Spans: `ctx.span` stands for the engine's span of that moment (the message's, or the subagent's); its `child` opens a span beneath it that `end` sends as `telemetry.span`, exported with the engine's own spans of that session, and `engine.span` opens one in a trace of its own, exported when the engine closes. Without `telemetry` in `createEngine` both record nothing. A tool's `ctx.session.metadata`, changed while it runs, is sent back with its result and becomes the session's, as a hook's is. `tool_call` and `tool_result` events carry the id the model gave the call.
 
-Not there yet: `session.assign` (running a background agent's assignment in a process of its own) is missing; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider definition has no `session.refresh`, so a sign-in is never renewed.
+A provider definition with `session` (`refresh`, answering the `Form` to post, `tokens`, reading the answer, and optionally `retriesAfterRefresh`) has its expired sign-in renewed by the engine on the first unauthorized refusal, and the new one reaches its `Credentials.put`.
+
+Not there yet: `session.assign` (running a background agent's assignment in a process of its own) is missing; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition.
 
 `make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 

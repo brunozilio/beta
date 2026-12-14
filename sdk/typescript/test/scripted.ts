@@ -10,20 +10,21 @@ const program = process.env[`${VARIABLE}_BINARY`] ?? join(__dirname, "..", "..",
 export interface Scripted {
   url: string;
   bodies: string[];
-  answer(lines: Json[]): void;
+  answer(lines: Json[], status?: number): void;
   close(): void;
 }
 
 export async function scripted(): Promise<Scripted> {
-  const answers: string[] = [];
+  const answers: { status: number; body: string }[] = [];
   const bodies: string[] = [];
   const server = createServer((request, response) => {
     let body = "";
     request.on("data", (chunk) => (body += new TextDecoder().decode(chunk)));
     request.on("end", () => {
       bodies.push(body);
-      response.writeHead(200, { "content-type": "application/x-ndjson" });
-      response.end(answers.shift() ?? '{"text":"no answer was scripted"}\n{"done":true}\n');
+      const next = answers.shift() ?? { status: 200, body: '{"text":"no answer was scripted"}\n{"done":true}\n' };
+      response.writeHead(next.status, { "content-type": "application/x-ndjson" });
+      response.end(next.body);
     });
   });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
@@ -32,7 +33,7 @@ export async function scripted(): Promise<Scripted> {
   return {
     url: `http://127.0.0.1:${port}`,
     bodies,
-    answer: (lines) => answers.push(lines.map((line) => `${JSON.stringify(line)}\n`).join("")),
+    answer: (lines, status = 200) => answers.push({ status, body: lines.map((line) => `${JSON.stringify(line)}\n`).join("") }),
     close: () => server.close(),
   };
 }

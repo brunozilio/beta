@@ -1,7 +1,7 @@
 import { context, signedIn } from "./define";
 import { BetaError } from "./errors";
 import * as wire from "./wire";
-import type { Config, Json, ModelTurn, Ports, Provider, Refusal } from "./types";
+import type { Config, Json, ModelTurn, Ports, Provider, Refusal, TokenAnswer, Tokens } from "./types";
 
 type Fields = { [key: string]: Json };
 
@@ -51,6 +51,10 @@ export class Providers {
       case "catalog":
       case "check":
         return null;
+      case "session.refresh":
+      case "session.tokens":
+      case "session.retries_after_refresh":
+        return this.renew(provider, method, call);
       case "finish":
         return (await definition.catalog(ctx, config ?? (await signedIn(provider)))).map((each) => wire.model(each, provider.id));
       default:
@@ -78,6 +82,24 @@ export class Providers {
       state: this.next,
       framing: provider.definition.info.framing,
     };
+  }
+
+  private async renew(provider: Provider, method: string, call: Fields): Promise<Json> {
+    const renewal = provider.definition.session;
+    if (renewal === undefined) throw new BetaError(`the provider ${provider.id} renews no sign-in; give its definition a session`);
+    const ctx = context(provider.settings, this.ports);
+    if (method === "session.retries_after_refresh") return renewal.retriesAfterRefresh?.(Number(call.status)) ?? false;
+    if (method === "session.refresh") {
+      const form = await renewal.refresh(ctx, call.previous as unknown as Tokens);
+      return form === null ? null : (form as unknown as Json);
+    }
+    const answer: TokenAnswer = {
+      status: Number(call.status),
+      body: String(call.body ?? ""),
+      previous: (call.previous ?? null) as unknown as Tokens | null,
+      now_ms: Number(call.now_ms ?? 0),
+    };
+    return (await renewal.tokens(ctx, answer)) as unknown as Json;
   }
 
   private frame(provider: Provider, call: Fields): Json {
