@@ -149,5 +149,5 @@ export interface Room {
   /** The model's window. */
   window: number;
   /** The limit the model declares for compacting, if any. */
-  compactAt: number | null;
+  compact_at: number | null;
 }

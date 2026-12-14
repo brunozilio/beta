@@ -21,7 +21,7 @@ fn asked(tool: &'static str, from: Option<&'static str>) -> Request<'static> {
         tool,
         args: &Value::Null,
         preview: None,
-        warning: None,
+        reason: None,
         from,
     }
 }

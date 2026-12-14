@@ -8,7 +8,7 @@ test("a turn runs the tool through the hook, streams its events, saves its messa
   if (engine === null) return;
   const server = await scripted();
   try {
-    assert.equal(engine.welcome.protocol, 1);
+    assert.equal(engine.welcome.protocol, 2);
     const world = assembled(server.url);
     server.answer([{ call: "note", id: "c1", input: { path: "todo.md" } }, { done: true }]);
     server.answer([{ text: "noted it" }, { done: true }]);

@@ -44,7 +44,7 @@ impl Front for Remote {
             field("tool", text(request.tool)),
             field("args", request.args.clone()),
             field("preview", maybe(request.preview)),
-            field("reason", maybe(request.warning)),
+            field("reason", maybe(request.reason)),
             field("from", maybe(request.from)),
         ];
         let answer = self.link.call("approve", params, &reach::absent);

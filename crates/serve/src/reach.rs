@@ -1,7 +1,7 @@
 use crate::hooks::answer;
 use json::Value;
 use sdk::Message;
-use sdk::hook::{Core, Event, Llm, Prefix};
+use sdk::hook::{Core, Llm, Prefix};
 use wire::codec::{Fields, Wire, get};
 use wire::peer::{Answer, Fault};
 
@@ -50,10 +50,7 @@ fn tool(core: &dyn Core, params: &Value) -> Answer {
 fn fire(core: &dyn Core, params: &Value) -> Answer {
     let name = text(params, "event")?;
     let input = params.get("input").cloned().unwrap_or(Value::Null);
-    let event = Event::Custom {
-        name: &name,
-        input: &input,
-    };
+    let event = sdk::hook::custom(&name, &input)?;
     Ok(answer::json(&core.fire(&event)))
 }
 

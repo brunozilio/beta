@@ -21,7 +21,7 @@ pub trait Agent: Send + Sync {
         None
     }
 
-    fn inherits(&self) -> bool {
+    fn fork(&self) -> bool {
         false
     }
 

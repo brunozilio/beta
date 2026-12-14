@@ -59,7 +59,7 @@ pub(crate) fn by(by: &By) -> Value {
 pub(crate) fn turned(turn: &TurnRef) -> Value {
     Fields::new()
         .with("number", &turn.number)
-        .value("startedAt", Value::Number(turn.started_ms as f64))
+        .value("started_ms", Value::Number(turn.started_ms as f64))
         .with("calls", &turn.calls)
         .done()
 }
