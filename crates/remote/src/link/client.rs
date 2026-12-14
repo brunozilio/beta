@@ -9,6 +9,7 @@ use json::Value;
 
 use super::{CLOSE, Link, Status, meta};
 use crate::files::{self, read_ports};
+use crate::roles::{Role, WRONG_KEY};
 use crate::value::{kind, object, string, text};
 
 const CONNECT_WAIT: Duration = Duration::from_millis(500);
@@ -29,13 +30,11 @@ impl Origin {
     }
 }
 
-pub fn dial(home: &Path) -> Result<(TcpStream, String), String> {
+pub fn dial(home: &Path) -> Result<TcpStream, String> {
     let ports = read_ports(home).ok_or("the remote daemon is not running")?;
-    let key = files::key(home)?;
     let address = SocketAddr::from(([127, 0, 0, 1], ports.agent));
-    let socket = TcpStream::connect_timeout(&address, CONNECT_WAIT)
-        .map_err(|_| "the remote daemon is not running".to_string())?;
-    Ok((socket, key))
+    TcpStream::connect_timeout(&address, CONNECT_WAIT)
+        .map_err(|_| "the remote daemon is not running".to_string())
 }
 
 pub fn exchange(
@@ -76,7 +75,8 @@ pub struct Joining<'a> {
 
 impl Link {
     pub fn connect(&self, joining: &Joining, status: Status) -> Result<(), String> {
-        let (socket, key) = dial(joining.home)?;
+        let socket = dial(joining.home)?;
+        let key = Role::Session.held(joining.home)?;
         let mut register = meta(&status, "idle");
         if let Value::Object(fields) = &mut register {
             fields[0].1 = string("register");
@@ -121,32 +121,37 @@ fn read(link: &Link, reader: BufReader<TcpStream>) {
     link.unlink();
 }
 
+fn control(home: &Path, kind: &str, on: Option<bool>) -> Result<Value, String> {
+    let keys = [Role::Control.held(home)?, files::key(home)?];
+    let mut answer = Err(WRONG_KEY.to_string());
+    for key in keys {
+        let socket = dial(home)?;
+        let mut fields = vec![("type", string(kind)), ("key", string(key))];
+        fields.extend(on.map(|on| ("on", Value::Bool(on))));
+        answer = exchange(&socket, &object(fields)).map(|(reply, _)| reply);
+        if answer.as_ref().err().map(String::as_str) != Some(WRONG_KEY) {
+            break;
+        }
+    }
+    answer
+}
+
 pub fn running(home: &Path) -> bool {
     built(home).is_some()
 }
 
 pub fn built(home: &Path) -> Option<u64> {
-    let (socket, key) = dial(home).ok()?;
-    let ping = object(vec![("type", string("ping")), ("key", string(key))]);
-    let (pong, _) = exchange(&socket, &ping).ok()?;
+    let pong = control(home, "ping", None).ok()?;
     let built = pong.get("built").and_then(Value::as_f64).unwrap_or(0.0);
     Some(built as u64)
 }
 
 pub fn stop(home: &Path) -> Result<(), String> {
-    let (socket, key) = dial(home)?;
-    let stop = object(vec![("type", string("stop")), ("key", string(key))]);
-    exchange(&socket, &stop).map(|_| ())
+    control(home, "stop", None).map(|_| ())
 }
 
 pub fn phones(home: &Path, on: bool) -> Result<u16, String> {
-    let (socket, key) = dial(home)?;
-    let asked = object(vec![
-        ("type", string("phones")),
-        ("key", string(key)),
-        ("on", Value::Bool(on)),
-    ]);
-    let (reply, _) = exchange(&socket, &asked)?;
+    let reply = control(home, "phones", Some(on))?;
     let port = reply.get("port").and_then(Value::as_f64).unwrap_or(0.0);
     u16::try_from(port as u64).map_err(|_| "the remote daemon gave no phone port".to_string())
 }

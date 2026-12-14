@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use json::Value;
 
 use super::client::dial;
+use crate::roles::Role;
 use crate::value::{kind, number, object, string, text, whole};
 
 const START_WAIT: Duration = Duration::from_secs(20);
@@ -90,7 +91,8 @@ fn carried(environment: &[(String, String)]) -> Value {
 
 impl Viewer {
     pub fn connect(home: &Path) -> Result<Viewer, String> {
-        let (socket, key) = dial(home)?;
+        let socket = dial(home)?;
+        let key = Role::Viewer.held(home)?;
         let hello = object(vec![("type", string("view")), ("key", string(key))]);
         let reading = socket
             .try_clone()

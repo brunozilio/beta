@@ -8,6 +8,7 @@ use json::Value;
 use crate::value::{number, object, string, whole};
 
 const KEY_BYTES: usize = 16;
+const SECRET_BYTES: usize = 32;
 const KEPT_WORKSPACES: usize = 20;
 const PAIRED: &str = "paired";
 
@@ -33,6 +34,18 @@ fn ensure(home: &Path) -> Result<PathBuf, String> {
     Ok(folder)
 }
 
+fn random(bytes: usize) -> Result<String, String> {
+    let mut read = vec![0u8; bytes];
+    fs::File::open("/dev/urandom")
+        .and_then(|mut random| random.read_exact(&mut read))
+        .map_err(|e| format!("cannot read random bytes for the remote key: {e}"))?;
+    Ok(read.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+fn hex(text: &str, bytes: usize) -> bool {
+    text.len() == bytes * 2 && text.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
 pub fn key(home: &Path) -> Result<String, String> {
     let path = ensure(home)?.join("key");
     if let Ok(kept) = fs::read_to_string(&path)
@@ -40,14 +53,33 @@ pub fn key(home: &Path) -> Result<String, String> {
     {
         return Ok(kept.trim().to_string());
     }
-    let mut bytes = [0u8; KEY_BYTES];
-    fs::File::open("/dev/urandom")
-        .and_then(|mut random| random.read_exact(&mut bytes))
-        .map_err(|e| format!("cannot read random bytes for the remote key: {e}"))?;
-    let key: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    let key = random(KEY_BYTES)?;
     let _ = fs::remove_file(folder(home).join(PAIRED));
     private(&path, &key)?;
     Ok(key)
+}
+
+fn kept_secret(path: &Path) -> Option<String> {
+    let kept = fs::read_to_string(path).ok()?;
+    hex(kept.trim(), SECRET_BYTES).then(|| kept.trim().to_string())
+}
+
+pub fn secret(home: &Path) -> Result<String, String> {
+    let path = ensure(home)?.join("secret");
+    if let Some(kept) = kept_secret(&path) {
+        return Ok(kept);
+    }
+    let made = random(SECRET_BYTES)?;
+    let draft = path.with_extension(&made[..KEY_BYTES]);
+    private(&draft, &made)?;
+    let _ = fs::hard_link(&draft, &path);
+    let _ = fs::remove_file(&draft);
+    kept_secret(&path).ok_or_else(|| {
+        format!(
+            "{} is not a remote secret; delete it and try again",
+            path.display()
+        )
+    })
 }
 
 pub fn paired(home: &Path) -> bool {
@@ -64,7 +96,7 @@ pub fn pair(home: &Path) {
 }
 
 pub fn is_key(text: &str) -> bool {
-    text.len() == KEY_BYTES * 2 && text.bytes().all(|byte| byte.is_ascii_hexdigit())
+    hex(text, KEY_BYTES)
 }
 
 pub fn same(a: &str, b: &str) -> bool {
