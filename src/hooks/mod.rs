@@ -1,6 +1,7 @@
 pub mod commands;
 mod compaction;
 pub mod context;
+pub mod continued;
 pub mod guardrails;
 pub mod isolated;
 pub mod language;

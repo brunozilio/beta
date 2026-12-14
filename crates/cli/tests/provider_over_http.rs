@@ -116,6 +116,7 @@ mod tests {
             hooks,
             models: Some(Box::new(builtin::agents::choices::Choices)),
             agent_options: Vec::new(),
+            agent_about: None,
         }
     }
 
