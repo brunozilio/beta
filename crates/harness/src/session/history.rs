@@ -20,6 +20,7 @@ impl<'a> Session<'a> {
         self.told = super::told::Told::unknown();
         self.told.widened = self.folders.clone();
         self.parts.begin();
+        self.fire(&sdk::hook::Event::SessionStart { resumed: true });
         Ok(())
     }
 
@@ -37,6 +38,7 @@ impl<'a> Session<'a> {
         };
         self.messages.truncate(at);
         self.log().rewrite(&self.id, &self.messages)?;
+        self.rewritten("rewind");
         Ok(Some(text))
     }
 }

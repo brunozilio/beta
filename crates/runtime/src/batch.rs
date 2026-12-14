@@ -1,5 +1,6 @@
 use crate::call::{Call, Ready, block};
 use crate::run::{Control, Job};
+use json::Value;
 use sdk::{Block, Output};
 use std::thread;
 
@@ -11,6 +12,21 @@ pub(crate) fn results(job: &Job, calls: &[Call], control: &mut dyn Control) -> V
     paired
         .map(|(call, attempted)| block(call, attempted))
         .collect()
+}
+
+pub fn single(
+    job: &Job,
+    id: &str,
+    name: &str,
+    input: &Value,
+    control: &mut dyn Control,
+) -> Result<Output, String> {
+    let call = Call {
+        id: id.to_string(),
+        name: name.to_string(),
+        input: job.fitted(name, input).unwrap_or_else(|| input.clone()),
+    };
+    job.attempt(&call, control, false)
 }
 
 pub(crate) fn outcomes(

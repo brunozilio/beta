@@ -1,0 +1,71 @@
+use super::room::Room;
+use crate::engine::{Engine, user};
+use runtime::Outcome;
+use sdk::hook::{Ending, Event, Update};
+use sdk::{Block, Message, Refusal, Show};
+
+pub(super) fn submitted(
+    engine: &Engine,
+    messages: &[Message],
+    blocks: &mut Vec<Block>,
+) -> Result<(), Refusal> {
+    let Some(Block::Text(text)) = blocks.first() else {
+        return Ok(());
+    };
+    if !engine.hooked("UserPromptSubmit") {
+        return Ok(());
+    }
+    let message = user(blocks.clone());
+    let event = Event::UserPromptSubmit {
+        text,
+        message: &message,
+    };
+    let answer = engine.fire(&engine.seat(messages), &event);
+    if let Some(reason) = answer.block {
+        return Err(Refusal::from(reason));
+    }
+    if let Some(Update::Prompt(text)) = answer.update {
+        blocks[0] = Block::Text(text);
+    }
+    blocks.extend(answer.context.map(Block::Reminder));
+    Ok(())
+}
+
+pub(super) fn replaced(
+    engine: &Engine,
+    messages: &mut Vec<Message>,
+    room: &Room,
+    refused: bool,
+) -> bool {
+    let event = Event::ContextFull {
+        used: room.used,
+        limit: room.limit,
+        refused,
+    };
+    let answer = engine.fire(&engine.seat(messages), &event);
+    let Some(replace) = answer.messages else {
+        return false;
+    };
+    if let Err(problem) = replace.applied(messages) {
+        let note = format!("A hook's compaction was not used: {problem}");
+        engine.host.front.show(&Show::Note(&note));
+        return false;
+    }
+    rewritten(engine, messages, "hook");
+    true
+}
+
+pub(super) fn rewritten(engine: &Engine, messages: &[Message], by: &str) {
+    let event = Event::ConversationRewritten { messages, by };
+    engine.fire(&engine.seat(messages), &event);
+}
+
+pub(super) fn ended(engine: &Engine, messages: &[Message], result: &Result<Outcome, Refusal>) {
+    let outcome = match result {
+        Ok(outcome) if outcome.cancelled => Ending::Cancelled,
+        Ok(outcome) => Ending::Answered(&outcome.text),
+        Err(refusal) => Ending::Failed(&refusal.message),
+    };
+    let event = Event::TurnEnd { outcome };
+    engine.fire(&engine.seat(messages), &event);
+}

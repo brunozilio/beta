@@ -1,0 +1,70 @@
+use super::threads::Thread;
+use super::{Engine, Seat};
+use sdk::hook::{Event, Update};
+use sdk::{Agent, Front};
+
+impl Engine<'_> {
+    fn thread_seat<'s>(&'s self, front: &'s dyn Front, thread: &'s Thread) -> Seat<'s> {
+        Seat {
+            thread: &thread.id,
+            main: false,
+            front,
+            started: &thread.place.started_by,
+            messages: &thread.messages,
+            root: thread.place.root.as_deref().unwrap_or(&self.host.root),
+        }
+    }
+
+    pub(super) fn starting(
+        &self,
+        front: &dyn Front,
+        thread: &Thread,
+        agent: &dyn Agent,
+        task: &str,
+    ) -> Result<String, String> {
+        if !self.hooked("SubagentStart") {
+            return Ok(task.to_string());
+        }
+        let event = Event::SubagentStart {
+            agent: &thread.agent,
+            task,
+            fork: agent.inherits(),
+        };
+        let answer = self.fire(&self.thread_seat(front, thread), &event);
+        if let Some(reason) = answer.block {
+            return Err(reason);
+        }
+        match answer.update {
+            Some(Update::Task(task)) => Ok(task),
+            _ => Ok(task.to_string()),
+        }
+    }
+
+    pub(super) fn stopping(
+        &self,
+        front: &dyn Front,
+        thread: &Thread,
+        done: Result<String, String>,
+        before: usize,
+    ) -> Result<String, String> {
+        if !self.hooked("SubagentStop") {
+            return done;
+        }
+        let (ok, report) = match &done {
+            Ok(said) => (true, said.as_str()),
+            Err(said) => (false, said.as_str()),
+        };
+        let event = Event::SubagentStop {
+            thread: &thread.id,
+            ok,
+            report,
+            messages: thread.messages.get(before..).unwrap_or_default(),
+        };
+        let answer = self.fire(&self.thread_seat(front, thread), &event);
+        match (answer.update, done) {
+            (Some(Update::Report(report)), Ok(_)) => Ok(report),
+            (Some(Update::Report(report)), Err(_)) => Err(report),
+            (_, done) => done,
+        }
+    }
+}

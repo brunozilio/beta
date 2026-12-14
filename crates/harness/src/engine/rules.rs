@@ -1,8 +1,11 @@
-use super::Engine;
+mod fired;
+
+use super::{Engine, Place};
 use crate::codec::string;
 use crate::hooks::{Said, When};
 use json::Value;
 use runtime::{Answered, Control, Ran, held};
+use sdk::hook::Event;
 use sdk::{Attempt, Block, Decision, Front, Message, Past, Turn};
 
 const SEEING: [&str; 2] = ["Advisor", "Agent"];
@@ -16,6 +19,9 @@ pub struct Rules<'a> {
     read_only: bool,
     stopped: bool,
     who: &'a str,
+    place: &'a Place,
+    seen: Vec<Message>,
+    sent_back: bool,
 }
 
 impl<'a> Rules<'a> {
@@ -25,6 +31,7 @@ impl<'a> Rules<'a> {
         main: bool,
         read_only: bool,
         who: &'a str,
+        place: &'a Place,
     ) -> Self {
         Rules {
             engine,
@@ -33,6 +40,9 @@ impl<'a> Rules<'a> {
             read_only,
             stopped: false,
             who,
+            place,
+            seen: Vec::new(),
+            sent_back: false,
         }
     }
 }
@@ -64,6 +74,10 @@ impl Rules<'_> {
 
 impl Control for Rules<'_> {
     fn judge(&mut self, attempt: &Attempt) -> Decision {
+        let hooked = self.before(attempt);
+        if let Some(reason) = hooked.block {
+            return Decision::Deny(reason);
+        }
         if self.read_only && !attempt.read_only {
             return Decision::Deny(self.engine.parts.prompts.read_only.to_string());
         }
@@ -75,7 +89,7 @@ impl Control for Rules<'_> {
             attempt,
         );
         if !self.main || matches!(decision, Decision::Deny(_)) {
-            return decision;
+            return fired::lifted(decision, &hooked);
         }
         let fields = vec![
             ("tool", string(attempt.tool)),
@@ -83,7 +97,7 @@ impl Control for Rules<'_> {
         ];
         let decision = match engine.hooks(When::BeforeTool, Some(attempt.tool), fields) {
             Said::Blocked(reason) => Decision::Deny(reason),
-            Said::Context(_) | Said::Quiet => decision,
+            Said::Context(_) | Said::Quiet => fired::lifted(decision, &hooked),
         };
         let asks = matches!(decision, Decision::Ask | Decision::Confirm(_));
         if asks && self.front.attended() {
@@ -99,6 +113,7 @@ impl Control for Rules<'_> {
     fn after(&mut self, past: Past, text: &str) -> Option<String> {
         let engine = self.engine;
         let main = self.main;
+        let context = self.fire(&Event::PostToolUse { past: &past, text }).context;
         let said = main.then(|| self.hooked(&past, text)).flatten();
         let reminded = engine.remind(|reminder, ctx| {
             let after = reminder.after(ctx, &past, main);
@@ -115,15 +130,22 @@ impl Control for Rules<'_> {
         };
         let moved = main.then(|| engine.mode_change()).flatten();
         held(engine.gate).record(past);
-        let notes = said.into_iter().chain(reminded).chain(letters);
+        let notes = context
+            .into_iter()
+            .chain(said)
+            .chain(reminded)
+            .chain(letters);
         joined(notes.chain(moved).collect())
     }
 
     fn turn(&mut self, made: usize) -> Result<(), String> {
-        if made < MAX_TURNS {
-            return Ok(());
+        if made >= MAX_TURNS {
+            return Err(self.engine.parts.prompts.turns.to_string());
         }
-        Err(self.engine.parts.prompts.turns.to_string())
+        match self.fire(&Event::PreModelCall { calls: made }).block {
+            Some(reason) => Err(reason),
+            None => Ok(()),
+        }
     }
 
     fn calling(&mut self, messages: &[Message]) {
@@ -134,25 +156,32 @@ impl Control for Rules<'_> {
         if self.main && last.iter().any(wanted) {
             *held(&self.engine.seen) = messages.to_vec();
         }
+        self.see(messages);
     }
 
     fn stepped(&mut self, messages: &[Message]) {
+        self.see(messages);
         if self.main {
             let _ = self.engine.keep(messages);
         }
     }
 
     fn closing(&mut self) -> Option<String> {
-        if !self.main {
-            return None;
-        }
         let reading = self.engine.reading(self.who);
+        let context = self.fire(&Event::StepEnd { reading: &reading }).context;
+        if !self.main {
+            return context;
+        }
         let said = self.engine.remind(|reminder, _| reminder.stepped(&reading));
-        (!said.is_empty()).then(|| said.join("\n\n"))
+        joined(context.into_iter().chain(said).collect())
     }
 
     fn spent(&mut self, started_ms: i64, turn: &Turn, answered: &Answered) {
         self.engine.metered(self.who, started_ms, turn, answered);
+        if let Ok(reply) = &answered.reply {
+            let seat = self.seat();
+            self.engine.answered(&seat, self.who, turn, reply);
+        }
     }
 
     fn ran(&mut self, ran: &Ran) {
@@ -164,16 +193,20 @@ impl Control for Rules<'_> {
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {
-        if !self.main {
-            return self.heard();
+        let reminded = match self.main {
+            true => joined(
+                self.engine
+                    .remind(|reminder, ctx| reminder.stopping(ctx, text)),
+            ),
+            false => self.heard(),
+        };
+        if reminded.is_some() {
+            return reminded;
         }
-        let reminded = self
-            .engine
-            .remind(|reminder, ctx| reminder.stopping(ctx, text));
-        if !reminded.is_empty() {
-            return Some(reminded.join("\n\n"));
+        if let Some(reason) = self.sent_back(text) {
+            return Some(reason);
         }
-        if self.stopped {
+        if !self.main || self.stopped {
             return None;
         }
         match self

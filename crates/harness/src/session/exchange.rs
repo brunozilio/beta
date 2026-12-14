@@ -1,4 +1,5 @@
 use super::compaction::{fitted, masked};
+use super::prompted::{ended, replaced, submitted};
 use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
@@ -52,12 +53,16 @@ impl<'a> Session<'a> {
         );
         let ctx = tool_ctx(self.host, self.host.front);
         let reminders = heard(&self.parts.reminders, self.saved.reminders.as_ref());
-        self.mail().waiting(&self.id) || reminders.iter().any(|reminder| reminder.waiting(&ctx))
+        let hooked = self.idle();
+        hooked
+            || self.mail().waiting(&self.id)
+            || reminders.iter().any(|reminder| reminder.waiting(&ctx))
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
         let woken = self.parts.prompts.woken;
-        let blocks = vec![Block::Reminder(woken.to_string())];
+        let mut blocks = vec![Block::Reminder(woken.to_string())];
+        blocks.extend(self.woken().into_iter().map(Block::Reminder));
         self.exchange(woken, |session| session.answer(blocks))
     }
 
@@ -105,6 +110,8 @@ impl<'a> Session<'a> {
             told: &self.told,
             kept: AtomicUsize::new(0),
             activity: Mutex::new(Activity::default()),
+            metadata: &self.hooked.metadata,
+            turn: self.hooked.turns,
         };
         let done = work(&engine);
         let renewed = inner(engine.config);
@@ -135,6 +142,7 @@ impl<'a> Session<'a> {
 
     fn answer(&mut self, blocks: Vec<Block>) -> Result<Outcome, Refusal> {
         self.announce();
+        self.hooked.turns += 1;
         let mut blocks = blocks;
         blocks.extend(self.settled().into_iter().map(Block::Reminder));
         let room = self.room();
@@ -171,11 +179,12 @@ fn converse(
     room: &Room,
 ) -> Result<Turned, Refusal> {
     held(engine.gate).begin();
+    let mut blocks = blocks;
+    submitted(engine, messages, &mut blocks)?;
     let text = match blocks.first() {
         Some(Block::Text(text)) => text.clone(),
         _ => String::new(),
     };
-    let mut blocks = blocks;
     match engine.hooks(When::Prompt, None, vec![("prompt", string(&text))]) {
         Said::Blocked(reason) => return Err(Refusal::from(reason)),
         Said::Context(context) => blocks.push(Block::Reminder(context)),
@@ -192,7 +201,9 @@ fn converse(
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
     let freed = masked(engine, messages, room);
     let full = room.used.saturating_sub(freed) >= room.limit;
-    let compacted = full && fitted(engine, messages, room, engine.parts.prompts.full, true);
+    let compacted = full
+        && (replaced(engine, messages, room, false)
+            || fitted(engine, messages, room, engine.parts.prompts.full, true));
     let mut rewritten = compacted || freed > 0;
     if rewritten {
         engine.rewrite(messages)?;
@@ -202,20 +213,22 @@ fn converse(
     messages.push(user(blocks));
     let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
-    if overflowed
-        && fitted(
-            engine,
-            messages,
-            room,
-            engine.parts.prompts.overflowed,
-            false,
-        )
-    {
+    let overflowed = overflowed
+        && (replaced(engine, messages, room, true)
+            || fitted(
+                engine,
+                messages,
+                room,
+                engine.parts.prompts.overflowed,
+                false,
+            ));
+    if overflowed {
         rewritten = true;
         engine.rewrite(messages)?;
         result = engine.reply(messages);
     }
     engine.keep(messages)?;
+    ended(engine, messages, &result);
     let activity = *held(&engine.activity);
     Ok(Turned {
         result,

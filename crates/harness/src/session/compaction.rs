@@ -1,4 +1,5 @@
 use super::Session;
+use super::prompted::rewritten;
 use super::room::Room;
 use crate::compact::{self, Plan};
 use crate::engine::Engine;
@@ -23,6 +24,7 @@ impl<'a> Session<'a> {
         let compacted = done??;
         if compacted {
             self.log().rewrite(&self.id, &self.messages)?;
+            self.rewritten("compaction");
             self.used = compact::estimate(&self.messages);
         }
         Ok(compacted)
@@ -62,6 +64,7 @@ pub(super) fn fitted(
     match shrunk(engine, messages, &plan) {
         Ok(true) => {
             front.show(&Show::Note(note));
+            rewritten(engine, messages, "compaction");
             true
         }
         Ok(false) => false,
@@ -83,6 +86,7 @@ pub(super) fn masked(engine: &Engine, messages: &mut [Message], room: &Room) -> 
     let freed = mask::mask(messages, &plan);
     if freed > 0 {
         engine.host.front.show(&Show::Note(texts.masked));
+        rewritten(engine, messages, "mask");
     }
     freed
 }

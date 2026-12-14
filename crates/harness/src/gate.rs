@@ -47,6 +47,14 @@ impl Gate {
         }
     }
 
+    pub fn loaded(&self) -> Vec<String> {
+        self.loaded.clone()
+    }
+
+    pub fn past(&self) -> Vec<Past> {
+        self.past.clone()
+    }
+
     pub fn load(&mut self, skill: &str) {
         if !self.loaded.iter().any(|known| known == skill) {
             self.loaded.push(skill.to_string());
