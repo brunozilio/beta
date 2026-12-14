@@ -8,7 +8,7 @@ pub(crate) mod memory;
 pub(crate) mod metrics;
 pub(crate) mod models;
 pub(crate) mod panel;
-pub(crate) mod plugins;
+pub mod plugins;
 pub(crate) mod providers;
 pub(crate) mod reminders;
 pub mod remote;

@@ -44,6 +44,7 @@ impl Plugins for Shelved {
             name: "flow".into(),
             version: "0.2.0".into(),
             description: "The flow".into(),
+            offers: vec!["2 skills".into(), "1 hook".into()],
             ..Plugged::default()
         }]
     }
@@ -72,7 +73,10 @@ fn said(asked: &Asked) -> Result<String, String> {
 
 #[test]
 fn each_answer_is_one_line_saying_what_changed() {
-    assert_eq!(said(&Asked::List).unwrap(), "flow 0.2.0  The flow\n");
+    assert_eq!(
+        said(&Asked::List).unwrap(),
+        "flow 0.2.0  The flow · offers 2 skills, 1 hook\n"
+    );
     assert!(
         said(&Asked::Install("o/flow".into()))
             .unwrap()
