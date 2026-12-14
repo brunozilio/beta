@@ -36,6 +36,28 @@ fn aws_region(text: &str) -> bool {
     text.len() <= 32 && text.contains('-') && region_name(text)
 }
 
+const CENTERS: [&str; 4] = [
+    ".awsapps.com",
+    ".awsapps.cn",
+    ".app.aws",
+    ".identitycenter.amazonaws.com",
+];
+
+pub fn identity_center(start_url: &str) -> bool {
+    let rest = start_url.strip_prefix("https://").unwrap_or_default();
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let label = |label: &str| {
+        let plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-';
+        !label.is_empty() && label.bytes().all(plain)
+    };
+    let dotted = format!(".{host}");
+    let known = CENTERS.iter().any(|center| dotted.ends_with(center));
+    let plain = !start_url
+        .chars()
+        .any(|c| c.is_control() || c.is_whitespace());
+    known && plain && host.split('.').all(label) && host.split('.').count() >= 3
+}
+
 pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, String> {
     let value = |name: &str| {
         query_value(query, name)
@@ -59,6 +81,11 @@ pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, Strin
         if !start_url.starts_with("https://") {
             return Err(format!(
                 "the organization's start URL is not https: {start_url}"
+            ));
+        }
+        if !identity_center(&start_url) {
+            return Err(format!(
+                "{start_url} is not an AWS IAM Identity Center start URL such as https://<name>.awsapps.com/start, so the sign-in stopped before reaching it; check the start URL on the \"Your organization\" option and try again"
             ));
         }
         let region = region.ok_or(
