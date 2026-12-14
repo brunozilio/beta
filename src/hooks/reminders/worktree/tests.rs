@@ -1,5 +1,7 @@
 use super::{Worktree, named};
-use crate::hooks::reminders::testing::{Bed, past};
+use crate::hooks::reminders::testing::{Bed, Still, fired_in, past};
+use sdk::hook::Event;
+use sdk::{Block, Message, Role};
 
 #[test]
 fn the_rule_is_in_the_system_prompt_while_the_guardrail_holds_a_checkout() {
@@ -24,31 +26,68 @@ fn the_rule_is_in_the_system_prompt_while_the_guardrail_holds_a_checkout() {
     assert_eq!(Worktree::new(Vec::new()).system(&bed.ctx(), true), None);
 }
 
+fn task_of(still: &Still) -> Option<String> {
+    let metadata = still.metadata.lock().unwrap();
+    metadata
+        .get("task")
+        .and_then(json::Value::as_str)
+        .map(str::to_string)
+}
+
 #[test]
 fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
     let bed = Bed::default();
-    let reminder = Worktree::new(Vec::new());
-    reminder.message(&bed.ctx(), true);
-    assert_eq!(reminder.task.get(), None);
-    let created = &sys::brand::fill(
-        r#"{"command":"git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#,
+    let hooks = Worktree::new(Vec::new()).reminded().hooks;
+    let still = Still::default();
+    let message = Message {
+        role: Role::User,
+        blocks: vec![Block::Text("go".to_string())],
+    };
+    let prompt = Event::UserPromptSubmit {
+        text: "go",
+        message: &message,
+    };
+    fired_in(&hooks, &bed.ctx(), &prompt, (true, &still));
+    assert_eq!(task_of(&still), None);
+    let after = |args: &str, ok: bool, main: bool| {
+        let done = past(
+            if args.contains("command") {
+                "Bash"
+            } else {
+                "Edit"
+            },
+            args,
+            ok,
+        );
+        let event = Event::PostToolUse {
+            past: &done,
+            text: "",
+        };
+        fired_in(&hooks, &bed.ctx(), &event, (main, &still));
+    };
+    after(
+        &sys::brand::fill(
+            r#"{"command":"git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#,
+        ),
+        true,
+        true,
     );
-    reminder.after(&bed.ctx(), &past("Bash", created, true), true);
-    assert_eq!(reminder.task.get().as_deref(), Some("ABC-1"));
-    let readme = &sys::brand::fill(r#"{"command":"cat {folder}/worktrees/README.md"}"#);
-    reminder.after(&bed.ctx(), &past("Bash", readme, true), true);
-    assert_eq!(reminder.task.get().as_deref(), Some("ABC-1"));
-    let read =
-        &sys::brand::fill(r#"{"path":"/work/{folder}/worktrees/ABC-9/specs/changes/ABC-9.md"}"#);
-    reminder.after(&bed.ctx(), &past("Read", read, true), false);
+    assert_eq!(task_of(&still).as_deref(), Some("ABC-1"));
+    after(
+        &sys::brand::fill(r#"{"command":"cat {folder}/worktrees/README.md"}"#),
+        true,
+        true,
+    );
+    assert_eq!(task_of(&still).as_deref(), Some("ABC-1"));
     let failed = &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-7/src/main.rs"}"#);
-    reminder.after(&bed.ctx(), &past("Edit", failed, false), false);
-    assert_eq!(reminder.task.get().as_deref(), Some("ABC-1"));
+    after(failed, false, false);
+    assert_eq!(task_of(&still).as_deref(), Some("ABC-1"));
     let edited = &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-2/src/main.rs"}"#);
-    reminder.after(&bed.ctx(), &past("Edit", edited, true), false);
-    assert_eq!(reminder.task.get().as_deref(), Some("ABC-2"));
-    reminder.begin();
-    assert_eq!(reminder.task.get(), None);
+    after(edited, true, false);
+    assert_eq!(task_of(&still).as_deref(), Some("ABC-2"));
+    let start = Event::SessionStart { resumed: false };
+    fired_in(&hooks, &bed.ctx(), &start, (true, &still));
+    assert_eq!(task_of(&still), None);
 }
 
 #[test]

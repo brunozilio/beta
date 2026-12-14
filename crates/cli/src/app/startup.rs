@@ -47,7 +47,7 @@ pub fn parts(
     let held = guardrails::checkouts(host.files, &host.root);
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
-    let (reminders, heard) = builtin::hooks::reminders::split(reminded);
+    let heard = builtin::hooks::reminders::split(reminded);
     let guards = guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default());
     let mut hooks = guards.hooks;
     hooks.push(builtin::modes::judge(mode));
@@ -66,7 +66,6 @@ pub fn parts(
         skills: project::skills(builtin::skills::all(), own.skills),
         modes: builtin::modes::all(),
         guardrails,
-        reminders,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
         veil: None,
@@ -90,8 +89,7 @@ pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>)
     let touches = builtin::hooks::reminders::touches(&languages.touched, &languages.bundles);
     parts.tools.extend(lsp::tools(&languages.servers, bundled));
     let reminded = diagnostics.into_iter().chain(touches).collect();
-    let (reminders, hooks) = builtin::hooks::reminders::split(reminded);
-    parts.reminders.extend(reminders);
+    let hooks = builtin::hooks::reminders::split(reminded);
     parts.hooks.extend(hooks);
     languages
 }
@@ -142,11 +140,8 @@ pub(crate) fn everything(
     let mut parts = parts(providers, services, host, own, config, mode);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
-    let names: Vec<&str> = parts.reminders.iter().map(|each| each.name()).collect();
-    problems.extend(harness::reminder_problems(
-        config.get(harness::REMINDERS),
-        &names,
-    ));
+    use builtin::hooks::reminders::{NAMES, REMINDERS, reminder_problems};
+    problems.extend(reminder_problems(config.get(REMINDERS), &NAMES));
     if browser::enabled() {
         parts.tools.extend(browser::tools(None));
         browser::start();

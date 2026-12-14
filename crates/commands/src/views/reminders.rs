@@ -1,10 +1,19 @@
 use crate::app::App;
 use crate::slash::back;
 use crate::views::config::switch;
+use builtin::hooks::reminders::{NAMES, REMINDERS, reminded, switched};
 use sys::tr;
 
+fn all(app: &App) -> Vec<(&'static str, bool)> {
+    let setting = app.session.section(REMINDERS);
+    NAMES
+        .iter()
+        .map(|name| (*name, reminded(setting, name)))
+        .collect()
+}
+
 pub(crate) fn summary(app: &App) -> String {
-    let all = app.session.reminders();
+    let all = all(app);
     match all.iter().filter(|(_, on)| !on).count() {
         0 => tr!("all on").to_string(),
         off if off == all.len() => tr!("all off").to_string(),
@@ -14,7 +23,7 @@ pub(crate) fn summary(app: &App) -> String {
 
 pub(crate) fn open(app: &mut App) -> Result<(), String> {
     loop {
-        let all = app.session.reminders();
+        let all = all(app);
         let names = all.iter().map(|(name, _)| name.len());
         let width = names.max().unwrap_or_default();
         let rows: Vec<String> = all
@@ -27,6 +36,7 @@ pub(crate) fn open(app: &mut App) -> Result<(), String> {
         let Some((name, on)) = picked.and_then(|at| all.get(at)) else {
             return Ok(());
         };
-        app.session.set_reminder(name, !on)?;
+        let setting = switched(app.session.section(REMINDERS), &NAMES, name, !on);
+        app.session.set_section(REMINDERS, setting)?;
     }
 }
