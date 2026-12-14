@@ -1,9 +1,12 @@
+mod confirm;
 mod handoff;
 mod page;
 mod visit;
 
+use confirm::Question;
+use machine::random::Random;
 use page::respond;
-use sdk::ports::{self, Arrival, Handoff, Listening};
+use sdk::ports::{self, Arrival, Handoff, Listening, Random as _};
 use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,6 +17,16 @@ use visit::{judge, parse, read_head, value_of};
 
 const POLL: Duration = Duration::from_millis(20);
 const CANCELLED: &str = "the sign-in was cancelled; start it again when you are ready";
+const TIMED_OUT: &str = "the sign-in timed out; start it again and finish in the browser";
+const ANSWERED: &str = "the callback was already answered";
+const TOKEN: usize = 32;
+
+struct Held {
+    stream: TcpStream,
+    query: String,
+    path: String,
+    listener: usize,
+}
 
 pub struct Callback {
     wait: Duration,
@@ -24,7 +37,7 @@ pub struct Callback {
 #[derive(Default)]
 struct Inner {
     listeners: Vec<(TcpListener, String)>,
-    answers: Vec<Option<(TcpStream, String)>>,
+    answers: Vec<Option<Held>>,
 }
 
 impl Callback {
@@ -47,19 +60,16 @@ fn accept(
     listener: &TcpListener,
     deadline: Instant,
     stopped: &AtomicBool,
-) -> Result<TcpStream, String> {
+) -> Result<Option<TcpStream>, String> {
     loop {
         if stopped.load(Ordering::SeqCst) {
             return Err(CANCELLED.to_string());
         }
         match listener.accept() {
-            Ok((stream, _)) => return Ok(stream),
+            Ok((stream, _)) => return Ok(Some(stream)),
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
                 if Instant::now() >= deadline {
-                    return Err(
-                        "the sign-in timed out; start it again and finish in the browser"
-                            .to_string(),
-                    );
+                    return Ok(None);
                 }
                 thread::sleep(POLL);
             }
@@ -84,11 +94,11 @@ impl Inner {
         Ok((cloned, path.clone()))
     }
 
-    fn answer(&mut self, answer: usize) -> Result<(TcpStream, String), String> {
+    fn answer(&mut self, answer: usize) -> Result<Held, String> {
         self.answers
             .get_mut(answer)
             .and_then(Option::take)
-            .ok_or_else(|| "the callback was already answered".to_string())
+            .ok_or_else(|| ANSWERED.to_string())
     }
 }
 
@@ -127,7 +137,7 @@ impl Callback {
         let (socket, path) = self.held(listener)?;
         let deadline = Instant::now() + self.wait;
         loop {
-            let mut stream = accept(&socket, deadline, &self.stopped)?;
+            let mut stream = accept(&socket, deadline, &self.stopped)?.ok_or(TIMED_OUT)?;
             let Some(visit) = read_head(&mut stream).as_deref().and_then(parse) else {
                 continue;
             };
@@ -164,7 +174,7 @@ impl ports::Callback for Callback {
         let (socket, _) = self.held(listener)?;
         let deadline = Instant::now() + self.wait;
         loop {
-            let mut stream = accept(&socket, deadline, &self.stopped)?;
+            let mut stream = accept(&socket, deadline, &self.stopped)?.ok_or(TIMED_OUT)?;
             let Some(visit) = read_head(&mut stream).as_deref().and_then(parse) else {
                 continue;
             };
@@ -177,7 +187,12 @@ impl ports::Callback for Callback {
     fn next(&self, listener: usize, state: &str, others: &[&str]) -> Result<Arrival, String> {
         let (stream, query, path) = self.wait_for(listener, state, others)?;
         let mut inner = self.lock()?;
-        inner.answers.push(Some((stream, query.clone())));
+        inner.answers.push(Some(Held {
+            stream,
+            query: query.clone(),
+            path: path.clone(),
+            listener,
+        }));
         Ok(Arrival {
             answer: inner.answers.len() - 1,
             path,
@@ -187,12 +202,12 @@ impl ports::Callback for Callback {
 
     fn code(&self, answer: usize) -> Result<String, String> {
         let inner = self.lock()?;
-        let (_, query) = inner
+        let held = inner
             .answers
             .get(answer)
             .and_then(Option::as_ref)
-            .ok_or("the callback was already answered")?;
-        value_of(query, "code")
+            .ok_or(ANSWERED)?;
+        value_of(&held.query, "code")
             .filter(|code| !code.is_empty())
             .ok_or_else(|| "the sign-in returned no code; start the sign-in again".to_string())
     }
@@ -204,9 +219,9 @@ impl ports::Callback for Callback {
                 "the redirect must be a single-line http:// or https:// address".to_string(),
             );
         }
-        let (mut stream, _) = self.lock()?.answer(answer)?;
+        let mut held = self.lock()?.answer(answer)?;
         respond(
-            &mut stream,
+            &mut held.stream,
             "302 Found",
             &format!("location: {to}\r\n"),
             "Redirecting.",
@@ -214,21 +229,41 @@ impl ports::Callback for Callback {
         Ok(())
     }
 
+    fn confirm(&self, answer: usize, text: &str) -> Result<bool, String> {
+        let mut held = self.lock()?.answer(answer)?;
+        let (socket, _) = self.held(held.listener)?;
+        let token = Random.token(TOKEN);
+        if token.len() != TOKEN {
+            return Err(
+                "this machine gave no random token to ask you with; start the sign-in again"
+                    .to_string(),
+            );
+        }
+        let question = Question {
+            path: &held.path,
+            text,
+            token: &token,
+        };
+        confirm::ask(&mut held.stream, &question);
+        let deadline = Instant::now() + self.wait;
+        let Some((stream, agreed)) =
+            confirm::answered(&socket, deadline, &self.stopped, &question)?
+        else {
+            return Ok(false);
+        };
+        held.stream = stream;
+        if let Some(kept) = self.lock()?.answers.get_mut(answer) {
+            *kept = Some(held);
+        }
+        Ok(agreed)
+    }
+
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String> {
-        let (mut stream, _) = self.lock()?.answer(answer)?;
+        let mut held = self.lock()?.answer(answer)?;
+        let stream = &mut held.stream;
         match error {
-            None => respond(
-                &mut stream,
-                "200 OK",
-                "",
-                "Signed in. You can close this tab.",
-            ),
-            Some(text) => respond(
-                &mut stream,
-                "200 OK",
-                "",
-                &format!("Sign-in failed: {text}"),
-            ),
+            None => respond(stream, "200 OK", "", "Signed in. You can close this tab."),
+            Some(text) => respond(stream, "200 OK", "", &format!("Sign-in failed: {text}")),
         }
         Ok(())
     }

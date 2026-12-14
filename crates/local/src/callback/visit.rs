@@ -16,6 +16,7 @@ pub(super) struct Visit {
     pub(super) length: usize,
     pub(super) mode: String,
     pub(super) dest: String,
+    pub(super) site: String,
 }
 
 fn decode(text: &str) -> String {
@@ -94,6 +95,7 @@ pub(super) fn parse(head: &str) -> Option<Visit> {
         length: header("content-length").parse().unwrap_or(0),
         mode: header("sec-fetch-mode").to_ascii_lowercase(),
         dest: header("sec-fetch-dest").to_ascii_lowercase(),
+        site: header("sec-fetch-site").to_ascii_lowercase(),
     })
 }
 
