@@ -6,7 +6,7 @@ use harness::Assignment;
 use std::sync::atomic::AtomicUsize;
 
 pub fn task(app: &App, name: &str) -> Result<Task, String> {
-    let files = app.host.files;
+    let files = app.host.lent.files;
     let path = task_path(&app.host.home, name)?;
     let value = json::parse(&files.read(&path)?)
         .map_err(|problem| format!("the task file is not JSON: {problem}"))?;
@@ -57,7 +57,7 @@ pub fn run(
     told: impl FnOnce(&[String]) -> String,
 ) -> Result<(), String> {
     let host = app.host;
-    let _ = host.files.remove(&task_path(&host.home, name)?);
+    let _ = host.lent.files.remove(&task_path(&host.home, name)?);
     let told = widened(app, folders, told);
     carried(app, &mut task);
     let (parent, id, label, quiet) = (
@@ -67,21 +67,21 @@ pub fn run(
         task.quiet,
     );
     let mail = Mail {
-        files: host.files,
+        files: host.lent.files,
         home: &host.home,
     };
     let front = Relayed {
         outer: host.front,
         relay: Relay {
-            files: host.files,
+            files: host.lent.files,
             home: &host.home,
         },
         mail: Mail {
-            files: host.files,
+            files: host.lent.files,
             home: &host.home,
         },
         feed: Feed {
-            files: host.files,
+            files: host.lent.files,
             home: &host.home,
         },
         clock: host.clock,

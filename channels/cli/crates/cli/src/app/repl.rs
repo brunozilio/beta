@@ -122,7 +122,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             return Ok(Some(when));
         }
         let relay = builtin::background::Relay {
-            files: self.app.host.files,
+            files: self.app.host.lent.files,
             home: &self.app.host.home,
         };
         if relay.serve(self.app.session.id(), self.app.host.front) > 0 {
@@ -187,7 +187,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
     }
 
     fn list_files(&self) -> Result<(), String> {
-        match builtin::tools::workspace_files(self.app.host.files, &self.app.host.root) {
+        match builtin::tools::workspace_files(self.app.host.lent.files, &self.app.host.root) {
             Ok(files) => self.screen.files(files),
             Err(problem) => self
                 .screen

@@ -83,6 +83,18 @@ const CORE: [&str; 15] = [
     "channels/cli/src/modes",
 ];
 const MACHINE_MODULES: [&str; 4] = ["fs", "process", "net", "env"];
+const MECHANISM: [&str; 2] = ["crates/harness", "crates/runtime"];
+const LENT_PORTS: [&str; 7] = [
+    "files", "shell", "vault", "env", "browser", "callback", "launcher",
+];
+const LENT_TRAITS: [&str; 6] = [
+    "Files::",
+    "Shell::",
+    "Vault::",
+    "Environment::",
+    "Browser::",
+    "Callback::",
+];
 const MACHINE_CALLS: [&str; 3] = ["io::stdin", "io::stdout", "io::stderr"];
 const UNSAFE_FILES: [&str; 1] = ["channels/cli/crates/ui/src/tty.rs"];
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
@@ -420,6 +432,53 @@ fn the_core_reaches_the_machine_only_through_ports() {
     assert!(
         broken.is_empty(),
         "take a port from sdk (Files, Shell, Front) instead:\n{}",
+        broken.join("\n")
+    );
+}
+
+fn port_calls(source: &str) -> Vec<String> {
+    let compact: String = source.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut found: Vec<String> = LENT_TRAITS
+        .iter()
+        .filter(|name| compact.contains(*name))
+        .map(|name| name.to_string())
+        .collect();
+    for port in LENT_PORTS {
+        let mark = format!("{port}.");
+        let called = compact.match_indices(&mark).any(|(at, _)| {
+            let before = compact[..at].chars().last();
+            let after = &compact[at + mark.len()..];
+            let method: String = after
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
+                && !method.is_empty()
+                && after[method.len()..].starts_with('(')
+        });
+        if called {
+            found.push(format!("{port}.<call>"));
+        }
+    }
+    found
+}
+
+#[test]
+fn the_mechanism_never_calls_the_ports_it_lends_to_tools_and_providers() {
+    let mut broken = Vec::new();
+    for folder in MECHANISM {
+        for file in sources(&root().join(folder)) {
+            if test_only(&file) {
+                continue;
+            }
+            for called in port_calls(&read(&file)) {
+                broken.push(format!("{} calls {called}", relative(&file)));
+            }
+        }
+    }
+    assert!(
+        broken.is_empty(),
+        "the core only lends these ports; call them from a tool, a hook or the channel:\n{}",
         broken.join("\n")
     );
 }

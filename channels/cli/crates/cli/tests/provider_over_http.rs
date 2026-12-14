@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use harness::{Host, Parts, Session};
+    use ::commands::Host;
+    use harness::{Parts, Session};
     use sdk::front::Request;
     use sdk::{Answer, Front, Platform, Question, Show};
     use std::io::{Read, Write};
@@ -103,7 +104,7 @@ mod tests {
         Parts {
             providers: {
                 let signins =
-                    builtin::signin::Signins::load(host.config.as_ref(), host.vault, host.env)
+                    builtin::signin::Signins::load(host.config.as_ref(), host.lent.vault, host.env)
                         .unwrap();
                 signins
                     .instances(builtin::ai_providers::registry::registry())
@@ -138,27 +139,31 @@ mod tests {
         };
         let vault = testkit::Shelf::default();
         let host = Host {
-            files: &machine.files,
-            config: builtin::store::Store::config(&store).unwrap(),
-            vault: &vault,
-            shell: &machine.shell,
-            front: &heard,
-            http: &machine.http,
-            clock: &machine.clock,
-            random: &machine.random,
-            browser: &machine.browser,
-            callback: &machine.callback,
-            tracer: None,
-            env: &machine.env,
-            platform: Platform {
-                os: std::env::consts::OS.to_string(),
-                arch: std::env::consts::ARCH.to_string(),
+            core: harness::Host {
+                config: builtin::store::Store::config(&store).unwrap(),
+                front: &heard,
+                http: &machine.http,
+                clock: &machine.clock,
+                random: &machine.random,
+                tracer: None,
+                platform: Platform {
+                    os: std::env::consts::OS.to_string(),
+                    arch: std::env::consts::ARCH.to_string(),
+                },
+                root: folder.join("work").to_string_lossy().into_owned(),
+                lent: harness::Lent {
+                    files: &machine.files,
+                    shell: &machine.shell,
+                    vault: &vault,
+                    browser: &machine.browser,
+                    callback: &machine.callback,
+                },
             },
-            root: folder.join("work").to_string_lossy().into_owned(),
+            env: &machine.env,
             home: home.to_string_lossy().into_owned(),
         };
         let parts = parts(&host);
-        let mut session = Session::open(parts, &host).unwrap();
+        let mut session = Session::open(parts, &host.core).unwrap();
         let outcome = session.send("hello", None).unwrap();
         let asked = server.join().unwrap();
 

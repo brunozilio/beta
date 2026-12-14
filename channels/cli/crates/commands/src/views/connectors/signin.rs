@@ -1,8 +1,8 @@
+use crate::Host;
 use builtin::ai_providers::support::oauth::{challenge, form};
 use builtin::tools::connector::grant::{self, Grant};
 use builtin::tools::connector::mcp_union as union;
 use builtin::tools::connector::oauth::{self, Server, safe};
-use harness::Host;
 use json::Value;
 use sdk::ports::Http;
 use sys::tr;
@@ -137,7 +137,7 @@ fn exchanged(host: &Host, asked: &Asked, code: &str) -> Result<Grant, String> {
 pub fn mcp(host: &Host, url: &str, kept: &[String]) -> Result<Grant, String> {
     let mut server = discovered(host.http, url)?;
     server.scopes = union(&server.scopes, kept);
-    let listened = host.callback.listen(0, PATH)?;
+    let listened = host.lent.callback.listen(0, PATH)?;
     let client = registered(host.http, &server, &listened.redirect)?;
     let (state, verifier) = (host.random.token(32), host.random.token(64));
     let asked = Asked {
@@ -147,12 +147,13 @@ pub fn mcp(host: &Host, url: &str, kept: &[String]) -> Result<Grant, String> {
         verifier: &verifier,
         resource: url,
     };
-    host.browser.open(&authorize(&server, &asked), None)?;
-    let arrived = host.callback.next(listened.listener, &state, &[])?;
+    host.lent.browser.open(&authorize(&server, &asked), None)?;
+    let arrived = host.lent.callback.next(listened.listener, &state, &[])?;
     let code = oauth::answered_by(&server, &arrived.query)
-        .and_then(|()| host.callback.code(arrived.answer));
+        .and_then(|()| host.lent.callback.code(arrived.answer));
     let signed = code.and_then(|code| exchanged(host, &asked, &code));
-    host.callback
+    host.lent
+        .callback
         .finish(arrived.answer, signed.as_ref().err().map(String::as_str))?;
     signed.map(|grant| Grant {
         scope: server.scopes.join(" "),

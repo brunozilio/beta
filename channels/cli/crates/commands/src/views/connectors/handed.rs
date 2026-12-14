@@ -2,9 +2,9 @@ use super::catalog::{Handed, Preset};
 use super::connect::{self, Secret};
 use super::connecting;
 use super::signin::parts;
+use crate::Host;
 use crate::app::App;
 use builtin::ai_providers::support::oauth::form;
-use harness::Host;
 use json::Value;
 use sdk::ports::Handoff;
 use sys::tr;
@@ -14,7 +14,7 @@ pub fn signed(app: &mut App, preset: &Preset, handed: &Handed, base: &str) -> Re
     let host = app.host;
     let mut token = None;
     let title = tr!("Connect {}", preset.label);
-    let finished = app.console.signing(&title, host.callback, &mut || {
+    let finished = app.console.signing(&title, host.lent.callback, &mut || {
         token = Some(taken(host, handed, &base));
     });
     app.console.withdraw()?;
@@ -57,7 +57,7 @@ pub fn token(handed: &Handed, body: &str) -> Result<String, String> {
 
 fn taken(host: &Host, handed: &Handed, base: &str) -> Result<String, String> {
     let (from, to) = handed.ports;
-    let listened = (from..=to).find_map(|port| host.callback.listen(port, &handed.path).ok());
+    let listened = (from..=to).find_map(|port| host.lent.callback.listen(port, &handed.path).ok());
     let listened = listened.ok_or_else(|| {
         tr!(
             "the ports {} to {} are all taken on this computer; close what uses them and connect again",
@@ -65,9 +65,11 @@ fn taken(host: &Host, handed: &Handed, base: &str) -> Result<String, String> {
             to
         )
     })?;
-    host.browser
+    host.lent
+        .browser
         .open(&opened(handed, base, listened.port), None)?;
     let body = host
+        .lent
         .callback
         .handed(listened.listener, &handoff(handed, base))?;
     token(handed, &body)

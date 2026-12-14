@@ -623,24 +623,24 @@ struct World {
 impl World {
     fn host(&self) -> Host<'_> {
         Host {
-            files: &self.disk,
             config: self.config(),
-            vault: &self.shelf,
-            shell: &self.disk,
             front: &self.screen,
             http: &self.bench,
             clock: &self.bench,
             random: &self.bench,
-            browser: &self.bench,
-            callback: &self.bench,
             tracer: None,
-            env: &self.disk,
             platform: Platform {
                 os: "macos".to_string(),
                 arch: "aarch64".to_string(),
             },
             root: "/work".to_string(),
-            home: "/home".to_string(),
+            lent: crate::Lent {
+                files: &self.disk,
+                shell: &self.disk,
+                vault: &self.shelf,
+                browser: &self.bench,
+                callback: &self.bench,
+            },
         }
     }
 

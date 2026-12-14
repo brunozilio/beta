@@ -138,21 +138,21 @@ impl Worker {
             .clone()
             .map(|kept| Exporter::new(kept, http));
         let host = Host {
-            files: &nothing,
             config: Some(setup.config.clone()),
-            vault: &nothing,
-            shell: &nothing,
             front: &front,
             http,
             clock: self.machine.clock.as_ref(),
             random: self.machine.random.as_ref(),
-            browser: &nothing,
-            callback: &nothing,
             tracer: exporter.as_ref().map(|exporter| exporter as &dyn Tracer),
-            env: &nothing,
             platform: self.machine.platform.clone(),
             root: setup.root.clone(),
-            home: self.machine.home.clone(),
+            lent: harness::Lent {
+                files: &nothing,
+                shell: &nothing,
+                vault: &nothing,
+                browser: &nothing,
+                callback: &nothing,
+            },
         };
         let opened = Session::open_as(parts, &host, &setup.id, setup.resumed, setup.metadata);
         let mut session = match opened {

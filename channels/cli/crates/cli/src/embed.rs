@@ -1,8 +1,8 @@
 use crate::app::plugins::{self, Shelf};
 use crate::app::workspace::{Prepared, prepare, session};
 use crate::app::{Hub, Providers, startup};
+use commands::Host;
 use commands::{App, Console, Remote, Status};
-use harness::Host;
 use sdk::{Front, Tracer};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -80,23 +80,27 @@ pub fn run(
     let machine = Arc::new(local::Machine::new(passed.variables.clone()));
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let host = Host {
-        files: &machine.files,
-        config: builtin::store::Store::config(&store)?,
-        vault: &vault,
-        shell: &machine.shell,
-        front: surface,
-        http: &machine.http,
-        clock: &machine.clock,
-        random: &machine.random,
-        browser: &machine.browser,
-        callback: &machine.callback,
-        tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+        core: harness::Host {
+            config: builtin::store::Store::config(&store)?,
+            front: surface,
+            http: &machine.http,
+            clock: &machine.clock,
+            random: &machine.random,
+            tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+            platform: startup::platform(),
+            root: root.clone(),
+            lent: harness::Lent {
+                files: &machine.files,
+                shell: &machine.shell,
+                vault: &vault,
+                browser: &machine.browser,
+                callback: &machine.callback,
+            },
+        },
         env: &machine.env,
-        platform: startup::platform(),
-        root: root.clone(),
         home,
     };
-    let services = builtin::tools::connector::load(&prepared.config, host.env, host.vault)?;
+    let services = builtin::tools::connector::load(&prepared.config, host.env, host.lent.vault)?;
     let services =
         builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
     let opened = session(

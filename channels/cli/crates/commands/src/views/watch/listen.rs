@@ -23,7 +23,7 @@ fn offered(app: &App, service: &Service) -> Result<Vec<EventType>, String> {
     let title = tr!("Events of {}", service.name);
     app.console
         .loading(&title, tr!("Asking which events it sends"), &mut || {
-            found = event_types(&wire, host.vault, service);
+            found = event_types(&wire, host.lent.vault, service);
         })?;
     let listened = found?
         .into_iter()

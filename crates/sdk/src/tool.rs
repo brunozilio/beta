@@ -18,6 +18,12 @@ pub struct ToolCtx<'a> {
     pub core: Option<&'a (dyn Core + Sync)>,
 }
 
+impl ToolCtx<'_> {
+    pub fn real_root(&self) -> String {
+        self.files.real(self.root)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Output {
     pub text: String,
@@ -97,6 +103,15 @@ pub trait Tool: Send + Sync {
 
     fn paths_in(&self, _ctx: &ToolCtx, args: &Value) -> Vec<String> {
         self.paths(args)
+    }
+
+    fn declared(&self, ctx: &ToolCtx, args: &Value) -> Vec<String> {
+        let root = ctx.real_root();
+        let real = |path: &String| match path.starts_with(['/', '~']) {
+            true => ctx.files.real(path),
+            false => ctx.files.real(&format!("{root}/{path}")),
+        };
+        self.paths_in(ctx, args).iter().map(real).collect()
     }
 
     fn preview(&self, _ctx: &ToolCtx, _args: &Value) -> Option<String> {
