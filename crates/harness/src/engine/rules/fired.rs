@@ -2,7 +2,7 @@ use super::Rules;
 use crate::engine::Seat;
 use runtime::held;
 use sdk::hook::{Event, HookResult};
-use sdk::{Attempt, Decision, Message};
+use sdk::{Attempt, Decision, Message, Past};
 
 impl Rules<'_> {
     pub(super) fn seat(&self) -> Seat<'_> {
@@ -39,6 +39,21 @@ impl Rules<'_> {
         })
     }
 
+    pub(super) fn tell(&mut self, attempt: &Attempt, context: Option<String>) {
+        if let Some(context) = context {
+            let call = (attempt.tool.to_string(), attempt.args.to_json());
+            self.told.push((call.0, call.1, context));
+        }
+    }
+
+    pub(super) fn told(&mut self, past: &Past) -> Option<String> {
+        let found = self
+            .told
+            .iter()
+            .position(|(tool, args, _)| *tool == past.tool && *args == past.args)?;
+        Some(self.told.remove(found).2)
+    }
+
     pub(super) fn sent_back(&mut self, answer: &str) -> Option<String> {
         let back = self.engine.sent_back(&self.seat(), answer, &self.sent_back);
         if back.is_empty() {
@@ -48,6 +63,12 @@ impl Rules<'_> {
         self.sent_back.extend(names);
         Some(reasons.join("\n\n"))
     }
+}
+
+pub(super) fn rewritten_again(tool: &str) -> String {
+    format!(
+        "a PreToolUse hook changed the arguments of {tool} after they had already been changed; a call's arguments may change once, so make the hooks agree on one change"
+    )
 }
 
 pub(super) fn lifted(decision: Decision, hooked: &HookResult) -> Decision {

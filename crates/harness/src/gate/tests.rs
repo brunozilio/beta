@@ -1,4 +1,4 @@
-use super::Gate;
+use super::{Gate, judge};
 use json::Value;
 use sdk::{Attempt, Decision, Skill};
 
@@ -17,7 +17,7 @@ fn attempt<'a>(tool: &'a str, skill: Option<&'a str>, files: &'a testkit::Memory
 
 fn judged(gate: &Gate, tool: &str) -> Decision {
     let files = testkit::Memory::default();
-    gate.judge(&[], &attempt(tool, None, &files))
+    judge(&gate.loaded(), &[], &attempt(tool, None, &files))
 }
 
 #[test]
@@ -50,7 +50,7 @@ impl Skill for Lenient {
 fn skilled(gate: &Gate, tool: &str) -> Decision {
     let skills: Vec<Box<dyn Skill>> = vec![Box::new(Lenient)];
     let files = testkit::Memory::default();
-    gate.judge(&skills, &attempt(tool, None, &files))
+    judge(&gate.loaded(), &skills, &attempt(tool, None, &files))
 }
 
 #[test]
@@ -75,11 +75,11 @@ fn a_tool_of_a_skill_runs_only_while_that_skill_is_loaded_and_then_asks_nothing(
     let mut gate = Gate::default();
     let files = testkit::Memory::default();
     let attempt = attempt("Present", Some("init"), &files);
-    let refused = gate.judge(&[], &attempt);
+    let refused = judge(&gate.loaded(), &[], &attempt);
     assert_eq!(
         refused,
         Decision::Deny("Present works only while the init skill runs".to_string())
     );
     gate.load("init");
-    assert_eq!(gate.judge(&[], &attempt), Decision::Allow);
+    assert_eq!(judge(&gate.loaded(), &[], &attempt), Decision::Allow);
 }
