@@ -1,5 +1,6 @@
 use super::records::fingerprint;
 use super::{JsonFiles, kept};
+use crate::hooks::limit::TURNS;
 use crate::metrics::{Ended, Helped, Seen, Stop, Turn, helped_json, turn_json};
 use sdk::hook::{Agents, Ending, Event, Hook, HookCtx, HookResult};
 use sdk::spend::{Call, Spend, call_json};
@@ -11,17 +12,15 @@ const MAIN: &str = "main";
 struct Usage {
     home: String,
     event: &'static str,
-    limit: &'static str,
     folders: Arc<Mutex<Vec<String>>>,
 }
 
-pub fn usage(home: &str, limit: &'static str) -> Vec<Box<dyn Hook>> {
+pub fn usage(home: &str) -> Vec<Box<dyn Hook>> {
     let folders = Arc::new(Mutex::new(Vec::new()));
     let made = |event| -> Box<dyn Hook> {
         Box::new(Usage {
             home: home.to_string(),
             event,
-            limit,
             folders: Arc::clone(&folders),
         })
     };
@@ -54,7 +53,7 @@ impl Usage {
         Turn {
             at: now,
             took: since(now),
-            stop: stop(ended.outcome, self.limit),
+            stop: stop(ended.outcome, TURNS),
             steps: main.count() as u64,
             asked: ended.asked,
             planned: ended.first_edit_ms.map(since),

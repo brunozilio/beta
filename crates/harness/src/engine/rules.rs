@@ -8,7 +8,6 @@ use runtime::{Answered, Control, Ran, held};
 use sdk::hook::{Event, HookResult, Update};
 use sdk::{Attempt, Decision, Front, Message, Past, Turn};
 
-const MAX_TURNS: usize = 100;
 const EDITS: [&str; 2] = ["Edit", "Write"];
 
 pub struct Rules<'a> {
@@ -161,9 +160,6 @@ impl Control for Rules<'_> {
     }
 
     fn turn(&mut self, made: usize) -> Result<(), String> {
-        if made >= MAX_TURNS {
-            return Err(crate::notes::TURNS.to_string());
-        }
         match self.fire(&Event::PreModelCall { calls: made }).block {
             Some(reason) => Err(reason),
             None => Ok(()),
