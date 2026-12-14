@@ -48,10 +48,11 @@ pub(super) fn begin(
             let always = builtin::modes::relayed_path(&repl.app.host.home, &task);
             repl.app.mode.always().relay(always.clone());
             let kept = repl.app.kept();
-            let done = repl
-                .app
-                .session
-                .detached(&task, |parent| kept.folders(parent));
+            let done = repl.app.session.detached(
+                &task,
+                |parent| commands::folders::existing(kept.files, kept.folders(parent)),
+                builtin::hooks::widened::told,
+            );
             let _ = repl.app.host.files.remove(&always);
             return done;
         }

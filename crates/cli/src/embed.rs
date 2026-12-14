@@ -100,28 +100,16 @@ pub fn run(
     let services = builtin::tools::connector::load(&prepared.config, host.env, host.vault)?;
     let services =
         builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
-    let (session, signins, languages, problems, asked, mode) = session(
+    let opened = session(
         (loaded.providers.clone(), &loaded.brought),
         &services,
         &host,
         &prepared,
     )?;
     let shelf = Shelf::new(&host.home, loaded.plugged.clone());
-    let mut app = App::new(
-        surface,
-        &host,
-        (&Hub, &Alone, &shelf),
-        (
-            session,
-            signins,
-            services,
-            languages,
-            loaded.catalog.clone(),
-            asked,
-            mode,
-        ),
-        true,
-    );
+    let problems = opened.problems.clone();
+    let started = opened.started(services, loaded.catalog.clone());
+    let mut app = App::new(surface, &host, (&Hub, &Alone, &shelf), started, true);
     for problem in [prepared.problems.clone(), loaded.problems.clone(), problems].concat() {
         surface.notice(&sys::words::translate(&problem))?;
     }

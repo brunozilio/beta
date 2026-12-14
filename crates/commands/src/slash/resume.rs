@@ -77,6 +77,6 @@ pub fn resumed(kept: &JsonFiles, id: &str) -> Result<Resumed, String> {
     Ok(Resumed {
         messages: kept.load(id)?,
         calls: kept.calls(id),
-        folders: kept.folders(id),
+        folders: crate::folders::existing(kept.files, kept.folders(id)),
     })
 }

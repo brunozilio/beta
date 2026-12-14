@@ -14,7 +14,8 @@ impl Command for AddDir {
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
-        let folder = app.session.add_folder(args)?;
+        let folder = crate::folders::checked(app.host, app.session.folders(), args)?;
+        app.session.add_folder(&folder);
         app.console.brief(&tr!(
             "{} is now part of the workspace for this session.",
             folder

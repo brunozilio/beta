@@ -53,6 +53,7 @@ pub fn parts<'a>(
     hooks.splice(0..0, builtin::modes::told(mode));
     hooks.splice(0..0, told);
     hooks.splice(0..0, builtin::hooks::language::hooks());
+    hooks.splice(0..0, builtin::hooks::widened::hooks());
     hooks.extend(heard);
     hooks.extend([prompted(), compaction()].into_iter().flatten());
     hooks.extend(builtin::store::hooks(&host.home));
@@ -245,16 +246,13 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     };
     let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let (session, signins, languages, problems, asked, mode) =
-        session(plugged, &services, &host, &prepared)?;
-    screen.follow(mode.index());
-    screen.remember_in(mode.always(), &host.home);
+    let opened = session(plugged, &services, &host, &prepared)?;
+    screen.follow(opened.mode.index());
+    screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
-    let opened = (session, signins, services, languages, loaded.catalog);
-    let opened = (
-        opened.0, opened.1, opened.2, opened.3, opened.4, asked, mode,
-    );
+    let problems = opened.problems.clone();
+    let opened = opened.started(services, loaded.catalog);
     let app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
     let problems = [prepared.problems.clone(), loaded.problems, problems].concat();
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
