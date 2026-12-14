@@ -16,7 +16,6 @@ fn a_web_search_call_is_kept_whole_and_shown_as_a_search() {
     assert!(
         matches!(&folded.blocks[0], Block::Native { origin, item } if origin == ORIGIN && item.text("id") == "ws_1")
     );
-    assert_eq!(folded.usage.searches, 1);
     assert_eq!(
         folded.deltas,
         vec![

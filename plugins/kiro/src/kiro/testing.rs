@@ -57,7 +57,7 @@ pub fn signed(replies: &[(u16, &str)], visits: &[(&str, &str)]) -> (Result<Confi
         .iter()
         .fold(host, |host, (path, query)| host.visit(path, query));
     let env = Env::new(Kiro.settings(), host);
-    (Kiro.sign_in(&env.ctx()), env)
+    (super::sign_in(&env.ctx()), env)
 }
 
 pub fn auth_of(config: Result<Config, String>) -> Tokens {

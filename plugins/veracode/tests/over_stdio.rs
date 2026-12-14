@@ -1,5 +1,5 @@
 use plugin::host::open;
-use sdk::{Signer, Signing};
+use signing::{Signer, Signing};
 use std::path::Path;
 
 #[test]

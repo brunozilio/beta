@@ -32,7 +32,6 @@ impl Provider for Compatible {
             name: "OpenAI-compatible API",
             label: "OpenAI-compatible API",
             access: Access::Key,
-            rank: 90,
             window: 128_000,
             framing: Framing::Sse,
         }

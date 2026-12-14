@@ -17,7 +17,8 @@ mod wire;
 use grant::Grant;
 use json::Value;
 use oauth::Machine;
-use sdk::{Signer, Tool};
+use sdk::Tool;
+use signing::Signer;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub use config::{load, service, variables};

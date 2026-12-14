@@ -1,6 +1,7 @@
 use super::config::load;
 use super::{Service, tools};
-use sdk::{Signer, Signing, Tool};
+use sdk::Tool;
+use signing::{Signer, Signing};
 use std::sync::Arc;
 use testkit::{Memory, Rig, Shelf, args};
 

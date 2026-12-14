@@ -18,7 +18,8 @@ fn the_program_started_as_a_plugin_offers_the_provider_and_encodes_its_turns() {
     let local = &offer.providers[0];
     assert_eq!(remote.info(), local.info());
     assert_eq!(remote.settings(), local.settings());
-    assert_eq!(remote.routing(), local.routing());
+    assert_eq!(opened.tiers.len(), kiro::kiro::TIERS.len());
+    assert_eq!(opened.sign_ins[0].id(), "kiro");
     assert_eq!(remote.pricing(), local.pricing());
     let bench = Bench::default();
     let ctx = bench.ctx();

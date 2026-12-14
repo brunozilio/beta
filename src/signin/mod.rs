@@ -3,7 +3,7 @@ mod kept;
 mod lent;
 mod signed;
 
-pub use lent::variable;
+pub use lent::{ADDRESS_VARIABLE, KEY_VARIABLE, TOKEN_VARIABLE, variable};
 pub use signed::Signins;
 
 use codec::{config_from, whole_json};

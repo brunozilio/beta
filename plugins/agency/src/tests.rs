@@ -44,6 +44,7 @@ fn brought() -> Brought {
     Brought {
         skills: SKILLS.iter().map(each).collect(),
         agents: AGENTS.iter().map(each).collect(),
+        ..Brought::default()
     }
 }
 

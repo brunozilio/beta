@@ -1,5 +1,5 @@
 use super::*;
-use sdk::front::MANUAL;
+use crate::tools::review::MANUAL;
 use testkit::{Rig, args};
 
 #[test]
@@ -41,9 +41,18 @@ fn every_file_reaches_the_panel_as_its_own_tab() {
         r##"{"documents":[{"title":"orders/AGENTS.md","content":"# Orders"},{"title":"orders/.githooks/pre-commit","content":"mvn -q verify"}]}"##,
     );
     Present.run(&rig.ctx(), &input).unwrap();
-    let asked = rig.front.questions.lock().unwrap()[0].1.clone();
-    assert!(asked.contains("## orders/AGENTS.md\n\n# Orders"), "{asked}");
-    assert!(asked.contains("## orders/.githooks/pre-commit\n\nmvn -q verify"));
+    let asked = rig.front.questions.lock().unwrap().clone();
+    let tabs: Vec<(&str, &str)> = asked
+        .iter()
+        .map(|(header, text, _, _)| (header.as_str(), text.as_str()))
+        .collect();
+    assert_eq!(
+        tabs,
+        [
+            ("orders/AGENTS.md", "# Orders"),
+            ("orders/.githooks/pre-commit", "mvn -q verify")
+        ]
+    );
     assert!(
         Present
             .run(&rig.ctx(), &args(r#"{"documents":[]}"#))

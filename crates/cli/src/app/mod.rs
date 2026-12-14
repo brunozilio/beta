@@ -12,6 +12,7 @@ pub mod plugins;
 mod relayed;
 mod repl;
 pub mod startup;
+mod telemetry;
 mod trust;
 pub(crate) mod workspace;
 

@@ -1,4 +1,5 @@
 use super::{Found, frontmatter, own};
+use crate::agents::choices::Tiered;
 use sdk::{Agent, Skill};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -12,6 +13,7 @@ pub struct Offered {
 pub struct Brought {
     pub skills: Vec<Offered>,
     pub agents: Vec<Offered>,
+    pub tiers: Vec<Tiered>,
 }
 
 pub fn offered(brought: &Brought) -> Found {

@@ -4,7 +4,7 @@ use crate::ai_providers::jv::Jv;
 use crate::ai_providers::wires::Step;
 use crate::ai_providers::wires::common::{call_input, cut, put, say, seal};
 use json::Value;
-use sdk::{Block, Event, Usage};
+use sdk::{Block, Event};
 
 fn message_item(fold: &mut Fold, item: &Value, out: &mut Vec<Event>) {
     let text: String = item
@@ -69,11 +69,6 @@ fn search_item(fold: &mut Fold, item: &Value, out: &mut Vec<Event>) {
         id,
         found: item.text("status").to_string(),
     });
-    fold.searches += 1;
-    out.push(Event::Usage(Usage {
-        searches: Some(fold.searches),
-        ..Usage::default()
-    }));
     put(
         out,
         Block::Native {

@@ -1,7 +1,8 @@
 use super::views::View;
 use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
+use builtin::tools::review::Verdict;
 use sdk::front::Request;
-use sdk::{Answer, Question, Verdict};
+use sdk::{Answer, Question};
 use std::io::Write;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,7 +24,7 @@ type Won<R> = Option<(Option<u64>, Result<R, String>)>;
 impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn approval(&self, request: &Request) -> Result<Answer, String> {
         let always = tr!("Always allow {} in this session", request.tool);
-        let choices = match request.warning {
+        let choices = match request.reason {
             Some(_) => vec![tr!("Yes"), tr!("No")],
             None => vec![tr!("Yes"), always.as_str(), tr!("No")],
         };
@@ -38,8 +39,8 @@ impl<W: Write + Send + 'static> Screen<W> {
                     (title, fields.into_iter().skip(1).collect(), None)
                 }
             };
-            if let Some(warning) = request.warning {
-                let said = term.theme().red(&words::translate(warning));
+            if let Some(reason) = request.reason {
+                let said = term.theme().red(&words::translate(reason));
                 body.splice(0..0, [said, String::new()]);
                 region = region.map(|(lines, height)| (lines.start + 2..lines.end + 2, height));
             }
@@ -54,7 +55,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         };
         let (answer, always) = match picked? {
             Watched::Picked(0) => (Answer::Yes, false),
-            Watched::Picked(1) if request.warning.is_none() => (Answer::Yes, true),
+            Watched::Picked(1) if request.reason.is_none() => (Answer::Yes, true),
             _ => (Answer::No, false),
         };
         if always {

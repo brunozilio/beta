@@ -1,8 +1,9 @@
 use super::args;
+use super::review::{Verdict, review};
 use crate::hooks::reminders::{AFTER, Group, Reminded, context, done};
 use json::Value;
 use json::schema::{Schema, optional};
-use sdk::{Past, Tool, ToolCtx, Verdict};
+use sdk::{Past, Tool, ToolCtx};
 use std::sync::{Arc, Mutex, PoisonError};
 
 pub const PLANS: &str = ".agents/plans/";
@@ -102,7 +103,7 @@ impl Tool for PresentPlan {
                 plan.len()
             ));
         }
-        match ctx.front.review(plan) {
+        match review(ctx.front, &[(String::new(), plan.to_string())]) {
             Verdict::Bypass => Ok("The person approved the plan and chose to go on without permission prompts for the rest of the session. Carry it out.".into()),
             Verdict::Manual => Ok("The person approved the plan and will approve each edit. Carry it out.".into()),
             Verdict::Change(asked) => Ok(format!(

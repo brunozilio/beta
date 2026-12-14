@@ -1,8 +1,6 @@
 use super::{Priced, always, dated, flat, from, one, timed, usd};
 use sdk::price::{CacheWrite, Price, Prices};
 
-pub const OPENAI_PRICE_DATE: &str = "2026-11-30";
-
 fn written(input: f64) -> CacheWrite {
     timed(input * 1.25, input * 2.5)
 }

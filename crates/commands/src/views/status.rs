@@ -36,7 +36,7 @@ pub fn tabs(console: &dyn Console, (glance, mode, home): (&Glance, &Current, &st
 }
 
 fn spent(console: &dyn Console, glance: &Glance) -> Vec<String> {
-    let mut lines = usage::limits(console, &glance.plan_limits());
+    let mut lines = usage::limits(console, &glance.plan_limits(words::code()));
     lines.push(String::new());
     lines.extend(usage::parts(&glance.spend()));
     lines

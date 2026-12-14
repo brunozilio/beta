@@ -50,10 +50,7 @@ pub fn model(provider: &str, item: &Value, fields: &Fields) -> Option<Model> {
         adaptive_thinking: adaptive(item),
         max_output_tokens: positive(item.at("max_tokens")),
         auto_compact_token_limit: positive(item.at("auto_compact_token_limit")),
-        effective_context_window_percent: positive(item.at("effective_context_window_percent")),
         reasoning_levels: levels(item),
-        endpoints: Vec::new(),
-        ..Capabilities::default()
     });
     Some(found)
 }

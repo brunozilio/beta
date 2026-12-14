@@ -1,5 +1,4 @@
 use super::*;
-use sdk::Front;
 use std::sync::atomic::AtomicUsize;
 use std::sync::mpsc;
 use ui::keys::Key;
@@ -36,7 +35,8 @@ fn reviewing(keys: &[Key]) -> (Verdict, usize) {
     screen.modes(modes.to_vec()).unwrap();
     let mode = Arc::new(AtomicUsize::new(2));
     screen.follow(Arc::clone(&mode));
-    let verdict = screen.review("# Plan\n1. step");
+    let pages = [(String::new(), "# Plan\n1. step".to_string())];
+    let verdict = builtin::tools::review::review(&screen, &pages);
     (verdict, mode.load(Ordering::SeqCst))
 }
 

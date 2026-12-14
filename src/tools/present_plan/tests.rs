@@ -1,6 +1,6 @@
 use super::*;
 use crate::hooks::reminders::testing::fired;
-use sdk::front::{BYPASS, MANUAL};
+use crate::tools::review::{BYPASS, MANUAL};
 use sdk::hook::Event;
 use testkit::{Rig, args};
 

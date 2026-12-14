@@ -1,15 +1,17 @@
 use super::states::States;
+use super::{SIGN_IN, SignIn, none};
 use super::{fault_of, param};
 use crate::codec::{Fields, Wire, pairs, pairs_of};
 use crate::peer::{Answer, Fault};
 use json::Value;
 use sdk::{
-    Account, Config, Ctx, EncodeInput, Frame, Model, PlanLimits, Provider, Refused, Session,
-    TokenAnswer, Tokens, Turn, WebSearch,
+    Config, Ctx, EncodeInput, Frame, Model, PlanLimits, Provider, Refused, Session, TokenAnswer,
+    Tokens, Turn, WebSearch,
 };
 
 pub struct Called<'a> {
     pub provider: &'a dyn Provider,
+    pub sign_in: Option<SignIn>,
     pub states: &'a States,
     pub ctx: &'a Ctx<'a>,
     pub call: &'a Value,
@@ -47,12 +49,6 @@ impl Called<'_> {
         self.provider
             .web_search()
             .ok_or_else(|| self.lacking("web search"))
-    }
-
-    fn account(&self) -> Result<&dyn Account, Fault> {
-        self.provider
-            .account()
-            .ok_or_else(|| self.lacking("account"))
     }
 }
 
@@ -155,7 +151,10 @@ fn core(called: &Called, method: &str) -> Option<Answer> {
             let models: Vec<Model> = called.get("models")?;
             put(provider.finish(ctx, &config, models))
         }),
-        "sign_in" => failed(provider.sign_in(ctx)),
+        SIGN_IN => match called.sign_in {
+            Some(sign_in) => failed(sign_in(ctx)),
+            None => Err(Fault::from(none(provider.info().id))),
+        },
         _ => return None,
     })
 }
@@ -184,11 +183,6 @@ fn extra(called: &Called, method: &str) -> Answer {
         "web_search.hits" => {
             let value: Value = called.get("value")?;
             failed(called.web_search()?.hits(&value))
-        }
-        "account.key" => put(called.account()?.account_key(&called.config()?)),
-        "account.name" => {
-            let shown: String = called.get("shown")?;
-            put(called.account()?.account_name(&shown))
         }
         other => Err(Fault::from(format!(
             "this plugin does not know {other}; update the plugin or the program"

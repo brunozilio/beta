@@ -6,7 +6,7 @@ use crate::peer::Peer;
 use crate::written::Written;
 
 use json::Value;
-use sdk::{Signer, Signing};
+use signing::{Signer, Signing};
 use std::io::pipe;
 use std::sync::{Arc, Mutex};
 

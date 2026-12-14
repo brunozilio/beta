@@ -24,6 +24,7 @@ local = { path = "../local" }
 plugin = { path = "../plugin" }
 remote = { path = "../remote" }
 sdk = { workspace = true }
+signing = { path = "../signing" }
 sys = { workspace = true }
 telemetry = { workspace = true }
 ui = { path = "../ui" }

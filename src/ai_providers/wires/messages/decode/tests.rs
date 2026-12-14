@@ -37,10 +37,9 @@ fn a_recorded_answer_folds_into_signed_thinking_text_and_a_call() {
             usage.input,
             usage.output,
             usage.cache_read,
-            usage.cache_write,
-            usage.searches
+            usage.cache_write
         ),
-        (12, 87, 4000, 0, 0)
+        (12, 87, 4000, 0)
     );
 }
 
@@ -104,7 +103,6 @@ fn a_server_search_is_kept_whole_and_shown_as_a_search() {
         ]),
     );
     assert_eq!(folded.stop, StopReason::PauseTurn);
-    assert_eq!(folded.usage.searches, 1);
     let items: Vec<(&str, &json::Value)> = folded
         .blocks
         .iter()

@@ -24,7 +24,6 @@ impl Provider for Sample {
             name: "Sample",
             label: "Sample AI",
             access: Access::Browser,
-            rank: 7,
             window: 100_000,
             framing: Framing::Sse,
         }
@@ -88,27 +87,27 @@ impl Provider for Sample {
         Err("no models today".into())
     }
 
-    fn sign_in(&self, ctx: &Ctx) -> Result<Config, String> {
-        let state = ctx.random.token(8);
-        let opened = ctx
-            .browser
-            .open(&format!("https://sample.example/login?state={state}"), None);
-        let reply = ctx.http.post("https://sample.example/token", &[], "code")?;
-        let refused = opened.err().unwrap_or_default();
-        Ok(Config {
-            api_key: format!(
-                "{}:{}:{}:{refused}",
-                reply.body,
-                state.len(),
-                ctx.clock.now_ms()
-            ),
-            ..Config::default()
-        })
-    }
-
     fn session(&self) -> Option<&dyn Session> {
         Some(self)
     }
+}
+
+fn sign_in(ctx: &Ctx) -> Result<Config, String> {
+    let state = ctx.random.token(8);
+    let opened = ctx
+        .browser
+        .open(&format!("https://sample.example/login?state={state}"), None);
+    let reply = ctx.http.post("https://sample.example/token", &[], "code")?;
+    let refused = opened.err().unwrap_or_default();
+    Ok(Config {
+        api_key: format!(
+            "{}:{}:{}:{refused}",
+            reply.body,
+            state.len(),
+            ctx.clock.now_ms()
+        ),
+        ..Config::default()
+    })
 }
 
 impl Session for Sample {
@@ -140,6 +139,8 @@ fn plugged() -> Plugged {
     let (guest_reads, host_writes) = pipe().unwrap();
     let guest = Arc::new(Guest::new(crate::guest::Offer {
         providers: vec![Arc::new(Sample)],
+        sign_ins: vec![("sample", sign_in)],
+        tiers: vec![["sample", "small", "sample-mini"]],
         ..crate::guest::Offer::default()
     }));
     let peer = crate::peer::Peer::start(
@@ -241,15 +242,23 @@ fn a_refusal_keeps_its_kind_across_the_wire() {
 fn a_plugin_signs_in_through_the_ports_the_program_lends_it() {
     let plugged = plugged();
     let opened = &plugged.opened;
-    let provider = &opened.providers[0];
+    let signs = &opened.sign_ins[0];
+    assert_eq!(signs.id(), "sample");
     let bench = Bench::default();
     bench.at(42);
     bench.reply(200, "token");
-    let config = provider.sign_in(&bench.ctx()).unwrap();
+    let config = signs.sign_in(&bench.ctx()).unwrap();
     assert_eq!(
         config.api_key,
         "token:8:42:this test does not use that port"
     );
+}
+
+#[test]
+fn a_plugin_names_the_model_of_each_tier_of_its_providers() {
+    let plugged = plugged();
+    let wanted = ["sample", "small", "sample-mini"].map(String::from);
+    assert_eq!(plugged.opened.tiers, [wanted]);
 }
 
 #[test]

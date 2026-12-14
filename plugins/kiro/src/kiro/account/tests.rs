@@ -4,7 +4,7 @@ use crate::kiro::testing::{
 };
 use builtin::ai_providers::jv::Jv;
 use builtin::ai_providers::support::host::{Env, header};
-use sdk::{Account, Config, PlanLimits, Tokens};
+use sdk::{PlanLimits, Tokens};
 
 fn answered(info: (u16, &str)) -> (Tokens, Env) {
     let body = format!(r#"{{"accessToken":"a","refreshToken":"r","profileArn":"{SIGNED_ARN}"}}"#);
@@ -122,23 +122,13 @@ fn the_account_is_shown_by_its_email_which_a_refresh_keeps() {
     assert_eq!(renewed.email.as_deref(), Some("ana@example.com"));
     assert_eq!(renewed.account_id, SIGNED_ARN);
     for auth in [tokens, renewed] {
-        let config = Config {
-            auth: Some(auth),
-            ..Config::default()
-        };
-        assert_eq!(Kiro.account_key(&config).as_deref(), Some("u"));
+        assert_eq!(auth.subject.as_deref(), Some("u"));
     }
 }
 
 #[test]
 fn two_people_on_the_shared_profile_are_told_apart_without_an_email() {
-    let key = |info: (u16, &str)| {
-        let config = Config {
-            auth: Some(answered(info).0),
-            ..Config::default()
-        };
-        Kiro.account_key(&config)
-    };
+    let key = |info: (u16, &str)| answered(info).0.subject;
     let found: Vec<Option<String>> = ["u-1", "u-2"]
         .iter()
         .map(|id| key((200, &format!(r#"{{"userInfo":{{"userId":"{id}"}}}}"#))))
@@ -151,7 +141,7 @@ fn two_people_on_the_shared_profile_are_told_apart_without_an_email() {
 }
 
 #[test]
-fn without_an_email_the_account_is_kept_by_its_profile_and_shown_by_the_short_name() {
+fn without_an_email_the_account_is_kept_by_its_profile() {
     for info in [
         (403, ""),
         (200, "{}"),
@@ -163,8 +153,4 @@ fn without_an_email_the_account_is_kept_by_its_profile_and_shown_by_the_short_na
         assert_eq!(tokens.account_id, SIGNED_ARN);
     }
     assert_eq!(auth_of(organization(ORGANIZATION).0).email, None);
-    assert_eq!(Kiro.account_name(SIGNED_ARN), "profile/ABCDEF");
-    for kept in ["ana@example.com", "arn:short", ""] {
-        assert_eq!(Kiro.account_name(kept), kept);
-    }
 }

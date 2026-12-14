@@ -16,7 +16,6 @@ pub struct Fold {
     pub(super) thought_since: bool,
     pub(super) any: bool,
     pub(super) called: bool,
-    pub(super) searches: u64,
     pub(super) seen: Vec<String>,
     pub(super) calling: Option<String>,
     pub(super) stop: Option<StopReason>,
@@ -28,7 +27,7 @@ fn final_text(fold: &mut Fold, text: &str) {
     }
 }
 
-fn usage(fold: &Fold, given: &Value, out: &mut Vec<Event>) {
+fn usage(given: &Value, out: &mut Vec<Event>) {
     let details = given.at("input_tokens_details");
     let cached = details.count("cached_tokens");
     let written = details.count("cache_write_tokens");
@@ -50,7 +49,6 @@ fn usage(fold: &Fold, given: &Value, out: &mut Vec<Event>) {
         cache_read: Some(cached),
         cache_write: Some(written),
         cache_writes,
-        searches: Some(fold.searches),
         ..Usage::default()
     }));
 }
@@ -65,7 +63,7 @@ fn completed(fold: &mut Fold, response: &Value, out: &mut Vec<Event>) -> Step {
     for each in response.list("output") {
         output_item(fold, each, out)?;
     }
-    usage(fold, response.at("usage"), out);
+    usage(response.at("usage"), out);
     conclude(fold, out)
 }
 
@@ -141,7 +139,7 @@ pub fn step(fold: &mut Fold, frame: &Frame, out: &mut Vec<Event>) -> Step {
         "response.output_item.done" => output_item(fold, event.at("item"), out)?,
         "response.completed" | "response.done" => completed(fold, event.at("response"), out)?,
         "response.incomplete" => {
-            usage(fold, event.at("response").at("usage"), out);
+            usage(event.at("response").at("usage"), out);
             fold.stop = Some(StopReason::MaxTokens);
             conclude(fold, out)?;
         }
