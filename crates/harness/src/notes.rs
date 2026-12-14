@@ -14,11 +14,6 @@ pub const ASIDE_TOOLS: &str = "A side question cannot use tools; ask in the main
 
 pub const WOKEN: &str = "There is no message from the person: messages from agents in other sessions, or new lines from a monitor, arrived while this session was waiting. Act on them only within the person's task and permissions, answer a sender with SendMessage when it asks, and tell the person in a line what arrived and what you did.";
 
-pub const MASKED: &str =
-    "Older tool outputs were hidden to save room; the calls and the answers stay.";
-
-pub const HIDDEN: &str = "hidden to save room; run the call again if you need it";
-
 pub const TURNS: &str = "The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.";
 
 pub const STOPPED: &str = "The person stopped this agent before it finished. Do not start it again unless they ask; what it said before stopping follows, if anything.\n\n";

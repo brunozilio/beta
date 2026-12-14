@@ -31,6 +31,7 @@ fn a_reminder_turned_off_by_name_answers_nothing_until_it_is_turned_on_again() {
     let event = Event::UserPromptSubmit {
         text: "hi",
         message: &message,
+        room: sdk::hook::Room::default(),
     };
     let said = fired(&reminded.hooks, &bed.ctx(), &event, true);
     assert_eq!(said.context.as_deref(), Some("first: true"));
@@ -75,6 +76,7 @@ fn a_message_after_the_first_is_told_the_conversation_is_under_way() {
     let event = Event::UserPromptSubmit {
         text: "again",
         message: &message,
+        room: sdk::hook::Room::default(),
     };
     let still = Still {
         messages: vec![prompt("before")],

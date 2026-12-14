@@ -2,7 +2,7 @@ mod answer;
 mod event;
 
 pub use answer::{HookResult, Replace, Update, Work};
-pub use event::{Ending, Event, Stream};
+pub use event::{Ending, Event, Room, Stream};
 
 use crate::tool::ToolCtx;
 use crate::trace::{Span, Tracer};

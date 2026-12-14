@@ -14,6 +14,7 @@ pub struct Glance<'a> {
     pub id: String,
     pub used: u64,
     pub window: u64,
+    pub compact_at: Option<u64>,
     pub usage: Usage,
 }
 
@@ -28,6 +29,7 @@ impl<'a> Session<'a> {
             id: self.id.clone(),
             used: self.used,
             window: self.window(),
+            compact_at: self.compact_at(),
             usage: self.usage(),
         }
     }

@@ -9,17 +9,12 @@ pub struct Usage {
     pub agents: u64,
     pub skills: u64,
     pub messages: u64,
-    pub buffer: u64,
     pub window: u64,
 }
 
 impl Usage {
     pub fn used(&self) -> u64 {
         self.system + self.tools + self.agents + self.skills + self.messages
-    }
-
-    pub fn free(&self) -> u64 {
-        self.window.saturating_sub(self.used() + self.buffer)
     }
 }
 
@@ -29,7 +24,6 @@ pub struct Measure<'a> {
     pub messages: &'a [Message],
     pub reported: u64,
     pub window: u64,
-    pub limit: u64,
 }
 
 fn text(text: &str) -> u64 {
@@ -66,7 +60,6 @@ pub fn measure(measure: &Measure) -> Usage {
         agents,
         skills,
         messages,
-        buffer: measure.window.saturating_sub(measure.limit),
         window: measure.window,
     }
 }

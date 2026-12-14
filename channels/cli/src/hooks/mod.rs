@@ -1,4 +1,5 @@
 mod compaction;
+pub mod context;
 pub mod guardrails;
 pub mod language;
 mod prompted;

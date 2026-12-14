@@ -1,14 +1,13 @@
 use super::Session;
-use super::compaction::masked;
 use super::measured::{Opened, ended};
 use super::prompted::{replaced, submitted};
-use super::room::Room;
 use crate::codec::string;
 use crate::engine::{Engine, user};
 use crate::hooks::{Said, When};
 use crate::trace::{Scope, Trace};
 use runtime::Outcome;
 use runtime::held;
+use sdk::hook::Room;
 use sdk::{Block, Image, Kind, Message, Refusal, Show};
 
 fn opening(text: &str, extra: Option<&str>) -> Vec<Block> {
@@ -115,7 +114,7 @@ fn converse(
 ) -> Result<Turned, Refusal> {
     held(engine.gate).begin();
     let mut blocks = blocks;
-    submitted(engine, messages, &mut blocks)?;
+    let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
     let text = match blocks.first() {
         Some(Block::Text(text)) => text.clone(),
         _ => String::new(),
@@ -131,15 +130,11 @@ fn converse(
         blocks.push(Block::Reminder(style.to_string()));
     }
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
-    let freed = masked(engine, messages, room);
-    let full = room.used.saturating_sub(freed) >= room.limit;
-    let compacted = full && replaced(engine, messages, room, false);
-    let mut rewritten = compacted || freed > 0;
     engine.saved_up_to(messages.len());
     messages.push(user(blocks));
     let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
-    let overflowed = overflowed && replaced(engine, messages, room, true);
+    let overflowed = overflowed && replaced(engine, messages, room);
     if overflowed {
         rewritten = true;
         engine.saved_up_to(messages.len());

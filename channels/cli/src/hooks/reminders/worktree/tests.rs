@@ -46,6 +46,7 @@ fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
     let prompt = Event::UserPromptSubmit {
         text: "go",
         message: &message,
+        room: sdk::hook::Room::default(),
     };
     fired_in(&hooks, &bed.ctx(), &prompt, (true, &still));
     assert_eq!(task_of(&still), None);

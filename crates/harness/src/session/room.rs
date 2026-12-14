@@ -1,17 +1,6 @@
 use super::{Session, split};
 use crate::usage::{self, Measure, Usage};
-
-const LIMIT_SHARE: u64 = 90;
-const MASK_SHARE: u64 = 50;
-const GAIN_SHARE: u64 = 10;
-
-pub(super) struct Room {
-    pub(super) used: u64,
-    pub(super) limit: u64,
-    pub(super) mask: u64,
-    pub(super) gain: u64,
-    pub(super) window: u64,
-}
+use sdk::hook::Room;
 
 impl<'a> Session<'a> {
     pub fn window(&self) -> u64 {
@@ -30,37 +19,31 @@ impl<'a> Session<'a> {
         })
     }
 
+    pub fn compact_at(&self) -> Option<u64> {
+        let chosen = self
+            .models
+            .iter()
+            .find(|model| model.id == self.saved.model);
+        chosen
+            .and_then(|model| model.capabilities.as_ref())
+            .and_then(|caps| caps.auto_compact_token_limit)
+    }
+
     pub fn usage(&self) -> Usage {
-        let window = self.window();
         usage::measure(&Measure {
             parts: &self.parts,
             root: &self.host.root,
             messages: &self.messages,
             reported: self.used,
-            window,
-            limit: self.room().limit.min(window),
+            window: self.window(),
         })
     }
 
     pub(super) fn room(&self) -> Room {
-        let window = self.window();
-        let chosen = self
-            .models
-            .iter()
-            .find(|model| model.id == self.saved.model);
-        let given = chosen
-            .and_then(|model| model.capabilities.as_ref())
-            .and_then(|caps| caps.auto_compact_token_limit);
-        let limit = match window {
-            0 => u64::MAX,
-            _ => given.unwrap_or(window * LIMIT_SHARE / 100),
-        };
         Room {
             used: self.used,
-            limit,
-            mask: limit / 100 * MASK_SHARE,
-            gain: limit / 100 * GAIN_SHARE,
-            window,
+            window: self.window(),
+            compact_at: self.compact_at(),
         }
     }
 }

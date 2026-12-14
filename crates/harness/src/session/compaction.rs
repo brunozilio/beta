@@ -1,9 +1,6 @@
 use super::Session;
-use super::prompted::{hooked, rewritten};
-use super::room::Room;
-use crate::engine::Engine;
-use crate::mask;
-use sdk::{Message, Refusal, Show};
+use super::prompted::hooked;
+use sdk::Refusal;
 
 impl<'a> Session<'a> {
     pub fn compact(&mut self, focus: &str) -> Result<bool, Refusal> {
@@ -18,19 +15,4 @@ impl<'a> Session<'a> {
         self.used = sdk::estimate(&self.messages);
         Ok(true)
     }
-}
-
-pub(super) fn masked(engine: &Engine, messages: &mut [Message], room: &Room) -> u64 {
-    let plan = mask::Plan {
-        used: room.used,
-        from: room.mask,
-        gain: room.gain,
-        hidden: crate::notes::HIDDEN,
-    };
-    let freed = mask::mask(messages, &plan);
-    if freed > 0 {
-        engine.host.front.show(&Show::Note(crate::notes::MASKED));
-        rewritten(engine, messages, "mask");
-    }
-    freed
 }
