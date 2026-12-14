@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 20] = [
+const LAYERS: [(&str, &[&str]); 21] = [
     ("json", &[]),
     ("encoding", &[]),
     ("regex", &[]),
@@ -13,6 +13,18 @@ const LAYERS: [(&str, &[&str]); 20] = [
     ("harness", &["json", "runtime", "sdk", "sys", "testkit"]),
     ("telemetry", &["json", "sdk", "sys", "testkit"]),
     ("wire", &["json", "sdk", "testkit"]),
+    (
+        "serve",
+        &[
+            "harness",
+            "json",
+            "runtime",
+            "sdk",
+            "telemetry",
+            "testkit",
+            "wire",
+        ],
+    ),
     ("local", &["sdk", "sys"]),
     ("ws", &["encoding"]),
     ("httpd", &[]),
@@ -53,7 +65,7 @@ const LAYERS: [(&str, &[&str]); 20] = [
         ],
     ),
 ];
-const CORE: [&str; 14] = [
+const CORE: [&str; 15] = [
     "channels/cli/src/ai_providers",
     "channels/cli/src/prompts",
     "channels/cli/src/store",
@@ -62,6 +74,7 @@ const CORE: [&str; 14] = [
     "crates/sdk",
     "crates/runtime",
     "crates/wire",
+    "crates/serve",
     "channels/cli/src/hooks",
     "crates/harness",
     "channels/cli/src/tools",
