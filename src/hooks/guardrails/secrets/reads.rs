@@ -1,4 +1,4 @@
-use super::lexer::{Token, tokens};
+use super::lexer::{ANY, BRACE, LOOSE, Token, tokens};
 use crate::hooks::guardrails::workspace::resolve;
 
 const PREFIXES: [&str; 18] = [
@@ -34,7 +34,6 @@ const DATA_FLAGS: [&str; 15] = [
     "--exclude",
 ];
 const HOMES: [&str; 3] = ["~", "${HOME}", "$HOME"];
-const GLOB: [char; 3] = ['*', '?', '['];
 const SPLITS: [char; 3] = ['=', ':', ','];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -56,22 +55,32 @@ enum Next {
     Command,
 }
 
+#[derive(Default)]
+pub struct Read {
+    pub paths: Vec<String>,
+    pub patterns: Vec<String>,
+}
+
 struct Walk<'a> {
     folder: String,
     home: &'a str,
-    found: Vec<String>,
+    read: Read,
+    piped: Vec<String>,
+    fed: bool,
 }
 
-pub fn reads(command: &str, folder: &str, home: &str) -> Vec<String> {
+pub fn reads(command: &str, folder: &str, home: &str) -> Read {
     let mut walk = Walk {
         folder: folder.to_string(),
         home,
-        found: Vec::new(),
+        read: Read::default(),
+        piped: Vec::new(),
+        fed: false,
     };
     for simple in tokens(command).split(|token| *token == Token::Break) {
         walk.simple(simple);
     }
-    walk.found
+    walk.read
 }
 
 fn kind_of(name: &str) -> Kind {
@@ -113,10 +122,11 @@ impl<'t> Walk<'_> {
             };
             match (std::mem::replace(&mut next, Next::Operand), kind) {
                 (Next::Read, _) => self.add(word),
-                (Next::Skip, _) => {}
+                (Next::Skip, _) => self.piped.push(word.to_string()),
                 (Next::Command, _) => {
                     let nested = reads(word, &self.folder, self.home);
-                    self.found.extend(nested);
+                    self.read.paths.extend(nested.paths);
+                    self.read.patterns.extend(nested.patterns);
                 }
                 (Next::Operand, None) => kind = self.name(word),
                 (Next::Operand, Some(current)) => {
@@ -135,6 +145,7 @@ impl<'t> Walk<'_> {
     }
 
     fn name(&mut self, word: &str) -> Option<Kind> {
+        self.fed |= word == "xargs";
         if PREFIXES.contains(&word) || word.starts_with('-') || word == "}" {
             return None;
         }
@@ -143,7 +154,14 @@ impl<'t> Walk<'_> {
             return None;
         }
         let name = word.rsplit('/').next().unwrap_or(word);
-        Some(kind_of(name))
+        let kind = kind_of(name);
+        let piped = std::mem::take(&mut self.piped);
+        if std::mem::take(&mut self.fed) && kind != Kind::Quiet {
+            for named in piped {
+                self.add(&named);
+            }
+        }
+        Some(kind)
     }
 
     fn operand(
@@ -154,6 +172,7 @@ impl<'t> Walk<'_> {
         operands: &mut Vec<&'t str>,
     ) -> (Kind, Next) {
         if kind == Kind::Quiet {
+            self.piped.push(word.to_string());
             return (kind, Next::Operand);
         }
         if *options && word == "--" {
@@ -204,14 +223,36 @@ impl<'t> Walk<'_> {
         let pieces = std::iter::once(word).chain(word.split(SPLITS));
         for piece in pieces {
             let piece = piece.trim_start_matches('@');
-            if piece.is_empty() || piece.contains(GLOB) {
+            if piece.is_empty() {
                 continue;
             }
-            if let Some(path) = self.locate(piece)
-                && !self.found.contains(&path)
-            {
-                self.found.push(path);
+            match piece.contains(LOOSE) {
+                true => self.pattern(piece),
+                false => self.path(piece),
             }
+        }
+    }
+
+    fn path(&mut self, piece: &str) {
+        if let Some(path) = self.locate(piece)
+            && !self.read.paths.contains(&path)
+        {
+            self.read.paths.push(path);
+        }
+    }
+
+    fn pattern(&mut self, piece: &str) {
+        if piece.chars().all(|c| matches!(c, ANY | BRACE | '/')) {
+            return;
+        }
+        let known = match piece.starts_with([ANY, BRACE]) {
+            true => piece.split_once('/').map_or(piece, |(_, rest)| rest),
+            false => piece,
+        };
+        if let Some(pattern) = self.locate(known)
+            && !self.read.patterns.contains(&pattern)
+        {
+            self.read.patterns.push(pattern);
         }
     }
 

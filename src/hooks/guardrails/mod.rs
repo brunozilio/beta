@@ -1,16 +1,19 @@
 mod checkouts;
+pub(crate) mod commands;
 mod exceptions;
 mod failures;
 mod foreground;
 mod frozen;
 mod guard;
 mod hooks;
+mod moves;
 pub(crate) mod plain;
 mod repeat;
 pub(crate) mod secrets;
 pub(crate) mod sensitive;
 #[cfg(test)]
 mod testing;
+mod touched;
 mod workspace;
 mod worktrees;
 mod writes;

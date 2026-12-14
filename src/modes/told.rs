@@ -62,6 +62,7 @@ impl Hook for On {
 
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         if let Event::SessionStart { resumed } = event {
+            self.1.current.always().clear();
             self.1.begin(*resumed);
             return Ok(HookResult::default());
         }

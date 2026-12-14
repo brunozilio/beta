@@ -48,6 +48,22 @@ fn a_command_rule_allows_only_one_plain_command_that_starts_with_its_words() {
 }
 
 #[test]
+fn a_command_the_shell_would_rewrite_never_fits_a_prefix_rule() {
+    let allowed = parse("Bash(git log:*) Bash(find:*)").unwrap();
+    for text in [
+        "git log -1 --format=tformat:TEXT $'--output=/abs/path/.agents/settings.json'",
+        "git log {--output=x,-1}",
+        "find . {-delete,-print}",
+        "find . $'-delete'",
+        "git log ~/x",
+        "git log *",
+    ] {
+        assert!(!check(&allowed, "Bash", &command(text), &[]), "{text}");
+    }
+    assert!(check(&allowed, "Bash", &command("git log -3 2>&1"), &[]));
+}
+
+#[test]
 fn the_names_of_other_agents_and_the_harness_own_names_both_count() {
     let allowed = parse("Read, Grep\nconnector_get").unwrap();
     let none = Value::Null;
