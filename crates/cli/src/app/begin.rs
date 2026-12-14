@@ -19,7 +19,7 @@ pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<Strin
 
 fn waiting(repl: &Repl<'_, Out>, root: &str) -> Vec<String> {
     let host = &repl.app.host;
-    let mail = harness::mail::Mail {
+    let mail = builtin::mail::Mail {
         files: host.files,
         home: &host.home,
     };
