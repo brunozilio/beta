@@ -2,7 +2,7 @@ use super::{World, all_ok, played, with_app};
 use sdk::ports::Files;
 
 fn memory() -> String {
-    sys::brand::fill("/work/{folder}/memory")
+    toolbox::brand::fill("/work/{folder}/memory")
 }
 
 #[test]

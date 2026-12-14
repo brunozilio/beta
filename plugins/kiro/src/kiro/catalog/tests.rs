@@ -126,6 +126,7 @@ fn the_request_names_the_cli_the_account_and_the_page() {
     let body = |after: &str| {
         let call = Kiro
             .catalog(&env.ctx(), &signed_in("arn:p"), after)
+            .unwrap()
             .unwrap_or_else(|| panic!("no call"));
         json_of(call.body.as_deref().unwrap_or("{}"))
     };

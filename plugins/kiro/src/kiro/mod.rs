@@ -86,8 +86,8 @@ impl Provider for Kiro {
         classify_with(event_stream::classify, refused)
     }
 
-    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call> {
-        Some(catalog::call(ctx, config, after))
+    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Result<Option<Call>, String> {
+        Ok(Some(catalog::call(ctx, config, after)))
     }
 
     fn page(&self, _ctx: &Ctx, _config: &Config, value: &Value) -> Result<Page, String> {

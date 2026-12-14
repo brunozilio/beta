@@ -4,7 +4,7 @@ use super::{Screen, Ui, lock};
 use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use sys::figures::{format_tokens, percent};
+use toolbox::figures::{format_tokens, percent};
 use ui::editor::MenuEntry;
 use ui::mention::Symbols;
 use ui::terminal::{Event, Terminal};

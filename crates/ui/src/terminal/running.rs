@@ -15,7 +15,7 @@ pub(super) struct Running {
 
 impl Running {
     fn of(text: &str) -> Running {
-        let lines: Vec<String> = safe::text(&sys::ansi::as_shown(text))
+        let lines: Vec<String> = safe::text(&toolbox::ansi::as_shown(text))
             .lines()
             .map(str::to_string)
             .collect();

@@ -72,7 +72,7 @@ impl Worktree {
         let guarded = worktree_guardrail(self.settings.get(WORKTREE_GUARDRAIL).as_ref());
         let on = guarded && !self.checkouts.is_empty();
         on.then(|| {
-            sys::brand::fill(RULE)
+            toolbox::brand::fill(RULE)
                 .replace("{checkouts}", &self.checkouts.join(", "))
                 .replace("{worktrees}", &worktrees())
                 .replace("{key}", "worktree_exceptions")

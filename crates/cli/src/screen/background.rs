@@ -3,7 +3,7 @@ use super::lock;
 use local::Machine;
 use sdk::ports::{Clock, Shell};
 use std::sync::{Arc, Mutex};
-use sys::ansi::strip;
+use toolbox::ansi::strip;
 use ui::board::{Background, Job};
 use ui::live::Fed;
 

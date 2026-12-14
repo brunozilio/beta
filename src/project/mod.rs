@@ -53,11 +53,11 @@ pub struct Found {
 }
 
 fn skills_folder() -> String {
-    format!("{}/skills", sys::brand::folder())
+    format!("{}/skills", toolbox::brand::folder())
 }
 
 fn agents_folder() -> String {
-    format!("{}/agents", sys::brand::folder())
+    format!("{}/agents", toolbox::brand::folder())
 }
 
 pub fn found(files: &dyn Files, root: &str) -> Found {

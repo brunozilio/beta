@@ -54,7 +54,7 @@ fn post(port: u16, body: &str, headers: &[(&str, &str)]) -> Result<Answer, Strin
 fn stranger(port: u16) -> String {
     format!(
         "the program listening on 127.0.0.1:{port} did not prove it holds this install's browser key, so nothing was sent to it. Close every {} session and whatever else holds that port, then start {} again.",
-        sys::brand::title(),
+        toolbox::brand::title(),
         sys::brand::name()
     )
 }

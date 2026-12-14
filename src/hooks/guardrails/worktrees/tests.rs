@@ -27,7 +27,7 @@ fn ran(command: &str, folder: Option<&str>) -> Result<(), String> {
 #[test]
 fn an_edit_in_the_main_checkout_is_blocked_and_says_how_to_open_a_worktree() {
     let reason = edited("src/main.rs").unwrap_err();
-    assert!(reason.contains(&sys::brand::fill(
+    assert!(reason.contains(&toolbox::brand::fill(
         "git worktree add {folder}/worktrees/<task id>"
     )));
     assert!(edited("/work/app/README.md").is_err());
@@ -36,22 +36,27 @@ fn an_edit_in_the_main_checkout_is_blocked_and_says_how_to_open_a_worktree() {
 
 #[test]
 fn an_edit_inside_a_worktree_or_the_harness_folder_passes() {
-    assert!(edited(&sys::brand::fill("{folder}/worktrees/ABC-1/src/main.rs")).is_ok());
     assert!(
-        edited(&sys::brand::fill(
+        edited(&toolbox::brand::fill(
+            "{folder}/worktrees/ABC-1/src/main.rs"
+        ))
+        .is_ok()
+    );
+    assert!(
+        edited(&toolbox::brand::fill(
             "/work/app/{folder}/worktrees/ABC-1/README.md"
         ))
         .is_ok()
     );
     assert!(
-        edited(&sys::brand::fill(
+        edited(&toolbox::brand::fill(
             "services/pay/{folder}/worktrees/ABC-1/src/lib.rs"
         ))
         .is_ok()
     );
-    assert!(edited(&sys::brand::fill("{folder}/.gitignore")).is_ok());
+    assert!(edited(&toolbox::brand::fill("{folder}/.gitignore")).is_ok());
     assert!(
-        edited(&sys::brand::fill(
+        edited(&toolbox::brand::fill(
             "{folder}/worktrees/ABC-1/{folder}/settings.json"
         ))
         .is_ok()
@@ -61,24 +66,30 @@ fn an_edit_inside_a_worktree_or_the_harness_folder_passes() {
 #[test]
 fn the_harness_configuration_of_a_main_checkout_is_never_edited_by_the_agent() {
     for path in [
-        &sys::brand::fill("{folder}/settings.json"),
-        &sys::brand::fill("{folder}/settings.local.json"),
-        &sys::brand::fill("{folder}/hooks/check.sh"),
-        &sys::brand::fill("{folder}/skills/spec/SKILL.md"),
-        &sys::brand::fill("services/pay/{folder}/agents/reviewer.md"),
-        &sys::brand::fill("{folder}/hooks"),
+        &toolbox::brand::fill("{folder}/settings.json"),
+        &toolbox::brand::fill("{folder}/settings.local.json"),
+        &toolbox::brand::fill("{folder}/hooks/check.sh"),
+        &toolbox::brand::fill("{folder}/skills/spec/SKILL.md"),
+        &toolbox::brand::fill("services/pay/{folder}/agents/reviewer.md"),
+        &toolbox::brand::fill("{folder}/hooks"),
     ] {
         let reason = edited(path).unwrap_err();
         assert!(reason.contains("through a pull request"), "{path}");
     }
-    assert!(ran("rm -rf hooks", Some(&sys::brand::fill("{folder}"))).is_err());
-    assert!(ran("chmod +x x.sh", Some(&sys::brand::fill("{folder}/hooks"))).is_err());
+    assert!(ran("rm -rf hooks", Some(&toolbox::brand::fill("{folder}"))).is_err());
+    assert!(
+        ran(
+            "chmod +x x.sh",
+            Some(&toolbox::brand::fill("{folder}/hooks"))
+        )
+        .is_err()
+    );
 }
 
 #[test]
 fn a_way_back_out_of_a_worktree_is_still_the_main_checkout() {
     assert!(
-        edited(&sys::brand::fill(
+        edited(&toolbox::brand::fill(
             "{folder}/worktrees/ABC-1/../../../src/main.rs"
         ))
         .is_err()
@@ -100,7 +111,7 @@ fn a_repository_exception_lets_its_paths_be_edited_and_nothing_else() {
         json::parse(r#"{"worktree_exceptions":[{"folder":"/work/app","pattern":"**"}]}"#).unwrap();
     let open = Worktrees::new(CHECKOUTS.map(str::to_string).to_vec(), &all, "");
     assert!(open.check(&edit(&["src/main.rs"]).get(), &[]).is_ok());
-    let settings = sys::brand::fill("{folder}/settings.json");
+    let settings = toolbox::brand::fill("{folder}/settings.json");
     assert!(open.check(&edit(&[&settings]).get(), &[]).is_err());
     let args = r#"{"command":"rm test.txt"}"#;
     assert!(open.check(&attempt("Bash", args, &[]).get(), &[]).is_err());
@@ -119,13 +130,13 @@ fn turned_off_the_checkout_is_free_at_once_but_its_configuration_is_not() {
     assert!(edited("test.txt").is_ok());
     assert!(edited("services/pay/src/lib.rs").is_ok());
     assert!(ran("make test").is_ok());
-    let inside = sys::brand::fill("{folder}/hooks");
+    let inside = toolbox::brand::fill("{folder}/hooks");
     let args = r#"{"command":"rm -rf check.sh"}"#;
     assert!(
         rail.check(&attempt("Bash", args, &[&inside]).get(), &[])
             .is_err()
     );
-    assert!(edited(&sys::brand::fill("{folder}/settings.json")).is_err());
+    assert!(edited(&toolbox::brand::fill("{folder}/settings.json")).is_err());
     rail.configure(&json::Value::Null);
     assert!(edited("test.txt").is_err());
     let off = json::parse(r#"{"worktree_guardrail":false}"#).unwrap();
@@ -151,14 +162,16 @@ fn a_command_runs_in_a_worktree_and_not_in_the_main_checkout() {
     assert!(
         ran(
             "make test",
-            Some(&sys::brand::fill("{folder}/worktrees/ABC-1"))
+            Some(&toolbox::brand::fill("{folder}/worktrees/ABC-1"))
         )
         .is_ok()
     );
     assert!(
         ran(
             "make test",
-            Some(&sys::brand::fill("services/pay/{folder}/worktrees/ABC-1"))
+            Some(&toolbox::brand::fill(
+                "services/pay/{folder}/worktrees/ABC-1"
+            ))
         )
         .is_ok()
     );
@@ -213,18 +226,18 @@ fn a_checkout_inside_an_added_folder_is_held_like_the_workspace_ones() {
         rail.check(&edit(&["~/service/main.go"]).get(), &[])
             .is_err()
     );
-    let worktree = sys::brand::fill("/home/ana/service/{folder}/worktrees/t1/main.go");
+    let worktree = toolbox::brand::fill("/home/ana/service/{folder}/worktrees/t1/main.go");
     assert!(rail.check(&edit(&[&worktree]).get(), &[]).is_ok());
 }
 
 #[test]
 fn a_cd_that_may_fail_or_a_second_one_never_carries_a_command_into_the_main_checkout() {
-    let nope = sys::brand::fill("{folder}/worktrees/nope");
-    let failing = sys::brand::fill("cd {folder}/worktrees/nope; echo x > README.md");
+    let nope = toolbox::brand::fill("{folder}/worktrees/nope");
+    let failing = toolbox::brand::fill("cd {folder}/worktrees/nope; echo x > README.md");
     let reason = ran(&failing, Some(&nope)).unwrap_err();
     assert!(reason.contains("only one `cd <folder> &&`"), "{reason}");
-    let tree = sys::brand::fill("{folder}/worktrees/t1");
-    let back = sys::brand::fill("cd {folder}/worktrees/t1 && cd ../../.. && git reset --hard");
+    let tree = toolbox::brand::fill("{folder}/worktrees/t1");
+    let back = toolbox::brand::fill("cd {folder}/worktrees/t1 && cd ../../.. && git reset --hard");
     assert!(ran(&back, Some(&tree)).is_err());
     assert!(ran("make && cd ../../.. && make", Some(&tree)).is_err());
     assert!(ran("cd app; touch a", Some("/work")).is_err());
@@ -234,8 +247,8 @@ fn a_cd_that_may_fail_or_a_second_one_never_carries_a_command_into_the_main_chec
 
 #[test]
 fn a_command_in_a_worktree_that_names_a_path_of_the_main_checkout_is_blocked() {
-    let tree = sys::brand::fill("{folder}/worktrees/t1");
-    let settings = sys::brand::fill("sed -i '' s/a/b/ /work/app/{folder}/settings.json");
+    let tree = toolbox::brand::fill("{folder}/worktrees/t1");
+    let settings = toolbox::brand::fill("sed -i '' s/a/b/ /work/app/{folder}/settings.json");
     let reason = ran(&settings, Some(&tree)).unwrap_err();
     assert!(reason.contains("settings.json, which is in a main checkout"));
     for reaching in [
@@ -249,7 +262,7 @@ fn a_command_in_a_worktree_that_names_a_path_of_the_main_checkout_is_blocked() {
     ] {
         assert!(ran(reaching, Some(&tree)).is_err(), "{reaching}");
     }
-    let inside = sys::brand::fill("rm -rf /work/app/{folder}/worktrees/t1/target ../t2/x ./a");
+    let inside = toolbox::brand::fill("rm -rf /work/app/{folder}/worktrees/t1/target ../t2/x ./a");
     for staying in [
         inside.as_str(),
         "make test 2>&1 | tail -5",
@@ -265,7 +278,7 @@ fn a_command_in_a_worktree_that_names_a_path_of_the_main_checkout_is_blocked() {
 fn turned_off_a_command_elsewhere_still_cannot_reach_the_harness_configuration() {
     let rail = rail();
     rail.configure(&json::parse(r#"{"worktree_guardrail":false}"#).unwrap());
-    let tree = sys::brand::fill("{folder}/worktrees/t1");
+    let tree = toolbox::brand::fill("{folder}/worktrees/t1");
     let ran = |command: &str| {
         let args = json::Value::Object(vec![(
             "command".to_string(),
@@ -274,6 +287,6 @@ fn turned_off_a_command_elsewhere_still_cannot_reach_the_harness_configuration()
         rail.check(&attempt("Bash", &args.to_json(), &[&tree]).get(), &[])
     };
     assert!(ran("rm -rf ../../../src; cd .. && make").is_ok());
-    let hooks = sys::brand::fill("rm -rf ../../hooks");
+    let hooks = toolbox::brand::fill("rm -rf ../../hooks");
     assert!(ran(&hooks).is_err());
 }

@@ -3,7 +3,7 @@ use ui::safe;
 use ui::theme::TodoLine;
 
 fn output(raw: &str) -> String {
-    safe::text(&sys::ansi::strip(raw))
+    safe::text(&toolbox::ansi::strip(raw))
 }
 
 impl Op {

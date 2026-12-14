@@ -28,7 +28,7 @@ pub fn code() -> &'static str {
 }
 
 fn bundled() -> String {
-    let name = sys::brand::title();
+    let name = toolbox::brand::title();
     let config = object(vec![
         ("NAME", string(&name)),
         ("VERSION", string(env!("CARGO_PKG_VERSION"))),

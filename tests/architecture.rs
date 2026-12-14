@@ -7,18 +7,19 @@ use rules::manifests::{
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 15] = [
+const LAYERS: [(&str, &[&str]); 16] = [
     ("encoding", &[]),
     ("regex", &[]),
     ("signing", &[]),
     ("words", &[]),
     ("httpd", &[]),
     ("toml", &["json"]),
+    ("toolbox", &["sys"]),
     ("ws", &["encoding"]),
     ("local", &["machine", "sdk", "sys"]),
     (
         "browser",
-        &["encoding", "httpd", "json", "sdk", "sys", "ws"],
+        &["encoding", "httpd", "json", "sdk", "sys", "toolbox", "ws"],
     ),
     ("remote", &["httpd", "json", "sdk", "sys", "ws"]),
     (
@@ -27,18 +28,21 @@ const LAYERS: [(&str, &[&str]); 15] = [
             "encoding", "json", "sdk", "signing", "sys", "testkit", "toml", "wire",
         ],
     ),
-    ("ui", &["encoding", "json", "sdk", "sys", "words"]),
+    (
+        "ui",
+        &["encoding", "json", "sdk", "sys", "toolbox", "words"],
+    ),
     (
         "builtin",
         &[
-            "encoding", "json", "regex", "rules", "sdk", "signing", "sys", "testkit", "toml", "ui",
-            "words",
+            "encoding", "json", "regex", "rules", "sdk", "signing", "sys", "testkit", "toml",
+            "toolbox", "ui", "words",
         ],
     ),
     (
         "commands",
         &[
-            "builtin", "encoding", "harness", "json", "sdk", "sys", "testkit", "words",
+            "builtin", "encoding", "harness", "json", "sdk", "sys", "testkit", "toolbox", "words",
         ],
     ),
     (
@@ -59,6 +63,7 @@ const LAYERS: [(&str, &[&str]); 15] = [
             "sys",
             "telemetry",
             "testkit",
+            "toolbox",
             "ui",
             "words",
         ],

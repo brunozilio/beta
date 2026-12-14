@@ -76,7 +76,7 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
 }
 
 fn named(title: &str) -> String {
-    let brand = sys::brand::title();
+    let brand = toolbox::brand::title();
     match title.trim() {
         "" => brand,
         title => format!("{brand} · {title}"),

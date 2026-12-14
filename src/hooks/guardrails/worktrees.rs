@@ -35,14 +35,14 @@ fn enabled(config: &Value) -> bool {
 
 pub fn keep_out_of_git(files: &dyn Files, root: &str) {
     let root = root.trim_end_matches('/');
-    let ignore = format!("{root}/{}/.gitignore", sys::brand::folder());
+    let ignore = format!("{root}/{}/.gitignore", toolbox::brand::folder());
     if !files.exists(&ignore) {
         let _ = files.write(&ignore, IGNORED);
     }
 }
 
 pub fn worktrees() -> String {
-    format!("{}/worktrees", sys::brand::folder())
+    format!("{}/worktrees", toolbox::brand::folder())
 }
 
 fn under(folder: &str, path: &str) -> bool {
@@ -72,7 +72,7 @@ impl Worktrees {
     }
 
     fn held(&self, path: &str) -> bool {
-        let home = sys::brand::folder();
+        let home = toolbox::brand::folder();
         let own = |checkout: &String| under(&format!("{checkout}/{home}"), path);
         !self.checkouts().iter().any(own) && self.inside(path)
     }
@@ -88,7 +88,7 @@ impl Worktrees {
     }
 
     fn config(&self, path: &str, around: bool) -> bool {
-        let home = sys::brand::folder();
+        let home = toolbox::brand::folder();
         self.checkouts().iter().any(|checkout| {
             CONFIG.iter().any(|name| {
                 let kept = format!("{checkout}/{home}/{name}");

@@ -58,7 +58,7 @@ fn input_text<'a>(input: &'a Value, key: &str) -> &'a str {
 }
 
 fn in_memory(path: &str) -> bool {
-    path.contains(&format!("{}/memory/", sys::brand::FOLDER))
+    path.contains(&format!("{}/memory/", toolbox::brand::FOLDER))
 }
 
 impl Seen {

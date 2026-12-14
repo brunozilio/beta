@@ -185,7 +185,7 @@ impl<W: Write> Terminal<W> {
     }
 
     fn flash_gap(&self, last: Option<&String>) -> Vec<String> {
-        let spoken = last.is_some_and(|row| !sys::ansi::strip(row).trim().is_empty());
+        let spoken = last.is_some_and(|row| !toolbox::ansi::strip(row).trim().is_empty());
         if self.flashing().is_some() && spoken {
             vec![String::new()]
         } else {

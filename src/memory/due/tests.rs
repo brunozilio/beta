@@ -3,7 +3,7 @@ use sdk::ports::Files;
 use testkit::Memory;
 
 fn memory() -> String {
-    format!("/work/{}/memory", sys::brand::folder())
+    format!("/work/{}/memory", toolbox::brand::folder())
 }
 
 #[test]

@@ -7,6 +7,7 @@ edition.workspace = true
 encoding = { path = "../encoding" }
 json = { workspace = true }
 sys = { workspace = true }
+toolbox = { path = "../toolbox" }
 words = { path = "../words" }
 
 [lints]

@@ -52,7 +52,7 @@ fn decided(ui: &Ui<Out>, store: &dyn Store, root: &str, asking: bool) -> Result<
     }
     let warning = tr!(
         "Its repositories bring skills, agents, settings, hooks or memory in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.",
-        sys::brand::folder()
+        toolbox::brand::folder()
     );
     let choices = [tr!("Yes, trust this folder"), tr!("No, open without them")];
     let title = tr!("Do you trust the files in this folder?");

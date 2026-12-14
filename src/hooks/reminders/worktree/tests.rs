@@ -9,11 +9,11 @@ fn the_rule_is_in_the_system_prompt_while_the_guardrail_holds_a_checkout() {
     let reminder = Worktree::new(vec!["/work/api".to_string(), "/work/web".to_string()]);
     let rule = reminder.system(&bed.ctx(), false).unwrap();
     assert!(rule.contains("(/work/api, /work/web) is never changed"));
-    assert!(rule.contains(&sys::brand::fill(
+    assert!(rule.contains(&toolbox::brand::fill(
         "git worktree add {folder}/worktrees/<task id> -b <task id>"
     )));
     assert!(rule.contains("`cd` into it before every other command"));
-    assert!(rule.contains(&sys::brand::fill(
+    assert!(rule.contains(&toolbox::brand::fill(
         "worktree_exceptions in its {folder}/settings.json"
     )));
     assert!(!rule.contains('{'));
@@ -69,7 +69,7 @@ fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
         fired_in(&hooks, &bed.ctx(), &event, (main, &still));
     };
     after(
-        &sys::brand::fill(
+        &toolbox::brand::fill(
             r#"{"command":"git worktree add {folder}/worktrees/ABC-1 -b ABC-1 origin/develop","folder":"/work/api"}"#,
         ),
         true,
@@ -77,15 +77,17 @@ fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
     );
     assert_eq!(task_of(&still).as_deref(), Some("ABC-1"));
     after(
-        &sys::brand::fill(r#"{"command":"cat {folder}/worktrees/README.md"}"#),
+        &toolbox::brand::fill(r#"{"command":"cat {folder}/worktrees/README.md"}"#),
         true,
         true,
     );
     assert_eq!(task_of(&still).as_deref(), Some("ABC-1"));
-    let failed = &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-7/src/main.rs"}"#);
+    let failed =
+        &toolbox::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-7/src/main.rs"}"#);
     after(failed, false, false);
     assert_eq!(task_of(&still).as_deref(), Some("ABC-1"));
-    let edited = &sys::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-2/src/main.rs"}"#);
+    let edited =
+        &toolbox::brand::fill(r#"{"path":"/work/api/{folder}/worktrees/ABC-2/src/main.rs"}"#);
     after(edited, true, false);
     assert_eq!(task_of(&still).as_deref(), Some("ABC-2"));
     let start = Event::SessionStart { resumed: false };
@@ -96,26 +98,26 @@ fn the_task_is_the_worktree_a_command_or_an_edit_works_in() {
 #[test]
 fn a_worktree_folder_a_frozen_list_or_a_bare_folder_name_their_task_or_none() {
     assert_eq!(
-        named(&sys::brand::fill("/repo/{folder}/worktrees/PAY-12/")).as_deref(),
+        named(&toolbox::brand::fill("/repo/{folder}/worktrees/PAY-12/")).as_deref(),
         Some("PAY-12")
     );
     assert_eq!(
-        named(&sys::brand::fill(
+        named(&toolbox::brand::fill(
             "cat /repo/{folder}/worktrees/PAY-12.frozen"
         ))
         .as_deref(),
         Some("PAY-12")
     );
     assert_eq!(
-        named(&sys::brand::fill("ls /repo/{folder}/worktrees/")),
+        named(&toolbox::brand::fill("ls /repo/{folder}/worktrees/")),
         None
     );
     assert_eq!(
-        named(&sys::brand::fill("ls /repo/{folder}/worktrees")),
+        named(&toolbox::brand::fill("ls /repo/{folder}/worktrees")),
         None
     );
     assert_eq!(
-        named(&sys::brand::fill(
+        named(&toolbox::brand::fill(
             "cd {folder}/worktrees/A-1 && cp x {folder}/worktrees/B-2/y"
         ))
         .as_deref(),

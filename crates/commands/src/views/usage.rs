@@ -1,8 +1,8 @@
 use crate::console::{Console, Tone, Zone};
 use harness::{Spend, Spent};
 use sdk::Plan;
-use sys::calendar::{instant_seconds, spoken};
-use sys::figures::{format_tokens, percent};
+use toolbox::calendar::{instant_seconds, spoken};
+use toolbox::figures::{format_tokens, percent};
 use words::tr;
 
 pub fn summary(spent: &Spent) -> String {

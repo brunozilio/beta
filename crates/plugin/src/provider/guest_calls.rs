@@ -137,7 +137,7 @@ fn core(called: &Called, method: &str) -> Option<Answer> {
         "classify" => classify(called),
         "catalog" => config().and_then(|config| {
             let after: String = called.get("after")?;
-            put(provider.catalog(ctx, &config, &after))
+            failed(provider.catalog(ctx, &config, &after))
         }),
         "page" => config().and_then(|config| {
             let value: Value = called.get("value")?;
@@ -149,7 +149,7 @@ fn core(called: &Called, method: &str) -> Option<Answer> {
         }),
         "finish" => config().and_then(|config| {
             let models: Vec<Model> = called.get("models")?;
-            put(provider.finish(ctx, &config, models))
+            failed(provider.finish(ctx, &config, models))
         }),
         SIGN_IN => match called.sign_in {
             Some(sign_in) => failed(sign_in(ctx)),

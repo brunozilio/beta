@@ -17,7 +17,7 @@ pub fn folder(root: &str) -> String {
     format!(
         "{}/{}/memory",
         root.trim_end_matches('/'),
-        sys::brand::folder()
+        toolbox::brand::folder()
     )
 }
 

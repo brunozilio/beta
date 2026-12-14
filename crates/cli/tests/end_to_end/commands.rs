@@ -364,7 +364,7 @@ fn the_workspace_brings_its_own_skills_and_copy_writes_the_flow_there() {
     world
         .disk
         .write(
-            &sys::brand::fill("/work/{folder}/skills/notes/SKILL.md"),
+            &toolbox::brand::fill("/work/{folder}/skills/notes/SKILL.md"),
             notes,
         )
         .unwrap();
@@ -374,13 +374,13 @@ fn the_workspace_brings_its_own_skills_and_copy_writes_the_flow_there() {
     assert!(
         world
             .disk
-            .exists(&sys::brand::fill("/work/{folder}/skills/spec/SKILL.md"))
+            .exists(&toolbox::brand::fill("/work/{folder}/skills/spec/SKILL.md"))
     );
     let ours = "---\ndescription: Our spec\n---\nOur own spec steps.";
     world
         .disk
         .write(
-            &sys::brand::fill("/work/{folder}/skills/spec/SKILL.md"),
+            &toolbox::brand::fill("/work/{folder}/skills/spec/SKILL.md"),
             ours,
         )
         .unwrap();

@@ -11,8 +11,8 @@ pub use calls::{
 };
 pub use cells::{cell_width, cells, fitting};
 pub use palette::{DiffCodes, Side};
-pub use sys::figures::{format_tokens, plural};
 pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
+pub use toolbox::figures::{format_tokens, plural};
 use words::tr;
 pub use wrap::{cut, fold, hang, wrap};
 

@@ -81,10 +81,11 @@ pub fn lent(providers: &[Arc<dyn Provider>], configs: &[&Value]) -> Vec<String> 
             let named = CREDENTIALS.map(|key| own.and_then(|own| own.get(key)));
             named.into_iter().flatten().filter_map(Value::as_str)
         });
-        default.map(|setting| setting.default).chain(given)
+        let names = default.map(|setting| setting.default).chain(given);
+        names.map(str::to_string).collect::<Vec<String>>()
     };
     let names = providers.iter().flat_map(named);
-    let names = names.filter(|name| !name.is_empty()).map(str::to_string);
+    let names = names.filter(|name| !name.is_empty());
     let signed = providers
         .iter()
         .map(|provider| builtin::signin::variable(provider.info().id));

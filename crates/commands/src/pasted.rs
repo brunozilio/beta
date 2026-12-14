@@ -16,7 +16,7 @@ pub fn keep(files: &dyn Files, root: &str, stamp: i64, pictures: Vec<Picture>) -
         return Kept::default();
     }
     let root = root.trim_end_matches('/');
-    let home = sys::brand::folder();
+    let home = toolbox::brand::folder();
     keep_out_of_git(files, root);
     let mut lines = vec![NOTE.to_string()];
     let mut images = Vec::new();

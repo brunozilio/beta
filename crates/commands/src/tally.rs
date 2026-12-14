@@ -1,7 +1,7 @@
 use crate::console::{Console, Tone};
 use builtin::store::JsonFiles;
 use harness::{Session, Spent};
-use sys::figures::{format_tokens, percent};
+use toolbox::figures::{format_tokens, percent};
 use words::tr;
 
 pub fn line(spent: &Spent, elapsed_ms: u64) -> Option<String> {

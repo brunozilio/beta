@@ -48,7 +48,7 @@ fn card(theme: &Theme, title: &str, id: &str) -> String {
         let label = theme.dim(&format!("{label:<LABEL_WIDTH$}"));
         format!("{MARGIN}{label}{}", theme.bold(value))
     };
-    let title = sys::ansi::strip(title);
+    let title = toolbox::ansi::strip(title);
     let rows = [
         row(tr!("Session"), title.trim()),
         row(tr!("Continue"), &format!("{name} {RESUME} {id}")),

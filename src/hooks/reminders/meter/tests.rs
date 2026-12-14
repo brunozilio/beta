@@ -20,7 +20,7 @@ fn reading() -> Reading {
 fn the_line_reads_turn_context_totals_cost_and_time() {
     assert_eq!(
         line(&reading()),
-        sys::brand::fill(
+        toolbox::brand::fill(
             "[{name}] turn 7 | context 41,230 / 200,000 tokens | total in 312,400 (cached 290,100) out 9,800 | $0.84 | 3.2 min elapsed"
         )
     );

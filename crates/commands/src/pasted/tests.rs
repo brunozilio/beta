@@ -18,25 +18,25 @@ fn pasted_images_are_saved_in_the_workspace_out_of_git_and_named_to_the_model() 
     let kept = keep(&files, "/work/", 1700, pictures);
     assert_eq!(
         files
-            .read(&sys::brand::fill("/work/{folder}/pasted/1700-1.png"))
+            .read(&toolbox::brand::fill("/work/{folder}/pasted/1700-1.png"))
             .unwrap(),
         "one"
     );
     assert_eq!(
         files
-            .read(&sys::brand::fill("/work/{folder}/pasted/1700-2.jpg"))
+            .read(&toolbox::brand::fill("/work/{folder}/pasted/1700-2.jpg"))
             .unwrap(),
         "two"
     );
     assert_eq!(
         files
-            .read(&sys::brand::fill("/work/{folder}/.gitignore"))
+            .read(&toolbox::brand::fill("/work/{folder}/.gitignore"))
             .unwrap(),
         IGNORED
     );
     let note = kept.note.unwrap();
     assert!(note.contains("ConnectorAttach"));
-    assert!(note.ends_with(&sys::brand::fill(
+    assert!(note.ends_with(&toolbox::brand::fill(
         "- image 1: {folder}/pasted/1700-1.png\n- image 2: {folder}/pasted/1700-2.jpg"
     )));
     assert_eq!(kept.images.len(), 2);
@@ -49,7 +49,7 @@ fn nothing_is_written_or_said_without_images() {
     let files = Memory::default();
     let kept = keep(&files, "/work", 1, Vec::new());
     assert!(kept.note.is_none() && kept.images.is_empty());
-    assert!(!files.exists(&sys::brand::fill("/work/{folder}/.gitignore")));
+    assert!(!files.exists(&toolbox::brand::fill("/work/{folder}/.gitignore")));
 }
 
 #[test]
@@ -57,12 +57,12 @@ fn an_ignore_file_that_exists_is_kept_whatever_it_holds() {
     let files = Memory::default();
     for (stamp, text) in [(1, "*\n"), (2, "/*\n!/hooks\n")] {
         files
-            .write(&sys::brand::fill("/work/{folder}/.gitignore"), text)
+            .write(&toolbox::brand::fill("/work/{folder}/.gitignore"), text)
             .unwrap();
         keep(&files, "/work", stamp, vec![picture("image/png", b"one")]);
         assert_eq!(
             files
-                .read(&sys::brand::fill("/work/{folder}/.gitignore"))
+                .read(&toolbox::brand::fill("/work/{folder}/.gitignore"))
                 .unwrap(),
             text
         );

@@ -2,7 +2,7 @@ use super::Frozen;
 use crate::hooks::guardrails::testing::{attempt, edit, read};
 
 fn tree() -> String {
-    sys::brand::fill("/work/app/{folder}/worktrees/ABC-1")
+    toolbox::brand::fill("/work/app/{folder}/worktrees/ABC-1")
 }
 
 fn list() -> (String, String) {
@@ -89,7 +89,7 @@ fn a_command_run_above_the_worktree_is_held_by_the_paths_it_names() {
         )
         .with_file(&path, &text)
     };
-    let tree = &sys::brand::fill("app/{folder}/worktrees/ABC-1");
+    let tree = &toolbox::brand::fill("app/{folder}/worktrees/ABC-1");
     assert!(
         Frozen
             .check(

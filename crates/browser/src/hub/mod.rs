@@ -84,14 +84,14 @@ pub fn no_browser() -> String {
     }
     format!(
         "The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.",
-        sys::brand::title()
+        toolbox::brand::title()
     )
 }
 
 pub fn paused() -> String {
     format!(
         "{} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.",
-        sys::brand::title()
+        toolbox::brand::title()
     )
 }
 

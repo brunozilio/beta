@@ -42,7 +42,7 @@ fn said(copied: &Copied) -> String {
     let mut parts = vec![tr!(
         "copied {} into {}; commit them through a pull request, and they take effect the next time the program starts",
         copied.written.len(),
-        sys::brand::folder()
+        toolbox::brand::folder()
     )];
     if !copied.kept.is_empty() {
         parts.push(tr!(

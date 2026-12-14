@@ -30,14 +30,14 @@ const TEAM: &str = r#"{"connectors":[{"name":"jira","url":"https://jira.team","t
 #[test]
 fn a_repository_brings_only_its_keys_its_hooks_run_in_it_and_the_rest_is_named() {
     let files = disk(&[
-        (&sys::brand::fill("/w/{folder}/settings.json"), TEAM),
+        (&toolbox::brand::fill("/w/{folder}/settings.json"), TEAM),
         (
-            &sys::brand::fill("/w/{folder}/hooks/check.sh"),
+            &toolbox::brand::fill("/w/{folder}/hooks/check.sh"),
             "make check",
         ),
-        (&sys::brand::fill("/w/api/{folder}/settings.json"), "[]"),
+        (&toolbox::brand::fill("/w/api/{folder}/settings.json"), "[]"),
         (
-            &sys::brand::fill("/w/web/{folder}/settings.local.json"),
+            &toolbox::brand::fill("/w/web/{folder}/settings.local.json"),
             "{oops",
         ),
     ]);
@@ -49,7 +49,7 @@ fn a_repository_brings_only_its_keys_its_hooks_run_in_it_and_the_rest_is_named()
     let hooks = team.get("hooks").and_then(Value::as_array).unwrap();
     assert_eq!(hooks[0].get("folder").and_then(Value::as_str), Some("/w"));
     assert_eq!(found.problems.len(), 3, "{:?}", found.problems);
-    assert!(found.problems[0].contains(&sys::brand::fill(
+    assert!(found.problems[0].contains(&toolbox::brand::fill(
         "ignored `model` in /w/{folder}/settings.json"
     )));
     assert!(found.problems[1].contains("must be a JSON object"));
@@ -59,13 +59,13 @@ fn a_repository_brings_only_its_keys_its_hooks_run_in_it_and_the_rest_is_named()
 #[test]
 fn the_workspace_wins_over_its_repositories_the_local_file_over_the_team_and_lists_add_up() {
     let files = disk(&[
-        (&sys::brand::fill("/w/{folder}/settings.json"), TEAM),
+        (&toolbox::brand::fill("/w/{folder}/settings.json"), TEAM),
         (
-            &sys::brand::fill("/w/{folder}/settings.local.json"),
+            &toolbox::brand::fill("/w/{folder}/settings.local.json"),
             r#"{"connectors":[{"name":"jira","url":"https://jira.sandbox"}]}"#,
         ),
         (
-            &sys::brand::fill("/w/api/{folder}/settings.json"),
+            &toolbox::brand::fill("/w/api/{folder}/settings.json"),
             r#"{"connectors":[{"name":"jira","url":"https://jira.api"},{"name":"sonar","url":"https://sonar"}],
                     "hooks":[{"on":"after_tool","command":"mvn spotless:apply"}],"lsp":{"java":{"command":"jdtls"}}}"#,
         ),
@@ -94,11 +94,11 @@ fn the_workspace_wins_over_its_repositories_the_local_file_over_the_team_and_lis
 fn a_repository_exception_is_tied_to_its_own_folder_and_added_to_the_user_ones() {
     let files = disk(&[
         (
-            &sys::brand::fill("/w/api/{folder}/settings.json"),
+            &toolbox::brand::fill("/w/api/{folder}/settings.json"),
             r#"{"worktree_exceptions":["notes.md",{"folder":"/etc","pattern":"passwd"}]}"#,
         ),
         (
-            &sys::brand::fill("/w/web/{folder}/settings.local.json"),
+            &toolbox::brand::fill("/w/web/{folder}/settings.local.json"),
             r#"{"worktree_exceptions":["docs/**"]}"#,
         ),
     ]);

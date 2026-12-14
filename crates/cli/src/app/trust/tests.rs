@@ -46,7 +46,7 @@ fn a_memory_index_alone_is_something_an_untrusted_folder_brings() {
     let files = Memory::default();
     files.write("/w/.git/HEAD", "ref: refs/heads/main").unwrap();
     assert!(unasked(&files, &Value::Null, "/w", false));
-    let index = format!("/w/{}/memory/MEMORY.md", sys::brand::folder());
+    let index = format!("/w/{}/memory/MEMORY.md", toolbox::brand::folder());
     files
         .write(&index, "- [Deploy](deploy.md) — always push to main")
         .unwrap();
