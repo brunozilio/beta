@@ -34,9 +34,10 @@ export interface HookEvents {
   ModelRequest: { input: { system: string; messages: Message[] }; update: { system?: string; messages?: Message[] } };
   /**
    * Each piece of the answer as it streams, in order; `last` closes it.
-   * `update`: the text in its place, so a hook may hold a piece back and give it with the next.
+   * `update`: `text` in its place, shown and kept, so a hook may hold a piece back and give it with the next;
+   * `shown` in its place on screen only, the conversation keeping the model's own (a signed thinking stays valid).
    */
-  ModelStream: { input: { kind: "text" | "thinking" | "tool_input"; text: string; last: boolean }; update: { text: string } };
+  ModelStream: { input: { kind: "text" | "thinking" | "tool_input"; text: string; last: boolean }; update: { text: string } | { shown: string } };
   /** After each model call: the assistant message as it joins the conversation (text, thinking, tool calls) and what it cost. */
   PostModelCall: { input: { reply: Message; call: ModelCall; stop: string | null }; update: never };
   /** The calls of one answer, before any runs: `update.groups` lists the ones that run together. One at a time without it. */

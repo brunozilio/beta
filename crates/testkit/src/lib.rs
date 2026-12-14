@@ -80,6 +80,10 @@ impl Screen {
         self.lines("text:").concat()
     }
 
+    pub fn thought(&self) -> String {
+        self.lines("thinking:").concat()
+    }
+
     pub fn notes(&self) -> Vec<String> {
         self.lines("note:")
     }
@@ -129,6 +133,7 @@ impl Front for Screen {
     fn show(&self, event: &Show) {
         let line = match event {
             Show::Text(text) => format!("text:{text}"),
+            Show::Thinking(text) => format!("thinking:{text}"),
             Show::Note(text) => format!("note:{text}"),
             Show::Running(text) => format!("running:{text}"),
             Show::Call { name, .. } => format!("call:{name}"),

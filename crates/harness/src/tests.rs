@@ -4,7 +4,6 @@ mod hooked;
 mod instances;
 mod lent;
 mod measured;
-mod veiled;
 
 use crate::{Host, Parts, Session};
 use json::Value;
@@ -510,7 +509,6 @@ fn parts() -> Parts {
         skills: vec![Box::new(Tidy)],
         styles: vec![Box::new(Brief)],
         prompts: PROMPTS,
-        veil: None,
         hooks: nudges(),
     }
 }

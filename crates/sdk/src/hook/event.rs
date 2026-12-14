@@ -186,7 +186,7 @@ impl Event<'_> {
                 system: new_system.as_deref().unwrap_or(system),
                 messages: new_messages.as_deref().unwrap_or(messages),
             },
-            (Event::ModelStream { kind, last, .. }, Update::Text(text)) => {
+            (Event::ModelStream { kind, last, .. }, Update::Text(text) | Update::Shown(text)) => {
                 Event::ModelStream { kind, text, last }
             }
             _ => return None,

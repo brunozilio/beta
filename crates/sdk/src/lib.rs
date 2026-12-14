@@ -15,7 +15,6 @@ pub mod tool;
 pub mod trace;
 pub mod transcript;
 pub mod turn;
-pub mod veil;
 
 pub use cut::cut;
 pub use event::{
@@ -36,4 +35,3 @@ pub use sign::{Signer, Signing};
 pub use tool::{Calls, Output, Tool, ToolCtx};
 pub use trace::{Content, Retry, Span, Tracer, Work};
 pub use turn::{Block, Cache, Image, Intent, Message, Role, ToolSpec, Turn};
-pub use veil::Veil;

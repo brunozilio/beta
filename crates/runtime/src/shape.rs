@@ -1,10 +1,16 @@
 use sdk::Turn;
 pub use sdk::hook::Stream;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Piece {
+    Both(String),
+    Shown(String),
+}
+
 pub trait Shape: Sync {
     fn request(&self, turn: &mut Turn) -> Result<(), String>;
 
-    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<String>;
+    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<Piece>;
 }
 
 pub(crate) fn sent<'t>(

@@ -2,11 +2,10 @@ use crate::fold::{Fold, Reply};
 use crate::frames::Framer;
 use crate::held::held;
 use crate::shape::{Shape, sent};
-use crate::veiled::{self, Revealing};
 use sdk::ports::Head;
 use sdk::{
     Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Retry, Show,
-    State, TokenAnswer, Tokens, Turn, Veil,
+    State, TokenAnswer, Tokens, Turn,
 };
 use std::sync::Mutex;
 
@@ -20,7 +19,6 @@ pub struct Link<'a> {
     pub provider: &'a dyn Provider,
     pub ctx: &'a Ctx<'a>,
     pub model: Option<&'a Model>,
-    pub veil: Option<&'a dyn Veil>,
     pub shape: Option<&'a dyn Shape>,
 }
 
@@ -35,20 +33,6 @@ struct Failure {
 }
 
 pub fn ask(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) -> Answered {
-    let Some(veil) = link.veil else {
-        return asked(link, config, turn, front);
-    };
-    let revealing = Revealing::new(front, veil);
-    let mut answered = asked(link, config, &veiled::hide(veil, turn), &revealing);
-    revealing.flush();
-    answered.reply = answered.reply.map(|mut reply| {
-        reply.blocks = veiled::reveal(veil, reply.blocks);
-        reply
-    });
-    answered
-}
-
-fn asked(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) -> Answered {
     let mut copy = None;
     let turn = match sent(link.shape, turn, &mut copy) {
         Ok(turn) => turn,

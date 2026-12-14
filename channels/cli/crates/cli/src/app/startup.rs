@@ -64,7 +64,6 @@ pub fn parts(
         skills: project::skills(builtin::skills::all(), own.skills),
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
-        veil: None,
         hooks,
     }
 }
