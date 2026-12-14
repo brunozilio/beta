@@ -72,3 +72,38 @@ fn a_text_seen_before_is_answered_again_without_a_new_scan() {
     assert_eq!(veil.hide(&text), first);
     assert_eq!(veil.remembered(), 1);
 }
+
+#[test]
+fn the_encodings_of_a_known_value_are_hidden_too_and_come_back_as_they_were() {
+    let veil = veil();
+    veil.hide(&format!("token {TOKEN}"));
+    let based = encoding::base64::encode(TOKEN.as_bytes());
+    let hexed: String = TOKEN.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let mail = "maria.silva@acme.com.br";
+    veil.hide(mail);
+    let text = format!("b64 {based} hex {hexed} url maria.silva%40acme.com.br");
+    let hidden = veil.hide(&text);
+    assert!(
+        !hidden.contains(&based) && !hidden.contains(&hexed),
+        "{hidden}"
+    );
+    assert!(!hidden.contains("maria.silva"), "{hidden}");
+    assert_eq!(hidden.matches("⟦secret:").count(), 2, "{hidden}");
+    assert_eq!(veil.reveal(&hidden), text);
+    assert_eq!(veil.reveal(&veil.hide(TOKEN)), TOKEN);
+}
+
+#[test]
+fn a_code_carries_sixty_four_bits_of_the_digest() {
+    let hidden = veil().hide(TOKEN);
+    let hex = hidden.trim_start_matches("⟦secret:").trim_end_matches('⟧');
+    assert_eq!(hex.len(), 16, "{hidden}");
+    assert!(hex.bytes().all(|byte| byte.is_ascii_hexdigit()));
+}
+
+#[test]
+fn the_note_no_longer_teaches_a_way_around_the_codes() {
+    assert!(!super::text::NOTE.contains("base64`"));
+    assert!(!super::text::NOTE.contains("printf"));
+    assert!(super::text::NOTE.contains("cannot be sent to the network"));
+}
