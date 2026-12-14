@@ -35,6 +35,8 @@ pub fn parts<'a>(
     mode: &builtin::modes::Current,
 ) -> Parts<'a> {
     let mut tools = builtin::tools::all();
+    let (search, searching) = builtin::tools::web_search::pair();
+    tools.push(search);
     tools.extend(connector::tools(services));
     let (more, heard) = super::paired::paired(host, config);
     tools.extend(more);
@@ -46,6 +48,7 @@ pub fn parts<'a>(
     let heard = builtin::hooks::reminders::split(reminded);
     let guards = guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default());
     let mut hooks = guards.hooks;
+    hooks.push(searching);
     hooks.push(builtin::modes::judge(mode));
     hooks.splice(0..0, builtin::modes::told(mode));
     hooks.splice(0..0, told);

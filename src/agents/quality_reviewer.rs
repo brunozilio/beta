@@ -13,7 +13,7 @@ const INSTRUCTIONS: &str = "You review how a change is written. You are given th
 
 Report every finding as `file:line`, then `must fix`, `should fix` or `note`, then one sentence saying what is wrong and what to do. Report only what you verified in the code. End with one line: `Verdict: approved` when nothing is marked must fix, otherwise `Verdict: needs fixes`.";
 
-const TOOLS: &[&str] = &["Read", "Glob", "Grep"];
+const TOOLS: &[&str] = &["Read", "Glob", "Grep", "WebSearch"];
 
 pub struct QualityReviewer;
 
