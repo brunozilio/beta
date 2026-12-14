@@ -1,4 +1,5 @@
 mod compacting;
+mod prompting;
 
 use crate::{Machine, Named, serve};
 use json::Value;
@@ -105,6 +106,8 @@ impl Handler for Channel {
             "credentials.put" => Ok(Value::Null),
             "approve" => Ok(Value::String("yes".into())),
             "tool.run" => {
+                let ctx = params.get("ctx").cloned().unwrap_or(Value::Null);
+                self.heard.lock().unwrap().push(prompting::told(&ctx));
                 let said = peer.call("core.messages", Value::Null, Some(asked.id), &|_, _| {
                     Err(Fault::from("nothing"))
                 })?;

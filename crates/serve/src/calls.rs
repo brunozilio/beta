@@ -47,7 +47,8 @@ pub(crate) fn send(params: &Value) -> Result<Job, Fault> {
         Some(said) => said.to_string(),
         None => get(prompt, "text").map_err(|error| Fault::from(format!("prompt: {error}")))?,
     };
-    let images: Option<Vec<Image>> = get(prompt, "images").unwrap_or_default();
+    let images: Option<Vec<Image>> =
+        get(prompt, "images").map_err(|error| Fault::from(format!("prompt.images: {error}")))?;
     let extra = prompt
         .get("extra")
         .and_then(Value::as_str)

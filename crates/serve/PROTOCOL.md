@@ -60,7 +60,7 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 
 ### `session.send`
 
-`{"session", "prompt": {"text", "images": [{"media_type", "data"}], "extra"}}`: one message of the person and the whole turn it starts. While it runs the engine sends `session.event` notifications (below), then answers the `Outcome`:
+`{"session", "prompt": {"text", "images": [{"media_type", "data"}], "extra"}}`: one message of the person and the whole turn it starts; `images` that are not such a list refuse the call. While it runs the engine sends `session.event` notifications (below), then answers the `Outcome`:
 
 ```json
 {"text": "the last answer", "input": 1200, "output": 80, "ended": "done"}
@@ -131,7 +131,7 @@ The answer is a `HookResult`, every field optional: `context`, `show`, `block`, 
 
 ### `tool.run` and `tool.preview`
 
-`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "agent": {"thread"}, "root", "span": {"trace", "id"}}}`. `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
+`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"}, "agent": {"thread"}, "by", "root", "span": {"trace", "id"}}}`, where `turn` and `by` are as in `hook.run` (`by` null when the engine cannot tell). `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
 
 ### `core.*`, sent with `within`
 
