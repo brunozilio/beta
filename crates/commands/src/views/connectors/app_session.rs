@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::extension::Catch;
 use json::Value;
 use sdk::ports::{Head, Http};
-use sys::tr;
+use words::tr;
 
 const LONGEST: u64 = 900;
 const SIGNED_OUT: u16 = 202;

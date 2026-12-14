@@ -4,7 +4,7 @@ use crate::theme::Theme;
 use std::fmt;
 use std::ops::Range;
 use std::sync::Arc;
-use sys::tr;
+use words::tr;
 
 const TRAILING: &[char] = &[',', '.', ';', ':', '!', '?', ')', '"', '\''];
 const GAP: char = '\u{a0}';

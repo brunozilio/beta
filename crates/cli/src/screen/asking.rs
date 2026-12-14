@@ -8,10 +8,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use sys::tr;
 use ui::diffview;
 use ui::terminal::{Field, Filled, Reviewed, Step, Terminal, Watched};
 use ui::theme;
+use words::tr;
 
 const LOOK: Duration = Duration::from_millis(50);
 
@@ -39,7 +39,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                 }
             };
             if let Some(warning) = request.warning {
-                let said = term.theme().red(&sys::words::translate(warning));
+                let said = term.theme().red(&words::translate(warning));
                 body.splice(0..0, [said, String::new()]);
                 region = region.map(|(lines, height)| (lines.start + 2..lines.end + 2, height));
             }

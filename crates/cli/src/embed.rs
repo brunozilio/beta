@@ -6,7 +6,7 @@ use commands::{App, Console, Remote, Status};
 use sdk::{Front, Tracer};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
-use sys::tr;
+use words::tr;
 
 pub trait Surface: Front + Console + Sync {
     fn turned(&self, _busy: bool) {}
@@ -114,7 +114,7 @@ pub fn run(
     let started = opened.started(services, loaded.catalog.clone());
     let mut app = App::new(surface, &host, (&Hub, &Alone, &shelf), started, true);
     for problem in [prepared.problems.clone(), loaded.problems.clone(), problems].concat() {
-        surface.notice(&sys::words::translate(&problem))?;
+        surface.notice(&words::translate(&problem))?;
     }
     serve(&mut app, surface, lines)
 }

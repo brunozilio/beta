@@ -4,7 +4,7 @@ use crate::views::config::switch;
 use builtin::hooks::guardrails::keep_out_of_git;
 use builtin::memory::{self, AUTO_CONSOLIDATE, AUTO_MEMORY, INDEX};
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const RULES: &str = "AGENTS.md";
 

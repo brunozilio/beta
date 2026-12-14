@@ -9,7 +9,7 @@ impl Mode for AcceptEdits {
     }
 
     fn footer(&self) -> &'static str {
-        sys::drawn!("⏵⏵ accept edits on")
+        words::drawn!("⏵⏵ accept edits on")
     }
 }
 

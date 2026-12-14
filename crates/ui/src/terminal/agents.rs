@@ -7,7 +7,7 @@ use crate::live::Run;
 use crate::theme::{self, POINTER};
 use std::io::Write;
 use std::time::Instant;
-use sys::tr;
+use words::tr;
 
 const MAIN: &str = "main";
 const AGENT_ROWS: usize = 5;

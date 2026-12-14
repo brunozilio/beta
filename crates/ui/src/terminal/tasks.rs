@@ -3,7 +3,7 @@ use crate::board::{self, Act, Background, Board, Job, Pick, View};
 use crate::keys::Key;
 use std::io::Write;
 use std::time::{Duration, Instant};
-use sys::tr;
+use words::tr;
 
 const JOBS_EVERY: Duration = Duration::from_millis(500);
 const BOARD_MIN_ROWS: usize = 10;

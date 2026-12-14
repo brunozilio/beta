@@ -2,7 +2,7 @@ use super::code::{Measured, Quality, density};
 use super::commits::Commits;
 use super::pulls::Pulls;
 use super::shown::{Row, none, rate, row, rows, spread};
-use sys::tr;
+use words::tr;
 
 pub fn delivery(pulls: &Pulls, commits: &Commits) -> Vec<String> {
     let reviews: Vec<u64> = pulls.reviews.iter().map(|seconds| seconds * 1000).collect();

@@ -14,7 +14,7 @@ use builtin::tools::connector::{self, Wire};
 use code::{Quality, SMELLS, VULNERABILITIES};
 use git::Git;
 use json::Value;
-use sys::tr;
+use words::tr;
 
 pub const PERIODS: [&str; 6] = ["30d", "7d", "24h", "90d", "all", "session"];
 const HOUR_MS: i64 = 3_600_000;

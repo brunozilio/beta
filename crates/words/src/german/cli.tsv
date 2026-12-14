@@ -1,0 +1,127 @@
+(click or ctrl+o to read the report)	(klicken oder ctrl+o, um den Bericht zu lesen)
+@ cannot suggest files: {}	@ kann keine Dateien vorschlagen: {}
+Allow the {} tool call?	Den Aufruf des Tools {} erlauben?
+Allowed on the phone.	Auf dem Handy erlaubt.
+Always allow {} in this session	{} in dieser Session immer erlauben
+Always allowed on the phone.	Auf dem Handy dauerhaft erlaubt.
+background agent {}	Hintergrund-Agent {}
+Cancel	Abbrechen
+commands start without {} because its address holds a user and password; list {} under "environment" in {}/config.json to pass it	Befehle starten ohne {}, weil die Adresse Benutzer und Passwort enthält; trage {} unter "environment" in {}/config.json ein, um sie weiterzugeben
+commands start without {} because their addresses hold a user and password; list {} under "environment" in {}/config.json to pass them	Befehle starten ohne {}, weil die Adressen Benutzer und Passwort enthalten; trage {} unter "environment" in {}/config.json ein, um sie weiterzugeben
+Copied the link.	Link kopiert.
+Copy link	Link kopieren
+Create file	Datei anlegen
+current session	aktuelle Session
+Denied on the phone.	Auf dem Handy abgelehnt.
+Edit file	Datei bearbeiten
+Enter this code there: {}	Gib dort diesen Code ein: {}
+Error	Fehler
+error: {}	Fehler: {}
+new session	neue Session
+No	Nein
+Opening the browser to sign in:	Öffne den Browser zur Anmeldung:
+Remote control	Fernsteuerung
+Removed {}	{} entfernt
+Rewound: your last message is back in the box. Files it changed stay as they are.	Zurückgespult: deine letzte Nachricht steht wieder im Eingabefeld. Geänderte Dateien bleiben, wie sie sind.
+Sent to {}	An {} gesendet
+Sessions: {}	Sessions: {}
+Starting a new session in the background	Starte eine neue Session im Hintergrund
+Starting the sign-in…	Starte die Anmeldung…
+Stopped {}	Gestoppt: {}
+Submit	Absenden
+That session is gone; pick another one.	Diese Session gibt es nicht mehr; wähle eine andere.
+the background service stopped	der Hintergrunddienst wurde beendet
+The sessions list (←) is off: {}	Die Sessionliste (←) ist aus: {}
+the sign-in stopped unexpectedly; try again	die Anmeldung brach unerwartet ab; versuch es erneut
+the watches are not running: {}	die Watches laufen nicht: {}
+There is nothing to rewind.	Es gibt nichts zum Zurückspulen.
+this computer has no network address; join a Wi-Fi network or a VPN and try again	dieser Computer hat keine Netzwerkadresse; verbinde dich mit einem WLAN oder VPN und versuch es erneut
+This is the session you are in; leave it with ctrl+c.	Das ist deine aktuelle Session; verlasse sie mit ctrl+c.
+This waits until you finish in the browser.	Das wartet, bis du im Browser fertig bist.
+waiting for your answer	wartet auf deine Antwort
+working	arbeitet
+Yes	Ja
+{0} needs you: {1} · open it with /watch {0}	{0} braucht dich: {1} · öffne es mit /watch {0}
+{} is no longer installed; open chrome://extensions in it yourself	{} ist nicht mehr installiert; öffne chrome://extensions dort selbst
+{} runs in another terminal; close it there	{} läuft in einem anderen Terminal; schließe es dort
+Session	Session
+Continue	Fortsetzen
+Moving this session to the background once its current step ends	Diese Session wird in den Hintergrund verschoben, sobald der aktuelle Schritt endet
+Session ended.	Session beendet.
+No command for that; say it another way	Kein Befehl dafür; sag es anders
+a phone cannot open a folder; open {} on the computer	ein Telefon kann keinen Ordner öffnen; öffne {} am Computer
+a phone cannot open an editor; open {} on the computer	ein Telefon kann keinen Editor öffnen; öffne {} am Computer
+cannot open the folder {}	der Ordner {} lässt sich nicht öffnen
+cannot open {} with {}: {}	{} lässt sich nicht mit {} öffnen: {}
+no code editor found to open {}; install VS Code or set $VISUAL to one	kein Code-Editor gefunden, um {} zu öffnen; installiere VS Code oder setze $VISUAL
+Yes, and switch to bypass permissions for this session	Ja, und für diese Sitzung Berechtigungen umgehen
+Yes, manually approve edits	Ja, Änderungen manuell freigeben
+Tell the agent what to change	Dem Agenten sagen, was zu ändern ist
+{} works only with -p	{} funktioniert nur mit -p
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting	unbekanntes Argument {}; mit -p --model, --effort, --permission-mode, --output-format und --setting verwenden
+--setting takes key=value, such as --setting reminders=false	--setting erwartet Schlüssel=Wert, etwa --setting reminders=false
+--setting {} is not a setting; use one of: {}	--setting {} ist keine Einstellung; verwende eine von: {}
+--setting {} is given twice	--setting {} wurde zweimal angegeben
+{} needs a value after it	{} braucht danach einen Wert
+{} is given twice	{} wurde zweimal angegeben
+the prompt is empty; write what the agent should do after -p	der Prompt ist leer; schreibe nach -p, was der Agent tun soll
+--effort takes one of: {} (not {})	--effort nimmt einen dieser Werte: {} (nicht {})
+--output-format takes text or jsonl (not {})	--output-format nimmt text oder jsonl (nicht {})
+there is no permission mode named {}; use one of: {}	es gibt keinen Berechtigungsmodus namens {}; verwende einen von: {}
+Do you trust the files in this folder?	Vertraust du den Dateien in diesem Ordner?
+Its repositories bring skills, agents, settings or hooks in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.	Seine Repositories bringen Skills, Agenten, Einstellungen oder Hooks in {}/ mit, und Hooks führen Befehle auf diesem Computer aus. Vertraue nur, wenn du weißt, woher seine Dateien stammen.
+Yes, trust this folder	Ja, diesem Ordner vertrauen
+No, open without them	Nein, ohne sie öffnen
+this folder is not trusted, so the skills, agents, settings and hooks of its repositories were left out; open {} here again to be asked	diesem Ordner wird nicht vertraut, daher wurden die Skills, Agenten, Einstellungen und Hooks seiner Repositories ausgelassen; öffne {} hier erneut, um gefragt zu werden
+The plugin in {} did not start: {}	Das Plugin in {} ist nicht gestartet: {}
+The plugin {} offers the provider {}, which this program already has; it was left out.	Das Plugin {} bietet den Anbieter {}, den das Programm schon hat; er wurde weggelassen.
+The plugin {} brought texts that were left out: {}	Das Plugin {} brachte Texte mit, die weggelassen wurden: {}
+The plugin {} offers {}, which was left out: {}	Das Plugin {} bietet {} an, das weggelassen wurde: {}
+The plugin {} signs with the {} scheme, which another plugin already signs; it was left out.	Das Plugin {} signiert mit dem Schema {}, das schon ein anderes Plugin signiert; es wurde weggelassen.
+{} signatures	{}-Signaturen
+Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again.	Die Fernsteuerung kommt als Plugin: installiere es mit /plugins install <Ordner> und führe /remote-control erneut aus.
+The remote control plugin opened no port for phones.	Das Fernsteuerungs-Plugin hat keinen Port für Telefone geöffnet.
+The plugin {} opens the {} gateway, which another plugin already opens; it was left out.	Das Plugin {} öffnet das Gateway {}, das schon ein anderes Plugin öffnet; es wurde weggelassen.
+the daemon is starting	der Daemon startet
+the webhooks plugin gave no https address	das Webhook-Plugin hat keine https-Adresse geliefert
+webhooks come in a plugin: install one that opens the webhooks gateway with /plugins install <folder>	Webhooks kommen als Plugin: installiere eines, das das Gateway webhooks öffnet, mit /plugins install <Ordner>
+{} is not a GitHub name; use letters, digits, '.', '-' and '_'	{} ist kein GitHub-Name; verwende Buchstaben, Ziffern, '.', '-' und '_'
+use {} git clone <owner>/<repository>, where * in the repository matches any text	verwende {} git clone <Besitzer>/<Repository>, wobei * im Repository auf beliebigen Text passt
+{} of {} repositories failed to clone	{} von {} Repositorys konnten nicht geklont werden
+no repository of {} matches {}	kein Repository von {} passt auf {}
+gh could not list the repositories of {}: {}; install gh and sign in with gh auth login	gh konnte die Repositorys von {} nicht auflisten: {}; installiere gh und melde dich mit gh auth login an
+{} already exists, skipped	{} existiert bereits, übersprungen
+cloning {}/{}	klone {}/{}
+could not clone {}: {}	{} konnte nicht geklont werden: {}
+{} init takes no arguments; run it in the folder of the repository	{} init nimmt keine Argumente; führe es im Ordner des Repositorys aus
+created {}	erstellt {}
+kept {}	behalten {}
+commit the {} folder so the team shares its settings, skills and agents	committe den Ordner {}, damit das Team seine Einstellungen, Skills und Agenten teilt
+Clone	Klonen
+Nothing was cloned.	Nichts wurde geklont.
+Which repositories of {} do you want to clone?	Welche Repositorys von {} möchtest du klonen?
+cloned {} of {} into {}	{} von {} geklont nach {}
+{} repositories match {}	{} Repositorys passen auf {}
+Letters wait for the closed session {0}; /resume {0} delivers them	Briefe warten auf die geschlossene Sitzung {0}; /resume {0} stellt sie zu
+answers come to {0}: {1} mail read --as {0} --follow	Antworten gehen an {0}: {1} mail read --as {0} --follow
+closed	geschlossen
+from {}:	von {}:
+no letters for {}	keine Briefe für {}
+no session is known yet	noch keine Sitzung bekannt
+no session of {0} owns the worktree {1}; {0} mail list shows the sessions and their tasks	keine Sitzung von {0} besitzt den Worktree {1}; {0} mail list zeigt die Sitzungen und ihre Aufgaben
+open	offen
+outside	extern
+sent to {}, which is closed; its agent reads it when the session is resumed	an {} gesendet, die geschlossen ist; ihr Agent liest sie, wenn die Sitzung fortgesetzt wird
+sent to {}; its agent reads it with its next message or tool call	an {} gesendet; ihr Agent liest sie mit der nächsten Nachricht oder dem nächsten Tool-Aufruf
+usage: {0} mail list [--here] [--json] | {0} mail send (--to <session> | --worktree <path>) [--from <name>] <message> | {0} mail read [--as <name>] [--follow] [--json]; {0} mail --help explains each one	Aufruf: {0} mail list [--here] [--json] | {0} mail send (--to <Sitzung> | --worktree <Pfad>) [--from <Name>] <Nachricht> | {0} mail read [--as <Name>] [--follow] [--json]; {0} mail --help erklärt jeden
+{} is not a folder	{} ist kein Ordner
+{} is not a worktree: its folder is not inside a worktrees folder	{} ist kein Worktree: sein Ordner liegt nicht in einem worktrees-Ordner
+{} min ago	vor {} Min.
+{0} mail talks to the agents of {0} sessions from outside a session: from a terminal, a script or an agent of another program.\n\n{0} mail list [--here] [--json]\n  Every session known on this machine: its id, open or closed, the task of its worktree, its workspace, when it was last active and its title. A closed session stays listed for a week. --here keeps the sessions of the current folder.\n\n{0} mail send (--to <session> | --worktree <path>) [--from <name>] <message>\n  Leaves a letter for a session's agent. --worktree finds the session that works in that worktree, a folder under {1}/worktrees/. A closed session gets the letter when it is resumed. --from is the name the agent answers to, terminal by default.\n\n{0} mail read [--as <name>] [--follow] [--json]\n  Prints the answers sent to that name, each once. --follow keeps waiting for more until it is stopped; --json prints one JSON object per line.\n\nThe agent reads a letter as coming from another agent, never as the person's approval, and answers with its SendMessage tool.	{0} mail spricht von außerhalb einer Sitzung mit den Agenten der {0}-Sitzungen: aus einem Terminal, einem Skript oder einem Agenten eines anderen Programms.\n\n{0} mail list [--here] [--json]\n  Jede auf diesem Rechner bekannte Sitzung: ihre ID, offen oder geschlossen, die Aufgabe ihres Worktrees, ihr Workspace, wann sie zuletzt aktiv war und ihr Titel. Eine geschlossene Sitzung bleibt eine Woche gelistet. --here behält nur die Sitzungen des aktuellen Ordners.\n\n{0} mail send (--to <Sitzung> | --worktree <Pfad>) [--from <Name>] <Nachricht>\n  Hinterlässt einen Brief für den Agenten einer Sitzung. --worktree findet die Sitzung, die in diesem Worktree arbeitet, einem Ordner unter {1}/worktrees/. Eine geschlossene Sitzung erhält den Brief, wenn sie fortgesetzt wird. --from ist der Name, dem der Agent antwortet, standardmäßig terminal.\n\n{0} mail read [--as <Name>] [--follow] [--json]\n  Zeigt die an diesen Namen gesendeten Antworten, jede einmal. --follow wartet weiter, bis es gestoppt wird; --json gibt ein JSON-Objekt pro Zeile aus.\n\nDer Agent liest den Brief als Nachricht eines anderen Agenten, nie als Zustimmung der Person, und antwortet mit seinem Werkzeug SendMessage.
+the desktop app does not pair with a phone yet	die Desktop-App lässt sich noch nicht mit einem Telefon koppeln
+{0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /connect <provider>) so the copy never renews the sign-in of this machine.	{0} sign-in <provider> gibt die auf diesem Rechner gespeicherte Anmeldung dieses Anbieters aus, um sie einem Lauf anderswo zu leihen, etwa in der CI: Bewahre die Ausgabe in einem Secret auf und setze sie als die genannte Variable. Ein Lauf, der die Variable findet, verbindet den Anbieter damit und speichert nichts. Melde dich vorher in einem eigenen Ordner an ({1}=<Ordner> {0}, dann /connect <provider>), damit die Kopie nie die Anmeldung dieses Rechners erneuert.
+keep it in a secret and set it as {}; it holds the credentials of this sign-in	bewahre sie in einem Secret auf und setze sie als {}; sie enthält die Zugangsdaten dieser Anmeldung
+1 skill	1 Skill
+{} skills	{} Skills
+1 agent	1 Agent
+{} agents	{} Agenten

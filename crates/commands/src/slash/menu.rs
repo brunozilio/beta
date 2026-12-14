@@ -14,12 +14,12 @@ pub fn menus(app: &App<'_>, models: &[String]) {
         .map(|command| Entry::new(command.name(), command.description()));
     let skilled: Vec<Entry> = skills
         .iter()
-        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)))
+        .map(|(name, about)| Entry::new(name, &words::translate(about)))
         .collect();
     let agents = app.session.agents();
     let agents = agents
         .iter()
-        .map(|(name, about)| Entry::new(name, &sys::words::translate(about)))
+        .map(|(name, about)| Entry::new(name, &words::translate(about)))
         .collect();
     let menu = listed.chain(skilled.iter().cloned()).collect();
     let arguments = commands

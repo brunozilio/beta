@@ -7,11 +7,7 @@ pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<Strin
     match started {
         Started::Terminal => proxy
             .into_iter()
-            .chain(
-                problems
-                    .iter()
-                    .map(|problem| sys::words::translate(problem)),
-            )
+            .chain(problems.iter().map(|problem| words::translate(problem)))
             .collect(),
         _ => Vec::new(),
     }
@@ -27,7 +23,7 @@ fn waiting(repl: &Repl<'_, Out>, root: &str) -> Vec<String> {
     let closed = mail.unread(root, now).into_iter();
     closed
         .map(|peer| {
-            sys::tr!(
+            words::tr!(
                 "Letters wait for the closed session {0}; /resume {0} delivers them",
                 peer.id
             )

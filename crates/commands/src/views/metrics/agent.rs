@@ -2,7 +2,7 @@ use super::shown::{Row, counts, dollars, each, none, rate, row, rows};
 use builtin::metrics::Metrics;
 use harness::Spent;
 use sys::figures::format_tokens;
-use sys::tr;
+use words::tr;
 
 const TOP_TOOLS: usize = 3;
 

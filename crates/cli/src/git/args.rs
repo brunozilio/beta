@@ -1,4 +1,4 @@
-use sys::tr;
+use words::tr;
 
 const GIT: &str = "git";
 const CLONE: &str = "clone";

@@ -4,10 +4,10 @@ use json::Value;
 use sdk::Show;
 use std::io::Write;
 use std::sync::Arc;
-use sys::tr;
 use ui::live::End;
 use ui::terminal::{THINKING, Terminal};
 use ui::theme;
+use words::tr;
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub fn halted(&self) -> Halted {

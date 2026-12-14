@@ -9,7 +9,7 @@ impl Mode for Plan {
     }
 
     fn footer(&self) -> &'static str {
-        sys::drawn!("⏸ plan mode on")
+        words::drawn!("⏸ plan mode on")
     }
 
     fn instructions(&self) -> &'static str {

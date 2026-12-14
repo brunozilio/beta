@@ -6,7 +6,7 @@ use remote::daemon::{Delivery, Events, Refused};
 use sdk::ports::{Clock, Files};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
-use sys::tr;
+use words::tr;
 
 const WEBHOOKS: &str = "webhooks";
 const MOST_A_MINUTE: usize = 5;

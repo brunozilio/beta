@@ -3,7 +3,7 @@ use crate::console::Seen;
 use crate::extension::{Chromium, Overview};
 use crate::slash::{CONNECTED, back};
 use std::time::{Duration, Instant};
-use sys::tr;
+use words::tr;
 
 const POLL: Duration = Duration::from_millis(500);
 

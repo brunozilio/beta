@@ -67,7 +67,7 @@ fn entries(text: &str) -> Vec<String> {
 }
 
 fn tools(name: &str) -> Vec<&str> {
-    vec![sdk::renamed(name)]
+    vec![crate::tools::renamed::renamed(name)]
 }
 
 fn rule(tool: &str, inner: Option<&str>) -> Result<Rule, String> {

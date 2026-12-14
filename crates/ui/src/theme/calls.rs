@@ -3,7 +3,7 @@ use super::wrap::wrap;
 use super::{BRANCH_INDENT, BULLET, Theme, counted, expand_hint, line_count};
 use crate::diffview;
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const ERROR_MARK: usize = 2;
 const PREVIEW_LINES: usize = 3;

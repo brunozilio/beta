@@ -8,7 +8,7 @@ use crate::views::panel;
 use builtin::tools::lsp::bundle::{self, Bundle, IGNORED, NEVER, PLATFORM, RECOMMENDATIONS, State};
 use builtin::tools::lsp::load;
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const LSP: &str = "lsp";
 const SECTIONS: [&str; 4] = [LSP, NEVER, RECOMMENDATIONS, IGNORED];
@@ -95,7 +95,7 @@ pub fn install(app: &mut App, bundle: &Bundle) -> Result<(), String> {
             return Err(tr!(
                 "the {} language server {}; install it, then run /lsp {} again",
                 label,
-                sys::words::translate(&why),
+                words::translate(&why),
                 bundle.language
             ));
         }

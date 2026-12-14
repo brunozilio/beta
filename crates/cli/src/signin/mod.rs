@@ -1,5 +1,5 @@
 use std::io::Write;
-use sys::tr;
+use words::tr;
 
 const SIGN_IN: &str = "sign-in";
 

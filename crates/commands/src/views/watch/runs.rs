@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::slash::back;
 use builtin::watches::{Run, Trigger, Watch};
 use sys::calendar::spoken;
-use sys::tr;
+use words::tr;
 
 const SHOWN: usize = 20;
 
@@ -23,7 +23,7 @@ fn about(app: &App, watch: &Watch) -> Vec<String> {
         lines.push(tr!("last checked {}", when(app, tally.last_ms)));
     }
     if !tally.error.is_empty() {
-        let error = sys::words::translate(&tally.error);
+        let error = words::translate(&tally.error);
         lines.push(tr!("the last check failed: {}", error));
     }
     lines
@@ -89,7 +89,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
 
 fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
     if !run.error.is_empty() {
-        let error = sys::words::translate(&run.error);
+        let error = words::translate(&run.error);
         return Ok(tr!("This run did not start: {}", error));
     }
     if run.session.is_empty() {

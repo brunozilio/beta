@@ -7,9 +7,8 @@ edition.workspace = true
 plugin = { path = "../../crates/plugin" }
 
 [dev-dependencies]
-commands = { path = "../../crates/commands" }
+commands = { path = "../../crates/commands", features = ["testing"] }
 local = { path = "../../crates/local" }
-testkit = { path = "../../../../crates/testkit" }
 
 [lints]
 workspace = true

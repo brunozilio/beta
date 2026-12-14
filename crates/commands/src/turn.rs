@@ -4,7 +4,7 @@ use crate::side::{Insight, Insights};
 use harness::{Outcome, Session};
 use sdk::ports::Clock;
 use sdk::{Block, Kind, Refusal, Role};
-use sys::tr;
+use words::tr;
 
 impl<'a> App<'a> {
     pub fn turn(&mut self, text: &str, extra: Option<&str>) -> Result<(), String> {
@@ -60,7 +60,7 @@ impl<'a> App<'a> {
         if let Some(insight) = later.insight {
             self.console.brief(&tr!(
                 "{} · {} · /learn reads more",
-                sys::words::translate(&insight.tag),
+                words::translate(&insight.tag),
                 insight.learn
             ))?;
         }

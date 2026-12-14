@@ -2,7 +2,7 @@ use super::{Screen, lock};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use sys::tr;
+use words::tr;
 
 const TERMINAL: [&str; 11] = [
     "vi", "vim", "nvim", "nano", "pico", "emacs", "micro", "hx", "helix", "kak", "ed",

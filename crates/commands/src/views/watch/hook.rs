@@ -3,8 +3,8 @@ use super::shelf;
 use crate::app::App;
 use crate::console::{Filled, Step};
 use builtin::watches::{Hook, Signature, TOKEN_CHARS, Trigger, Watch, hooked_at, named};
-use sys::tr;
-use sys::words::translate;
+use words::tr;
+use words::translate;
 
 const HEADER: &str = "X-Hub-Signature-256";
 

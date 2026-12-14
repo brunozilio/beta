@@ -1,7 +1,7 @@
 use sys::figures::percent;
 
 use crate::theme::{Theme, format_tokens};
-use sys::tr;
+use words::tr;
 
 const COLUMNS: usize = 10;
 const ROWS: usize = 10;

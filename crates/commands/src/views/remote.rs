@@ -2,7 +2,7 @@ use crate::app::App;
 use crate::console::Seen;
 use crate::remote::Status;
 use crate::slash::back;
-use sys::tr;
+use words::tr;
 
 pub fn status(app: &App) -> Status {
     let session = &app.session;

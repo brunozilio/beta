@@ -2,7 +2,7 @@ use crate::app::App;
 use crate::slash::back;
 use crate::views::config::switch;
 use builtin::hooks::reminders::{NAMES, REMINDERS, reminded, switched};
-use sys::tr;
+use words::tr;
 
 fn all(app: &App) -> Vec<(&'static str, bool)> {
     let setting = app.session.section(REMINDERS);

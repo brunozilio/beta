@@ -1,7 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::memory;
-use sys::tr;
+use words::tr;
 
 pub struct Memory;
 

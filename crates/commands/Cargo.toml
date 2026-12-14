@@ -3,6 +3,9 @@ name = "commands"
 version.workspace = true
 edition.workspace = true
 
+[features]
+testing = []
+
 [lib]
 name = "commands"
 path = "src/lib.rs"
@@ -14,6 +17,7 @@ harness = { path = "../../../../crates/harness" }
 json = { path = "../../../../crates/json" }
 sdk = { path = "../../../../crates/sdk" }
 sys = { path = "../../../../crates/sys" }
+words = { path = "../words" }
 
 [dev-dependencies]
 testkit = { path = "../../../../crates/testkit" }

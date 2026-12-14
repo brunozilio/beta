@@ -1,7 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::status;
-use sys::tr;
+use words::tr;
 
 pub struct Usage;
 

@@ -1,5 +1,5 @@
 use sys::figures::format_tokens;
-use sys::tr;
+use words::tr;
 
 const KEY_GAP: usize = 3;
 

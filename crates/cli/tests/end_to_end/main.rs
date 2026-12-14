@@ -219,7 +219,7 @@ fn scripted<'a>(
 }
 
 fn plugged() -> Catalog {
-    let offered = json::parse(testkit::PLUGGED).unwrap();
+    let offered = json::parse(::commands::fixtures::PLUGGED).unwrap();
     let listed = |key: &str| {
         offered
             .get(key)

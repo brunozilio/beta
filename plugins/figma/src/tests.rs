@@ -14,6 +14,7 @@ fn the_service_and_its_watches_are_ones_the_program_takes() {
 #[test]
 fn every_text_the_service_shows_is_translated_in_every_language() {
     let offer = super::offer().unwrap();
-    let gaps = testkit::untranslated(&offer.connectors, &offer.watches, &offer.words, &[]);
+    let gaps =
+        commands::fixtures::untranslated(&offer.connectors, &offer.watches, &offer.words, &[]);
     assert!(gaps.is_empty(), "{gaps:?}");
 }

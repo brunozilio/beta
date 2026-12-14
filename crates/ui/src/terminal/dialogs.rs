@@ -3,7 +3,7 @@ use crate::dialog::{Dialog, Filled, Step, Tab};
 use crate::keys::Key;
 use crate::slider::Slider;
 use std::io::Write;
-use sys::tr;
+use words::tr;
 
 impl<W: Write> Terminal<W> {
     pub fn choose(

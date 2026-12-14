@@ -2,8 +2,8 @@ use super::args::{Wanted, named};
 use builtin::tools::glob::Glob;
 use sdk::ports::{Files, Shell};
 use std::io::Write;
-use sys::tr;
 use ui::theme::Theme;
+use words::tr;
 
 const LISTED: usize = 1000;
 const LIST_MS: u64 = 60_000;

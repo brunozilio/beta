@@ -8,9 +8,9 @@ use remote::{Listed, Seen, Task, Viewer};
 use std::io::Write;
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use sys::tr;
 use ui::fleet::{Act, Fleet, Row, View};
 use ui::terminal::Out;
+use words::tr;
 
 const KEY_WAIT: Duration = Duration::from_millis(40);
 const FRAME: Duration = Duration::from_millis(120);
@@ -104,7 +104,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             match self.viewer.next(Duration::ZERO) {
                 Seen::Sessions(listed) => self.listed = listed,
                 Seen::Problem(problem) => {
-                    self.fleet.flash = Some(sys::words::translate(&problem));
+                    self.fleet.flash = Some(words::translate(&problem));
                 }
                 Seen::Closed => return Err(tr!("the background service stopped").to_string()),
                 Seen::Quiet => return Ok(()),
@@ -132,7 +132,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                 act => act,
             };
             if let Err(problem) = self.act(act) {
-                self.fleet.flash = Some(sys::words::translate(&problem));
+                self.fleet.flash = Some(words::translate(&problem));
             }
             self.draw()?;
         }

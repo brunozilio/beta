@@ -1,7 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::browser;
-use sys::tr;
+use words::tr;
 
 pub struct Browser;
 

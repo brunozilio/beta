@@ -178,7 +178,7 @@ impl Store for JsonFiles<'_> {
 fn renamed(mut message: Message) -> Message {
     for block in &mut message.blocks {
         if let Block::ToolUse { name, .. } = block {
-            *name = sdk::renamed(name).to_string();
+            *name = crate::tools::renamed::renamed(name).to_string();
         }
     }
     message

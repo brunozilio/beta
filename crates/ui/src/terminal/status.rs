@@ -11,7 +11,7 @@ use std::io::Write;
 use std::time::Duration;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
-use sys::tr;
+use words::tr;
 
 impl<W: Write> Terminal<W> {
     pub(super) fn flashing(&self) -> Option<&str> {

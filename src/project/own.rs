@@ -140,7 +140,7 @@ pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
         tools: document.list("tools").map(|listed| {
             listed
                 .iter()
-                .map(|name| sdk::renamed(name).to_string())
+                .map(|name| crate::tools::renamed::renamed(name).to_string())
                 .collect()
         }),
         tier: document.text("tier").map(str::to_string),

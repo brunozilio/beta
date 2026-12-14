@@ -4,7 +4,7 @@ use crate::console::Entry;
 use builtin::store::{JsonFiles, Summary};
 use harness::Resumed;
 use sys::calendar::spoken;
-use sys::tr;
+use words::tr;
 
 pub struct Resume;
 

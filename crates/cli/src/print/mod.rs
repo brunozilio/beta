@@ -19,7 +19,7 @@ use std::io::Write;
 fn warn(problems: &[String]) {
     let mut err = std::io::stderr();
     for problem in problems {
-        let _ = writeln!(err, "{}", sys::words::translate(problem));
+        let _ = writeln!(err, "{}", words::translate(problem));
     }
 }
 

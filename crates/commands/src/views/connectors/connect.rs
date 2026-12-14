@@ -8,7 +8,7 @@ use builtin::tools::connector::kept::{self, Kept, Values};
 use builtin::tools::connector::{self, Service};
 use json::Value;
 use sdk::ports::Environment;
-use sys::tr;
+use words::tr;
 
 pub enum Secret {
     Open,
@@ -140,7 +140,7 @@ fn reached(
     for (path, refused) in &preset.probes {
         let refused = match refused.as_str() {
             "" => String::new(),
-            refused => sys::words::translate(refused),
+            refused => words::translate(refused),
         };
         connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, &refused, &why))?;
     }

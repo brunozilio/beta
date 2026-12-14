@@ -4,7 +4,7 @@ use crate::editor::Line;
 use crate::theme;
 use std::io::Write;
 use std::time::{Duration, Instant};
-use sys::tr;
+use words::tr;
 
 const GHOST_MARGIN: usize = 7;
 const PAUSE: Duration = Duration::from_millis(600);
