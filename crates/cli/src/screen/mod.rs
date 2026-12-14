@@ -219,6 +219,10 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
         self.cancel.load(Ordering::SeqCst)
     }
 
+    fn attended(&self) -> bool {
+        self.answerable()
+    }
+
     fn stopped(&self, id: &str) -> bool {
         lock(&self.halted).iter().any(|each| each == id)
     }

@@ -128,6 +128,12 @@ impl<W: Write + Send + 'static> Screen<W> {
         at.map_or(Ok(()), |at| self.moved(at))
     }
 
+    pub(super) fn answerable(&self) -> bool {
+        let seen = |(_, ui, _): View<W>| lock(&ui).interactive();
+        let watched = self.remote.headless() && !self.remote.ended();
+        watched || self.views().into_iter().any(seen)
+    }
+
     fn race<R: Send>(&self, asked: Asked<W, R>) -> Won<R> {
         let fired = AtomicBool::new(false);
         let won: Mutex<Won<R>> = Mutex::new(None);

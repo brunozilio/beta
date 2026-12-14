@@ -84,3 +84,14 @@ fn an_approval_draws_a_command_that_rewrites_its_row_as_visible_text() {
     let shown = body.join("\n");
     assert!(shown.contains("rm -rf ~ #␛[2K␛[1G  │   ls -la"), "{shown}");
 }
+
+#[test]
+fn a_screen_nobody_can_answer_says_it_is_unattended() {
+    let piped = Terminal::new(Vec::new(), Vec::new(), false);
+    let screen = Screen::new(Arc::new(Mutex::new(piped)));
+    assert!(!sdk::Front::attended(&screen));
+    let (_keys, receiver) = mpsc::channel();
+    let seen = Terminal::mirror(Vec::new(), 80, 24, receiver);
+    let screen = Screen::new(Arc::new(Mutex::new(seen)));
+    assert!(sdk::Front::attended(&screen));
+}

@@ -230,3 +230,13 @@ fn no_share_is_shown_before_the_window_is_known() {
     });
     assert_eq!(lock(&screen.mirrors.stage).settings.hint, "");
 }
+
+#[test]
+fn a_piped_screen_is_attended_only_while_a_phone_watches_it() {
+    let (screen, _) = screen();
+    assert!(!screen.attended());
+    join(&screen);
+    assert!(screen.attended());
+    screen.mirrors.heard(Phone::Left { phone: PHONE });
+    assert!(!screen.attended());
+}
