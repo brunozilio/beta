@@ -60,3 +60,51 @@ fn a_log_below_its_level_writes_nothing() {
     Log::new(Level::Error, path.clone()).write(Level::Info, &["skipped".to_string()]);
     assert!(!path.exists());
 }
+
+fn full(folder: &Folder) -> PathBuf {
+    let path = Path::new(&folder.text()).join("beta.log");
+    std::fs::write(&path, vec![b'x'; usize::try_from(MOST_BYTES).unwrap() + 1]).unwrap();
+    path
+}
+
+#[test]
+fn a_full_log_is_left_alone_while_another_engine_is_moving_it_aside() {
+    let folder = Folder::new("locked");
+    let path = full(&folder);
+    let lock = format!("{}.lock", path.display());
+    std::fs::write(&lock, "").unwrap();
+    Log::new(Level::Error, path.clone()).write(Level::Error, &["late".to_string()]);
+    assert!(!Path::new(&format!("{}.1", path.display())).exists());
+    assert!(std::fs::metadata(&path).unwrap().len() > MOST_BYTES + 1);
+    assert!(Path::new(&lock).exists());
+}
+
+#[test]
+fn moving_a_full_log_aside_leaves_no_lock_behind() {
+    let folder = Folder::new("unlocked");
+    let path = full(&folder);
+    Log::new(Level::Error, path.clone()).write(Level::Error, &["fresh".to_string()]);
+    assert!(Path::new(&format!("{}.1", path.display())).exists());
+    assert!(!Path::new(&format!("{}.lock", path.display())).exists());
+}
+
+#[test]
+fn a_lock_left_by_an_engine_that_died_is_removed_so_the_next_entry_moves_the_log() {
+    let folder = Folder::new("stale");
+    let path = full(&folder);
+    let lock = format!("{}.lock", path.display());
+    let left = std::fs::File::create(&lock).unwrap();
+    left.set_modified(SystemTime::now() - STALE - Duration::from_secs(1))
+        .unwrap();
+    let log = Log::new(Level::Error, path.clone());
+    log.write(Level::Error, &["first".to_string()]);
+    assert!(!Path::new(&lock).exists());
+    log.write(Level::Error, &["second".to_string()]);
+    let older = std::fs::metadata(format!("{}.1", path.display())).unwrap();
+    assert!(older.len() > MOST_BYTES + 1);
+    assert!(
+        std::fs::read_to_string(&path)
+            .unwrap()
+            .ends_with("error second\n")
+    );
+}

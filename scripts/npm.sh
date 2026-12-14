@@ -39,16 +39,9 @@ done
 
 [ "$packaged" -gt 0 ] || fail "no engine in $engines/<platform>/$name-engine; build one with make engine"
 
-optional=""
-for platform in $platforms; do
-  [ -z "$optional" ] || optional="$optional,"
-  optional="$optional
-    \"@$name/sdk-$platform\": \"$version\""
-done
-
 mkdir -p "$out/sdk/dist"
 cp -R "$sdk/dist/src" "$out/sdk/dist/src"
 cp "$sdk/README.md" "$out/sdk/README.md"
-printf '{\n  "name": "@%s/sdk",\n  "version": "%s",\n  "description": "Build a channel on the %s engine: providers, agents, tools and hooks in TypeScript, the loop in the engine.",\n  "license": "UNLICENSED",\n  "type": "commonjs",\n  "main": "dist/src/index.js",\n  "types": "dist/src/index.d.ts",\n  "files": ["dist/src"],\n  "engines": { "node": ">=22" },\n  "optionalDependencies": {%s\n  }\n}\n' \
-  "$name" "$version" "$name" "$optional" > "$out/sdk/package.json"
+printf '{\n  "name": "@%s/sdk",\n  "version": "%s",\n  "description": "Build a channel on the %s engine: providers, agents, tools and hooks in TypeScript, the loop in the engine.",\n  "license": "UNLICENSED",\n  "type": "commonjs",\n  "main": "dist/src/index.js",\n  "types": "dist/src/index.d.ts",\n  "files": ["dist/src"],\n  "engines": { "node": ">=22" }\n}\n' \
+  "$name" "$version" "$name" > "$out/sdk/package.json"
 echo "@$name/sdk $version -> $out/sdk"

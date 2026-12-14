@@ -1,7 +1,7 @@
 import { context, signedIn } from "./define";
 import { BetaError } from "./errors";
 import * as wire from "./wire";
-import type { Config, Json, ModelTurn, Ports, Provider, Refusal, TokenAnswer, Tokens } from "./types";
+import type { Config, Json, ModelTurn, Ports, Provider, ProviderContext, Refusal, StreamEvent, TokenAnswer, Tokens } from "./types";
 
 type Fields = { [key: string]: Json };
 
@@ -43,18 +43,18 @@ export class Providers {
       case "headers":
         return definition.headers(ctx, config);
       case "encode":
-        return this.encode(provider, call);
+        return this.encode(provider, ctx, call);
       case "frame":
         return this.frame(provider, call);
       case "classify":
-        return wire.refusal(definition.classify(Number(call.status), String(call.body ?? "")));
+        return wire.refusal(definition.classify(Number(call.status), String(call.body ?? ""), pairs(call.headers ?? null)));
       case "catalog":
       case "check":
         return null;
       case "session.refresh":
       case "session.tokens":
       case "session.retries_after_refresh":
-        return this.renew(provider, method, call);
+        return this.renew(provider, ctx, method, call);
       case "finish":
         return (await definition.catalog(ctx, config ?? (await signedIn(provider)))).map((each) => wire.model(each, provider.id));
       default:
@@ -62,8 +62,7 @@ export class Providers {
     }
   }
 
-  private async encode(provider: Provider, call: Fields): Promise<Json> {
-    const ctx = context(provider.settings, this.ports);
+  private async encode(provider: Provider, ctx: ProviderContext, call: Fields): Promise<Json> {
     const config = call.config as unknown as Config;
     let encoded;
     try {
@@ -84,10 +83,9 @@ export class Providers {
     };
   }
 
-  private async renew(provider: Provider, method: string, call: Fields): Promise<Json> {
+  private async renew(provider: Provider, ctx: ProviderContext, method: string, call: Fields): Promise<Json> {
     const renewal = provider.definition.session;
     if (renewal === undefined) throw new BetaError(`the provider ${provider.id} renews no sign-in; give its definition a session`);
-    const ctx = context(provider.settings, this.ports);
     if (method === "session.retries_after_refresh") return renewal.retriesAfterRefresh?.(Number(call.status)) ?? false;
     if (method === "session.refresh") {
       const form = await renewal.refresh(ctx, call.previous as unknown as Tokens);
@@ -107,8 +105,18 @@ export class Providers {
     if (!this.states.has(id)) throw new BetaError("the channel no longer holds that stream; send the turn again");
     const state = this.states.get(id);
     const frames = Array.isArray(call.frames) ? call.frames : [];
-    return frames.flatMap((each) => provider.definition.frame(state, wire.frame(each)).map(wire.event));
+    const end = call.end === true;
+    const definition = provider.definition;
+    const last = frames.length - 1;
+    const events: StreamEvent[] = frames.flatMap((each, at) => definition.frame(state, wire.frame(each), end && at === last));
+    if (end && frames.length === 0) events.push(...(definition.end?.(state) ?? []));
+    return events.map(wire.event);
   }
+}
+
+function pairs(value: Json): [string, string][] {
+  const given = Array.isArray(value) ? value : [];
+  return given.flatMap((pair): [string, string][] => (Array.isArray(pair) ? [[String(pair[0]), String(pair[1])]] : []));
 }
 
 function refused(error: unknown): Refusal {

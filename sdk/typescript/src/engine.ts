@@ -94,7 +94,9 @@ class Engine implements EngineApi {
   }
 
   async close(): Promise<void> {
-    for (const session of [...this.sessions.values()]) await session.close().catch(() => undefined);
+    const open = [...this.sessions.values()];
+    for (const session of open) session.cancel();
+    for (const session of open) await session.close().catch(() => undefined);
     this.child.stdin.end();
   }
 

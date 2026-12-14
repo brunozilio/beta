@@ -56,7 +56,7 @@ The answer:
 - `skills`: `{"name", "description", "instructions", "user_invocable"}`.
 - `hooks`: the hooks of every agent of the session, run before an agent's own: `{"id", "name", "event", "tools": [names] or null, "agents": "all" | "main" | "subagents"}`. `id` is the channel's, given back in `hook.run`; `name` is what the engine uses to keep a hook from calling itself.
 
-The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`changed` false) and `SessionStart` (`resumed`), both fired before the answer.
+The answer is `{"id": "<session id>"}`. An `id` a session of this engine already holds is refused: close that session first, or open under another id. A session opens with `SettingsSaved` (`changed` false) and `SessionStart` (`resumed`), both fired before the answer.
 
 ### `session.send`
 
@@ -87,7 +87,7 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 | `session.skill` | `session`, `skill` | null: the skill is loaded for the next message, as if the person had loaded it |
 | `session.set_task` | `session`, `task` (or null) | null: the task every call and span is accounted to |
 | `session.set_agent` | `session`, `agent` (as in `session.open`) | null: the main agent from now on; its tools, skills, subagents and provider must have been declared when the session opened, its hooks are new |
-| `session.close` | `session` | null; fires `SessionEnd` and exports the spans |
+| `session.close` | `session` | null; cancels the turn under way, if any, then fires `SessionEnd` and exports the spans |
 
 `session.cancel` is a notification, `{"session"}`: the turn under way stops at its next check (the stream, between tool calls), and its answer says `cancelled`. `session.stop_agent` (`{"session", "thread"}`) stops one agent thread the same way, the rest of the turn going on, and `session.tell_agent` (`{"session", "thread", "text"}`) hands the text to that agent after its next tool call, as it is. Closing the stream closes every session.
 

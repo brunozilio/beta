@@ -74,3 +74,28 @@ fn a_failure_names_curls_words_and_the_proxy_only_when_curl_said_something() {
         "the request failed: the connection dropped (curl exit 56); check the address and your network"
     );
 }
+
+fn config_of(url: &str, body: Option<&str>) -> Result<String, String> {
+    let headers = Vec::new();
+    exchange_config(&super::Call {
+        method: "POST",
+        url,
+        headers: &headers,
+        body,
+        upload: None,
+        seconds: None,
+    })
+}
+
+#[test]
+fn curl_is_told_to_take_brackets_and_braces_in_an_address_as_they_are() {
+    let config = config_of("https://api.example/items?ids[]=1&filter={a,b}", None).unwrap();
+    assert!(config.contains("\ngloboff\n"), "{config}");
+}
+
+#[test]
+fn an_inline_body_that_curl_would_read_as_a_file_name_is_refused() {
+    let refused = config_of("https://api.example/p", Some("@/Users/me/.ssh/id_rsa")).unwrap_err();
+    assert!(refused.contains("file name"), "{refused}");
+    assert!(config_of("https://api.example/p", Some("me@example.com")).is_ok());
+}

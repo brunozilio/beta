@@ -218,10 +218,12 @@ export interface ProviderDefinition {
   headers(ctx: ProviderContext, config: Config): [string, string][];
   /** Builds the request of a turn and the state its frames are read with; a throw is a `Refusal`. */
   encode(ctx: ProviderContext, config: Config, turn: ModelTurn): Promise<{ call: Call; state: unknown }>;
-  /** Reads one frame into events, with the state `encode` gave. */
-  frame(state: unknown, frame: Frame): StreamEvent[];
-  /** Names a refused answer. */
-  classify(status: number, body: string): Refusal;
+  /** Reads one frame into events, with the state `encode` gave. `end` is true for the last frame of a stream that has closed. */
+  frame(state: unknown, frame: Frame, end: boolean): StreamEvent[];
+  /** The events of a stream that closed with no frame left to carry `end`, such as the `done` of an API whose stream simply closes. */
+  end?(state: unknown): StreamEvent[];
+  /** Names a refused answer from its status, its body and its `headers`, such as `retry-after`. */
+  classify(status: number, body: string, headers: [string, string][]): Refusal;
   /** The models the account lists. */
   catalog(ctx: ProviderContext, config: Config): Promise<Model[]>;
   /** How it renews an expired sign-in, if it does. */

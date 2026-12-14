@@ -72,3 +72,24 @@ fn a_long_body_keeps_its_start_and_says_how_much_came() {
         &format!("< ... {KEPT} of {} bytes shown", KEPT + 10)
     );
 }
+
+#[test]
+fn a_detailed_exchange_hides_an_unlisted_request_header_and_the_code_of_a_redirect() {
+    let headers = vec![("x-honeycomb-team".to_string(), "hcaik_01".to_string())];
+    let answered = Head {
+        status: 302,
+        headers: vec![(
+            "Location".to_string(),
+            "https://app.example/cb?code=abc123&state=s".to_string(),
+        )],
+    };
+    let lines = exchange(&headers, b"").lines(&Ok(answered), true);
+    assert_eq!(
+        lines[1..],
+        [
+            "> x-honeycomb-team: [hidden]",
+            "> body: 22 bytes",
+            "< Location: https://app.example/cb?code=[hidden]&state=s",
+        ]
+    );
+}

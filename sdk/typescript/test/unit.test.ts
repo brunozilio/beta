@@ -123,3 +123,37 @@ test("a turn yields its events in order and then its outcome", async () => {
   assert.deepEqual(seen, ["turn_start", "text"]);
   assert.equal((await turn).ended, "done");
 });
+
+function listening(limit?: number): { peer: Peer; heard: string[] } {
+  const heard: string[] = [];
+  const side = { write: () => undefined, handle: async () => null, notified: (method: string) => void heard.push(method) };
+  return { peer: new Peer(side, limit), heard };
+}
+
+test("a line that is JSON but not an object is ignored and the peer goes on", async () => {
+  const { peer, heard } = listening();
+  const asked = peer.request("anything", null);
+  peer.receive(new TextEncoder().encode('null\n7\n"text"\n[1,2]\n{"method":"note","params":null}\n{"id":1,"result":"still here"}\n'));
+  assert.deepEqual(heard, ["note"]);
+  assert.equal(await asked, "still here");
+});
+
+test("a line cut across many chunks is read once it ends, with the lines that came in the same chunk", () => {
+  const { peer, heard } = listening();
+  const long = JSON.stringify({ method: "long", params: "é".repeat(50_000) });
+  const bytes = new TextEncoder().encode(`${long}\n{"method":"second"}\n{"method":"third"}\n{"method":"cut"`);
+  for (let at = 0; at < bytes.length; at += 1000) peer.receive(bytes.subarray(at, at + 1000));
+  assert.deepEqual(heard, ["long", "second", "third"]);
+  peer.receive(new TextEncoder().encode("}\n"));
+  assert.deepEqual(heard, ["long", "second", "third", "cut"]);
+});
+
+test("a line longer than the limit closes the peer and fails what was waiting", async () => {
+  const { peer, heard } = listening(64);
+  const asked = peer.request("anything", null);
+  peer.receive(new TextEncoder().encode('{"method":"fits"}\n'));
+  peer.receive(new TextEncoder().encode(`{"method":"${"x".repeat(100)}`));
+  await assert.rejects(asked, /longer than the limit/);
+  peer.receive(new TextEncoder().encode('"}\n{"method":"late"}\n'));
+  assert.deepEqual(heard, ["fits"]);
+});

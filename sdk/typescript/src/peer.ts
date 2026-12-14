@@ -18,6 +18,8 @@ interface Waiting {
   reject(error: Error): void;
 }
 
+export const LINE_LIMIT = 256 * 1024 * 1024;
+
 type Line = { id?: number; method?: string; params?: Json; result?: Json; error?: { message?: string; data?: Json } };
 
 export class Peer {
@@ -27,7 +29,7 @@ export class Peer {
   private decoder = new TextDecoder();
   private closed: string | null = null;
 
-  constructor(private side: Side) {}
+  constructor(private side: Side, private limit = LINE_LIMIT) {}
 
   request(method: string, params: Json, within?: number): Promise<Json> {
     if (this.closed !== null) return Promise.reject(new BetaError(this.closed));
@@ -46,13 +48,21 @@ export class Peer {
   }
 
   receive(bytes: Uint8Array): void {
+    if (this.closed !== null) return;
+    const seen = this.buffer.length;
     this.buffer += this.decoder.decode(bytes, { stream: true });
-    let end = this.buffer.indexOf("\n");
-    while (end >= 0) {
-      const line = this.buffer.slice(0, end).trim();
-      this.buffer = this.buffer.slice(end + 1);
+    let start = 0;
+    let end = this.buffer.indexOf("\n", seen);
+    while (end >= 0 && this.closed === null) {
+      const line = this.buffer.slice(start, end).trim();
+      start = end + 1;
       if (line.length > 0) this.route(line);
-      end = this.buffer.indexOf("\n");
+      end = this.buffer.indexOf("\n", start);
+    }
+    this.buffer = this.closed === null ? this.buffer.slice(start) : "";
+    if (this.buffer.length > this.limit) {
+      this.buffer = "";
+      this.close("the engine sent a message longer than the limit; it was stopped, so create the engine again");
     }
   }
 
@@ -68,13 +78,15 @@ export class Peer {
   }
 
   private route(text: string): void {
-    let line: Line;
+    let parsed: unknown;
     try {
-      line = JSON.parse(text) as Line;
+      parsed = JSON.parse(text);
     } catch {
       this.close("the engine wrote a line that is not JSON; it must write only protocol messages");
       return;
     }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return;
+    const line = parsed as Line;
     if (line.id !== undefined && line.method === undefined) return this.answered(line.id, line);
     if (line.method === undefined) return;
     if (line.id === undefined) return this.side.notified(line.method, line.params ?? null);
