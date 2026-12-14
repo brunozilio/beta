@@ -1,14 +1,19 @@
+mod hooked;
+mod shown;
 mod text;
 
 use crate::hooks::guardrails::sensitive::every;
 use json::Value;
 use sdk::ports::{Random, Vault};
-use sdk::veil::{CLOSE, OPEN};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+pub use hooked::hooks;
+
 pub const SWITCH: &str = "hide_sensitive";
+pub const OPEN: char = '⟦';
+pub const CLOSE: char = '⟧';
 const KEPT: &str = "veil";
 const REMEMBERED: usize = 4_096;
 
@@ -27,7 +32,7 @@ impl Veil {
             table: Mutex::new(Vec::new()),
             seen: Mutex::new(HashMap::new()),
         };
-        sdk::Veil::configure(&veil, config);
+        veil.configure(config);
         veil
     }
 
@@ -90,8 +95,8 @@ pub fn switched_on(config: &Value) -> bool {
     !matches!(config.get(SWITCH), Some(Value::Bool(false)))
 }
 
-impl sdk::Veil for Veil {
-    fn hide(&self, text: &str) -> String {
+impl Veil {
+    pub fn hide(&self, text: &str) -> String {
         if !self.on.load(Ordering::SeqCst) || text.is_empty() {
             return text.to_string();
         }
@@ -110,7 +115,7 @@ impl sdk::Veil for Veil {
         hidden
     }
 
-    fn reveal(&self, text: &str) -> String {
+    pub fn reveal(&self, text: &str) -> String {
         if !text.contains(OPEN) {
             return text.to_string();
         }
@@ -121,11 +126,11 @@ impl sdk::Veil for Veil {
             })
     }
 
-    fn note(&self) -> Option<&str> {
+    pub fn note(&self) -> Option<&str> {
         self.on.load(Ordering::SeqCst).then_some(text::NOTE)
     }
 
-    fn configure(&self, config: &Value) {
+    pub fn configure(&self, config: &Value) {
         self.on.store(switched_on(config), Ordering::SeqCst);
     }
 }

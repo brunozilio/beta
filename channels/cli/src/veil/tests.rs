@@ -1,6 +1,5 @@
 use super::{Veil, key};
 use json::Value;
-use sdk::Veil as _;
 use testkit::Shelf;
 
 const TOKEN: &str = "ghp_7Kq2mZ9xV4bN1cR8tY3wE6uI0oP5aS2dF7gH";
