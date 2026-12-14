@@ -90,7 +90,6 @@ impl Engine {
 
     fn close(&self, params: &Value) -> Answer {
         let opened = self.found(params)?;
-        opened.cancelled.store(true, Ordering::SeqCst);
         held(&self.sessions).remove(&calls::session(params)?);
         opened.close()
     }
@@ -128,7 +127,6 @@ impl Engine {
         let sessions: Vec<Arc<Opened>> =
             held(&self.sessions).drain().map(|(_, each)| each).collect();
         for opened in sessions {
-            opened.cancelled.store(true, Ordering::SeqCst);
             let _ = opened.close();
         }
         let loose = std::mem::take(&mut *held(&self.loose));

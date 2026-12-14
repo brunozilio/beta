@@ -150,11 +150,18 @@ impl Worker {
         Ok((id, opened))
     }
 
-    fn run(self, parts: Parts<'static>, setup: Setup, inbox: (&Jobs, &AtomicBool), ready: &Ready) {
+    fn run(
+        self,
+        parts: Parts<'static>,
+        setup: Setup,
+        (jobs, closing): (&Jobs, &Arc<AtomicBool>),
+        ready: &Ready,
+    ) {
         let nothing = Nothing;
         let front = front::Remote {
             link: Arc::clone(&self.link),
             cancelled: Arc::clone(&self.cancelled),
+            closing: Arc::clone(closing),
             attended: setup.attended,
             window: AtomicU64::new(0),
             steering: Arc::clone(&self.steering),
@@ -194,7 +201,7 @@ impl Worker {
             }
         };
         let _ = ready.send(Ok(session.id().to_string()));
-        let closing = seat::serve(&mut session, &front, inbox);
+        let closing = seat::serve(&mut session, &front, (jobs, closing));
         drop(session);
         if let Some(reply) = closing {
             let _ = reply.send(Ok(Value::Null));

@@ -12,6 +12,7 @@ use wire::codec::Wire;
 pub(crate) struct Remote {
     pub(crate) link: Arc<Link>,
     pub(crate) cancelled: Arc<AtomicBool>,
+    pub(crate) closing: Arc<AtomicBool>,
     pub(crate) attended: bool,
     pub(crate) window: AtomicU64,
     pub(crate) steering: Arc<Steering>,
@@ -63,7 +64,7 @@ impl Front for Remote {
     }
 
     fn cancelled(&self) -> bool {
-        self.cancelled.load(Ordering::SeqCst)
+        self.cancelled.load(Ordering::SeqCst) || self.closing.load(Ordering::SeqCst)
     }
 
     fn attended(&self) -> bool {
@@ -78,3 +79,6 @@ impl Front for Remote {
         self.steering.heard(id)
     }
 }
+
+#[cfg(test)]
+mod tests;
