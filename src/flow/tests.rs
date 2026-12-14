@@ -24,7 +24,7 @@ const BRANDS: [&str; 12] = [
     "mit license",
 ];
 
-const ELSEWHERE: [&str; 9] = [
+const ELSEWHERE: [&str; 13] = [
     "ConnectorGet",
     "ConnectorPost",
     "ConnectorCall",
@@ -34,6 +34,10 @@ const ELSEWHERE: [&str; 9] = [
     "WebSearch",
     "Skill",
     "Agent",
+    "Monitor",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
 ];
 
 fn read() -> Found {
@@ -117,9 +121,11 @@ fn prompts_name_no_author_or_brand() {
 
 #[test]
 fn every_tool_an_agent_names_is_one_the_program_has() {
+    let lent = crate::offer().unwrap().tools;
     let registered: Vec<String> = builtin::tools::all()
         .iter()
         .map(|tool| tool.name().to_string())
+        .chain(lent.iter().map(|tool| tool.name().to_string()))
         .collect();
     for agent in read().agents {
         for name in agent.tools().unwrap_or_default() {

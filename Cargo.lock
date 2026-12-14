@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "builtin"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 dependencies = [
  "encoding",
  "json",
@@ -20,8 +20,8 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 dependencies = [
  "builtin",
  "encoding",
@@ -53,8 +53,8 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 
 [[package]]
 name = "harness"
@@ -74,8 +74,8 @@ source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e2
 
 [[package]]
 name = "local"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 dependencies = [
  "machine",
  "sdk",
@@ -93,8 +93,8 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 dependencies = [
  "encoding",
  "json",
@@ -107,8 +107,8 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 
 [[package]]
 name = "rules"
@@ -134,8 +134,8 @@ dependencies = [
 
 [[package]]
 name = "signing"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 
 [[package]]
 name = "sys"
@@ -153,16 +153,16 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "toolbox"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"
 dependencies = [
  "sys",
 ]
@@ -178,5 +178,5 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.144.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.144.0#86e7ee423438f2ee72ccd27972211974b6ce7c4c"
+version = "0.147.0"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.147.0#3ece637efe726e7df4c79ca62cf6f147c1b52231"

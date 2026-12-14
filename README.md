@@ -2,14 +2,17 @@
 
 Plugin do [Beta](https://github.com/brunozilio/beta-cli) com o fluxo de desenvolvimento: as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
 
-O Beta continua completo sem ele: o agente principal, o modo plano, os agentes de exploração, planejamento, implementação e os revisores de qualidade e de segurança, e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) ficam no programa. Este plugin acrescenta o fluxo do time.
+O Beta continua completo sem ele: o agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) ficam no programa, que não conhece nada do fluxo. Este plugin acrescenta o fluxo do time, inteiro: as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão e a Action que revisa pull requests.
 
 ## O que ele oferece
 
 | Tipo | Itens |
 |---|---|
 | Skills | `task`, `discover`, `story`, `spec`, `scenarios`, `automate`, `implement`, `mutation`, `review`, `deliver`, `cross-specs`, `release`, `validate`, `retro`, `incident`, `init` |
-| Agentes | `spec_reviewer` (no modelo de revisão, `/model review <id>`) e `sre` (só lê); os revisores de qualidade e de segurança que o `/review` também chama são do próprio Beta |
+| Agentes | `plan` (desenha o plano, só lê), `implementer` (faz um passo bem especificado no modelo de execução), `quality_reviewer`, `security_reviewer` e `spec_reviewer` (no modelo de revisão) e `sre` (só lê) |
+| Ferramentas | `ServiceMap` (como os repositórios do workspace se conectam e como cada um está montado) e `Present` (mostra numa aba por arquivo o que o `/init` propõe, para uma aprovação) |
+| Hook | `frozen`: recusa qualquer edição nos testes de aceite congelados em `.agents/worktrees/<tarefa>.frozen` e na própria lista |
+| Modelo | `review`: o modelo dos revisores, escolhido com `/model review <id>`; de preferência outro que não o do autor |
 | Conectores (`/tools`) | `jira`, `confluence`, `zephyr`, `sonarqube`, `veracode` (com a assinatura HMAC que a API pede), `figma` e `datadog` |
 | Vigia (`/watch`) | `datadog-sre`: cada alerta novo do Datadog abre uma investigação com a skill `incident` e o agente `sre` |
 
@@ -17,7 +20,13 @@ Um repositório ou a pessoa que tiver uma skill ou um agente com o mesmo nome em
 
 ## Como instalar
 
-Instale o Beta primeiro (veja o README do [beta-cli](https://github.com/brunozilio/beta-cli)). Depois:
+Instale o Beta primeiro (veja o README do [beta-cli](https://github.com/brunozilio/beta-cli)). Depois, um comando:
+
+```sh
+beta plugins install brunozilio/beta-development-workflow
+```
+
+Ele baixa o binário pronto do release para a sua plataforma (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` e instala em `~/.beta/plugins/development-workflow/`. Para uma versão fixa, use `brunozilio/beta-development-workflow@v0.2.0`; dentro do Beta, `/plugins install` faz o mesmo. Sem release para a sua plataforma, ele clona o repositório e compila com `make compile` (precisa do Rust). Para compilar à mão:
 
 ```sh
 git clone https://github.com/brunozilio/beta-development-workflow.git
@@ -25,7 +34,37 @@ cd beta-development-workflow
 make compile
 ```
 
-O `make compile` compila o plugin e o instala em `~/.beta/plugins/development-workflow/` (o nome vem do `brand.toml`; `PLUGINS` troca a pasta). Ele vale a partir do próximo início do `beta`; `/plugins` mostra o que ele trouxe.
+O plugin vale a partir do próximo início do `beta`; `/plugins` mostra o que ele trouxe.
+
+## Revisar pull requests no CI
+
+O plugin traz uma GitHub Action que revisa cada pull request, sem instalar nada no runner: ela baixa o binário Linux do Beta e o deste plugin dos releases, confere os checksums, roda `beta -p` com os revisores de qualidade e de segurança e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente.
+
+```yaml
+name: review
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: brunozilio/beta-development-workflow@main
+        env:
+          COMPATIBLE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          COMPATIBLE_BASE_URL: https://openrouter.ai/api/v1
+        with:
+          model: compatible:anthropic/claude-opus-5.5
+          settings: |
+            language=Portuguese
+            review_model=compatible:openai/gpt-5
+```
+
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório[@tag]` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `beta sign-in <provedor>` exporta um login OAuth para um secret (veja o README do beta-cli). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release do Beta, `plugin-version` o deste plugin (troque `main` no `uses` por uma tag para fixar também a Action) e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
 
 ## Fluxo agêntico
 
@@ -55,7 +94,7 @@ Além da tarefa individual:
 
 | Comando | Para quê |
 |---|---|
-| `/init` | Prepara cada repositório para o agente: o `AGENTS.md`, o formatador, o linter, os testes e os git hooks que faltam |
+| `/init` | Prepara cada repositório para o agente: a pasta `.agents/` do time (`.gitignore` e `settings.json`), o `AGENTS.md`, o formatador, o linter, os testes e os git hooks que faltam |
 | `/incident` | Investiga um incidente de produção e escreve o bug com a causa provável |
 | `/validate` | Roda os cenários em homologação e entrega as evidências ao QA |
 | `/release` | Prepara a release |
