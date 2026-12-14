@@ -199,6 +199,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "serve"
+version = "0.133.0"
+dependencies = [
+ "harness",
+ "json",
+ "runtime",
+ "sdk",
+ "telemetry",
+ "testkit",
+ "wire",
+]
+
+[[package]]
 name = "sonarqube"
 version = "1.0.0"
 dependencies = [

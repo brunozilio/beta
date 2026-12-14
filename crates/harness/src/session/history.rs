@@ -17,12 +17,16 @@ impl<'a> Session<'a> {
             ));
         }
         self.rename(id.to_string());
+        self.restore(resumed);
+        self.fire(&sdk::hook::Event::SessionStart { resumed: true });
+        Ok(())
+    }
+
+    pub(super) fn restore(&mut self, resumed: Resumed) {
         *runtime::held(&self.spend) = Spend::new(resumed.calls);
         self.recall_folders(resumed.folders);
         self.messages = resumed.messages;
         self.used = runtime::held(&self.spend).context(crate::engine::MAIN);
-        self.fire(&sdk::hook::Event::SessionStart { resumed: true });
-        Ok(())
     }
 
     pub fn rewind(&mut self) -> Result<Option<String>, String> {

@@ -70,6 +70,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Contracts | `sdk` | `json` |
 | Wire | `wire` | `sdk`, `json` |
 | Core | `runtime`, `harness`, `telemetry` | `sdk`, `json`, `sys`, and `harness` on `runtime` |
+| Session protocol | `serve` | `harness`, `runtime`, `telemetry`, `wire`, `sdk`, `json` |
 | Adapters | `ui`, `local`, `browser`, `remote`, `plugin` | `sdk` and leaves; `plugin` also on `toml` |
 | Test support | `testkit` | `sdk`, `json`; only as a dev-dependency of the core |
 | Domain | `channels/cli/src/` (`builtin`) | `sdk`, leaves and `toml` |
@@ -77,6 +78,10 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Front and program | `cli` | everything, `builtin` and `commands` included |
 
 Adding a crate means adding it to `LAYERS` in `channels/cli/tests/architecture.rs` first.
+
+### Session protocol
+
+`crates/serve` is the engine's side of the session protocol (`crates/serve/PROTOCOL.md`), over any pair of byte streams: `serve::serve(machine, reader, writer)` speaks `wire`'s JSON lines until the other side closes. A channel says `hello` (the protocol, the hook events it `listens` to, optional telemetry) and opens sessions with everything it brings, each a Rust object forwarding over the wire: providers (`wire::provider::Remote`, called as a plugin's provider is, lending nothing, so a definition uses the channel's own ports) with their `credentials.get` and `put`, agents (data, the first being the person's), tools (`tool.run`), skills and hooks (`hook.run`, whose answer is a `HookResult` and may carry the session's `metadata`). A tool or a hook calls the core back with `within` (`core.llm`, `core.tool`, `core.agent`, `core.fire`...), answered from the turn that waits for it. Each session runs on a thread of its own that owns its `Host` (the `Machine`'s `Http`, `Clock` and `Random`, a telemetry exporter, and ports that refuse everything else, since files, commands and sign-ins are the channel's) and its `harness::Session`, opened under the channel's id with `Session::open_as`; `session.send` streams `session.event` notifications and answers the `Outcome`, and `session.cancel` stops the turn. The tests run a channel written in Rust over in-memory pipes.
 
 ### Plugins
 

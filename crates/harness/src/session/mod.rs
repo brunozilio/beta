@@ -13,6 +13,8 @@ mod history;
 pub use history::Resumed;
 mod limits;
 mod measured;
+mod metadata;
+mod opening;
 mod parts;
 mod prompted;
 mod providers;
@@ -83,9 +85,15 @@ fn split(model: &str) -> Result<(&str, &str), String> {
 
 impl<'a> Session<'a> {
     pub fn open(parts: Parts<'a>, host: &'a Host<'a>) -> Result<Self, String> {
+        let mut session = Session::unopened(parts, host)?;
+        session.clear();
+        Ok(session)
+    }
+
+    fn unopened(parts: Parts<'a>, host: &'a Host<'a>) -> Result<Self, String> {
         parts.check()?;
         let saved = Saved::load(host.config.as_ref());
-        let mut session = Session {
+        let session = Session {
             parts,
             host,
             saved,
@@ -105,7 +113,6 @@ impl<'a> Session<'a> {
             config: &config,
             changed: false,
         });
-        session.clear();
         Ok(session)
     }
 
