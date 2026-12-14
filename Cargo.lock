@@ -14,7 +14,7 @@ dependencies = [
 
 [[package]]
 name = "browser"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "encoding",
  "httpd",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "builtin"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "encoding",
  "json",
@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "browser",
  "builtin",
@@ -64,7 +64,7 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "builtin",
  "encoding",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "figma"
@@ -109,7 +109,7 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "runtime",
@@ -120,7 +120,7 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "jira"
@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "json"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "kiro"
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "local"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "machine",
  "sdk",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "machine"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "sdk",
  "sys",
@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "encoding",
  "json",
@@ -181,11 +181,11 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "remote"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "sdk",
@@ -194,11 +194,11 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "runtime"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "sdk",
@@ -207,14 +207,14 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "serve"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "harness",
  "json",
@@ -236,7 +236,7 @@ dependencies = [
 
 [[package]]
 name = "stdio"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "machine",
@@ -247,11 +247,11 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "telemetry"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "sdk",
@@ -261,7 +261,7 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "sdk",
@@ -269,14 +269,14 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "ui"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "encoding",
  "json",
@@ -299,7 +299,7 @@ dependencies = [
 
 [[package]]
 name = "wire"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "json",
  "sdk",
@@ -308,11 +308,11 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.141.0"
+version = "0.142.0"
 
 [[package]]
 name = "ws"
-version = "0.141.0"
+version = "0.142.0"
 dependencies = [
  "encoding",
 ]
