@@ -1,4 +1,4 @@
-use crate::hooks::guardrails::secrets::lexer::{Token, tokens};
+use crate::hooks::guardrails::plain;
 use crate::tools::glob::Glob;
 use sdk::Attempt;
 
@@ -108,15 +108,7 @@ fn fits(rule: &Rule, attempt: &Attempt) -> bool {
 }
 
 fn commanded(attempt: &Attempt) -> Option<Vec<String>> {
-    let command = attempt.args.get("command")?.as_str()?;
-    let mut words = Vec::new();
-    for token in tokens(command) {
-        match token {
-            Token::Word(word) => words.push(word),
-            _ => return None,
-        }
-    }
-    (!words.is_empty()).then_some(words)
+    plain::words(attempt.args.get("command")?.as_str()?)
 }
 
 #[cfg(test)]
