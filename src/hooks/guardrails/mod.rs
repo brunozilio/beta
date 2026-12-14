@@ -6,6 +6,7 @@ mod foreground;
 mod frozen;
 mod guard;
 mod hooks;
+mod moves;
 pub(crate) mod plain;
 mod repeat;
 pub(crate) mod secrets;

@@ -1,5 +1,6 @@
 use super::checkouts::checkouts;
 use super::exceptions::{self, Exception};
+use super::moves;
 use super::plain::refusal;
 use super::workspace::{expanded, resolve};
 use json::Value;
@@ -116,6 +117,30 @@ impl Worktrees {
         held.extend(new);
     }
 
+    fn reaching(&self, command: &str, place: &str, on: bool) -> Result<(), String> {
+        if self.checkouts().is_empty() {
+            return Ok(());
+        }
+        let folder = worktrees();
+        if on && moves::strays(command) {
+            return Err(format!(
+                "this command changes folder in a way the worktree guardrail cannot follow: only one `cd <folder> &&` at the very start of a command is followed, so a `cd` after `;`, `||` or a new line, a second `cd`, `pushd`, `popd` or a `cd` inside a subshell or `sh -c` is refused. Run the `cd` as a command of its own (the folder is kept for the next commands) and stay inside {folder}/<task id>"
+            ));
+        }
+        let reached = moves::named(command).into_iter().find_map(|named| {
+            let path =
+                expanded(&self.home, place, &named).unwrap_or_else(|| resolve(place, &named));
+            let main = on && self.held(&path) && !self.excepted(&path);
+            (main || self.config(&path, on)).then_some(path)
+        });
+        match reached {
+            None => Ok(()),
+            Some(path) => Err(format!(
+                "this command names {path}, which is in a main checkout, and it is not one of the plain reads, so it could change the main code from outside; work on the copy inside {folder}/<task id>, read the main checkout with a plain command of its own (cat, grep, git -C <folder> log and the like), or ask the person"
+            )),
+        }
+    }
+
     pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.read_only {
             return Ok(());
@@ -134,9 +159,12 @@ impl Worktrees {
             let place = paths.first().unwrap_or(&root);
             let on = self.on.load(Ordering::Relaxed);
             let held = (on && self.held(place)) || self.config(place, on);
-            let Some(refused) = refusal(command).filter(|_| held) else {
+            let Some(refused) = refusal(command) else {
                 return Ok(());
             };
+            if !held {
+                return self.reaching(command, place, on);
+            }
             return Err(format!(
                 "{place} is a main checkout and {refused} is not one of its plain commands. Only plain commands run there: git that reads (status, log, diff, show, blame, grep, branch and tag listing, config --get and the like), git worktree, fetch, remote and submodule status or update --init --remote, gh that reads (gh api without a method, field, input or header; list, view, checks, diff and search), the read-only aws commands and plain reads (ls, cat, head, tail, wc, grep, rg, find, fd, tree, sort, cut, du, stat, diff, jq, sed -n <lines>p, which, echo, pwd, docker ps, images and inspect, xargs before one that cannot write and the like), joined by &&, ||, ; or |, with cd, < file and 2>&1 or a redirection to /dev/null; a write, a substitution, a variable, a subshell, another redirection or a word the shell would rewrite (braces, `~`, `$'...'`, a glob that could become an option) is refused; move into the task's worktree first (`cd {folder}/<task id>`), after creating it with `git worktree add {folder}/<task id> -b <task id>`"
             ));
