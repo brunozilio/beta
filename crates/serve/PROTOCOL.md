@@ -78,9 +78,15 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 | `session.metadata` | `session`, `metadata` (optional) | the session's `metadata`; given, it replaces it first |
 | `session.add_folder` | `session`, `folder` | whether it was new; fires `FolderAdded` |
 | `session.spend` | `session` | `{"total", "by_part", "by_model", "calls"}`, each `Spent` as `sdk::spend` adds it up |
+| `session.run_agent` | `session`, `agent` (a subagent of the main agent), `prompt`, `label` | `{"thread", "report"}`: the agent runs in a thread of its own, kept for `session.continue_agent`; its events reach `session.event` |
+| `session.continue_agent` | `session`, `thread`, `message` | the report: the thread carries on with what it already knows |
+| `session.threads` | `session` | `[{"id", "agent", "label"}]`, the threads kept |
+| `session.skill` | `session`, `skill` | null: the skill is loaded for the next message, as `/<skill>` loads it |
+| `session.set_task` | `session`, `task` (or null) | null: the task every call and span is accounted to |
+| `session.set_agent` | `session`, `agent` (as in `session.open`) | null: the main agent from now on; its tools, skills, subagents and provider must have been declared when the session opened, its hooks are new |
 | `session.close` | `session` | null; fires `SessionEnd` and exports the spans |
 
-`session.cancel` is a notification, `{"session"}`: the turn under way stops at its next check (the stream, between tool calls), and its answer says `cancelled`. Closing the stream closes every session.
+`session.cancel` is a notification, `{"session"}`: the turn under way stops at its next check (the stream, between tool calls), and its answer says `cancelled`. `session.stop_agent` (`{"session", "thread"}`) stops one agent thread the same way, the rest of the turn going on, and `session.tell_agent` (`{"session", "thread", "text"}`) hands the text to that agent after its next tool call, as it is. Closing the stream closes every session.
 
 A session runs one request at a time: a `session.fire` or `session.messages` sent while a turn runs waits for the turn. Inside a turn, a hook or a tool reaches the session through `core.*`.
 
@@ -140,6 +146,9 @@ While answering `hook.run` or `tool.run`, the channel may call the core back, th
 | `core.fire` | `event`, `input` | the `HookResult` of a channel's own event |
 | `core.searches` | | whether the provider in use has a web search |
 | `core.search` | `query` | `[{"title", "url", "snippet"}]` |
+| `core.threads` | | `[{"id", "agent", "label"}]`, the agent threads kept |
+| `core.continue` | `thread`, `message` | the report of that thread carried on |
+| `core.set_task` | `task` (or null) | null |
 
 ### Providers
 

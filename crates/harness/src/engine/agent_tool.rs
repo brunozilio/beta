@@ -83,7 +83,7 @@ impl Tool for AgentTool<'_> {
     }
 }
 
-fn inherited(seen: &[Message], forked: &str) -> Vec<Message> {
+pub(super) fn inherited(seen: &[Message], forked: &str) -> Vec<Message> {
     let mut messages = seen.to_vec();
     let calls = |message: &Message| {
         let mut blocks = message.blocks.iter();

@@ -69,6 +69,22 @@ fn search(core: &dyn Core, params: &Value) -> Answer {
     Ok(Value::Array(each.collect()))
 }
 
+fn threads(core: &dyn Core) -> Value {
+    let each = core.threads().into_iter().map(|thread| {
+        Fields::new()
+            .with("id", &thread.id)
+            .with("agent", &thread.agent)
+            .with("label", &thread.label)
+            .done()
+    });
+    Value::Array(each.collect())
+}
+
+fn set_task(core: &dyn Core, params: &Value) -> Answer {
+    core.set_task(params.get("task").and_then(Value::as_str));
+    Ok(Value::Null)
+}
+
 pub(crate) fn core(core: &dyn Core, method: &str, params: &Value) -> Answer {
     match method {
         "core.messages" => Ok(core.messages().put()),
@@ -81,8 +97,13 @@ pub(crate) fn core(core: &dyn Core, method: &str, params: &Value) -> Answer {
         "core.fire" => fire(core, params),
         "core.searches" => Ok(Value::Bool(core.searches())),
         "core.search" => search(core, params),
+        "core.threads" => Ok(threads(core)),
+        "core.continue" => Ok(Value::String(
+            core.tell(&text(params, "thread")?, &text(params, "message")?)?,
+        )),
+        "core.set_task" => set_task(core, params),
         other => Err(Fault::from(format!(
-            "the engine answers no {other}; the core offers core.messages, core.skills, core.llm, core.tool, core.agent, core.fire, core.searches and core.search"
+            "the engine answers no {other}; the core offers core.messages, core.skills, core.llm, core.tool, core.agent, core.fire, core.searches, core.search, core.threads, core.continue and core.set_task"
         ))),
     }
 }

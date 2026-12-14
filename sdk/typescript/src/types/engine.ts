@@ -1,6 +1,6 @@
 import type { Message, Outcome, Prompt } from "./conversation";
 import type { Handlers, SessionEvent } from "./events";
-import type { Agent } from "./extensions";
+import type { Agent, Skill } from "./extensions";
 import type { AnyHook, HookEvent, HookEvents, HookResult } from "./hooks";
 import type { Json, Metadata } from "./json";
 import type { Model } from "./models";
@@ -52,7 +52,12 @@ export interface Turn extends AsyncIterable<SessionEvent>, PromiseLike<Outcome> 
 
 
 export interface Agents {
+  run(agent: Agent, prompt: string, label?: string): Promise<{ thread: string; report: string }>;
+  continue(thread: string, message: string): Promise<string>;
+  stop(thread: string): void;
+  tell(thread: string, text: string): void;
   threads(): { id: string; agent: string; state: "running" | "done" | "failed" | "stopped" }[];
+  skill(skill: Skill): Promise<void>;
 }
 
 
@@ -68,6 +73,8 @@ export interface Session {
   folders(): string[];
   relist(provider: string): Promise<Model[]>;
   agents: Agents;
+  setAgent(agent: Agent): Promise<void>;
+  setTask(task: string | null): Promise<void>;
   fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;
   fire(event: string, input: Json): Promise<HookResult>;
   spend(): Spend;

@@ -74,6 +74,9 @@ export function context(seated: Seated, peer: Peer, given: Json, within: number)
     search: async (query) => (await ask("core.search", { query })) as unknown as { title: string; url: string; snippet: string }[],
     tool: async (name, args) => (await ask("core.tool", { name, args })) as unknown as { ok: boolean; text: string },
     runAgent: async (name, prompt) => String(await ask("core.agent", { name, prompt })),
+    threads: async () => (await ask("core.threads", null)) as unknown as { id: string; agent: string; label: string }[],
+    continue: async (thread, message) => String(await ask("core.continue", { thread, message })),
+    setTask: async (task) => void (await ask("core.set_task", { task })),
     fire: async <E extends HookEvent>(event: E, input: HookEvents[E]["input"]) =>
       (await ask("core.fire", { event, input: input as unknown as Json })) as unknown as HookResult<E>,
   };

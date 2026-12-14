@@ -1,6 +1,7 @@
 use crate::link::{Link, field, text};
 use crate::reach;
 use crate::show;
+use crate::steering::Steering;
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show};
@@ -13,6 +14,7 @@ pub(crate) struct Remote {
     pub(crate) cancelled: Arc<AtomicBool>,
     pub(crate) attended: bool,
     pub(crate) window: AtomicU64,
+    pub(crate) steering: Arc<Steering>,
 }
 
 impl Remote {
@@ -26,6 +28,9 @@ impl Front for Remote {
     fn show(&self, event: &Show) {
         let window = self.window.load(Ordering::SeqCst);
         self.emit(show::event(event, window));
+        if let Show::AgentDone { id, .. } = event {
+            self.steering.ended(id);
+        }
     }
 
     fn approve(&self, request: &Request) -> Answer {
@@ -61,5 +66,13 @@ impl Front for Remote {
 
     fn attended(&self) -> bool {
         self.attended
+    }
+
+    fn stopped(&self, id: &str) -> bool {
+        self.steering.stopped(id)
+    }
+
+    fn heard(&self, id: &str) -> Option<String> {
+        self.steering.heard(id)
     }
 }

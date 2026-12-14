@@ -34,6 +34,16 @@ pub(crate) trait Reach {
     fn search(&self, _query: &str) -> Result<Vec<Hit>, String> {
         Err(sdk::hook::NO_SEARCH.to_string())
     }
+
+    fn threads(&self) -> Vec<sdk::hook::Thread> {
+        Vec::new()
+    }
+
+    fn tell(&self, thread: &str, _message: &str) -> Result<String, String> {
+        Err(format!(
+            "the thread {thread} can be carried on only while a turn runs"
+        ))
+    }
 }
 
 #[derive(Clone, Copy)]

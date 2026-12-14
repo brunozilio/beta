@@ -64,6 +64,10 @@ export function script(url: string): ProviderDefinition {
           messages: turn.messages.length,
           tools: turn.tools.map((tool) => tool.name),
           agent: turn.tools.find((tool) => tool.name === "Agent") ?? null,
+          system: turn.system,
+          said: turn.messages.flatMap((message) =>
+            message.blocks.flatMap((block) => (block.type === "text" ? [block.text] : block.type === "tool_result" ? [block.content] : [])),
+          ),
         }),
       },
       state: {},

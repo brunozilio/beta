@@ -3,8 +3,10 @@ import type { Agent, AnyHook, Json, Provider, SessionOptions, Skill, Tool } from
 import * as wire from "./wire";
 
 export interface Declared {
+  numbering: Hooks;
   hooks: Map<string, AnyHook>;
   tools: Map<string, Tool<any>>;
+  skills: Map<string, Skill>;
   agents: Map<string, Agent>;
   providers: Provider[];
   params: Json;
@@ -30,7 +32,7 @@ function reached(main: Agent): Agent[] {
   return [...agents.values()];
 }
 
-class Hooks {
+export class Hooks {
   kept = new Map<string, AnyHook>();
   private next = 0;
 
@@ -40,6 +42,36 @@ class Hooks {
     this.kept.set(id, hook);
     return { id, name: hook.name, event: hook.event, tools: hook.tools ?? null, agents: hook.agents ?? "all" };
   }
+}
+
+export function declaredAgent(agent: Agent, hooks: Hooks): Json {
+  const provider = agent.model.provider;
+  return {
+    name: agent.name,
+    description: agent.description,
+    instructions: agent.instructions,
+    model: `${provider.id}:${agent.model.id}`,
+    effort: agent.model.effort,
+    tools: names(agent.tools),
+    skills: names(agent.skills),
+    subagents: names(agent.subagents),
+    fork: agent.fork ?? false,
+    read_only: agent.readOnly ?? false,
+    hooks: (agent.hooks ?? []).map((hook) => hooks.declare(hook)),
+  };
+}
+
+export function replacing(declared: Declared, agent: Agent): Json {
+  const unknown = [
+    ...(agent.tools ?? []).filter((tool) => declared.tools.get(tool.name) !== tool).map((tool) => `the tool ${tool.name}`),
+    ...(agent.skills ?? []).filter((skill) => declared.skills.get(skill.name) !== skill).map((skill) => `the skill ${skill.name}`),
+    ...(agent.subagents ?? []).filter((each) => declared.agents.get(each.name) !== each).map((each) => `the agent ${each.name}`),
+    ...(declared.providers.includes(agent.model.provider) ? [] : [`the provider ${agent.model.provider.id}`]),
+  ];
+  if (unknown.length > 0) {
+    throw new BetaError(`${unknown.join(", ")} was not declared when the session opened; open the session again with resume to bring it`);
+  }
+  return declaredAgent(agent, declared.numbering);
 }
 
 function names(items: { name: string }[] | undefined): Json {
@@ -55,21 +87,8 @@ export function declare(options: SessionOptions, own: AnyHook[], id: string, att
   const declaredAgents = agents.map((agent) => {
     (agent.tools ?? []).forEach((tool) => once(tools, "tool", tool));
     (agent.skills ?? []).forEach((skill) => once(skills, "skill", skill));
-    const provider = agent.model.provider;
-    providers.set(provider.id, provider);
-    return {
-      name: agent.name,
-      description: agent.description,
-      instructions: agent.instructions,
-      model: `${provider.id}:${agent.model.id}`,
-      effort: agent.model.effort,
-      tools: names(agent.tools),
-      skills: names(agent.skills),
-      subagents: names(agent.subagents),
-      fork: agent.fork ?? false,
-      read_only: agent.readOnly ?? false,
-      hooks: (agent.hooks ?? []).map((hook) => hooks.declare(hook)),
-    };
+    providers.set(agent.model.provider.id, agent.model.provider);
+    return declaredAgent(agent, hooks);
   });
   const sessionHooks = [...own, ...(options.hooks ?? [])].map((hook) => hooks.declare(hook));
   const params: Json = {
@@ -99,7 +118,7 @@ export function declare(options: SessionOptions, own: AnyHook[], id: string, att
     })),
     hooks: sessionHooks,
   };
-  return { hooks: hooks.kept, tools, agents: new Map(agents.map((agent) => [agent.name, agent])), providers: [...providers.values()], params };
+  return { numbering: hooks, hooks: hooks.kept, skills, tools, agents: new Map(agents.map((agent) => [agent.name, agent])), providers: [...providers.values()], params };
 }
 
 function agentTool(options: SessionOptions): Json {

@@ -45,6 +45,14 @@ impl Core for Handle<'_> {
         self.moment.reach.search(query)
     }
 
+    fn threads(&self) -> Vec<sdk::hook::Thread> {
+        self.moment.reach.threads()
+    }
+
+    fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
+        self.moment.reach.tell(thread, message)
+    }
+
     fn set_task(&self, task: Option<&str>) {
         *runtime::held(self.moment.task) = task.map(str::to_string);
     }

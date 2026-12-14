@@ -4,6 +4,7 @@ use crate::machine::Machine;
 use crate::refused::Nothing;
 use crate::seat::{self, Job, Jobs, gone};
 use crate::spans::{Gathered, Inbox};
+use crate::steering::Steering;
 use harness::{Host, Parts, Resumed, Session};
 use json::Value;
 use runtime::held;
@@ -20,6 +21,8 @@ pub(crate) struct Opened {
     jobs: Mutex<Sender<(Job, Sender<Answer>)>>,
     pub(crate) cancelled: Arc<AtomicBool>,
     pub(crate) spans: Inbox,
+    pub(crate) steering: Arc<Steering>,
+    pub(crate) link: Arc<Link>,
 }
 
 impl Opened {
@@ -103,6 +106,7 @@ pub(crate) struct Worker {
     pub(crate) link: Arc<Link>,
     pub(crate) cancelled: Arc<AtomicBool>,
     pub(crate) spans: Inbox,
+    pub(crate) steering: Arc<Steering>,
 }
 
 type Ready = Sender<Result<String, String>>;
@@ -115,6 +119,8 @@ impl Worker {
     ) -> Result<(String, Opened), String> {
         let cancelled = Arc::clone(&self.cancelled);
         let spans = Arc::clone(&self.spans);
+        let steering = Arc::clone(&self.steering);
+        let link = Arc::clone(&self.link);
         let (jobs, inbox) = mpsc::channel();
         let (ready, started) = mpsc::channel();
         thread::spawn(move || self.run(parts, setup, &inbox, &ready));
@@ -125,6 +131,8 @@ impl Worker {
             jobs: Mutex::new(jobs),
             cancelled,
             spans,
+            steering,
+            link,
         };
         Ok((id, opened))
     }
@@ -136,6 +144,7 @@ impl Worker {
             cancelled: Arc::clone(&self.cancelled),
             attended: setup.attended,
             window: AtomicU64::new(0),
+            steering: Arc::clone(&self.steering),
         };
         let http = self.machine.http.as_ref();
         let exporter = setup

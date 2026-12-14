@@ -84,6 +84,9 @@ export interface Context {
   search(query: string): Promise<{ title: string; url: string; snippet: string }[]>;
   tool(name: string, args: Json): Promise<{ ok: boolean; text: string }>;
   runAgent(name: string, prompt: string): Promise<string>;
+  threads(): Promise<{ id: string; agent: string; label: string }[]>;
+  continue(thread: string, message: string): Promise<string>;
+  setTask(task: string | null): Promise<void>;
   fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;
 }
 

@@ -301,14 +301,19 @@ export async function run() {
   });
 
   session.metadata.ticket = "SHOP-42";
+  await session.setTask("SHOP-42");
+  const found = await session.agents.run(explore, "where is the checkout total computed?");
+  console.log(found.report);
   for await (const event of session.send("fix the rounding of the checkout total")) {
     if (event.type === "text") console.log(event.text);
     if (event.type === "tool_call") console.log(`\n→ ${event.name}`);
   }
 
+  await session.agents.run(reviewer, "review the change in git diff");
   const from = String(session.metadata.mode ?? "default");
   session.metadata.mode = "plan";
   await session.fire("ModeChange", { from, to: "plan" });
+  await session.setAgent({ ...main, model: opus });
   console.log(session.spend().total);
   await engine.close();
 }
