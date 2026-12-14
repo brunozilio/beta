@@ -28,7 +28,7 @@ use cli::app::{Hub, Phone, Started};
 use cli::screen::Screen;
 use harness::{Parts, Session};
 use mock::{Mock, Offline, Tape};
-use sdk::{Front, Platform};
+use sdk::Platform;
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
