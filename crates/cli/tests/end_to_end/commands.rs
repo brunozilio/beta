@@ -358,7 +358,7 @@ fn changing_the_model_of_a_conversation_under_way_says_the_cache_does_not_follow
 }
 
 #[test]
-fn the_workspace_brings_its_own_skills_and_copy_writes_the_flow_there() {
+fn the_workspace_brings_its_own_skills_and_copy_writes_a_built_in_there() {
     let world = World::default();
     let notes = "---\ndescription: Take the team's notes\n---\nWrite the notes.";
     world
@@ -368,28 +368,26 @@ fn the_workspace_brings_its_own_skills_and_copy_writes_the_flow_there() {
             notes,
         )
         .unwrap();
-    all_ok(&played(&world, 0, &["/skills", "/skills copy spec"]));
+    all_ok(&played(&world, 0, &["/skills", "/skills copy commit"]));
     let shown = world.sink.text();
     assert!(shown.contains("/notes") && shown.contains("Take the team's notes"));
-    assert!(
-        world
-            .disk
-            .exists(&toolbox::brand::fill("/work/{folder}/skills/spec/SKILL.md"))
-    );
-    let ours = "---\ndescription: Our spec\n---\nOur own spec steps.";
+    assert!(world.disk.exists(&toolbox::brand::fill(
+        "/work/{folder}/skills/commit/SKILL.md"
+    )));
+    let ours = "---\ndescription: Our commit\n---\nOur own commit steps.";
     world
         .disk
         .write(
-            &toolbox::brand::fill("/work/{folder}/skills/spec/SKILL.md"),
+            &toolbox::brand::fill("/work/{folder}/skills/commit/SKILL.md"),
             ours,
         )
         .unwrap();
     let used = with_app(&world, 0, true, |app| {
-        let spec = app.session.skill("spec").map(str::to_string);
+        let commit = app.session.skill("commit").map(str::to_string);
         let notes = app.session.skill("notes").map(str::to_string);
-        (spec, notes)
+        (commit, notes)
     });
-    assert_eq!(used.0.as_deref(), Some("Our own spec steps."));
+    assert_eq!(used.0.as_deref(), Some("Our own commit steps."));
     assert_eq!(used.1.as_deref(), Some("Write the notes."));
 }
 
