@@ -7,6 +7,7 @@ pub mod diffview;
 pub mod editor;
 pub mod fleet;
 pub mod gauge;
+pub mod guard;
 pub mod keys;
 pub mod live;
 pub mod markdown;

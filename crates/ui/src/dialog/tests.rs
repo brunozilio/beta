@@ -24,7 +24,7 @@ fn digits_arrows_and_letters_pick_choices() {
 #[test]
 fn shortcuts_are_unique_first_letters_and_shown_next_to_the_label() {
     let choices = ["Yes".to_string(), "No".to_string(), "1 more".to_string()];
-    assert_eq!(shortcuts(&choices), vec![Some('y'), Some('n'), None]);
+    assert_eq!(guard::shortcuts(&choices), vec![Some('y'), Some('n'), None]);
     let theme = Theme::new(Level::Plain);
     let mut dialog = Dialog::new("Proceed?", &["ls -la"], &["Yes", "No"]);
     dialog.selected = 1;
