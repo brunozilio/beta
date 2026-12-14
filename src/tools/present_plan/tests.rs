@@ -1,5 +1,7 @@
 use super::*;
+use crate::hooks::reminders::testing::fired;
 use sdk::front::{BYPASS, MANUAL};
+use sdk::hook::Event;
 use testkit::{Rig, args};
 
 fn picked(answer: &str) -> Option<Vec<Vec<String>>> {
@@ -72,7 +74,11 @@ fn with_no_plan_text_the_plan_file_written_last_is_presented() {
         args: r#"{"file_path":".agents/plans/route.md"}"#.to_string(),
         ok: true,
     };
-    assert_eq!(watch.after(&rig.ctx(), &past, true), None);
+    let event = Event::PostToolUse {
+        past: &past,
+        text: "written",
+    };
+    assert!(fired(&watch.hooks, &rig.ctx(), &event, true).is_empty());
     let out = tool.run(&rig.ctx(), &args("{}")).unwrap();
     assert!(out.contains("approved the plan"));
     let asked = rig.front.questions.lock().unwrap().clone();

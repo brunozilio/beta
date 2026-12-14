@@ -1,7 +1,8 @@
 use super::files::absolute;
+use super::hooked::{AFTER, Group, Reminded, context, done};
 use crate::tools::lsp::bundle::{Bundle, Touched};
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 
 const FILE_TOOLS: [&str; 3] = ["Read", "Edit", "Write"];
 
@@ -10,9 +11,13 @@ pub struct Touches {
     pub bundles: Vec<Bundle>,
 }
 
-impl Reminder for Touches {
-    fn name(&self) -> &'static str {
-        "touches"
+impl Touches {
+    pub fn reminded(self) -> Reminded {
+        Group::new("touches", self)
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn after(&self, ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {

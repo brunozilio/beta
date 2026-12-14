@@ -1,6 +1,5 @@
 use super::Background;
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 use sdk::ports::Shell;
 
 #[test]

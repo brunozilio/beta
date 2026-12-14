@@ -1,6 +1,5 @@
 use super::Context;
 use crate::hooks::reminders::testing::Bed;
-use sdk::Reminder;
 use sdk::ports::Files;
 
 fn context() -> Context {

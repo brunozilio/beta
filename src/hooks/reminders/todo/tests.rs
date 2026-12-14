@@ -1,6 +1,5 @@
 use super::{TOOL, Todo};
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 
 #[test]
 fn an_idle_todo_list_is_brought_up_after_ten_steps_only_once_it_was_used() {

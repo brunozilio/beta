@@ -1,7 +1,6 @@
 use super::Memories;
 use crate::hooks::guardrails::IGNORED;
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 use sdk::ports::Files;
 
 fn memory() -> String {
@@ -55,10 +54,12 @@ fn turning_auto_memory_off_leaves_every_prompt_without_it_until_it_is_on_again()
         .write(&format!("{}/MEMORY.md", memory()), "- [A](a.md) — a")
         .unwrap();
     let memories = Memories::default();
-    memories.configure(&json::parse(r#"{"auto_memory":false}"#).unwrap());
+    memories
+        .settings
+        .set(&json::parse(r#"{"auto_memory":false}"#).unwrap());
     assert_eq!(memories.system(&ctx, true), None);
     assert_eq!(memories.system(&ctx, false), None);
-    memories.configure(&json::parse("{}").unwrap());
+    memories.settings.set(&json::parse("{}").unwrap());
     assert!(memories.system(&ctx, true).is_some());
 }
 
