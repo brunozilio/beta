@@ -1,5 +1,5 @@
 use builtin::background::{Asker, Feed, Relay, answer_from, approval, picked_from, questions};
-use harness::mail::Mail;
+use builtin::mail::Mail;
 use json::Value;
 use sdk::front::Request;
 use sdk::ports::Clock;

@@ -1,16 +1,18 @@
-use super::Engine;
-use crate::mail::Letter;
+use super::{Letter, Mail};
 use json::Value;
 use json::schema::{Schema, optional, required};
-use runtime::held;
+use sdk::hook::Core;
 use sdk::tool::text;
 use sdk::{Tool, ToolCtx};
 
-pub struct MessageTool<'a> {
-    pub engine: &'a Engine<'a>,
+pub(super) const NO_CORE: &str =
+    "this tool reaches other agents only inside a session; start one and try again";
+
+pub struct SendMessage {
+    pub home: String,
 }
 
-impl Tool for MessageTool<'_> {
+impl Tool for SendMessage {
     fn name(&self) -> &'static str {
         "SendMessage"
     }
@@ -50,13 +52,22 @@ impl Tool for MessageTool<'_> {
         true
     }
 
+    fn main_only(&self) -> bool {
+        true
+    }
+
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+        let core = ctx.core.ok_or(NO_CORE)?;
         let to = text(args, "to")?;
         let message = args.get("message").and_then(Value::as_str).unwrap_or("");
         let notify = matches!(args.get("notify_when_idle"), Some(Value::Bool(true)));
-        let engine = self.engine;
+        let me = core.session();
+        let mail = Mail {
+            files: ctx.files,
+            home: &self.home,
+        };
         if notify {
-            engine.mail().watch_idle(to, engine.conversation)?;
+            mail.watch_idle(to, &me)?;
             if message.is_empty() {
                 return Ok(format!(
                     "you will get one letter when session {to} next goes idle or exits"
@@ -66,17 +77,16 @@ impl Tool for MessageTool<'_> {
         if message.is_empty() {
             return Err("message is empty; say something, or pass notify_when_idle to only hear when a session goes idle".to_string());
         }
-        let thread = held(engine.threads).take(to);
-        if let Some(thread) = thread {
-            return engine.talk(ctx.front, thread, message, args);
+        if knows(core, to) {
+            return core.tell(to, message);
         }
         let letter = Letter {
-            from: engine.conversation.to_string(),
+            from: me,
             text: message.to_string(),
             outside: false,
         };
         let name = format!("{:013}-{}", ctx.clock.now_ms().max(0), ctx.random.token(6));
-        match engine.mail().send(&letter, to, &name)? {
+        match mail.send(&letter, to, &name)? {
             true => Ok(format!(
                 "sent to {to}; its agent reads it with its next message or tool call"
             )),
@@ -86,3 +96,10 @@ impl Tool for MessageTool<'_> {
         }
     }
 }
+
+fn knows(core: &(dyn Core + Sync), to: &str) -> bool {
+    core.threads().iter().any(|thread| thread.id == to)
+}
+
+#[cfg(test)]
+mod tests;

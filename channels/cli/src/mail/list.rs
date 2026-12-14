@@ -1,17 +1,17 @@
-use super::Engine;
+use super::Mail;
+use super::send::NO_CORE;
 use json::Value;
 use json::schema::{Schema, optional};
-use runtime::held;
 use sdk::{Tool, ToolCtx};
 
 const MINUTE_MS: i64 = 60_000;
 const PAGE: usize = 50;
 
-pub struct AgentsTool<'a> {
-    pub engine: &'a Engine<'a>,
+pub struct ListAgents {
+    pub home: String,
 }
 
-impl Tool for AgentsTool<'_> {
+impl Tool for ListAgents {
     fn name(&self) -> &'static str {
         "ListAgents"
     }
@@ -32,6 +32,10 @@ impl Tool for AgentsTool<'_> {
         true
     }
 
+    fn main_only(&self) -> bool {
+        true
+    }
+
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
         let cursor = match args.get("cursor").and_then(Value::as_str) {
             None | Some("") => 0,
@@ -39,17 +43,20 @@ impl Tool for AgentsTool<'_> {
                 format!("cursor {given:?} is not one a page gave; leave it out to start again")
             })?,
         };
-        let engine = self.engine;
-        let me = engine.conversation;
+        let core = ctx.core.ok_or(NO_CORE)?;
+        let me = core.session();
         let now = ctx.clock.now_ms();
-        let agents: Vec<String> = held(engine.threads)
-            .listed()
+        let agents: Vec<String> = core
+            .threads()
             .into_iter()
-            .map(|(id, agent, label)| format!("- {id} ({agent}): {label}"))
+            .map(|thread| format!("- {} ({}): {}", thread.id, thread.agent, thread.label))
             .collect();
-        let sessions: Vec<String> = engine
-            .mail()
-            .peers(me, now)
+        let mail = Mail {
+            files: ctx.files,
+            home: &self.home,
+        };
+        let sessions: Vec<String> = mail
+            .peers(&me, now)
             .into_iter()
             .map(|peer| {
                 let minutes = (now - peer.seen).max(0) / MINUTE_MS;

@@ -2,8 +2,8 @@ mod args;
 
 pub use args::{Asked, Target, asked};
 
+use builtin::mail::{Letter, Mail, Peer};
 use builtin::store::JsonFiles;
-use harness::mail::{Letter, Mail, Peer};
 use json::Value;
 use sdk::ports::{Clock, Random};
 use std::io::Write;

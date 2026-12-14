@@ -2,7 +2,7 @@ use super::{Engine, Seat};
 use crate::dispatch::Started;
 use json::Value;
 use runtime::held;
-use sdk::hook::{Core, Event, HookResult, Llm};
+use sdk::hook::{Core, Event, HookResult, Llm, Thread};
 use sdk::{Front, Message};
 
 pub(super) struct Lent<'l> {
@@ -63,5 +63,29 @@ impl Core for Lent<'_> {
 
     fn fire(&self, event: &Event) -> HookResult {
         self.engine.fire(&self.seat(), event)
+    }
+
+    fn session(&self) -> String {
+        self.engine.conversation.to_string()
+    }
+
+    fn threads(&self) -> Vec<Thread> {
+        held(self.engine.threads).listed()
+    }
+
+    fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
+        let Some(found) = held(self.engine.threads).take(thread) else {
+            return Err(format!(
+                "no agent of this session is called {thread}; ListAgents shows who can be reached"
+            ));
+        };
+        let args = json::Value::Object(vec![
+            ("to".to_string(), json::Value::String(thread.to_string())),
+            (
+                "message".to_string(),
+                json::Value::String(message.to_string()),
+            ),
+        ]);
+        self.engine.talk(self.front, found, message, &args)
     }
 }

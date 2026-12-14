@@ -41,10 +41,11 @@ impl Threads {
         self.kept.push(thread);
     }
 
-    pub fn listed(&self) -> Vec<(String, String, String)> {
-        let row = |thread: &Thread| {
-            let agent = thread.agent.clone();
-            (thread.id.clone(), agent, thread.label.clone())
+    pub fn listed(&self) -> Vec<sdk::hook::Thread> {
+        let row = |thread: &Thread| sdk::hook::Thread {
+            id: thread.id.clone(),
+            agent: thread.agent.clone(),
+            label: thread.label.clone(),
         };
         self.kept.iter().map(row).collect()
     }

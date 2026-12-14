@@ -1,5 +1,5 @@
 use super::{Post, Target, list, read, send};
-use harness::mail::{Letter, Mail};
+use builtin::mail::{Letter, Mail};
 use testkit::{Bench, Memory};
 
 fn post<'a>(files: &'a Memory, bench: &'a Bench) -> Post<'a> {
