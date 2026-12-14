@@ -92,7 +92,7 @@ impl Engine {
         let opened = self.found(params)?;
         opened.cancelled.store(true, Ordering::SeqCst);
         held(&self.sessions).remove(&calls::session(params)?);
-        opened.run(calls::close())
+        opened.close()
     }
 
     fn session(&self, method: &str, params: &Value) -> Answer {
@@ -129,7 +129,7 @@ impl Engine {
             held(&self.sessions).drain().map(|(_, each)| each).collect();
         for opened in sessions {
             opened.cancelled.store(true, Ordering::SeqCst);
-            let _ = opened.run(calls::close());
+            let _ = opened.close();
         }
         let loose = std::mem::take(&mut *held(&self.loose));
         let telemetry = held(&self.hello)

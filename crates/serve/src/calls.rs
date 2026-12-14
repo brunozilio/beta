@@ -145,13 +145,6 @@ pub(crate) fn spend() -> Job {
     })
 }
 
-pub(crate) fn close() -> Job {
-    Box::new(|seat: &mut Seat| {
-        seat.closing = true;
-        Ok(Value::Null)
-    })
-}
-
 pub(crate) fn session(params: &Value) -> Result<String, Fault> {
     let found = params.get("session").and_then(Value::as_str);
     let found = found

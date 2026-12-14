@@ -92,7 +92,7 @@ pub struct Form {
 pub trait Provider: Send + Sync {
     fn info(&self) -> Info;
 
-    fn settings(&self) -> &'static [Setting];
+    fn settings(&self) -> &[Setting];
 
     fn base(&self, ctx: &Ctx, config: &Config) -> String;
 
@@ -104,7 +104,7 @@ pub trait Provider: Send + Sync {
 
     fn classify(&self, refused: &Refused) -> Refusal;
 
-    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call>;
+    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Result<Option<Call>, String>;
 
     fn page(&self, ctx: &Ctx, config: &Config, value: &Value) -> Result<Page, String>;
 
@@ -112,8 +112,13 @@ pub trait Provider: Send + Sync {
         Ok(())
     }
 
-    fn finish(&self, _ctx: &Ctx, _config: &Config, models: Vec<Model>) -> Vec<Model> {
-        models
+    fn finish(
+        &self,
+        _ctx: &Ctx,
+        _config: &Config,
+        models: Vec<Model>,
+    ) -> Result<Vec<Model>, String> {
+        Ok(models)
     }
 
     fn pricing(&self) -> Pricing {

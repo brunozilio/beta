@@ -50,7 +50,7 @@ fn pages(
     let mut models = Vec::new();
     let mut after = String::new();
     for _ in 0..PAGES {
-        let Some(call) = provider.catalog(ctx, config, &after) else {
+        let Some(call) = provider.catalog(ctx, config, &after)? else {
             break;
         };
         let reply = match &call.body {
@@ -69,7 +69,7 @@ fn pages(
             _ => break,
         }
     }
-    Ok(provider.finish(ctx, config, models))
+    Ok(provider.finish(ctx, config, models)?)
 }
 
 fn refused(provider: &dyn Provider, status: u16, body: &str) -> Unlisted {

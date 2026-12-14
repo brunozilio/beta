@@ -13,20 +13,8 @@ pub type Lend = fn(&Ctx, &str, &Value) -> Answer;
 pub struct Remote {
     peer: Arc<Peer>,
     declared: Declared,
-    settings: &'static [Setting],
     lend: Lend,
     failed: Mutex<Vec<(&'static str, String)>>,
-}
-
-fn kept(settings: &[Setting]) -> &'static [Setting] {
-    static KNOWN: Mutex<Vec<&'static [Setting]>> = Mutex::new(Vec::new());
-    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(found) = known.iter().find(|each| **each == settings) {
-        return found;
-    }
-    let kept: &'static [Setting] = settings.to_vec().leak();
-    known.push(kept);
-    kept
 }
 
 pub fn context(ctx: &Ctx) -> Value {
@@ -38,11 +26,9 @@ pub fn context(ctx: &Ctx) -> Value {
 
 impl Remote {
     pub fn new(peer: Arc<Peer>, declared: Declared, lend: Lend) -> Remote {
-        let settings = kept(&declared.settings);
         Remote {
             peer,
             declared,
-            settings,
             lend,
             failed: Mutex::new(Vec::new()),
         }
@@ -132,8 +118,8 @@ impl Provider for Remote {
         self.declared.info.clone()
     }
 
-    fn settings(&self) -> &'static [Setting] {
-        self.settings
+    fn settings(&self) -> &[Setting] {
+        &self.declared.settings
     }
 
     fn base(&self, ctx: &Ctx, config: &Config) -> String {
@@ -181,9 +167,9 @@ impl Provider for Remote {
             .unwrap_or_else(|refusal| refusal)
     }
 
-    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call> {
+    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Result<Option<Call>, String> {
         let call = Self::config(config).with("after", &after.to_string());
-        self.ask_for(Some(ctx), "catalog", call).ok().flatten()
+        self.ask_for(Some(ctx), "catalog", call)
     }
 
     fn page(&self, ctx: &Ctx, config: &Config, value: &Value) -> Result<Page, String> {
@@ -199,9 +185,9 @@ impl Provider for Remote {
         }
     }
 
-    fn finish(&self, ctx: &Ctx, config: &Config, models: Vec<Model>) -> Vec<Model> {
+    fn finish(&self, ctx: &Ctx, config: &Config, models: Vec<Model>) -> Result<Vec<Model>, String> {
         let call = Self::config(config).with("models", &models);
-        self.ask_for(Some(ctx), "finish", call).unwrap_or(models)
+        self.ask_for(Some(ctx), "finish", call)
     }
 
     fn pricing(&self) -> Pricing {

@@ -687,8 +687,8 @@ impl Provider for Lines {
         )
     }
 
-    fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Option<Call> {
-        None
+    fn catalog(&self, _ctx: &Ctx, _config: &Config, _after: &str) -> Result<Option<Call>, String> {
+        Ok(None)
     }
 
     fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {

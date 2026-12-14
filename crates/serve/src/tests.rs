@@ -1,3 +1,4 @@
+mod closing;
 mod compacting;
 mod prompting;
 
@@ -24,6 +25,7 @@ pub(crate) struct Channel {
     heard: Mutex<Vec<String>>,
     block: bool,
     pause: Option<Pause>,
+    gate: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 pub(crate) struct Pause {
@@ -129,6 +131,10 @@ impl Handler for Channel {
             "tool.run" => {
                 if let Some(pause) = &self.pause {
                     pause.wait();
+                }
+                let gate = self.gate.lock().unwrap().take();
+                if let Some(gate) = gate {
+                    let _ = gate.recv();
                 }
                 let ctx = params.get("ctx").cloned().unwrap_or(Value::Null);
                 self.heard.lock().unwrap().push(prompting::told(&ctx));
