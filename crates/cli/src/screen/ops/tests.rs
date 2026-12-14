@@ -166,3 +166,30 @@ fn a_resize_lays_calls_and_results_out_again_for_the_new_width() {
     assert!(wide.contains(&format!("Bash({command})")), "{wide}");
     assert_eq!(redrawn(&ops, 100, 36), redrawn(&ops, 36, 36));
 }
+
+#[test]
+fn text_a_command_printed_and_an_agent_report_widen_after_a_resize() {
+    let long = "this folder is not trusted, so the skills, agents, settings, hooks and memory \
+        of its repositories were left out of this session";
+    let ops = [
+        Op::Welcome(vec![format!("  /work/{}", "deep/".repeat(12))]),
+        Op::Print(format!("Settings\n{long}")),
+        Op::Notice(long.to_string()),
+        Op::AgentStart {
+            id: "a1".to_string(),
+            agent: "explore".to_string(),
+            label: "Find the routes".to_string(),
+            prompt: Value::String(long.to_string()),
+        },
+        Op::AgentDone {
+            id: "a1".to_string(),
+            ok: true,
+            text: format!("Report\n{long}"),
+            end: End::Done,
+        },
+    ];
+    let wide = redrawn(&ops, 150, 150);
+    assert_eq!(redrawn(&ops, 40, 150), wide);
+    assert!(wide.contains(long), "{wide}");
+    assert_eq!(redrawn(&ops, 150, 40), redrawn(&ops, 40, 40));
+}
