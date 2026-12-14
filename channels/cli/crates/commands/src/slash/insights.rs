@@ -2,7 +2,7 @@ use super::Command;
 use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
-use sys::tr;
+use words::tr;
 
 pub struct Insights;
 

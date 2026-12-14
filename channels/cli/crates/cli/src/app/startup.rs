@@ -20,8 +20,8 @@ use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::Arc;
-use sys::tr;
 use telemetry::Exporter;
+use words::tr;
 
 pub(crate) use super::machine::{home, platform, speak, stores};
 

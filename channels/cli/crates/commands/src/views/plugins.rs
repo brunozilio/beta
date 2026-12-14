@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::plugins::Plugged;
 use crate::slash::back;
-use sys::tr;
+use words::tr;
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let (verb, rest) = args.split_once(' ').unwrap_or((args, ""));
@@ -34,7 +34,7 @@ fn remove(app: &mut App, name: &str) -> Result<(), String> {
 
 pub fn line(plugged: &Plugged) -> String {
     let state = match (&plugged.problem, plugged.offers.as_slice()) {
-        (Some(problem), _) => sys::words::translate(problem),
+        (Some(problem), _) => words::translate(problem),
         (None, []) => tr!("installed; starts with the program").to_string(),
         (None, offers) => tr!("offers {}", offers.join(", ")),
     };
@@ -42,7 +42,7 @@ pub fn line(plugged: &Plugged) -> String {
         "{} {}  {} · {state}",
         plugged.name,
         plugged.version,
-        sys::words::translate(&plugged.description)
+        words::translate(&plugged.description)
     )
 }
 

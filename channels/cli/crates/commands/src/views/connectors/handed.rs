@@ -7,7 +7,7 @@ use crate::app::App;
 use builtin::ai_providers::support::oauth::form;
 use json::Value;
 use sdk::ports::Handoff;
-use sys::tr;
+use words::tr;
 
 pub fn signed(app: &mut App, preset: &Preset, handed: &Handed, base: &str) -> Result<(), String> {
     let base = base.trim().trim_end_matches('/').to_string();

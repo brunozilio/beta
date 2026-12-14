@@ -4,7 +4,7 @@ use harness::{Session, Spent};
 use json::Value;
 use sdk::ports::{Clock, Shell};
 use std::io::Write;
-use sys::tr;
+use words::tr;
 
 pub struct Machine<'a> {
     pub signins: &'a builtin::signin::Signins<'a>,

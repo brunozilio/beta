@@ -8,7 +8,7 @@ use json::Value;
 use sdk::ports::{Clock, Random};
 use std::io::Write;
 use std::path::Path;
-use sys::tr;
+use words::tr;
 
 const MINUTE_MS: i64 = 60_000;
 const REFRESH_MS: i64 = 30_000;

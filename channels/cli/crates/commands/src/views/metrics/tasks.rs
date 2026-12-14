@@ -1,6 +1,6 @@
 use super::shown::{Row, dollars, none, rate, row, rows, spread};
 use builtin::metrics::{Metrics, Stop, Turn};
-use sys::tr;
+use words::tr;
 
 pub fn lines(metrics: &Metrics) -> Vec<String> {
     let turns = &metrics.turns;

@@ -1,7 +1,7 @@
 use builtin::background::Launcher;
 use sdk::ports::Shell;
 use std::env;
-use sys::tr;
+use words::tr;
 
 pub const AGENT_RUN: &str = "agent-run";
 

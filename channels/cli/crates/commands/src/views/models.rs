@@ -6,7 +6,7 @@ use builtin::agents::choices::{
 };
 use json::Value;
 use sdk::Model;
-use sys::tr;
+use words::tr;
 
 type Listed = (Vec<Model>, Vec<(String, String)>);
 
@@ -138,7 +138,7 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
         let current = app.session.model().to_string();
         let mut labels: Vec<String> = problems
             .iter()
-            .map(|(id, problem)| tr!("Reconnect {}  {}", id, sys::words::translate(problem)))
+            .map(|(id, problem)| tr!("Reconnect {}  {}", id, words::translate(problem)))
             .collect();
         labels.extend(ids.iter().map(|id| marked(id, id, &current)));
         labels.push(back().to_string());

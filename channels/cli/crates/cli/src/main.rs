@@ -1,6 +1,6 @@
 use std::io::Write;
 use std::process::ExitCode;
-use sys::tr;
+use words::tr;
 
 fn main() -> ExitCode {
     match cli::app::run(builtin::ai_providers::registry::registry()) {
@@ -9,7 +9,7 @@ fn main() -> ExitCode {
             let _ = writeln!(
                 std::io::stderr(),
                 "{}",
-                tr!("error: {}", sys::words::translate(&message))
+                tr!("error: {}", words::translate(&message))
             );
             ExitCode::FAILURE
         }

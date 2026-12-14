@@ -5,7 +5,7 @@ use crate::slash::{CONNECTED, back};
 use crate::views::panel;
 use builtin::tools::connector::{self, Kind, Service};
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const NAMED: usize = 8;
 

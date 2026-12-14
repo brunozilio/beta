@@ -20,6 +20,7 @@ mod present;
 pub mod present_plan;
 mod read_file;
 pub(crate) mod reading;
+pub(crate) mod renamed;
 mod repo_map;
 pub mod run_command;
 mod service_map;

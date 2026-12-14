@@ -1,6 +1,6 @@
 use crate::app::App;
 use crate::slash::back;
-use sys::tr;
+use words::tr;
 
 pub fn show(app: &App, title: &str, body: &[&str]) -> Result<(), String> {
     if !app.interactive {

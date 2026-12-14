@@ -7,8 +7,8 @@ use crate::slash::back;
 use crate::views::connectors::catalog::Watching;
 use builtin::tools::connector::{Kind, Service};
 use builtin::watches::{ALERT, Poll, Trigger, Watch, named};
-use sys::tr;
-use sys::words::translate;
+use words::tr;
+use words::translate;
 
 const ALERT_EVERY: u64 = 15;
 

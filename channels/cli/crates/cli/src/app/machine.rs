@@ -15,7 +15,7 @@ pub(crate) fn home() -> Result<String, String> {
 pub(crate) fn speak(store: &dyn Store) {
     let user = store.config().ok().flatten();
     let language = user.as_ref().and_then(|user| user.get("language"));
-    sys::words::choose(language.and_then(json::Value::as_str).unwrap_or_default());
+    words::choose(language.and_then(json::Value::as_str).unwrap_or_default());
 }
 
 pub(crate) fn stores(

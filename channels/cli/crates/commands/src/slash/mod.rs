@@ -38,7 +38,7 @@ use crate::console::{Console, Entry, Tab};
 use crate::views::panel;
 use builtin::modes::Current;
 use harness::Glance;
-use sys::tr;
+use words::tr;
 
 pub use labels::{CONNECTED, back};
 pub use menu::menus;
@@ -111,7 +111,7 @@ pub fn failed(app: &App, title: &str, problem: &str) -> Result<(), String> {
     if !app.interactive {
         return Err(problem.to_string());
     }
-    let problem = sys::words::translate(problem);
+    let problem = words::translate(problem);
     let mut letters = problem.chars();
     let said: String = letters
         .next()

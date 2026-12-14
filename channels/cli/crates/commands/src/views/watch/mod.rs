@@ -7,7 +7,7 @@ use crate::app::App;
 use crate::remote::Running;
 use crate::slash::back;
 use builtin::watches::{self, Run, Shelf, Watch};
-use sys::tr;
+use words::tr;
 
 pub use create::offer;
 
@@ -22,7 +22,7 @@ pub(super) fn shelf<'a>(app: &'a App) -> Shelf<'a> {
 }
 
 pub(super) fn said(watch: &Watch) -> String {
-    sys::words::translate(&watches::said(watch))
+    words::translate(&watches::said(watch))
 }
 
 pub(super) fn state(run: &Run, running: &[Running], now_ms: i64) -> &'static str {
@@ -76,9 +76,7 @@ fn listing(app: &App) -> String {
     let lines = all
         .iter()
         .map(|watch| format!("{}  {}", watch.name, said(watch)));
-    let problems = problems
-        .iter()
-        .map(|problem| sys::words::translate(problem));
+    let problems = problems.iter().map(|problem| words::translate(problem));
     let lines: Vec<String> = lines.chain(problems).collect();
     if lines.is_empty() {
         none().to_string()
@@ -103,7 +101,7 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         let (all, problems) = shelf(app).all();
         let problems: Vec<String> = problems
             .iter()
-            .map(|problem| sys::words::translate(problem))
+            .map(|problem| words::translate(problem))
             .collect();
         let running = app.remote.sessions();
         let labels: Vec<String> = all

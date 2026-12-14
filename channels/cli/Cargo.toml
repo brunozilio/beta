@@ -18,11 +18,12 @@ regex = { path = "crates/regex" }
 sdk = { path = "../../crates/sdk" }
 sys = { path = "../../crates/sys" }
 toml = { path = "crates/toml" }
+words = { path = "crates/words" }
 
 [dev-dependencies]
+rules = { path = "../../crates/rules" }
 testkit = { path = "../../crates/testkit" }
 ui = { path = "crates/ui" }
 
 [lints]
 workspace = true
-

@@ -3,7 +3,7 @@ use super::{Answer, Dialog};
 use crate::keys::Key;
 use crate::theme::Theme;
 use std::ops::Range;
-use sys::tr;
+use words::tr;
 
 const WHEEL: usize = 3;
 

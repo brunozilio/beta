@@ -9,7 +9,7 @@ use crate::theme;
 use crate::theme::{POINTER, SHELL};
 use crate::theme::{Theme, Tone};
 use std::io::Write;
-use sys::tr;
+use words::tr;
 
 impl<W: Write> Terminal<W> {
     pub(super) fn input_box(&self) -> Vec<String> {
@@ -75,10 +75,9 @@ impl<W: Write> Terminal<W> {
                 self.theme.shell(tr!("Shell")),
                 self.theme.dim(tr!("(tab turns words into a command)"))
             )),
-            Some((name, footer)) if self.mode > 0 => Some(
-                self.theme
-                    .mode(name, &theme::drawable(sys::words::tr(footer))),
-            ),
+            Some((name, footer)) if self.mode > 0 => {
+                Some(self.theme.mode(name, &theme::drawable(words::tr(footer))))
+            }
             _ => None,
         };
         let busy = self.turn.as_ref().map(|turn| {

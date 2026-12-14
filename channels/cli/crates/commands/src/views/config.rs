@@ -6,7 +6,7 @@ use builtin::hooks::language::{self, LANGUAGE_KEY};
 use builtin::tools::advisor::{ADVISOR_KEY, chosen};
 use builtin::veil;
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const DEFAULT: &str = "default";
 const LANGUAGES: [&str; 6] = [
@@ -272,7 +272,7 @@ fn set_language(app: &mut App, wanted: &str) -> Result<(), String> {
         .find(|name| name.eq_ignore_ascii_case(wanted));
     let value = language::checked(known.copied().unwrap_or(wanted))?;
     app.session.set_section(LANGUAGE_KEY, value)?;
-    sys::words::choose(chosen_language(app));
+    words::choose(chosen_language(app));
     app.menus(&[]);
     let said = match chosen_language(app) {
         DEFAULT => tr!("The agent replies in the language you write in").to_string(),

@@ -2,9 +2,9 @@ use super::{DIALOG_EDGES, Screen, Ui, lock};
 use sdk::ports::{Browser, Callback};
 use std::io::Write;
 use std::thread::{self, ScopedJoinHandle};
-use sys::tr;
 use ui::terminal::Watched;
 use ui::theme::{self, Theme};
+use words::tr;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Offer {

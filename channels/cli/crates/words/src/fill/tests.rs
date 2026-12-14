@@ -48,9 +48,9 @@ fn placeholders_name_each_value_a_text_uses() {
 
 #[test]
 fn a_translation_keeps_every_placeholder_of_its_english_text() {
-    for (language, files) in crate::words::catalogs() {
+    for (language, files) in crate::catalogs() {
         for (_, text) in files {
-            for (english, translated) in crate::words::parse(text) {
+            for (english, translated) in crate::parse(text) {
                 assert_eq!(
                     placeholders(&english),
                     placeholders(&translated),

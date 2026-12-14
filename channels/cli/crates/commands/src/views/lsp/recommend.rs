@@ -2,7 +2,7 @@ use super::{config, install};
 use crate::app::App;
 use crate::console::Seen;
 use builtin::tools::lsp::bundle::{self, Answer};
-use sys::tr;
+use words::tr;
 
 const ANSWERS: [Answer; 4] = [
     Answer::Install,

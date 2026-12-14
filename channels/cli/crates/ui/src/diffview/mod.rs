@@ -7,7 +7,7 @@ pub use code::{code, json, json_value, laid_out, markup, script};
 use super::syntax::{self, Lang};
 use super::theme::{Theme, line_count};
 use rows::hunk_rows;
-use sys::tr;
+use words::tr;
 
 const TAB: &str = "    ";
 

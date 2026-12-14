@@ -9,8 +9,8 @@ use sdk::ports::Files;
 use std::env;
 use std::path::Path;
 use std::time::Duration;
-use sys::tr;
 use ui::terminal::Out;
+use words::tr;
 
 pub use hooks::events;
 pub use scheduler::start;

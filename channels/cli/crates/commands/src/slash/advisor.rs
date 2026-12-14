@@ -3,7 +3,7 @@ use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use builtin::tools::advisor::{ADVISOR_KEY, chosen};
-use sys::tr;
+use words::tr;
 
 pub struct Advisor;
 

@@ -11,7 +11,7 @@ use crate::keys::Key;
 use crate::theme::SHELL;
 use std::io::Write;
 use std::time::Instant;
-use sys::tr;
+use words::tr;
 
 impl<W: Write> Terminal<W> {
     pub(super) fn paste(&mut self, text: &str) {

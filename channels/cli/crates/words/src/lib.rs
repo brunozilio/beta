@@ -28,11 +28,11 @@ static ADDED: Mutex<Vec<(usize, String)>> = Mutex::new(Vec::new());
 #[macro_export]
 macro_rules! tr {
     ($text:literal) => {
-        $crate::words::tr($text)
+        $crate::tr($text)
     };
     ($text:literal, $($value:expr),+ $(,)?) => {
-        $crate::words::fill(
-            $crate::words::tr($text),
+        $crate::fill(
+            $crate::tr($text),
             &[$(&$value as &dyn ::std::fmt::Display),+],
         )
     };

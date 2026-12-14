@@ -4,10 +4,10 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-
 encoding = { path = "../encoding" }
 json = { path = "../../../../crates/json" }
 sys = { path = "../../../../crates/sys" }
+words = { path = "../words" }
 
 [lints]
 workspace = true

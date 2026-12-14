@@ -10,7 +10,6 @@ pub mod model;
 pub mod ports;
 pub mod price;
 pub mod provider;
-pub mod renamed;
 pub mod settings;
 pub mod sign;
 pub mod spend;
@@ -34,7 +33,6 @@ pub use provider::{
     Access, Account, Ctx, EncodeInput, Form, Info, PlanLimits, Pricing, Provider, Refused, Request,
     Routing, Session, TokenAnswer, WebSearch,
 };
-pub use renamed::renamed;
 pub use settings::{Platform, Setting, Settings};
 pub use sign::{Signer, Signing};
 pub use tool::{Calls, Output, Tool, ToolCtx};

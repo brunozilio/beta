@@ -2,7 +2,7 @@ use builtin::project::{Brought, Offered};
 use commands::Plugged;
 use plugin::host::Opened;
 use plugin::written::Written;
-use sys::tr;
+use words::tr;
 
 pub fn taken(brought: &mut Brought, opened: &mut Opened, shown: &mut Plugged) {
     let plugin = opened.manifest.name.clone();

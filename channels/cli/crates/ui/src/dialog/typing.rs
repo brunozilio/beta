@@ -1,5 +1,5 @@
 use super::Dialog;
-use sys::tr;
+use words::tr;
 
 #[derive(Clone, Copy)]
 pub(super) enum Typing {

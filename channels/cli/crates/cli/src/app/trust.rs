@@ -6,8 +6,8 @@ use json::Value;
 use sdk::Provider;
 use sdk::ports::Files;
 use std::sync::Arc;
-use sys::tr;
 use ui::terminal::Out;
+use words::tr;
 
 pub(super) fn prepared(
     ui: &Ui<Out>,

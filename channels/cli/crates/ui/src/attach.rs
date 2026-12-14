@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use sys::tr;
+use words::tr;
 
 const COLLAPSE_LINES: usize = 3;
 const COLLAPSE_CHARS: usize = 800;

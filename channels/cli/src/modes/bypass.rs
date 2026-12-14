@@ -9,7 +9,7 @@ impl Mode for Bypass {
     }
 
     fn footer(&self) -> &'static str {
-        sys::drawn!("⏵⏵ bypass permissions on")
+        words::drawn!("⏵⏵ bypass permissions on")
     }
 }
 

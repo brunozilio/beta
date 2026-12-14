@@ -5,7 +5,7 @@ pub use follow::Fed;
 use std::time::Instant;
 
 use super::theme::{self, Level, STAR, Theme};
-use sys::tr;
+use words::tr;
 
 const SHOWN_STEPS: usize = 3;
 const SHOWN_RUNS: usize = 4;
@@ -30,9 +30,9 @@ pub enum End {
 impl End {
     pub fn word(self) -> &'static str {
         match self {
-            End::Done => sys::tr!("Done"),
-            End::Failed => sys::tr!("Failed"),
-            End::Stopped => sys::tr!("Stopped"),
+            End::Done => words::tr!("Done"),
+            End::Failed => words::tr!("Failed"),
+            End::Stopped => words::tr!("Stopped"),
         }
     }
 }
@@ -82,9 +82,13 @@ impl Run {
     }
 
     pub fn stats(&self) -> String {
-        sys::tr!(
+        words::tr!(
             "{} · {} tokens · {}s",
-            theme::counted(self.count, sys::tr!("1 tool use"), sys::tr!("{} tool uses")),
+            theme::counted(
+                self.count,
+                words::tr!("1 tool use"),
+                words::tr!("{} tool uses")
+            ),
             theme::format_tokens(self.tokens),
             self.seconds()
         )

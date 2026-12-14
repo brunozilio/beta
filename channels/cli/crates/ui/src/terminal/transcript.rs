@@ -2,7 +2,7 @@ use super::{Fold, Terminal};
 use crate::theme;
 use std::io::Write;
 use std::time::Instant;
-use sys::tr;
+use words::tr;
 
 impl<W: Write> Terminal<W> {
     pub fn print(&mut self, text: &str) -> Result<(), String> {

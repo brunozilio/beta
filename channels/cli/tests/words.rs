@@ -3,16 +3,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const INTERFACE: [&str; 4] = [
-    "channels/cli/crates/ui/src",
-    "channels/cli/crates/commands/src",
-    "channels/cli/crates/cli/src",
-    "channels/cli/src/modes",
+    "crates/ui/src",
+    "crates/commands/src",
+    "crates/cli/src",
+    "src/modes",
 ];
 const CALLS: [&str; 2] = ["tr!(", "drawn!("];
 const TEST_MARK: &str = "#[cfg(test)]\nmod tests";
 
 fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
 fn sources(folder: &Path) -> Vec<PathBuf> {
@@ -71,42 +71,55 @@ fn escaped(chars: &mut std::str::Chars, out: &mut String) -> Option<()> {
     Some(())
 }
 
+fn called(source: &str, call: &str) -> Vec<String> {
+    let starts = source.match_indices(call).map(|(at, _)| at);
+    let named = |at: &usize| {
+        let before = source[..*at].chars().next_back();
+        !before.is_some_and(|each| each.is_alphanumeric() || each == '_')
+    };
+    let calls = starts.filter(named);
+    calls
+        .filter_map(|at| literal(&source[at + call.len()..]))
+        .collect()
+}
+
 fn interface_texts() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for folder in INTERFACE {
         for file in sources(&root().join(folder)) {
             let text = fs::read_to_string(&file).unwrap_or_default();
             for call in CALLS {
-                let pieces = production(&text).split(call).skip(1);
-                found.extend(pieces.filter_map(literal));
+                found.extend(called(production(&text), call));
             }
         }
     }
     found
 }
 
-const CORE: [&str; 10] = [
+const CORE: [&str; 4] = [
     "crates/harness/src",
     "crates/runtime/src",
     "crates/telemetry/src",
-    "channels/cli/crates/browser/src",
-    "channels/cli/crates/remote/src",
-    "channels/cli/crates/local/src",
     "engine/machine/src",
-    "channels/cli/crates/cli/src",
-    "channels/cli/crates/commands/src",
-    "channels/cli/src",
+];
+const CHANNEL: [&str; 6] = [
+    "crates/browser/src",
+    "crates/remote/src",
+    "crates/local/src",
+    "crates/cli/src",
+    "crates/commands/src",
+    "src",
 ];
 const CORE_AREA: &str = "core_";
 
 fn entries(area_wanted: fn(&str) -> bool) -> Vec<(&'static str, BTreeSet<String>)> {
-    sys::words::catalogs()
+    words::catalogs()
         .into_iter()
         .map(|(language, files)| {
             let keys = files
                 .into_iter()
                 .filter(|(area, _)| area_wanted(area))
-                .flat_map(|(_, text)| sys::words::parse(text))
+                .flat_map(|(_, text)| words::parse(text))
                 .map(|(english, _)| english)
                 .collect();
             (language, keys)
@@ -226,12 +239,14 @@ fn strings(value: &json::Value, found: &mut BTreeSet<String>) {
 
 fn core_texts() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
-    for folder in CORE {
-        for file in sources(&root().join(folder)) {
+    let core = CORE.iter().map(|folder| rules::root().join(folder));
+    let channel = CHANNEL.iter().map(|folder| root().join(folder));
+    for folder in core.chain(channel) {
+        for file in sources(&folder) {
             let text = fs::read_to_string(&file).unwrap_or_default();
             found.extend(literals(production(&text)));
         }
-        for file in data(&root().join(folder)) {
+        for file in data(&folder) {
             let text = fs::read_to_string(&file).unwrap_or_default();
             strings(&json::parse(&text).unwrap_or(json::Value::Null), &mut found);
         }
@@ -246,7 +261,7 @@ fn every_language_translates_every_interface_text() {
         let missing: Vec<&String> = shown.iter().filter(|text| !keys.contains(*text)).collect();
         assert!(
             missing.is_empty(),
-            "add these to crates/sys/src/words/{}/ as `english<TAB>translation`: {missing:#?}",
+            "add these to crates/words/src/{}/ as `english<TAB>translation`: {missing:#?}",
             language.to_lowercase()
         );
     }
@@ -259,7 +274,7 @@ fn every_translation_belongs_to_a_text_the_interface_still_shows() {
         let unused: Vec<&String> = keys.iter().filter(|key| !shown.contains(*key)).collect();
         assert!(
             unused.is_empty(),
-            "remove these from crates/sys/src/words/{}/, no tr! shows them: {unused:#?}",
+            "remove these from crates/words/src/{}/, no tr! shows them: {unused:#?}",
             language.to_lowercase()
         );
     }
@@ -272,7 +287,7 @@ fn every_core_translation_matches_a_text_the_core_still_writes() {
         let gone: Vec<&String> = keys.iter().filter(|key| !written.contains(*key)).collect();
         assert!(
             gone.is_empty(),
-            "the core no longer writes these; fix or remove them in crates/sys/src/words/{}/core_*.tsv: {gone:#?}",
+            "the core no longer writes these; fix or remove them in crates/words/src/{}/core_*.tsv: {gone:#?}",
             language.to_lowercase()
         );
     }
@@ -286,7 +301,7 @@ fn every_language_translates_the_same_core_texts() {
         let missing: Vec<&&String> = union.iter().filter(|key| !keys.contains(**key)).collect();
         assert!(
             missing.is_empty(),
-            "add these to crates/sys/src/words/{}/core_*.tsv: {missing:#?}",
+            "add these to crates/words/src/{}/core_*.tsv: {missing:#?}",
             language.to_lowercase()
         );
     }
@@ -302,6 +317,12 @@ fn core_texts_are_read_as_templates_whatever_their_holes_are_called() {
             "{{x}}".to_string()
         ]
     );
+}
+
+#[test]
+fn only_the_translating_calls_count_and_not_a_macro_that_ends_like_one() {
+    let source = "let a = tr!(\"Shown\"); let b = include_str!(\"data.json\");";
+    assert_eq!(called(source, "tr!("), vec!["Shown".to_string()]);
 }
 
 #[test]

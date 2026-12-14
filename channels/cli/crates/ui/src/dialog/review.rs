@@ -4,7 +4,7 @@ use super::{Answer, CARET, Dialog};
 use crate::keys::Key;
 use crate::markdown::Markdown;
 use crate::theme::{self, Theme};
-use sys::tr;
+use words::tr;
 
 const WHEEL: usize = 3;
 const INDENT: &str = "  ";

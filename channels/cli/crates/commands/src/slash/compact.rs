@@ -1,6 +1,6 @@
 use super::Command;
 use crate::app::App;
-use sys::tr;
+use words::tr;
 
 pub struct Compact;
 

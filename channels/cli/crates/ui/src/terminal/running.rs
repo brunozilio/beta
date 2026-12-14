@@ -1,7 +1,7 @@
 use super::Terminal;
 use crate::theme::{self, line_count};
 use std::io::Write;
-use sys::tr;
+use words::tr;
 
 const RUNNING_ROWS: usize = 5;
 const INDENT: &str = "  ";

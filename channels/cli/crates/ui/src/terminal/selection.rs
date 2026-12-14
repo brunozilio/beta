@@ -4,7 +4,7 @@ use crate::keys::Key;
 use crate::theme;
 use std::io::Write;
 use std::time::Instant;
-use sys::tr;
+use words::tr;
 
 pub(super) fn ordered((a, b): (Point, Point)) -> (Point, Point) {
     if a <= b { (a, b) } else { (b, a) }

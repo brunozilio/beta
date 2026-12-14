@@ -3,7 +3,7 @@ use super::{connecting, filled, signin};
 use crate::app::App;
 use crate::console::Step;
 use builtin::tools::connector::grant::{self, Grant};
-use sys::tr;
+use words::tr;
 
 fn authentications() -> [&'static str; 3] {
     [

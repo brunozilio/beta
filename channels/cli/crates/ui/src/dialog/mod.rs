@@ -20,7 +20,7 @@ use std::cell::Cell;
 use std::time::Instant;
 
 fn other() -> &'static str {
-    sys::tr!("Other")
+    words::tr!("Other")
 }
 
 pub const CARET: char = '\u{1}';

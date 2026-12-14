@@ -4,7 +4,7 @@ use crate::views::usage;
 use builtin::hooks::context::limit;
 use builtin::modes::Current;
 use harness::Glance;
-use sys::tr;
+use words::tr;
 
 const KEY_GAP: usize = 3;
 

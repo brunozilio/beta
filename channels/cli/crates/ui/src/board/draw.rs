@@ -1,7 +1,7 @@
 use super::{Board, Job, Pick};
 use crate::live::{Live, Run};
 use crate::theme::{self, POINTER, Theme};
-use sys::tr;
+use words::tr;
 
 const DOT: &str = "●";
 const CHROME: usize = 6;

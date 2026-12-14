@@ -3,7 +3,7 @@ use commands::{Catch, Chromium, Extension, Overview};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
-use sys::tr;
+use words::tr;
 
 const STOP_POLL: Duration = Duration::from_millis(100);
 
@@ -27,14 +27,14 @@ impl Extension for Hub {
 
     fn status(&self) -> Result<String, String> {
         let status = browser::status()?;
-        let lines: Vec<String> = status.lines().map(sys::words::translate).collect();
+        let lines: Vec<String> = status.lines().map(words::translate).collect();
         Ok(lines.join("\n"))
     }
 
     fn overview(&self) -> Result<Overview, String> {
         let overview = browser::overview()?;
         Ok(Overview {
-            role: sys::words::translate(&overview.role),
+            role: words::translate(&overview.role),
             folder: overview.folder.to_string_lossy().into_owned(),
             browsers: overview
                 .browsers

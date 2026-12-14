@@ -1,7 +1,7 @@
 use super::{Catalog, Preset, preset, watching};
 
 pub fn catalog() -> Catalog {
-    let plugged = json::parse(testkit::PLUGGED).unwrap();
+    let plugged = json::parse(crate::fixtures::PLUGGED).unwrap();
     let mut catalog = Catalog::default();
     let listed = |key: &str| {
         plugged
