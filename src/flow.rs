@@ -31,7 +31,14 @@ pub const SKILLS: &[(&str, &str)] = skills![
     "init",
 ];
 
-pub const AGENTS: &[(&str, &str)] = agents!["spec_reviewer", "sre"];
+pub const AGENTS: &[(&str, &str)] = agents![
+    "plan",
+    "implementer",
+    "quality_reviewer",
+    "security_reviewer",
+    "spec_reviewer",
+    "sre",
+];
 
 pub fn written(listed: &[(&str, &str)]) -> Vec<Written> {
     listed

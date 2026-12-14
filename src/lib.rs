@@ -1,11 +1,22 @@
 mod flow;
+mod frozen;
+mod present;
+mod service_map;
 mod veracode;
 
 use plugin::guest::{Offer, catalogued};
+use plugin::model::Model;
 use std::sync::Arc;
 
 pub use flow::{AGENTS, SKILLS};
+pub use frozen::Frozen;
+pub use present::Present;
+pub use service_map::ServiceMap;
 pub use veracode::Veracode;
+
+pub const REVIEW: &str = "review";
+const REVIEWERS: &str =
+    "the three reviewers; another model than the author's catches what it misses";
 
 const CATALOG: &str = include_str!("../catalog.json");
 
@@ -22,6 +33,9 @@ pub fn offer() -> Result<Offer, String> {
     offer.signers = vec![Arc::new(Veracode)];
     offer.skills = flow::written(SKILLS);
     offer.agents = flow::written(AGENTS);
+    offer.tools = vec![Arc::new(ServiceMap), Arc::new(Present)];
+    offer.hooks = vec![Arc::new(Frozen)];
+    offer.models = vec![Model::new(REVIEW, REVIEWERS)];
     Ok(offer)
 }
 

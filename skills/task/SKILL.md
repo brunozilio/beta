@@ -1,6 +1,6 @@
 ---
 name: task
-description: Take one task from the tracker to an open pull request, stopping at each human gate.
+description: "Take one task from the tracker to an open pull request, stopping at each human gate. Load it before any plan or code for new work, a feature, a change of behaviour or a bug whose fix is not trivial, in plan mode too (there do what plan mode allows of its first steps: read, score discovery, ask), and let it lead, each step presented with ExitPlanMode at its gate. A trivial or internal change, such as a typo, a rename or the project's own tooling, or one the person says to do without the flow, needs no task."
 ---
 
 Take one task from the tracker to open pull requests by following the flow skills in order. Load each one with the skill tool when its turn comes and follow it whole.
