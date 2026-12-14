@@ -23,6 +23,9 @@ pub struct OwnAgent {
     tier: Option<String>,
     effort: Option<String>,
     read_only: bool,
+    model: Option<String>,
+    skills: Option<Vec<String>>,
+    subagents: Option<Vec<String>>,
 }
 
 impl Skill for OwnSkill {
@@ -75,6 +78,24 @@ impl Agent for OwnAgent {
 
     fn effort(&self) -> Option<&str> {
         self.effort.as_deref()
+    }
+
+    fn model(&self) -> Option<&str> {
+        self.model.as_deref()
+    }
+
+    fn skills(&self) -> Option<Vec<&str>> {
+        Some(self.skills.as_ref()?.iter().map(String::as_str).collect())
+    }
+
+    fn subagents(&self) -> Option<Vec<&str>> {
+        Some(
+            self.subagents
+                .as_ref()?
+                .iter()
+                .map(String::as_str)
+                .collect(),
+        )
     }
 }
 
@@ -129,6 +150,9 @@ pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
         tier: document.text("tier").map(str::to_string),
         effort: document.text("effort").map(str::to_string),
         read_only: document.flag("read_only"),
+        model: document.text("model").map(str::to_string),
+        skills: document.list("skills"),
+        subagents: document.list("subagents"),
         instructions: document.body,
     })
 }
@@ -189,6 +213,12 @@ pub fn agent_file(agent: &dyn Agent) -> String {
     }
     if agent.read_only() {
         fields.push(("read_only", "true".to_string()));
+    }
+    if let Some(model) = agent.model() {
+        fields.push(("model", model.to_string()));
+    }
+    for (key, listed) in [("skills", agent.skills()), ("subagents", agent.subagents())] {
+        fields.extend(listed.map(|names| (key, names.join(", "))));
     }
     write(&fields, agent.instructions())
 }

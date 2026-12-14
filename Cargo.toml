@@ -3,7 +3,7 @@ members = ["crates/*", "channels/cli", "channels/cli/crates/*", "channels/cli/pl
 resolver = "3"
 
 [workspace.package]
-version = "0.126.2"
+version = "0.127.0"
 edition = "2024"
 
 [workspace.lints.rust]
