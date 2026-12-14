@@ -1,12 +1,29 @@
 mod badge;
+mod hooks;
 mod idle;
+mod list;
+mod send;
 
-use crate::codec::{object, string, text};
-use crate::ids::valid;
+use crate::background::valid;
+use crate::metrics::fields::{object, string, text};
 use json::Value;
 use sdk::ports::Files;
 
 pub use badge::Peer;
+pub use hooks::hooks;
+pub use list::ListAgents;
+pub use send::SendMessage;
+
+pub fn tools(home: &str) -> Vec<Box<dyn sdk::Tool>> {
+    vec![
+        Box::new(SendMessage {
+            home: home.to_string(),
+        }),
+        Box::new(ListAgents {
+            home: home.to_string(),
+        }),
+    ]
+}
 
 const LONGEST_LETTER: usize = 20_000;
 

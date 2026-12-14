@@ -1,8 +1,8 @@
 use super::relayed::Relayed;
 use builtin::background::{Asker, DETACHED_REPORT, Feed, Relay, Task, task_path};
+use builtin::mail::{Letter, Mail};
 use commands::App;
 use harness::Assignment;
-use harness::mail::{Letter, Mail};
 use std::sync::atomic::AtomicUsize;
 
 pub fn task(app: &App, name: &str) -> Result<Task, String> {

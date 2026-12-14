@@ -1,14 +1,10 @@
 use super::agent_tool::AgentTool;
-use super::agents_tool::AgentsTool;
-use super::message_tool::MessageTool;
 use super::skill_tool::SkillTool;
 use super::{Engine, Part};
 use sdk::{Agent, Tool};
 
 pub(super) struct Kit<'e> {
     helper: AgentTool<'e>,
-    message: MessageTool<'e>,
-    agents: AgentsTool<'e>,
     skill: SkillTool<'e>,
 }
 
@@ -16,8 +12,6 @@ impl<'e> Kit<'e> {
     pub(super) fn new(engine: &'e Engine<'e>, agent: &dyn Agent) -> Self {
         Kit {
             helper: AgentTool { engine },
-            message: MessageTool { engine },
-            agents: AgentsTool { engine },
             skill: SkillTool {
                 skills: engine.parts.skills_for(agent),
                 gate: engine.gate,
@@ -26,12 +20,8 @@ impl<'e> Kit<'e> {
     }
 
     pub(super) fn add<'k>(&'k self, tools: &mut Vec<&'k dyn Tool>, part: Part, engine: &Engine) {
-        if part == Part::Main {
-            if !engine.parts.helpers().is_empty() {
-                tools.push(&self.helper);
-            }
-            tools.push(&self.message);
-            tools.push(&self.agents);
+        if part == Part::Main && !engine.parts.helpers().is_empty() {
+            tools.push(&self.helper);
         }
         if !self.skill.skills.is_empty() {
             tools.push(&self.skill);
