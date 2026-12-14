@@ -42,12 +42,13 @@ fn running_it_again_changes_nothing_and_keeps_what_the_team_wrote() {
 }
 
 #[test]
-fn an_ignore_file_that_hid_everything_is_replaced() {
+fn an_ignore_file_that_exists_is_never_overwritten_even_when_it_hides_everything() {
     let memory = Memory::default();
     memory.write(&at(".gitignore"), "*\n").unwrap();
     let made = init(&memory, "/w").unwrap();
-    assert!(made.written.contains(&relative(".gitignore")));
-    assert_eq!(memory.read(&at(".gitignore")).unwrap(), IGNORED);
+    assert!(made.kept.contains(&relative(".gitignore")));
+    assert!(!made.written.contains(&relative(".gitignore")));
+    assert_eq!(memory.read(&at(".gitignore")).unwrap(), "*\n");
 }
 
 #[test]
