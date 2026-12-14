@@ -66,7 +66,8 @@ pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
 
 pub fn resumed(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     if let Ok(session) = env::var(remote::process::resume()) {
-        repl.app.session.resume(&session)?;
+        let messages = repl.app.kept().load(&session)?;
+        repl.app.session.resume(&session, messages)?;
         repl.leave_idle = Some(RUN_IDLE);
     }
     Ok(())

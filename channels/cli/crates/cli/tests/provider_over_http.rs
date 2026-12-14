@@ -99,6 +99,7 @@ mod tests {
         hooks.push(builtin::modes::judge(&builtin::modes::Current::default()));
         hooks.extend(heard);
         hooks.extend(builtin::hooks::prompted());
+        hooks.extend(builtin::store::saving(&host.home));
         Parts {
             providers: builtin::ai_providers::registry::registry(),
             tools: builtin::tools::all(),
@@ -161,7 +162,7 @@ mod tests {
         assert!(asked.starts_with("POST /chat/completions"), "{asked}");
         assert!(asked.contains("authorization: Bearer sk-test-key"));
         assert!(asked.contains("\"Read\"") && asked.contains("\"Agent\""));
-        assert_eq!(session.sessions().len(), 1);
+        assert_eq!(store.load(session.id()).unwrap().len(), 2);
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

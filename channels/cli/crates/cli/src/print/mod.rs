@@ -79,6 +79,7 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let used = Machine {
         clock: host.clock,
         shell: host.shell,
+        kept: builtin::store::kept(host.files, &host.home),
     };
     once(&mut session, asked, &printer, (&used, &mode))
 }

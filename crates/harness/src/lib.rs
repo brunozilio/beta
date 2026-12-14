@@ -21,7 +21,6 @@ mod trace;
 mod usage;
 
 pub use feed::{Fed, Feed};
-pub use log::Summary;
 pub use overlay::Overlaid;
 pub use runtime::Outcome;
 pub use saved::KEYS as SETTINGS;

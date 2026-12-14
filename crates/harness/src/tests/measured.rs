@@ -73,7 +73,9 @@ fn a_helper_leaves_a_record_of_the_tools_it_called() {
         since: 0,
         only: None,
     };
-    let metrics = crate::metrics::gather(&world.shelf, &scope);
+    let load = |_: &str| Ok(session.messages().to_vec());
+    let ids = vec![session.id().to_string()];
+    let metrics = crate::metrics::gather(&world.shelf, (ids, &load), &scope);
     assert_eq!((metrics.seen.calls, metrics.helpers.calls), (2, 1));
     assert_eq!(metrics.seen.turns, 1);
 }

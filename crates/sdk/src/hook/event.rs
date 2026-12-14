@@ -96,6 +96,9 @@ pub enum Event<'a> {
         messages: &'a [Message],
         by: &'a str,
     },
+    MessagesAppended {
+        messages: &'a [Message],
+    },
     Idle,
     SettingsSaved {
         config: &'a Value,
@@ -131,6 +134,7 @@ impl Event<'_> {
             Event::ContextFull { .. } => "ContextFull",
             Event::Compact { .. } => "Compact",
             Event::ConversationRewritten { .. } => "ConversationRewritten",
+            Event::MessagesAppended { .. } => "MessagesAppended",
             Event::Idle => "Idle",
             Event::SettingsSaved { .. } => "SettingsSaved",
             Event::FolderAdded { .. } => "FolderAdded",

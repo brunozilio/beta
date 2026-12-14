@@ -101,8 +101,8 @@ fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
         .iter()
         .any(|each| each.id == run.session);
     let saved = app
-        .session
-        .sessions()
+        .kept()
+        .list(&app.host.root)
         .iter()
         .any(|each| each.id == run.session);
     if !running && !saved {

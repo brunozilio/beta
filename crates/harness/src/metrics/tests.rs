@@ -2,7 +2,7 @@ use super::{Scope, Stop, Turn, gather, turn_json};
 use crate::log::Log;
 use crate::spend::Call;
 use sdk::{Block, Message, Role, Usage};
-use testkit::{Shelf, said};
+use testkit::{Kept, Shelf, said};
 
 fn call(part: &str, at: i64, output: u64) -> Call {
     Call {
@@ -39,14 +39,12 @@ fn turn(at: i64, stop: Stop) -> Turn {
     }
 }
 
-fn shelf() -> Shelf {
-    let shelf = Shelf::default();
+fn shelf() -> (Shelf, Kept) {
+    let (shelf, kept) = (Shelf::default(), Kept::default());
     let log = Log { store: &shelf };
-    log.append("0001000-old", &[said("old"), reply("x")])
-        .unwrap();
+    kept.append("0001000-old", &[said("old"), reply("x")]);
     log.spent("0001000-old", &call("main", 1_500, 100)).unwrap();
-    log.append("0005000-new", &[said("new"), reply("y")])
-        .unwrap();
+    kept.append("0005000-new", &[said("new"), reply("y")]);
     for (part, at) in [("main", 5_100), ("compact", 5_200), ("compact", 5_300)] {
         log.spent("0005000-new", &call(part, at, 400)).unwrap();
     }
@@ -57,19 +55,21 @@ fn shelf() -> Shelf {
         .unwrap();
     log.note("0005000-new", &turn_json(&turn(5_700, Stop::Cancelled)))
         .unwrap();
-    shelf
+    (shelf, kept)
+}
+
+fn measured(scope: &Scope) -> super::Metrics {
+    let (shelf, kept) = shelf();
+    let load = |id: &str| Ok(kept.load(id));
+    gather(&shelf, (kept.ids(), &load), scope)
 }
 
 #[test]
 fn every_session_counts_when_no_period_is_given() {
-    let shelf = shelf();
-    let metrics = gather(
-        &shelf,
-        &Scope {
-            since: 0,
-            only: None,
-        },
-    );
+    let metrics = measured(&Scope {
+        since: 0,
+        only: None,
+    });
     assert_eq!(metrics.sessions, 2);
     assert_eq!(metrics.spent.calls, 6);
     assert_eq!(metrics.seen.turns, 2);
@@ -82,14 +82,10 @@ fn every_session_counts_when_no_period_is_given() {
 
 #[test]
 fn a_period_keeps_only_the_sessions_and_calls_it_covers() {
-    let shelf = shelf();
-    let metrics = gather(
-        &shelf,
-        &Scope {
-            since: 5_350,
-            only: None,
-        },
-    );
+    let metrics = measured(&Scope {
+        since: 5_350,
+        only: None,
+    });
     assert_eq!(metrics.sessions, 1);
     assert_eq!(metrics.spent.calls, 2);
     assert_eq!(metrics.compactions, 1);
@@ -98,12 +94,11 @@ fn a_period_keeps_only_the_sessions_and_calls_it_covers() {
 
 #[test]
 fn one_session_can_be_measured_alone() {
-    let shelf = shelf();
     let only = Scope {
         since: 0,
         only: Some("0001000-old"),
     };
-    let metrics = gather(&shelf, &only);
+    let metrics = measured(&only);
     assert_eq!((metrics.sessions, metrics.spent.calls), (1, 1));
     assert!(metrics.turns.is_empty());
     assert_eq!(metrics.reasoning(), 100 - metrics.seen.visible);

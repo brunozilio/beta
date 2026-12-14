@@ -219,12 +219,6 @@ pub trait Callback: Send + Sync {
 pub trait Store: Send + Sync {
     fn config(&self) -> Result<Option<json::Value>, String>;
     fn save_config(&self, config: &json::Value) -> Result<(), String>;
-    fn append(&self, id: &str, messages: &[crate::Message]) -> Result<(), String>;
-    fn rewrite(&self, id: &str, messages: &[crate::Message]) -> Result<(), String>;
-    fn load(&self, id: &str) -> Result<Vec<crate::Message>, String>;
-    fn name(&self, id: &str, title: &str) -> Result<(), String>;
-    fn title(&self, id: &str) -> Option<String>;
-    fn conversations(&self) -> Vec<String>;
     fn spend(&self, id: &str, call: &json::Value) -> Result<(), String>;
     fn spending(&self, id: &str) -> Vec<json::Value>;
     fn location(&self) -> String;

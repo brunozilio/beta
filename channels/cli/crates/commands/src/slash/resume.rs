@@ -1,7 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::console::Entry;
-use harness::Summary;
+use builtin::store::Summary;
 use sys::calendar::spoken;
 use sys::tr;
 
@@ -17,7 +17,7 @@ impl Command for Resume {
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
-        let sessions = app.session.sessions();
+        let sessions = app.kept().list(&app.host.root);
         Some(
             sessions
                 .iter()
@@ -32,7 +32,7 @@ impl Command for Resume {
 }
 
 fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
-    let sessions = app.session.sessions();
+    let sessions = app.kept().list(&app.host.root);
     let id = if wanted.is_empty() {
         let offset = app.console.zone().offset;
         let labels: Vec<String> = sessions.iter().map(|each| label(each, offset)).collect();
@@ -50,7 +50,8 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
     } else {
         wanted.to_string()
     };
-    app.session.resume(&id)?;
+    let messages = app.kept().load(&id)?;
+    app.session.resume(&id, messages)?;
     if app.interactive {
         return crate::tally::replay(app.console, &app.session);
     }

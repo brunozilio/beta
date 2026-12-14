@@ -68,6 +68,10 @@ impl<'a> App<'a> {
         app
     }
 
+    pub fn kept(&self) -> builtin::store::JsonFiles<'a> {
+        builtin::store::kept(self.host.files, &self.host.home)
+    }
+
     pub fn menus(&self, models: &[String]) {
         slash::menus(self, models);
     }

@@ -136,18 +136,14 @@ fn converse(
     let full = room.used.saturating_sub(freed) >= room.limit;
     let compacted = full && replaced(engine, messages, room, false);
     let mut rewritten = compacted || freed > 0;
-    if rewritten {
-        engine.rewrite(messages)?;
-    } else {
-        engine.saved_up_to(messages.len());
-    }
+    engine.saved_up_to(messages.len());
     messages.push(user(blocks));
     let mut result = engine.reply(messages);
     let overflowed = matches!(&result, Err(refusal) if refusal.kind == Kind::TooLong);
     let overflowed = overflowed && replaced(engine, messages, room, true);
     if overflowed {
         rewritten = true;
-        engine.rewrite(messages)?;
+        engine.saved_up_to(messages.len());
         result = engine.reply(messages);
     }
     engine.keep(messages)?;

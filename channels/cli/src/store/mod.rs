@@ -1,3 +1,5 @@
+mod listing;
+mod saving;
 mod vault;
 
 use json::Value;
@@ -5,6 +7,8 @@ use sdk::ports::{Files, Store};
 use sdk::transcript::{message_from, message_json};
 use sdk::{Block, Message};
 
+pub use listing::Summary;
+pub use saving::saving;
 pub use vault::JsonVault;
 
 const CONFIG: &str = "config.json";
@@ -15,7 +19,7 @@ pub struct JsonFiles<'a> {
     pub home: String,
 }
 
-fn safe(id: &str) -> Result<&str, String> {
+pub(crate) fn safe(id: &str) -> Result<&str, String> {
     let allowed = |letter: char| letter.is_ascii_alphanumeric() || letter == '-' || letter == '_';
     if !id.is_empty() && id.chars().all(allowed) {
         Ok(id)
@@ -29,6 +33,13 @@ fn safe(id: &str) -> Result<&str, String> {
 fn lines(messages: &[Message]) -> String {
     let line = |message: &Message| message_json(message).to_json() + "\n";
     messages.iter().map(line).collect()
+}
+
+pub fn kept<'a>(files: &'a dyn Files, home: &str) -> JsonFiles<'a> {
+    JsonFiles {
+        files,
+        home: home.to_string(),
+    }
 }
 
 impl JsonFiles<'_> {
@@ -47,6 +58,50 @@ impl JsonFiles<'_> {
     fn usage_path(&self, id: &str) -> Result<String, String> {
         Ok(format!("{}/{SESSIONS}/{}.usage", self.home, safe(id)?))
     }
+
+    pub fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
+        self.files.append(&self.conversation(id)?, &lines(messages))
+    }
+
+    pub fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
+        let path = self.conversation(id)?;
+        if messages.is_empty() {
+            return self.files.remove(&path);
+        }
+        self.files.write(&path, &lines(messages))
+    }
+
+    pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
+        let text = self.files.read(&self.conversation(id)?)?;
+        let lines = text.lines().filter(|line| !line.trim().is_empty());
+        lines
+            .map(|line| message_from(&json::parse(line)?).map(renamed))
+            .collect()
+    }
+
+    pub fn name(&self, id: &str, title: &str) -> Result<(), String> {
+        self.files.write(&self.title_path(id)?, title)
+    }
+
+    pub fn title(&self, id: &str) -> Option<String> {
+        let path = self.title_path(id).ok()?;
+        self.files
+            .exists(&path)
+            .then(|| self.files.read(&path).ok())?
+    }
+
+    pub fn conversations(&self) -> Vec<String> {
+        let folder = format!("{}/{SESSIONS}", self.home);
+        let entries = self.files.list(&folder).unwrap_or_default();
+        let id_of = |path: &str| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            name.strip_suffix(".jsonl").map(str::to_string)
+        };
+        entries
+            .iter()
+            .filter_map(|entry| id_of(&entry.path))
+            .collect()
+    }
 }
 
 impl Store for JsonFiles<'_> {
@@ -64,50 +119,6 @@ impl Store for JsonFiles<'_> {
     fn save_config(&self, config: &Value) -> Result<(), String> {
         self.files
             .write_private(&self.config_path(), &config.to_json())
-    }
-
-    fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        self.files.append(&self.conversation(id)?, &lines(messages))
-    }
-
-    fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        let path = self.conversation(id)?;
-        if messages.is_empty() {
-            return self.files.remove(&path);
-        }
-        self.files.write(&path, &lines(messages))
-    }
-
-    fn load(&self, id: &str) -> Result<Vec<Message>, String> {
-        let text = self.files.read(&self.conversation(id)?)?;
-        let lines = text.lines().filter(|line| !line.trim().is_empty());
-        lines
-            .map(|line| message_from(&json::parse(line)?).map(renamed))
-            .collect()
-    }
-
-    fn name(&self, id: &str, title: &str) -> Result<(), String> {
-        self.files.write(&self.title_path(id)?, title)
-    }
-
-    fn title(&self, id: &str) -> Option<String> {
-        let path = self.title_path(id).ok()?;
-        self.files
-            .exists(&path)
-            .then(|| self.files.read(&path).ok())?
-    }
-
-    fn conversations(&self) -> Vec<String> {
-        let folder = format!("{}/{SESSIONS}", self.home);
-        let entries = self.files.list(&folder).unwrap_or_default();
-        let id_of = |path: &str| {
-            let name = path.rsplit('/').next().unwrap_or(path);
-            name.strip_suffix(".jsonl").map(str::to_string)
-        };
-        entries
-            .iter()
-            .filter_map(|entry| id_of(&entry.path))
-            .collect()
     }
 
     fn spend(&self, id: &str, call: &Value) -> Result<(), String> {

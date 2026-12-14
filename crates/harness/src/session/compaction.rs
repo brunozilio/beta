@@ -15,7 +15,6 @@ impl<'a> Session<'a> {
         if !by_hook?.map_err(Refusal::from)? {
             return Ok(false);
         }
-        self.log().rewrite(&self.id, &self.messages)?;
         self.used = sdk::estimate(&self.messages);
         Ok(true)
     }

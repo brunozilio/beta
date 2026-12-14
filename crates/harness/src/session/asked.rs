@@ -1,8 +1,6 @@
 use super::Session;
 use sdk::hook::Llm;
 
-const TITLE_CHARS: usize = 60;
-
 impl Session<'_> {
     pub fn llm(&mut self, request: Llm) -> Result<String, String> {
         let messages = self.messages.clone();
@@ -10,15 +8,6 @@ impl Session<'_> {
             self.with_engine(|engine| engine.consult(&engine.seat(&messages), &[], request));
         let answered = answered.map_err(|refusal| refusal.message)?;
         answered.map_err(|refusal| refusal.message)
-    }
-
-    pub fn set_title(&mut self, title: &str) -> Result<String, String> {
-        let chosen: String = title.trim().chars().take(TITLE_CHARS).collect();
-        if chosen.is_empty() {
-            return Err("give the session a title: /rename <title>".to_string());
-        }
-        self.log().title(&self.id, &chosen)?;
-        Ok(chosen)
     }
 
     pub fn ran(&self) -> &[String] {
