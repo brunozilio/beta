@@ -67,7 +67,7 @@ impl Tool for AgentTool<'_> {
         let prompt = text(args, "prompt")?;
         let engine = self.engine;
         let agent = engine.helper(name)?;
-        let mut thread = held(engine.threads).open(agent.name(), label);
+        let mut thread = engine.open(agent.name(), label);
         if agent.inherits() {
             thread.messages = inherited(&held(&engine.seen), crate::notes::FORKED);
         }

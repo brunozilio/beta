@@ -1864,6 +1864,50 @@ fn a_glance_taken_before_a_turn_follows_what_the_turn_spends() {
     assert_eq!(glance.id, session.id());
 }
 
+fn spent_by(part: &str) -> sdk::spend::Call {
+    sdk::spend::Call {
+        part: part.to_string(),
+        model: "lines:m1".to_string(),
+        at: 0,
+        took: 0,
+        usage: sdk::Usage::default(),
+        cost: None,
+        task: None,
+    }
+}
+
+#[test]
+fn a_resumed_session_numbers_its_next_thread_after_the_ones_its_calls_name() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = ready(&host);
+    let calls = [
+        "main",
+        "scout-3",
+        "twin-7",
+        "title",
+        "odd-",
+        "big-99999999999999999999",
+    ];
+    let resumed = Resumed {
+        calls: calls.into_iter().map(spent_by).collect(),
+        ..Resumed::default()
+    };
+    session.resume("s1", resumed).unwrap();
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("look around", None).unwrap();
+    let ids: Vec<String> = session.threads().into_iter().map(|each| each.id).collect();
+    assert_eq!(ids, vec!["scout-8"]);
+    world.done();
+    let again = session.delegate(&world.screen, ("scout", "Again"), "look");
+    assert_eq!(again.map(|(id, _)| id), Ok("scout-9".to_string()));
+}
+
 #[test]
 fn a_resumed_count_too_large_to_multiply_reads_as_a_full_context() {
     let world = World::default();

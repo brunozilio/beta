@@ -4,6 +4,7 @@ use crate::codec::{object, string};
 use crate::session::Assignment;
 use json::Value;
 use runtime::held;
+use sdk::spend::Call;
 use sdk::{Agent, Block, Front, Message, Show};
 
 pub struct Thread {
@@ -19,11 +20,27 @@ pub struct Thread {
 pub struct Threads {
     kept: Vec<Thread>,
     made: usize,
+    counted: bool,
+}
+
+fn numbered(part: &str) -> Option<usize> {
+    let (_, number) = part.rsplit_once('-')?;
+    let digits = !number.is_empty() && number.chars().all(|each| each.is_ascii_digit());
+    number.parse().ok().filter(|_| digits)
 }
 
 impl Threads {
+    fn past(&mut self, calls: &[Call]) {
+        if self.counted {
+            return;
+        }
+        self.counted = true;
+        let numbers = calls.iter().filter_map(|call| numbered(&call.part));
+        self.made = numbers.fold(self.made, usize::max);
+    }
+
     pub fn open(&mut self, agent: &str, label: &str) -> Thread {
-        self.made += 1;
+        self.made = self.made.saturating_add(1);
         Thread {
             id: format!("{agent}-{}", self.made),
             agent: agent.to_string(),
@@ -54,6 +71,12 @@ impl Threads {
 }
 
 impl Engine<'_> {
+    pub(super) fn open(&self, agent: &str, label: &str) -> Thread {
+        let mut threads = held(self.threads);
+        threads.past(held(self.spend).calls());
+        threads.open(agent, label)
+    }
+
     pub(super) fn helper(&self, name: &str) -> Result<&dyn Agent, String> {
         let helpers = self.parts.helpers();
         let found = helpers.iter().find(|agent| agent.name() == name);
@@ -87,7 +110,7 @@ impl Engine<'_> {
         prompt: &str,
     ) -> Result<(String, String), String> {
         let agent = self.helper(name)?;
-        let mut thread = held(self.threads).open(agent.name(), label);
+        let mut thread = self.open(agent.name(), label);
         if agent.inherits() {
             thread.messages = super::agent_tool::inherited(&held(&self.seen), crate::notes::FORKED);
         }
