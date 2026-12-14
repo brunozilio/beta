@@ -1,6 +1,8 @@
 use super::{BYPASS, NOTES, World, all_ok, handle, opened, played, with_app};
 use builtin::hooks::guardrails::checkouts;
+use sdk::hook::{By, Core, Event, HookCtx, HookResult, Llm, TurnRef};
 use sdk::ports::Files;
+use std::sync::Mutex;
 
 #[test]
 fn a_first_run_has_no_model_and_a_prompt_says_to_connect_one() {
@@ -161,12 +163,12 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
     ] {
         world.disk.write(path, text).unwrap();
     }
-    let rails = builtin::hooks::guardrails::all(
+    let guards = builtin::hooks::guardrails::all(
         checkouts(&world.disk, "/work"),
         &json::Value::Null,
         "/home/me",
     );
-    let names: Vec<&str> = rails.iter().map(|each| each.name()).collect();
+    let names: Vec<&str> = guards.hooks.iter().map(|each| each.name()).collect();
     assert_eq!(names.last(), Some(&"worktree"));
     let held = |path: &str| {
         let paths = [path.to_string()];
@@ -180,7 +182,7 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
             files: &world.disk,
             skill: None,
         };
-        rails.iter().any(|each| each.check(&attempt, &[]).is_err())
+        refused(&world, &guards.hooks, &attempt)
     };
     assert!(held("pay/src/lib.rs"));
     assert!(!held(&sys::brand::fill(
@@ -262,4 +264,58 @@ fn the_tasks_and_question_scenarios_run_to_the_end() {
     let shown = world.sink.text();
     assert!(shown.contains("All three tasks are done"));
     assert!(shown.contains("Thanks."));
+}
+
+struct Still;
+
+impl Core for Still {
+    fn messages(&self) -> Vec<sdk::Message> {
+        Vec::new()
+    }
+
+    fn skills(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn llm(&self, _request: Llm) -> Result<String, String> {
+        Err("no model here".to_string())
+    }
+
+    fn tool(&self, _name: &str, _args: &json::Value) -> Result<String, String> {
+        Err("no tool here".to_string())
+    }
+
+    fn fire(&self, _event: &Event) -> HookResult {
+        HookResult::default()
+    }
+}
+
+fn refused(world: &World, hooks: &[Box<dyn sdk::Hook>], attempt: &sdk::Attempt) -> bool {
+    let (screen, shelf) = (testkit::Screen::default(), testkit::Shelf::default());
+    let tools = sdk::ToolCtx {
+        root: "/work",
+        agent: "main",
+        files: &world.disk,
+        shell: &world.disk,
+        front: &screen,
+        http: &world.bench,
+        clock: &world.bench,
+        random: &world.bench,
+        vault: &shelf,
+    };
+    let metadata = Mutex::new(json::Value::Null);
+    let ctx = HookCtx {
+        session: "session",
+        metadata: &metadata,
+        turn: TurnRef::default(),
+        thread: "main",
+        main: true,
+        by: By::Agent("main"),
+        root: "/work",
+        tools: &tools,
+        core: &Still,
+    };
+    let event = Event::PreToolUse { attempt, past: &[] };
+    let answers = hooks.iter().map(|hook| hook.run(&ctx, &event));
+    answers.flatten().any(|answer| answer.block.is_some())
 }

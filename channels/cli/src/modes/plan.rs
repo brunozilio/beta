@@ -11,20 +11,8 @@ impl Mode for Plan {
         sys::drawn!("⏸ plan mode on")
     }
 
-    fn decide(&self, attempt: &Attempt) -> Decision {
-        if attempt.read_only {
-            return Decision::Allow;
-        }
-        let plans = format!("{}/.agents/plans/", attempt.root.trim_end_matches('/'));
-        if attempt.edits
-            && !attempt.paths.is_empty()
-            && attempt.paths.iter().all(|path| path.starts_with(&plans))
-        {
-            return Decision::Allow;
-        }
-        Decision::Deny(format!(
-            "plan mode is on: write your plan to {plans}<a short name>.md, in the workspace root and never inside a worktree, the one file you may change here, present it with ExitPlanMode and wait for approval before changing anything else"
-        ))
+    fn decide(&self, _attempt: &Attempt) -> Decision {
+        Decision::Ask
     }
 
     fn instructions(&self) -> &'static str {
@@ -38,6 +26,22 @@ When the request is new work, a feature, a change of behaviour or a bug whose fi
 4. Present the final plan: first the context (why the change, what prompted it, the intended outcome), then only the approach you recommend, the files to change (a repeated pattern described once, with a few example paths), the existing functions to reuse with their paths, and how to check it end to end.
 5. Write the whole plan, in Markdown, to your plan file with Write, then call ExitPlanMode with no plan text, and wait for the verdict: an approval moves you out of plan mode, a requested change means revising the plan and presenting it again."
     }
+}
+
+pub(super) fn judged(attempt: &Attempt) -> Decision {
+    if attempt.read_only {
+        return Decision::Allow;
+    }
+    let plans = format!("{}/.agents/plans/", attempt.root.trim_end_matches('/'));
+    if attempt.edits
+        && !attempt.paths.is_empty()
+        && attempt.paths.iter().all(|path| path.starts_with(&plans))
+    {
+        return Decision::Allow;
+    }
+    Decision::Deny(format!(
+        "plan mode is on: write your plan to {plans}<a short name>.md, in the workspace root and never inside a worktree, the one file you may change here, present it with ExitPlanMode and wait for approval before changing anything else"
+    ))
 }
 
 #[cfg(test)]

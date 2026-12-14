@@ -3,7 +3,7 @@ use super::worktrees::worktrees;
 use super::writes::writes;
 use json::Value;
 use sdk::ports::Files;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 
 const LIST: &str = ".frozen";
 
@@ -69,12 +69,8 @@ fn refused(path: &str) -> String {
     )
 }
 
-impl Guardrail for Frozen {
-    fn name(&self) -> &'static str {
-        "frozen"
-    }
-
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+impl Frozen {
+    pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.read_only {
             return Ok(());
         }

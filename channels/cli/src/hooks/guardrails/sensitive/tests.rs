@@ -1,6 +1,5 @@
 use super::Sensitive;
 use crate::hooks::guardrails::testing::attempt;
-use sdk::Guardrail;
 
 const TOKEN: &str = "ghp_7Kq2mZ9xV4bN1cR8tY3wE6uI0oP5aS2dF7gH";
 

@@ -12,8 +12,12 @@ impl Mode for Bypass {
     }
 
     fn decide(&self, _attempt: &Attempt) -> Decision {
-        Decision::Allow
+        Decision::Ask
     }
+}
+
+pub(super) fn judged(_attempt: &Attempt) -> Decision {
+    Decision::Allow
 }
 
 #[cfg(test)]

@@ -1,5 +1,5 @@
 use json::Value;
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 
 const RUN_TOOL: &str = "Bash";
 const PACKAGE_RUNNERS: [&str; 4] = ["npm", "yarn", "pnpm", "bun"];
@@ -16,12 +16,8 @@ const SERVERS: [&str; 7] = [
 
 pub struct Foreground;
 
-impl Guardrail for Foreground {
-    fn name(&self) -> &'static str {
-        "foreground"
-    }
-
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+impl Foreground {
+    pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.tool != RUN_TOOL {
             return Ok(());
         }

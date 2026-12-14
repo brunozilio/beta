@@ -1,4 +1,4 @@
-use sdk::{Attempt, Guardrail, Past};
+use sdk::{Attempt, Past};
 
 fn key(past: &Past) -> (&str, &str) {
     (&past.tool, &past.args)
@@ -12,12 +12,8 @@ pub struct Loop {
     pub limit: usize,
 }
 
-impl Guardrail for Loop {
-    fn name(&self) -> &'static str {
-        "loop"
-    }
-
-    fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
+impl Loop {
+    pub(super) fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
         let args = attempt.args.to_json();
         let repeats = past
             .iter()
@@ -35,12 +31,8 @@ impl Guardrail for Loop {
 
 pub struct Retry;
 
-impl Guardrail for Retry {
-    fn name(&self) -> &'static str {
-        "retry"
-    }
-
-    fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
+impl Retry {
+    pub(super) fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
         let args = attempt.args.to_json();
         match past.last() {
             Some(last) if !last.ok && same(attempt, last, &args) => Err(
@@ -53,12 +45,8 @@ impl Guardrail for Retry {
 
 pub struct Cycle;
 
-impl Guardrail for Cycle {
-    fn name(&self) -> &'static str {
-        "cycle"
-    }
-
-    fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
+impl Cycle {
+    pub(super) fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String> {
         let args = attempt.args.to_json();
         let Some([first, other, again, last]) = past.last_chunk::<4>() else {
             return Ok(());
