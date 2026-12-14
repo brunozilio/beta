@@ -6,17 +6,27 @@ use sdk::{Ctx, Form, TokenAnswer, Tokens};
 
 const LIFETIME: u64 = 3600;
 
-pub fn portal(ctx: &Ctx, challenge: &str, state: &str, redirect: &str) -> String {
+pub fn portal(
+    ctx: &Ctx,
+    challenge: &str,
+    state: &str,
+    redirect: &str,
+    pinned: Option<&(String, String)>,
+) -> String {
     let path = ctx.settings.get("callback_path");
     let origin = redirect.strip_suffix(path).unwrap_or(redirect);
-    let query = form(&[
+    let mut fields = vec![
         ("state", state),
         ("code_challenge", challenge),
         ("code_challenge_method", "S256"),
         ("redirect_uri", origin),
         ("redirect_from", "kirocli"),
-    ]);
-    format!("{}?{query}", ctx.settings.get("portal_url"))
+    ];
+    if let Some((start_url, region)) = pinned {
+        fields.push(("idc_start_url", start_url));
+        fields.push(("idc_region", region));
+    }
+    format!("{}?{}", ctx.settings.get("portal_url"), form(&fields))
 }
 
 pub fn redirect(callback: &str, query: &str) -> Result<String, String> {

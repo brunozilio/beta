@@ -1,3 +1,4 @@
+mod center;
 mod idc;
 mod social;
 
@@ -121,13 +122,20 @@ fn organization_sign_in(
 }
 
 pub fn sign_in(ctx: &Ctx) -> Result<Tokens, String> {
+    let pinned = center::pinned(ctx)?;
     let port = builtin::ai_providers::support::flow::callback_port(ctx)?;
     let listened = ctx
         .callback
         .listen(port, ctx.settings.get("callback_path"))?;
     let verifier = ctx.random.token(64);
     let state = ctx.random.token(32);
-    let url = social::portal(ctx, &challenge(&verifier), &state, &listened.redirect);
+    let url = social::portal(
+        ctx,
+        &challenge(&verifier),
+        &state,
+        &listened.redirect,
+        pinned.as_ref(),
+    );
     ctx.browser.open(&url, None)?;
     let arrived = ctx
         .callback

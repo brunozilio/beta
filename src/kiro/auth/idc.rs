@@ -1,4 +1,4 @@
-use crate::kiro::encode::region_name;
+use super::center::{checked, pinned};
 use builtin::ai_providers::jv::{Jv, parse};
 use builtin::ai_providers::support::oauth::{form, json_request, later, query_value};
 use builtin::ai_providers::support::{integer, regional, text_field};
@@ -32,32 +32,6 @@ pub enum Portal {
     Organization { start_url: String, region: String },
 }
 
-fn aws_region(text: &str) -> bool {
-    text.len() <= 32 && text.contains('-') && region_name(text)
-}
-
-const CENTERS: [&str; 4] = [
-    ".awsapps.com",
-    ".awsapps.cn",
-    ".app.aws",
-    ".identitycenter.amazonaws.com",
-];
-
-pub fn identity_center(start_url: &str) -> bool {
-    let rest = start_url.strip_prefix("https://").unwrap_or_default();
-    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let label = |label: &str| {
-        let plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-';
-        !label.is_empty() && label.bytes().all(plain)
-    };
-    let dotted = format!(".{host}");
-    let known = CENTERS.iter().any(|center| dotted.ends_with(center));
-    let plain = !start_url
-        .chars()
-        .any(|c| c.is_control() || c.is_whitespace());
-    known && plain && host.split('.').all(label) && host.split('.').count() >= 3
-}
-
 pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, String> {
     let value = |name: &str| {
         query_value(query, name)
@@ -67,6 +41,11 @@ pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, Strin
     let option = value("login_option").unwrap_or_default().to_lowercase();
     if (option == "google" || option == "github") && path == ctx.settings.get("callback_path") {
         return Ok(Portal::Social);
+    }
+    if option == "awsidc"
+        && let Some((start_url, region)) = pinned(ctx)?
+    {
+        return Ok(Portal::Organization { start_url, region });
     }
     if option == "awsidc" || option == "builderid" {
         let builder = option == "builderid";
@@ -78,22 +57,10 @@ pub fn portal_answer(ctx: &Ctx, path: &str, query: &str) -> Result<Portal, Strin
         let start_url = start_url.ok_or(
             "Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the \"Your organization\" option and try again",
         )?;
-        if !start_url.starts_with("https://") {
-            return Err(format!(
-                "the organization's start URL is not https: {start_url}"
-            ));
-        }
-        if !identity_center(&start_url) {
-            return Err(format!(
-                "{start_url} is not an AWS IAM Identity Center start URL such as https://<name>.awsapps.com/start, so the sign-in stopped before reaching it; check the start URL on the \"Your organization\" option and try again"
-            ));
-        }
         let region = region.ok_or(
             "Kiro's portal did not say the organization's AWS region (no idc_region); try again",
         )?;
-        if !aws_region(&region) {
-            return Err(format!("`{region}` is not an AWS region"));
-        }
+        checked(&start_url, &region, false)?;
         return Ok(Portal::Organization { start_url, region });
     }
     if option.is_empty() {

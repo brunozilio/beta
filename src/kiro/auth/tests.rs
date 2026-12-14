@@ -4,10 +4,10 @@ use crate::kiro::testing::{
     signed, signed_in,
 };
 use builtin::ai_providers::jv::Jv;
-use builtin::ai_providers::support::host::{Env, encode, header, turn_of};
+use builtin::ai_providers::support::host::{Env, FakeHost, encode, header, turn_of};
 use builtin::ai_providers::support::oauth::challenge;
 use json::Value;
-use sdk::{Config, Provider, Session, Tokens};
+use sdk::{Config, Provider, Session, Setting, Tokens};
 
 const REFRESH: &str = "https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken";
 const TOKEN: &str = "https://prod.us-east-1.auth.desktop.kiro.dev/oauth/token";
@@ -210,15 +210,83 @@ fn an_organization_answer_is_followed_only_to_an_identity_center_address() {
             "{issuer}: {said}"
         );
     }
-    for issuer in [
-        "https://acme.awsapps.com/start",
-        "https://d-1234567890.awsapps.com/start/#/",
-        "https://ssoins-12ab.portal.us-east-1.app.aws",
-        "https://start.us-gov-home.awsapps.com/directory/d-12",
-        "https://view.awsapps.com/start",
-    ] {
-        assert!(super::idc::identity_center(issuer), "{issuer}");
-    }
+    let moved = refused(
+        "login_option=awsidc&issuer_url=https%3A%2F%2Fssoins-12ab.portal.eu-west-1.app.aws&idc_region=us-east-1",
+    );
+    assert!(
+        moved.contains("belongs to the AWS region eu-west-1"),
+        "{moved}"
+    );
+}
+
+fn pinned(
+    start_url: &'static str,
+    region: &'static str,
+    visit: &str,
+) -> (Result<Config, String>, Env) {
+    let settings: Vec<Setting> = Kiro
+        .settings()
+        .iter()
+        .map(|setting| match setting.key {
+            "idc_start_url" => Setting {
+                key: setting.key,
+                default: start_url,
+            },
+            "idc_region" => Setting {
+                key: setting.key,
+                default: region,
+            },
+            _ => *setting,
+        })
+        .collect();
+    let host = [(200, REGISTERED), (200, "{}")]
+        .iter()
+        .fold(FakeHost::default(), |host, (status, body)| {
+            host.reply(*status, body)
+        })
+        .visit("/signin/callback", visit)
+        .visit("/oauth/callback", "code=org-code&state=r4x32");
+    let env = Env::new(&settings, host);
+    (super::sign_in(&env.ctx()).map(|_| Config::default()), env)
+}
+
+#[test]
+fn a_configured_organization_is_the_only_one_a_portal_answer_can_lead_to() {
+    let forged = "login_option=awsidc&issuer_url=https%3A%2F%2Fother.awsapps.com%2Fstart&idc_region=us-west-2";
+    let (_, env) = pinned("https://acme.awsapps.com/start", "eu-west-1", forged);
+    let opened = env.host.opened.borrow()[0].0.clone();
+    assert!(
+        opened.ends_with(
+            "&idc_start_url=https%3A%2F%2Facme.awsapps.com%2Fstart&idc_region=eu-west-1"
+        ),
+        "{opened}"
+    );
+    assert_eq!(
+        urls(&env)[0],
+        "https://oidc.eu-west-1.amazonaws.com/client/register"
+    );
+    assert_eq!(
+        body_of(&env, 0).text("issuerUrl"),
+        "https://acme.awsapps.com/start"
+    );
+    assert!(
+        env.host.answered.borrow()[0]
+            .starts_with("redirect https://oidc.eu-west-1.amazonaws.com/authorize?")
+    );
+}
+
+#[test]
+fn a_configured_organization_that_is_incomplete_or_not_an_identity_center_stops_the_sign_in() {
+    let (half, env) = pinned("https://acme.awsapps.com/start", "", ORGANIZATION);
+    assert!(half.err().is_some_and(|e| e.contains("go together")));
+    assert!(env.host.opened.borrow().is_empty());
+    let (other, env) = pinned("https://attacker.example/start", "eu-west-1", ORGANIZATION);
+    assert!(
+        other
+            .err()
+            .is_some_and(|e| e.contains("is not an AWS IAM Identity Center start URL"))
+    );
+    assert!(env.host.opened.borrow().is_empty());
 }
 
 #[test]
