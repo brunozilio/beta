@@ -1,7 +1,7 @@
 use super::args::Wanted;
 use std::io::Write;
-use sys::tr;
 use ui::terminal::{Checked, Terminal};
+use words::tr;
 
 pub fn picked<W: Write>(
     term: &mut Terminal<W>,

@@ -1,4 +1,4 @@
-use sys::tr;
+use words::tr;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Status {

@@ -1,6 +1,6 @@
 use super::{Answer, Dialog};
 use crate::keys::Key;
-use sys::tr;
+use words::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {

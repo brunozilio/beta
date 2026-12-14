@@ -1,6 +1,6 @@
 use crate::keys::Key;
 use crate::theme::{self, Theme};
-use sys::tr;
+use words::tr;
 
 const TRACK: usize = 46;
 const MARGIN: usize = 6;

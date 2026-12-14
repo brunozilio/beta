@@ -1,9 +1,9 @@
 use super::Repl;
 use crate::screen::lock;
 use std::env;
-use sys::tr;
 use ui::terminal::Out;
 use ui::theme::Theme;
+use words::tr;
 
 const RESUME: &str = "--resume";
 const LABEL_WIDTH: usize = 10;

@@ -3,8 +3,8 @@ use crate::screen::{POLL, lock};
 use std::io::Write;
 use std::thread;
 use std::time::{Duration, Instant};
-use sys::tr;
 use ui::terminal::Event;
+use words::tr;
 
 const MAIL_EVERY: Duration = Duration::from_secs(1);
 const WATCHES_EVERY: Duration = Duration::from_secs(10);
@@ -45,7 +45,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             }
             Err(problem) => self
                 .screen
-                .print(&tr!("error: {}", sys::words::translate(&problem))),
+                .print(&tr!("error: {}", words::translate(&problem))),
         }
     }
 
@@ -170,7 +170,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             Ok(()) => Ok(()),
             Err(problem) => self
                 .screen
-                .brief(&tr!("Sessions: {}", sys::words::translate(&problem))),
+                .brief(&tr!("Sessions: {}", words::translate(&problem))),
         }
     }
 

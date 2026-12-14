@@ -8,8 +8,8 @@ pub use blocks::{TodoLine, TodoStatus, box_text, echo, echo_with, frame, todo_li
 pub use calls::{branch, call_fields, call_label, call_line, result_full, result_preview};
 pub use palette::{DiffCodes, Side};
 pub use sys::figures::{format_tokens, plural};
-use sys::tr;
 pub use text::{clip, fit, highlight, pad, spread, strip, width, window_around};
+use words::tr;
 pub use wrap::{cut, fold, hang, wrap};
 
 #[cfg(target_os = "macos")]
@@ -49,7 +49,7 @@ pub fn expand_hint() -> &'static str {
 pub fn counted(count: usize, one: &str, many: &str) -> String {
     match count {
         1 => one.to_string(),
-        count => sys::words::fill(many, &[&count]),
+        count => words::fill(many, &[&count]),
     }
 }
 

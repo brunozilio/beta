@@ -3,7 +3,7 @@ use crate::slash::{CONNECTED, back};
 use crate::views::addressed::{self, Asked};
 use crate::views::panel;
 use sdk::Access;
-use sys::tr;
+use words::tr;
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     match args.split_whitespace().collect::<Vec<_>>().as_slice() {

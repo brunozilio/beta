@@ -1,4 +1,4 @@
-use sys::tr;
+use words::tr;
 
 pub const CONNECTED: &str = "✓";
 

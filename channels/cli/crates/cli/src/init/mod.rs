@@ -1,7 +1,7 @@
 use builtin::project::Copied;
 use std::env;
 use std::io::Write;
-use sys::tr;
+use words::tr;
 
 const INIT: &str = "init";
 

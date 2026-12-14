@@ -1,6 +1,6 @@
 use crate::live::{Entry, Run};
 use crate::theme::{self, BULLET, Theme};
-use sys::tr;
+use words::tr;
 
 fn wrapped(text: &str, columns: usize) -> Vec<String> {
     text.split('\n')

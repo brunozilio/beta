@@ -3,7 +3,7 @@ use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::metrics;
-use sys::tr;
+use words::tr;
 
 pub struct Metrics;
 

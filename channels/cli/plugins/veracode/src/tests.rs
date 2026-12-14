@@ -19,13 +19,13 @@ fn the_service_is_one_the_program_takes_and_signs_with_this_scheme() {
 #[test]
 fn every_text_the_service_shows_is_translated_here_or_by_the_program() {
     let offer = super::offer().unwrap();
-    for (language, files) in sys::words::catalogs() {
+    for (language, files) in words::catalogs() {
         let program: Vec<&str> = files
             .iter()
             .flat_map(|(_, text)| text.lines())
             .filter_map(|line| line.split('\t').next())
             .collect();
-        let gaps = testkit::untranslated(&offer.connectors, &[], &offer.words, &program);
+        let gaps = commands::fixtures::untranslated(&offer.connectors, &[], &offer.words, &program);
         assert!(gaps.is_empty(), "{language}: {gaps:?}");
     }
 }

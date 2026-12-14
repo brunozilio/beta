@@ -9,11 +9,10 @@ plugin = { path = "../../crates/plugin" }
 sdk = { path = "../../../../crates/sdk" }
 
 [dev-dependencies]
-commands = { path = "../../crates/commands" }
+commands = { path = "../../crates/commands", features = ["testing"] }
 json = { path = "../../../../crates/json" }
 local = { path = "../../crates/local" }
-sys = { path = "../../../../crates/sys" }
-testkit = { path = "../../../../crates/testkit" }
+words = { path = "../../crates/words" }
 
 [lints]
 workspace = true

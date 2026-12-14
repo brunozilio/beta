@@ -3,6 +3,8 @@ mod asked;
 mod console;
 mod consolidate;
 mod extension;
+#[cfg(any(test, feature = "testing"))]
+pub mod fixtures;
 pub mod folders;
 mod host;
 mod pasted;

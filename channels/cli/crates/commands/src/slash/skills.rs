@@ -2,7 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::views::panel;
 use builtin::project::{self, Copied, FLOW};
-use sys::tr;
+use words::tr;
 
 pub struct Skills;
 

@@ -1,7 +1,7 @@
 use super::form::Form;
 use super::typing::Typing;
 use crate::theme::{self, Theme};
-use sys::tr;
+use words::tr;
 
 const ELLIPSES: usize = 2;
 

@@ -1,6 +1,6 @@
 use crate::app::App;
 use crate::slash::back;
-use sys::tr;
+use words::tr;
 
 use builtin::styles::{self, DEFAULT, KEY};
 
@@ -28,7 +28,7 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
         .iter()
         .map(|(name, about)| {
             let mark = if *name == current { "✓ " } else { "  " };
-            format!("{mark}{name}  {}", sys::words::translate(about))
+            format!("{mark}{name}  {}", words::translate(about))
         })
         .collect();
     labels.push(back().to_string());

@@ -5,12 +5,12 @@ use sdk::ports::Callback;
 use std::io::Write;
 
 use std::time::Duration;
-use sys::tr;
 use ui::editor::MenuEntry;
 use ui::gauge::{self, Gauge, Paint, Slice};
 use ui::slider::Slider;
 use ui::terminal::Watched;
 use ui::theme::Theme;
+use words::tr;
 
 pub const POLL: Duration = Duration::from_millis(8);
 

@@ -11,6 +11,7 @@ sdk = { path = "../../../../crates/sdk" }
 
 [dev-dependencies]
 builtin = { path = "../..", features = ["testing"] }
+commands = { path = "../../crates/commands", features = ["testing"] }
 encoding = { path = "../../crates/encoding" }
 local = { path = "../../crates/local" }
 testkit = { path = "../../../../crates/testkit" }

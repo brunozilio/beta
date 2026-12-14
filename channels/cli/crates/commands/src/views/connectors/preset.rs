@@ -9,8 +9,8 @@ use builtin::tools::connector;
 use builtin::tools::connector::kept::Values;
 use json::Value;
 use sdk::ports::Reply;
-use sys::tr;
-use sys::words::translate;
+use words::tr;
+use words::translate;
 
 fn browser_label() -> &'static str {
     tr!("Through the browser: your own signed-in session")

@@ -1,6 +1,9 @@
 use std::sync::OnceLock;
 
-const SOURCE: &str = include_str!("../../../brand.toml");
+const SOURCE: &str = include_str!(env!(
+    "BRAND_TOML",
+    "set BRAND_TOML to the path of the program's brand.toml in the [env] table of .cargo/config.toml at the workspace root"
+));
 const KEY: &[u8] = b"name = \"";
 const COAUTHOR_KEY: &[u8] = b"coauthor = \"";
 const LONGEST: usize = 32;

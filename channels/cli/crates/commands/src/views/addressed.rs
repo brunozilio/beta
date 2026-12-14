@@ -3,7 +3,7 @@ use crate::console::{Filled, Step};
 use crate::views::connectors::connecting;
 use crate::views::connectors::server::addressed;
 use crate::views::providers::{announce, typed_refusal};
-use sys::tr;
+use words::tr;
 
 const SETTING: &str = "addresses";
 

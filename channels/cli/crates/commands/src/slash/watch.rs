@@ -2,7 +2,7 @@ use super::Command;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::watch;
-use sys::tr;
+use words::tr;
 
 pub struct Watch;
 

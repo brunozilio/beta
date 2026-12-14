@@ -1,3 +1,5 @@
+pub const PLUGGED: &str = include_str!("fixtures/plugged.json");
+
 use json::Value;
 
 fn english(text: &str) -> Vec<&str> {

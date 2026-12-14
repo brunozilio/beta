@@ -3,7 +3,7 @@ use crate::app::App;
 use crate::slash::{CONNECTED, back};
 use builtin::tools::lsp::bundle::{self, Bundle, State};
 use json::Value;
-use sys::tr;
+use words::tr;
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -47,7 +47,7 @@ fn status(bundle: &Bundle, state: &State) -> String {
         State::Installed(version) => tr!("{} installed {}", CONNECTED, version),
         State::Configured(program) => tr!("set in config.json: {}", program),
         State::Available => tr!("available ({})", named.unwrap_or_default()),
-        State::Missing(why) => sys::words::translate(why),
+        State::Missing(why) => words::translate(why),
     }
 }
 

@@ -1,5 +1,5 @@
 use sdk::ports::Callback;
-use sys::tr;
+use words::tr;
 
 pub type Tab = (String, Vec<String>);
 

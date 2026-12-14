@@ -8,7 +8,7 @@ use crate::theme::TodoLine;
 use crate::theme::TodoStatus;
 use std::io::Write;
 use std::time::Instant;
-use sys::tr;
+use words::tr;
 
 impl<W: Write> Terminal<W> {
     pub fn stream(&mut self, delta: &str, thinking: bool) -> Result<(), String> {

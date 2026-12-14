@@ -3,7 +3,7 @@ use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::connectors;
-use sys::tr;
+use words::tr;
 
 const ACTIONS: [&str; 2] = ["add", "remove"];
 

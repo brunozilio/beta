@@ -9,7 +9,7 @@ use sdk::Signer;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use sys::tr;
+use words::tr;
 
 mod brought;
 mod copy;
@@ -126,7 +126,7 @@ fn presets(loaded: &mut Loaded, opened: &Opened, shown: &mut Plugged) {
             "The plugin {} offers {}, which was left out: {}",
             plugin,
             name,
-            sys::words::translate(&why)
+            words::translate(&why)
         ));
     };
     for offered in &opened.connectors {
@@ -163,7 +163,7 @@ fn joined(loaded: &mut Loaded, mut opened: Opened) {
 
 fn spoken(opened: &Opened) -> Option<String> {
     let added = opened.words.iter();
-    let failed = added.filter_map(|(language, text)| sys::words::add(language, text).err());
+    let failed = added.filter_map(|(language, text)| words::add(language, text).err());
     let failed: Vec<String> = failed.collect();
     (!failed.is_empty()).then(|| failed.join("; "))
 }
@@ -184,7 +184,7 @@ fn failed(loaded: &mut Loaded, folder: &Path, error: &str) {
     loaded.problems.push(tr!(
         "The plugin in {} did not start: {}",
         folder.display(),
-        sys::words::translate(error)
+        words::translate(error)
     ));
 }
 

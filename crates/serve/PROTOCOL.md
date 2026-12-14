@@ -6,7 +6,7 @@ The engine is mechanism only. The channel brings everything else and the engine 
 
 ## Messages
 
-The envelope is the one plugins use (`channels/cli/crates/plugin/PROTOCOL.md`), implemented by `crates/wire`: one JSON object per line, in both directions, nothing else on the stream, a line at most 256 MiB.
+The envelope is the wire protocol (`crates/wire/PROTOCOL.md`), implemented by `crates/wire`: one JSON object per line, in both directions, nothing else on the stream, a line at most 256 MiB.
 
 - A request: `{"id": n, "method": "...", "params": ...}`. Each side numbers its own requests.
 - An answer: `{"id": n, "result": ...}` or `{"id": n, "error": {"message": "...", "data": ...}}`. Every `message` says what to do next.
@@ -49,7 +49,7 @@ The answer:
 - `config`: the channel's configuration of this session (the settings the engine keeps: `model`, `effort` and sections it hands back), fired back with `SettingsSaved`.
 - `resume`: the conversation (`Message`s), the model calls already made (as `PostModelCall` gave them), the folders and the session's `metadata`, as the channel saved them. With `id` and no `resume` the session starts empty under that id.
 - `attended`: whether the channel answers `approve`. A call no hook allows is refused when it does not.
-- `providers`: each provider instance, `declared` as a plugin declares one (`info`, `settings`, `routing`, `pricing`, `session` true when it renews a sign-in, and `plan_limits`, `web_search`, `account` false) and its `settings` as pairs. The engine calls its methods as it calls a plugin's (below).
+- `providers`: each provider instance, `declared` as the wire protocol declares one (`crates/wire/PROTOCOL.md`) (`info`, `settings`, `routing`, `pricing`, `session` true when it renews a sign-in, and `plan_limits`, `web_search`, `account` false) and its `settings` as pairs. The engine calls its methods as the wire protocol says (below).
 - `agents`: the first is the one the person talks to; every other one is a subagent some agent may hand work to. Each is `{"name", "description", "instructions", "model": "<provider>:<id>" or null, "effort", "tools": [names] or null, "skills": [names] or null, "subagents": [names] or null, "fork", "read_only", "hooks": [hooks]}`. The first agent's `model` and `effort` are the session's; a subagent without a `model` runs on it.
 - `agent_tool`: optional, `{"description", "options": [{"name", "schema", "description", "required"}]}`: the `Agent` tool's description in place of the engine's own (which names no tool of a channel), and arguments the channel adds to it for its own `SubagentStart` hooks to read (`run_in_background`, `isolation`).
 - `tools`: every tool any agent names, once: `{"name", "description", "schema" (JSON Schema of the arguments), "read_only", "preview"}`.
@@ -152,7 +152,7 @@ While answering `hook.run` or `tool.run`, the channel may call the core back, th
 
 ### Providers
 
-Each provider instance is called exactly as a plugin's provider is (`channels/cli/crates/plugin/PROTOCOL.md`, Providers): `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check` and `finish`, each `{"provider": "<id>", "call": {...}}` plus `ctx` where the method takes one, and `provider.release` when a stream's state is no longer needed. The values are the `sdk` types as `crates/wire/src/codec/` writes them. A provider id names one definition for the whole connection. The engine lends nothing to these calls: a definition that needs the network uses the channel's own ports. The engine itself does the HTTP of every turn, streaming the answer into `frame`.
+Each provider instance is called as the wire protocol calls a provider (`crates/wire/PROTOCOL.md`, Providers): `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check` and `finish`, each `{"provider": "<id>", "call": {...}}` plus `ctx` where the method takes one, and `provider.release` when a stream's state is no longer needed. The values are the `sdk` types as `crates/wire/src/codec/` writes them. A provider id names one definition for the whole connection. The engine lends nothing to these calls: a definition that needs the network uses the channel's own ports. The engine itself does the HTTP of every turn, streaming the answer into `frame`.
 
 ### `telemetry.span` (notification, from the channel)
 
@@ -160,7 +160,7 @@ Each provider instance is called exactly as a plugin's provider is (`channels/cl
 
 ### `credentials.get`, `credentials.put`
 
-`{"session", "provider"}` answers the provider's sign-in (`Config`: `api_key`, `base_url`, `method`, `auth`) or null; `put` adds `config` after the engine renewed it. A provider declared with `session` renews an expired sign-in the way a plugin's does: on the first refusal as unauthorized (or a status `session.retries_after_refresh` names) the engine asks `session.refresh` (`{"previous": Tokens}`, answered with the `Form` to post, or null when it cannot), posts it itself, hands the answer to `session.tokens` (`{"status", "body", "previous", "now_ms"}`, answered with the new `Tokens`), sends the turn again with them and keeps them with `credentials.put`.
+`{"session", "provider"}` answers the provider's sign-in (`Config`: `api_key`, `base_url`, `method`, `auth`) or null; `put` adds `config` after the engine renewed it. A provider declared with `session` renews an expired sign-in: on the first refusal as unauthorized (or a status `session.retries_after_refresh` names) the engine asks `session.refresh` (`{"previous": Tokens}`, answered with the `Form` to post, or null when it cannot), posts it itself, hands the answer to `session.tokens` (`{"status", "body", "previous", "now_ms"}`, answered with the new `Tokens`), sends the turn again with them and keeps them with `credentials.put`.
 
 ### `approve`
 

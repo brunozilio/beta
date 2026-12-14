@@ -1,5 +1,5 @@
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const PRINT: [&str; 2] = ["-p", "--print"];
 const MODEL: &str = "--model";

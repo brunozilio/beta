@@ -3,7 +3,7 @@ use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::panel;
-use sys::tr;
+use words::tr;
 
 pub struct Learn;
 
@@ -32,11 +32,7 @@ impl Command for Learn {
         let Some(insight) = app.insights.last() else {
             return nothing(app);
         };
-        let title = format!(
-            "{} · {}",
-            sys::words::translate(&insight.tag),
-            insight.learn
-        );
+        let title = format!("{} · {}", words::translate(&insight.tag), insight.learn);
         let lines: Vec<&str> = insight.explain.lines().collect();
         panel::show(app, &title, &lines)
     }

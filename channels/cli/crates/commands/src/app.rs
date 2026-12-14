@@ -13,7 +13,7 @@ use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::run_command::Queue;
 use harness::{Glance, Session};
 use sdk::front::Show;
-use sys::tr;
+use words::tr;
 
 pub type Started<'a> = (
     Session<'a>,

@@ -6,8 +6,8 @@ use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
-use sys::tr;
 use ui::terminal::Event;
+use words::tr;
 
 use super::console::POLL;
 

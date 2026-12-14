@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::remote::Handoff;
 use sdk::{Block, Message, Role};
-use sys::tr;
+use words::tr;
 
 const LONGEST_SAID: usize = 200;
 const MARKS: [(&str, &str); 3] = [

@@ -5,7 +5,7 @@ use builtin::tools::connector::mcp_union as union;
 use builtin::tools::connector::oauth::{self, Server, safe};
 use json::Value;
 use sdk::ports::Http;
-use sys::tr;
+use words::tr;
 
 pub use builtin::tools::connector::oauth::parts;
 

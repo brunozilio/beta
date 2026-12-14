@@ -7,8 +7,8 @@ pub use args::{Wanted, asked};
 use clone::Ports;
 use std::env;
 use std::io::Write;
-use sys::tr;
 use ui::terminal::Terminal;
+use words::tr;
 
 pub fn run(wanted: &Wanted) -> Result<(), String> {
     let folder = env::current_dir().map_err(|problem| problem.to_string())?;

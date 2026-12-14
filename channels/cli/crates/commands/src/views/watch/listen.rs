@@ -3,7 +3,7 @@ use crate::app::App;
 use crate::console::{Filled, Step};
 use builtin::tools::connector::{EventType, Kind, Service, Wire, event_types};
 use builtin::watches::{Listen, Trigger, Watch};
-use sys::tr;
+use words::tr;
 
 pub fn servers(app: &App) -> Vec<Service> {
     let held = app.services.held();

@@ -12,7 +12,7 @@ use crate::console::{Filled, Step};
 use builtin::tools::connector::Service;
 use builtin::tools::connector::grant;
 use json::Value;
-use sys::tr;
+use words::tr;
 
 const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | oauth]";
 

@@ -1,6 +1,6 @@
 use super::{CARET, Dialog, shortcuts};
 use crate::theme::{self, POINTER, Theme, Tone};
-use sys::tr;
+use words::tr;
 
 pub(super) const DIALOG_ROWS: usize = 10;
 const PREVIEW_ROWS: usize = 8;

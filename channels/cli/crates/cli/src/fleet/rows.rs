@@ -1,6 +1,6 @@
 use remote::Listed;
-use sys::tr;
 use ui::fleet::{Group, Mark, Row};
+use words::tr;
 
 const COMPLETED: &str = "completed";
 const FAILED: &str = "failed";
