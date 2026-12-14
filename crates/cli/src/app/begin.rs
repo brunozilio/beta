@@ -33,7 +33,7 @@ fn waiting(repl: &Repl<'_, Out>, root: &str) -> Vec<String> {
 
 pub(super) fn begin(
     mut repl: Repl<'_, Out>,
-    started: Started,
+    (started, trusted): (Started, bool),
     remote: &Phone<Out>,
     (root, mut notes): (&str, Vec<String>),
 ) -> Result<(), String> {
@@ -59,7 +59,9 @@ pub(super) fn begin(
         Started::Terminal if repl.app.interactive => {
             notes.extend(crate::fleet::join(remote, &repl.app));
             notes.extend(waiting(&repl, root));
-            commands::consolidate(&mut repl.app);
+            if trusted {
+                commands::consolidate(&mut repl.app);
+            }
         }
         Started::Terminal => {
             let files = repl.app.host.lent.files;
