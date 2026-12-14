@@ -979,10 +979,10 @@ fn what_the_person_tells_a_running_agent_reaches_it_before_it_ends() {
     let requests = world.bench.requests();
     assert_eq!(requests.len(), 4);
     assert!(requests[2].contains("\"messages\":3") && requests[2].contains("-scout\""));
-    assert!(sdk::Front::heard(&world.screen, "scout-1").is_empty());
+    assert!(sdk::Front::heard(&world.screen, "scout-1").is_none());
     assert_eq!(
-        sdk::Front::heard(&world.screen, "explore-9"),
-        ["not for scout"]
+        sdk::Front::heard(&world.screen, "explore-9").as_deref(),
+        Some("not for scout")
     );
 }
 
