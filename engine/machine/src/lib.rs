@@ -8,14 +8,18 @@ pub mod random;
 use std::path::Path;
 
 pub fn private_folder(folder: &Path) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     let failed = |error: std::io::Error| {
         format!(
             "could not prepare the private folder {}: {error}; check its permissions",
             folder.display()
         )
     };
-    std::fs::create_dir_all(folder).map_err(failed)?;
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder)
+        .map_err(failed)?;
     std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700)).map_err(failed)
 }
 
