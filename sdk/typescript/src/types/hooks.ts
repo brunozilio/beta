@@ -15,7 +15,7 @@ export interface HookEvents {
     input: { agent: string; thread: string; task: string; fork: boolean; args: Json; root: string; messages: Message[] };
     update: { prompt: string } | { root: string } | { report: string };
   };
-  SubagentStop: { input: { agent: string; thread: string; ok: boolean; stopped: boolean; report: string; messages: Message[] }; update: { report: string } };
+  SubagentStop: { input: { agent: string; thread: string; ok: boolean; stopped: boolean; kept: boolean; report: string; messages: Message[] }; update: { report: string } };
   PreModelCall: { input: { calls: number }; update: never };
   ModelRequest: { input: { system: string; messages: Message[] }; update: { system?: string; messages?: Message[] } };
   ModelStream: { input: { kind: "text" | "thinking" | "tool_input"; text: string; last: boolean }; update: { text: string } | { shown: string } };

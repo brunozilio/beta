@@ -156,7 +156,7 @@ pub trait Core {
 
     fn tell(&self, thread: &str, _message: &str) -> Result<String, String> {
         Err(format!(
-            "no agent of this session is called {thread}; ListAgents shows who can be reached"
+            "no agent thread of this session is called {thread}; use the id of a thread an agent ran in"
         ))
     }
 

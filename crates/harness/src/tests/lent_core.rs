@@ -151,15 +151,12 @@ fn a_tool_carries_an_agent_thread_on_with_what_it_already_knows() {
     session.send("more", None).unwrap();
     assert!(world.bench.requests()[4].contains("\"messages\":3"));
     let (said, failed) = result(&session, 6);
-    let expected = format!(
-        "{} | scout-1 scout Look | blue\n\n[agent scout-1:",
-        session.id()
-    );
-    assert!(said.starts_with(&expected) && !failed, "{said}");
+    let expected = format!("{} | scout-1 scout Look | blue", session.id());
+    assert!(said == expected && !failed, "{said}");
     session.clear();
     world.call("tell", r#"{"to":"scout-1"}"#);
     world.done();
     session.send("again", None).unwrap();
     let (said, failed) = result(&session, 2);
-    assert!(failed && said.contains("ListAgents"), "{said}");
+    assert!(failed && said.contains("no agent thread"), "{said}");
 }

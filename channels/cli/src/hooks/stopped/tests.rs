@@ -9,6 +9,7 @@ fn stopped(stopped: bool) -> Option<Update> {
         thread: "scout-1",
         ok: true,
         stopped,
+        kept: true,
         report: "half done",
         messages: &[],
     };

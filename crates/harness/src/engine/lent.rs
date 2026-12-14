@@ -80,7 +80,7 @@ impl Core for Lent<'_> {
     fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
         let Some(found) = held(self.engine.threads).take(thread) else {
             return Err(format!(
-                "no agent of this session is called {thread}; ListAgents shows who can be reached"
+                "no agent thread of this session is called {thread}; use the id of a thread an agent ran in"
             ));
         };
         let args = json::Value::Object(vec![

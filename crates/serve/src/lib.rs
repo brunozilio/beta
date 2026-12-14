@@ -1,3 +1,4 @@
+mod agent_tool;
 mod agents;
 mod calls;
 mod declare;

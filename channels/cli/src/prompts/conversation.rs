@@ -25,6 +25,17 @@ pub fn heard(words: Vec<String>) -> Option<String> {
     (!words.is_empty()).then(|| format!("{HEARD}\n\n{}", words.join("\n\n")))
 }
 
+pub const AGENT_ABOUT: &str = "Hands a task to another agent, which works on its own and reports back. \
+     It starts with no memory of this conversation, so the prompt must carry everything it needs, \
+     except an agent that inherits the conversation (fork), which only needs the directive. \
+     The report ends with the agent's id; SendMessage to that id continues it with what it already knows.";
+
+pub fn continued(report: &str, thread: &str) -> String {
+    format!(
+        "{report}\n\n[agent {thread}: SendMessage to {thread} continues it with what it already knows]"
+    )
+}
+
 pub const STOPPED: &str = "The person stopped this agent before it finished. Do not start it again unless they ask; what it said before stopping follows, if anything.\n\n";
 
 pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `agent` tool:";

@@ -1,3 +1,4 @@
+use crate::agent_tool;
 use crate::agents::{self, Written};
 use crate::link::Link;
 use crate::providers;
@@ -55,6 +56,7 @@ pub(crate) fn parts(
     let skills = listed(params, "skills")?
         .iter()
         .map(|each| Written::take(each).map(|skill| Box::new(skill) as Box<dyn Skill>));
+    let agent_tool = agent_tool::taken(params)?;
     let parts = Parts {
         providers: providers.collect::<Result<_, _>>()?,
         tools: tools.collect::<Result<_, _>>()?,
@@ -62,7 +64,8 @@ pub(crate) fn parts(
         skills: skills.collect::<Result<_, _>>()?,
         hooks: agents::hooks_of(params, link)?,
         models: None,
-        agent_options: Vec::new(),
+        agent_options: agent_tool.options,
+        agent_about: agent_tool.about,
     };
     if parts.agents.is_empty() {
         return Err(

@@ -9,6 +9,7 @@ pub struct Parts<'a> {
     pub hooks: Vec<Box<dyn Hook>>,
     pub models: Option<Box<dyn Models>>,
     pub agent_options: Vec<Field>,
+    pub agent_about: Option<&'static str>,
 }
 
 impl<'a> Parts<'a> {

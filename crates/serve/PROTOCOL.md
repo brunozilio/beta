@@ -51,6 +51,7 @@ The answer:
 - `attended`: whether the channel answers `approve`. A call no hook allows is refused when it does not.
 - `providers`: each provider instance, `declared` as a plugin declares one (`info`, `settings`, `routing`, `pricing`, and `session`, `plan_limits`, `web_search`, `account` false) and its `settings` as pairs. The engine calls its methods as it calls a plugin's (below).
 - `agents`: the first is the one the person talks to; every other one is a subagent some agent may hand work to. Each is `{"name", "description", "instructions", "model": "<provider>:<id>" or null, "effort", "tools": [names] or null, "skills": [names] or null, "subagents": [names] or null, "fork", "read_only", "hooks": [hooks]}`. The first agent's `model` and `effort` are the session's; a subagent without a `model` runs on it.
+- `agent_tool`: optional, `{"description", "options": [{"name", "schema", "description", "required"}]}`: the `Agent` tool's description in place of the engine's own (which names no tool of a channel), and arguments the channel adds to it for its own `SubagentStart` hooks to read (`run_in_background`, `isolation`).
 - `tools`: every tool any agent names, once: `{"name", "description", "schema" (JSON Schema of the arguments), "read_only", "preview"}`.
 - `skills`: `{"name", "description", "instructions", "user_invocable"}`.
 - `hooks`: the hooks of every agent of the session, run before an agent's own: `{"id", "name", "event", "tools": [names] or null, "agents": "all" | "main" | "subagents"}`. `id` is the channel's, given back in `hook.run`; `name` is what the engine uses to keep a hook from calling itself.
@@ -109,7 +110,7 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 
 ### `hook.run`
 
-`{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/src/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `ctx`:
+`{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/src/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `SubagentStop` carries `kept`: whether the thread stays for `core.tell` to carry on, which a channel may name in the report it answers. `ctx`:
 
 ```json
 {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"},

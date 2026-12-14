@@ -609,6 +609,7 @@ fn parts_with(settings: sdk::Settings) -> Parts<'static> {
         hooks: nudges(),
         models: Some(Box::new(Tiers)),
         agent_options: Vec::new(),
+        agent_about: None,
     }
 }
 
@@ -927,7 +928,7 @@ fn a_task_handed_to_an_agent_runs_on_its_own_and_reports_back() {
     world.done();
     session.send("check", None).unwrap();
     let (said, failed) = result(&session, 2);
-    assert!(said.starts_with("all clear\n\n[agent scout-1:") && !failed);
+    assert_eq!((said.as_str(), failed), ("all clear", false));
     assert_eq!(
         world.screen.agents(),
         vec![
@@ -1437,7 +1438,7 @@ fn a_section_the_core_does_not_own_is_kept_and_saved() {
 }
 
 #[test]
-fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
+fn two_agents_asked_for_in_one_reply_both_report_back_in_threads_of_their_own() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -1456,7 +1457,7 @@ fn two_agents_asked_for_in_one_reply_both_report_back_with_their_own_ids() {
     world.done();
     session.send("look both ways", None).unwrap();
     let reported = blocks(&session, 2);
-    assert!(reported.contains("[agent scout-1:") && reported.contains("[agent scout-2:"));
+    assert!(!reported.contains("SendMessage"), "{reported}");
     let mut agents = world.screen.agents();
     agents.sort();
     assert_eq!(
