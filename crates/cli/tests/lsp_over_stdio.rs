@@ -72,6 +72,7 @@ done
             clock: &machine.clock,
             random: &machine.random,
             vault: &Shelf::default(),
+            core: None,
         };
         let servers = lsp::Servers::new(lsp::load(&config).unwrap());
         let tools = lsp::tools(&servers, false);

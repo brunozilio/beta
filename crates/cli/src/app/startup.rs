@@ -44,6 +44,8 @@ pub fn parts(
     tools.extend(connector::tools(services));
     let (more, heard) = super::paired::paired(host, config);
     tools.extend(more);
+    let (advisor, told) = builtin::tools::advisor::pair();
+    tools.push(advisor);
     let held = guardrails::checkouts(host.files, &host.root);
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
@@ -52,6 +54,7 @@ pub fn parts(
     let mut hooks = guards.hooks;
     hooks.push(builtin::modes::judge(mode));
     hooks.splice(0..0, builtin::modes::told(mode));
+    hooks.splice(0..0, told);
     hooks.extend(heard);
     hooks.extend(builtin::hooks::prompted());
     hooks.extend(builtin::hooks::compaction());

@@ -104,6 +104,7 @@ impl Machine {
             clock: &self.bench,
             random: &self.bench,
             vault: &self.shelf,
+            core: None,
         }
     }
 
