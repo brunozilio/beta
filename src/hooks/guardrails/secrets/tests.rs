@@ -146,6 +146,13 @@ fn everyday_commands_run_even_when_they_mention_secret_names() {
         "node -e 'console.log(process.env.API_KEY)'",
         "python -m pytest tests -k credentials",
         "curl -s https://api.example.com/health",
+        "cat *.md",
+        "wc -l src/*.rs",
+        "for f in src/*.rs; do wc -l \"$f\"; done",
+        "awk '{print $1}' README.md",
+        "grep -c '' README.md",
+        "find . -name '.en*'",
+        "echo .env | xargs ls -la",
     ] {
         let outcome = run_in(&disk, "Bash", None, command);
         assert!(outcome.is_ok(), "{command}: {outcome:?}");
@@ -191,6 +198,15 @@ fn a_command_that_reads_a_protected_file_is_refused_whatever_tool_runs_it() {
         "cat ~/.ssh/id_rsa",
         "cat $HOME/.ssh/id_rsa",
         "cat \"${HOME}/.ssh/id_rsa\"",
+        "cat .en*",
+        "cat .e[n]v",
+        "grep '' .env",
+        "cat $PWD/.env",
+        "cat .en{v,v}",
+        "echo .env | xargs cat",
+        "cat config/*.pem",
+        "cat */.env.local",
+        "cat .aws/*",
     ] {
         let refused = run_in(&disk, "Bash", None, command);
         let reason = refused.err().unwrap_or_default();

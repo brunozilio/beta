@@ -73,9 +73,13 @@ pub(super) fn content(path: &str, text: &str, hits: &[usize], context: &Context)
     let mut last: Option<usize> = None;
     for &hit in hits {
         let from = hit.saturating_sub(context.before);
-        let to = (hit + context.after).min(lines.len().saturating_sub(1));
+        let to = hit
+            .saturating_add(context.after)
+            .min(lines.len().saturating_sub(1));
         let from = last.map_or(from, |last| from.max(last + 1));
-        if last.is_some_and(|last| from > last + 1) && (context.before + context.after) > 0 {
+        if last.is_some_and(|last| from > last + 1)
+            && context.before.saturating_add(context.after) > 0
+        {
             shown.push("--".to_string());
         }
         for (at, line) in lines.iter().enumerate().take(to + 1).skip(from) {

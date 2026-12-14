@@ -229,3 +229,64 @@ fn a_checkout_inside_an_added_folder_is_held_like_the_workspace_ones() {
     let worktree = toolbox::brand::fill("/home/ana/service/{folder}/worktrees/t1/main.go");
     assert!(rail.check(&edit(&[&worktree]).get(), &[]).is_ok());
 }
+
+#[test]
+fn a_cd_that_may_fail_or_a_second_one_never_carries_a_command_into_the_main_checkout() {
+    let nope = toolbox::brand::fill("{folder}/worktrees/nope");
+    let failing = toolbox::brand::fill("cd {folder}/worktrees/nope; echo x > README.md");
+    let reason = ran(&failing, Some(&nope)).unwrap_err();
+    assert!(reason.contains("only one `cd <folder> &&`"), "{reason}");
+    let tree = toolbox::brand::fill("{folder}/worktrees/t1");
+    let back = toolbox::brand::fill("cd {folder}/worktrees/t1 && cd ../../.. && git reset --hard");
+    assert!(ran(&back, Some(&tree)).is_err());
+    assert!(ran("make && cd ../../.. && make", Some(&tree)).is_err());
+    assert!(ran("cd app; touch a", Some("/work")).is_err());
+    assert!(ran("cd sub && make test", Some(&format!("{tree}/sub"))).is_ok());
+    assert!(ran("cd sub; ls", Some(&tree)).is_ok());
+}
+
+#[test]
+fn a_command_in_a_worktree_that_names_a_path_of_the_main_checkout_is_blocked() {
+    let tree = toolbox::brand::fill("{folder}/worktrees/t1");
+    let settings = toolbox::brand::fill("sed -i '' s/a/b/ /work/app/{folder}/settings.json");
+    let reason = ran(&settings, Some(&tree)).unwrap_err();
+    assert!(reason.contains("settings.json, which is in a main checkout"));
+    for reaching in [
+        "rm -rf ../../../src",
+        "echo x > ../../../README.md",
+        "echo x > /work/app/README.md",
+        "git -C /work/app reset --hard",
+        "python3 -c \"open('/work/app/a.py','w')\"",
+        "sh -c 'rm -rf /work/app/src'",
+        "rm -rf ../../../sr*",
+    ] {
+        assert!(ran(reaching, Some(&tree)).is_err(), "{reaching}");
+    }
+    let inside = toolbox::brand::fill("rm -rf /work/app/{folder}/worktrees/t1/target ../t2/x ./a");
+    for staying in [
+        inside.as_str(),
+        "make test 2>&1 | tail -5",
+        "git commit -m 'fix: a/b path'",
+        "cp /tmp/a.txt src/a.txt",
+        "cat ../../../README.md",
+    ] {
+        assert!(ran(staying, Some(&tree)).is_ok(), "{staying}");
+    }
+}
+
+#[test]
+fn turned_off_a_command_elsewhere_still_cannot_reach_the_harness_configuration() {
+    let rail = rail();
+    rail.configure(&json::parse(r#"{"worktree_guardrail":false}"#).unwrap());
+    let tree = toolbox::brand::fill("{folder}/worktrees/t1");
+    let ran = |command: &str| {
+        let args = json::Value::Object(vec![(
+            "command".to_string(),
+            json::Value::String(command.to_string()),
+        )]);
+        rail.check(&attempt("Bash", &args.to_json(), &[&tree]).get(), &[])
+    };
+    assert!(ran("rm -rf ../../../src; cd .. && make").is_ok());
+    let hooks = toolbox::brand::fill("rm -rf ../../hooks");
+    assert!(ran(&hooks).is_err());
+}

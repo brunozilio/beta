@@ -7,7 +7,8 @@ const EFFORT: &str = "--effort";
 const MODE: &str = "--permission-mode";
 const FORMAT: &str = "--output-format";
 const SETTING: &str = "--setting";
-const ONLY_WITH_PRINT: [&str; 5] = [MODEL, EFFORT, MODE, FORMAT, SETTING];
+const TRUST: &str = "--trust-workspace";
+const ONLY_WITH_PRINT: [&str; 6] = [MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST];
 const DEFAULT_MODE: &str = "default";
 const OWN: [&str; 3] = [
     builtin::hooks::language::LANGUAGE_KEY,
@@ -30,6 +31,7 @@ pub struct Asked {
     pub mode: String,
     pub format: Format,
     pub settings: Vec<(String, Value)>,
+    pub trusting: bool,
 }
 
 fn split(arg: &str) -> (&str, Option<&str>) {
@@ -43,27 +45,33 @@ fn printing(args: &[String]) -> bool {
     args.iter().any(|arg| PRINT.contains(&split(arg).0))
 }
 
+fn stray(args: &[String]) -> Result<Option<Asked>, String> {
+    let mut flags = args.iter().map(|arg| split(arg).0);
+    match flags.find(|flag| ONLY_WITH_PRINT.contains(flag)) {
+        Some(flag) => Err(tr!("{} works only with -p", flag)),
+        None => Ok(None),
+    }
+}
+
 pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
     if !printing(args) {
-        let stray = args.iter().map(|arg| split(arg).0);
-        return match stray
-            .into_iter()
-            .find(|flag| ONLY_WITH_PRINT.contains(flag))
-        {
-            Some(flag) => Err(tr!("{} works only with -p", flag)),
-            None => Ok(None),
-        };
+        return stray(args);
     }
     let mut given: Vec<(&str, String)> = Vec::new();
     let mut settings = Vec::new();
+    let mut trusting = false;
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let (flag, inline) = split(arg);
         if !PRINT.contains(&flag) && !ONLY_WITH_PRINT.contains(&flag) {
             return Err(tr!(
-                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format and --setting",
+                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting and --trust-workspace",
                 arg
             ));
+        }
+        if flag == TRUST {
+            trusting = switched(inline)?;
+            continue;
         }
         let value = match inline {
             Some(value) => value.to_string(),
@@ -97,7 +105,21 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         take(MODE),
         take(FORMAT),
     )
-    .map(|asked| Some(Asked { settings, ..asked }))
+    .map(|asked| {
+        Some(Asked {
+            settings,
+            trusting,
+            ..asked
+        })
+    })
+}
+
+fn switched(inline: Option<&str>) -> Result<bool, String> {
+    match inline {
+        None | Some("true") => Ok(true),
+        Some("false") => Ok(false),
+        Some(other) => Err(tr!("--trust-workspace takes true or false (not {})", other)),
+    }
 }
 
 fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), String> {
@@ -158,6 +180,7 @@ fn build(
         mode: mode.unwrap_or_else(|| DEFAULT_MODE.to_string()),
         format,
         settings: Vec::new(),
+        trusting: false,
     })
 }
 

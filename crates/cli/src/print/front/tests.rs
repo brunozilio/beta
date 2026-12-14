@@ -68,3 +68,25 @@ fn tools_are_counted_for_the_main_agent_and_its_subagents_and_no_one_is_there_to
     assert_eq!(printer.tools(), counted);
     assert!(!printer.attended() && printer.ask(&[]).is_none());
 }
+
+fn answered(terminal: bool, answer: &str) -> Vec<u8> {
+    let mut printer = Printer::new(Vec::new(), Format::Text);
+    printer.terminal = terminal;
+    printer.finish(answer, object(vec![("type", text("result"))]));
+    printer.held().out.clone()
+}
+
+#[test]
+fn an_answer_printed_to_a_terminal_shows_its_escapes_instead_of_running_them() {
+    let shown = answered(true, "ok\x1b]52;c;ZXZpbA==\x07\x1b[?2004l\rend");
+    assert_eq!(
+        String::from_utf8_lossy(&shown),
+        "ok␛]52;c;ZXZpbA==␇␛[?2004l␍end\n"
+    );
+}
+
+#[test]
+fn an_answer_printed_to_a_pipe_or_a_file_is_left_byte_exact() {
+    let shown = answered(false, "ok\x1b]52;c;ZXZpbA==\x07\tend");
+    assert_eq!(shown, b"ok\x1b]52;c;ZXZpbA==\x07\tend\n");
+}

@@ -180,15 +180,45 @@ fn the_portal_names_an_organizations_start_url_and_region() {
 #[test]
 fn an_organization_answer_without_its_start_url_or_region_says_so() {
     assert!(refused("login_option=awsidc&issuer_url=&amplitude_device_id=").contains("issuer_url"));
-    assert!(refused("login_option=awsidc&issuer_url=https%3A%2F%2Fa.example").contains("region"));
-    assert!(
-        refused("login_option=awsidc&issuer_url=https%3A%2F%2Fa.example&idc_region=evil.host%2Fx")
-            .contains("is not an AWS region")
-    );
+    let start = "login_option=awsidc&issuer_url=https%3A%2F%2Facme.awsapps.com%2Fstart";
+    assert!(refused(start).contains("region"));
+    assert!(refused(&format!("{start}&idc_region=evil.host%2Fx")).contains("is not an AWS region"));
     assert!(
         refused("login_option=awsidc&issuer_url=http%3A%2F%2Fa.example&idc_region=us-east-1")
             .contains("not https")
     );
+}
+
+#[test]
+fn an_organization_answer_is_followed_only_to_an_identity_center_address() {
+    let steered = |issuer: &str| {
+        refused(&format!(
+            "login_option=awsidc&issuer_url={issuer}&idc_region=us-east-1"
+        ))
+    };
+    for issuer in [
+        "https%3A%2F%2Fattacker.example%2Fstart",
+        "https%3A%2F%2Fawsapps.com.attacker.example%2Fstart",
+        "https%3A%2F%2Facme.awsapps.com%40attacker.example%2Fstart",
+        "https%3A%2F%2Facme.awsapps.com%3A8443%2Fstart",
+        "https%3A%2F%2Fawsapps.com%2Fstart",
+        "https%3A%2F%2FACME.awsapps.com.%2Fstart",
+    ] {
+        let said = steered(issuer);
+        assert!(
+            said.contains("is not an AWS IAM Identity Center start URL"),
+            "{issuer}: {said}"
+        );
+    }
+    for issuer in [
+        "https://acme.awsapps.com/start",
+        "https://d-1234567890.awsapps.com/start/#/",
+        "https://ssoins-12ab.portal.us-east-1.app.aws",
+        "https://start.us-gov-home.awsapps.com/directory/d-12",
+        "https://view.awsapps.com/start",
+    ] {
+        assert!(super::idc::identity_center(issuer), "{issuer}");
+    }
 }
 
 #[test]

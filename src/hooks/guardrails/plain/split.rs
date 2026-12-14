@@ -1,7 +1,18 @@
 const QUIET_TARGETS: [&str; 3] = ["&1", "&2", "/dev/null"];
 const QUIET_FDS: [&str; 2] = ["1", "2"];
 
-pub fn segments(command: &str) -> Option<Vec<Vec<String>>> {
+pub struct Segment {
+    pub words: Vec<String>,
+    pub globbed: bool,
+}
+
+impl Segment {
+    pub fn borrowed(&self) -> Vec<&str> {
+        self.words.iter().map(String::as_str).collect()
+    }
+}
+
+pub fn segments(command: &str) -> Option<Vec<Segment>> {
     let mut split = Split {
         chars: command.chars().collect(),
         ..Split::default()
@@ -17,9 +28,11 @@ pub fn segments(command: &str) -> Option<Vec<Vec<String>>> {
 struct Split {
     chars: Vec<char>,
     at: usize,
-    segments: Vec<Vec<String>>,
+    segments: Vec<Segment>,
     words: Vec<String>,
     word: Option<String>,
+    globbed: bool,
+    ended: bool,
 }
 
 impl Split {
@@ -33,6 +46,7 @@ impl Split {
 
     fn flush(&mut self) {
         if let Some(word) = self.word.take() {
+            self.ended |= word == "--";
             self.words.push(word);
         }
     }
@@ -42,7 +56,11 @@ impl Split {
         if self.words.is_empty() {
             return None;
         }
-        self.segments.push(std::mem::take(&mut self.words));
+        self.segments.push(Segment {
+            words: std::mem::take(&mut self.words),
+            globbed: std::mem::take(&mut self.globbed),
+        });
+        self.ended = false;
         Some(())
     }
 
@@ -67,10 +85,26 @@ impl Split {
             '\'' => self.single()?,
             '"' => self.double()?,
             '\\' => self.escaped()?,
-            '$' => self.dollar()?,
-            '&' | '`' | '(' | ')' => return None,
+            '$' => self.dollar(false)?,
+            '&' | '`' | '(' | ')' | '{' | '}' => return None,
+            '~' if self.word.is_none() => return None,
+            '*' | '?' | '[' => self.glob(c)?,
             _ => self.push(c),
         }
+        Some(())
+    }
+
+    fn glob(&mut self, c: char) -> Option<()> {
+        let before = self.word.as_deref().unwrap_or_default();
+        let fixed = match before.starts_with('-') {
+            true => before.starts_with("--") && before.contains('='),
+            false => !before.is_empty() || self.ended,
+        };
+        if !fixed {
+            return None;
+        }
+        self.globbed = true;
+        self.push(c);
         Some(())
     }
 
@@ -114,7 +148,7 @@ impl Split {
             match c {
                 '"' => return Some(()),
                 '\\' => self.escaped()?,
-                '$' => self.dollar()?,
+                '$' => self.dollar(true)?,
                 '`' => return None,
                 _ => self.push(c),
             }
@@ -130,10 +164,12 @@ impl Split {
         Some(())
     }
 
-    fn dollar(&mut self) -> Option<()> {
-        let literal = self
-            .peek(0)
-            .is_none_or(|c| matches!(c, ' ' | '\t' | '\n' | '"' | '\'' | '|' | ';' | '/'));
+    fn dollar(&mut self, quoted: bool) -> Option<()> {
+        let literal = self.peek(0).is_none_or(|c| match c {
+            ' ' | '\t' | '\n' | '|' | ';' | '/' => true,
+            '"' | '\'' => quoted,
+            _ => false,
+        });
         literal.then(|| self.push('$'))
     }
 }

@@ -16,11 +16,24 @@ fn selected_text(lines: &[String], from: Point, to: Point) -> String {
             let start = if row == from.0 { from.1 } else { 0 };
             let end = if row == to.0 { to.1 + 1 } else { usize::MAX };
             let plain = theme::strip(&lines[row]);
-            let cut: String = plain.chars().take(end).skip(start).collect();
+            let cut = columns_of(&plain, start, end);
             cut.trim_end().to_string()
         })
         .collect();
     rows.join("\n").trim_matches('\n').to_string()
+}
+
+fn columns_of(plain: &str, start: usize, end: usize) -> String {
+    let mut at = 0;
+    let mut cut = String::new();
+    for c in plain.chars() {
+        let wide = theme::cell_width(c);
+        if at + wide.max(1) > start && at < end {
+            cut.push(c);
+        }
+        at += wide;
+    }
+    cut
 }
 
 impl<W: Write> Terminal<W> {

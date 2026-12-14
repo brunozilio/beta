@@ -4,24 +4,29 @@ use crate::hooks::limit::TURNS;
 use crate::metrics::{Ended, Helped, Seen, Stop, Turn, helped_json, turn_json};
 use sdk::hook::{Agents, Ending, Event, Hook, HookCtx, HookResult};
 use sdk::spend::{Call, Spend, call_json};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
-const EVENTS: [&str; 4] = ["PostModelCall", "SubagentStop", "FolderAdded", "TurnEnd"];
+const EVENTS: [&str; 5] = [
+    "MessagesAppended",
+    "PostModelCall",
+    "SubagentStop",
+    "FolderAdded",
+    "TurnEnd",
+];
 const MAIN: &str = "main";
 
 struct Usage {
     home: String,
     event: &'static str,
-    folders: Arc<Mutex<Vec<String>>>,
+    placed: Mutex<String>,
 }
 
 pub fn usage(home: &str) -> Vec<Box<dyn Hook>> {
-    let folders = Arc::new(Mutex::new(Vec::new()));
     let made = |event| -> Box<dyn Hook> {
         Box::new(Usage {
             home: home.to_string(),
             event,
-            folders: Arc::clone(&folders),
+            placed: Mutex::new(String::new()),
         })
     };
     EVENTS.into_iter().map(made).collect()
@@ -65,16 +70,18 @@ impl Usage {
         }
     }
 
+    fn begun(&self, ctx: &HookCtx, store: &JsonFiles) -> Result<(), String> {
+        let mut placed = self.placed.lock().unwrap_or_else(PoisonError::into_inner);
+        if !ctx.main || *placed == ctx.session {
+            return Ok(());
+        }
+        store.place(ctx.session, ctx.root)?;
+        *placed = ctx.session.to_string();
+        Ok(())
+    }
+
     fn ended(&self, ctx: &HookCtx, store: &JsonFiles, ended: &Closing) -> Result<(), String> {
         let _ = store.place(ctx.session, ctx.root);
-        let folders = self
-            .folders
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone();
-        for folder in &folders {
-            let _ = store.widened(ctx.session, folder);
-        }
         store.spend(ctx.session, &turn_json(&self.turn(ctx, ended)))
     }
 
@@ -92,14 +99,8 @@ impl Usage {
                 };
                 store.spend(id, &helped_json(&helped))
             }
-            Event::FolderAdded { folder } => {
-                let mut folders = self.folders.lock().unwrap_or_else(PoisonError::into_inner);
-                if !folders.iter().any(|kept| kept == folder) {
-                    folders.push(folder.to_string());
-                }
-                drop(folders);
-                store.widened(id, folder)
-            }
+            Event::MessagesAppended { .. } => self.begun(ctx, store),
+            Event::FolderAdded { folder } => store.widened(id, folder),
             Event::TurnEnd {
                 outcome,
                 began_ms,

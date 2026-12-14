@@ -1,7 +1,9 @@
+use super::safe;
 use super::theme::clip;
 
 pub const ENTER: &str = "\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b[>1u";
 pub const LEAVE: &str = "\x1b[<u\x1b[?1006l\x1b[?1002l\x1b[?1000l\x1b[?25h\x1b[?1049l";
+const RESET: &str = "\x1b[0m";
 const HIDE_CURSOR: &str = "\x1b[?25l";
 const SHOW_CURSOR: &str = "\x1b[?25h";
 const SYNC_ON: &str = "\x1b[?2026h";
@@ -54,9 +56,10 @@ impl Screen {
         for (row, shown) in self.shown.iter_mut().enumerate() {
             let line = frame
                 .get(row)
-                .map_or(String::new(), |l| clip(l, self.columns));
+                .map_or(String::new(), |l| clip(&safe::row(l), self.columns));
             if *shown != line {
-                out.push_str(&format!("\x1b[{};1H\x1b[2K{line}", row + 1));
+                let reset = if line.contains('\x1b') { RESET } else { "" };
+                out.push_str(&format!("\x1b[{};1H\x1b[2K{line}{reset}", row + 1));
                 *shown = line;
             }
         }

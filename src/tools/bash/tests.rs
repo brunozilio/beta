@@ -171,3 +171,20 @@ fn a_given_folder_is_where_one_command_starts_and_is_not_kept() {
     assert_eq!(calls[0].1, "/work/app");
     assert_eq!(calls[1].1, "/work");
 }
+
+#[test]
+fn a_kept_folder_that_was_removed_is_judged_as_the_root_the_command_will_run_in() {
+    let worktree = toolbox::brand::fill("/work/{folder}/worktrees/ABC-1");
+    let rig = Rig::new()
+        .shell_says(ended("", &worktree))
+        .shell_says(ended("", "/work"));
+    let bash = Bash::default();
+    let remove = args(r#"{"command":"git worktree remove --force \"$(pwd)\""}"#);
+    bash.run(&rig.ctx(), &remove).unwrap();
+    let reset = args(r#"{"command":"git reset --hard"}"#);
+    assert_eq!(bash.paths_in(&rig.ctx(), &reset), vec!["/work"]);
+    let moved = args(r#"{"command":"cd src && make"}"#);
+    assert_eq!(bash.paths_in(&rig.ctx(), &moved), vec!["/work/src"]);
+    bash.run(&rig.ctx(), &reset).unwrap();
+    assert_eq!(rig.shell.calls.lock().unwrap()[1].1, "/work");
+}

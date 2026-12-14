@@ -35,3 +35,14 @@ fn a_multiline_pattern_is_found_at_the_line_it_starts() {
     assert_eq!(lines_matching(text, &regex, true), [1]);
     assert!(lines_matching(text, &regex, false).is_empty());
 }
+
+#[test]
+fn a_context_as_large_as_a_number_can_be_shows_the_whole_file_instead_of_failing() {
+    let context = Context {
+        before: usize::MAX,
+        after: usize::MAX,
+        numbered: false,
+    };
+    let shown = content("x", "a\nhit\nb\n", &[1], &context);
+    assert_eq!(shown, ["x-a", "x:hit", "x-b"]);
+}

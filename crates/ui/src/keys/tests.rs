@@ -284,3 +284,82 @@ fn escape_length_covers_a_whole_operating_system_command() {
     assert_eq!(escape_len("\x1b]0;title\x07text"), 10);
     assert_eq!(escape_len("\x1b]8;;open"), 9);
 }
+
+#[test]
+fn a_device_control_reply_is_one_ignored_key_and_never_text() {
+    assert_eq!(keys(b"\x1bP1$r0m\x1b\\"), vec![Key::Unknown]);
+    assert_eq!(
+        keys(b"\x1bP1+r544e=787465726d\x1b\\2"),
+        vec![Key::Unknown, text("2")]
+    );
+}
+
+#[test]
+fn every_string_sequence_runs_to_its_terminator() {
+    for opener in ["\x1bP", "\x1bX", "\x1b^", "\x1b_", "\x1b]"] {
+        let reply = format!("{opener}1yes\x1b\\a");
+        assert_eq!(keys(reply.as_bytes()), vec![Key::Unknown, text("a")]);
+    }
+    assert_eq!(keys(b"\x1b]52;c;MQ==\x07a"), vec![Key::Unknown, text("a")]);
+}
+
+#[test]
+fn eight_bit_string_sequences_and_controls_never_become_text() {
+    let reply = "\u{90}1$r0m\u{9c}a\u{9d}52;c;MQ==\u{9c}\u{9b}?1;2c\u{85}b";
+    assert_eq!(
+        keys(reply.as_bytes()),
+        vec![
+            Key::Unknown,
+            text("a"),
+            Key::Unknown,
+            Key::Unknown,
+            Key::Unknown,
+            text("b")
+        ]
+    );
+}
+
+#[test]
+fn a_device_control_reply_split_across_reads_is_one_ignored_key() {
+    let mut parser = KeyParser::new();
+    assert_eq!(parser.feed(b"\x1bP1$"), vec![]);
+    assert!(parser.waiting());
+    assert_eq!(parser.feed(b"r0m\x1b"), vec![]);
+    assert_eq!(parser.feed(b"\\1"), vec![Key::Unknown, text("1")]);
+    assert!(!parser.waiting());
+}
+
+#[test]
+fn a_string_sequence_that_never_ends_is_dropped_at_the_next_flush() {
+    let mut parser = KeyParser::new();
+    assert_eq!(parser.feed(b"\x1bP1$r0m"), vec![]);
+    assert_eq!(parser.flush(), vec![Key::Unknown]);
+    assert_eq!(parser.feed(b"1"), vec![text("1")]);
+}
+
+#[test]
+fn an_escape_inside_a_string_sequence_ends_it_and_starts_the_next_key() {
+    assert_eq!(keys(b"\x1bP1$r\x1b[A"), vec![Key::Unknown, Key::Up]);
+    assert_eq!(
+        keys(b"\x1bPq\x1b[200~1\x1b[201~"),
+        vec![Key::Unknown, Key::Paste("1".into())]
+    );
+}
+
+#[test]
+fn a_paste_end_marker_split_by_more_than_a_flush_still_ends_the_paste() {
+    let mut parser = KeyParser::new();
+    assert_eq!(parser.feed(b"\x1b[200~abc\x1b[20"), vec![]);
+    assert_eq!(parser.flush(), vec![]);
+    assert_eq!(parser.feed(b"1~"), vec![Key::Paste("abc".into())]);
+    assert_eq!(parser.feed(b"\x03"), vec![Key::Interrupt]);
+}
+
+#[test]
+fn a_paste_that_never_ends_is_closed_after_a_bounded_wait() {
+    let mut parser = KeyParser::new();
+    assert_eq!(parser.feed(b"\x1b[200~abc\x1b[20"), vec![]);
+    let flushed: Vec<Key> = (0..PASTE_IDLE).flat_map(|_| parser.flush()).collect();
+    assert_eq!(flushed, vec![Key::Paste("abc\x1b[20".into())]);
+    assert_eq!(parser.feed(b"\x03"), vec![Key::Interrupt]);
+}

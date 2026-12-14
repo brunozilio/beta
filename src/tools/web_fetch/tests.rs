@@ -44,3 +44,12 @@ fn an_address_that_is_not_http_is_refused_before_anything_is_fetched() {
     assert!(failed.contains("not an http or https address"), "{failed}");
     assert!(core.asked.lock().unwrap().is_empty());
 }
+
+#[test]
+fn a_page_of_many_scripts_is_stripped_in_one_pass_whatever_their_case() {
+    let html = "é<SCRIPT>x</SCRIPT>".repeat(50_000) + "end<script>never closed";
+    let began = std::time::Instant::now();
+    let text = super::skipped(&html, "script");
+    assert_eq!(text, "é".repeat(50_000) + "end");
+    assert!(began.elapsed() < std::time::Duration::from_secs(5));
+}

@@ -1,16 +1,24 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
+use sdk::ports::Random as _;
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
 
-static KEPT: AtomicUsize = AtomicUsize::new(0);
+const TOKEN: usize = 16;
 
 pub fn keep(text: &str) -> Option<String> {
-    let number = KEPT.fetch_add(1, Ordering::Relaxed);
-    let name = format!(
-        "{}-output-{}-{number}.log",
-        sys::brand::name(),
-        std::process::id()
-    );
+    let token = crate::random::Random.token(TOKEN);
+    if token.is_empty() {
+        return None;
+    }
+    let name = format!("{}-output-{token}.log", sys::brand::name());
     let path = std::env::temp_dir().join(name);
-    std::fs::write(&path, text).ok()?;
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)
+        .ok()?;
+    file.write_all(text.as_bytes()).ok()?;
     Some(path.to_string_lossy().into_owned())
 }
 

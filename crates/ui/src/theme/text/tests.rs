@@ -60,3 +60,27 @@ fn window_keeps_the_selection_inside_the_visible_rows() {
     assert_eq!(window_around(3, 0, 8), 0..3);
     assert_eq!(window_around(10, 0, 8), 0..8);
 }
+
+#[test]
+fn width_counts_cells_so_wide_characters_take_two_and_marks_none() {
+    assert_eq!(width("漢字"), 4);
+    assert_eq!(width("Ａ"), 2);
+    assert_eq!(width("😀"), 2);
+    assert_eq!(width("e\u{0301}"), 1);
+    assert_eq!(width("\x1b[1m漢\x1b[22m"), 2);
+}
+
+#[test]
+fn clip_and_pad_count_cells_and_never_cut_a_wide_character_in_half() {
+    assert_eq!(clip("漢漢漢", 4), "漢…");
+    assert_eq!(clip("漢漢", 4), "漢漢");
+    assert_eq!(clip("a漢漢", 4), "a漢…");
+    assert_eq!(pad("漢", 4), "漢  ");
+    assert_eq!(spread("漢", "字", 6), "漢  字");
+}
+
+#[test]
+fn highlight_selects_a_wide_character_whole_from_either_of_its_columns() {
+    assert_eq!(highlight("a漢b", 2, 3), "a\x1b[0m\x1b[7m漢\x1b[0mb");
+    assert_eq!(highlight("a漢b", 3, 4), "a漢\x1b[0m\x1b[7mb\x1b[0m");
+}

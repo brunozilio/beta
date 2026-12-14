@@ -1,5 +1,6 @@
 mod decode;
 mod encode;
+mod strings;
 
 use decode::read_key;
 pub use encode::encode;
@@ -7,7 +8,7 @@ pub use encode::encode;
 const ESC: char = '\x1b';
 const PASTE_START: &str = "\x1b[200~";
 const PASTE_END: &str = "\x1b[201~";
-const BACKGROUND_REPLY: &str = "\x1b]11;";
+const PASTE_IDLE: usize = 60;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Key {
@@ -54,6 +55,8 @@ pub enum Key {
 pub struct KeyParser {
     pending: Vec<u8>,
     paste: Option<String>,
+    string: Option<String>,
+    idle: usize,
 }
 
 impl KeyParser {
@@ -62,6 +65,7 @@ impl KeyParser {
     }
 
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<Key> {
+        self.idle = 0;
         self.pending.extend_from_slice(bytes);
         let mut text = take_text(&mut self.pending);
         let whole = text.len() - unfinished(&text).len();
@@ -73,13 +77,28 @@ impl KeyParser {
     }
 
     pub fn waiting(&self) -> bool {
-        !self.pending.is_empty()
+        !self.pending.is_empty() || self.string.is_some() || self.paste.is_some()
     }
 
     pub fn flush(&mut self) -> Vec<Key> {
-        let text = take_text(&mut self.pending);
         let mut keys = Vec::new();
+        if self.paste.is_some() {
+            self.idle += 1;
+            if self.idle >= PASTE_IDLE {
+                let mut text = self.paste.take().unwrap_or_default();
+                text.push_str(&take_text(&mut self.pending));
+                keys.push(Key::Paste(normalize_newlines(&text)));
+                return keys;
+            }
+            if self.holds_paste_end() {
+                return keys;
+            }
+        }
+        let text = take_text(&mut self.pending);
         self.parse(&text, &mut keys);
+        if self.string.take().is_some() {
+            keys.push(Key::Unknown);
+        }
         keys
     }
 
@@ -89,19 +108,22 @@ impl KeyParser {
         keys
     }
 
+    fn holds_paste_end(&self) -> bool {
+        std::str::from_utf8(&self.pending)
+            .is_ok_and(|held| !held.is_empty() && PASTE_END.starts_with(held))
+    }
+
     fn parse(&mut self, mut rest: &str, keys: &mut Vec<Key>) {
         while let Some(first) = rest.chars().next() {
             if self.paste.is_some() {
                 rest = self.take_paste(rest, keys);
+            } else if self.string.is_some() {
+                rest = self.take_string(rest, keys);
             } else if let Some(after) = rest.strip_prefix(PASTE_START) {
                 self.paste = Some(String::new());
                 rest = after;
-            } else if opens_reply(rest) {
-                let Some((key, used)) = reply(rest) else {
-                    self.pending.splice(..0, rest.bytes());
-                    return;
-                };
-                keys.push(key);
+            } else if let Some((kind, used)) = strings::opens(rest) {
+                self.string = Some(kind.to_string());
                 rest = &rest[used..];
             } else {
                 let (key, used) = read_key(rest, first);
@@ -109,6 +131,18 @@ impl KeyParser {
                 rest = &rest[used..];
             }
         }
+    }
+
+    fn take_string<'a>(&mut self, rest: &'a str, keys: &mut Vec<Key>) -> &'a str {
+        let mut body = self.string.take().unwrap_or_default();
+        let found = strings::end(rest, strings::kind(&body));
+        let (text, used) = found.unwrap_or((rest.len(), rest.len()));
+        strings::keep(&mut body, &rest[..text]);
+        match found {
+            Some(_) => keys.push(strings::key(&body)),
+            None => self.string = Some(body),
+        }
+        &rest[used..]
     }
 
     fn take_paste<'a>(&mut self, rest: &'a str, keys: &mut Vec<Key>) -> &'a str {
@@ -125,37 +159,6 @@ impl KeyParser {
             }
         }
     }
-}
-
-fn opens_reply(rest: &str) -> bool {
-    rest.starts_with(BACKGROUND_REPLY) || (rest.len() > 2 && BACKGROUND_REPLY.starts_with(rest))
-}
-
-fn reply(rest: &str) -> Option<(Key, usize)> {
-    let body = rest.get(BACKGROUND_REPLY.len()..)?;
-    let end = body.find(['\x07', '\x1b'])?;
-    let stop = if body[end..].starts_with('\x07') {
-        1
-    } else {
-        2
-    };
-    if body.len() < end + stop {
-        return None;
-    }
-    let key = background(&body[..end]).unwrap_or(Key::Unknown);
-    Some((key, BACKGROUND_REPLY.len() + end + stop))
-}
-
-fn background(body: &str) -> Option<Key> {
-    let mut parts = body.strip_prefix("rgb:")?.split('/').map(|part| {
-        let hex = part.get(..2).unwrap_or(part);
-        u32::from_str_radix(hex, 16).ok()
-    });
-    let (red, green, blue) = (parts.next()??, parts.next()??, parts.next()??);
-    let luma = 299 * red + 587 * green + 114 * blue;
-    Some(Key::Background {
-        light: luma > 128_000,
-    })
 }
 
 fn unfinished(text: &str) -> &str {
@@ -201,10 +204,10 @@ fn normalize_newlines(text: &str) -> String {
 }
 
 pub fn escape_len(rest: &str) -> usize {
-    let bytes = rest.as_bytes();
-    if bytes.get(1) == Some(&b']') {
-        return osc_len(rest);
+    if let Some(len) = strings::length(rest) {
+        return len;
     }
+    let bytes = rest.as_bytes();
     if bytes.get(1) != Some(&b'[') {
         return rest.char_indices().nth(2).map_or(rest.len(), |(at, _)| at);
     }
@@ -212,14 +215,6 @@ pub fn escape_len(rest: &str) -> usize {
         .iter()
         .position(|b| b.is_ascii_alphabetic() || *b == b'~')
         .map_or(rest.len(), |at| at + 3)
-}
-
-fn osc_len(rest: &str) -> usize {
-    let Some(at) = rest[2..].find(['\x07', ESC]).map(|at| at + 2) else {
-        return rest.len();
-    };
-    let stop = if rest[at..].starts_with(ESC) { 2 } else { 1 };
-    (at + stop).min(rest.len())
 }
 
 #[cfg(test)]

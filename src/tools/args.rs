@@ -3,13 +3,33 @@ use sdk::ToolCtx;
 
 pub fn resolve(root: &str, path: &str) -> String {
     if path.starts_with('/') {
-        return path.to_string();
+        return normal(path);
     }
-    let path = path.strip_prefix("./").unwrap_or(path);
-    if path.is_empty() || path == "." {
-        return root.to_string();
+    normal(&format!("{root}/{path}"))
+}
+
+fn normal(path: &str) -> String {
+    let rooted = path.starts_with('/');
+    let mut kept: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." if kept.last().is_some_and(|last| *last != "..") => {
+                kept.pop();
+            }
+            ".." if rooted => {}
+            name => kept.push(name),
+        }
     }
-    format!("{}/{path}", root.trim_end_matches('/'))
+    match (rooted, kept.is_empty()) {
+        (true, _) => format!("/{}", kept.join("/")),
+        (false, true) => ".".to_string(),
+        (false, false) => kept.join("/"),
+    }
+}
+
+pub fn landing(ctx: &ToolCtx, path: &str) -> String {
+    ctx.files.real(&resolve(&ctx.real_root(), path))
 }
 
 pub fn filled<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {

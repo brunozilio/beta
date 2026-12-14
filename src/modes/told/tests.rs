@@ -49,3 +49,31 @@ fn a_resumed_conversation_is_told_its_mode_once_even_the_default() {
     assert_eq!(said(&hooks, &bed), Some(format!("{NOTE} default.")));
     assert_eq!(said(&hooks, &bed), None);
 }
+
+#[test]
+fn a_new_conversation_forgets_what_was_always_allowed() {
+    let bed = Bed::default();
+    let current = Current::default();
+    let hooks = told(&current);
+    let args = json::parse(r#"{"command":"git status"}"#).unwrap();
+    let attempt = sdk::Attempt {
+        tool: "Bash",
+        args: &args,
+        read_only: false,
+        edits: false,
+        paths: &[],
+        root: "/work",
+        files: &bed.disk,
+        skill: None,
+    };
+    current.always().asked(&attempt);
+    current.always().remember("Bash");
+    assert!(current.always().holds(&attempt));
+    fired(
+        &hooks,
+        &bed.ctx(),
+        &Event::SessionStart { resumed: false },
+        true,
+    );
+    assert!(!current.always().holds(&attempt));
+}

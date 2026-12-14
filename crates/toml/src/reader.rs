@@ -1,9 +1,12 @@
 use crate::table::set;
 use json::Value;
 
+const MAX_DEPTH: usize = 64;
+
 pub(crate) struct Reader {
     letters: Vec<char>,
     at: usize,
+    depth: usize,
 }
 
 impl Reader {
@@ -11,6 +14,7 @@ impl Reader {
         Reader {
             letters: text.chars().collect(),
             at: 0,
+            depth: 0,
         }
     }
 
@@ -147,10 +151,22 @@ impl Reader {
                 self.at += 1;
                 self.quoted(quote).map(Value::String)
             }
-            Some('[') => self.list(),
-            Some('{') => self.inline(),
+            Some('[') => self.nested(Self::list),
+            Some('{') => self.nested(Self::inline),
             _ => plain(&self.word()),
         }
+    }
+
+    fn nested(&mut self, read: fn(&mut Self) -> Result<Value, String>) -> Result<Value, String> {
+        if self.depth >= MAX_DEPTH {
+            return Err(format!(
+                "lists and tables are nested more than {MAX_DEPTH} deep; flatten the value"
+            ));
+        }
+        self.depth += 1;
+        let value = read(self);
+        self.depth -= 1;
+        value
     }
 
     fn list(&mut self) -> Result<Value, String> {

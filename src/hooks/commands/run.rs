@@ -1,6 +1,8 @@
 use super::model::{Action, Hook, When};
 use json::Value;
 use sdk::ports::{Files, Shell};
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher, Hasher};
 
 const HOOK_TIMEOUT_MS: u64 = 60_000;
 const BLOCK: &str = "BLOCK";
@@ -60,14 +62,21 @@ pub fn run(
     }
 }
 
+fn event_file(home: &str) -> String {
+    let unique = RandomState::new().build_hasher().finish();
+    format!("{home}/hook-event-{unique:016x}.json")
+}
+
 fn command_said(place: &Place, folder: &str, command: &str, about: &str) -> Said {
-    let path = format!("{}/hook-event.json", place.home);
-    if let Err(error) = place.files.write(&path, about) {
+    let path = event_file(place.home);
+    if let Err(error) = place.files.write_private(&path, about) {
         return Said::Blocked(format!("the hook `{command}` could not run: {error}"));
     }
     let variable = sys::brand::variable("HOOK_EVENT");
     let env = [(variable.as_str(), path.as_str())];
-    match place.shell.run_with(command, folder, HOOK_TIMEOUT_MS, &env) {
+    let ran = place.shell.run_with(command, folder, HOOK_TIMEOUT_MS, &env);
+    let _ = place.files.remove(&path);
+    match ran {
         Err(error) => Said::Blocked(format!("the hook `{command}` could not run: {error}")),
         Ok(output) if output.status != 0 && output.text.trim().is_empty() => Said::Blocked(
             format!("the hook `{command}` failed with status {}", output.status),
@@ -96,4 +105,4 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

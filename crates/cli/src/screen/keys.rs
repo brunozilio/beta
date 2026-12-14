@@ -102,10 +102,15 @@ impl<W: Write + Send + 'static> Screen<W> {
             return Ok(());
         }
         thread::scope(|scope| {
-            let pumping = scope.spawn(|| self.pump(&done, main, aside));
+            let pumping = scope.spawn(|| {
+                let _cancelling = CancelOnPanic(&self.cancel);
+                self.pump(&done, main, aside)
+            });
             work();
             done.store(true, Ordering::SeqCst);
-            pumping.join().unwrap_or(Ok(()))
+            let stopped =
+                || Err(tr!("The keyboard reader stopped, so the turn was cancelled").to_string());
+            pumping.join().unwrap_or_else(|_| stopped())
         })
     }
 
@@ -157,6 +162,16 @@ impl<W: Write + Send + 'static> Screen<W> {
             texts(&queue)
         };
         self.queue_shown(shown)
+    }
+}
+
+struct CancelOnPanic<'a>(&'a AtomicBool);
+
+impl Drop for CancelOnPanic<'_> {
+    fn drop(&mut self) {
+        if thread::panicking() {
+            self.0.store(true, Ordering::SeqCst);
+        }
     }
 }
 

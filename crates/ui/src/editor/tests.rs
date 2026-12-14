@@ -195,3 +195,23 @@ fn menu_is_closed_for_text_that_is_not_a_command_name() {
     assert!(menu_matches("/He", &entries).is_empty());
     assert!(menu_matches("/help\n", &entries).is_empty());
 }
+
+#[test]
+fn a_connect_line_that_carries_a_key_is_kept_out_of_history() {
+    let dir = std::env::temp_dir().join(format!(
+        "{}-history-key-{}",
+        sys::brand::name(),
+        std::process::id()
+    ));
+    let file = dir.join("history.jsonl");
+    let mut history = History::open(file.clone());
+    history.add("/connect").expect("add");
+    history.add("/connect acme").expect("add");
+    history.add("/connect acme sk-secret-123").expect("add");
+    history.add("  /connect acme sk-secret-123").expect("add");
+    assert_eq!(history.older(""), Some("/connect acme".to_string()));
+    let saved = std::fs::read_to_string(&file).expect("saved");
+    assert!(!saved.contains("sk-secret-123"));
+    assert!(saved.contains("/connect acme"));
+    let _ = std::fs::remove_dir_all(dir);
+}

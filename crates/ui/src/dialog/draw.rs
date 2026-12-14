@@ -1,4 +1,4 @@
-use super::{CARET, Dialog, shortcuts};
+use super::{CARET, Dialog};
 use crate::theme::{self, POINTER, Theme, Tone};
 use words::tr;
 
@@ -143,7 +143,7 @@ impl Dialog {
         let keys = if self.search.is_some() {
             vec![None; self.choices.len()]
         } else {
-            shortcuts(&self.choices)
+            self.lettered()
         };
         theme::window_around(visible.len(), self.selected, DIALOG_ROWS)
             .flat_map(|row| self.row(theme, columns, row, visible[row], keys[visible[row]]))
@@ -221,8 +221,12 @@ impl Dialog {
         let visible = room.saturating_sub(1).max(1);
         let mut start = self.view.get().min(chars.len().saturating_sub(visible));
         start = start.min(caret).max(caret.saturating_sub(visible));
+        let span = |from: usize| chars[from..caret].iter().map(|c| theme::cell_width(*c));
+        while start < caret && span(start).sum::<usize>() > visible {
+            start += 1;
+        }
         self.view.set(start);
-        let end = chars.len().min(start + visible);
+        let end = caret.max(start + theme::fitting(chars[start..].iter().copied(), visible));
         let before: String = chars[start..caret].iter().collect();
         let after: String = chars[caret..end].iter().collect();
         format!("{before}{CARET}{after}")

@@ -187,6 +187,9 @@ impl<W: Write> Terminal<W> {
                 self.refresh()?;
                 continue;
             }
+            if self.held(&key) {
+                continue;
+            }
             if let Key::Press(..) | Key::Drag(..) | Key::Release(..) = key {
                 if let Some(answer) = self.dialog_tapped(&key) {
                     return Ok(answer);

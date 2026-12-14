@@ -11,17 +11,23 @@ impl Hub {
             let mut state = self.state();
             state.next += 1;
             let id = state.next;
-            let devices = state
+            let connections = state
                 .browsers
                 .iter()
-                .map(|linked| linked.info.device_id.clone())
+                .map(|linked| linked.connection)
                 .collect();
             let outboxes: Vec<Sender<String>> = state
                 .browsers
                 .iter()
                 .map(|linked| linked.outbox.clone())
                 .collect();
-            state.pairing.insert(id, Pairing { devices, picked });
+            state.pairing.insert(
+                id,
+                Pairing {
+                    connections,
+                    picked,
+                },
+            );
             (id, outboxes)
         };
         if outboxes.is_empty() {
@@ -48,17 +54,21 @@ impl Hub {
             .ok_or_else(|| DISCONNECTED.to_string())
     }
 
-    pub fn paired(&self, id: u64, device: &str, name: &str) {
+    pub fn paired(&self, id: u64, connection: u64, name: &str) {
         let mut state = self.state();
         let asked = state
             .pairing
             .get(&id)
-            .is_some_and(|pairing| pairing.devices.iter().any(|known| known == device));
-        if !asked {
+            .is_some_and(|pairing| pairing.connections.contains(&connection));
+        let mut linked = state.browsers.iter();
+        let device = linked
+            .find(|linked| linked.connection == connection)
+            .map(|linked| linked.info.device_id.clone());
+        let (true, Some(device)) = (asked, device) else {
             return;
-        }
+        };
         if let Some(pairing) = state.pairing.remove(&id) {
-            let _ = pairing.picked.send((device.to_string(), name.to_string()));
+            let _ = pairing.picked.send((device, name.to_string()));
         }
     }
 }

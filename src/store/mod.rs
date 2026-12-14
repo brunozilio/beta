@@ -1,5 +1,7 @@
 mod configured;
 mod listing;
+mod lock;
+mod mended;
 mod overlay;
 mod records;
 mod saving;
@@ -8,7 +10,7 @@ mod vault;
 
 use json::Value;
 use sdk::ports::Files;
-use sdk::transcript::{message_from, message_json};
+use sdk::transcript::message_json;
 use sdk::{Block, Message};
 
 pub use configured::configured;
@@ -117,15 +119,24 @@ impl JsonFiles<'_> {
         if messages.is_empty() {
             return self.files.remove(&path);
         }
-        self.files.write(&path, &lines(messages))
+        self.files.write_private(&path, &lines(messages))
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
         let text = self.files.read(&self.conversation(id)?)?;
-        let lines = text.lines().filter(|line| !line.trim().is_empty());
-        lines
-            .map(|line| message_from(&json::parse(line)?).map(renamed))
-            .collect()
+        Ok(mended::kept(&text, renamed)?.messages)
+    }
+
+    pub fn mend(&self, id: &str) -> Result<(), String> {
+        let path = self.conversation(id)?;
+        if !self.files.exists(&path) {
+            return Ok(());
+        }
+        let kept = mended::kept(&self.files.read(&path)?, |message| message)?;
+        match kept.torn {
+            true => self.rewrite(id, &kept.messages),
+            false => Ok(()),
+        }
     }
 
     pub fn name(&self, id: &str, title: &str) -> Result<(), String> {
@@ -166,8 +177,10 @@ impl Store for JsonFiles<'_> {
     }
 
     fn save_config(&self, config: &Value) -> Result<(), String> {
-        self.files
-            .write_private(&self.config_path(), &config.to_json())
+        let path = self.config_path();
+        lock::locked(self.files, &path, || {
+            self.files.write_private(&path, &config.to_json())
+        })
     }
 
     fn location(&self) -> String {
