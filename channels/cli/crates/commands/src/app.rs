@@ -112,7 +112,7 @@ impl<'a> App<'a> {
     }
 
     pub fn draft_command(&mut self, request: &str) -> Result<Option<String>, String> {
-        if !self.session.suggesting() {
+        if !crate::switches::on(&self.session, crate::switches::SUGGEST) {
             return Ok(None);
         }
         self.ask_command(request, true)
@@ -132,7 +132,7 @@ impl<'a> App<'a> {
     }
 
     fn next_command(&mut self) -> Result<(), String> {
-        if !self.session.suggesting() {
+        if !crate::switches::on(&self.session, crate::switches::SUGGEST) {
             return Ok(());
         }
         let (console, session) = (self.console, &mut self.session);

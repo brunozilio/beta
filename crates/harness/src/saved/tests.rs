@@ -84,14 +84,12 @@ fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
     assert!(files.saved().contains("JIRA_TOKEN"));
     assert!(files.saved().contains("localhost:4318"));
     assert!(files.saved().contains("ORACLE_HOME"));
-    assert_eq!(again.connectors().len(), 1);
-    saved.set_connectors(Vec::new());
-    files.save_config(&saved.value()).unwrap();
-    assert!(
-        Saved::load(files.config().as_ref(), &files.vault)
-            .unwrap()
-            .connectors()
-            .is_empty()
+    assert_eq!(
+        again
+            .section("connectors")
+            .map(json::Value::to_json)
+            .map(|text| text.contains("jira")),
+        Some(true)
     );
     assert_eq!(
         again.config("lines").map(|config| config.api_key.as_str()),
@@ -127,7 +125,7 @@ fn provider_secrets_in_config_json_win_move_to_the_vault_and_go_when_disconnecte
 }
 
 #[test]
-fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_absent() {
+fn the_settings_the_core_does_not_own_are_read_back_as_written_and_left_out_when_absent() {
     let files = Files::default();
     files.configure(r#"{"reminders":{"verify":false}}"#);
     let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
@@ -137,21 +135,9 @@ fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_a
     assert!(!files.saved().contains("reminders") && !files.saved().contains("meter"));
     files.configure(r#"{"meter":false}"#);
     let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
-    assert_eq!(saved.meter, Some(false));
+    assert_eq!(saved.section("meter"), Some(&json::Value::Bool(false)));
     files.save_config(&saved.value()).unwrap();
     assert!(files.saved().contains(r#""meter":false"#));
-}
-
-#[test]
-fn code_mode_is_kept_only_once_it_was_chosen() {
-    let files = Files::default();
-    files.save_config(&Saved::default().value()).unwrap();
-    assert!(!files.saved().contains("code_mode"));
-    files.configure(r#"{"code_mode":false}"#);
-    let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
-    assert_eq!(saved.code_mode, Some(false));
-    files.save_config(&saved.value()).unwrap();
-    assert!(files.saved().contains(r#""code_mode":false"#));
 }
 
 #[test]

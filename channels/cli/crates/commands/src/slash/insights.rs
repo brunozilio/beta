@@ -25,7 +25,7 @@ impl Command for Insights {
         let on = match args.trim() {
             "on" => true,
             "off" => false,
-            "" => !app.session.insightful(),
+            "" => !crate::switches::on(&app.session, crate::switches::INSIGHTS),
             other => {
                 return Err(tr!(
                     "`{}` is not on or off; use /insights on or /insights off",
@@ -33,7 +33,7 @@ impl Command for Insights {
                 ));
             }
         };
-        app.session.set_insightful(on)?;
+        crate::switches::set(&mut app.session, crate::switches::INSIGHTS, on)?;
         let said = if on {
             tr!(
                 "Insights are on: every few answers the model checks for something you should know, and says it only when it matters."

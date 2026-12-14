@@ -12,7 +12,6 @@ mod history;
 pub use history::Resumed;
 mod limits;
 mod measured;
-mod metering;
 mod parts;
 mod prompted;
 mod providers;
