@@ -3,7 +3,7 @@ import type { Message, Outcome, Prompt } from "./conversation";
 import type { SessionEvent } from "./events";
 import type { Handlers } from "./interaction";
 import type { Ports } from "./ports";
-import type { Agent, Style, Metadata } from "./extensions";
+import type { Agent, Metadata } from "./extensions";
 import type { AnyHook } from "./hooks";
 import type { Spend, ContextUsage } from "./usage";
 import type { Telemetry } from "./telemetry";
@@ -33,8 +33,11 @@ export interface SessionOptions {
   root: string;
   /** The agent the person talks to; its subagents, tools, skills and models come with it. */
   agent: Agent;
-  styles?: Style[];
-  style?: string;
+  /**
+   * Options the channel adds to the `Agent` tool (`run_in_background`, `isolation`), read by
+   * its own `SubagentStart` hooks from the call's `args`.
+   */
+  agentOptions?: { name: string; schema: import("./protocol").Json; description: string; required?: boolean }[];
   /** Hooks for every agent of the session, run before the agent's own. */
   hooks?: AnyHook[];
   handlers?: Handlers;
@@ -54,7 +57,11 @@ export interface Session {
 
   /** Replaces the main agent (another model, more tools); the conversation stays. */
   setAgent(agent: Agent): void;
-  setStyle(style: string | null): void;
+  /** A folder outside the workspace for this session: fires `FolderAdded` once; the channel checks it first. */
+  addFolder(folder: string): boolean;
+  folders(): string[];
+  /** Forgets the models listed for a provider and lists them again through its credentials (after the channel signed in). */
+  relist(provider: string): Promise<import("./models").Model[]>;
 
   agents: Agents;
   /** Fires an event, the engine's or the channel's own, through the session's hooks. */

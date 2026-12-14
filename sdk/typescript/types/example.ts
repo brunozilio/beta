@@ -1,6 +1,6 @@
 import type { Json, Ports, Message, Metadata, ProviderDefinition, Credentials } from "./index";
 import {
-  createEngine, createProvider, defineTool, defineAgent, defineSkill, defineHook, defineStyle,
+  createEngine, createProvider, defineTool, defineAgent, defineSkill, defineHook,
 } from "./index";
 
 declare const ports: Ports;
@@ -292,7 +292,11 @@ const planInstructions = defineHook({
   run: (_ctx, { to }) => (to === "plan" ? { context: "Plan mode: read and plan; change nothing until the plan is approved." } : undefined),
 });
 
-const terse = defineStyle({ name: "terse", description: "Results first.", instructions: "Lead with the result." });
+const terse = defineHook({
+  name: "terse",
+  event: "SystemPrompt",
+  run: (ctx, { system }) => (ctx.agent.thread === "main" ? { update: { system: `${system}\n\nLead with the result.` } } : undefined),
+});
 
 export async function run() {
   const engine = await createEngine({ ports, telemetry: { endpoint: "https://otel.example.com", content: false } });
@@ -305,9 +309,7 @@ export async function run() {
     resume: await resumed(id),
     root: "/work/shop",
     agent: main,
-    styles: [terse],
-    style: "terse",
-    hooks: [permissions, planInstructions, secrets, migrations, reviewReadsDiff, parallelReads, title, compaction, createRow, saveName, savePrompt, saveReply, saveResult, saveRewrite, closeRow],
+    hooks: [terse, permissions, planInstructions, secrets, migrations, reviewReadsDiff, parallelReads, title, compaction, createRow, saveName, savePrompt, saveReply, saveResult, saveRewrite, closeRow],
     handlers: {
       approve: async (request) => (request.reason ? "no" : "yes"),
     },

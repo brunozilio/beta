@@ -20,18 +20,26 @@ export interface HookEvents {
   /** A session opened or resumed. */
   SessionStart: { input: { resumed: boolean }; update: never };
   SessionEnd: { input: {}; update: never };
-  /** Builds an agent's system prompt; hooks run in order, each given the last one's text. */
-  SystemPrompt: { input: { system: string }; update: { system: string } };
+  /**
+   * Builds an agent's system prompt: the core gives only the agent's instructions, with the
+   * agents it may hand work to and its skills as data; hooks run in order, each given the last
+   * one's text, and add the rest (the workspace, a style, the listings).
+   */
+  SystemPrompt: { input: { system: string; agents: Named[]; skills: Named[] }; update: { system: string } };
   /**
    * A message of the person, before it joins the conversation. `block` refuses it;
    * `messages` replaces earlier messages first (masking, a compaction when `room`
    * says the context is near its end: the core holds no threshold of its own).
    */
   UserPromptSubmit: { input: { prompt: Prompt; message: Message; room: Room }; update: { prompt: Prompt } };
-  /** A subagent about to start. `update`: what it is told. */
-  SubagentStart: { input: { task: string; fork: boolean }; update: { prompt: string } };
-  /** A subagent finished. `update`: what its caller gets. */
-  SubagentStop: { input: { agent: string; thread: string; ok: boolean; report: string; messages: Message[] }; update: { report: string } };
+  /**
+   * A subagent about to start, with its thread id and the Agent call's arguments (the channel's
+   * own options among them, `agentOptions`). `update`: what it is told, or `root`, the folder it
+   * works in (a worktree). `block` refuses the call.
+   */
+  SubagentStart: { input: { agent: string; thread: string; task: string; fork: boolean; args: Json }; update: { prompt: string } | { root: string } };
+  /** A subagent finished; `stopped` when the person stopped it. `update`: what its caller gets. */
+  SubagentStop: { input: { agent: string; thread: string; ok: boolean; stopped: boolean; report: string; messages: Message[] }; update: { report: string } };
   /** Before each model call. `block` ends the turn with its reason to the person. */
   PreModelCall: { input: { calls: number }; update: never };
   /** The request on its way out, a copy: `update` changes what the model sees, never what is kept. */
@@ -86,6 +94,12 @@ export interface HookEvents {
   SettingsSaved: { input: { config: Json; changed: boolean }; update: never };
   /** The person added a folder to this session's workspace. */
   FolderAdded: { input: { folder: string }; update: never };
+}
+
+/** An agent or a skill as the system prompt lists it. */
+export interface Named {
+  name: string;
+  description: string;
 }
 
 /** What the last main call used, the model's window and the limit the model declares for compacting, if any. */
@@ -213,9 +227,14 @@ export interface Context {
    * part of it) reads the provider's cache, as a compaction does; the hook
    * gives every message sent. It answers at every event, outside a turn too
    * (`SessionStart`, `Idle`, a channel's own), counted under `label` and left
-   * out of the next message's usage.
+   * out of the next message's usage. `shown` streams the answer to the
+   * screens as the model writes it (a side question); otherwise nothing shows.
    */
-  llm(request: { label: string; model?: LanguageModel; prefix?: "main" | "none"; system?: string; messages: Message[] }): Promise<string>;
+  llm(request: { label: string; model?: LanguageModel; prefix?: "main" | "none"; shown?: boolean; system?: string; messages: Message[] }): Promise<string>;
+  /** Whether the provider of the agent's model has a web search of its own. */
+  searches(): boolean;
+  /** A web search through that provider, with the session's sign-in; it fails when there is none. */
+  search(query: string): Promise<{ title: string; url: string; snippet: string }[]>;
   /** Runs a tool now and waits for its result; the other hooks judge it like any call. */
   tool(name: string, args: Json): Promise<{ ok: boolean; text: string }>;
   /** Runs an agent apart, under the label `hook <agent>`, and waits for its answer; the hook that asked never hears of its work. */
