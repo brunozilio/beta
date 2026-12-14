@@ -1,6 +1,6 @@
 use super::{BYPASS, NOTES, World, all_ok, handle, opened, played, with_app};
 use builtin::hooks::guardrails::checkouts;
-use sdk::hook::{By, Core, Event, HookCtx, HookResult, Llm, TurnRef};
+use sdk::hook::{By, Core, Event, HookCtx, HookResult, Llm, SpanRef, TurnRef};
 use sdk::ports::Files;
 use std::sync::Mutex;
 
@@ -314,6 +314,7 @@ fn refused(world: &World, hooks: &[Box<dyn sdk::Hook>], attempt: &sdk::Attempt) 
         root: "/work",
         tools: &tools,
         core: &Still,
+        span: SpanRef::default(),
     };
     let event = Event::PreToolUse { attempt, past: &[] };
     let answers = hooks.iter().map(|hook| hook.run(&ctx, &event));

@@ -2,8 +2,8 @@ mod handle;
 
 use handle::Handle;
 use json::Value;
-use sdk::hook::{By, Event, Hook, HookCtx, HookResult, Llm, TurnRef, Update};
-use sdk::{Front, Message, Show, ToolCtx};
+use sdk::hook::{By, Event, Hook, HookCtx, HookResult, Llm, SpanRef, TurnRef, Update, Work};
+use sdk::{Attempt, Front, Message, Show, ToolCtx};
 use std::sync::Mutex;
 
 pub(crate) type Started = [(String, String)];
@@ -16,6 +16,10 @@ pub(crate) trait Reach {
     fn llm(&self, started: &Started, request: Llm) -> Result<String, String>;
 
     fn tool(&self, started: &Started, name: &str, args: &Value) -> Result<String, String>;
+
+    fn work(&self, _started: &Started, work: Work) -> Option<Work> {
+        Some(work)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -30,6 +34,7 @@ pub(crate) struct Moment<'m> {
     pub tools: &'m ToolCtx<'m>,
     pub started: &'m Started,
     pub reach: &'m dyn Reach,
+    pub span: SpanRef<'m>,
 }
 
 impl<'m> Moment<'m> {
@@ -58,16 +63,30 @@ pub(crate) fn listened(hooks: &[Box<dyn Hook>], name: &str) -> bool {
 pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
     let mut combined = HookResult::default();
     let mut current: Option<Update> = None;
+    let mut asked_for: Vec<(String, Vec<Work>)> = Vec::new();
     for hook in moment.hooks {
         let hook = hook.as_ref();
         if !moment.listens(hook, event) {
             continue;
         }
         let answered = {
-            let shown = current.as_ref().and_then(|update| event.updated(update));
+            let rebuilt;
+            let shown = match (event, current.as_ref()) {
+                (Event::PreToolUse { attempt, past }, Some(Update::Args(args))) => {
+                    rebuilt = Attempt { args, ..**attempt };
+                    Some(Event::PreToolUse {
+                        attempt: &rebuilt,
+                        past,
+                    })
+                }
+                (_, Some(update)) => event.updated(update),
+                (_, None) => None,
+            };
             asked(hook, moment, &shown.unwrap_or(*event))
         };
-        let answer = answered.unwrap_or_else(|error| failed(moment, hook.name(), event, &error));
+        let mut answer =
+            answered.unwrap_or_else(|error| failed(moment, hook.name(), event, &error));
+        asked_for.push((hook.name().to_string(), std::mem::take(&mut answer.run)));
         if merged(
             &mut combined,
             &mut current,
@@ -78,7 +97,21 @@ pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
         }
     }
     combined.update = current;
+    combined.run = worked(moment, event, asked_for);
     combined
+}
+
+fn worked(moment: &Moment, event: &Event, asked_for: Vec<(String, Vec<Work>)>) -> Vec<Work> {
+    let mut left = Vec::new();
+    for (hook, run) in asked_for {
+        let mut started = moment.started.to_vec();
+        started.push((hook, event.name().to_string()));
+        left.extend(
+            run.into_iter()
+                .filter_map(|work| moment.reach.work(&started, work)),
+        );
+    }
+    left
 }
 
 fn asked(hook: &dyn Hook, moment: &Moment, event: &Event) -> Result<HookResult, String> {
@@ -93,6 +126,7 @@ fn asked(hook: &dyn Hook, moment: &Moment, event: &Event) -> Result<HookResult, 
         root: moment.tools.root,
         tools: moment.tools,
         core: &handle,
+        span: moment.span,
     };
     hook.run(&ctx, event)
 }
@@ -135,9 +169,11 @@ fn merged(
         ))),
         (Some(_), None) => {}
     }
-    combined.run.extend(answer.run);
-    if answer.update.is_some() {
-        *current = answer.update;
+    if let Some(update) = answer.update {
+        *current = Some(match current.take() {
+            Some(before) => before.then(update),
+            None => update,
+        });
     }
     false
 }

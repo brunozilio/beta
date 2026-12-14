@@ -1,6 +1,6 @@
 use super::{Engine, Inner, Place, Seat, side};
 use crate::dispatch::Started;
-use runtime::{Link, Reply, ask};
+use runtime::{Link, Reply, Shape, ask};
 use sdk::hook::{Llm, Prefix};
 use sdk::{Cache, Intent, Message, Model, Refusal, Role, Turn};
 
@@ -8,6 +8,7 @@ pub(super) struct Bare<'b> {
     pub(super) label: &'b str,
     pub(super) effort: &'b str,
     pub(super) system: &'b str,
+    pub(super) started: &'b Started,
 }
 
 impl Engine<'_> {
@@ -18,11 +19,21 @@ impl Engine<'_> {
         messages: Vec<Message>,
     ) -> Result<(Turn, Reply), Refusal> {
         let ctx = super::ctx(self.host, &self.settings);
+        let seat = Seat {
+            thread: bare.label,
+            main: false,
+            front: self.host.front,
+            started: bare.started,
+            messages: &[],
+            root: &self.host.root,
+        };
+        let shaping = self.shaping(seat);
         let link = Link {
             provider: self.provider,
             ctx: &ctx,
             model,
             veil: self.parts.veil.as_deref(),
+            shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
         };
         let turn = Turn {
             model: model_id.to_string(),
@@ -74,6 +85,7 @@ impl Engine<'_> {
                         .effort
                         .unwrap_or_else(|| self.effort_for(tier, None)),
                     system: request.system.unwrap_or_default(),
+                    started,
                 };
                 self.bare(self.picked(request.model), &bare, request.messages)?
             }

@@ -1,4 +1,5 @@
 use super::Fold;
+use crate::shape::{Shape, Stream};
 use sdk::{Block, Event, Kind, Refusal, StopReason, Usage};
 use testkit::Screen;
 
@@ -9,7 +10,7 @@ fn text(piece: &str) -> Event {
 #[test]
 fn pieces_join_into_one_block_until_a_break() {
     let screen = Screen::default();
-    let mut fold = Fold::new();
+    let mut fold = Fold::shaped(None);
     fold.take(
         vec![text("Hel"), text("lo"), Event::Break, text("Bye")],
         &screen,
@@ -27,7 +28,7 @@ fn pieces_join_into_one_block_until_a_break() {
 #[test]
 fn a_seal_signs_the_thinking_block_before_it() {
     let screen = Screen::default();
-    let mut fold = Fold::new();
+    let mut fold = Fold::shaped(None);
     let seal = Event::Seal {
         payload: Some("sig".to_string()),
         origin: None,
@@ -46,7 +47,7 @@ fn a_seal_signs_the_thinking_block_before_it() {
 #[test]
 fn usage_adds_cached_tokens_to_the_input_and_keeps_the_last_report() {
     let screen = Screen::default();
-    let mut fold = Fold::new();
+    let mut fold = Fold::shaped(None);
     let first = Usage {
         input: Some(10),
         cache_read: Some(90),
@@ -66,7 +67,7 @@ fn usage_adds_cached_tokens_to_the_input_and_keeps_the_last_report() {
 #[test]
 fn the_usage_of_a_call_keeps_every_field_last_reported_with_its_credits() {
     let screen = Screen::default();
-    let mut fold = Fold::new();
+    let mut fold = Fold::shaped(None);
     let metered = Usage {
         input: Some(40),
         output: Some(5),
@@ -81,14 +82,97 @@ fn the_usage_of_a_call_keeps_every_field_last_reported_with_its_credits() {
 #[test]
 fn nothing_is_taken_after_the_end_or_an_error() {
     let screen = Screen::default();
-    let mut fold = Fold::new();
+    let mut fold = Fold::shaped(None);
     let stop = Event::Stop(StopReason::ToolUse);
     fold.take(vec![stop, Event::Done, text("late")], &screen);
     assert!(fold.done && fold.reply.blocks.is_empty());
     assert_eq!(fold.reply.stop, StopReason::ToolUse);
 
-    let mut failed = Fold::new();
+    let mut failed = Fold::shaped(None);
     let error = Event::Error(Refusal::new(Kind::Overloaded, "busy"));
     failed.take(vec![error, text("late")], &screen);
     assert!(failed.settled() && failed.reply.blocks.is_empty());
+}
+
+#[derive(Default)]
+struct Holding {
+    held: std::sync::Mutex<String>,
+    seen: std::sync::Mutex<Vec<(Stream, String, bool)>>,
+}
+
+impl Shape for Holding {
+    fn request(&self, _turn: &mut sdk::Turn) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn piece(&self, kind: Stream, text: &str, last: bool) -> Option<String> {
+        crate::held(&self.seen).push((kind, text.to_string(), last));
+        if kind == Stream::ToolInput {
+            return Some(text.replace("[code]", "secret"));
+        }
+        let mut held = crate::held(&self.held);
+        held.push_str(text);
+        if !last && held.contains('[') && !held.contains(']') {
+            return Some(String::new());
+        }
+        Some(std::mem::take(&mut *held).replace("[code]", "secret"))
+    }
+}
+
+#[test]
+fn a_shape_holds_an_unfinished_piece_back_and_releases_it_when_the_block_closes() {
+    let screen = Screen::default();
+    let holding = Holding::default();
+    let mut fold = Fold::shaped(Some(&holding));
+    fold.take(
+        vec![
+            text("key: [co"),
+            text("de] and [co"),
+            Event::Break,
+            text("ok"),
+        ],
+        &screen,
+    );
+    fold.settle(&screen);
+    assert_eq!(
+        fold.reply.blocks,
+        vec![
+            Block::Text("key: secret and [co".to_string()),
+            Block::Text("ok".to_string())
+        ]
+    );
+    assert_eq!(screen.said(), "key: secret and [cook");
+    let closing = crate::held(&holding.seen)
+        .iter()
+        .filter(|seen| seen.2)
+        .count();
+    assert_eq!(closing, 2);
+}
+
+#[test]
+fn a_shape_changes_a_tool_calls_arguments_through_their_json() {
+    let screen = Screen::default();
+    let holding = Holding::default();
+    let mut fold = Fold::shaped(Some(&holding));
+    let call = |input: &str| {
+        Event::Block(Block::ToolUse {
+            id: "1".to_string(),
+            name: "look".to_string(),
+            input: json::parse(input).unwrap(),
+        })
+    };
+    fold.take(
+        vec![call(r#"{"key":"[code]"}"#), call(r#"{"[code]":1}"#)],
+        &screen,
+    );
+    let inputs: Vec<String> = fold
+        .reply
+        .blocks
+        .iter()
+        .filter_map(|block| match block {
+            Block::ToolUse { input, .. } => Some(input.to_json()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(inputs, vec![r#"{"key":"secret"}"#, r#"{"secret":1}"#]);
 }

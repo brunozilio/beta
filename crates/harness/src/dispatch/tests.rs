@@ -1,6 +1,6 @@
 use super::{Moment, Reach, Started, fire};
 use json::Value;
-use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult, Llm, Replace, TurnRef, Update};
+use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult, Llm, Replace, SpanRef, TurnRef, Update};
 use sdk::{Block, Message, Past, Role};
 use std::sync::{Arc, Mutex};
 use testkit::{Rig, Screen};
@@ -111,6 +111,7 @@ fn fired(hooks: &[Box<dyn Hook>], screen: &Screen, main: bool, event: &Event) ->
         tools: &tools,
         started: &[],
         reach: &Still,
+        span: SpanRef::default(),
     };
     fire(&moment, event)
 }

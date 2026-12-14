@@ -1,6 +1,7 @@
 use crate::fold::{Fold, Reply};
 use crate::frames::Framer;
 use crate::held::held;
+use crate::shape::{Shape, sent};
 use crate::veiled::{self, Revealing};
 use sdk::ports::Head;
 use sdk::{
@@ -20,6 +21,7 @@ pub struct Link<'a> {
     pub ctx: &'a Ctx<'a>,
     pub model: Option<&'a Model>,
     pub veil: Option<&'a dyn Veil>,
+    pub shape: Option<&'a dyn Shape>,
 }
 
 pub struct Answered {
@@ -47,6 +49,11 @@ pub fn ask(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) 
 }
 
 fn asked(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) -> Answered {
+    let mut copy = None;
+    let turn = match sent(link.shape, turn, &mut copy) {
+        Ok(turn) => turn,
+        Err(reason) => return answered(Err(Refusal::from(reason)), Vec::new()),
+    };
     let mut waits = 0;
     let mut renewed = false;
     let mut retries = Vec::new();
@@ -154,7 +161,7 @@ fn once(link: &Link, config: &Config, turn: &Turn, front: &dyn Front) -> Result<
         provider: link.provider,
         state,
         framer: Framer::new(framing),
-        fold: Fold::new(),
+        fold: Fold::shaped(link.shape),
         refused: Vec::new(),
         broken: None,
     };
@@ -171,7 +178,7 @@ struct Stream<'a> {
     provider: &'a dyn Provider,
     state: State,
     framer: Framer,
-    fold: Fold,
+    fold: Fold<'a>,
     refused: Vec<u8>,
     broken: Option<String>,
 }
@@ -203,6 +210,7 @@ impl Stream<'_> {
         let streamed = !self.fold.reply.blocks.is_empty();
         let failed = |refusal| Failure { refusal, streamed };
         if front.cancelled() {
+            self.fold.settle(front);
             return Ok(self.fold.reply);
         }
         let head = sent.map_err(|error| failed(Refusal::new(Kind::Network, error)))?;
@@ -219,6 +227,7 @@ impl Stream<'_> {
             let rest = self.framer.finish();
             self.feed(rest, true, front);
         }
+        self.fold.settle(front);
         if let Some(error) = self.broken {
             return Err(failed(Refusal::new(Kind::Network, error)));
         }

@@ -1,3 +1,4 @@
+mod events;
 mod folders;
 mod hooked;
 mod lent;

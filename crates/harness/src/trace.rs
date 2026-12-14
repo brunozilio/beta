@@ -47,7 +47,7 @@ impl Trail {
         first
     }
 
-    fn parent(&self, who: &str) -> Scope {
+    pub(crate) fn parent(&self, who: &str) -> Scope {
         let agents = held(&self.agents);
         let found = agents.iter().find(|(each, _)| each == who);
         found.map_or_else(|| self.message.clone(), |(_, scope)| scope.clone())

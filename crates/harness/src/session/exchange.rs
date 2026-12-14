@@ -111,6 +111,7 @@ impl<'a> Session<'a> {
             kept: AtomicUsize::new(0),
             activity: Mutex::new(Activity::default()),
             metadata: &self.hooked.metadata,
+            woken: &self.hooked.woken,
             turn: self.hooked.turns,
         };
         let done = work(&engine);

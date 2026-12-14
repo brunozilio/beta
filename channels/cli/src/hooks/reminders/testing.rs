@@ -1,5 +1,5 @@
 use json::Value;
-use sdk::hook::{By, Core, Event, Hook, HookCtx, HookResult, Llm, TurnRef, Work};
+use sdk::hook::{By, Core, Event, Hook, HookCtx, HookResult, Llm, SpanRef, TurnRef, Work};
 use sdk::{Message, Past, ToolCtx};
 use std::sync::Mutex;
 use testkit::{Bench, Memory, Screen, Shelf};
@@ -92,6 +92,7 @@ pub fn fired_in(
         root: tools.root,
         tools,
         core: still,
+        span: SpanRef::default(),
     };
     let mut all = HookResult::default();
     let listening = hooks

@@ -1,7 +1,7 @@
 use crate::ask::Link;
 use crate::run::{Control, Job, run};
 use json::Value;
-use json::schema::Schema;
+use json::schema::{Schema, optional};
 use sdk::{Attempt, Block, Cache, Calls, Config, Decision, Message, Output, Past, Tool, ToolCtx};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -100,20 +100,65 @@ impl Tool for Script {
     }
 }
 
+struct Echo;
+
+impl Tool for Echo {
+    fn name(&self) -> &'static str {
+        "echo"
+    }
+
+    fn description(&self) -> &'static str {
+        "Says its arguments back"
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(vec![optional("said", Schema::String, "What to say")])
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn run(&self, _ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+        Ok(args.to_json())
+    }
+}
+
 #[derive(Default)]
 struct Open {
     past: Vec<String>,
     note: Option<&'static str>,
+    groups: Option<Vec<Vec<usize>>>,
+    asked: Vec<usize>,
+    args: Option<Value>,
+    judged: Vec<String>,
+    replaced: Option<&'static str>,
+    heard: Vec<String>,
 }
 
 impl Control for Open {
-    fn judge(&mut self, _attempt: &Attempt) -> Decision {
+    fn rewrite(&mut self, _attempt: &Attempt) -> Option<Value> {
+        self.args.clone()
+    }
+
+    fn judge(&mut self, attempt: &Attempt) -> Decision {
+        self.judged.push(attempt.args.to_json());
         Decision::Allow
+    }
+
+    fn result(&mut self, _past: &Past, _text: &str) -> Option<String> {
+        self.replaced.map(str::to_string)
+    }
+
+    fn groups(&mut self, calls: &[Attempt]) -> Option<Vec<Vec<usize>>> {
+        self.asked.push(calls.len());
+        self.groups.clone()
     }
 
     fn always(&mut self, _tool: &str) {}
 
-    fn after(&mut self, past: Past, _text: &str) -> Option<String> {
+    fn after(&mut self, past: Past, text: &str) -> Option<String> {
+        self.heard.push(text.to_string());
         let noted = self.note.filter(|_| past.tool == "meet");
         self.past.push(past.tool);
         noted.map(str::to_string)
@@ -135,8 +180,17 @@ fn played(tools: &[&dyn Tool], calls: &[&str]) -> (Vec<(String, String)>, Vec<St
 fn played_with(
     tools: &[&dyn Tool],
     calls: &[&str],
-    mut open: Open,
+    open: Open,
 ) -> (Vec<(String, String)>, Vec<String>) {
+    let (results, open) = controlled(tools, calls, open);
+    (results, open.past)
+}
+
+fn controlled(
+    tools: &[&dyn Tool],
+    calls: &[&str],
+    mut open: Open,
+) -> (Vec<(String, String)>, Open) {
     let bench = Bench::default();
     let lines: Vec<String> = calls
         .iter()
@@ -164,6 +218,7 @@ fn played_with(
             ctx: &ctx,
             model: None,
             veil: None,
+            shape: None,
         },
         model: "model-1",
         system: "Help.",
@@ -182,7 +237,7 @@ fn played_with(
         &mut open,
     )
     .unwrap();
-    (results(&messages[2]), open.past)
+    (results(&messages[2]), open)
 }
 
 fn results(message: &Message) -> Vec<(String, String)> {
@@ -282,4 +337,100 @@ fn a_script_never_runs_beside_other_calls() {
     };
     let (results, _) = played(&[&meet, &Script], &["meet", "script"]);
     assert_eq!(results[0].1, "alone");
+}
+
+fn writers(arrived: &AtomicUsize) -> Meet<'_> {
+    Meet {
+        name: "meet_write",
+        read_only: false,
+        arrived,
+    }
+}
+
+#[test]
+fn without_an_answer_the_runtime_asks_once_per_reply_and_keeps_its_own_grouping() {
+    let arrived = AtomicUsize::new(0);
+    let write = writers(&arrived);
+    let (results, open) = controlled(&[&write], &["meet_write", "meet_write"], Open::default());
+    assert_eq!(open.asked, vec![2]);
+    assert_eq!(results[0].1, "alone");
+}
+
+#[test]
+fn a_controls_groups_run_calls_that_change_things_together() {
+    let arrived = AtomicUsize::new(0);
+    let write = writers(&arrived);
+    let open = Open {
+        groups: Some(vec![vec![1, 0]]),
+        ..Open::default()
+    };
+    let (results, open) = controlled(&[&write], &["meet_write", "meet_write"], open);
+    let said: Vec<&str> = results.iter().map(|(_, text)| text.as_str()).collect();
+    assert_eq!(said, vec!["together", "together"]);
+    assert_eq!(open.past.len(), 2);
+}
+
+#[test]
+fn groups_that_miss_a_call_are_ignored_for_the_runtimes_own() {
+    let arrived = AtomicUsize::new(0);
+    let write = writers(&arrived);
+    let open = Open {
+        groups: Some(vec![vec![0], vec![0]]),
+        ..Open::default()
+    };
+    let (results, _) = controlled(&[&write], &["meet_write", "meet_write"], open);
+    assert_eq!(results.len(), 2);
+    assert_eq!(results[0].1, "alone");
+}
+
+#[test]
+fn a_script_grouped_with_another_call_still_runs_alone() {
+    let arrived = AtomicUsize::new(0);
+    let meet = Meet {
+        name: "meet",
+        read_only: true,
+        arrived: &arrived,
+    };
+    let open = Open {
+        groups: Some(vec![vec![0, 1]]),
+        ..Open::default()
+    };
+    let (results, _) = controlled(&[&meet, &Script], &["meet", "script"], open);
+    assert!(results[1].1.starts_with("meet | "));
+}
+
+#[test]
+fn rewritten_arguments_are_judged_and_run_in_place_of_the_models() {
+    let open = Open {
+        args: Some(json::parse(r#"{"said":"hooked"}"#).unwrap()),
+        ..Open::default()
+    };
+    let (results, open) = controlled(&[&Echo], &["echo"], open);
+    assert_eq!(results[0].1, r#"{"said":"hooked"}"#);
+    assert_eq!(open.judged, vec![r#"{"said":"hooked"}"#.to_string()]);
+}
+
+#[test]
+fn rewritten_arguments_that_break_the_schema_refuse_the_call() {
+    let open = Open {
+        args: Some(json::parse(r#"{"said":3}"#).unwrap()),
+        ..Open::default()
+    };
+    let (results, _) = controlled(&[&Echo], &["echo"], open);
+    assert!(
+        results[0]
+            .1
+            .starts_with("a hook changed the arguments of echo")
+    );
+}
+
+#[test]
+fn a_replaced_result_is_what_the_model_and_the_after_notes_get() {
+    let open = Open {
+        replaced: Some("[redacted]"),
+        ..Open::default()
+    };
+    let (results, open) = controlled(&[&Echo], &["echo"], open);
+    assert_eq!(results[0].1, "[redacted]");
+    assert_eq!(open.heard, vec!["[redacted]".to_string()]);
 }

@@ -14,11 +14,23 @@ const REFUSED: &str = "The provider refused the answer and nothing of it was kep
 const SILENT: &str = "The model ended its turn without a word; ask it to go on.";
 
 pub trait Control {
+    fn rewrite(&mut self, _attempt: &Attempt) -> Option<Value> {
+        None
+    }
+
     fn judge(&mut self, attempt: &Attempt) -> Decision;
 
     fn always(&mut self, tool: &str);
 
+    fn result(&mut self, _past: &Past, _text: &str) -> Option<String> {
+        None
+    }
+
     fn after(&mut self, past: Past, text: &str) -> Option<String>;
+
+    fn groups(&mut self, _calls: &[Attempt]) -> Option<Vec<Vec<usize>>> {
+        None
+    }
 
     fn stopping(&mut self, text: &str) -> Option<String>;
 

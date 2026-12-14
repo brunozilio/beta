@@ -2,8 +2,10 @@ use super::{Engine, MAIN, Part, Place, placed, rules::Rules};
 use crate::dispatch::{self, Moment, Reach, Started, listened};
 use json::Value;
 use runtime::{Reply, held};
-use sdk::hook::{Event, HookResult, Llm, TurnRef};
-use sdk::{Front, Message, Role, Turn};
+use sdk::hook::{Event, HookResult, Llm, SpanRef, TurnRef, Work};
+use sdk::{Front, Message, Role, Show, Turn};
+
+const ANSWERING: [&str; 2] = ["ModelRequest", "ModelStream"];
 
 #[derive(Clone, Copy)]
 pub(crate) struct Seat<'s> {
@@ -37,6 +39,43 @@ impl Reach for Reaching<'_> {
     fn tool(&self, started: &Started, name: &str, args: &Value) -> Result<String, String> {
         self.engine.hook_tool(self.seat, started, name, args)
     }
+
+    fn work(&self, started: &Started, work: Work) -> Option<Work> {
+        let (hook, event) = started
+            .last()
+            .map_or(("", ""), |(hook, event)| (hook.as_str(), event.as_str()));
+        let (name, args) = match work {
+            Work::Message(text) => {
+                held(self.engine.woken).push(text);
+                return None;
+            }
+            _ if ANSWERING.contains(&event) => {
+                let note = format!(
+                    "The {hook} hook asked for work at {event}, while the model answers; only a message is taken there, so ask for a tool or an agent from PostModelCall on"
+                );
+                self.seat.front.show(&Show::Note(&note));
+                return None;
+            }
+            Work::Tool { tool, args } => (tool, args),
+            Work::Agent { agent, prompt } => {
+                let args = json::Value::Object(vec![
+                    (
+                        "description".to_string(),
+                        json::Value::String(format!("asked by the {hook} hook")),
+                    ),
+                    ("prompt".to_string(), json::Value::String(prompt)),
+                    ("subagent_type".to_string(), json::Value::String(agent)),
+                ]);
+                ("Agent".to_string(), args)
+            }
+        };
+        if let Err(problem) = self.engine.hook_tool(self.seat, started, &name, &args) {
+            let note =
+                format!("The {name} call the {hook} hook asked for at {event} failed: {problem}");
+            self.seat.front.show(&Show::Note(&note));
+        }
+        None
+    }
 }
 
 impl Engine<'_> {
@@ -62,6 +101,7 @@ impl Engine<'_> {
         let tools = placed(self.host, seat.front, seat.thread, seat.root);
         let reach = Reaching { engine: self, seat };
         let made = held(self.spend).count().saturating_sub(self.begun.from);
+        let scope = self.trail.parent(seat.thread);
         let moment = Moment {
             hooks: &self.parts.hooks,
             front: seat.front,
@@ -77,6 +117,11 @@ impl Engine<'_> {
             tools: &tools,
             started: seat.started,
             reach: &reach,
+            span: SpanRef {
+                trace: &scope.trace,
+                id: &scope.span,
+                tracer: self.host.tracer.filter(|_| !scope.trace.is_empty()),
+            },
         };
         dispatch::fire(&moment, event)
     }
