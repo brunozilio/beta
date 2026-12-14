@@ -92,8 +92,24 @@ pub(crate) fn listened(hooks: &[Box<dyn Hook>], name: &str) -> bool {
 }
 
 pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
+    each(moment, event).0
+}
+
+fn seen<'u>(event: Event<'u>, updates: &'u [Update]) -> Event<'u> {
+    let after = |shown: Event<'u>, update: &'u Update| shown.updated(update).unwrap_or(shown);
+    updates.iter().fold(event, after)
+}
+
+fn args(updates: &[Update]) -> Option<&Value> {
+    updates.iter().rev().find_map(|update| match update {
+        Update::Args(args) => Some(args),
+        _ => None,
+    })
+}
+
+pub(crate) fn each(moment: &Moment, event: &Event) -> (HookResult, Vec<Update>) {
     let mut combined = HookResult::default();
-    let mut current: Option<Update> = None;
+    let mut updates: Vec<Update> = Vec::new();
     let mut asked_for: Vec<(String, Vec<Work>)> = Vec::new();
     for hook in moment.hooks.iter().chain(moment.own) {
         let hook = hook.as_ref();
@@ -102,34 +118,33 @@ pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
         }
         let answered = {
             let rebuilt;
-            let shown = match (event, current.as_ref()) {
-                (Event::PreToolUse { attempt, past }, Some(Update::Args(args))) => {
-                    rebuilt = Attempt { args, ..**attempt };
-                    Some(Event::PreToolUse {
+            let shown = match (seen(*event, &updates), args(&updates)) {
+                (Event::PreToolUse { attempt, past }, Some(args)) => {
+                    rebuilt = Attempt { args, ..*attempt };
+                    Event::PreToolUse {
                         attempt: &rebuilt,
                         past,
-                    })
+                    }
                 }
-                (_, Some(update)) => event.updated(update),
-                (_, None) => None,
+                (shown, _) => shown,
             };
-            asked(hook, moment, &shown.unwrap_or(*event))
+            asked(hook, moment, &shown)
         };
         let mut answer =
             answered.unwrap_or_else(|error| failed(moment, hook.name(), event, &error));
         asked_for.push((hook.name().to_string(), std::mem::take(&mut answer.run)));
         if merged(
             &mut combined,
-            &mut current,
+            &mut updates,
             answer,
             (moment, hook.name(), event),
         ) {
             break;
         }
     }
-    combined.update = current;
+    combined.update = updates.iter().cloned().reduce(Update::then);
     combined.run = worked(moment, event, asked_for);
-    combined
+    (combined, updates)
 }
 
 pub(crate) fn sent_back(moment: &Moment, event: &Event, done: &[String]) -> Vec<(String, String)> {
@@ -197,7 +212,7 @@ fn failed(moment: &Moment, hook: &str, event: &Event, error: &str) -> HookResult
 
 fn merged(
     combined: &mut HookResult,
-    current: &mut Option<Update>,
+    updates: &mut Vec<Update>,
     answer: HookResult,
     (moment, hook, event): (&Moment, &str, &Event),
 ) -> bool {
@@ -222,12 +237,7 @@ fn merged(
         ))),
         (Some(_), None) => {}
     }
-    if let Some(update) = answer.update {
-        *current = Some(match current.take() {
-            Some(before) => before.then(update),
-            None => update,
-        });
-    }
+    updates.extend(answer.update);
     false
 }
 

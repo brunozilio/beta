@@ -638,3 +638,52 @@ fn an_assignment_runs_one_agent_from_its_history_on_the_front_it_is_given() {
     };
     assert!(session.assign(&world.screen, unknown).is_err());
 }
+
+fn noted(text: String) -> Result<HookResult, String> {
+    Ok(HookResult {
+        show: Some(text),
+        ..HookResult::default()
+    })
+}
+
+#[test]
+fn a_task_and_a_folder_two_start_hooks_answer_both_reach_the_agent_and_the_next_hook() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("tasked", "SubagentStart", |_, _| {
+            Ok(HookResult::update(Update::Task("look twice".to_string())))
+        }),
+        log.hook("placed", "SubagentStart", |_, _| {
+            Ok(HookResult::update(Update::Root("/elsewhere".to_string())))
+        }),
+        log.hook("reader", "SubagentStart", |_, event| match event {
+            Event::SubagentStart { task, root, .. } => noted(format!("{task} at {root}")),
+            _ => Ok(HookResult::default()),
+        }),
+        log.hook("ended", "SubagentStop", |ctx, event| match event {
+            Event::SubagentStop { messages, .. } => {
+                noted(format!("ran {:?} in {}", messages[0].blocks[0], ctx.root))
+            }
+            _ => Ok(HookResult::default()),
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call(
+        "Agent",
+        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
+    );
+    world.done();
+    world.done();
+    session.send("look around", None).unwrap();
+    let notes = world.screen.notes();
+    assert!(
+        notes.contains(&"look twice at /elsewhere".to_string()),
+        "{notes:?}"
+    );
+    assert!(
+        notes.contains(&"ran Text(\"look twice\") in /elsewhere".to_string()),
+        "{notes:?}"
+    );
+}

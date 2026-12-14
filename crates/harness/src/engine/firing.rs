@@ -2,7 +2,7 @@ use super::{Engine, MAIN, Part, Place, placed, rules::Rules};
 use crate::dispatch::{self, Moment, Reach, Started};
 use json::Value;
 use runtime::{Reply, held};
-use sdk::hook::{Event, HookResult, Llm, SpanRef, TurnRef, Work};
+use sdk::hook::{Event, HookResult, Llm, SpanRef, TurnRef, Update, Work};
 use sdk::{Front, Message, Role, Show, Turn};
 
 const ANSWERING: [&str; 2] = ["ModelRequest", "ModelStream"];
@@ -121,6 +121,10 @@ impl Engine<'_> {
             return HookResult::default();
         }
         self.firing(seat, |moment| dispatch::fire(moment, event))
+    }
+
+    pub(crate) fn fire_each(&self, seat: &Seat, event: &Event) -> (HookResult, Vec<Update>) {
+        self.firing(seat, |moment| dispatch::each(moment, event))
     }
 
     pub(crate) fn sent_back(
