@@ -1,5 +1,6 @@
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
+use std::time::{Duration, Instant};
 
 pub(crate) const MAX_HEAD: usize = 16 * 1024;
 const MAX_BODY: usize = 32 * 1024 * 1024;
@@ -26,7 +27,38 @@ impl Request {
     }
 }
 
-pub(crate) fn read_request(socket: &mut TcpStream) -> Result<Request, Refusal> {
+struct Hurried<'a> {
+    socket: &'a mut TcpStream,
+    deadline: Instant,
+    idle: Duration,
+}
+
+impl Read for Hurried<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.deadline.checked_duration_since(Instant::now());
+        let Some(left) = left.filter(|left| !left.is_zero()) else {
+            return Err(ErrorKind::TimedOut.into());
+        };
+        self.socket.set_read_timeout(Some(left.min(self.idle)))?;
+        self.socket.read(buffer)
+    }
+}
+
+pub(crate) fn read_request(
+    socket: &mut TcpStream,
+    (idle, whole): (Duration, Duration),
+) -> Result<Request, Refusal> {
+    let mut hurried = Hurried {
+        socket,
+        deadline: Instant::now() + whole,
+        idle,
+    };
+    let read = read_within(&mut hurried);
+    let _ = socket.set_read_timeout(Some(idle));
+    read
+}
+
+fn read_within(socket: &mut Hurried) -> Result<Request, Refusal> {
     let (head, mut body) = read_head(socket)?;
     let mut request = parse_head(&head)?;
     if request.header("transfer-encoding").is_some() {
@@ -43,18 +75,18 @@ pub(crate) fn read_request(socket: &mut TcpStream) -> Result<Request, Refusal> {
         return Err(refuse(413, "the body is over 32 MiB; send less"));
     }
     if request.header("expect").is_some() && body.len() < length {
-        let _ = socket.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
+        let _ = socket.socket.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
     }
     let have = body.len().min(length);
     body.resize(length, 0);
     socket
         .read_exact(&mut body[have..])
-        .map_err(|_| refuse(400, "the body ended early; send it again"))?;
+        .map_err(|_| refuse(408, "the body ended early or took too long; send it again"))?;
     request.body = body;
     Ok(request)
 }
 
-fn read_head(socket: &mut TcpStream) -> Result<(String, Vec<u8>), Refusal> {
+fn read_head(socket: &mut Hurried) -> Result<(String, Vec<u8>), Refusal> {
     let mut seen = Vec::new();
     let mut buffer = [0u8; 4096];
     loop {

@@ -1,12 +1,14 @@
+use std::io::{ErrorKind, Read};
 use std::net::{Shutdown, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use encoding::base64;
 use json::Value;
+use ws::{Message, Reading};
 
 use crate::host::proof::{self, NONCE};
 use crate::hub::{BrowserInfo, CLOSE, Hub};
@@ -15,6 +17,8 @@ use crate::value::{object, string, text, whole};
 const HELLO_WAIT: Duration = Duration::from_secs(10);
 const KEEP_ALIVE: Duration = Duration::from_secs(20);
 const TICK: Duration = Duration::from_millis(500);
+const LARGEST_HELLO: usize = 64 * 1024;
+const PONG: &str = "\u{0}pong";
 
 pub fn serve(hub: Hub, key: &[u8; 32], socket: TcpStream) {
     let Some((info, build)) = greeted(&hub, key, &socket) else {
@@ -32,10 +36,18 @@ pub fn serve(hub: Hub, key: &[u8; 32], socket: TcpStream) {
     let closed = Arc::new(AtomicBool::new(false));
     thread::spawn(move || write(writer, inbox));
     let pinging = Arc::clone(&closed);
-    thread::spawn(move || ping(&outbox, &pinging));
+    let keeping = outbox.clone();
+    thread::spawn(move || ping(&keeping, &pinging));
     let mut reader = &socket;
-    while let Ok(Some(message)) = ws::read_text(&mut reader) {
-        receive(&hub, connection, &message);
+    let (answering, limits) = (outbox.clone(), reading(ws::LARGEST));
+    loop {
+        match ws::read_message(&mut reader, limits) {
+            Ok(Message::Text(message)) => receive(&hub, connection, &message),
+            Ok(Message::Ping(payload)) => {
+                let _ = answering.send(format!("{PONG}{}", base64::encode(&payload)));
+            }
+            Ok(Message::Close) | Err(_) => break,
+        }
     }
     closed.store(true, Ordering::SeqCst);
     hub.unlink(connection);
@@ -58,8 +70,7 @@ fn greeted(hub: &Hub, key: &[u8; 32], socket: &TcpStream) -> Option<(BrowserInfo
     ]);
     let mut stream = socket;
     ws::write_text(&mut stream, &challenge.to_json()).ok()?;
-    socket.set_read_timeout(Some(HELLO_WAIT)).ok()?;
-    let first = ws::read_text(&mut stream).ok()??;
+    let first = first(socket, Instant::now() + HELLO_WAIT)?;
     socket.set_read_timeout(None).ok()?;
     let hello = json::parse(&first).ok()?;
     let Some(welcome) = welcome(key, &nonce, &hello) else {
@@ -71,6 +82,43 @@ fn greeted(hub: &Hub, key: &[u8; 32], socket: &TcpStream) -> Option<(BrowserInfo
     let greeted = parse_hello(&hello)?;
     ws::write_text(&mut stream, &welcome).ok()?;
     Some(greeted)
+}
+
+fn reading(largest: usize) -> Reading {
+    Reading {
+        masked: true,
+        largest,
+    }
+}
+
+struct Hurried<'a> {
+    socket: &'a TcpStream,
+    deadline: Instant,
+}
+
+impl Read for Hurried<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.deadline.checked_duration_since(Instant::now());
+        let Some(left) = left.filter(|left| !left.is_zero()) else {
+            return Err(ErrorKind::TimedOut.into());
+        };
+        self.socket.set_read_timeout(Some(left))?;
+        self.socket.read(buffer)
+    }
+}
+
+fn first(socket: &TcpStream, deadline: Instant) -> Option<String> {
+    let mut hurried = Hurried { socket, deadline };
+    loop {
+        match ws::read_message(&mut hurried, reading(LARGEST_HELLO)).ok()? {
+            Message::Text(text) => return Some(text),
+            Message::Ping(payload) => {
+                let mut stream = socket;
+                ws::write_pong(&mut stream, &payload).ok()?;
+            }
+            Message::Close => return None,
+        }
+    }
 }
 
 pub fn welcome(key: &[u8; 32], nonce: &[u8; NONCE], hello: &Value) -> Option<String> {
@@ -100,7 +148,16 @@ pub fn parse_hello(hello: &Value) -> Option<(BrowserInfo, String)> {
 
 fn write(mut socket: TcpStream, inbox: Receiver<String>) {
     for message in inbox {
-        if message == CLOSE || ws::write_text(&mut socket, &message).is_err() {
+        if message == CLOSE {
+            break;
+        }
+        let sent = match message.strip_prefix(PONG) {
+            Some(payload) => {
+                ws::write_pong(&mut socket, &base64::decode(payload).unwrap_or_default())
+            }
+            None => ws::write_text(&mut socket, &message),
+        };
+        if sent.is_err() {
             break;
         }
     }
