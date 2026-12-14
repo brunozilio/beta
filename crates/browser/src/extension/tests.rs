@@ -69,3 +69,24 @@ fn a_disconnect_is_remembered_until_the_reconnect_and_reconnecting_twice_is_harm
     mark(&home, false).unwrap();
     assert!(!marked(&home));
 }
+
+#[cfg(unix)]
+#[test]
+fn the_key_and_the_extension_that_carries_it_are_readable_by_their_owner_alone() {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let folder = temp("private");
+    install(&folder, 4321, b"key").unwrap();
+    assert_eq!(mode(&folder.join("config.js")), 0o600);
+    fs::set_permissions(folder.join("config.js"), fs::Permissions::from_mode(0o644)).unwrap();
+    let again = install(&folder, 4321, b"key").unwrap();
+    assert_eq!(again.written, 0);
+    assert_eq!(mode(&folder.join("config.js")), 0o600);
+    let key = folder.join("key");
+    fs::write(&key, "old").unwrap();
+    fs::set_permissions(&key, fs::Permissions::from_mode(0o644)).unwrap();
+    write_private(&key, b"new").unwrap();
+    assert_eq!(mode(&key), 0o600);
+    assert_eq!(fs::read_to_string(&key).unwrap(), "new");
+    let _ = fs::remove_dir_all(&folder);
+}

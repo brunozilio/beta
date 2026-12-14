@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -123,11 +123,28 @@ fn random(count: usize) -> Result<Vec<u8>, String> {
 }
 
 fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let failed = |e: std::io::Error| format!("{}: {e}", path.display());
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    restrict(path)
+    let mut file = private().open(path).map_err(failed)?;
+    restrict(path)?;
+    file.write_all(bytes).map_err(failed)
+}
+
+#[cfg(unix)]
+fn private() -> fs::OpenOptions {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true).mode(0o600);
+    options
+}
+
+#[cfg(not(unix))]
+fn private() -> fs::OpenOptions {
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    options
 }
 
 #[cfg(unix)]
@@ -150,12 +167,10 @@ pub fn install(folder: &Path, port: u16, key: &[u8]) -> Result<Installed, String
         let target = folder.join(path);
         let text = text.replace("{{BUILD}}", &build);
         if fs::read_to_string(&target).is_ok_and(|current| current == text) {
+            restrict(&target)?;
             continue;
         }
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-        }
-        fs::write(&target, text).map_err(|e| format!("{}: {e}", target.display()))?;
+        write_private(&target, text.as_bytes())?;
         written += 1;
     }
     Ok(Installed {
