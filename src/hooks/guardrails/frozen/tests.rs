@@ -1,6 +1,5 @@
 use super::Frozen;
 use crate::hooks::guardrails::testing::{attempt, edit, read};
-use sdk::Guardrail;
 
 fn tree() -> String {
     sys::brand::fill("/work/app/{folder}/worktrees/ABC-1")

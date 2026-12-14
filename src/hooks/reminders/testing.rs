@@ -105,6 +105,8 @@ pub fn fired_in(
             (before, more) => before.or(more),
         };
         all.block = all.block.or(answer.block);
+        all.confirm = all.confirm.or(answer.confirm);
+        all.allow |= answer.allow;
         all.run.extend(answer.run);
         all.update = answer.update.or(all.update);
     }

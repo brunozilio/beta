@@ -1,6 +1,5 @@
 use super::{Cycle, Loop, Retry};
 use crate::hooks::guardrails::testing::{attempt, past};
-use sdk::Guardrail;
 
 const ARGS: &str = r#"{"path":"a.rs"}"#;
 

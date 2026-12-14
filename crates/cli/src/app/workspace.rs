@@ -140,10 +140,12 @@ pub(crate) fn session<'a>(
     prepared: &Prepared,
 ) -> Result<(Session<'a>, Bundled, Vec<String>, run_command::Queue), String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
-    let (mut parts, languages, problems) = everything(plugged, services, host, folders)?;
+    let mode = builtin::modes::Current::default();
+    let (mut parts, languages, problems) = everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
     let mut session = Session::open(parts, host)?;
+    mode.follow(session.mode());
     session.add_hooks(&prepared.hooks)?;
     Ok((session, languages, problems, commands))
 }

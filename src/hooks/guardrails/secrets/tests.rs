@@ -1,8 +1,8 @@
 use super::Secrets;
 use crate::hooks::guardrails::testing::attempt;
 use json::Value;
+use sdk::Attempt;
 use sdk::ports::Files;
-use sdk::{Attempt, Guardrail};
 use testkit::Memory;
 
 const ROOT: &str = "/work/app";
