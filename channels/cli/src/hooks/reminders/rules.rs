@@ -1,9 +1,10 @@
 use super::files::absolute;
 use super::held;
+use super::hooked::{AFTER, Group, PROMPT, Reminded, START, SYSTEM, appended, context, done};
 use crate::tools::bash;
 use json::Value;
 use sdk::ports::Files;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
 
 const FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
@@ -123,9 +124,21 @@ impl Rules {
     }
 }
 
-impl Reminder for Rules {
-    fn name(&self) -> &'static str {
-        "rules"
+impl Rules {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("rules", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .on(SYSTEM, |me, ctx, event| {
+                appended(event, me.system(ctx.tools, ctx.main))
+            })
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn begin(&self) {

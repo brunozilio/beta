@@ -1,5 +1,8 @@
 use super::held;
-use sdk::{Past, Reminder, ToolCtx};
+use super::hooked::{
+    AFTER, Group, PROMPT, Reminded, START, STOP, answer, context, done, sent_back,
+};
+use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
 
 const CHANGES: [&str; 2] = ["Edit", "Write"];
@@ -18,9 +21,21 @@ pub struct Verify {
     state: Mutex<State>,
 }
 
-impl Reminder for Verify {
-    fn name(&self) -> &'static str {
-        "verify"
+impl Verify {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("verify", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .main(STOP, |me, ctx, event| {
+                sent_back(me.stopping(ctx.tools, answer(event)?))
+            })
+            .done()
     }
 
     fn begin(&self) {

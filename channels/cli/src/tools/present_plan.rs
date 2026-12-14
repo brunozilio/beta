@@ -1,7 +1,8 @@
 use super::args;
+use crate::hooks::reminders::{AFTER, Group, Reminded, context, done};
 use json::Value;
 use json::schema::{Schema, optional};
-use sdk::{Past, Reminder, Tool, ToolCtx, Verdict};
+use sdk::{Past, Tool, ToolCtx, Verdict};
 use std::sync::{Arc, Mutex, PoisonError};
 
 pub const PLANS: &str = ".agents/plans/";
@@ -20,17 +21,21 @@ pub struct PlanWatch {
     drafted: Drafted,
 }
 
-pub fn pair() -> (Box<dyn Tool>, Box<dyn Reminder>) {
+pub fn pair() -> (Box<dyn Tool>, Reminded) {
     let drafted = Drafted::default();
     let tool = PresentPlan {
         drafted: drafted.clone(),
     };
-    (Box::new(tool), Box::new(PlanWatch { drafted }))
+    (Box::new(tool), PlanWatch { drafted }.reminded())
 }
 
-impl Reminder for PlanWatch {
-    fn name(&self) -> &'static str {
-        "plans"
+impl PlanWatch {
+    fn reminded(self) -> Reminded {
+        Group::new("plans", self)
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn after(&self, ctx: &ToolCtx, past: &Past, main: bool) -> Option<String> {

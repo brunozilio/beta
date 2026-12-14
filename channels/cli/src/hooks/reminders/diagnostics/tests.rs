@@ -2,7 +2,6 @@ use super::Diagnostics;
 use crate::hooks::reminders::testing::past;
 use crate::tools::lsp::testing::Machine;
 use crate::tools::lsp::{Servers, load};
-use sdk::Reminder;
 
 const CONFIG: &str =
     r#"{"lsp":{"java":{"command":"jdtls","extensions":[".java"],"timeout_ms":1000}}}"#;

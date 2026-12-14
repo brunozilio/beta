@@ -1,6 +1,7 @@
 use super::held;
+use super::hooked::{AFTER, Group, PROMPT, Reminded, START, context, done};
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
 
 const PUSHED: &str = "You pushed to a remote, which may start CI: tests, a release, a deploy. Before you say the work is done, find the runs this push started (`gh run list --commit <sha>`, or `--branch <branch>` and the tag) and follow each to its end, with a Monitor on `gh run watch <id> --exit-status` when it takes minutes. Read a failure with `gh run view <id> --log-failed`, and call a job still queued after a few minutes stuck (often a runner label that no longer exists). If the repository has no CI or you cannot check it, say so plainly instead of saying it will run.";
@@ -10,9 +11,19 @@ pub struct Pushed {
     told: Mutex<bool>,
 }
 
-impl Reminder for Pushed {
-    fn name(&self) -> &'static str {
-        "pushed"
+impl Pushed {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("pushed", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                let (past, text) = done(event)?;
+                context(me.output(ctx.tools, past, text, ctx.main))
+            })
+            .done()
     }
 
     fn begin(&self) {

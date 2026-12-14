@@ -1,5 +1,6 @@
 use super::held;
-use sdk::{Reminder, ToolCtx};
+use super::hooked::{Group, PROMPT, Reminded, START, context};
+use sdk::ToolCtx;
 use std::sync::Mutex;
 
 const EVERY: usize = 40;
@@ -17,9 +18,15 @@ pub struct Long {
     turns: Mutex<usize>,
 }
 
-impl Reminder for Long {
-    fn name(&self) -> &'static str {
-        "long"
+impl Long {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("long", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .done()
     }
 
     fn begin(&self) {

@@ -1,6 +1,5 @@
 use super::Discovery;
 use crate::hooks::reminders::testing::Bed;
-use sdk::Reminder;
 use sdk::ports::Files;
 
 #[test]

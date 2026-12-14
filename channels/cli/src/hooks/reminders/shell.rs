@@ -1,6 +1,7 @@
 use super::held;
+use super::hooked::{AFTER, Group, Reminded, START, context, done};
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
 
 const SHELLS: [&str; 5] = ["sh:", "bash:", "zsh:", "/bin/sh:", "/bin/bash:"];
@@ -26,9 +27,18 @@ pub struct Shell {
     state: Mutex<State>,
 }
 
-impl Reminder for Shell {
-    fn name(&self) -> &'static str {
-        "shell"
+impl Shell {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("shell", self)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .on(AFTER, |me, ctx, event| {
+                let (past, text) = done(event)?;
+                context(me.output(ctx.tools, past, text, ctx.main))
+            })
+            .done()
     }
 
     fn begin(&self) {

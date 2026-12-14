@@ -44,8 +44,9 @@ pub fn parts(
     let (more, heard) = super::paired::paired(host, config);
     tools.extend(more);
     let held = guardrails::checkouts(host.files, &host.root);
-    let mut reminders = builtin::hooks::reminders::all(&host.platform, held.clone());
-    reminders.extend(heard);
+    let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
+    reminded.extend(heard);
+    let (reminders, hooks) = builtin::hooks::reminders::split(reminded);
     Parts {
         providers,
         tools,
@@ -57,7 +58,7 @@ pub fn parts(
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
         veil: veil(host, config),
-        hooks: Vec::new(),
+        hooks,
     }
 }
 
@@ -73,10 +74,13 @@ pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>)
         bundles,
         touched: Default::default(),
     };
-    let reminders = builtin::hooks::reminders::diagnostics(&languages.servers, bundled);
+    let diagnostics = builtin::hooks::reminders::diagnostics(&languages.servers, bundled);
     let touches = builtin::hooks::reminders::touches(&languages.touched, &languages.bundles);
     parts.tools.extend(lsp::tools(&languages.servers, bundled));
-    parts.reminders.extend(reminders.into_iter().chain(touches));
+    let reminded = diagnostics.into_iter().chain(touches).collect();
+    let (reminders, hooks) = builtin::hooks::reminders::split(reminded);
+    parts.reminders.extend(reminders);
+    parts.hooks.extend(hooks);
     languages
 }
 

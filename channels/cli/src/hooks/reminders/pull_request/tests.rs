@@ -1,6 +1,5 @@
 use super::PullRequest;
 use crate::hooks::reminders::testing::{Bed, past};
-use sdk::Reminder;
 
 #[test]
 fn an_opened_pull_request_is_followed_with_a_monitor_until_it_ends() {

@@ -1,8 +1,8 @@
 use super::args;
-use crate::hooks::reminders::Monitor;
+use crate::hooks::reminders::{Monitor, Reminded};
 use json::Value;
 use json::schema::{Schema, optional, required};
-use sdk::{Reminder, Tool, ToolCtx};
+use sdk::{Tool, ToolCtx};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const LONGEST_DESCRIPTION: usize = 80;
@@ -47,12 +47,12 @@ pub struct MonitorTool {
     monitors: Monitors,
 }
 
-pub fn pair() -> (Box<dyn Tool>, Box<dyn Reminder>) {
+pub fn pair() -> (Box<dyn Tool>, Reminded) {
     let monitors = Monitors::default();
     let tool = MonitorTool {
         monitors: monitors.clone(),
     };
-    (Box::new(tool), Box::new(Monitor::new(monitors)))
+    (Box::new(tool), Monitor::new(monitors).reminded())
 }
 
 impl Tool for MonitorTool {

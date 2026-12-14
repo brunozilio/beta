@@ -88,7 +88,10 @@ done
             args: r#"{"file_path":"src/Shop.java"}"#.to_string(),
             ok: true,
         };
-        let reminder = reminders::diagnostics(&servers, false).unwrap();
+        assert!(reminders::diagnostics(&servers, false).is_some());
+        let reminder = reminders::Diagnostics {
+            servers: servers.clone(),
+        };
         let said = reminder.after(&ctx, &edited, true).unwrap();
         assert!(
             said.ends_with("src/Shop.java:5:27 error: ';' expected"),

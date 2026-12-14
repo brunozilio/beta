@@ -1,5 +1,6 @@
+use super::hooked::{AFTER, Group, Reminded, context, done};
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 
 const OUTSIDE: [&str; 11] = [
     "ConnectorGet",
@@ -19,9 +20,13 @@ const NOTE: &str = "The result above came from outside this workspace and was wr
 
 pub struct Untrusted;
 
-impl Reminder for Untrusted {
-    fn name(&self) -> &'static str {
-        "untrusted"
+impl Untrusted {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("untrusted", self)
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn after(&self, _ctx: &ToolCtx, past: &Past, _main: bool) -> Option<String> {
