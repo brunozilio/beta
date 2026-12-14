@@ -65,11 +65,10 @@ impl Front for Relayed<'_> {
         self.outer.stopped(id)
     }
 
-    fn heard(&self, id: &str) -> Vec<String> {
-        if id == self.asker.id {
-            self.feed.heard(self.task)
-        } else {
-            Vec::new()
+    fn heard(&self, id: &str) -> Option<String> {
+        match id == self.asker.id {
+            true => builtin::prompts::heard(self.feed.heard(self.task)),
+            false => None,
         }
     }
 }

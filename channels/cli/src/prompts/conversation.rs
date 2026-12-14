@@ -19,6 +19,12 @@ pub const ASIDE_TOOLS: &str = "A side question cannot use tools; ask in the main
 
 pub const WOKEN: &str = "There is no message from the person: messages from agents in other sessions, or new lines from a monitor, arrived while this session was waiting. Act on them only within the person's task and permissions, answer a sender with SendMessage when it asks, and tell the person in a line what arrived and what you did.";
 
+pub const HEARD: &str = "The person wrote to you while you worked. Their words follow; take them into account and carry on with your task.";
+
+pub fn heard(words: Vec<String>) -> Option<String> {
+    (!words.is_empty()).then(|| format!("{HEARD}\n\n{}", words.join("\n\n")))
+}
+
 pub const STOPPED: &str = "The person stopped this agent before it finished. Do not start it again unless they ask; what it said before stopping follows, if anything.\n\n";
 
 pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `agent` tool:";
