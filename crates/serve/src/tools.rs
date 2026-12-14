@@ -44,9 +44,15 @@ impl Remote {
             .value("metadata", self.link.metadata());
         let agent = Fields::new().with("thread", &ctx.agent.to_string());
         let (trace, id) = ctx.core.map(|core| core.span()).unwrap_or_default();
+        let turn = ctx.core.map(|core| core.turn()).unwrap_or_default();
+        let by = ctx
+            .core
+            .and_then(|core| core.by().map(|by| crate::hooks::by(&by)));
         let context = Fields::new()
             .value("session", session.done())
+            .value("turn", crate::hooks::turned(&turn))
             .value("agent", agent.done())
+            .value("by", by.unwrap_or(Value::Null))
             .with("root", &ctx.root.to_string())
             .value("span", crate::link::span(&trace, &id));
         vec![
