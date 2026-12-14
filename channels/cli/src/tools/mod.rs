@@ -28,6 +28,7 @@ pub(crate) mod testing;
 mod todo_write;
 mod walk;
 mod web_fetch;
+pub mod web_search;
 mod write_file;
 
 use sdk::Tool;

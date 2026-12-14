@@ -4,6 +4,7 @@ mod event;
 pub use answer::{HookResult, Replace, Update, Work};
 pub use event::{Ending, Event, Room, Stream};
 
+use crate::model::Hit;
 use crate::tool::ToolCtx;
 use crate::trace::{Span, Tracer};
 use crate::turn::Message;
@@ -115,6 +116,9 @@ pub struct Llm<'a> {
     pub messages: Vec<Message>,
 }
 
+pub const NO_SEARCH: &str =
+    "the provider in use offers no web search; fetch a page you know with WebFetch instead";
+
 pub trait Core {
     fn messages(&self) -> Vec<Message>;
 
@@ -131,6 +135,14 @@ pub trait Core {
     }
 
     fn fire(&self, event: &Event) -> HookResult;
+
+    fn searches(&self) -> bool {
+        false
+    }
+
+    fn search(&self, _query: &str) -> Result<Vec<Hit>, String> {
+        Err(NO_SEARCH.to_string())
+    }
 }
 
 #[cfg(test)]

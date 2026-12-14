@@ -1,7 +1,7 @@
 use super::{Moment, fire};
 use json::Value;
-use sdk::Message;
 use sdk::hook::{Core, Event, HookResult, Llm};
+use sdk::{Hit, Message};
 
 pub(super) struct Handle<'h> {
     moment: &'h Moment<'h>,
@@ -35,6 +35,14 @@ impl Core for Handle<'_> {
 
     fn agent(&self, name: &str, prompt: &str) -> Result<String, String> {
         self.moment.reach.agent(&self.started, name, prompt)
+    }
+
+    fn searches(&self) -> bool {
+        self.moment.reach.searches()
+    }
+
+    fn search(&self, query: &str) -> Result<Vec<Hit>, String> {
+        self.moment.reach.search(query)
     }
 
     fn fire(&self, event: &Event) -> HookResult {

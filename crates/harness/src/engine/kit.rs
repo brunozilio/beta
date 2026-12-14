@@ -2,7 +2,6 @@ use super::agent_tool::AgentTool;
 use super::agents_tool::AgentsTool;
 use super::message_tool::MessageTool;
 use super::skill_tool::SkillTool;
-use super::web_tool::WebSearchTool;
 use super::{Engine, Part};
 use sdk::{Agent, Tool};
 
@@ -11,7 +10,6 @@ pub(super) struct Kit<'e> {
     message: MessageTool<'e>,
     agents: AgentsTool<'e>,
     skill: SkillTool<'e>,
-    search: WebSearchTool<'e>,
 }
 
 impl<'e> Kit<'e> {
@@ -20,7 +18,6 @@ impl<'e> Kit<'e> {
             helper: AgentTool { engine },
             message: MessageTool { engine },
             agents: AgentsTool { engine },
-            search: WebSearchTool { engine },
             skill: SkillTool {
                 skills: engine.parts.skills_for(agent),
                 gate: engine.gate,
@@ -39,6 +36,5 @@ impl<'e> Kit<'e> {
         if !self.skill.skills.is_empty() {
             tools.push(&self.skill);
         }
-        tools.push(&self.search);
     }
 }

@@ -5,6 +5,7 @@ mod hooked;
 mod instances;
 mod lent_core;
 mod measured;
+mod search;
 
 use crate::{Host, Parts, Resumed, Session};
 use json::Value;

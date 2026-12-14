@@ -15,7 +15,7 @@ const INSTRUCTIONS: &str = "You review whether a change does what its spec says,
 
 Report every finding as `file:line`, then `must fix`, `should fix` or `note`, then one sentence saying what is wrong and what to do. Report only what you verified in the code. End with one line: `Verdict: approved` when nothing is marked must fix, otherwise `Verdict: needs fixes`.";
 
-const TOOLS: &[&str] = &["Read", "Glob", "Grep"];
+const TOOLS: &[&str] = &["Read", "Glob", "Grep", "WebSearch"];
 
 pub struct SpecReviewer;
 

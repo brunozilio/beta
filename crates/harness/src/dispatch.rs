@@ -3,7 +3,7 @@ mod handle;
 use handle::Handle;
 use json::Value;
 use sdk::hook::{By, Event, Hook, HookCtx, HookResult, Llm, SpanRef, TurnRef, Update, Work};
-use sdk::{Attempt, Front, Message, Show, ToolCtx};
+use sdk::{Attempt, Front, Hit, Message, Show, ToolCtx};
 use std::sync::Mutex;
 
 pub(crate) type Started = [(String, String)];
@@ -25,6 +25,14 @@ pub(crate) trait Reach {
 
     fn work(&self, _started: &Started, work: Work) -> Option<Work> {
         Some(work)
+    }
+
+    fn searches(&self) -> bool {
+        false
+    }
+
+    fn search(&self, _query: &str) -> Result<Vec<Hit>, String> {
+        Err(sdk::hook::NO_SEARCH.to_string())
     }
 }
 

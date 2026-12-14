@@ -18,12 +18,12 @@ mod place;
 mod reading;
 mod rules;
 mod saving;
+mod search;
 mod shaping;
 mod side;
 mod skill_tool;
 mod subagents;
 mod threads;
-mod web_tool;
 
 pub use detach::{Task, task_path};
 pub(crate) use firing::Seat;
