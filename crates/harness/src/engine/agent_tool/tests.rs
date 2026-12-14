@@ -1,4 +1,4 @@
-use super::inherited;
+use super::{ABOUT, inherited};
 use sdk::{Block, Message, Role};
 
 fn said(role: Role, block: Block) -> Message {
@@ -24,4 +24,11 @@ fn a_fork_inherits_the_conversation_without_the_call_that_started_it() {
     assert_eq!(forked[0], seen[0]);
     assert_eq!(forked[1].role, Role::Assistant);
     assert!(inherited(&[], "forked").is_empty());
+}
+
+#[test]
+fn the_core_s_own_description_names_no_tool_of_a_channel() {
+    for named in ["SendMessage", "ListAgents"] {
+        assert!(!ABOUT.contains(named), "{named}");
+    }
 }

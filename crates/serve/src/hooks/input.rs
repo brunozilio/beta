@@ -182,6 +182,7 @@ fn subagent(event: &Event) -> Value {
             thread,
             ok,
             stopped,
+            kept,
             report,
             messages: said,
         } => Fields::new()
@@ -189,6 +190,7 @@ fn subagent(event: &Event) -> Value {
             .with("thread", &thread.to_string())
             .with("ok", ok)
             .with("stopped", stopped)
+            .with("kept", kept)
             .with("report", &report.to_string())
             .value("messages", messages(said)),
         _ => Fields::new(),

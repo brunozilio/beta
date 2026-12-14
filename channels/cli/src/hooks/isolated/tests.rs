@@ -22,6 +22,7 @@ fn stopped(bed: &Bed, hooks: &[Box<dyn sdk::Hook>], ok: bool) -> Option<Update> 
         thread: "builder-1",
         ok,
         stopped: false,
+        kept: true,
         report: "built",
         messages: &[],
     };

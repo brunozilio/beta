@@ -78,6 +78,7 @@ export function declare(options: SessionOptions, own: AnyHook[], id: string, att
     config: options.config ?? null,
     resume: resumed(options),
     attended,
+    agent_tool: agentTool(options),
     providers: [...providers.values()].map((provider) => ({
       declared: wire.declared(provider.definition),
       settings: Object.entries(provider.settings),
@@ -99,6 +100,20 @@ export function declare(options: SessionOptions, own: AnyHook[], id: string, att
     hooks: sessionHooks,
   };
   return { hooks: hooks.kept, tools, agents: new Map(agents.map((agent) => [agent.name, agent])), providers: [...providers.values()], params };
+}
+
+function agentTool(options: SessionOptions): Json {
+  const given = options.agentTool;
+  if (given === undefined) return null;
+  return {
+    description: given.description ?? null,
+    options: (given.options ?? []).map((option) => ({
+      name: option.name,
+      schema: option.schema,
+      description: option.description,
+      required: option.required ?? false,
+    })),
+  };
 }
 
 function resumed(options: SessionOptions): Json {

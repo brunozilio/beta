@@ -12,6 +12,7 @@ pub struct Thread {
     pub label: String,
     pub messages: Vec<Message>,
     pub place: Place,
+    pub kept: bool,
 }
 
 #[derive(Default)]
@@ -29,6 +30,7 @@ impl Threads {
             label: label.to_string(),
             messages: Vec::new(),
             place: Place::default(),
+            kept: true,
         }
     }
 
@@ -71,15 +73,11 @@ impl Engine<'_> {
         text: &str,
         args: &Value,
     ) -> Result<String, String> {
-        let id = thread.id.clone();
         let (done, thread) = self.ran(front, thread, text, args);
-        let Some(thread) = thread else {
-            return done;
-        };
-        held(self.threads).keep(thread);
-        done.map(|said| {
-            format!("{said}\n\n[agent {id}: SendMessage to {id} continues it with what it already knows]")
-        })
+        if let Some(thread) = thread {
+            held(self.threads).keep(thread);
+        }
+        done
     }
 
     pub(crate) fn alone(&self, front: &dyn Front, task: Assignment) -> Result<String, String> {
@@ -95,6 +93,7 @@ impl Engine<'_> {
                 effort: task.effort,
                 started_by: Vec::new(),
             },
+            kept: false,
         };
         let args = object(vec![("prompt", string(&task.prompt))]);
         self.ran(front, thread, &task.prompt, &args).0

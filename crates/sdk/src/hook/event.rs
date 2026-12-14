@@ -56,6 +56,7 @@ pub enum Event<'a> {
         thread: &'a str,
         ok: bool,
         stopped: bool,
+        kept: bool,
         report: &'a str,
         messages: &'a [Message],
     },
@@ -257,6 +258,7 @@ impl Event<'_> {
                     thread,
                     ok,
                     stopped,
+                    kept,
                     messages,
                     ..
                 },
@@ -266,6 +268,7 @@ impl Event<'_> {
                 thread,
                 ok,
                 stopped,
+                kept,
                 report,
                 messages,
             }),

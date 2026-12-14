@@ -5,6 +5,10 @@ use runtime::held;
 use sdk::tool::text;
 use sdk::{Block, Message, Role, Tool, ToolCtx};
 
+const ABOUT: &str = "Hands a task to another agent, which works on its own and reports back. \
+     It starts with no memory of this conversation, so the prompt must carry everything it needs, \
+     except an agent that inherits the conversation (fork), which only needs the directive.";
+
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 pub struct AgentTool<'a> {
@@ -17,10 +21,7 @@ impl Tool for AgentTool<'_> {
     }
 
     fn description(&self) -> &'static str {
-        "Hands a task to another agent, which works on its own and reports back. \
-         It starts with no memory of this conversation, so the prompt must carry everything it needs, \
-         except an agent that inherits the conversation (fork), which only needs the directive. \
-         The report ends with the agent's id; SendMessage to that id continues it with what it already knows."
+        self.engine.parts.agent_about.unwrap_or(ABOUT)
     }
 
     fn schema(&self) -> Schema {

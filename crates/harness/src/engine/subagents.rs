@@ -75,6 +75,7 @@ impl Engine<'_> {
             thread: &thread.id,
             ok,
             stopped,
+            kept: thread.kept,
             report,
             messages: thread.messages.get(before..).unwrap_or_default(),
         };

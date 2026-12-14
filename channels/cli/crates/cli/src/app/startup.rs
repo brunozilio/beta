@@ -67,6 +67,7 @@ pub fn parts<'a>(
         hooks.extend(builtin::veil::hooks(veil));
     }
     hooks.extend(builtin::mail::hooks(&host.home));
+    hooks.push(builtin::hooks::continued::hook());
     Parts {
         providers,
         tools,
@@ -74,6 +75,7 @@ pub fn parts<'a>(
         skills: project::skills(builtin::skills::all(), own.skills),
         models: Some(Box::new(builtin::agents::choices::Choices)),
         agent_options: vec![builtin::hooks::isolated::option()],
+        agent_about: Some(builtin::prompts::AGENT_ABOUT),
         hooks,
     }
 }
