@@ -8,6 +8,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use remote::daemon::{self, Daemon};
+    use remote::roles::Role;
     use remote::{Joining, Link, Origin, Status, files};
 
     fn scratch(name: &str) -> PathBuf {
@@ -307,6 +308,38 @@ mod tests {
         let mut answer = String::new();
         BufReader::new(socket).read_line(&mut answer).unwrap();
         answer.trim().to_string()
+    }
+
+    #[test]
+    fn a_key_handed_to_a_phone_cannot_stop_the_daemon_run_a_session_or_view_as_the_terminal() {
+        let home = scratch("roles");
+        let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));
+        until(|| files::read_ports(&home));
+        let phone = files::key(&home).unwrap();
+        let viewer = Role::Viewer.held(&home).unwrap();
+        let session = Role::Session.held(&home).unwrap();
+        let hello = |kind: &str, key: &str| {
+            delivered(
+                &home,
+                &format!(r#"{{"type":"{kind}","key":"{key}","id":"s1","on":true}}"#),
+            )
+        };
+        for kind in ["stop", "phones", "register", "view"] {
+            assert!(hello(kind, &phone).contains("wrong remote key"), "{kind}");
+        }
+        for kind in ["stop", "phones", "register", "phone"] {
+            assert!(hello(kind, &viewer).contains("wrong remote key"), "{kind}");
+        }
+        for kind in ["stop", "phones", "view", "phone"] {
+            assert!(hello(kind, &session).contains("wrong remote key"), "{kind}");
+        }
+        assert!(hello("ping", &phone).contains("pong"));
+        assert!(hello("register", &session).contains("registered"));
+        assert!(hello("view", &viewer).contains("sessions"));
+        assert!(hello("phone", &phone).contains("sessions"));
+        assert!(remote::running(&home));
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
     }
 
     #[test]

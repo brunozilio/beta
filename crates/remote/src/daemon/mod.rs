@@ -10,6 +10,7 @@ use std::sync::mpsc::channel;
 use std::thread;
 
 use crate::files::{self, Ports};
+use crate::roles::Keys;
 use agents::Agents;
 use gate::{Gate, Opening};
 use router::Router;
@@ -32,7 +33,7 @@ pub struct Daemon<'a> {
 }
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
-    let key = files::key(daemon.home)?;
+    let keys = Keys::of(daemon.home)?;
     let router = Router::new(daemon.home, daemon.computer);
     let listener = TcpListener::bind(daemon.agent_address).map_err(|e| {
         format!(
@@ -53,7 +54,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
     let (stop, stopped) = channel();
     let agents = Arc::new(Agents {
         router: router.clone(),
-        key,
+        keys,
         stop,
         gate: gate.clone(),
         launch: daemon.launch,

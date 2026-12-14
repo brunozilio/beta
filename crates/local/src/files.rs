@@ -1,3 +1,5 @@
+mod held;
+mod issued;
 mod real;
 mod whole;
 
@@ -27,14 +29,25 @@ fn parents(path: &Path, text: &str) -> Result<(), String> {
     }
 }
 
+fn linked(action: &str, path: &str, lands: &Path) -> String {
+    format!(
+        "could not {action} {path}: it is a symbolic link to {}; write that path instead",
+        lands.display()
+    )
+}
+
 fn plain<'a>(path: &'a str, action: &str) -> Result<&'a Path, String> {
     let target = checked(path)?;
     match real::link(target) {
-        Some(lands) => Err(format!(
-            "could not {action} {path}: it is a symbolic link to {}; write that path instead",
-            lands.display()
-        )),
+        Some(lands) => Err(linked(action, path, &lands)),
         None => Ok(target),
+    }
+}
+
+fn refused(action: &str, path: &str, error: &std::io::Error) -> String {
+    match real::link(Path::new(path)) {
+        Some(lands) => linked(action, path, &lands),
+        None => failed(action, path, error),
     }
 }
 
@@ -50,7 +63,8 @@ impl ports::Files for Files {
     fn write(&self, path: &str, text: &str) -> Result<(), String> {
         let target = plain(path, "write")?;
         parents(target, path)?;
-        fs::write(target, text).map_err(|error| failed("write", path, &error))
+        whole::put(target, issued::issued(target), text.as_bytes())
+            .map_err(|error| refused("write", path, &error))
     }
 
     fn write_private(&self, path: &str, text: &str) -> Result<(), String> {
@@ -62,13 +76,15 @@ impl ports::Files for Files {
     fn write_bytes(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
         let target = plain(path, "write")?;
         parents(target, path)?;
-        fs::write(target, bytes).map_err(|error| failed("write", path, &error))
+        whole::put(target, issued::issued(target), bytes)
+            .map_err(|error| refused("write", path, &error))
     }
 
     fn append(&self, path: &str, text: &str) -> Result<(), String> {
         let target = plain(path, "append to")?;
         parents(target, path)?;
-        whole::extend(target, text).map_err(|error| failed("append to", path, &error))
+        whole::extend(target, issued::issued(target), text)
+            .map_err(|error| refused("append to", path, &error))
     }
 
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
@@ -100,10 +116,12 @@ impl ports::Files for Files {
     }
 
     fn real(&self, path: &str) -> String {
-        match checked(path) {
-            Ok(target) => real::real(target).to_string_lossy().into_owned(),
-            Err(_) => path.to_string(),
-        }
+        let Ok(target) = checked(path) else {
+            return path.to_string();
+        };
+        let real = real::real(target);
+        issued::issue(&real);
+        real.to_string_lossy().into_owned()
     }
 }
 

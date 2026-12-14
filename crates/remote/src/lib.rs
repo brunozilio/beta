@@ -3,6 +3,7 @@ pub mod daemon;
 pub mod files;
 mod link;
 pub mod process;
+pub mod roles;
 mod value;
 
 pub use link::client::{Joining, built, phones, running, stop};

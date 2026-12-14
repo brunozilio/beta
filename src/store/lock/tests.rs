@@ -66,3 +66,76 @@ fn sessions_that_take_the_lock_together_run_one_at_a_time() {
     });
     assert_eq!(files.read("/home/count").unwrap(), "8");
 }
+
+fn counted(files: &Memory, path: &str) -> u32 {
+    let read = files.read(path).ok();
+    read.and_then(|text| text.parse().ok()).unwrap_or(0)
+}
+
+fn counted_once_more(files: &Memory) {
+    locked(files, "/home/count", || {
+        let now = counted(files, "/home/count");
+        std::thread::yield_now();
+        files.write("/home/count", &(now + 1).to_string())
+    })
+    .unwrap();
+}
+
+#[test]
+fn sessions_that_break_the_same_dead_lock_together_still_run_one_at_a_time() {
+    for round in 0..100 {
+        let files = Memory::default();
+        let old = now_ms() - STALE_MS - 1_000;
+        files
+            .write("/home/count.lock", &format!("{old}-dead\n"))
+            .unwrap();
+        std::thread::scope(|scope| {
+            for _ in 0..6 {
+                scope.spawn(|| counted_once_more(&files));
+            }
+        });
+        assert_eq!(counted(&files, "/home/count"), 6, "round {round}");
+        assert!(!files.exists("/home/count.lock"), "round {round}");
+    }
+}
+
+#[test]
+fn breaking_a_dead_lock_never_takes_the_lock_from_whoever_holds_it_now() {
+    let files = Memory::default();
+    let old = now_ms() - STALE_MS - 1_000;
+    let dead = format!("{old}-dead");
+    let holder = format!("{}-holder", now_ms());
+    files
+        .write("/home/a.lock", &format!("{holder}\nfree {dead}\n"))
+        .unwrap();
+    assert!(taken(&files, "/home/a", Duration::from_millis(60)).is_err());
+    assert_eq!(owner(&files.read("/home/a.lock").unwrap()), holder);
+}
+
+#[test]
+fn a_session_that_gives_up_waiting_leaves_the_queue() {
+    let files = Memory::default();
+    let holder = format!("{}-holder", now_ms());
+    files.write("/home/a.lock", &format!("{holder}\n")).unwrap();
+    assert!(taken(&files, "/home/a", Duration::from_millis(60)).is_err());
+    files
+        .append("/home/a.lock", &format!("free {holder}\n"))
+        .unwrap();
+    assert_eq!(owner(&files.read("/home/a.lock").unwrap()), "");
+    assert_eq!(locked(&files, "/home/a", || Ok(1)), Ok(1));
+}
+
+#[test]
+fn a_holder_that_overstayed_frees_the_lock_without_removing_another_holders_file() {
+    let files = Memory::default();
+    let old = now_ms() - STALE_MS;
+    let token = format!("{old}-slow");
+    files.write("/home/a.lock", &format!("{token}\n")).unwrap();
+    drop(Held {
+        files: &files,
+        lock: "/home/a.lock".to_string(),
+        token: token.clone(),
+    });
+    let text = files.read("/home/a.lock").unwrap();
+    assert_eq!(text, format!("{token}\nfree {token}\n"));
+}

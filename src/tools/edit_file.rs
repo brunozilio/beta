@@ -60,6 +60,10 @@ impl Tool for EditFile {
         args::raw_path(input, "file_path")
     }
 
+    fn declared(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
+        super::judged::declared(ctx, &self.paths(input))
+    }
+
     fn preview(&self, ctx: &ToolCtx, input: &Value) -> Option<String> {
         let change = plan(ctx, input).ok()?;
         toolbox::diff::unified(&change.shown, &change.before, &change.after)

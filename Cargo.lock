@@ -146,6 +146,7 @@ version = "0.149.1"
 name = "remote"
 version = "0.149.1"
 dependencies = [
+ "encoding",
  "json",
  "sdk",
  "sys",
