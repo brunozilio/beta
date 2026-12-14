@@ -3,11 +3,12 @@ mod compaction;
 mod conversation;
 mod small_model;
 
+pub use conversation::{BACKGROUND, DELEGATED};
 use sdk::Prompts;
 
 pub fn standard() -> Prompts {
     Prompts {
-        delegated: conversation::DELEGATED,
+        delegated: "",
         forked: conversation::FORKED,
         read_only: conversation::READ_ONLY,
         aside: conversation::ASIDE,
@@ -34,7 +35,7 @@ pub fn standard() -> Prompts {
         fetched: small_model::FETCHED,
         mode: conversation::MODE,
         language: conversation::LANGUAGE,
-        background: conversation::BACKGROUND,
+        background: "",
         advisor: advisor::ADVISOR,
         namer: small_model::NAMER,
         recap: small_model::RECAP,
