@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "harness"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
  "runtime",
@@ -15,11 +15,11 @@ dependencies = [
 
 [[package]]
 name = "json"
-version = "0.145.0"
+version = "0.146.0"
 
 [[package]]
 name = "machine"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "sdk",
  "sys",
@@ -27,11 +27,11 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.145.0"
+version = "0.146.0"
 
 [[package]]
 name = "runtime"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
  "sdk",
@@ -40,14 +40,14 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "serve"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "harness",
  "json",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "stdio"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
  "machine",
@@ -71,11 +71,11 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.145.0"
+version = "0.146.0"
 
 [[package]]
 name = "telemetry"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
  "sdk",
@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
  "sdk",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "wire"
-version = "0.145.0"
+version = "0.146.0"
 dependencies = [
  "json",
  "sdk",

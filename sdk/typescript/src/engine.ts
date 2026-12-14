@@ -117,7 +117,7 @@ class Engine implements EngineApi {
 export async function createEngine(options: EngineOptions = {}): Promise<EngineApi> {
   const transport = options.transport ?? { kind: "stdio" };
   if (transport.kind !== "stdio") {
-    throw new BetaError("only the stdio transport is built for now; leave transport out or give kind stdio");
+    throw new BetaError("the engine speaks over its standard input and output; leave transport out or give kind stdio, and bridge them to any other transport in the channel");
   }
   const env: Record<string, string | undefined> = { ...process.env, ...(transport.env ?? {}) };
   if (transport.home !== undefined) env[`${VARIABLE}_HOME`] = transport.home;
