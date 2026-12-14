@@ -1,7 +1,9 @@
 use rules::comments::{hash_comment, rust_comment};
 use rules::files::{entries, packages_in, read, relative, sources};
 use rules::machine::machine_uses;
-use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, locked_sources};
+use rules::manifests::{
+    LINTS_OPT_IN, dependency_lines, dependency_name, locked_sources, shared_dependency_lines,
+};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
@@ -72,6 +74,7 @@ const CORE_CRATES: [&str; 12] = [
     "wire",
 ];
 const CORE_REPOSITORY: &str = "git = \"https://github.com/brunozilio/beta\"";
+const CORE_TAG: &str = "tag = \"v";
 const CORE_SOURCE: &str = "source = \"git+https://github.com/brunozilio/beta?";
 const DOMAIN_RULES: [&str; 9] = [
     "src/ai_providers",
@@ -216,7 +219,8 @@ fn a_plugin_uses_only_the_crates_and_nothing_else_uses_a_plugin() {
 fn from_here_or_the_core(line: &str) -> bool {
     let core = CORE_CRATES.contains(&dependency_name(line));
     let shared = line.contains("workspace = true");
-    line.contains("path =") || core && (line.contains(CORE_REPOSITORY) || shared)
+    let pinned = line.contains(CORE_REPOSITORY) && line.contains(CORE_TAG);
+    line.contains("path =") || core && (pinned || shared)
 }
 
 #[test]
@@ -224,7 +228,9 @@ fn every_dependency_is_a_crate_of_this_workspace_or_of_the_core() {
     let mut broken = Vec::new();
     for manifest in manifests() {
         let text = read(&manifest);
-        let lines = dependency_lines(&text).into_iter();
+        let mut lines = dependency_lines(&text);
+        lines.extend(shared_dependency_lines(&text));
+        let lines = lines.into_iter();
         let outside = lines.filter(|line| !from_here_or_the_core(line));
         broken.extend(outside.map(|line| format!("{}: {line}", named(&manifest))));
     }
@@ -234,7 +240,7 @@ fn every_dependency_is_a_crate_of_this_workspace_or_of_the_core() {
     broken.extend(foreign.map(|line| format!("Cargo.lock: {line}")));
     assert!(
         broken.is_empty(),
-        "external crates are not allowed; write it in crates/ or take it from the core ({CORE_REPOSITORY}):\n{}",
+        "external crates are not allowed; write it in crates/ or take it from the core ({CORE_REPOSITORY} with a tag):\n{}",
         broken.join("\n")
     );
 }
@@ -394,5 +400,8 @@ fn a_dependency_counts_as_the_core_only_when_it_names_the_core_repository() {
         "serde = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.0.0\" }"
     ));
     assert!(from_here_or_the_core("sdk = { workspace = true }"));
+    assert!(!from_here_or_the_core(
+        "sdk = { git = \"https://github.com/brunozilio/beta\", branch = \"main\" }"
+    ));
     assert!(!from_here_or_the_core("sdk = \"1\""));
 }
