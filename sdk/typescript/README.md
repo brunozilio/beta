@@ -105,7 +105,7 @@ Every exported type, field and method of `src/types/` carries a JSDoc block (`/*
 
 `example/channel.ts` is a channel built from nothing: provider instances, agents with their models and subagents, tools in a sandbox, hooks for secrets, the meter, the title, compaction, the call limit and saving to a database. `npm test` compiles it.
 
-A channel adds events of its own by merging into `HookEvents` and fires them with `ctx.fire` or `session.fire`:
+A channel adds events of its own by merging into `HookEvents`, so its hooks read their input typed, and fires them with `ctx.fire` or `session.fire`, which refuse a name the engine fires itself:
 
 ```ts
 declare module "@beta/sdk/dist/src/types/hooks" {

@@ -167,9 +167,9 @@ export class Session implements SessionApi, Seated {
     return found;
   }
 
-  async fire(event: string, input: unknown): Promise<HookResult<never>> {
+  async fire(event: string, input: Json): Promise<HookResult> {
     await this.ask("session.metadata", { metadata: this.metadata });
-    return (await this.ask("session.fire", { event, input: input as Json })) as unknown as HookResult<never>;
+    return (await this.ask("session.fire", { event, input })) as unknown as HookResult;
   }
 
   spend(): Spend {

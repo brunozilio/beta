@@ -1,7 +1,7 @@
 import type { Message, Outcome, Prompt } from "./conversation";
 import type { Handlers, SessionEvent } from "./events";
 import type { Agent, Skill } from "./extensions";
-import type { AnyHook, HookEvent, HookEvents, HookResult } from "./hooks";
+import type { AnyHook, HookResult } from "./hooks";
 import type { Json, Metadata } from "./json";
 import type { Model } from "./models";
 import type { Ports } from "./ports";
@@ -17,8 +17,6 @@ export interface Welcome {
   engine: { name: string; version: string; build: string };
   /** Its home folder, where its log goes. */
   home: string;
-  /** What it found wrong when it started; empty today. */
-  problems: string[];
 }
 
 
@@ -147,9 +145,7 @@ export interface Session {
   setAgent(agent: Agent): Promise<void>;
   /** Names the task every call and span is accounted to; null clears it. */
   setTask(task: string | null): Promise<void>;
-  /** Fires an event through the session's hooks and answers what they said. */
-  fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;
-  /** Fires a channel's own event through the session's hooks. */
+  /** Fires a channel's own event through the session's hooks and answers what they said; a name the engine fires itself is refused. */
   fire(event: string, input: Json): Promise<HookResult>;
   /** What the session spent, from the calls `PostModelCall` gave. */
   spend(): Spend;

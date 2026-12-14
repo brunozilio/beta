@@ -357,7 +357,7 @@ impl Agent for Twin {
         "You are a fork."
     }
 
-    fn inherits(&self) -> bool {
+    fn fork(&self) -> bool {
         true
     }
 }

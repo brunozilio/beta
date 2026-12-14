@@ -12,7 +12,7 @@ fn the_engine_answers_hello_over_its_standard_input_and_output() {
         .spawn()
         .unwrap();
     let mut input = engine.stdin.take().unwrap();
-    let hello = "{\"id\":1,\"method\":\"hello\",\"params\":{\"protocol\":1,\"client\":{\"name\":\"test\",\"version\":\"1\"},\"listens\":[]}}\n";
+    let hello = "{\"id\":1,\"method\":\"hello\",\"params\":{\"protocol\":2,\"client\":{\"name\":\"test\",\"version\":\"1\"},\"listens\":[]}}\n";
     input.write_all(hello.as_bytes()).unwrap();
     let mut line = String::new();
     BufReader::new(engine.stdout.take().unwrap())
@@ -21,7 +21,7 @@ fn the_engine_answers_hello_over_its_standard_input_and_output() {
     drop(input);
     let answer = json::parse(line.trim()).unwrap();
     let result = answer.get("result").unwrap();
-    assert_eq!(result.get("protocol"), Some(&json::Value::Number(1.0)));
+    assert_eq!(result.get("protocol"), Some(&json::Value::Number(2.0)));
     let name = result.get("engine").and_then(|engine| engine.get("name"));
     assert_eq!(name.and_then(json::Value::as_str), Some(sys::brand::name()));
     assert!(engine.wait().unwrap().success());

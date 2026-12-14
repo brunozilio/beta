@@ -125,23 +125,23 @@ fn an_update_gives_the_next_hook_the_new_value_only_when_it_fits_the_event() {
     let start = Event::SubagentStart {
         agent: "scout",
         thread: "scout-1",
-        task: "look",
+        prompt: "look",
         fork: true,
         args: &args,
         root: "/work",
         messages: &[],
     };
-    let task = Update::Task("look closer".to_string());
-    match start.updated(&task) {
-        Some(Event::SubagentStart { task, fork, .. }) => {
-            assert_eq!((task, fork), ("look closer", true))
+    let prompt = Update::Prompt("look closer".to_string());
+    match start.updated(&prompt) {
+        Some(Event::SubagentStart { prompt, fork, .. }) => {
+            assert_eq!((prompt, fork), ("look closer", true))
         }
-        _ => panic!("the task should change"),
+        _ => panic!("the prompt should change"),
     }
     let root = Update::Root("/work/tree".to_string());
     match start.updated(&root) {
-        Some(Event::SubagentStart { root, task, .. }) => {
-            assert_eq!((root, task), ("/work/tree", "look"))
+        Some(Event::SubagentStart { root, prompt, .. }) => {
+            assert_eq!((root, prompt), ("/work/tree", "look"))
         }
         _ => panic!("the root should change"),
     }

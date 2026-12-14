@@ -20,7 +20,7 @@ Requests are answered in any order and each side handles many at once. The engin
 The channel sends `hello` first; any other request before it is refused.
 
 ```json
-{"protocol": 1, "client": {"name": "my-channel", "version": "1.0.0"},
+{"protocol": 2, "client": {"name": "my-channel", "version": "1.0.0"},
  "listens": ["PreToolUse", "MessagesAppended"],
  "telemetry": {"endpoint": "https://collector.example", "headers": {}, "attributes": {}}}
 ```
@@ -30,7 +30,7 @@ The channel sends `hello` first; any other request before it is refused.
 The answer:
 
 ```json
-{"protocol": 1, "engine": {"name": "beta", "version": "0.133.0", "build": "..."}, "home": "/home/me/.beta", "problems": []}
+{"protocol": 2, "engine": {"name": "beta", "version": "0.133.0", "build": "..."}, "home": "/home/me/.beta"}
 ```
 
 ## Sessions
@@ -73,7 +73,7 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 | Method | Params | Result |
 |---|---|---|
 | `session.wake` | `session`, `text` | an `Outcome`: a turn with no words from the person |
-| `session.fire` | `session`, `event` (a name the engine does not use), `input` | the `HookResult` the session's hooks answered |
+| `session.fire` | `session`, `event` (a name the engine does not use; one it fires itself, such as `PreToolUse`, is refused), `input` | the `HookResult` the session's hooks answered |
 | `session.compact` | `session`, `focus` (optional) | whether the conversation was compacted: fires `Compact` with the `focus`, and a hook's `messages` replace the conversation (firing `ConversationRewritten`); false when no hook answered with them; a hook's `block` is the error |
 | `session.waiting` | `session` | whether to wake the session: fires `Idle`, and true when a hook asked for a message (`run`), which the next `session.wake` carries |
 | `session.messages` | `session` | the conversation, `Message[]` |
@@ -120,7 +120,7 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 `{"session", "hook": <id>, "event": "<name>", "input": {...}, "ctx": {...}}`. `input` is the event's, as `sdk/typescript/src/types/hooks.ts` lists them (`PreToolUse`: `{"attempt": {"tool", "args", "read_only", "edits", "paths", "root", "skill"}, "past": [{"tool", "args", "ok"}]}`, where `edits` is true only for a tool that does not only read and declares at least one path, so a tool declared over this protocol, which declares none, gets false; a channel's own event: the input it was fired with). `SubagentStart` also carries the agent's `root` and the `messages` it starts from (a fork's copy), and may answer `update.report`: the agent ran elsewhere and this is the call's result. `SubagentStop` carries `kept`: whether the thread stays for `core.tell` to carry on, which a channel may name in the report it answers. `ctx`:
 
 ```json
-{"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"},
+{"session": {"id", "metadata"}, "turn": {"number", "started_ms", "calls"},
  "agent": {"thread": "main", "main": true}, "by": {"kind": "agent", "thread": "main"}, "root": "/work",
  "span": {"trace": "...", "id": "..."}}
 ```
@@ -131,7 +131,7 @@ The answer is a `HookResult`, every field optional: `context`, `show`, `block`, 
 
 ### `tool.run` and `tool.preview`
 
-`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"}, "agent": {"thread"}, "by", "root", "span": {"trace", "id"}}}`, where `turn` and `by` are as in `hook.run` (`by` null when the engine cannot tell). `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
+`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "turn": {"number", "started_ms", "calls"}, "agent": {"thread"}, "by", "root", "span": {"trace", "id"}}}`, where `turn` and `by` are as in `hook.run` (`by` null when the engine cannot tell). `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
 
 ### `core.*`, sent with `within`
 
@@ -144,7 +144,7 @@ While answering `hook.run` or `tool.run`, the channel may call the core back, th
 | `core.llm` | `label`, `messages`, `system`, `model`, `effort`, `prefix` (`main` or `none`), `shown` | the text a model answered, counted and traced under `label` |
 | `core.tool` | `name`, `args` | `{"ok", "text"}`: the call, judged by the hooks like any |
 | `core.agent` | `name`, `prompt` | the agent's report |
-| `core.fire` | `event`, `input` | the `HookResult` of a channel's own event |
+| `core.fire` | `event`, `input` | the `HookResult` of a channel's own event; a name the engine fires itself is refused |
 | `core.searches` | | whether the provider in use has a web search |
 | `core.search` | `query` | `[{"title", "url", "snippet"}]` |
 | `core.threads` | | `[{"id", "agent", "label"}]`, the agent threads kept |
@@ -169,4 +169,4 @@ Each provider instance is called as the wire protocol calls a provider (`crates/
 
 ## Versioning
 
-`hello` carries `protocol`; this is 1. A change that an older side cannot read raises it. Fields added to an object do not: each side ignores what it does not know.
+`hello` carries `protocol`; this is 2. Protocol 2 dropped `problems` from the welcome, named the `SubagentStart` input `prompt` (was `task`), flattened the `Compact` input to `window` (was `usage.window`), wrote every key in snake_case (`compact_at`, `began_ms`, `first_edit_ms`, `turn.started_ms`; were `compactAt`, `beganMs`, `firstEditMs`, `turn.startedAt`) and refuses firing an event the engine fires itself. A change that an older side cannot read raises it. Fields added to an object do not: each side ignores what it does not know.

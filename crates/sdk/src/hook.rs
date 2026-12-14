@@ -1,7 +1,9 @@
 mod answer;
+mod custom;
 mod event;
 
 pub use answer::{HookResult, Replace, Update, Work};
+pub use custom::{BUILT_IN, custom};
 pub use event::{Ending, Event, Room, Stream};
 
 use crate::model::Hit;
