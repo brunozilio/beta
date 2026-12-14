@@ -21,7 +21,7 @@ pub struct Rules<'a> {
     who: &'a str,
     place: &'a Place,
     seen: Vec<Message>,
-    sent_back: bool,
+    sent_back: Vec<String>,
     before: Option<HookResult>,
     posted: Option<HookResult>,
 }
@@ -44,7 +44,7 @@ impl<'a> Rules<'a> {
             who,
             place,
             seen: Vec::new(),
-            sent_back: false,
+            sent_back: Vec::new(),
             before: None,
             posted: None,
         }
@@ -58,7 +58,7 @@ impl Rules<'_> {
             return None;
         }
         let words = heard.join("\n\n");
-        Some(format!("{}\n\n{words}", self.engine.parts.prompts.heard))
+        Some(format!("{}\n\n{words}", crate::notes::HEARD))
     }
 
     fn hooked(&self, past: &Past, text: &str) -> Option<String> {
@@ -97,7 +97,7 @@ impl Control for Rules<'_> {
             return Decision::Deny(reason);
         }
         if self.read_only && !attempt.read_only {
-            return Decision::Deny(self.engine.parts.prompts.read_only.to_string());
+            return Decision::Deny(crate::notes::READ_ONLY.to_string());
         }
         let engine = self.engine;
         let decision = held(engine.gate).judge(&engine.parts.skills, attempt);
@@ -167,7 +167,7 @@ impl Control for Rules<'_> {
 
     fn turn(&mut self, made: usize) -> Result<(), String> {
         if made >= MAX_TURNS {
-            return Err(self.engine.parts.prompts.turns.to_string());
+            return Err(crate::notes::TURNS.to_string());
         }
         match self.fire(&Event::PreModelCall { calls: made }).block {
             Some(reason) => Err(reason),

@@ -76,16 +76,15 @@ pub(super) fn fitted(
 }
 
 pub(super) fn masked(engine: &Engine, messages: &mut [Message], room: &Room) -> u64 {
-    let texts = &engine.parts.prompts;
     let plan = mask::Plan {
         used: room.used,
         from: room.mask,
         gain: room.gain,
-        hidden: texts.hidden,
+        hidden: crate::notes::HIDDEN,
     };
     let freed = mask::mask(messages, &plan);
     if freed > 0 {
-        engine.host.front.show(&Show::Note(texts.masked));
+        engine.host.front.show(&Show::Note(crate::notes::MASKED));
         rewritten(engine, messages, "mask");
     }
     freed

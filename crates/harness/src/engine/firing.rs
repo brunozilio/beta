@@ -100,6 +100,23 @@ impl Engine<'_> {
         if !self.hooked(event.name()) {
             return HookResult::default();
         }
+        self.firing(seat, |moment| dispatch::fire(moment, event))
+    }
+
+    pub(crate) fn sent_back(
+        &self,
+        seat: &Seat,
+        answer: &str,
+        done: &[String],
+    ) -> Vec<(String, String)> {
+        if !self.hooked("Stop") {
+            return Vec::new();
+        }
+        let event = Event::Stop { answer };
+        self.firing(seat, |moment| dispatch::sent_back(moment, &event, done))
+    }
+
+    fn firing<T>(&self, seat: &Seat, work: impl FnOnce(&Moment) -> T) -> T {
         let tools = placed(self.host, seat.front, seat.thread, seat.root);
         let reach = Reaching { engine: self, seat };
         let made = held(self.spend).count().saturating_sub(self.begun.from);
@@ -126,7 +143,7 @@ impl Engine<'_> {
                 tracer: self.host.tracer.filter(|_| !scope.trace.is_empty()),
             },
         };
-        dispatch::fire(&moment, event)
+        work(&moment)
     }
 
     pub(crate) fn answered(&self, seat: &Seat, label: &str, turn: &Turn, reply: &Reply) {

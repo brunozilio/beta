@@ -203,7 +203,7 @@ pub fn reply(turn: &Turn) -> Reply {
     if last.iter().any(summarizing) {
         return SUMMARY;
     }
-    let aside = Block::Reminder(texts.aside.to_string());
+    let aside = Block::Reminder(harness::notes::ASIDE.to_string());
     if turn.tools.is_empty() || last.contains(&aside) {
         return ASIDE;
     }

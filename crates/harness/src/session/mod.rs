@@ -91,7 +91,6 @@ pub struct Session<'a> {
     told: told::Told,
     folders: Vec<String>,
     message: Scope,
-    background: bool,
     hooked: fired::Hooked,
 }
 
@@ -136,7 +135,6 @@ impl<'a> Session<'a> {
             told: told::Told::fresh(),
             folders: Vec::new(),
             message: Scope::default(),
-            background: false,
             hooked: fired::Hooked::default(),
         };
         session.lend()?;

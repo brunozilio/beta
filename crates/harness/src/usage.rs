@@ -48,11 +48,11 @@ pub fn measure(measure: &Measure) -> Usage {
     let system = text(&prompt::base(main, measure.root));
     let tools = parts.offered(main).into_iter().map(tool).sum();
     let agents = text(&prompt::helpers(
-        parts.prompts.agents_heading,
+        crate::notes::AGENTS_HEADING,
         &parts.helpers(),
     ));
     let skills = text(&prompt::skills(
-        parts.prompts.skills_heading,
+        crate::notes::SKILLS_HEADING,
         &parts.skills_for(main),
     ));
     let fixed = system + tools + agents + skills;

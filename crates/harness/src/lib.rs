@@ -10,6 +10,7 @@ mod log;
 pub mod mail;
 mod mask;
 pub mod metrics;
+pub mod notes;
 mod overlay;
 mod prompt;
 mod relay;

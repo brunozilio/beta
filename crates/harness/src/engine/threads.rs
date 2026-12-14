@@ -126,7 +126,7 @@ impl Engine<'_> {
                 &place,
             )
         });
-        let stopped = self.parts.prompts.stopped;
+        let stopped = crate::notes::STOPPED;
         let done = done
             .map(|outcome| reported(outcome, stopped))
             .map_err(|refusal| refusal.message);

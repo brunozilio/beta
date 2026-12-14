@@ -19,34 +19,14 @@ impl Agent for Helper {
 }
 
 #[test]
-fn only_an_agent_handed_a_task_is_told_that_agent_messages_are_not_approval() {
-    let agent = Helper;
-    let mut prompt = Prompt {
-        root: "/work",
-        helpers: &[],
-        skills: &[],
-        delegated: false,
-        style: "",
-        language: "",
-        background: false,
-        texts: &PROMPTS,
-    };
-    assert!(!system(&agent, &prompt).contains(PROMPTS.delegated));
-    prompt.delegated = true;
-    assert!(system(&agent, &prompt).ends_with(PROMPTS.delegated));
-}
-
-#[test]
 fn a_chosen_language_follows_the_style_and_none_adds_nothing() {
     let agent = Helper;
     let mut prompt = Prompt {
         root: "/work",
         helpers: &[],
         skills: &[],
-        delegated: false,
         style: "Be brief.",
         language: "",
-        background: false,
         texts: &PROMPTS,
     };
     assert!(!system(&agent, &prompt).contains(PROMPTS.language));

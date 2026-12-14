@@ -76,7 +76,7 @@ impl Session<'_> {
     }
 
     pub(super) fn folder_notes(&self, folders: &[String]) -> String {
-        let note = |folder: &String| format!("{} {folder}", self.parts.prompts.widened);
+        let note = |folder: &String| format!("{} {folder}", crate::notes::WIDENED);
         folders.iter().map(note).collect::<Vec<_>>().join("\n")
     }
 

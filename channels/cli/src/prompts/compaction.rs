@@ -17,5 +17,3 @@ First write <analysis>, walking through the conversation in order and checking t
 9. Next steps: only steps in line with the latest request; quote it verbatim. Say so if the work was finished.
 
 Close both blocks: <analysis>...</analysis> then <summary>...</summary>.";
-
-pub const CONTINUES: &str = "This session continues from an earlier conversation that was summarized to save context. The messages after this one are verbatim; trust them where they differ from the summary.";

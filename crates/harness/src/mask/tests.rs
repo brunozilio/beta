@@ -9,7 +9,7 @@ fn plan(used: u64) -> Plan<'static> {
         used,
         from: 500,
         gain: 100,
-        hidden: "hidden text",
+        hidden: crate::notes::HIDDEN,
     }
 }
 
@@ -91,7 +91,10 @@ fn old_outputs_become_placeholders_and_keep_their_call_and_pairing() {
     assert_eq!(messages[1], before[1]);
     assert_eq!(
         content(&messages[2]),
-        ("[output of read: 2000 chars; hidden text]", false)
+        (
+            "[output of read: 2000 chars; hidden to save room; run the call again if you need it]",
+            false
+        )
     );
     assert!(matches!(&messages[2].blocks[0], Block::ToolResult { id, .. } if id == "c1"));
     assert_eq!(messages[3..], before[3..]);
@@ -174,7 +177,7 @@ fn images_in_an_old_output_are_dropped_and_counted() {
     mask(&mut messages, &plan(600));
     assert_eq!(
         content(&messages[2]).0,
-        "[output of screenshot: 0 chars and 2 images; hidden text]"
+        "[output of screenshot: 0 chars and 2 images; hidden to save room; run the call again if you need it]"
     );
     assert!(matches!(
         &messages[2].blocks[0],

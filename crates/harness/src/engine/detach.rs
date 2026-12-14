@@ -95,7 +95,7 @@ impl Engine<'_> {
     pub(super) fn detach(&self, thread: Thread, prompt: &str) -> Result<String, String> {
         let metadata = runtime::held(self.metadata).clone();
         let job = self.launch(thread, prompt, metadata, false)?;
-        Ok(format!("Started {job}. {}", self.parts.prompts.detached))
+        Ok(format!("Started {job}. {}", crate::notes::DETACHED))
     }
 
     pub(crate) fn chore(
