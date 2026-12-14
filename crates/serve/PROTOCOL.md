@@ -79,6 +79,7 @@ The answer is `{"id": "<session id>"}`. A session opens with `SettingsSaved` (`c
 | `session.add_folder` | `session`, `folder` | whether it was new; fires `FolderAdded` |
 | `session.spend` | `session` | `{"total", "by_part", "by_model", "calls"}`, each `Spent` as `sdk::spend` adds it up |
 | `session.run_agent` | `session`, `agent` (a subagent of the main agent), `prompt`, `label` | `{"thread", "report"}`: the agent runs in a thread of its own, kept for `session.continue_agent`; its events reach `session.event` |
+| `session.assign` | `session`, `thread`, `agent` (a subagent of the main agent), `prompt`, `label` (optional, the agent's name), `history` (optional, the `Message[]` it starts from), `root`, `model`, `effort` (optional) | the report: the agent runs apart under the thread id the channel gives, from that history, in that folder, on that model (named as an agent names one) and effort, and is not kept; a channel answering `SubagentStart` with `update.report` runs a background agent this way in an engine of its own, with the session's `metadata` set first |
 | `session.continue_agent` | `session`, `thread`, `message` | the report: the thread carries on with what it already knows |
 | `session.threads` | `session` | `[{"id", "agent", "label"}]`, the threads kept |
 | `session.skill` | `session`, `skill` | null: the skill is loaded for the next message, as `/<skill>` loads it |

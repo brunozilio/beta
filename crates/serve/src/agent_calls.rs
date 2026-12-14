@@ -1,8 +1,9 @@
 use crate::agents::Declared;
 use crate::link::Link;
 use crate::seat::{Job, Seat};
+use harness::Assignment;
 use json::Value;
-use sdk::Agent;
+use sdk::{Agent, Message};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use wire::codec::{Fields, get};
@@ -26,6 +27,27 @@ pub(crate) fn run(params: &Value) -> Result<Job, Fault> {
             .with("thread", &thread)
             .with("report", &report)
             .done())
+    }))
+}
+
+pub(crate) fn assign(params: &Value) -> Result<Job, Fault> {
+    let agent: String = get(params, "agent")?;
+    let label: Option<String> = get(params, "label")?;
+    let history: Option<Vec<Message>> = get(params, "history")?;
+    let assignment = Assignment {
+        thread: get(params, "thread")?,
+        label: label.unwrap_or_else(|| agent.clone()),
+        agent,
+        prompt: get(params, "prompt")?,
+        history: history.unwrap_or_default(),
+        root: get(params, "root")?,
+        model: get(params, "model")?,
+        effort: get(params, "effort")?,
+    };
+    Ok(Box::new(move |seat: &mut Seat| {
+        ready(seat);
+        let report = seat.session.assign(seat.front, assignment)?;
+        Ok(Value::String(report))
     }))
 }
 

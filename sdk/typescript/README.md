@@ -62,6 +62,7 @@ const outcome = await turn;
 | a provider definition | the plugin provider methods: `encode` keeps the stream's state under a number until `provider.release`, `frame` is called once per frame, `catalog` answers through `finish`; `credentials.get` and `put` reach the instance's `Credentials` |
 | `agentTool` | `agent_tool` of `session.open`: the `Agent` tool's description and the options the channel adds to it |
 | `session.agents.run`, `continue`, `threads` | `session.run_agent`, `session.continue_agent`; `threads()` is kept from the events |
+| `session.assign` | `session.metadata` with the session's `metadata`, then `session.assign`: a subagent run apart under the thread id given, from the `history` given, in `root`, on `model` and `effort`, not kept; how a channel runs a background agent in an engine of its own |
 | `session.agents.stop`, `tell` | the `session.stop_agent` and `session.tell_agent` notifications |
 | `session.agents.skill`, `setTask`, `setAgent` | `session.skill`, `session.set_task`, `session.set_agent` (only what the session declared when it opened) |
 | `ctx.threads`, `ctx.continue`, `ctx.setTask` | `core.threads`, `core.continue`, `core.set_task` |
@@ -74,7 +75,7 @@ Spans: `ctx.span` stands for the engine's span of that moment (the message's, or
 
 A provider definition with `session` (`refresh`, answering the `Form` to post, `tokens`, reading the answer, and optionally `retriesAfterRefresh`) has its expired sign-in renewed by the engine on the first unauthorized refusal, and the new one reaches its `Credentials.put`.
 
-Not there yet: `session.assign` (running a background agent's assignment in a process of its own) is missing; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition.
+Not there yet: `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition.
 
 `make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 

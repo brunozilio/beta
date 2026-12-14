@@ -6,7 +6,7 @@ import { credentials } from "./providers";
 import { tally } from "./spend";
 import { Turn } from "./turn";
 import type {
-  Agent, AnyHook, Approval, ContextUsage, Handlers, HookResult, Json, Message, Metadata, Model, ModelCall, Prompt, Provider,
+  Agent, AnyHook, Approval, Assignment, ContextUsage, Handlers, HookResult, Json, Message, Metadata, Model, ModelCall, Prompt, Provider,
   Session as SessionApi, SessionEvent, Signal, Skill, Spend,
 } from "./types";
 
@@ -54,11 +54,15 @@ export class Session implements SessionApi, Seated {
     return this.aborting.signal;
   }
 
+  private subagent(agent: Agent): void {
+    if (this.declared.agents.get(agent.name) !== agent || agent === this.main) {
+      throw new BetaError(`the agent ${agent.name} is no subagent of this session; give it to the main agent's subagents`);
+    }
+  }
+
   readonly agents = {
     run: async (agent: Agent, prompt: string, label?: string) => {
-      if (this.declared.agents.get(agent.name) !== agent || agent === this.main) {
-        throw new BetaError(`the agent ${agent.name} is no subagent of this session; give it to the main agent's subagents`);
-      }
+      this.subagent(agent);
       const done = fields(await this.ask("session.run_agent", { agent: agent.name, prompt, label: label ?? agent.name }));
       return { thread: String(done.thread ?? ""), report: String(done.report ?? "") };
     },
@@ -75,6 +79,14 @@ export class Session implements SessionApi, Seated {
       this.armed = [skill.name];
     },
   };
+
+  async assign(assignment: Assignment): Promise<string> {
+    this.subagent(assignment.agent);
+    await this.ask("session.metadata", { metadata: this.metadata });
+    const { thread, agent, prompt, label, history, root, model, effort } = assignment;
+    const given = { thread, agent: agent.name, prompt, label: label ?? agent.name, history: (history ?? []) as unknown as Json };
+    return String(await this.ask("session.assign", { ...given, root: root ?? null, model: model ?? null, effort: effort ?? null }));
+  }
 
   async setAgent(agent: Agent): Promise<void> {
     await this.ask("session.set_agent", { agent: replacing(this.declared, agent) });

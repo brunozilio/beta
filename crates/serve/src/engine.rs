@@ -24,7 +24,7 @@ pub(crate) struct Engine {
     loose: Mutex<Vec<Span>>,
 }
 
-const UNKNOWN: &str = "the engine answers hello, session.open, session.send, session.wake, session.fire, session.messages, session.metadata, session.add_folder, session.spend, session.run_agent, session.continue_agent, session.threads, session.skill, session.set_task, session.set_agent and session.close";
+const UNKNOWN: &str = "the engine answers hello, session.open, session.send, session.wake, session.fire, session.messages, session.metadata, session.add_folder, session.spend, session.run_agent, session.assign, session.continue_agent, session.threads, session.skill, session.set_task, session.set_agent and session.close";
 
 impl Engine {
     pub(crate) fn new(machine: Arc<Machine>) -> Engine {
@@ -101,6 +101,7 @@ impl Engine {
             "session.add_folder" => calls::add_folder(params)?,
             "session.spend" => calls::spend(),
             "session.run_agent" => agent_calls::run(params)?,
+            "session.assign" => agent_calls::assign(params)?,
             "session.continue_agent" => agent_calls::carry_on(params)?,
             "session.threads" => agent_calls::threads(),
             "session.skill" => agent_calls::skill(params)?,
