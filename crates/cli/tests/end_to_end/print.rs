@@ -54,7 +54,7 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         providers,
         &services,
         &host,
-        (own, Vec::new()),
+        (own, &builtin::project::Brought::default()),
         &Value::Null,
         &mode,
     );

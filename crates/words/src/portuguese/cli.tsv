@@ -128,3 +128,12 @@ keep it in a secret and set it as {}; it holds the credentials of this sign-in	g
 1 agent	1 agente
 {} agents	{} agentes
 The keyboard reader stopped, so the turn was cancelled	O leitor do teclado parou, então o turno foi cancelado
+1 hook	1 hook
+{} hooks	{} hooks
+1 tool	1 ferramenta
+{} tools	{} ferramentas
+1 model role	1 papel de modelo
+{} model roles	{} papéis de modelo
+The plugin {} offers the hook {}, which another plugin already offers; it was left out.	O plugin {} oferece o hook {}, que outro plugin já oferece; ele ficou de fora.
+The plugin {} offers the tool {}, which this program already has; it was left out.	O plugin {} oferece a ferramenta {}, que o programa já tem; ela ficou de fora.
+The plugin {} offers the {} model, which this program already has; it was left out.	O plugin {} oferece o modelo {}, que o programa já tem; ele ficou de fora.

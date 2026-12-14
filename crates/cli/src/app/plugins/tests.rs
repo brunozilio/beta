@@ -247,3 +247,99 @@ fn a_plugin_provider_signs_in_through_the_shelf_and_brings_its_tiers() {
     let refused = shelf.sign_in("other", &bench.ctx()).unwrap_err();
     assert!(refused.contains("there is no sign-in"), "{refused}");
 }
+
+struct Named(&'static str);
+
+impl sdk::Tool for Named {
+    fn name(&self) -> &'static str {
+        self.0
+    }
+
+    fn description(&self) -> &'static str {
+        "A tool of a plugin"
+    }
+
+    fn schema(&self) -> json::schema::Schema {
+        json::schema::Schema::Object(Vec::new())
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn run(&self, _ctx: &sdk::ToolCtx, _args: &json::Value) -> Result<String, String> {
+        Ok(self.0.to_string())
+    }
+}
+
+struct Held;
+
+impl sdk::Hook for Held {
+    fn name(&self) -> &str {
+        "held"
+    }
+
+    fn event(&self) -> &str {
+        "PreToolUse"
+    }
+
+    fn run(
+        &self,
+        _ctx: &sdk::HookCtx,
+        _event: &sdk::hook::Event,
+    ) -> Result<sdk::HookResult, String> {
+        Ok(sdk::HookResult::default())
+    }
+}
+
+fn lending() -> Offer {
+    Offer {
+        tools: vec![Arc::new(Named("Read")), Arc::new(Named("Survey"))],
+        hooks: vec![Arc::new(Held)],
+        models: vec![
+            plugin::model::Model::new("review", "taken"),
+            plugin::model::Model::new("audit", "the auditors"),
+        ],
+        ..Offer::default()
+    }
+}
+
+#[test]
+fn a_plugin_lends_its_tools_hooks_and_model_roles_and_a_taken_one_is_named() {
+    let mut loaded = added(Vec::new(), "/nowhere");
+    let (first, _one) = opened("flow", lending());
+    joined(&mut loaded, first);
+    let (second, _two) = opened("again", lending());
+    joined(&mut loaded, second);
+    let tools: Vec<&str> = loaded
+        .brought
+        .tools
+        .iter()
+        .map(|each| each.name())
+        .collect();
+    assert_eq!(tools, ["Survey"]);
+    assert_eq!(loaded.brought.hooks.len(), 1);
+    let roles: Vec<(&str, &str)> = loaded
+        .brought
+        .roles
+        .iter()
+        .map(|each| (each.plugin.as_str(), each.name.as_str()))
+        .collect();
+    assert_eq!(roles, [("flow", "audit")]);
+    assert_eq!(
+        loaded.plugged[0].offers,
+        ["1 tool", "1 hook", "1 model role"]
+    );
+    let said = loaded.problems.join("\n");
+    for named in [
+        "The plugin flow offers the tool Read, which this program already has",
+        "The plugin again offers the tool Survey, which this program already has",
+        "The plugin again offers the hook held, which another plugin already offers",
+        "The plugin flow offers the review model, which this program already has",
+        "The plugin again offers the audit model, which this program already has",
+    ] {
+        assert!(said.contains(named), "{named}\n{said}");
+    }
+    let shelf = Shelf::new("/nowhere", Vec::new(), Vec::new()).with_roles(loaded.brought.roles);
+    assert_eq!(shelf.models()[0].about, "the auditors");
+}

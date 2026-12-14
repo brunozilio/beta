@@ -1,12 +1,13 @@
 use crate::codec::{Fields, Wire};
 use crate::gateway::{self, Gateway};
 use crate::host::{DESCRIBE, PROTOCOL};
+use crate::model::{self, Model};
 use crate::peer::{Answer, Asked, Handler, Peer};
 use crate::provider::{Declared, Served, SignIn};
 use crate::signer::{SIGN, signed};
 use crate::written::{self, Written};
 use json::Value;
-use sdk::Provider;
+use sdk::{Hook, Provider, Tool};
 use signing::Signer;
 use std::io::Write;
 use std::process::ExitCode;
@@ -27,6 +28,9 @@ pub struct Offer {
     pub words: Vec<(String, String)>,
     pub skills: Vec<Written>,
     pub agents: Vec<Written>,
+    pub tools: Vec<Arc<dyn Tool>>,
+    pub hooks: Vec<Arc<dyn Hook>>,
+    pub models: Vec<Model>,
 }
 
 fn tiers(tiers: &[[&'static str; 3]]) -> Value {
@@ -38,6 +42,16 @@ fn tiers(tiers: &[[&'static str; 3]]) -> Value {
         )
     };
     Value::Array(tiers.iter().map(each).collect())
+}
+
+fn declared_tools(tools: &[Arc<dyn Tool>]) -> Value {
+    let each = |tool: &Arc<dyn Tool>| crate::tool::Declared::of(&**tool).put();
+    Value::Array(tools.iter().map(each).collect())
+}
+
+fn declared_hooks(hooks: &[Arc<dyn Hook>]) -> Value {
+    let each = |hook: &Arc<dyn Hook>| crate::hook::Declared::of(&**hook).put();
+    Value::Array(hooks.iter().map(each).collect())
 }
 
 pub struct Guest {
@@ -91,6 +105,9 @@ impl Guest {
             .value("words", Value::Object(words))
             .value("skills", written::put(&offer.skills))
             .value("agents", written::put(&offer.agents))
+            .value("tools", declared_tools(&offer.tools))
+            .value("hooks", declared_hooks(&offer.hooks))
+            .value("models", model::put(&offer.models))
             .done()
     }
 }
@@ -100,6 +117,8 @@ impl Handler for Guest {
         match asked.method {
             DESCRIBE => Ok(self.description()),
             SIGN => signed(&self.offer.signers, asked.params),
+            crate::tool::RUN => crate::served::tool(&self.offer.tools, peer, &asked),
+            crate::hook::RUN => crate::served::hook(&self.offer.hooks, peer, &asked),
             gateway::OPEN | gateway::CLOSE => {
                 gateway::served(&self.offer.gateways, asked.method, asked.params)
             }

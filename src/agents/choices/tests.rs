@@ -1,4 +1,4 @@
-use super::{Choices, Tiered, checked};
+use super::{Choices, Role, Tiered, checked, role_key};
 use json::Value;
 use sdk::provider::Info;
 use sdk::{
@@ -70,8 +70,14 @@ fn picked(name: &str, config: &str, listed: &[&str]) -> Option<Pick> {
         tiered("small", "mini"),
         tiered("execute", "mid"),
         tiered("plan", "big"),
+        tiered("audit", "big"),
     ];
-    Choices::new(tiers).pick(name, &choosing)
+    let roles = [Role {
+        plugin: "flow".to_string(),
+        name: "audit".to_string(),
+        about: "the auditors".to_string(),
+    }];
+    Choices::new(tiers).with_roles(&roles).pick(name, &choosing)
 }
 
 fn model(pick: Option<Pick>) -> Option<String> {
@@ -131,4 +137,28 @@ fn a_chosen_model_must_name_a_known_provider() {
             .unwrap_err()
             .contains("no provider named nowhere")
     );
+}
+
+#[test]
+fn a_plugin_s_model_role_runs_the_model_the_person_chose_for_it_or_the_provider_s() {
+    let config = r#"{"audit_model":"routed:m9"}"#;
+    assert_eq!(
+        model(picked("audit", config, &[])),
+        Some("routed:m9".to_string())
+    );
+    assert_eq!(
+        model(picked("audit", "{}", &["big"])),
+        Some("routed:big".to_string())
+    );
+    assert_eq!(picked("audit", "{}", &[]), Some(Pick::default()));
+    assert_eq!(picked("unheard", "{}", &[]), None);
+}
+
+#[test]
+fn a_model_role_s_setting_is_its_name_and_model() {
+    assert!(role_key("review_model"));
+    assert!(role_key("audit_2_model"));
+    assert!(!role_key("_model"));
+    assert!(!role_key("Review_model"));
+    assert!(!role_key("review"));
 }

@@ -73,6 +73,14 @@ impl ::commands::Plugins for Unplugged {
     fn remove(&self, _name: &str) -> Result<(), String> {
         Err("no plugins in these tests".to_string())
     }
+
+    fn models(&self) -> Vec<builtin::agents::choices::Role> {
+        vec![builtin::agents::choices::Role {
+            plugin: "flow".to_string(),
+            name: "audit".to_string(),
+            about: "the auditors".to_string(),
+        }]
+    }
 }
 
 #[derive(Default)]
@@ -206,7 +214,7 @@ fn scripted<'a>(
         providers,
         services,
         host,
-        (own, Vec::new()),
+        (own, &builtin::project::Brought::default()),
         &json::Value::Null,
         mode,
     );

@@ -3,6 +3,7 @@ mod frontmatter;
 pub mod init;
 mod offered;
 mod own;
+mod plugged;
 mod readme;
 pub mod settings;
 pub mod trust;
@@ -12,6 +13,7 @@ use sdk::{Agent, Skill};
 
 pub use offered::{Brought, Offered, layered, offered};
 pub use own::{agent_file, skill_file};
+pub use plugged::{hooks, tools};
 pub use readme::explain_worktrees;
 
 const LARGEST: usize = 256 * 1024;

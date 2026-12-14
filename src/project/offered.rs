@@ -1,6 +1,7 @@
 use super::{Found, frontmatter, own};
-use crate::agents::choices::Tiered;
-use sdk::{Agent, Skill};
+use crate::agents::choices::{Role, Tiered};
+use sdk::{Agent, Hook, Skill, Tool};
+use std::sync::Arc;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Offered {
@@ -9,11 +10,14 @@ pub struct Offered {
     pub document: String,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Brought {
     pub skills: Vec<Offered>,
     pub agents: Vec<Offered>,
     pub tiers: Vec<Tiered>,
+    pub roles: Vec<Role>,
+    pub tools: Vec<Arc<dyn Tool>>,
+    pub hooks: Vec<Arc<dyn Hook>>,
 }
 
 pub fn offered(brought: &Brought) -> Found {

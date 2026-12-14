@@ -256,3 +256,5 @@ switch to plan mode: /plan, or /plan <task> to start planning it	in den Planungs
 this harness has no plan mode	dieser Harness hat keinen Planungsmodus
 add a folder outside the workspace to it for this session: /add-dir <folder>	fügt dem Arbeitsbereich für diese Sitzung einen Ordner von außen hinzu: /add-dir <Ordner>
 {} is now part of the workspace for this session.	{} gehört in dieser Sitzung jetzt zum Arbeitsbereich.
+{} model	Modell {}
+The {} model is now {}	Das Modell {} ist jetzt {}

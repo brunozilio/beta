@@ -31,7 +31,7 @@ pub fn parts<'a>(
     providers: Vec<Instance<'a>>,
     services: &connector::Shared,
     host: &Host,
-    (own, tiers): (Found, Vec<builtin::agents::choices::Tiered>),
+    (own, brought): (Found, &project::Brought),
     config: &json::Value,
     mode: &builtin::modes::Current,
 ) -> Parts<'a> {
@@ -44,12 +44,14 @@ pub fn parts<'a>(
     let (advisor, told) = builtin::tools::advisor::pair();
     tools.push(advisor);
     tools.extend(builtin::mail::tools(&host.home));
+    tools.extend(project::tools(brought));
     let held = guardrails::checkouts(host.lent.files, &host.root);
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
     let heard = builtin::hooks::reminders::split(reminded);
     let guards = guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default());
     let mut hooks = guards.hooks;
+    hooks.extend(project::hooks(brought));
     hooks.push(searching);
     hooks.push(builtin::modes::judge(mode));
     hooks.splice(0..0, builtin::modes::told(mode));
@@ -73,7 +75,10 @@ pub fn parts<'a>(
         tools,
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
-        models: Some(Box::new(builtin::agents::choices::Choices::new(tiers))),
+        models: Some(Box::new(
+            builtin::agents::choices::Choices::new(brought.tiers.clone())
+                .with_roles(&brought.roles),
+        )),
         agent_options: vec![builtin::hooks::isolated::option()],
         agent_about: Some(builtin::prompts::AGENT_ABOUT),
         hooks,
@@ -148,8 +153,7 @@ pub(crate) fn everything<'a>(
     let gathered = project::gathered(host.lent.files, folders, &home);
     let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
-    let tiers = brought.tiers.clone();
-    let mut parts = parts(providers, services, host, (own, tiers), config, mode);
+    let mut parts = parts(providers, services, host, (own, brought), config, mode);
     super::trust::forgetful(&mut parts.hooks, folders);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
@@ -258,7 +262,8 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     screen.follow(opened.mode.index());
     screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
-    let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged, loaded.sign_ins);
+    let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged, loaded.sign_ins)
+        .with_roles(loaded.brought.roles.clone());
     let problems = opened.problems.clone();
     let opened = opened.started(services, loaded.catalog);
     let app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
