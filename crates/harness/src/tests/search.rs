@@ -161,5 +161,5 @@ fn without_a_search_the_core_says_to_fetch_a_page_instead() {
     session.send("search", None).unwrap();
     assert!(!told.load(Ordering::SeqCst));
     let (said, failed) = result(&session, 2);
-    assert!(failed && said.contains("WebFetch"), "{said}");
+    assert!(failed && said.contains("fetch a page"), "{said}");
 }

@@ -104,6 +104,7 @@ impl<'a> App<'a> {
         };
         if self.interactive {
             self.host.front.show(&Show::Result {
+                id: "",
                 name: SHELL_RESULT,
                 ok: ran.ok,
                 text: shown,

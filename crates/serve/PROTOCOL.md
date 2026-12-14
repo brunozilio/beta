@@ -94,8 +94,8 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 |---|---|
 | `turn_start` | |
 | `text`, `thinking` | `text` |
-| `tool_call` | `id` (empty for now), `name`, `args`, `preview` |
-| `tool_result` | `id` (empty for now), `name`, `ok`, `text`, `preview` |
+| `tool_call` | `id` (the id the model gave the call), `name`, `args`, `preview` |
+| `tool_result` | `id` (the call's), `name`, `ok`, `text`, `preview` |
 | `running` | `text`: what a running tool printed so far |
 | `usage` | `input`, `output`, `window`: the main agent's last model call |
 | `note` | `text`: a retry, or a hook's `show` |
@@ -114,7 +114,8 @@ A session runs one request at a time: a `session.fire` or `session.messages` sen
 
 ```json
 {"session": {"id", "metadata"}, "turn": {"number", "startedAt", "calls"},
- "agent": {"thread": "main", "main": true}, "by": {"kind": "agent", "thread": "main"}, "root": "/work"}
+ "agent": {"thread": "main", "main": true}, "by": {"kind": "agent", "thread": "main"}, "root": "/work",
+ "span": {"trace": "...", "id": "..."}}
 ```
 
 `by` is `{"kind": "hook", "hook", "event"}` when another hook's work started the event.
@@ -123,7 +124,7 @@ The answer is a `HookResult`, every field optional: `context`, `show`, `block`, 
 
 ### `tool.run` and `tool.preview`
 
-`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "agent": {"thread"}, "root"}}`. `tool.run` answers `{"text", "images": [Image]}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook or `session.metadata`; a tool does not change it.
+`{"session", "tool", "args", "ctx": {"session": {"id", "metadata"}, "agent": {"thread"}, "root", "span": {"trace", "id"}}}`. `tool.run` answers `{"text", "images": [Image], "metadata"}`; an error is a failed call whose `message` the model reads. `tool.preview` (only for a tool declared with `preview`) answers a text or null. The `metadata` a tool sees is the session's as of the last hook, tool or `session.metadata`; the `metadata` it answers, when it is an object, becomes the session's, as a hook's does.
 
 ### `core.*`, sent with `within`
 
@@ -143,6 +144,10 @@ While answering `hook.run` or `tool.run`, the channel may call the core back, th
 ### Providers
 
 Each provider instance is called exactly as a plugin's provider is (`channels/cli/crates/plugin/PROTOCOL.md`, Providers): `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check` and `finish`, each `{"provider": "<id>", "call": {...}}` plus `ctx` where the method takes one, and `provider.release` when a stream's state is no longer needed. The values are the `sdk` types as `crates/wire/src/codec/` writes them. A provider id names one definition for the whole connection. The engine lends nothing to these calls: a definition that needs the network uses the channel's own ports. The engine itself does the HTTP of every turn, streaming the answer into `frame`.
+
+### `telemetry.span` (notification, from the channel)
+
+`{"session" (optional), "span": {"trace", "id", "parent", "name", "start_ms", "end_ms", "attributes": {...}, "events": [{"name", "at_ms", "attributes"}], "error"}}`: a span of the channel's own, ended. With `session` it is exported with that session's spans, at the end of the message or when the session closes; without it, when the stream closes. `trace` and `parent` come from the `span` of a `hook.run` or `tool.run` context for a span beneath the engine's (the agent's span of that moment; both empty when telemetry is off), or are the channel's own for a trace of its own. Attributes keep their type (text, number, boolean); nothing is exported when `hello` gave no `telemetry`.
 
 ### `credentials.get`, `credentials.put`
 

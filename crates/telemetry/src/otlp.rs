@@ -1,3 +1,5 @@
+mod custom;
+
 use super::content;
 use json::Value;
 use sdk::{Retry, Span, Work};
@@ -112,14 +114,18 @@ fn named(work: &Work) -> (&'static str, String, f64) {
         Work::Agent { name } => ("invoke_agent", format!("invoke_agent {name}"), INTERNAL),
         Work::Chat { model, .. } => ("chat", format!("chat {model}"), CLIENT),
         Work::Tool { name, .. } => ("execute_tool", format!("execute_tool {name}"), INTERNAL),
+        Work::Custom { name, .. } => ("", name.clone(), INTERNAL),
     }
 }
 
 fn attributes(span: &Span, operation: &str) -> Vec<Value> {
-    let mut attributes = vec![
-        string("gen_ai.operation.name", operation),
-        string("gen_ai.conversation.id", &span.conversation),
-    ];
+    let mut attributes = Vec::new();
+    if !operation.is_empty() {
+        attributes.push(string("gen_ai.operation.name", operation));
+    }
+    if !span.conversation.is_empty() {
+        attributes.push(string("gen_ai.conversation.id", &span.conversation));
+    }
     if let Some(task) = &span.task {
         attributes.push(string("langfuse.trace.metadata.task_id", task));
     }
@@ -130,6 +136,9 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
             attributes.push(string("gen_ai.tool.call.id", call));
         }
         Work::Chat { .. } => chat(&mut attributes, &span.work),
+        Work::Custom {
+            attributes: own, ..
+        } => attributes.extend(custom::attributes(own)),
     }
     attributes.extend(retried(retries(&span.work)));
     attributes.extend(span.error.iter().map(|kind| string("error.type", kind)));
@@ -165,6 +174,11 @@ fn span(span: &Span) -> Value {
     let retries = retries(&span.work);
     if !retries.is_empty() {
         fields.push(("events", events(retries)));
+    }
+    if let Work::Custom { events: marks, .. } = &span.work
+        && !marks.is_empty()
+    {
+        fields.push(("events", custom::events(marks)));
     }
     if let Some(kind) = &span.error {
         let status = object(vec![

@@ -35,21 +35,23 @@ pub(crate) fn event(show: &Show, window: u64) -> Value {
         Show::Text(text) => typed("text").with("text", &said(text)),
         Show::Thinking(text) => typed("thinking").with("text", &said(text)),
         Show::Call {
+            id,
             name,
             args,
             preview,
         } => typed("tool_call")
-            .with("id", &String::new())
+            .with("id", &said(id))
             .with("name", &said(name))
             .with("args", *args)
             .with("preview", &preview.map(said)),
         Show::Result {
+            id,
             name,
             ok,
             text,
             preview,
         } => typed("tool_result")
-            .with("id", &String::new())
+            .with("id", &said(id))
             .with("name", &said(name))
             .with("ok", ok)
             .with("text", &said(text))

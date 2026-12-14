@@ -4,11 +4,14 @@ use crate::hello::{Hello, welcome};
 use crate::link::Link;
 use crate::machine::Machine;
 use crate::opened::{Opened, Setup, Worker};
+use crate::spans;
 use json::Value;
 use runtime::held;
+use sdk::{Span, Tracer};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+use telemetry::Exporter;
 use wire::peer::{Answer, Asked, Fault, Handler, Peer};
 
 pub(crate) struct Engine {
@@ -16,6 +19,7 @@ pub(crate) struct Engine {
     pub(crate) peer: OnceLock<Weak<Peer>>,
     hello: Mutex<Option<Hello>>,
     sessions: Mutex<HashMap<String, Arc<Opened>>>,
+    loose: Mutex<Vec<Span>>,
 }
 
 const UNKNOWN: &str = "the engine answers hello, session.open, session.send, session.wake, session.fire, session.messages, session.metadata, session.add_folder, session.spend and session.close";
@@ -27,6 +31,7 @@ impl Engine {
             peer: OnceLock::new(),
             hello: Mutex::new(None),
             sessions: Mutex::new(HashMap::new()),
+            loose: Mutex::new(Vec::new()),
         }
     }
 
@@ -57,6 +62,7 @@ impl Engine {
             machine: Arc::clone(&self.machine),
             link,
             cancelled: Arc::new(AtomicBool::new(false)),
+            spans: Arc::new(Mutex::new(Vec::new())),
         };
         let (id, opened) = worker.start(parts, setup)?;
         held(&self.sessions).insert(id.clone(), Arc::new(opened));
@@ -103,6 +109,32 @@ impl Engine {
             opened.cancelled.store(true, Ordering::SeqCst);
             let _ = opened.run(calls::close());
         }
+        let loose = std::mem::take(&mut *held(&self.loose));
+        let telemetry = held(&self.hello)
+            .as_ref()
+            .and_then(|hello| hello.telemetry.clone());
+        if let Some(telemetry) = telemetry.filter(|_| !loose.is_empty()) {
+            let exporter = Exporter::new(telemetry, self.machine.http.as_ref());
+            loose.into_iter().for_each(|span| exporter.record(span));
+            let _ = exporter.export();
+        }
+    }
+
+    fn span(&self, params: &Value) {
+        let given = params.get("span").unwrap_or(&Value::Null);
+        match params.get("session").and_then(Value::as_str) {
+            Some(id) => {
+                let found = held(&self.sessions).get(id).cloned();
+                if let (Some(opened), Ok(span)) = (found, spans::taken(given, id)) {
+                    held(&opened.spans).push(span);
+                }
+            }
+            None => {
+                if let Ok(span) = spans::taken(given, "") {
+                    held(&self.loose).push(span);
+                }
+            }
+        }
     }
 }
 
@@ -116,11 +148,14 @@ impl Handler for Engine {
     }
 
     fn notified(&self, method: &str, params: &Value) {
-        if method != "session.cancel" {
-            return;
-        }
-        if let Ok(opened) = self.found(params) {
-            opened.cancelled.store(true, Ordering::SeqCst);
+        match method {
+            "telemetry.span" => self.span(params),
+            "session.cancel" => {
+                if let Ok(opened) = self.found(params) {
+                    opened.cancelled.store(true, Ordering::SeqCst);
+                }
+            }
+            _ => {}
         }
     }
 }

@@ -139,6 +139,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                 name,
                 args,
                 preview,
+                ..
             } => Op::Call {
                 name: (*name).to_string(),
                 args: (*args).clone(),
@@ -149,6 +150,7 @@ impl<W: Write + Send + 'static> Screen<W> {
                 ok,
                 text,
                 preview,
+                ..
             } => Op::Result {
                 name: (*name).to_string(),
                 ok: *ok,

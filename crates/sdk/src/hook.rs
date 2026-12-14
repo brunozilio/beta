@@ -125,7 +125,7 @@ pub struct Thread {
 }
 
 pub const NO_SEARCH: &str =
-    "the provider in use offers no web search; fetch a page you know with WebFetch instead";
+    "the provider in use offers no web search; fetch a page you know instead";
 
 pub trait Core {
     fn messages(&self) -> Vec<Message>;
@@ -145,6 +145,12 @@ pub trait Core {
     fn fire(&self, event: &Event) -> HookResult;
 
     fn set_task(&self, _task: Option<&str>) {}
+
+    fn set_metadata(&self, _metadata: Value) {}
+
+    fn span(&self) -> (String, String) {
+        (String::new(), String::new())
+    }
 
     fn session(&self) -> String {
         String::new()

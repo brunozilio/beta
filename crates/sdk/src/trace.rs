@@ -24,6 +24,18 @@ pub enum Work {
         name: String,
         call: String,
     },
+    Custom {
+        name: String,
+        attributes: Vec<(String, Value)>,
+        events: Vec<Mark>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mark {
+    pub at_ms: i64,
+    pub name: String,
+    pub attributes: Vec<(String, Value)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

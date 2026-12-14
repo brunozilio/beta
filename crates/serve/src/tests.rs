@@ -109,7 +109,10 @@ impl Handler for Channel {
                     .lock()
                     .unwrap()
                     .push(format!("tool saw {count} messages"));
-                Ok(Value::String("noted".into()))
+                Ok(json::parse(
+                    "{\"text\":\"noted\",\"metadata\":{\"seen\":\"note\",\"noted\":\"a\"}}",
+                )
+                .unwrap())
             }
             method => self.provider(method, params),
         }
@@ -117,14 +120,18 @@ impl Handler for Channel {
 
     fn notified(&self, method: &str, params: &Value) {
         if method == "session.event" {
-            let kind = params
-                .get("event")
-                .and_then(|e| e.get("type"))
-                .and_then(Value::as_str);
-            self.heard
-                .lock()
-                .unwrap()
-                .push(format!("event {}", kind.unwrap_or("")));
+            let event = params.get("event");
+            let field = |name: &str| {
+                event
+                    .and_then(|e| e.get(name))
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+            };
+            let line = match field("type") {
+                kind @ ("tool_call" | "tool_result") => format!("event {kind} {}", field("id")),
+                kind => format!("event {kind}"),
+            };
+            self.heard.lock().unwrap().push(line);
         }
     }
 }
@@ -251,12 +258,14 @@ fn a_turn_streams_its_events_runs_the_tool_through_the_hook_and_answers_its_outc
     };
     assert!(at("event turn_start") < at("hook PreToolUse"));
     assert!(at("hook PreToolUse") < at("tool saw 2 messages"));
-    assert!(at("event tool_result") < at("event turn_end"));
+    assert!(at("event tool_call c1") < at("event tool_result c1"));
+    assert!(at("event tool_result c1") < at("event turn_end"));
     assert!(heard.contains(&"hook MessagesAppended".to_string()));
     let metadata = connected
         .ask("session.metadata", "{\"session\":\"s-1\"}")
         .unwrap();
     assert_eq!(metadata.get("seen"), Some(&Value::String("note".into())));
+    assert_eq!(metadata.get("noted"), Some(&Value::String("a".into())));
 }
 
 #[test]

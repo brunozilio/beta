@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "../src/index";
-import type { Config, Engine, Json, Message, ProviderDefinition, StreamEvent } from "../src/types";
+import type { Config, Engine, Json, Message, ProviderDefinition, StreamEvent, Telemetry } from "../src/types";
 
 const program = process.env.BETA_BINARY ?? join(__dirname, "..", "..", "..", "..", "target", "debug", "engine");
 
@@ -129,10 +129,10 @@ export function assembled(url: string) {
   return { agent, hooks: [guard, keep], ran, attempts, saved };
 }
 
-export async function started(t: { skip(message?: string): void }): Promise<Engine | null> {
+export async function started(t: { skip(message?: string): void }, telemetry?: Telemetry): Promise<Engine | null> {
   if (!existsSync(program)) {
     t.skip(`build the engine first (cargo build -p stdio --bin engine) or set BETA_BINARY; ${program} is missing`);
     return null;
   }
-  return createEngine({ transport: { kind: "stdio", binary: program, home: join(__dirname, "home") } });
+  return createEngine({ transport: { kind: "stdio", binary: program, home: join(__dirname, "home") }, telemetry });
 }
