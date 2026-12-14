@@ -1,17 +1,82 @@
 use super::*;
 use crate::hooks::commands::model::{Hook, When};
 use crate::hooks::commands::parse::parse;
-use sdk::ports::Files;
+use sdk::ports::{Files, Job, Output, Progress};
+use std::sync::Mutex;
 use testkit::Memory;
+
+pub struct Peeking<'a> {
+    pub disk: &'a Memory,
+    pub seen: Mutex<Vec<(String, String)>>,
+}
+
+impl<'a> Peeking<'a> {
+    pub fn new(disk: &'a Memory) -> Self {
+        Peeking {
+            disk,
+            seen: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn seen(&self) -> Vec<(String, String)> {
+        self.seen.lock().unwrap().clone()
+    }
+}
+
+impl Shell for Peeking<'_> {
+    fn run_with(
+        &self,
+        command: &str,
+        folder: &str,
+        timeout_ms: u64,
+        env: &[(&str, &str)],
+    ) -> Result<Output, String> {
+        for (_, path) in env {
+            let text = Files::read(self.disk, path).unwrap_or_default();
+            self.seen.lock().unwrap().push((path.to_string(), text));
+        }
+        self.disk.run_with(command, folder, timeout_ms, env)
+    }
+
+    fn start(&self, command: &str, folder: &str) -> Result<String, String> {
+        self.disk.start(command, folder)
+    }
+
+    fn read(&self, id: &str) -> Result<Progress, String> {
+        Shell::read(self.disk, id)
+    }
+
+    fn stop(&self, id: &str) -> Result<Progress, String> {
+        self.disk.stop(id)
+    }
+
+    fn log(&self, id: &str) -> Result<String, String> {
+        self.disk.log(id)
+    }
+
+    fn jobs(&self) -> Vec<Job> {
+        self.disk.jobs()
+    }
+}
 
 fn hooks(text: &str) -> Vec<Hook> {
     parse(Some(&json::parse(text).unwrap())).unwrap()
 }
 
 fn ran(disk: &Memory, hooks: &[Hook], when: When, tool: Option<&str>) -> Said {
+    ran_in(disk, disk, hooks, when, tool)
+}
+
+fn ran_in(
+    disk: &Memory,
+    shell: &dyn Shell,
+    hooks: &[Hook],
+    when: When,
+    tool: Option<&str>,
+) -> Said {
     let place = Place {
         files: disk,
-        shell: disk,
+        shell,
         home: "/home",
         root: "/work",
     };
@@ -28,18 +93,34 @@ fn ran(disk: &Memory, hooks: &[Hook], when: When, tool: Option<&str>) -> Said {
 #[test]
 fn a_command_hook_gets_the_event_in_a_file_and_its_output_becomes_context() {
     let disk = Memory::default();
+    let shell = Peeking::new(&disk);
     disk.output(0, "  remember the tests  \n");
     let set = hooks(r#"[{"on": "before_tool", "tool": "Bash", "command": "check"}]"#);
-    let said = ran(&disk, &set, When::BeforeTool, Some("Bash"));
+    let said = ran_in(&disk, &shell, &set, When::BeforeTool, Some("Bash"));
     assert_eq!(said, Said::Context("remember the tests".to_string()));
     assert_eq!(disk.commands(), vec!["check"]);
-    let given = vec![(
-        sys::brand::variable("HOOK_EVENT"),
-        "/home/hook-event.json".to_string(),
-    )];
-    assert_eq!(disk.environments(), vec![given]);
-    let event = Files::read(&disk, "/home/hook-event.json").unwrap();
-    assert!(event.contains("\"event\":\"before_tool\""));
+    let environments = disk.environments();
+    assert_eq!(environments[0][0].0, sys::brand::variable("HOOK_EVENT"));
+    let seen = shell.seen();
+    assert_eq!(seen[0].0, environments[0][0].1);
+    assert!(seen[0].1.contains("\"event\":\"before_tool\""));
+}
+
+#[test]
+fn each_call_of_a_hook_reads_its_own_event_file_and_the_file_is_gone_afterwards() {
+    let disk = Memory::default();
+    let shell = Peeking::new(&disk);
+    let set = hooks(r#"[{"on": "stop", "command": "check"}]"#);
+    ran_in(&disk, &shell, &set, When::Stop, None);
+    ran_in(&disk, &shell, &set, When::Stop, None);
+    let seen = shell.seen();
+    assert_eq!(seen.len(), 2);
+    assert_ne!(seen[0].0, seen[1].0);
+    for (path, text) in &seen {
+        assert!(path.starts_with("/home/hook-event-") && path.ends_with(".json"));
+        assert!(text.contains("\"event\":\"stop\""));
+        assert!(!Files::exists(&disk, path), "{path} was left behind");
+    }
 }
 
 #[test]

@@ -54,7 +54,11 @@ fn attempt<'a>(args: &'a Value, tools: &'a sdk::ToolCtx) -> Attempt<'a> {
 #[test]
 fn a_failing_command_blocks_the_call_it_guards_and_reads_the_event_from_its_file() {
     let bed = Bed::default();
-    let tools = bed.ctx();
+    let shell = super::run::tests::Peeking::new(&bed.disk);
+    let tools = sdk::ToolCtx {
+        shell: &shell,
+        ..bed.ctx()
+    };
     let hooks = listed(r#"[{"on":"before_tool","tool":"Write","command":"./deny"}]"#);
     bed.disk.output(1, "notes are frozen today\n");
     let args = json::parse(r#"{"file_path":"a.txt"}"#).unwrap();
@@ -66,12 +70,11 @@ fn a_failing_command_blocks_the_call_it_guards_and_reads_the_event_from_its_file
     let answer = fired(&hooks, &tools, &event, true);
     assert_eq!(answer.block.as_deref(), Some("notes are frozen today"));
     assert_eq!(bed.disk.commands(), vec!["./deny"]);
-    let given = (
-        sys::brand::variable("HOOK_EVENT"),
-        "/home/hook-event.json".to_string(),
-    );
+    let (path, text) = shell.seen().remove(0);
+    let given = (sys::brand::variable("HOOK_EVENT"), path.clone());
     assert_eq!(bed.disk.environments(), vec![vec![given]]);
-    let event = json::parse(&bed.disk.read("/home/hook-event.json").unwrap()).unwrap();
+    assert!(!bed.disk.exists(&path));
+    let event = json::parse(&text).unwrap();
     assert_eq!(
         event.get("event").and_then(Value::as_str),
         Some("before_tool")
