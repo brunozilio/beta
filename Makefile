@@ -1,4 +1,4 @@
-.PHONY: run check sdk-check hooks compile plugins linux linux-x86_64 linux-aarch64 deliver
+.PHONY: run check engine sdk-check hooks compile plugins linux linux-x86_64 linux-aarch64 deliver
 
 BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
@@ -46,9 +46,16 @@ check:
 	cargo clippy --all-targets -- -D warnings
 	cargo test
 
+engine:
+	cargo build --release -p stdio --bin engine
+	mkdir -p dist/engine
+	cp "$(TARGET_DIR)/release/engine" "dist/engine/.$(NAME)-engine.new"
+	mv -f "dist/engine/.$(NAME)-engine.new" "dist/engine/$(NAME)-engine"
+	@echo "$(NAME)-engine -> dist/engine/$(NAME)-engine"
+
 sdk-check:
-	cargo build -p cli --bin program
-	cd sdk/typescript && npm ci && BETA_BINARY="$(abspath $(TARGET_DIR))/debug/program" npm test
+	cargo build -p stdio --bin engine
+	cd sdk/typescript && npm ci && BETA_BINARY="$(abspath $(TARGET_DIR))/debug/engine" npm test
 
 hooks:
 	git config core.hooksPath .githooks

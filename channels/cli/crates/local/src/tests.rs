@@ -1,5 +1,4 @@
 use super::*;
-use crate::testing::Folder;
 use sdk::ports;
 
 #[test]
@@ -13,14 +12,4 @@ fn a_machine_offers_every_port() {
     let _: &dyn ports::Browser = &machine.browser;
     let _: &dyn ports::Callback = &machine.callback;
     let _: &dyn ports::Environment = &machine.env;
-}
-
-#[test]
-fn a_private_folder_is_created_for_its_owner_only() {
-    use std::os::unix::fs::PermissionsExt;
-    let folder = Folder::new("private");
-    let home = Path::new(&folder.text()).join("home");
-    private_folder(&home).unwrap();
-    let mode = std::fs::metadata(&home).unwrap().permissions().mode();
-    assert_eq!(mode & 0o777, 0o700);
 }

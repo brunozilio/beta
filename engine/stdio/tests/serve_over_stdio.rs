@@ -2,11 +2,11 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
 #[test]
-fn the_program_answers_hello_over_its_standard_input_and_output() {
-    let home = std::env::temp_dir().join(format!("serve-stdio-{}", std::process::id()));
-    let mut engine = Command::new(env!("CARGO_BIN_EXE_program"))
-        .args(["serve", "--stdio"])
-        .env(remote::process::home_variable(), &home)
+fn the_engine_answers_hello_over_its_standard_input_and_output() {
+    let home = std::env::temp_dir().join(format!("engine-stdio-{}", std::process::id()));
+    let mut engine = Command::new(env!("CARGO_BIN_EXE_engine"))
+        .arg("--stdio")
+        .env(sys::brand::variable("HOME"), &home)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()

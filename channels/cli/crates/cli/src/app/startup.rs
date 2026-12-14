@@ -174,9 +174,6 @@ pub fn run(providers: Providers) -> Result<(), String> {
     if crate::init::asked(&args)? {
         return crate::init::run();
     }
-    if crate::serving::asked(&args)? {
-        return crate::serving::run();
-    }
     if let Some(asked) = crate::print::asked(&args)? {
         return crate::print::run(super::plugins::added(providers, &home()?), &asked);
     }

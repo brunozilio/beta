@@ -22,10 +22,10 @@ export function binary(transport: Extract<Transport, { kind: "stdio" }>): string
   if (variable !== undefined && variable.length > 0) return variable;
   const name = `@beta/sdk-${process.platform}-${process.arch}`;
   try {
-    return require.resolve(`${name}/bin/beta`);
+    return require.resolve(`${name}/bin/beta-engine`);
   } catch {
     throw new BetaError(
-      `no engine for ${process.platform}-${process.arch}: install ${name}, set BETA_BINARY to a beta program, or pass transport.binary`,
+      `no engine for ${process.platform}-${process.arch}: install ${name}, set BETA_BINARY to a beta-engine program, or pass transport.binary`,
     );
   }
 }
@@ -103,7 +103,7 @@ export async function createEngine(options: EngineOptions = {}): Promise<EngineA
   }
   const env: Record<string, string | undefined> = { ...process.env, ...(transport.env ?? {}) };
   if (transport.home !== undefined) env.BETA_HOME = transport.home;
-  const child = spawn(binary(transport), ["serve", "--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
+  const child = spawn(binary(transport), ["--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
   const engine = new Engine(child, options.ports ?? standard);
   const hello: Json = {
     protocol: PROTOCOL,
