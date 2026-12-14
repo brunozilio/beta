@@ -42,6 +42,7 @@ pub fn parts<'a>(
     tools.extend(more);
     let (advisor, told) = builtin::tools::advisor::pair();
     tools.push(advisor);
+    tools.extend(builtin::mail::tools(&host.home));
     let held = guardrails::checkouts(host.files, &host.root);
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
@@ -64,6 +65,7 @@ pub fn parts<'a>(
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }
+    hooks.extend(builtin::mail::hooks(&host.home));
     Parts {
         providers,
         tools,
