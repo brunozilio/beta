@@ -2,6 +2,7 @@ use crate::app::App;
 use crate::slash::back;
 use crate::views::{lsp, reminders, styles};
 use builtin::hooks::guardrails::{WORKTREE_GUARDRAIL, worktree_guardrail};
+use builtin::hooks::language::{self, LANGUAGE_KEY};
 use builtin::tools::advisor::{ADVISOR_KEY, chosen};
 use builtin::veil;
 use json::Value;
@@ -69,7 +70,7 @@ impl Setting {
 
     fn value(self, app: &App) -> String {
         match self {
-            Setting::Language => app.session.language().to_string(),
+            Setting::Language => chosen_language(app).to_string(),
             Setting::Style => app.session.style().to_string(),
             Setting::Advisor => switch(chosen(app.session.section(ADVISOR_KEY))).to_string(),
             Setting::Suggestions => switch(app.session.suggesting()).to_string(),
@@ -146,7 +147,7 @@ fn turn(app: &mut App, setting: Setting, step: isize) -> Result<(), String> {
         Setting::Language => {
             let mut names = vec![DEFAULT];
             names.extend(LANGUAGES);
-            let current = app.session.language().to_string();
+            let current = chosen_language(app).to_string();
             let next = next(&names, &current, step);
             set_language(app, next)
         }
@@ -218,7 +219,7 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
 }
 
 fn pick_language(app: &mut App) -> Result<(), String> {
-    let current = app.session.language().to_string();
+    let current = chosen_language(app).to_string();
     let mut names = vec![DEFAULT];
     names.extend(LANGUAGES);
     let mut labels: Vec<String> = names
@@ -259,14 +260,19 @@ fn set_language(app: &mut App, wanted: &str) -> Result<(), String> {
     let known = LANGUAGES
         .iter()
         .find(|name| name.eq_ignore_ascii_case(wanted));
-    app.session.set_language(known.copied().unwrap_or(wanted))?;
-    sys::words::choose(app.session.language());
+    let value = language::checked(known.copied().unwrap_or(wanted))?;
+    app.session.set_section(LANGUAGE_KEY, value)?;
+    sys::words::choose(chosen_language(app));
     app.menus(&[]);
-    let said = match app.session.language() {
+    let said = match chosen_language(app) {
         DEFAULT => tr!("The agent replies in the language you write in").to_string(),
         language => tr!("The agent replies in {} from the next message", language),
     };
     app.console.brief(&said)
+}
+
+fn chosen_language<'a>(app: &'a App) -> &'a str {
+    language::chosen(app.session.section(LANGUAGE_KEY))
 }
 
 fn language_title() -> &'static str {

@@ -9,7 +9,8 @@ const FORMAT: &str = "--output-format";
 const SETTING: &str = "--setting";
 const ONLY_WITH_PRINT: [&str; 5] = [MODEL, EFFORT, MODE, FORMAT, SETTING];
 const DEFAULT_MODE: &str = "default";
-const OWN: [&str; 2] = [
+const OWN: [&str; 3] = [
+    builtin::hooks::language::LANGUAGE_KEY,
     builtin::hooks::reminders::REMINDERS,
     builtin::tools::advisor::ADVISOR_KEY,
 ];
