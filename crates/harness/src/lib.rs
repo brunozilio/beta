@@ -9,7 +9,6 @@ mod kept;
 pub mod mail;
 mod mask;
 pub mod notes;
-mod overlay;
 mod prompt;
 mod relay;
 mod saved;
@@ -19,7 +18,6 @@ mod trace;
 mod usage;
 
 pub use feed::{Fed, Feed};
-pub use overlay::Overlaid;
 pub use runtime::Outcome;
 pub use saved::KEYS as SETTINGS;
 pub use sdk::spend::{Call, Spend, Spent};

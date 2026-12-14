@@ -1,21 +1,46 @@
 use super::Saved;
-use sdk::ports::Store;
+use json::Value;
 use sdk::{Config, Setting};
+use std::sync::Mutex;
 use testkit::Shelf;
+
+#[derive(Default)]
+struct Files {
+    vault: Shelf,
+    kept: Mutex<Option<Value>>,
+}
+
+impl Files {
+    fn configure(&self, text: &str) {
+        *self.kept.lock().unwrap() = json::parse(text).ok();
+    }
+
+    fn config(&self) -> Option<Value> {
+        self.kept.lock().unwrap().clone()
+    }
+
+    fn save_config(&self, config: &Value) -> Result<(), String> {
+        *self.kept.lock().unwrap() = Some(config.clone());
+        Ok(())
+    }
+
+    fn saved(&self) -> String {
+        self.config()
+            .map(|config| config.to_json())
+            .unwrap_or_default()
+    }
+}
 
 #[test]
 fn a_missing_file_is_an_empty_configuration() {
-    assert_eq!(
-        Saved::load(&Shelf::default(), &Shelf::default()),
-        Ok(Saved::default())
-    );
+    assert_eq!(Saved::load(None, &Shelf::default()), Ok(Saved::default()));
 }
 
 #[test]
 fn a_pinned_model_and_effort_are_used_but_never_written() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.configure(r#"{"model":"lines:m1","effort":"high"}"#);
-    let mut saved = Saved::load(&files, &files).unwrap();
+    let mut saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     saved.pin("lines:m2", "low");
     saved.pin("lines:m3", "max");
     assert_eq!(
@@ -35,7 +60,7 @@ fn a_pinned_model_and_effort_are_used_but_never_written() {
 
 #[test]
 fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
-    let files = Shelf::default();
+    let files = Files::default();
     let text = r#"{"model":"lines:m1","effort":"high","providers":{},
             "settings":{"lines":{"api":"http://local"}},
             "hooks":[{"on":"stop","command":"make check"}],
@@ -43,7 +68,7 @@ fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
             "telemetry":{"endpoint":"http://localhost:4318"},
             "environment":["ORACLE_HOME"]}"#;
     files.configure(text);
-    let mut saved = Saved::load(&files, &files).unwrap();
+    let mut saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     saved.connect(
         "lines",
         Config {
@@ -51,9 +76,9 @@ fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
             ..Config::default()
         },
     );
-    saved.keep_secrets(&files).unwrap();
+    saved.keep_secrets(&files.vault).unwrap();
     files.save_config(&saved.value()).unwrap();
-    let again = Saved::load(&files, &files).unwrap();
+    let again = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert_eq!(again, saved);
     assert_eq!(again.hooks.len(), 1);
     assert!(files.saved().contains("JIRA_TOKEN"));
@@ -62,7 +87,12 @@ fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
     assert_eq!(again.connectors().len(), 1);
     saved.set_connectors(Vec::new());
     files.save_config(&saved.value()).unwrap();
-    assert!(Saved::load(&files, &files).unwrap().connectors().is_empty());
+    assert!(
+        Saved::load(files.config().as_ref(), &files.vault)
+            .unwrap()
+            .connectors()
+            .is_empty()
+    );
     assert_eq!(
         again.config("lines").map(|config| config.api_key.as_str()),
         Some("k")
@@ -71,39 +101,42 @@ fn what_is_saved_is_what_loads_including_parts_this_code_does_not_edit() {
 
 #[test]
 fn provider_secrets_in_config_json_win_move_to_the_vault_and_go_when_disconnected() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.configure(
         r#"{"providers":{"lines":{"base_url":"http://local","auth":{"access_token":"tok"}}}}"#,
     );
-    let saved = Saved::load(&files, &files).unwrap();
+    let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert!(saved.secrets_in_config);
     let stale = json::parse(r#"{"auth":{"access_token":"stale"}}"#).unwrap();
-    sdk::ports::Vault::put(&files, "provider:lines", Some(&stale)).unwrap();
-    let mut saved = Saved::load(&files, &files).unwrap();
-    saved.keep_secrets(&files).unwrap();
+    sdk::ports::Vault::put(&files.vault, "provider:lines", Some(&stale)).unwrap();
+    let mut saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
+    saved.keep_secrets(&files.vault).unwrap();
     files.save_config(&saved.value()).unwrap();
     assert!(!files.saved().contains("tok"), "{}", files.saved());
     assert!(files.saved().contains("http://local"));
-    let again = Saved::load(&files, &files).unwrap();
+    let again = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert!(!again.secrets_in_config);
     let auth = again.config("lines").and_then(|config| config.auth.clone());
     assert_eq!(auth.map(|auth| auth.access_token), Some("tok".to_string()));
     saved.disconnect("lines");
-    saved.keep_secrets(&files).unwrap();
-    assert_eq!(sdk::ports::Vault::get(&files, "provider:lines"), Ok(None));
+    saved.keep_secrets(&files.vault).unwrap();
+    assert_eq!(
+        sdk::ports::Vault::get(&files.vault, "provider:lines"),
+        Ok(None)
+    );
 }
 
 #[test]
 fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_absent() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.configure(r#"{"reminders":{"verify":false}}"#);
-    let saved = Saved::load(&files, &files).unwrap();
+    let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     files.save_config(&saved.value()).unwrap();
     assert!(files.saved().contains(r#""reminders":{"verify":false}"#));
     files.save_config(&Saved::default().value()).unwrap();
     assert!(!files.saved().contains("reminders") && !files.saved().contains("meter"));
     files.configure(r#"{"meter":false}"#);
-    let saved = Saved::load(&files, &files).unwrap();
+    let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert_eq!(saved.meter, Some(false));
     files.save_config(&saved.value()).unwrap();
     assert!(files.saved().contains(r#""meter":false"#));
@@ -111,11 +144,11 @@ fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_a
 
 #[test]
 fn code_mode_is_kept_only_once_it_was_chosen() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.save_config(&Saved::default().value()).unwrap();
     assert!(!files.saved().contains("code_mode"));
     files.configure(r#"{"code_mode":false}"#);
-    let saved = Saved::load(&files, &files).unwrap();
+    let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert_eq!(saved.code_mode, Some(false));
     files.save_config(&saved.value()).unwrap();
     assert!(files.saved().contains(r#""code_mode":false"#));
@@ -123,11 +156,11 @@ fn code_mode_is_kept_only_once_it_was_chosen() {
 
 #[test]
 fn a_section_this_code_does_not_know_survives_a_save_and_can_be_replaced() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.configure(
         r#"{"model":"lines:m1","lsp":{"java":{"command":"jdtls","extensions":[".java"]}}}"#,
     );
-    let mut saved = Saved::load(&files, &files).unwrap();
+    let mut saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     files.save_config(&saved.value()).unwrap();
     assert!(
         files.saved().contains(r#""lsp":{"java""#),
@@ -138,7 +171,7 @@ fn a_section_this_code_does_not_know_survives_a_save_and_can_be_replaced() {
     saved.set_section("lsp_declined", Some(declined)).unwrap();
     saved.set_section("lsp", None).unwrap();
     files.save_config(&saved.value()).unwrap();
-    let again = Saved::load(&files, &files).unwrap();
+    let again = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     assert_eq!(again.section("lsp"), None);
     assert_eq!(
         again.section("lsp_declined").map(json::Value::to_json),
@@ -149,9 +182,9 @@ fn a_section_this_code_does_not_know_survives_a_save_and_can_be_replaced() {
 
 #[test]
 fn settings_start_from_the_provider_defaults_and_the_file_overrides_them() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.configure(r#"{"settings":{"lines":{"api":"http://local"}}}"#);
-    let saved = Saved::load(&files, &files).unwrap();
+    let saved = Saved::load(files.config().as_ref(), &files.vault).unwrap();
     let schema = [
         Setting {
             key: "api",
@@ -172,8 +205,8 @@ fn settings_start_from_the_provider_defaults_and_the_file_overrides_them() {
 
 #[test]
 fn a_broken_hook_says_where_to_fix_it() {
-    let files = Shelf::default();
+    let files = Files::default();
     files.configure(r#"{"hooks":[{"on":"never","command":"x"}]}"#);
-    let refused = Saved::load(&files, &files).unwrap_err();
+    let refused = Saved::load(files.config().as_ref(), &files.vault).unwrap_err();
     assert!(refused.contains("hooks in the configuration"), "{refused}");
 }

@@ -1,15 +1,19 @@
 use crate::codec::{config_from, whole_json};
 use crate::saved::Saved;
 use sdk::Config;
-use sdk::ports::{Environment, Store, Vault};
+use sdk::ports::{Environment, Vault};
 
 pub fn variable(provider: &str) -> String {
     let id = provider.to_ascii_uppercase().replace('-', "_");
     sys::brand::variable(&format!("SIGN_IN_{id}"))
 }
 
-pub fn export(store: &dyn Store, vault: &dyn Vault, provider: &str) -> Result<String, String> {
-    let saved = Saved::load(store, vault)?;
+pub fn export(
+    config: Option<&json::Value>,
+    vault: &dyn Vault,
+    provider: &str,
+) -> Result<String, String> {
+    let saved = Saved::load(config, vault)?;
     let config = saved.config(provider).ok_or_else(|| {
         format!(
             "{provider} is not connected on this machine; connect it with /connect {provider} first"

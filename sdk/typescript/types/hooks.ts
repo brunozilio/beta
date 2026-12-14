@@ -78,8 +78,8 @@ export interface HookEvents {
   MessagesAppended: { input: { messages: Message[] }; update: never };
   /** The session waits for its person. `run` with a message wakes it. */
   Idle: { input: {}; update: never };
-  /** The configuration as saved: once when the session opens and after every change. */
-  SettingsSaved: { input: { config: Json }; update: never };
+  /** The configuration: once when the session opens (`changed` false) and after every change (`changed` true, for the channel to write it). `block` says why it could not be kept. */
+  SettingsSaved: { input: { config: Json; changed: boolean }; update: never };
   /** The person added a folder to this session's workspace. */
   FolderAdded: { input: { folder: string }; update: never };
 }

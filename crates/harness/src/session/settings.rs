@@ -133,8 +133,4 @@ impl<'a> Session<'a> {
         self.saved.set_section(key, value)?;
         self.save()
     }
-
-    pub fn settings_location(&self) -> String {
-        self.host.store.location()
-    }
 }

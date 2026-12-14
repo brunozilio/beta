@@ -1,13 +1,14 @@
 use super::startup::everything;
 use builtin::hooks::guardrails::checkouts;
 use builtin::project::settings::{self, Layers};
+use builtin::store::Store;
 use builtin::tools::environment::Passed;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::{coauthor, connector, run_command};
 use harness::{Host, Session};
 use json::Value;
 use sdk::Provider;
-use sdk::ports::{Files, Store};
+use sdk::ports::Files;
 use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 use std::env;
 use std::path::Path;
@@ -152,6 +153,9 @@ pub(crate) fn session<'a>(
     let (mut parts, languages, problems) = everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
+    parts
+        .hooks
+        .push(builtin::store::configured(&host.home, Vec::new()));
     let mut session = Session::open(parts, host)?;
     session.add_hooks(&prepared.hooks)?;
     Ok((session, languages, problems, commands, mode))

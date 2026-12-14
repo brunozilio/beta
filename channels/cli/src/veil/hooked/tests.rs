@@ -43,7 +43,10 @@ fn the_model_gets_codes_and_the_note_and_the_person_gets_the_values() {
     fired(
         &hooks,
         &bed.ctx(),
-        &Event::SettingsSaved { config: &off },
+        &Event::SettingsSaved {
+            config: &off,
+            changed: true,
+        },
         true,
     );
     assert!(fired(&hooks, &bed.ctx(), &prompt, true).is_empty());

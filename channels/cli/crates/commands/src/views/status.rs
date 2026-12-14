@@ -48,7 +48,7 @@ fn overview(glance: &Glance, mode: &Current) -> Vec<String> {
         (tr!("session"), glance.id.clone()),
         (tr!("context"), format!("{}%", glance.context_percent())),
         (tr!("usage"), usage::summary(&glance.spend().total())),
-        (tr!("settings"), glance.settings.clone()),
+        (tr!("settings"), builtin::store::location(glance.home())),
     ];
     let width = rows
         .iter()

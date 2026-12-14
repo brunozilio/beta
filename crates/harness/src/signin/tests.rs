@@ -12,12 +12,12 @@ fn the_variable_is_named_after_the_program_and_the_provider() {
 #[test]
 fn an_exported_sign_in_is_lent_back_whole_with_its_client_and_account() {
     let shelf = Shelf::default();
-    shelf.configure(r#"{"providers":{"kiro":{"base_url":"https://q.test"}}}"#);
+    let config = json::parse(r#"{"providers":{"kiro":{"base_url":"https://q.test"}}}"#).unwrap();
     let grant = r#"{"api_key":"","auth":{"access_token":"a","refresh_token":"r","account_id":"arn","client":{"client_id":"c","region":"eu-central-1"}}}"#;
     shelf
         .put("provider:kiro", Some(&json::parse(grant).unwrap()))
         .unwrap();
-    let exported = export(&shelf, &shelf, "kiro").unwrap();
+    let exported = export(Some(&config), &shelf, "kiro").unwrap();
     let env = Memory::default();
     env.set_var(&variable("kiro"), &exported);
     let config = lent(&env, "kiro").unwrap().unwrap();
@@ -34,7 +34,7 @@ fn an_exported_sign_in_is_lent_back_whole_with_its_client_and_account() {
 #[test]
 fn a_provider_not_connected_has_nothing_to_export() {
     let shelf = Shelf::default();
-    let refused = export(&shelf, &shelf, "grok").unwrap_err();
+    let refused = export(None, &shelf, "grok").unwrap_err();
     assert!(refused.contains("/connect grok"), "{refused}");
 }
 

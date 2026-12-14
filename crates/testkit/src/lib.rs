@@ -1,9 +1,11 @@
 mod catalogs;
+mod configured;
 mod kept;
 mod rig;
 mod shelf;
 
 pub use catalogs::untranslated;
+pub use configured::configured;
 pub use kept::Kept;
 pub use rig::{
     Asked, Fixed, NOW_MS, RecordingFront, Rig, ScriptedHttp, ScriptedShell, Sent, UUID, args,

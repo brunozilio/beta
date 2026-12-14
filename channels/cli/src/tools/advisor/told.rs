@@ -37,7 +37,7 @@ impl Hook for Told {
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         let switch = &self.switch;
         match event {
-            Event::SettingsSaved { config } => switch.on.store(on(config), Ordering::SeqCst),
+            Event::SettingsSaved { config, .. } => switch.on.store(on(config), Ordering::SeqCst),
             Event::SessionStart { .. } => switch.told.store(false, Ordering::SeqCst),
             Event::UserPromptSubmit { .. } => {
                 let now = switch.on.load(Ordering::SeqCst);

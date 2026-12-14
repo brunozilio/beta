@@ -1,5 +1,6 @@
 use super::JsonFiles;
-use sdk::ports::{Files, Store};
+use crate::store::Store;
+use sdk::ports::Files;
 use testkit::{Memory, said};
 
 fn store(files: &Memory) -> JsonFiles<'_> {

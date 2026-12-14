@@ -14,7 +14,10 @@ fn system(main: bool) -> Option<Update> {
     fired(
         &hooks,
         &bed.ctx(),
-        &Event::SettingsSaved { config: &config },
+        &Event::SettingsSaved {
+            config: &config,
+            changed: true,
+        },
         true,
     );
     let built = Event::SystemPrompt {
