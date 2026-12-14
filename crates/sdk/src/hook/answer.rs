@@ -101,22 +101,39 @@ impl Replace {
         }
         let mut replaced = messages.clone();
         replaced.splice(self.from..to, self.with.iter().cloned());
-        if !paired(&replaced) {
-            return Err("the replacement leaves a tool result without its call; keep each call with its result, or replace both".to_string());
+        if unpaired(&replaced) > unpaired(messages) {
+            return Err("the replacement leaves a tool result without its call just before it, or a call without its result just after it; keep each call with its result, or replace both".to_string());
         }
         *messages = replaced;
         Ok(())
     }
 }
 
-fn paired(messages: &[Message]) -> bool {
+fn call(block: &Block) -> Option<&str> {
+    match block {
+        Block::ToolUse { id, .. } => Some(id),
+        _ => None,
+    }
+}
+
+fn result(block: &Block) -> Option<&str> {
+    match block {
+        Block::ToolResult { id, .. } => Some(id),
+        _ => None,
+    }
+}
+
+fn unpaired(messages: &[Message]) -> usize {
+    let mut alone = 0;
     let mut called: Vec<&str> = Vec::new();
-    for block in messages.iter().flat_map(|message| &message.blocks) {
-        match block {
-            Block::ToolUse { id, .. } => called.push(id),
-            Block::ToolResult { id, .. } if !called.contains(&id.as_str()) => return false,
-            _ => {}
+    for (at, message) in messages.iter().enumerate() {
+        let answered: Vec<&str> = message.blocks.iter().filter_map(result).collect();
+        alone += answered.iter().filter(|id| !called.contains(id)).count();
+        called = message.blocks.iter().filter_map(call).collect();
+        if let Some(next) = messages.get(at + 1) {
+            let answers: Vec<&str> = next.blocks.iter().filter_map(result).collect();
+            alone += called.iter().filter(|id| !answers.contains(id)).count();
         }
     }
-    true
+    alone
 }
