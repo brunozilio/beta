@@ -1,0 +1,4 @@
+name = "development-workflow"
+version = "0.1.0"
+description = "The development workflow: its skills, its spec reviewer and sre agents, and the connectors it reaches"
+command = "development-workflow"
