@@ -30,9 +30,13 @@ fn a_refused_side_call_tells_what_the_provider_said_and_only_a_lost_session_asks
         Refusal::new(Kind::Overloaded, "slow down")
     );
     assert_eq!(
-        said(403, "\"blocked\""),
-        Refusal::new(Kind::Unauthorized, "\"blocked\"")
+        said(
+            403,
+            &refused("permission_error", "OAuth token has been revoked.")
+        ),
+        Refusal::new(Kind::Unauthorized, "OAuth token has been revoked.")
     );
+    assert_eq!(said(403, "").kind, Kind::Unauthorized);
     assert_eq!(said(401, "{}"), Refusal::new(Kind::Unauthorized, "{}"));
     let headers = vec![("retry-after-ms".to_string(), "150".to_string())];
     let waited = classified(&Claude, 429, &refused("rate_limit_error", "wait"), &headers);
