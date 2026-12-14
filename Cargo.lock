@@ -143,20 +143,6 @@ version = "0.155.0"
 source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 
 [[package]]
-name = "kiro"
-version = "1.0.0"
-dependencies = [
- "builtin",
- "commands",
- "encoding",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
 name = "local"
 version = "0.144.0"
 dependencies = [
