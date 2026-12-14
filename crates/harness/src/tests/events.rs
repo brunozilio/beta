@@ -295,3 +295,37 @@ fn a_wake_up_fires_the_prompt_hooks_with_no_words_and_carries_their_notes() {
     assert!(woken.contains(&Block::Reminder("mode is plan".to_string())));
     assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));
 }
+
+#[test]
+fn a_compact_hook_replaces_the_conversation_on_request_without_the_built_in_summary() {
+    let log = Log::default();
+    let hooks = vec![log.hook("short", "Compact", |_, event| {
+        let Event::Compact { focus } = event else {
+            return Ok(HookResult::default());
+        };
+        let summary = sdk::Message {
+            role: Role::User,
+            blocks: vec![Block::Reminder(format!("summary about {focus}"))],
+        };
+        Ok(HookResult {
+            messages: Some(sdk::hook::Replace {
+                from: 0,
+                to: None,
+                with: vec![summary],
+            }),
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    session.send("move the proxy", None).unwrap();
+    let asked = world.bench.requests().len();
+    assert!(session.compact("the proxy").unwrap());
+    assert_eq!(world.bench.requests().len(), asked);
+    assert_eq!(
+        session.messages()[0].blocks,
+        vec![Block::Reminder("summary about the proxy".to_string())]
+    );
+}

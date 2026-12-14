@@ -1,5 +1,5 @@
 use super::Session;
-use super::prompted::rewritten;
+use super::prompted::{hooked, rewritten};
 use super::room::Room;
 use crate::compact::{self, Plan};
 use crate::engine::Engine;
@@ -8,6 +8,15 @@ use sdk::{Message, Refusal, Show};
 
 impl<'a> Session<'a> {
     pub fn compact(&mut self, focus: &str) -> Result<bool, Refusal> {
+        let mut messages = std::mem::take(&mut self.messages);
+        let event = sdk::hook::Event::Compact { focus };
+        let by_hook = self.with_engine(|engine| hooked(engine, &mut messages, &event));
+        self.messages = messages;
+        if by_hook? {
+            self.log().rewrite(&self.id, &self.messages)?;
+            self.used = compact::estimate(&self.messages);
+            return Ok(true);
+        }
         let texts = self.parts.prompts;
         let front = self.host.front;
         let plan = Plan {

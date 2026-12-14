@@ -87,6 +87,9 @@ pub enum Event<'a> {
         limit: u64,
         refused: bool,
     },
+    Compact {
+        focus: &'a str,
+    },
     ConversationRewritten {
         messages: &'a [Message],
         by: &'a str,
@@ -124,6 +127,7 @@ impl Event<'_> {
             Event::Stop { .. } => "Stop",
             Event::TurnEnd { .. } => "TurnEnd",
             Event::ContextFull { .. } => "ContextFull",
+            Event::Compact { .. } => "Compact",
             Event::ConversationRewritten { .. } => "ConversationRewritten",
             Event::Idle => "Idle",
             Event::SettingsSaved { .. } => "SettingsSaved",

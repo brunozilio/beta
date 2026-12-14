@@ -45,7 +45,11 @@ pub(super) fn replaced(
         limit: room.limit,
         refused,
     };
-    let answer = engine.fire(&engine.seat(messages), &event);
+    hooked(engine, messages, &event)
+}
+
+pub(super) fn hooked(engine: &Engine, messages: &mut Vec<Message>, event: &Event) -> bool {
+    let answer = engine.fire(&engine.seat(messages), event);
     let Some(replace) = answer.messages else {
         return false;
     };
