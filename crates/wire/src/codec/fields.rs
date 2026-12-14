@@ -81,22 +81,6 @@ pub fn static_text(value: &Value) -> Result<&'static str, String> {
     text(value).map(interned)
 }
 
-pub fn static_pairs(value: &Value) -> Result<Vec<(&'static str, &'static str)>, String> {
-    let pairs = pairs_of(value)?;
-    Ok(pairs
-        .iter()
-        .map(|(name, value)| (interned(name), interned(value)))
-        .collect())
-}
-
-pub fn put_static_pairs(pairs: &[(&'static str, &'static str)]) -> Value {
-    let owned: Vec<(String, String)> = pairs
-        .iter()
-        .map(|(name, value)| (name.to_string(), value.to_string()))
-        .collect();
-    self::pairs(&owned)
-}
-
 pub fn static_texts(value: &Value) -> Result<Vec<&'static str>, String> {
     list(value)?.iter().map(static_text).collect()
 }

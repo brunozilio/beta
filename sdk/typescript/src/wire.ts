@@ -30,9 +30,7 @@ function usage(given: TokenUsage): Json {
     output: given.output ?? null,
     cache_read: given.cache_read ?? null,
     cache_write: given.cache_write ?? null,
-    searches: given.searches ?? null,
     cache_writes: null,
-    modalities: [],
     credits: given.credits ?? null,
   };
 }
@@ -78,16 +76,12 @@ function capabilities(given: Capabilities | null): Json {
     adaptive_thinking: given.adaptive_thinking ?? false,
     max_output_tokens: given.max_output_tokens ?? null,
     auto_compact_token_limit: given.auto_compact_token_limit ?? null,
-    effective_context_window_percent: null,
     reasoning_levels: given.reasoning_levels ?? [],
-    endpoints: given.endpoints ?? [],
-    bytes: null,
-    complete: given.complete ?? true,
   };
 }
 
 export function model(given: Model, provider: string): Json {
-  const id = given.id.includes(":") ? given.id : `${provider}:${given.id}`;
+  const id = given.id.startsWith(`${provider}:`) ? given.id : `${provider}:${given.id}`;
   return {
     id,
     label: given.label ?? given.id,
@@ -117,17 +111,14 @@ export function config(given: Config | null): Json {
 }
 
 export function declared(definition: ProviderDefinition): Json {
-  const routing = definition.routing ?? { owns: [], serves_all: false, aliases: [] };
-  const pricing = definition.pricing ?? { prices: [], prefixes: [], date: "", later_discount: null, search_price: null };
+  const pricing = definition.pricing ?? { prices: [], prefixes: [] };
   return {
     info: { ...definition.info },
     settings: definition.settings.map(([key, value]) => [key, value]),
-    routing: { owns: routing.owns, serves_all: routing.serves_all, aliases: routing.aliases, tier_models: [] },
     pricing,
     session: definition.session !== undefined,
     plan_limits: false,
     web_search: false,
-    account: false,
   };
 }
 

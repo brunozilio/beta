@@ -1,10 +1,10 @@
 use super::{Wire, put, take};
 use json::Value;
-use sdk::price::{CacheWrite, Dated, Price, Prices, Rates, Search, SearchUnit, Tier};
+use sdk::price::{CacheWrite, Dated, Price, Prices, Rates, Tier};
 use sdk::{
     Access, Block, Cache, CacheWrites, Call, Capabilities, Config, Event, Frame, Framing, Image,
-    Info, Intent, Kind, Message, Modal, Model, Page, Plan, Platform, Pricing, Refusal, Role,
-    Routing, Setting, Settings, StopReason, Tokens, ToolSpec, Turn, Usage, Window,
+    Info, Intent, Kind, Message, Model, Page, Plan, Platform, Pricing, Refusal, Role, Setting,
+    Settings, StopReason, Tokens, ToolSpec, Turn, Usage, Window,
 };
 use std::fmt::Debug;
 
@@ -83,16 +83,7 @@ fn every_event_crosses_the_wire_unchanged() {
         output: None,
         cache_read: Some(1),
         cache_write: None,
-        searches: None,
         cache_writes: Some(CacheWrites { short: 1, long: 2 }),
-        modalities: vec![(
-            "audio".into(),
-            Modal {
-                input: 1,
-                output: 2,
-                cache_read: 3,
-            },
-        )],
         credits: Some(0.5),
     };
     let refusal = Refusal {
@@ -207,7 +198,6 @@ fn what_a_provider_declares_once_crosses_the_wire_unchanged() {
         name: "Claude",
         label: "Anthropic",
         access: Access::Browser,
-        rank: 1,
         window: 200_000,
         framing: Framing::Sse,
     });
@@ -215,12 +205,6 @@ fn what_a_provider_declares_once_crosses_the_wire_unchanged() {
         key: "api",
         default: "https://api",
     }]);
-    round(Routing {
-        owns: vec!["claude-"],
-        serves_all: false,
-        aliases: vec![("opus", "claude-opus")],
-        tier_models: vec![("small", "claude-haiku")],
-    });
     let rates = Rates {
         input: 3.0,
         output: 15.0,
@@ -236,11 +220,6 @@ fn what_a_provider_declares_once_crosses_the_wire_unchanged() {
             above: 200_000,
             rates,
         }],
-        audio: None,
-        search: Some(Search {
-            usd: 0.01,
-            per: SearchUnit::Query,
-        }),
     };
     round(Pricing {
         prices: Prices(vec![(
@@ -251,9 +230,6 @@ fn what_a_provider_declares_once_crosses_the_wire_unchanged() {
             }],
         )]),
         prefixes: vec!["us."],
-        date: "2026-12-01",
-        later_discount: Some(0.5),
-        search_price: None,
     });
 }
 

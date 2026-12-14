@@ -585,7 +585,6 @@ impl Provider for Lines {
             name: "Lines",
             label: "Lines",
             access: Access::Key,
-            rank: 0,
             window: 1000,
             framing: Framing::Ndjson,
         }
@@ -611,8 +610,6 @@ impl Provider for Lines {
                 cache_write: CacheWrite::Flat(1.25),
             },
             tiers: Vec::new(),
-            audio: None,
-            search: None,
         };
         let dated = vec![Dated { from: None, price }];
         sdk::Pricing {

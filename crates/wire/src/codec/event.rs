@@ -1,7 +1,7 @@
 use super::Wire;
 use super::fields::{Fields, field, get, pairs, pairs_of, text};
 use json::Value;
-use sdk::{CacheWrites, Event, Frame, Framing, Kind, Modal, Refusal, StopReason, Usage};
+use sdk::{CacheWrites, Event, Frame, Framing, Kind, Refusal, StopReason, Usage};
 
 fn named(name: &str) -> Value {
     Value::String(name.to_string())
@@ -118,24 +118,6 @@ impl Wire for Frame {
     }
 }
 
-impl Wire for Modal {
-    fn put(&self) -> Value {
-        Fields::new()
-            .with("input", &self.input)
-            .with("output", &self.output)
-            .with("cache_read", &self.cache_read)
-            .done()
-    }
-
-    fn take(value: &Value) -> Result<Self, String> {
-        Ok(Modal {
-            input: get(value, "input")?,
-            output: get(value, "output")?,
-            cache_read: get(value, "cache_read")?,
-        })
-    }
-}
-
 impl Wire for CacheWrites {
     fn put(&self) -> Value {
         Fields::new()
@@ -154,37 +136,23 @@ impl Wire for CacheWrites {
 
 impl Wire for Usage {
     fn put(&self) -> Value {
-        let modalities = self
-            .modalities
-            .iter()
-            .map(|(name, modal)| Value::Array(vec![named(name), modal.put()]))
-            .collect();
         Fields::new()
             .with("input", &self.input)
             .with("output", &self.output)
             .with("cache_read", &self.cache_read)
             .with("cache_write", &self.cache_write)
-            .with("searches", &self.searches)
             .with("cache_writes", &self.cache_writes)
-            .value("modalities", Value::Array(modalities))
             .with("credits", &self.credits)
             .done()
     }
 
     fn take(value: &Value) -> Result<Self, String> {
-        let modality = |item: &Value| match item.as_array() {
-            Some([name, modal]) => Ok((text(name)?.to_string(), Modal::take(modal)?)),
-            _ => Err("expected a modality and its usage".to_string()),
-        };
-        let modalities = super::list(field(value, "modalities"))?;
         Ok(Usage {
             input: get(value, "input")?,
             output: get(value, "output")?,
             cache_read: get(value, "cache_read")?,
             cache_write: get(value, "cache_write")?,
-            searches: get(value, "searches")?,
             cache_writes: get(value, "cache_writes")?,
-            modalities: modalities.iter().map(modality).collect::<Result<_, _>>()?,
             credits: get(value, "credits")?,
         })
     }
