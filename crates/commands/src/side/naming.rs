@@ -1,4 +1,5 @@
 use super::{SMALL, asked, spoken};
+use builtin::store::JsonFiles;
 use harness::Session;
 
 const TITLE_CHARS: usize = 60;
@@ -14,7 +15,7 @@ fn title_of(reply: &str) -> Option<String> {
     (!kept.is_empty()).then_some(kept)
 }
 
-pub fn name(session: &mut Session) -> Result<String, String> {
+pub fn name(session: &mut Session, kept: &JsonFiles) -> Result<String, String> {
     if session.messages().is_empty() {
         return Err("there is nothing to name yet; send a message first".to_string());
     }
@@ -30,7 +31,7 @@ pub fn name(session: &mut Session) -> Result<String, String> {
     )?;
     let title =
         title_of(&reply).ok_or_else(|| "the model gave no title; try /rename again".to_string())?;
-    session.set_title(&title)
+    kept.set_title(session.id(), &title)
 }
 
 #[cfg(test)]

@@ -71,6 +71,7 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     let machine = Machine {
         clock: host.clock,
         shell: host.shell,
+        kept: builtin::store::kept(host.files, &host.home),
     };
     once(&mut session, asked, &printer, (&machine, &mode))
 }

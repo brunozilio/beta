@@ -22,7 +22,11 @@ pub(super) fn leave(repl: &Repl<'_, Out>) {
     let shown = if session.messages().is_empty() {
         ended(&theme)
     } else {
-        card(&theme, &session.title(), session.id())
+        card(
+            &theme,
+            &repl.app.kept().heading(session.id(), session.messages()),
+            session.id(),
+        )
     };
     term.farewell(shown);
 }

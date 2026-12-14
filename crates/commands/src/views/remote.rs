@@ -9,7 +9,7 @@ pub fn status(app: &App) -> Status {
     let said = super::fleet::said(session.messages());
     Status {
         session: session.id().to_string(),
-        title: app.host.store.title(session.id()).unwrap_or_default(),
+        title: app.kept().title(session.id()).unwrap_or_default(),
         workspace: app.host.root.clone(),
         model: session.model().to_string(),
         said: said.text,
