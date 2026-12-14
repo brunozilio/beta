@@ -3,6 +3,7 @@ mod listing;
 mod lock;
 mod mended;
 mod overlay;
+mod owned;
 mod records;
 mod saving;
 mod usage;
@@ -110,16 +111,31 @@ impl JsonFiles<'_> {
         Ok(format!("{}/{SESSIONS}/{}.usage", self.home, safe(id)?))
     }
 
+    pub fn claim(&self, id: &str) -> Result<(), String> {
+        owned::claim(self.files, &self.conversation(id)?, owned::me())
+    }
+
     pub fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        self.files.append(&self.conversation(id)?, &lines(messages))
+        self.append_as(id, messages, owned::me())
     }
 
     pub fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
+        self.rewrite_as(id, messages, owned::me())
+    }
+
+    fn append_as(&self, id: &str, messages: &[Message], who: &str) -> Result<(), String> {
         let path = self.conversation(id)?;
-        if messages.is_empty() {
-            return self.files.remove(&path);
-        }
-        self.files.write_private(&path, &lines(messages))
+        owned::held(self.files, &path, id, who, || {
+            self.files.append(&path, &lines(messages))
+        })
+    }
+
+    fn rewrite_as(&self, id: &str, messages: &[Message], who: &str) -> Result<(), String> {
+        let path = self.conversation(id)?;
+        owned::held(self.files, &path, id, who, || match messages.is_empty() {
+            true => self.files.remove(&path),
+            false => self.files.write_private(&path, &lines(messages)),
+        })
     }
 
     pub fn load(&self, id: &str) -> Result<Vec<Message>, String> {
