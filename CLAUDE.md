@@ -7,6 +7,7 @@ The repository is two parts. `crates/` is the core: the contracts (`sdk`), the l
 ## Commands
 
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All of them must pass before a change is done.
+- `make sdk-check` builds the program and runs the TypeScript SDK's checks in `sdk/typescript/` (`npm ci`, a strict `tsc` build and `node --test`, the end-to-end tests starting that program through `BETA_BINARY`). It needs Node 22 or later, so `make check` leaves it out and CI runs it in its own `sdk` job.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits, `pre-push` refuses any push to `main`, which takes changes only through a pull request.
 - `make deliver`, in a worktree, bumps the version, opens a pull request that merges itself once the required checks pass, then tags and cleans up (see Git).
 - `.claude/settings.json` wires the Claude Code hooks in `.claude/hooks/`: `start.sh` turns on the git hooks when a session starts, `guard.sh` refuses an edit to the main checkout, `format.sh` runs `rustfmt` on a Rust file after each edit, and `check.sh` runs `make check` in every worktree with uncommitted changes before a turn ends.
@@ -82,6 +83,8 @@ Adding a crate means adding it to `LAYERS` in `channels/cli/tests/architecture.r
 ### Session protocol
 
 `crates/serve` is the engine's side of the session protocol (`crates/serve/PROTOCOL.md`), over any pair of byte streams: `serve::serve(machine, reader, writer)` speaks `wire`'s JSON lines until the other side closes. A channel says `hello` (the protocol, the hook events it `listens` to, optional telemetry) and opens sessions with everything it brings, each a Rust object forwarding over the wire: providers (`wire::provider::Remote`, called as a plugin's provider is, lending nothing, so a definition uses the channel's own ports) with their `credentials.get` and `put`, agents (data, the first being the person's), tools (`tool.run`), skills and hooks (`hook.run`, whose answer is a `HookResult` and may carry the session's `metadata`). A tool or a hook calls the core back with `within` (`core.llm`, `core.tool`, `core.agent`, `core.fire`...), answered from the turn that waits for it. Each session runs on a thread of its own that owns its `Host` (the `Machine`'s `Http`, `Clock` and `Random`, a telemetry exporter, and ports that refuse everything else, since files, commands and sign-ins are the channel's) and its `harness::Session`, opened under the channel's id with `Session::open_as`; `session.send` streams `session.event` notifications and answers the `Outcome`, and `session.cancel` stops the turn. The tests run a channel written in Rust over in-memory pipes.
+
+The TypeScript SDK (`sdk/typescript/src/`, `@beta/sdk`, no runtime dependency) is a channel's side of it: `createEngine` starts the program with `serve --stdio`, `engine.session` declares the agent, every subagent it reaches and their tools, skills, hooks and providers, and answers the engine's calls with the TypeScript functions (`README.md` there maps each to the protocol). `types/` stays the reference it implements; `src/types.ts` is what it exports.
 
 ### Plugins
 
