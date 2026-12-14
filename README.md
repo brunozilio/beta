@@ -24,7 +24,7 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
 - **Humano no comando**: nada vai para o tracker, para o código ou para produção sem a aprovação de quem é responsável.
 - **Rigor proporcional ao risco**: tarefas simples andam rápido; mudanças sensíveis ganham plano, revisão extra e rollback.
 - **Seguro por padrão**: o código principal nunca é alterado direto, segredos nunca aparecem na conversa e conteúdo de terceiros nunca vira instrução.
-- **Escolha o seu modelo**: funciona com qualquer API compatível com a da OpenAI, com o Kiro pelo plugin `kiro` da pasta `plugins/`, e com Claude, ChatGPT, GitHub Copilot, Grok e Antigravity por plugin (`/plugins`).
+- **Escolha o seu modelo**: funciona com qualquer API compatível com a da OpenAI e, por plugin, com Claude, Kiro, ChatGPT, Grok, GitHub Copilot e Antigravity (veja [Provedores](#provedores)).
 
 ---
 
@@ -41,9 +41,34 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
 
    O núcleo (contratos, engine e SDK) fica em https://github.com/brunozilio/beta e entra como dependência por tag do git, baixada pelo `cargo` na primeira compilação.
 
-   O `make compile` instala o programa e os plugins da pasta `plugins/`: `kiro` (o provedor de IA) e `agency`. Para instalar só alguns, use `make compile CHOSEN="kiro"`; para nenhum, `make compile CHOSEN=`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
+   O `make compile` instala o programa e os plugins da pasta `plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
 
 3. Pronto: o comando `beta` fica disponível no seu terminal.
+
+4. Instale o plugin do provedor que você vai usar (veja [Provedores](#provedores)).
+
+## Provedores
+
+O programa traz só o provedor `compatible` (qualquer API compatível com a da OpenAI, por chave). Cada outro provedor de IA é um plugin num repositório próprio:
+
+| Provedor | Repositório |
+|---|---|
+| Claude | https://github.com/brunozilio/beta-provider-claude |
+| Kiro | https://github.com/brunozilio/beta-provider-kiro |
+| ChatGPT | https://github.com/brunozilio/beta-provider-chatgpt |
+| Grok | https://github.com/brunozilio/beta-provider-grok |
+| GitHub Copilot | https://github.com/brunozilio/beta-provider-github-copilot |
+| Antigravity | https://github.com/brunozilio/beta-provider-antigravity |
+
+Para instalar um, clone o repositório e rode `make compile` nele; o plugin vai para `~/.beta/plugins/provider-<nome>/` e entra na próxima vez que o `beta` abrir:
+
+```sh
+git clone https://github.com/brunozilio/beta-provider-claude.git
+cd beta-provider-claude
+make compile
+```
+
+Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.beta/plugins/kiro`: o `provider-kiro` o substitui.
 
 ---
 
