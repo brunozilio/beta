@@ -4,6 +4,7 @@ mod folders;
 mod hooked;
 mod instances;
 mod lent_core;
+mod listing;
 mod measured;
 mod rewriting;
 mod search;
@@ -190,15 +191,15 @@ impl Provider for Listed {
         Lines.classify(refused)
     }
 
-    fn catalog(&self, _ctx: &Ctx, config: &Config, _after: &str) -> Option<Call> {
-        Some(Call {
+    fn catalog(&self, _ctx: &Ctx, config: &Config, _after: &str) -> Result<Option<Call>, String> {
+        Ok(Some(Call {
             url: "test://listed/models".to_string(),
             headers: vec![(
                 "authorization".to_string(),
                 config.access_token().to_string(),
             )],
             body: None,
-        })
+        }))
     }
 
     fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {

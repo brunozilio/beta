@@ -48,7 +48,7 @@ impl Provider for Searching {
         Lines.classify(refused)
     }
 
-    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Option<Call> {
+    fn catalog(&self, ctx: &Ctx, config: &Config, after: &str) -> Result<Option<Call>, String> {
         Lines.catalog(ctx, config, after)
     }
 
