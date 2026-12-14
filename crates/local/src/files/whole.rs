@@ -1,3 +1,4 @@
+use super::held;
 use sdk::ports::Random as _;
 use std::ffi::OsString;
 use std::fs::{self, OpenOptions};
@@ -36,12 +37,16 @@ fn fill(temp: &Path, bytes: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
+pub fn put(target: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut wanted = OpenOptions::new();
+    let mut file = held::open(target, wanted.write(true).create(true).truncate(false))?;
+    file.set_len(0)?;
+    file.write_all(bytes)
+}
+
 pub fn extend(target: &Path, text: &str) -> io::Result<()> {
-    let mut file = OpenOptions::new()
-        .create(true)
-        .read(true)
-        .append(true)
-        .open(target)?;
+    let mut wanted = OpenOptions::new();
+    let mut file = held::open(target, wanted.create(true).read(true).append(true))?;
     let torn = text.ends_with('\n') && !ends_a_line(&mut file)?;
     match torn {
         true => file.write_all(format!("\n{text}").as_bytes()),
