@@ -34,7 +34,7 @@ use sdk::ports::{
     Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Vault,
 };
 use sdk::spend::{Spend, Spent};
-use sdk::{Front, Info, Message, Model, Platform, Tracer};
+use sdk::{Front, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -60,14 +60,8 @@ pub struct Host<'a> {
     pub home: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listed {
-    pub info: Info,
-    pub connected: bool,
-}
-
 pub struct Session<'a> {
-    parts: Parts,
+    parts: Parts<'a>,
     host: &'a Host<'a>,
     saved: Saved,
     gate: Mutex<Gate>,
@@ -98,9 +92,9 @@ fn split(model: &str) -> Result<(&str, &str), String> {
 }
 
 impl<'a> Session<'a> {
-    pub fn open(parts: Parts, host: &'a Host<'a>) -> Result<Self, String> {
+    pub fn open(parts: Parts<'a>, host: &'a Host<'a>) -> Result<Self, String> {
         parts.check()?;
-        let saved = Saved::load(host.config.as_ref(), host.vault)?;
+        let saved = Saved::load(host.config.as_ref());
         let mut session = Session {
             parts,
             host,
@@ -119,10 +113,6 @@ impl<'a> Session<'a> {
             message: Scope::default(),
             hooked: fired::Hooked::default(),
         };
-        session.lend()?;
-        if session.saved.secrets_in_config {
-            session.save()?;
-        }
         let config = session.saved.value();
         session.fire(&sdk::hook::Event::SettingsSaved {
             config: &config,
@@ -133,7 +123,6 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn save(&self) -> Result<(), String> {
-        self.saved.keep_secrets(self.host.vault)?;
         let config = self.saved.value();
         let event = sdk::hook::Event::SettingsSaved {
             config: &config,

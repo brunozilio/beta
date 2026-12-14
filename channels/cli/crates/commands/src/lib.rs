@@ -7,6 +7,7 @@ mod pasted;
 mod plugins;
 mod remote;
 pub mod side;
+pub mod signing;
 mod slash;
 pub mod switches;
 mod tally;

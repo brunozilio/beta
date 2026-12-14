@@ -1,8 +1,7 @@
-use sdk::{Agent, Hook, Models, Provider, Skill, Style, Tool};
-use std::sync::Arc;
+use sdk::{Agent, Hook, Instance, Models, Skill, Style, Tool};
 
-pub struct Parts {
-    pub providers: Vec<Arc<dyn Provider>>,
+pub struct Parts<'a> {
+    pub providers: Vec<Instance<'a>>,
     pub tools: Vec<Box<dyn Tool>>,
     pub agents: Vec<Box<dyn Agent>>,
     pub skills: Vec<Box<dyn Skill>>,
@@ -11,7 +10,7 @@ pub struct Parts {
     pub models: Option<Box<dyn Models>>,
 }
 
-impl Parts {
+impl<'a> Parts<'a> {
     pub(crate) fn helpers(&self) -> Vec<&dyn Agent> {
         let named = self.agents.first().and_then(|main| main.subagents());
         let others = self.agents.get(1..).unwrap_or_default().iter();
@@ -32,14 +31,10 @@ impl Parts {
         skills.filter(wanted).collect()
     }
 
-    pub(crate) fn provider(&self, id: &str) -> Result<&dyn Provider, String> {
-        self.found(id).map(|each| each.as_ref())
-    }
-
-    pub(crate) fn found(&self, id: &str) -> Result<&Arc<dyn Provider>, String> {
-        let found = self.providers.iter().find(|each| each.info().id == id);
+    pub(crate) fn found(&self, id: &str) -> Result<&Instance<'a>, String> {
+        let found = self.providers.iter().find(|each| each.id() == id);
         found.ok_or_else(|| {
-            let known: Vec<&str> = self.providers.iter().map(|each| each.info().id).collect();
+            let known: Vec<&str> = self.providers.iter().map(Instance::id).collect();
             format!(
                 "there is no provider named {id}; use one of: {}",
                 known.join(", ")

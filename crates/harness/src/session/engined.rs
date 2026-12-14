@@ -6,28 +6,21 @@ use sdk::{Config, Refusal};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
 
-pub(super) type Renewed = Mutex<Option<(String, Config)>>;
-
 impl<'a> Session<'a> {
     pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
-        if let Some((id, renewed)) = held(&self.hooked.renewed).take() {
-            self.saved.keep(&id, renewed);
-            self.save()?;
-        }
         let chosen = self.saved.model.clone();
         let (id, _) = split(&chosen)?;
         let mut config = self.connected(id)?;
         self.learn(id, &mut config);
         let (done, renewed) = self.engine_for(config, work)?;
         if let Some(renewed) = renewed {
-            self.saved.keep(id, renewed);
-            self.save()?;
+            self.parts.found(id)?.credentials.put(&renewed)?;
         }
         Ok(done)
     }
 
     pub(super) fn connected(&self, id: &str) -> Result<Config, Refusal> {
-        let config = self.saved.config(id).cloned();
+        let config = self.parts.found(id)?.credentials.get()?;
         let config = config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;
         Ok(config)
     }
@@ -39,7 +32,8 @@ impl<'a> Session<'a> {
     ) -> Result<(T, Option<Config>), Refusal> {
         let chosen = &self.saved.model;
         let (id, model_id) = split(chosen)?;
-        let provider = self.parts.provider(id)?;
+        let instance = self.parts.found(id)?;
+        let provider = instance.provider.as_ref();
         let begun = Begun {
             at_ms: self.host.clock.now_ms(),
             from: held(&self.spend).count(),
@@ -50,7 +44,7 @@ impl<'a> Session<'a> {
             begun,
             host: self.host,
             provider,
-            settings: self.saved.settings(id, provider.settings()),
+            settings: instance.settings.clone(),
             model: self.models.iter().find(|model| model.id == *chosen),
             model_id,
             models: &self.models,

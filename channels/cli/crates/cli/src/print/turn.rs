@@ -7,6 +7,7 @@ use std::io::Write;
 use sys::tr;
 
 pub struct Machine<'a> {
+    pub signins: &'a builtin::signin::Signins<'a>,
     pub clock: &'a dyn Clock,
     pub shell: &'a dyn Shell,
     pub kept: builtin::store::JsonFiles<'a>,
@@ -20,6 +21,12 @@ pub fn once<W: Write + Send>(
 ) -> Result<(), String> {
     let begun = machine.clock.now_ms();
     if asked.model.is_some() || asked.effort.is_some() {
+        let model = asked
+            .model
+            .as_deref()
+            .unwrap_or(session.model())
+            .to_string();
+        machine.signins.check(&model)?;
         session.pin(asked.model.as_deref(), asked.effort.as_deref())?;
     }
     mode.set(chosen(&asked.mode)?);

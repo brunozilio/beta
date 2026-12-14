@@ -5,6 +5,7 @@ use crate::remote::Remote;
 use crate::slash;
 use crate::views::connectors::catalog::Catalog;
 use builtin::modes::Current;
+use builtin::signin::Signins;
 use builtin::tools::connector;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::run_command::Queue;
@@ -14,6 +15,7 @@ use sys::tr;
 
 pub type Started<'a> = (
     Session<'a>,
+    Signins<'a>,
     connector::Shared,
     Bundled,
     Catalog,
@@ -30,6 +32,7 @@ pub struct App<'a> {
     pub remote: &'a dyn Remote,
     pub plugins: &'a dyn Plugins,
     pub session: Session<'a>,
+    pub signins: Signins<'a>,
     pub services: connector::Shared,
     pub languages: Bundled,
     pub catalog: Catalog,
@@ -45,7 +48,7 @@ impl<'a> App<'a> {
         console: &'a dyn Console,
         host: &'a Host<'a>,
         (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
-        (session, services, languages, catalog, commands, mode): Started<'a>,
+        (session, signins, services, languages, catalog, commands, mode): Started<'a>,
         interactive: bool,
     ) -> Self {
         let app = App {
@@ -55,6 +58,7 @@ impl<'a> App<'a> {
             remote,
             plugins,
             session,
+            signins,
             services,
             languages,
             catalog,

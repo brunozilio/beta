@@ -74,7 +74,7 @@ pub struct Activity {
 }
 
 pub struct Engine<'a> {
-    pub parts: &'a Parts,
+    pub parts: &'a Parts<'a>,
     pub begun: Begun,
     pub host: &'a Host<'a>,
     pub provider: &'a dyn Provider,

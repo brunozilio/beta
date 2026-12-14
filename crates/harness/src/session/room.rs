@@ -14,8 +14,8 @@ impl<'a> Session<'a> {
         let listed = known.and_then(|model| model.window);
         listed.unwrap_or_else(|| {
             self.parts
-                .provider(provider)
-                .map_or(0, |found| found.info().window)
+                .found(provider)
+                .map_or(0, |found| found.provider.info().window)
         })
     }
 

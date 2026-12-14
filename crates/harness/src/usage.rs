@@ -19,7 +19,7 @@ impl Usage {
 }
 
 pub struct Measure<'a> {
-    pub parts: &'a Parts,
+    pub parts: &'a Parts<'a>,
     pub root: &'a str,
     pub messages: &'a [Message],
     pub reported: u64,

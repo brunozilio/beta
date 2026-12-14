@@ -15,7 +15,7 @@ pub struct Asked<'a> {
 }
 
 pub fn suggested(app: &App, id: &str) -> Vec<(String, String)> {
-    let listed = app.session.setting(id, SETTING);
+    let listed = app.signins.setting(id, SETTING);
     let pair = |item: &str| {
         let (label, address) = item.trim().rsplit_once(' ')?;
         Some((label.trim().to_string(), address.trim().to_string()))
@@ -83,7 +83,9 @@ pub fn connect(
         ("address".to_string(), addressed(address.trim())),
     ];
     let id = asked.id;
-    connecting(app, asked.label, |app| app.session.connect(id, &fields))?;
+    connecting(app, asked.label, |app| {
+        crate::signing::connect((&mut app.session, &app.signins, app.host), id, &fields)
+    })?;
     announce(app, id)?;
     Ok(true)
 }

@@ -1,4 +1,3 @@
-use super::engined::Renewed;
 use super::{Session, split};
 use crate::dispatch::{self, Moment, Reach, Started, listened};
 use crate::engine::{MAIN, tool_ctx};
@@ -13,7 +12,6 @@ pub(super) struct Hooked {
     pub(super) metadata: Mutex<Value>,
     pub(super) turns: u64,
     pub(super) woken: Mutex<Vec<String>>,
-    pub(super) renewed: Renewed,
 }
 
 impl Default for Hooked {
@@ -22,7 +20,6 @@ impl Default for Hooked {
             metadata: Mutex::new(Value::Object(Vec::new())),
             turns: 0,
             woken: Mutex::new(Vec::new()),
-            renewed: Mutex::new(None),
         }
     }
 }
@@ -58,7 +55,7 @@ impl Reach for Resting<'_, '_> {
             })
             .map_err(|refusal| refusal.message)?;
         if let Some(renewed) = renewed {
-            *held(&session.hooked.renewed) = Some((id.to_string(), renewed));
+            session.parts.found(id)?.credentials.put(&renewed)?;
         }
         said.map_err(|refusal| refusal.message)
     }

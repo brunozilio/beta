@@ -19,19 +19,17 @@ impl Session<'_> {
 
     pub(super) fn limits(&self) -> Result<Limits, String> {
         let (id, _) = split(&self.saved.model)?;
-        let provider = self.parts.found(id)?;
-        if provider.plan_limits().is_none() {
+        let instance = self.parts.found(id)?;
+        if instance.provider.plan_limits().is_none() {
             return Err(silent(id));
         }
-        let config = self
-            .saved
-            .config(id)
-            .ok_or_else(|| format!("{id} is not connected; connect it first"))?;
+        let config = instance.credentials.get()?;
+        let config = config.ok_or_else(|| format!("{id} is not connected; connect it first"))?;
         Ok(Limits {
             id: id.to_string(),
-            provider: Arc::clone(provider),
-            config: config.clone(),
-            settings: self.saved.settings(id, provider.settings()),
+            provider: Arc::clone(&instance.provider),
+            config,
+            settings: instance.settings.clone(),
         })
     }
 }

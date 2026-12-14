@@ -1,4 +1,4 @@
-use crate::codec::{secret_json, with_secret};
+use super::codec::{secret_json, with_secret};
 use sdk::Config;
 use sdk::ports::Vault;
 

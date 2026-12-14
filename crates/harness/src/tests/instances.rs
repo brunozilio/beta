@@ -47,21 +47,20 @@ impl Agent for Carrier {
     }
 }
 
-fn opened<'a>(host: &'a Host<'a>, parts: Parts) -> Session<'a> {
+fn opened<'a>(host: &'a Host<'a>, parts: Parts<'a>) -> Session<'a> {
     let mut session = Session::open(parts, host).unwrap();
-    let key = [("key".to_string(), "sk-test".to_string())];
-    session.connect("lines", &key).unwrap();
+    crate::tests::keyed();
     session.set_model("lines:m1").unwrap();
     session
 }
 
-fn helping(carrier: Carrier) -> Parts {
+fn helping(carrier: Carrier) -> Parts<'static> {
     let mut parts = parts();
     parts.agents.push(Box::new(carrier));
     parts
 }
 
-fn leading(carrier: Carrier) -> Parts {
+fn leading(carrier: Carrier) -> Parts<'static> {
     let mut parts = parts();
     parts.agents[0] = Box::new(carrier);
     parts

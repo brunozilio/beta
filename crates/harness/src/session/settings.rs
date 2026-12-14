@@ -1,5 +1,4 @@
 use super::{Session, effort_of, split};
-use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 
 const DEFAULT_STYLE: &str = "default";
 
@@ -77,7 +76,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn set_model(&mut self, model: &str) -> Result<(), String> {
-        self.check_connected(model)?;
+        self.check_model(model)?;
         self.saved.model = model.to_string();
         self.save()
     }
@@ -85,26 +84,18 @@ impl<'a> Session<'a> {
     pub fn pin(&mut self, model: Option<&str>, effort: Option<&str>) -> Result<(), String> {
         let model = model.unwrap_or(&self.saved.model).to_string();
         let effort = effort.unwrap_or(&self.saved.effort).to_string();
-        self.check_connected(&model)?;
+        self.check_model(&model)?;
         self.saved.pin(&model, &effort);
         Ok(())
     }
 
-    fn check_connected(&self, model: &str) -> Result<(), String> {
+    fn check_model(&self, model: &str) -> Result<(), String> {
+        if model.is_empty() {
+            return Ok(());
+        }
         let (provider, _) = split(model)
             .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
-        self.parts.provider(provider)?;
-        let named = [KEY_VARIABLE, TOKEN_VARIABLE].map(|key| self.setting(provider, key));
-        let named: Vec<&str> = named.iter().map(String::as_str).collect();
-        let variable = named.into_iter().filter(|name| !name.is_empty());
-        let variable = variable.collect::<Vec<_>>().join(" or ");
-        match (self.saved.config(provider), variable.as_str()) {
-            (Some(_), _) => Ok(()),
-            (None, "") => Err(format!("{provider} is not connected yet; connect it first")),
-            (None, variable) => Err(format!(
-                "{provider} is not connected yet; connect it first or set {variable}"
-            )),
-        }
+        self.parts.found(provider).map(|_| ())
     }
 
     pub fn section(&self, key: &str) -> Option<&json::Value> {
