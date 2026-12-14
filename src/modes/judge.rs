@@ -1,21 +1,36 @@
-use super::JUDGES;
+use super::{JUDGES, KEY, all};
 use crate::hooks::guardrails::BEFORE;
+use json::Value;
 use sdk::Decision;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, PoisonError};
 
 #[derive(Clone, Default)]
-pub struct Current(Arc<Mutex<Option<Arc<AtomicUsize>>>>);
+pub struct Current(Arc<AtomicUsize>);
 
 impl Current {
-    pub fn follow(&self, at: Arc<AtomicUsize>) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(at);
+    pub fn index(&self) -> Arc<AtomicUsize> {
+        Arc::clone(&self.0)
     }
 
-    fn at(&self) -> usize {
-        let held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        held.as_ref().map_or(0, |at| at.load(Ordering::SeqCst))
+    pub fn at(&self) -> usize {
+        self.0.load(Ordering::SeqCst) % JUDGES.len()
+    }
+
+    pub fn set(&self, at: usize) {
+        self.0.store(at % JUDGES.len(), Ordering::SeqCst);
+    }
+
+    pub fn name(&self) -> &'static str {
+        all().get(self.at()).map_or("", |mode| mode.name())
+    }
+
+    pub fn take(&self, metadata: &Value) {
+        let named = metadata.get(KEY).and_then(Value::as_str);
+        if let Some(at) = named.and_then(|name| super::named(name).ok()) {
+            self.set(at);
+        }
     }
 }
 
@@ -29,6 +44,17 @@ pub fn judge(current: &Current) -> Box<dyn Hook> {
     })
 }
 
+pub(super) fn noted(ctx: &HookCtx, name: &str) {
+    let mut metadata = ctx.metadata.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut fields = match &*metadata {
+        Value::Object(fields) => fields.clone(),
+        _ => Vec::new(),
+    };
+    fields.retain(|(key, _)| key != KEY);
+    fields.push((KEY.to_string(), Value::String(name.to_string())));
+    *metadata = Value::Object(fields);
+}
+
 impl Hook for Judge {
     fn name(&self) -> &str {
         "mode"
@@ -38,11 +64,14 @@ impl Hook for Judge {
         BEFORE
     }
 
-    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+    fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         let Event::PreToolUse { attempt, .. } = event else {
             return Ok(HookResult::default());
         };
-        let judged = JUDGES[self.current.at() % JUDGES.len()];
+        if ctx.main {
+            noted(ctx, self.current.name());
+        }
+        let judged = JUDGES[self.current.at()];
         Ok(match judged(attempt) {
             Decision::Allow => HookResult {
                 allow: true,

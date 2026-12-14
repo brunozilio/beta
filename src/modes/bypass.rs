@@ -1,4 +1,5 @@
-use sdk::{Attempt, Decision, Mode};
+use super::Mode;
+use sdk::{Attempt, Decision};
 
 pub struct Bypass;
 
@@ -9,10 +10,6 @@ impl Mode for Bypass {
 
     fn footer(&self) -> &'static str {
         sys::drawn!("⏵⏵ bypass permissions on")
-    }
-
-    fn decide(&self, _attempt: &Attempt) -> Decision {
-        Decision::Ask
     }
 }
 

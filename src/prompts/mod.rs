@@ -33,7 +33,6 @@ pub fn standard() -> Prompts {
         advisor_off: advisor::ADVISOR_OFF,
         widened: conversation::WIDENED,
         fetched: small_model::FETCHED,
-        mode: conversation::MODE,
         language: conversation::LANGUAGE,
         background: "",
         advisor: advisor::ADVISOR,

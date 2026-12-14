@@ -133,21 +133,28 @@ fn variables() -> Vec<(String, String)> {
     text.collect()
 }
 
+pub(crate) type Opened<'a> = (
+    Session<'a>,
+    Bundled,
+    Vec<String>,
+    run_command::Queue,
+    builtin::modes::Current,
+);
+
 pub(crate) fn session<'a>(
     plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
     services: &connector::Shared,
     host: &'a Host<'a>,
     prepared: &Prepared,
-) -> Result<(Session<'a>, Bundled, Vec<String>, run_command::Queue), String> {
+) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
     let (mut parts, languages, problems) = everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
     let mut session = Session::open(parts, host)?;
-    mode.follow(session.mode());
     session.add_hooks(&prepared.hooks)?;
-    Ok((session, languages, problems, commands))
+    Ok((session, languages, problems, commands, mode))
 }
 
 #[cfg(test)]

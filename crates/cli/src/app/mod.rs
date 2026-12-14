@@ -39,7 +39,7 @@ pub struct Repl<'a, W: Write + Send + 'static> {
 
 impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     pub fn new(ui: Ui<W>, screen: &'a Screen<W>, app: App<'a>) -> Self {
-        let modes = app.session.modes();
+        let modes = builtin::modes::listed();
         let named = modes
             .iter()
             .map(|(name, footer)| ((*name).to_string(), (*footer).to_string()));

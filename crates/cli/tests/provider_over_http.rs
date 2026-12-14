@@ -104,7 +104,6 @@ mod tests {
             tools: builtin::tools::all(),
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
-            modes: builtin::modes::all(),
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
             veil: None,

@@ -1,9 +1,8 @@
 use super::{Current, judge};
-use crate::hooks::reminders::testing::{Bed, fired};
+use crate::hooks::reminders::testing::{Bed, Still, fired, fired_in};
 use sdk::Attempt;
 use sdk::hook::Event;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 
 fn change(bed: &Bed) -> Attempt<'_> {
     Attempt {
@@ -29,15 +28,40 @@ fn the_mode_the_session_is_in_decides_a_call_that_changes_something() {
     let current = Current::default();
     let hooks = [judge(&current)];
     let asked = fired(&hooks, &bed.ctx(), &event, true);
-    assert!(asked.is_empty());
-    let at = Arc::new(AtomicUsize::new(3));
-    current.follow(Arc::clone(&at));
+    assert!(!asked.allow && asked.block.is_none());
+    let at = current.index();
+    at.store(3, Ordering::SeqCst);
     assert!(fired(&hooks, &bed.ctx(), &event, true).allow);
     at.store(2, Ordering::SeqCst);
     let refused = fired(&hooks, &bed.ctx(), &event, false).block;
     assert!(refused.is_some_and(|reason| reason.starts_with("plan mode is on")));
     at.store(1, Ordering::SeqCst);
-    assert!(fired(&hooks, &bed.ctx(), &event, true).is_empty());
+    let asked = fired(&hooks, &bed.ctx(), &event, true);
+    assert!(!asked.allow && asked.block.is_none());
+}
+
+#[test]
+fn the_main_agent_s_mode_is_kept_in_the_metadata_and_a_task_s_metadata_sets_it() {
+    let bed = Bed::default();
+    let attempt = change(&bed);
+    let event = Event::PreToolUse {
+        attempt: &attempt,
+        past: &[],
+    };
+    let current = Current::default();
+    current.set(1);
+    let still = Still::default();
+    fired_in(&[judge(&current)], &bed.ctx(), &event, (true, &still));
+    let metadata = still.metadata.lock().unwrap().clone();
+    assert_eq!(
+        metadata.get("mode").and_then(json::Value::as_str),
+        Some("accept_edits")
+    );
+    let later = Current::default();
+    later.take(&metadata);
+    assert_eq!(later.name(), "accept_edits");
+    later.take(&json::Value::Null);
+    assert_eq!(later.at(), 1);
 }
 
 #[test]
@@ -52,8 +76,7 @@ fn a_read_is_allowed_in_every_mode() {
         past: &[],
     };
     let current = Current::default();
-    let at = Arc::new(AtomicUsize::new(0));
-    current.follow(Arc::clone(&at));
+    let at = current.index();
     let hooks = [judge(&current)];
     for mode in 0..4 {
         at.store(mode, Ordering::SeqCst);

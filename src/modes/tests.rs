@@ -13,21 +13,11 @@ fn every_mode_but_the_default_names_itself_in_the_footer() {
 }
 
 #[test]
-fn the_harness_is_left_only_asking_so_the_mode_hook_decides() {
-    let modes = all();
-    assert_eq!(modes.len(), super::JUDGES.len());
-    for mode in &modes {
-        let args = json::Value::Null;
-        let attempt = sdk::Attempt {
-            tool: "Read",
-            args: &args,
-            read_only: true,
-            edits: false,
-            paths: &[],
-            root: "/work",
-            files: &testkit::Memory::default(),
-            skill: None,
-        };
-        assert_eq!(mode.decide(&attempt), sdk::Decision::Ask, "{}", mode.name());
-    }
+fn a_mode_is_found_by_its_name_and_an_unknown_one_lists_them_all() {
+    assert_eq!(super::named("plan"), Ok(2));
+    let wrong = super::named("careless").unwrap_err();
+    assert!(
+        wrong.contains("default, accept_edits, plan, bypass"),
+        "{wrong}"
+    );
 }

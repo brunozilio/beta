@@ -51,6 +51,7 @@ pub fn parts(
     let guards = guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default());
     let mut hooks = guards.hooks;
     hooks.push(builtin::modes::judge(mode));
+    hooks.splice(0..0, builtin::modes::told(mode));
     hooks.extend(heard);
     hooks.extend(builtin::hooks::prompted());
     if let Some(veil) = veil(host, config) {
@@ -61,7 +62,6 @@ pub fn parts(
         tools,
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
-        modes: builtin::modes::all(),
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
         veil: None,
@@ -219,6 +219,16 @@ fn program() -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
+fn services(
+    prepared: &Prepared,
+    host: &Host,
+    signers: Vec<Arc<dyn sdk::Signer>>,
+) -> Result<connector::Shared, String> {
+    browser::configure(Path::new(&host.home));
+    let services = connector::load(&prepared.config, host.env, host.vault)?;
+    Ok(connector::Shared::new(services).signed_by(signers))
+}
+
 fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
     let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let interactive = terminal || started == Started::Phone;
@@ -257,19 +267,18 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
         root: root.clone(),
         home,
     };
-    browser::configure(Path::new(&host.home));
-    let services = connector::load(&prepared.config, host.env, host.vault)?;
-    let services = connector::Shared::new(services).signed_by(loaded.signers);
+    let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let (session, languages, problems, asked) = session(plugged, &services, &host, &prepared)?;
-    screen.follow(session.mode());
+    let (session, languages, problems, asked, mode) =
+        session(plugged, &services, &host, &prepared)?;
+    screen.follow(mode.index());
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
     let app = App::new(
         &screen,
         &host,
         (&Hub, &remote, &shelf),
-        (session, services, languages, loaded.catalog, asked),
+        (session, services, languages, loaded.catalog, asked, mode),
         interactive,
     );
     let problems = [prepared.problems.clone(), loaded.problems, problems].concat();

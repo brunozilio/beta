@@ -18,7 +18,12 @@ pub fn consolidate(app: &mut App) {
         return;
     };
     let prompt = memory::background(&memory::folder(&host.root));
-    if app.session.chore(AGENT, LABEL, &prompt, MODE).is_err() {
+    let mode = (
+        builtin::modes::KEY.to_string(),
+        json::Value::String(MODE.to_string()),
+    );
+    let metadata = json::Value::Object(vec![mode]);
+    if app.session.chore(AGENT, LABEL, &prompt, metadata).is_err() {
         due.undo(host.files);
     }
 }
