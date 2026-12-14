@@ -4,40 +4,18 @@ use json::Value;
 use sdk::ports::Vault;
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 13] = [
-    "model",
-    "effort",
-    "style",
-    "insights",
-    "suggest",
-    "meter",
-    "code_mode",
-    "providers",
-    "settings",
-    "hooks",
-    "connectors",
-    "environment",
-    "telemetry",
-];
+pub const KEYS: [&str; 5] = ["model", "effort", "style", "providers", "settings"];
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Saved {
     pub model: String,
     pub effort: String,
     pub style: String,
-    pub insights: bool,
-    pub suggest: bool,
-    pub meter: Option<bool>,
-    pub code_mode: Option<bool>,
     pub providers: Vec<(String, Config)>,
     lent: Vec<(String, Config)>,
     pub secrets_in_config: bool,
     dropped: Vec<String>,
     settings: Option<Value>,
-    raw_hooks: Option<Value>,
-    connectors: Option<Value>,
-    environment: Option<Value>,
-    telemetry: Option<Value>,
     sections: Vec<(String, Value)>,
     pinned: Option<(String, String)>,
 }
@@ -74,30 +52,15 @@ impl Saved {
         let Some(value) = config.cloned() else {
             return Ok(Saved::default());
         };
-        let raw_hooks = value.get("hooks").cloned();
         Ok(Saved {
             model: text(&value, "model").to_string(),
             effort: text(&value, "effort").to_string(),
             style: text(&value, "style").to_string(),
-            insights: matches!(value.get("insights"), Some(Value::Bool(true))),
-            suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
-            meter: match value.get("meter") {
-                Some(Value::Bool(on)) => Some(*on),
-                _ => None,
-            },
-            code_mode: match value.get("code_mode") {
-                Some(Value::Bool(on)) => Some(*on),
-                _ => None,
-            },
             providers: providers(&value, vault)?,
             lent: Vec::new(),
             secrets_in_config: listed(&value).iter().any(|(_, each)| holds_secret(each)),
             dropped: Vec::new(),
             settings: value.get("settings").cloned(),
-            raw_hooks,
-            connectors: value.get("connectors").cloned(),
-            telemetry: value.get("telemetry").cloned(),
-            environment: value.get("environment").cloned(),
             sections: sections(&value),
             pinned: None,
         })
@@ -122,29 +85,12 @@ impl Saved {
             ("model", string(model)),
             ("effort", string(effort)),
             ("style", string(&self.style)),
-            ("insights", Value::Bool(self.insights)),
-            ("suggest", Value::Bool(self.suggest)),
             ("providers", Value::Object(providers.collect())),
             (
                 "settings",
                 self.settings.clone().unwrap_or(Value::Object(Vec::new())),
             ),
-            (
-                "hooks",
-                self.raw_hooks.clone().unwrap_or(Value::Array(Vec::new())),
-            ),
-            (
-                "connectors",
-                self.connectors.clone().unwrap_or(Value::Array(Vec::new())),
-            ),
-            (
-                "environment",
-                self.environment.clone().unwrap_or(Value::Array(Vec::new())),
-            ),
         ];
-        fields.extend(self.telemetry.clone().map(|kept| ("telemetry", kept)));
-        fields.extend(self.meter.map(|on| ("meter", Value::Bool(on))));
-        fields.extend(self.code_mode.map(|on| ("code_mode", Value::Bool(on))));
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)
@@ -199,15 +145,6 @@ impl Saved {
             kept::write(vault, id, None)?;
         }
         Ok(())
-    }
-
-    pub fn connectors(&self) -> &[Value] {
-        let listed = self.connectors.as_ref().and_then(Value::as_array);
-        listed.unwrap_or_default()
-    }
-
-    pub fn set_connectors(&mut self, connectors: Vec<Value>) {
-        self.connectors = Some(Value::Array(connectors));
     }
 
     pub fn section(&self, key: &str) -> Option<&Value> {

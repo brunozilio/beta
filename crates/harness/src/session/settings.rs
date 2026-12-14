@@ -71,15 +71,6 @@ impl<'a> Session<'a> {
         self.save()
     }
 
-    pub fn coding(&self) -> bool {
-        self.saved.code_mode != Some(false)
-    }
-
-    pub fn set_coding(&mut self, on: bool) -> Result<(), String> {
-        self.saved.code_mode = Some(on);
-        self.save()
-    }
-
     pub fn set_effort(&mut self, effort: &str) -> Result<(), String> {
         self.saved.effort = effort.to_string();
         self.save()
@@ -114,15 +105,6 @@ impl<'a> Session<'a> {
                 "{provider} is not connected yet; connect it first or set {variable}"
             )),
         }
-    }
-
-    pub fn connectors(&self) -> &[json::Value] {
-        self.saved.connectors()
-    }
-
-    pub fn set_connectors(&mut self, connectors: Vec<json::Value>) -> Result<(), String> {
-        self.saved.set_connectors(connectors);
-        self.save()
     }
 
     pub fn section(&self, key: &str) -> Option<&json::Value> {

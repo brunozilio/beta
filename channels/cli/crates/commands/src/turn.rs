@@ -156,11 +156,10 @@ fn afterwards(
         message.role == Role::User && blocks.any(|block| matches!(block, Block::Text(_)))
     });
     let due = asked.count().is_multiple_of(INSIGHT_EVERY);
-    let insight = (session.insightful() && due)
+    let insight = (crate::switches::on(session, crate::switches::INSIGHTS) && due)
         .then(|| insights.ask(session).ok().flatten())
         .flatten();
-    let next = session
-        .suggesting()
+    let next = crate::switches::on(session, crate::switches::SUGGEST)
         .then(|| crate::side::suggest(session).ok().flatten())
         .flatten();
     Later { insight, next }

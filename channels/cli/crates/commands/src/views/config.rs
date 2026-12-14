@@ -73,13 +73,23 @@ impl Setting {
             Setting::Language => chosen_language(app).to_string(),
             Setting::Style => app.session.style().to_string(),
             Setting::Advisor => switch(chosen(app.session.section(ADVISOR_KEY))).to_string(),
-            Setting::Suggestions => switch(app.session.suggesting()).to_string(),
-            Setting::Insights => switch(app.session.insightful()).to_string(),
+            Setting::Suggestions => {
+                switch(crate::switches::on(&app.session, crate::switches::SUGGEST)).to_string()
+            }
+            Setting::Insights => {
+                switch(crate::switches::on(&app.session, crate::switches::INSIGHTS)).to_string()
+            }
             Setting::Worktree => switch(guarded(app)).to_string(),
             Setting::Hidden => switch(hidden(app)).to_string(),
             Setting::Reminders => reminders::summary(app),
-            Setting::Meter => switch(app.session.metering()).to_string(),
-            Setting::Code => switch(app.session.coding()).to_string(),
+            Setting::Meter => {
+                switch(crate::switches::on(&app.session, crate::switches::METER)).to_string()
+            }
+            Setting::Code => switch(crate::switches::on(
+                &app.session,
+                crate::switches::CODE_MODE,
+            ))
+            .to_string(),
             Setting::Lsp => lsp::summary(app),
         }
     }
@@ -182,20 +192,20 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
             app.session.set_section(ADVISOR_KEY, value).map(|()| on)?
         }
         Setting::Suggestions => {
-            let on = !app.session.suggesting();
-            app.session.set_suggesting(on).map(|()| on)?
+            let on = !crate::switches::on(&app.session, crate::switches::SUGGEST);
+            crate::switches::set(&mut app.session, crate::switches::SUGGEST, on).map(|()| on)?
         }
         Setting::Insights => {
-            let on = !app.session.insightful();
-            app.session.set_insightful(on).map(|()| on)?
+            let on = !crate::switches::on(&app.session, crate::switches::INSIGHTS);
+            crate::switches::set(&mut app.session, crate::switches::INSIGHTS, on).map(|()| on)?
         }
         Setting::Meter => {
-            let on = !app.session.metering();
-            app.session.set_metering(on).map(|()| on)?
+            let on = !crate::switches::on(&app.session, crate::switches::METER);
+            crate::switches::set(&mut app.session, crate::switches::METER, on).map(|()| on)?
         }
         Setting::Code => {
-            let on = !app.session.coding();
-            app.session.set_coding(on)?;
+            let on = !crate::switches::on(&app.session, crate::switches::CODE_MODE);
+            crate::switches::set(&mut app.session, crate::switches::CODE_MODE, on)?;
             return app.console.brief(&tr!(
                 "Code mode turned {}; it takes effect when the program starts again",
                 switch(on)

@@ -1975,23 +1975,16 @@ fn a_fork_starts_from_the_conversation_and_a_plain_agent_from_nothing() {
 }
 
 #[test]
-fn suggestions_start_off_and_a_saved_choice_to_have_them_is_honoured() {
-    let world = World::default();
-    let host = world.host();
-    assert!(!Session::open(parts(), &host).unwrap().suggesting());
-    world.configure("{\"suggest\":true}");
-    let host = world.host();
-    assert!(Session::open(parts(), &host).unwrap().suggesting());
-}
-
-#[test]
-fn the_insight_switch_starts_off_and_is_saved() {
+fn a_section_the_core_does_not_own_is_kept_and_saved() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert!(!session.insightful());
-    session.set_insightful(true).unwrap();
+    assert_eq!(session.section("insights"), None);
+    session
+        .set_section("insights", Some(Value::Bool(true)))
+        .unwrap();
     assert!(world.saved().contains("\"insights\":true"));
+    assert!(session.set_section("model", None).is_err());
 }
 
 #[test]

@@ -17,22 +17,4 @@ impl Session<'_> {
     pub fn commanded(&self) -> Option<&str> {
         self.commanded.as_deref()
     }
-
-    pub fn suggesting(&self) -> bool {
-        self.saved.suggest
-    }
-
-    pub fn set_suggesting(&mut self, on: bool) -> Result<(), String> {
-        self.saved.suggest = on;
-        self.save()
-    }
-
-    pub fn insightful(&self) -> bool {
-        self.saved.insights
-    }
-
-    pub fn set_insightful(&mut self, on: bool) -> Result<(), String> {
-        self.saved.insights = on;
-        self.save()
-    }
 }
