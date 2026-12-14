@@ -3,7 +3,7 @@ use crate::app::App;
 use crate::console::Entry;
 use builtin::store::{JsonFiles, Summary};
 use harness::Resumed;
-use sys::calendar::spoken;
+use toolbox::calendar::spoken;
 use words::tr;
 
 pub struct Resume;

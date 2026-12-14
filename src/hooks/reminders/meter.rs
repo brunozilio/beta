@@ -84,7 +84,7 @@ fn marks(reading: &Reading) -> Marks {
 impl Meter {
     fn system(&self, _ctx: &ToolCtx, main: bool) -> Option<String> {
         let on = main && self.on();
-        on.then(|| sys::brand::fill(ABOUT))
+        on.then(|| toolbox::brand::fill(ABOUT))
     }
 
     fn stepped(&self, reading: &Reading) -> Option<String> {

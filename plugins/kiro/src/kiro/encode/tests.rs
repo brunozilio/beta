@@ -18,6 +18,7 @@ fn the_profile_arn_picks_the_region_of_both_services() {
     );
     let call = Kiro
         .catalog(&env.ctx(), &signed_in(ARN), "")
+        .unwrap()
         .unwrap_or_else(|| panic!("no call"));
     assert_eq!(call.url, "https://management.eu-central-1.kiro.dev/");
     assert_eq!(
@@ -67,6 +68,7 @@ fn it_is_served_from_the_profiles_region_with_its_token() {
     assert_eq!(header(&headers, "x-amz-user-agent"), Some(STREAMING));
     let catalog = Kiro
         .catalog(&env.ctx(), &config, "")
+        .unwrap()
         .unwrap_or_else(|| panic!("no call"));
     assert_eq!(header(&catalog.headers, "user-agent"), Some(RUNTIME));
     assert_eq!(

@@ -62,7 +62,7 @@ impl Tool for EditFile {
 
     fn preview(&self, ctx: &ToolCtx, input: &Value) -> Option<String> {
         let change = plan(ctx, input).ok()?;
-        sys::diff::unified(&change.shown, &change.before, &change.after)
+        toolbox::diff::unified(&change.shown, &change.before, &change.after)
     }
 }
 

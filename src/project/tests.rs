@@ -14,27 +14,27 @@ fn disk(entries: &[(&str, &str)]) -> Memory {
 fn the_skills_and_agents_of_the_workspace_are_read_and_the_broken_ones_named() {
     let files = disk(&[
         (
-            &sys::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
+            &toolbox::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
             "---\ndescription: Ours\n---\nOur spec.",
         ),
         (
-            &sys::brand::fill("/w/{folder}/skills/spec/template.md"),
+            &toolbox::brand::fill("/w/{folder}/skills/spec/template.md"),
             "# Spec",
         ),
         (
-            &sys::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
+            &toolbox::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
             "---\ndescription: Notes\n---\nNote.",
         ),
         (
-            &sys::brand::fill("/w/{folder}/skills/broken/SKILL.md"),
+            &toolbox::brand::fill("/w/{folder}/skills/broken/SKILL.md"),
             "no fences",
         ),
         (
-            &sys::brand::fill("/w/{folder}/agents/checker.md"),
+            &toolbox::brand::fill("/w/{folder}/agents/checker.md"),
             "---\ndescription: Checks\n---\nCheck.",
         ),
         (
-            &sys::brand::fill("/w/{folder}/agents/readme.txt"),
+            &toolbox::brand::fill("/w/{folder}/agents/readme.txt"),
             "not an agent",
         ),
     ]);
@@ -44,16 +44,16 @@ fn the_skills_and_agents_of_the_workspace_are_read_and_the_broken_ones_named() {
     assert!(
         found.skills[1]
             .instructions()
-            .contains(&sys::brand::fill("/w/{folder}/skills/spec"))
+            .contains(&toolbox::brand::fill("/w/{folder}/skills/spec"))
     );
     assert!(
         !found.skills[0]
             .instructions()
-            .contains(&sys::brand::fill("/w/{folder}/skills/notes"))
+            .contains(&toolbox::brand::fill("/w/{folder}/skills/notes"))
     );
     assert_eq!(found.agents.len(), 1);
     assert_eq!(found.problems.len(), 1);
-    assert!(found.problems[0].starts_with(&sys::brand::fill(
+    assert!(found.problems[0].starts_with(&toolbox::brand::fill(
         "skipped /w/{folder}/skills/broken/SKILL.md: "
     )));
 }
@@ -130,15 +130,15 @@ fn a_workspace_without_a_harness_folder_brings_nothing() {
 fn the_workspace_replaces_a_built_in_by_name_and_adds_the_rest() {
     let files = disk(&[
         (
-            &sys::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
+            &toolbox::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
             "---\ndescription: Ours\n---\nOur spec.",
         ),
         (
-            &sys::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
+            &toolbox::brand::fill("/w/{folder}/skills/notes/SKILL.md"),
             "---\ndescription: Notes\n---\nNote.",
         ),
         (
-            &sys::brand::fill("/w/{folder}/agents/main.md"),
+            &toolbox::brand::fill("/w/{folder}/agents/main.md"),
             "---\ndescription: Ours\n---\nLead.",
         ),
     ]);
@@ -158,24 +158,24 @@ fn the_workspace_replaces_a_built_in_by_name_and_adds_the_rest() {
 #[test]
 fn copying_the_flow_writes_each_file_once_and_reads_back_as_the_built_in() {
     let files = disk(&[(
-        &sys::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
+        &toolbox::brand::fill("/w/{folder}/skills/spec/SKILL.md"),
         "---\ndescription: Ours\n---\nOur spec.",
     )]);
     let copied = copy(&files, "/w", &FLOW).unwrap();
     assert_eq!(copied.written.len(), FLOW.len() - 1);
     assert_eq!(
         copied.kept,
-        [sys::brand::fill("{folder}/skills/spec/SKILL.md")]
+        [toolbox::brand::fill("{folder}/skills/spec/SKILL.md")]
     );
     assert!(
         copied
             .written
-            .contains(&sys::brand::fill("{folder}/agents/spec_reviewer.md"))
+            .contains(&toolbox::brand::fill("{folder}/agents/spec_reviewer.md"))
     );
     let again = copy(&files, "/w", &["task", "nothing"]).unwrap();
     assert_eq!(
         again.kept,
-        [sys::brand::fill("{folder}/skills/task/SKILL.md")]
+        [toolbox::brand::fill("{folder}/skills/task/SKILL.md")]
     );
     assert_eq!(again.unknown, ["nothing"]);
     let found = found(&files, "/w");

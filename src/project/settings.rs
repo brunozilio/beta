@@ -21,7 +21,7 @@ pub fn layers(files: &dyn Files, folders: &[String]) -> Layers {
         let folder = folder.trim_end_matches('/');
         let mut seen = false;
         let mut value = Value::Object(Vec::new());
-        let home = sys::brand::folder();
+        let home = toolbox::brand::folder();
         for name in ["settings.json", "settings.local.json"] {
             let path = format!("{folder}/{home}/{name}");
             let Ok(text) = files.read(&path) else {

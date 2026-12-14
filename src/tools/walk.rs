@@ -73,7 +73,7 @@ pub fn walk(
     let mut pending = vec![(folder.to_string(), 1)];
     while let Some((current, level)) = pending.pop() {
         let mut entries = files.list(&current)?;
-        let home = sys::brand::folder();
+        let home = toolbox::brand::folder();
         if entries
             .iter()
             .any(|entry| !entry.folder && name(&entry.path) == ignore::FILE)

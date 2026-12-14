@@ -19,7 +19,7 @@ pub fn explain_worktrees(files: &dyn Files, root: &str) {
     let used = files.list(&folder).is_ok_and(|entries| !entries.is_empty());
     if used && !files.exists(&readme) {
         keep_out_of_git(files, root);
-        let _ = files.write(&readme, &sys::brand::fill(README));
+        let _ = files.write(&readme, &toolbox::brand::fill(README));
     }
 }
 

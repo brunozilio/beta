@@ -75,12 +75,12 @@ impl Provider for Sample {
         )
     }
 
-    fn catalog(&self, _ctx: &Ctx, _config: &Config, after: &str) -> Option<Call> {
-        (after.is_empty()).then(|| Call {
+    fn catalog(&self, _ctx: &Ctx, _config: &Config, after: &str) -> Result<Option<Call>, String> {
+        Ok((after.is_empty()).then(|| Call {
             url: "https://sample.example/models".into(),
             headers: Vec::new(),
             body: None,
-        })
+        }))
     }
 
     fn page(&self, _ctx: &Ctx, _config: &Config, _value: &Value) -> Result<Page, String> {
@@ -269,8 +269,8 @@ fn the_optional_parts_and_plain_errors_work_as_in_the_program() {
     let bench = Bench::default();
     let ctx = bench.ctx();
     let config = Config::default();
-    assert!(provider.catalog(&ctx, &config, "").is_some());
-    assert!(provider.catalog(&ctx, &config, "next").is_none());
+    assert!(provider.catalog(&ctx, &config, "").unwrap().is_some());
+    assert!(provider.catalog(&ctx, &config, "next").unwrap().is_none());
     assert_eq!(
         provider.page(&ctx, &config, &Value::Null),
         Err("no models today".into())

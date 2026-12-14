@@ -30,7 +30,7 @@ pub fn run(host: &Host, command: &str) -> Result<Ran, String> {
         true => Some("(interrupted)".to_string()),
         false => (output.status != 0).then(|| format!("(exit {})", output.status)),
     };
-    let text = sys::ansi::as_shown(&output.text);
+    let text = toolbox::ansi::as_shown(&output.text);
     let shown = [Some(text.trim_end().to_string()), status]
         .into_iter()
         .flatten()

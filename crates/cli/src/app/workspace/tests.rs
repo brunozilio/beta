@@ -10,14 +10,14 @@ fn workspace() -> Memory {
     let files = Memory::default();
     for (path, text) in [
         ("/w/.git/HEAD", ""),
-        (&sys::brand::fill("/w/{folder}/settings.json"), TEAM),
+        (&toolbox::brand::fill("/w/{folder}/settings.json"), TEAM),
         ("/w/api/.git", "gitdir: ../.git/modules/api"),
         (
-            &sys::brand::fill("/w/api/{folder}/settings.json"),
+            &toolbox::brand::fill("/w/api/{folder}/settings.json"),
             r#"{"hooks":[{"on":"stop","command":"mvn verify"}],"model":"x"}"#,
         ),
         (
-            &sys::brand::fill("/w/notes/{folder}/settings.json"),
+            &toolbox::brand::fill("/w/notes/{folder}/settings.json"),
             r#"{"hooks":[{"on":"stop","command":"no"}]}"#,
         ),
     ] {
@@ -53,7 +53,7 @@ fn the_settings_of_every_repository_are_laid_over_the_person_s_own() {
         (Some("./check.sh"), Some("/w"))
     );
     assert_eq!(laid.problems.len(), 1);
-    assert!(laid.problems[0].contains(&sys::brand::fill(
+    assert!(laid.problems[0].contains(&toolbox::brand::fill(
         "ignored `model` in /w/api/{folder}/settings.json"
     )));
 }
@@ -118,8 +118,8 @@ impl sdk::Provider for Lending {
         sdk::Refusal::from(refused.body.to_string())
     }
 
-    fn catalog(&self, _: &sdk::Ctx, _: &sdk::Config, _: &str) -> Option<sdk::Call> {
-        None
+    fn catalog(&self, _: &sdk::Ctx, _: &sdk::Config, _: &str) -> Result<Option<sdk::Call>, String> {
+        Ok(None)
     }
 
     fn page(&self, _: &sdk::Ctx, _: &sdk::Config, _: &Value) -> Result<sdk::Page, String> {

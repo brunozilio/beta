@@ -6,7 +6,7 @@ use json::schema::Schema;
 pub fn tools() -> &'static [Value] {
     static TOOLS: OnceLock<Vec<Value>> = OnceLock::new();
     TOOLS.get_or_init(|| {
-        let text = DECLARED.replace("{{NAME}}", &sys::brand::title());
+        let text = DECLARED.replace("{{NAME}}", &toolbox::brand::title());
         json::parse(&text)
             .ok()
             .and_then(|value| value.as_array().map(<[Value]>::to_vec))

@@ -41,7 +41,7 @@ impl Row {
             Row::AutoMemory => switch(on(app, AUTO_MEMORY)).to_string(),
             Row::AutoConsolidate => switch(on(app, AUTO_CONSOLIDATE)).to_string(),
             Row::Rules => RULES.to_string(),
-            Row::Index => format!("{}/memory/{INDEX}", sys::brand::folder()),
+            Row::Index => format!("{}/memory/{INDEX}", toolbox::brand::folder()),
             Row::Folder => String::new(),
         }
     }
@@ -101,7 +101,7 @@ fn index(app: &App) -> Result<String, String> {
 
 fn edit_index(app: &mut App) -> Result<(), String> {
     let path = index(app)?;
-    let shown = format!("{}/memory/{INDEX}", sys::brand::folder());
+    let shown = format!("{}/memory/{INDEX}", toolbox::brand::folder());
     edit(app, &path, &shown)
 }
 

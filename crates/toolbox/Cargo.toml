@@ -1,0 +1,10 @@
+[package]
+name = "toolbox"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sys = { workspace = true }
+
+[lints]
+workspace = true

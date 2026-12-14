@@ -1,4 +1,4 @@
-use sys::figures::percent;
+use toolbox::figures::percent;
 
 use crate::theme::{Theme, format_tokens};
 use words::tr;

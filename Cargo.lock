@@ -21,6 +21,7 @@ dependencies = [
  "json",
  "sdk",
  "sys",
+ "toolbox",
  "ws",
 ]
 
@@ -37,6 +38,7 @@ dependencies = [
  "sys",
  "testkit",
  "toml",
+ "toolbox",
  "ui",
  "words",
 ]
@@ -60,6 +62,7 @@ dependencies = [
  "sys",
  "telemetry",
  "testkit",
+ "toolbox",
  "ui",
  "words",
 ]
@@ -75,6 +78,7 @@ dependencies = [
  "sdk",
  "sys",
  "testkit",
+ "toolbox",
  "words",
 ]
 
@@ -111,8 +115,8 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "json",
  "runtime",
@@ -135,8 +139,8 @@ dependencies = [
 
 [[package]]
 name = "json"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 
 [[package]]
 name = "kiro"
@@ -163,8 +167,8 @@ dependencies = [
 
 [[package]]
 name = "machine"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "sdk",
  "sys",
@@ -199,13 +203,13 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 
 [[package]]
 name = "runtime"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "json",
  "sdk",
@@ -213,8 +217,8 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "json",
 ]
@@ -234,13 +238,13 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 
 [[package]]
 name = "telemetry"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "json",
  "sdk",
@@ -249,8 +253,8 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "json",
  "sdk",
@@ -264,12 +268,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "toolbox"
+version = "0.143.0"
+dependencies = [
+ "sys",
+]
+
+[[package]]
 name = "ui"
 version = "0.143.0"
 dependencies = [
  "encoding",
  "json",
  "sys",
+ "toolbox",
  "words",
 ]
 
@@ -289,8 +301,8 @@ dependencies = [
 
 [[package]]
 name = "wire"
-version = "0.153.0"
-source = "git+https://github.com/brunozilio/beta?tag=v0.153.0#c76e0f4585aa80710019ebabbe28e8bd00fa7da0"
+version = "0.155.0"
+source = "git+https://github.com/brunozilio/beta?tag=v0.155.0#b2c52cb154a02711e29e0aedf9f85a53cfac969b"
 dependencies = [
  "json",
  "sdk",

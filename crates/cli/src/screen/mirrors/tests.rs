@@ -13,7 +13,7 @@ struct Frames(Arc<Mutex<String>>);
 
 impl Frames {
     fn text(&self) -> String {
-        sys::ansi::strip(&lock(&self.0))
+        toolbox::ansi::strip(&lock(&self.0))
     }
 }
 

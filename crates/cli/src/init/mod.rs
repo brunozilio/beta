@@ -34,7 +34,7 @@ fn told(made: &Copied, out: &mut dyn Write) {
         "{}",
         tr!(
             "commit the {} folder so the team shares its settings, skills and agents",
-            sys::brand::folder()
+            toolbox::brand::folder()
         )
     );
 }

@@ -26,6 +26,7 @@ remote = { path = "../remote" }
 sdk = { workspace = true }
 signing = { path = "../signing" }
 sys = { workspace = true }
+toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }
 ui = { path = "../ui" }
 words = { path = "../words" }

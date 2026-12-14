@@ -1,4 +1,4 @@
-use sys::figures::format_tokens;
+use toolbox::figures::format_tokens;
 use words::tr;
 
 const KEY_GAP: usize = 3;

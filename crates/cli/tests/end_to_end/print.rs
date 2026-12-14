@@ -266,7 +266,7 @@ fn a_setting_given_on_the_command_line_holds_for_the_run_and_is_never_saved() {
 
 #[test]
 fn the_meter_is_explained_by_default_and_stays_quiet_in_a_run_that_crosses_no_mark() {
-    let line = sys::brand::fill("[{name}] turn ");
+    let line = toolbox::brand::fill("[{name}] turn ");
     let quiet = World::default();
     let mut unmetered = asked("demo edit", "bypass");
     unmetered.settings = vec![("meter".to_string(), Value::Bool(false))];
@@ -285,7 +285,7 @@ fn the_meter_is_explained_by_default_and_stays_quiet_in_a_run_that_crosses_no_ma
     assert!(
         tape[0]
             .system
-            .contains(&sys::brand::fill("starts with [{name}]"))
+            .contains(&toolbox::brand::fill("starts with [{name}]"))
     );
     drop(tape);
     let off = World::default();
