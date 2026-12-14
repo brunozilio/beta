@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="1024" alt="Beta: um sistema agêntico no terminal que leva a tarefa da ideia ao pull request" src="assets/banner.png" />
+  <img width="1024" alt="Beta: o agente de IA no terminal" src="assets/banner.png" />
 </p>
 
 <p align="center">
@@ -16,13 +16,13 @@
 
 # Beta
 
-**Um sistema agêntico que leva uma tarefa da ideia até o pull request, com você no controle de cada decisão.**
+**O agente de IA no seu terminal, com você no controle de cada decisão.**
 
-O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o código, conversa com você, consulta as ferramentas da empresa (tracker, wiki, design, testes, observabilidade) e conduz o trabalho de ponta a ponta: escreve a história, especifica, testa, implementa, revisa e entrega. Em cada etapa importante, ele para e espera a aprovação de uma pessoa.
+O Beta é um agente que trabalha no seu terminal: lê o código, conversa com você, planeja, edita, roda comandos e testes, e para e espera a sua aprovação antes do que importa. O resto vem de plugins, instalados com `beta plugins install`: o fluxo de desenvolvimento que leva a tarefa da ideia até o pull request ([beta-development-workflow](https://github.com/brunozilio/beta-development-workflow)), os provedores de IA e os conectores das ferramentas da empresa (tracker, wiki, design, testes, observabilidade).
 
-- **Agêntico de verdade**: um agente principal planeja e coordena agentes especialistas que pesquisam, implementam e revisam em paralelo.
-- **Humano no comando**: nada vai para o tracker, para o código ou para produção sem a aprovação de quem é responsável.
-- **Rigor proporcional ao risco**: tarefas simples andam rápido; mudanças sensíveis ganham plano, revisão extra e rollback.
+- **Agêntico de verdade**: um agente principal planeja e coordena agentes especialistas que pesquisam e trabalham em paralelo.
+- **Humano no comando**: nada vai para o código ou para produção sem a aprovação de quem é responsável.
+- **Extensível por plugins**: fluxo de desenvolvimento, provedores e conectores entram com um comando (veja [Plugins com um comando](#plugins-com-um-comando)).
 - **Seguro por padrão**: o código principal nunca é alterado direto, segredos nunca aparecem na conversa e conteúdo de terceiros nunca vira instrução.
 - **Escolha o seu modelo**: funciona com qualquer API compatível com a da OpenAI e, por plugin, com Claude, Kiro, ChatGPT, Grok, GitHub Copilot e Antigravity (veja [Provedores](#provedores)).
 
