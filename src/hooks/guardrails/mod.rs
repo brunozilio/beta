@@ -1,5 +1,5 @@
 mod checkouts;
-mod commands;
+pub(crate) mod commands;
 mod exceptions;
 mod failures;
 mod foreground;

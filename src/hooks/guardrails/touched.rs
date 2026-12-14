@@ -1,4 +1,4 @@
-use super::commands::{all, program};
+use super::commands::{all, program, verb};
 use super::moves::pieces;
 use super::secrets::lexer::{Token, tokens};
 use super::workspace::resolve;
@@ -64,20 +64,6 @@ const EVAL_LONG: [&str; 2] = ["--eval", "--print"];
 pub struct Named {
     pub path: String,
     pub sweeps: bool,
-}
-
-fn verb(rest: &[String]) -> Option<&str> {
-    let mut words = rest.iter();
-    while let Some(word) = words.next() {
-        match word.as_str() {
-            "-C" | "-c" => {
-                words.next();
-            }
-            flag if flag.starts_with('-') => {}
-            verb => return Some(verb),
-        }
-    }
-    None
 }
 
 fn harmless(name: &str, rest: &[String]) -> bool {

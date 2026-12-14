@@ -1,4 +1,4 @@
-use super::{all, base, program};
+use super::{all, base, program, verb};
 
 #[test]
 fn every_simple_command_is_listed_with_the_ones_a_shell_is_handed_as_text() {
@@ -26,4 +26,6 @@ fn the_program_of_a_command_is_found_past_assignments_and_prefixes() {
     let (name, rest) = program(&run).unwrap();
     assert_eq!((name, rest.len()), ("rm", 2));
     assert!(program(&words("X=1")).is_none());
+    let git = words("git -C sub --no-pager log -3");
+    assert_eq!(verb(&git[1..]), Some("log"));
 }

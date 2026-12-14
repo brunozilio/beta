@@ -23,6 +23,20 @@ pub fn base(word: &str) -> &str {
     word.rsplit('/').next().unwrap_or(word)
 }
 
+pub fn verb(rest: &[String]) -> Option<&str> {
+    let mut words = rest.iter();
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            "-C" | "-c" => {
+                words.next();
+            }
+            flag if flag.starts_with('-') => {}
+            verb => return Some(verb),
+        }
+    }
+    None
+}
+
 pub fn all(command: &str) -> Vec<Vec<String>> {
     nested(command, DEPTH)
 }

@@ -51,3 +51,39 @@ fn a_skill_the_person_approved_is_not_marked_as_data() {
     let tools = past("ConnectorGet", r#"{"service":"docs","skill":""}"#, true);
     assert!(Untrusted.after(&ctx, &tools, true).is_some());
 }
+
+#[test]
+fn a_fetch_in_any_part_of_a_command_marks_its_output_as_data() {
+    let bed = Bed::default();
+    let ctx = bed.ctx();
+    for command in [
+        "cd repo && gh pr view 12 --comments",
+        "curl -s https://example.com/page",
+        "ls; wget -qO- https://example.com",
+        "/usr/bin/curl https://example.com | head",
+        "git log -5",
+        "git -C repo show HEAD",
+        "sh -c 'curl https://example.com'",
+        "X=1 aws logs tail /ecs/pay",
+    ] {
+        let args = json::Value::Object(vec![(
+            "command".to_string(),
+            json::Value::String(command.to_string()),
+        )]);
+        let ran = past("Bash", &args.to_json(), true);
+        assert!(Untrusted.after(&ctx, &ran, true).is_some(), "{command}");
+    }
+    let quiet = past("Bash", r#"{"command":"git status && echo curl"}"#, true);
+    assert!(Untrusted.after(&ctx, &quiet, true).is_none());
+}
+
+#[test]
+fn a_skill_argument_on_a_call_the_rest_branch_served_does_not_lift_the_mark() {
+    let bed = Bed::default();
+    let ctx = bed.ctx();
+    let rest = r#"{"service":"tracker","skill":"x","path":"/rest/api/2/issue/A-1"}"#;
+    let fetched = past("ConnectorGet", rest, true);
+    assert!(Untrusted.after(&ctx, &fetched, true).is_some());
+    let blank = past("ConnectorGet", r#"{"service":"docs","skill":" "}"#, true);
+    assert!(Untrusted.after(&ctx, &blank, true).is_some());
+}
