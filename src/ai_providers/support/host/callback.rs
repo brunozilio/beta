@@ -58,6 +58,14 @@ impl Callback for FakeHost {
         Ok(())
     }
 
+    fn confirm(&self, answer: usize, text: &str) -> Result<bool, String> {
+        if !matches!(self.answers.borrow().get(answer), Some(Some(_))) {
+            return Err("the callback was already answered".to_string());
+        }
+        self.asked.borrow_mut().push(text.to_string());
+        Ok(!self.declined.load(Ordering::SeqCst))
+    }
+
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String> {
         self.close(answer)?;
         self.answered

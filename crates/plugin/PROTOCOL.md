@@ -31,7 +31,7 @@ Each provider is declared as the wire protocol declares one (`crates/wire/PROTOC
 
 ## Providers
 
-The program calls a plugin's providers as the wire protocol calls a provider (`crates/wire/PROTOCOL.md`, Providers): the methods of `sdk::Provider` by name, `encode` answering a `state` the plugin keeps until `provider.release`, a refusal as the error's `data`. The plugin does no input or output of its own: inside a call that has a context it asks the program, with `within`, for the ports that protocol lists (`http.*`, `clock.*`, `random.*`, `browser.open` and `callback.*`), and the program streams the turn itself.
+The program calls a plugin's providers as the wire protocol calls a provider (`crates/wire/PROTOCOL.md`, Providers): the methods of `sdk::Provider` by name, `encode` answering a `state` the plugin keeps until `provider.release`, a refusal as the error's `data`. The plugin does no input or output of its own: inside a call that has a context it asks the program, with `within`, for the ports that protocol lists (`http.*`, `clock.*`, `random.*`, `browser.open` and `callback.*`), and the program streams the turn itself. `callback.confirm` (`{"answer", "text"}`) is how a sign-in asks the person before it follows an answer that names where to sign in: the program's listener answers the tab that reached the callback with a page showing the text, translated and escaped, with Continue and Cancel, and answers `true` only for a same-origin `POST` carrying the single-use token it put in that page; Cancel, no answer in time or a program too old to know the method is a refusal.
 
 ## Connectors and watches
 

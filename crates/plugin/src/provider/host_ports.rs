@@ -69,6 +69,10 @@ fn callback(ctx: &Ctx, method: &str, params: &Value) -> Answer {
         "callback.redirect" => {
             done(callback.redirect(slot(params, "answer")?, &text(params, "to")?))
         }
+        "callback.confirm" => {
+            let agreed = callback.confirm(slot(params, "answer")?, &text(params, "text")?);
+            agreed.map(Value::Bool).map_err(Fault::from)
+        }
         "callback.finish" => {
             let error: Option<String> = param(params, "error")?;
             done(callback.finish(slot(params, "answer")?, error.as_deref()))
