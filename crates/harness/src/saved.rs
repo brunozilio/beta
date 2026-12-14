@@ -5,14 +5,10 @@ use json::Value;
 use sdk::ports::{Store, Vault};
 use sdk::{Config, Setting, Settings};
 
-pub const KEYS: [&str; 17] = [
+pub const KEYS: [&str; 13] = [
     "model",
     "effort",
     "style",
-    "small_model",
-    "small_effort",
-    "execute_model",
-    "review_model",
     "insights",
     "suggest",
     "meter",
@@ -30,10 +26,6 @@ pub struct Saved {
     pub model: String,
     pub effort: String,
     pub style: String,
-    pub small_model: String,
-    pub small_effort: String,
-    pub execute_model: String,
-    pub review_model: String,
     pub insights: bool,
     pub suggest: bool,
     pub meter: Option<bool>,
@@ -89,10 +81,6 @@ impl Saved {
             model: text(&value, "model").to_string(),
             effort: text(&value, "effort").to_string(),
             style: text(&value, "style").to_string(),
-            small_model: text(&value, "small_model").to_string(),
-            small_effort: text(&value, "small_effort").to_string(),
-            execute_model: text(&value, "execute_model").to_string(),
-            review_model: text(&value, "review_model").to_string(),
             insights: matches!(value.get("insights"), Some(Value::Bool(true))),
             suggest: matches!(value.get("suggest"), Some(Value::Bool(true))),
             meter: match value.get("meter") {
@@ -138,10 +126,6 @@ impl Saved {
             ("model", string(model)),
             ("effort", string(effort)),
             ("style", string(&self.style)),
-            ("small_model", string(&self.small_model)),
-            ("small_effort", string(&self.small_effort)),
-            ("execute_model", string(&self.execute_model)),
-            ("review_model", string(&self.review_model)),
             ("insights", Value::Bool(self.insights)),
             ("suggest", Value::Bool(self.suggest)),
             ("providers", Value::Object(providers.collect())),

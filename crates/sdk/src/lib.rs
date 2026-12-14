@@ -1,3 +1,4 @@
+pub mod choose;
 pub mod cut;
 pub mod estimate;
 pub mod event;
@@ -16,6 +17,7 @@ pub mod trace;
 pub mod transcript;
 pub mod turn;
 
+pub use choose::{Choosing, Models, Pick};
 pub use cut::cut;
 pub use estimate::estimate;
 pub use event::{

@@ -55,7 +55,10 @@ fn an_agent_reads_its_tools_tier_effort_and_whether_it_only_reads() {
     let read = agent(parse(text).unwrap(), "file").unwrap();
     assert_eq!(read.name(), "checker");
     assert_eq!(read.tools(), Some(vec!["Read", "Grep"]));
-    assert_eq!((read.tier(), read.effort()), (Some("review"), Some("high")));
+    assert_eq!(
+        (read.model(), read.effort()),
+        (Some("review"), Some("high"))
+    );
     assert!(read.read_only());
     let plain = agent(parse("---\ndescription: d\n---\nGo.").unwrap(), "helper").unwrap();
     assert_eq!(plain.name(), "helper");
@@ -78,7 +81,7 @@ fn a_skill_or_agent_written_to_a_file_reads_back_the_same() {
         assert_eq!(back.description(), each.description());
         assert_eq!(back.instructions(), each.instructions().trim());
         assert_eq!(back.tools(), each.tools());
-        assert_eq!((back.tier(), back.effort()), (each.tier(), each.effort()));
+        assert_eq!((back.model(), back.effort()), (each.model(), each.effort()));
         assert_eq!(back.read_only(), each.read_only());
     }
 }

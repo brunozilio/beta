@@ -54,12 +54,6 @@ impl Engine<'_> {
         Ok((turn, reply))
     }
 
-    fn picked<'p>(&'p self, model: Option<&'p str>) -> (Option<&'p Model>, &'p str) {
-        let provider = self.provider.info().id;
-        let full = model.and_then(|id| self.chosen(provider, id));
-        full.unwrap_or_else(|| self.model_for(model))
-    }
-
     pub(crate) fn consult(
         &self,
         seat: &Seat,
@@ -76,16 +70,16 @@ impl Engine<'_> {
                 self.shared(&request.messages, request.label, &quiet, &place)?
             }
             Prefix::None => {
-                let tier = request.model.filter(|model| !model.contains(':'));
+                let named = self.named(request.model).unwrap_or_else(|_| self.main());
+                let effort = request.effort.map(str::to_string).or(named.effort);
                 let bare = Bare {
                     label: request.label,
-                    effort: request
-                        .effort
-                        .unwrap_or_else(|| self.effort_for(tier, None)),
+                    effort: effort.as_deref().unwrap_or(self.effort),
                     system: request.system.unwrap_or_default(),
                     started,
                 };
-                self.bare(self.picked(request.model), &bare, request.messages)?
+                let model = (named.model, named.id.as_str());
+                self.bare(model, &bare, request.messages)?
             }
         };
         let by_hook = Seat {

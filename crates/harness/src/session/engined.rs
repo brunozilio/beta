@@ -1,4 +1,4 @@
-use super::{Session, effort_of, small_effort_of, split};
+use super::{Session, effort_of, split};
 use crate::engine::{Activity, Begun, Engine};
 use crate::trace::Trail;
 use runtime::{held, inner};
@@ -54,11 +54,8 @@ impl<'a> Session<'a> {
             model: self.models.iter().find(|model| model.id == *chosen),
             model_id,
             models: &self.models,
-            small: &self.saved.small_model,
-            execute: &self.saved.execute_model,
-            review: &self.saved.review_model,
             effort: effort_of(&self.saved),
-            small_effort: small_effort_of(&self.saved),
+            configuration: self.saved.value(),
             style: self.parts.style(&self.saved.style),
             conversation: &self.id,
             hooks: &self.saved.hooks,

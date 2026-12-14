@@ -14,7 +14,7 @@ use harness::Session;
 use sdk::hook::Llm;
 use sdk::{Block, Message, Role};
 
-const SMALL: &str = "small";
+use builtin::agents::choices::SMALL;
 
 fn spoken(messages: &[Message], seen: usize) -> String {
     let text = |message: &Message| {

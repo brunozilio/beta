@@ -1,4 +1,4 @@
-use super::{Session, effort_of, small_effort_of, split};
+use super::{Session, effort_of, split};
 use sdk::settings::{KEY_VARIABLE, TOKEN_VARIABLE};
 
 const DEFAULT_STYLE: &str = "default";
@@ -77,54 +77,6 @@ impl<'a> Session<'a> {
 
     pub fn set_coding(&mut self, on: bool) -> Result<(), String> {
         self.saved.code_mode = Some(on);
-        self.save()
-    }
-
-    pub fn small_model(&self) -> &str {
-        &self.saved.small_model
-    }
-
-    pub fn set_small_model(&mut self, model: &str) -> Result<(), String> {
-        self.check_tiered(model)?;
-        self.saved.small_model = model.to_string();
-        self.save()
-    }
-
-    pub fn execute_model(&self) -> &str {
-        &self.saved.execute_model
-    }
-
-    pub fn set_execute_model(&mut self, model: &str) -> Result<(), String> {
-        self.check_tiered(model)?;
-        self.saved.execute_model = model.to_string();
-        self.save()
-    }
-
-    pub fn review_model(&self) -> &str {
-        &self.saved.review_model
-    }
-
-    pub fn set_review_model(&mut self, model: &str) -> Result<(), String> {
-        self.check_tiered(model)?;
-        self.saved.review_model = model.to_string();
-        self.save()
-    }
-
-    fn check_tiered(&self, model: &str) -> Result<(), String> {
-        if model.is_empty() {
-            return Ok(());
-        }
-        let (provider, _) = split(model)
-            .map_err(|_| format!("`{model}` is not a model id; they look like provider:model"))?;
-        self.parts.provider(provider).map(|_| ())
-    }
-
-    pub fn small_effort(&self) -> &str {
-        small_effort_of(&self.saved)
-    }
-
-    pub fn set_small_effort(&mut self, effort: &str) -> Result<(), String> {
-        self.saved.small_effort = effort.to_string();
         self.save()
     }
 

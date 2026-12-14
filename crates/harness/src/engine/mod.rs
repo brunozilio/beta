@@ -1,5 +1,6 @@
 mod agent_tool;
 mod agents_tool;
+mod choosing;
 mod consult;
 mod detach;
 mod firing;
@@ -82,11 +83,8 @@ pub struct Engine<'a> {
     pub model: Option<&'a Model>,
     pub model_id: &'a str,
     pub models: &'a [Model],
-    pub small: &'a str,
-    pub execute: &'a str,
-    pub review: &'a str,
     pub effort: &'a str,
-    pub small_effort: &'a str,
+    pub configuration: json::Value,
     pub style: Option<&'a dyn Style>,
     pub conversation: &'a str,
     pub hooks: &'a [Hook],
@@ -120,49 +118,6 @@ impl Engine<'_> {
             )));
         }
         letters.iter().map(|letter| letter.note()).collect()
-    }
-
-    fn chosen<'s>(&'s self, provider: &str, id: &'s str) -> Option<(Option<&'s Model>, &'s str)> {
-        let (owner, bare) = id.split_once(':')?;
-        if owner != provider || bare.is_empty() {
-            return None;
-        }
-        let listed = self.models.iter().find(|model| model.id == id);
-        Some((listed, listed.map_or(bare, |model| model.bare_id())))
-    }
-
-    fn effort_for<'e>(&'e self, tier: Option<&str>, own: Option<&'e str>) -> &'e str {
-        match tier {
-            Some("small" | "explore") => self.small_effort,
-            _ => own.unwrap_or(self.effort),
-        }
-    }
-
-    pub(crate) fn model_for(&self, tier: Option<&str>) -> (Option<&Model>, &str) {
-        let provider = self.provider.info().id;
-        let chosen = match tier {
-            Some("small" | "explore") => self.small,
-            Some("execute") => self.execute,
-            Some("review") => self.review,
-            _ => "",
-        };
-        if let Some(found) = self.chosen(provider, chosen) {
-            return found;
-        }
-        let routing = self.provider.routing();
-        let wanted = tier.and_then(|tier| {
-            let found = routing.tier_models.iter().find(|(name, _)| *name == tier);
-            found.map(|(_, id)| *id)
-        });
-        let listed = wanted.and_then(|id| {
-            self.models
-                .iter()
-                .find(|model| model.provider == provider && model.bare_id() == id)
-        });
-        match listed {
-            Some(model) => (Some(model), model.bare_id()),
-            None => (self.model, self.model_id),
-        }
     }
 
     pub fn work(

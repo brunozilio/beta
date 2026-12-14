@@ -10,8 +10,8 @@ fn may_edit_and_run_commands_but_reaches_no_other_agent() {
 }
 
 #[test]
-fn runs_on_the_execute_tier_at_medium_effort() {
-    assert_eq!(Implementer.tier(), Some("execute"));
+fn runs_on_the_execute_model_at_medium_effort() {
+    assert_eq!(Implementer.model(), Some("execute"));
     assert_eq!(Implementer.effort(), Some("medium"));
 }
 

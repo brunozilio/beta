@@ -78,6 +78,7 @@ impl Engine<'_> {
         kit.add(&mut tools, part, self);
         let conversation = part.key(self.conversation, agent.name());
         let (model, model_id) = self.model_of(agent, place)?;
+        let effort = self.effort_of(agent, place);
         let seat = Seat {
             thread: caller,
             main,
@@ -94,9 +95,9 @@ impl Engine<'_> {
                 model,
                 shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
             },
-            model: model_id,
+            model: &model_id,
             system,
-            effort: self.effort_of(agent, place),
+            effort: &effort,
             max_tokens: self.output_limit(model)?,
             conversation: &conversation,
             cache: part.cache(),

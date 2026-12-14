@@ -10,15 +10,6 @@ const MODELS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
 const ISOLATIONS: [&str; 1] = ["worktree"];
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
-fn tier(model: &str) -> String {
-    match model {
-        "haiku" => "small",
-        "sonnet" => "execute",
-        _ => "main",
-    }
-    .to_string()
-}
-
 pub struct AgentTool<'a> {
     pub engine: &'a Engine<'a>,
 }
@@ -89,7 +80,10 @@ impl Tool for AgentTool<'_> {
         if agent.inherits() {
             thread.messages = inherited(&held(&engine.seen), crate::notes::FORKED);
         }
-        thread.place.model = args.get("model").and_then(Value::as_str).map(tier);
+        thread.place.model = args
+            .get("model")
+            .and_then(Value::as_str)
+            .map(str::to_string);
         thread.place.effort = args
             .get("effort")
             .and_then(Value::as_str)

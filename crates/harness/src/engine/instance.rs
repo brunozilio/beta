@@ -3,37 +3,30 @@ use sdk::hook::Hook;
 use sdk::{Agent, Model, Refusal};
 
 impl Engine<'_> {
-    pub(super) fn model_of<'s>(
-        &'s self,
-        agent: &'s dyn Agent,
-        place: &'s Place,
-    ) -> Result<(Option<&'s Model>, &'s str), Refusal> {
-        if let Some(tier) = &place.model {
-            return Ok(self.model_for(Some(tier)));
-        }
-        let Some(named) = agent.model() else {
-            return Ok(self.model_for(agent.tier()));
-        };
-        let provider = self.provider.info().id;
-        if !named.contains(':') {
-            let full = format!("{provider}:{named}");
-            let listed = self.models.iter().find(|model| model.id == full);
-            return Ok((listed, listed.map_or(named, |model| model.bare_id())));
-        }
-        self.chosen(provider, named).ok_or_else(|| {
+    pub(super) fn model_of(
+        &self,
+        agent: &dyn Agent,
+        place: &Place,
+    ) -> Result<(Option<&Model>, String), Refusal> {
+        let name = place.model.as_deref().or(agent.model());
+        let named = self.named(name).map_err(|named| {
+            let provider = self.provider.info().id;
             Refusal::from(format!(
                 "the {} agent names the model {named}, of another provider; an agent runs on the session's provider ({provider}) for now, so name one of its models or none",
                 agent.name()
             ))
-        })
+        })?;
+        Ok((named.model, named.id))
     }
 
-    pub(super) fn effort_of<'e>(&'e self, agent: &'e dyn Agent, place: &'e Place) -> &'e str {
-        match (&place.effort, agent.model()) {
-            (Some(effort), _) => effort,
-            (None, Some(_)) => agent.effort().unwrap_or(self.effort),
-            (None, None) => self.effort_for(agent.tier(), agent.effort()),
+    pub(super) fn effort_of(&self, agent: &dyn Agent, place: &Place) -> String {
+        if let Some(effort) = &place.effort {
+            return effort.clone();
         }
+        let picked = agent.model().and_then(|name| self.pick(name));
+        let own = picked.and_then(|pick| pick.effort);
+        let own = own.or_else(|| agent.effort().map(str::to_string));
+        own.unwrap_or_else(|| self.effort.to_string())
     }
 
     pub(crate) fn own_hooks(&self, thread: &str) -> &[Box<dyn Hook>] {
