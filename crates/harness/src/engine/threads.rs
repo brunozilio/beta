@@ -80,6 +80,42 @@ impl Engine<'_> {
         done
     }
 
+    pub(crate) fn delegate(
+        &self,
+        front: &dyn Front,
+        (name, label): (&str, &str),
+        prompt: &str,
+    ) -> Result<(String, String), String> {
+        let agent = self.helper(name)?;
+        let mut thread = held(self.threads).open(agent.name(), label);
+        if agent.inherits() {
+            thread.messages = super::agent_tool::inherited(&held(&self.seen), crate::notes::FORKED);
+        }
+        let id = thread.id.clone();
+        let args = object(vec![
+            ("subagent_type", string(name)),
+            ("description", string(label)),
+            ("prompt", string(prompt)),
+        ]);
+        self.talk(front, thread, prompt, &args)
+            .map(|report| (id, report))
+    }
+
+    pub(crate) fn carry(
+        &self,
+        front: &dyn Front,
+        thread: &str,
+        message: &str,
+    ) -> Result<String, String> {
+        let Some(found) = held(self.threads).take(thread) else {
+            return Err(format!(
+                "no agent thread of this session is called {thread}; use the id of a thread an agent ran in"
+            ));
+        };
+        let args = object(vec![("to", string(thread)), ("message", string(message))]);
+        self.talk(front, found, message, &args)
+    }
+
     pub(crate) fn alone(&self, front: &dyn Front, task: Assignment) -> Result<String, String> {
         let agent = self.helper(&task.agent)?;
         let thread = Thread {

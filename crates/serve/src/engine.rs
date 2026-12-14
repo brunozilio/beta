@@ -1,3 +1,4 @@
+use crate::agent_calls;
 use crate::calls;
 use crate::declare;
 use crate::hello::{Hello, welcome};
@@ -5,6 +6,7 @@ use crate::link::Link;
 use crate::machine::Machine;
 use crate::opened::{Opened, Setup, Worker};
 use crate::spans;
+use crate::steering::Steering;
 use json::Value;
 use runtime::held;
 use sdk::{Span, Tracer};
@@ -22,7 +24,7 @@ pub(crate) struct Engine {
     loose: Mutex<Vec<Span>>,
 }
 
-const UNKNOWN: &str = "the engine answers hello, session.open, session.send, session.wake, session.fire, session.messages, session.metadata, session.add_folder, session.spend and session.close";
+const UNKNOWN: &str = "the engine answers hello, session.open, session.send, session.wake, session.fire, session.messages, session.metadata, session.add_folder, session.spend, session.run_agent, session.continue_agent, session.threads, session.skill, session.set_task, session.set_agent and session.close";
 
 impl Engine {
     pub(crate) fn new(machine: Arc<Machine>) -> Engine {
@@ -63,6 +65,7 @@ impl Engine {
             link,
             cancelled: Arc::new(AtomicBool::new(false)),
             spans: Arc::new(Mutex::new(Vec::new())),
+            steering: Arc::new(Steering::default()),
         };
         let (id, opened) = worker.start(parts, setup)?;
         held(&self.sessions).insert(id.clone(), Arc::new(opened));
@@ -97,6 +100,15 @@ impl Engine {
             "session.metadata" => calls::metadata(params),
             "session.add_folder" => calls::add_folder(params)?,
             "session.spend" => calls::spend(),
+            "session.run_agent" => agent_calls::run(params)?,
+            "session.continue_agent" => agent_calls::carry_on(params)?,
+            "session.threads" => agent_calls::threads(),
+            "session.skill" => agent_calls::skill(params)?,
+            "session.set_task" => agent_calls::set_task(params),
+            "session.set_agent" => {
+                let opened = self.found(params)?;
+                return opened.run(agent_calls::set_agent(params, &opened.link)?);
+            }
             other => return Err(Fault::from(format!("{other} is unknown; {UNKNOWN}"))),
         };
         self.found(params)?.run(job)
@@ -117,6 +129,20 @@ impl Engine {
             let exporter = Exporter::new(telemetry, self.machine.http.as_ref());
             loose.into_iter().for_each(|span| exporter.record(span));
             let _ = exporter.export();
+        }
+    }
+
+    fn steer(&self, method: &str, params: &Value) {
+        let (Ok(opened), Some(thread)) = (
+            self.found(params),
+            params.get("thread").and_then(Value::as_str),
+        ) else {
+            return;
+        };
+        match (method, params.get("text").and_then(Value::as_str)) {
+            ("session.tell_agent", Some(text)) => opened.steering.tell(thread, text),
+            ("session.stop_agent", _) => opened.steering.stop(thread),
+            _ => {}
         }
     }
 
@@ -155,6 +181,7 @@ impl Handler for Engine {
                     opened.cancelled.store(true, Ordering::SeqCst);
                 }
             }
+            "session.stop_agent" | "session.tell_agent" => self.steer(method, params),
             _ => {}
         }
     }

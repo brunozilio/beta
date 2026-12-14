@@ -61,6 +61,10 @@ const outcome = await turn;
 | a tool's `run`, `preview` | `tool.run`, `tool.preview`; a string or `{ text, images }` |
 | a provider definition | the plugin provider methods: `encode` keeps the stream's state under a number until `provider.release`, `frame` is called once per frame, `catalog` answers through `finish`; `credentials.get` and `put` reach the instance's `Credentials` |
 | `agentTool` | `agent_tool` of `session.open`: the `Agent` tool's description and the options the channel adds to it |
+| `session.agents.run`, `continue`, `threads` | `session.run_agent`, `session.continue_agent`; `threads()` is kept from the events |
+| `session.agents.stop`, `tell` | the `session.stop_agent` and `session.tell_agent` notifications |
+| `session.agents.skill`, `setTask`, `setAgent` | `session.skill`, `session.set_task`, `session.set_agent` (only what the session declared when it opened) |
+| `ctx.threads`, `ctx.continue`, `ctx.setTask` | `core.threads`, `core.continue`, `core.set_task` |
 | `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
 | `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
 
@@ -68,7 +72,7 @@ The engine does the HTTP of every model call itself, through curl, so streams ne
 
 Spans: `ctx.span` stands for the engine's span of that moment (the message's, or the subagent's); its `child` opens a span beneath it that `end` sends as `telemetry.span`, exported with the engine's own spans of that session, and `engine.span` opens one in a trace of its own, exported when the engine closes. Without `telemetry` in `createEngine` both record nothing. A tool's `ctx.session.metadata`, changed while it runs, is sent back with its result and becomes the session's, as a hook's is. `tool_call` and `tool_result` events carry the id the model gave the call.
 
-Not there yet: `session.agents` offers only `threads()`, since the protocol has no call yet to run, continue, stop or tell an agent from code or to load a skill; `setAgent`, `assign` and `setTask` are missing, and so are `ctx.threads`, `ctx.continue` and `ctx.setTask`; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider definition has no `session.refresh`, so a sign-in is never renewed.
+Not there yet: `session.assign` (running a background agent's assignment in a process of its own) is missing; `ToolContext.printed` and `emit` reach the session's own listeners, not other screens; `relist` lists through the provider definition; a provider definition has no `session.refresh`, so a sign-in is never renewed.
 
 `make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 

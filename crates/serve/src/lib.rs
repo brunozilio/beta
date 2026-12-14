@@ -1,3 +1,4 @@
+mod agent_calls;
 mod agent_tool;
 mod agents;
 mod calls;
@@ -15,6 +16,7 @@ mod refused;
 mod seat;
 mod show;
 mod spans;
+mod steering;
 mod tools;
 
 pub use hello::PROTOCOL;

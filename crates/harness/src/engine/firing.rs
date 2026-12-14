@@ -52,6 +52,14 @@ impl Reach for Reaching<'_> {
         self.engine.search(query)
     }
 
+    fn threads(&self) -> Vec<sdk::hook::Thread> {
+        held(self.engine.threads).listed()
+    }
+
+    fn tell(&self, thread: &str, message: &str) -> Result<String, String> {
+        self.engine.carry(self.seat.front, thread, message)
+    }
+
     fn work(&self, started: &Started, work: Work) -> Option<Work> {
         let (hook, event) = started
             .last()

@@ -1,5 +1,5 @@
 import { answered, hookContext, timed, toolContext, type Seated } from "./context";
-import type { Declared } from "./declare";
+import { replacing, type Declared } from "./declare";
 import { BetaError } from "./errors";
 import type { Asked, Peer } from "./peer";
 import { credentials } from "./providers";
@@ -7,7 +7,7 @@ import { tally } from "./spend";
 import { Turn } from "./turn";
 import type {
   Agent, AnyHook, Approval, ContextUsage, Handlers, HookResult, Json, Message, Metadata, Model, ModelCall, Prompt, Provider,
-  Session as SessionApi, SessionEvent, Signal, Spend,
+  Session as SessionApi, SessionEvent, Signal, Skill, Spend,
 } from "./types";
 
 type Fields = { [key: string]: Json };
@@ -21,12 +21,13 @@ function fields(value: Json): Fields {
 export class Session implements SessionApi, Seated {
   metadata: Metadata;
   readonly startedAt: number;
-  readonly main: Agent;
+  main: Agent;
   declared!: Declared;
   private kept: Message[];
   private added: string[];
   private calls: ModelCall[];
   private loaded: string[] = [];
+  private armed: string[] = [];
   private listeners = new Set<(event: SessionEvent) => void>();
   private turn: Turn | null = null;
   private aborting = new AbortController();
@@ -54,8 +55,35 @@ export class Session implements SessionApi, Seated {
   }
 
   readonly agents = {
+    run: async (agent: Agent, prompt: string, label?: string) => {
+      if (this.declared.agents.get(agent.name) !== agent || agent === this.main) {
+        throw new BetaError(`the agent ${agent.name} is no subagent of this session; give it to the main agent's subagents`);
+      }
+      const done = fields(await this.ask("session.run_agent", { agent: agent.name, prompt, label: label ?? agent.name }));
+      return { thread: String(done.thread ?? ""), report: String(done.report ?? "") };
+    },
+    continue: async (thread: string, message: string) => String(await this.ask("session.continue_agent", { thread, message })),
+    stop: (thread: string) => {
+      this.peer.notify("session.stop_agent", { session: this.id, thread });
+      const found = this.running.get(thread);
+      if (found !== undefined && found.state === "running") found.state = "stopped";
+    },
+    tell: (thread: string, text: string) => this.peer.notify("session.tell_agent", { session: this.id, thread, text }),
     threads: () => [...this.running.values()],
+    skill: async (skill: Skill) => {
+      await this.ask("session.skill", { skill: skill.name });
+      this.armed = [skill.name];
+    },
   };
+
+  async setAgent(agent: Agent): Promise<void> {
+    await this.ask("session.set_agent", { agent: replacing(this.declared, agent) });
+    this.main = agent;
+  }
+
+  async setTask(task: string | null): Promise<void> {
+    await this.ask("session.set_task", { task });
+  }
 
   own(): AnyHook[] {
     const kept = (messages: Message[]) => {
@@ -169,7 +197,8 @@ export class Session implements SessionApi, Seated {
 
   private begin(method: string, params: Fields): Turn {
     this.aborting = new AbortController();
-    this.loaded = [];
+    this.loaded = this.armed;
+    this.armed = [];
     const answer = this.ask("session.metadata", { metadata: this.metadata }).then(() => this.ask(method, params));
     const turn = new Turn(answer, () => this.cancel());
     this.turn = turn;
@@ -194,7 +223,7 @@ export class Session implements SessionApi, Seated {
     if (event.type === "agent_start") this.running.set(event.id, { id: event.id, agent: event.agent, state: "running" });
     if (event.type === "agent_done") {
       const found = this.running.get(event.id);
-      if (found !== undefined) found.state = event.ok ? "done" : "failed";
+      if (found !== undefined && found.state !== "stopped") found.state = event.ok ? "done" : "failed";
     }
   }
 
