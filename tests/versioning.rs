@@ -104,6 +104,15 @@ mod tests {
     }
 
     #[test]
+    fn refuses_an_empty_log_instead_of_bumping_for_nothing() {
+        let refused = run("1.2.3", &[], None);
+        assert!(!refused.status.success());
+        assert!(refused.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&refused.stderr).contains("no commits were given"));
+        assert!(!run("1.2.3", &[], Some("minor")).status.success());
+    }
+
+    #[test]
     fn refuses_an_unknown_bump() {
         assert!(!run("1.2.3", &["fix: one"], Some("huge")).status.success());
     }
