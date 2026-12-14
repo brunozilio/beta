@@ -42,50 +42,6 @@ jobs:
       packages: read
       actions: read
 
-  build:
-    name: build (${{ matrix.target }})
-    needs: verify
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, linker: rust-lld }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, linker: rust-lld }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
-      - uses: ./.github/actions/setup-rust
-        with:
-          targets: ${{ matrix.target }}
-          cache-key: release-${{ matrix.target }}
-      - name: Build
-        shell: bash
-        run: |
-          config=()
-          if [ -n "${{ matrix.linker }}" ]; then
-            config=(--config "target.${{ matrix.target }}.linker=\"${{ matrix.linker }}\"")
-          fi
-          cargo build --release --locked --target "${{ matrix.target }}" "${config[@]}" -p cli --bin program --features bundled
-      - name: Package
-        shell: bash
-        run: |
-          name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
-          stage="$name-$TAG-${{ matrix.target }}"
-          mkdir -p "$stage" out
-          cp "target/${{ matrix.target }}/release/program" "$stage/$name"
-          cp README.md "$stage/"
-          tar -czf "out/$stage.tar.gz" "$stage"
-          (cd out && shasum -a 256 "$stage.tar.gz" > "$stage.tar.gz.sha256")
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}
-          path: out/*
-          if-no-files-found: error
-
   engine:
     name: engine (${{ matrix.platform }})
     needs: verify
@@ -158,7 +114,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [check, build, npm]
+    needs: [check, npm]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

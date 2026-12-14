@@ -3,202 +3,35 @@
 version = 4
 
 [[package]]
-name = "agency"
-version = "1.0.0"
-dependencies = [
- "builtin",
- "json",
- "local",
- "plugin",
-]
-
-[[package]]
-name = "browser"
-version = "0.142.0"
-dependencies = [
- "encoding",
- "httpd",
- "json",
- "sdk",
- "sys",
- "ws",
-]
-
-[[package]]
-name = "builtin"
-version = "0.142.0"
-dependencies = [
- "encoding",
- "json",
- "regex",
- "rules",
- "sdk",
- "sys",
- "testkit",
- "toml",
- "ui",
- "words",
-]
-
-[[package]]
-name = "cli"
-version = "0.142.0"
-dependencies = [
- "browser",
- "builtin",
- "commands",
- "encoding",
- "harness",
- "json",
- "local",
- "plugin",
- "remote",
- "runtime",
- "sdk",
- "sys",
- "telemetry",
- "testkit",
- "ui",
- "words",
-]
-
-[[package]]
-name = "commands"
-version = "0.142.0"
-dependencies = [
- "builtin",
- "encoding",
- "harness",
- "json",
- "sdk",
- "sys",
- "testkit",
- "words",
-]
-
-[[package]]
-name = "confluence"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
-name = "datadog"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
-name = "encoding"
-version = "0.142.0"
-
-[[package]]
-name = "figma"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
 name = "harness"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
  "runtime",
  "sdk",
  "sys",
  "testkit",
-]
-
-[[package]]
-name = "httpd"
-version = "0.142.0"
-
-[[package]]
-name = "jira"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
 ]
 
 [[package]]
 name = "json"
-version = "0.142.0"
-
-[[package]]
-name = "kiro"
-version = "1.0.0"
-dependencies = [
- "builtin",
- "commands",
- "encoding",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
-name = "local"
-version = "0.142.0"
-dependencies = [
- "machine",
- "sdk",
- "sys",
-]
+version = "0.143.0"
 
 [[package]]
 name = "machine"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
- "sdk",
- "sys",
-]
-
-[[package]]
-name = "plugin"
-version = "0.142.0"
-dependencies = [
- "encoding",
- "json",
- "sdk",
- "sys",
- "testkit",
- "toml",
- "wire",
-]
-
-[[package]]
-name = "regex"
-version = "0.142.0"
-
-[[package]]
-name = "remote"
-version = "0.142.0"
-dependencies = [
- "json",
  "sdk",
  "sys",
 ]
 
 [[package]]
 name = "rules"
-version = "0.142.0"
+version = "0.143.0"
 
 [[package]]
 name = "runtime"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
  "sdk",
@@ -207,14 +40,14 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "serve"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "harness",
  "json",
@@ -226,17 +59,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "sonarqube"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
 name = "stdio"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
  "machine",
@@ -247,11 +71,11 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.142.0"
+version = "0.143.0"
 
 [[package]]
 name = "telemetry"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
  "sdk",
@@ -261,67 +85,17 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
  "sdk",
-]
-
-[[package]]
-name = "toml"
-version = "0.142.0"
-dependencies = [
- "json",
-]
-
-[[package]]
-name = "ui"
-version = "0.142.0"
-dependencies = [
- "encoding",
- "json",
- "sys",
- "words",
-]
-
-[[package]]
-name = "veracode"
-version = "1.0.0"
-dependencies = [
- "commands",
- "encoding",
- "json",
- "local",
- "plugin",
- "sdk",
- "words",
 ]
 
 [[package]]
 name = "wire"
-version = "0.142.0"
+version = "0.143.0"
 dependencies = [
  "json",
  "sdk",
  "testkit",
-]
-
-[[package]]
-name = "words"
-version = "0.142.0"
-
-[[package]]
-name = "ws"
-version = "0.142.0"
-dependencies = [
- "encoding",
-]
-
-[[package]]
-name = "zephyr"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
 ]

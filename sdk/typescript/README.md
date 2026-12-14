@@ -150,9 +150,9 @@ The core already takes every implementation through `Parts`; most of the work is
    - `READ_ONLY` and `FORKED` stay in `notes.rs` as texts of the core's own mechanisms (a read-only agent's refusal, the fork's first message).
    - A declared path is resolved through the tool's own `Files::real` by `Tool::declared`, the contract's provided method: resolving is part of declaring a path, and the runtime only asks the tool.
    - The session's `metadata` stays a free value the core keeps for hooks and never reads.
-4. **The engine program (`beta-engine --stdio`)** (JSON lines, the plugins' envelope; WebSocket for the mobile) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the engine program (`engine/stdio`, at first the CLI's `serve` subcommand) and the SDK above with its end-to-end tests. Left: the WebSocket transport, the agent calls of `session.agents`, sign-in renewal for a definition, the platform packages, and running the CLI's scenarios through the SDK.
-5. **Rewrite `CLAUDE.md`** for the core alone (contracts, hook events, the protocol, the SDK); what it says today about the CLI, its tools, guardrails, modes and screens moves to `beta-cli`'s own.
-6. **Split the repositories:** `beta` (core and SDK), `beta-cli`, `beta-mobile`. The desktop app was moved out unchanged, for later.
+4. **The engine program (`beta-engine --stdio`)** (JSON lines, the wire protocol's envelope, `crates/wire/PROTOCOL.md`; a WebSocket later) and the TypeScript SDK over it. Done: the protocol (`crates/serve/PROTOCOL.md`), the engine's side (`crates/serve`), the engine program (`engine/stdio`, at first the CLI's `serve` subcommand) and the SDK above with its end-to-end tests. Left: the WebSocket transport, the agent calls of `session.agents`, sign-in renewal for a definition, the platform packages, and running the CLI's scenarios through the SDK.
+5. **Rewrite `CLAUDE.md`** for the core alone (contracts, hook events, the protocol, the SDK). Done: what it said about the CLI, its tools, guardrails, modes and screens is `beta-cli`'s own `CLAUDE.md`.
+6. **Split the repositories.** Done: `beta` (core, engine and SDK) and `beta-cli` (https://github.com/brunozilio/beta-cli, the terminal channel with its history since it moved under `channels/cli/`, taking the core crates by git tag). There is no mobile or desktop repository for now.
 
 ## Open questions
 
