@@ -1,6 +1,7 @@
 use super::held;
+use super::hooked::{AFTER, Group, IDLE, PROMPT, Reminded, context, done, woken};
 use crate::tools::monitor::Monitors;
-use sdk::{Past, Reminder, Show, ToolCtx};
+use sdk::{Past, Show, ToolCtx};
 use std::sync::Mutex;
 
 const EVERY_MS: i64 = 5_000;
@@ -144,9 +145,18 @@ impl Monitor {
     }
 }
 
-impl Reminder for Monitor {
-    fn name(&self) -> &'static str {
-        "monitor"
+impl Monitor {
+    pub fn reminded(self) -> Reminded {
+        Group::new("monitor", self)
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .main(IDLE, |me, ctx, _| {
+                let due = me.waiting(ctx.tools);
+                woken(due.then(|| me.deliver(ctx.tools)).flatten())
+            })
+            .done()
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {

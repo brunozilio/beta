@@ -3,6 +3,7 @@ mod context;
 mod diagnostics;
 mod discovery;
 mod files;
+mod hooked;
 mod long;
 mod memory;
 mod meter;
@@ -12,7 +13,7 @@ mod pushed;
 mod rules;
 mod shell;
 #[cfg(test)]
-mod testing;
+pub(crate) mod testing;
 mod todo;
 mod touches;
 mod untrusted;
@@ -23,9 +24,10 @@ use crate::tools::lsp::Servers;
 use crate::tools::lsp::bundle::{Bundle, Touched};
 use background::Background;
 use context::Context;
-use diagnostics::Diagnostics;
+pub use diagnostics::Diagnostics;
 use discovery::Discovery;
 use files::Changed;
+pub use hooked::{AFTER, Group, IDLE, PROMPT, Reminded, START, context, done, split, woken};
 use long::Long;
 use memory::Memories;
 use meter::Meter;
@@ -33,7 +35,7 @@ pub use monitor::Monitor;
 use pull_request::PullRequest;
 use pushed::Pushed;
 use rules::Rules;
-use sdk::{Platform, Reminder};
+use sdk::Platform;
 use shell::Shell;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use todo::Todo;
@@ -42,42 +44,43 @@ use untrusted::Untrusted;
 use verify::Verify;
 use worktree::Worktree;
 
-pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Box<dyn Reminder>> {
+pub fn all(platform: &Platform, checkouts: Vec<String>) -> Vec<Reminded> {
     vec![
-        Box::new(Background::default()),
-        Box::new(Context {
+        Background::default().reminded(),
+        Context {
             os: platform.os.clone(),
             arch: platform.arch.clone(),
-        }),
-        Box::new(Discovery),
-        Box::new(Changed::default()),
-        Box::new(Long::default()),
-        Box::new(Todo::default()),
-        Box::new(Rules::default()),
-        Box::new(Memories::default()),
-        Box::new(Verify::default()),
-        Box::new(Shell::default()),
-        Box::new(Untrusted),
-        Box::new(PullRequest),
-        Box::new(Pushed::default()),
-        Box::new(Worktree::new(checkouts)),
-        Box::new(Meter::default()),
+        }
+        .reminded(),
+        Discovery.reminded(),
+        Changed::default().reminded(),
+        Long::default().reminded(),
+        Todo::default().reminded(),
+        Rules::default().reminded(),
+        Memories::default().reminded(),
+        Verify::default().reminded(),
+        Shell::default().reminded(),
+        Untrusted.reminded(),
+        PullRequest.reminded(),
+        Pushed::default().reminded(),
+        Worktree::new(checkouts).reminded(),
+        Meter::default().reminded(),
     ]
 }
 
-pub fn diagnostics(servers: &Servers, bundled: bool) -> Option<Box<dyn Reminder>> {
+pub fn diagnostics(servers: &Servers, bundled: bool) -> Option<Reminded> {
     let reminder = Diagnostics {
         servers: servers.clone(),
     };
-    (servers.configured() || bundled).then(|| Box::new(reminder) as Box<dyn Reminder>)
+    (servers.configured() || bundled).then(|| reminder.reminded())
 }
 
-pub fn touches(touched: &Touched, bundles: &[Bundle]) -> Option<Box<dyn Reminder>> {
+pub fn touches(touched: &Touched, bundles: &[Bundle]) -> Option<Reminded> {
     let reminder = Touches {
         touched: touched.clone(),
         bundles: bundles.to_vec(),
     };
-    (!bundles.is_empty()).then(|| Box::new(reminder) as Box<dyn Reminder>)
+    (!bundles.is_empty()).then(|| reminder.reminded())
 }
 
 fn held<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {

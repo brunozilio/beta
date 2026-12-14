@@ -1,25 +1,17 @@
 use super::held;
+use super::hooked::{AFTER, Group, Reminded, START, SYSTEM, Settings, appended, context, done};
 use crate::hooks::guardrails::keep_out_of_git;
 use crate::memory::{self, AUTO_MEMORY, INDEX};
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 const WRITERS: [&str; 2] = ["Write", "Edit"];
 
+#[derive(Default)]
 pub struct Memories {
-    on: AtomicBool,
+    settings: Settings,
     kept: Mutex<Option<String>>,
-}
-
-impl Default for Memories {
-    fn default() -> Self {
-        Memories {
-            on: AtomicBool::new(true),
-            kept: Mutex::new(None),
-        }
-    }
 }
 
 fn index(ctx: &ToolCtx, folder: &str) -> String {
@@ -46,22 +38,29 @@ fn written(ctx: &ToolCtx, past: &Past) -> Option<String> {
     })
 }
 
-impl Reminder for Memories {
-    fn name(&self) -> &'static str {
-        "memory"
+impl Memories {
+    pub(super) fn reminded(self) -> Reminded {
+        let settings = self.settings.clone();
+        Group::sharing("memory", self, settings)
+            .on(START, |me, _, _| {
+                me.begin();
+                None
+            })
+            .on(SYSTEM, |me, ctx, event| {
+                appended(event, me.system(ctx.tools, ctx.main))
+            })
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn begin(&self) {
         *held(&self.kept) = None;
     }
 
-    fn configure(&self, config: &Value) {
-        let on = memory::switched_on(config, AUTO_MEMORY);
-        self.on.store(on, Ordering::SeqCst);
-    }
-
     fn system(&self, ctx: &ToolCtx, main: bool) -> Option<String> {
-        if !self.on.load(Ordering::SeqCst) {
+        if !memory::on(self.settings.get(AUTO_MEMORY).as_ref()) {
             return None;
         }
         let folder = memory::folder(ctx.root);

@@ -1,6 +1,7 @@
 use super::held;
+use super::hooked::{AFTER, Group, PROMPT, Reminded, STOP, answer, context, done, sent_back};
 use sdk::ports::Shell;
-use sdk::{Past, Reminder, Show, ToolCtx};
+use sdk::{Past, Show, ToolCtx};
 use std::sync::Mutex;
 
 const LOCAL_ADDRESSES: [&str; 3] = ["localhost:", "127.0.0.1:", "0.0.0.0:"];
@@ -50,9 +51,17 @@ fn unverified(shell: &dyn Shell, reply: &str) -> bool {
     local && !shell.jobs().iter().any(|job| job.exit.is_none())
 }
 
-impl Reminder for Background {
-    fn name(&self) -> &'static str {
-        "background"
+impl Background {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("background", self)
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .main(STOP, |me, ctx, event| {
+                sent_back(me.stopping(ctx.tools, answer(event)?))
+            })
+            .done()
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {

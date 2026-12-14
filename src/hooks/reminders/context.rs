@@ -1,6 +1,7 @@
+use super::hooked::{Group, PROMPT, Reminded, context, first};
+use sdk::ToolCtx;
 use sdk::ports::Shell;
 use sdk::price::day;
-use sdk::{Reminder, ToolCtx};
 
 const GIT_WAIT_MS: u64 = 10_000;
 const GIT_LINES: usize = 40;
@@ -39,9 +40,13 @@ impl Context {
     }
 }
 
-impl Reminder for Context {
-    fn name(&self) -> &'static str {
-        "context"
+impl Context {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("context", self)
+            .main(PROMPT, |me, ctx, _| {
+                context(me.message(ctx.tools, first(ctx)))
+            })
+            .done()
     }
 
     fn message(&self, ctx: &ToolCtx, first: bool) -> Option<String> {

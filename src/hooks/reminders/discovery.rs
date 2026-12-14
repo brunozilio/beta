@@ -1,5 +1,6 @@
+use super::hooked::{Group, PROMPT, Reminded, context, first};
+use sdk::ToolCtx;
 use sdk::ports::Entry;
-use sdk::{Reminder, ToolCtx};
 
 const WAIT_MS: u64 = 15_000;
 const ENTRIES: usize = 60;
@@ -66,9 +67,13 @@ impl Discovery {
     }
 }
 
-impl Reminder for Discovery {
-    fn name(&self) -> &'static str {
-        "discovery"
+impl Discovery {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("discovery", self)
+            .main(PROMPT, |me, ctx, _| {
+                context(me.message(ctx.tools, first(ctx)))
+            })
+            .done()
     }
 
     fn message(&self, ctx: &ToolCtx, first: bool) -> Option<String> {

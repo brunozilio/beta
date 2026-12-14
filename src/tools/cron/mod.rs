@@ -1,10 +1,11 @@
 mod schedule;
 
 use super::args;
+use crate::hooks::reminders::{Group, IDLE, PROMPT, Reminded, context, woken};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use schedule::Schedule;
-use sdk::{Past, Reminder, Tool, ToolCtx};
+use sdk::{Tool, ToolCtx};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const MONTH_MS: i64 = 30 * 24 * 3_600_000;
@@ -83,8 +84,8 @@ pub fn tools(crons: &Crons) -> Vec<Box<dyn Tool>> {
     ]
 }
 
-pub fn reminder(crons: &Crons) -> Box<dyn Reminder> {
-    Box::new(Scheduled(crons.clone()))
+pub fn reminder(crons: &Crons) -> Reminded {
+    Scheduled(crons.clone()).reminded()
 }
 
 pub struct CronCreate(Crons);
@@ -244,23 +245,17 @@ impl Tool for CronList {
     }
 }
 
-impl Reminder for Scheduled {
-    fn name(&self) -> &'static str {
-        "cron"
+impl Scheduled {
+    fn reminded(self) -> Reminded {
+        Group::new("cron", self)
+            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools)))
+            .main(IDLE, |me, ctx, _| woken(me.message(ctx.tools)))
+            .done()
     }
 
-    fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
+    fn message(&self, ctx: &ToolCtx) -> Option<String> {
         let due = self.0.due(ctx.clock.now_ms());
         (!due.is_empty()).then(|| due.join("\n\n"))
-    }
-
-    fn after(&self, _ctx: &ToolCtx, _past: &Past, _main: bool) -> Option<String> {
-        None
-    }
-
-    fn waiting(&self, ctx: &ToolCtx) -> bool {
-        let now = ctx.clock.now_ms();
-        self.0.held().jobs.iter().any(|job| job.next_ms <= now)
     }
 }
 

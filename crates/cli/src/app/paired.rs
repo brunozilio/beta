@@ -1,8 +1,9 @@
+use builtin::hooks::reminders::Reminded;
 use builtin::tools::{code, cron, monitor, present_plan};
 use harness::Host;
-use sdk::{Reminder, Tool};
+use sdk::Tool;
 
-pub type Paired = (Vec<Box<dyn Tool>>, Vec<Box<dyn Reminder>>);
+pub type Paired = (Vec<Box<dyn Tool>>, Vec<Reminded>);
 
 pub fn paired(host: &Host, config: &json::Value) -> Paired {
     let (monitor, heard) = monitor::pair();

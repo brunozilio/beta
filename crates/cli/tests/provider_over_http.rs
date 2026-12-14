@@ -92,6 +92,8 @@ mod tests {
     }
 
     fn parts(host: &Host) -> Parts {
+        let reminded = builtin::hooks::reminders::all(&host.platform, Vec::new());
+        let (reminders, hooks) = builtin::hooks::reminders::split(reminded);
         Parts {
             providers: builtin::ai_providers::registry::registry(),
             tools: builtin::tools::all(),
@@ -99,11 +101,11 @@ mod tests {
             skills: builtin::skills::all(),
             modes: builtin::modes::all(),
             guardrails: builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home),
-            reminders: builtin::hooks::reminders::all(&host.platform, Vec::new()),
+            reminders,
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
             veil: None,
-            hooks: Vec::new(),
+            hooks,
         }
     }
 

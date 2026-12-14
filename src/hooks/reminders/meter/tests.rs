@@ -1,6 +1,6 @@
 use super::{Meter, grouped, line};
 use crate::hooks::reminders::testing::Bed;
-use sdk::{Reading, Reminder};
+use sdk::Reading;
 
 fn reading() -> Reading {
     Reading {
@@ -108,7 +108,9 @@ fn cost_and_time_marks_speak_once_and_a_new_turn_counts_calls_and_time_again() {
 fn turned_off_it_never_speaks() {
     let bed = Bed::default();
     let meter = Meter::default();
-    meter.configure(&json::parse(r#"{"meter":false}"#).unwrap());
+    meter
+        .settings
+        .set(&json::parse(r#"{"meter":false}"#).unwrap());
     assert_eq!(
         meter.stepped(&Reading {
             turn: 10,
@@ -117,7 +119,9 @@ fn turned_off_it_never_speaks() {
         None
     );
     assert_eq!(meter.system(&bed.ctx(), true), None);
-    meter.configure(&json::parse(r#"{"meter":true}"#).unwrap());
+    meter
+        .settings
+        .set(&json::parse(r#"{"meter":true}"#).unwrap());
     assert!(
         meter
             .stepped(&Reading {

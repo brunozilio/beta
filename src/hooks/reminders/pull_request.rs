@@ -1,5 +1,6 @@
+use super::hooked::{AFTER, Group, Reminded, context, done};
 use json::Value;
-use sdk::{Past, Reminder, ToolCtx};
+use sdk::{Past, ToolCtx};
 
 const OPENS: &str = "gh pr create";
 const EVENTS: &str = "com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1,com.github.pull_request.merge_conflict.v1,com.github.pull_request.check_suite.status.changed.v1";
@@ -7,9 +8,13 @@ const STATE: &str = r#"gh pr view <url> --json state,mergeable,reviewDecision,st
 
 pub struct PullRequest;
 
-impl Reminder for PullRequest {
-    fn name(&self) -> &'static str {
-        "pull_request"
+impl PullRequest {
+    pub(super) fn reminded(self) -> Reminded {
+        Group::new("pull_request", self)
+            .on(AFTER, |me, ctx, event| {
+                context(me.after(ctx.tools, done(event)?.0, ctx.main))
+            })
+            .done()
     }
 
     fn after(&self, _ctx: &ToolCtx, past: &Past, main: bool) -> Option<String> {
