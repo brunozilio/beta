@@ -40,3 +40,14 @@ fn a_chip_is_never_entered_and_the_blank_row_between_chip_rows_is_skipped() {
     let up = moved(&at(text, 20), &known, 20, true);
     assert!(matches!(up, Some(0) | Some(8)));
 }
+
+#[test]
+fn up_and_down_cross_a_hundred_kilobyte_entry_from_a_single_layout() {
+    let text = "word ".repeat(20_000);
+    let known = Known::default();
+    let started = std::time::Instant::now();
+    let up = moved(&at(&text, text.len()), &known, 80, true).expect("a row above");
+    let down = moved(&at(&text, up), &known, 80, false).expect("a row below");
+    assert!(up < down && down <= text.len());
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
