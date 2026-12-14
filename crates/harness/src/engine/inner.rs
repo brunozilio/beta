@@ -99,11 +99,11 @@ impl Front for Inner<'_> {
         self.outer.attended()
     }
 
-    fn heard(&self, _id: &str) -> Vec<String> {
+    fn heard(&self, _id: &str) -> Option<String> {
         if self.follows {
             self.outer.heard(self.id)
         } else {
-            Vec::new()
+            None
         }
     }
 }

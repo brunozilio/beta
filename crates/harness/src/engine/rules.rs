@@ -47,12 +47,7 @@ impl<'a> Rules<'a> {
 
 impl Rules<'_> {
     fn heard(&self) -> Option<String> {
-        let heard = self.front.heard(self.who);
-        if heard.is_empty() {
-            return None;
-        }
-        let words = heard.join("\n\n");
-        Some(format!("{}\n\n{words}", crate::notes::HEARD))
+        self.front.heard(self.who)
     }
 }
 
