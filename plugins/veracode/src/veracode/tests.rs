@@ -1,5 +1,5 @@
 use super::Veracode;
-use sdk::{Signer, Signing};
+use signing::{Signer, Signing};
 
 fn signing(secret: &str) -> Signing<'_> {
     Signing {

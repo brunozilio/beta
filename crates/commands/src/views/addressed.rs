@@ -84,7 +84,11 @@ pub fn connect(
     ];
     let id = asked.id;
     connecting(app, asked.label, |app| {
-        crate::signing::connect((&mut app.session, &app.signins, app.host), id, &fields)
+        crate::signing::connect(
+            (&mut app.session, &app.signins, app.host, app.plugins),
+            id,
+            &fields,
+        )
     })?;
     announce(app, id)?;
     Ok(true)

@@ -1,5 +1,5 @@
 use encoding::hmac::hmac_sha256;
-use sdk::{Signer, Signing};
+use signing::{Signer, Signing};
 
 const SCHEME: &str = "veracode";
 const VERACODE: &str = "VERACODE-HMAC-SHA-256";

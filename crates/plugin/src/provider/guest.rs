@@ -1,7 +1,7 @@
 use super::guest_calls::{Called, run};
 use super::guest_ports::Lent;
 use super::states::States;
-use super::{Declared, RELEASE, param};
+use super::{Declared, RELEASE, SignIn, param};
 use crate::codec::Wire;
 use crate::peer::{Answer, Asked, Fault, Handler, Peer};
 use json::Value;
@@ -10,13 +10,15 @@ use std::sync::Arc;
 
 pub struct Served {
     providers: Vec<Arc<dyn Provider>>,
+    sign_ins: Vec<(&'static str, SignIn)>,
     states: States,
 }
 
 impl Served {
-    pub fn new(providers: Vec<Arc<dyn Provider>>) -> Served {
+    pub fn new(providers: Vec<Arc<dyn Provider>>, sign_ins: Vec<(&'static str, SignIn)>) -> Served {
         Served {
             providers,
+            sign_ins,
             states: States::default(),
         }
     }
@@ -71,8 +73,11 @@ impl Handler for Served {
             callback: &lent,
         };
         let call = asked.params.get("call").unwrap_or(&Value::Null);
+        let id = provider.info().id;
+        let sign_in = self.sign_ins.iter().find(|(each, _)| *each == id);
         let called = Called {
             provider,
+            sign_in: sign_in.map(|(_, sign_in)| *sign_in),
             states: &self.states,
             ctx: &ctx,
             call,

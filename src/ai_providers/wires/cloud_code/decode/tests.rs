@@ -44,10 +44,9 @@ fn thoughts_then_text_stream_as_they_arrive() {
             usage.input,
             usage.output,
             usage.cache_read,
-            usage.cache_write,
-            usage.searches
+            usage.cache_write
         ),
-        (100, 10, 20, 0, 0)
+        (100, 10, 20, 0)
     );
     assert_eq!(folded.served.as_deref(), Some("gemini-3.8-flash"));
 }

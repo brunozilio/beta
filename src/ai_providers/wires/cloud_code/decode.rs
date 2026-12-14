@@ -1,11 +1,11 @@
 use super::refusal::error;
-use super::search::{billed, grounding, searched, server_tool};
+use super::search::{grounding, searched, server_tool};
 use super::{ORIGIN, is_server_tool};
 use crate::ai_providers::jv::{Jv, parse};
 use crate::ai_providers::wires::common::{cut, finished, put, say, seal, sse_data, think};
 use crate::ai_providers::wires::{Step, fail};
 use json::Value;
-use sdk::{Block, Event, Frame, Kind, Modal, StopReason, Usage};
+use sdk::{Block, Event, Frame, Kind, StopReason, Usage};
 
 const REFUSED: [&str; 6] = [
     "SAFETY",
@@ -28,7 +28,6 @@ pub struct Fold {
     pub(super) queries: Vec<String>,
     pub(super) sources: Vec<String>,
     pub(super) open: Vec<String>,
-    pub(super) searches: u64,
     finish: Option<String>,
 }
 
@@ -120,42 +119,6 @@ fn part(fold: &mut Fold, given: &Value, out: &mut Vec<Event>) {
     }
 }
 
-fn modal_of<'a>(found: &'a mut Vec<(String, Modal)>, name: &str) -> &'a mut Modal {
-    if let Some(at) = found.iter().position(|(known, _)| known == name) {
-        return &mut found[at].1;
-    }
-    found.push((name.to_string(), Modal::default()));
-    let last = found.len() - 1;
-    &mut found[last].1
-}
-
-fn by_modality(metadata: &Value) -> Vec<(String, Modal)> {
-    let mut found: Vec<(String, Modal)> = Vec::new();
-    for (key, apply) in [
-        ("promptTokensDetails", 0),
-        ("cacheTokensDetails", 1),
-        ("candidatesTokensDetails", 2),
-    ] {
-        for detail in metadata.list(key) {
-            let name = detail.text("modality").to_lowercase();
-            if ["", "text", "modality_unspecified"].contains(&name.as_str()) {
-                continue;
-            }
-            let tokens = detail.count("tokenCount");
-            let modal = modal_of(&mut found, &name);
-            match apply {
-                0 => modal.input += tokens,
-                1 => {
-                    modal.cache_read += tokens;
-                    modal.input = modal.input.saturating_sub(tokens);
-                }
-                _ => modal.output += tokens,
-            }
-        }
-    }
-    found
-}
-
 fn usage(metadata: &Value, out: &mut Vec<Event>) {
     let read = |key: &str| metadata.number(key).unwrap_or(0.0).max(0.0) as u64;
     let cached = read("cachedContentTokenCount");
@@ -164,7 +127,6 @@ fn usage(metadata: &Value, out: &mut Vec<Event>) {
         output: Some(read("candidatesTokenCount") + read("thoughtsTokenCount")),
         cache_read: Some(cached),
         cache_write: Some(0),
-        modalities: by_modality(metadata),
         ..Usage::default()
     }));
 }
@@ -201,7 +163,6 @@ pub fn step(fold: &mut Fold, frame: &Frame, out: &mut Vec<Event>) -> Step {
     if candidate.at("groundingMetadata").is_object() {
         grounding(fold, candidate.at("groundingMetadata"));
     }
-    billed(fold, out);
     if !candidate.text("finishReason").is_empty() {
         fold.finish = Some(candidate.text("finishReason").to_string());
     }

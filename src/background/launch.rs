@@ -88,7 +88,7 @@ impl Started {
         let Event::SubagentStart {
             agent,
             thread,
-            task,
+            prompt,
             args,
             root,
             messages,
@@ -102,7 +102,7 @@ impl Started {
             id: thread.to_string(),
             agent: agent.to_string(),
             label: text(args, "description").to_string(),
-            prompt: task.to_string(),
+            prompt: prompt.to_string(),
             metadata: metadata(ctx),
             history: messages.to_vec(),
             quiet: false,

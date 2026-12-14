@@ -1,7 +1,8 @@
 use super::args;
+use super::review::{Verdict, review};
 use json::Value;
 use json::schema::{Schema, required};
-use sdk::{Tool, ToolCtx, Verdict};
+use sdk::{Tool, ToolCtx};
 
 const MOST: usize = 60_000;
 const FILES: usize = 40;
@@ -67,7 +68,7 @@ impl Tool for Present {
                 "the proposal has {size} characters, more than {MOST}; present it in parts"
             ));
         }
-        match ctx.front.review_pages(&pages) {
+        match review(ctx.front, &pages) {
             Verdict::Bypass | Verdict::Manual => Ok("The person approved the proposal. Carry it out.".into()),
             Verdict::Change(asked) => Ok(format!(
                 "The person did not approve the proposal yet and asked for this change:\n{asked}\n\nRevise it and present it again with Present."

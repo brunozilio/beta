@@ -7,9 +7,10 @@ use rules::manifests::{
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 14] = [
+const LAYERS: [(&str, &[&str]); 15] = [
     ("encoding", &[]),
     ("regex", &[]),
+    ("signing", &[]),
     ("words", &[]),
     ("httpd", &[]),
     ("toml", &["json"]),
@@ -22,13 +23,16 @@ const LAYERS: [(&str, &[&str]); 14] = [
     ("remote", &["httpd", "json", "sdk", "sys", "ws"]),
     (
         "plugin",
-        &["encoding", "json", "sdk", "sys", "testkit", "toml", "wire"],
+        &[
+            "encoding", "json", "sdk", "signing", "sys", "testkit", "toml", "wire",
+        ],
     ),
     ("ui", &["encoding", "json", "sdk", "sys", "words"]),
     (
         "builtin",
         &[
-            "encoding", "json", "regex", "rules", "sdk", "sys", "testkit", "toml", "ui", "words",
+            "encoding", "json", "regex", "rules", "sdk", "signing", "sys", "testkit", "toml", "ui",
+            "words",
         ],
     ),
     (
@@ -51,6 +55,7 @@ const LAYERS: [(&str, &[&str]); 14] = [
             "remote",
             "runtime",
             "sdk",
+            "signing",
             "sys",
             "telemetry",
             "testkit",

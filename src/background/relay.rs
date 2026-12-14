@@ -44,7 +44,7 @@ pub fn picked_from(value: &Value) -> Option<Vec<Vec<String>>> {
 
 pub fn approval(asker: &Asker, request: &Request) -> Value {
     let preview = request.preview.map_or(Value::Null, string);
-    let warning = request.warning.map_or(Value::Null, string);
+    let reason = request.reason.map_or(Value::Null, string);
     object(vec![
         ("kind", string("approve")),
         ("agent", string(asker.id)),
@@ -52,7 +52,7 @@ pub fn approval(asker: &Asker, request: &Request) -> Value {
         ("tool", string(request.tool)),
         ("args", request.args.clone()),
         ("preview", preview),
-        ("warning", warning),
+        ("reason", reason),
     ])
 }
 
@@ -102,13 +102,13 @@ fn answered(ask: &Value, front: &dyn Front, task: &str) -> Option<Value> {
     match text(ask, "kind") {
         "approve" => {
             let preview = ask.get("preview").and_then(Value::as_str);
-            let warning = ask.get("warning").and_then(Value::as_str);
+            let reason = ask.get("reason").and_then(Value::as_str);
             let args = ask.get("args").cloned().unwrap_or(Value::Null);
             let request = Request {
                 tool: text(ask, "tool"),
                 args: &args,
                 preview,
-                warning,
+                reason,
                 from: Some(task),
             };
             let said = answer_word(front.approve(&request));

@@ -165,7 +165,6 @@ pub struct Counted {
     pub output: u64,
     pub cache_read: u64,
     pub cache_write: u64,
-    pub searches: u64,
     pub credits: Option<f64>,
 }
 
@@ -270,7 +269,6 @@ fn counted(folded: &mut Folded, usage: &sdk::Usage) {
     set(&mut folded.usage.output, usage.output);
     set(&mut folded.usage.cache_read, usage.cache_read);
     set(&mut folded.usage.cache_write, usage.cache_write);
-    set(&mut folded.usage.searches, usage.searches);
     if usage.credits.is_some() {
         folded.usage.credits = usage.credits;
     }

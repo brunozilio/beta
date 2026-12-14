@@ -109,7 +109,7 @@ pub fn run(
         &host,
         (&prepared, None),
     )?;
-    let shelf = Shelf::new(&host.home, loaded.plugged.clone());
+    let shelf = Shelf::new(&host.home, loaded.plugged.clone(), loaded.sign_ins.clone());
     let problems = opened.problems.clone();
     let started = opened.started(services, loaded.catalog.clone());
     let mut app = App::new(surface, &host, (&Hub, &Alone, &shelf), started, true);

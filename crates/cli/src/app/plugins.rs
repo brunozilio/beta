@@ -1,11 +1,13 @@
 use super::Providers;
+use builtin::agents::choices::Tiered;
 use builtin::project::Brought;
+use commands::Plugged;
 use commands::views::connectors::catalog::{self, Catalog};
-use commands::{Plugged, Plugins};
 use plugin::gateway::Gateway;
 use plugin::host::Opened;
 use plugin::manifest::{self, FILE, Manifest};
-use sdk::Signer;
+use plugin::provider::Signs;
+use signing::Signer;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,8 +15,9 @@ use words::tr;
 
 mod brought;
 mod copy;
+mod shelf;
 
-use copy::{copied, replaced};
+pub use shelf::Shelf;
 
 const FOLDER: &str = "plugins";
 
@@ -23,14 +26,10 @@ pub struct Loaded {
     pub problems: Vec<String>,
     pub plugged: Vec<Plugged>,
     pub signers: Vec<Arc<dyn Signer>>,
+    pub sign_ins: Vec<Arc<Signs>>,
     pub gateways: Vec<Arc<dyn Gateway>>,
     pub catalog: Catalog,
     pub brought: Brought,
-}
-
-pub struct Shelf {
-    home: String,
-    started: Vec<Plugged>,
 }
 
 fn folder(home: &str) -> PathBuf {
@@ -83,6 +82,19 @@ fn providers(loaded: &mut Loaded, opened: &mut Opened, shown: &mut Plugged) {
         } else {
             shown.offers.push(id.to_string());
             loaded.providers.push(offered);
+            let signs = opened.sign_ins.iter().position(|each| each.id() == id);
+            if let Some(at) = signs {
+                loaded.sign_ins.push(Arc::new(opened.sign_ins.remove(at)));
+            }
+            let tiers = opened.tiers.iter().filter(|[provider, ..]| provider == id);
+            loaded
+                .brought
+                .tiers
+                .extend(tiers.map(|[provider, tier, model]| Tiered {
+                    provider: provider.clone(),
+                    tier: tier.clone(),
+                    model: model.clone(),
+                }));
         }
     }
 }
@@ -194,6 +206,7 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
         problems: Vec::new(),
         plugged: Vec::new(),
         signers: Vec::new(),
+        sign_ins: Vec::new(),
         gateways: Vec::new(),
         catalog: Catalog::default(),
         brought: Brought::default(),
@@ -224,58 +237,6 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
         }
     }
     loaded
-}
-
-impl Shelf {
-    pub fn new(home: &str, started: Vec<Plugged>) -> Shelf {
-        Shelf {
-            home: home.to_string(),
-            started,
-        }
-    }
-}
-
-impl Plugins for Shelf {
-    fn installed(&self) -> Vec<Plugged> {
-        let mut shown = self.started.clone();
-        for folder in installed(&self.home) {
-            if let Ok(manifest) = described(&folder)
-                && !shown.iter().any(|each| each.name == manifest.name)
-            {
-                shown.push(plugged(&manifest));
-            }
-        }
-        shown
-    }
-
-    fn install(&self, from: &str) -> Result<Plugged, String> {
-        let source = Path::new(from);
-        let manifest = described(source)?;
-        if !source.join(&manifest.command).is_file() {
-            return Err(format!(
-                "{} names the program {}, which is not in {}; build the plugin first",
-                FILE,
-                manifest.command,
-                source.display()
-            ));
-        }
-        let shelf = folder(&self.home);
-        let staged = shelf.join(format!(".{}-installing", manifest.name));
-        let _ = fs::remove_dir_all(&staged);
-        copied(source, &staged)?;
-        replaced(&staged, &shelf.join(&manifest.name))?;
-        Ok(plugged(&manifest))
-    }
-
-    fn remove(&self, name: &str) -> Result<(), String> {
-        let found = installed(&self.home)
-            .into_iter()
-            .find(|folder| described(folder).is_ok_and(|manifest| manifest.name == name));
-        let folder = found
-            .ok_or_else(|| format!("no plugin named {name} is installed; /plugins lists them"))?;
-        fs::remove_dir_all(&folder)
-            .map_err(|error| format!("cannot remove {}: {error}", folder.display()))
-    }
 }
 
 #[cfg(test)]

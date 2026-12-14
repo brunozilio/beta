@@ -10,7 +10,23 @@ pub const DEFAULT_SMALL_EFFORT: &str = "low";
 pub const SMALL: &str = "small";
 pub const PLAN: &str = "plan";
 
-pub struct Choices;
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Tiered {
+    pub provider: String,
+    pub tier: String,
+    pub model: String,
+}
+
+#[derive(Default)]
+pub struct Choices {
+    tiers: Vec<Tiered>,
+}
+
+impl Choices {
+    pub fn new(tiers: Vec<Tiered>) -> Choices {
+        Choices { tiers }
+    }
+}
 
 pub fn small_effort(config: Option<&Value>) -> &str {
     match config.and_then(Value::as_str).unwrap_or_default() {
@@ -48,13 +64,14 @@ fn chosen(choosing: &Choosing, setting: &str) -> Option<String> {
     (!bare.is_empty()).then(|| wanted.to_string())
 }
 
-fn routed(choosing: &Choosing, tier: &str) -> Option<String> {
+fn routed(tiers: &[Tiered], choosing: &Choosing, tier: &str) -> Option<String> {
     let provider = choosing.provider.info().id;
-    let routing = choosing.provider.routing();
-    let (_, wanted) = routing.tier_models.iter().find(|(name, _)| *name == tier)?;
+    let wanted = tiers
+        .iter()
+        .find(|each| each.provider == provider && each.tier == tier)?;
     let listed = choosing.models.iter();
     let mut listed = listed.filter(|model| model.provider == provider);
-    let found = listed.find(|model| model.bare_id() == *wanted)?;
+    let found = listed.find(|model| model.bare_id() == wanted.model)?;
     Some(found.id.clone())
 }
 
@@ -70,7 +87,7 @@ impl Models for Choices {
             _ => return None,
         };
         let tier = if name == "haiku" { SMALL } else { tier };
-        let model = chosen(choosing, setting).or_else(|| routed(choosing, tier));
+        let model = chosen(choosing, setting).or_else(|| routed(&self.tiers, choosing, tier));
         let effort = small.then(|| small_effort(choosing.config.get(SMALL_EFFORT)).to_string());
         Some(Pick { model, effort })
     }

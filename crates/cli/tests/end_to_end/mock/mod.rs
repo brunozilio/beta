@@ -30,7 +30,6 @@ impl Provider for Mock {
             name: "Mock",
             label: "Mock model (scripted, no network)",
             access: Access::Key,
-            rank: 99,
             window: 200_000,
             framing: Framing::Ndjson,
         }

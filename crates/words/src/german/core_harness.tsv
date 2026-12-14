@@ -3,7 +3,7 @@
 `{}` is not a model id; they look like provider:model	`{}` ist keine Modell-ID; sie sehen aus wie provider:model
 `{}` is not a session id; pick one from the list	`{}` ist keine Session-ID; wähle eine aus der Liste
 a hook has `on` set to `{}`; use prompt, before_tool, after_tool or stop	ein Hook hat `on` auf `{}` gesetzt; nutze prompt, before_tool, after_tool oder stop
-a hook names the agent `{}`, which does not exist; fix the hooks in the configuration	ein Hook nennt den Agenten `{}`, den es nicht gibt; korrigiere die Hooks in der Konfiguration
+a hook names the agent `{}`, which the session does not have; name one of its agents in the hook	ein Hook nennt den Agenten `{}`, den die Sitzung nicht hat; nenne im Hook einen ihrer Agenten
 a hook needs either `command` or `agent`, not both	ein Hook braucht entweder `command` oder `agent`, nicht beides
 A message arrived from session {}	Eine Nachricht von Session {} ist angekommen
 Compaction skipped: {}	Kompaktierung übersprungen: {}
@@ -35,7 +35,6 @@ You should know	Gut zu wissen
 {} answered the model list with something that is not JSON	{} hat auf die Modellliste mit etwas geantwortet, das kein JSON ist
 {} answered the plan limits with something that is not JSON	{} hat auf die Plan-Limits mit etwas geantwortet, das kein JSON ist
 {} does not report plan limits	{} meldet keine Plan-Limits
-{} is kept by its own setting in config.json; change it with its command	{} hat eine eigene Einstellung in config.json; ändere sie mit ihrem Befehl
 {} is not connected yet; connect it first	{} ist noch nicht verbunden; verbinde es zuerst
 {} is not connected yet; connect it first or set {}	{} ist noch nicht verbunden; verbinde es zuerst oder setze {}
 {} is not connected; connect it first	{} ist nicht verbunden; verbinde es zuerst

@@ -1,7 +1,7 @@
 use crate::codec::{Fields, get};
 use crate::peer::{Answer, Fault, Peer};
 use json::Value;
-use sdk::{Signer, Signing};
+use signing::{Signer, Signing};
 use std::sync::Arc;
 
 pub const SIGN: &str = "sign";

@@ -132,7 +132,7 @@ fn an_approval_opens_on_the_phone_and_its_answer_is_taken() {
         tool: "Bash",
         args: &args,
         preview: None,
-        warning: None,
+        reason: None,
         from: None,
     };
     let answer = thread::scope(|scope| {

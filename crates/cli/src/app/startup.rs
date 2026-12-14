@@ -31,7 +31,7 @@ pub fn parts<'a>(
     providers: Vec<Instance<'a>>,
     services: &connector::Shared,
     host: &Host,
-    own: Found,
+    (own, tiers): (Found, Vec<builtin::agents::choices::Tiered>),
     config: &json::Value,
     mode: &builtin::modes::Current,
 ) -> Parts<'a> {
@@ -73,7 +73,7 @@ pub fn parts<'a>(
         tools,
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
-        models: Some(Box::new(builtin::agents::choices::Choices)),
+        models: Some(Box::new(builtin::agents::choices::Choices::new(tiers))),
         agent_options: vec![builtin::hooks::isolated::option()],
         agent_about: Some(builtin::prompts::AGENT_ABOUT),
         hooks,
@@ -129,7 +129,7 @@ pub fn tracer<'a>(
     http: &'a dyn Http,
     env: &dyn Environment,
 ) -> Result<Option<Exporter<'a>>, String> {
-    let telemetry = telemetry::settings(store.config()?.as_ref(), env)?;
+    let telemetry = super::telemetry::settings(store.config()?.as_ref(), env)?;
     Ok(telemetry.map(|telemetry| Exporter::new(telemetry, http)))
 }
 
@@ -148,7 +148,8 @@ pub(crate) fn everything<'a>(
     let gathered = project::gathered(host.lent.files, folders, &home);
     let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
-    let mut parts = parts(providers, services, host, own, config, mode);
+    let tiers = brought.tiers.clone();
+    let mut parts = parts(providers, services, host, (own, tiers), config, mode);
     let servers = lsp::Servers::new(lsp::load(config)?);
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     use builtin::hooks::reminders::{NAMES, REMINDERS, reminder_problems};
@@ -202,7 +203,7 @@ fn program() -> Result<String, String> {
 fn services(
     prepared: &Prepared,
     host: &Host,
-    signers: Vec<Arc<dyn sdk::Signer>>,
+    signers: Vec<Arc<dyn signing::Signer>>,
 ) -> Result<connector::Shared, String> {
     browser::configure(Path::new(&host.home));
     let services = connector::load(&prepared.config, host.env, host.lent.vault)?;
@@ -256,7 +257,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     screen.follow(opened.mode.index());
     screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
-    let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged);
+    let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged, loaded.sign_ins);
     let problems = opened.problems.clone();
     let opened = opened.started(services, loaded.catalog);
     let app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
