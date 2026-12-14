@@ -41,7 +41,7 @@ O Beta é um time de agentes de IA que trabalha no seu terminal. Ele lê o códi
 
    O núcleo (contratos, engine e SDK) fica em https://github.com/brunozilio/beta e entra como dependência por tag do git, baixada pelo `cargo` na primeira compilação.
 
-   O `make compile` instala o programa e os plugins da pasta `plugins/`: `kiro` (o provedor de IA) e as ferramentas `jira`, `confluence`, `zephyr`, `figma`, `sonarqube`, `datadog` e `veracode`. Para instalar só alguns, use `make compile CHOSEN="kiro jira"`; para nenhum, `make compile CHOSEN=`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
+   O `make compile` instala o programa e os plugins da pasta `plugins/`: `kiro` (o provedor de IA) e `agency`. Para instalar só alguns, use `make compile CHOSEN="kiro"`; para nenhum, `make compile CHOSEN=`. Se você trocou o nome no `brand.toml`, eles vão para a pasta desse nome (`~/.<nome>/plugins`).
 
 3. Pronto: o comando `beta` fica disponível no seu terminal.
 
@@ -59,7 +59,7 @@ Escreva o que você precisa em linguagem natural. Digite `/` a qualquer momento 
 
 ## Preparar um repositório
 
-Na pasta do repositório, `beta init` cria a pasta `.agents/` do time: o `.gitignore`, um `settings.json` com as chaves que um repositório pode definir (`connectors`, `hooks`, `environment`, `lsp`, `worktree_exceptions`) e as skills e os agentes do fluxo, para o time editar. Ele nunca sobrescreve um arquivo que já existe. Depois, faça commit da pasta.
+Na pasta do repositório, `beta init` cria a pasta `.agents/` do time: o `.gitignore` e um `settings.json` com as chaves que um repositório pode definir (`connectors`, `hooks`, `environment`, `lsp`, `worktree_exceptions`). Ele nunca sobrescreve um arquivo que já existe. Depois, faça commit da pasta.
 
 ```sh
 beta init
@@ -149,7 +149,7 @@ e passe `BETA_SIGN_IN_OPENAI: ${{ secrets.BETA_SIGN_IN_OPENAI }}` no `env` do pa
 # Funcionalidades
 
 ## Time de agentes
-Um agente principal coordena especialistas: um que explora o código, um que planeja, um que implementa e três revisores (especificação, qualidade e segurança). Eles trabalham em paralelo e você acompanha cada um.
+Um agente principal coordena especialistas: um que explora o código, um que planeja, um que implementa e dois revisores (qualidade e segurança); o plugin do fluxo de desenvolvimento acrescenta o revisor da especificação e o de SRE. Eles trabalham em paralelo e você acompanha cada um.
 
 ## Modo plano
 Com `shift+tab`, o Beta só lê e pensa: entende o pedido, faz as perguntas que faltam e apresenta um plano para você aprovar antes de mexer em qualquer coisa.
@@ -211,36 +211,12 @@ O que acontece quando você envia uma mensagem:
 
 ## Fluxo agêntico
 
-Para uma tarefa do tracker, um único comando conduz tudo, parando em cada aprovação humana:
+O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, as revisões, a investigação de incidentes, o `/init` que prepara cada repositório e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) é um plugin, no repositório [beta-development-workflow](https://github.com/brunozilio/beta-development-workflow). Instale com:
 
+```sh
+git clone https://github.com/brunozilio/beta-development-workflow.git
+cd beta-development-workflow
+make compile
 ```
-/task <id da tarefa>
-```
-
-```
-/discover → /story → /spec → /scenarios → /automate → /implement → /mutation → /review → /deliver
-```
-
-| Etapa | O que acontece | Quem aprova |
-|---|---|---|
-| `/discover` | Mede na escala DD6 quanta descoberta o problema pede e conduz as sessões | Quem pediu, exceto quando a descoberta é pulada |
-| `/story` | Escreve a história com o PO, com critérios de aceite claros | PO |
-| `/spec` | Especifica a mudança a partir da descoberta e avalia o risco na escala CIRK | Dev |
-| `/scenarios` | Transforma a spec em casos de teste | QA |
-| `/automate` | Escreve os testes de aceite antes do código | — |
-| `/implement` | Implementa até todos os testes passarem | Dev, quando o risco pede |
-| `/mutation` | Confere se os testes realmente pegam erros | — |
-| `/review` | Três revisores independentes leem a mudança | — |
-| `/deliver` | Abre o pull request | Uma pessoa faz o merge |
-
-Além da tarefa individual:
-
-| Comando | Para quê |
-|---|---|
-| `/incident` | Investiga um incidente de produção e escreve o bug com a causa provável |
-| `/validate` | Roda os cenários em homologação e entrega as evidências ao QA |
-| `/release` | Prepara a release |
-| `/cross-specs` | Cruza as specs abertas e aponta conflitos |
-| `/retro` | Mede a semana e transforma o que deu errado em melhoria |
 
 O Beta nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.

@@ -35,9 +35,11 @@ fn the_prompt_hands_mechanical_steps_to_the_implementer_and_verifies_them() {
 }
 
 #[test]
-fn new_work_goes_through_the_task_flow_and_only_trivial_work_gets_a_free_plan() {
+fn new_work_goes_through_the_task_flow_when_one_is_offered_and_only_trivial_work_gets_a_free_plan()
+{
+    assert!(INSTRUCTIONS.contains("When a task skill is offered"));
     assert!(INSTRUCTIONS.contains("follows the team's task flow: load the task skill"));
-    assert!(INSTRUCTIONS.contains("from discover and story to the spec"));
+    assert!(INSTRUCTIONS.contains("when no task skill is offered"));
     assert!(INSTRUCTIONS.contains("presented with ExitPlanMode at its gate"));
     assert!(INSTRUCTIONS.contains("Plan freely only a trivial or internal change"));
     assert!(INSTRUCTIONS.contains("when the person says to skip the flow"));

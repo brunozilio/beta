@@ -1,7 +1,7 @@
 use super::Command;
 use crate::app::App;
 use crate::views::panel;
-use builtin::project::{self, Copied, FLOW};
+use builtin::project::{self, Copied};
 use words::tr;
 
 pub struct Skills;
@@ -13,19 +13,20 @@ impl Command for Skills {
 
     fn description(&self) -> &'static str {
         tr!(
-            "list the skills; copy [names] writes the flow, or the named skills and agents, into the workspace to change them"
+            "list the skills; copy <names> writes the named skills and agents into the workspace to change them"
         )
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
         let mut words = args.split_whitespace();
         if words.next() == Some("copy") {
-            let named: Vec<&str> = words.collect();
-            let names = if named.is_empty() {
-                FLOW.to_vec()
-            } else {
-                named
-            };
+            let names: Vec<&str> = words.collect();
+            if names.is_empty() {
+                return Err(tr!(
+                    "name the skills or agents to copy, as in /skills copy commit plan"
+                )
+                .to_string());
+            }
             let copied = project::copy(app.host.lent.files, &app.host.root, &names)?;
             return panel::show(app, tr!("Skills copied"), &[&said(&copied)]);
         }

@@ -1,4 +1,0 @@
-name = "veracode"
-version = "1.0.0"
-description = "Veracode: the service for /tools and the HMAC signature its API asks for"
-command = "veracode"

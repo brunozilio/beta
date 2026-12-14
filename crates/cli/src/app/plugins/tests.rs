@@ -137,7 +137,7 @@ fn offer() -> Offer {
             signers: vec![Arc::new(Echo)],
             connectors: vec![json::parse(TRACKER).unwrap(), json::parse(&unsafe_one).unwrap()],
             watches: vec![json::parse(
-                r#"{"service":"tracker","name":"tracker-new","label":"New tasks","path":"/new","items":"issues","key":"id","title":"summary"}"#,
+                r#"{"service":"tracker","name":"tracker-new","label":"New tasks","path":"/new","items":"issues","key":"id","title":"summary","prompt":"Triage the new task."}"#,
             )
             .unwrap()],
             ..Offer::default()

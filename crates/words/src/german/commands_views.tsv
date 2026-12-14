@@ -99,7 +99,8 @@ install or remove the bundled language servers: /lsp <language>, /lsp remove <la
 install the Chrome extension and show the connected browsers	die Chrome-Erweiterung installieren und die verbundenen Browser zeigen
 let the agent consult a stronger model that reviews the whole conversation: /advisor on or off	den Agenten ein stärkeres Modell fragen lassen, das die ganze Unterhaltung prüft: /advisor on oder off
 list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]	die verbundenen Dienste auflisten und einen bekannten Dienst oder MCP-Server verbinden: /tools add <name> [url] [TOKEN_VARIABLE]
-list the skills; copy [names] writes the flow, or the named skills and agents, into the workspace to change them	die Skills auflisten; copy [Namen] schreibt den Ablauf oder die genannten Skills und Agenten in den Workspace, um sie anzupassen
+list the skills; copy <names> writes the named skills and agents into the workspace to change them	die Skills auflisten; copy <Namen> schreibt die genannten Skills und Agenten in den Workspace, um sie anzupassen
+name the skills or agents to copy, as in /skills copy commit plan	nenne die Skills oder Agenten zum Kopieren, wie in /skills copy commit plan
 mode	Modus
 model	Modell
 move this conversation to the background, with an optional task, and list the sessions	diese Unterhaltung in den Hintergrund verschieben, optional mit einer Aufgabe, und die Sessions auflisten

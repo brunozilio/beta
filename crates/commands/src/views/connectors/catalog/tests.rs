@@ -78,7 +78,7 @@ fn a_name_already_offered_is_left_out() {
         "{twice}"
     );
     let watch = json::parse(
-        r#"{"service":"tracker","name":"tracker-new","label":"New tasks","path":"/new","items":"issues","key":"id","title":"summary"}"#,
+        r#"{"service":"tracker","name":"tracker-new","label":"New tasks","path":"/new","items":"issues","key":"id","title":"summary","prompt":"Triage the new task."}"#,
     )
     .unwrap();
     catalog.watch(watching(&watch).unwrap()).unwrap();

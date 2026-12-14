@@ -1,4 +1,4 @@
-use super::{Copied, FLOW, copy};
+use super::Copied;
 use crate::hooks::guardrails::keep_out_of_git;
 use sdk::ports::Files;
 
@@ -26,9 +26,6 @@ pub fn init(files: &dyn Files, root: &str) -> Result<Copied, String> {
         files.write(&full, SETTINGS)?;
     }
     note(&mut made, settings, had);
-    let copied = copy(files, root, &FLOW)?;
-    made.written.extend(copied.written);
-    made.kept.extend(copied.kept);
     Ok(made)
 }
 

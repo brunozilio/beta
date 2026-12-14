@@ -14,7 +14,7 @@ dependencies = [
 
 [[package]]
 name = "browser"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "encoding",
  "httpd",
@@ -27,7 +27,7 @@ dependencies = [
 
 [[package]]
 name = "builtin"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "encoding",
  "json",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "browser",
  "builtin",
@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "builtin",
  "encoding",
@@ -83,35 +83,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "confluence"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
-name = "datadog"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
-
-[[package]]
 name = "encoding"
-version = "0.144.0"
-
-[[package]]
-name = "figma"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
+version = "0.145.0"
 
 [[package]]
 name = "harness"
@@ -126,16 +99,7 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.144.0"
-
-[[package]]
-name = "jira"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
+version = "0.145.0"
 
 [[package]]
 name = "json"
@@ -158,7 +122,7 @@ dependencies = [
 
 [[package]]
 name = "local"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "machine",
  "sdk",
@@ -176,7 +140,7 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "encoding",
  "json",
@@ -190,11 +154,11 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.144.0"
+version = "0.145.0"
 
 [[package]]
 name = "remote"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "json",
  "sdk",
@@ -225,16 +189,7 @@ dependencies = [
 
 [[package]]
 name = "signing"
-version = "0.144.0"
-
-[[package]]
-name = "sonarqube"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
-]
+version = "0.145.0"
 
 [[package]]
 name = "sys"
@@ -262,40 +217,26 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "toolbox"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "sys",
 ]
 
 [[package]]
 name = "ui"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "encoding",
  "json",
  "sys",
  "toolbox",
- "words",
-]
-
-[[package]]
-name = "veracode"
-version = "1.0.0"
-dependencies = [
- "commands",
- "encoding",
- "json",
- "local",
- "plugin",
- "sdk",
- "signing",
  "words",
 ]
 
@@ -310,20 +251,11 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.144.0"
+version = "0.145.0"
 
 [[package]]
 name = "ws"
-version = "0.144.0"
+version = "0.145.0"
 dependencies = [
  "encoding",
-]
-
-[[package]]
-name = "zephyr"
-version = "1.0.0"
-dependencies = [
- "commands",
- "local",
- "plugin",
 ]

@@ -1,5 +1,4 @@
 use super::all;
-use sdk::Skill;
 
 const BRANDS: [&str; 12] = [
     "claude",
@@ -35,37 +34,6 @@ fn prompts_name_no_author_or_brand() {
             .filter(|brand| lower.contains(brand))
             .collect();
         assert!(named.is_empty(), "{name} names {named:?}");
-    }
-}
-
-#[test]
-fn the_review_skill_names_only_agents_that_exist() {
-    let agents = crate::agents::all();
-    let review = super::review::Review.instructions();
-    for name in ["spec_reviewer", "quality_reviewer", "security_reviewer"] {
-        assert!(review.contains(name), "{name}");
-        assert!(agents.iter().any(|agent| agent.name() == name), "{name}");
-    }
-}
-
-#[test]
-fn the_task_skill_names_only_skills_that_exist_in_the_order_of_the_flow() {
-    let flow = super::task::Task.instructions();
-    let skills = all();
-    let names: Vec<&str> = skills.iter().map(|skill| skill.name()).collect();
-    let mut last = 0;
-    for name in [
-        "story",
-        "spec",
-        "scenarios",
-        "automate",
-        "implement",
-        "review",
-        "deliver",
-    ] {
-        let at = flow.find(&format!("{name}:")).unwrap_or(0);
-        assert!(names.contains(&name) && at > last, "{name}");
-        last = at;
     }
 }
 

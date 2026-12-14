@@ -14,27 +14,6 @@ pub use offered::{Brought, Offered, layered, offered};
 pub use own::{agent_file, skill_file};
 pub use readme::explain_worktrees;
 
-pub const FLOW: [&str; 19] = [
-    "discover",
-    "story",
-    "task",
-    "spec",
-    "scenarios",
-    "automate",
-    "implement",
-    "mutation",
-    "review",
-    "deliver",
-    "cross-specs",
-    "release",
-    "validate",
-    "retro",
-    "incident",
-    "spec_reviewer",
-    "quality_reviewer",
-    "security_reviewer",
-    "sre",
-];
 const LARGEST: usize = 256 * 1024;
 const SKILL_FILE: &str = "SKILL.md";
 
