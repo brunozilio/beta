@@ -49,8 +49,9 @@ impl<'a> App<'a> {
         if finished {
             crate::views::lsp::offer(self)?;
             let mut insights = std::mem::take(&mut self.insights);
+            let shelled = self.shelled.untold();
             let ran = self.run(|session| {
-                later = afterwards(session, &saved, &mut insights, first);
+                later = afterwards(session, (&saved, &shelled), &mut insights, first);
                 Ok(Outcome::default())
             });
             self.insights = insights;
@@ -144,7 +145,7 @@ struct Later {
 
 fn afterwards(
     session: &mut Session,
-    saved: &builtin::store::JsonFiles,
+    (saved, shelled): (&builtin::store::JsonFiles, &[String]),
     insights: &mut Insights,
     first: bool,
 ) -> Later {
@@ -160,7 +161,7 @@ fn afterwards(
         .then(|| insights.ask(session).ok().flatten())
         .flatten();
     let next = crate::switches::on(session, crate::switches::SUGGEST)
-        .then(|| crate::side::suggest(session).ok().flatten())
+        .then(|| crate::side::suggest(session, shelled).ok().flatten())
         .flatten();
     Later { insight, next }
 }

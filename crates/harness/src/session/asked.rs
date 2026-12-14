@@ -9,12 +9,4 @@ impl Session<'_> {
         let answered = answered.map_err(|refusal| refusal.message)?;
         answered.map_err(|refusal| refusal.message)
     }
-
-    pub fn ran(&self) -> &[String] {
-        &self.ran
-    }
-
-    pub fn commanded(&self) -> Option<&str> {
-        self.commanded.as_deref()
-    }
 }

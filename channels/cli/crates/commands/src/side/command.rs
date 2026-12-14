@@ -35,15 +35,14 @@ fn asked(platform: &str, previous: Option<&str>, request: &str) -> String {
 
 pub fn command_for(
     session: &mut Session,
-    platform: &Platform,
-    request: &str,
+    (platform, previous, request): (&Platform, Option<&str>, &str),
 ) -> Result<Option<String>, String> {
     let request = request.trim();
     if request.is_empty() {
         return Ok(None);
     }
     let platform = format!("{} {}", platform.os, platform.arch);
-    let text = asked(&platform, session.commanded(), request);
+    let text = asked(&platform, previous, request);
     let reply = super::asked(
         session,
         ("command", Some(SMALL)),

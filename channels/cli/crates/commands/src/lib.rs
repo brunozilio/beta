@@ -3,18 +3,22 @@ mod asked;
 mod console;
 mod consolidate;
 mod extension;
+pub mod folders;
 mod pasted;
 mod plugins;
 mod remote;
+pub mod shell;
 pub mod side;
 pub mod signing;
 mod slash;
 pub mod switches;
 mod tally;
+#[cfg(test)]
+mod testing;
 mod turn;
 pub mod views;
 
-pub use app::App;
+pub use app::{App, Started};
 pub use console::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 pub use consolidate::consolidate;
 pub use extension::{Catch, Chromium, Extension, Overview};

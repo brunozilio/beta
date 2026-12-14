@@ -32,12 +32,12 @@ fn seen(said: String, ran: &[String]) -> String {
     tail(&all.join("\n\n"), SEEN_CHARS)
 }
 
-pub fn suggest(session: &mut Session) -> Result<Option<String>, String> {
-    if session.messages().is_empty() && session.ran().is_empty() {
+pub fn suggest(session: &mut Session, ran: &[String]) -> Result<Option<String>, String> {
+    if session.messages().is_empty() && ran.is_empty() {
         return Ok(None);
     }
     let said = spoken(session.messages(), SEEN_CHARS);
-    let seen = format!("<session>\n{}\n</session>", seen(said, session.ran()));
+    let seen = format!("<session>\n{}\n</session>", seen(said, ran));
     let reply = asked(
         session,
         ("suggestion", Some(SMALL)),

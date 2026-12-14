@@ -4,6 +4,7 @@ use crate::plugins::Plugins;
 use crate::remote::Remote;
 use crate::slash;
 use crate::views::connectors::catalog::Catalog;
+use builtin::hooks::shelled::Shelled;
 use builtin::modes::Current;
 use builtin::signin::Signins;
 use builtin::tools::connector;
@@ -16,6 +17,7 @@ use sys::tr;
 pub type Started<'a> = (
     Session<'a>,
     Signins<'a>,
+    Shelled,
     connector::Shared,
     Bundled,
     Catalog,
@@ -33,6 +35,7 @@ pub struct App<'a> {
     pub plugins: &'a dyn Plugins,
     pub session: Session<'a>,
     pub signins: Signins<'a>,
+    pub shelled: Shelled,
     pub services: connector::Shared,
     pub languages: Bundled,
     pub catalog: Catalog,
@@ -48,7 +51,7 @@ impl<'a> App<'a> {
         console: &'a dyn Console,
         host: &'a Host<'a>,
         (extension, remote, plugins): (&'a dyn Extension, &'a dyn Remote, &'a dyn Plugins),
-        (session, signins, services, languages, catalog, commands, mode): Started<'a>,
+        (session, signins, shelled, services, languages, catalog, commands, mode): Started<'a>,
         interactive: bool,
     ) -> Self {
         let app = App {
@@ -59,6 +62,7 @@ impl<'a> App<'a> {
             plugins,
             session,
             signins,
+            shelled,
             services,
             languages,
             catalog,
@@ -81,14 +85,17 @@ impl<'a> App<'a> {
     }
 
     pub fn shell(&mut self, command: &str) -> Result<(), String> {
-        let (console, session) = (self.console, &mut self.session);
-        let glance = session.glance();
+        let (console, host) = (self.console, self.host);
+        let glance = self.session.glance();
         let mut ran = None;
         let seen = (&glance, &self.mode);
-        busy(console, seen, &mut || ran = Some(session.shell(command)))?;
+        busy(console, seen, &mut || {
+            ran = Some(crate::shell::run(host, command))
+        })?;
         let Some(ran) = ran.transpose()? else {
             return Ok(());
         };
+        self.shelled.record(command.trim(), &ran.shown);
         let shown = if ran.shown.is_empty() {
             tr!("(no output)")
         } else {
@@ -126,7 +133,9 @@ impl<'a> App<'a> {
         let (console, session) = (self.console, &mut self.session);
         let platform = &self.host.platform;
         let mut command = None;
-        let mut work = || command = Some(crate::side::command_for(session, platform, request));
+        let last = self.shelled.last();
+        let asked = (platform, last.as_deref(), request);
+        let mut work = || command = Some(crate::side::command_for(session, asked));
         if quiet {
             console.quietly(&mut work)?;
         } else {
@@ -141,7 +150,8 @@ impl<'a> App<'a> {
         }
         let (console, session) = (self.console, &mut self.session);
         let mut next = None;
-        console.working(&mut || next = crate::side::suggest(session).ok().flatten())?;
+        let ran = self.shelled.untold();
+        console.working(&mut || next = crate::side::suggest(session, &ran).ok().flatten())?;
         match next {
             Some(next) => self.console.suggest(&next),
             None => Ok(()),

@@ -77,17 +77,12 @@ impl<'a> Session<'a> {
     fn answer(&mut self, blocks: Vec<Block>) -> Result<Outcome, Refusal> {
         self.announce();
         self.hooked.turns += 1;
-        let mut blocks = blocks;
-        blocks.extend(self.settled().into_iter().map(Block::Reminder));
         let room = self.room();
         let opened = self.opened();
         let mut messages = std::mem::take(&mut self.messages);
-        let mut ran = std::mem::take(&mut self.ran);
-        let done = self.with_engine(|engine| {
-            converse(engine, (&mut messages, blocks), &mut ran, (&room, &opened))
-        });
+        let done =
+            self.with_engine(|engine| converse(engine, (&mut messages, blocks), (&room, &opened)));
         self.messages = messages;
-        self.ran = ran;
         let turned = done??;
         self.announce();
         self.used = match &turned.result {
@@ -107,13 +102,11 @@ struct Turned {
 fn converse(
     engine: &Engine,
     (messages, blocks): (&mut Vec<Message>, Vec<Block>),
-    ran: &mut Vec<String>,
     (room, opened): (&Room, &Opened),
 ) -> Result<Turned, Refusal> {
     held(engine.gate).begin();
     let mut blocks = blocks;
     let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
-    blocks.extend(ran.drain(..).map(Block::Reminder));
     let style = engine.style.map_or("", |style| style.reminder());
     if !style.is_empty() {
         blocks.push(Block::Reminder(style.to_string()));

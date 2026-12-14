@@ -10,6 +10,7 @@ impl Session<'_> {
         &mut self,
         name: &str,
         folders: impl FnOnce(&str) -> Vec<String>,
+        told: impl FnOnce(&[String]) -> String,
     ) -> Result<(), String> {
         let path = task_path(&self.host.home, name)?;
         let read = self.host.files.read(&path)?;
@@ -20,7 +21,7 @@ impl Session<'_> {
         let parent = task.parent.clone();
         let inherited = self.recall_folders(folders(&parent));
         if !inherited.is_empty() {
-            task.prompt = format!("{}\n\n{}", task.prompt, self.folder_notes(&inherited));
+            task.prompt = format!("{}\n\n{}", task.prompt, told(&inherited));
         }
         if let json::Value::Object(_) = task.metadata {
             let metadata = std::mem::replace(&mut task.metadata, json::Value::Null);

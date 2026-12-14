@@ -1,5 +1,6 @@
 use super::startup::everything;
 use builtin::hooks::guardrails::checkouts;
+use builtin::hooks::shelled::Shelled;
 use builtin::project::settings::{self, Layers};
 use builtin::signin::Signins;
 use builtin::store::Store;
@@ -135,14 +136,34 @@ fn variables() -> Vec<(String, String)> {
     text.collect()
 }
 
-pub(crate) type Opened<'a> = (
-    Session<'a>,
-    Signins<'a>,
-    Bundled,
-    Vec<String>,
-    run_command::Queue,
-    builtin::modes::Current,
-);
+pub(crate) struct Opened<'a> {
+    pub session: Session<'a>,
+    pub signins: Signins<'a>,
+    pub shelled: Shelled,
+    pub languages: Bundled,
+    pub problems: Vec<String>,
+    pub commands: run_command::Queue,
+    pub mode: builtin::modes::Current,
+}
+
+impl<'a> Opened<'a> {
+    pub(crate) fn started(
+        self,
+        services: connector::Shared,
+        catalog: commands::views::connectors::catalog::Catalog,
+    ) -> commands::Started<'a> {
+        (
+            self.session,
+            self.signins,
+            self.shelled,
+            services,
+            self.languages,
+            catalog,
+            self.commands,
+            self.mode,
+        )
+    }
+}
 
 pub(crate) fn session<'a>(
     plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
@@ -156,6 +177,8 @@ pub(crate) fn session<'a>(
         everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
+    let shelled = Shelled::default();
+    parts.hooks.extend(shelled.hooks());
     parts
         .hooks
         .push(builtin::store::configured(&host.home, Vec::new()));
@@ -166,7 +189,15 @@ pub(crate) fn session<'a>(
     if signins.migrated() {
         commands::signing::keep(&mut session, &signins)?;
     }
-    Ok((session, signins, languages, problems, commands, mode))
+    Ok(Opened {
+        session,
+        signins,
+        shelled,
+        languages,
+        problems,
+        commands,
+        mode,
+    })
 }
 
 #[cfg(test)]
