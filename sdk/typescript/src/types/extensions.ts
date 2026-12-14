@@ -42,7 +42,7 @@ export interface Skill extends Extension {
   description: string;
   /** What the agent reads once the skill is loaded. */
   instructions: string;
-  /** Whether the person may load it, as `/<skill>`. */
+  /** Whether the person may load it themselves. */
   userInvocable?: boolean;
 }
 
@@ -111,7 +111,7 @@ export interface Attempt {
   args: Json;
   /** Whether the tool only reads. */
   read_only: boolean;
-  /** Whether it changes anything; true when it does not only read. */
+  /** Whether it edits declared paths: true only for a tool that does not only read and declares at least one path, so a tool of this SDK, which declares none, gets false. */
   edits: boolean;
   /** The paths it declares, resolved through the channel's files so a link leaving the workspace shows. */
   paths: string[];

@@ -108,7 +108,7 @@ export interface Agents {
   tell(thread: string, text: string): void;
   /** The threads started so far, and how each stands. */
   threads(): { id: string; agent: string; state: "running" | "done" | "failed" | "stopped" }[];
-  /** Loads a skill for the next message, as `/<skill>` does. */
+  /** Loads a skill for the next message, as if the person had loaded it. */
   skill(skill: Skill): Promise<void>;
 }
 
