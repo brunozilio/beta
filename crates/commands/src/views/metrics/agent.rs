@@ -1,6 +1,6 @@
 use super::shown::{Row, counts, dollars, each, none, rate, row, rows};
+use builtin::metrics::Metrics;
 use harness::Spent;
-use harness::metrics::Metrics;
 use sys::figures::format_tokens;
 use sys::tr;
 

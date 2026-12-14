@@ -1,7 +1,8 @@
 use super::Command;
 use crate::app::App;
 use crate::console::Entry;
-use builtin::store::Summary;
+use builtin::store::{JsonFiles, Summary};
+use harness::Resumed;
 use sys::calendar::spoken;
 use sys::tr;
 
@@ -50,10 +51,10 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
     } else {
         wanted.to_string()
     };
-    let messages = app.kept().load(&id)?;
-    app.session.resume(&id, messages)?;
+    let kept = app.kept();
+    app.session.resume(&id, resumed(&kept, &id)?)?;
     if app.interactive {
-        return crate::tally::replay(app.console, &app.session);
+        return crate::tally::replay(app.console, &app.session, &kept);
     }
     let count = app.session.messages().len();
     app.console.notice(&tr!(
@@ -70,4 +71,12 @@ fn label(summary: &Summary, offset: i64) -> String {
         summary.title.as_str()
     };
     format!("{title} · {}", spoken(summary.touched / 1000 + offset))
+}
+
+pub fn resumed(kept: &JsonFiles, id: &str) -> Result<Resumed, String> {
+    Ok(Resumed {
+        messages: kept.load(id)?,
+        calls: kept.calls(id),
+        folders: kept.folders(id),
+    })
 }

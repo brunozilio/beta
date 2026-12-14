@@ -47,7 +47,11 @@ pub(super) fn begin(
             repl.app.mode.take(&repl.app.session.task_metadata(&task)?);
             let always = builtin::modes::relayed_path(&repl.app.host.home, &task);
             repl.app.mode.always().relay(always.clone());
-            let done = repl.app.session.detached(&task);
+            let kept = repl.app.kept();
+            let done = repl
+                .app
+                .session
+                .detached(&task, |parent| kept.folders(parent));
             let _ = repl.app.host.files.remove(&always);
             return done;
         }

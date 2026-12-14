@@ -9,6 +9,7 @@ mod memory;
 mod metrics;
 mod mock;
 mod print;
+mod records;
 mod resuming;
 mod scenarios;
 mod telemetry;

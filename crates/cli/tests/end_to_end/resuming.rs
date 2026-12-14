@@ -18,7 +18,7 @@ fn transcript(messages: &[Message]) -> String {
 
 fn seen(app: &::commands::App) -> Seen {
     let session = &app.session;
-    let tallies = session.tallies();
+    let tallies = app.kept().tallies(session.id(), session.messages());
     Seen {
         id: session.id().to_string(),
         transcript: transcript(session.messages()),

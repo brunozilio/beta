@@ -1,5 +1,5 @@
 use super::shown::{Row, dollars, none, rate, row, rows, spread};
-use harness::metrics::{Metrics, Stop, Turn};
+use builtin::metrics::{Metrics, Stop, Turn};
 use sys::tr;
 
 pub fn lines(metrics: &Metrics) -> Vec<String> {

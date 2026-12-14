@@ -1,6 +1,6 @@
 use super::lines;
+use builtin::metrics::{Metrics, Seen};
 use harness::Spent;
-use harness::metrics::{Metrics, Seen};
 
 #[test]
 fn the_agent_tab_shows_rates_over_the_tasks_and_calls_it_counted() {
