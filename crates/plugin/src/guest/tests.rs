@@ -74,7 +74,7 @@ fn opened() -> (crate::host::Opened, Arc<Peer>) {
     let (guest_reads, host_writes) = pipe().unwrap();
     let guest = Arc::new(Guest::new(offer()));
     let peer = Peer::start(
-        "program",
+        crate::host::guest(),
         Box::new(guest_reads),
         Box::new(guest_writes),
         guest,
