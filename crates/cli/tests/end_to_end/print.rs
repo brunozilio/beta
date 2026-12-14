@@ -1,11 +1,12 @@
 use super::{NOTES, World, mock};
 use builtin::ai_providers::registry::registry;
+use builtin::store::Store;
 use cli::app::startup::{languages, parts};
 use cli::print::{Asked, Format, Machine, Printer, once};
 use harness::{Host, Session};
 use json::Value;
 use sdk::Platform;
-use sdk::ports::{Files, Shell, Store};
+use sdk::ports::{Files, Shell};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -27,7 +28,7 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
         pace: Duration::ZERO,
     };
     let files = store(world);
-    let store = harness::Overlaid {
+    let store = builtin::store::Overlaid {
         store: &files,
         given: asked.settings.clone(),
     };
@@ -37,7 +38,7 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     };
     let host = Host {
         files: &world.disk,
-        store: &store,
+        config: store.config()?,
         vault: &vault,
         shell: &world.disk,
         front: &printer,
@@ -65,6 +66,10 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     scripted.providers.push(Arc::new(mock::Mock {
         tape: Arc::clone(&world.tape),
     }));
+    let given = asked.settings.clone();
+    scripted
+        .hooks
+        .push(builtin::store::configured(&host.home, given));
     let mut session = Session::open(scripted, &host)?;
     let key = [("key".to_string(), "test".to_string())];
     session.connect(mock::ID, &key)?;

@@ -1,15 +1,19 @@
+mod configured;
 mod listing;
+mod overlay;
 mod records;
 mod saving;
 mod usage;
 mod vault;
 
 use json::Value;
-use sdk::ports::{Files, Store};
+use sdk::ports::Files;
 use sdk::transcript::{message_from, message_json};
 use sdk::{Block, Message};
 
+pub use configured::configured;
 pub use listing::Summary;
+pub use overlay::Overlaid;
 pub use records::{Tally, fingerprint};
 pub use saving::saving;
 pub use usage::usage;
@@ -39,6 +43,16 @@ fn lines(messages: &[Message]) -> String {
     messages.iter().map(line).collect()
 }
 
+pub trait Store: Send + Sync {
+    fn config(&self) -> Result<Option<Value>, String>;
+    fn save_config(&self, config: &Value) -> Result<(), String>;
+    fn location(&self) -> String;
+}
+
+pub fn location(home: &str) -> String {
+    format!("{home}/{CONFIG}")
+}
+
 pub fn hooks(home: &str, limit: &'static str) -> Vec<Box<dyn sdk::Hook>> {
     let mut hooks = saving(home);
     hooks.extend(usage(home, limit));
@@ -54,7 +68,7 @@ pub fn kept<'a>(files: &'a dyn Files, home: &str) -> JsonFiles<'a> {
 
 impl JsonFiles<'_> {
     fn config_path(&self) -> String {
-        format!("{}/{CONFIG}", self.home)
+        location(&self.home)
     }
 
     fn conversation(&self, id: &str) -> Result<String, String> {

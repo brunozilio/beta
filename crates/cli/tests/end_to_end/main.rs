@@ -120,7 +120,7 @@ fn assembled<T>(
     };
     let host = Host {
         files: &world.disk,
-        store: &store,
+        config: builtin::store::Store::config(&store).unwrap(),
         vault: &vault,
         shell: &world.disk,
         front: &screen,
@@ -142,6 +142,9 @@ fn assembled<T>(
     let services = builtin::tools::connector::Shared::default();
     let current = builtin::modes::Current::default();
     let (scripted, languages, commands) = scripted(world, &services, &host, &current);
+    let mut scripted = scripted;
+    let configured = builtin::store::configured(&host.home, Vec::new());
+    scripted.hooks.push(configured);
     let mut session = Session::open(scripted, &host).unwrap();
     if model {
         let key = [("key".to_string(), "test".to_string())];

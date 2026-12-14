@@ -132,7 +132,7 @@ mod tests {
         let vault = testkit::Shelf::default();
         let host = Host {
             files: &machine.files,
-            store: &store,
+            config: builtin::store::Store::config(&store).unwrap(),
             vault: &vault,
             shell: &machine.shell,
             front: &heard,

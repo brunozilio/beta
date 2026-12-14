@@ -9,8 +9,9 @@ pub use turn::{Machine, once};
 use crate::app::plugins::Loaded;
 use crate::app::startup;
 use crate::app::workspace::{self, Prepared, prepare};
+use builtin::store::{Overlaid, Store};
 use builtin::tools::connector;
-use harness::{Host, Overlaid, Session};
+use harness::{Host, Session};
 use sdk::Tracer;
 use std::io::Write;
 
@@ -47,7 +48,7 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let printer = Printer::new(std::io::stdout(), asked.format);
     let host = Host {
         files: &machine.files,
-        store: &store,
+        config: store.config()?,
         vault: &vault,
         shell: &machine.shell,
         front: &printer,
@@ -63,23 +64,38 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         root,
         home,
     };
-    let services = connector::load(&config, host.env, host.vault)?;
-    let services = connector::Shared::new(services).signed_by(loaded.signers);
-    let mode = builtin::modes::Current::default();
-    let (parts, _languages, problems) = startup::everything(
-        (loaded.providers, &loaded.brought),
-        &services,
-        &host,
-        (&config, &folders),
-        &mode,
-    )?;
-    warn(&[loaded.problems, laid, problems].concat());
-    let mut session = Session::open(parts, &host)?;
-    session.add_hooks(&hooks)?;
+    let laid = (config, folders, hooks, laid);
+    let (mut session, mode) = opened(loaded, &host, laid, &asked.settings)?;
     let used = Machine {
         clock: host.clock,
         shell: host.shell,
         kept: builtin::store::kept(host.files, &host.home),
     };
     once(&mut session, asked, &printer, (&used, &mode))
+}
+
+type Laid = (json::Value, Vec<String>, json::Value, Vec<String>);
+
+fn opened<'a>(
+    loaded: Loaded,
+    host: &'a Host<'a>,
+    (config, folders, hooks, laid): Laid,
+    given: &[(String, json::Value)],
+) -> Result<(Session<'a>, builtin::modes::Current), String> {
+    let services = connector::load(&config, host.env, host.vault)?;
+    let services = connector::Shared::new(services).signed_by(loaded.signers);
+    let mode = builtin::modes::Current::default();
+    let (mut parts, _languages, problems) = startup::everything(
+        (loaded.providers, &loaded.brought),
+        &services,
+        host,
+        (&config, &folders),
+        &mode,
+    )?;
+    warn(&[loaded.problems, laid, problems].concat());
+    let configured = builtin::store::configured(&host.home, given.to_vec());
+    parts.hooks.push(configured);
+    let mut session = Session::open(parts, host)?;
+    session.add_hooks(&hooks)?;
+    Ok((session, mode))
 }
