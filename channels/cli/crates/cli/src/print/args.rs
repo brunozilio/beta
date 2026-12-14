@@ -9,6 +9,7 @@ const FORMAT: &str = "--output-format";
 const SETTING: &str = "--setting";
 const ONLY_WITH_PRINT: [&str; 5] = [MODEL, EFFORT, MODE, FORMAT, SETTING];
 const DEFAULT_MODE: &str = "default";
+const OWN: [&str; 1] = [builtin::hooks::reminders::REMINDERS];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Format {
@@ -100,11 +101,13 @@ fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), 
         "--setting takes key=value, such as --setting reminders=false"
     ))?;
     let key = key.trim();
-    if !harness::SETTINGS.contains(&key) {
+    let known = harness::SETTINGS.iter().chain(&OWN);
+    if !known.clone().any(|known| *known == key) {
+        let known: Vec<&str> = known.copied().collect();
         return Err(tr!(
             "--setting {} is not a setting; use one of: {}",
             key,
-            harness::SETTINGS.join(", ")
+            known.join(", ")
         ));
     }
     if earlier.iter().any(|(known, _)| known == key) {

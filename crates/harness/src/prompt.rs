@@ -49,7 +49,6 @@ pub fn skills(title: &str, skills: &[&dyn Skill]) -> String {
 
 pub struct Prompt<'a> {
     pub root: &'a str,
-    pub context: &'a str,
     pub helpers: &'a [&'a dyn Agent],
     pub skills: &'a [&'a dyn Skill],
     pub delegated: bool,
@@ -62,7 +61,7 @@ pub struct Prompt<'a> {
 pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
     let texts = prompt.texts;
     format!(
-        "{}{}{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}",
         base(agent, prompt.root),
         section(prompt.style),
         language(texts.language, prompt.language),
@@ -71,7 +70,6 @@ pub fn system(agent: &dyn Agent, prompt: &Prompt) -> String {
         } else {
             ""
         }),
-        section(prompt.context),
         helpers(texts.agents_heading, prompt.helpers),
         skills(texts.skills_heading, prompt.skills),
         section(if prompt.delegated {

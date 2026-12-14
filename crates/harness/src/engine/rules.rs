@@ -157,11 +157,6 @@ impl Control for Rules<'_> {
         };
         let context = posted.context;
         let said = main.then(|| self.hooked(&past, text)).flatten();
-        let reminded = engine.remind(|reminder, ctx| {
-            let after = reminder.after(ctx, &past, main);
-            let output = reminder.output(ctx, &past, text, main);
-            joined(after.into_iter().chain(output).collect())
-        });
         if main {
             engine.relay_asks();
         }
@@ -172,11 +167,7 @@ impl Control for Rules<'_> {
         };
         let moved = main.then(|| engine.mode_change()).flatten();
         held(engine.gate).record(past);
-        let notes = context
-            .into_iter()
-            .chain(said)
-            .chain(reminded)
-            .chain(letters);
+        let notes = context.into_iter().chain(said).chain(letters);
         joined(notes.chain(moved).collect())
     }
 
@@ -210,12 +201,7 @@ impl Control for Rules<'_> {
 
     fn closing(&mut self) -> Option<String> {
         let reading = self.engine.reading(self.who);
-        let context = self.fire(&Event::StepEnd { reading: &reading }).context;
-        if !self.main {
-            return context;
-        }
-        let said = self.engine.remind(|reminder, _| reminder.stepped(&reading));
-        joined(context.into_iter().chain(said).collect())
+        self.fire(&Event::StepEnd { reading: &reading }).context
     }
 
     fn spent(&mut self, started_ms: i64, turn: &Turn, answered: &Answered) {
@@ -235,15 +221,10 @@ impl Control for Rules<'_> {
     }
 
     fn stopping(&mut self, text: &str) -> Option<String> {
-        let reminded = match self.main {
-            true => joined(
-                self.engine
-                    .remind(|reminder, ctx| reminder.stopping(ctx, text)),
-            ),
-            false => self.heard(),
-        };
-        if reminded.is_some() {
-            return reminded;
+        if !self.main
+            && let Some(heard) = self.heard()
+        {
+            return Some(heard);
         }
         if let Some(reason) = self.sent_back(text) {
             return Some(reason);

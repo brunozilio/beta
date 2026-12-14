@@ -42,7 +42,7 @@ impl Engine<'_> {
             took,
             usage: usage.clone(),
             cost: self.priced(model, usage),
-            task: self.parts.task(),
+            task: crate::dispatch::task(self.metadata),
         };
         let log = Log {
             store: self.host.store,

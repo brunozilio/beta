@@ -17,7 +17,6 @@ mod saved;
 mod session;
 pub mod signin;
 mod spend;
-mod switches;
 mod trace;
 mod usage;
 
@@ -28,7 +27,6 @@ pub use runtime::Outcome;
 pub use saved::KEYS as SETTINGS;
 pub use session::{Glance, Host, Insight, Listed, Parts, Ran, Session, Tally};
 pub use spend::{Call, Spend, Spent};
-pub use switches::{REMINDERS, reminded, reminder_problems};
 pub use usage::Usage;
 
 #[cfg(test)]

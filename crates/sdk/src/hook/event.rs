@@ -92,6 +92,9 @@ pub enum Event<'a> {
         by: &'a str,
     },
     Idle,
+    SettingsSaved {
+        config: &'a Value,
+    },
     Custom {
         name: &'a str,
         input: &'a Value,
@@ -120,6 +123,7 @@ impl Event<'_> {
             Event::ContextFull { .. } => "ContextFull",
             Event::ConversationRewritten { .. } => "ConversationRewritten",
             Event::Idle => "Idle",
+            Event::SettingsSaved { .. } => "SettingsSaved",
             Event::Custom { name, .. } => name,
         }
     }

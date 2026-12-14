@@ -16,17 +16,14 @@ impl Engine<'_> {
         let host = self.host;
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
-        let tool_ctx = placed(host, front, caller, root);
         let helpers = if main {
             self.parts.helpers()
         } else {
             Vec::new()
         };
         let skills = self.parts.skills_for(agent);
-        let context = self.context(&tool_ctx, main);
         let prompt = crate::prompt::Prompt {
             root,
-            context: &context,
             helpers: &helpers,
             skills: &skills,
             delegated: !main,

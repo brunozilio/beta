@@ -4,9 +4,8 @@ use super::room::Room;
 use super::{Session, effort_of, small_effort_of, split};
 use crate::codec::string;
 use crate::compact;
-use crate::engine::{Activity, Begun, Engine, tool_ctx, user};
+use crate::engine::{Activity, Begun, Engine, user};
 use crate::hooks::{Said, When};
-use crate::switches::heard;
 use crate::trace::{Scope, Trace, Trail};
 use runtime::Outcome;
 use runtime::{held, inner};
@@ -51,12 +50,7 @@ impl<'a> Session<'a> {
             "is now idle, waiting for its person",
             &self.letter_name(),
         );
-        let ctx = tool_ctx(self.host, self.host.front);
-        let reminders = heard(&self.parts.reminders, self.saved.reminders.as_ref());
-        let hooked = self.idle();
-        hooked
-            || self.mail().waiting(&self.id)
-            || reminders.iter().any(|reminder| reminder.waiting(&ctx))
+        self.idle() || self.mail().waiting(&self.id)
     }
 
     pub fn wake(&mut self) -> Result<Outcome, Refusal> {
@@ -81,7 +75,6 @@ impl<'a> Session<'a> {
         };
         let engine = Engine {
             parts: &self.parts,
-            reminders: heard(&self.parts.reminders, self.saved.reminders.as_ref()),
             begun,
             host: self.host,
             provider,
@@ -133,7 +126,8 @@ impl<'a> Session<'a> {
         let done = work(self);
         self.message = Scope::default();
         let name = self.parts.agents[0].name().to_string();
-        let trace = Trace::new(self.host, &self.id).on(self.parts.task());
+        let trace =
+            Trace::new(self.host, &self.id).on(crate::dispatch::task(&self.hooked.metadata));
         trace.agent(opened, &name, prompt, &done);
         if let Some(problem) = trace.export() {
             self.host.front.show(&Show::Note(&problem));
@@ -191,10 +185,7 @@ fn converse(
         Said::Context(context) => blocks.push(Block::Reminder(context)),
         Said::Quiet => {}
     }
-    let first = messages.is_empty();
     blocks.extend(ran.drain(..).map(Block::Reminder));
-    let reminded = engine.remind(|reminder, ctx| reminder.message(ctx, first));
-    blocks.extend(reminded.into_iter().map(Block::Reminder));
     let style = engine.style.map_or("", |style| style.reminder());
     if !style.is_empty() {
         blocks.push(Block::Reminder(style.to_string()));

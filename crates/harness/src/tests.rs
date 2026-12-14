@@ -10,6 +10,7 @@ mod veiled;
 use crate::{Host, Parts, Session};
 use json::Value;
 use json::schema::{Schema, required};
+use sdk::hook::{self, Hook, HookCtx, HookResult, Update};
 use sdk::ports::Files;
 use sdk::ports::Random;
 use sdk::ports::Vault;
@@ -18,8 +19,8 @@ use sdk::tool::text;
 use sdk::{
     Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event,
     Frame, Guardrail, Kind, Mode, Model, Page, Past, Plan, PlanLimits, Platform, Provider, Refusal,
-    Refused, Reminder, Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style,
-    Tool, ToolCtx, Window,
+    Refused, Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style, Tool,
+    ToolCtx, Window,
 };
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
@@ -437,43 +438,56 @@ impl Guardrail for Inside {
     }
 }
 
-struct Nudge;
+struct Nudge(&'static str);
 
-fn nudged(ctx: &ToolCtx, event: &str) -> Option<String> {
-    let path = format!("/work/nudge-{event}");
-    let text = ctx.files.read(&path).ok()?;
-    ctx.files.remove(&path).ok()?;
-    Some(text)
+fn tasked(ctx: &HookCtx) {
+    let mut metadata = ctx.metadata.lock().unwrap();
+    *metadata = Value::Object(vec![(
+        "task".to_string(),
+        Value::String("ABC-1".to_string()),
+    )]);
 }
 
-impl Reminder for Nudge {
-    fn name(&self) -> &'static str {
+impl Hook for Nudge {
+    fn name(&self) -> &str {
         "nudge"
     }
 
-    fn system(&self, ctx: &ToolCtx, _main: bool) -> Option<String> {
-        ctx.files.read("/work/nudge-system").ok()
+    fn event(&self) -> &str {
+        self.0
     }
 
-    fn message(&self, ctx: &ToolCtx, first: bool) -> Option<String> {
-        nudged(ctx, "message").map(|text| format!("{text} (first: {first})"))
+    fn run(&self, ctx: &HookCtx, event: &hook::Event) -> Result<HookResult, String> {
+        let files = ctx.tools.files;
+        Ok(match event {
+            hook::Event::SystemPrompt { system } => match files.read("/work/nudge-system") {
+                Ok(rule) => HookResult::update(Update::System(format!("{system}\n\n{rule}"))),
+                Err(_) => HookResult::default(),
+            },
+            hook::Event::UserPromptSubmit { .. } => {
+                tasked(ctx);
+                HookResult::default()
+            }
+            hook::Event::Idle => match files.read("/work/nudge-message") {
+                Ok(text) => {
+                    files.remove("/work/nudge-message")?;
+                    HookResult {
+                        run: vec![hook::Work::Message(text)],
+                        ..HookResult::default()
+                    }
+                }
+                Err(_) => HookResult::default(),
+            },
+            _ => HookResult::default(),
+        })
     }
+}
 
-    fn after(&self, ctx: &ToolCtx, past: &Past, main: bool) -> Option<String> {
-        let said = format!("{} (main: {main})", nudged(ctx, &past.tool)?);
-        ctx.files.write("/work/nudged", &said).ok()?;
-        Some(said)
-    }
-
-    fn stopping(&self, ctx: &ToolCtx, answer: &str) -> Option<String> {
-        nudged(ctx, "stop").map(|text| format!("{text} after {answer}"))
-    }
-    fn waiting(&self, ctx: &ToolCtx) -> bool {
-        ctx.files.exists("/work/nudge-message")
-    }
-    fn task(&self) -> Option<String> {
-        Some("ABC-1".to_string())
-    }
+fn nudges() -> Vec<Box<dyn Hook>> {
+    ["SystemPrompt", "UserPromptSubmit", "Idle"]
+        .into_iter()
+        .map(|event| Box::new(Nudge(event)) as Box<dyn Hook>)
+        .collect()
 }
 
 fn parts() -> Parts {
@@ -490,11 +504,10 @@ fn parts() -> Parts {
         skills: vec![Box::new(Tidy)],
         modes: vec![Box::new(Open), Box::new(Closed), Box::new(Careful)],
         guardrails: vec![Box::new(Inside)],
-        reminders: vec![Box::new(Nudge)],
         styles: vec![Box::new(Brief)],
         prompts: PROMPTS,
         veil: None,
-        hooks: Vec::new(),
+        hooks: nudges(),
     }
 }
 
@@ -1323,77 +1336,6 @@ fn a_stop_hook_sends_the_model_back_once_and_an_agent_can_be_the_hook() {
         vec![Block::Reminder("run the tests".to_string())]
     );
     assert_eq!(world.bench.requests().len(), 3);
-}
-
-#[test]
-fn reminders_speak_with_the_message_after_a_tool_and_before_the_main_agent_stops() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.write("/work/nudge-message", "a note").unwrap();
-    world.disk.write("/work/nudge-look", "looked").unwrap();
-    world.disk.write("/work/nudge-stop", "check again").unwrap();
-    world.call("look", "{}");
-    world.done();
-    world.done();
-    session.send("go", None).unwrap();
-    assert_eq!(
-        session.messages()[0].blocks[1],
-        Block::Reminder("a note (first: true)".to_string())
-    );
-    assert_eq!(result(&session, 2).0, "seen\n\nlooked (main: true)");
-    assert_eq!(
-        session.messages()[4].blocks,
-        vec![Block::Reminder("check again after done".to_string())]
-    );
-    assert_eq!(world.bench.requests().len(), 3);
-}
-
-#[test]
-fn a_reminder_turned_off_in_the_configuration_is_never_asked_and_turns_back_on() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    session.set_reminder("nudge", false).unwrap();
-    assert_eq!(session.reminders(), [("nudge", false)]);
-    assert!(world.shelf.saved().contains(r#""reminders":false"#));
-    world.disk.write("/work/nudge-message", "a note").unwrap();
-    world.disk.write("/work/nudge-system", "a rule").unwrap();
-    assert!(!session.waiting());
-    world.done();
-    session.send("go", None).unwrap();
-    assert_eq!(session.messages()[0].blocks.len(), 1);
-    assert!(!world.bench.requests()[0].contains("a rule"));
-    assert!(
-        session
-            .set_reminder("nudges", true)
-            .unwrap_err()
-            .contains("use one of: nudge")
-    );
-    session.set_reminder("nudge", true).unwrap();
-    assert!(!world.shelf.saved().contains("reminders"));
-    assert!(session.waiting());
-}
-
-#[test]
-fn a_helper_agent_s_calls_reach_the_reminders_as_not_main() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    world.disk.write("/work/nudge-look", "looked").unwrap();
-    world.call(
-        "Agent",
-        r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
-    );
-    world.call("look", "{}");
-    world.done();
-    world.done();
-    session.send("explore", None).unwrap();
-    assert!(result(&session, 2).0.starts_with("done\n\n[agent scout-1:"));
-    assert_eq!(
-        world.disk.read("/work/nudged").unwrap(),
-        "looked (main: false)"
-    );
 }
 
 #[test]

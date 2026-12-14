@@ -1,4 +1,4 @@
-use sdk::{Agent, Guardrail, Hook, Mode, Prompts, Provider, Reminder, Skill, Style, Tool, Veil};
+use sdk::{Agent, Guardrail, Hook, Mode, Prompts, Provider, Skill, Style, Tool, Veil};
 use std::sync::Arc;
 
 pub struct Parts {
@@ -8,7 +8,6 @@ pub struct Parts {
     pub skills: Vec<Box<dyn Skill>>,
     pub modes: Vec<Box<dyn Mode>>,
     pub guardrails: Vec<Box<dyn Guardrail>>,
-    pub reminders: Vec<Box<dyn Reminder>>,
     pub styles: Vec<Box<dyn Style>>,
     pub prompts: Prompts,
     pub veil: Option<Box<dyn Veil>>,
@@ -72,16 +71,6 @@ impl Parts {
         };
         let own = self.tools.iter().map(|tool| tool.as_ref());
         own.filter(wanted).collect()
-    }
-
-    pub(crate) fn task(&self) -> Option<String> {
-        self.reminders.iter().find_map(|reminder| reminder.task())
-    }
-
-    pub(crate) fn begin(&self) {
-        for reminder in &self.reminders {
-            reminder.begin();
-        }
     }
 
     pub(crate) fn check(&self) -> Result<(), String> {
