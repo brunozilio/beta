@@ -60,7 +60,7 @@ impl Engine<'_> {
         full.unwrap_or_else(|| self.model_for(model))
     }
 
-    pub(super) fn consult(
+    pub(crate) fn consult(
         &self,
         seat: &Seat,
         started: &Started,

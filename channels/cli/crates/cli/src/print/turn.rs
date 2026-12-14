@@ -24,7 +24,7 @@ pub fn once<W: Write + Send>(
     mode.set(chosen(&asked.mode)?);
     let sent = session.send(&asked.prompt, None);
     if sent.is_ok() {
-        let _ = session.name(None);
+        let _ = commands::side::name(session);
     }
     stop(machine.shell);
     let outcome = sent.map_err(|refusal| refusal.to_string())?;

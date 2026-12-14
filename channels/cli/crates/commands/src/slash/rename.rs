@@ -16,9 +16,10 @@ impl Command for Rename {
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
-        let title = app
-            .session
-            .name(Some(args).filter(|args| !args.trim().is_empty()))?;
+        let title = match args.trim() {
+            "" => crate::side::name(&mut app.session)?,
+            given => app.session.set_title(given)?,
+        };
         app.console
             .brief(&tr!("This conversation is now named {}.", title))
     }

@@ -1,5 +1,5 @@
+mod asked;
 mod catalog;
-mod command;
 mod compaction;
 mod detached;
 mod exchange;
@@ -9,25 +9,20 @@ mod glance;
 pub use glance::Glance;
 pub use tallies::Tally;
 mod history;
-mod insights;
 mod limits;
 mod measured;
 mod metering;
-mod naming;
 mod parts;
 mod prompted;
 mod providers;
-mod recap;
 mod relayed;
 mod room;
 mod settings;
 mod shell;
 pub use shell::Ran;
-mod suggest;
 mod tallies;
 mod told;
 
-pub use insights::Insight;
 pub use parts::Parts;
 
 use crate::engine::Threads;
@@ -87,7 +82,6 @@ pub struct Session<'a> {
     commanded: Option<String>,
     threads: Mutex<Threads>,
     spend: Arc<Mutex<Spend>>,
-    insights: insights::Insights,
     told: told::Told,
     folders: Vec<String>,
     message: Scope,
@@ -131,7 +125,6 @@ impl<'a> Session<'a> {
             commanded: None,
             threads: Mutex::new(Threads::default()),
             spend: Arc::new(Mutex::new(Spend::default())),
-            insights: insights::Insights::default(),
             told: told::Told::fresh(),
             folders: Vec::new(),
             message: Scope::default(),

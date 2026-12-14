@@ -22,14 +22,14 @@ impl Command for Learn {
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
         if args.trim() == "known" {
-            return match app.session.understood() {
+            return match app.insights.understood() {
                 Some(learn) => app
                     .console
                     .brief(&tr!("It will not come up again: {}", learn)),
                 None => nothing(app),
             };
         }
-        let Some(insight) = app.session.last_insight() else {
+        let Some(insight) = app.insights.last() else {
             return nothing(app);
         };
         let title = format!(

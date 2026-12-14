@@ -15,7 +15,7 @@ impl Command for Recap {
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
-        let said = app.session.recap()?;
+        let said = crate::side::recap(&mut app.session)?;
         panel::show(app, tr!("Recap"), &[&said])
     }
 }

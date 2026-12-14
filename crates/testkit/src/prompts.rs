@@ -8,9 +8,4 @@ pub const PROMPTS: Prompts = Prompts {
     fetched: "fetched page text",
     language: "language text",
     advisor: "advisor text",
-    namer: "namer text",
-    recap: "recap text",
-    suggester: "suggester text",
-    commander: "commander text",
-    observer: "observer text",
 };
