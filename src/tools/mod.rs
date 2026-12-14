@@ -13,6 +13,7 @@ mod find;
 pub mod glob;
 mod grep;
 mod ignore;
+mod judged;
 pub mod lsp;
 pub mod monitor;
 mod notebook;
