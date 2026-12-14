@@ -23,30 +23,10 @@ pub struct Tier {
     pub rates: Rates,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Audio {
-    pub input: f64,
-    pub cache_read: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SearchUnit {
-    Query,
-    Prompt,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Search {
-    pub usd: f64,
-    pub per: SearchUnit,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Price {
     pub rates: Rates,
     pub tiers: Vec<Tier>,
-    pub audio: Option<Audio>,
-    pub search: Option<Search>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

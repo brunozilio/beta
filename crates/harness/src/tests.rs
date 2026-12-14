@@ -18,8 +18,8 @@ use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
     Agent, Attempt, Block, Call, Capabilities, Config, Ctx, EncodeInput, Event, Frame, Model, Page,
-    Plan, PlanLimits, Platform, Provider, Refusal, Refused, Request, Role, Routing,
-    Session as Renewal, Setting, Skill, State, Tool, ToolCtx, Window,
+    Plan, PlanLimits, Platform, Provider, Refusal, Refused, Request, Role, Session as Renewal,
+    Setting, Skill, State, Tool, ToolCtx, Window,
 };
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
@@ -110,6 +110,8 @@ impl Tool for Crash {
     }
 }
 
+const TIERS: [(&str, &str, &str); 2] = [("listed", "small", "m2"), ("listed", "execute", "m2")];
+
 struct Tiers;
 
 impl sdk::Models for Tiers {
@@ -129,8 +131,10 @@ impl sdk::Models for Tiers {
         let provider = choosing.provider.info().id;
         let chosen = choosing.config.get(setting).and_then(Value::as_str);
         let chosen = chosen.filter(|id| id.starts_with(&format!("{provider}:")));
-        let routing = choosing.provider.routing();
-        let routed = routing.tier_models.iter().find(|(each, _)| *each == tier);
+        let routed = TIERS
+            .iter()
+            .find(|(owner, each, _)| *owner == provider && *each == tier)
+            .map(|(_, each, id)| (each, id));
         let listed = routed.and_then(|(_, id)| {
             let found = choosing.models.iter();
             let mut found = found.filter(|model| model.provider == provider);
@@ -213,13 +217,6 @@ impl Provider for Listed {
         })
     }
 
-    fn routing(&self) -> Routing {
-        Routing {
-            tier_models: vec![("small", "m2"), ("execute", "m2")],
-            ..Routing::default()
-        }
-    }
-
     fn session(&self) -> Option<&dyn Renewal> {
         Lines.session()
     }
@@ -238,13 +235,13 @@ impl PlanLimits for Listed {
         })
     }
 
-    fn windows(&self, _ctx: &Ctx, value: &Value, _language: &str) -> Result<Plan, String> {
+    fn windows(&self, _ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
         let used = value.get("week").and_then(Value::as_f64).ok_or("no week")?;
         Ok(Plan {
             plan: None,
             windows: vec![Window {
                 id: "week".to_string(),
-                label: "Week".to_string(),
+                label: format!("Week ({language})"),
                 used_percent: used,
                 resets_at: None,
                 starts_at: None,
@@ -1875,20 +1872,24 @@ fn a_glance_reads_the_plan_limits_as_the_session_does() {
     let session = Session::open(parts(), &host).unwrap();
     let glance = session.glance();
     world.bench.reply(200, r#"{"week":42.0}"#);
-    assert_eq!(glance.plan_limits().unwrap().windows[0].used_percent, 42.0);
+    assert_eq!(
+        glance.plan_limits("en").unwrap().windows[0].used_percent,
+        42.0
+    );
     let other = World::default();
     let host = other.host();
     let plain = ready(&host).glance();
     assert!(
         plain
-            .plan_limits()
+            .plan_limits("en")
             .unwrap_err()
             .contains("does not report plan limits")
     );
 }
 
 #[test]
-fn the_plan_limits_of_the_current_provider_are_read_or_their_refusal_is_named() {
+fn the_plan_limits_of_the_current_provider_are_read_in_the_language_asked_or_their_refusal_is_named()
+ {
     let world = World::default();
     let saved = r#"{"model":"listed:m1"}"#;
     world.configure(saved);
@@ -1896,16 +1897,17 @@ fn the_plan_limits_of_the_current_provider_are_read_or_their_refusal_is_named() 
     let host = world.host();
     let session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, r#"{"week":99.1}"#);
-    let plan = session.plan_limits().unwrap();
+    let plan = session.plan_limits("pt-BR").unwrap();
     assert_eq!(plan.windows[0].used_percent, 99.1);
+    assert_eq!(plan.windows[0].label, "Week (pt-BR)");
     world.bench.reply(500, "down");
-    assert!(session.plan_limits().unwrap_err().contains("HTTP 500"));
+    assert!(session.plan_limits("en").unwrap_err().contains("HTTP 500"));
     let other = World::default();
     let host = other.host();
     let plain = ready(&host);
     assert!(
         plain
-            .plan_limits()
+            .plan_limits("en")
             .unwrap_err()
             .contains("does not report plan limits")
     );

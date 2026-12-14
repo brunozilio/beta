@@ -1,7 +1,4 @@
 pub const MAX_OUTPUT_TOKENS: &str = "max_output_tokens";
-pub const TOKEN_VARIABLE: &str = "token_variable";
-pub const KEY_VARIABLE: &str = "key_variable";
-pub const ADDRESS_VARIABLE: &str = "address_variable";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Setting {

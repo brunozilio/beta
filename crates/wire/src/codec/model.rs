@@ -10,14 +10,7 @@ impl Wire for Capabilities {
             .with("adaptive_thinking", &self.adaptive_thinking)
             .with("max_output_tokens", &self.max_output_tokens)
             .with("auto_compact_token_limit", &self.auto_compact_token_limit)
-            .with(
-                "effective_context_window_percent",
-                &self.effective_context_window_percent,
-            )
             .with("reasoning_levels", &self.reasoning_levels)
-            .with("endpoints", &self.endpoints)
-            .with("bytes", &self.bytes)
-            .with("complete", &self.complete)
             .done()
     }
 
@@ -27,11 +20,7 @@ impl Wire for Capabilities {
             adaptive_thinking: get(value, "adaptive_thinking")?,
             max_output_tokens: get(value, "max_output_tokens")?,
             auto_compact_token_limit: get(value, "auto_compact_token_limit")?,
-            effective_context_window_percent: get(value, "effective_context_window_percent")?,
             reasoning_levels: get(value, "reasoning_levels")?,
-            endpoints: get(value, "endpoints")?,
-            bytes: get(value, "bytes")?,
-            complete: get(value, "complete")?,
         })
     }
 }

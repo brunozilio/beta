@@ -88,64 +88,12 @@ pub struct Question<'a> {
     pub multi: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Verdict {
-    Bypass,
-    Manual,
-    Change(String),
-    Dismissed,
-}
-
-pub const BYPASS: &str = "Yes, and switch to bypass permissions for this session";
-
-pub const MANUAL: &str = "Yes, manually approve edits";
-
-fn reviewed(front: &(impl Front + ?Sized), plan: &str) -> Verdict {
-    let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
-    let asked = Question {
-        header: "Plan",
-        text: plan,
-        choices: &choices,
-        multi: false,
-    };
-    let picked = front.ask(&[asked]).unwrap_or_default();
-    match picked
-        .first()
-        .and_then(|each| each.first())
-        .map(String::as_str)
-    {
-        Some(BYPASS) => Verdict::Bypass,
-        Some(MANUAL) => Verdict::Manual,
-        Some(typed) if !typed.trim().is_empty() => Verdict::Change(typed.trim().to_string()),
-        _ => Verdict::Dismissed,
-    }
-}
-
-fn joined(pages: &[(String, String)]) -> String {
-    pages
-        .iter()
-        .map(|(name, text)| match name.is_empty() {
-            true => text.clone(),
-            false => format!("## {name}\n\n{text}"),
-        })
-        .collect::<Vec<_>>()
-        .join("\n\n---\n\n")
-}
-
 pub trait Front: Send + Sync {
     fn show(&self, event: &Show);
 
     fn approve(&self, request: &Request) -> Answer;
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>>;
-
-    fn review(&self, plan: &str) -> Verdict {
-        reviewed(self, plan)
-    }
-
-    fn review_pages(&self, pages: &[(String, String)]) -> Verdict {
-        self.review(&joined(pages))
-    }
 
     fn cancelled(&self) -> bool;
 
@@ -161,6 +109,3 @@ pub trait Front: Send + Sync {
         None
     }
 }
-
-#[cfg(test)]
-mod tests;

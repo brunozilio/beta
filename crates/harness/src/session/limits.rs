@@ -3,8 +3,6 @@ use crate::engine::ctx;
 use sdk::{Config, Plan, Provider, Settings};
 use std::sync::Arc;
 
-const LANGUAGE: &str = "en";
-
 pub(super) struct Limits {
     id: String,
     provider: Arc<dyn Provider>,
@@ -13,8 +11,9 @@ pub(super) struct Limits {
 }
 
 impl Session<'_> {
-    pub fn plan_limits(&self) -> Result<Plan, String> {
-        self.limits().and_then(|limits| limits.read(self.host))
+    pub fn plan_limits(&self, language: &str) -> Result<Plan, String> {
+        self.limits()
+            .and_then(|limits| limits.read(self.host, language))
     }
 
     pub(super) fn limits(&self) -> Result<Limits, String> {
@@ -39,7 +38,7 @@ fn silent(id: &str) -> String {
 }
 
 impl Limits {
-    pub(super) fn read(&self, host: &Host) -> Result<Plan, String> {
+    pub(super) fn read(&self, host: &Host, language: &str) -> Result<Plan, String> {
         let id = &self.id;
         let Some(limits) = self.provider.plan_limits() else {
             return Err(silent(id));
@@ -61,6 +60,6 @@ impl Limits {
         let value = json::parse(&reply.body).map_err(|_| {
             format!("{id} answered the plan limits with something that is not JSON")
         })?;
-        limits.windows(&ctx, &value, LANGUAGE)
+        limits.windows(&ctx, &value, language)
     }
 }

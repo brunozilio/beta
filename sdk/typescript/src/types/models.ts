@@ -13,10 +13,6 @@ export interface Capabilities {
   auto_compact_token_limit: number | null;
   /** The efforts it takes. */
   reasoning_levels: string[];
-  /** The endpoints it is served on. */
-  endpoints: string[];
-  /** Whether this description is whole, or only what a listing gave. */
-  complete: boolean;
 }
 
 

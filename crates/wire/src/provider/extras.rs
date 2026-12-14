@@ -2,8 +2,7 @@ use super::Remote;
 use crate::codec::Fields;
 use json::Value;
 use sdk::{
-    Account, Call, Config, Ctx, Form, Hit, Plan, PlanLimits, Session, TokenAnswer, Tokens,
-    WebSearch,
+    Call, Config, Ctx, Form, Hit, Plan, PlanLimits, Session, TokenAnswer, Tokens, WebSearch,
 };
 
 impl Session for Remote {
@@ -58,18 +57,5 @@ impl WebSearch for Remote {
 
     fn hits(&self, value: &Value) -> Result<Vec<Hit>, String> {
         self.ask_for(None, "web_search.hits", Fields::new().with("value", value))
-    }
-}
-
-impl Account for Remote {
-    fn account_key(&self, config: &Config) -> Option<String> {
-        let call = Fields::new().with("config", config);
-        self.ask_for(None, "account.key", call).ok().flatten()
-    }
-
-    fn account_name(&self, shown: &str) -> String {
-        let call = Fields::new().with("shown", &shown.to_string());
-        self.ask_for(None, "account.name", call)
-            .unwrap_or_else(|_| shown.to_string())
     }
 }

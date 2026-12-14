@@ -1,4 +1,4 @@
-use super::{Access, Ctx, EncodeInput, Info, Pricing, Provider, Refused, Request, Routing};
+use super::{Access, Ctx, EncodeInput, Info, Pricing, Provider, Refused, Request};
 use crate::event::{Event, Frame, Framing, Kind, Refusal, State, Usage};
 use crate::model::{Call, Config, Page};
 use crate::price::{CacheWrite, Dated, Price, Prices, Rates};
@@ -13,7 +13,6 @@ impl Provider for Echo {
             name: "Echo",
             label: "Echo",
             access: Access::Key,
-            rank: 1,
             window: 8_000,
             framing: Framing::Sse,
         }
@@ -69,12 +68,10 @@ fn a_provider_needs_only_the_core_methods_and_has_no_extras_by_default() {
     let echo: &dyn Provider = &Echo;
     assert_eq!(echo.info().id, "echo");
     assert_eq!(echo.check(&Config::default()), Ok(()));
-    assert_eq!(echo.routing(), Routing::default());
     assert_eq!(echo.pricing(), Pricing::default());
     assert!(echo.session().is_none());
     assert!(echo.plan_limits().is_none());
     assert!(echo.web_search().is_none());
-    assert!(echo.account().is_none());
 }
 
 #[test]
@@ -94,14 +91,11 @@ fn a_call_is_priced_by_its_model_without_the_routing_prefixes() {
             cache_write: CacheWrite::Flat(2.5),
         },
         tiers: Vec::new(),
-        audio: None,
-        search: None,
     };
     let dated = vec![Dated { from: None, price }];
     let pricing = Pricing {
         prices: Prices(vec![("claude-sonnet".to_string(), dated)]),
         prefixes: vec!["", "us.", "anthropic."],
-        ..Pricing::default()
     };
     let usage = Usage {
         input: Some(500_000),

@@ -78,22 +78,13 @@ pub struct CacheWrites {
     pub long: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Modal {
-    pub input: u64,
-    pub output: u64,
-    pub cache_read: u64,
-}
-
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Usage {
     pub input: Option<u64>,
     pub output: Option<u64>,
     pub cache_read: Option<u64>,
     pub cache_write: Option<u64>,
-    pub searches: Option<u64>,
     pub cache_writes: Option<CacheWrites>,
-    pub modalities: Vec<(String, Modal)>,
     pub credits: Option<f64>,
 }
 

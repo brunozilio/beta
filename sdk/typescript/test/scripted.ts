@@ -47,12 +47,12 @@ function replayed(frame: Json): StreamEvent[] {
       { type: "stop", reason: "tool_use" },
     ];
   }
-  return [{ type: "usage", usage: { input: 12, output: 3, cache_read: null, cache_write: null, searches: null, credits: null } }, { type: "done" }];
+  return [{ type: "usage", usage: { input: 12, output: 3, cache_read: null, cache_write: null, credits: null } }, { type: "done" }];
 }
 
 export function script(url: string): ProviderDefinition {
   return {
-    info: { id: "script", name: "Script", label: "Scripted answers", access: "key", rank: 0, window: 100_000, framing: "ndjson" },
+    info: { id: "script", name: "Script", label: "Scripted answers", access: "key", window: 100_000, framing: "ndjson" },
     settings: [["max_output_tokens", "1000"]],
     base: () => url,
     headers: (_ctx, config) => [["authorization", config.api_key]],
@@ -87,8 +87,6 @@ export function script(url: string): ProviderDefinition {
           max_output_tokens: 1000,
           auto_compact_token_limit: null,
           reasoning_levels: [],
-          endpoints: [],
-          complete: true,
         },
       },
     ],
