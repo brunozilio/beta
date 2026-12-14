@@ -1,3 +1,5 @@
+mod compacting;
+
 use crate::{Machine, Named, serve};
 use json::Value;
 use sdk::{Config, EncodeInput, Frame, Model, Platform, Provider, State, Turn};
@@ -38,6 +40,8 @@ impl Channel {
                 json::parse("{\"allow\":true,\"metadata\":{\"seen\":\"note\"}}").unwrap()
             }
             "Custom" | "Mode" => json::parse("{\"context\":\"moded\"}").unwrap(),
+            "Compact" => json::parse(compacting::SUMMARY).unwrap(),
+            "Idle" => json::parse(compacting::WAKE).unwrap(),
             _ => Value::Null,
         })
     }
