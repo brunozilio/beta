@@ -25,6 +25,7 @@ impl<'a> App<'a> {
         let mut tally = None;
         let mut cancelled = false;
         let host = self.host;
+        let saved = self.kept();
         let pictures = self.console.pictures();
         let kept = crate::pasted::keep(host.files, &host.root, host.clock.now_ms(), pictures);
         let told = match (extra, kept.note.as_deref()) {
@@ -40,7 +41,7 @@ impl<'a> App<'a> {
             cancelled = outcome.cancelled;
             finished = interactive && !outcome.cancelled;
             if !finished && headless && first {
-                let _ = crate::side::name(session);
+                let _ = crate::side::name(session, &saved);
             }
             Ok(outcome)
         })?;
@@ -49,7 +50,7 @@ impl<'a> App<'a> {
             crate::views::lsp::offer(self)?;
             let mut insights = std::mem::take(&mut self.insights);
             let ran = self.run(|session| {
-                later = afterwards(session, &mut insights, first);
+                later = afterwards(session, &saved, &mut insights, first);
                 Ok(Outcome::default())
             });
             self.insights = insights;
@@ -141,9 +142,14 @@ struct Later {
     next: Option<String>,
 }
 
-fn afterwards(session: &mut Session, insights: &mut Insights, first: bool) -> Later {
+fn afterwards(
+    session: &mut Session,
+    saved: &builtin::store::JsonFiles,
+    insights: &mut Insights,
+    first: bool,
+) -> Later {
     if first {
-        let _ = crate::side::name(session);
+        let _ = crate::side::name(session, saved);
     }
     let asked = session.messages().iter().filter(|message| {
         let mut blocks = message.blocks.iter();

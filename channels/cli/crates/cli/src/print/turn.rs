@@ -9,6 +9,7 @@ use sys::tr;
 pub struct Machine<'a> {
     pub clock: &'a dyn Clock,
     pub shell: &'a dyn Shell,
+    pub kept: builtin::store::JsonFiles<'a>,
 }
 
 pub fn once<W: Write + Send>(
@@ -24,7 +25,7 @@ pub fn once<W: Write + Send>(
     mode.set(chosen(&asked.mode)?);
     let sent = session.send(&asked.prompt, None);
     if sent.is_ok() {
-        let _ = commands::side::name(session);
+        let _ = commands::side::name(session, &machine.kept);
     }
     stop(machine.shell);
     let outcome = sent.map_err(|refusal| refusal.to_string())?;

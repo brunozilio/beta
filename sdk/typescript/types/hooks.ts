@@ -68,8 +68,14 @@ export interface HookEvents {
    * answer means there was nothing to compact.
    */
   Compact: { input: { focus: string; usage: ContextUsage }; update: never };
-  /** Earlier messages were replaced by a hook (a compaction, a redaction): the whole conversation now. */
+  /** Earlier messages were replaced (masking, a compaction, a rewind, a hook's `messages`): the whole conversation now, to save in place of the old one. */
   ConversationRewritten: { input: { messages: Message[]; by: string }; update: never };
+  /**
+   * Messages joined the main conversation: exactly those, in order, after each
+   * finished step and at the end of the turn. Saving them as they come keeps a
+   * conversation that resumes to the same bytes.
+   */
+  MessagesAppended: { input: { messages: Message[] }; update: never };
   /** The session waits for its person. `run` with a message wakes it. */
   Idle: { input: {}; update: never };
   /** The configuration as saved: once when the session opens and after every change. */

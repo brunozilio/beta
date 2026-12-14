@@ -1,5 +1,4 @@
 use json::Value;
-use sdk::Message;
 use sdk::ports::{Store, Vault};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -7,8 +6,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 #[derive(Default)]
 pub struct Shelf {
     config: Mutex<Option<Value>>,
-    conversations: Mutex<BTreeMap<String, Vec<Message>>>,
-    titles: Mutex<BTreeMap<String, String>>,
     spent: Mutex<BTreeMap<String, Vec<Value>>>,
     secrets: Mutex<BTreeMap<String, Value>>,
 }
@@ -38,42 +35,6 @@ impl Store for Shelf {
     fn save_config(&self, config: &Value) -> Result<(), String> {
         *held(&self.config) = Some(config.clone());
         Ok(())
-    }
-
-    fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        let mut all = held(&self.conversations);
-        all.entry(id.to_string())
-            .or_default()
-            .extend_from_slice(messages);
-        Ok(())
-    }
-
-    fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        let mut all = held(&self.conversations);
-        if messages.is_empty() {
-            all.remove(id);
-        } else {
-            all.insert(id.to_string(), messages.to_vec());
-        }
-        Ok(())
-    }
-
-    fn load(&self, id: &str) -> Result<Vec<Message>, String> {
-        let found = held(&self.conversations).get(id).cloned();
-        found.ok_or_else(|| format!("there is no conversation {id}"))
-    }
-
-    fn name(&self, id: &str, title: &str) -> Result<(), String> {
-        held(&self.titles).insert(id.to_string(), title.to_string());
-        Ok(())
-    }
-
-    fn title(&self, id: &str) -> Option<String> {
-        held(&self.titles).get(id).cloned()
-    }
-
-    fn conversations(&self) -> Vec<String> {
-        held(&self.conversations).keys().cloned().collect()
     }
 
     fn spend(&self, id: &str, call: &Value) -> Result<(), String> {

@@ -1,10 +1,9 @@
 use super::{Post, Target, list, read, send};
 use harness::mail::{Letter, Mail};
-use sdk::ports::Store;
-use testkit::{Bench, Memory, Shelf};
+use testkit::{Bench, Memory};
 
 fn post<'a>(files: &'a Memory, bench: &'a Bench) -> Post<'a> {
-    let shelf: &'static Shelf = Box::leak(Box::default());
+    let store = Box::leak(Box::new(builtin::store::kept(files, "/home")));
     Post {
         mail: Mail {
             files,
@@ -12,7 +11,7 @@ fn post<'a>(files: &'a Memory, bench: &'a Bench) -> Post<'a> {
         },
         clock: bench,
         random: bench,
-        store: shelf,
+        store,
     }
 }
 
@@ -115,10 +114,9 @@ fn the_list_shows_each_session_with_its_state_and_task() {
 
 #[test]
 fn the_list_names_each_session_by_its_title_and_here_keeps_the_nearby_ones() {
-    let (files, bench, shelf) = (Memory::default(), Bench::default(), Shelf::default());
-    let mut post = post(&files, &bench);
-    post.store = &shelf;
-    shelf.name("100-aaaaaa", "Fix the login").unwrap();
+    let (files, bench) = (Memory::default(), Bench::default());
+    let post = post(&files, &bench);
+    post.store.name("100-aaaaaa", "Fix the login").unwrap();
     post.mail
         .present("100-aaaaaa", "/work/api", 0, Some("SIS-1"))
         .unwrap();

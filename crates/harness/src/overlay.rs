@@ -1,5 +1,4 @@
 use json::Value;
-use sdk::Message;
 use sdk::ports::Store;
 
 pub struct Overlaid<'a> {
@@ -38,30 +37,6 @@ impl Store for Overlaid<'_> {
         all.retain(|(key, _)| !given(key));
         all.extend(kept.into_iter().filter(|(key, _)| given(key)));
         self.store.save_config(&Value::Object(all))
-    }
-
-    fn append(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        self.store.append(id, messages)
-    }
-
-    fn rewrite(&self, id: &str, messages: &[Message]) -> Result<(), String> {
-        self.store.rewrite(id, messages)
-    }
-
-    fn load(&self, id: &str) -> Result<Vec<Message>, String> {
-        self.store.load(id)
-    }
-
-    fn name(&self, id: &str, title: &str) -> Result<(), String> {
-        self.store.name(id, title)
-    }
-
-    fn title(&self, id: &str) -> Option<String> {
-        self.store.title(id)
-    }
-
-    fn conversations(&self) -> Vec<String> {
-        self.store.conversations()
     }
 
     fn spend(&self, id: &str, call: &Value) -> Result<(), String> {

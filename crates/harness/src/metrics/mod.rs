@@ -9,6 +9,7 @@ pub use turn::{Ended, RECORD, Stop, Turn, turn_from, turn_json};
 
 use crate::log::Log;
 use crate::spend::{Call, Spend, Spent};
+use sdk::Message;
 use sdk::ports::Store;
 
 const COMPACT: &str = "compact";
@@ -60,11 +61,13 @@ fn compactions(calls: &[Call]) -> u64 {
     count
 }
 
-pub fn gather(store: &dyn Store, scope: &Scope) -> Metrics {
+pub type Load<'a> = &'a dyn Fn(&str) -> Result<Vec<Message>, String>;
+
+pub fn gather(store: &dyn Store, (ids, load): (Vec<String>, Load), scope: &Scope) -> Metrics {
     let log = Log { store };
     let mut metrics = Metrics::default();
     let mut calls = Vec::new();
-    for id in store.conversations() {
+    for id in ids {
         if scope.only.is_some_and(|only| only != id) {
             continue;
         }
@@ -79,7 +82,7 @@ pub fn gather(store: &dyn Store, scope: &Scope) -> Metrics {
         if quiet && began(&id) < scope.since {
             continue;
         }
-        if let Ok(messages) = log.load(&id) {
+        if let Ok(messages) = load(&id) {
             metrics.sessions += 1;
             metrics.seen.merge(Seen::read(&messages));
         }

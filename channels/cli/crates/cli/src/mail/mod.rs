@@ -2,9 +2,10 @@ mod args;
 
 pub use args::{Asked, Target, asked};
 
+use builtin::store::JsonFiles;
 use harness::mail::{Letter, Mail, Peer};
 use json::Value;
-use sdk::ports::{Clock, Random, Store};
+use sdk::ports::{Clock, Random};
 use std::io::Write;
 use std::path::Path;
 use sys::tr;
@@ -16,7 +17,7 @@ pub struct Post<'a> {
     pub mail: Mail<'a>,
     pub clock: &'a dyn Clock,
     pub random: &'a dyn Random,
-    pub store: &'a dyn Store,
+    pub store: &'a JsonFiles<'a>,
 }
 
 pub fn run(asked: &Asked) -> Result<(), String> {

@@ -122,7 +122,7 @@ fn a_resumed_conversation_gets_back_the_folders_it_had_while_they_still_exist() 
     later.connect("lines", &key).unwrap();
     later.set_model("lines:m1").unwrap();
     assert!(later.folders().is_empty());
-    later.resume(&id).unwrap();
+    later.resume(&id, first.messages().to_vec()).unwrap();
     assert_eq!(later.folders(), ["/srv/api".to_string()]);
     assert_eq!(*seen.lock().unwrap(), vec!["/srv/api".to_string()]);
     world.done();

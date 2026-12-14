@@ -120,7 +120,9 @@ pub fn show(app: &mut App, args: &str) -> Result<(), String> {
 fn measured(app: &App, period: Period, settings: Option<&Value>) -> Found {
     let host = app.host;
     let scope = period.scope(host.clock.now_ms(), app.session.id());
-    let metrics = gather(host.store, &scope);
+    let kept = app.kept();
+    let load = |id: &str| kept.load(id);
+    let metrics = gather(host.store, (kept.conversations(), &load), &scope);
     let git = Git {
         shell: host.shell,
         files: host.files,

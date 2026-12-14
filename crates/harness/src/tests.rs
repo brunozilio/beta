@@ -24,7 +24,7 @@ use sdk::{
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use testkit::{Bench, Lines, Memory, Screen, Shelf};
+use testkit::{Bench, Kept, Lines, Memory, Screen, Shelf};
 
 const DONE: &str = "{\"text\":\"done\"}\n{\"done\":true}\n";
 
@@ -598,7 +598,16 @@ impl World {
 }
 
 fn ready<'a>(host: &'a Host<'a>) -> Session<'a> {
-    let mut session = Session::open(parts(), host).unwrap();
+    connected(Session::open(parts(), host).unwrap())
+}
+
+fn keeping<'a>(host: &'a Host<'a>, kept: &Kept) -> Session<'a> {
+    let mut keeping = parts();
+    keeping.hooks.extend(kept.hooks());
+    connected(Session::open(keeping, host).unwrap())
+}
+
+fn connected(mut session: Session<'_>) -> Session<'_> {
     let key = [("key".to_string(), "sk-test".to_string())];
     session.connect("lines", &key).unwrap();
     session.set_model("lines:m1").unwrap();
@@ -686,8 +695,10 @@ fn a_key_given_with_an_address_is_kept_only_once_the_address_lists_its_models() 
 fn each_finished_step_is_saved_at_once_so_a_turn_killed_midway_keeps_what_was_done() {
     let world = World::default();
     let host = world.host();
+    let kept = Kept::default();
     let mut crashing = parts();
     crashing.tools.push(Box::new(Crash));
+    crashing.hooks.extend(kept.hooks());
     let mut session = Session::open(crashing, &host).unwrap();
     let key = [("key".to_string(), "sk-test".to_string())];
     session.connect("lines", &key).unwrap();
@@ -698,7 +709,7 @@ fn each_finished_step_is_saved_at_once_so_a_turn_killed_midway_keeps_what_was_do
         session.send("write it", None)
     }));
     assert!(killed.is_err());
-    let saved = sdk::ports::Store::load(&world.shelf, session.id()).unwrap();
+    let saved = kept.load(session.id());
     let roles: Vec<Role> = saved.iter().map(|message| message.role).collect();
     assert_eq!(roles, [Role::User, Role::Assistant, Role::User]);
     assert!(matches!(
@@ -711,14 +722,15 @@ fn each_finished_step_is_saved_at_once_so_a_turn_killed_midway_keeps_what_was_do
 fn steps_saved_during_a_turn_are_not_saved_again_when_it_ends() {
     let world = World::default();
     let host = world.host();
-    let mut session = ready(&host);
+    let kept = Kept::default();
+    let mut session = keeping(&host, &kept);
     world.call("note", r#"{"path":"a.md"}"#);
     world.call("look", "{}");
     world.done();
     session.send("write and look", None).unwrap();
     world.done();
     session.send("again", None).unwrap();
-    let saved = sdk::ports::Store::load(&world.shelf, session.id()).unwrap();
+    let saved = kept.load(session.id());
     assert_eq!(saved.len(), 8);
     assert_eq!(saved, session.messages());
 }
@@ -727,28 +739,27 @@ fn steps_saved_during_a_turn_are_not_saved_again_when_it_ends() {
 fn a_conversation_is_answered_saved_and_can_be_resumed() {
     let world = World::default();
     let host = world.host();
-    let mut session = ready(&host);
+    let kept = Kept::default();
+    let mut session = keeping(&host, &kept);
     let metered =
         "{\"text\":\"done\"}\n{\"output\":5,\"input\":40,\"cache_read\":2}\n{\"done\":true}\n";
     world.bench.answer(200, &[metered]);
     let outcome = session.send("hello there", None).unwrap();
     assert_eq!(outcome.text, "done");
     let id = session.id().to_string();
-    assert_eq!(session.sessions()[0].title, "hello there");
 
     let mut later = Session::open(parts(), &host).unwrap();
     assert_eq!(later.model(), "lines:m1");
     assert!(later.providers()[0].connected);
-    later.resume(&id).unwrap();
+    later.resume(&id, kept.load(&id)).unwrap();
     assert_eq!(later.messages(), session.messages());
-    assert_eq!(later.title(), "hello there");
     assert_eq!(session.used(), 42);
     assert_eq!(later.used(), session.used());
     let tallies = later.tallies();
     assert_eq!(tallies.len(), 1);
     assert_eq!(tallies[0].after, later.messages().len() - 1);
     assert_eq!((tallies[0].spent.calls, tallies[0].spent.output), (1, 5));
-    assert!(later.resume("../config").is_err());
+    assert!(later.resume("../config", Vec::new()).is_err());
 }
 
 #[test]
@@ -764,7 +775,7 @@ fn a_rewound_turn_leaves_no_usage_line_on_the_resumed_conversation() {
     session.rewind().unwrap();
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
-    later.resume(&id).unwrap();
+    later.resume(&id, session.messages().to_vec()).unwrap();
     let placed: Vec<usize> = later.tallies().iter().map(|each| each.after).collect();
     assert_eq!(placed, vec![1]);
 }
@@ -773,7 +784,8 @@ fn a_rewound_turn_leaves_no_usage_line_on_the_resumed_conversation() {
 fn pasted_images_go_with_the_text_before_the_notes_and_are_kept_on_resume() {
     let world = World::default();
     let host = world.host();
-    let mut session = ready(&host);
+    let kept = Kept::default();
+    let mut session = keeping(&host, &kept);
     world.done();
     let image = sdk::Image {
         media_type: "image/png".to_string(),
@@ -788,7 +800,7 @@ fn pasted_images_go_with_the_text_before_the_notes_and_are_kept_on_resume() {
     assert!(matches!(&blocks[2], Block::Reminder(note) if note.contains("saved as a.png")));
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
-    later.resume(&id).unwrap();
+    later.resume(&id, kept.load(&id)).unwrap();
     assert_eq!(
         later.messages()[0].blocks[1],
         session.messages()[0].blocks[1]
@@ -855,9 +867,10 @@ fn every_call_is_accounted_by_part_and_kept_beside_the_conversation() {
         (1, "ABC-1", 4)
     );
     let id = session.id().to_string();
+    let messages = session.messages().to_vec();
     drop(session);
     let mut again = ready(&host);
-    again.resume(&id).unwrap();
+    again.resume(&id, messages).unwrap();
     assert_eq!(again.spend(), spend);
 }
 
@@ -1550,7 +1563,8 @@ fn a_tool_a_side_question_calls_is_never_run_and_the_answer_ends_there() {
 fn rewinding_drops_the_last_exchange_from_memory_and_from_the_saved_conversation() {
     let world = World::default();
     let host = world.host();
-    let mut session = ready(&host);
+    let kept = Kept::default();
+    let mut session = keeping(&host, &kept);
     world.done();
     session.send("first", None).unwrap();
     world.call("look", "{}");
@@ -1560,11 +1574,11 @@ fn rewinding_drops_the_last_exchange_from_memory_and_from_the_saved_conversation
     assert_eq!(session.messages().len(), 2);
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
-    later.resume(&id).unwrap();
+    later.resume(&id, kept.load(&id)).unwrap();
     assert_eq!(later.messages().len(), 2);
     assert_eq!(session.rewind(), Ok(Some("first".to_string())));
     assert_eq!(session.rewind(), Ok(None));
-    assert!(session.sessions().is_empty());
+    assert!(kept.ids().is_empty());
 }
 
 #[test]
@@ -1686,7 +1700,8 @@ fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
 fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resume() {
     let world = World::default();
     let host = world.host();
-    let mut session = ready(&host);
+    let kept = Kept::default();
+    let mut session = keeping(&host, &kept);
     let sight = "x".repeat(2_000);
     world.disk.write("/work/sight", &sight).unwrap();
     world.call("look", "{}");
@@ -1716,7 +1731,7 @@ fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resum
     assert_eq!(world.screen.notes(), vec![crate::notes::MASKED.to_string()]);
     let id = session.id().to_string();
     let mut later = Session::open(parts(), &host).unwrap();
-    later.resume(&id).unwrap();
+    later.resume(&id, kept.load(&id)).unwrap();
     assert_eq!(later.messages(), session.messages());
     world.done();
     later.send("eighth", None).unwrap();
@@ -1741,7 +1756,7 @@ fn small(label: &str) -> Llm<'_> {
 }
 
 #[test]
-fn a_one_off_call_outside_a_turn_runs_without_tools_and_a_title_is_kept() {
+fn a_one_off_call_outside_a_turn_runs_without_tools() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -1760,9 +1775,6 @@ fn a_one_off_call_outside_a_turn_runs_without_tools_and_a_title_is_kept() {
         "{asked}"
     );
     assert_eq!(session.spend().parts().last().unwrap().part, "title");
-    session.set_title("  Proxy notes ").unwrap();
-    assert_eq!(session.sessions()[0].title, "Proxy notes");
-    assert!(session.set_title(" ").is_err());
 }
 
 #[test]

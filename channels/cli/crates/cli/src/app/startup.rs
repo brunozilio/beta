@@ -5,7 +5,7 @@ use super::phone::{self, Phone, Started};
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
 use crate::screen::Announced;
-use builtin::hooks::guardrails;
+use builtin::hooks::{compaction, guardrails, prompted};
 use builtin::project::{self, Found};
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
@@ -57,8 +57,8 @@ pub fn parts(
     hooks.splice(0..0, told);
     hooks.splice(0..0, builtin::hooks::language::hooks());
     hooks.extend(heard);
-    hooks.extend(builtin::hooks::prompted());
-    hooks.extend(builtin::hooks::compaction());
+    hooks.extend([prompted(), compaction()].into_iter().flatten());
+    hooks.extend(builtin::store::saving(&host.home));
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }

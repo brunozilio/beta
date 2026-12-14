@@ -64,7 +64,10 @@ fn a_turn_the_window_cannot_hold_asks_the_context_hooks_and_carries_on() {
     let log = Log::default();
     let world = World::default();
     let host = world.host();
-    let mut session = hooked(&host, vec![log.hook("short", "ContextFull", compacting)]);
+    let kept = testkit::Kept::default();
+    let mut hooks = vec![log.hook("short", "ContextFull", compacting)];
+    hooks.extend(kept.hooks());
+    let mut session = hooked(&host, hooks);
     world.done();
     session.send("first", None).unwrap();
     world.bench.answer(200, &["{\"error\":true}\n"]);
@@ -80,7 +83,7 @@ fn a_turn_the_window_cannot_hold_asks_the_context_hooks_and_carries_on() {
     assert_eq!(field(&requests[2], "system"), "\"you summarize\"");
     let id = session.id().to_string();
     let mut later = crate::Session::open(super::parts(), &host).unwrap();
-    later.resume(&id).unwrap();
+    later.resume(&id, kept.load(&id)).unwrap();
     assert_eq!(later.messages(), session.messages());
 }
 

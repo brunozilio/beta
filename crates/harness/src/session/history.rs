@@ -1,18 +1,13 @@
 use super::Session;
-use crate::log::Summary;
 use sdk::{Block, Message, Role};
 
 impl<'a> Session<'a> {
-    pub fn sessions(&self) -> Vec<Summary> {
-        self.log().list(&self.host.root)
-    }
-
-    pub fn title(&self) -> String {
-        self.log().heading(&self.id, &self.messages)
-    }
-
-    pub fn resume(&mut self, id: &str) -> Result<(), String> {
-        let messages = self.log().load(id)?;
+    pub fn resume(&mut self, id: &str, messages: Vec<Message>) -> Result<(), String> {
+        if !crate::log::valid(id) {
+            return Err(format!(
+                "`{id}` is not a session id; pick one from the list"
+            ));
+        }
         self.rename(id.to_string());
         self.recall_folders(id);
         self.messages = messages;
@@ -36,7 +31,6 @@ impl<'a> Session<'a> {
             return Ok(None);
         };
         self.messages.truncate(at);
-        self.log().rewrite(&self.id, &self.messages)?;
         self.rewritten("rewind");
         Ok(Some(text))
     }

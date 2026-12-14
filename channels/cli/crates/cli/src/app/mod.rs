@@ -64,7 +64,8 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
         let session = &self.app.session;
         let model = format!("{} · {}", session.model(), session.effort());
         self.screen.measure(session.window());
-        self.screen.name(&named(&session.title()));
+        let title = self.app.kept().heading(session.id(), session.messages());
+        self.screen.name(&named(&title));
         self.screen
             .prompt(&context(session.used(), session.window()), &model)
     }
