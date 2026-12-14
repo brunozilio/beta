@@ -1,7 +1,7 @@
-use super::Session;
+use super::engined::Renewed;
+use super::{Session, split};
 use crate::dispatch::{self, Moment, Reach, Started, listened};
 use crate::engine::{MAIN, tool_ctx};
-use crate::gate::Gate;
 use json::Value;
 use runtime::held;
 use sdk::Message;
@@ -13,6 +13,7 @@ pub(super) struct Hooked {
     pub(super) metadata: Mutex<Value>,
     pub(super) turns: u64,
     pub(super) woken: Mutex<Vec<String>>,
+    pub(super) renewed: Renewed,
 }
 
 impl Default for Hooked {
@@ -21,35 +22,45 @@ impl Default for Hooked {
             metadata: Mutex::new(Value::Object(Vec::new())),
             turns: 0,
             woken: Mutex::new(Vec::new()),
+            renewed: Mutex::new(None),
         }
     }
 }
 
-struct Resting<'r> {
-    messages: &'r [Message],
-    gate: &'r Mutex<Gate>,
-    woken: &'r Mutex<Vec<String>>,
-    front: &'r dyn sdk::Front,
+struct Resting<'r, 's> {
+    session: &'r Session<'s>,
 }
 
 fn outside(started: &Started) -> String {
     let event = started.last().map_or("", |(_, event)| event.as_str());
     format!(
-        "a hook can reach the model or a tool only while a turn runs, and {event} comes outside one; do this work at UserPromptSubmit or TurnEnd"
+        "a hook can run a tool only while a turn runs, and {event} comes outside one; do this work at UserPromptSubmit or TurnEnd"
     )
 }
 
-impl Reach for Resting<'_> {
+impl Reach for Resting<'_, '_> {
     fn messages(&self) -> Vec<Message> {
-        self.messages.to_vec()
+        self.session.messages.to_vec()
     }
 
     fn skills(&self) -> Vec<String> {
-        held(self.gate).loaded()
+        held(&self.session.gate).loaded()
     }
 
-    fn llm(&self, started: &Started, _request: Llm) -> Result<String, String> {
-        Err(outside(started))
+    fn llm(&self, started: &Started, request: Llm) -> Result<String, String> {
+        let session = self.session;
+        let (id, _) = split(&session.saved.model)?;
+        let config = session.connected(id).map_err(|refusal| refusal.message)?;
+        let messages = &session.messages;
+        let (said, renewed) = session
+            .engine_for(config, |engine| {
+                engine.consult(&engine.seat(messages), started, request)
+            })
+            .map_err(|refusal| refusal.message)?;
+        if let Some(renewed) = renewed {
+            *held(&session.hooked.renewed) = Some((id.to_string(), renewed));
+        }
+        said.map_err(|refusal| refusal.message)
     }
 
     fn tool(&self, started: &Started, _name: &str, _args: &Value) -> Result<String, String> {
@@ -58,11 +69,11 @@ impl Reach for Resting<'_> {
 
     fn work(&self, started: &Started, work: Work) -> Option<Work> {
         match work {
-            Work::Message(text) => held(self.woken).push(text),
+            Work::Message(text) => held(&self.session.hooked.woken).push(text),
             Work::Tool { .. } | Work::Agent { .. } => {
                 let hook = started.last().map_or("", |(hook, _)| hook.as_str());
                 let note = format!("The {hook} hook asked for work: {}", outside(started));
-                self.front.show(&Show::Note(&note));
+                self.session.host.front.show(&Show::Note(&note));
             }
         }
         None
@@ -76,12 +87,7 @@ impl Session<'_> {
         }
         let host = self.host;
         let tools = tool_ctx(host, host.front);
-        let reach = Resting {
-            messages: &self.messages,
-            gate: &self.gate,
-            woken: &self.hooked.woken,
-            front: host.front,
-        };
+        let reach = Resting { session: self };
         let moment = Moment {
             hooks: &self.parts.hooks,
             own: &[],

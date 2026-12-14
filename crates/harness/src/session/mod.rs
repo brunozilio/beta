@@ -2,6 +2,7 @@ mod asked;
 mod catalog;
 mod compaction;
 mod detached;
+mod engined;
 mod exchange;
 mod fired;
 mod folders;
