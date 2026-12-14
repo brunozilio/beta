@@ -1,6 +1,7 @@
 mod events;
 mod folders;
 mod hooked;
+mod instances;
 mod lent;
 mod measured;
 mod told;

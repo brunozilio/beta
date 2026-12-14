@@ -1,14 +1,13 @@
 use crate::gate::Gate;
-use crate::session::Parts;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use runtime::held;
 use sdk::tool::text;
-use sdk::{Tool, ToolCtx};
+use sdk::{Skill, Tool, ToolCtx};
 use std::sync::Mutex;
 
 pub struct SkillTool<'a> {
-    pub parts: &'a Parts,
+    pub skills: Vec<&'a dyn Skill>,
     pub gate: &'a Mutex<Gate>,
 }
 
@@ -34,7 +33,7 @@ impl Tool for SkillTool<'_> {
 
     fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
         let name = text(args, "skill")?;
-        let skills = &self.parts.skills;
+        let skills = &self.skills;
         let found = skills.iter().find(|skill| skill.name() == name);
         if found.is_some() {
             held(self.gate).load(name);

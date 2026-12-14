@@ -31,7 +31,7 @@ pub fn base(agent: &dyn Agent, root: &str) -> String {
     format!("{}\n\nThe workspace is {root}.", agent.instructions())
 }
 
-pub fn helpers(title: &str, helpers: &[Box<dyn Agent>]) -> String {
+pub fn helpers(title: &str, helpers: &[&dyn Agent]) -> String {
     let items: Vec<(&str, &str)> = helpers
         .iter()
         .map(|each| (each.name(), each.description()))
@@ -39,7 +39,7 @@ pub fn helpers(title: &str, helpers: &[Box<dyn Agent>]) -> String {
     listing(title, &items)
 }
 
-pub fn skills(title: &str, skills: &[Box<dyn Skill>]) -> String {
+pub fn skills(title: &str, skills: &[&dyn Skill]) -> String {
     let items: Vec<(&str, &str)> = skills
         .iter()
         .map(|each| (each.name(), each.description()))
@@ -50,8 +50,8 @@ pub fn skills(title: &str, skills: &[Box<dyn Skill>]) -> String {
 pub struct Prompt<'a> {
     pub root: &'a str,
     pub context: &'a str,
-    pub helpers: &'a [Box<dyn Agent>],
-    pub skills: &'a [Box<dyn Skill>],
+    pub helpers: &'a [&'a dyn Agent],
+    pub skills: &'a [&'a dyn Skill],
     pub delegated: bool,
     pub style: &'a str,
     pub language: &'a str,

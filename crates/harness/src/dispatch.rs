@@ -25,6 +25,7 @@ pub(crate) trait Reach {
 #[derive(Clone, Copy)]
 pub(crate) struct Moment<'m> {
     pub hooks: &'m [Box<dyn Hook>],
+    pub own: &'m [Box<dyn Hook>],
     pub front: &'m dyn Front,
     pub session: &'m str,
     pub metadata: &'m Mutex<Value>,
@@ -64,7 +65,7 @@ pub(crate) fn fire(moment: &Moment, event: &Event) -> HookResult {
     let mut combined = HookResult::default();
     let mut current: Option<Update> = None;
     let mut asked_for: Vec<(String, Vec<Work>)> = Vec::new();
-    for hook in moment.hooks {
+    for hook in moment.hooks.iter().chain(moment.own) {
         let hook = hook.as_ref();
         if !moment.listens(hook, event) {
             continue;
