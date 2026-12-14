@@ -6,7 +6,6 @@ use runtime::held;
 use sdk::tool::text;
 use sdk::{Block, Message, Role, Tool, ToolCtx};
 
-const MODELS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
 const ISOLATIONS: [&str; 1] = ["worktree"];
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
@@ -28,7 +27,7 @@ impl Tool for AgentTool<'_> {
     }
 
     fn schema(&self) -> Schema {
-        Schema::Object(vec![
+        let mut fields = vec![
             required(
                 "description",
                 Schema::String,
@@ -50,11 +49,6 @@ impl Tool for AgentTool<'_> {
                 "Run it apart and carry on: for long work you do not need to wait for",
             ),
             optional(
-                "model",
-                Schema::Choice(&MODELS),
-                "Optional model for this agent: haiku for the small model, sonnet for the execute model, opus or fable for the main one",
-            ),
-            optional(
                 "effort",
                 Schema::Choice(&EFFORTS),
                 "Reasoning effort for this agent; the provider keeps it to what the model takes",
@@ -64,7 +58,15 @@ impl Tool for AgentTool<'_> {
                 Schema::Choice(&ISOLATIONS),
                 "worktree gives the agent its own git worktree of the workspace; it is removed when the agent changes nothing",
             ),
-        ])
+        ];
+        let models = self.engine.parts.models.as_ref();
+        if let Some(offered) = models.and_then(|models| models.offered()) {
+            fields.insert(
+                5,
+                optional("model", Schema::Choice(offered.names), offered.about),
+            );
+        }
+        Schema::Object(fields)
     }
 
     fn read_only(&self) -> bool {

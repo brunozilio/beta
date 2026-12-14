@@ -143,6 +143,13 @@ impl sdk::Models for Tiers {
         let effort = (name == "small").then(|| small.unwrap_or("low").to_string());
         Some(sdk::Pick { model, effort })
     }
+
+    fn offered(&self) -> Option<sdk::Offered> {
+        Some(sdk::Offered {
+            names: &["sonnet", "opus", "haiku", "fable"],
+            about: "the model of this agent",
+        })
+    }
 }
 
 struct Listed;

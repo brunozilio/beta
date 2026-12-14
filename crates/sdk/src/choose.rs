@@ -16,4 +16,14 @@ pub struct Pick {
 
 pub trait Models: Send + Sync {
     fn pick(&self, name: &str, choosing: &Choosing) -> Option<Pick>;
+
+    fn offered(&self) -> Option<Offered> {
+        None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Offered {
+    pub names: &'static [&'static str],
+    pub about: &'static str,
 }
