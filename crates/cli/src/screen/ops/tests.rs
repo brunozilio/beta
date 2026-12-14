@@ -126,3 +126,43 @@ fn text_the_program_styles_itself_keeps_its_colours_and_links() {
     let styled = format!("{} {}", theme.bold("done"), theme.link("https://a.test"));
     assert_eq!(Op::Print(styled.clone()).safe(), Op::Print(styled));
 }
+
+fn redrawn(ops: &[Op], from: usize, to: usize) -> String {
+    let out = Shared::default();
+    let (keys, receiver) = std::sync::mpsc::channel();
+    let mut term = Terminal::mirror(out.clone(), from, 40, receiver);
+    for op in ops {
+        apply(&mut term, op).expect("apply");
+    }
+    let resize = ui::keys::Key::Resize {
+        columns: to,
+        rows: 40,
+    };
+    keys.send(resize.clone()).expect("send");
+    term.poll_event().expect("poll");
+    let seen = out.0.lock().expect("lock").len();
+    keys.send(resize).expect("send");
+    term.poll_event().expect("poll");
+    let bytes = out.0.lock().expect("lock")[seen..].to_vec();
+    toolbox::ansi::strip(&String::from_utf8_lossy(&bytes))
+}
+
+#[test]
+fn a_resize_lays_calls_and_results_out_again_for_the_new_width() {
+    let command = "cargo test --workspace --all-targets -- --nocapture and more words";
+    let ops = [
+        Op::Echo(format!("please run {command} for me and say what failed")),
+        bash(command),
+        Op::Result {
+            name: "Bash".to_string(),
+            ok: true,
+            text: format!("ran {command}\n{}", "ok ".repeat(40)),
+            diff: None,
+        },
+        Op::Stream(format!("All of it passed: {command}."), false),
+    ];
+    let wide = redrawn(&ops, 100, 100);
+    assert_eq!(redrawn(&ops, 36, 100), wide);
+    assert!(wide.contains(&format!("Bash({command})")), "{wide}");
+    assert_eq!(redrawn(&ops, 100, 36), redrawn(&ops, 36, 36));
+}

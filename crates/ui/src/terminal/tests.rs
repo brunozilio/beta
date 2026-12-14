@@ -420,7 +420,7 @@ fn each_result_lands_under_its_own_call() {
     let at = |text: &str| rows.iter().position(|row| row.contains(text)).unwrap();
     assert_eq!(at("status out"), at("status call") + 1);
     assert_eq!(at("log out"), at("log call") + 1);
-    assert_eq!(term.folds[0].at, at("status out"));
+    assert_eq!(term.row_of(term.folds[0].entry), at("status out"));
 }
 
 #[test]

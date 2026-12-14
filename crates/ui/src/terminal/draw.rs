@@ -1,10 +1,10 @@
+use super::flow::Source;
 use super::reader::spawn_reader;
 use super::selection::ordered;
 use super::{
     ASK_BACKGROUND, BASE_ROWS, BOTTOM_ROWS, GUTTER, PASTE_OFF, PASTE_ON, QUICK, REVEAL,
     REVEAL_STEP_MS, THOUGHT_ROWS, TICK, TITLE_RESTORE, TITLE_SAVE, Terminal,
 };
-use crate::safe;
 use crate::screen::{ENTER, LEAVE};
 use crate::theme;
 use crate::tty;
@@ -21,22 +21,7 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn put(&mut self, text: &str) -> Result<(), String> {
-        let text = &safe::styled(text);
-        if !self.interactive {
-            return self.emit(&format!("{text}\n"));
-        }
-        let columns = self.columns();
-        let before = self.transcript.len();
-        self.transcript
-            .extend(text.split('\n').flat_map(|row| theme::hang(row, columns)));
-        if self.scroll > 0 {
-            self.scroll += self.transcript.len() - before;
-        }
-        if self.keys.is_some() {
-            return Ok(());
-        }
-        self.dumped = self.transcript.len();
-        self.emit(&format!("{text}\n"))
+        self.add(Source::text(text))
     }
 
     pub(super) fn refresh(&mut self) -> Result<(), String> {
@@ -49,6 +34,7 @@ impl<W: Write> Terminal<W> {
             let (columns, rows) = tty::size();
             self.screen.resize(columns, rows);
         }
+        self.reflow();
         let open = self.dialog.is_some() || self.completion().is_some();
         self.reveal = match (open, self.reveal) {
             (true, None) if self.motion && !self.closed.any() => Some(Instant::now()),
@@ -217,7 +203,7 @@ impl<W: Write> Terminal<W> {
         if !stream.open || !stream.thinking || self.keys.is_none() {
             return 0..0;
         }
-        let first = (stream.at + 2).min(self.transcript.len());
+        let first = (self.row_of(stream.at) + 2).min(self.transcript.len());
         let keep = THOUGHT_ROWS.saturating_sub(usize::from(partial));
         let end = self.transcript.len().saturating_sub(keep).max(first);
         first..end
