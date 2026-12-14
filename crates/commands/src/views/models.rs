@@ -1,9 +1,7 @@
 use crate::app::App;
 use crate::slash::back;
 use crate::views::providers;
-use builtin::agents::choices::{
-    self, EXECUTE_MODEL, REVIEW_MODEL, SMALL_EFFORT, SMALL_MODEL, small_effort,
-};
+use builtin::agents::choices::{self, EXECUTE_MODEL, SMALL_EFFORT, SMALL_MODEL, small_effort};
 use json::Value;
 use sdk::Model;
 use words::tr;
@@ -17,7 +15,6 @@ enum Role {
     Main,
     Small,
     Execute,
-    Review,
     Plugged(usize),
 }
 
@@ -27,7 +24,6 @@ impl Role {
             Role::Main => tr!("Main model").to_string(),
             Role::Small => tr!("Small model").to_string(),
             Role::Execute => tr!("Execute model").to_string(),
-            Role::Review => tr!("Review model").to_string(),
             Role::Plugged(at) => tr!("{} model", plugged(app, at).name),
         }
     }
@@ -54,7 +50,6 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
         ("", _) => steps(app),
         ("small", rest) => set_tiered(app, Role::Small, tiered_id(rest.trim())),
         ("execute", rest) => set_tiered(app, Role::Execute, tiered_id(rest.trim())),
-        ("review", rest) => set_tiered(app, Role::Review, tiered_id(rest.trim())),
         _ => set_main(app, wanted),
     }
 }
@@ -68,7 +63,7 @@ fn tiered_id(wanted: &str) -> &str {
 
 fn steps(app: &mut App) -> Result<(), String> {
     loop {
-        let mut roles = vec![Role::Main, Role::Small, Role::Execute, Role::Review];
+        let mut roles = vec![Role::Main, Role::Small, Role::Execute];
         roles.extend((0..app.plugins.models().len()).map(Role::Plugged));
         let labels: Vec<String> = roles.iter().map(|role| label(app, *role)).collect();
         let mut choices: Vec<&str> = labels.iter().map(String::as_str).collect();
@@ -98,12 +93,7 @@ fn label(app: &App, role: Role) -> String {
         Role::Execute => format!(
             "{title}  {}  {}",
             shown(chosen(app, EXECUTE_MODEL)),
-            tr!("the implementer agent")
-        ),
-        Role::Review => format!(
-            "{title}  {}  {}",
-            shown(chosen(app, REVIEW_MODEL)),
-            tr!("the three reviewers; another model than the author's catches what it misses")
+            tr!("the agents that ask for the execute model")
         ),
         Role::Plugged(at) => {
             let offered = plugged(app, at);
@@ -119,7 +109,6 @@ fn label(app: &App, role: Role) -> String {
 fn tiered(app: &App, role: Role) -> String {
     match role {
         Role::Execute => chosen(app, EXECUTE_MODEL).to_string(),
-        Role::Review => chosen(app, REVIEW_MODEL).to_string(),
         Role::Plugged(at) => chosen(app, &plugged(app, at).key()).to_string(),
         _ => chosen(app, SMALL_MODEL).to_string(),
     }
@@ -149,7 +138,7 @@ fn step(app: &mut App, role: Role) -> Result<(), String> {
         Role::Main => set_main(app, &id)?,
         _ => set_tiered(app, role, &id)?,
     }
-    if matches!(role, Role::Execute | Role::Review | Role::Plugged(_)) {
+    if matches!(role, Role::Execute | Role::Plugged(_)) {
         return Ok(());
     }
     match pick_effort(app, role)? {
@@ -254,7 +243,6 @@ fn set_main(app: &mut App, id: &str) -> Result<(), String> {
 fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
     let key = match role {
         Role::Execute => EXECUTE_MODEL.to_string(),
-        Role::Review => REVIEW_MODEL.to_string(),
         Role::Plugged(at) => plugged(app, at).key(),
         _ => SMALL_MODEL.to_string(),
     };
@@ -265,7 +253,6 @@ fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
     app.session.set_section(&key, value)?;
     let said = match role {
         Role::Execute => tr!("The execute model is now {}", shown(id)),
-        Role::Review => tr!("The review model is now {}", shown(id)),
         Role::Plugged(at) => tr!("The {} model is now {}", plugged(app, at).name, shown(id)),
         _ => tr!("The small model is now {}", shown(id)),
     };

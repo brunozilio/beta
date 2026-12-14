@@ -16,11 +16,10 @@ fn every_agent_has_a_unique_name_and_a_prompt() {
 }
 
 #[test]
-fn the_main_agent_comes_first_so_the_implementer_is_among_its_helpers() {
+fn the_main_agent_comes_first_and_the_program_brings_only_the_agents_any_team_uses() {
     let agents = all();
-    assert_eq!(agents[0].name(), "main");
-    let helpers: Vec<&str> = agents[1..].iter().map(|agent| agent.name()).collect();
-    assert!(helpers.contains(&"implementer"), "{helpers:?}");
+    let names: Vec<&str> = agents.iter().map(|agent| agent.name()).collect();
+    assert_eq!(names, ["main", "explore", "general_purpose", "fork"]);
 }
 
 #[test]

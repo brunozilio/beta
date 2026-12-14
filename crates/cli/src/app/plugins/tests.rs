@@ -297,7 +297,7 @@ fn lending() -> Offer {
         tools: vec![Arc::new(Named("Read")), Arc::new(Named("Survey"))],
         hooks: vec![Arc::new(Held)],
         models: vec![
-            plugin::model::Model::new("review", "taken"),
+            plugin::model::Model::new("execute", "taken"),
             plugin::model::Model::new("audit", "the auditors"),
         ],
         ..Offer::default()
@@ -335,7 +335,7 @@ fn a_plugin_lends_its_tools_hooks_and_model_roles_and_a_taken_one_is_named() {
         "The plugin flow offers the tool Read, which this program already has",
         "The plugin again offers the tool Survey, which this program already has",
         "The plugin again offers the hook held, which another plugin already offers",
-        "The plugin flow offers the review model, which this program already has",
+        "The plugin flow offers the execute model, which this program already has",
         "The plugin again offers the audit model, which this program already has",
     ] {
         assert!(said.contains(named), "{named}\n{said}");

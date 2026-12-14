@@ -28,19 +28,22 @@ fn the_prompt_sends_every_file_change_through_the_file_tools_so_the_diff_shows()
 }
 
 #[test]
-fn the_prompt_hands_mechanical_steps_to_the_implementer_and_verifies_them() {
-    assert!(INSTRUCTIONS.contains("to the implementer with a precise brief"));
+fn the_prompt_hands_a_step_to_an_offered_agent_and_verifies_it() {
+    assert!(INSTRUCTIONS.contains("When an agent offered to you fits a step"));
     assert!(INSTRUCTIONS.contains("run the tests yourself before you trust its report"));
     assert!(INSTRUCTIONS.contains("Do a small or unclear task yourself."));
 }
 
 #[test]
-fn new_work_goes_through_the_task_flow_when_one_is_offered_and_only_trivial_work_gets_a_free_plan()
-{
-    assert!(INSTRUCTIONS.contains("When a task skill is offered"));
-    assert!(INSTRUCTIONS.contains("follows the team's task flow: load the task skill"));
-    assert!(INSTRUCTIONS.contains("when no task skill is offered"));
-    assert!(INSTRUCTIONS.contains("presented with ExitPlanMode at its gate"));
-    assert!(INSTRUCTIONS.contains("Plan freely only a trivial or internal change"));
-    assert!(INSTRUCTIONS.contains("when the person says to skip the flow"));
+fn the_prompt_names_no_agent_or_skill_it_may_not_have() {
+    for name in [
+        "plan agent",
+        "implementer",
+        "task skill",
+        "task flow",
+        "reviewer",
+    ] {
+        assert!(!INSTRUCTIONS.contains(name), "{name}");
+    }
+    assert!(INSTRUCTIONS.contains("When a skill offered to you covers the request"));
 }

@@ -1,6 +1,5 @@
 pub(crate) mod allowed;
 mod frontmatter;
-pub mod init;
 mod offered;
 mod own;
 mod plugged;

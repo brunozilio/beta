@@ -49,7 +49,6 @@ Reconnect {}  {}	Riconnetti {}  {}
 Resets {} ({})	Si azzera {} ({})
 Resume a conversation	Riprendi una conversazione
 Resumed {}: {} messages are back in context.	Ripresa {}: {} messaggi sono di nuovo nel contesto.
-Review model	Modello di revisione
 Skills	Skill
 Skills copied	Skill copiate
 Small model	Modello piccolo
@@ -69,7 +68,6 @@ The execute model is now {}	Il modello di esecuzione ora è {}
 The model is busy; try again in a moment.	Il modello è occupato; riprova tra un momento.
 The older conversation was summarized; the latest answer stays as it was.	La parte più vecchia della conversazione è stata riassunta; l'ultima risposta resta com'era.
 The provider reports no plan limits.	Il provider non indica limiti del piano.
-The review model is now {}	Il modello di revisione ora è {}
 The small model is now {}	Il modello piccolo ora è {}
 There is nothing to compact yet.	Non c'è ancora niente da compattare.
 There is nothing to learn about yet. Turn on /insights to be told when something matters.	Non c'è ancora niente da approfondire. Attiva /insights per sapere quando qualcosa conta.
@@ -85,7 +83,7 @@ ask a side question that stays out of the conversation	fai una domanda a parte c
 ask something: /btw <question>	chiedi qualcosa: /btw <domanda>
 change the settings: language, output style, advisor, suggestions, insights	cambia le impostazioni: lingua, stile di risposta, consulente, suggerimenti, insights
 choose how the agent answers: concise, proactive, explanatory, learning	scegli come risponde l'agente: concise, proactive, explanatory, learning
-choose the main, small, execute and review models and how hard they think: /model small <id>, /model execute <id>, /model review <id>, off for the default	scegli i modelli principale, piccolo, di esecuzione e di revisione e quanto ragionano: /model small <id>, /model execute <id>, /model review <id>, off per il predefinito
+choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default	scegli i modelli principale, piccolo e di esecuzione, e quelli che aggiunge un plugin, e quanto pensano: /model small <id>, /model execute <id>, /model <ruolo> <id>, off per il predefinito
 connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects	connetti o disconnetti un provider: /connect <provider> accede, /connect <provider> key chiede una API key, /connect <provider> off disconnette
 context	contesto
 continue an earlier conversation	continua una conversazione precedente
@@ -122,9 +120,8 @@ show the plan limits and what this session spent	mostra i limiti del piano e qua
 start a new conversation	avvia una nuova conversazione
 suggest the next prompt in the empty box after each answer, tab to use it: /suggest on or off	suggerisci il prossimo prompt nella casella vuota dopo ogni risposta, tab per usarlo: /suggest on o off
 summarize the older conversation to free the context window: /compact [what to keep]	riassumi la parte più vecchia della conversazione per liberare la finestra di contesto: /compact [cosa tenere]
-the implementer agent	l'agente implementer
+the agents that ask for the execute model	gli agenti che chiedono il modello di esecuzione
 the language of the screen and of the agent's replies: /config language Portuguese, or default	la lingua dello schermo e delle risposte dell'agente: /config language Italian, o default
-the three reviewers; another model than the author's catches what it misses	i tre revisori; un modello diverso da quello dell'autore coglie ciò che gli sfugge
 this screen cannot reach the sessions the background service runs	questo schermo non raggiunge le sessioni eseguite dal servizio in background
 titles, recaps, suggestions and the explore agent	titoli, riepiloghi, suggerimenti e l'agente explore
 turn remote control off	disattiva il controllo remoto

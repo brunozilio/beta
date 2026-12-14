@@ -1,5 +1,5 @@
 pub mod advisor;
-mod args;
+pub mod args;
 mod ask_user;
 mod background;
 pub mod bash;
@@ -16,7 +16,6 @@ mod ignore;
 pub mod lsp;
 pub mod monitor;
 mod notebook;
-mod present;
 pub mod present_plan;
 mod read_file;
 pub(crate) mod reading;
@@ -24,7 +23,6 @@ pub(crate) mod renamed;
 mod repo_map;
 pub mod review;
 pub mod run_command;
-mod service_map;
 #[cfg(test)]
 pub(crate) mod testing;
 mod todo_write;
@@ -36,8 +34,10 @@ mod write_file;
 use sdk::Tool;
 
 pub use background::state;
+pub use reading::reads_only;
 pub use repo_map::declared;
-pub use walk::workspace_files;
+pub use repo_map::outline;
+pub use walk::{looks_binary, readable, workspace_files};
 
 pub fn all() -> Vec<Box<dyn Tool>> {
     vec![
@@ -48,12 +48,10 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(find::Find),
         Box::new(grep::Grep),
         Box::new(repo_map::RepoMap),
-        Box::new(service_map::ServiceMap),
         Box::new(bash::Bash::default()),
         Box::new(background::TaskOutput),
         Box::new(background::TaskStop),
         Box::new(ask_user::AskUser),
-        Box::new(present::Present),
         Box::new(todo_write::TodoWrite),
         Box::new(web_fetch::WebFetch),
     ]

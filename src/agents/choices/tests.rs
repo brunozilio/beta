@@ -108,7 +108,7 @@ fn without_a_choice_the_provider_s_model_runs_only_when_the_account_lists_it() {
         Some("routed:big".to_string())
     );
     assert_eq!(model(picked("plan", "{}", &["mini"])), None);
-    assert_eq!(model(picked("review", "{}", &["big"])), None);
+    assert_eq!(model(picked("main", "{}", &["big"])), None);
     assert_eq!(picked("opus", "{}", &[]), Some(Pick::default()));
 }
 
@@ -118,7 +118,7 @@ fn the_small_models_think_at_the_small_effort_and_names_it_does_not_know_are_mod
     assert_eq!(pick.effort.as_deref(), Some("low"));
     let pick = picked("explore", r#"{"small_effort":"medium"}"#, &[]).unwrap();
     assert_eq!(pick.effort.as_deref(), Some("medium"));
-    assert_eq!(picked("review", "{}", &[]).unwrap().effort, None);
+    assert_eq!(picked("audit", "{}", &[]).unwrap().effort, None);
     assert_eq!(picked("routed:m3", "{}", &[]), None);
 }
 

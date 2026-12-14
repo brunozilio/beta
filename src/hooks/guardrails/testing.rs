@@ -12,11 +12,6 @@ pub struct Held {
 }
 
 impl Held {
-    pub fn with_file(self, path: &str, text: &str) -> Held {
-        let _ = sdk::ports::Files::write(&self.files, path, text);
-        self
-    }
-
     pub fn with_args(self, args: &str) -> Held {
         Held {
             args: json::parse(args).unwrap(),
