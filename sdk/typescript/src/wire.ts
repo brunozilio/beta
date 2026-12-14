@@ -124,7 +124,7 @@ export function declared(definition: ProviderDefinition): Json {
     settings: definition.settings.map(([key, value]) => [key, value]),
     routing: { owns: routing.owns, serves_all: routing.serves_all, aliases: routing.aliases, tier_models: [] },
     pricing,
-    session: false,
+    session: definition.session !== undefined,
     plan_limits: false,
     web_search: false,
     account: false,
