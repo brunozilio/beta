@@ -47,6 +47,7 @@ fn shown<'a>(role: Role, block: &'a Block, called: &mut Called<'a>) -> Option<Sh
         Block::ToolUse { id, name, input } => {
             called.insert(id, name);
             Some(Show::Call {
+                id,
                 name,
                 args: input,
                 preview: None,
@@ -58,6 +59,7 @@ fn shown<'a>(role: Role, block: &'a Block, called: &mut Called<'a>) -> Option<Sh
             is_error,
             ..
         } => called.get(id.as_str()).map(|name| Show::Result {
+            id,
             name,
             ok: !is_error,
             text: content,

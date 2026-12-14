@@ -17,11 +17,13 @@ fn played(format: Format) -> Printer<Vec<u8>> {
         output: 3,
     });
     printer.show(&Show::Call {
+        id: "c1",
         name: "Read",
         args: &args,
         preview: None,
     });
     printer.show(&Show::Result {
+        id: "c1",
         name: "Read",
         ok: true,
         text: "Notes",
