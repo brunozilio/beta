@@ -43,6 +43,17 @@ fn lines(messages: &[Message]) -> String {
     messages.iter().map(line).collect()
 }
 
+pub const KEYS: [&str; 8] = [
+    "insights",
+    "suggest",
+    "meter",
+    "code_mode",
+    "hooks",
+    "connectors",
+    "environment",
+    "telemetry",
+];
+
 pub trait Store: Send + Sync {
     fn config(&self) -> Result<Option<Value>, String>;
     fn save_config(&self, config: &Value) -> Result<(), String>;

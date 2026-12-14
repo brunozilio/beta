@@ -8,6 +8,7 @@ mod plugins;
 mod remote;
 pub mod side;
 mod slash;
+pub mod switches;
 mod tally;
 mod turn;
 pub mod views;

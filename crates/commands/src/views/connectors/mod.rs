@@ -73,14 +73,14 @@ pub fn text(value: &str) -> Value {
 
 fn others(app: &App, name: &str) -> Vec<Value> {
     let named = |each: &&Value| each.get("name").and_then(Value::as_str) != Some(name);
-    let kept = app.session.connectors().iter().filter(named);
-    kept.cloned().collect()
+    let listed = crate::switches::connectors(&app.session);
+    listed.iter().filter(named).cloned().collect()
 }
 
 pub fn save(app: &mut App, entry: Value, service: Service) -> Result<(), String> {
     let mut saved = others(app, &service.name);
     saved.push(entry);
-    app.session.set_connectors(saved)?;
+    crate::switches::set_connectors(&mut app.session, saved)?;
     let mut services = app.services.held();
     services.retain(|each| each.name != service.name);
     services.push(service);
@@ -96,7 +96,7 @@ pub fn remove(app: &mut App, name: &str) -> Result<(), String> {
         ));
     }
     let kept = others(app, name);
-    app.session.set_connectors(kept)?;
+    crate::switches::set_connectors(&mut app.session, kept)?;
     grant::keep(app.host.vault, name, None)?;
     app.services.held().retain(|each| each.name != name);
     app.console.brief(&tr!("Removed the connector {}.", name))

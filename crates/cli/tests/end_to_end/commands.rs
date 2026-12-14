@@ -459,3 +459,21 @@ fn a_folder_outside_the_workspace_is_added_through_run_slash_command_and_then_re
     );
     assert!(shown.contains("package api"), "{shown}");
 }
+
+#[test]
+fn suggestions_and_insights_start_off_and_are_kept_once_chosen_while_the_meter_starts_on() {
+    let world = World::default();
+    with_app(&world, 0, true, |app| {
+        use ::commands::switches::{INSIGHTS, METER, SUGGEST, on};
+        assert!(!on(&app.session, SUGGEST) && !on(&app.session, INSIGHTS));
+        assert!(on(&app.session, METER));
+        handle(app, "/suggest on").unwrap();
+        handle(app, "/insights on").unwrap();
+    });
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains("\"suggest\":true") && saved.contains("\"insights\":true"));
+    with_app(&world, 0, true, |app| {
+        use ::commands::switches::{SUGGEST, on};
+        assert!(on(&app.session, SUGGEST));
+    });
+}

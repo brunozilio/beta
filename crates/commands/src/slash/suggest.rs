@@ -25,7 +25,7 @@ impl Command for Suggest {
         let on = match args.trim() {
             "on" => true,
             "off" => false,
-            "" => !app.session.suggesting(),
+            "" => !crate::switches::on(&app.session, crate::switches::SUGGEST),
             other => {
                 return Err(tr!(
                     "`{}` is not on or off; use /suggest on or /suggest off",
@@ -33,7 +33,7 @@ impl Command for Suggest {
                 ));
             }
         };
-        app.session.set_suggesting(on)?;
+        crate::switches::set(&mut app.session, crate::switches::SUGGEST, on)?;
         let said = if on {
             tr!(
                 "Suggestions are on: after each answer the next prompt may appear in the box; tab uses it."
