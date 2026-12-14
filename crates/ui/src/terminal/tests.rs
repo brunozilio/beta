@@ -2008,6 +2008,15 @@ fn an_ordinary_choice_list_still_answers_to_a_first_letter_at_once() {
     assert_eq!(watched, Ok(Watched::Picked(1)));
 }
 
+#[test]
+fn text_typed_ahead_of_an_approval_goes_to_the_input_box_and_never_answers_it() {
+    let ahead = [typed_key("and "), typed_key("1"), Key::Enter];
+    let early = vec![typed_key("y"), Key::Paste("es".to_string()), Key::Enter];
+    let (watched, term) = approving(&ahead, early, Duration::from_secs(3600));
+    assert_eq!(watched, Ok(Watched::Changed));
+    assert_eq!(term.line.text, "and 1yes");
+}
+
 fn questioned(ahead: &[Key], keys: Vec<Key>, grace: Duration) -> (Filled, Terminal<Vec<u8>>) {
     let mut term = full(60, 20);
     term.motion = false;
@@ -2039,8 +2048,9 @@ fn questioned(ahead: &[Key], keys: Vec<Key>, grace: Duration) -> (Filled, Termin
 #[test]
 fn a_question_the_model_asks_is_guarded_like_an_approval() {
     let ahead = [typed_key("1"), Key::Enter];
-    let (filled, _) = questioned(&ahead, Vec::new(), Duration::ZERO);
+    let (filled, term) = questioned(&ahead, Vec::new(), Duration::ZERO);
     assert_eq!(filled, Filled::Left);
+    assert_eq!(term.line.text, "1");
     let early = vec![Key::Enter, typed_key("1")];
     let (filled, _) = questioned(&[], early, Duration::from_secs(3600));
     assert_eq!(filled, Filled::Left);

@@ -62,7 +62,17 @@ impl<W: Write> Terminal<W> {
         while let Input::Key(key) = self.receive(Duration::ZERO) {
             if let Key::Background { .. } | Key::Resize { .. } = key {
                 self.special_key(&key);
+            } else {
+                self.typed_ahead(&key);
             }
+        }
+    }
+
+    pub(super) fn typed_ahead(&mut self, key: &Key) {
+        match key {
+            Key::Text(_) | Key::Backspace => self.edit_line(key.clone()),
+            Key::Paste(text) => self.paste(text),
+            _ => {}
         }
     }
 

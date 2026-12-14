@@ -49,6 +49,15 @@ fn a_letter_never_answers_a_plan_review() {
 }
 
 #[test]
+fn text_typed_ahead_of_a_plan_review_goes_to_the_input_box() {
+    let ahead = [Key::Text("also ".into()), Key::Enter];
+    let early = [Key::Text("fix x".into()), Key::Backspace, Key::Enter];
+    let (reviewed, term) = reviewing(&ahead, &early, Duration::from_secs(3600));
+    assert_eq!(reviewed, Reviewed::Closed);
+    assert_eq!(term.line.text, "also fix ");
+}
+
+#[test]
 fn a_choice_or_what_to_change_comes_back_and_the_panel_closes() {
     let (picked, term) = answered(&[Key::Down, Key::Enter]);
     assert_eq!(picked, Reviewed::Picked(1));

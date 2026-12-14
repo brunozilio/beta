@@ -196,6 +196,7 @@ impl<W: Write> Terminal<W> {
                 continue;
             }
             if self.held(&key) {
+                self.typed_ahead(&key);
                 continue;
             }
             if let Key::Press(..) | Key::Drag(..) | Key::Release(..) = key {
