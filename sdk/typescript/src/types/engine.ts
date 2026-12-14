@@ -51,6 +51,18 @@ export interface Turn extends AsyncIterable<SessionEvent>, PromiseLike<Outcome> 
 }
 
 
+export interface Assignment {
+  thread: string;
+  agent: Agent;
+  prompt: string;
+  label?: string;
+  history?: Message[];
+  root?: string;
+  model?: string;
+  effort?: string;
+}
+
+
 export interface Agents {
   run(agent: Agent, prompt: string, label?: string): Promise<{ thread: string; report: string }>;
   continue(thread: string, message: string): Promise<string>;
@@ -73,6 +85,7 @@ export interface Session {
   folders(): string[];
   relist(provider: string): Promise<Model[]>;
   agents: Agents;
+  assign(assignment: Assignment): Promise<string>;
   setAgent(agent: Agent): Promise<void>;
   setTask(task: string | null): Promise<void>;
   fire<E extends HookEvent>(event: E, input: HookEvents[E]["input"]): Promise<HookResult<E>>;

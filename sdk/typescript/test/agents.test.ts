@@ -133,3 +133,31 @@ test("setAgent changes the main agent for the next turn and refuses what the ses
     await engine.close();
   }
 });
+
+test("an assignment runs a subagent apart from the history it is given and answers its report", async (t) => {
+  const engine = await started(t);
+  if (engine === null) return;
+  const server = await scripted();
+  try {
+    const world = assembled(server.url);
+    const scout = defineAgent({ name: "scout", description: "Looks around", instructions: "Look.", model: world.agent.model });
+    const starts: string[] = [];
+    server.answer([{ text: "all clear" }, { done: true }]);
+    const session = await engine.session({ root: "/work", agent: { ...world.agent, subagents: [scout] } });
+    session.on((event) => void (event.type === "agent_start" && starts.push(`${event.id} ${event.agent}`)));
+    const history = [
+      { role: "user" as const, blocks: [{ type: "text" as const, text: "before" }] },
+      { role: "assistant" as const, blocks: [{ type: "text" as const, text: "noted" }] },
+    ];
+    const report = await session.assign({ thread: "scout-4", agent: scout, prompt: "look", label: "Look", history });
+    assert.equal(report, "all clear");
+    assert.deepEqual(sent(server.bodies[0]).said, ["before", "noted", "look"]);
+    assert.deepEqual(starts, ["scout-4 scout"]);
+    assert.equal(session.messages().length, 0);
+    await assert.rejects(session.assign({ thread: "x-1", agent: world.agent, prompt: "no" }), /no subagent/);
+    await session.close();
+  } finally {
+    server.close();
+    await engine.close();
+  }
+});

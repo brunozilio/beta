@@ -381,3 +381,41 @@ fn a_closed_session_answers_no_more_calls() {
         .unwrap_err();
     assert!(gone.message.contains("no session s-1"), "{}", gone.message);
 }
+
+#[test]
+fn an_assignment_runs_the_agent_apart_from_the_history_it_is_given_and_answers_its_report() {
+    let connected = connect(Channel::default());
+    hello(&connected, LISTENS);
+    let opening = opening("null")
+        .replace(
+            "\"subagents\":null}]",
+            "\"subagents\":[\"scout\"]},{\"name\":\"scout\",\"description\":\"Looks\",\"instructions\":\"Look.\",\"model\":null,\"effort\":null,\"tools\":[\"note\"],\"skills\":null,\"subagents\":null}]",
+        );
+    connected.ask("session.open", &opening).unwrap();
+    let history = "[{\"role\":\"user\",\"blocks\":[{\"type\":\"text\",\"text\":\"before\"}]},{\"role\":\"assistant\",\"blocks\":[{\"type\":\"text\",\"text\":\"ok\"}]}]";
+    let report = connected
+        .ask(
+            "session.assign",
+            &format!("{{\"session\":\"s-1\",\"thread\":\"scout-4\",\"agent\":\"scout\",\"label\":\"Look\",\"prompt\":\"look\",\"history\":{history}}}"),
+        )
+        .unwrap();
+    assert_eq!(report, Value::String("done".into()));
+    let first = connected.channel.bench.requests().first().cloned().unwrap();
+    assert!(first.contains("\"messages\":3"), "{first}");
+    let heard = connected.channel.heard();
+    assert!(
+        heard.contains(&"event agent_start".to_string()),
+        "{heard:?}"
+    );
+    assert!(
+        heard.contains(&"tool saw 0 messages".to_string()),
+        "{heard:?}"
+    );
+    let unknown = connected
+        .ask(
+            "session.assign",
+            "{\"session\":\"s-1\",\"thread\":\"x-1\",\"agent\":\"nobody\",\"prompt\":\"look\"}",
+        )
+        .unwrap_err();
+    assert!(unknown.message.contains("nobody"), "{}", unknown.message);
+}
