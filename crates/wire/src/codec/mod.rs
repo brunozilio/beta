@@ -1,6 +1,7 @@
 mod event;
 mod fields;
 mod model;
+mod ports;
 mod price;
 mod provider;
 #[cfg(test)]
@@ -8,6 +9,7 @@ mod tests;
 mod turn;
 
 pub use fields::{Fields, get, interned, list, pairs, pairs_of, text};
+pub use ports::index;
 
 use json::Value;
 

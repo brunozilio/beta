@@ -1,5 +1,4 @@
-use super::states::Handle;
-use super::{Declared, host_ports, refusal_of};
+use super::{Declared, Handle, none, refusal_of};
 use crate::codec::{Fields, Wire, pairs, pairs_of};
 use crate::peer::{Answer, Peer};
 use json::Value;
@@ -9,10 +8,13 @@ use sdk::{
 };
 use std::sync::Arc;
 
+pub type Lend = fn(&Ctx, &str, &Value) -> Answer;
+
 pub struct Remote {
     peer: Arc<Peer>,
     declared: Declared,
     settings: &'static [Setting],
+    lend: Lend,
 }
 
 pub fn context(ctx: &Ctx) -> Value {
@@ -23,12 +25,13 @@ pub fn context(ctx: &Ctx) -> Value {
 }
 
 impl Remote {
-    pub fn new(peer: Arc<Peer>, declared: Declared) -> Remote {
+    pub fn new(peer: Arc<Peer>, declared: Declared, lend: Lend) -> Remote {
         let settings = declared.settings.clone().leak();
         Remote {
             peer,
             declared,
             settings,
+            lend,
         }
     }
 
@@ -46,8 +49,8 @@ impl Remote {
             None => params,
         };
         let lent = |asked: &str, given: &Value| match ctx {
-            Some(ctx) => host_ports::answer(ctx, asked, given),
-            None => host_ports::none(asked, given),
+            Some(ctx) => (self.lend)(ctx, asked, given),
+            None => none(asked, given),
         };
         self.peer.call(method, params.done(), None, &lent)
     }
@@ -61,8 +64,8 @@ impl Remote {
         let answer = self.ask(ctx, method, self.fields().value("call", params.done()))?;
         T::take(&answer).map_err(|error| {
             format!(
-                "the plugin {} answered {method} in a shape this program does not read ({error}); update the plugin",
-                self.peer.name()
+                "{} answered {method} in a shape this program does not read ({error}); update it",
+                self.peer.called()
             )
         })
     }
@@ -157,7 +160,7 @@ impl Provider for Remote {
         let answer: Value = self.ask_for(None, "check", Self::config(config))?;
         match answer {
             Value::Null => Ok(()),
-            _ => Err("the plugin answered check with something other than nothing".to_string()),
+            _ => Err("the provider answered check with something other than nothing".to_string()),
         }
     }
 

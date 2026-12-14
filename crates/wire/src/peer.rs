@@ -47,8 +47,24 @@ struct Pending {
     closed: Option<String>,
 }
 
+pub struct Party {
+    pub name: String,
+    pub called: String,
+    pub advice: String,
+}
+
+impl Party {
+    pub fn new(name: &str, called: &str, advice: &str) -> Party {
+        Party {
+            name: name.to_string(),
+            called: called.to_string(),
+            advice: advice.to_string(),
+        }
+    }
+}
+
 pub struct Peer {
-    name: String,
+    party: Party,
     writer: Mutex<Box<dyn Write + Send>>,
     next: AtomicU64,
     pending: Mutex<Pending>,
@@ -61,13 +77,13 @@ fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Peer {
     pub fn start(
-        name: &str,
+        party: Party,
         reader: Box<dyn Read + Send>,
         writer: Box<dyn Write + Send>,
         handler: Arc<dyn Handler>,
     ) -> Arc<Peer> {
         let peer = Arc::new(Peer {
-            name: name.to_string(),
+            party,
             writer: Mutex::new(writer),
             next: AtomicU64::new(0),
             pending: Mutex::new(Pending::default()),
@@ -79,7 +95,11 @@ impl Peer {
     }
 
     pub fn name(&self) -> &str {
-        &self.name
+        &self.party.name
+    }
+
+    pub fn called(&self) -> &str {
+        &self.party.called
     }
 
     pub fn call(&self, method: &str, params: Value, within: Option<u64>, serve: Serve) -> Answer {
@@ -112,13 +132,13 @@ impl Peer {
                     Err(Fault::from("the program lends nothing to this call")),
                 );
                 Err(Fault::from(format!(
-                    "the plugin {} asked for something while starting",
-                    self.name
+                    "{} asked for something while starting",
+                    self.party.called
                 )))
             }
             Err(_) => Err(Fault::from(format!(
-                "the plugin {} did not answer {method} within {} seconds",
-                self.name,
+                "{} did not answer {method} within {} seconds",
+                self.party.called,
                 limit.as_secs()
             ))),
         });
@@ -159,10 +179,7 @@ impl Peer {
     }
 
     fn stopped(&self) -> String {
-        format!(
-            "the plugin {} stopped; reinstall it with /plugins or restart the program",
-            self.name
-        )
+        format!("{} stopped; {}", self.party.called, self.party.advice)
     }
 
     fn deliver(&self, id: u64, incoming: Incoming) -> bool {
@@ -208,8 +225,8 @@ fn read_loop(peer: &Weak<Peer>, reader: Box<dyn Read + Send>, handler: &Arc<dyn 
         let reason = match read {
             Ok(0) | Err(_) => Some(alive.stopped()),
             Ok(_) if !line.ends_with('\n') => Some(format!(
-                "the plugin {} sent a message longer than the limit; it was stopped",
-                alive.name
+                "{} sent a message longer than the limit; it was stopped",
+                alive.party.called
             )),
             Ok(_) => route(&alive, handler, line.trim()).err(),
         };
@@ -226,8 +243,8 @@ fn route(peer: &Arc<Peer>, handler: &Arc<dyn Handler>, line: &str) -> Result<(),
     }
     let message = json::parse(line).map_err(|_| {
         format!(
-            "the plugin {} wrote a line that is not JSON; it must write only protocol messages to its output",
-            peer.name
+            "{} wrote a line that is not JSON; it must write only protocol messages to its output",
+            peer.party.called
         )
     })?;
     let id = message.get("id").and_then(whole);

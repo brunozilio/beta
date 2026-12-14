@@ -1,0 +1,14 @@
+[package]
+name = "wire"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+json = { path = "../json" }
+sdk = { path = "../sdk" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

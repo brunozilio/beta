@@ -1,8 +1,8 @@
 use crate::codec::{Fields, get};
 use crate::gateway::Gateway;
 use crate::manifest::Manifest;
-use crate::peer::{Answer, Asked, Fault, Handler, Peer};
-use crate::provider::{Declared, Remote};
+use crate::peer::{Answer, Asked, Fault, Handler, Party, Peer};
+use crate::provider::{Declared, Remote, lent};
 use crate::written::{Written, taken};
 use json::Value;
 use sdk::{Provider, Signer};
@@ -87,12 +87,24 @@ fn described(manifest: &Manifest, answer: &Value) -> Result<Described, String> {
     })
 }
 
+pub fn party(name: &str) -> Party {
+    Party::new(
+        name,
+        &format!("the plugin {name}"),
+        "reinstall it with /plugins or restart the program",
+    )
+}
+
+pub fn guest() -> Party {
+    Party::new("program", "the program", "restart the program")
+}
+
 pub fn open(
     manifest: Manifest,
     reader: Box<dyn Read + Send>,
     writer: Box<dyn Write + Send>,
 ) -> Result<Opened, String> {
-    let peer = Peer::start(&manifest.name, reader, writer, Arc::new(Closed));
+    let peer = Peer::start(party(&manifest.name), reader, writer, Arc::new(Closed));
     let asked = Fields::new()
         .with("protocol", &PROTOCOL)
         .with("program", &sys::brand::name().to_string())
@@ -105,8 +117,8 @@ pub fn open(
         )
     })?;
     let providers = described.providers.into_iter();
-    let providers =
-        providers.map(|each| Arc::new(Remote::new(Arc::clone(&peer), each)) as Arc<dyn Provider>);
+    let providers = providers
+        .map(|each| Arc::new(Remote::new(Arc::clone(&peer), each, lent)) as Arc<dyn Provider>);
     let signers = described.signers.into_iter().map(|scheme| {
         Arc::new(crate::signer::Remote::new(Arc::clone(&peer), scheme)) as Arc<dyn Signer>
     });

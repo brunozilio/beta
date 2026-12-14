@@ -133,6 +133,6 @@ pub fn serve(offer: Offer) -> String {
     let guest = Arc::new(Guest::new(offer));
     let input = Box::new(std::io::stdin());
     let output = Box::new(std::io::stdout());
-    let peer = Peer::start("program", input, output, guest);
+    let peer = Peer::start(crate::host::guest(), input, output, guest);
     peer.wait()
 }

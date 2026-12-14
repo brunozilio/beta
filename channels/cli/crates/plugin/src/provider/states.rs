@@ -1,29 +1,7 @@
-use super::RELEASE;
-use crate::codec::Fields;
-use crate::peer::Peer;
 use sdk::State;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError, Weak};
-
-pub struct Handle {
-    pub id: u64,
-    peer: Weak<Peer>,
-}
-
-impl Handle {
-    pub fn new(id: u64, peer: Weak<Peer>) -> Handle {
-        Handle { id, peer }
-    }
-}
-
-impl Drop for Handle {
-    fn drop(&mut self) {
-        if let Some(peer) = self.peer.upgrade() {
-            let _ = peer.notify(RELEASE, Fields::new().with("state", &self.id).done());
-        }
-    }
-}
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[derive(Default)]
 pub struct States {

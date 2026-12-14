@@ -166,6 +166,7 @@ dependencies = [
  "sys",
  "testkit",
  "toml",
+ "wire",
 ]
 
 [[package]]
@@ -256,6 +257,15 @@ dependencies = [
  "plugin",
  "sdk",
  "sys",
+ "testkit",
+]
+
+[[package]]
+name = "wire"
+version = "0.132.1"
+dependencies = [
+ "json",
+ "sdk",
  "testkit",
 ]
 
