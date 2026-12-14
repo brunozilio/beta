@@ -96,10 +96,14 @@ impl Engine<'_> {
         text: &str,
         args: &Value,
     ) -> (Result<String, String>, Thread) {
-        let agent = match self.helper(&thread.agent) {
-            Ok(agent) => agent,
+        let started = self
+            .helper(&thread.agent)
+            .and_then(|agent| Ok((agent, self.starting(front, &thread, agent, text)?)));
+        let (agent, text) = match started {
+            Ok(started) => started,
             Err(problem) => return (Err(problem), thread),
         };
+        let text = text.as_str();
         front.show(&Show::AgentStart {
             id: &thread.id,
             agent: &thread.agent,
@@ -126,6 +130,7 @@ impl Engine<'_> {
         let done = done
             .map(|outcome| reported(outcome, stopped))
             .map_err(|refusal| refusal.message);
+        let done = self.stopping(front, &thread, done, before);
         let (ok, said) = match &done {
             Ok(said) => (true, said.as_str()),
             Err(said) => (false, said.as_str()),

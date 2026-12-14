@@ -1,4 +1,5 @@
 mod folders;
+mod hooked;
 mod lent;
 mod measured;
 mod told;
@@ -491,6 +492,7 @@ fn parts() -> Parts {
         styles: vec![Box::new(Brief)],
         prompts: PROMPTS,
         veil: None,
+        hooks: Vec::new(),
     }
 }
 

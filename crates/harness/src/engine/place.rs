@@ -8,6 +8,7 @@ pub struct Place {
     pub root: Option<String>,
     pub model: Option<String>,
     pub effort: Option<String>,
+    pub started_by: Vec<(String, String)>,
 }
 
 pub(crate) fn tool_ctx<'a>(host: &'a Host<'a>, front: &'a dyn Front) -> ToolCtx<'a> {

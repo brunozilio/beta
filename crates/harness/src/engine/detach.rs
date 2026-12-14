@@ -53,6 +53,7 @@ impl Task {
                 root: given(value, "root"),
                 model: given(value, "model"),
                 effort: given(value, "effort"),
+                started_by: Vec::new(),
             },
         })
     }

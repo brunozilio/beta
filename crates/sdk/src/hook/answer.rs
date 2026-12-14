@@ -1,0 +1,102 @@
+use crate::turn::{Block, Message};
+use json::Value;
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HookResult {
+    pub context: Option<String>,
+    pub show: Option<String>,
+    pub block: Option<String>,
+    pub confirm: Option<String>,
+    pub allow: bool,
+    pub messages: Option<Replace>,
+    pub run: Vec<Work>,
+    pub update: Option<Update>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Replace {
+    pub from: usize,
+    pub to: Option<usize>,
+    pub with: Vec<Message>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Work {
+    Message(String),
+    Tool { tool: String, args: Value },
+    Agent { agent: String, prompt: String },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Update {
+    System(String),
+    Prompt(String),
+    Args(Value),
+    Text(String),
+    Task(String),
+    Report(String),
+    Request {
+        system: Option<String>,
+        messages: Option<Vec<Message>>,
+    },
+    Groups(Vec<Vec<usize>>),
+}
+
+impl HookResult {
+    pub fn context(text: impl Into<String>) -> Self {
+        HookResult {
+            context: Some(text.into()),
+            ..HookResult::default()
+        }
+    }
+
+    pub fn block(reason: impl Into<String>) -> Self {
+        HookResult {
+            block: Some(reason.into()),
+            ..HookResult::default()
+        }
+    }
+
+    pub fn update(update: Update) -> Self {
+        HookResult {
+            update: Some(update),
+            ..HookResult::default()
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        *self == HookResult::default()
+    }
+}
+
+impl Replace {
+    pub fn applied(&self, messages: &mut Vec<Message>) -> Result<(), String> {
+        let to = self.to.unwrap_or(messages.len());
+        if self.from > to || to > messages.len() {
+            return Err(format!(
+                "the replacement {}..{to} falls outside the {} messages of the conversation; answer a range inside it",
+                self.from,
+                messages.len()
+            ));
+        }
+        let mut replaced = messages.clone();
+        replaced.splice(self.from..to, self.with.iter().cloned());
+        if !paired(&replaced) {
+            return Err("the replacement leaves a tool result without its call; keep each call with its result, or replace both".to_string());
+        }
+        *messages = replaced;
+        Ok(())
+    }
+}
+
+fn paired(messages: &[Message]) -> bool {
+    let mut called: Vec<&str> = Vec::new();
+    for block in messages.iter().flat_map(|message| &message.blocks) {
+        match block {
+            Block::ToolUse { id, .. } => called.push(id),
+            Block::ToolResult { id, .. } if !called.contains(&id.as_str()) => return false,
+            _ => {}
+        }
+    }
+    true
+}

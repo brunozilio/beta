@@ -103,6 +103,7 @@ mod tests {
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
             veil: None,
+            hooks: Vec::new(),
         }
     }
 

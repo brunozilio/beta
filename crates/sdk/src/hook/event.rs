@@ -1,0 +1,178 @@
+use super::Update;
+use crate::event::{StopReason, Usage};
+use crate::extend::{Attempt, Past, Reading};
+use crate::turn::Message;
+use json::Value;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stream {
+    Text,
+    Thinking,
+    ToolInput,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending<'a> {
+    Answered(&'a str),
+    Cancelled,
+    Failed(&'a str),
+}
+
+#[derive(Clone, Copy)]
+pub enum Event<'a> {
+    SessionStart {
+        resumed: bool,
+    },
+    SessionEnd,
+    SystemPrompt {
+        system: &'a str,
+    },
+    UserPromptSubmit {
+        text: &'a str,
+        message: &'a Message,
+    },
+    SubagentStart {
+        agent: &'a str,
+        task: &'a str,
+        fork: bool,
+    },
+    SubagentStop {
+        thread: &'a str,
+        ok: bool,
+        report: &'a str,
+        messages: &'a [Message],
+    },
+    PreModelCall {
+        calls: usize,
+    },
+    ModelRequest {
+        system: &'a str,
+        messages: &'a [Message],
+    },
+    ModelStream {
+        kind: Stream,
+        text: &'a str,
+        last: bool,
+    },
+    PostModelCall {
+        label: &'a str,
+        model: &'a str,
+        reply: &'a Message,
+        stop: StopReason,
+        usage: &'a Usage,
+        cost: Option<f64>,
+    },
+    PreToolBatch {
+        calls: &'a [Attempt<'a>],
+    },
+    PreToolUse {
+        attempt: &'a Attempt<'a>,
+        past: &'a [Past],
+    },
+    PostToolUse {
+        past: &'a Past,
+        text: &'a str,
+    },
+    StepEnd {
+        reading: &'a Reading,
+    },
+    Stop {
+        answer: &'a str,
+    },
+    TurnEnd {
+        outcome: Ending<'a>,
+    },
+    ContextFull {
+        used: u64,
+        limit: u64,
+        refused: bool,
+    },
+    ConversationRewritten {
+        messages: &'a [Message],
+        by: &'a str,
+    },
+    Idle,
+    Custom {
+        name: &'a str,
+        input: &'a Value,
+    },
+}
+
+impl Event<'_> {
+    pub fn name(&self) -> &str {
+        match self {
+            Event::SessionStart { .. } => "SessionStart",
+            Event::SessionEnd => "SessionEnd",
+            Event::SystemPrompt { .. } => "SystemPrompt",
+            Event::UserPromptSubmit { .. } => "UserPromptSubmit",
+            Event::SubagentStart { .. } => "SubagentStart",
+            Event::SubagentStop { .. } => "SubagentStop",
+            Event::PreModelCall { .. } => "PreModelCall",
+            Event::ModelRequest { .. } => "ModelRequest",
+            Event::ModelStream { .. } => "ModelStream",
+            Event::PostModelCall { .. } => "PostModelCall",
+            Event::PreToolBatch { .. } => "PreToolBatch",
+            Event::PreToolUse { .. } => "PreToolUse",
+            Event::PostToolUse { .. } => "PostToolUse",
+            Event::StepEnd { .. } => "StepEnd",
+            Event::Stop { .. } => "Stop",
+            Event::TurnEnd { .. } => "TurnEnd",
+            Event::ContextFull { .. } => "ContextFull",
+            Event::ConversationRewritten { .. } => "ConversationRewritten",
+            Event::Idle => "Idle",
+            Event::Custom { name, .. } => name,
+        }
+    }
+
+    pub fn tool(&self) -> Option<&str> {
+        match self {
+            Event::PreToolUse { attempt, .. } => Some(attempt.tool),
+            Event::PostToolUse { past, .. } => Some(&past.tool),
+            _ => None,
+        }
+    }
+
+    pub fn guards(&self) -> bool {
+        matches!(
+            self,
+            Event::PreToolUse { .. } | Event::UserPromptSubmit { .. }
+        )
+    }
+
+    pub fn updated<'u>(&self, update: &'u Update) -> Option<Event<'u>>
+    where
+        Self: 'u,
+    {
+        let event = match (*self, update) {
+            (Event::SystemPrompt { .. }, Update::System(system)) => Event::SystemPrompt { system },
+            (Event::UserPromptSubmit { message, .. }, Update::Prompt(text)) => {
+                Event::UserPromptSubmit { text, message }
+            }
+            (Event::SubagentStart { agent, fork, .. }, Update::Task(task)) => {
+                Event::SubagentStart { agent, task, fork }
+            }
+            (
+                Event::SubagentStop {
+                    thread,
+                    ok,
+                    messages,
+                    ..
+                },
+                Update::Report(report),
+            ) => Event::SubagentStop {
+                thread,
+                ok,
+                report,
+                messages,
+            },
+            (Event::PostToolUse { past, .. }, Update::Text(text)) => {
+                Event::PostToolUse { past, text }
+            }
+            (Event::ModelStream { kind, last, .. }, Update::Text(text)) => {
+                Event::ModelStream { kind, text, last }
+            }
+            _ => return None,
+        };
+        Some(event)
+    }
+}

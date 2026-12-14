@@ -1,7 +1,9 @@
 mod advisor_tool;
 mod agent_tool;
 mod agents_tool;
+mod consult;
 mod detach;
+mod firing;
 mod hooked;
 mod inner;
 mod isolated;
@@ -16,10 +18,12 @@ mod rules;
 mod saving;
 mod side;
 mod skill_tool;
+mod subagents;
 mod threads;
 mod web_tool;
 
 pub use detach::{Task, task_path};
+pub(crate) use firing::Seat;
 pub use inner::Inner;
 pub use part::Part;
 pub use place::Place;
@@ -33,11 +37,11 @@ use crate::mail::Mail;
 use crate::session::{Host, Parts, Told};
 use crate::spend::Spend;
 use rules::Rules;
-use runtime::{Link, Outcome, ask, run};
+use runtime::{Outcome, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::{
-    Agent, Block, Cache, Config, Ctx, Front, Intent, Message, Mode, Model, Provider, Refusal,
-    Reminder, Role, Settings, Show, Style, ToolCtx, Turn,
+    Agent, Block, Config, Ctx, Front, Message, Mode, Model, Provider, Refusal, Reminder, Role,
+    Settings, Show, Style, ToolCtx,
 };
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -105,6 +109,8 @@ pub struct Engine<'a> {
     pub trail: crate::trace::Trail,
     pub kept: AtomicUsize,
     pub activity: Mutex<Activity>,
+    pub metadata: &'a Mutex<json::Value>,
+    pub turn: u64,
 }
 
 impl Engine<'_> {
@@ -210,7 +216,7 @@ impl Engine<'_> {
     ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
         self.with_job(agent, front, (part, who), place, |job| {
-            let mut rules = Rules::new(self, front, main, agent.read_only(), who);
+            let mut rules = Rules::new(self, front, main, agent.read_only(), who, place);
             run(job, &self.config, messages, &mut rules)
         })?
     }
@@ -252,31 +258,14 @@ impl Engine<'_> {
     }
 
     pub fn once(&self, quick: Quick) -> Result<String, Refusal> {
-        let ctx = ctx(self.host, &self.settings);
-        let (model, model_id) = self.model_for(quick.tier);
-        let link = Link {
-            provider: self.provider,
-            ctx: &ctx,
-            model,
-            veil: self.parts.veil.as_deref(),
+        let picked = self.model_for(quick.tier);
+        let effort = self.effort_for(quick.tier, None);
+        let bare = consult::Bare {
+            label: quick.label,
+            effort,
+            system: quick.system,
         };
-        let turn = Turn {
-            model: model_id.to_string(),
-            system: quick.system.to_string(),
-            messages: quick.messages,
-            tools: Vec::new(),
-            effort: self.effort_for(quick.tier, None).to_string(),
-            max_tokens: self.output_limit(model)?,
-            intent: Some(Intent {
-                cache: Some(Cache::None),
-                key: None,
-            }),
-            conversation: String::new(),
-        };
-        let quiet = Inner::new(self.host.front, quick.label);
-        let reply = self.called(quick.label, &turn, || {
-            ask(&link, &self.config, &turn, &quiet)
-        })?;
+        let (_, reply) = self.bare(picked, &bare, quick.messages)?;
         Ok(side::said(&reply.blocks))
     }
 }

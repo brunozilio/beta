@@ -1,0 +1,43 @@
+use super::{Moment, fire};
+use json::Value;
+use sdk::Message;
+use sdk::hook::{Core, Event, HookResult, Llm};
+
+pub(super) struct Handle<'h> {
+    moment: &'h Moment<'h>,
+    started: Vec<(String, String)>,
+}
+
+impl<'h> Handle<'h> {
+    pub(super) fn new(moment: &'h Moment<'h>, hook: &str, event: &str) -> Self {
+        let mut started = moment.started.to_vec();
+        started.push((hook.to_string(), event.to_string()));
+        Handle { moment, started }
+    }
+}
+
+impl Core for Handle<'_> {
+    fn messages(&self) -> Vec<Message> {
+        self.moment.reach.messages()
+    }
+
+    fn skills(&self) -> Vec<String> {
+        self.moment.reach.skills()
+    }
+
+    fn llm(&self, request: Llm) -> Result<String, String> {
+        self.moment.reach.llm(&self.started, request)
+    }
+
+    fn tool(&self, name: &str, args: &Value) -> Result<String, String> {
+        self.moment.reach.tool(&self.started, name, args)
+    }
+
+    fn fire(&self, event: &Event) -> HookResult {
+        let moment = Moment {
+            started: &self.started,
+            ..*self.moment
+        };
+        fire(&moment, event)
+    }
+}

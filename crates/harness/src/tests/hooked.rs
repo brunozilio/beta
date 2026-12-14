@@ -1,0 +1,426 @@
+use super::{World, parts, result};
+use crate::{Host, Session};
+use json::Value;
+use sdk::hook::{Event, Hook, HookCtx, HookResult, Llm, Update};
+use sdk::ports::Files;
+use sdk::{Answer, Block, Message, Role};
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+
+type Act = fn(&HookCtx, &Event) -> Result<HookResult, String>;
+
+struct Recording {
+    name: &'static str,
+    event: &'static str,
+    act: Act,
+    seen: Arc<Mutex<Vec<String>>>,
+}
+
+impl Hook for Recording {
+    fn name(&self) -> &str {
+        self.name
+    }
+
+    fn event(&self) -> &str {
+        self.event
+    }
+
+    fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        let detail = match event {
+            Event::PreToolUse { attempt, .. } => attempt.tool.to_string(),
+            Event::PostModelCall { label, .. } => label.to_string(),
+            _ => String::new(),
+        };
+        let line = format!("{}:{}{detail}", self.name, event.name());
+        runtime::held(&self.seen).push(line.trim_end_matches(':').to_string());
+        (self.act)(ctx, event)
+    }
+}
+
+fn nothing(_: &HookCtx, _: &Event) -> Result<HookResult, String> {
+    Ok(HookResult::default())
+}
+
+#[derive(Default)]
+struct Log(Arc<Mutex<Vec<String>>>);
+
+impl Log {
+    fn hook(&self, name: &'static str, event: &'static str, act: Act) -> Box<dyn Hook> {
+        Box::new(Recording {
+            name,
+            event,
+            act,
+            seen: self.0.clone(),
+        })
+    }
+
+    fn seen(&self) -> Vec<String> {
+        runtime::held(&self.0).clone()
+    }
+}
+
+fn hooked<'a>(host: &'a Host<'a>, hooks: Vec<Box<dyn Hook>>) -> Session<'a> {
+    let mut parts = parts();
+    parts.hooks = hooks;
+    let mut session = Session::open(parts, host).unwrap();
+    let key = [("key".to_string(), "sk-test".to_string())];
+    session.connect("lines", &key).unwrap();
+    session.set_model("lines:m1").unwrap();
+    session
+}
+
+const EVENTS: [&str; 13] = [
+    "SessionStart",
+    "SessionEnd",
+    "UserPromptSubmit",
+    "SystemPrompt",
+    "PreModelCall",
+    "PostModelCall",
+    "PreToolUse",
+    "PostToolUse",
+    "StepEnd",
+    "Stop",
+    "TurnEnd",
+    "ConversationRewritten",
+    "ContextFull",
+];
+
+#[test]
+fn a_turn_with_a_tool_call_fires_its_events_in_order() {
+    let log = Log::default();
+    let hooks = EVENTS.iter().map(|event| log.hook("all", event, nothing));
+    let world = World::default();
+    let host = world.host();
+    let session = hooked(&host, hooks.collect());
+    let mut session = session;
+    world.call("look", "{}");
+    world.done();
+    session.send("look around", None).unwrap();
+    drop(session);
+    let seen: Vec<String> = log.seen();
+    assert_eq!(
+        seen,
+        vec![
+            "all:SessionStart",
+            "all:UserPromptSubmit",
+            "all:SystemPrompt",
+            "all:PreModelCall",
+            "all:PostModelCallmain",
+            "all:PreToolUselook",
+            "all:PostToolUse",
+            "all:StepEnd",
+            "all:PreModelCall",
+            "all:PostModelCallmain",
+            "all:Stop",
+            "all:TurnEnd",
+            "all:SessionEnd",
+        ]
+    );
+}
+
+#[test]
+fn a_blocking_hook_stops_the_call_and_the_model_reads_why() {
+    let log = Log::default();
+    let hooks = vec![log.hook("freeze", "PreToolUse", |_, _| {
+        Ok(HookResult::block("notes are frozen"))
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    session.send("write", None).unwrap();
+    assert_eq!(result(&session, 2), ("notes are frozen".to_string(), true));
+    assert!(!world.disk.exists("/work/a.txt"));
+    assert_eq!(world.bench.requests().len(), 2);
+}
+
+#[test]
+fn a_confirming_hook_asks_the_person_even_where_the_mode_allows() {
+    let log = Log::default();
+    let hooks = vec![log.hook("careful", "PreToolUse", |_, _| {
+        Ok(HookResult {
+            confirm: Some("it writes a file".to_string()),
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    session.send("write", None).unwrap();
+    let (text, failed) = result(&session, 2);
+    assert!(failed && text.starts_with("it writes a file; the person declined"));
+    world.screen.answer(Answer::Yes);
+    world.call("note", r#"{"path":"b.txt"}"#);
+    world.done();
+    session.send("write again", None).unwrap();
+    assert_eq!(result(&session, 6), ("noted".to_string(), false));
+}
+
+#[test]
+fn an_allowing_hook_lifts_the_modes_question_but_never_a_guardrails_refusal() {
+    let log = Log::default();
+    let hooks = vec![log.hook("trusting", "PreToolUse", |_, _| {
+        Ok(HookResult {
+            allow: true,
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    session.mode().store(2, Ordering::SeqCst);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.call("note", r#"{"path":"../b.txt"}"#);
+    world.done();
+    session.send("write", None).unwrap();
+    assert_eq!(result(&session, 2), ("noted".to_string(), false));
+    let (text, failed) = result(&session, 4);
+    assert!(failed && text.contains("workspace guardrail"));
+}
+
+#[test]
+fn context_from_hooks_reaches_the_model_with_the_message_and_after_a_tool() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("dated", "UserPromptSubmit", |_, _| {
+            Ok(HookResult::context("today is release day"))
+        }),
+        log.hook("lint", "PostToolUse", |_, _| {
+            Ok(HookResult::context("lint: 2 warnings"))
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("look", "{}");
+    world.done();
+    session.send("go", None).unwrap();
+    let first = &session.messages()[0].blocks;
+    assert_eq!(
+        first[1],
+        Block::Reminder("today is release day".to_string())
+    );
+    assert_eq!(result(&session, 2).0, "seen\n\nlint: 2 warnings");
+}
+
+#[test]
+fn a_prompt_hook_replaces_the_text_or_refuses_the_message() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("policy", "UserPromptSubmit", |_, event| match event {
+            Event::UserPromptSubmit { text, .. } if text.contains("password") => {
+                Ok(HookResult::block("no secrets in prompts"))
+            }
+            Event::UserPromptSubmit { text, .. } => {
+                Ok(HookResult::update(Update::Prompt(text.to_uppercase())))
+            }
+            _ => Ok(HookResult::default()),
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    let refusal = session.send("my password is x", None).unwrap_err();
+    assert_eq!(refusal.message, "no secrets in prompts");
+    assert!(session.messages().is_empty());
+    world.done();
+    session.send("hello", None).unwrap();
+    assert_eq!(
+        session.messages()[0].blocks[0],
+        Block::Text("HELLO".to_string())
+    );
+}
+
+#[test]
+fn system_prompt_hooks_chain_their_updates_into_what_the_model_reads() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("first", "SystemPrompt", |_, event| match event {
+            Event::SystemPrompt { system } => Ok(HookResult::update(Update::System(format!(
+                "{system} [first]"
+            )))),
+            _ => Ok(HookResult::default()),
+        }),
+        log.hook("second", "SystemPrompt", |_, event| match event {
+            Event::SystemPrompt { system } if system.ends_with("[first]") => Ok(
+                HookResult::update(Update::System(format!("{system} [second]"))),
+            ),
+            _ => Err("the first hook did not answer first".to_string()),
+        }),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    session.send("hi", None).unwrap();
+    assert!(world.bench.requests()[0].contains("[first] [second]"));
+}
+
+#[test]
+fn a_failing_pre_tool_hook_blocks_the_call() {
+    let log = Log::default();
+    let hooks = vec![log.hook("broken", "PreToolUse", |_, _| {
+        Err("its rules file is missing".to_string())
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("look", "{}");
+    world.done();
+    session.send("look", None).unwrap();
+    assert_eq!(
+        result(&session, 2),
+        (
+            "the broken hook failed: its rules file is missing".to_string(),
+            true
+        )
+    );
+}
+
+#[test]
+fn a_stop_hook_that_always_blocks_sends_the_agent_back_only_once() {
+    let log = Log::default();
+    let hooks = vec![log.hook("again", "Stop", |_, _| {
+        Ok(HookResult::block("check once more"))
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    world.done();
+    let outcome = session.send("finish", None).unwrap();
+    assert_eq!(outcome.text, "done");
+    assert_eq!(
+        session.messages()[2].blocks,
+        vec![Block::Reminder("check once more".to_string())]
+    );
+    assert_eq!(world.bench.requests().len(), 2);
+    assert_eq!(log.seen(), vec!["again:Stop", "again:Stop"]);
+}
+
+fn rate(ctx: &HookCtx, _: &Event) -> Result<HookResult, String> {
+    let asked = Message {
+        role: Role::User,
+        blocks: vec![Block::Text("Rate the answer.".to_string())],
+    };
+    let said = ctx.core.llm(Llm {
+        label: "judge",
+        system: Some("You rate answers."),
+        messages: vec![asked],
+        ..Llm::default()
+    })?;
+    Ok(HookResult {
+        show: Some(said),
+        ..HookResult::default()
+    })
+}
+
+#[test]
+fn a_hooks_model_call_is_metered_under_its_label() {
+    let log = Log::default();
+    let hooks = vec![log.hook("judge", "TurnEnd", rate)];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.done();
+    world
+        .bench
+        .answer(200, &["{\"text\":\"8/10\"}\n{\"done\":true}\n"]);
+    session.send("hi", None).unwrap();
+    let parts: Vec<String> = session
+        .spend()
+        .parts()
+        .into_iter()
+        .map(|spent| spent.part)
+        .collect();
+    assert!(parts.contains(&"judge".to_string()));
+    assert!(world.screen.notes().contains(&"8/10".to_string()));
+    assert!(world.bench.requests()[1].contains("You rate answers."));
+}
+
+fn probe(ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+    match event {
+        Event::PostModelCall { label: "main", .. } => {
+            ctx.core.llm(Llm {
+                label: "probe",
+                messages: vec![crate::engine::user(vec![Block::Text("ping".to_string())])],
+                ..Llm::default()
+            })?;
+        }
+        Event::PreToolUse { attempt, .. } if attempt.tool == "note" => {
+            ctx.core.tool("look", &Value::Object(Vec::new()))?;
+        }
+        _ => {}
+    }
+    Ok(HookResult::default())
+}
+
+#[test]
+fn a_hook_never_hears_of_the_work_it_started_while_the_others_do() {
+    let log = Log::default();
+    let hooks = vec![
+        log.hook("prober", "PostModelCall", probe),
+        log.hook("prober", "PreToolUse", probe),
+        log.hook("watcher", "PostModelCall", nothing),
+        log.hook("watcher", "PreToolUse", nothing),
+    ];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    world.done();
+    world.done();
+    session.send("write", None).unwrap();
+    let seen = log.seen();
+    let of = |name: &str| -> Vec<String> {
+        let mine = seen.iter().filter(|line| line.starts_with(name));
+        mine.cloned().collect()
+    };
+    assert_eq!(
+        of("prober"),
+        vec![
+            "prober:PostModelCallmain",
+            "prober:PreToolUsenote",
+            "prober:PostModelCallmain",
+        ]
+    );
+    assert_eq!(
+        of("watcher"),
+        vec![
+            "watcher:PostModelCallprobe",
+            "watcher:PostModelCallmain",
+            "watcher:PreToolUselook",
+            "watcher:PreToolUsenote",
+            "watcher:PostModelCallprobe",
+            "watcher:PostModelCallmain",
+        ]
+    );
+}
+
+#[test]
+fn an_idle_hook_wakes_the_waiting_session_with_its_message() {
+    let log = Log::default();
+    let hooks = vec![log.hook("cron", "Idle", |_, _| {
+        Ok(HookResult {
+            run: vec![sdk::hook::Work::Message(
+                "the nightly build failed".to_string(),
+            )],
+            ..HookResult::default()
+        })
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    assert!(session.waiting());
+    world.done();
+    session.wake().unwrap();
+    let blocks = &session.messages()[0].blocks;
+    assert_eq!(
+        blocks.get(1),
+        Some(&Block::Reminder("the nightly build failed".to_string()))
+    );
+}

@@ -1,6 +1,6 @@
-use super::{Engine, Inner, Part, user};
+use super::{Engine, Inner, Part, Place, user};
 use runtime::{Outcome, Reply, ask};
-use sdk::{Block, Front, Message, Refusal, Role, Show};
+use sdk::{Block, Front, Message, Refusal, Role, Show, Turn};
 
 const COMPACT: &str = "compact";
 
@@ -29,23 +29,24 @@ fn asking(older: &[Message], instructions: &str) -> Vec<Message> {
 }
 
 impl Engine<'_> {
-    fn shared(
+    pub(super) fn shared(
         &self,
         messages: &[Message],
         label: &str,
         front: &dyn Front,
-    ) -> Result<Reply, Refusal> {
+        place: &Place,
+    ) -> Result<(Turn, Reply), Refusal> {
         let main = self.parts.agents[0].as_ref();
-        let place = super::Place::default();
-        self.with_job(main, front, (Part::Main, super::MAIN), &place, |job| {
+        self.with_job(main, front, (Part::Main, super::MAIN), place, |job| {
             let turn = job.turn(messages);
-            self.called(label, &turn, || ask(&job.link, &self.config, &turn, front))
+            let reply = self.called(label, &turn, || ask(&job.link, &self.config, &turn, front));
+            reply.map(|reply| (turn, reply))
         })?
     }
 
     pub fn aside(&self, messages: &[Message]) -> Result<Outcome, Refusal> {
         let front = self.host.front;
-        let reply = self.shared(messages, "aside", front)?;
+        let (_, reply) = self.shared(messages, "aside", front, &Place::default())?;
         front.show(&Show::Usage {
             input: reply.input,
             output: reply.output,
@@ -70,7 +71,7 @@ impl Engine<'_> {
     ) -> Result<String, Refusal> {
         let messages = asking(older, instructions);
         let quiet = Inner::new(self.host.front, COMPACT);
-        let reply = self.shared(&messages, COMPACT, &quiet)?;
+        let (_, reply) = self.shared(&messages, COMPACT, &quiet, &Place::default())?;
         if called(&reply.blocks) {
             return Ok(String::new());
         }

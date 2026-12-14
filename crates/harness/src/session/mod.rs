@@ -3,6 +3,7 @@ mod command;
 mod compaction;
 mod detached;
 mod exchange;
+mod fired;
 mod folders;
 mod glance;
 pub use glance::Glance;
@@ -13,6 +14,7 @@ mod limits;
 mod measured;
 mod naming;
 mod parts;
+mod prompted;
 mod providers;
 mod recap;
 mod relayed;
@@ -93,6 +95,7 @@ pub struct Session<'a> {
     folders: Vec<String>,
     message: Scope,
     background: bool,
+    hooked: fired::Hooked,
 }
 
 fn effort_of(saved: &Saved) -> &str {
@@ -138,6 +141,7 @@ impl<'a> Session<'a> {
             folders: Vec::new(),
             message: Scope::default(),
             background: false,
+            hooked: fired::Hooked::default(),
         };
         session.lend()?;
         if session.saved.secrets_in_config {
@@ -199,6 +203,7 @@ impl<'a> Session<'a> {
     }
 
     fn closed(&self) {
+        self.ended();
         self.mail()
             .idle(&self.id, "has exited", &self.letter_name());
         match self.messages.is_empty() {
@@ -216,6 +221,7 @@ impl<'a> Session<'a> {
         self.closed();
         *runtime::held(&self.spend) = Spend::new(self.log().spending(&id));
         self.id = id;
+        self.hooked = fired::Hooked::default();
         *runtime::held(&self.threads) = Threads::default();
         self.announce();
     }
@@ -242,6 +248,7 @@ impl<'a> Session<'a> {
         self.told = told::Told::fresh();
         self.told.widened = self.folders.clone();
         self.parts.begin();
+        self.fire(&sdk::hook::Event::SessionStart { resumed: false });
     }
 
     pub fn id(&self) -> &str {
