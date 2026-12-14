@@ -52,7 +52,7 @@ impl Engine<'_> {
     pub(super) fn helper(&self, name: &str) -> Result<&dyn Agent, String> {
         let helpers = self.parts.helpers();
         let found = helpers.iter().find(|agent| agent.name() == name);
-        found.map(|agent| agent.as_ref()).ok_or_else(|| {
+        found.copied().ok_or_else(|| {
             let known: Vec<&str> = helpers.iter().map(|agent| agent.name()).collect();
             format!(
                 "there is no agent named {name}; use one of: {}",

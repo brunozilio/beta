@@ -6,6 +6,7 @@ mod detach;
 mod firing;
 mod hooked;
 mod inner;
+mod instance;
 mod isolated;
 mod job;
 mod kit;

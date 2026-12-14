@@ -16,8 +16,24 @@ pub struct Parts {
 }
 
 impl Parts {
-    pub(crate) fn helpers(&self) -> &[Box<dyn Agent>] {
-        self.agents.get(1..).unwrap_or_default()
+    pub(crate) fn helpers(&self) -> Vec<&dyn Agent> {
+        let named = self.agents.first().and_then(|main| main.subagents());
+        let others = self.agents.get(1..).unwrap_or_default().iter();
+        let wanted = |agent: &&dyn Agent| match &named {
+            Some(names) => names.contains(&agent.name()),
+            None => true,
+        };
+        others.map(|agent| agent.as_ref()).filter(wanted).collect()
+    }
+
+    pub(crate) fn skills_for(&self, agent: &dyn Agent) -> Vec<&dyn Skill> {
+        let named = agent.skills();
+        let wanted = |skill: &&dyn Skill| match &named {
+            Some(names) => names.contains(&skill.name()),
+            None => true,
+        };
+        let skills = self.skills.iter().map(|skill| skill.as_ref());
+        skills.filter(wanted).collect()
     }
 
     pub(crate) fn provider(&self, id: &str) -> Result<&dyn Provider, String> {
