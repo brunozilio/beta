@@ -199,9 +199,7 @@ fn the_first_replacement_of_messages_wins_and_a_later_one_is_dropped_with_a_note
     let screen = Screen::default();
     let full = Event::ContextFull {
         used: 10,
-        limit: 9,
         window: 12,
-        refused: false,
     };
     let answer = fired(&hooks, &screen, true, &full);
     assert_eq!(answer.messages.map(|kept| kept.from), Some(0));
@@ -254,6 +252,7 @@ fn a_failing_hook_blocks_where_it_guards_and_is_only_noted_elsewhere() {
     let prompt = Event::UserPromptSubmit {
         text: "hi",
         message: &message,
+        room: sdk::hook::Room::default(),
     };
     let screen = Screen::default();
     let guarded = fired(&hooks, &screen, true, &prompt);

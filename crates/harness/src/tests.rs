@@ -1708,49 +1708,6 @@ fn a_shell_command_is_forgotten_when_the_conversation_is_cleared() {
     assert!(!first.contains("bash-input"), "{first}");
 }
 
-#[test]
-fn old_tool_outputs_are_hidden_past_half_the_limit_and_stay_hidden_after_a_resume() {
-    let world = World::default();
-    let host = world.host();
-    let kept = Kept::default();
-    let mut session = keeping(&host, &kept);
-    let sight = "x".repeat(2_000);
-    world.disk.write("/work/sight", &sight).unwrap();
-    world.call("look", "{}");
-    world.done();
-    session.send("first", None).unwrap();
-    for message in ["second", "third", "fourth", "fifth"] {
-        world.done();
-        session.send(message, None).unwrap();
-    }
-    world.bench.answer(
-        200,
-        &["{\"text\":\"done\"}\n{\"output\":1,\"input\":600}\n{\"done\":true}\n"],
-    );
-    session.send("sixth", None).unwrap();
-    assert_eq!(result(&session, 2), (sight, false));
-    assert!(world.screen.notes().is_empty());
-    world.done();
-    session.send("seventh", None).unwrap();
-    let hidden =
-        "[output of look: 2000 chars; hidden to save room; run the call again if you need it]"
-            .to_string();
-    assert_eq!(result(&session, 2), (hidden.clone(), false));
-    assert!(matches!(
-        &session.messages()[1].blocks[0],
-        Block::ToolUse { name, .. } if name == "look"
-    ));
-    assert_eq!(world.screen.notes(), vec![crate::notes::MASKED.to_string()]);
-    let id = session.id().to_string();
-    let again = world.host();
-    let mut later = Session::open(parts(), &again).unwrap();
-    later.resume(&id, kept_messages(&kept, &id)).unwrap();
-    assert_eq!(later.messages(), session.messages());
-    world.done();
-    later.send("eighth", None).unwrap();
-    assert_eq!(result(&later, 2), (hidden, false));
-}
-
 fn user(text: &str) -> Message {
     Message {
         role: Role::User,

@@ -9,7 +9,7 @@ fn plan(used: u64) -> Plan<'static> {
         used,
         from: 500,
         gain: 100,
-        hidden: crate::notes::HIDDEN,
+        hidden: super::super::HIDDEN,
     }
 }
 

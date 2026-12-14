@@ -19,6 +19,13 @@ pub enum Ending<'a> {
     Failed(&'a str),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Room {
+    pub used: u64,
+    pub window: u64,
+    pub compact_at: Option<u64>,
+}
+
 #[derive(Clone, Copy)]
 pub enum Event<'a> {
     SessionStart {
@@ -31,6 +38,7 @@ pub enum Event<'a> {
     UserPromptSubmit {
         text: &'a str,
         message: &'a Message,
+        room: Room,
     },
     SubagentStart {
         agent: &'a str,
@@ -89,9 +97,7 @@ pub enum Event<'a> {
     },
     ContextFull {
         used: u64,
-        limit: u64,
         window: u64,
-        refused: bool,
     },
     Compact {
         focus: &'a str,
@@ -169,8 +175,12 @@ impl Event<'_> {
     {
         let event = match (*self, update) {
             (Event::SystemPrompt { .. }, Update::System(system)) => Event::SystemPrompt { system },
-            (Event::UserPromptSubmit { message, .. }, Update::Prompt(text)) => {
-                Event::UserPromptSubmit { text, message }
+            (Event::UserPromptSubmit { message, room, .. }, Update::Prompt(text)) => {
+                Event::UserPromptSubmit {
+                    text,
+                    message,
+                    room,
+                }
             }
             (Event::SubagentStart { agent, fork, .. }, Update::Task(task)) => {
                 Event::SubagentStart { agent, task, fork }

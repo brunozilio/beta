@@ -22,8 +22,12 @@ export interface HookEvents {
   SessionEnd: { input: {}; update: never };
   /** Builds an agent's system prompt; hooks run in order, each given the last one's text. */
   SystemPrompt: { input: { system: string }; update: { system: string } };
-  /** A message of the person, before it reaches the model. `block` refuses it. */
-  UserPromptSubmit: { input: { prompt: Prompt; message: Message }; update: { prompt: Prompt } };
+  /**
+   * A message of the person, before it joins the conversation. `block` refuses it;
+   * `messages` replaces earlier messages first (masking, a compaction when `room`
+   * says the context is near its end: the core holds no threshold of its own).
+   */
+  UserPromptSubmit: { input: { prompt: Prompt; message: Message; room: Room }; update: { prompt: Prompt } };
   /** A subagent about to start. `update`: what it is told. */
   SubagentStart: { input: { task: string; fork: boolean }; update: { prompt: string } };
   /** A subagent finished. `update`: what its caller gets. */
@@ -57,11 +61,11 @@ export interface HookEvents {
   /** The turn ended, the person's turn now: how, when it began, the approvals it asked, its first edit and every call it made. */
   TurnEnd: { input: { outcome: Outcome; beganMs: number; asked: number; firstEditMs: number | null; calls: ModelCall[] }; update: never };
   /**
-   * The context is near its end, or the provider refused it as too long. Answer
-   * `messages`: the core applies the replacement and the turn goes on. Nothing
-   * else compacts; with no answer the conversation stays as it is.
+   * The provider refused the turn as too long. Answer `messages`: the core
+   * applies the replacement and sends the turn once more; with no answer the
+   * turn fails as it is.
    */
-  ContextFull: { input: { usage: ContextUsage; refused: boolean }; update: never };
+  ContextFull: { input: { used: number; window: number }; update: never };
   /**
    * The person asked for a compaction (`/compact [focus]`). Answer `messages`
    * to replace the conversation, or `block` with the reason it failed; no
@@ -82,6 +86,13 @@ export interface HookEvents {
   SettingsSaved: { input: { config: Json; changed: boolean }; update: never };
   /** The person added a folder to this session's workspace. */
   FolderAdded: { input: { folder: string }; update: never };
+}
+
+/** What the last main call used, the model's window and the limit the model declares for compacting, if any. */
+export interface Room {
+  used: number;
+  window: number;
+  compactAt: number | null;
 }
 
 export type HookEvent = keyof HookEvents;

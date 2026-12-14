@@ -102,6 +102,7 @@ fn only_the_tool_events_name_a_tool_and_only_the_guarding_ones_fail_closed() {
     let prompt = Event::UserPromptSubmit {
         text: "hi",
         message: &message,
+        room: crate::hook::Room::default(),
     };
     assert!(prompt.guards());
 }

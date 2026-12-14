@@ -48,8 +48,10 @@ fn first_replaced(ctx: &HookCtx, prefix: Prefix) -> Result<HookResult, String> {
 fn compacting(ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
     match event {
         Event::ContextFull { window: 0, .. } => Err("no window".to_string()),
-        Event::ContextFull { refused: true, .. } => first_replaced(ctx, Prefix::None),
-        Event::ContextFull { .. } => first_replaced(ctx, Prefix::Main),
+        Event::ContextFull { .. } => first_replaced(ctx, Prefix::None),
+        Event::UserPromptSubmit { room, .. } if room.used >= 900 && room.window > 0 => {
+            first_replaced(ctx, Prefix::Main)
+        }
         Event::Compact { .. } => Ok(HookResult::block("nothing to summarize here")),
         _ => Ok(HookResult::default()),
     }
@@ -96,11 +98,15 @@ fn a_turn_the_window_cannot_hold_asks_the_context_hooks_and_carries_on() {
 }
 
 #[test]
-fn a_nearly_full_window_asks_the_context_hooks_before_the_next_message_on_the_main_prefix() {
+fn a_prompt_hook_told_the_room_may_replace_the_conversation_before_the_message_on_the_main_prefix()
+{
     let log = Log::default();
     let world = World::default();
     let host = world.host();
-    let mut session = hooked(&host, vec![log.hook("short", "ContextFull", compacting)]);
+    let mut session = hooked(
+        &host,
+        vec![log.hook("short", "UserPromptSubmit", compacting)],
+    );
     world.bench.answer(
         200,
         &["{\"text\":\"done\"}\n{\"output\":1,\"input\":950}\n{\"done\":true}\n"],

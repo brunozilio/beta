@@ -7,7 +7,6 @@ mod hooks;
 mod ids;
 mod kept;
 pub mod mail;
-mod mask;
 pub mod notes;
 mod prompt;
 mod relay;
