@@ -19,8 +19,8 @@ pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<Strin
 
 fn waiting(repl: &Repl<'_, Out>, root: &str) -> Vec<String> {
     let host = &repl.app.host;
-    let mail = harness::mail::Mail {
-        files: host.files,
+    let mail = builtin::mail::Mail {
+        files: host.lent.files,
         home: &host.home,
     };
     let now = sdk::ports::Clock::now_ms(&local::clock::Clock);
@@ -52,7 +52,7 @@ pub(super) fn begin(
             let folders = commands::folders::existing(kept.files, kept.folders(&task.parent));
             let told = builtin::hooks::widened::told;
             let done = super::detached::run(&mut repl.app, (&name, task), folders, told);
-            let _ = repl.app.host.files.remove(&always);
+            let _ = repl.app.host.lent.files.remove(&always);
             return done;
         }
         Started::Phone => {
@@ -66,7 +66,7 @@ pub(super) fn begin(
             commands::consolidate(&mut repl.app);
         }
         Started::Terminal => {
-            let files = repl.app.host.files;
+            let files = repl.app.host.lent.files;
             notes.extend(crate::watching::awaken(files, &repl.app.host.home));
         }
         Started::Daemon => {}

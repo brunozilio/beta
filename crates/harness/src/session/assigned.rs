@@ -23,4 +23,8 @@ impl Session<'_> {
     pub fn set_metadata(&self, metadata: Value) {
         *runtime::held(&self.hooked.metadata) = metadata;
     }
+
+    pub fn set_task(&self, task: Option<&str>) {
+        *runtime::held(&self.hooked.task) = task.map(str::to_string);
+    }
 }

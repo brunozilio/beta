@@ -24,7 +24,7 @@ fn asked(
     tools: &[Option<&dyn Tool>],
     control: &mut dyn Control,
 ) -> Option<Vec<Vec<usize>>> {
-    let root = job.ctx.files.real(job.ctx.root);
+    let root = job.ctx.real_root();
     let paths: Vec<Vec<String>> = calls
         .iter()
         .zip(tools)

@@ -184,13 +184,14 @@ impl Front for Screen {
         held(&self.halted).iter().any(|each| each == id)
     }
 
-    fn heard(&self, id: &str) -> Vec<String> {
+    fn heard(&self, id: &str) -> Option<String> {
         let mut told = held(&self.told);
-        let (heard, kept) = std::mem::take(&mut *told)
+        let (heard, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut *told)
             .into_iter()
             .partition(|(to, _)| to == id);
         *told = kept;
-        heard.into_iter().map(|(_, text)| text).collect()
+        let words: Vec<String> = heard.into_iter().map(|(_, text)| text).collect();
+        (!words.is_empty()).then(|| words.join("\n\n"))
     }
 }
 

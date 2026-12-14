@@ -225,12 +225,12 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
         lock(&self.halted).iter().any(|each| each == id)
     }
 
-    fn heard(&self, id: &str) -> Vec<String> {
+    fn heard(&self, id: &str) -> Option<String> {
         let mut told = lock(&self.told);
         let (heard, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut *told)
             .into_iter()
             .partition(|(to, _)| to == id);
         *told = kept;
-        heard.into_iter().map(|(_, text)| text).collect()
+        builtin::prompts::heard(heard.into_iter().map(|(_, text)| text).collect())
     }
 }

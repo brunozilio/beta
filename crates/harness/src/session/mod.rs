@@ -25,10 +25,9 @@ pub use parts::Parts;
 
 use crate::engine::Threads;
 use crate::gate::Gate;
-use crate::mail::Mail;
 use crate::saved::Saved;
 use crate::trace::{Scope, Trace};
-use sdk::ports::{Browser, Callback, Clock, Environment, Files, Http, Random, Shell, Vault};
+use sdk::ports::{Browser, Callback, Clock, Files, Http, Random, Shell, Vault};
 use sdk::spend::{Spend, Spent};
 use sdk::{Front, Message, Model, Platform, Tracer};
 use std::sync::Arc;
@@ -38,21 +37,23 @@ const DEFAULT_EFFORT: &str = "low";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 
 pub struct Host<'a> {
-    pub files: &'a dyn Files,
     pub config: Option<json::Value>,
-    pub vault: &'a dyn Vault,
-    pub shell: &'a dyn Shell,
     pub front: &'a dyn Front,
     pub http: &'a dyn Http,
     pub clock: &'a dyn Clock,
     pub random: &'a dyn Random,
-    pub browser: &'a dyn Browser,
-    pub callback: &'a dyn Callback,
     pub tracer: Option<&'a dyn Tracer>,
-    pub env: &'a dyn Environment,
     pub platform: Platform,
     pub root: String,
-    pub home: String,
+    pub lent: Lent<'a>,
+}
+
+pub struct Lent<'a> {
+    pub files: &'a dyn Files,
+    pub shell: &'a dyn Shell,
+    pub vault: &'a dyn Vault,
+    pub browser: &'a dyn Browser,
+    pub callback: &'a dyn Callback,
 }
 
 pub struct Session<'a> {
@@ -128,43 +129,12 @@ impl<'a> Session<'a> {
         }
     }
 
-    pub(super) fn mail(&self) -> Mail<'a> {
-        Mail {
-            files: self.host.files,
-            home: &self.host.home,
-        }
-    }
-
-    pub(super) fn announce(&self) {
-        let now = self.host.clock.now_ms();
-        let task = crate::dispatch::task(&self.hooked.metadata);
-        let _ = self
-            .mail()
-            .present(&self.id, &self.host.root, now, task.as_deref());
-    }
-
-    fn closed(&self) {
-        self.ended();
-        self.mail()
-            .idle(&self.id, "has exited", &self.letter_name());
-        match self.messages.is_empty() {
-            true => self.mail().forget(&self.id),
-            false => self.mail().close(&self.id, self.host.clock.now_ms()),
-        }
-    }
-
-    pub(super) fn letter_name(&self) -> String {
-        let now = self.host.clock.now_ms().max(0);
-        format!("{now:013}-{}", self.host.random.token(6))
-    }
-
     pub(super) fn rename(&mut self, id: String) {
-        self.closed();
+        self.ended();
         *runtime::held(&self.spend) = Spend::default();
         self.id = id;
         self.hooked = fired::Hooked::default();
         *runtime::held(&self.threads) = Threads::default();
-        self.announce();
     }
 
     pub fn clear(&mut self) {
@@ -207,7 +177,7 @@ impl<'a> Session<'a> {
 
 impl Drop for Session<'_> {
     fn drop(&mut self) {
-        self.closed();
+        self.ended();
         let _ = Trace::new(self.host, &self.id).export();
     }
 }

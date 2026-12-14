@@ -17,7 +17,7 @@ impl Command for Watch {
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         let shelf = builtin::watches::Shelf {
-            files: app.host.files,
+            files: app.host.lent.files,
             home: &app.host.home,
         };
         let all = shelf.all().0;

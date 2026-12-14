@@ -1,5 +1,6 @@
+use crate::Host;
 use builtin::signin::Signins;
-use harness::{Host, Session};
+use harness::Session;
 use sdk::{Config, Ctx};
 
 const PROVIDERS: &str = "providers";
@@ -17,8 +18,8 @@ pub fn connect(
         http: host.http,
         clock: host.clock,
         random: host.random,
-        browser: host.browser,
-        callback: host.callback,
+        browser: host.lent.browser,
+        callback: host.lent.callback,
     };
     let field = |wanted: &str| {
         let found = fields.iter().find(|(name, _)| name == wanted);

@@ -216,7 +216,7 @@ impl<'a> Trace<'a> {
 
 impl Engine<'_> {
     fn trace(&self) -> Trace<'_> {
-        Trace::new(self.host, self.conversation).on(crate::dispatch::task(self.metadata))
+        Trace::new(self.host, self.conversation).on(crate::dispatch::task(self.task))
     }
 
     pub(crate) fn chat(&self, who: &str, started_ms: i64, turn: &Turn, answered: &Answered) {

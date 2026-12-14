@@ -16,7 +16,7 @@ const STARTING_MS: i64 = 120_000;
 
 pub(super) fn shelf<'a>(app: &'a App) -> Shelf<'a> {
     Shelf {
-        files: app.host.files,
+        files: app.host.lent.files,
         home: &app.host.home,
     }
 }

@@ -1,12 +1,12 @@
 use super::relayed::Relayed;
 use builtin::background::{Asker, DETACHED_REPORT, Feed, Relay, Task, task_path};
+use builtin::mail::{Letter, Mail};
 use commands::App;
 use harness::Assignment;
-use harness::mail::{Letter, Mail};
 use std::sync::atomic::AtomicUsize;
 
 pub fn task(app: &App, name: &str) -> Result<Task, String> {
-    let files = app.host.files;
+    let files = app.host.lent.files;
     let path = task_path(&app.host.home, name)?;
     let value = json::parse(&files.read(&path)?)
         .map_err(|problem| format!("the task file is not JSON: {problem}"))?;
@@ -30,6 +30,26 @@ fn assignment(task: Task, told: String) -> Assignment {
     }
 }
 
+fn carried(app: &App, task: &mut Task) {
+    if let json::Value::Object(_) = task.metadata {
+        let metadata = std::mem::replace(&mut task.metadata, json::Value::Null);
+        let named = metadata.get("task").and_then(json::Value::as_str);
+        app.session.set_task(named);
+        app.session.set_metadata(metadata);
+    }
+}
+
+fn widened(app: &mut App, folders: Vec<String>, told: impl FnOnce(&[String]) -> String) -> String {
+    let inherited: Vec<String> = folders
+        .into_iter()
+        .filter(|folder| app.session.add_folder(folder))
+        .collect();
+    match inherited.is_empty() {
+        true => String::new(),
+        false => told(&inherited),
+    }
+}
+
 pub fn run(
     app: &mut App,
     (name, mut task): (&str, Task),
@@ -37,19 +57,9 @@ pub fn run(
     told: impl FnOnce(&[String]) -> String,
 ) -> Result<(), String> {
     let host = app.host;
-    let _ = host.files.remove(&task_path(&host.home, name)?);
-    let inherited: Vec<String> = folders
-        .into_iter()
-        .filter(|folder| app.session.add_folder(folder))
-        .collect();
-    let told = match inherited.is_empty() {
-        true => String::new(),
-        false => told(&inherited),
-    };
-    if let json::Value::Object(_) = task.metadata {
-        let metadata = std::mem::replace(&mut task.metadata, json::Value::Null);
-        app.session.set_metadata(metadata);
-    }
+    let _ = host.lent.files.remove(&task_path(&host.home, name)?);
+    let told = widened(app, folders, told);
+    carried(app, &mut task);
     let (parent, id, label, quiet) = (
         task.parent.clone(),
         task.id.clone(),
@@ -57,21 +67,21 @@ pub fn run(
         task.quiet,
     );
     let mail = Mail {
-        files: host.files,
+        files: host.lent.files,
         home: &host.home,
     };
     let front = Relayed {
         outer: host.front,
         relay: Relay {
-            files: host.files,
+            files: host.lent.files,
             home: &host.home,
         },
         mail: Mail {
-            files: host.files,
+            files: host.lent.files,
             home: &host.home,
         },
         feed: Feed {
-            files: host.files,
+            files: host.lent.files,
             home: &host.home,
         },
         clock: host.clock,

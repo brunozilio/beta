@@ -34,7 +34,7 @@ pub fn awaken(files: &dyn Files, home: &str) -> Option<String> {
 
 pub fn needing(app: &App, told: &mut Vec<String>) -> Vec<String> {
     let shelf = Shelf {
-        files: app.host.files,
+        files: app.host.lent.files,
         home: &app.host.home,
     };
     let all = shelf.all().0;
@@ -95,7 +95,7 @@ pub fn named() -> Option<(String, String)> {
 
 pub fn first(app: &App, (name, id): (&str, &str)) -> Result<String, String> {
     let shelf = Shelf {
-        files: app.host.files,
+        files: app.host.lent.files,
         home: &app.host.home,
     };
     let watch = shelf.get(name)?;

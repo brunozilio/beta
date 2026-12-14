@@ -28,7 +28,7 @@ use context::Context;
 pub use diagnostics::Diagnostics;
 use discovery::Discovery;
 use files::Changed;
-pub use hooked::{AFTER, Group, IDLE, PROMPT, Reminded, START, context, done, split, woken};
+pub use hooked::{AFTER, Group, IDLE, PROMPT, Reminded, START, context, done, split, task, woken};
 use long::Long;
 use memory::Memories;
 use meter::Meter;

@@ -12,7 +12,8 @@ use builtin::store::Store;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
 use builtin::tools::{connector, lsp};
 use commands::App;
-use harness::{Host, Parts};
+use commands::Host;
+use harness::Parts;
 use sdk::ports::{Environment, Http};
 use sdk::{Instance, Provider, Tracer};
 use std::env;
@@ -42,7 +43,8 @@ pub fn parts<'a>(
     tools.extend(more);
     let (advisor, told) = builtin::tools::advisor::pair();
     tools.push(advisor);
-    let held = guardrails::checkouts(host.files, &host.root);
+    tools.extend(builtin::mail::tools(&host.home));
+    let held = guardrails::checkouts(host.lent.files, &host.root);
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
     let heard = builtin::hooks::reminders::split(reminded);
@@ -64,6 +66,7 @@ pub fn parts<'a>(
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }
+    hooks.extend(builtin::mail::hooks(&host.home));
     Parts {
         providers,
         tools,
@@ -76,7 +79,7 @@ pub fn parts<'a>(
 }
 
 fn veil(host: &Host, config: &json::Value) -> Option<builtin::veil::Veil> {
-    let key = builtin::veil::key(host.vault, host.random).ok()?;
+    let key = builtin::veil::key(host.lent.vault, host.random).ok()?;
     Some(builtin::veil::Veil::new(&key, config))
 }
 
@@ -137,10 +140,10 @@ pub(crate) fn everything<'a>(
     (config, folders): (&json::Value, &[String]),
     mode: &builtin::modes::Current,
 ) -> Result<Everything<'a>, String> {
-    let signins = Signins::load(host.config.as_ref(), host.vault, host.env)?;
+    let signins = Signins::load(host.config.as_ref(), host.lent.vault, host.env)?;
     let providers = signins.instances(providers)?;
     let home = host.env.var("HOME").unwrap_or_default();
-    let gathered = project::gathered(host.files, folders, &home);
+    let gathered = project::gathered(host.lent.files, folders, &home);
     let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, own, config, mode);
@@ -203,7 +206,7 @@ fn services(
     signers: Vec<Arc<dyn sdk::Signer>>,
 ) -> Result<connector::Shared, String> {
     browser::configure(Path::new(&host.home));
-    let services = connector::load(&prepared.config, host.env, host.vault)?;
+    let services = connector::load(&prepared.config, host.env, host.lent.vault)?;
     Ok(connector::Shared::new(services).signed_by(signers))
 }
 
@@ -228,20 +231,24 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
         screen: &screen,
     };
     let host = Host {
-        files: &machine.files,
-        config: store.config()?,
-        vault: &vault,
-        shell: &machine.shell,
-        front: &screen,
-        http: &machine.http,
-        clock: &machine.clock,
-        random: &machine.random,
-        browser: &browser,
-        callback: &machine.callback,
-        tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+        core: harness::Host {
+            config: store.config()?,
+            front: &screen,
+            http: &machine.http,
+            clock: &machine.clock,
+            random: &machine.random,
+            tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+            platform: platform(),
+            root: root.clone(),
+            lent: harness::Lent {
+                files: &machine.files,
+                shell: &machine.shell,
+                vault: &vault,
+                browser: &browser,
+                callback: &machine.callback,
+            },
+        },
         env: &machine.env,
-        platform: platform(),
-        root: root.clone(),
         home,
     };
     let services = services(&prepared, &host, loaded.signers)?;

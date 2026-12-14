@@ -13,7 +13,8 @@ pub const USAGE: usize = 1;
 pub const CONTEXT: usize = 2;
 
 pub fn show(app: &App, opened: usize) -> Result<(), String> {
-    let tabs = tabs(app.console, &app.session.glance(), &app.mode);
+    let seen = (&app.session.glance(), &app.mode, app.host.home.as_str());
+    let tabs = tabs(app.console, seen);
     if app.console.tabs(tabs.clone(), opened)? {
         return Ok(());
     }
@@ -26,9 +27,9 @@ pub fn show(app: &App, opened: usize) -> Result<(), String> {
     app.console.notice(&pages.join("\n\n"))
 }
 
-pub fn tabs(console: &dyn Console, glance: &Glance, mode: &Current) -> Vec<Tab> {
+pub fn tabs(console: &dyn Console, (glance, mode, home): (&Glance, &Current, &str)) -> Vec<Tab> {
     vec![
-        (tr!("Status").to_string(), overview(glance, mode)),
+        (tr!("Status").to_string(), overview(glance, mode, home)),
         (tr!("Usage").to_string(), spent(console, glance)),
         (tr!("Context").to_string(), context(console, glance)),
     ]
@@ -41,7 +42,7 @@ fn spent(console: &dyn Console, glance: &Glance) -> Vec<String> {
     lines
 }
 
-fn overview(glance: &Glance, mode: &Current) -> Vec<String> {
+fn overview(glance: &Glance, mode: &Current, home: &str) -> Vec<String> {
     let rows = [
         (tr!("model"), shown(&glance.model).to_string()),
         (tr!("effort"), glance.effort.clone()),
@@ -49,7 +50,7 @@ fn overview(glance: &Glance, mode: &Current) -> Vec<String> {
         (tr!("session"), glance.id.clone()),
         (tr!("context"), format!("{}%", glance.context_percent())),
         (tr!("usage"), usage::summary(&glance.spend().total())),
-        (tr!("settings"), builtin::store::location(glance.home())),
+        (tr!("settings"), builtin::store::location(home)),
     ];
     let width = rows
         .iter()

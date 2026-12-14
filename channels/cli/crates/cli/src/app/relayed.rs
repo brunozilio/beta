@@ -1,5 +1,5 @@
 use builtin::background::{Asker, Feed, Relay, answer_from, approval, picked_from, questions};
-use harness::mail::Mail;
+use builtin::mail::Mail;
 use json::Value;
 use sdk::front::Request;
 use sdk::ports::Clock;
@@ -65,11 +65,10 @@ impl Front for Relayed<'_> {
         self.outer.stopped(id)
     }
 
-    fn heard(&self, id: &str) -> Vec<String> {
-        if id == self.asker.id {
-            self.feed.heard(self.task)
-        } else {
-            Vec::new()
+    fn heard(&self, id: &str) -> Option<String> {
+        match id == self.asker.id {
+            true => builtin::prompts::heard(self.feed.heard(self.task)),
+            false => None,
         }
     }
 }

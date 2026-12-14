@@ -117,6 +117,13 @@ pub struct Llm<'a> {
     pub messages: Vec<Message>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Thread {
+    pub id: String,
+    pub agent: String,
+    pub label: String,
+}
+
 pub const NO_SEARCH: &str =
     "the provider in use offers no web search; fetch a page you know with WebFetch instead";
 
@@ -136,6 +143,22 @@ pub trait Core {
     }
 
     fn fire(&self, event: &Event) -> HookResult;
+
+    fn set_task(&self, _task: Option<&str>) {}
+
+    fn session(&self) -> String {
+        String::new()
+    }
+
+    fn threads(&self) -> Vec<Thread> {
+        Vec::new()
+    }
+
+    fn tell(&self, thread: &str, _message: &str) -> Result<String, String> {
+        Err(format!(
+            "no agent of this session is called {thread}; ListAgents shows who can be reached"
+        ))
+    }
 
     fn searches(&self) -> bool {
         false

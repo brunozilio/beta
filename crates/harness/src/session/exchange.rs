@@ -32,12 +32,7 @@ impl<'a> Session<'a> {
     }
 
     pub fn waiting(&self) -> bool {
-        self.mail().idle(
-            &self.id,
-            "is now idle, waiting for its person",
-            &self.letter_name(),
-        );
-        self.idle() || self.mail().waiting(&self.id)
+        self.idle()
     }
 
     pub fn wake(&mut self, woken: &str) -> Result<Outcome, Refusal> {
@@ -56,8 +51,7 @@ impl<'a> Session<'a> {
         let done = work(self);
         self.message = Scope::default();
         let name = self.parts.agents[0].name().to_string();
-        let trace =
-            Trace::new(self.host, &self.id).on(crate::dispatch::task(&self.hooked.metadata));
+        let trace = Trace::new(self.host, &self.id).on(crate::dispatch::task(&self.hooked.task));
         trace.agent(opened, &name, prompt, &done);
         if let Some(problem) = trace.export() {
             self.host.front.show(&Show::Note(&problem));
@@ -66,7 +60,6 @@ impl<'a> Session<'a> {
     }
 
     fn answer(&mut self, blocks: Vec<Block>) -> Result<Outcome, Refusal> {
-        self.announce();
         self.hooked.turns += 1;
         let room = self.room();
         let opened = self.opened();
@@ -75,7 +68,6 @@ impl<'a> Session<'a> {
             self.with_engine(|engine| converse(engine, (&mut messages, blocks), (&room, &opened)));
         self.messages = messages;
         let turned = done??;
-        self.announce();
         self.used = match &turned.result {
             Ok(outcome) => outcome.input,
             Err(_) if turned.rewritten => sdk::estimate(&self.messages),
@@ -98,7 +90,6 @@ fn converse(
     held(engine.gate).begin();
     let mut blocks = blocks;
     let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
-    blocks.extend(engine.letters().into_iter().map(Block::Reminder));
     engine.saved_up_to(messages.len());
     messages.push(user(blocks));
     let mut result = engine.reply(messages);

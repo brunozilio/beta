@@ -155,8 +155,8 @@ pub trait Front: Send + Sync {
         false
     }
 
-    fn heard(&self, _id: &str) -> Vec<String> {
-        Vec::new()
+    fn heard(&self, _id: &str) -> Option<String> {
+        None
     }
 }
 

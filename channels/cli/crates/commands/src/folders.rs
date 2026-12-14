@@ -1,4 +1,4 @@
-use harness::Host;
+use crate::Host;
 
 fn named(home: &str, root: &str, given: &str) -> Result<String, String> {
     let given = given.trim().trim_matches(['\'', '"']);
@@ -26,7 +26,7 @@ fn within(folder: &str, path: &str) -> bool {
 }
 
 pub fn checked(host: &Host, added: &[String], given: &str) -> Result<String, String> {
-    let files = host.files;
+    let files = host.lent.files;
     let home = host.env.var("HOME").unwrap_or_default();
     let path = named(&home, &host.root, given)?;
     let folder = files.real(&path);
