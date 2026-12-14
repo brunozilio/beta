@@ -1,7 +1,8 @@
 /**
  * The only ports the core reaches. The core keeps nothing: files, a database,
- * settings and sign-ins are the channel's, saved by its hooks (`UserPromptSubmit`,
- * `PostModelCall`, `PostToolUse`, `ConversationRewritten`) and handed back with `SessionOptions` to resume.
+ * settings and sign-ins are the channel's, saved by its hooks (`MessagesAppended`,
+ * `ConversationRewritten`, `PostModelCall`, `TurnEnd`, `SubagentStop`, `FolderAdded`,
+ * `SettingsSaved`) and handed back with `SessionOptions` (`resume`, `config`).
  */
 export interface Ports {
   http: Http;
