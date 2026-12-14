@@ -1,0 +1,56 @@
+use super::secrets::lexer::{Token, tokens};
+
+const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
+const DEPTH: usize = 3;
+
+pub fn base(word: &str) -> &str {
+    word.rsplit('/').next().unwrap_or(word)
+}
+
+pub fn all(command: &str) -> Vec<Vec<String>> {
+    nested(command, DEPTH)
+}
+
+fn nested(command: &str, depth: usize) -> Vec<Vec<String>> {
+    let mut all = vec![Vec::new()];
+    let mut target = false;
+    for token in tokens(command) {
+        match token {
+            Token::Word(_) if std::mem::take(&mut target) => {}
+            Token::Word(word) => all.last_mut().map_or((), |words| words.push(word)),
+            Token::Break => all.push(Vec::new()),
+            Token::ReadFrom | Token::NotRead => target = true,
+        }
+    }
+    all.retain(|words| !words.is_empty());
+    if depth == 0 {
+        return all;
+    }
+    let scripts: Vec<String> = all.iter().flat_map(|words| scripts(words)).collect();
+    for script in scripts {
+        all.extend(nested(&script, depth - 1));
+    }
+    all
+}
+
+fn scripts(words: &[String]) -> Vec<String> {
+    let mut found = Vec::new();
+    for (at, word) in words.iter().enumerate() {
+        let rest = &words[at + 1..];
+        match base(word) {
+            "eval" => found.push(rest.join(" ")),
+            shell if SHELLS.contains(&shell) => found.extend(script(rest).cloned()),
+            _ => {}
+        }
+    }
+    found
+}
+
+fn script(rest: &[String]) -> Option<&String> {
+    let flag =
+        |word: &String| word.starts_with('-') && !word.starts_with("--") && word.contains('c');
+    rest.get(rest.iter().position(flag)? + 1)
+}
+
+#[cfg(test)]
+mod tests;

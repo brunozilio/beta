@@ -1,4 +1,5 @@
 mod checkouts;
+mod commands;
 mod exceptions;
 mod failures;
 mod foreground;
