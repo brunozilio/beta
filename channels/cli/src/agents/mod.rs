@@ -4,6 +4,7 @@ macro_rules! reading_bash {
     };
 }
 
+pub mod choices;
 mod explore;
 mod fork;
 mod general_purpose;

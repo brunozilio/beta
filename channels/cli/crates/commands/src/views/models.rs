@@ -1,6 +1,10 @@
 use crate::app::App;
 use crate::slash::back;
 use crate::views::providers;
+use builtin::agents::choices::{
+    self, EXECUTE_MODEL, REVIEW_MODEL, SMALL_EFFORT, SMALL_MODEL, small_effort,
+};
+use json::Value;
 use sdk::Model;
 use sys::tr;
 
@@ -68,18 +72,18 @@ fn label(app: &App, role: Role) -> String {
         ),
         Role::Small => format!(
             "{title}  {} · {}  {}",
-            shown(app.session.small_model()),
-            app.session.small_effort(),
+            shown(chosen(app, SMALL_MODEL)),
+            small_effort(app.session.section(SMALL_EFFORT)),
             tr!("titles, recaps, suggestions and the explore agent")
         ),
         Role::Execute => format!(
             "{title}  {}  {}",
-            shown(app.session.execute_model()),
+            shown(chosen(app, EXECUTE_MODEL)),
             tr!("the implementer agent")
         ),
         Role::Review => format!(
             "{title}  {}  {}",
-            shown(app.session.review_model()),
+            shown(chosen(app, REVIEW_MODEL)),
             tr!("the three reviewers; another model than the author's catches what it misses")
         ),
     }
@@ -87,10 +91,14 @@ fn label(app: &App, role: Role) -> String {
 
 fn tiered(app: &App, role: Role) -> String {
     match role {
-        Role::Execute => app.session.execute_model().to_string(),
-        Role::Review => app.session.review_model().to_string(),
-        _ => app.session.small_model().to_string(),
+        Role::Execute => chosen(app, EXECUTE_MODEL).to_string(),
+        Role::Review => chosen(app, REVIEW_MODEL).to_string(),
+        _ => chosen(app, SMALL_MODEL).to_string(),
     }
+}
+
+fn chosen<'a>(app: &'a App, key: &str) -> &'a str {
+    choices::setting(app.session.section(key))
 }
 
 fn shown(id: &str) -> &str {
@@ -190,7 +198,10 @@ fn marked(name: &str, id: &str, current: &str) -> String {
 fn pick_effort(app: &App, role: Role) -> Result<Option<&'static str>, String> {
     let (title, current) = match role {
         Role::Main => (tr!("Main model effort"), app.session.effort()),
-        _ => (tr!("Small model effort"), app.session.small_effort()),
+        _ => (
+            tr!("Small model effort"),
+            small_effort(app.session.section(SMALL_EFFORT)),
+        ),
     };
     let at = EFFORTS.iter().position(|level| *level == current);
     let picked = app.console.slide(title, &EFFORTS, at.unwrap_or(1))?;
@@ -211,11 +222,16 @@ fn set_main(app: &mut App, id: &str) -> Result<(), String> {
 }
 
 fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
-    match role {
-        Role::Execute => app.session.set_execute_model(id)?,
-        Role::Review => app.session.set_review_model(id)?,
-        _ => app.session.set_small_model(id)?,
-    }
+    let key = match role {
+        Role::Execute => EXECUTE_MODEL,
+        Role::Review => REVIEW_MODEL,
+        _ => SMALL_MODEL,
+    };
+    let providers = app.session.providers();
+    let ids: Vec<&str> = providers.iter().map(|each| each.info.id).collect();
+    choices::checked(id, &ids)?;
+    let value = Some(Value::String(id.to_string()));
+    app.session.set_section(key, value)?;
     let said = match role {
         Role::Execute => tr!("The execute model is now {}", shown(id)),
         Role::Review => tr!("The review model is now {}", shown(id)),
@@ -227,7 +243,10 @@ fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
 fn set_effort(app: &mut App, role: Role, level: &str) -> Result<(), String> {
     match role {
         Role::Main => app.session.set_effort(level)?,
-        _ => app.session.set_small_effort(level)?,
+        _ => {
+            let value = Some(Value::String(level.to_string()));
+            app.session.set_section(SMALL_EFFORT, value)?
+        }
     }
     let said = match role {
         Role::Main => tr!("Main model effort set to {}", level),

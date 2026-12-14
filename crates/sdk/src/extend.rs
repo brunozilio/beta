@@ -17,10 +17,6 @@ pub trait Agent: Send + Sync {
         false
     }
 
-    fn tier(&self) -> Option<&str> {
-        None
-    }
-
     fn effort(&self) -> Option<&str> {
         None
     }

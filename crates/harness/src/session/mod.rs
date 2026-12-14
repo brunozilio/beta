@@ -42,7 +42,6 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 const DEFAULT_EFFORT: &str = "low";
-const DEFAULT_SMALL_EFFORT: &str = "low";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 
 pub struct Host<'a> {
@@ -94,14 +93,6 @@ fn effort_of(saved: &Saved) -> &str {
         DEFAULT_EFFORT
     } else {
         &saved.effort
-    }
-}
-
-fn small_effort_of(saved: &Saved) -> &str {
-    if saved.small_effort.is_empty() {
-        DEFAULT_SMALL_EFFORT
-    } else {
-        &saved.small_effort
     }
 }
 

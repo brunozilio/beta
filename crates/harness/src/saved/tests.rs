@@ -94,25 +94,6 @@ fn provider_secrets_in_config_json_win_move_to_the_vault_and_go_when_disconnecte
 }
 
 #[test]
-fn the_chosen_small_and_execute_models_are_saved_and_read_back() {
-    let files = Shelf::default();
-    let saved = Saved {
-        small_model: "lines:m2".to_string(),
-        execute_model: "lines:m3".to_string(),
-        review_model: "lines:m4".to_string(),
-        ..Saved::default()
-    };
-    files.save_config(&saved.value()).unwrap();
-    assert!(files.saved().contains(r#""execute_model":"lines:m3""#));
-    assert!(files.saved().contains(r#""review_model":"lines:m4""#));
-    let again = Saved::load(&files, &files).unwrap();
-    assert_eq!(
-        (again.small_model.as_str(), again.execute_model.as_str()),
-        ("lines:m2", "lines:m3")
-    );
-}
-
-#[test]
 fn the_reminders_and_meter_settings_are_read_back_as_written_and_left_out_when_absent() {
     let files = Shelf::default();
     files.configure(r#"{"reminders":{"verify":false}}"#);

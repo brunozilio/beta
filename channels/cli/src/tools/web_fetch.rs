@@ -1,3 +1,4 @@
+use crate::agents::choices::SMALL;
 use crate::prompts::FETCHED;
 use json::Value;
 use json::schema::{Schema, required};
@@ -114,7 +115,7 @@ impl Tool for WebFetch {
         let asked = format!("<page url=\"{secure}\">\n{page}\n</page>\n\n{prompt}");
         core.llm(Llm {
             label: "fetch",
-            model: Some("small"),
+            model: Some(SMALL),
             system: Some(FETCHED),
             messages: vec![Message {
                 role: Role::User,

@@ -1,4 +1,4 @@
-use sdk::{Agent, Hook, Provider, Skill, Style, Tool};
+use sdk::{Agent, Hook, Models, Provider, Skill, Style, Tool};
 use std::sync::Arc;
 
 pub struct Parts {
@@ -8,6 +8,7 @@ pub struct Parts {
     pub skills: Vec<Box<dyn Skill>>,
     pub styles: Vec<Box<dyn Style>>,
     pub hooks: Vec<Box<dyn Hook>>,
+    pub models: Option<Box<dyn Models>>,
 }
 
 impl Parts {

@@ -105,7 +105,8 @@ fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), 
         "--setting takes key=value, such as --setting reminders=false"
     ))?;
     let key = key.trim();
-    let known = harness::SETTINGS.iter().chain(&OWN);
+    let tiers = builtin::agents::choices::KEYS.iter();
+    let known = harness::SETTINGS.iter().chain(&OWN).chain(tiers);
     if !known.clone().any(|known| *known == key) {
         let known: Vec<&str> = known.copied().collect();
         return Err(tr!(

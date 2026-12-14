@@ -32,7 +32,7 @@ impl Agent for Implementer {
         Some(TOOLS.to_vec())
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("execute")
     }
 

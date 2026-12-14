@@ -109,6 +109,41 @@ impl Tool for Crash {
     }
 }
 
+struct Tiers;
+
+impl sdk::Models for Tiers {
+    fn pick(&self, name: &str, choosing: &sdk::Choosing) -> Option<sdk::Pick> {
+        let setting = match name {
+            "small" | "haiku" => "small_model",
+            "execute" | "sonnet" => "execute_model",
+            "review" => "review_model",
+            "main" | "opus" | "fable" => "",
+            _ => return None,
+        };
+        let tier = match name {
+            "haiku" => "small",
+            "sonnet" => "execute",
+            other => other,
+        };
+        let provider = choosing.provider.info().id;
+        let chosen = choosing.config.get(setting).and_then(Value::as_str);
+        let chosen = chosen.filter(|id| id.starts_with(&format!("{provider}:")));
+        let routing = choosing.provider.routing();
+        let routed = routing.tier_models.iter().find(|(each, _)| *each == tier);
+        let listed = routed.and_then(|(_, id)| {
+            let found = choosing.models.iter();
+            let mut found = found.filter(|model| model.provider == provider);
+            found.find(|model| model.bare_id() == *id)
+        });
+        let model = chosen
+            .map(str::to_string)
+            .or_else(|| listed.map(|model| model.id.clone()));
+        let small = choosing.config.get("small_effort").and_then(Value::as_str);
+        let effort = (name == "small").then(|| small.unwrap_or("low").to_string());
+        Some(sdk::Pick { model, effort })
+    }
+}
+
 struct Listed;
 
 impl Provider for Listed {
@@ -245,7 +280,7 @@ impl Agent for Scout {
         Some(vec!["look", "note"])
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("small")
     }
 
@@ -273,7 +308,7 @@ impl Agent for Critic {
         true
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("review")
     }
 }
@@ -293,7 +328,7 @@ impl Agent for Builder {
         "You build."
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("execute")
     }
 
@@ -511,6 +546,7 @@ fn parts() -> Parts {
         skills: vec![Box::new(Tidy)],
         styles: vec![Box::new(Brief)],
         hooks: nudges(),
+        models: Some(Box::new(Tiers)),
     }
 }
 
@@ -2088,9 +2124,7 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert!(session.set_small_model("nowhere:m").is_err());
-    session.set_small_model("lines:m9").unwrap();
-    assert_eq!(session.small_model(), "lines:m9");
+    chose(&mut session, "small_model", "lines:m9").unwrap();
     assert!(world.shelf.saved().contains("\"small_model\":\"lines:m9\""));
     world.call(
         "Agent",
@@ -2100,7 +2134,7 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     world.done();
     session.send("check", None).unwrap();
     assert!(world.bench.requests()[1].contains("\"model\":\"m9\""));
-    session.set_small_model("listed:m2").unwrap();
+    chose(&mut session, "small_model", "listed:m2").unwrap();
     world.call(
         "Agent",
         r#"{"subagent_type":"scout","description":"Look","prompt":"look"}"#,
@@ -2110,6 +2144,10 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     session.send("again", None).unwrap();
     let inner = &world.bench.requests()[4];
     assert!(inner.contains("\"model\":\"m1\""), "{inner}");
+}
+
+fn chose(session: &mut Session, key: &str, value: &str) -> Result<(), String> {
+    session.set_section(key, Some(Value::String(value.to_string())))
 }
 
 fn build_once(world: &World, session: &mut Session) -> (String, String) {
@@ -2150,9 +2188,8 @@ fn the_small_tier_thinks_with_the_small_effort_and_the_main_agent_with_its_own()
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert_eq!(session.small_effort(), "low");
     session.set_effort("high").unwrap();
-    session.set_small_effort("medium").unwrap();
+    chose(&mut session, "small_effort", "medium").unwrap();
     assert!(world.shelf.saved().contains("\"small_effort\":\"medium\""));
     world.call(
         "Agent",
@@ -2192,10 +2229,7 @@ fn an_execute_model_the_person_chose_runs_the_execute_tier_of_its_provider() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert!(session.set_execute_model("lines").is_err());
-    assert!(session.set_execute_model("nowhere:m").is_err());
-    session.set_execute_model("lines:m7").unwrap();
-    assert_eq!(session.execute_model(), "lines:m7");
+    chose(&mut session, "execute_model", "lines:m7").unwrap();
     assert!(
         world
             .shelf
@@ -2205,7 +2239,7 @@ fn an_execute_model_the_person_chose_runs_the_execute_tier_of_its_provider() {
     let (main, builder) = build_once(&world, &mut session);
     assert!(main.contains("\"model\":\"m1\""), "{main}");
     assert!(builder.contains("\"model\":\"m7\""), "{builder}");
-    session.set_execute_model("").unwrap();
+    chose(&mut session, "execute_model", "").unwrap();
     let (_, builder) = build_once(&world, &mut session);
     assert!(builder.contains("\"model\":\"m1\""), "{builder}");
 }
@@ -2215,11 +2249,9 @@ fn a_review_model_the_person_chose_runs_the_reviewers_and_otherwise_the_main_mod
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    assert!(session.set_review_model("nowhere:m").is_err());
     let (_, critic) = hand_once(&world, &mut session, "critic");
     assert!(critic.contains("\"model\":\"m1\""), "{critic}");
-    session.set_review_model("lines:m8").unwrap();
-    assert_eq!(session.review_model(), "lines:m8");
+    chose(&mut session, "review_model", "lines:m8").unwrap();
     assert!(
         world
             .shelf
@@ -2567,7 +2599,7 @@ fn an_agent_asked_for_another_model_runs_on_its_tier() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    session.set_small_model("lines:m9").unwrap();
+    chose(&mut session, "small_model", "lines:m9").unwrap();
     world.call(
         "Agent",
         r#"{"subagent_type":"builder","description":"Hand","prompt":"go","model":"haiku"}"#,

@@ -41,7 +41,7 @@ impl Agent for SpecReviewer {
         true
     }
 
-    fn tier(&self) -> Option<&'static str> {
+    fn model(&self) -> Option<&str> {
         Some("review")
     }
 }
