@@ -112,3 +112,81 @@ fn a_command_run_above_the_worktree_is_held_by_the_paths_it_names() {
             .is_ok()
     );
 }
+
+fn ran(command: &str) -> Result<(), String> {
+    let tree = tree();
+    let (path, text) = list();
+    let args = json::Value::Object(vec![(
+        "command".to_string(),
+        json::Value::String(command.to_string()),
+    )]);
+    let held = attempt("Bash", &args.to_json(), &[tree.as_str()]).with_file(&path, &text);
+    Frozen.check(&held.get(), &[])
+}
+
+#[test]
+fn a_frozen_test_named_by_a_pattern_a_way_around_or_an_unknown_program_is_refused() {
+    for changing in [
+        "perl -pi -e 's/1/2/' src/test/OrderIT.java",
+        "rm src/test/OrderIT.jav?",
+        "rm src/test/Order*",
+        "rm src/main/../test/OrderIT.java",
+        "rm -rf src/test",
+        "rm -rf src/te*",
+        "mv src src.old",
+        "echo x > src/test/OrderIT.java",
+        "cat a >> 'src/test/OrderIT.java'",
+        "cp a.java src/test/OrderIT.java",
+        "truncate -s 0 cypress/e2e/orders/new.cy.ts",
+        "rm cypress/e2e/orders/*.ts",
+        "sh -c 'sed -i s/1/2/ src/test/OrderIT.java'",
+        "rm ../ABC-1.froze?",
+    ] {
+        let reason = ran(changing).unwrap_err();
+        assert!(reason.contains("is frozen"), "{changing}");
+    }
+}
+
+#[test]
+fn a_program_that_rewrites_files_without_naming_them_is_not_run_beside_frozen_tests() {
+    for hidden in [
+        "git apply fix.patch",
+        "git checkout -- .",
+        "git restore .",
+        "git stash",
+        "patch -p1 < fix.patch",
+        "python3 -c \"open('x','w')\"",
+    ] {
+        let reason = ran(hidden).unwrap_err();
+        assert!(
+            reason.contains("can rewrite files it does not name"),
+            "{hidden}"
+        );
+    }
+}
+
+#[test]
+fn running_reading_and_committing_a_frozen_test_still_works() {
+    for fine in [
+        "npx cypress run --spec cypress/e2e/orders/new.cy.ts",
+        "mvn -Dtest=OrderIT test",
+        "git add src/test/OrderIT.java && git commit -m 'test: order'",
+        "make test 2>&1 | tail -20",
+        "rm -rf target",
+        "rm src/main/Old.java && touch src/main/New.java",
+        "grep -c x src/test/OrderIT.java > /tmp/count",
+    ] {
+        assert_eq!(ran(fine), Ok(()), "{fine}");
+    }
+}
+
+#[test]
+fn without_a_list_every_command_is_free() {
+    let tree = tree();
+    let free = attempt(
+        "Bash",
+        r#"{"command":"git apply fix.patch"}"#,
+        &[tree.as_str()],
+    );
+    assert!(Frozen.check(&free.get(), &[]).is_ok());
+}

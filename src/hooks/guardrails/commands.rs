@@ -2,6 +2,22 @@ use super::secrets::lexer::{Token, tokens};
 
 const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
 const DEPTH: usize = 3;
+const PREFIXES: [&str; 17] = [
+    "{", "then", "do", "else", "elif", "if", "while", "until", "!", "time", "command", "builtin",
+    "exec", "sudo", "env", "nohup", "nice",
+];
+
+fn assignment(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+pub fn program(words: &[String]) -> Option<(&str, &[String])> {
+    let named = |word: &String| !PREFIXES.contains(&word.as_str()) && !assignment(word);
+    let at = words.iter().position(named)?;
+    Some((base(&words[at]), &words[at + 1..]))
+}
 
 pub fn base(word: &str) -> &str {
     word.rsplit('/').next().unwrap_or(word)

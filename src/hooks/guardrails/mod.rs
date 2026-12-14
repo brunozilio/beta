@@ -13,6 +13,7 @@ pub(crate) mod secrets;
 pub(crate) mod sensitive;
 #[cfg(test)]
 mod testing;
+mod touched;
 mod workspace;
 mod worktrees;
 mod writes;

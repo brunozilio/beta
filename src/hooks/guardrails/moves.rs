@@ -1,24 +1,12 @@
-use super::commands::all;
+use super::commands::{all, program};
 use super::secrets::lexer::{LOOSE, Token, tokens};
 
 const MOVES: [&str; 4] = ["cd", "pushd", "popd", "chdir"];
-const PREFIXES: [&str; 17] = [
-    "{", "then", "do", "else", "elif", "if", "while", "until", "!", "time", "command", "builtin",
-    "exec", "sudo", "env", "nohup", "nice",
-];
 const ENDS: [char; 4] = ['&', ';', '|', '\n'];
 const UNKNOWN: [char; 3] = ['$', '`', '('];
 
-fn assignment(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(name, _)| {
-        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
-}
-
 fn moves(words: &[String]) -> bool {
-    let named = |word: &&String| !PREFIXES.contains(&word.as_str()) && !assignment(word);
-    let program = words.iter().find(named);
-    program.is_some_and(|word| MOVES.contains(&word.as_str()))
+    program(words).is_some_and(|(name, _)| MOVES.contains(&name))
 }
 
 fn joined(command: &str) -> bool {
@@ -45,14 +33,19 @@ pub fn strays(command: &str) -> bool {
     }
 }
 
-pub fn named(command: &str) -> Vec<String> {
+pub fn pieces(word: &str) -> impl Iterator<Item = &str> {
     let pathlike = |c: char| c.is_alphanumeric() || "_./~-+".contains(c) || LOOSE.contains(&c);
+    word.split(move |c: char| !pathlike(c))
+        .filter(|piece| !piece.is_empty())
+}
+
+pub fn named(command: &str) -> Vec<String> {
     let mut found = Vec::new();
     for token in tokens(command) {
         let Token::Word(word) = token else {
             continue;
         };
-        for piece in word.split(|c: char| !pathlike(c)) {
+        for piece in pieces(&word) {
             let known = piece.split(LOOSE).next().unwrap_or_default();
             if (known.contains('/') || known == "..") && !found.iter().any(|each| each == known) {
                 found.push(known.to_string());

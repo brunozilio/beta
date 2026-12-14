@@ -1,4 +1,4 @@
-mod globbed;
+pub(super) mod globbed;
 pub(crate) mod lexer;
 mod reads;
 

@@ -33,6 +33,12 @@ fn matched(pattern: &[char], name: &str) -> bool {
     !hidden && fits(pattern, &name)
 }
 
+pub fn alike(pattern: &str, text: &str) -> bool {
+    let pattern: Vec<char> = pattern.chars().collect();
+    let text: Vec<char> = text.chars().collect();
+    fits(&pattern, &text)
+}
+
 fn fits(pattern: &[char], name: &[char]) -> bool {
     match pattern.split_first() {
         None => name.is_empty(),

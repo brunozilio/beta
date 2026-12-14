@@ -1,4 +1,4 @@
-use super::{all, base};
+use super::{all, base, program};
 
 #[test]
 fn every_simple_command_is_listed_with_the_ones_a_shell_is_handed_as_text() {
@@ -17,4 +17,13 @@ fn every_simple_command_is_listed_with_the_ones_a_shell_is_handed_as_text() {
     );
     assert_eq!(all("bash -lc \"bash -c 'ls a'\"").len(), 3);
     assert_eq!(base("/usr/bin/git"), "git");
+}
+
+#[test]
+fn the_program_of_a_command_is_found_past_assignments_and_prefixes() {
+    let words = |text: &str| all(text).remove(0);
+    let run = words("X=1 sudo /bin/rm -rf a");
+    let (name, rest) = program(&run).unwrap();
+    assert_eq!((name, rest.len()), ("rm", 2));
+    assert!(program(&words("X=1")).is_none());
 }

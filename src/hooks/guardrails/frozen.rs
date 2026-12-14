@@ -1,6 +1,9 @@
+use super::secrets::globbed::alike;
+use super::secrets::lexer::LOOSE;
+use super::touched::{self, Named};
 use super::workspace::resolve;
 use super::worktrees::worktrees;
-use super::writes::writes;
+use crate::tools::reading::reads_only;
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Attempt, Past};
@@ -41,13 +44,19 @@ impl Lock {
             })
     }
 
-    fn named_in(&self, command: &str) -> bool {
-        let list = self.list.rsplit('/').next().unwrap_or(&self.list);
-        command.contains(list)
-            || self
-                .paths
-                .iter()
-                .any(|held| command.contains(held.as_str()))
+    fn touched_by(&self, named: &Named) -> bool {
+        let path = named.path.as_str();
+        let known = path.split(LOOSE).next().unwrap_or_default();
+        alike(path, &self.list)
+            || self.paths.iter().any(|held| {
+                let full = format!("{}/{}", self.root, held.trim_end_matches('/'));
+                let under = held.ends_with('/') && known.starts_with(&format!("{full}/"));
+                let above = || {
+                    let cuts = full.match_indices('/').skip(1);
+                    cuts.into_iter().any(|(at, _)| alike(path, &full[..at]))
+                };
+                alike(path, &full) || under || (named.sweeps && above())
+            })
     }
 }
 
@@ -69,6 +78,22 @@ fn refused(path: &str) -> String {
     )
 }
 
+fn commanded(files: &dyn Files, command: &str, folder: &str) -> Result<(), String> {
+    let locks = mentioned(files, command, folder);
+    let named = touched::named(command, folder);
+    let touched = |lock: &&Lock| named.iter().any(|each| lock.touched_by(each));
+    if let Some(lock) = locks.iter().find(touched) {
+        return Err(refused(&lock.list));
+    }
+    match (locks.first(), touched::opaque(command)) {
+        (Some(lock), Some(writer)) => Err(format!(
+            "`{writer}` can rewrite files it does not name, and {} freezes acceptance tests the QA approved, so it is not run here. Change the files one by one with Edit, or stop and ask the person to run it; only a person changes a frozen test.",
+            lock.list
+        )),
+        _ => Ok(()),
+    }
+}
+
 impl Frozen {
     pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.read_only {
@@ -76,20 +101,14 @@ impl Frozen {
         }
         let root = resolve(attempt.root, "");
         if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
-            if !writes(command) {
+            if reads_only(command) {
                 return Ok(());
             }
             let folder = attempt
                 .paths
                 .first()
                 .map_or(root.clone(), |path| resolve(&root, path));
-            return match mentioned(attempt.files, command, &folder)
-                .into_iter()
-                .find(|lock| lock.named_in(command))
-            {
-                Some(lock) => Err(refused(&lock.list)),
-                None => Ok(()),
-            };
+            return commanded(attempt.files, command, &folder);
         }
         for path in attempt.paths.iter().map(|path| resolve(&root, path)) {
             if Lock::of(attempt.files, &path).is_some_and(|lock| lock.holds(&path)) {
