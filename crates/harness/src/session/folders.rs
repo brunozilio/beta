@@ -50,9 +50,7 @@ impl Session<'_> {
     }
 
     fn widen(&mut self, folder: &str) {
-        for guardrail in &self.parts.guardrails {
-            guardrail.widen(folder, self.host.files);
-        }
+        self.fire(&sdk::hook::Event::FolderAdded { folder });
         self.folders.push(folder.to_string());
     }
 

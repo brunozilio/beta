@@ -1,23 +1,26 @@
 use super::{World, parts};
 use crate::Session;
+use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use sdk::ports::Files;
-use sdk::{Attempt, Guardrail, Past};
 use std::sync::{Arc, Mutex};
 use testkit::PROMPTS;
 
 struct Widened(Arc<Mutex<Vec<String>>>);
 
-impl Guardrail for Widened {
-    fn name(&self) -> &'static str {
+impl Hook for Widened {
+    fn name(&self) -> &str {
         "widened"
     }
 
-    fn check(&self, _attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        Ok(())
+    fn event(&self) -> &str {
+        "FolderAdded"
     }
 
-    fn widen(&self, folder: &str, _files: &dyn Files) {
-        self.0.lock().unwrap().push(folder.to_string());
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::FolderAdded { folder } = event {
+            self.0.lock().unwrap().push(folder.to_string());
+        }
+        Ok(HookResult::default())
     }
 }
 
@@ -27,7 +30,7 @@ fn told(session: &Session) -> usize {
 }
 
 #[test]
-fn an_added_folder_reaches_every_guardrail_and_the_agent_hears_of_it_once() {
+fn an_added_folder_reaches_its_hooks_and_the_agent_hears_of_it_once() {
     let world = World::default();
     world.disk.set_var("HOME", "/home/ana");
     world
@@ -37,9 +40,7 @@ fn an_added_folder_reaches_every_guardrail_and_the_agent_hears_of_it_once() {
     let host = world.host();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let mut widening = parts();
-    widening
-        .guardrails
-        .push(Box::new(Widened(Arc::clone(&seen))));
+    widening.hooks.push(Box::new(Widened(Arc::clone(&seen))));
     let mut session = Session::open(widening, &host).unwrap();
     let key = [("key".to_string(), "sk-test".to_string())];
     session.connect("lines", &key).unwrap();
@@ -115,9 +116,7 @@ fn a_resumed_conversation_gets_back_the_folders_it_had_while_they_still_exist() 
     world.disk.remove("/srv/web/index.ts").unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let mut widening = parts();
-    widening
-        .guardrails
-        .push(Box::new(Widened(Arc::clone(&seen))));
+    widening.hooks.push(Box::new(Widened(Arc::clone(&seen))));
     let mut later = Session::open(widening, &host).unwrap();
     let key = [("key".to_string(), "sk-test".to_string())];
     later.connect("lines", &key).unwrap();
@@ -149,9 +148,7 @@ fn a_background_agent_reaches_the_folders_its_session_added_and_is_told_of_them(
     parent.add_folder("/srv/api").unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let mut widening = parts();
-    widening
-        .guardrails
-        .push(Box::new(Widened(Arc::clone(&seen))));
+    widening.hooks.push(Box::new(Widened(Arc::clone(&seen))));
     let mut child = Session::open(widening, &host).unwrap();
     let key = [("key".to_string(), "sk-test".to_string())];
     child.connect("lines", &key).unwrap();

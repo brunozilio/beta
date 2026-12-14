@@ -18,9 +18,9 @@ use sdk::provider::Info;
 use sdk::tool::text;
 use sdk::{
     Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, Decision, EncodeInput, Event,
-    Frame, Guardrail, Kind, Mode, Model, Page, Past, Plan, PlanLimits, Platform, Provider, Refusal,
-    Refused, Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style, Tool,
-    ToolCtx, Window,
+    Frame, Kind, Mode, Model, Page, Plan, PlanLimits, Platform, Provider, Refusal, Refused,
+    Request, Role, Routing, Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx,
+    Window,
 };
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
@@ -425,16 +425,23 @@ impl Mode for Closed {
 
 struct Inside;
 
-impl Guardrail for Inside {
-    fn name(&self) -> &'static str {
+impl Hook for Inside {
+    fn name(&self) -> &str {
         "workspace"
     }
 
-    fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        match attempt.paths.iter().any(|path| path.contains("..")) {
-            true => Err("stay inside".to_string()),
-            false => Ok(()),
-        }
+    fn event(&self) -> &str {
+        "PreToolUse"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &hook::Event) -> Result<HookResult, String> {
+        let hook::Event::PreToolUse { attempt, .. } = event else {
+            return Ok(HookResult::default());
+        };
+        Ok(match attempt.paths.iter().any(|path| path.contains("..")) {
+            true => HookResult::block("blocked by the workspace guardrail: stay inside"),
+            false => HookResult::default(),
+        })
     }
 }
 
@@ -442,6 +449,9 @@ struct Nudge(&'static str);
 
 fn tasked(ctx: &HookCtx) {
     let mut metadata = ctx.metadata.lock().unwrap();
+    if metadata.get("task").is_some() {
+        return;
+    }
     *metadata = Value::Object(vec![(
         "task".to_string(),
         Value::String("ABC-1".to_string()),
@@ -484,10 +494,10 @@ impl Hook for Nudge {
 }
 
 fn nudges() -> Vec<Box<dyn Hook>> {
-    ["SystemPrompt", "UserPromptSubmit", "Idle"]
-        .into_iter()
-        .map(|event| Box::new(Nudge(event)) as Box<dyn Hook>)
-        .collect()
+    let nudged = ["SystemPrompt", "UserPromptSubmit", "Idle"].into_iter();
+    let mut hooks: Vec<Box<dyn Hook>> = vec![Box::new(Inside)];
+    hooks.extend(nudged.map(|event| Box::new(Nudge(event)) as Box<dyn Hook>));
+    hooks
 }
 
 fn parts() -> Parts {
@@ -503,7 +513,6 @@ fn parts() -> Parts {
         ],
         skills: vec![Box::new(Tidy)],
         modes: vec![Box::new(Open), Box::new(Closed), Box::new(Careful)],
-        guardrails: vec![Box::new(Inside)],
         styles: vec![Box::new(Brief)],
         prompts: PROMPTS,
         veil: None,

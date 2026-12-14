@@ -53,6 +53,7 @@ fn every_event_is_named_in_pascal_case_and_a_custom_one_by_its_own_name() {
         ),
         (Event::Idle, "Idle"),
         (Event::SettingsSaved { config: &input }, "SettingsSaved"),
+        (Event::FolderAdded { folder: "/shared" }, "FolderAdded"),
         (
             Event::Custom {
                 name: "SessionNameSet",

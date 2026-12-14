@@ -160,9 +160,6 @@ impl<'a> Session<'a> {
         self.saved.keep_secrets(self.host.vault)?;
         let config = self.saved.value();
         self.host.store.save_config(&config)?;
-        for guardrail in &self.parts.guardrails {
-            guardrail.configure(&config);
-        }
         if let Some(veil) = &self.parts.veil {
             veil.configure(&config);
         }

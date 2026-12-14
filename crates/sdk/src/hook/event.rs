@@ -95,6 +95,9 @@ pub enum Event<'a> {
     SettingsSaved {
         config: &'a Value,
     },
+    FolderAdded {
+        folder: &'a str,
+    },
     Custom {
         name: &'a str,
         input: &'a Value,
@@ -124,6 +127,7 @@ impl Event<'_> {
             Event::ConversationRewritten { .. } => "ConversationRewritten",
             Event::Idle => "Idle",
             Event::SettingsSaved { .. } => "SettingsSaved",
+            Event::FolderAdded { .. } => "FolderAdded",
             Event::Custom { name, .. } => name,
         }
     }

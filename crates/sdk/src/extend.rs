@@ -100,20 +100,6 @@ pub struct Past {
     pub ok: bool,
 }
 
-pub trait Guardrail: Send + Sync {
-    fn name(&self) -> &'static str;
-
-    fn check(&self, attempt: &Attempt, past: &[Past]) -> Result<(), String>;
-
-    fn confirm(&self, _attempt: &Attempt) -> Option<String> {
-        None
-    }
-
-    fn configure(&self, _config: &Value) {}
-
-    fn widen(&self, _folder: &str, _files: &dyn Files) {}
-}
-
 pub trait Style: Send + Sync {
     fn name(&self) -> &'static str;
 
