@@ -1,5 +1,5 @@
 use super::views::View;
-use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, Screen, Ui, lock};
+use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, GRACE, Screen, Ui, lock};
 use builtin::tools::review::Verdict;
 use sdk::front::Request;
 use sdk::{Answer, Question};
@@ -16,7 +16,6 @@ use ui::theme;
 use words::tr;
 
 const WARNING_ROWS: usize = 2;
-const GRACE: Duration = Duration::from_millis(400);
 const LOOK: Duration = Duration::from_millis(50);
 
 type Asked<'a, W, R> =

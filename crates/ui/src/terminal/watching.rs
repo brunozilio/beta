@@ -23,6 +23,18 @@ impl<W: Write> Terminal<W> {
         self.watching(Dialog::new(title, body, choices), changed)
     }
 
+    pub fn propose(
+        &mut self,
+        title: &str,
+        body: &[&str],
+        (choices, grace): (&[&str], Duration),
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Watched, String> {
+        let dialog = Dialog::new(title, body, choices).guarded(self.armed(grace));
+        self.drain();
+        self.watching(dialog, changed)
+    }
+
     pub fn approve(
         &mut self,
         title: &str,
