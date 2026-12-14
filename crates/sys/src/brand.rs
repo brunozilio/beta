@@ -1,5 +1,3 @@
-use std::sync::OnceLock;
-
 const SOURCE: &str = include_str!(env!(
     "BRAND_TOML",
     "set BRAND_TOML to the path of the program's brand.toml in the [env] table of .cargo/config.toml at the workspace root"
@@ -25,22 +23,8 @@ pub fn name() -> &'static str {
     NAME
 }
 
-pub fn title() -> String {
-    let mut letters = NAME.chars();
-    match letters.next() {
-        Some(first) => first.to_uppercase().chain(letters).collect(),
-        None => String::new(),
-    }
-}
-
-pub const FOLDER: &str = ".agents";
-
 pub fn home() -> String {
     format!(".{NAME}")
-}
-
-pub fn folder() -> String {
-    FOLDER.to_string()
 }
 
 pub const COAUTHORED: &str = "Co-authored-by";
@@ -60,14 +44,6 @@ pub fn trailer() -> String {
 
 pub fn variable(suffix: &str) -> String {
     format!("{}_{suffix}", NAME.to_ascii_uppercase().replace('-', "_"))
-}
-
-pub fn fill(text: &str) -> String {
-    text.replace("{folder}", &folder()).replace("{name}", NAME)
-}
-
-pub fn filled(kept: &'static OnceLock<String>, text: &str) -> &'static str {
-    kept.get_or_init(|| fill(text))
 }
 
 const fn keyed(bytes: &[u8], start: usize, key: &[u8]) -> bool {
