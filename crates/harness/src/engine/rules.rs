@@ -6,8 +6,6 @@ use runtime::{Answered, Control, Ran, held};
 use sdk::hook::{Event, HookResult, Update};
 use sdk::{Attempt, Decision, Front, Message, Past, Turn};
 
-const EDITS: [&str; 2] = ["Edit", "Write"];
-
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
     front: &'a dyn Front,
@@ -48,6 +46,11 @@ impl<'a> Rules<'a> {
 impl Rules<'_> {
     fn heard(&self) -> Option<String> {
         self.front.heard(self.who)
+    }
+
+    fn edits(&self, name: &str) -> bool {
+        let mut tools = self.engine.parts.tools.iter();
+        tools.any(|tool| tool.name() == name && tool.edits())
     }
 }
 
@@ -153,7 +156,7 @@ impl Control for Rules<'_> {
     }
 
     fn ran(&mut self, ran: &Ran) {
-        if self.main && EDITS.contains(&ran.tool) {
+        if self.main && self.edits(ran.tool) {
             let mut activity = held(&self.engine.activity);
             activity.first_edit.get_or_insert(ran.started_ms);
         }

@@ -111,3 +111,38 @@ fn a_helper_that_ends_names_its_agent_and_hands_over_what_it_did() {
     session.send("check", None).unwrap();
     assert_eq!(*runtime::held(&seen), vec!["scout 4".to_string()]);
 }
+
+struct FirstEdit(Seen);
+
+impl Hook for FirstEdit {
+    fn name(&self) -> &str {
+        "first edit"
+    }
+
+    fn event(&self) -> &str {
+        "TurnEnd"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::TurnEnd { first_edit_ms, .. } = event {
+            runtime::held(&self.0).push(format!("{}", first_edit_ms.is_some()));
+        }
+        Ok(HookResult::default())
+    }
+}
+
+#[test]
+fn the_first_edit_of_a_turn_is_a_call_to_a_tool_that_edits_whatever_its_name() {
+    let world = World::default();
+    let host = world.host();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut session = hooked(&host, vec![Box::new(FirstEdit(Arc::clone(&seen)))]);
+    world.call("look", "{}");
+    world.done();
+    session.send("look", None).unwrap();
+    world.screen.answer(sdk::Answer::Yes);
+    world.call("note", r#"{"path":"a.txt"}"#);
+    world.done();
+    session.send("write it down", None).unwrap();
+    assert_eq!(*runtime::held(&seen), vec!["false", "true"]);
+}

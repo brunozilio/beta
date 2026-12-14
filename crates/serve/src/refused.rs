@@ -72,7 +72,7 @@ impl Shell for Nothing {
 
 impl Vault for Nothing {
     fn get(&self, _name: &str) -> Result<Option<Value>, String> {
-        Ok(None)
+        refused()
     }
 
     fn put(&self, _name: &str, _value: Option<&Value>) -> Result<(), String> {
@@ -113,3 +113,6 @@ impl Environment for Nothing {
         None
     }
 }
+
+#[cfg(test)]
+mod tests;

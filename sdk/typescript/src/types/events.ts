@@ -49,7 +49,7 @@ export interface Approval {
   preview?: string;
   /** The `confirm` of the hook that asked. */
   reason?: string;
-  /** The agent that made the call. */
+  /** The thread of the agent that made the call (`explore-1`, or the agent a hook ran); absent for the main agent. */
   from?: string;
 }
 
