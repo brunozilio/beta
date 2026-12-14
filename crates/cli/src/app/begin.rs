@@ -45,6 +45,7 @@ pub(super) fn begin(
         Started::Agent => return repl.app.session.detached(&phone::task()),
         Started::Phone => {
             repl.app.session.in_background();
+            repl.app.session.fire(&builtin::hooks::backgrounded());
             crate::watching::resumed(&mut repl)?;
             phone::join(remote, &mut repl.app)?;
         }

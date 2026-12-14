@@ -52,6 +52,7 @@ pub fn parts(
     let mut hooks = guards.hooks;
     hooks.push(builtin::modes::judge(mode));
     hooks.extend(heard);
+    hooks.extend(builtin::hooks::prompted());
     Parts {
         providers,
         tools,

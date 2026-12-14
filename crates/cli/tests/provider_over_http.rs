@@ -98,6 +98,7 @@ mod tests {
         let mut hooks = guards.hooks;
         hooks.push(builtin::modes::judge(&builtin::modes::Current::default()));
         hooks.extend(heard);
+        hooks.extend(builtin::hooks::prompted());
         Parts {
             providers: builtin::ai_providers::registry::registry(),
             tools: builtin::tools::all(),
