@@ -1,0 +1,17 @@
+[package]
+name = "plugin"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { path = "../encoding" }
+json = { path = "../../../../crates/json" }
+sdk = { path = "../../../../crates/sdk" }
+sys = { path = "../../../../crates/sys" }
+toml = { path = "../toml" }
+
+[dev-dependencies]
+testkit = { path = "../../../../crates/testkit" }
+
+[lints]
+workspace = true

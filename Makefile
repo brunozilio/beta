@@ -4,7 +4,7 @@ BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 PLUGINS ?= $(HOME)/.$(NAME)/plugins
-CHOSEN ?= $(notdir $(wildcard plugins/*))
+CHOSEN ?= $(notdir $(wildcard channels/cli/plugins/*))
 
 run:
 	cargo run --release -p cli --bin program --features bundled
@@ -27,7 +27,7 @@ plugin-%:
 
 installed-%:
 	mkdir -p "$(PLUGINS)/$*"
-	cp "plugins/$*/plugin.toml" "$(PLUGINS)/$*/plugin.toml"
+	cp "channels/cli/plugins/$*/plugin.toml" "$(PLUGINS)/$*/plugin.toml"
 	cp "$(TARGET_DIR)/release/$*" "$(PLUGINS)/$*/.$*.new"
 	mv -f "$(PLUGINS)/$*/.$*.new" "$(PLUGINS)/$*/$*"
 	@echo "$* -> $(PLUGINS)/$* (restart $(NAME) to use it)"

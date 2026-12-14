@@ -1,10 +1,9 @@
 [workspace]
-members = ["crates/*", "plugins/*"]
-default-members = [".", "crates/*", "plugins/*"]
+members = ["crates/*", "channels/cli", "channels/cli/crates/*", "channels/cli/plugins/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.123.2"
+version = "0.123.3"
 edition = "2024"
 
 [workspace.lints.rust]
@@ -26,34 +25,6 @@ wildcard_imports = "warn"
 too_many_lines = "warn"
 cognitive_complexity = "warn"
 excessive_nesting = "warn"
-
-[package]
-name = "builtin"
-version.workspace = true
-edition.workspace = true
-
-[features]
-bundled = []
-testing = []
-
-[lib]
-name = "builtin"
-path = "src/lib.rs"
-
-[dependencies]
-encoding = { path = "crates/encoding" }
-json = { path = "crates/json" }
-regex = { path = "crates/regex" }
-sdk = { path = "crates/sdk" }
-sys = { path = "crates/sys" }
-toml = { path = "crates/toml" }
-
-[dev-dependencies]
-testkit = { path = "crates/testkit" }
-ui = { path = "crates/ui" }
-
-[lints]
-workspace = true
 
 [profile.dev.package.encoding]
 opt-level = 3

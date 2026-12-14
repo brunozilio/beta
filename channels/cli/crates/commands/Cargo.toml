@@ -1,0 +1,22 @@
+[package]
+name = "commands"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "commands"
+path = "src/lib.rs"
+
+[dependencies]
+builtin = { path = "../..", default-features = false }
+encoding = { path = "../encoding" }
+harness = { path = "../../../../crates/harness" }
+json = { path = "../../../../crates/json" }
+sdk = { path = "../../../../crates/sdk" }
+sys = { path = "../../../../crates/sys" }
+
+[dev-dependencies]
+testkit = { path = "../../../../crates/testkit" }
+
+[lints]
+workspace = true
