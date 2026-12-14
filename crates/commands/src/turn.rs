@@ -88,7 +88,8 @@ impl<'a> App<'a> {
         let mut tally = None;
         let clock = self.host.clock;
         self.run(|session| {
-            let (outcome, said) = timed(session, clock, Session::wake)?;
+            let woken = |session: &mut Session| session.wake(builtin::prompts::WOKEN);
+            let (outcome, said) = timed(session, clock, woken)?;
             tally = said;
             Ok(outcome)
         })?;
@@ -106,7 +107,8 @@ impl<'a> App<'a> {
     }
 
     pub fn aside(&mut self, question: &str) -> Result<(), String> {
-        self.run(|session| session.aside(question))
+        let front = self.host.front;
+        self.run(|session| crate::side::aside(session, front, question))
     }
 
     fn run(

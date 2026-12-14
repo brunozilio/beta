@@ -172,7 +172,7 @@ pub fn context(text: Option<String>) -> Option<HookResult> {
 }
 
 pub fn appended(event: &Event, text: Option<String>) -> Option<HookResult> {
-    let (Event::SystemPrompt { system }, Some(text)) = (event, text) else {
+    let (Event::SystemPrompt { system, .. }, Some(text)) = (event, text) else {
         return None;
     };
     Some(HookResult::update(Update::System(format!(

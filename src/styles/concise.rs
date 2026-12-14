@@ -1,4 +1,4 @@
-use sdk::Style;
+use super::Style;
 
 const INSTRUCTIONS: &str = "Keep your replies short and direct while doing the work just as thoroughly.
 

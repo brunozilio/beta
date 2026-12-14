@@ -1,4 +1,4 @@
-use sdk::Style;
+use super::Style;
 
 const INSTRUCTIONS: &str = "Work proactively and on your own, starting at once and keeping interruptions to a minimum.
 

@@ -2,21 +2,28 @@ use crate::app::App;
 use crate::slash::back;
 use sys::tr;
 
-const DEFAULT: &str = "default";
+use builtin::styles::{self, DEFAULT, KEY};
 
-pub fn listed(app: &App) -> Vec<(&'static str, &'static str)> {
+pub fn listed() -> Vec<(&'static str, &'static str)> {
+    let all = styles::all().into_iter();
+    let named = all.map(|style| (style.name(), style.description()));
     std::iter::once((DEFAULT, tr!("The agent's own way of answering")))
-        .chain(app.session.styles())
+        .chain(named)
         .collect()
+}
+
+pub fn current(app: &App) -> String {
+    styles::chosen(app.session.section(KEY))
 }
 
 pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
     if !wanted.is_empty() {
-        app.session.set_style(wanted)?;
+        let value = styles::checked(wanted)?;
+        app.session.set_section(KEY, value)?;
         return app.console.brief(&tr!("Style set to {}", wanted));
     }
-    let styles = listed(app);
-    let current = app.session.style().to_string();
+    let styles = listed();
+    let current = current(app);
     let mut labels: Vec<String> = styles
         .iter()
         .map(|(name, about)| {
