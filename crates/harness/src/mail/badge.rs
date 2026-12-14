@@ -1,6 +1,6 @@
 use super::{Mail, checked};
 use crate::codec::{object, string, text};
-use crate::log::valid;
+use crate::ids::valid;
 use json::Value;
 
 pub(super) const STALE_MS: i64 = 7 * 24 * 60 * 60 * 1000;

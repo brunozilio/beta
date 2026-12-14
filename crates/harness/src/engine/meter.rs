@@ -1,10 +1,8 @@
 use super::Engine;
-use crate::log::Log;
-use crate::metrics::{Helped, Seen, helped_json};
-use crate::spend::Call;
 use runtime::{Answered, Reply, held};
 use sdk::price::day;
-use sdk::{Message, Refusal, Turn, Usage};
+use sdk::spend::Call;
+use sdk::{Refusal, Turn, Usage};
 
 impl Engine<'_> {
     pub(crate) fn called(
@@ -12,18 +10,25 @@ impl Engine<'_> {
         part: &str,
         turn: &Turn,
         ask: impl FnOnce() -> Answered,
-    ) -> Result<Reply, Refusal> {
+    ) -> Result<(Reply, Call), Refusal> {
         let started = self.host.clock.now_ms();
         let answered = ask();
-        self.metered(part, started, turn, &answered);
-        answered.reply
+        self.chat(part, started, turn, &answered);
+        let reply = answered.reply?;
+        let call = self.spent(part, &turn.model, started, &reply.usage);
+        Ok((reply, call))
     }
 
-    pub(crate) fn metered(&self, part: &str, started_ms: i64, turn: &Turn, answered: &Answered) {
+    pub(crate) fn metered(
+        &self,
+        part: &str,
+        started_ms: i64,
+        turn: &Turn,
+        answered: &Answered,
+    ) -> Option<Call> {
         self.chat(part, started_ms, turn, answered);
-        if let Ok(reply) = &answered.reply {
-            self.spent(part, &turn.model, started_ms, &reply.usage);
-        }
+        let reply = answered.reply.as_ref().ok()?;
+        Some(self.spent(part, &turn.model, started_ms, &reply.usage))
     }
 
     pub(crate) fn priced(&self, model: &str, usage: &Usage) -> Option<f64> {
@@ -32,7 +37,7 @@ impl Engine<'_> {
         usage.credits.is_none().then(pricing).flatten()
     }
 
-    fn spent(&self, part: &str, model: &str, started_ms: i64, usage: &Usage) {
+    fn spent(&self, part: &str, model: &str, started_ms: i64, usage: &Usage) -> Call {
         let at = self.host.clock.now_ms();
         let took = u64::try_from(at.saturating_sub(started_ms)).unwrap_or(0);
         let call = Call {
@@ -44,22 +49,7 @@ impl Engine<'_> {
             cost: self.priced(model, usage),
             task: crate::dispatch::task(self.metadata),
         };
-        let log = Log {
-            store: self.host.store,
-        };
-        let _ = log.spent(self.conversation, &call);
-        held(self.spend).record(call);
-    }
-
-    pub(super) fn helped(&self, agent: &str, messages: &[Message]) {
-        let helped = Helped {
-            at: self.host.clock.now_ms(),
-            agent: agent.to_string(),
-            seen: Seen::read(messages),
-        };
-        let log = Log {
-            store: self.host.store,
-        };
-        let _ = log.note(self.conversation, &helped_json(&helped));
+        held(self.spend).record(call.clone());
+        call
     }
 }

@@ -1,5 +1,5 @@
 use super::git::{Git, quoted};
-use harness::metrics::Commit;
+use builtin::metrics::Commit;
 use json::Value;
 use sys::calendar::instant_seconds;
 

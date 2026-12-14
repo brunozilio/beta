@@ -43,7 +43,6 @@ impl Session<'_> {
         if self.folders.iter().any(|added| within(added, &folder)) {
             return Err(format!("{folder} is already part of the workspace"));
         }
-        self.log().widened(&self.id, &folder)?;
         self.widen(&folder);
         self.told.widened.push(folder.clone());
         Ok(folder)
@@ -54,8 +53,7 @@ impl Session<'_> {
         self.folders.push(folder.to_string());
     }
 
-    pub(super) fn recall_folders(&mut self, id: &str) -> Vec<String> {
-        let kept = self.log().folders(id);
+    pub(super) fn recall_folders(&mut self, kept: Vec<String>) -> Vec<String> {
         let files = self.host.files;
         let fresh = |folder: &String| files.list(folder).is_ok();
         let found: Vec<String> = kept.into_iter().filter(fresh).collect();
@@ -67,12 +65,6 @@ impl Session<'_> {
             self.widen(folder);
         }
         new
-    }
-
-    pub(super) fn keep_folders(&self) {
-        for folder in &self.folders {
-            let _ = self.log().widened(&self.id, folder);
-        }
     }
 
     pub(super) fn folder_notes(&self, folders: &[String]) -> String {

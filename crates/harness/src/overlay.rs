@@ -39,14 +39,6 @@ impl Store for Overlaid<'_> {
         self.store.save_config(&Value::Object(all))
     }
 
-    fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
-        self.store.spend(id, call)
-    }
-
-    fn spending(&self, id: &str) -> Vec<Value> {
-        self.store.spending(id)
-    }
-
     fn location(&self) -> String {
         self.store.location()
     }

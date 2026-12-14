@@ -6,7 +6,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 #[derive(Default)]
 pub struct Shelf {
     config: Mutex<Option<Value>>,
-    spent: Mutex<BTreeMap<String, Vec<Value>>>,
     secrets: Mutex<BTreeMap<String, Value>>,
 }
 
@@ -35,16 +34,6 @@ impl Store for Shelf {
     fn save_config(&self, config: &Value) -> Result<(), String> {
         *held(&self.config) = Some(config.clone());
         Ok(())
-    }
-
-    fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
-        let mut all = held(&self.spent);
-        all.entry(id.to_string()).or_default().push(call.clone());
-        Ok(())
-    }
-
-    fn spending(&self, id: &str) -> Vec<Value> {
-        held(&self.spent).get(id).cloned().unwrap_or_default()
     }
 
     fn location(&self) -> String {

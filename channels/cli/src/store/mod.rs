@@ -1,5 +1,7 @@
 mod listing;
+mod records;
 mod saving;
+mod usage;
 mod vault;
 
 use json::Value;
@@ -8,7 +10,9 @@ use sdk::transcript::{message_from, message_json};
 use sdk::{Block, Message};
 
 pub use listing::Summary;
+pub use records::{Tally, fingerprint};
 pub use saving::saving;
+pub use usage::usage;
 pub use vault::JsonVault;
 
 const CONFIG: &str = "config.json";
@@ -35,6 +39,12 @@ fn lines(messages: &[Message]) -> String {
     messages.iter().map(line).collect()
 }
 
+pub fn hooks(home: &str, limit: &'static str) -> Vec<Box<dyn sdk::Hook>> {
+    let mut hooks = saving(home);
+    hooks.extend(usage(home, limit));
+    hooks
+}
+
 pub fn kept<'a>(files: &'a dyn Files, home: &str) -> JsonFiles<'a> {
     JsonFiles {
         files,
@@ -53,6 +63,20 @@ impl JsonFiles<'_> {
 
     fn title_path(&self, id: &str) -> Result<String, String> {
         Ok(format!("{}/{SESSIONS}/{}.title", self.home, safe(id)?))
+    }
+
+    pub fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
+        self.files
+            .append(&self.usage_path(id)?, &(call.to_json() + "\n"))
+    }
+
+    pub fn spending(&self, id: &str) -> Vec<Value> {
+        let Ok(path) = self.usage_path(id) else {
+            return Vec::new();
+        };
+        let text = self.files.read(&path).unwrap_or_default();
+        let lines = text.lines().filter(|line| !line.trim().is_empty());
+        lines.filter_map(|line| json::parse(line).ok()).collect()
     }
 
     fn usage_path(&self, id: &str) -> Result<String, String> {
@@ -119,20 +143,6 @@ impl Store for JsonFiles<'_> {
     fn save_config(&self, config: &Value) -> Result<(), String> {
         self.files
             .write_private(&self.config_path(), &config.to_json())
-    }
-
-    fn spend(&self, id: &str, call: &Value) -> Result<(), String> {
-        self.files
-            .append(&self.usage_path(id)?, &(call.to_json() + "\n"))
-    }
-
-    fn spending(&self, id: &str) -> Vec<Value> {
-        let Ok(path) = self.usage_path(id) else {
-            return Vec::new();
-        };
-        let text = self.files.read(&path).unwrap_or_default();
-        let lines = text.lines().filter(|line| !line.trim().is_empty());
-        lines.filter_map(|line| json::parse(line).ok()).collect()
     }
 
     fn location(&self) -> String {

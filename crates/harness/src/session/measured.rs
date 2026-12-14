@@ -1,9 +1,8 @@
 use super::Session;
-use super::tallies::fingerprint;
-use crate::engine::Activity;
-use crate::metrics::{Ended, Stop, Turn, turn_json};
+use crate::engine::Engine;
 use runtime::{Outcome, held};
-use sdk::Refusal;
+use sdk::hook::{Ending, Event};
+use sdk::{Message, Refusal};
 
 pub(super) struct Opened {
     at: i64,
@@ -17,41 +16,33 @@ impl Session<'_> {
             calls: held(&self.spend).count(),
         }
     }
+}
 
-    pub(super) fn measured(
-        &self,
-        opened: &Opened,
-        activity: Activity,
-        result: &Result<Outcome, Refusal>,
-    ) {
-        let now = self.host.clock.now_ms();
-        let since = |at: i64| u64::try_from(at.saturating_sub(opened.at)).unwrap_or(0);
-        let spend = held(&self.spend);
-        let turn = Turn {
-            at: now,
-            took: since(now),
-            stop: self.stop(result),
-            steps: spend.made(opened.calls, "main").len() as u64,
-            asked: activity.asked,
-            planned: activity.first_edit.map(since),
-            cost: spend.since(opened.calls).cost,
-            ended: self.messages.last().map(|last| Ended {
-                messages: self.messages.len() as u64,
-                last: fingerprint(last),
-            }),
-        };
-        drop(spend);
-        let _ = self.log().place(&self.id, &self.host.root);
-        self.keep_folders();
-        let _ = self.log().note(&self.id, &turn_json(&turn));
-    }
-
-    fn stop(&self, result: &Result<Outcome, Refusal>) -> Stop {
-        match result {
-            Err(_) => Stop::Error,
-            Ok(outcome) if outcome.cancelled => Stop::Cancelled,
-            Ok(outcome) if outcome.text == crate::notes::TURNS => Stop::Limit,
-            Ok(outcome) => Stop::said(&outcome.text),
-        }
-    }
+pub(super) fn ended(
+    engine: &Engine,
+    messages: &[Message],
+    opened: &Opened,
+    result: &Result<Outcome, Refusal>,
+) {
+    let outcome = match result {
+        Ok(outcome) if outcome.cancelled => Ending::Cancelled,
+        Ok(outcome) => Ending::Answered(&outcome.text),
+        Err(refusal) => Ending::Failed(&refusal.message),
+    };
+    let activity = *held(&engine.activity);
+    let spend = held(engine.spend);
+    let calls = spend
+        .calls()
+        .get(opened.calls..)
+        .unwrap_or_default()
+        .to_vec();
+    drop(spend);
+    let event = Event::TurnEnd {
+        outcome,
+        began_ms: opened.at,
+        asked: activity.asked,
+        first_edit_ms: activity.first_edit,
+        calls: &calls,
+    };
+    engine.fire(&engine.seat(messages), &event);
 }

@@ -1,5 +1,5 @@
 use super::lines;
-use harness::metrics::{Metrics, Stop, Turn};
+use builtin::metrics::{Metrics, Stop, Turn};
 
 fn turn(stop: Stop, took: u64, cost: f64) -> Turn {
     Turn {

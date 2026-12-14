@@ -1,6 +1,6 @@
 use super::RECORD;
+use super::fields::{object, string, text};
 use super::transcript::{Commit, Seen};
-use crate::codec::{object, string, text};
 use json::Value;
 
 const HELPER: &str = "helper";

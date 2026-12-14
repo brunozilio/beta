@@ -58,7 +58,7 @@ pub fn parts(
     hooks.splice(0..0, builtin::hooks::language::hooks());
     hooks.extend(heard);
     hooks.extend([prompted(), compaction()].into_iter().flatten());
-    hooks.extend(builtin::store::saving(&host.home));
+    hooks.extend(builtin::store::hooks(&host.home, harness::notes::TURNS));
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }

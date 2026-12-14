@@ -1,4 +1,4 @@
-use crate::codec::{object, string, text};
+use super::fields::{object, string, text};
 use json::Value;
 
 pub const RECORD: &str = "record";

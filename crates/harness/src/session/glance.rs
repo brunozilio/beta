@@ -1,8 +1,8 @@
 use super::limits::Limits;
 use super::{Host, Session};
-use crate::spend::Spend;
 use crate::usage::Usage;
 use sdk::Plan;
+use sdk::spend::Spend;
 use std::sync::{Arc, Mutex};
 
 pub struct Glance<'a> {

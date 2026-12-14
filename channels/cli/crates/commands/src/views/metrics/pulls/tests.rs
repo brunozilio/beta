@@ -1,5 +1,5 @@
 use super::{Git, examine};
-use harness::metrics::Commit;
+use builtin::metrics::Commit;
 use testkit::Memory;
 
 const MERGED: &str = r#"{"state":"MERGED","createdAt":"2026-12-01T10:00:00Z","mergedAt":"2026-12-01T14:00:00Z","closedAt":"2026-12-01T14:00:00Z","reviews":[{"submittedAt":"2026-12-01T12:00:00Z"}],"commits":[{"oid":"abc1234ff","committedDate":"2026-12-01T13:00:00Z"},{"oid":"0000001","committedDate":"2026-12-01T13:30:00Z"},{"oid":"0000002","committedDate":"2026-12-01T09:00:00Z"}]}"#;

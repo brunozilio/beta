@@ -1,5 +1,5 @@
 use super::git::{Git, hex, quoted};
-use harness::metrics::Commit;
+use builtin::metrics::Commit;
 
 const MOST: usize = 40;
 const REWORK_SECONDS: i64 = 14 * 86_400;

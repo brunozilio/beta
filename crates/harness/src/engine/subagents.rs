@@ -55,6 +55,7 @@ impl Engine<'_> {
             Err(said) => (false, said.as_str()),
         };
         let event = Event::SubagentStop {
+            agent: &thread.agent,
             thread: &thread.id,
             ok,
             report,

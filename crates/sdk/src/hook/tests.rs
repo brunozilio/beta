@@ -48,6 +48,10 @@ fn every_event_is_named_in_pascal_case_and_a_custom_one_by_its_own_name() {
         (
             Event::TurnEnd {
                 outcome: Ending::Cancelled,
+                began_ms: 0,
+                asked: 0,
+                first_edit_ms: None,
+                calls: &[],
             },
             "TurnEnd",
         ),

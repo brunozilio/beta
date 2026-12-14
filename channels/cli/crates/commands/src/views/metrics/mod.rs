@@ -9,10 +9,10 @@ mod tasks;
 
 use crate::app::App;
 use crate::console::Tab;
+use builtin::metrics::{Metrics, Scope, gather};
 use builtin::tools::connector::{self, Wire};
 use code::{Quality, SMELLS, VULNERABILITIES};
 use git::Git;
-use harness::metrics::{Metrics, Scope, gather};
 use json::Value;
 use sys::tr;
 
@@ -120,9 +120,7 @@ pub fn show(app: &mut App, args: &str) -> Result<(), String> {
 fn measured(app: &App, period: Period, settings: Option<&Value>) -> Found {
     let host = app.host;
     let scope = period.scope(host.clock.now_ms(), app.session.id());
-    let kept = app.kept();
-    let load = |id: &str| kept.load(id);
-    let metrics = gather(host.store, (kept.conversations(), &load), &scope);
+    let metrics = gather(&app.kept(), &scope);
     let git = Git {
         shell: host.shell,
         files: host.files,

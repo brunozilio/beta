@@ -1,4 +1,5 @@
 use crate::console::{Console, Tone};
+use builtin::store::JsonFiles;
 use harness::{Session, Spent};
 use sys::figures::{format_tokens, percent};
 use sys::tr;
@@ -25,8 +26,8 @@ pub fn line(spent: &Spent, elapsed_ms: u64) -> Option<String> {
     Some(parts.join(" · "))
 }
 
-pub fn replay(console: &dyn Console, session: &Session) -> Result<(), String> {
-    let tallies = session.tallies();
+pub fn replay(console: &dyn Console, session: &Session, kept: &JsonFiles) -> Result<(), String> {
+    let tallies = kept.tallies(session.id(), session.messages());
     let lines: Vec<(usize, String)> = tallies
         .iter()
         .filter_map(|tally| Some((tally.after, line(&tally.spent, tally.took)?)))

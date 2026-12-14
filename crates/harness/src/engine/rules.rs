@@ -190,10 +190,10 @@ impl Control for Rules<'_> {
     }
 
     fn spent(&mut self, started_ms: i64, turn: &Turn, answered: &Answered) {
-        self.engine.metered(self.who, started_ms, turn, answered);
-        if let Ok(reply) = &answered.reply {
+        let call = self.engine.metered(self.who, started_ms, turn, answered);
+        if let (Ok(reply), Some(call)) = (&answered.reply, call) {
             let seat = self.seat();
-            self.engine.answered(&seat, self.who, turn, reply);
+            self.engine.answered(&seat, (self.who, turn, reply), &call);
         }
     }
 

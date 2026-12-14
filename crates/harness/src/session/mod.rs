@@ -8,8 +8,8 @@ mod fired;
 mod folders;
 mod glance;
 pub use glance::Glance;
-pub use tallies::Tally;
 mod history;
+pub use history::Resumed;
 mod limits;
 mod measured;
 mod metering;
@@ -21,22 +21,20 @@ mod room;
 mod settings;
 mod shell;
 pub use shell::Ran;
-mod tallies;
 mod told;
 
 pub use parts::Parts;
 
 use crate::engine::Threads;
 use crate::gate::Gate;
-use crate::log::Log;
 use crate::mail::Mail;
 use crate::relay::Relay;
 use crate::saved::Saved;
-use crate::spend::{Spend, Spent};
 use crate::trace::{Scope, Trace};
 use sdk::ports::{
     Browser, Callback, Clock, Environment, Files, Http, Launcher, Random, Shell, Store, Vault,
 };
+use sdk::spend::{Spend, Spent};
 use sdk::{Front, Info, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -140,12 +138,6 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
-    pub(super) fn log(&self) -> Log<'a> {
-        Log {
-            store: self.host.store,
-        }
-    }
-
     pub(super) fn mail(&self) -> Mail<'a> {
         Mail {
             files: self.host.files,
@@ -185,7 +177,7 @@ impl<'a> Session<'a> {
 
     pub(super) fn rename(&mut self, id: String) {
         self.closed();
-        *runtime::held(&self.spend) = Spend::new(self.log().spending(&id));
+        *runtime::held(&self.spend) = Spend::default();
         self.id = id;
         self.hooked = fired::Hooked::default();
         *runtime::held(&self.threads) = Threads::default();

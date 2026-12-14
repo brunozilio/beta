@@ -1,7 +1,6 @@
 use super::room::Room;
 use crate::engine::{Engine, user};
-use runtime::Outcome;
-use sdk::hook::{Ending, Event, Update};
+use sdk::hook::{Event, Update};
 use sdk::{Block, Message, Refusal, Show};
 
 pub(super) fn submitted(
@@ -72,15 +71,5 @@ pub(super) fn hooked(
 
 pub(super) fn rewritten(engine: &Engine, messages: &[Message], by: &str) {
     let event = Event::ConversationRewritten { messages, by };
-    engine.fire(&engine.seat(messages), &event);
-}
-
-pub(super) fn ended(engine: &Engine, messages: &[Message], result: &Result<Outcome, Refusal>) {
-    let outcome = match result {
-        Ok(outcome) if outcome.cancelled => Ending::Cancelled,
-        Ok(outcome) => Ending::Answered(&outcome.text),
-        Err(refusal) => Ending::Failed(&refusal.message),
-    };
-    let event = Event::TurnEnd { outcome };
     engine.fire(&engine.seat(messages), &event);
 }

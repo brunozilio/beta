@@ -1,6 +1,18 @@
-use crate::codec::{object, string, text};
+use crate::Usage;
 use json::Value;
-use sdk::Usage;
+
+fn object(fields: Vec<(&str, Value)>) -> Value {
+    let named = |(name, value): (&str, Value)| (name.to_string(), value);
+    Value::Object(fields.into_iter().map(named).collect())
+}
+
+fn string(text: &str) -> Value {
+    Value::String(text.to_string())
+}
+
+fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or("")
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Call {
@@ -77,6 +89,10 @@ impl Spend {
         self.calls.push(call);
     }
 
+    pub fn calls(&self) -> &[Call] {
+        &self.calls
+    }
+
     pub fn total(&self) -> Spent {
         self.since(0)
     }
@@ -92,7 +108,7 @@ impl Spend {
         total
     }
 
-    pub(crate) fn between(&self, from_ms: i64, to_ms: i64) -> Spent {
+    pub fn between(&self, from_ms: i64, to_ms: i64) -> Spent {
         let mut total = Spent::default();
         let inside = self
             .calls
@@ -102,7 +118,7 @@ impl Spend {
         total
     }
 
-    pub(crate) fn context(&self, part: &str) -> u64 {
+    pub fn context(&self, part: &str) -> u64 {
         let last = self.calls.iter().rev().find(|call| call.part == part);
         last.map_or(0, |call| {
             let usage = &call.usage;
@@ -111,7 +127,7 @@ impl Spend {
         })
     }
 
-    pub(crate) fn made(&self, from: usize, part: &str) -> Vec<&Call> {
+    pub fn made(&self, from: usize, part: &str) -> Vec<&Call> {
         let calls = self.calls.iter().skip(from);
         calls.filter(|call| call.part == part).collect()
     }
