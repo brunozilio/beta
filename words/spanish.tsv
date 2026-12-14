@@ -1,0 +1,6 @@
+GitHub granted the sign-in without a token; sign in again	GitHub concedió el inicio de sesión sin token; inicia sesión de nuevo
+GitHub returned HTTP {} for the Copilot user; try again	GitHub devolvió HTTP {} para el usuario de Copilot; inténtalo de nuevo
+GitHub token is empty or contains whitespace; paste it again	el token de GitHub está vacío o tiene espacios; pégalo de nuevo
+classic personal access tokens (ghp_) do not work with Copilot; sign in, or use a fine-grained token with the Copilot Requests permission	los tokens de acceso personal clásicos (ghp_) no funcionan con Copilot; inicia sesión, o usa un token fine-grained con el permiso Copilot Requests
+invalid Copilot user response; try again	respuesta de usuario de Copilot no válida; inténtalo de nuevo
+this GitHub account has no Copilot subscription; subscribe or use a token with Copilot access	esta cuenta de GitHub no tiene suscripción a Copilot; suscríbete o usa un token con acceso a Copilot
