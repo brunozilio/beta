@@ -11,6 +11,7 @@ const SERVICES: [&str; 4] = [
     "ConnectorAttach",
 ];
 const BATCH: &str = "browser_batch";
+const SHELL: &str = "Bash";
 
 pub struct Outbound(pub Arc<Veil>);
 
@@ -50,6 +51,25 @@ pub fn refusal(tool: &str, code: &str) -> String {
     )
 }
 
+pub fn question(code: &str, via: &str) -> String {
+    format!(
+        "this command holds the hidden value {code} and reaches the network through {via}; allow it only if that server is meant to receive the value"
+    )
+}
+
+fn shelled(veil: &Veil, args: &Value) -> HookResult {
+    let command = args.get("command").and_then(Value::as_str);
+    let asked = command.and_then(|command| {
+        let code = veil.held(command, false)?;
+        let via = super::network::reached(command)?;
+        Some(question(&code, &via))
+    });
+    HookResult {
+        confirm: asked,
+        ..HookResult::default()
+    }
+}
+
 impl Hook for Outbound {
     fn name(&self) -> &str {
         "veil"
@@ -63,6 +83,9 @@ impl Hook for Outbound {
         let Event::PreToolUse { attempt, .. } = event else {
             return Ok(HookResult::default());
         };
+        if attempt.tool == SHELL {
+            return Ok(shelled(&self.0, attempt.args));
+        }
         let bound = attempt.tool == BATCH
             || WEB.contains(&attempt.tool)
             || SERVICES.contains(&attempt.tool);
