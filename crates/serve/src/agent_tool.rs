@@ -23,7 +23,7 @@ fn option(value: &Value) -> Result<Field, String> {
         name,
         schema: Schema::Declared(Box::new(schema)),
         required: value.get("required") == Some(&Value::Bool(true)),
-        description: interned(&described),
+        description: interned(&described)?,
     })
 }
 
@@ -35,10 +35,9 @@ pub(crate) fn taken(params: &Value) -> Result<AgentTool, String> {
         Some(Value::Array(each)) => each.iter().map(option).collect::<Result<_, _>>()?,
         Some(_) => return Err("agent_tool.options must be a list".to_string()),
     };
-    Ok(AgentTool {
-        about: about
-            .filter(|about| !about.trim().is_empty())
-            .map(|about| interned(&about)),
-        options,
-    })
+    let about = about
+        .filter(|about| !about.trim().is_empty())
+        .map(|about| interned(&about))
+        .transpose()?;
+    Ok(AgentTool { about, options })
 }

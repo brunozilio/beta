@@ -29,8 +29,8 @@ impl Remote {
             }
         };
         Ok(Remote {
-            name: interned(&name),
-            description: interned(&description),
+            name: interned(&name)?,
+            description: interned(&description)?,
             schema,
             read_only: flag("read_only"),
             preview: flag("preview"),

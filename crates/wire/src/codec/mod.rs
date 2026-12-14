@@ -1,5 +1,6 @@
 mod event;
 mod fields;
+mod interned;
 mod model;
 mod ports;
 mod price;
@@ -8,7 +9,8 @@ mod provider;
 mod tests;
 mod turn;
 
-pub use fields::{Fields, get, interned, list, pairs, pairs_of, text};
+pub use fields::{Fields, get, list, pairs, pairs_of, text};
+pub use interned::{INTERNED_LIMIT, interned};
 pub use ports::index;
 
 use json::Value;
