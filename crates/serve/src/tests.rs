@@ -339,6 +339,13 @@ fn nothing_opens_before_hello_and_a_hook_on_an_unnamed_event_is_refused() {
 }
 
 #[test]
+fn a_channel_that_listens_to_any_event_may_hook_every_one() {
+    let connected = connect(Channel::default());
+    hello(&connected, "[\"*\"]");
+    connected.ask("session.open", &opening("null")).unwrap();
+}
+
+#[test]
 fn another_protocol_is_refused_naming_both() {
     let connected = connect(Channel::default());
     let refused = connected
