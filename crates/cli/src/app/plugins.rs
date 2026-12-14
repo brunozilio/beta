@@ -15,6 +15,7 @@ use words::tr;
 
 mod brought;
 mod copy;
+pub mod fetch;
 mod lent;
 mod shelf;
 

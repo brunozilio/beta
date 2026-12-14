@@ -155,14 +155,10 @@ Project rules	Règles du projet
 Opened {} in {} · To use a different editor, set $EDITOR or $VISUAL	{} ouvert dans {} · Pour utiliser un autre éditeur, définissez $EDITOR ou $VISUAL
 edit the memory and the rules the agent reads, and turn auto memory on or off	modifier la mémoire et les règles que lit l'agent, et activer ou désactiver la mémoire automatique
 Installed the plugin {} {}; restart the program to use it.	Plugin {} {} installé ; redémarrez le programme pour l'utiliser.
-Name the folder that holds the plugin: /plugins install <folder>	Indiquez le dossier qui contient le plugin : /plugins install <dossier>
 Name the plugin to remove: /plugins remove <name>	Indiquez le plugin à retirer : /plugins remove <nom>
-No plugin is installed; /plugins install <folder> installs one	Aucun plugin installé ; /plugins install <dossier> en installe un
 Plugins	Plugins
 Remove this plugin	Retirer ce plugin
 Removed the plugin {}; it stops at the next start of the program.	Plugin {} retiré ; il s'arrête au prochain démarrage du programme.
-Use /plugins to see the installed plugins, /plugins install <folder> to install one, or /plugins remove <name> to remove one.	Utilisez /plugins pour voir les plugins installés, /plugins install <dossier> pour en installer un ou /plugins remove <nom> pour en retirer un.
-install a plugin from a folder	installer un plugin depuis un dossier
 installed; starts with the program	installé ; démarre avec le programme
 offers {}	propose {}
 remove an installed plugin	retirer un plugin installé
@@ -255,3 +251,14 @@ add a folder outside the workspace to it for this session: /add-dir <folder>	ajo
 {} is now part of the workspace for this session.	{} fait maintenant partie de l'espace de travail pour cette session.
 {} model	Modèle {}
 The {} model is now {}	Le modèle {} est maintenant {}
+Installing the plugin	Installation du plugin
+Name the plugin to update: /plugins update <name>	Nomme le plugin à mettre à jour : /plugins update <nom>
+Name where the plugin comes from: /plugins install <owner/repo>[@tag], an https:// git address or a folder	Dis d'où vient le plugin : /plugins install <propriétaire/dépôt>[@tag], une adresse git https:// ou un dossier
+No plugin is installed; /plugins install <owner/repo> installs one	Aucun plugin n'est installé ; /plugins install <propriétaire/dépôt> en installe un
+The plugin was not installed.	Le plugin n'a pas été installé.
+The plugin was not updated.	Le plugin n'a pas été mis à jour.
+Updated the plugin {} to {}; restart the program to use it.	Plugin {} mis à jour en {} ; redémarre le programme pour l'utiliser.
+Updating the plugin	Mise à jour du plugin
+Use /plugins to see the installed plugins, /plugins install <owner/repo>[@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.	Utilise /plugins pour voir les plugins installés, /plugins install <propriétaire/dépôt>[@tag] pour en installer un, /plugins update <nom> pour l'amener à sa dernière version ou /plugins remove <nom> pour le supprimer.
+install a plugin from GitHub, a git address or a folder	installer un plugin depuis GitHub, une adresse git ou un dossier
+update a plugin to its latest release	mettre un plugin à sa dernière version

@@ -17,6 +17,12 @@ pub trait Plugins: Send + Sync {
 
     fn remove(&self, name: &str) -> Result<(), String>;
 
+    fn update(&self, name: &str) -> Result<Plugged, String> {
+        Err(format!(
+            "this program cannot update {name}; remove it and install it again"
+        ))
+    }
+
     fn models(&self) -> Vec<Role> {
         Vec::new()
     }

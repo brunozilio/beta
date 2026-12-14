@@ -2,6 +2,7 @@ pub mod app;
 pub mod embed;
 pub mod fleet;
 pub mod git;
+pub mod installing;
 pub mod mail;
 pub mod print;
 pub mod screen;

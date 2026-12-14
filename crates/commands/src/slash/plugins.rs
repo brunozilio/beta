@@ -17,7 +17,11 @@ impl Command for Plugins {
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         Some(vec![
-            Entry::new("install", tr!("install a plugin from a folder")),
+            Entry::new(
+                "install",
+                tr!("install a plugin from GitHub, a git address or a folder"),
+            ),
+            Entry::new("update", tr!("update a plugin to its latest release")),
             Entry::new("remove", tr!("remove an installed plugin")),
         ])
     }

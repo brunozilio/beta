@@ -6,19 +6,42 @@ use words::tr;
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let (verb, rest) = args.split_once(' ').unwrap_or((args, ""));
     match (verb, rest.trim()) {
-        ("", _) => open(app),
-        ("install", "") => Err(tr!("Name the folder that holds the plugin: /plugins install <folder>").to_string()),
+        ("" | "list", _) => open(app),
+        ("install", "") => Err(tr!("Name where the plugin comes from: /plugins install <owner/repo>[@tag], an https:// git address or a folder").to_string()),
         ("install", from) => install(app, from),
+        ("update", "") => Err(tr!("Name the plugin to update: /plugins update <name>").to_string()),
+        ("update", name) => update(app, name),
         ("remove", "") => Err(tr!("Name the plugin to remove: /plugins remove <name>").to_string()),
         ("remove", name) => remove(app, name),
-        _ => Err(tr!("Use /plugins to see the installed plugins, /plugins install <folder> to install one, or /plugins remove <name> to remove one.").to_string()),
+        _ => Err(tr!("Use /plugins to see the installed plugins, /plugins install <owner/repo>[@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.").to_string()),
     }
 }
 
 fn install(app: &mut App, from: &str) -> Result<(), String> {
-    let plugged = app.plugins.install(from)?;
+    let mut found = None;
+    let plugins = app.plugins;
+    app.console
+        .loading(tr!("Plugins"), tr!("Installing the plugin"), &mut || {
+            found = Some(plugins.install(from))
+        })?;
+    let plugged = found.unwrap_or_else(|| Err(tr!("The plugin was not installed.").to_string()))?;
     app.console.brief(&tr!(
         "Installed the plugin {} {}; restart the program to use it.",
+        plugged.name,
+        plugged.version
+    ))
+}
+
+fn update(app: &mut App, name: &str) -> Result<(), String> {
+    let mut found = None;
+    let plugins = app.plugins;
+    app.console
+        .loading(tr!("Plugins"), tr!("Updating the plugin"), &mut || {
+            found = Some(plugins.update(name))
+        })?;
+    let plugged = found.unwrap_or_else(|| Err(tr!("The plugin was not updated.").to_string()))?;
+    app.console.brief(&tr!(
+        "Updated the plugin {} to {}; restart the program to use it.",
         plugged.name,
         plugged.version
     ))
@@ -50,7 +73,7 @@ fn open(app: &mut App) -> Result<(), String> {
     let installed = app.plugins.installed();
     if installed.is_empty() {
         return app.console.brief(tr!(
-            "No plugin is installed; /plugins install <folder> installs one"
+            "No plugin is installed; /plugins install <owner/repo> installs one"
         ));
     }
     let mut labels: Vec<String> = installed.iter().map(line).collect();

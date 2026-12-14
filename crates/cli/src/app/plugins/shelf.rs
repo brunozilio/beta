@@ -1,4 +1,5 @@
 use super::copy::{copied, replaced};
+use super::fetch::{self, Reach, ran};
 use super::{FILE, described, folder, installed, plugged};
 use builtin::agents::choices::Role;
 use commands::{Plugged, Plugins};
@@ -45,6 +46,14 @@ impl Plugins for Shelf {
 
     fn install(&self, from: &str) -> Result<Plugged, String> {
         let source = Path::new(from);
+        if !source.is_dir() {
+            let http = local::http::Http;
+            let reach = Reach {
+                http: &http,
+                run: &ran,
+            };
+            return fetch::install(&reach, &self.home, from).map(|manifest| plugged(&manifest));
+        }
         let manifest = described(source)?;
         if !source.join(&manifest.command).is_file() {
             return Err(format!(
@@ -60,6 +69,15 @@ impl Plugins for Shelf {
         copied(source, &staged)?;
         replaced(&staged, &shelf.join(&manifest.name))?;
         Ok(plugged(&manifest))
+    }
+
+    fn update(&self, name: &str) -> Result<Plugged, String> {
+        let http = local::http::Http;
+        let reach = Reach {
+            http: &http,
+            run: &ran,
+        };
+        fetch::update(&reach, &self.home, name).map(|manifest| plugged(&manifest))
     }
 
     fn remove(&self, name: &str) -> Result<(), String> {
