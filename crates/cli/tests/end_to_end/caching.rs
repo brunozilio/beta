@@ -56,7 +56,6 @@ fn compaction_call(world: &World) -> (Turn, Turn) {
 }
 
 fn summarizing(turn: &Turn) -> String {
-    let texts = builtin::prompts::standard();
     let roles: Vec<Role> = turn.messages.iter().map(|message| message.role).collect();
     assert!(roles.chunks(2).all(|pair| pair[0] == Role::User));
     assert!(roles.windows(2).all(|pair| pair[0] != pair[1]), "{roles:?}");
@@ -65,9 +64,9 @@ fn summarizing(turn: &Turn) -> String {
     let Some(Block::Reminder(asked)) = last.blocks.last() else {
         panic!("the last block holds no instructions: {:?}", last.blocks)
     };
-    assert!(asked.starts_with(texts.summarizer), "{asked}");
+    assert!(asked.starts_with(builtin::prompts::SUMMARIZER), "{asked}");
     let before = &last.blocks[..last.blocks.len() - 1];
-    let instructions = |block: &Block| matches!(block, Block::Reminder(text) if text.starts_with(texts.summarizer));
+    let instructions = |block: &Block| matches!(block, Block::Reminder(text) if text.starts_with(builtin::prompts::SUMMARIZER));
     assert!(!before.iter().any(instructions));
     asked.clone()
 }

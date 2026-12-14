@@ -54,6 +54,7 @@ pub fn parts(
     hooks.splice(0..0, builtin::modes::told(mode));
     hooks.extend(heard);
     hooks.extend(builtin::hooks::prompted());
+    hooks.extend(builtin::hooks::compaction());
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }

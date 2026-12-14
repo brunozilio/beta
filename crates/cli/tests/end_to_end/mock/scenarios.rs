@@ -194,12 +194,11 @@ pub fn reply(turn: &Turn) -> Reply {
     const SUMMARY: Reply = &[Part::Say(
         "<summary>The mock model would summarize the conversation here.</summary>",
     )];
-    let texts = builtin::prompts::standard();
     let last = turn
         .messages
         .last()
         .map_or(&[][..], |message| &message.blocks[..]);
-    let summarizing = |block: &Block| matches!(block, Block::Reminder(text) if text.starts_with(texts.summarizer));
+    let summarizing = |block: &Block| matches!(block, Block::Reminder(text) if text.starts_with(builtin::prompts::SUMMARIZER));
     if last.iter().any(summarizing) {
         return SUMMARY;
     }
