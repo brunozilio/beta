@@ -106,7 +106,6 @@ mod tests {
             skills: builtin::skills::all(),
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
-            veil: None,
             hooks,
         }
     }

@@ -50,13 +50,29 @@ fn the_model_gets_codes_and_the_note_and_the_person_gets_the_values() {
 }
 
 #[test]
-fn thinking_is_left_as_the_model_wrote_it() {
+fn thinking_shows_the_values_while_the_model_s_own_text_is_kept() {
     let bed = Bed::default();
     let hooks = hooks(Veil::new("k", &json::Value::Null));
+    let messages = [Message {
+        role: Role::User,
+        blocks: vec![Block::Text(TOKEN.to_string())],
+    }];
+    let asked = Event::ModelRequest {
+        system: "",
+        messages: &messages,
+    };
+    let Some(Update::Request { messages, .. }) = fired(&hooks, &bed.ctx(), &asked, true).update
+    else {
+        panic!("the request was not changed");
+    };
+    let Block::Text(code) = messages.unwrap()[0].blocks[0].clone() else {
+        panic!("the text was not kept as text");
+    };
     let piece = Event::ModelStream {
         kind: Stream::Thinking,
-        text: "⟦secret:00000000⟧",
+        text: &code,
         last: true,
     };
-    assert!(fired(&hooks, &bed.ctx(), &piece, true).is_empty());
+    let shown = fired(&hooks, &bed.ctx(), &piece, true).update;
+    assert_eq!(shown, Some(Update::Shown(TOKEN.to_string())));
 }
