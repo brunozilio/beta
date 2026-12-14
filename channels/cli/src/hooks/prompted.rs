@@ -34,7 +34,7 @@ pub fn backgrounded() -> Event<'static> {
 }
 
 fn appended(event: &Event, text: &str) -> HookResult {
-    let Event::SystemPrompt { system } = event else {
+    let Event::SystemPrompt { system, .. } = event else {
         return HookResult::default();
     };
     HookResult::update(Update::System(format!("{system}\n\n{text}")))

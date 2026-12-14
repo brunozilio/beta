@@ -126,11 +126,11 @@ impl Engine<'_> {
                 &place,
             )
         });
-        let stopped = crate::notes::STOPPED;
+        let stopped = done.as_ref().is_ok_and(|outcome| outcome.cancelled);
         let done = done
-            .map(|outcome| reported(outcome, stopped))
+            .map(|outcome| outcome.text)
             .map_err(|refusal| refusal.message);
-        let done = self.stopping(front, &thread, done, before);
+        let done = self.stopping(front, &thread, (done, stopped), before);
         let (ok, said) = match &done {
             Ok(said) => (true, said.as_str()),
             Err(said) => (false, said.as_str()),
@@ -145,13 +145,5 @@ impl Engine<'_> {
             thread.messages.truncate(before);
         }
         (done, thread)
-    }
-}
-
-fn reported(outcome: runtime::Outcome, stopped: &str) -> String {
-    if outcome.cancelled {
-        format!("{stopped}{}", outcome.text)
-    } else {
-        outcome.text
     }
 }

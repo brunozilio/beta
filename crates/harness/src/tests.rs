@@ -18,7 +18,7 @@ use sdk::tool::text;
 use sdk::{
     Agent, Answer, Attempt, Block, Call, Capabilities, Config, Ctx, EncodeInput, Event, Frame,
     Model, Page, Plan, PlanLimits, Platform, Provider, Refusal, Refused, Request, Role, Routing,
-    Session as Renewal, Setting, Skill, State, Style, Tool, ToolCtx, Window,
+    Session as Renewal, Setting, Skill, State, Tool, ToolCtx, Window,
 };
 use sdk::{Content, Message, Span, Tracer, Work};
 use std::sync::Arc;
@@ -384,26 +384,6 @@ impl Skill for Tidy {
     }
 }
 
-struct Brief;
-
-impl Style for Brief {
-    fn name(&self) -> &'static str {
-        "brief"
-    }
-
-    fn description(&self) -> &'static str {
-        "Short answers"
-    }
-
-    fn instructions(&self) -> &'static str {
-        "Answer in one line."
-    }
-
-    fn reminder(&self) -> &'static str {
-        "Stay brief."
-    }
-}
-
 fn mode_of(ctx: &HookCtx) -> String {
     let metadata = ctx.metadata.lock().unwrap();
     let named = metadata.get("mode").and_then(Value::as_str);
@@ -505,7 +485,7 @@ impl Hook for Nudge {
     fn run(&self, ctx: &HookCtx, event: &hook::Event) -> Result<HookResult, String> {
         let files = ctx.tools.files;
         Ok(match event {
-            hook::Event::SystemPrompt { system } => match files.read("/work/nudge-system") {
+            hook::Event::SystemPrompt { system, .. } => match files.read("/work/nudge-system") {
                 Ok(rule) => HookResult::update(Update::System(format!("{system}\n\n{rule}"))),
                 Err(_) => HookResult::default(),
             },
@@ -528,9 +508,44 @@ impl Hook for Nudge {
     }
 }
 
+struct Listing;
+
+impl Hook for Listing {
+    fn name(&self) -> &str {
+        "listing"
+    }
+
+    fn event(&self) -> &str {
+        "SystemPrompt"
+    }
+
+    fn run(&self, ctx: &HookCtx, event: &hook::Event) -> Result<HookResult, String> {
+        let hook::Event::SystemPrompt {
+            system,
+            agents,
+            skills,
+        } = event
+        else {
+            return Ok(HookResult::default());
+        };
+        let named = |all: &[(&str, &str)]| {
+            let names: Vec<&str> = all.iter().map(|(name, _)| *name).collect();
+            names.join(", ")
+        };
+        let told = format!(
+            "{system}\n\nThe workspace is {}.\nAgents: {}\nSkills: {}",
+            ctx.root,
+            named(agents),
+            named(skills)
+        );
+        Ok(HookResult::update(Update::System(told)))
+    }
+}
+
 fn nudges() -> Vec<Box<dyn Hook>> {
     let nudged = ["SystemPrompt", "UserPromptSubmit", "Idle"].into_iter();
     let mut hooks: Vec<Box<dyn Hook>> = vec![
+        Box::new(Listing),
         Box::new(Inside),
         Box::new(Moded("PreToolUse")),
         Box::new(Moded("Mode")),
@@ -590,7 +605,6 @@ fn parts_with(settings: sdk::Settings) -> Parts<'static> {
             Box::new(Critic),
         ],
         skills: vec![Box::new(Tidy)],
-        styles: vec![Box::new(Brief)],
         hooks: nudges(),
         models: Some(Box::new(Tiers)),
     }
@@ -942,7 +956,7 @@ fn an_agent_the_person_stops_says_so_and_the_main_agent_carries_on() {
     world.done();
     session.send("check", None).unwrap();
     let (said, failed) = result(&session, 2);
-    assert!(said.starts_with(crate::notes::STOPPED) && !failed, "{said}");
+    assert!(!failed, "{said}");
     assert_eq!(world.bench.requests().len(), 2);
 }
 
@@ -1194,7 +1208,7 @@ fn a_background_agent_runs_its_task_and_mails_the_report_to_the_session_that_sta
     assert!(!world.disk.exists("/home/agents/tasks/scout-4-x.json"));
     assert!(parent.waiting());
     world.done();
-    parent.wake().unwrap();
+    parent.wake("Woken up.").unwrap();
     let seen = format!("{:?}", parent.messages().last().map(|m| &m.blocks));
     let all: String = parent
         .messages()
@@ -1501,8 +1515,18 @@ fn same_prefix(main: &str, side: &str) {
     }
 }
 
+fn aside(question: &str) -> Llm<'static> {
+    Llm {
+        label: "aside",
+        shown: true,
+        prefix: hook::Prefix::Main,
+        messages: vec![crate::engine::user(vec![Block::Text(question.to_string())])],
+        ..Llm::default()
+    }
+}
+
 #[test]
-fn a_side_question_is_sent_on_the_main_prefix_and_leaves_the_conversation_alone() {
+fn a_call_on_the_main_prefix_is_shown_and_leaves_the_conversation_alone() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -1512,8 +1536,9 @@ fn a_side_question_is_sent_on_the_main_prefix_and_leaves_the_conversation_alone(
     world
         .bench
         .answer(200, &["{\"text\":\"an aside\"}\n{\"done\":true}\n"]);
-    let outcome = session.aside("what is this file?").unwrap();
-    assert_eq!(outcome.text, "an aside");
+    let mut asked = aside("what is this file?");
+    asked.messages = [before.clone(), asked.messages].concat();
+    assert_eq!(session.llm(asked).unwrap(), "an aside");
     assert_eq!(session.messages(), before);
     let requests = world.bench.requests();
     assert!(requests[1].contains("\"messages\":3"), "{}", requests[1]);
@@ -1523,28 +1548,20 @@ fn a_side_question_is_sent_on_the_main_prefix_and_leaves_the_conversation_alone(
         format!("\"{}\"", session.id())
     );
     assert_eq!(field(&requests[1], "cache"), "\"Long\"");
+    assert_eq!(session.spend().parts().last().unwrap().part, "aside");
 }
 
 #[test]
-fn a_tool_a_side_question_calls_is_never_run_and_the_answer_ends_there() {
+fn a_tool_a_call_on_the_main_prefix_asks_for_is_never_run() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
-    world.call("note", r#"{"path":"a.txt"}"#);
-    let outcome = session.aside("write it").unwrap();
-    assert_eq!(outcome.text, crate::notes::ASIDE_TOOLS);
-    assert_eq!(
-        world.screen.notes(),
-        vec![crate::notes::ASIDE_TOOLS.to_string()]
-    );
     world.bench.answer(
         200,
         &["{\"text\":\"I would look\"}\n{\"call\":\"look\",\"input\":{}}\n{\"done\":true}\n"],
     );
-    assert_eq!(session.aside("look").unwrap().text, "I would look");
-    assert_eq!(world.bench.requests().len(), 2);
-    assert!(world.disk.read("/work/a.txt").is_err());
-    assert!(session.messages().is_empty());
+    assert_eq!(session.llm(aside("look")).unwrap(), "I would look");
+    assert_eq!(world.bench.requests().len(), 1);
 }
 
 #[test]
@@ -1609,30 +1626,6 @@ fn a_one_off_call_outside_a_turn_runs_without_tools() {
 }
 
 #[test]
-fn a_chosen_style_shapes_the_main_prompt_and_reminds_every_turn_and_is_saved() {
-    let world = World::default();
-    let host = world.host();
-    let mut session = ready(&host);
-    assert_eq!(session.style(), "default");
-    assert!(
-        session
-            .set_style("loud")
-            .unwrap_err()
-            .contains("default, brief")
-    );
-    session.set_style("brief").unwrap();
-    assert!(world.saved().contains("\"style\":\"brief\""));
-    world.done();
-    session.send("hi", None).unwrap();
-    let asked = world.bench.requests().last().cloned().unwrap_or_default();
-    assert!(asked.contains("Answer in one line."), "{asked}");
-    let first = format!("{:?}", session.messages()[0].blocks);
-    assert!(first.contains("Stay brief."), "{first}");
-    session.set_style("default").unwrap();
-    assert_eq!(session.style(), "default");
-}
-
-#[test]
 fn a_hook_adds_its_text_to_the_system_prompt_of_every_turn_with_the_texts_of_the_assembly() {
     let world = World::default();
     let host = world.host();
@@ -1646,7 +1639,6 @@ fn a_hook_adds_its_text_to_the_system_prompt_of_every_turn_with_the_texts_of_the
         session.send("hi", None).unwrap();
         let asked = world.bench.requests().last().cloned().unwrap_or_default();
         assert!(asked.contains("Keep the tests green."), "{asked}");
-        assert!(asked.contains(crate::notes::AGENTS_HEADING), "{asked}");
     }
 }
 
@@ -1856,12 +1848,12 @@ fn a_waiting_session_wakes_for_a_message_without_words_from_the_person() {
     sender.send("tell them", None).unwrap();
     assert!(receiver.waiting());
     world.done();
-    receiver.wake().unwrap();
+    receiver.wake("Woken up.").unwrap();
     assert!(!receiver.waiting());
     let woken = &receiver.messages()[0].blocks;
     assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));
     let seen = blocks(&receiver, 0);
-    assert!(seen.contains(crate::notes::WOKEN) && seen.contains("review is done"));
+    assert!(seen.contains("Woken up.") && seen.contains("review is done"));
     assert_eq!(receiver.rewind().unwrap(), None);
 }
 
@@ -1877,11 +1869,11 @@ fn a_reminder_with_something_to_say_wakes_a_waiting_session_and_says_it() {
         .unwrap();
     assert!(session.waiting());
     world.done();
-    session.wake().unwrap();
+    session.wake("Woken up.").unwrap();
     assert!(!session.waiting());
     let seen = blocks(&session, 0);
     assert!(
-        seen.contains(crate::notes::WOKEN) && seen.contains("build finished"),
+        seen.contains("Woken up.") && seen.contains("build finished"),
         "{seen}"
     );
 }
@@ -2510,7 +2502,7 @@ fn a_session_asked_to_tell_when_it_goes_idle_sends_one_letter() {
     let _ = watched.waiting();
     assert!(watcher.waiting());
     world.done();
-    watcher.wake().unwrap();
+    watcher.wake("Woken up.").unwrap();
     let told = blocks(&watcher, 4);
     assert!(
         told.contains("is now idle, waiting for its person"),

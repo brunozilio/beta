@@ -37,7 +37,7 @@ impl Hook for Noted {
     }
 
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
-        let (Event::SystemPrompt { system }, Some(note)) = (event, self.0.note()) else {
+        let (Event::SystemPrompt { system, .. }, Some(note)) = (event, self.0.note()) else {
             return Ok(HookResult::default());
         };
         Ok(HookResult::update(Update::System(format!(

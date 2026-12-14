@@ -84,18 +84,6 @@ pub struct Past {
     pub ok: bool,
 }
 
-pub trait Style: Send + Sync {
-    fn name(&self) -> &'static str;
-
-    fn description(&self) -> &'static str;
-
-    fn instructions(&self) -> &'static str;
-
-    fn reminder(&self) -> &'static str {
-        ""
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Reading {
     pub turn: u64,

@@ -32,7 +32,6 @@ impl<'a> Session<'a> {
     pub fn usage(&self) -> Usage {
         usage::measure(&Measure {
             parts: &self.parts,
-            root: &self.host.root,
             messages: &self.messages,
             reported: self.used,
             window: self.window(),

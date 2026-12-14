@@ -44,7 +44,7 @@ impl Engine<'_> {
         &self,
         front: &dyn Front,
         thread: &Thread,
-        done: Result<String, String>,
+        (done, stopped): (Result<String, String>, bool),
         before: usize,
     ) -> Result<String, String> {
         if !self.hooked("SubagentStop") {
@@ -58,6 +58,7 @@ impl Engine<'_> {
             agent: &thread.agent,
             thread: &thread.id,
             ok,
+            stopped,
             report,
             messages: thread.messages.get(before..).unwrap_or_default(),
         };

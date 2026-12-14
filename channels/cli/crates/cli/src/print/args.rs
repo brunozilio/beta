@@ -108,6 +108,7 @@ fn setting(given: &str, earlier: &[(String, Value)]) -> Result<(String, Value), 
     let tiers = builtin::agents::choices::KEYS.iter();
     let known = harness::SETTINGS.iter().chain(&builtin::signin::KEYS);
     let known = known.chain(&builtin::store::KEYS);
+    let known = known.chain(&[builtin::styles::KEY]);
     let known = known.chain(&OWN).chain(tiers);
     if !known.clone().any(|known| *known == key) {
         let known: Vec<&str> = known.copied().collect();

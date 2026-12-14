@@ -110,9 +110,13 @@ fn only_the_tool_events_name_a_tool_and_only_the_guarding_ones_fail_closed() {
 #[test]
 fn an_update_gives_the_next_hook_the_new_value_only_when_it_fits_the_event() {
     let system = Update::System("shorter".to_string());
-    let built = Event::SystemPrompt { system: "long" };
+    let built = Event::SystemPrompt {
+        system: "long",
+        agents: &[],
+        skills: &[],
+    };
     match built.updated(&system) {
-        Some(Event::SystemPrompt { system }) => assert_eq!(system, "shorter"),
+        Some(Event::SystemPrompt { system, .. }) => assert_eq!(system, "shorter"),
         _ => panic!("the system prompt should change"),
     }
     let report = Update::Report("brief".to_string());

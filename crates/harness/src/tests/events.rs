@@ -164,7 +164,7 @@ fn work_asked_after_a_tool_runs_the_call_now_and_queues_the_message_as_the_next_
     );
     assert!(session.waiting());
     world.done();
-    session.wake().unwrap();
+    session.wake("Woken up.").unwrap();
     let woken = &session.messages()[4].blocks;
     assert!(woken.contains(&Block::Reminder("check the build".to_string())));
 }
@@ -248,16 +248,16 @@ fn the_settings_reach_their_hooks_when_the_session_opens_and_after_every_save() 
         let Event::SettingsSaved { config, .. } = event else {
             return Ok(HookResult::default());
         };
-        let style = config.get("style").and_then(Value::as_str).unwrap_or("");
-        ctx.tools.files.write("/work/style", style)?;
+        let effort = config.get("effort").and_then(Value::as_str).unwrap_or("");
+        ctx.tools.files.write("/work/effort", effort)?;
         Ok(HookResult::default())
     })];
     let world = World::default();
     let host = world.host();
     let mut session = hooked(&host, hooks);
     assert!(log.seen().len() >= 2, "{:?}", log.seen());
-    session.set_style("brief").unwrap();
-    assert_eq!(world.disk.read("/work/style").unwrap(), "brief");
+    session.set_effort("high").unwrap();
+    assert_eq!(world.disk.read("/work/effort").unwrap(), "high");
 }
 
 #[test]
@@ -290,7 +290,7 @@ fn a_wake_up_fires_the_prompt_hooks_with_no_words_and_carries_their_notes() {
     let host = world.host();
     let mut session = hooked(&host, hooks);
     world.done();
-    session.wake().unwrap();
+    session.wake("Woken up.").unwrap();
     let woken = &session.messages()[0].blocks;
     assert!(woken.contains(&Block::Reminder("mode is plan".to_string())));
     assert!(!woken.iter().any(|block| matches!(block, Block::Text(_))));

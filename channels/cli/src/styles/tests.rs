@@ -24,3 +24,17 @@ fn the_terse_and_autonomous_styles_remind_each_turn() {
         .collect();
     assert_eq!(reminding, vec!["concise", "proactive"]);
 }
+
+#[test]
+fn a_style_is_chosen_by_its_name_and_any_other_name_is_the_default() {
+    let chosen = |text: &str| super::chosen(Some(&json::Value::String(text.to_string())));
+    assert_eq!(chosen("concise"), "concise");
+    assert_eq!(chosen("loud"), "default");
+    assert_eq!(super::chosen(None), "default");
+    assert_eq!(super::checked("default"), Ok(None));
+    assert!(
+        super::checked("loud")
+            .unwrap_err()
+            .contains("default, concise")
+    );
+}

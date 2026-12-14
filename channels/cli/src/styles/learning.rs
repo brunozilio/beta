@@ -1,4 +1,4 @@
-use sdk::Style;
+use super::Style;
 
 const INSTRUCTIONS: &str = "Besides the task, help the person learn the codebase by doing. Be collaborative and encouraging: ask for their input on meaningful design decisions and handle the routine implementation yourself.
 

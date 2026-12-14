@@ -34,6 +34,8 @@ pub enum Event<'a> {
     SessionEnd,
     SystemPrompt {
         system: &'a str,
+        agents: &'a [(&'a str, &'a str)],
+        skills: &'a [(&'a str, &'a str)],
     },
     UserPromptSubmit {
         text: &'a str,
@@ -49,6 +51,7 @@ pub enum Event<'a> {
         agent: &'a str,
         thread: &'a str,
         ok: bool,
+        stopped: bool,
         report: &'a str,
         messages: &'a [Message],
     },
@@ -174,7 +177,13 @@ impl Event<'_> {
         Self: 'u,
     {
         let event = match (*self, update) {
-            (Event::SystemPrompt { .. }, Update::System(system)) => Event::SystemPrompt { system },
+            (Event::SystemPrompt { agents, skills, .. }, Update::System(system)) => {
+                Event::SystemPrompt {
+                    system,
+                    agents,
+                    skills,
+                }
+            }
             (Event::UserPromptSubmit { message, room, .. }, Update::Prompt(text)) => {
                 Event::UserPromptSubmit {
                     text,
@@ -190,6 +199,7 @@ impl Event<'_> {
                     agent,
                     thread,
                     ok,
+                    stopped,
                     messages,
                     ..
                 },
@@ -198,6 +208,7 @@ impl Event<'_> {
                 agent,
                 thread,
                 ok,
+                stopped,
                 report,
                 messages,
             },

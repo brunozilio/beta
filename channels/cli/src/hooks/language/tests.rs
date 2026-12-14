@@ -22,6 +22,8 @@ fn system(main: bool) -> Option<Update> {
     );
     let built = Event::SystemPrompt {
         system: "You help.",
+        agents: &[],
+        skills: &[],
     };
     fired(&hooks, &bed.ctx(), &built, main).update
 }
@@ -38,6 +40,8 @@ fn no_language_chosen_adds_nothing() {
     let bed = Bed::default();
     let built = Event::SystemPrompt {
         system: "You help.",
+        agents: &[],
+        skills: &[],
     };
     assert_eq!(fired(&hooks(), &bed.ctx(), &built, true).update, None);
 }

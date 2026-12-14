@@ -1,13 +1,12 @@
 use crate::codec::{object, string, text};
 use json::Value;
 
-pub const KEYS: [&str; 3] = ["model", "effort", "style"];
+pub const KEYS: [&str; 2] = ["model", "effort"];
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Saved {
     pub model: String,
     pub effort: String,
-    pub style: String,
     sections: Vec<(String, Value)>,
     pinned: Option<(String, String)>,
 }
@@ -27,7 +26,6 @@ impl Saved {
         Saved {
             model: text(value, "model").to_string(),
             effort: text(value, "effort").to_string(),
-            style: text(value, "style").to_string(),
             sections: sections(value),
             pinned: None,
         }
@@ -46,11 +44,7 @@ impl Saved {
             Some((model, effort)) => (model, effort),
             None => (&self.model, &self.effort),
         };
-        let mut fields = vec![
-            ("model", string(model)),
-            ("effort", string(effort)),
-            ("style", string(&self.style)),
-        ];
+        let mut fields = vec![("model", string(model)), ("effort", string(effort))];
         let sections = self.sections.iter();
         fields.extend(sections.map(|(key, value)| (key.as_str(), value.clone())));
         object(fields)

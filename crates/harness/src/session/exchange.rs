@@ -31,14 +31,6 @@ impl<'a> Session<'a> {
         self.exchange(text, |session| session.answer(blocks))
     }
 
-    pub fn aside(&mut self, question: &str) -> Result<Outcome, Refusal> {
-        let mut side = self.messages.clone();
-        side.push(user(opening(question, Some(crate::notes::ASIDE))));
-        self.exchange(question, |session| {
-            session.with_engine(|engine| engine.aside(&side))?
-        })
-    }
-
     pub fn waiting(&self) -> bool {
         self.mail().idle(
             &self.id,
@@ -48,8 +40,7 @@ impl<'a> Session<'a> {
         self.idle() || self.mail().waiting(&self.id)
     }
 
-    pub fn wake(&mut self) -> Result<Outcome, Refusal> {
-        let woken = crate::notes::WOKEN;
+    pub fn wake(&mut self, woken: &str) -> Result<Outcome, Refusal> {
         let mut blocks = vec![Block::Reminder(woken.to_string())];
         blocks.extend(self.woken().into_iter().map(Block::Reminder));
         self.exchange(woken, |session| session.answer(blocks))
@@ -107,10 +98,6 @@ fn converse(
     held(engine.gate).begin();
     let mut blocks = blocks;
     let mut rewritten = submitted(engine, messages, &mut blocks, *room)?;
-    let style = engine.style.map_or("", |style| style.reminder());
-    if !style.is_empty() {
-        blocks.push(Block::Reminder(style.to_string()));
-    }
     blocks.extend(engine.letters().into_iter().map(Block::Reminder));
     engine.saved_up_to(messages.len());
     messages.push(user(blocks));

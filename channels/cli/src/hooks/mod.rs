@@ -7,6 +7,8 @@ pub mod limit;
 mod prompted;
 pub mod reminders;
 pub mod shelled;
+pub mod stopped;
+pub mod system;
 pub mod widened;
 
 pub use compaction::hooks as compaction;
