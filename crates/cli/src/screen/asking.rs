@@ -28,10 +28,14 @@ impl<W: Write + Send + 'static> Screen<W> {
         let tool = &safe::text(request.tool);
         let args = &safe::value(request.args);
         let preview = request.preview.map(safe::text);
-        let always = tr!("Always allow {} in this session", tool);
-        let choices = match request.warning {
-            Some(_) => vec![tr!("Yes"), tr!("No")],
-            None => vec![tr!("Yes"), always.as_str(), tr!("No")],
+        let scope = match request.warning {
+            Some(_) => None,
+            None => builtin::modes::scope(request.tool, request.args),
+        };
+        let always = scope.map(|scope| tr!("Always allow {} in this session", safe::text(&scope)));
+        let choices = match always.as_deref() {
+            Some(always) => vec![tr!("Yes"), always, tr!("No")],
+            None => vec![tr!("Yes"), tr!("No")],
         };
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
             let (title, mut body, (mut lines, mut height)) = match preview.as_deref() {
@@ -52,7 +56,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         };
         let (answer, always) = match picked? {
             Watched::Picked(0) => (Answer::Yes, false),
-            Watched::Picked(1) if request.warning.is_none() => (Answer::Yes, true),
+            Watched::Picked(1) if always.is_some() => (Answer::Yes, true),
             _ => (Answer::No, false),
         };
         if always {
