@@ -53,11 +53,8 @@ pub fn parts(
     hooks.push(builtin::modes::judge(mode));
     hooks.extend(heard);
     hooks.extend(builtin::hooks::prompted());
-    let mut guardrails = vec![guards.widening];
     if let Some(veil) = veil(host, config) {
-        let (veiled, switch) = builtin::veil::hooks(veil);
-        hooks.extend(veiled);
-        guardrails.push(switch);
+        hooks.extend(builtin::veil::hooks(veil));
     }
     Parts {
         providers,
@@ -65,7 +62,6 @@ pub fn parts(
         agents: project::agents(builtin::agents::all(), own.agents),
         skills: project::skills(builtin::skills::all(), own.skills),
         modes: builtin::modes::all(),
-        guardrails,
         styles: builtin::styles::all(),
         prompts: builtin::prompts::standard(),
         veil: None,

@@ -1,7 +1,6 @@
 use super::all;
 use crate::hooks::reminders::testing::{Bed, fired};
 use sdk::hook::Event;
-use testkit::Memory;
 
 #[test]
 fn every_guardrail_has_its_own_name() {
@@ -35,6 +34,9 @@ fn a_folder_added_to_the_session_widens_the_workspace_the_hooks_hold() {
     };
     let refused = fired(&guards.hooks, &bed.ctx(), &event, true).block;
     assert!(refused.is_some_and(|reason| reason.starts_with("blocked by the workspace guardrail")));
-    guards.widening.widen("/elsewhere", &Memory::default());
+    let added = Event::FolderAdded {
+        folder: "/elsewhere",
+    };
+    fired(&guards.hooks, &bed.ctx(), &added, true);
     assert_eq!(fired(&guards.hooks, &bed.ctx(), &event, true).block, None);
 }

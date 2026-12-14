@@ -63,6 +63,8 @@ impl Log {
 
 pub(super) fn hooked<'a>(host: &'a Host<'a>, hooks: Vec<Box<dyn Hook>>) -> Session<'a> {
     let mut parts = parts();
+    let mut hooks = hooks;
+    hooks.append(&mut parts.hooks);
     parts.hooks = hooks;
     let mut session = Session::open(parts, host).unwrap();
     let key = [("key".to_string(), "sk-test".to_string())];

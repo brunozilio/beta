@@ -100,12 +100,7 @@ impl Control for Rules<'_> {
             return Decision::Deny(self.engine.parts.prompts.read_only.to_string());
         }
         let engine = self.engine;
-        let decision = held(engine.gate).judge(
-            &engine.parts.guardrails,
-            engine.mode(),
-            &engine.parts.skills,
-            attempt,
-        );
+        let decision = held(engine.gate).judge(engine.mode(), &engine.parts.skills, attempt);
         if !self.main || matches!(decision, Decision::Deny(_)) {
             return fired::lifted(decision, &hooked);
         }

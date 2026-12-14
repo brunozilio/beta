@@ -1,8 +1,6 @@
 use super::Veil;
 use super::shown::{Held, hidden, revealed_input};
-use json::Value;
 use sdk::hook::{Event, Hook, HookCtx, HookResult, Stream, Update};
-use sdk::{Attempt, Guardrail, Past};
 use std::sync::Arc;
 
 struct Noted(Arc<Veil>);
@@ -16,17 +14,17 @@ struct Revealing {
 
 struct Switch(Arc<Veil>);
 
-pub fn hooks(veil: Veil) -> (Vec<Box<dyn Hook>>, Box<dyn Guardrail>) {
+pub fn hooks(veil: Veil) -> Vec<Box<dyn Hook>> {
     let veil = Arc::new(veil);
-    let hooks: Vec<Box<dyn Hook>> = vec![
+    vec![
+        Box::new(Switch(Arc::clone(&veil))),
         Box::new(Noted(Arc::clone(&veil))),
         Box::new(Hiding(Arc::clone(&veil))),
         Box::new(Revealing {
             veil: Arc::clone(&veil),
             held: Held::default(),
         }),
-    ];
-    (hooks, Box::new(Switch(veil)))
+    ]
 }
 
 impl Hook for Noted {
@@ -92,17 +90,20 @@ impl Hook for Revealing {
     }
 }
 
-impl Guardrail for Switch {
-    fn name(&self) -> &'static str {
+impl Hook for Switch {
+    fn name(&self) -> &str {
         "veil"
     }
 
-    fn check(&self, _attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
-        Ok(())
+    fn event(&self) -> &str {
+        "SettingsSaved"
     }
 
-    fn configure(&self, config: &Value) {
-        self.0.configure(config);
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::SettingsSaved { config } = event {
+            self.0.configure(config);
+        }
+        Ok(HookResult::default())
     }
 }
 

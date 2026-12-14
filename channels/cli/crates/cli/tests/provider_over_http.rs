@@ -105,7 +105,6 @@ mod tests {
             agents: builtin::agents::all(),
             skills: builtin::skills::all(),
             modes: builtin::modes::all(),
-            guardrails: vec![guards.widening],
             styles: builtin::styles::all(),
             prompts: builtin::prompts::standard(),
             veil: None,

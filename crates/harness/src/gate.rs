@@ -1,4 +1,4 @@
-use sdk::{Attempt, Decision, Guardrail, Mode, Past, Skill};
+use sdk::{Attempt, Decision, Mode, Past, Skill};
 
 #[derive(Default)]
 pub struct Gate {
@@ -14,16 +14,7 @@ impl Gate {
         self.loaded = std::mem::take(&mut self.armed);
     }
 
-    pub fn judge(
-        &self,
-        guardrails: &[Box<dyn Guardrail>],
-        mode: &dyn Mode,
-        skills: &[Box<dyn Skill>],
-        attempt: &Attempt,
-    ) -> Decision {
-        if let Err(reason) = self.check(guardrails, attempt) {
-            return Decision::Deny(reason);
-        }
+    pub fn judge(&self, mode: &dyn Mode, skills: &[Box<dyn Skill>], attempt: &Attempt) -> Decision {
         if let Some(skill) = attempt.skill
             && !self.loaded.iter().any(|known| known == skill)
         {
@@ -32,14 +23,7 @@ impl Gate {
                 attempt.tool
             ));
         }
-        let decision = mode.decide(attempt);
-        if matches!(decision, Decision::Deny(_)) {
-            return decision;
-        }
-        if let Some(reason) = confirmed(guardrails, attempt) {
-            return Decision::Confirm(reason);
-        }
-        match decision {
+        match mode.decide(attempt) {
             Decision::Ask if attempt.skill.is_some() => Decision::Allow,
             Decision::Ask if self.always.iter().any(|tool| tool == attempt.tool) => Decision::Allow,
             Decision::Ask if self.skilled(skills, attempt) => Decision::Allow,
@@ -72,22 +56,6 @@ impl Gate {
             .any(|skill| loaded(skill.name()) && skill.allows(attempt))
     }
 
-    pub fn check(
-        &self,
-        guardrails: &[Box<dyn Guardrail>],
-        attempt: &Attempt,
-    ) -> Result<(), String> {
-        for guardrail in guardrails {
-            if let Err(reason) = guardrail.check(attempt, &self.past) {
-                return Err(format!(
-                    "blocked by the {} guardrail: {reason}",
-                    guardrail.name()
-                ));
-            }
-        }
-        Ok(())
-    }
-
     pub fn always(&mut self, tool: &str) {
         if !self.always.iter().any(|known| known == tool) {
             self.always.push(tool.to_string());
@@ -97,13 +65,6 @@ impl Gate {
     pub fn record(&mut self, past: Past) {
         self.past.push(past);
     }
-}
-
-fn confirmed(guardrails: &[Box<dyn Guardrail>], attempt: &Attempt) -> Option<String> {
-    guardrails.iter().find_map(|guardrail| {
-        let reason = guardrail.confirm(attempt)?;
-        Some(format!("the {} guardrail asks: {reason}", guardrail.name()))
-    })
 }
 
 #[cfg(test)]
