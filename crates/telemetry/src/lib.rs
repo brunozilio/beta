@@ -1,7 +1,9 @@
+mod client;
 mod config;
 mod content;
 mod otlp;
 
+pub use client::client;
 pub use config::{Telemetry, settings};
 
 use sdk::ports::Http;
