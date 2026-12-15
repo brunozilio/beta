@@ -3,7 +3,7 @@ use sdk::ports::Random as _;
 use std::ffi::OsString;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
 const TOKEN: usize = 12;
@@ -37,8 +37,19 @@ fn fill(temp: &Path, bytes: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
+fn alone(file: &fs::File) -> io::Result<()> {
+    let meta = file.metadata()?;
+    if meta.is_file() && meta.nlink() > 1 {
+        return Err(io::Error::other(
+            "the file has another name elsewhere (a hard link), so writing it here would change that one too and nothing was written; copy it to a new file, move the copy over this name, then write again",
+        ));
+    }
+    Ok(())
+}
+
 pub fn put(target: &Path, judged: bool, bytes: &[u8]) -> io::Result<()> {
     let mut file = held::open(target, judged, OpenOptions::new().write(true))?;
+    alone(&file)?;
     file.set_len(0)?;
     file.write_all(bytes)
 }
@@ -46,6 +57,7 @@ pub fn put(target: &Path, judged: bool, bytes: &[u8]) -> io::Result<()> {
 pub fn extend(target: &Path, judged: bool, text: &str) -> io::Result<()> {
     let mut wanted = OpenOptions::new();
     let mut file = held::open(target, judged, wanted.read(true).append(true))?;
+    alone(&file)?;
     let torn = text.ends_with('\n') && !ends_a_line(&mut file)?;
     match torn {
         true => file.write_all(format!("\n{text}").as_bytes()),
