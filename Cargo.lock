@@ -7,8 +7,25 @@ name = "json"
 version = "0.1.0"
 
 [[package]]
+name = "machine"
+version = "0.1.0"
+dependencies = [
+ "sdk",
+ "sys",
+]
+
+[[package]]
 name = "rules"
 version = "0.1.0"
+
+[[package]]
+name = "runtime"
+version = "0.1.0"
+dependencies = [
+ "json",
+ "sdk",
+ "testkit",
+]
 
 [[package]]
 name = "sdk"
@@ -22,9 +39,28 @@ name = "sys"
 version = "0.1.0"
 
 [[package]]
+name = "telemetry"
+version = "0.1.0"
+dependencies = [
+ "json",
+ "sdk",
+ "sys",
+ "testkit",
+]
+
+[[package]]
 name = "testkit"
 version = "0.1.0"
 dependencies = [
  "json",
  "sdk",
+]
+
+[[package]]
+name = "wire"
+version = "0.1.0"
+dependencies = [
+ "json",
+ "sdk",
+ "testkit",
 ]
