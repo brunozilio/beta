@@ -23,7 +23,7 @@ const ORDER: &str = r#"{
     {"id": "approval", "kind": "signal", "name": "approved", "timeout": "7d", "next": "child"},
     {"id": "deadline", "kind": "until", "at": "input.deadline", "next": "fixed"},
     {"id": "fixed", "kind": "until", "at": 1700000000000},
-    {"id": "child", "kind": "sub", "workflow": "ship", "version": 1}
+    {"id": "child", "kind": "sub", "workflow": "ship", "version": 1, "on_error": "fixed"}
   ]
 }"#;
 
@@ -107,7 +107,8 @@ fn reads_the_kinds_that_route_and_wait() {
         definition.node("child").unwrap().kind,
         Kind::Sub {
             workflow: "ship".to_string(),
-            version: 1
+            version: 1,
+            on_error: Some("fixed".to_string()),
         }
     );
 }

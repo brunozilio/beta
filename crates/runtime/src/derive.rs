@@ -43,7 +43,7 @@ fn cursor_event(
                 output: cursor.carry.clone(),
             }),
         },
-        (Stage::Failed { .. }, Kind::Step { on_error, .. }) => on_error.as_deref().and_then(moving),
+        (Stage::Failed { .. }, kind) => kind.on_error().and_then(|to| moving(to)),
         (Stage::Entered, Kind::Branch { cases, otherwise }) => {
             choose(cases, otherwise.as_deref(), &state.value()).and_then(moving)
         }

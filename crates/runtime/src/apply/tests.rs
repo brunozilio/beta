@@ -11,6 +11,7 @@ fn begun(def: &sdk::Definition) -> crate::State {
         name: def.name.clone(),
         version: 1,
         input: Value::Null,
+        given: None,
     };
     fold(def, &entries(vec![started])).unwrap()
 }

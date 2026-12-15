@@ -32,6 +32,14 @@ export interface Started {
   outcome: Outcome;
 }
 
+/** The answer of `resume`, `signal` and `cancel`. */
+export interface Carried {
+  /** The run's id. */
+  run: string;
+  /** How the call left the run; null when another call of the worker was carrying the run on, whose answer (and `result`) gives the outcome. */
+  outcome: Outcome | null;
+}
+
 /** What a token waits for. */
 export type Waiting =
   | { /** Ready to move, or running a step, or waiting at a join. */ type: "ready" | "step" | "join" }
@@ -78,7 +86,10 @@ export interface State {
   input: Json;
   /** Each step's last output, by node id. */
   steps: { [node: string]: Json };
-  /** Each signal's last payload, by name. */
+  /**
+   * The payload each signal wait took, by name, null included; a wait that timed out removes its name, so `exists("signals.<name>")` tells a
+   * signal that came (even with a null payload) from a timeout.
+   */
   signals: { [name: string]: Json };
 }
 
@@ -86,7 +97,7 @@ export interface State {
 export interface Recovered {
   /** The run's id. */
   run: string;
-  /** How the resume left it, when it went through. */
+  /** How the resume left it, when it went through and no other call was carrying it. */
   outcome?: Outcome;
   /** What went wrong, when it did not. */
   error?: string;

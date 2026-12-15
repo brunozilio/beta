@@ -1,4 +1,6 @@
 mod call;
+mod carry;
+mod carrying;
 mod children;
 mod definitions;
 mod dispatch;
@@ -12,6 +14,7 @@ mod run;
 mod starts;
 mod trace;
 
+pub use carrying::Carrying;
 pub use definitions::Definitions;
 pub use dispatch::{Dispatched, dispatch};
 pub use host::{Host, Notes};

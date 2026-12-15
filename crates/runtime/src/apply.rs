@@ -29,6 +29,8 @@ pub(crate) fn apply(
     event: &Event,
     at: i64,
 ) -> Result<(), String> {
+    #[cfg(test)]
+    crate::testing::count_applied();
     let mut folder = Folder { def, state, at };
     folder.event(event)
 }

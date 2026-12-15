@@ -27,6 +27,7 @@ pub enum Event {
         name: String,
         version: u32,
         input: Value,
+        given: Option<Value>,
     },
     StepScheduled {
         node: String,

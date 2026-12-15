@@ -1,9 +1,9 @@
 use crate::dispatch::{Dispatched, dispatch, listens};
 use crate::host::Host;
-use crate::journal::{append_first, append_late, last, stamp};
+use crate::journal::{Appended, append_first, append_late, last, stamp};
 use crate::notes;
 use crate::trace::Spanned;
-use runtime::{between, decide};
+use runtime::{Change, decide};
 use sdk::{Definition, Entry, Event, HookCtx, Outcome, SpanRef, hook};
 
 const MOST_ROUNDS: usize = 100_000;
@@ -113,16 +113,20 @@ impl<'a> Flow<'a> {
         let mut end = last(&entries);
         if !decision.record.is_empty() {
             let recorded = stamp(decision.record.clone(), end, now);
-            append_first(self.host.journal, &self.run, end, &recorded)?;
+            if let Appended::Moved = append_first(self.host.journal, &self.run, end, &recorded)? {
+                return Ok(None);
+            }
             end = last(&recorded);
             self.ended |= recorded.iter().any(|entry| entry.event.ends());
-            self.transitions(&entries, &recorded);
+            self.transitions(&recorded, decision.changes.clone());
         }
         let (starts, tasks) = self.starts(&decision, now)?;
         let mut moved = !starts.is_empty();
         if moved {
             let stamped = stamp(starts, end, now);
-            append_first(self.host.journal, &self.run, end, &stamped)?;
+            if let Appended::Moved = append_first(self.host.journal, &self.run, end, &stamped)? {
+                return Ok(None);
+            }
             end = last(&stamped);
         }
         let results = self.results(&decision, tasks)?;
@@ -134,30 +138,19 @@ impl<'a> Flow<'a> {
         Ok(if moved { None } else { decision.outcome })
     }
 
-    fn transitions(&mut self, entries: &[Entry], recorded: &[Entry]) {
+    fn transitions(&mut self, recorded: &[Entry], changes: Vec<Change>) {
         let listened = listens(self.host.hooks, "Transition", None);
         if self.span.is_none() && !listened {
             return;
         }
-        let mut history = entries.to_vec();
-        history.extend_from_slice(recorded);
-        let mut since = since(entries);
-        for (offset, entry) in recorded.iter().enumerate() {
-            let Event::Transitioned { from, to } = &entry.event else {
-                continue;
-            };
-            let at = entries.len() + offset + 1;
-            let change = between(self.def, &history, since, at);
-            since = at;
-            let diff = match change {
-                Ok(change) => change.diff,
-                Err(error) => {
-                    self.note(&notes::transition_unread(&error));
-                    continue;
-                }
-            };
+        let moves = recorded.iter().filter_map(|entry| match &entry.event {
+            Event::Transitioned { from, to } => Some((entry.at, from, to)),
+            _ => None,
+        });
+        for ((at, from, to), change) in moves.zip(changes) {
+            let diff = change.diff;
             if let Some(span) = &mut self.span {
-                span.mark(entry.at, from, to, &diff);
+                span.mark(at, from, to, &diff);
             }
             self.fire("Transition", &RUN, || hook::Event::Transition {
                 from: from.clone(),
@@ -166,11 +159,4 @@ impl<'a> Flow<'a> {
             });
         }
     }
-}
-
-fn since(entries: &[Entry]) -> usize {
-    let found = entries
-        .iter()
-        .rposition(|entry| matches!(entry.event, Event::Transitioned { .. }));
-    found.map_or(1, |index| index + 1)
 }

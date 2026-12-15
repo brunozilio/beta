@@ -14,6 +14,7 @@ export interface Filing {
 }
 
 export async function spanned<T>(filing: Filing, name: string, attributes: Record<string, Json>, work: () => T | Promise<T>): Promise<T> {
+  const kept = json(attributes ?? {}, "the span's attributes");
   if (!filing.traced) return await work();
   const start = Date.now();
   let error: string | null = null;
@@ -30,7 +31,7 @@ export async function spanned<T>(filing: Filing, name: string, attributes: Recor
       run: filing.run,
       workflow: filing.workflow,
       version: filing.version,
-      work: { type: "custom", name: String(name), attributes: json(attributes ?? {}, "the span's attributes") },
+      work: { type: "custom", name: String(name), attributes: kept },
       marks: [],
       start_ms: start,
       end_ms: Math.max(start, Date.now()),

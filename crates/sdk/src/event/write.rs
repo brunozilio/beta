@@ -25,11 +25,8 @@ impl Event {
                 name,
                 version,
                 input,
-            } => vec![
-                ("name", string(name)),
-                ("version", count(*version)),
-                ("input", input.clone()),
-            ],
+                given,
+            } => started(name, *version, input, given.as_ref()),
             Event::StepScheduled {
                 node,
                 visit,
@@ -196,4 +193,20 @@ fn undoing(node: &str, visit: u32, undo: &str, attempt: u32) -> Vec<(&'static st
 
 fn count(number: u32) -> Value {
     unsigned(u64::from(number))
+}
+
+fn started(
+    name: &str,
+    version: u32,
+    input: &Value,
+    given: Option<&Value>,
+) -> Vec<(&'static str, Value)> {
+    let mut fields = vec![
+        ("name", string(name)),
+        ("version", count(version)),
+        ("input", input.clone()),
+    ];
+    let given = given.map(|given| ("given", object(vec![("input", given.clone())])));
+    fields.extend(given);
+    fields
 }

@@ -23,10 +23,6 @@ pub fn tally_lost(key: &str, error: &str) -> String {
     )
 }
 
-pub fn transition_unread(error: &str) -> String {
-    format!("the change of state at a transition could not be read: {error}")
-}
-
 pub fn breaker_open(key: &str, until: i64) -> String {
     format!(
         "the breaker {key} is open after too many failures in a row; it lets attempts through again at {until}"
@@ -79,6 +75,16 @@ pub fn taken(run: &str, name: &str, version: u32) -> String {
 
 pub fn refused(reason: &str) -> String {
     format!("the run was not started: {reason}")
+}
+
+pub fn busy(run: &str) -> String {
+    format!(
+        "the run {run} is being carried on by another call; wait for that call's answer, then start it again to read where it stands"
+    )
+}
+
+pub fn aborted() -> String {
+    "the run was cancelled while the attempt ran; its answer is ignored".to_string()
 }
 
 pub fn advanced(run: &str) -> String {

@@ -1,22 +1,22 @@
 use crate::breakers::MemoryBreakers;
 use crate::hello::{Hello, welcome};
-use crate::link::{GONE, Link};
+use crate::link::Link;
 use crate::machine::Machine;
 use crate::register::register;
 use crate::runs::{self, METHODS, Shared};
-use harness::Definitions;
+use harness::{Carrying, Definitions};
 use json::Value;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use wire::peer::{Answer, Asked, Fault, Handler, Peer};
 
 const UNKNOWN: &str = "the engine answers hello, workflow.register, run.start, run.resume, run.signal, run.cancel and run.query";
 
 pub(crate) struct Engine {
     machine: Arc<Machine>,
-    pub(crate) peer: OnceLock<Weak<Peer>>,
     hello: OnceLock<Hello>,
     definitions: Mutex<Definitions>,
     breakers: MemoryBreakers,
+    carrying: Carrying,
 }
 
 fn held<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -27,10 +27,10 @@ impl Engine {
     pub(crate) fn new(machine: Arc<Machine>) -> Engine {
         Engine {
             machine,
-            peer: OnceLock::new(),
             hello: OnceLock::new(),
             definitions: Mutex::new(Definitions::new()),
             breakers: MemoryBreakers::default(),
+            carrying: Carrying::new(),
         }
     }
 
@@ -55,32 +55,38 @@ impl Engine {
         Ok(register(&mut held(&self.definitions), params)?)
     }
 
-    fn run(&self, within: u64, method: &str, params: &Value) -> Answer {
+    fn run(&self, peer: &Arc<Peer>, within: u64, method: &str, params: &Value) -> Answer {
         let hello = self.greeted()?;
-        let peer = self.peer.get().and_then(Weak::upgrade);
-        let peer = peer.ok_or_else(|| Fault::from(GONE))?;
         let definitions = held(&self.definitions).clone();
         let shared = Shared {
             machine: &self.machine,
             hello,
             definitions: &definitions,
             breakers: &self.breakers,
+            carrying: &self.carrying,
         };
-        let link = Link { peer, within };
+        let link = Link {
+            peer: Arc::clone(peer),
+            within,
+        };
         Ok(runs::answer(&shared, &link, method, params)?)
     }
 }
 
 impl Handler for Engine {
-    fn handle(&self, _peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             "hello" => self.hello(asked.params),
             "workflow.register" => self.register(asked.params),
-            method if METHODS.contains(&method) => self.run(asked.id, method, asked.params),
+            method if METHODS.contains(&method) => self.run(peer, asked.id, method, asked.params),
             other => Err(Fault::from(format!(
                 "{} is unknown; {UNKNOWN}",
                 other.escape_debug().take(64).collect::<String>()
             ))),
         }
+    }
+
+    fn in_order(&self, method: &str) -> bool {
+        matches!(method, "hello" | "workflow.register")
     }
 }

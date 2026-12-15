@@ -5,8 +5,10 @@ use sdk::hook::BUILT_IN;
 use telemetry::Telemetry;
 
 pub const PROTOCOL: u64 = 1;
+pub(crate) const GRACE: u64 = 10_000;
+pub(crate) const LONGEST_GRACE: u64 = 600_000;
 
-const HELLO: [&str; 4] = ["protocol", "listens", "telemetry", "breakers"];
+const HELLO: [&str; 5] = ["protocol", "listens", "telemetry", "breakers", "grace"];
 const LISTEN: [&str; 2] = ["event", "steps"];
 const TELEMETRY: [&str; 3] = ["endpoint", "headers", "attributes"];
 
@@ -16,11 +18,12 @@ pub(crate) struct Listen {
     pub(crate) steps: Option<Vec<String>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Hello {
     pub(crate) listens: Vec<Listen>,
     pub(crate) telemetry: Option<Telemetry>,
     pub(crate) breakers: bool,
+    pub(crate) grace: u64,
 }
 
 impl Hello {
@@ -44,10 +47,17 @@ impl Hello {
             listens.push(listen);
         }
         let telemetry = fields.optional("telemetry").map(telemetry_of);
+        let grace = fields.whole_or("grace")?.unwrap_or(GRACE);
+        if grace > LONGEST_GRACE {
+            return Err(format!(
+                "hello.grace is {grace} ms; give from 0 to {LONGEST_GRACE} ms, or leave it out for {GRACE}"
+            ));
+        }
         Ok(Hello {
             listens,
             telemetry: telemetry.transpose()?,
             breakers: fields.flag_or("breakers")?.unwrap_or(false),
+            grace,
         })
     }
 }

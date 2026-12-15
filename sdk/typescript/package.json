@@ -14,7 +14,8 @@
   },
   "scripts": {
     "brand": "node scripts/brand.js",
-    "build": "npm run brand && tsc -p .",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && npm run brand && tsc -p .",
     "test": "npm run build && node --test \"dist/test/*.test.js\""
   },
   "devDependencies": {

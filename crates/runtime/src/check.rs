@@ -32,7 +32,10 @@ pub fn check_all(definitions: &[Definition]) -> Result<(), String> {
     }
     for definition in definitions {
         for node in &definition.nodes {
-            let Kind::Sub { workflow, version } = &node.kind else {
+            let Kind::Sub {
+                workflow, version, ..
+            } = &node.kind
+            else {
                 continue;
             };
             let known = |other: &Definition| other.name == *workflow && other.version == *version;

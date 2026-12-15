@@ -41,7 +41,7 @@ console.log(await worker.result(run));
 await engine.close();
 ```
 
-`example/channel.ts` is a whole program: an order with a parallel fan-out, a retried charge with a breaker, compensations, a wait for `payment_approved` with a timeout, a reminder loop, a sleep and a hook that masks the card number. `npm test` compiles it and runs it against the engine.
+`example/channel.ts` is a whole program: an order with a parallel fan-out, a retried charge with a breaker, compensations, a wait for `payment_approved` with a timeout, a reminder loop, a sleep and a hook that masks the card number. `npm test` compiles it and runs it against the engine. `npm run build` (and so `npm test`) empties `dist/` first, so a compiled test whose source was deleted never runs again.
 
 ## The builder
 
@@ -54,11 +54,11 @@ await engine.close();
 | `.branch(id, [{ when, to }...], { otherwise })` | goes to the first case whose condition holds; `otherwise` defaults to the next node added. A case may name an earlier node: that is a loop. |
 | `.sleep(id, duration)` | a durable timer. |
 | `.until(id, at)` | a durable timer until a `Date`, a time in ms, or a state path such as `input.deadline`. |
-| `.waitForSignal(id, name, { timeout })` | waits for the signal `name`; a signal sent before the run gets there is taken at once. Past `timeout` the flow goes on without it, so a branch can test `exists("signals.<name>")`. |
-| `.sub(id, workflow \| { workflow, version })` | runs a child workflow with its own journal, run id `<run>/<id>.<visit>`. A child given as a workflow is registered with its parent. |
+| `.waitForSignal(id, name, { timeout })` | waits for the signal `name`; a signal sent before the run gets there is taken at once and `signals.<name>` holds its payload, `null` included. Past `timeout` the flow goes on without it and `signals.<name>` is left absent, so a branch can test `exists("signals.<name>")`, which holds for a `null` payload too. |
+| `.sub(id, workflow \| { workflow, version }, { onError })` | runs a child workflow with its own journal, run id `<run>/<id>.<visit>`. A child given as a workflow is registered with its parent. When the child fails, `onError` names the node that takes over with the failure as its input; without it the parent fails. |
 | `.goto(node)` | sends the last node on to `node`, earlier or later; the next node added starts unlinked. A cycle must pass through a branch. |
 
-Conditions: `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `isIn`, `contains` take a path and a value, `exists` a path, and `all`, `any`, `not` join them. A path starts with `input`, `steps` or `signals`. A rule richer than that is a step whose output a branch reads.
+Conditions: `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `isIn`, `contains` take a path and a value, `exists` a path (it holds when the path is present, even with a `null` value), and `all`, `any`, `not` join them. A path starts with `input`, `steps` or `signals`. A rule richer than that is a step whose output a branch reads.
 
 Durations are whole milliseconds or text: `"250ms"`, `"30s"`, `"5m"`, `"2h"`, `"7d"`, `"1w"`, `"1h30m"`.
 
@@ -68,29 +68,31 @@ A step's input is what the node before it gave: the run's input for the first, a
 
 ## The worker
 
-`createEngine(options?)` starts `betaflow-engine --stdio`. `engine.worker({ workflows, journal, hooks?, telemetry?, breakers?, onNote? })` says `hello`, registers the workflows and answers the engine's calls; one worker per engine. It gives:
+`createEngine(options?)` starts `betaflow-engine --stdio`. `engine.worker({ workflows, journal, hooks?, telemetry?, breakers?, onNote?, onLate?, grace? })` says `hello`, registers the workflows and answers the engine's calls; one worker per engine. `grace` (10s by default, at most 10 minutes) is how long the engine waits for a cancelled step to answer; an answer that comes later is dropped and reported to `onLate({ run, node, visit, attempt, key })`, or to `onNote` without it. It gives:
 
 | Method | |
 |---|---|
-| `start(workflow, input?, { id?, version? })` | starts a run (a fresh UUID without `id`; the latest registered version without `version`) and carries it until it parks or ends; `{ run, outcome }`. Starting an id that already started the same way resumes it. |
-| `resume(run)` | fires due timers and runs what is ready. |
-| `signal(run, name, payload?)` | records the signal and carries the run on. |
-| `cancel(run, reason?)` | compensates the completed steps and ends the run cancelled. |
+| `start(workflow, input?, { id?, version? })` | starts a run (a fresh UUID without `id`; the latest registered version without `version`) and carries it until it parks or ends; `{ run, outcome }`. Starting an id that already started the same way (the same input as given, even when a `RunStart` hook changed it) resumes it. |
+| `resume(run)` | fires due timers and runs what is ready; `{ run, outcome }`. |
+| `signal(run, name, payload?)` | records the signal and carries the run on; `{ run, outcome }`. |
+| `cancel(run, reason?)` | compensates the completed steps and ends the run cancelled; `{ run, outcome }`. |
 | `query(run)` | where the run stands (`phase`, `state`, `tokens`), writing nothing. |
-| `result(run)` | settles with the `Outcome` when the run ends. |
+| `result(run)` | settles with the `Outcome` when the run ends; rejects at once for a run the journal does not hold that no `start` of this worker is starting. |
 | `recover()` | resumes every run the journal lists as open; call it once after a restart. |
 | `close()` | clears the timers and aborts the steps in flight. |
 
-An `Outcome` is `completed` (with `output`), `failed` (with `failure`), `cancelled`, or `parked` (with `wake`, the time of the earliest timer, and the `signals` awaited). The engine never sleeps: the worker arms a timer for each parked run's `wake` and resumes it then, again after every call, including `signal`. Calls on one run go one at a time, in the order they were made.
+An `Outcome` is `completed` (with `output`), `failed` (with `failure`), `cancelled`, or `parked` (with `wake`, the time of the earliest timer, and the `signals` awaited). The engine never sleeps: the worker arms a timer for each parked run's `wake` and resumes it then, again after every call, including `signal`.
 
-A step gets `(input, ctx)`: `runId`, `workflow`, `version`, `node`, `visit` (new each time a loop comes back), `attempt`, `idempotencyKey`, `state`, `timeout`, `signal` (an `AbortSignal` aborted when the attempt passes its `startToCloseTimeout`, or the worker closes), `traceId`, `spanId` and `span(name, attributes, fn)`. What it returns, or resolves to, is its output (`undefined` is `null`; it must be JSON). An error it throws fails the attempt, retried as its policy says; a `FatalError(message, kind?)` fails it for good. An undo is a step too: it gets the compensated step's output as its input.
+`start` calls on one id go one at a time. `resume`, `signal` and `cancel` never wait behind another call: while one call carries a run (a step of it may be the one calling), `signal` and `cancel` record their event, the call in flight takes it before it answers, and they answer at once with `outcome: null`; `resume` answers the same way. `cancel` also aborts the run's steps in flight: their `ctx.signal` fires, their answers are ignored, and the call in flight compensates and answers `cancelled`. So a step may signal or cancel its own run. A child run may be signalled by its own id, `<run>/<id>.<visit>`; once it ends, the worker carries its parent on.
+
+A step gets `(input, ctx)`: `runId`, `workflow`, `version`, `node`, `visit` (new each time a loop comes back), `attempt`, `idempotencyKey`, `state`, `timeout`, `signal` (an `AbortSignal` aborted when the attempt passes its `startToCloseTimeout`, when its run is cancelled while it runs, or when the worker closes), `traceId`, `spanId` and `span(name, attributes, fn)`. What it returns, or resolves to, is its output (`undefined` is `null`; it must be JSON). An error it throws fails the attempt, retried as its policy says; a `FatalError(message, kind?)` fails it for good. An undo is a step too: it gets the compensated step's output as its input.
 
 ## Journals
 
 A journal is `{ read(run), append(run, expected, entries), open() }`, synchronous or not. `append` writes all the entries or none, only when the run's journal still ends at `expected`, and otherwise throws a `ConflictError` (the engine then reads the journal again), so two workers never advance one run. `open()` lists the runs without `WorkflowCompleted`, `WorkflowFailed` or `WorkflowCancelled`. A journal stores entries as given; it never needs to understand them.
 
 - `memoryJournal()` keeps them in the process, for tests and short-lived work.
-- `fileJournal(dir)` keeps one append-only JSON-lines file per run in `dir` (made `0700`, files `0600`). The run id is encoded into the file name byte by byte (only letters, digits, `-` and `_` stay; a long id becomes a hash), so `/` and `..` never leave `dir`, and each file starts with a header naming its run. Each append holds a lock file (`<file>.lock`, taken over when the process that held it is gone), checks the expected end, writes and `fsync`s the file (and the folder, for a new file). A last line torn by a crash is ignored and replaced by the next append.
+- `fileJournal(dir)` keeps one append-only JSON-lines file per run in `dir` (made `0700`, files `0600`). The run id is encoded into the file name byte by byte (only letters, digits, `-` and `_` stay; a long id becomes a hash), so `/` and `..` never leave `dir`, and each file starts with a header naming its run. Each append holds a lock file (`<file>.lock`, naming the host and the process that holds it), checks the expected end, writes and `fsync`s the file (and the folder, for a new file). A last line torn by a crash is ignored and replaced by the next append. The lock is only meaningful on one machine: a lock left by a process of this host that is gone is taken over, but one held from another host is never taken over, since its process cannot be checked from here; the append fails saying which host and process hold it and which file to delete once that process is surely gone. Share a journal folder between hosts only through a journal that locks across them (a database).
 
 A database journal is the same three functions over a table keyed by run and sequence, with the uniqueness of `(run, seq)` as the conflict.
 
@@ -100,8 +102,8 @@ A hook is `{ event, steps?, run(event, ctx) }`, run in the order given, `steps` 
 
 | Event | Carries | `update` | `block` |
 |---|---|---|---|
-| `RunStart` | `input` | `{ input }` replaces the run's input | refuses the start |
-| `PreStep` | `input`, `state` | `{ input }` replaces the step's input | fails the attempt with kind `blocked` (rate limits, budgets) |
+| `RunStart` | `input` | `{ input }` replaces the run's input (the journal keeps the input given too, so the same start again resumes) | refuses the start |
+| `PreStep` | `input`, `state` | `{ input }` replaces the step's input | fails the attempt with kind `blocked` (rate limits, budgets); when a signal or cancel lands while an attempt is being scheduled, `PreStep` may fire again for it |
 | `PostStep` | `output` | `{ output }` replaces it before it is written (masking) | stops later hooks |
 | `StepError` | `failure` | `{ failure }` replaces it, for one to mark it fatal | stops later hooks |
 | `Transition` | `from`, `to`, `diff` | nothing | stops later hooks |
@@ -120,8 +122,8 @@ With `telemetry: { endpoint, headers?, attributes? }` (`https://`, or `http://` 
 - **A step runs at least once, not exactly once.** The engine writes `StepScheduled` before it asks for the step and `StepCompleted` after. If the process dies in between, `recover()` runs the step again, with the **same attempt and the same idempotency key**. A new attempt after a failure has a new key. Pass `ctx.idempotencyKey` to every API a step changes the world through, or make the step idempotent by itself.
 - **A completed step never runs again.** Its output is in the journal, and a replay reads it from there. `test/durability.test.ts` kills the engine in the middle of a run and recovers it with a new engine.
 - **Timers and signals are durable.** A sleep's due time, a retry's delay and a signal's payload are in the journal; a run parked across a restart is carried on by `recover()`, which also fires what came due meanwhile.
-- **One writer per run.** The journal's expected end refuses a second writer; with `fileJournal`, two processes sharing a folder are kept apart by the lock file as well.
-- **What is not durable**: a run nobody resumes stays parked. The worker's timers live in its process, so after a restart call `recover()`. A step that ignores its `AbortSignal` keeps running after its timeout; its late answer is dropped. The memory journal ends with the process.
+- **One writer per run.** The journal's expected end refuses a second writer; with `fileJournal`, two processes of one host sharing a folder are kept apart by the lock file as well. Within one worker, one call carries a run at a time; signals and cancels sent meanwhile are recorded and taken by it, never lost.
+- **What is not durable**: a run nobody resumes stays parked. The worker's timers live in its process, so after a restart call `recover()`. A step that ignores its `AbortSignal` keeps running after its timeout or its run's cancel; an answer that comes within the `grace` is ignored, and one that comes later is dropped and reported to `onLate`. The memory journal ends with the process.
 - **Versions**: a run is always decided with the definition of the version it started with. Change a workflow only under a new version, and keep the old one registered while its runs are open.
 
 ## Steps that call an agent

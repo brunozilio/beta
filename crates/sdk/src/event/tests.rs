@@ -16,6 +16,13 @@ fn first(failure: &Failure, input: &Value) -> Vec<Event> {
             name: "order".to_string(),
             version: 3,
             input: input.clone(),
+            given: None,
+        },
+        Event::WorkflowStarted {
+            name: "order".to_string(),
+            version: 3,
+            input: input.clone(),
+            given: Some(Value::Null),
         },
         Event::StepScheduled {
             node: node(),
@@ -280,6 +287,28 @@ fn refuses_a_malformed_event_with_what_to_fix() {
         (
             r#"{"type":"TimerFired","timer":"t\u0007"}"#,
             "control character",
+        ),
+    ];
+    for (text, expected) in wrong {
+        let error = Event::from_json(&json::parse(text).unwrap()).unwrap_err();
+        assert!(error.contains(expected), "{text}: {error}");
+    }
+}
+
+#[test]
+fn refuses_a_given_input_that_is_not_an_object_holding_only_the_input() {
+    let wrong = [
+        (
+            r#"{"type":"WorkflowStarted","name":"w","version":1,"input":1,"given":{}}"#,
+            "needs \"input\", the input as the channel gave it",
+        ),
+        (
+            r#"{"type":"WorkflowStarted","name":"w","version":1,"input":1,"given":{"input":2,"x":1}}"#,
+            "unknown field \"x\"",
+        ),
+        (
+            r#"{"type":"WorkflowStarted","name":"w","version":1,"input":1,"given":3}"#,
+            "given",
         ),
     ];
     for (text, expected) in wrong {

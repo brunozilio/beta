@@ -1,5 +1,6 @@
 use crate::testing::{
-    Driver, External, RUN, START, echo, finish, number, object, replays, retrying, script, text,
+    Driver, External, RUN, START, applied, echo, entry, finish, number, object, replays, retrying,
+    script, text,
 };
 use crate::{Command, check};
 use json::Value;
@@ -375,22 +376,61 @@ fn a_signal_wait_parks_until_the_signal_comes() {
     assert_eq!(driver.run(), Outcome::Completed(text("b#1")));
 }
 
-#[test]
-fn a_signal_that_times_out_leaves_null_in_the_state_for_a_branch_to_test() {
+fn waits_then_checks() -> sdk::Definition {
     let exists = Condition::Exists {
         path: "signals.approve".to_string(),
     };
-    let def = workflow("ok")
+    workflow("ok")
         .signal("wait", "approve", Some(1_000))
         .next("check")
         .branch("check", vec![(exists, "yes")], Some("no"))
         .step("yes")
         .step("no")
-        .build();
+        .build()
+}
+
+#[test]
+fn a_signal_that_times_out_leaves_its_name_absent_from_the_state_for_a_branch_to_test() {
+    let def = waits_then_checks();
     let (driver, outcome) = finish(&def, Value::Null, echo());
     assert_eq!(outcome, Outcome::Completed(text("no#1")));
     assert_eq!(driver.now, START + 1_000);
+    let last = driver.decisions.last().unwrap();
+    assert_eq!(last.state.get("signals"), Some(&object(&[])));
     replays(&def, Value::Null, echo());
+}
+
+#[test]
+fn a_signal_with_a_null_payload_is_present_and_unlike_a_timeout() {
+    let def = waits_then_checks();
+    let signalled = echo().then(External::Signal("approve".to_string(), Value::Null));
+    let (driver, outcome) = finish(&def, Value::Null, signalled.clone());
+    assert_eq!(outcome, Outcome::Completed(text("yes#1")));
+    let last = driver.decisions.last().unwrap();
+    assert_eq!(
+        last.state.get("signals"),
+        Some(&object(&[("approve", Value::Null)]))
+    );
+    replays(&def, Value::Null, signalled);
+}
+
+#[test]
+fn a_timeout_on_a_later_visit_removes_the_payload_an_earlier_visit_took() {
+    let taken = Condition::Exists {
+        path: "signals.approve".to_string(),
+    };
+    let def = workflow("again")
+        .signal("wait", "approve", Some(1_000))
+        .next("check")
+        .branch("check", vec![(taken, "wait")], Some("end"))
+        .step("end")
+        .build();
+    let signalled = echo().then(External::Signal("approve".to_string(), number(1.0)));
+    let (driver, outcome) = finish(&def, Value::Null, signalled);
+    assert_eq!(outcome, Outcome::Completed(text("end#1")));
+    let visits = driver.calls.iter().filter(|call| call.0 == "end").count();
+    assert_eq!(visits, 1);
+    assert!(driver.names().contains(&"TimerFired"));
 }
 
 #[test]
@@ -478,6 +518,29 @@ fn a_failed_child_fails_the_parent() {
     assert!(
         matches!(outcome, Outcome::Failed(failure) if failure.message == "child run run-1/kid.1 of kid failed: broke")
     );
+}
+
+#[test]
+fn a_failed_child_with_on_error_hands_its_failure_to_that_node() {
+    let def = workflow("parent")
+        .sub("kid", "child", 1)
+        .on_error("rescue")
+        .next("b")
+        .step("b")
+        .step("rescue")
+        .build();
+    check(&def).unwrap();
+    let failing = script(|node, _, _, input| Ok(object(&[(node, input.clone())])))
+        .children(|_| Some(Err(Failure::of_kind("declined", "broke"))));
+    let (driver, outcome) = finish(&def, Value::Null, failing.clone());
+    let Outcome::Completed(output) = outcome else {
+        panic!("the parent should complete through rescue");
+    };
+    let handed = output.get("rescue").unwrap();
+    assert_eq!(handed.get("message"), Some(&text("broke")));
+    assert_eq!(handed.get("kind"), Some(&text("declined")));
+    assert!(!driver.ran().contains(&"b".to_string()));
+    replays(&def, Value::Null, failing);
 }
 
 #[test]
@@ -752,4 +815,93 @@ fn a_definition_built_with_the_kind_helper_runs_like_any_other() {
     let def = workflow("plain").node("only", Kind::step()).build();
     let (_, outcome) = finish(&def, Value::Null, echo());
     assert_eq!(outcome, Outcome::Completed(text("only#1")));
+}
+
+fn ladder(rungs: usize) -> sdk::Definition {
+    let always = Condition::Exists {
+        path: "input".to_string(),
+    };
+    let mut draft = workflow("ladder");
+    for rung in 0..rungs {
+        let next = if rung + 1 == rungs {
+            "top".to_string()
+        } else {
+            format!("r{}", rung + 1)
+        };
+        draft = draft.branch(
+            &format!("r{rung}"),
+            vec![(always.clone(), next.as_str())],
+            Some("top"),
+        );
+    }
+    draft.step("top").build()
+}
+
+#[test]
+fn each_recorded_transition_carries_the_change_since_the_one_before() {
+    let def = workflow("line").chain(&["a", "b", "c"]).build();
+    let (driver, _) = finish(&def, Value::Null, echo());
+    let changes: Vec<_> = driver
+        .decisions
+        .iter()
+        .flat_map(|d| d.changes.clone())
+        .collect();
+    assert_eq!(changes.len(), 2);
+    assert_eq!(changes[0].diff.added, vec!["steps.a".to_string()]);
+    assert_eq!(changes[0].before.get("steps"), Some(&object(&[])));
+    assert_eq!(changes[1].diff.added, vec!["steps.b".to_string()]);
+    assert_eq!(changes[1].before, changes[0].after);
+    let moved = driver.decisions.iter().map(|d| {
+        let named = d
+            .record
+            .iter()
+            .filter(|event| matches!(event, Event::Transitioned { .. }));
+        named.count()
+    });
+    let counts: Vec<usize> = driver.decisions.iter().map(|d| d.changes.len()).collect();
+    assert_eq!(counts, moved.collect::<Vec<_>>());
+}
+
+#[test]
+fn the_first_change_of_a_decision_starts_from_the_last_transition_in_the_history() {
+    let def = workflow("line").chain(&["a", "b", "c"]).build();
+    let (driver, _) = finish(&def, Value::Null, echo());
+    let completed_b = driver
+        .history
+        .iter()
+        .position(|e| matches!(&e.event, Event::StepCompleted { node, .. } if node == "b"))
+        .unwrap();
+    let resumed = Driver::resume(&def, driver.history[..=completed_b].to_vec(), echo());
+    let decision = resumed.decide();
+    assert_eq!(decision.changes.len(), 1);
+    assert_eq!(decision.changes[0].diff.added, vec!["steps.b".to_string()]);
+    let steps = decision.changes[0].before.get("steps").unwrap();
+    assert!(steps.get("a").is_some() && steps.get("b").is_none());
+}
+
+#[test]
+fn deciding_applies_each_entry_and_each_derived_event_once_whatever_the_transitions() {
+    for rungs in [10, 200] {
+        let def = ladder(rungs);
+        check(&def).unwrap();
+        let start = Event::WorkflowStarted {
+            name: def.name.clone(),
+            version: 1,
+            input: Value::Null,
+            given: None,
+        };
+        let history = vec![entry(1, START, start)];
+        let before = applied();
+        let decision = crate::decide(&def, RUN, &history, START).unwrap();
+        assert_eq!(decision.changes.len(), rungs);
+        assert_eq!(applied() - before, decision.record.len() as u64);
+        let mut longer = history.clone();
+        for (offset, event) in decision.record.iter().enumerate() {
+            longer.push(entry(offset as u64 + 2, START, event.clone()));
+        }
+        let before = applied();
+        let again = crate::decide(&def, RUN, &longer, START).unwrap();
+        assert!(again.changes.is_empty());
+        assert_eq!(applied() - before, (longer.len() - 1) as u64);
+    }
 }

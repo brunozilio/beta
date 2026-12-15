@@ -75,8 +75,14 @@ export interface BranchOptions {
 
 /** A signal wait's options. */
 export interface SignalOptions {
-  /** How long to wait; past it the flow goes on without the signal. */
+  /** How long to wait; past it the flow goes on without the signal, and `signals.<name>` is left absent. */
   timeout?: Duration;
+}
+
+/** A sub node's options. */
+export interface SubOptions {
+  /** The node that takes over when the child run fails, given the failure as its input; without it the parent fails too. */
+  onError?: string;
 }
 
 /** A child workflow named by name and version. */
@@ -124,7 +130,7 @@ export interface Flow<Self> {
   /** Adds a wait for the signal `name`. */
   waitForSignal(id: string, name: string, options?: SignalOptions): Self;
   /** Adds a child run of another workflow. */
-  sub(id: string, target: Workflow | SubTarget): Self;
+  sub(id: string, target: Workflow | SubTarget, options?: SubOptions): Self;
   /** Sends the last node on to `node`, earlier (a cycle, which must pass a branch) or later; the next node added starts unlinked. */
   goto(node: string): Self;
 }

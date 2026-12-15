@@ -17,8 +17,18 @@ impl Flow<'_> {
             .iter()
             .filter_map(|task| self.call(task, &decision.state))
             .collect();
+        let forward: Vec<bool> = tasks
+            .iter()
+            .filter(|task| matches!(task, Task::Step { .. } | Task::Undo { .. }))
+            .map(|task| matches!(task, Task::Step { .. }))
+            .collect();
+        let carrying = self.host.carrying;
+        let aborted = |index: usize| {
+            let run = calls.get(index).map(|call| call.run.as_str());
+            forward.get(index) == Some(&true) && run.is_some_and(|run| carrying.cancelled(run))
+        };
         let start = self.host.clock.now_ms();
-        let answers = execute(self.host.steps, self.host.clock, &calls);
+        let answers = execute(self.host.steps, self.host.clock, &calls, &aborted);
         let mut answers = answers.into_iter();
         let mut events = Vec::new();
         for task in tasks {

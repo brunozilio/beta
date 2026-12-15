@@ -1,4 +1,4 @@
-use crate::{Definitions, Host, Notes, Run, Start, Started};
+use crate::{Carrying, Definitions, Host, Notes, Run, Start, Started};
 use json::Value;
 use sdk::hook::Event as Moment;
 use sdk::{
@@ -34,6 +34,7 @@ pub(crate) struct Rig {
     pub(crate) hooks: Vec<Box<dyn Hook>>,
     pub(crate) tracer: Option<Box<dyn Tracer>>,
     pub(crate) noted: Noted,
+    pub(crate) carrying: Carrying,
 }
 
 impl Rig {
@@ -49,6 +50,7 @@ impl Rig {
             hooks: Vec::new(),
             tracer: None,
             noted: Noted::default(),
+            carrying: Carrying::new(),
         }
     }
 
@@ -81,6 +83,7 @@ impl Rig {
             definitions: &self.definitions,
             hooks: &self.hooks,
             tracer: self.tracer.as_deref(),
+            carrying: &self.carrying,
         }
     }
 
@@ -117,7 +120,7 @@ pub(crate) fn settle(run: &Run, clock: &TestClock, mut outcome: Outcome) -> Outc
             return outcome;
         };
         clock.set(wake.max(clock_now(clock)));
-        outcome = run.resume(RUN).unwrap();
+        outcome = run.resume(RUN).unwrap().unwrap();
     }
     panic!("the run did not settle in 100 calls");
 }
@@ -170,7 +173,7 @@ impl Steps for Oracle {
         (self.answer)(call)
     }
 
-    fn cancel(&self, _: &StepCall) {}
+    fn cancel(&self, _: &StepCall, _: &Failure) {}
 }
 
 pub(crate) type Seen = Arc<Mutex<Vec<(Option<String>, Moment)>>>;

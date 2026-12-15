@@ -7,7 +7,7 @@ use crate::names::{child_run, retry_timer, undo_key, undo_timer};
 use crate::state::{Cursor, Stage, State};
 use json::Value;
 use sdk::idempotency::key;
-use sdk::{Definition, Kind, Policy};
+use sdk::{Definition, Kind, Node, Policy};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
@@ -99,25 +99,35 @@ fn cursor_command(def: &Definition, run: &str, cursor: &Cursor, now: i64) -> Opt
             failed: *failed,
             retry: policy.retry.clone(),
         })),
-        (Stage::Entered, Kind::Sub { workflow, version }) => Some(Command::StartChild(ChildRun {
-            run: child_run(run, &id, visit),
-            node: id.clone(),
-            visit,
-            workflow: workflow.clone(),
-            version: *version,
-            input: cursor.carry.clone(),
-        })),
-        (Stage::Child { run }, Kind::Sub { workflow, version }) => {
-            Some(Command::AwaitChild(ChildRun {
-                run: run.clone(),
-                node: id.clone(),
-                visit,
-                workflow: workflow.clone(),
-                version: *version,
-                input: cursor.carry.clone(),
-            }))
+        (Stage::Entered | Stage::Child { .. }, Kind::Sub { .. }) => {
+            child_command(run, cursor, node)
         }
         _ => None,
+    }
+}
+
+fn child_command(run: &str, cursor: &Cursor, node: &Node) -> Option<Command> {
+    let Kind::Sub {
+        workflow, version, ..
+    } = &node.kind
+    else {
+        return None;
+    };
+    let child = |child: String| ChildRun {
+        run: child,
+        node: node.id.clone(),
+        visit: cursor.visit,
+        workflow: workflow.clone(),
+        version: *version,
+        input: cursor.carry.clone(),
+    };
+    match &cursor.stage {
+        Stage::Child { run } => Some(Command::AwaitChild(child(run.clone()))),
+        _ => Some(Command::StartChild(child(child_run(
+            run,
+            &node.id,
+            cursor.visit,
+        )))),
     }
 }
 

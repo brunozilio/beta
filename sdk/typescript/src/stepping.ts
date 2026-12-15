@@ -1,6 +1,6 @@
 import { BetaflowError, FatalError, said } from "./errors";
 import type { Peer } from "./peer";
-import { json, name, object, text, whole, wholeOrNull } from "./read";
+import { isObject, json, name, object, text, whole, wholeOrNull } from "./read";
 import { spanned } from "./spans";
 import type { Failure, Json, State, StepContext, StepFunction } from "./types";
 
@@ -94,7 +94,8 @@ export class Steps {
   cancel(params: Json): void {
     const given = object(params, "step.cancel's params");
     const key = text(given.key, "step.cancel's key");
-    this.running.get(key)?.abort(new BetaflowError(`the attempt ${given.attempt} of ${given.node} passed its time limit`));
+    const why = isObject(given.failure) && typeof given.failure.message === "string" ? given.failure.message : "the engine cancelled it";
+    this.running.get(key)?.abort(new BetaflowError(`the attempt ${given.attempt} of ${given.node} was cancelled: ${why}`));
   }
 
   abortAll(reason: string): void {

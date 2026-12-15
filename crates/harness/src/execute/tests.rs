@@ -41,7 +41,7 @@ impl Steps for Mixed<'_> {
         }
     }
 
-    fn cancel(&self, call: &StepCall) {
+    fn cancel(&self, call: &StepCall, _why: &Failure) {
         self.cancelled.lock().unwrap().push(call.node.clone());
         self.gate.open();
     }
@@ -60,7 +60,7 @@ fn answers_come_back_in_call_order_with_timeouts_and_panics_as_failures() {
         call("hangs", Some(1_000)),
         call("panics", None),
     ];
-    let answers = execute(&steps, &clock, &calls);
+    let answers = execute(&steps, &clock, &calls, &|_| false);
     assert_eq!(answers[0].result, Ok(text("quick")));
     let timed_out = answers[1].result.clone().unwrap_err();
     assert_eq!(timed_out.kind, "timeout");
@@ -84,7 +84,7 @@ fn a_single_step_without_a_timeout_runs_on_the_calling_thread() {
         gate: Gate::new(),
         cancelled: Mutex::default(),
     };
-    let answers = execute(&steps, &clock, &[call("alone", None)]);
+    let answers = execute(&steps, &clock, &[call("alone", None)], &|_| false);
     assert_eq!(answers[0].result, Ok(text("alone")));
-    assert!(execute(&steps, &clock, &[]).is_empty());
+    assert!(execute(&steps, &clock, &[], &|_| false).is_empty());
 }

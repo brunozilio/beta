@@ -113,7 +113,15 @@ impl Draft {
 
     pub fn sub(self, id: &str, workflow: &str, version: u32) -> Self {
         let workflow = workflow.to_string();
-        self.node(id, Kind::Sub { workflow, version })
+        let on_error = None;
+        self.node(
+            id,
+            Kind::Sub {
+                workflow,
+                version,
+                on_error,
+            },
+        )
     }
 
     pub fn build(self) -> Definition {
@@ -125,13 +133,14 @@ impl Draft {
         change: impl FnOnce(&mut Policy, &mut Option<String>, &mut Option<String>),
     ) -> Self {
         let last = self.definition.nodes.last_mut().map(|node| &mut node.kind);
-        if let Some(Kind::Step {
-            policy,
-            undo,
-            on_error,
-        }) = last
-        {
-            change(policy, undo, on_error);
+        match last {
+            Some(Kind::Step {
+                policy,
+                undo,
+                on_error,
+            }) => change(policy, undo, on_error),
+            Some(Kind::Sub { on_error, .. }) => change(&mut Policy::default(), &mut None, on_error),
+            _ => {}
         }
         self
     }

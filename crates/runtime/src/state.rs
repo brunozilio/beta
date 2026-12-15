@@ -166,6 +166,7 @@ pub struct State {
     pub finished: Option<Outcome>,
     pub(crate) attempts: Vec<Attempt>,
     pub(crate) timer_ids: BTreeSet<String>,
+    pub(crate) mark: Value,
 }
 
 impl State {
@@ -199,6 +200,7 @@ impl State {
             finished: None,
             attempts: Vec::new(),
             timer_ids: BTreeSet::new(),
+            mark: compose(input.clone(), Vec::new(), Vec::new()),
         }
     }
 
@@ -266,6 +268,10 @@ pub(crate) fn locate<'a>(
 
 pub(crate) fn absent(node: &str, visit: u32) -> String {
     format!("no token is at {node} (visit {visit})")
+}
+
+pub(crate) fn unset(list: &mut Vec<(String, Value)>, key: &str) {
+    list.retain(|(name, _)| name != key);
 }
 
 pub(crate) fn set(list: &mut Vec<(String, Value)>, key: &str, value: Value) {

@@ -5,6 +5,8 @@ use std::io::{BufRead, BufReader, Read};
 use std::sync::{Arc, Weak};
 use std::thread;
 
+pub(super) const NOT_WAITING: &str = "no call is waiting for that request";
+
 pub(super) fn read_loop(
     peer: &Weak<Peer>,
     reader: Box<dyn Read + Send>,
@@ -49,14 +51,24 @@ fn route(peer: &Arc<Peer>, handler: &Arc<dyn Handler>, line: &str) -> Result<(),
     let within = message.get("within").and_then(whole);
     match (id, method, within) {
         (Some(id), None, _) => {
-            peer.deliver(id, Incoming::Answer(answer_of(&message)));
+            if !peer.deliver(id, Incoming::Answer(answer_of(&message))) {
+                peer.dropped(id);
+            }
         }
         (Some(id), Some(method), Some(within)) => {
             let method = method.to_string();
             let asked = Incoming::Asked { id, method, params };
             if !peer.deliver(within, asked) {
-                peer.reply(id, Err(Fault::from("no call is waiting for that request")));
+                peer.reply(id, Err(Fault::from(NOT_WAITING)));
             }
+        }
+        (Some(id), Some(method), None) if handler.in_order(method) => {
+            let asked = Asked {
+                id,
+                method,
+                params: &params,
+            };
+            peer.reply(id, handler.handle(peer, asked));
         }
         (Some(id), Some(method), None) => {
             let (asker, handler, method) =

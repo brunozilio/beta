@@ -78,7 +78,7 @@ impl Steps for ScriptedSteps {
         }
     }
 
-    fn cancel(&self, call: &StepCall) {
+    fn cancel(&self, call: &StepCall, _why: &Failure) {
         held(&self.cancelled).push(call.clone());
     }
 }

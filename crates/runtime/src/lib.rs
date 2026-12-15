@@ -10,7 +10,7 @@ mod names;
 mod state;
 mod status;
 
-pub use change::{Change, between};
+pub use change::Change;
 pub use check::{
     MAX_ATTEMPTS, MAX_BRANCHES, MAX_CASES, MAX_NAME, MAX_NODES, MAX_TERMS, MAX_TRANSITIONS, check,
     check_all,

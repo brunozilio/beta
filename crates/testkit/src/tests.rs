@@ -57,7 +57,7 @@ fn scripted_steps_fail_the_times_asked_then_keep_answering() {
     assert_eq!(steps.calls_to("charge").len(), 4);
     let unscripted = steps.run(&call("ship")).unwrap_err();
     assert!(unscripted.fatal && unscripted.message.contains("ship"));
-    steps.cancel(&call("charge"));
+    steps.cancel(&call("charge"), &Failure::new("late"));
     assert_eq!(steps.cancelled().len(), 1);
     assert_eq!(steps.calls().len(), 5);
 }

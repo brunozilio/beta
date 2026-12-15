@@ -35,9 +35,7 @@ impl Condition {
                 let found = lookup(state, path).unwrap_or(&Value::Null);
                 compares(*op, found, value)
             }
-            Condition::Exists { path } => {
-                lookup(state, path).is_some_and(|found| !matches!(found, Value::Null))
-            }
+            Condition::Exists { path } => lookup(state, path).is_some(),
             Condition::All(each) => each.iter().all(|condition| condition.holds(state)),
             Condition::Any(each) => each.iter().any(|condition| condition.holds(state)),
             Condition::Not(inner) => !inner.holds(state),

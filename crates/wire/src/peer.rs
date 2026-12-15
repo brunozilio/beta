@@ -1,9 +1,14 @@
+mod late;
 mod message;
 mod route;
 #[cfg(test)]
 mod tests;
+mod wait;
 
+pub use late::Late;
 pub use message::{Fault, whole};
+
+use late::Abandoned;
 
 use json::Value;
 use message::{framed, reply_of, request_of};
@@ -11,7 +16,7 @@ use route::read_loop;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -25,6 +30,11 @@ pub type Serve<'a> = &'a dyn Fn(&str, &Value) -> Answer;
 
 pub type GiveUp<'a> = &'a dyn Fn() -> Option<String>;
 
+pub struct Until<'a> {
+    pub give_up: GiveUp<'a>,
+    pub late: Option<Late>,
+}
+
 pub struct Asked<'a> {
     pub id: u64,
     pub method: &'a str,
@@ -32,8 +42,11 @@ pub struct Asked<'a> {
 }
 
 pub trait Handler: Send + Sync {
-    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer;
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer;
     fn notified(&self, _method: &str, _params: &Value) {}
+    fn in_order(&self, _method: &str) -> bool {
+        false
+    }
 }
 
 enum Incoming {
@@ -46,9 +59,15 @@ enum Incoming {
     Closed(String),
 }
 
+enum Waited {
+    Answered(Answer),
+    GaveUp(String),
+}
+
 #[derive(Default)]
 struct Pending {
     waiting: HashMap<u64, Sender<Incoming>>,
+    abandoned: Abandoned,
     closed: Option<String>,
 }
 
@@ -120,9 +139,9 @@ impl Peer {
         params: Value,
         within: Option<u64>,
         serve: Serve,
-        give_up: GiveUp,
+        until: Until,
     ) -> Answer {
-        self.ask(method, params, within, serve, Some(give_up))
+        self.ask(method, params, within, serve, Some(until))
     }
 
     fn ask(
@@ -131,7 +150,7 @@ impl Peer {
         params: Value,
         within: Option<u64>,
         serve: Serve,
-        give_up: Option<GiveUp>,
+        until: Option<Until>,
     ) -> Answer {
         let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
         let (sink, mailbox) = mpsc::channel();
@@ -142,10 +161,21 @@ impl Peer {
             }
             pending.waiting.insert(id, sink);
         }
-        let sent = self.send(&request_of(id, method, params, within));
-        let answer = sent.and_then(|()| self.answer(&mailbox, serve, give_up));
-        held(&self.pending).waiting.remove(&id);
-        answer
+        let give_up = until.as_ref().map(|until| until.give_up);
+        let waited = match self.send(&request_of(id, method, params, within)) {
+            Ok(()) => self.answer(&mailbox, serve, give_up),
+            Err(fault) => Waited::Answered(Err(fault)),
+        };
+        let mut pending = held(&self.pending);
+        pending.waiting.remove(&id);
+        match waited {
+            Waited::Answered(answer) => answer,
+            Waited::GaveUp(reason) => {
+                let late = until.and_then(|until| until.late);
+                self.abandon(pending, id, &mailbox, late);
+                Err(Fault::from(reason))
+            }
+        }
     }
 
     pub fn notify(&self, method: &str, params: Value) -> Result<(), Fault> {
@@ -153,42 +183,6 @@ impl Peer {
             ("method".to_string(), Value::String(method.to_string())),
             ("params".to_string(), params),
         ]))
-    }
-
-    fn answer(
-        &self,
-        mailbox: &Receiver<Incoming>,
-        serve: Serve,
-        give_up: Option<GiveUp>,
-    ) -> Answer {
-        loop {
-            match self.next(mailbox, give_up) {
-                Incoming::Answer(answer) => return answer,
-                Incoming::Asked { id, method, params } => {
-                    self.reply(id, serve(&method, &params));
-                }
-                Incoming::Closed(reason) => return Err(Fault::from(reason)),
-            }
-        }
-    }
-
-    fn next(&self, mailbox: &Receiver<Incoming>, give_up: Option<GiveUp>) -> Incoming {
-        let Some(give_up) = give_up else {
-            return mailbox
-                .recv()
-                .unwrap_or_else(|_| Incoming::Closed(self.stopped()));
-        };
-        loop {
-            match mailbox.recv_timeout(POLL) {
-                Ok(incoming) => return incoming,
-                Err(RecvTimeoutError::Disconnected) => return Incoming::Closed(self.stopped()),
-                Err(RecvTimeoutError::Timeout) => {
-                    if let Some(reason) = give_up() {
-                        return Incoming::Closed(reason);
-                    }
-                }
-            }
-        }
     }
 
     fn reply(&self, id: u64, answer: Answer) {
@@ -215,9 +209,17 @@ impl Peer {
             .is_some_and(|sink| sink.send(incoming).is_ok())
     }
 
+    fn dropped(&self, id: u64) {
+        let late = held(&self.pending).abandoned.take(id);
+        if let Some(late) = late {
+            let _ = self.notify(&late.method, late.params);
+        }
+    }
+
     fn close(&self, reason: &str) {
         let mut pending = held(&self.pending);
         pending.closed = Some(reason.to_string());
+        pending.abandoned.clear();
         for (_, sink) in pending.waiting.drain() {
             let _ = sink.send(Incoming::Closed(reason.to_string()));
         }

@@ -28,7 +28,6 @@ pub fn serve(
     let party = Party::new("channel", "the channel", "start the engine again");
     let handler = Arc::clone(&engine) as Arc<dyn Handler>;
     let peer = Peer::start(party, reader, writer, handler);
-    let _ = engine.peer.set(Arc::downgrade(&peer));
     peer.wait()
 }
 

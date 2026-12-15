@@ -71,13 +71,20 @@ fn kind(definition: &Definition, node: &Node) -> Result<(), String> {
             check_path(path).map_err(|error| format!("node \"{}\": {error}", node.id))
         }
         Kind::Signal { name, .. } => named(name, &format!("the signal of node \"{}\"", node.id)),
-        Kind::Sub { workflow, version } => {
+        Kind::Sub {
+            workflow,
+            version,
+            on_error,
+        } => {
             named(workflow, &format!("the workflow node \"{}\" runs", node.id))?;
             if *version == 0 {
                 return Err(format!(
                     "node \"{}\" runs version 0; versions start at 1",
                     node.id
                 ));
+            }
+            if let Some(on_error) = on_error {
+                target(definition, node, on_error, "on_error")?;
             }
             Ok(())
         }

@@ -1,6 +1,6 @@
 use super::{Folder, step_policy};
 use crate::names::{overdue, overrun, retry_timer, sleep_timer, timeout_timer};
-use crate::state::{Child, Ending, Received, Stage, Timer, set};
+use crate::state::{Child, Ending, Received, Stage, Timer, set, unset};
 use json::Value;
 use sdk::{Cause, Failure, Kind};
 
@@ -91,7 +91,7 @@ impl Folder<'_> {
         match (cursor.stage.clone(), kind) {
             (Stage::Waiting { .. }, Some(Kind::Signal { name, .. })) => {
                 cursor.stage = Stage::Done;
-                set(&mut self.state.signals, name, Value::Null);
+                unset(&mut self.state.signals, name);
                 Ok(())
             }
             (Stage::Waiting { .. }, _) => {
@@ -169,7 +169,7 @@ impl Folder<'_> {
         workflow: &str,
         version: u32,
     ) -> Result<(), String> {
-        let runs = matches!(self.def.node(node).map(|found| &found.kind), Some(Kind::Sub { workflow: named, version: wanted }) if named == workflow && *wanted == version);
+        let runs = matches!(self.def.node(node).map(|found| &found.kind), Some(Kind::Sub { workflow: named, version: wanted, .. }) if named == workflow && *wanted == version);
         if self.state.frozen() || !runs || self.state.children.iter().any(|held| held.run == run) {
             return Err(format!(
                 "child run {run} of {node} does not fit the run: it is not the child that node starts, or it starts twice or after the run began to end"
@@ -208,6 +208,7 @@ impl Folder<'_> {
         if !self.state.owns_child(run) {
             return Ok(());
         }
+        let def = self.def;
         let cursor = self.cursor(node, visit)?;
         match result {
             Ok(output) => {
@@ -216,6 +217,13 @@ impl Folder<'_> {
                 set(&mut self.state.steps, node, output.clone());
             }
             Err(failure) => {
+                let routed = def.node(node).and_then(|found| found.kind.on_error());
+                if routed.is_some() {
+                    cursor.stage = Stage::Failed {
+                        failure: failure.clone(),
+                    };
+                    return Ok(());
+                }
                 let message = format!("child run {run} of {node} failed: {}", failure.message);
                 let failure = Failure {
                     message,

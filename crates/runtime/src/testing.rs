@@ -1,6 +1,7 @@
 use crate::{Command, Decision, decide};
 use json::Value;
 use sdk::{Definition, Entry, Event, Failure, Outcome, Policy, Retry};
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -74,6 +75,7 @@ impl Driver {
             name: def.name.clone(),
             version: def.version,
             input,
+            given: None,
         };
         Driver::resume(def, vec![entry(1, START, started)], script)
     }
@@ -301,4 +303,16 @@ pub(crate) fn retrying(max_attempts: u32) -> Policy {
         },
         ..Policy::default()
     }
+}
+
+thread_local! {
+    static APPLIED: Cell<u64> = const { Cell::new(0) };
+}
+
+pub(crate) fn count_applied() {
+    APPLIED.with(|applied| applied.set(applied.get().saturating_add(1)));
+}
+
+pub(crate) fn applied() -> u64 {
+    APPLIED.with(Cell::get)
 }

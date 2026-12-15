@@ -27,7 +27,7 @@ test("an attempt past its start-to-close time is aborted through its signal and 
     assert.deepEqual(await worker.result("slow-1"), { status: "completed", output: "fast enough" });
     assert.ok(Date.now() - began < 5_000);
     assert.equal(reasons.length, 1);
-    assert.match(reasons[0], /passed its time limit/);
+    assert.match(reasons[0], /did not answer within 200 ms/);
   });
 });
 

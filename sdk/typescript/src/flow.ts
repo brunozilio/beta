@@ -5,7 +5,7 @@ import { Graph } from "./graph";
 import { policy } from "./policy";
 import type {
   BranchCase, BranchFlow, BranchNode, BranchOptions, Duration, Flow, Node, ParallelOptions, SignalNode, SignalOptions, StepFunction,
-  StepNode, StepOptions, SubTarget, UndoOptions, Workflow,
+  StepNode, StepOptions, SubNode, SubOptions, SubTarget, UndoOptions, Workflow,
 } from "./types";
 
 interface Open {
@@ -96,7 +96,7 @@ export class FlowBuilder implements Flow<FlowBuilder> {
     return this.add(node);
   }
 
-  sub(id: string, target: Workflow | SubTarget): this {
+  sub(id: string, target: Workflow | SubTarget, options: SubOptions = {}): this {
     const given = isWorkflow(target) ? { workflow: target } : target;
     const child = given?.workflow;
     if (isWorkflow(child)) this.graph.children.push(child);
@@ -105,7 +105,12 @@ export class FlowBuilder implements Flow<FlowBuilder> {
     if (typeof workflow !== "string" || workflow.length === 0) {
       throw new BetaflowError(`${this.graph.workflow}: the sub "${id}" needs a workflow, or its name and version`);
     }
-    return this.add({ id, kind: "sub", workflow, version });
+    const node: SubNode = { id, kind: "sub", workflow, version };
+    if (options.onError !== undefined) {
+      this.graph.refer(id, options.onError, "onError");
+      node.on_error = options.onError;
+    }
+    return this.add(node);
   }
 
   goto(target: string): this {

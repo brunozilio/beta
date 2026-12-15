@@ -1,3 +1,4 @@
+use crate::carrying::Carrying;
 use crate::definitions::Definitions;
 use sdk::{Breakers, Clock, Hook, Journal, Random, Steps, Tracer};
 
@@ -22,4 +23,5 @@ pub struct Host<'a> {
     pub definitions: &'a Definitions,
     pub hooks: &'a [Box<dyn Hook>],
     pub tracer: Option<&'a dyn Tracer>,
+    pub carrying: &'a Carrying,
 }

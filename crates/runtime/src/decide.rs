@@ -1,4 +1,5 @@
 use crate::apply::apply;
+use crate::change::Change;
 use crate::commands::{Command, commands};
 use crate::derive::next_event;
 use crate::fold::fold;
@@ -15,6 +16,7 @@ pub struct Decision {
     pub commands: Vec<Command>,
     pub outcome: Option<Outcome>,
     pub state: Value,
+    pub changes: Vec<Change>,
 }
 
 pub fn decide(
@@ -34,9 +36,11 @@ pub fn decide(
             commands: reruns,
             outcome: None,
             state: state.value(),
+            changes: Vec::new(),
         });
     }
     let mut record = Vec::new();
+    let mut changes = Vec::new();
     loop {
         judge(definition, &mut state);
         let Some(event) = next_event(definition, &state, now) else {
@@ -48,6 +52,11 @@ pub fn decide(
                 event.name()
             )
         })?;
+        if matches!(event, Event::Transitioned { .. }) {
+            let after = state.value();
+            let before = std::mem::replace(&mut state.mark, after.clone());
+            changes.push(Change::between(before, after));
+        }
         record.push(event);
         if record.len() > MOST_EVENTS {
             return Err(format!(
@@ -62,6 +71,7 @@ pub fn decide(
         commands,
         outcome,
         state: state.value(),
+        changes,
     })
 }
 

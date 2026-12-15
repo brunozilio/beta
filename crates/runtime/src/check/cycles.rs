@@ -59,12 +59,9 @@ pub(super) fn check(definition: &Definition) -> Result<(), String> {
 
 fn edges(node: &Node) -> Vec<&str> {
     let mut found: Vec<&str> = node.next.iter().map(String::as_str).collect();
-    match &node.kind {
-        Kind::Step {
-            on_error: Some(to), ..
-        } => found.push(to),
-        Kind::Parallel { branches, .. } => found.extend(branches.iter().map(String::as_str)),
-        _ => {}
+    found.extend(node.kind.on_error().map(String::as_str));
+    if let Kind::Parallel { branches, .. } = &node.kind {
+        found.extend(branches.iter().map(String::as_str));
     }
     found
 }

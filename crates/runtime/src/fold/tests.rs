@@ -15,6 +15,7 @@ fn started(def: &Definition) -> Event {
         name: def.name.clone(),
         version: def.version,
         input: Value::Null,
+        given: None,
     }
 }
 

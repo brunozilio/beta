@@ -33,10 +33,11 @@ declare module "node:fs" {
 
 declare module "node:os" {
   export function tmpdir(): string;
+  export function hostname(): string;
 }
 
 declare module "node:child_process" {
-  export function execFileSync(file: string, args: string[], options?: { encoding?: "utf8" }): string;
+  export function execFileSync(file: string, args: string[], options?: { encoding?: "utf8"; cwd?: string }): string;
 }
 
 declare module "node:http" {

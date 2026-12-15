@@ -1,28 +1,46 @@
 use crate::link::{Link, failed, shape};
 use crate::spans;
 use json::Value;
-use sdk::fields::{string, unsigned};
+use sdk::fields::{object, string, unsigned};
 use sdk::{Clock, Failure, SpanRef, StepCall, Steps, Tracer};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use wire::codec::Wire;
+use wire::peer::{Late, Until};
 
-pub(crate) const GRACE: i64 = 10_000;
 const METHOD: &str = "step.run";
+const LATE: &str = "step.late";
 
 pub(crate) struct RemoteSteps<'a> {
     link: Link,
     clock: &'a dyn Clock,
     tracer: Option<&'a dyn Tracer>,
+    grace: u64,
     cancelled: Mutex<BTreeMap<String, i64>>,
 }
 
+fn attempt(call: &StepCall) -> Vec<(&'static str, Value)> {
+    vec![
+        ("run", string(&call.run)),
+        ("node", string(&call.node)),
+        ("visit", unsigned(u64::from(call.visit))),
+        ("attempt", unsigned(u64::from(call.attempt))),
+        ("key", string(&call.key)),
+    ]
+}
+
 impl<'a> RemoteSteps<'a> {
-    pub(crate) fn new(link: Link, clock: &'a dyn Clock, tracer: Option<&'a dyn Tracer>) -> Self {
+    pub(crate) fn new(
+        link: Link,
+        clock: &'a dyn Clock,
+        tracer: Option<&'a dyn Tracer>,
+        grace: u64,
+    ) -> Self {
         RemoteSteps {
             link,
             clock,
             tracer,
+            grace,
             cancelled: Mutex::new(BTreeMap::new()),
         }
     }
@@ -37,8 +55,8 @@ impl<'a> RemoteSteps<'a> {
         let deadline = self.held().get(&call.key).copied()?;
         (self.clock.now_ms() >= deadline).then(|| {
             format!(
-                "the step {} did not answer within {GRACE} ms of step.cancel; the engine stopped waiting for it",
-                call.node
+                "the step {} did not answer within {} ms of step.cancel; the engine stopped waiting for it",
+                call.node, self.grace
             )
         })
     }
@@ -53,7 +71,14 @@ impl Steps for RemoteSteps<'_> {
         };
         let serve = |method: &str, params: &Value| spans::filed(method, params, at, METHOD);
         let give_up = || self.given_up(call);
-        let answered = self.link.call_until(METHOD, call.put(), &serve, &give_up);
+        let until = Until {
+            give_up: &give_up,
+            late: Some(Late {
+                method: LATE.to_string(),
+                params: object(attempt(call)),
+            }),
+        };
+        let answered = self.link.call_until(METHOD, call.put(), &serve, until);
         self.held().remove(&call.key);
         let answer = answered.map_err(|fault| Failure::new(failed(METHOD, &fault)))?;
         let taken = Result::<Value, Failure>::take(&answer);
@@ -66,18 +91,11 @@ impl Steps for RemoteSteps<'_> {
         })
     }
 
-    fn cancel(&self, call: &StepCall) {
-        let deadline = self.clock.now_ms().saturating_add(GRACE);
+    fn cancel(&self, call: &StepCall, why: &Failure) {
+        let deadline = self.clock.now_ms().saturating_add_unsigned(self.grace);
         self.held().insert(call.key.clone(), deadline);
-        self.link.tell(
-            "step.cancel",
-            vec![
-                ("run", string(&call.run)),
-                ("node", string(&call.node)),
-                ("visit", unsigned(u64::from(call.visit))),
-                ("attempt", unsigned(u64::from(call.attempt))),
-                ("key", string(&call.key)),
-            ],
-        );
+        let mut params = attempt(call);
+        params.push(("failure", why.to_json()));
+        self.link.tell("step.cancel", params);
     }
 }

@@ -36,6 +36,41 @@ fn a_run_start_hook_replaces_the_input_before_it_is_written() {
 }
 
 #[test]
+fn a_start_repeated_with_the_input_a_run_start_hook_rewrote_resumes_and_another_is_refused() {
+    let hook = Probe::on("RunStart", |_| {
+        Ok(HookResult::update(Update::Input(number(9.0))))
+    });
+    let rig = Rig::new(line()).hook(hook);
+    let steps = Oracle::echo();
+    let run = rig.run(&steps);
+    let first = begin(&run, "line", number(1.0)).unwrap();
+    let again = begin(&run, "line", number(1.0)).unwrap();
+    assert_eq!(again.outcome, first.outcome);
+    assert_eq!(steps.ran(), ["a", "b"]);
+    let Event::WorkflowStarted { input, given, .. } = &rig.journal.events(RUN)[0] else {
+        panic!("the run begins with WorkflowStarted");
+    };
+    assert_eq!((input, given), (&number(9.0), &Some(number(1.0))));
+    let other = begin(&run, "line", number(2.0)).unwrap_err();
+    assert!(other.contains("another start"), "{other}");
+    let rewritten = begin(&run, "line", number(9.0)).unwrap_err();
+    assert!(rewritten.contains("another start"), "{rewritten}");
+}
+
+#[test]
+fn a_run_start_hook_that_leaves_the_input_as_it_was_records_no_given_input() {
+    let hook = Probe::on("RunStart", |_| {
+        Ok(HookResult::update(Update::Input(number(1.0))))
+    });
+    let rig = Rig::new(line()).hook(hook);
+    begin(&rig.run(&Oracle::echo()), "line", number(1.0)).unwrap();
+    let Event::WorkflowStarted { given, .. } = &rig.journal.events(RUN)[0] else {
+        panic!("the run begins with WorkflowStarted");
+    };
+    assert_eq!(*given, None);
+}
+
+#[test]
 fn a_run_start_hook_that_blocks_refuses_the_run() {
     let hook = Probe::on("RunStart", |_| Ok(HookResult::block("closed today")));
     let rig = Rig::new(line()).hook(hook);
@@ -185,7 +220,7 @@ fn the_lifecycle_events_fire_with_what_each_carries() {
     let run = rig.run(&steps);
     let first = begin(&run, "nap", Value::Null).unwrap().outcome;
     rig.clock.set(NOW_MS + 1_000);
-    run.resume(RUN).unwrap();
+    run.resume(RUN).unwrap().unwrap();
     let [transition, parked, resumed, ended] = seen.map(|seen| seen.lock().unwrap().clone());
     let Moment::Transition { from, to, diff } = &transition[0].1 else {
         panic!("a transition is seen");
@@ -283,7 +318,7 @@ fn drive(rig: &Rig, steps: &Oracle, journal: &Crashing) -> Result<Outcome, Strin
     } = outcome
     {
         rig.clock.set(wake);
-        outcome = run.resume(RUN)?;
+        outcome = run.resume(RUN)?.ok_or("the run was carried elsewhere")?;
     }
     Ok(outcome)
 }

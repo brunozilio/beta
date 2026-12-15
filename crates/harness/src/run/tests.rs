@@ -105,7 +105,7 @@ fn a_failed_attempt_is_retried_after_the_delay_drawn_and_recorded() {
             _ => None,
         });
     assert_eq!(timer, Some((Cause::Retry, NOW_MS + 1_500)));
-    assert_eq!(run.resume(RUN).unwrap(), first.outcome);
+    assert_eq!(run.resume(RUN).unwrap().unwrap(), first.outcome);
     let outcome = settle(&run, &rig.clock, first.outcome);
     assert_eq!(outcome, Outcome::Completed(text("ok")));
     let keys: Vec<String> = steps.calls().into_iter().map(|call| call.key).collect();
@@ -207,11 +207,11 @@ fn a_sleeping_run_parks_until_the_clock_reaches_its_wake() {
         }
     );
     rig.clock.set(wake - 1);
-    assert_eq!(run.resume(RUN).unwrap(), parked);
+    assert_eq!(run.resume(RUN).unwrap().unwrap(), parked);
     assert!(steps.ran().is_empty());
     rig.clock.set(wake);
     assert_eq!(
-        run.resume(RUN).unwrap(),
+        run.resume(RUN).unwrap().unwrap(),
         Outcome::Completed(text("after#1"))
     );
 }
@@ -233,7 +233,7 @@ fn a_signal_sent_after_the_wait_began_wakes_the_run() {
     let run = rig.run(&steps);
     let parked = begin(&run, "wait", Value::Null).unwrap().outcome;
     rig.clock.set(NOW_MS + 1_000);
-    let waiting = run.resume(RUN).unwrap();
+    let waiting = run.resume(RUN).unwrap().unwrap();
     assert_eq!(
         waiting,
         Outcome::Parked {
@@ -242,7 +242,7 @@ fn a_signal_sent_after_the_wait_began_wakes_the_run() {
         }
     );
     assert_ne!(parked, waiting);
-    let outcome = run.signal(RUN, "approved", text("yes")).unwrap();
+    let outcome = run.signal(RUN, "approved", text("yes")).unwrap().unwrap();
     let state = completed(&outcome);
     let payload = state
         .get("signals")
@@ -256,11 +256,14 @@ fn a_signal_sent_before_the_wait_is_taken_at_once_when_the_run_gets_there() {
     let steps = Oracle::echo();
     let run = rig.run(&steps);
     begin(&run, "wait", Value::Null).unwrap();
-    let still = run.signal(RUN, "approved", Value::Bool(true)).unwrap();
+    let still = run
+        .signal(RUN, "approved", Value::Bool(true))
+        .unwrap()
+        .unwrap();
     assert!(matches!(still, Outcome::Parked { wake: Some(_), .. }));
     rig.clock.set(NOW_MS + 1_000);
     assert_eq!(
-        run.resume(RUN).unwrap(),
+        run.resume(RUN).unwrap().unwrap(),
         Outcome::Completed(text("after#1"))
     );
 }
@@ -398,12 +401,12 @@ fn a_cancelled_run_compensates_and_ends_cancelled_once() {
     let run = rig.run(&steps);
     begin(&run, "cancel", Value::Null).unwrap();
     let outcome = run.cancel(RUN, Some("asked".to_string())).unwrap();
-    assert_eq!(outcome, Outcome::Cancelled);
+    assert_eq!(outcome, Some(Outcome::Cancelled));
     assert_eq!(steps.ran(), ["book", "unbook"]);
     let entries = rig.journal.entries(RUN).len();
-    assert_eq!(run.cancel(RUN, None).unwrap(), Outcome::Cancelled);
+    assert_eq!(run.cancel(RUN, None).unwrap().unwrap(), Outcome::Cancelled);
     assert_eq!(
-        run.signal(RUN, "go", Value::Null).unwrap(),
+        run.signal(RUN, "go", Value::Null).unwrap().unwrap(),
         Outcome::Cancelled
     );
     assert_eq!(rig.journal.entries(RUN).len(), entries);
@@ -431,6 +434,7 @@ fn a_run_of_a_version_that_is_not_registered_is_refused_with_what_to_register() 
             name: "line".to_string(),
             version: 2,
             input: Value::Null,
+            given: None,
         }],
     );
     let steps = Oracle::echo();
@@ -470,7 +474,7 @@ impl Steps for Sleepy<'_> {
         Ok(text("late"))
     }
 
-    fn cancel(&self, call: &sdk::StepCall) {
+    fn cancel(&self, call: &sdk::StepCall, _why: &Failure) {
         self.cancelled.lock().unwrap().push(call.key.clone());
         self.gate.open();
     }
@@ -574,7 +578,7 @@ fn a_child_left_behind_in_a_dropped_branch_is_cancelled_and_compensates() {
     assert_eq!(rig.names("r1/kid.1").last(), Some(&"WorkflowCancelled"));
     assert!(steps.ran().contains(&"unbook".to_string()));
     let entries = rig.journal.entries("r1/kid.1").len();
-    run.resume(RUN).unwrap();
+    run.resume(RUN).unwrap().unwrap();
     assert_eq!(rig.journal.entries("r1/kid.1").len(), entries);
 }
 

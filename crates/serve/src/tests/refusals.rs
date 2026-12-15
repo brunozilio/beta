@@ -94,6 +94,7 @@ fn a_journal_conflict_comes_back_as_another_worker_advancing_the_run() {
                 name: "one".to_string(),
                 version: 1,
                 input: Value::Null,
+                given: None,
             };
             channel.journal.seed("j-1", vec![started]);
         }

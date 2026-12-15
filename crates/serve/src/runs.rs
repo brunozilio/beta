@@ -6,7 +6,7 @@ use crate::link::Link;
 use crate::machine::Machine;
 use crate::params;
 use crate::steps::RemoteSteps;
-use harness::{Definitions, Host, Run};
+use harness::{Carrying, Definitions, Host, Run};
 use json::Value;
 use sdk::fields::{object, string};
 use sdk::{Breakers, Hook, Outcome, Tracer};
@@ -26,6 +26,7 @@ pub(crate) struct Shared<'a> {
     pub(crate) hello: &'a Hello,
     pub(crate) definitions: &'a Definitions,
     pub(crate) breakers: &'a MemoryBreakers,
+    pub(crate) carrying: &'a Carrying,
 }
 
 struct Noted {
@@ -49,7 +50,8 @@ pub(crate) fn answer(
     let exporter = telemetry.map(|kept| Exporter::new(kept, shared.machine.http.as_ref()));
     let tracer = exporter.as_ref().map(|exporter| exporter as &dyn Tracer);
     let journal = RemoteJournal { link: link.clone() };
-    let steps = RemoteSteps::new(link.clone(), shared.machine.clock.as_ref(), tracer);
+    let clock = shared.machine.clock.as_ref();
+    let steps = RemoteSteps::new(link.clone(), clock, tracer, shared.hello.grace);
     let store = RemoteBreakers { link: link.clone() };
     let breakers: &dyn Breakers = match shared.hello.breakers {
         true => &store,
@@ -69,15 +71,21 @@ pub(crate) fn answer(
         definitions: shared.definitions,
         hooks: &hooks,
         tracer,
+        carrying: shared.carrying,
     });
-    carried(&run, method, params)
+    answered(&run, method, params)
 }
 
 fn ended(run: &str, outcome: &Outcome) -> Value {
-    object(vec![("run", string(run)), ("outcome", outcome.to_json())])
+    carried(run, Some(outcome))
 }
 
-fn carried(run: &Run, method: &str, params: &Value) -> Result<Value, String> {
+fn carried(run: &str, outcome: Option<&Outcome>) -> Value {
+    let outcome = outcome.map_or(Value::Null, Outcome::to_json);
+    object(vec![("run", string(run)), ("outcome", outcome)])
+}
+
+fn answered(run: &Run, method: &str, params: &Value) -> Result<Value, String> {
     match method {
         "run.start" => {
             let started = run.start(params::start(params)?)?;
@@ -85,16 +93,16 @@ fn carried(run: &Run, method: &str, params: &Value) -> Result<Value, String> {
         }
         "run.resume" => {
             let id = params::run(params, method)?;
-            Ok(ended(&id, &run.resume(&id)?))
+            Ok(carried(&id, run.resume(&id)?.as_ref()))
         }
         "run.signal" => {
             let signal = params::signal(params)?;
             let outcome = run.signal(&signal.run, &signal.name, signal.payload)?;
-            Ok(ended(&signal.run, &outcome))
+            Ok(carried(&signal.run, outcome.as_ref()))
         }
         "run.cancel" => {
             let (id, reason) = params::cancel(params)?;
-            Ok(ended(&id, &run.cancel(&id, reason)?))
+            Ok(carried(&id, run.cancel(&id, reason)?.as_ref()))
         }
         _ => {
             let id = params::run(params, method)?;

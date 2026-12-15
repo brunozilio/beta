@@ -98,7 +98,7 @@ pub struct StepCall {
 
 pub trait Steps: Send + Sync {
     fn run(&self, call: &StepCall) -> Result<Value, Failure>;
-    fn cancel(&self, call: &StepCall);
+    fn cancel(&self, call: &StepCall, why: &Failure);
 }
 
 pub trait Breakers: Send + Sync {

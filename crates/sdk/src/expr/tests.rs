@@ -100,12 +100,14 @@ fn in_and_contains_look_inside_lists_and_text() {
 }
 
 #[test]
-fn exists_holds_only_for_a_present_value_that_is_not_null() {
+fn exists_holds_for_a_present_value_null_included_and_not_for_an_absent_one() {
     assert!(holds(r#"{"path":"signals.approved","op":"exists"}"#));
     assert!(!holds(r#"{"path":"signals.rejected","op":"exists"}"#));
     let with_null = state(parsed(r#"{"x":null}"#), Vec::new(), Vec::new());
     let exists = condition(r#"{"path":"input.x","op":"exists"}"#).unwrap();
-    assert!(!exists.holds(&with_null));
+    assert!(exists.holds(&with_null));
+    let absent = condition(r#"{"path":"input.y","op":"exists"}"#).unwrap();
+    assert!(!absent.holds(&with_null));
 }
 
 #[test]

@@ -1,4 +1,5 @@
-use crate::call::{Call, call};
+use crate::call::Call;
+use crate::carry::carried;
 use crate::flow::Flow;
 use crate::notes;
 use crate::trace::Spanned;
@@ -23,7 +24,8 @@ impl Flow<'_> {
             input: child.input.clone(),
         };
         let parent = self.span.as_ref().map(Spanned::parent);
-        let outcome = call(
+        self.host.carrying.claim_waiting(&child.run);
+        let outcome = carried(
             self.host,
             &child.run,
             begin,
@@ -50,11 +52,15 @@ impl Flow<'_> {
         if entries.is_empty() || entries.iter().any(|entry| entry.event.ends()) {
             return Ok(());
         }
-        let cancel = Call::Cancel {
+        let cancel = Event::CancelRequested {
             reason: Some(notes::ABANDONED.to_string()),
         };
         let parent = self.span.as_ref().map(Spanned::parent);
-        let outcome = call(self.host, run, cancel, self.depth + 1, parent.as_ref())?;
+        let depth = self.depth + 1;
+        let cancel = crate::carry::record(self.host, run, &cancel);
+        cancel?;
+        self.host.carrying.claim_waiting(run);
+        let outcome = carried(self.host, run, Call::Cancel, depth, parent.as_ref())?;
         if let Outcome::Parked { wake, .. } = outcome {
             self.wakes.extend(wake);
         }

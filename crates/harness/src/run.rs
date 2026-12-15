@@ -1,8 +1,10 @@
-use crate::call::{Call, call, definition};
+use crate::call::{Call, definition};
+use crate::carry::{carried, outside, record};
 use crate::host::Host;
+use crate::notes;
 use json::Value;
 use sdk::fields::name;
-use sdk::{Outcome, Status};
+use sdk::{Event, Outcome, Status};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Start {
@@ -37,21 +39,31 @@ impl<'a> Run<'a> {
             version: start.version,
             input: start.input,
         };
-        let outcome = call(&self.host, &run, begin, 0, None)?;
+        if !self.host.carrying.claim(&run) {
+            return Err(notes::busy(&run));
+        }
+        let outcome = carried(&self.host, &run, begin, 0, None)?;
         Ok(Started { run, outcome })
     }
 
-    pub fn resume(&self, run: &str) -> Result<Outcome, String> {
-        call(&self.host, run, Call::Resume, 0, None)
+    pub fn resume(&self, run: &str) -> Result<Option<Outcome>, String> {
+        outside(&self.host, run, Call::Resume, false)
     }
 
-    pub fn signal(&self, run: &str, signal: &str, payload: Value) -> Result<Outcome, String> {
+    pub fn signal(
+        &self,
+        run: &str,
+        signal: &str,
+        payload: Value,
+    ) -> Result<Option<Outcome>, String> {
         let name = named(signal.to_string(), "the signal's name")?;
-        call(&self.host, run, Call::Signal { name, payload }, 0, None)
+        record(&self.host, run, &Event::SignalReceived { name, payload })?;
+        outside(&self.host, run, Call::Signal, false)
     }
 
-    pub fn cancel(&self, run: &str, reason: Option<String>) -> Result<Outcome, String> {
-        call(&self.host, run, Call::Cancel { reason }, 0, None)
+    pub fn cancel(&self, run: &str, reason: Option<String>) -> Result<Option<Outcome>, String> {
+        record(&self.host, run, &Event::CancelRequested { reason })?;
+        outside(&self.host, run, Call::Cancel, true)
     }
 
     pub fn query(&self, run: &str) -> Result<Status, String> {

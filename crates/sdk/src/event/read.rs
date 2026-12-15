@@ -29,7 +29,7 @@ impl Event {
 
 fn keys(name: &str) -> &'static [&'static str] {
     match name {
-        "WorkflowStarted" => &["type", "name", "version", "input"],
+        "WorkflowStarted" => &["type", "name", "version", "input", "given"],
         "StepScheduled" => &["type", "node", "visit", "attempt", "key", "input"],
         "StepCompleted" => &["type", "node", "visit", "attempt", "output"],
         "StepFailed" => &["type", "node", "visit", "attempt", "failure"],
@@ -73,6 +73,7 @@ fn read(value: &Value, what: &str) -> Result<Event, String> {
             name: fields.name("name")?,
             version: read.positive("version")?,
             input: read.any("input")?,
+            given: read.given()?,
         }),
         "StepScheduled" => Ok(Event::StepScheduled {
             node: fields.name("node")?,
@@ -124,6 +125,20 @@ impl Read<'_> {
             format!(
                 "{} needs \"{key}\"; add it, null when there is none",
                 self.0.what()
+            )
+        })
+    }
+
+    fn given(&self) -> Result<Option<Value>, String> {
+        let Some(given) = self.0.optional("given") else {
+            return Ok(None);
+        };
+        let inner = Fields::of(given, &self.0.inner("given"), &["input"])?;
+        let input = inner.raw("input").cloned();
+        input.map(Some).ok_or_else(|| {
+            format!(
+                "{} needs \"input\", the input as the channel gave it",
+                self.0.inner("given")
             )
         })
     }

@@ -11,7 +11,18 @@ interface At {
 
 /** One fact of a run, as the engine writes it to the journal. */
 export type JournalEvent =
-  | { /** The run started. */ type: "WorkflowStarted"; /** The workflow. */ name: string; /** Its version. */ version: number; /** The run's input. */ input: Json }
+  | {
+      /** The run started. */
+      type: "WorkflowStarted";
+      /** The workflow. */
+      name: string;
+      /** Its version. */
+      version: number;
+      /** The run's input, after the `RunStart` hooks. */
+      input: Json;
+      /** The input as the start gave it, present only when a `RunStart` hook changed it; a repeated start is compared with it. */
+      given?: { /** The input given. */ input: Json } | null;
+    }
   | (At & { /** An attempt was scheduled. */ type: "StepScheduled"; /** Counted from 1. */ attempt: number; /** Its idempotency key. */ key: string; /** The step's input. */ input: Json })
   | (At & { /** An attempt gave an output. */ type: "StepCompleted"; /** The attempt. */ attempt: number; /** What it gave. */ output: Json })
   | (At & { /** An attempt failed. */ type: "StepFailed"; /** The attempt. */ attempt: number; /** Why. */ failure: Failure })

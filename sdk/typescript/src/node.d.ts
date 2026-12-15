@@ -3,6 +3,7 @@ declare const process: {
   platform: string;
   arch: string;
   pid: number;
+  execPath: string;
   kill(pid: number, signal?: number | string): boolean;
 };
 
@@ -64,4 +65,8 @@ declare module "node:fs" {
 declare module "node:path" {
   export const delimiter: string;
   export function join(...parts: string[]): string;
+}
+
+declare module "node:os" {
+  export function hostname(): string;
 }

@@ -79,10 +79,10 @@ fn successors<'a>(node: &'a Node, region: &Region) -> Vec<(&'a str, Region)> {
     if let Some(next) = &node.next {
         same(next);
     }
+    if let Some(to) = node.kind.on_error() {
+        same(to);
+    }
     match &node.kind {
-        Kind::Step {
-            on_error: Some(to), ..
-        } => same(to),
         Kind::Branch { cases, otherwise } => {
             cases.iter().for_each(|case| same(&case.to));
             otherwise.iter().for_each(&mut same);

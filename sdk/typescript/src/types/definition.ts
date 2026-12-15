@@ -20,7 +20,7 @@ export type Condition =
       value: Json;
     }
   | {
-      /** A state path that must hold a value. */
+      /** A state path that must be present, even when its value is null. */
       path: string;
       /** Always `exists`. */
       op: "exists";
@@ -149,6 +149,8 @@ export interface SubNode extends NodeBase {
   workflow: string;
   /** The child workflow's version. */
   version: number;
+  /** The node that takes over when the child run fails; it gets the failure as its input. Without it the parent fails too. */
+  on_error?: string;
 }
 
 /** Any node of a workflow. */

@@ -77,9 +77,7 @@ impl Folder<'_> {
         let state = self.state.value();
         let moves = match (&cursor.stage, &node.kind) {
             (Stage::Done, _) if node.next.as_deref() == Some(to) => Some(None),
-            (Stage::Failed { failure }, Kind::Step { on_error, .. })
-                if on_error.as_deref() == Some(to) =>
-            {
+            (Stage::Failed { failure }, kind) if kind.on_error().is_some_and(|held| held == to) => {
                 Some(Some(failure.to_json()))
             }
             (Stage::Entered, Kind::Branch { cases, otherwise })

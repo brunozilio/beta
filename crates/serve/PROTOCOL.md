@@ -7,7 +7,7 @@ The engine keeps, per connection, only the `hello`, the registered definitions a
 ## Order of a connection
 
 1. The channel starts the engine and says `hello`. Every other request before it is refused with `say hello first, ...`. `hello` is said once; a second is refused.
-2. The channel registers its workflows with `workflow.register`, as many times as it likes.
+2. The channel registers its workflows with `workflow.register`, as many times as it likes. The engine answers `hello` and `workflow.register` in the order it reads them, before it reads the next line, so a channel may send `hello`, `workflow.register` and its first `run.*` one after another without waiting for the answers.
 3. The channel calls `run.start`, `run.resume`, `run.signal`, `run.cancel` and `run.query`, as many at once as it likes. The engine answers each on a thread of its own. While answering one, it asks the channel `journal.read`, `journal.append`, `step.run`, `hook.run`, `breaker.get` and `breaker.put` **within that call**, and tells it `step.cancel` and `run.note`.
 4. The channel closes the engine's standard input; the engine stops. A call still in flight is answered with an error, and so is every request the engine was waiting on.
 
@@ -32,6 +32,7 @@ Params:
 | `listens` | list | optional; the hook events the channel answers `hook.run` for. Each item is an event name (`"RunEnd"`) or `{"event": name, "steps": [node ids] \| null}`; with `steps`, the hook fires only for those step nodes (and never for an event that has no node). Names: `RunStart`, `PreStep`, `PostStep`, `StepError`, `Transition`, `Parked`, `Resumed`, `RunEnd`. An event listed twice or another name is refused. Order matters: hooks run in this order. |
 | `telemetry` | object | optional; `{"endpoint": text, "headers": {name: text} \| null, "attributes": {name: text} \| null}`. `endpoint` is `https://` with a host and no user, query or fragment, or plain `http://` only to `localhost`, `127.0.0.1` or `[::1]`; a header name is an HTTP token, a value holds no line break. `headers` are sent as given with every post; `attributes` become the OTLP resource attributes. |
 | `breakers` | bool | optional, default `false`; `true` when the channel keeps the breakers' tallies itself and answers `breaker.get` and `breaker.put`. With `false` the engine keeps them in memory for this connection. |
+| `grace` | whole number | optional, default `10000`, from `0` to `600000`; how many ms of its clock the engine waits for a `step.run` answer after `step.cancel` before it stops waiting (see `step.late`). |
 
 Result: `{"protocol": 1, "engine": {"name", "version", "build"}, "home"}` (`home` is the engine's folder, where its log goes).
 
@@ -63,15 +64,15 @@ Result: `{"registered": [{"name", "version"}, ...]}`, every definition the conne
 | `sleep` | `duration` (ms) |
 | `until` | `at`: a time (ms) or a state path whose value is a time |
 | `signal` | `name`, `timeout` (optional ms) |
-| `sub` | `workflow`, `version` (≥ 1) |
+| `sub` | `workflow`, `version` (≥ 1), `on_error` (optional node id taking over when the child run fails; it gets the failure as its input) |
 
-A branch of a `parallel` ends at a node with no `next`. Policy: `{"retry": {"max_attempts" (≥ 1, default 1), "initial" (ms, default 1000), "factor" (≥ 1, default 2), "max" (ms, default 60000), "jitter" (0..1, default 0)}, "start_to_close" (ms, optional), "schedule_to_close" (ms, optional), "breaker": {"key", "failures", "cooldown" (ms)} (optional)}`. Condition: `{"path", "op", "value"}` with `op` one of `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in` (value a list), `contains`; `{"path", "op": "exists"}`; `{"all": [Condition]}`, `{"any": [Condition]}`, `{"not": Condition}`. A path starts with `input`, `steps` or `signals` (`input.amount`, `steps.charge.status`, `signals.approved.by`).
+A branch of a `parallel` ends at a node with no `next`. Policy: `{"retry": {"max_attempts" (≥ 1, default 1), "initial" (ms, default 1000), "factor" (≥ 1, default 2), "max" (ms, default 60000), "jitter" (0..1, default 0)}, "start_to_close" (ms, optional), "schedule_to_close" (ms, optional), "breaker": {"key", "failures", "cooldown" (ms)} (optional)}`. Condition: `{"path", "op", "value"}` with `op` one of `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in` (value a list), `contains`; `{"path", "op": "exists"}` (holds when the path is present, even when its value is `null`); `{"all": [Condition]}`, `{"any": [Condition]}`, `{"not": Condition}`. A path starts with `input`, `steps` or `signals` (`input.amount`, `steps.charge.status`, `signals.approved.by`).
 
 ### `run.start`
 
 Params: `{"workflow": name, "version": n (optional, ≥ 1; the latest registered when absent), "run": run id (optional; a fresh UUID when absent), "input": any JSON (optional, null when absent)}`.
 
-Starting a run id whose journal already holds the same start is a resume; one that holds another start is refused.
+Starting a run id whose journal already holds the same start (the same workflow, version and input as given, before any `RunStart` hook changed it) is a resume; one that holds another start is refused. Starting a run another call of this connection is carrying on is refused with `the run <run> is being carried on by another call; ...`.
 
 Result: `{"run": run id, "outcome": Outcome}`.
 
@@ -84,7 +85,7 @@ Result: `{"run": run id, "outcome": Outcome}`.
 
 Params: `{"run": run id}`. Carries the run on: fires timers that are due by the engine's clock, runs what is ready. A channel calls it at or after a parked outcome's `wake`, and to recover runs left open by a crash.
 
-Result: `{"run", "outcome"}`.
+Result: `{"run", "outcome"}`; `outcome` is `null` when another call is carrying the run on (see Concurrent calls on one run).
 
 ```json
 {"id":4,"method":"run.resume","params":{"run":"nap-1"}}
@@ -93,9 +94,9 @@ Result: `{"run", "outcome"}`.
 
 ### `run.signal`
 
-Params: `{"run": run id, "name": signal name, "payload": any JSON (optional, null)}`. Records `SignalReceived` and carries the run on. A signal sent before the run waits for it is taken when it does.
+Params: `{"run": run id, "name": signal name, "payload": any JSON (optional, null)}`. Records `SignalReceived` and carries the run on. A signal sent before the run waits for it is taken when it does. A signal to a run that ended is accepted and changes nothing.
 
-Result: `{"run", "outcome"}`.
+Result: `{"run", "outcome"}`; `outcome` is `null` when another call is carrying the run on.
 
 ```json
 {"id":5,"method":"run.signal","params":{"run":"approve-7","name":"approved","payload":{"by":"ann"}}}
@@ -106,7 +107,18 @@ Result: `{"run", "outcome"}`.
 
 Params: `{"run": run id, "reason": text (optional)}`. Records `CancelRequested`, compensates the completed steps that have an `undo`, and ends the run `WorkflowCancelled`.
 
-Result: `{"run", "outcome"}`.
+Result: `{"run", "outcome"}`; `outcome` is `null` when another call is carrying the run on.
+
+### Concurrent calls on one run
+
+The engine carries one run with one call at a time on a connection; a child run counts as carried by the call that runs it. Calls never wait behind each other:
+
+- `run.signal` and `run.cancel` first record their event (`SignalReceived`, `CancelRequested`) in the journal, then, when another call is carrying the run, ask that call to look at the journal again and answer at once `{"run", "outcome": null}`. That call takes the event before it answers: it decides again from the journal, so a signal is never lost, and an outcome it was about to answer is replaced by the one after the event. A step of the run may therefore signal or cancel its own run.
+- `run.cancel` also aborts the run's step attempts in flight on this connection: each gets `step.cancel` (its `failure` of kind `cancelled`), is recorded as failed with that failure, and its answer is ignored (dropped with `step.late` past the `grace`); the call in flight then compensates and answers `cancelled`. Compensations already running are not aborted.
+- `run.resume` of a carried run asks the carrying call to look again and answers `outcome: null`.
+- `run.start` of a carried run is refused.
+
+When a call fails (an error answer), the events recorded meanwhile stay in the journal; call `run.resume` to carry them on. When a call's own append meets a `SignalReceived` or `CancelRequested` another call appended, it decides again from the journal, which may fire `PreStep` again for an attempt it had not yet scheduled; any other event appended meanwhile fails the call with `another worker advanced the run ...`.
 
 ```json
 {"id":6,"method":"run.cancel","params":{"run":"approve-7","reason":"no longer needed"}}
@@ -117,7 +129,7 @@ Result: `{"run", "outcome"}`.
 
 Params: `{"run": run id}`. Reads the journal (within this call, `journal.read`) and writes nothing.
 
-Result: a Status: `{"run", "workflow", "version", "phase", "state", "tokens", "transitions"}`. `phase` is `running`, `parked`, `compensating`, `completed`, `failed` or `cancelled`; `state` is `{"input", "steps": {node: last output}, "signals": {name: last payload}}`; each token is `{"node", "visit", "attempt", "waiting"}`, `waiting` being `{"type": "ready"}`, `{"type": "step"}`, `{"type": "join"}`, `{"type": "timer", "at": ms}`, `{"type": "signal", "name"}` or `{"type": "child", "run"}`.
+Result: a Status: `{"run", "workflow", "version", "phase", "state", "tokens", "transitions"}`. `phase` is `running`, `parked`, `compensating`, `completed`, `failed` or `cancelled`; `state` is `{"input", "steps": {node: last output}, "signals": {name: payload}}`, `signals` holding the payload each signal wait took, `null` included, and no name for a wait that timed out; each token is `{"node", "visit", "attempt", "waiting"}`, `waiting` being `{"type": "ready"}`, `{"type": "step"}`, `{"type": "join"}`, `{"type": "timer", "at": ms}`, `{"type": "signal", "name"}` or `{"type": "child", "run"}`.
 
 ```json
 {"id":7,"method":"run.query","params":{"run":"approve-7"}}
@@ -157,7 +169,7 @@ When the journal no longer ends at `expected` (another worker appended), answer 
 {"id":13,"error":{"message":"order-42 ends at 3, not 1","data":{"kind":"conflict"}}}
 ```
 
-On any refused append the engine reads the journal again: if another worker moved it, it carries on from there when it can or fails the call with `another worker advanced the run ...`. Any other error is a failure of the journal and fails the call with its message.
+On any refused append the engine reads the journal again: if only `SignalReceived` or `CancelRequested` came in meanwhile it decides again; if another worker moved it otherwise, it carries on from there when it can or fails the call with `another worker advanced the run ...`. Any other error is a failure of the journal and fails the call with its message.
 
 #### Event
 
@@ -165,7 +177,7 @@ On any refused append the engine reads the journal again: if another worker move
 
 | `type` | Fields |
 |---|---|
-| `WorkflowStarted` | `name`, `version`, `input` |
+| `WorkflowStarted` | `name`, `version`, `input` (after the `RunStart` hooks), `given` (optional, `{"input"}`: the input as the start gave it, present only when a `RunStart` hook changed it) |
 | `StepScheduled` | `node`, `visit`, `attempt`, `key`, `input` |
 | `StepCompleted` | `node`, `visit`, `attempt`, `output` |
 | `StepFailed` | `node`, `visit`, `attempt`, `failure` |
@@ -240,7 +252,8 @@ Only when `hello.breakers` was `true`. `breaker.get` params `{"key"}`, result a 
 
 ### Notifications
 
-- `step.cancel`, params `{"run", "node", "visit", "attempt", "key"}`: the attempt with that `key` passed its `timeout`. Abort the step's function and answer its `step.run` soon (any answer: the engine has already recorded the attempt as failed with kind `timeout`). The engine waits at most **10 seconds** of its clock after `step.cancel`; past that it stops waiting, drops a later answer, and the run call goes on.
+- `step.cancel`, params `{"run", "node", "visit", "attempt", "key", "failure"}`: the attempt with that `key` passed its `timeout` (`failure.kind` `timeout`) or its run was cancelled while it ran (`failure.kind` `cancelled`). Abort the step's function and answer its `step.run` soon (any answer: the engine has already recorded the attempt as failed with that failure). The engine waits at most `hello.grace` (10 seconds by default) of its clock after `step.cancel`; past that it stops waiting and the run call goes on.
+- `step.late`, params `{"run", "node", "visit", "attempt", "key"}`: the channel answered that attempt's `step.run` after the engine stopped waiting for it. The answer was dropped and the attempt stays failed; whatever the step changed under that key is the channel's to reconcile. The engine remembers the last 1024 attempts it gave up on for this.
 - `run.note`, params `{"run", "note"}`: a note about the run for a person or a log (a hook's note, a hook that failed outside `PreStep`, a `breaker.put` that failed, telemetry that was dropped). Never an error of the call.
 
 ```json
@@ -277,3 +290,5 @@ With `hello.telemetry`, each run call gets its own exporter: one span per call (
 | another worker advanced the run | `another worker advanced the run <run> at the same time; let it finish, or resume the run again` |
 | the journal failed | `the channel failed journal.read: <the channel's message>` |
 | the channel is gone | `the channel stopped; start the engine again` |
+| a start of a run another call carries | `the run <run> is being carried on by another call; wait for that call's answer, ...` |
+| a `grace` out of bounds | `hello.grace is N ms; give from 0 to 600000 ms, ...` |

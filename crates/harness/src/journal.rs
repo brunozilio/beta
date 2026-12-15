@@ -19,20 +19,37 @@ pub(crate) fn stamp(events: Vec<Event>, last: u64, at: i64) -> Vec<Entry> {
         .collect()
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Appended {
+    Done,
+    Moved,
+}
+
 pub(crate) fn append_first(
     journal: &dyn Journal,
     run: &str,
     last_seq: u64,
     entries: &[Entry],
-) -> Result<(), String> {
+) -> Result<Appended, String> {
     let Err(error) = journal.append(run, last_seq, entries) else {
-        return Ok(());
+        return Ok(Appended::Done);
     };
     let now = journal.read(run)?;
-    if last(&now) != last_seq {
-        return Err(notes::advanced(run));
+    if last(&now) == last_seq {
+        return Err(error);
     }
-    Err(error)
+    let outside = |entry: &Entry| {
+        matches!(
+            entry.event,
+            Event::SignalReceived { .. } | Event::CancelRequested { .. }
+        )
+    };
+    let since = now.iter().filter(|entry| entry.seq > last_seq);
+    let only_outside = last(&now) > last_seq && since.clone().all(outside);
+    match only_outside {
+        true => Ok(Appended::Moved),
+        false => Err(notes::advanced(run)),
+    }
 }
 
 pub(crate) fn append_late(

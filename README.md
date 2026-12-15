@@ -3,21 +3,40 @@
 A durable workflow engine in Rust with a TypeScript SDK. The engine interprets a workflow graph and keeps an append-only event log; every step, journal and middleware belongs to the program that uses it and is reached over a pair of byte streams.
 
 ```ts
-import { createEngine, workflow, memoryJournal, eq } from "@betaflow/sdk";
+import { FatalError, createEngine, eq, memoryJournal, workflow } from "@betaflow/sdk";
+import type { Json, StepContext } from "@betaflow/sdk";
 
-const order = workflow("order", { version: 1 })
+const short = (ctx: StepContext) => ctx.idempotencyKey.slice(0, 8);
+const reserveStock = (_input: Json, ctx: StepContext) => ({ reservation: `res-${short(ctx)}` });
+const releaseStock = (reserved: Json) => void console.log("released", reserved);
+const chargeCard = (_input: Json, ctx: StepContext) => ({ charge: `ch-${short(ctx)}`, amount: (ctx.state.input as { amount: number }).amount });
+const refund = (charged: Json) => void console.log("refunded", charged);
+const ship = (_input: Json, ctx: StepContext) => ({ tracking: `track-${ctx.runId}` });
+
+export const order = workflow("order", { version: 1 })
   .step("reserve", reserveStock, { undo: releaseStock })
   .step("charge", chargeCard, { retry: { maxAttempts: 5, initial: "1s", jitter: 0.2 }, undo: refund })
   .waitForSignal("approval", "payment_approved", { timeout: "7d" })
-  .branch("approved", [{ when: eq("signals.payment_approved.ok", true), to: "ship" }], { otherwise: "charge" })
+  .branch("approved", [{ when: eq("signals.payment_approved.ok", true), to: "ship" }])
+  .step("decline", () => {
+    throw new FatalError("the payment was not approved");
+  })
   .step("ship", ship);
 
-const engine = await createEngine();
-const worker = await engine.worker({ workflows: [order], journal: memoryJournal() });
-const { run } = await worker.start("order", { sku: "A1", amount: 120 });
-await worker.signal(run, "payment_approved", { ok: true });
-console.log(await worker.result(run));
+export async function main(): Promise<void> {
+  const engine = await createEngine();
+  try {
+    const worker = await engine.worker({ workflows: [order], journal: memoryJournal() });
+    const { run } = await worker.start("order", { sku: "A1", amount: 120 });
+    await worker.signal(run, "payment_approved", { ok: true });
+    console.log(await worker.result(run));
+  } finally {
+    await engine.close();
+  }
+}
 ```
+
+`sdk/typescript/example/readme.ts` is this example, compiled and run by the SDK's `npm test`.
 
 ## What it does
 

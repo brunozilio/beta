@@ -42,7 +42,7 @@ test("a signal carries a parked run on with its payload, and one sent early is t
     const sleeping = await worker.start("early", null, { id: "e-1" });
     assert.equal(sleeping.outcome.status, "parked");
     const still = await worker.signal("e-1", "approved", null);
-    assert.equal(still.outcome.status, "parked");
+    assert.equal(still.outcome?.status, "parked");
     assert.deepEqual(await worker.result("e-1"), { status: "completed", output: "shipped" });
   });
 });

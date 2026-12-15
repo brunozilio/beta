@@ -1,9 +1,7 @@
 use json::Value;
 use sdk::fields::object;
 use std::sync::Arc;
-use wire::peer::{Answer, Fault, GiveUp, Peer, Serve};
-
-pub(crate) const GONE: &str = "the channel is gone; start the engine again";
+use wire::peer::{Answer, Fault, Peer, Serve, Until};
 
 #[derive(Clone)]
 pub(crate) struct Link {
@@ -21,10 +19,10 @@ impl Link {
         method: &str,
         params: Value,
         serve: Serve,
-        give_up: GiveUp,
+        until: Until,
     ) -> Answer {
         let within = Some(self.within);
-        self.peer.call_until(method, params, within, serve, give_up)
+        self.peer.call_until(method, params, within, serve, until)
     }
 
     pub(crate) fn ask(&self, method: &str, params: Vec<(&str, Value)>) -> Result<Value, String> {

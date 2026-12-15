@@ -1,6 +1,6 @@
 import { BetaflowError } from "./errors";
 import { isObject, list, name, object, text, whole, wholeOrNull } from "./read";
-import type { Entry, Failure, Json, Outcome, Started, Status } from "./types";
+import type { Carried, Entry, Failure, Json, Outcome, Started, Status } from "./types";
 
 export function failure(value: unknown, what: string): Failure {
   const given = object(value, what);
@@ -36,6 +36,12 @@ export function outcome(value: unknown, what = "the outcome"): Outcome {
 export function started(value: Json): Started {
   const given = object(value, "the engine's answer");
   return { run: name(given.run, "the answer's run"), outcome: outcome(given.outcome) };
+}
+
+export function carried(value: Json): Carried {
+  const given = object(value, "the engine's answer");
+  const run = name(given.run, "the answer's run");
+  return { run, outcome: given.outcome === null || given.outcome === undefined ? null : outcome(given.outcome) };
 }
 
 export function status(value: Json): Status {

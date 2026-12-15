@@ -1,6 +1,6 @@
 use crate::flow::{Flow, RUN};
 use crate::host::Host;
-use crate::journal::{append_first, append_late, last, stamp};
+use crate::journal::{Appended, append_first, stamp};
 use crate::notes;
 use crate::trace::{Parent, Spanned};
 use json::Value;
@@ -18,13 +18,8 @@ pub(crate) enum Call {
         input: Value,
     },
     Resume,
-    Signal {
-        name: String,
-        payload: Value,
-    },
-    Cancel {
-        reason: Option<String>,
-    },
+    Signal,
+    Cancel,
 }
 
 impl Call {
@@ -32,8 +27,8 @@ impl Call {
         match self {
             Call::Start { .. } | Call::Child { .. } => "start",
             Call::Resume => "resume",
-            Call::Signal { .. } => "signal",
-            Call::Cancel { .. } => "cancel",
+            Call::Signal => "signal",
+            Call::Cancel => "cancel",
         }
     }
 }
@@ -125,7 +120,7 @@ pub(crate) fn definition<'a>(
 impl Flow<'_> {
     fn enter(&mut self, call: Call, entries: &[Entry]) -> Result<(), String> {
         let Some(Entry {
-            event: Event::WorkflowStarted { input: held, .. },
+            event: Event::WorkflowStarted { input, given, .. },
             ..
         }) = entries.first()
         else {
@@ -134,6 +129,7 @@ impl Flow<'_> {
                 _ => Err(notes::not_started(&self.run)),
             };
         };
+        let held = given.as_ref().unwrap_or(input);
         let same = match &call {
             Call::Start {
                 version,
@@ -154,35 +150,37 @@ impl Flow<'_> {
         }
         let now = self.host.clock.now_ms();
         self.fire("Resumed", &RUN, || hook::Event::Resumed { at: now });
-        match outside(call, entries) {
-            Some(event) => {
-                let (journal, def) = (self.host.journal, self.def);
-                append_late(journal, def, &self.run, last(entries), &[event], now).map(|_| ())
-            }
-            None => Ok(()),
-        }
+        Ok(())
     }
 
     fn begin(&mut self, input: Value) -> Result<(), String> {
         let fired = self.fire("RunStart", &RUN, || hook::Event::RunStart {
             input: input.clone(),
         });
-        let input = match fired {
+        let changed = match fired {
             Some(dispatched) => {
                 if let Some(reason) = &dispatched.block {
                     return Err(notes::refused(reason));
                 }
-                dispatched.value().unwrap_or(input)
+                dispatched.value().filter(|changed| *changed != input)
             }
-            None => input,
+            None => None,
+        };
+        let (input, given) = match changed {
+            Some(changed) => (changed, Some(input)),
+            None => (input, None),
         };
         let started = Event::WorkflowStarted {
             name: self.def.name.clone(),
             version: self.def.version,
             input,
+            given,
         };
         let entries = stamp(vec![started], 0, self.host.clock.now_ms());
-        append_first(self.host.journal, &self.run, 0, &entries)
+        match append_first(self.host.journal, &self.run, 0, &entries)? {
+            Appended::Done => Ok(()),
+            Appended::Moved => Err(notes::advanced(&self.run)),
+        }
     }
 
     fn finish(&mut self, outcome: Outcome) -> Outcome {
@@ -208,19 +206,5 @@ impl Flow<'_> {
             _ => {}
         }
         outcome
-    }
-}
-
-fn outside(call: Call, entries: &[Entry]) -> Option<Event> {
-    if entries.iter().any(|entry| entry.event.ends()) {
-        return None;
-    }
-    match call {
-        Call::Signal { name, payload } => Some(Event::SignalReceived { name, payload }),
-        Call::Cancel { reason } => {
-            let asked = |entry: &Entry| matches!(entry.event, Event::CancelRequested { .. });
-            (!entries.iter().any(asked)).then_some(Event::CancelRequested { reason })
-        }
-        _ => None,
     }
 }

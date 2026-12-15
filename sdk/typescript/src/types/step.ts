@@ -21,7 +21,7 @@ export interface StepContext {
   state: State;
   /** The attempt's time limit in ms, or null. */
   timeout: number | null;
-  /** Aborted when the engine cancels the attempt (its timeout passed) or the worker closes. */
+  /** Aborted when the engine cancels the attempt (its timeout passed, or the run was cancelled while it ran) or the worker closes. */
   signal: AbortSignal;
   /** The attempt span's trace id, empty without telemetry. */
   traceId: string;
@@ -36,3 +36,17 @@ export type StepFunction = (input: Json, context: StepContext) => Json | void | 
 
 /** Step functions by node id. */
 export type StepFunctions = Record<string, StepFunction>;
+
+/** A step attempt whose answer came after the engine stopped waiting for it. */
+export interface LateStep {
+  /** The run's id. */
+  run: string;
+  /** The step's node id. */
+  node: string;
+  /** The node's visit. */
+  visit: number;
+  /** The attempt. */
+  attempt: number;
+  /** The attempt's idempotency key. */
+  key: string;
+}

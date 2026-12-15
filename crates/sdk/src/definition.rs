@@ -55,6 +55,7 @@ pub enum Kind {
     Sub {
         workflow: String,
         version: u32,
+        on_error: Option<String>,
     },
 }
 
@@ -64,6 +65,13 @@ impl Kind {
             policy: Policy::default(),
             undo: None,
             on_error: None,
+        }
+    }
+
+    pub fn on_error(&self) -> Option<&String> {
+        match self {
+            Kind::Step { on_error, .. } | Kind::Sub { on_error, .. } => on_error.as_ref(),
+            _ => None,
         }
     }
 

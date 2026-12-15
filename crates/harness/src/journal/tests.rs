@@ -11,6 +11,14 @@ struct Racing {
     inner: MemoryJournal,
     when: Trigger,
     raced: Mutex<bool>,
+    event: Event,
+}
+
+fn signal() -> Event {
+    Event::SignalReceived {
+        name: "elsewhere".to_string(),
+        payload: Value::Null,
+    }
 }
 
 impl Racing {
@@ -19,7 +27,13 @@ impl Racing {
             inner: MemoryJournal::new(),
             when: Box::new(trigger),
             raced: Mutex::new(false),
+            event: signal(),
         }
+    }
+
+    fn with(mut self, event: Event) -> Racing {
+        self.event = event;
+        self
     }
 }
 
@@ -32,12 +46,9 @@ impl Journal for Racing {
         let mut raced = self.raced.lock().unwrap();
         if !*raced && (self.when)(entries) {
             *raced = true;
-            let signal = Event::SignalReceived {
-                name: "elsewhere".to_string(),
-                payload: Value::Null,
-            };
+            let event = self.event.clone();
             self.inner
-                .append(run, expected, &stamp(vec![signal], expected, 0))?;
+                .append(run, expected, &stamp(vec![event], expected, 0))?;
         }
         drop(raced);
         self.inner.append(run, expected, entries)
@@ -62,9 +73,49 @@ fn a_results_append_that_meets_another_worker_is_tried_again_at_the_new_end() {
 }
 
 #[test]
+fn a_start_group_that_meets_a_signal_or_a_cancel_is_decided_again_without_losing_either() {
+    for (event, ended) in [
+        (signal(), "WorkflowCompleted"),
+        (Event::CancelRequested { reason: None }, "WorkflowCancelled"),
+    ] {
+        let rig = Rig::new(vec![workflow("line").chain(&["a", "b"]).build()]);
+        let journal = Racing::when(holds("StepScheduled")).with(event.clone());
+        let steps = Oracle::echo();
+        let run = crate::Run::new(rig.host_on(&steps, &journal));
+        begin(&run, "line", Value::Null).unwrap();
+        let names: Vec<&str> = journal.inner.events(RUN).iter().map(Event::name).collect();
+        assert_eq!(
+            names.iter().filter(|name| **name == event.name()).count(),
+            1,
+            "{names:?}"
+        );
+        assert_eq!(names.last(), Some(&ended), "{names:?}");
+        let scheduled = names
+            .iter()
+            .filter(|name| **name == "StepScheduled")
+            .count();
+        assert_eq!(scheduled, steps.ran().len(), "{names:?}");
+    }
+}
+
+#[test]
+fn a_record_group_that_meets_a_signal_is_decided_again_and_the_run_goes_on() {
+    let rig = Rig::new(vec![workflow("line").chain(&["a", "b"]).build()]);
+    let journal = Racing::when(holds("Transitioned"));
+    let steps = Oracle::echo();
+    let run = crate::Run::new(rig.host_on(&steps, &journal));
+    let outcome = begin(&run, "line", Value::Null).unwrap().outcome;
+    assert_eq!(outcome, Outcome::Completed(text("b#1")));
+    assert_eq!(steps.ran(), ["a", "b"]);
+}
+
+#[test]
 fn a_start_group_that_meets_another_worker_stops_the_call_with_what_happened() {
     let rig = Rig::new(vec![workflow("line").step("a").build()]);
-    let journal = Racing::when(holds("StepScheduled"));
+    let foreign = Event::TimerFired {
+        timer: "theirs".to_string(),
+    };
+    let journal = Racing::when(holds("StepScheduled")).with(foreign);
     let steps = Oracle::echo();
     let run = crate::Run::new(rig.host_on(&steps, &journal));
     let error = begin(&run, "line", Value::Null).unwrap_err();
@@ -73,8 +124,6 @@ fn a_start_group_that_meets_another_worker_stops_the_call_with_what_happened() {
         "{error}"
     );
     assert!(steps.ran().is_empty());
-    let outcome = run.resume(RUN).unwrap();
-    assert_eq!(outcome, Outcome::Completed(text("a#1")));
 }
 
 #[test]
@@ -85,6 +134,7 @@ fn a_late_append_that_no_longer_fits_the_run_is_not_forced_in() {
         name: "line".to_string(),
         version: 1,
         input: Value::Null,
+        given: None,
     };
     let ended = Event::WorkflowCompleted {
         output: Value::Null,

@@ -10,10 +10,15 @@ pub fn fold(definition: &Definition, history: &[Entry]) -> Result<State, String>
             .to_string()
     })?;
     let mut state = begin(definition, first)?;
+    let moved = |entry: &Entry| matches!(entry.event, Event::Transitioned { .. });
+    let marked = history.iter().rposition(moved);
     for (index, entry) in entries.enumerate() {
         numbered(entry, index.saturating_add(2))?;
         apply(definition, &mut state, &entry.event, entry.at)
             .map_err(|error| unfit(definition, entry, &error))?;
+        if marked == Some(index.saturating_add(1)) {
+            state.mark = state.value();
+        }
     }
     judge(definition, &mut state);
     Ok(state)
@@ -25,6 +30,7 @@ fn begin(definition: &Definition, entry: &Entry) -> Result<State, String> {
         name,
         version,
         input,
+        ..
     } = &entry.event
     else {
         return Err(format!(

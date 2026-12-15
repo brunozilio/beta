@@ -17,7 +17,7 @@ fn known(kind: &str) -> &'static [&'static str] {
         "sleep" => &["id", "kind", "next", "duration"],
         "until" => &["id", "kind", "next", "at"],
         "signal" => &["id", "kind", "next", "name", "timeout"],
-        _ => &["id", "kind", "next", "workflow", "version"],
+        _ => &["id", "kind", "next", "workflow", "version", "on_error"],
     }
 }
 
@@ -144,6 +144,7 @@ fn sub(fields: &Fields) -> Result<Kind, String> {
     Ok(Kind::Sub {
         workflow: fields.name("workflow")?,
         version,
+        on_error: fields.name_or("on_error")?,
     })
 }
 
@@ -176,10 +177,18 @@ pub(super) fn fields(kind: &Kind) -> Vec<(String, Value)> {
             fields.extend(timeout.map(|timeout| ("timeout", unsigned(timeout))));
             fields
         }
-        Kind::Sub { workflow, version } => vec![
-            ("workflow", string(workflow)),
-            ("version", unsigned(u64::from(*version))),
-        ],
+        Kind::Sub {
+            workflow,
+            version,
+            on_error,
+        } => {
+            let mut fields = vec![
+                ("workflow", string(workflow)),
+                ("version", unsigned(u64::from(*version))),
+            ];
+            fields.extend(on_error.as_deref().map(|to| ("on_error", string(to))));
+            fields
+        }
     };
     let owned = fields
         .into_iter()

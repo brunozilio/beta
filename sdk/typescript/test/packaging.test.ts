@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
@@ -59,6 +59,23 @@ test("the npm script packs the SDK and one package per engine built, named after
     assert.equal(platform.scripts, undefined);
     assert.equal(platform.dependencies, undefined);
     assert.ok(readFileSync(join(out, "sdk", "dist", "src", "brand.js"), "utf8").includes(NAME));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("building starts from an empty dist, so a compiled test whose source was deleted never runs again", () => {
+  const folder = mkdtempSync(join(tmpdir(), "sdk-clean-"));
+  try {
+    const scripts = JSON.parse(readFileSync(join(__dirname, "..", "..", "package.json"), "utf8")).scripts as Record<string, string>;
+    assert.match(scripts.build, /^npm run clean && /);
+    assert.match(scripts.test, /^npm run build && /);
+    const program = /^node -e "(.*)"$/.exec(scripts.clean)?.[1] ?? "";
+    assert.notEqual(program, "", scripts.clean);
+    mkdirSync(join(folder, "dist", "test"), { recursive: true });
+    writeFileSync(join(folder, "dist", "test", "gone.test.js"), "throw new Error('stale');\n");
+    execFileSync(process.execPath, ["-e", program], { encoding: "utf8", cwd: folder });
+    assert.deepEqual(readdirSync(folder), []);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
