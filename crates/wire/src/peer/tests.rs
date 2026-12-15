@@ -149,8 +149,8 @@ fn a_request_no_thread_could_be_started_for_is_answered_with_an_error_and_the_pe
         Box::new(peer_writes),
         Arc::new(Doubler),
     );
-    super::answered(&peer, 7, Err(std::io::Error::other("no threads left")));
-    super::answered(&peer, 8, Ok(()));
+    super::route::answered(&peer, 7, Err(std::io::Error::other("no threads left")));
+    super::route::answered(&peer, 8, Ok(()));
     written
         .write_all(b"{\"id\":9,\"method\":\"fail\",\"params\":null}\n")
         .unwrap();
@@ -195,4 +195,43 @@ fn a_request_within_a_call_no_one_is_waiting_for_is_refused_and_the_peer_goes_on
     );
     let next = json::parse(&lines.next().unwrap().unwrap()).unwrap();
     assert_eq!(next.get("id"), Some(&Value::Number(6.0)));
+}
+
+struct Silent;
+
+impl Handler for Silent {
+    fn handle(&self, _peer: &Peer, asked: Asked<'_>) -> Answer {
+        if asked.method == "slow" {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            return Ok(Value::Null);
+        }
+        Ok(Value::Number(7.0))
+    }
+}
+
+#[test]
+fn a_call_gives_up_when_its_caller_says_so_and_a_late_answer_is_dropped() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Silent), quiet);
+    let asked = std::sync::atomic::AtomicU32::new(0);
+    let give_up = || {
+        let times = asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        (times >= 3).then(|| "waited long enough".to_string())
+    };
+    let serve = |_: &str, _: &Value| Err(Fault::from("nothing"));
+    let answer = host.call_until("slow", Value::Null, None, &serve, &give_up);
+    assert_eq!(answer, Err(Fault::from("waited long enough")));
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    let after = host.call("other", Value::Null, None, &serve);
+    assert_eq!(after, Ok(Value::Number(7.0)));
+}
+
+#[test]
+fn a_call_that_is_answered_in_time_never_gives_up() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Doubler), quiet);
+    let serve = |_: &str, _: &Value| Ok(Value::Number(0.0));
+    let never = || None;
+    let answer = host.call_until("double", Value::Number(4.0), None, &serve, &never);
+    assert_eq!(answer, Ok(Value::Number(8.0)));
 }

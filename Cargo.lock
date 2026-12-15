@@ -45,6 +45,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "serve"
+version = "0.1.0"
+dependencies = [
+ "harness",
+ "json",
+ "sdk",
+ "telemetry",
+ "testkit",
+ "wire",
+]
+
+[[package]]
+name = "stdio"
+version = "0.1.0"
+dependencies = [
+ "json",
+ "machine",
+ "serve",
+ "sys",
+]
+
+[[package]]
 name = "sys"
 version = "0.1.0"
 

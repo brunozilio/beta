@@ -11,7 +11,7 @@ One JSON object per line, in both directions. Nothing else may be written to the
 - A notification: `{"method": "...", "params": ...}`, never answered.
 - A request made while answering one: the same request with `"within": m`, `m` being the id of the other side's request being answered. The other side answers it from the call that is waiting for `m` (a `journal.read` made while answering `run.start` reaches that run's call). A request `within` a call no one is waiting for is answered with an error.
 
-Requests are answered in any order; each side handles many at once, each request that is not `within` another on a thread of its own. An id is a whole number from 0 to 2^53 - 1.
+Requests are answered in any order; each side handles many at once, each request that is not `within` another on a thread of its own. An id is a whole number from 0 to 2^53 - 1. A side may stop waiting for an answer it asked for (`Peer::call_until`, which polls a give-up test every 10 ms; the engine does so after `step.cancel`): the call ends with the give-up's text as its error, and an answer that comes later is dropped.
 
 ## Types
 

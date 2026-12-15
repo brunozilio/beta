@@ -1,23 +1,29 @@
 mod message;
+mod route;
 #[cfg(test)]
 mod tests;
 
 pub use message::{Fault, whole};
 
 use json::Value;
-use message::{answer_of, framed, reply_of, request_of};
+use message::{framed, reply_of, request_of};
+use route::read_loop;
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::Duration;
 
 const LINE_LIMIT: u64 = 256 * 1024 * 1024;
+const POLL: Duration = Duration::from_millis(10);
 
 pub type Answer = Result<Value, Fault>;
 
 pub type Serve<'a> = &'a dyn Fn(&str, &Value) -> Answer;
+
+pub type GiveUp<'a> = &'a dyn Fn() -> Option<String>;
 
 pub struct Asked<'a> {
     pub id: u64,
@@ -105,6 +111,28 @@ impl Peer {
     }
 
     pub fn call(&self, method: &str, params: Value, within: Option<u64>, serve: Serve) -> Answer {
+        self.ask(method, params, within, serve, None)
+    }
+
+    pub fn call_until(
+        &self,
+        method: &str,
+        params: Value,
+        within: Option<u64>,
+        serve: Serve,
+        give_up: GiveUp,
+    ) -> Answer {
+        self.ask(method, params, within, serve, Some(give_up))
+    }
+
+    fn ask(
+        &self,
+        method: &str,
+        params: Value,
+        within: Option<u64>,
+        serve: Serve,
+        give_up: Option<GiveUp>,
+    ) -> Answer {
         let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
         let (sink, mailbox) = mpsc::channel();
         {
@@ -115,7 +143,7 @@ impl Peer {
             pending.waiting.insert(id, sink);
         }
         let sent = self.send(&request_of(id, method, params, within));
-        let answer = sent.and_then(|()| self.answer(&mailbox, serve));
+        let answer = sent.and_then(|()| self.answer(&mailbox, serve, give_up));
         held(&self.pending).waiting.remove(&id);
         answer
     }
@@ -127,15 +155,38 @@ impl Peer {
         ]))
     }
 
-    fn answer(&self, mailbox: &Receiver<Incoming>, serve: Serve) -> Answer {
+    fn answer(
+        &self,
+        mailbox: &Receiver<Incoming>,
+        serve: Serve,
+        give_up: Option<GiveUp>,
+    ) -> Answer {
         loop {
-            match mailbox.recv() {
-                Ok(Incoming::Answer(answer)) => return answer,
-                Ok(Incoming::Asked { id, method, params }) => {
+            match self.next(mailbox, give_up) {
+                Incoming::Answer(answer) => return answer,
+                Incoming::Asked { id, method, params } => {
                     self.reply(id, serve(&method, &params));
                 }
-                Ok(Incoming::Closed(reason)) => return Err(Fault::from(reason)),
-                Err(_) => return Err(Fault::from(self.stopped())),
+                Incoming::Closed(reason) => return Err(Fault::from(reason)),
+            }
+        }
+    }
+
+    fn next(&self, mailbox: &Receiver<Incoming>, give_up: Option<GiveUp>) -> Incoming {
+        let Some(give_up) = give_up else {
+            return mailbox
+                .recv()
+                .unwrap_or_else(|_| Incoming::Closed(self.stopped()));
+        };
+        loop {
+            match mailbox.recv_timeout(POLL) {
+                Ok(incoming) => return incoming,
+                Err(RecvTimeoutError::Disconnected) => return Incoming::Closed(self.stopped()),
+                Err(RecvTimeoutError::Timeout) => {
+                    if let Some(reason) = give_up() {
+                        return Incoming::Closed(reason);
+                    }
+                }
             }
         }
     }
@@ -184,81 +235,5 @@ impl Peer {
                 .wait(pending)
                 .unwrap_or_else(PoisonError::into_inner);
         }
-    }
-}
-
-fn read_loop(peer: &Weak<Peer>, reader: Box<dyn Read + Send>, handler: &Arc<dyn Handler>) {
-    let mut lines = BufReader::new(reader);
-    let mut line = String::new();
-    loop {
-        line.clear();
-        let read = (&mut lines).take(LINE_LIMIT).read_line(&mut line);
-        let Some(alive) = peer.upgrade() else {
-            return;
-        };
-        let reason = match read {
-            Ok(0) | Err(_) => Some(alive.stopped()),
-            Ok(_) if !line.ends_with('\n') => Some(format!(
-                "{} sent a message longer than the limit; it was stopped",
-                alive.party.called
-            )),
-            Ok(_) => route(&alive, handler, line.trim()).err(),
-        };
-        if let Some(reason) = reason {
-            alive.close(&reason);
-            return;
-        }
-    }
-}
-
-fn route(peer: &Arc<Peer>, handler: &Arc<dyn Handler>, line: &str) -> Result<(), String> {
-    if line.is_empty() {
-        return Ok(());
-    }
-    let message = json::parse(line).map_err(|_| {
-        format!(
-            "{} wrote a line that is not JSON; it must write only protocol messages to its output",
-            peer.party.called
-        )
-    })?;
-    let id = message.get("id").and_then(whole);
-    let method = message.get("method").and_then(Value::as_str);
-    let params = message.get("params").cloned().unwrap_or(Value::Null);
-    let within = message.get("within").and_then(whole);
-    match (id, method, within) {
-        (Some(id), None, _) => {
-            peer.deliver(id, Incoming::Answer(answer_of(&message)));
-        }
-        (Some(id), Some(method), Some(within)) => {
-            let method = method.to_string();
-            let asked = Incoming::Asked { id, method, params };
-            if !peer.deliver(within, asked) {
-                peer.reply(id, Err(Fault::from("no call is waiting for that request")));
-            }
-        }
-        (Some(id), Some(method), None) => {
-            let (asker, handler, method) =
-                (Arc::clone(peer), Arc::clone(handler), method.to_string());
-            let answering = thread::Builder::new().spawn(move || {
-                let asked = Asked {
-                    id,
-                    method: &method,
-                    params: &params,
-                };
-                asker.reply(id, handler.handle(&asker, asked));
-            });
-            answered(peer, id, answering.map(drop));
-        }
-        (None, Some(method), _) => handler.notified(method, &params),
-        (None, None, _) => {}
-    }
-    Ok(())
-}
-
-fn answered(peer: &Peer, id: u64, answering: std::io::Result<()>) {
-    if answering.is_err() {
-        let busy =
-            "no thread could be started to answer this request; ask again once fewer are in flight";
-        peer.reply(id, Err(Fault::from(busy)));
     }
 }
