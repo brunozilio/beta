@@ -78,5 +78,42 @@ pub fn forms(value: &str) -> Vec<String> {
     kept
 }
 
+fn bases(value: &str) -> Vec<String> {
+    let direct = [
+        percent(value, true),
+        percent(value, false),
+        hex(value),
+        upper(value),
+        escaped(value),
+    ];
+    let mut kept: Vec<String> = Vec::new();
+    for form in inside(value).into_iter().chain(direct) {
+        if form != value && !kept.contains(&form) {
+            kept.push(form);
+        }
+    }
+    kept
+}
+
+pub fn deeper(value: &str) -> Vec<String> {
+    let known = forms(value);
+    let mut kept: Vec<String> = Vec::new();
+    for inner in bases(value) {
+        let direct = [
+            percent(&inner, true),
+            percent(&inner, false),
+            hex(&inner),
+            upper(&inner),
+        ];
+        for form in inside(&inner).into_iter().chain(direct) {
+            let fresh = form != inner && !known.contains(&form) && !kept.contains(&form);
+            if fresh && form.len() >= SHORTEST {
+                kept.push(form);
+            }
+        }
+    }
+    kept
+}
+
 #[cfg(test)]
 mod tests;
