@@ -63,10 +63,7 @@ impl Outcome {
             "cancelled" => Ok(Outcome::Cancelled),
             _ => {
                 let wake = fields.optional("wake").map(|_| fields.time("wake"));
-                let signals = match fields.optional("signals") {
-                    Some(_) => fields.names("signals")?,
-                    None => Vec::new(),
-                };
+                let signals = fields.names_or("signals")?;
                 Ok(Outcome::Parked {
                     wake: wake.transpose()?,
                     signals,

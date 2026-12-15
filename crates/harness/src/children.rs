@@ -1,0 +1,63 @@
+use crate::call::{Call, call};
+use crate::flow::Flow;
+use crate::notes;
+use crate::trace::Spanned;
+use runtime::ChildRun;
+use sdk::{Event, Failure, Outcome};
+
+const MAX_DEPTH: u32 = 32;
+
+impl Flow<'_> {
+    pub(crate) fn child(&mut self, child: &ChildRun) -> Result<Option<Event>, String> {
+        if self.depth + 1 >= MAX_DEPTH {
+            let failure = Failure {
+                message: notes::too_deep(&child.run, MAX_DEPTH),
+                fatal: true,
+                kind: notes::DEPTH.to_string(),
+            };
+            return Ok(Some(child.finish(Err(failure))));
+        }
+        let begin = Call::Child {
+            workflow: child.workflow.clone(),
+            version: child.version,
+            input: child.input.clone(),
+        };
+        let parent = self.span.as_ref().map(Spanned::parent);
+        let outcome = call(
+            self.host,
+            &child.run,
+            begin,
+            self.depth + 1,
+            parent.as_ref(),
+        )?;
+        Ok(match outcome {
+            Outcome::Completed(output) => Some(child.finish(Ok(output))),
+            Outcome::Failed(failure) => Some(child.finish(Err(failure))),
+            Outcome::Cancelled => {
+                let failure =
+                    Failure::of_kind(notes::CANCELLED, notes::child_cancelled(&child.run));
+                Some(child.finish(Err(failure)))
+            }
+            Outcome::Parked { wake, .. } => {
+                self.wakes.extend(wake);
+                None
+            }
+        })
+    }
+
+    pub(crate) fn abandon(&mut self, run: &str) -> Result<(), String> {
+        let entries = self.host.journal.read(run)?;
+        if entries.is_empty() || entries.iter().any(|entry| entry.event.ends()) {
+            return Ok(());
+        }
+        let cancel = Call::Cancel {
+            reason: Some(notes::ABANDONED.to_string()),
+        };
+        let parent = self.span.as_ref().map(Spanned::parent);
+        let outcome = call(self.host, run, cancel, self.depth + 1, parent.as_ref())?;
+        if let Outcome::Parked { wake, .. } = outcome {
+            self.wakes.extend(wake);
+        }
+        Ok(())
+    }
+}

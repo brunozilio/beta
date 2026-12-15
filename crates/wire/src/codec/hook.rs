@@ -1,8 +1,8 @@
 mod event;
 
 use super::Wire;
-use super::fields::{Fields, object, optional, string, strings, unsigned};
 use json::Value;
+use sdk::fields::{Fields, object, optional, string, strings, unsigned};
 use sdk::{Failure, HookCtx, HookResult, SpanRef, Tracer, Update};
 
 const CONTEXT: [&str; 8] = [
@@ -126,7 +126,7 @@ impl Wire for HookResult {
         Ok(HookResult {
             block: fields.text_or("block")?,
             update: update.transpose()?,
-            notes: fields.texts("notes")?,
+            notes: fields.texts_or("notes")?,
         })
     }
 }

@@ -1,18 +1,14 @@
 mod contracts;
-pub mod fields;
 mod hook;
 mod span;
 mod status;
 mod step;
 
-pub use fields::Fields;
 pub use hook::Context;
+pub use sdk::fields::{Fields, LIST_LIMIT, NAME_LIMIT, TEXT_LIMIT};
 
 use json::Value;
-
-pub const NAME_LIMIT: usize = 1024;
-pub const TEXT_LIMIT: usize = 1024 * 1024;
-pub const LIST_LIMIT: usize = 1_000_000;
+use sdk::fields;
 
 pub trait Wire: Sized {
     fn put(&self) -> Value;

@@ -1,15 +1,23 @@
-use crate::policy::duration;
+mod build;
+mod values;
+
+pub use build::{object, optional, signed, string, strings, unsigned};
+pub use values::{count, flag, id, list, name, number, span, text, time, whole};
+
 use json::Value;
 
-pub(crate) const LARGEST: u64 = 9_007_199_254_740_991;
+pub const LARGEST: u64 = 9_007_199_254_740_991;
+pub const NAME_LIMIT: usize = 1024;
+pub const TEXT_LIMIT: usize = 1024 * 1024;
+pub const LIST_LIMIT: usize = 1_000_000;
 
-pub(crate) struct Fields<'a> {
+pub struct Fields<'a> {
     what: String,
     fields: &'a [(String, Value)],
 }
 
 impl<'a> Fields<'a> {
-    pub(crate) fn of(value: &'a Value, what: &str, known: &[&str]) -> Result<Self, String> {
+    pub fn of(value: &'a Value, what: &str, known: &[&str]) -> Result<Self, String> {
         let Some(fields) = value.as_object() else {
             return Err(format!(
                 "{what} must be a JSON object; write it as {{ ... }}"
@@ -18,12 +26,13 @@ impl<'a> Fields<'a> {
         for (index, (key, _)) in fields.iter().enumerate() {
             if !known.contains(&key.as_str()) {
                 return Err(format!(
-                    "{what} has an unknown field \"{key}\"; remove it or use one of: {}",
+                    "{what} has an unknown field \"{}\"; remove it or use one of: {}",
+                    shown(key),
                     known.join(", ")
                 ));
             }
             if fields[..index].iter().any(|(other, _)| other == key) {
-                return Err(format!("{what} gives \"{key}\" twice; keep one"));
+                return Err(format!("{what} gives \"{}\" twice; keep one", shown(key)));
             }
         }
         Ok(Fields {
@@ -32,203 +41,170 @@ impl<'a> Fields<'a> {
         })
     }
 
-    pub(crate) fn what(&self) -> &str {
+    pub fn what(&self) -> &str {
         &self.what
     }
 
-    pub(crate) fn inner(&self, key: &str) -> String {
+    pub fn inner(&self, key: &str) -> String {
         format!("{}.{key}", self.what)
     }
 
-    pub(crate) fn has(&self, key: &str) -> bool {
+    pub fn has(&self, key: &str) -> bool {
         self.optional(key).is_some()
     }
 
-    pub(crate) fn raw(&self, key: &str) -> Option<&'a Value> {
+    pub fn raw(&self, key: &str) -> Option<&'a Value> {
         let found = self.fields.iter().find(|(name, _)| name == key);
         found.map(|(_, value)| value)
     }
 
-    pub(crate) fn optional(&self, key: &str) -> Option<&'a Value> {
+    pub fn optional(&self, key: &str) -> Option<&'a Value> {
         self.raw(key).filter(|value| !matches!(value, Value::Null))
     }
 
-    pub(crate) fn required(&self, key: &str) -> Result<&'a Value, String> {
+    pub fn required(&self, key: &str) -> Result<&'a Value, String> {
         self.optional(key)
             .ok_or_else(|| format!("{} needs \"{key}\"; add it", self.what))
     }
 
-    pub(crate) fn name(&self, key: &str) -> Result<String, String> {
-        name(self.required(key)?, &self.inner(key))
+    pub fn value(&self, key: &str) -> Result<Value, String> {
+        let found = self.raw(key).cloned();
+        found.ok_or_else(|| format!("{} needs \"{key}\"; add it, null if it is empty", self.what))
     }
 
-    pub(crate) fn name_or(&self, key: &str) -> Result<Option<String>, String> {
+    fn read<T>(
+        &self,
+        key: &str,
+        read: impl Fn(&'a Value, &str) -> Result<T, String>,
+    ) -> Result<T, String> {
+        read(self.required(key)?, &self.inner(key))
+    }
+
+    fn read_or<T>(
+        &self,
+        key: &str,
+        read: impl Fn(&'a Value, &str) -> Result<T, String>,
+    ) -> Result<Option<T>, String> {
         let found = self.optional(key);
-        found.map(|value| name(value, &self.inner(key))).transpose()
+        found.map(|value| read(value, &self.inner(key))).transpose()
     }
 
-    pub(crate) fn text(&self, key: &str) -> Result<String, String> {
-        text(self.required(key)?, &self.inner(key))
+    pub fn name(&self, key: &str) -> Result<String, String> {
+        self.read(key, name)
     }
 
-    pub(crate) fn text_or(&self, key: &str) -> Result<Option<String>, String> {
-        let found = self.optional(key);
-        found.map(|value| text(value, &self.inner(key))).transpose()
+    pub fn name_or(&self, key: &str) -> Result<Option<String>, String> {
+        self.read_or(key, name)
     }
 
-    pub(crate) fn whole(&self, key: &str) -> Result<u64, String> {
-        whole(self.required(key)?, &self.inner(key))
+    pub fn id(&self, key: &str) -> Result<String, String> {
+        Ok(self.read_or(key, id)?.unwrap_or_default())
     }
 
-    pub(crate) fn whole_or(&self, key: &str) -> Result<Option<u64>, String> {
-        let found = self.optional(key);
-        found
-            .map(|value| whole(value, &self.inner(key)))
-            .transpose()
+    pub fn text(&self, key: &str) -> Result<String, String> {
+        self.read(key, text)
     }
 
-    pub(crate) fn count(&self, key: &str) -> Result<u32, String> {
-        count(self.required(key)?, &self.inner(key))
+    pub fn text_or(&self, key: &str) -> Result<Option<String>, String> {
+        self.read_or(key, text)
     }
 
-    pub(crate) fn count_or(&self, key: &str) -> Result<Option<u32>, String> {
-        let found = self.optional(key);
-        found
-            .map(|value| count(value, &self.inner(key)))
-            .transpose()
+    pub fn whole(&self, key: &str) -> Result<u64, String> {
+        self.read(key, whole)
     }
 
-    pub(crate) fn time(&self, key: &str) -> Result<i64, String> {
-        time(self.required(key)?, &self.inner(key))
+    pub fn whole_or(&self, key: &str) -> Result<Option<u64>, String> {
+        self.read_or(key, whole)
     }
 
-    pub(crate) fn number_or(&self, key: &str) -> Result<Option<f64>, String> {
-        let found = self.optional(key);
-        found
-            .map(|value| number(value, &self.inner(key)))
-            .transpose()
+    pub fn count(&self, key: &str) -> Result<u32, String> {
+        self.read(key, count)
     }
 
-    pub(crate) fn flag_or(&self, key: &str) -> Result<Option<bool>, String> {
-        let found = self.optional(key);
-        found.map(|value| flag(value, &self.inner(key))).transpose()
+    pub fn count_or(&self, key: &str) -> Result<Option<u32>, String> {
+        self.read_or(key, count)
     }
 
-    pub(crate) fn list(&self, key: &str) -> Result<&'a [Value], String> {
-        let value = self.required(key)?;
-        value
-            .as_array()
-            .ok_or_else(|| format!("{} must be a list; write it as [ ... ]", self.inner(key)))
+    pub fn time(&self, key: &str) -> Result<i64, String> {
+        self.read(key, time)
     }
 
-    pub(crate) fn names(&self, key: &str) -> Result<Vec<String>, String> {
-        let items = self.list(key)?;
-        let named = items.iter().enumerate();
-        named
-            .map(|(index, item)| name(item, &format!("{}[{index}]", self.inner(key))))
-            .collect()
+    pub fn time_or(&self, key: &str) -> Result<Option<i64>, String> {
+        self.read_or(key, time)
     }
 
-    pub(crate) fn duration(&self, key: &str) -> Result<u64, String> {
-        span(self.required(key)?, &self.inner(key))
+    pub fn number_or(&self, key: &str) -> Result<Option<f64>, String> {
+        self.read_or(key, number)
     }
 
-    pub(crate) fn duration_or(&self, key: &str) -> Result<Option<u64>, String> {
-        let found = self.optional(key);
-        found.map(|value| span(value, &self.inner(key))).transpose()
+    pub fn flag_or(&self, key: &str) -> Result<Option<bool>, String> {
+        self.read_or(key, flag)
     }
-}
 
-pub(crate) fn name(value: &Value, what: &str) -> Result<String, String> {
-    let written = text(value, what)?;
-    if written.trim().is_empty() {
-        return Err(format!("{what} must not be empty; give it a name"));
+    pub fn duration(&self, key: &str) -> Result<u64, String> {
+        self.read(key, span)
     }
-    if written.chars().any(char::is_control) {
-        return Err(format!(
-            "{what} holds a control character; use printable characters only"
-        ));
+
+    pub fn duration_or(&self, key: &str) -> Result<Option<u64>, String> {
+        self.read_or(key, span)
     }
-    Ok(written)
-}
 
-pub(crate) fn text(value: &Value, what: &str) -> Result<String, String> {
-    value
-        .as_str()
-        .map(str::to_string)
-        .ok_or_else(|| format!("{what} must be a string; write it between quotes"))
-}
-
-pub(crate) fn number(value: &Value, what: &str) -> Result<f64, String> {
-    match value.as_f64() {
-        Some(number) if number.is_finite() => Ok(number),
-        _ => Err(format!("{what} must be a number")),
+    pub fn list(&self, key: &str) -> Result<&'a [Value], String> {
+        self.read(key, list)
     }
-}
 
-pub(crate) fn whole(value: &Value, what: &str) -> Result<u64, String> {
-    let number = number(value, what)?;
-    if number < 0.0 || number.fract() != 0.0 || number > LARGEST as f64 {
-        return Err(format!(
-            "{what} must be a whole number from 0 to {LARGEST}; {number} is not"
-        ));
+    pub fn list_or(&self, key: &str) -> Result<&'a [Value], String> {
+        Ok(self.read_or(key, list)?.unwrap_or(&[]))
     }
-    Ok(number as u64)
-}
 
-pub(crate) fn count(value: &Value, what: &str) -> Result<u32, String> {
-    let whole = whole(value, what)?;
-    u32::try_from(whole).map_err(|_| format!("{what} must be at most {}", u32::MAX))
-}
-
-pub(crate) fn time(value: &Value, what: &str) -> Result<i64, String> {
-    let number = number(value, what)?;
-    let limit = LARGEST as f64;
-    if number.fract() != 0.0 || number.abs() > limit {
-        return Err(format!(
-            "{what} must be a time in whole milliseconds since 1970; {number} is not"
-        ));
+    pub fn names(&self, key: &str) -> Result<Vec<String>, String> {
+        self.each(self.list(key)?, key, name)
     }
-    Ok(number as i64)
-}
 
-pub(crate) fn flag(value: &Value, what: &str) -> Result<bool, String> {
-    match value {
-        Value::Bool(flag) => Ok(*flag),
-        _ => Err(format!("{what} must be true or false")),
+    pub fn names_or(&self, key: &str) -> Result<Vec<String>, String> {
+        self.each(self.list_or(key)?, key, name)
+    }
+
+    pub fn texts_or(&self, key: &str) -> Result<Vec<String>, String> {
+        self.each(self.list_or(key)?, key, text)
+    }
+
+    fn each(
+        &self,
+        items: &[Value],
+        key: &str,
+        read: impl Fn(&Value, &str) -> Result<String, String>,
+    ) -> Result<Vec<String>, String> {
+        let at =
+            |(index, item): (usize, &Value)| read(item, &format!("{}[{index}]", self.inner(key)));
+        items.iter().enumerate().map(at).collect()
+    }
+
+    pub fn attributes(&self, key: &str) -> Result<Vec<(String, Value)>, String> {
+        let Some(value) = self.optional(key) else {
+            return Ok(Vec::new());
+        };
+        let what = self.inner(key);
+        let Some(pairs) = value.as_object() else {
+            return Err(format!("{what} must be a JSON object of names and values"));
+        };
+        if pairs.len() > LIST_LIMIT {
+            return Err(format!(
+                "{what} holds more than {LIST_LIMIT} entries; send fewer"
+            ));
+        }
+        for (index, (key, _)) in pairs.iter().enumerate() {
+            name(&Value::String(key.clone()), &format!("a name in {what}"))?;
+            if pairs[..index].iter().any(|(other, _)| other == key) {
+                return Err(format!("{what} gives \"{}\" twice; keep one", shown(key)));
+            }
+        }
+        Ok(pairs.to_vec())
     }
 }
 
-pub(crate) fn span(value: &Value, what: &str) -> Result<u64, String> {
-    match value {
-        Value::String(written) => duration(written).map_err(|error| format!("{what}: {error}")),
-        _ => whole(value, what).map_err(|_| {
-            format!("{what} must be milliseconds or a duration such as \"500ms\", \"30s\", \"5m\", \"2h\" or \"7d\"")
-        }),
-    }
-}
-
-pub(crate) fn object(fields: Vec<(&str, Value)>) -> Value {
-    let owned = fields
-        .into_iter()
-        .map(|(key, value)| (key.to_string(), value));
-    Value::Object(owned.collect())
-}
-
-pub(crate) fn string(text: &str) -> Value {
-    Value::String(text.to_string())
-}
-
-pub(crate) fn unsigned(number: u64) -> Value {
-    Value::Number(number as f64)
-}
-
-pub(crate) fn signed(number: i64) -> Value {
-    Value::Number(number as f64)
-}
-
-pub(crate) fn strings(items: &[String]) -> Value {
-    Value::Array(items.iter().map(|item| string(item)).collect())
+fn shown(key: &str) -> String {
+    key.chars().take(64).filter(|c| !c.is_control()).collect()
 }
 
 #[cfg(test)]

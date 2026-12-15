@@ -1,7 +1,7 @@
 use super::Wire;
-use super::fields::{Fields, object, optional, signed, unsigned};
 use json::Value;
 use sdk::definition::json as definition;
+use sdk::fields::{Fields, object, optional, signed, unsigned};
 use sdk::{Definition, Diff, Entry, Event, Failure, Outcome, Policy, Tally};
 
 impl Wire for Definition {

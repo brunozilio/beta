@@ -1,6 +1,6 @@
 use super::Wire;
-use super::fields::{Fields, object, optional, signed, string, unsigned};
 use json::Value;
+use sdk::fields::{Fields, object, optional, signed, string, unsigned};
 use sdk::{Mark, Span, Work};
 
 const SPAN: [&str; 11] = [
@@ -117,7 +117,7 @@ impl Wire for Span {
 
     fn take(value: &Value) -> Result<Self, String> {
         let fields = Fields::of(value, "span", &SPAN)?;
-        let marks = fields.list("marks")?.iter().map(Mark::take);
+        let marks = fields.list_or("marks")?.iter().map(Mark::take);
         let span = Span {
             trace: fields.id("trace")?,
             id: fields.id("id")?,

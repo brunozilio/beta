@@ -59,10 +59,7 @@ impl Diff {
 
     pub fn from_json(value: &Value) -> Result<Diff, String> {
         let fields = Fields::of(value, "diff", &["added", "removed", "changed"])?;
-        let paths = |key: &str| match fields.optional(key) {
-            Some(_) => fields.names(key),
-            None => Ok(Vec::new()),
-        };
+        let paths = |key: &str| fields.names_or(key);
         Ok(Diff {
             added: paths("added")?,
             removed: paths("removed")?,

@@ -1,6 +1,6 @@
 use super::Wire;
-use super::fields::{Fields, object, signed, string, unsigned};
 use json::Value;
+use sdk::fields::{Fields, object, signed, string, unsigned};
 use sdk::{Phase, Status, Token, Waiting};
 
 const STATUS: [&str; 7] = [
@@ -121,7 +121,7 @@ impl Wire for Status {
 
     fn take(value: &Value) -> Result<Self, String> {
         let fields = Fields::of(value, "status", &STATUS)?;
-        let tokens = fields.list("tokens")?.iter().map(Token::take);
+        let tokens = fields.list_or("tokens")?.iter().map(Token::take);
         Ok(Status {
             run: fields.name("run")?,
             workflow: fields.name("workflow")?,

@@ -109,3 +109,72 @@ fn names_in_a_list_point_at_the_wrong_item() {
     let error = fields.names("branches").unwrap_err();
     assert!(error.contains("node.branches[1]"), "{error}");
 }
+
+#[test]
+fn an_unknown_field_name_is_shown_short_and_without_control_characters() {
+    let key = format!("x\n{}", "y".repeat(500));
+    let value = Value::Object(vec![(key, Value::Null)]);
+    let error = Fields::of(&value, "hello", &["run"]).err().unwrap();
+    assert!(!error.contains('\n') && error.len() < 200, "{error}");
+}
+
+#[test]
+fn an_optional_list_reads_empty_when_missing_or_null_and_a_value_may_be_null() {
+    let value = parsed(r#"{"node":null}"#);
+    let fields = Fields::of(&value, "ctx", &["node", "notes", "span", "marks"]).unwrap();
+    assert_eq!(fields.names_or("notes"), Ok(Vec::new()));
+    assert_eq!(fields.texts_or("notes"), Ok(Vec::new()));
+    assert_eq!(fields.list_or("marks"), Ok(&[][..]));
+    assert!(
+        fields
+            .names("notes")
+            .unwrap_err()
+            .contains("needs \"notes\"")
+    );
+    assert_eq!(fields.id("span"), Ok(String::new()));
+    assert_eq!(fields.value("node"), Ok(Value::Null));
+    assert!(
+        fields
+            .value("notes")
+            .unwrap_err()
+            .contains("null if it is empty")
+    );
+}
+
+#[test]
+fn an_id_may_be_empty_but_a_name_may_not_and_neither_may_be_too_long() {
+    assert_eq!(id(&parsed(r#""""#), "trace"), Ok(String::new()));
+    let long = Value::String("n".repeat(NAME_LIMIT + 1));
+    assert!(name(&long, "node").unwrap_err().contains("shorten it"));
+    assert!(id(&long, "trace").unwrap_err().contains("shorten it"));
+}
+
+#[test]
+fn a_text_or_a_list_past_its_limit_is_refused() {
+    let value = Value::Object(vec![(
+        "block".into(),
+        Value::String("b".repeat(TEXT_LIMIT + 1)),
+    )]);
+    let fields = Fields::of(&value, "hook result", &["block"]).unwrap();
+    assert!(fields.text_or("block").unwrap_err().contains("shorten it"));
+    let crowded = Value::Array(vec![Value::Null; LIST_LIMIT + 1]);
+    assert!(list(&crowded, "items").unwrap_err().contains("send fewer"));
+}
+
+#[test]
+fn attributes_are_named_once_each() {
+    let value = parsed(r#"{"attributes":{"a":1,"a":2}}"#);
+    let fields = Fields::of(&value, "mark", &["attributes"]).unwrap();
+    assert!(
+        fields
+            .attributes("attributes")
+            .unwrap_err()
+            .contains("twice")
+    );
+    let value = parsed(r#"{"attributes":[1]}"#);
+    let fields = Fields::of(&value, "mark", &["attributes"]).unwrap();
+    assert!(fields.attributes("attributes").is_err());
+    let value = parsed(r#"{}"#);
+    let fields = Fields::of(&value, "mark", &["attributes"]).unwrap();
+    assert_eq!(fields.attributes("attributes"), Ok(Vec::new()));
+}

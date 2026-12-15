@@ -1,6 +1,6 @@
 use crate::codec::Wire;
-use crate::codec::fields::{self, Fields, object, optional, signed, string, strings};
 use json::Value;
+use sdk::fields::{self, Fields, object, optional, signed, string, strings};
 use sdk::hook::{Event, custom};
 use sdk::{Diff, Failure, Outcome};
 
@@ -69,7 +69,7 @@ impl Wire for Event {
             },
             "Parked" => Event::Parked {
                 wake: fields.time_or("wake")?,
-                signals: fields.names("signals")?,
+                signals: fields.names_or("signals")?,
             },
             "Resumed" => Event::Resumed {
                 at: fields.time("at")?,

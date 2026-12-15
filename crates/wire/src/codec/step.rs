@@ -1,7 +1,7 @@
 use super::Wire;
-use super::fields::{Fields, object, optional, string, unsigned};
 use json::Value;
 use sdk::StepCall;
+use sdk::fields::{Fields, object, optional, string, unsigned};
 
 const CALL: [&str; 10] = [
     "run", "workflow", "version", "node", "visit", "attempt", "key", "input", "state", "timeout",

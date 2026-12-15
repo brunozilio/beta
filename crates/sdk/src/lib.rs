@@ -3,7 +3,7 @@ pub mod diff;
 pub mod event;
 pub mod expr;
 pub mod failure;
-mod fields;
+pub mod fields;
 pub mod hook;
 pub mod idempotency;
 pub mod outcome;
