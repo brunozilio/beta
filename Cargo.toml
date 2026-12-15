@@ -2,15 +2,15 @@
 resolver = "3"
 
 [workspace.package]
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 
 [workspace.dependencies]
-builtin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.0" }
-commands = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.0" }
+builtin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
+commands = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
 json = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
-local = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.0" }
-plugin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.0" }
+local = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
+plugin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
 rules = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
 sdk = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
 testkit = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }

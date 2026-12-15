@@ -3,9 +3,15 @@
 version = 4
 
 [[package]]
+name = "bitflags"
+version = "2.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+
+[[package]]
 name = "builtin"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 dependencies = [
  "encoding",
  "json",
@@ -20,8 +26,8 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 dependencies = [
  "builtin",
  "encoding",
@@ -35,8 +41,18 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
+
+[[package]]
+name = "errno"
+version = "0.3.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
+dependencies = [
+ "libc",
+ "windows-sys",
+]
 
 [[package]]
 name = "harness"
@@ -55,11 +71,24 @@ version = "0.157.0"
 source = "git+https://github.com/brunozilio/beta?tag=v0.157.0#8a0e2acb47c989fa16759ba769ef1295401dbb12"
 
 [[package]]
+name = "libc"
+version = "0.2.191"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "linux-raw-sys"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
 name = "local"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 dependencies = [
  "machine",
+ "rustix",
  "sdk",
  "sys",
  "words",
@@ -76,8 +105,8 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 dependencies = [
  "encoding",
  "json",
@@ -90,7 +119,7 @@ dependencies = [
 
 [[package]]
 name = "provider-claude"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "builtin",
  "commands",
@@ -104,8 +133,8 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 
 [[package]]
 name = "rules"
@@ -122,6 +151,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustix"
+version = "1.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+dependencies = [
+ "bitflags",
+ "errno",
+ "libc",
+ "linux-raw-sys",
+ "windows-sys",
+]
+
+[[package]]
 name = "sdk"
 version = "0.157.0"
 source = "git+https://github.com/brunozilio/beta?tag=v0.157.0#8a0e2acb47c989fa16759ba769ef1295401dbb12"
@@ -131,8 +173,8 @@ dependencies = [
 
 [[package]]
 name = "signing"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 
 [[package]]
 name = "sys"
@@ -150,18 +192,33 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "toolbox"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
 dependencies = [
  "sys",
+]
+
+[[package]]
+name = "windows-link"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-sys"
+version = "0.61.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
+dependencies = [
+ "windows-link",
 ]
 
 [[package]]
@@ -175,5 +232,5 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.151.0"
-source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.0#76dfbd44ae64823768e49472e21f98e055c5e040"
+version = "0.151.1"
+source = "git+https://github.com/brunozilio/beta-cli?tag=v0.151.1#dd38aacfcf476336dcd848b673373085433473e1"
