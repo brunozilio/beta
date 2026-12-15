@@ -1,8 +1,6 @@
 use crate::ai_providers::jv::{Jv, parse};
-use crate::ai_providers::wires::denied::denied;
+use crate::ai_providers::wires::denied::{denied, exhausted};
 use json::Value;
-
-const SPENT: [&str; 2] = ["insufficient_quota", "billing_not_active"];
 use sdk::{Kind, Refusal};
 
 pub(super) fn failed_answer(error: &Value) -> String {
@@ -20,14 +18,13 @@ pub fn classify(status: u16, text: &str) -> Refusal {
     } else {
         text.to_string()
     };
-    let spent = SPENT.contains(&error.text("code")) || SPENT.contains(&error.text("type"));
     if let Some(kind) = denied(status, &reason) {
         return Refusal::new(kind, reason);
     }
     if status == 413 || reason.contains("context length") || reason.contains("context_length") {
         return Refusal::new(Kind::TooLong, reason);
     }
-    if spent {
+    if exhausted(error) {
         return Refusal::new(Kind::Provider, reason);
     }
     if status == 429 || status >= 500 {

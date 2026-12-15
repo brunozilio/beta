@@ -85,6 +85,42 @@ fn a_spent_plan_limit_is_not_tried_again_and_says_when_it_resets() {
 }
 
 #[test]
+fn every_documented_spent_code_is_the_providers_word_whichever_field_names_it() {
+    let capped = r#"{"error":{"type":"usage_limit_reached","code":"spend_limit_reached","message":"You've reached your spend limit. Contact your administrator for more access.","resets_at":1797283800}}"#;
+    assert_eq!(
+        classify(429, capped),
+        Refusal::new(
+            Kind::Provider,
+            "You've reached your spend limit. Contact your administrator for more access; it resets at 2026-12-14T21:30:00Z"
+        )
+    );
+    for code in [
+        "usage_not_included",
+        "usage_limit_exceeded",
+        "billing_not_active",
+        "credit_balance_exhausted",
+        "api_key_spend_limit_exceeded",
+        "project_spend_limit_exceeded",
+        "organization_spend_limit_exceeded",
+        "organization_usage_limit_exceeded",
+    ] {
+        let body = format!(r#"{{"error":{{"code":"{code}","message":"No more."}}}}"#);
+        assert_eq!(classify(429, &body).kind, Kind::Provider, "{code}");
+        let event = format!(
+            r#"{{"type":"response.failed","response":{{"error":{{"code":"{code}","message":"No more."}}}}}}"#
+        );
+        let failed = run(Wire::Responses, &datas(&[&event])).error;
+        assert_eq!(
+            failed.map(|found| found.kind),
+            Some(Kind::Provider),
+            "{code}"
+        );
+    }
+    let brief = r#"{"error":{"type":"rate_limit_error","code":"slow_down","message":"Slow down"}}"#;
+    assert_eq!(classify(429, brief).kind, Kind::Overloaded);
+}
+
+#[test]
 fn a_forbidden_answer_asks_to_sign_in_again_only_when_it_is_about_the_credential() {
     let stale = r#"{"error":{"code":"token_expired","message":"Provided authentication token is expired."}}"#;
     assert_eq!(classify(403, stale).kind, Kind::Unauthorized);

@@ -33,6 +33,19 @@ const PLAIN: [&str; 8] = [
     "logged out",
     "login",
 ];
+const SPENT: [&str; 11] = [
+    "usage_limit_reached",
+    "usage_not_included",
+    "usage_limit_exceeded",
+    "insufficient_quota",
+    "billing_not_active",
+    "credit_balance_exhausted",
+    "spend_limit_reached",
+    "api_key_spend_limit_exceeded",
+    "project_spend_limit_exceeded",
+    "organization_spend_limit_exceeded",
+    "organization_usage_limit_exceeded",
+];
 const MINUTE: u64 = 60;
 const HOUR: u64 = 60 * MINUTE;
 const DAY: u64 = 24 * HOUR;
@@ -57,6 +70,12 @@ pub fn denied(status: u16, reason: &str) -> Option<Kind> {
         403 => Some(forbidden(reason)),
         _ => None,
     }
+}
+
+pub fn exhausted(error: &Value) -> bool {
+    ["code", "type"]
+        .iter()
+        .any(|key| SPENT.contains(&error.text(key)))
 }
 
 pub fn wait(seconds: u64) -> String {
