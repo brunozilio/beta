@@ -38,6 +38,12 @@ fn moved() -> io::Error {
     )
 }
 
+fn unread() -> io::Error {
+    io::Error::other(
+        "it or its folder was replaced by a link after the path was checked, so nothing was read; ask again",
+    )
+}
+
 fn same(file: &File, place: &Path) -> bool {
     let (Ok(there), Ok(held)) = (fs::symlink_metadata(place), file.metadata()) else {
         return false;
@@ -95,6 +101,33 @@ pub fn open(target: &Path, judged: bool, options: &OpenOptions) -> io::Result<Fi
         discard(&file, &[place, after.join(name)]);
     }
     Err(moved())
+}
+
+pub fn read(target: &Path) -> io::Result<File> {
+    let (Some(name), Some(given)) = (target.file_name(), target.parent()) else {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "the path names no file",
+        ));
+    };
+    let before = fs::canonicalize(given)?;
+    if before != given {
+        return Err(unread());
+    }
+    let place = before.join(name);
+    let mut wanted = OpenOptions::new();
+    let file = match wanted.read(true).custom_flags(NO_FOLLOW).open(&place) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Err(error),
+        Err(_) if fs::symlink_metadata(&place).is_ok_and(|meta| meta.is_symlink()) => {
+            return Err(unread());
+        }
+        opened => opened?,
+    };
+    let after = fs::canonicalize(given).unwrap_or_default();
+    match same(&file, &place) && after == before {
+        true => Ok(file),
+        false => Err(unread()),
+    }
 }
 
 #[cfg(test)]

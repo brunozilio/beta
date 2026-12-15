@@ -4,6 +4,7 @@ mod network;
 mod outbound;
 mod shown;
 mod text;
+mod written;
 
 use crate::hooks::guardrails::sensitive::every;
 use json::Value;
@@ -27,6 +28,7 @@ pub struct Veil {
     on: AtomicBool,
     table: Mutex<Vec<(String, String)>>,
     seen: Mutex<HashMap<(u64, usize), String>>,
+    written: written::Written,
 }
 
 impl Veil {
@@ -36,6 +38,7 @@ impl Veil {
             on: AtomicBool::new(true),
             table: Mutex::new(Vec::new()),
             seen: Mutex::new(HashMap::new()),
+            written: written::Written::default(),
         };
         veil.configure(config);
         veil
@@ -149,6 +152,14 @@ impl Veil {
             .filter(|(_, code)| personal || code.starts_with(&secret));
         let found = kept.find(|(value, code)| text.contains(value.as_str()) || text.contains(code));
         found.map(|(_, code)| code.clone())
+    }
+
+    pub fn written(&self) -> Option<&written::Written> {
+        self.on.load(Ordering::SeqCst).then_some(&self.written)
+    }
+
+    pub fn forget(&self) {
+        self.written.forget();
     }
 
     pub fn note(&self) -> Option<&str> {

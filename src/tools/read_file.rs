@@ -58,7 +58,7 @@ impl Tool for ReadFile {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let path = args::path(ctx, input, "file_path")?;
+        let path = args::landing(ctx, args::filled(input, "file_path")?);
         let text = ctx.files.read(&path)?;
         let offset = args::count(input, "offset")?.unwrap_or(1).max(1);
         let limit = args::count(input, "limit")?.unwrap_or(LINES).max(1);
@@ -66,7 +66,7 @@ impl Tool for ReadFile {
     }
 
     fn run_output(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
-        let path = args::path(ctx, input, "file_path")?;
+        let path = args::landing(ctx, args::filled(input, "file_path")?);
         if path.to_ascii_lowercase().ends_with(".pdf") {
             return document(ctx, &path, input.get("pages").and_then(Value::as_str))
                 .map(Output::from);
@@ -78,7 +78,7 @@ impl Tool for ReadFile {
     }
 
     fn run_whole(&self, ctx: &ToolCtx, input: &Value) -> Result<Output, String> {
-        let path = args::path(ctx, input, "file_path")?;
+        let path = args::landing(ctx, args::filled(input, "file_path")?);
         if picture(&path).is_some() {
             return Err(format!(
                 "{path} is an image, which a script cannot hold; call Read on it directly, outside REPL, to see it"
@@ -92,6 +92,10 @@ impl Tool for ReadFile {
 
     fn paths(&self, input: &Value) -> Vec<String> {
         args::raw_path(input, "file_path")
+    }
+
+    fn declared(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
+        super::judged::declared(ctx, &self.paths(input))
     }
 }
 

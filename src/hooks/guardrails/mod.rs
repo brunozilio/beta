@@ -30,6 +30,7 @@ use workspace::Workspace;
 use worktrees::Worktrees;
 
 pub use checkouts::checkouts;
+pub(crate) use moves::pieces;
 pub use secrets::globbed::alike;
 pub use secrets::lexer::LOOSE;
 pub use secrets::protected;

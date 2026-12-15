@@ -107,3 +107,24 @@ fn a_path_nobody_judged_lands_where_it_leads_now() {
     assert_eq!(declared(&ctx, &["~/x".to_string()]), ["~/x"]);
     assert_eq!(place("/work/~/x"), None);
 }
+
+#[test]
+fn a_read_gives_the_file_that_was_judged_not_the_one_its_path_leads_to_later() {
+    let (rig, files) = (Rig::new(), Swapping::default());
+    files.write("/work/swapped/r.md", "asked").unwrap();
+    files.write("/elsewhere/r.md", "judged").unwrap();
+    files.swapped.store(true, Ordering::SeqCst);
+    let ctx = ToolCtx {
+        files: &files,
+        ..rig.ctx()
+    };
+    let tools = all();
+    let tool = tools.iter().find(|each| each.name() == "Read").unwrap();
+    let input = args(r#"{"file_path":"swapped/r.md"}"#);
+    assert_eq!(tool.declared(&ctx, &input), ["/elsewhere/r.md"]);
+    files.swapped.store(false, Ordering::SeqCst);
+    let read = tool.run(&ctx, &input).unwrap();
+    assert!(read.contains("judged") && !read.contains("asked"), "{read}");
+    let whole = tool.run_whole(&ctx, &input).unwrap();
+    assert_eq!(whole.text, "judged");
+}

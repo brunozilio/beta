@@ -1,5 +1,6 @@
 mod held;
 mod issued;
+mod made;
 mod real;
 mod whole;
 
@@ -20,11 +21,10 @@ fn failed(action: &str, path: &str, error: &std::io::Error) -> String {
     format!("could not {action} {path}: {error}; check the path and its permissions")
 }
 
-fn parents(path: &Path, text: &str) -> Result<(), String> {
+fn parents(path: &Path, judged: bool, text: &str) -> Result<(), String> {
     match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => {
-            fs::create_dir_all(parent).map_err(|error| failed("create the folder of", text, &error))
-        }
+        Some(parent) if !parent.as_os_str().is_empty() => made::folders(parent, judged)
+            .map_err(|error| failed("create the folder of", text, &error)),
         _ => Ok(()),
     }
 }
@@ -53,38 +53,40 @@ fn refused(action: &str, path: &str, error: &std::io::Error) -> String {
 
 impl ports::Files for Files {
     fn read(&self, path: &str) -> Result<String, String> {
-        fs::read_to_string(checked(path)?).map_err(|error| failed("read", path, &error))
+        let target = checked(path)?;
+        whole::text(target, issued::issued(target)).map_err(|error| failed("read", path, &error))
     }
 
     fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
-        fs::read(checked(path)?).map_err(|error| failed("read", path, &error))
+        let target = checked(path)?;
+        whole::bytes(target, issued::issued(target)).map_err(|error| failed("read", path, &error))
     }
 
     fn write(&self, path: &str, text: &str) -> Result<(), String> {
         let target = plain(path, "write")?;
-        parents(target, path)?;
-        whole::put(target, issued::issued(target), text.as_bytes())
-            .map_err(|error| refused("write", path, &error))
+        let judged = issued::issued(target);
+        parents(target, judged, path)?;
+        whole::put(target, judged, text.as_bytes()).map_err(|error| refused("write", path, &error))
     }
 
     fn write_private(&self, path: &str, text: &str) -> Result<(), String> {
         let target = checked(path)?;
-        parents(target, path)?;
+        parents(target, false, path)?;
         whole::replace(target, text.as_bytes()).map_err(|error| failed("write", path, &error))
     }
 
     fn write_bytes(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
         let target = plain(path, "write")?;
-        parents(target, path)?;
-        whole::put(target, issued::issued(target), bytes)
-            .map_err(|error| refused("write", path, &error))
+        let judged = issued::issued(target);
+        parents(target, judged, path)?;
+        whole::put(target, judged, bytes).map_err(|error| refused("write", path, &error))
     }
 
     fn append(&self, path: &str, text: &str) -> Result<(), String> {
         let target = plain(path, "append to")?;
-        parents(target, path)?;
-        whole::extend(target, issued::issued(target), text)
-            .map_err(|error| refused("append to", path, &error))
+        let judged = issued::issued(target);
+        parents(target, judged, path)?;
+        whole::extend(target, judged, text).map_err(|error| refused("append to", path, &error))
     }
 
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {

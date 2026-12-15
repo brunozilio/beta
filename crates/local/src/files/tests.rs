@@ -212,3 +212,109 @@ fn a_folder_swapped_for_a_link_after_its_file_was_judged_is_not_written_through(
     Files.write(&again, "judged again").unwrap();
     assert_eq!(Files.read(&outside.join("a.md")).unwrap(), "judged again");
 }
+
+#[test]
+fn a_folder_swapped_for_a_link_after_its_file_was_judged_is_not_read_through() {
+    let folder = Folder::new("files-read-judged");
+    let outside = Folder::new("files-read-judged-outside");
+    Files.write(&folder.join("docs/a.md"), "inside").unwrap();
+    fs::write(outside.join("a.md"), "outside secret").unwrap();
+    let judged = Files.real(&folder.join("docs/a.md"));
+    assert_eq!(Files.read(&judged).unwrap(), "inside");
+    assert_eq!(Files.read_bytes(&judged).unwrap(), b"inside");
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    for error in [
+        Files.read(&judged).unwrap_err(),
+        Files.read_bytes(&judged).unwrap_err(),
+    ] {
+        assert!(error.contains("replaced by a link"), "{error}");
+        assert!(error.contains("nothing was read"), "{error}");
+        assert!(!error.contains("outside secret"), "{error}");
+    }
+    let again = Files.real(&folder.join("docs/a.md"));
+    assert_eq!(Files.read(&again).unwrap(), "outside secret");
+}
+
+#[test]
+fn a_judged_file_swapped_for_a_link_is_not_read_through() {
+    let folder = Folder::new("files-read-link");
+    let outside = Folder::new("files-read-link-outside");
+    Files.write(&folder.join("a.md"), "inside").unwrap();
+    fs::write(outside.join("key"), "outside secret").unwrap();
+    let judged = Files.real(&folder.join("a.md"));
+    fs::remove_file(&judged).unwrap();
+    std::os::unix::fs::symlink(outside.join("key"), &judged).unwrap();
+    let error = Files.read(&judged).unwrap_err();
+    assert!(error.contains("nothing was read"), "{error}");
+    fs::remove_file(&judged).unwrap();
+    let missing = Files.read(&judged).unwrap_err();
+    assert!(!missing.contains("replaced by a link"), "{missing}");
+}
+
+#[test]
+fn a_swapped_folder_gets_no_missing_folders_of_a_judged_path_made_through_it() {
+    let folder = Folder::new("files-made-judged");
+    let outside = Folder::new("files-made-judged-outside");
+    Files.write(&folder.join("docs/a.md"), "first").unwrap();
+    let fresh = Files.real(&folder.join("docs/deep/er/new.md"));
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    for done in [
+        Files.write(&fresh, "second"),
+        Files.append(&fresh, "second"),
+        Files.write_bytes(&fresh, b"second"),
+    ] {
+        let error = done.unwrap_err();
+        assert!(error.contains("replaced by a link"), "{error}");
+    }
+    assert!(fs::read_dir(outside.text()).unwrap().next().is_none());
+    assert!(!Path::new(&format!("{root}/docs-kept/deep")).exists());
+    let again = Files.real(&folder.join("docs/deep/er/new.md"));
+    Files.write(&again, "judged again").unwrap();
+    let landed = fs::read_to_string(outside.join("deep/er/new.md")).unwrap();
+    assert_eq!(landed, "judged again");
+}
+
+#[test]
+fn a_file_with_another_name_elsewhere_is_not_written_in_place() {
+    let folder = Folder::new("files-hard-link");
+    let outside = Folder::new("files-hard-link-outside");
+    let (kept, path) = (outside.join("zshrc"), folder.join("notes.md"));
+    fs::write(&kept, "kept").unwrap();
+    fs::hard_link(&kept, &path).unwrap();
+    for done in [
+        Files.write(&path, "changed"),
+        Files.append(&path, "changed"),
+        Files.write_bytes(&path, b"changed"),
+        Files.write(&Files.real(&path), "changed"),
+    ] {
+        let error = done.unwrap_err();
+        assert!(error.contains("another name elsewhere"), "{error}");
+        assert!(error.contains("copy it to a new file"), "{error}");
+    }
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "kept");
+    assert_eq!(Files.read(&path).unwrap(), "kept");
+}
+
+#[test]
+fn a_copy_moved_over_the_name_or_a_private_write_leaves_the_other_name_alone() {
+    let folder = Folder::new("files-hard-link-free");
+    let outside = Folder::new("files-hard-link-free-outside");
+    let (kept, path) = (outside.join("zshrc"), folder.join("notes.md"));
+    fs::write(&kept, "kept").unwrap();
+    fs::hard_link(&kept, &path).unwrap();
+    Files.write_private(&path, "replaced").unwrap();
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "kept");
+    assert_eq!(Files.read(&path).unwrap(), "replaced");
+    let again = folder.join("again.md");
+    fs::hard_link(&kept, &again).unwrap();
+    fs::copy(&again, folder.join("again.new")).unwrap();
+    fs::rename(folder.join("again.new"), &again).unwrap();
+    Files.write(&again, "written").unwrap();
+    Files.append(&again, " more").unwrap();
+    assert_eq!(Files.read(&again).unwrap(), "written more");
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "kept");
+}

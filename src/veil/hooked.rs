@@ -15,6 +15,8 @@ struct Revealing {
 
 struct Switch(Arc<Veil>);
 
+struct Forgetting(Arc<Veil>);
+
 pub fn hooks(veil: Veil) -> Vec<Box<dyn Hook>> {
     let veil = Arc::new(veil);
     vec![
@@ -26,6 +28,7 @@ pub fn hooks(veil: Veil) -> Vec<Box<dyn Hook>> {
             held: Held::default(),
         }),
         Box::new(Outbound(Arc::clone(&veil))),
+        Box::new(Forgetting(veil)),
     ]
 }
 
@@ -109,6 +112,23 @@ impl Hook for Switch {
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         if let Event::SettingsSaved { config, .. } = event {
             self.0.configure(config);
+        }
+        Ok(HookResult::default())
+    }
+}
+
+impl Hook for Forgetting {
+    fn name(&self) -> &str {
+        "veil"
+    }
+
+    fn event(&self) -> &str {
+        "SessionStart"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::SessionStart { resumed: false } = event {
+            self.0.forget();
         }
         Ok(HookResult::default())
     }

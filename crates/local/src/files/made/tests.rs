@@ -1,0 +1,55 @@
+use super::*;
+use crate::testing::Folder;
+use std::os::unix::fs::symlink;
+use std::path::PathBuf;
+
+fn root(folder: &Folder) -> PathBuf {
+    fs::canonicalize(folder.text()).unwrap()
+}
+
+#[test]
+fn missing_folders_of_a_judged_path_are_made_one_by_one_in_their_real_place() {
+    let folder = Folder::new("made-plain");
+    let root = root(&folder);
+    folders(&root.join("a/b/c"), true).unwrap();
+    assert!(root.join("a/b/c").is_dir());
+    folders(&root.join("a/b/c"), true).unwrap();
+    folders(&root.join("a/b/d"), true).unwrap();
+    assert!(root.join("a/b/d").is_dir());
+}
+
+#[test]
+fn a_judged_path_never_has_folders_made_through_a_link() {
+    let folder = Folder::new("made-linked");
+    let outside = Folder::new("made-linked-outside");
+    let root = root(&folder);
+    symlink(outside.text(), root.join("docs")).unwrap();
+    let refused = folders(&root.join("docs/a/b"), true).unwrap_err();
+    assert!(
+        refused.to_string().contains("replaced by a link"),
+        "{refused}"
+    );
+    symlink(outside.join("later"), root.join("dangling")).unwrap();
+    assert!(folders(&root.join("dangling/a"), true).is_err());
+    assert!(step(&root.join("docs")).is_err());
+    assert!(fs::read_dir(outside.text()).unwrap().next().is_none());
+}
+
+#[test]
+fn a_folder_that_is_a_file_or_cannot_be_made_is_an_error() {
+    let folder = Folder::new("made-file");
+    let root = root(&folder);
+    fs::write(root.join("taken"), "x").unwrap();
+    assert!(folders(&root.join("taken/a"), true).is_err());
+    assert!(step(&root.join("taken")).is_err());
+    assert_eq!(fs::read_to_string(root.join("taken")).unwrap(), "x");
+}
+
+#[test]
+fn a_path_nobody_judged_still_has_its_folders_made_through_a_link() {
+    let folder = Folder::new("made-free");
+    let outside = Folder::new("made-free-outside");
+    symlink(outside.text(), folder.join("docs")).unwrap();
+    folders(Path::new(&folder.join("docs/a/b")), false).unwrap();
+    assert!(Path::new(&outside.join("a/b")).is_dir());
+}

@@ -1,4 +1,4 @@
-use super::{all, base, program, verb};
+use super::{all, base, layers, program, verb};
 
 #[test]
 fn every_simple_command_is_listed_with_the_ones_a_shell_is_handed_as_text() {
@@ -28,4 +28,18 @@ fn the_program_of_a_command_is_found_past_assignments_and_prefixes() {
     assert!(program(&words("X=1")).is_none());
     let git = words("git -C sub --no-pager log -3");
     assert_eq!(verb(&git[1..]), Some("log"));
+}
+
+#[test]
+fn a_command_is_layered_with_every_script_it_hands_to_a_shell() {
+    assert_eq!(layers("ls a"), ["ls a"]);
+    assert_eq!(
+        layers("sh -c \"bash -c 'echo x > f'\"; eval cat g"),
+        [
+            "sh -c \"bash -c 'echo x > f'\"; eval cat g",
+            "bash -c 'echo x > f'",
+            "cat g",
+            "echo x > f"
+        ]
+    );
 }
