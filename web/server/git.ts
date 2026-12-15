@@ -60,10 +60,15 @@ export function slug(text: string): string {
     .replace(/-$/, "");
 }
 
-export async function worktree(repo: string, key: string, title: string): Promise<{ path: string; branch: string; base: string }> {
+export function branchFor(key: string, title: string): { folder: string; branch: string } {
   const folder = key.replace(/[^A-Za-z0-9._-]/g, "-");
-  const path = join(repo, ".agents", "worktrees", folder);
-  const branch = `beta/${folder.toLowerCase()}${title ? `-${slug(title)}` : ""}`.slice(0, 80);
+  return { folder, branch: `beta/${folder.toLowerCase()}${title ? `-${slug(title)}` : ""}`.slice(0, 80) };
+}
+
+export async function worktree(repo: string, key: string, title: string, at?: string): Promise<{ path: string; branch: string; base: string }> {
+  const named = branchFor(key, title);
+  const path = at ?? join(repo, ".agents", "worktrees", named.folder);
+  const branch = named.branch;
   await run(["git", "fetch", "--quiet", "origin"], repo);
   const base = await integration(repo);
   if (existsSync(path)) {
@@ -78,12 +83,14 @@ export async function worktree(repo: string, key: string, title: string): Promis
 
 const QUIET = ["git", "--no-optional-locks"];
 
-export async function changes(path: string, base: string): Promise<string> {
+export async function changes(path: string, base: string, prefix = ""): Promise<string> {
   if (!existsSync(path)) return "";
-  const tracked = await run([...QUIET, "diff", "--no-color", "--no-ext-diff", "-U3", base, "--", ".", ":(exclude).agents"], path);
+  const lead = prefix ? `${prefix}/` : "";
+  const named = [`--src-prefix=a/${lead}`, `--dst-prefix=b/${lead}`];
+  const tracked = await run([...QUIET, "diff", "--no-color", "--no-ext-diff", ...named, "-U3", base, "--", ".", ":(exclude).agents"], path);
   const listed = await run([...QUIET, "ls-files", "--others", "--exclude-standard", "--", ".", ":(exclude).agents"], path);
   const fresh = listed.ok ? listed.out.split("\n").filter(Boolean).slice(0, 200) : [];
-  const added = await Promise.all(fresh.map((file) => run([...QUIET, "diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", file], path)));
+  const added = await Promise.all(fresh.map((file) => run([...QUIET, "diff", "--no-color", "--no-ext-diff", ...named, "--no-index", "--", "/dev/null", file], path)));
   return [tracked.ok ? tracked.out : "", ...added.map((ran) => ran.out)].filter(Boolean).join("");
 }
 

@@ -1,17 +1,24 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { markdown } from "./md.js";
-import { api, attempt, card as cardOf, open, newTask, repoName, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, open, newTask, projectName, projectOf, repoName, state, toast } from "./app.js";
 import { createComposer, filesOf } from "./composer.js";
 import { timeline, planTitle } from "./timeline.js";
 import { diffView } from "./diff.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
 import { commentable, commentList } from "./comments.js";
+import { sash } from "./sash.js";
+
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function rise(element) {
+  if (still.matches) return;
+  element.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+}
 
 const SEND_CHOICES = [{ id: "send", label: "Send feedback and keep planning", hint: "Esc" }];
 
 const PLAN_CHOICES = [
-  { id: "auto", label: "Yes, and use auto mode" },
-  { id: "manual", label: "Yes, and manually approve edits" },
+  { id: "accept", label: "Yes, start working" },
   { id: "keep", label: "No, keep planning", hint: "Esc" },
 ];
 
@@ -30,7 +37,14 @@ export function mountSession(root, id) {
   const dock = h("div.ask-dock");
   const composerWrap = h("div.composer-wrap");
   agentPane.append(dock, composerWrap);
-  root.append(docPane, agentPane);
+  const agentSash = sash({
+    name: "agent-w",
+    label: "Resize the agent panel",
+    invert: true,
+    measure: () => agentPane.getBoundingClientRect().width,
+    bounds: () => ({ min: 340, max: Math.max(340, root.getBoundingClientRect().width - 280) }),
+  });
+  root.append(docPane, agentSash, agentPane);
 
   const current = () => cardOf(id);
   let stick = true;
@@ -44,12 +58,11 @@ export function mountSession(root, id) {
     effort: () => current()?.effort,
     running: () => current()?.state === "running",
     files: (query) => filesOf(id, query),
-    onMode: (mode) => attempt(() => api("PATCH", `/api/cards/${id}`, { mode })),
     onEffort: (effort) => attempt(() => api("PATCH", `/api/cards/${id}`, { effort })),
     onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
-    onSend: ({ text, mode, effort }) => {
+    onSend: ({ text, effort }) => {
       stick = true;
-      attempt(() => api("POST", `/api/cards/${id}/message`, { text, mode, effort }));
+      attempt(() => api("POST", `/api/cards/${id}/message`, { text, effort }));
     },
     actions: () => actions(),
   });
@@ -110,12 +123,17 @@ export function mountSession(root, id) {
       await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text, comments }));
       return;
     }
-    await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice }));
+    adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice })));
+  }
+
+  function adopt(changed) {
+    const card = current();
+    if (card && changed?.id === card.id) Object.assign(card, changed);
   }
 
   async function reply(asked, body) {
     view.feedback = "";
-    await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body }));
+    adopt(await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body })));
   }
 
   function activeMenu(card) {
@@ -158,7 +176,7 @@ export function mountSession(root, id) {
     if (/^[1-9]$/.test(event.key) && !typing && Number(event.key) <= count) {
       view.hot = Number(event.key) - 1;
       if (view.hot === count - 1) return update(), document.querySelector(".ask input")?.focus();
-      return menu.choose(menu.choices[view.hot].id);
+      return view.pick ? view.pick(menu.choices[view.hot].id) : menu.choose(menu.choices[view.hot].id);
     }
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !typing) {
       event.preventDefault();
@@ -199,19 +217,48 @@ export function mountSession(root, id) {
       },
     });
     const choices = h("div.choices", { role: "listbox" });
+    const sending = () => view.sending?.key === menu.key;
+    async function pick(choiceId) {
+      if (sending()) return;
+      view.sending = { key: menu.key, id: choiceId };
+      paintChoices();
+      try {
+        await menu.choose(choiceId);
+      } finally {
+        view.sending = null;
+        update();
+      }
+    }
+    view.pick = pick;
+    function hover(index) {
+      if (view.hot === index || sending() || document.activeElement === field) return;
+      view.hot = index;
+      choices.querySelectorAll(".choice").forEach((row, at) => {
+        row.classList.toggle("on", at === index);
+        row.setAttribute("aria-selected", String(at === index));
+      });
+    }
     function paintChoices() {
+      choices.classList.toggle("sending", sending());
       replace(
         choices,
-        menu.choices.map((choice, index) =>
-          h(
-            `button.choice${view.hot === index ? ".on" : ""}`,
-            { role: "option", "aria-selected": String(view.hot === index), onclick: () => menu.choose(choice.id) },
+        menu.choices.map((choice, index) => {
+          const sent = sending() && view.sending.id === choice.id;
+          return h(
+            `button.choice${view.hot === index ? ".on" : ""}${sent ? ".sent" : ""}`,
+            {
+              role: "option",
+              "aria-selected": String(view.hot === index),
+              "aria-busy": String(sent),
+              onmouseenter: () => hover(index),
+              onclick: () => pick(choice.id),
+            },
             h("span.num", {}, index + 1),
             choice.label,
-            choice.hint ? h("span.hint", {}, choice.hint) : null,
-          ),
-        ),
-        h(`label.choice.field${view.hot === last ? ".on" : ""}`, {}, h("span.num", {}, last + 1), field),
+            sent ? h("span.hint.spin", { "aria-hidden": "true" }) : choice.hint ? h("span.hint", {}, choice.hint) : null,
+          );
+        }),
+        h(`label.choice.field${view.hot === last ? ".on" : ""}`, { onmouseenter: () => hover(last) }, h("span.num", {}, last + 1), field),
       );
     }
     paintChoices();
@@ -338,17 +385,14 @@ export function mountSession(root, id) {
   }
 
   function issueDoc(card) {
-    const repoPicker = card.worktree
-      ? h("span.ref-chip", {}, icon("repo"), repoName(card.repo), h("span", { style: { color: "var(--muted)" } }, card.branch))
-      : h(
-          "select.select",
-          {
-            "aria-label": "Repository",
-            onchange: (event) => attempt(() => api("PATCH", `/api/cards/${id}`, { repo: event.target.value })),
-          },
-          h("option", { value: "", selected: !card.repo }, "Choose a repository"),
-          state.repos.map((repo) => h("option", { value: repo.path, selected: repo.path === card.repo }, repo.name)),
-        );
+    const project = projectOf(card);
+    const repoPicker = h(
+      "span.ref-chip",
+      { title: project ? project.repos.map((repo) => repo.path).join("\n") : "" },
+      icon("repo"),
+      project?.name || "No project",
+      card.branch ? h("span", { style: { color: "var(--muted)" } }, card.branch) : null,
+    );
     return [
       h(
         "div.doc-banner",
@@ -418,6 +462,7 @@ export function mountSession(root, id) {
     const doc = view.doc || defaultDoc(card);
     const top = docBody.scrollTop;
     const same = docBody.dataset.doc === doc;
+    if (!same && docBody.dataset.doc && !still.matches) docBody.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)" });
     if (doc === "plan" && card.plan) replace(docBody, planDoc(card));
     else if (doc === "changes" && card.worktree) replace(docBody, changesDoc(card));
     else replace(docBody, issueDoc(card));
@@ -451,6 +496,10 @@ export function mountSession(root, id) {
     replace(inner, nodes.length ? nodes : empty(card));
     title.hidden = !nodes.length;
     replace(dock, asking || []);
+    const docked = asking ? (asking.classList.contains("question") ? "question" : view.menuKey || "ask") : "";
+    if (asking && docked !== view.docked) rise(asking);
+    if (!asking && view.docked) rise(composerWrap);
+    view.docked = docked;
     dock.hidden = !asking;
     composerWrap.hidden = Boolean(asking);
     composerWrap.classList.toggle("dimmed", Boolean(rewinding));
@@ -477,15 +526,8 @@ export function mountSession(root, id) {
         h(
           "div.row",
           {},
-          card.repo
-            ? h("span.ref-chip", {}, icon("repo"), repoName(card.repo))
-            : h(
-                "select.select",
-                { "aria-label": "Repository", onchange: (event) => attempt(() => api("PATCH", `/api/cards/${id}`, { repo: event.target.value })) },
-                h("option", { value: "" }, "Choose a repository"),
-                state.repos.map((repo) => h("option", { value: repo.path }, repo.name)),
-              ),
-          h("button.btn.primary", { disabled: !card.repo, onclick: start }, icon("play"), "Start planning"),
+          h("span.ref-chip", {}, icon("repo"), projectName(card) || "No project"),
+          h("button.btn.primary", { disabled: !card.project, onclick: start }, icon("play"), "Start planning"),
         ),
       ),
       recent.length
@@ -587,6 +629,7 @@ export function mountSession(root, id) {
     openFile: () => setDoc("changes"),
     focus: () => composer.focus(),
     repoName,
+    projectName: () => projectName(current()),
   };
 
   let lastItems = -1;
@@ -596,6 +639,7 @@ export function mountSession(root, id) {
     if (!card) return;
     docPane.style.display = view.docOpen ? "" : "none";
     agentPane.classList.toggle("wide", !view.docOpen);
+    agentSash.hidden = !view.docOpen;
     paintTabs(card);
     const changed = card.items.length !== lastItems || card.state !== lastState;
     if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");

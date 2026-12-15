@@ -1,10 +1,12 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountSession } from "./session.js";
+import { mountProjects } from "./projects.js";
+import { restore, sash } from "./sash.js";
 
 export const state = {
   cards: [],
-  repos: [],
+  projects: [],
   skills: [],
   workspace: "",
   model: "",
@@ -18,7 +20,7 @@ export const state = {
   details: false,
   sidebar: window.innerWidth > 700,
   theme: localStorage.getItem("board.theme") || "dark",
-  lastRepo: localStorage.getItem("board.repo") || "",
+  lastProject: localStorage.getItem("board.project") || "",
   docs: {},
 };
 
@@ -41,7 +43,10 @@ export function toast(message, error = false) {
   }
   const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, message);
   stack.append(element);
-  setTimeout(() => element.remove(), error ? 7000 : 3500);
+  setTimeout(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
+    element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.then(() => element.remove());
+  }, error ? 7000 : 3500);
 }
 
 export async function attempt(work) {
@@ -66,19 +71,32 @@ export function modelLabel(model) {
 }
 
 export function repoName(path) {
-  return state.repos.find((repo) => repo.path === path)?.name || String(path || "").split("/").pop();
+  for (const project of state.projects) {
+    const found = project.repos.find((repo) => repo.path === path);
+    if (found) return found.name;
+  }
+  return String(path || "").split("/").pop();
+}
+
+export function projectOf(card) {
+  return state.projects.find((project) => project.id === card?.project);
+}
+
+export function projectName(card) {
+  return projectOf(card)?.name || "";
 }
 
 export function open(view) {
   state.view = view;
-  const hash = view.name === "card" ? `#/task/${view.id}` : "#/";
+  const hash = view.name === "card" ? `#/task/${view.id}` : view.name === "projects" ? `#/projects${view.id ? `/${view.id}` : ""}` : "#/";
   if (location.hash !== hash) history.pushState(null, "", hash);
   render(true);
 }
 
 function fromHash() {
   const found = location.hash.match(/^#\/task\/([0-9a-f-]{36})/);
-  state.view = found ? { name: "card", id: found[1] } : { name: "board" };
+  const project = location.hash.match(/^#\/projects(?:\/([0-9a-f-]{36}))?/);
+  state.view = found ? { name: "card", id: found[1] } : project ? { name: "projects", id: project[1] || "" } : { name: "board" };
 }
 
 function mark(item) {
@@ -130,6 +148,7 @@ function sidebar() {
       h("button.icon-btn", { title: "Board", "aria-label": "Board", onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
       h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
       h("button.icon-btn", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
+      h(`button.icon-btn${state.view.name === "projects" ? ".on" : ""}`, { title: "Projects", "aria-label": "Projects", onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
     ),
     h(
       "div.side-tabs",
@@ -177,7 +196,7 @@ function sidebar() {
           {},
           h("div.conn-row", {}, icon("jira"), "Jira", h("b", {}, jiraOk ? conn.jira : state.connections.jiraConfigured ? conn.jira || "checking…" : "not connected")),
           h("div.conn-row", {}, icon("pull"), "GitHub", h("b", {}, conn.github || "run gh auth login")),
-          h("div.conn-row", {}, icon("repo"), "Workspace", h("b", { title: state.workspace }, state.workspace.split("/").pop())),
+          h("div.conn-row", {}, icon("repo"), "Projects", h("button", { style: { color: "var(--link)" }, onclick: () => open({ name: "projects" }) }, `${state.projects.length} · manage`)),
           h(
             "div.conn-row",
             {},
@@ -218,10 +237,15 @@ let shell = null;
 let mounted = null;
 let mountedKey = "";
 
+let sidebarShown = state.sidebar;
 function renderSidebar() {
   const fresh = sidebar();
   shell.sidebar.replaceWith(fresh);
   shell.sidebar = fresh;
+  if (state.sidebar && !sidebarShown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    fresh.animate([{ opacity: 0, transform: "translateX(-10px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+  }
+  sidebarShown = state.sidebar;
 }
 
 let queued = false;
@@ -243,11 +267,18 @@ export function render(force = false) {
 function paint(force) {
   if (!shell) {
     const app = document.getElementById("app");
-    shell = { sidebar: h("aside"), main: h("main.main") };
-    replace(app, shell.sidebar, shell.main);
+    const sideSash = sash({
+      name: "side-w",
+      label: "Resize the task list",
+      measure: () => shell.sidebar.getBoundingClientRect().width,
+      bounds: () => ({ min: 170, max: Math.min(520, window.innerWidth * 0.45) }),
+    });
+    shell = { sidebar: h("aside"), sideSash, main: h("main.main") };
+    replace(app, shell.sidebar, sideSash, shell.main);
   }
   if (!(document.activeElement && document.activeElement.closest?.(".side-search"))) renderSidebar();
-  const key = state.view.name === "card" ? `card:${state.view.id}` : "board";
+  shell.sideSash.hidden = !state.sidebar;
+  const key = state.view.name === "card" ? `card:${state.view.id}` : state.view.name;
   if (state.view.name === "card" && !card(state.view.id)) {
     state.view = { name: "board" };
     return paint(true);
@@ -255,8 +286,10 @@ function paint(force) {
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
     replace(shell.main);
-    mounted = state.view.name === "card" ? mountSession(shell.main, state.view.id) : mountBoard(shell.main);
+    mounted =
+      state.view.name === "card" ? mountSession(shell.main, state.view.id) : state.view.name === "projects" ? mountProjects(shell.main, state.view.id) : mountBoard(shell.main);
     mountedKey = key;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   }
   mounted.update();
 }
@@ -287,18 +320,20 @@ async function load() {
   if (!data) return;
   Object.assign(state, {
     cards: data.cards,
-    repos: data.repos,
+    projects: data.projects,
     skills: data.skills,
     workspace: data.workspace,
     model: data.model,
     effort: data.effort,
     connections: data.connections,
   });
-  if (!state.repos.some((repo) => repo.path === state.lastRepo)) state.lastRepo = state.repos[0]?.path || "";
+  if (!state.projects.some((project) => project.id === state.lastProject)) state.lastProject = state.projects[0]?.id || "";
   render();
 }
 
 document.documentElement.dataset.theme = state.theme;
+restore("side-w");
+restore("agent-w");
 fromHash();
 window.addEventListener("popstate", () => {
   fromHash();

@@ -30,8 +30,12 @@ export type Item =
 
 export type Pull = { url: string; number: number; state: string; additions: number; deletions: number; checks?: string };
 
+export type Tree = { name: string; repo: string; path: string; branch: string; base: string; pull: Pull | null };
+
 export type Card = {
   id: string;
+  project: string;
+  trees?: Tree[];
   key: string;
   title: string;
   description: string;

@@ -105,7 +105,7 @@ O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essa
 
 ## Quadro web
 
-`web/` é um quadro kanban que entrega tarefas ao Beta, do Jira ao pull request, sem abrir o terminal. Cada cartão vira um worktree em `<repositório>/.agents/worktrees/<chave>`, com a própria branch, e o agente roda ali num processo `beta -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
+`web/` é um quadro kanban que entrega tarefas ao Beta, do Jira ao pull request, sem abrir o terminal. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.beta/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `beta -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
 
 ```sh
 make board          # ou: cd web && bun server/main.ts
@@ -113,17 +113,27 @@ make board          # ou: cd web && bun server/main.ts
 
 Abra http://127.0.0.1:4747. Precisa do [Bun](https://bun.sh), do `beta` no PATH e do `gh` autenticado (`gh auth login`); não há dependência de npm.
 
+### Projetos
+
+O ícone de projetos, no topo da lista de tarefas, abre a tela de projetos. Cada projeto tem:
+
+- **Pastas**: uma pasta com `.git` é um repositório; uma pasta sem `.git` traz todos os repositórios um nível abaixo dela. A tela mostra os repositórios encontrados.
+- **Espaço do Jira, espaço do Confluence e projeto do Zephyr**: as chaves (por exemplo `SHOP`). Sincronizar o Jira traz as issues de cada projeto que tem espaço; o agente recebe os três para usar pelos conectores.
+- **Contexto**: a memória do projeto (contas da AWS, ambientes, convenções). O agente lê no começo de cada tarefa, e o que ele aprende e escreve como `remember: <fato>` na resposta final é acrescentado aqui, com uma nota na conversa. Você pode editar à vontade; não guarde segredos.
+
+Uma tarefa nasce num projeto, pelo Jira ou pelo campo do quadro (onde você escolhe o projeto), e não muda de projeto depois. Os pull requests saem um por repositório que mudou; o cartão vai para Done quando todos forem mergeados.
+
 | Coluna | O que acontece |
 |---|---|
-| Backlog | Tarefas do Jira (botão de sincronizar) e as que você descreve no campo do quadro. Escolha o repositório no cartão. |
-| Planning | O agente explora o código em modo plano e apresenta o plano. Se algo só você pode decidir, ele pergunta no próprio cartão. Você aceita (modo auto ou aprovando cada edição), pede outra rodada ou diz o que mudar. |
-| Working | No mesmo processo, o agente implementa o plano aprovado, roda os testes e faz commits; ao terminar, o quadro envia a branch e abre o pull request. |
-| Review | A branch foi enviada e o pull request aberto; o Jira recebe um comentário com o link e vai para "In Review" quando a transição existe. |
+| Backlog | Tarefas do Jira (botão de sincronizar) e as que você descreve no campo do quadro. |
+| Planning | Modo Plan: o agente explora o código e apresenta o plano. Se algo só você pode decidir, ele pergunta no próprio cartão. Você aceita, pede outra rodada ou diz o que mudar. |
+| Working | Modo Accept edits: o agente edita sem perguntar, mas cada comando que não só lê pede aprovação; roda os testes e faz commits, e ao terminar o quadro envia as branches e abre os pull requests. |
+| Review | Modo Manual: nada muda sem a sua aprovação. O Jira recebe um comentário com os links e vai para "In Review" quando a transição existe. |
 | Done | O pull request foi mergeado (conferido a cada minuto); o worktree é removido e o Jira vai para "Done". |
 
-Arrastar um cartão do Backlog para Planning começa o plano. No painel do agente, `@` menciona um arquivo do worktree, `/` abre as skills do fluxo e as ações do cartão, `Shift+Tab` troca o modo e a aba Changes mostra o diff da branch contra a base.
+Arrastar um cartão do Backlog para Planning começa o plano. No painel do agente, `@` menciona um arquivo do worktree, `/` abre as skills do fluxo e as ações do cartão, e a aba Changes mostra o diff de cada repositório contra a base. O modo não se escolhe: vem da coluna do cartão. As bordas entre a lista de tarefas, o documento e o agente se arrastam como no VS Code (duplo clique volta ao tamanho padrão).
 
-O Jira vem do conector que o Beta já guarda (`/tools add jira`, em `~/.beta/config.json` e `grants.json`); `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_WORKSPACE` (a pasta que contém este repositório, onde ele procura repositórios git), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
+O Jira vem do conector que o Beta já guarda (`/tools add jira`, em `~/.beta/config.json` e `grants.json`); `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
 
 No modo Manual, cada edição e cada comando que não só lê abre um cartão de aprovação: Sim; Sim, e permitir todas as edições nesta sessão; Não; ou dizer ao Beta o que fazer em vez disso. Perguntas do agente aparecem como opções, com um campo para outra resposta. Em telas estreitas os documentos abrem por cima do agente (botão de expandir) e, abaixo de 700px, a lista de tarefas começa fechada.
 

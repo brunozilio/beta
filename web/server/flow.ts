@@ -3,6 +3,8 @@ import { isAbsolute, join } from "node:path";
 import type { Config } from "./config";
 import { itemId } from "./events";
 import * as git from "./git";
+import { kept, remembered, repositoriesOf, type Projects } from "./projects";
+import * as tasks from "./tasks";
 import * as github from "./github";
 import * as jira from "./jira";
 import { describing, following, implementing, planning } from "./prompts";
@@ -10,6 +12,12 @@ import { commentsOf, allowedAlready, answered, pending, type Answered, type Ask 
 import type { Ended, Runner } from "./runner";
 import type { Store } from "./store";
 import type { Card, Column, Item, Mode } from "./types";
+
+export function modeFor(column: Column): Mode {
+  if (column === "working") return "accept_edits";
+  if (column === "review" || column === "done") return "default";
+  return "plan";
+}
 
 function drafted(root: string, path?: string): string {
   if (!path) return "";
@@ -28,9 +36,10 @@ export function blank(fields: Partial<Card> & { title: string }): Card {
     issueType: "",
     jiraStatus: "",
     repo: "",
+    project: "",
     column: "backlog",
     state: "idle",
-    mode: "bypass",
+    mode: "plan",
     effort: "high",
     branch: "",
     worktree: "",
@@ -50,7 +59,7 @@ export function blank(fields: Partial<Card> & { title: string }): Card {
 }
 
 export class Flow {
-  constructor(private config: Config, private store: Store, private runner: Runner) {
+  constructor(private config: Config, private store: Store, private runner: Runner, private projects: Projects) {
     runner.onAsk = (card, ask) => ask.kind === "ask" && this.asked(card, ask);
     runner.onTurn = (card, ended) => this.turned(card, ended).catch((error) => this.fail(card, error));
   }
@@ -72,13 +81,21 @@ export class Flow {
 
   private async prepare(card: Card) {
     if (card.worktree) return;
-    if (!card.repo) throw new Error("choose the repository this task changes before starting it");
-    const key = card.key || `task-${card.id.slice(0, 6)}`;
-    const made = await git.worktree(card.repo, key, card.title);
-    card.worktree = made.path;
-    card.branch = made.branch;
-    card.base = made.base;
-    this.note(card, `Worktree ${made.branch} from ${made.base}`);
+    const project = this.projects.get(card.project);
+    if (!project) throw new Error("this task has no project; create it again from a project");
+    await tasks.open(card, repositoriesOf(project), this.config.data);
+    const names = tasks.treesOf(card).map((tree) => tree.name);
+    this.note(card, `Branch ${card.branch} from ${card.base} in ${names.join(", ")}`);
+  }
+
+  private remember(card: Card, text: string) {
+    const project = this.projects.get(card.project);
+    const facts = remembered(text);
+    if (!project || !facts.length) return;
+    const saved = kept(project.context, facts);
+    if (!saved.added.length) return;
+    this.projects.put({ ...project, context: saved.context, updatedAt: Date.now() });
+    this.note(card, `Saved to ${project.name}'s memory: ${saved.added.join("; ")}`);
   }
 
   private async tracker(card: Card, names: string[], text?: string) {
@@ -97,14 +114,15 @@ export class Flow {
 
   async measure(card: Card) {
     if (!card.worktree || !card.base) return;
-    const counted = git.counted(await git.changes(card.worktree, card.base));
+    const counted = git.counted(await tasks.changes(card));
     card.added = counted.added;
     card.removed = counted.removed;
     this.store.put(card, false);
   }
 
-  private turn(card: Card, prompt: string, mode: Mode) {
-    return this.runner.send(card, { prompt, mode, effort: card.effort });
+  private turn(card: Card, prompt: string) {
+    card.mode = modeFor(card.column);
+    return this.runner.send(card, { prompt, mode: card.mode, effort: card.effort });
   }
 
   start(card: Card, feedback = "", said = true) {
@@ -112,12 +130,11 @@ export class Flow {
       await this.prepare(card);
       card.column = "planning";
       card.planState = "none";
-      card.mode = "plan";
       if (feedback && said) card.items.push({ id: itemId(), kind: "user", text: feedback, at: Date.now() });
       this.store.put(card);
       if (!feedback) this.tracker(card, ["In Progress", "Em andamento", "Doing"]);
-      const prompt = feedback && card.session ? feedback : planning(card) + (feedback ? `\n\nThe person asked for changes to the previous plan:\n${feedback}` : "");
-      await this.turn(card, prompt, "plan");
+      const prompt = feedback && card.session ? feedback : planning(card, this.projects.get(card.project)) + (feedback ? `\n\nThe person asked for changes to the previous plan:\n${feedback}` : "");
+      await this.turn(card, prompt);
     });
   }
 
@@ -152,7 +169,7 @@ export class Flow {
     if (ask.ask === "review") this.reviewed(card, given);
     card.state = pending(card) ? "waiting" : "running";
     this.store.put(card);
-    if (given.instead) this.say(card, given.instead, card.mode, card.effort);
+    if (given.instead) this.say(card, given.instead, card.effort);
   }
 
   private reviewed(card: Card, given: Answered) {
@@ -164,21 +181,20 @@ export class Flow {
       return;
     }
     card.planState = "accepted";
-    card.mode = given.mode;
     card.column = "working";
+    card.mode = modeFor(card.column);
   }
 
-  accept(card: Card, choice: "auto" | "manual") {
+  accept(card: Card) {
     const review = pending(card);
-    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: choice === "auto" ? "bypass" : "manual" });
+    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: "accept" });
     if (card.planState !== "pending") throw new Error("there is no plan waiting for approval");
     card.planState = "accepted";
-    card.mode = choice === "auto" ? "bypass" : "default";
     card.column = "working";
-    card.items.push({ id: itemId(), kind: "verdict", approved: true, said: choice === "auto" ? "Yes, and use auto mode" : "Yes, and manually approve edits", comments: [], at: Date.now() });
+    card.items.push({ id: itemId(), kind: "verdict", approved: true, said: "Approved", comments: [], at: Date.now() });
     this.store.put(card);
     this.background(card, async () => {
-      await this.turn(card, card.session ? implementing(card) : `${planning(card)}\n\n${implementing(card)}`, card.mode);
+      await this.turn(card, card.session ? implementing(card) : `${planning(card, this.projects.get(card.project))}\n\n${implementing(card)}`);
     });
   }
 
@@ -191,17 +207,16 @@ export class Flow {
     this.start(card, [...comments.map((comment) => `On "${comment.quote}": ${comment.text}`), text].filter(Boolean).join("\n\n"), false);
   }
 
-  say(card: Card, text: string, mode: Mode, effort: string) {
+  say(card: Card, text: string, effort: string) {
     const item: Extract<Item, { kind: "user" }> = { id: itemId(), kind: "user", text, at: Date.now() };
     card.items.push(item);
-    card.mode = mode;
     card.effort = effort;
     this.store.put(card);
     this.background(card, async () => {
       await this.prepare(card);
-      item.checkpoint = await git.snapshot(card.worktree).catch(() => undefined);
-      if (card.column === "backlog") card.column = mode === "plan" ? "planning" : "working";
-      await this.turn(card, following(card, text), mode);
+      item.checkpoint = await tasks.snapshot(card).catch(() => undefined);
+      if (card.column === "backlog") card.column = "planning";
+      await this.turn(card, following(card, text, this.projects.get(card.project)));
     });
   }
 
@@ -213,13 +228,13 @@ export class Flow {
   }
 
   async rewinding(card: Card, id: string) {
-    return git.since(card.worktree, this.checkpointOf(card, id));
+    return tasks.since(card, this.checkpointOf(card, id));
   }
 
   async rewind(card: Card, id: string) {
     const tree = this.checkpointOf(card, id);
     if (card.state === "running") throw new Error("stop the agent before rewinding its code");
-    await git.rewind(card.worktree, tree);
+    await tasks.rewind(card, tree);
     this.note(card, "Code rewind successful");
     await this.measure(card);
   }
@@ -230,6 +245,7 @@ export class Flow {
 
   async turned(card: Card, ended: Ended) {
     await this.measure(card);
+    if (ended.result) this.remember(card, ended.result);
     if (!ended.ok || card.state === "running") return;
     if (card.column === "planning" && card.planState !== "pending") {
       const plan = (ended.plan || drafted(card.worktree, ended.planPath) || "").trim();
@@ -248,32 +264,41 @@ export class Flow {
 
   async deliver(card: Card, summary: string) {
     if (!card.worktree) throw new Error("this task has no worktree yet; start it first");
-    if (await git.dirty(card.worktree)) {
-      await git.commitAll(card.worktree, `feat: ${card.title.toLowerCase().slice(0, 60)}`);
+    const title = card.key && card.source === "jira" ? `${card.key}: ${card.title}` : card.title;
+    const opened: string[] = [];
+    for (const tree of tasks.treesOf(card)) {
+      if (await git.dirty(tree.path)) await git.commitAll(tree.path, `feat: ${card.title.toLowerCase().slice(0, 60)}`);
+      if ((await git.ahead(tree.path, tree.base)) === 0) continue;
+      await git.push(tree.path, tree.branch);
+      tree.pull = await github.create(tree.path, tree.base, title, describing(card, summary));
+      opened.push(tree.pull.url);
+      card.pull ??= tree.pull;
+      this.note(card, `Pull request #${tree.pull.number} opened${tree.name ? ` in ${tree.name}` : ""}`);
     }
-    if ((await git.ahead(card.worktree, card.base)) === 0) {
+    if (!opened.length) {
       this.note(card, "No commits on the branch, so no pull request was opened");
       return;
     }
-    await git.push(card.worktree, card.branch);
-    const title = card.key && card.source === "jira" ? `${card.key}: ${card.title}` : card.title;
-    card.pull = await github.create(card.worktree, card.base, title, describing(card, summary));
     card.column = "review";
-    this.note(card, `Pull request #${card.pull.number} opened`);
-    await this.tracker(card, ["In Review", "Code Review", "Em revisão", "Review"], `Pull request opened by the agent: ${card.pull.url}`);
+    this.store.put(card);
+    await this.tracker(card, ["In Review", "Code Review", "Em revisão", "Review"], `Pull request opened by the agent: ${opened.join(" ")}`);
   }
 
   private async publish(card: Card) {
-    if (!card.worktree) return;
-    if (await git.dirty(card.worktree)) await git.commitAll(card.worktree, "fix: address review feedback");
-    await git.push(card.worktree, card.branch);
-    card.pull = (await github.view(card.worktree)) ?? card.pull;
+    for (const tree of tasks.treesOf(card)) {
+      if (!tree.pull) continue;
+      if (await git.dirty(tree.path)) await git.commitAll(tree.path, "fix: address review feedback");
+      await git.push(tree.path, tree.branch);
+      tree.pull = (await github.view(tree.path)) ?? tree.pull;
+    }
+    card.pull = tasks.treesOf(card).find((tree) => tree.pull)?.pull ?? card.pull;
     this.store.put(card);
   }
 
   move(card: Card, column: Column) {
     const before = card.column;
     card.column = column;
+    card.mode = modeFor(column);
     this.store.put(card);
     if (before === "backlog" && column === "planning" && !this.runner.running(card.id)) this.start(card);
     if (column === "done" || column === "backlog") this.runner.close(card.id);
@@ -283,16 +308,22 @@ export class Flow {
   async refresh() {
     for (const card of this.store.all()) {
       if (!card.pull || card.column === "done" || !card.worktree) continue;
-      const pull = await github.view(card.worktree, String(card.pull.number)).catch(() => null);
-      if (!pull) continue;
-      const changed = JSON.stringify(pull) !== JSON.stringify(card.pull);
-      card.pull = pull;
-      if (pull.state === "MERGED") {
+      let changed = false;
+      const trees = tasks.treesOf(card).filter((tree) => tree.pull);
+      for (const tree of trees) {
+        const pull = await github.view(tree.path, String(tree.pull!.number)).catch(() => null);
+        if (!pull) continue;
+        if (JSON.stringify(pull) !== JSON.stringify(tree.pull)) changed = true;
+        if (pull.state === "MERGED" && tree.pull!.state !== "MERGED") this.note(card, `Pull request #${pull.number} merged${tree.name ? ` in ${tree.name}` : ""}`);
+        tree.pull = pull;
+      }
+      card.pull = trees[0]?.pull ?? card.pull;
+      if (trees.length && trees.every((tree) => tree.pull!.state === "MERGED")) {
         card.column = "done";
-        this.note(card, `Pull request #${pull.number} merged`);
+        this.store.put(card);
         await this.tracker(card, ["Done", "Concluído", "Closed"]);
         this.runner.close(card.id);
-        await git.drop(card.repo, card.worktree);
+        await tasks.drop(card);
       } else if (changed) {
         this.store.put(card);
       }
@@ -301,30 +332,37 @@ export class Flow {
 
   async sync(): Promise<number> {
     if (!this.config.jira) throw new Error("Jira is not connected: run /tools add jira in beta, or set JIRA_URL, JIRA_USER and JIRA_TOKEN");
-    const issues = await jira.search(this.config.jira, this.config.jql);
+    const spaces = this.projects.all().filter((project) => project.jira);
+    if (!spaces.length) throw new Error("no project names a Jira space yet: set one in Projects");
+    const filter = this.config.jql.replace(/\s+ORDER\s+BY[\s\S]*$/i, "").trim();
     let added = 0;
-    for (const issue of issues) {
-      const known = this.store.byKey(issue.key);
-      if (known) {
-        Object.assign(known, { title: issue.title, description: issue.description, jiraStatus: issue.status, link: issue.link || known.link });
-        this.store.put(known, false);
-        continue;
+    for (const project of spaces) {
+      const jql = `project = "${project.jira}"${filter ? ` AND (${filter})` : ""} ORDER BY updated DESC`;
+      for (const issue of await jira.search(this.config.jira, jql)) {
+        const known = this.store.byKey(issue.key);
+        if (known) {
+          Object.assign(known, { title: issue.title, description: issue.description, jiraStatus: issue.status, link: issue.link || known.link });
+          known.project ||= project.id;
+          this.store.put(known, false);
+          continue;
+        }
+        added += 1;
+        this.store.put(
+          blank({
+            project: project.id,
+            updatedAt: issue.updated,
+            key: issue.key,
+            title: issue.title,
+            description: issue.description,
+            source: "jira",
+            link: issue.link,
+            issueType: issue.type,
+            jiraStatus: issue.status,
+            createdAt: issue.updated,
+          }),
+          false,
+        );
       }
-      added += 1;
-      this.store.put(
-        blank({
-          updatedAt: issue.updated,
-          key: issue.key,
-          title: issue.title,
-          description: issue.description,
-          source: "jira",
-          link: issue.link,
-          issueType: issue.type,
-          jiraStatus: issue.status,
-          createdAt: issue.updated,
-        }),
-        false,
-      );
     }
     return added;
   }

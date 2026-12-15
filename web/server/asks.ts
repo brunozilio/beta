@@ -16,7 +16,7 @@ export function pending(card: Card, asked?: number): Ask | undefined {
 }
 
 export function allowedAlready(card: Card, ask: Ask): boolean {
-  return ask.ask === "permission" && card.allowEdits && EDITS.has(ask.tool ?? "");
+  return ask.ask === "permission" && (card.allowEdits || card.column === "working") && EDITS.has(ask.tool ?? "");
 }
 
 function permission(ask: Ask, body: any): Answered {
@@ -43,6 +43,7 @@ function question(ask: Ask, body: any): Answered {
 
 function review(body: any): Answered {
   const verdict = String(body.verdict ?? "");
+  if (verdict === "accept") return { reply: { type: "review", verdict: "manual" }, said: "Approved", mode: "accept_edits" };
   if (verdict === "bypass") return { reply: { type: "review", verdict }, said: "Yes, and use auto mode", mode: "bypass" };
   if (verdict === "manual") return { reply: { type: "review", verdict }, said: "Yes, and manually approve edits", mode: "default" };
   const comments = commentsOf(body.comments);

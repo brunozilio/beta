@@ -1,5 +1,5 @@
 import { h, icon, replace, ago } from "./dom.js";
-import { api, attempt, open, repoName, state, toast } from "./app.js";
+import { api, attempt, open, projectName, state, toast } from "./app.js";
 import { createComposer } from "./composer.js";
 
 const COLUMNS = [
@@ -58,6 +58,7 @@ function tile(card) {
     {
       draggable: "true",
       tabindex: "0",
+      "data-id": card.id,
       onclick: (event) => {
         if (event.target.closest("select, button, a")) return;
         open({ name: "card", id: card.id });
@@ -80,22 +81,14 @@ function tile(card) {
     ),
     h("div.card-title", {}, card.title),
     said(card) ? h("div.card-said", {}, said(card)) : null,
-    card.column === "backlog" && !card.repo
-      ? h(
-          "select.select",
-          { "aria-label": "Repository", onchange: (event) => attempt(() => api("PATCH", `/api/cards/${card.id}`, { repo: event.target.value })) },
-          h("option", { value: "" }, "Choose a repository"),
-          state.repos.map((repo) => h("option", { value: repo.path }, repo.name)),
-        )
-      : null,
     h(
       "div.card-foot",
       {},
-      card.repo ? h("span.repo", {}, icon("repo"), repoName(card.repo)) : null,
+      projectName(card) ? h("span.repo", {}, icon("repo"), projectName(card)) : null,
       card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
       card.pull ? pullBadge(card.pull) : null,
       h("span.grow"),
-      card.column === "backlog" && card.repo && card.state !== "running"
+      card.column === "backlog" && card.project && card.state !== "running"
         ? h(
             "button.btn",
             { style: { height: "22px", fontSize: "12px", padding: "0 8px" }, onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
@@ -108,41 +101,61 @@ function tile(card) {
   return element;
 }
 
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+
+function glide(before) {
+  if (still.matches) return;
+  for (const element of document.querySelectorAll(".columns .card[data-id]")) {
+    const was = before.get(element.dataset.id);
+    if (!was) {
+      element.animate([{ opacity: 0, transform: "scale(0.97)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE });
+      continue;
+    }
+    const now = element.getBoundingClientRect();
+    const dx = was.left - now.left;
+    const dy = was.top - now.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: Math.abs(dx) > 1 ? 320 : 220, easing: EASE });
+  }
+}
+
 export function mountBoard(root) {
   const columns = h("div.columns");
   const meta = h("span.meta");
   const composerHost = h("div.board-compose");
-  let repo = state.lastRepo;
+  let project = state.lastProject;
 
   const composer = createComposer({
     placeholder: "Describe a task for Beta…",
-    mode: () => "plan",
     alwaysActive: () => false,
     chips: () => [],
     extra: () =>
-      h(
-        "select.select",
-        {
-          "aria-label": "Repository",
-          style: { height: "22px", marginLeft: "4px", maxWidth: "180px" },
-          onchange: (event) => {
-            repo = event.target.value;
-            state.lastRepo = repo;
-            localStorage.setItem("board.repo", repo);
-          },
-        },
-        state.repos.map((each) => h("option", { value: each.path, selected: each.path === repo }, each.name)),
-      ),
+      state.projects.length
+        ? h(
+            "select.select",
+            {
+              "aria-label": "Project",
+              title: "The project this task belongs to; it cannot change later",
+              style: { height: "22px", marginLeft: "4px", maxWidth: "200px" },
+              onchange: (event) => {
+                project = event.target.value;
+                state.lastProject = project;
+                localStorage.setItem("board.project", project);
+              },
+            },
+            state.projects.map((each) => h("option", { value: each.id, selected: each.id === project }, each.name)),
+          )
+        : h("button.link", { style: { marginLeft: "6px", fontSize: "12px" }, onclick: () => open({ name: "projects" }) }, "Create a project first"),
     actions: () => [
       { name: "Sync Jira", description: state.connections.jql || "Import the issues assigned to you", icon: "refresh", run: sync },
       { name: "Toggle theme", description: "Switch between dark and light", run: () => document.querySelector(".side-foot .grow")?.click() },
     ],
-    onSend: async ({ text, mode }) => {
+    onSend: async ({ text }) => {
+      project = state.projects.some((each) => each.id === project) ? project : state.projects[0]?.id;
+      if (!project) return open({ name: "projects" });
       const [title, ...rest] = text.split("\n");
-      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), repo, start: Boolean(repo) && mode === "plan" }));
-      if (made && mode !== "plan" && repo) {
-        await attempt(() => api("POST", `/api/cards/${made.id}/message`, { text, mode }));
-      }
+      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, start: true }));
       if (made) open({ name: "card", id: made.id });
     },
   });
@@ -198,10 +211,6 @@ export function mountBoard(root) {
           const id = event.dataTransfer.getData("text/plain");
           const moved = state.cards.find((card) => card.id === id);
           if (!moved || moved.column === spec.id) return;
-          if (spec.id === "planning" && !moved.repo) {
-            toast("Choose the repository on the card first", true);
-            return;
-          }
           moved.column = spec.id;
           update();
           attempt(() => api("POST", `/api/cards/${id}/move`, { column: spec.id }));
@@ -222,8 +231,11 @@ export function mountBoard(root) {
   function update() {
     if (document.activeElement?.closest?.(".columns select")) return;
     const scroll = [...columns.querySelectorAll(".column-body")].map((body) => body.scrollTop);
+    const before = new Map([...columns.querySelectorAll(".card[data-id]")].map((element) => [element.dataset.id, element.getBoundingClientRect()]));
+    const first = !columns.childElementCount;
     replace(columns, COLUMNS.map(column));
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));
+    if (!first) glide(before);
     const running = state.cards.filter((card) => card.state === "running").length;
     const waiting = state.cards.filter((card) => card.state === "waiting").length;
     meta.textContent = [running ? `${running} working` : "", waiting ? `${waiting} waiting for you` : "", `${state.cards.length} tasks`].filter(Boolean).join(" · ");

@@ -8,6 +8,7 @@ export function h(tag, props, ...children) {
     else if (key === "style" && typeof value === "object") Object.assign(element.style, value);
     else if (key.startsWith("on")) element.addEventListener(key.slice(2).toLowerCase(), value);
     else if (key === "html") element.innerHTML = value;
+    else if (key === "value" && "value" in element) element.value = value;
     else if (key in element && typeof value !== "string") element[key] = value;
     else element.setAttribute(key, value === true ? "" : value);
   }

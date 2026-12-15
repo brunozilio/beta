@@ -1,17 +1,11 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, modelLabel, state } from "./app.js";
 
-export const MODES = [
-  { id: "default", name: "Manual", icon: "hand", description: "Asks before edits and most commands" },
-  { id: "accept_edits", name: "Accept edits", icon: "code", description: "Edits and deletes project files without asking" },
-  { id: "plan", name: "Plan", icon: "plan", description: "Explores and presents a plan before editing" },
-  { id: "bypass", name: "Auto", icon: "auto", description: "Runs what the task needs inside its worktree" },
-];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 export function createComposer(options) {
   const local = {
-    mode: options.mode?.() || "bypass",
+    mode: options.mode?.() || "",
     effort: options.effort?.() || state.effort || "high",
     pop: null,
     hot: 0,
@@ -47,47 +41,6 @@ export function createComposer(options) {
     local.refs = [];
     grow();
     paintBar();
-  }
-
-  function cycleMode(step = 1) {
-    const index = MODES.findIndex((mode) => mode.id === local.mode);
-    local.mode = MODES[(index + step + MODES.length) % MODES.length].id;
-    options.onMode?.(local.mode);
-    if (local.pop === "mode") paintMode();
-    paintBar();
-  }
-
-  function paintMode() {
-    replace(
-      popHost,
-      h(
-        "div.pop",
-        { role: "menu" },
-        h("div.pop-head", {}, "Mode", h("span.keys", {}, h("kbd", {}, "Shift"), h("kbd", {}, "Tab"), "to switch")),
-        h(
-          "div.mode-list",
-          {},
-          MODES.map((mode) =>
-            h(
-              "div.mode-item",
-              {
-                role: "menuitemradio",
-                "aria-checked": String(mode.id === local.mode),
-                onclick: () => {
-                  local.mode = mode.id;
-                  options.onMode?.(mode.id);
-                  close();
-                  textarea.focus();
-                },
-              },
-              icon(mode.icon),
-              h("div", {}, h("div.name", {}, mode.name), h("div.desc", {}, mode.description)),
-              mode.id === local.mode ? h("span.tick", {}, icon("check", "icon-l")) : null,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   function commands() {
@@ -233,7 +186,6 @@ export function createComposer(options) {
     if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder;
     box.classList.toggle("idle", !busy && !text && !local.pop && !options.alwaysActive?.());
     box.classList.toggle("plan", local.mode === "plan");
-    const mode = MODES.find((each) => each.id === local.mode) || MODES[3];
     const chips = [
       ...(options.chips?.() || []),
       ...local.refs.map((path) =>
@@ -281,21 +233,6 @@ export function createComposer(options) {
       ),
       h("div.chip-row", {}, chips),
       h("span.grow"),
-      h(
-        `button.pill-btn${local.pop === "mode" ? ".on" : ""}`,
-        {
-          title: "Permission mode",
-          "aria-haspopup": "menu",
-          onclick: () => {
-            if (local.pop === "mode") return close();
-            local.pop = "mode";
-            paintMode();
-            paintBar();
-          },
-        },
-        icon(mode.icon, "icon-l"),
-        mode.name,
-      ),
       busy && !text
         ? h("button.send.stop", { title: "Stop the agent", "aria-label": "Stop the agent", onclick: () => options.onStop?.() }, h("span.square"))
         : h("button.send", { title: "Send", "aria-label": "Send", disabled: !text, onclick: send }, icon("arrowUp", "icon-l")),
@@ -325,11 +262,6 @@ export function createComposer(options) {
         close();
         return;
       }
-    }
-    if (event.key === "Tab" && event.shiftKey) {
-      event.preventDefault();
-      cycleMode(1);
-      return;
     }
     if (event.key === "Escape" && local.pop) {
       close();

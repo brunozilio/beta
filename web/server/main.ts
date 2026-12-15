@@ -5,20 +5,34 @@ import { blank, Flow } from "./flow";
 import * as git from "./git";
 import * as github from "./github";
 import * as jira from "./jira";
+import { checked, Projects, repositoriesOf } from "./projects";
 import { Runner } from "./runner";
+import * as tasks from "./tasks";
 import { Store } from "./store";
-import type { Card, Column, Mode } from "./types";
+import type { Card, Column } from "./types";
 
 const config = load();
 const store = new Store(config.data);
 const runner = new Runner(store, config.program);
-const flow = new Flow(config, store, runner);
+const projects = new Projects(config.data);
+const flow = new Flow(config, store, runner, projects);
+
+for (const card of store.all()) {
+  if (card.project || !card.repo) continue;
+  const owner = projects.all().find((project) => repositoriesOf(project).some((repo) => repo.path === card.repo));
+  const project = owner ?? projects.put(checked({ name: card.repo.split("/").pop(), folders: [card.repo] }));
+  card.project = project.id;
+  store.put(card, false);
+}
 const PUBLIC = resolve(import.meta.dir, "../public");
 const COLUMNS: Column[] = ["backlog", "planning", "working", "review", "done"];
-const MODES: Mode[] = ["default", "accept_edits", "plan", "bypass"];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
-type Handler = (request: Request, card: Card | undefined, body: any) => Promise<Response> | Response;
+type Handler = (request: Request, card: Card | undefined, body: any, id?: string) => Promise<Response> | Response;
+
+function shown() {
+  return projects.all().map((project) => ({ ...project, repos: repositoriesOf(project) }));
+}
 
 function reply(data: unknown, status = 200): Response {
   return Response.json(data, { status });
@@ -52,7 +66,7 @@ const routes: Record<string, Handler> = {
   "GET /api/state": () =>
     reply({
       cards: store.all(),
-      repos: git.repositories(config.workspace),
+      projects: shown(),
       workspace: config.workspace,
       model: config.model,
       effort: config.effort,
@@ -62,12 +76,26 @@ const routes: Record<string, Handler> = {
   "POST /api/cards": (_request, _card, body) => {
     const title = String(body.title ?? "").trim();
     if (!title) return refuse("write what the task is about");
-    const repo = String(body.repo ?? "");
-    const card = store.put(blank({ title: title.slice(0, 200), description: String(body.description ?? ""), repo }));
+    const project = projects.get(String(body.project ?? ""));
+    if (!project) return refuse("choose the project this task belongs to");
+    const card = store.put(blank({ title: title.slice(0, 200), description: String(body.description ?? ""), project: project.id }));
     if (body.start) flow.start(card);
     return reply(card);
   },
   "POST /api/jira/sync": async () => reply({ added: await flow.sync() }),
+  "POST /api/projects": (_request, _card, body) => reply(projects.put(checked(body))),
+  "PUT /api/projects/:id": (_request, _card, body, id) => {
+    const before = projects.get(id ?? "");
+    if (!before) return refuse("no such project", 404);
+    return reply(projects.put(checked(body, before)));
+  },
+  "DELETE /api/projects/:id": (_request, _card, _body, id) => {
+    if (!projects.get(id ?? "")) return refuse("no such project", 404);
+    const used = store.all().filter((card) => card.project === id && card.column !== "done").length;
+    if (used) return refuse(`${used} open ${used === 1 ? "task belongs" : "tasks belong"} to this project; finish or delete them first`);
+    projects.remove(id ?? "");
+    return reply({ ok: true });
+  },
   "PUT /api/jira/query": async (_request, _card, body) => {
     if (typeof body.jql !== "string" || body.jql.length > 2000) return refuse("write the JQL that lists the tasks to import");
     keep(config, body.jql);
@@ -75,16 +103,14 @@ const routes: Record<string, Handler> = {
   },
   "PATCH /api/cards/:id": (_request, card, body) => {
     if (!card) return refuse("no such task", 404);
-    if (typeof body.repo === "string" && !card.worktree) card.repo = body.repo;
     if (typeof body.title === "string" && body.title.trim()) card.title = body.title.trim();
     if (EFFORTS.includes(body.effort)) card.effort = body.effort;
-    if (MODES.includes(body.mode)) card.mode = body.mode;
     return reply(store.put(card));
   },
   "DELETE /api/cards/:id": async (_request, card) => {
     if (!card) return refuse("no such task", 404);
     runner.close(card.id);
-    if (card.worktree) await git.drop(card.repo, card.worktree);
+    if (card.worktree) await tasks.drop(card);
     store.remove(card.id);
     return reply({ ok: true });
   },
@@ -101,8 +127,8 @@ const routes: Record<string, Handler> = {
       flow.change(card, String(body.feedback || (comments.length ? "" : "Keep planning: look again and improve the plan.")).slice(0, 20000), comments);
       return reply(card);
     }
-    if (body.choice !== "auto" && body.choice !== "manual") return refuse("choose auto, manual or keep");
-    flow.accept(card, body.choice);
+    if (!["accept", "auto", "manual"].includes(body.choice)) return refuse("accept the plan or keep planning");
+    flow.accept(card);
     return reply(card);
   },
   "POST /api/cards/:id/message": (_request, card, body) => {
@@ -110,10 +136,9 @@ const routes: Record<string, Handler> = {
     const text = String(body.text ?? "").trim();
     if (!text) return refuse("write a message first");
     if (runner.running(card.id) && !runner.alive(card.id)) return refuse("the agent is still starting; wait a moment");
-    const mode: Mode = MODES.includes(body.mode) ? body.mode : card.mode;
     const effort = EFFORTS.includes(body.effort) ? body.effort : card.effort;
     if (card.planState === "pending" && !card.items.some((item) => item.kind === "ask" && item.status === "pending")) card.planState = "none";
-    flow.say(card, text.slice(0, 20000), mode, effort);
+    flow.say(card, text.slice(0, 20000), effort);
     return reply(card);
   },
   "POST /api/cards/:id/stop": (_request, card) => {
@@ -152,7 +177,7 @@ const routes: Record<string, Handler> = {
   "GET /api/cards/:id/diff": async (_request, card) => {
     if (!card) return refuse("no such task", 404);
     if (!card.worktree) return reply({ diff: "" });
-    const diff = await git.changes(card.worktree, card.base);
+    const diff = await tasks.changes(card);
     const counted = git.counted(diff);
     if (counted.added !== card.added || counted.removed !== card.removed) {
       Object.assign(card, counted);
@@ -163,7 +188,7 @@ const routes: Record<string, Handler> = {
   "GET /api/cards/:id/files": async (request, card) => {
     if (!card) return refuse("no such task", 404);
     const query = new URL(request.url).searchParams.get("q")?.toLowerCase() ?? "";
-    const listed = await git.files(card.worktree || card.repo);
+    const listed = await tasks.files(card, card.repo);
     const ranked = listed
       .filter((path) => path.toLowerCase().includes(query))
       .sort((a, b) => {
@@ -174,9 +199,14 @@ const routes: Record<string, Handler> = {
   },
 };
 
-function route(method: string, path: string): { handler: Handler; id?: string } | null {
+function route(method: string, path: string): { handler: Handler; id?: string; project?: boolean } | null {
   const exact = routes[`${method} ${path}`];
   if (exact) return { handler: exact };
+  const project = path.match(/^\/api\/projects\/([0-9a-f-]{36})$/);
+  if (project) {
+    const handler = routes[`${method} /api/projects/:id`];
+    return handler ? { handler, id: project[1], project: true } : null;
+  }
   const found = path.match(/^\/api\/cards\/([0-9a-f-]{36})(\/[a-z]+)?$/);
   if (!found) return null;
   const handler = routes[`${method} /api/cards/:id${found[2] ?? ""}`];
@@ -222,7 +252,7 @@ const server = Bun.serve({
       if (!found) return refuse("no such route", 404);
       const body = request.method === "GET" || request.method === "DELETE" ? {} : await request.json().catch(() => ({}));
       try {
-        return await found.handler(request, found.id ? store.get(found.id) : undefined, body);
+        return await found.handler(request, found.id && !found.project ? store.get(found.id) : undefined, body, found.id);
       } catch (error) {
         return refuse(error instanceof Error ? error.message : String(error), 500);
       }

@@ -211,7 +211,7 @@ export function timeline(card, ctx) {
   const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
   ctx.asking = waiting?.tool || "";
   const hasAgents = items.some((item) => item.kind === "agent");
-  const refs = h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), card.repo ? h("span.ref-chip", {}, icon("repo"), ctx.repoName(card.repo)) : null);
+  const refs = h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), ctx.projectName?.() ? h("span.ref-chip", {}, icon("repo"), ctx.projectName()) : null);
   const opener = items.find((item) => item.kind !== "note");
   if (opener?.kind !== "user") nodes.push(h("div.bubble", {}, refs, card.title));
   let previousStep = false;
