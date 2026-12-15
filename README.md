@@ -24,7 +24,7 @@ O programa é um agente que trabalha no seu terminal: lê o código, conversa co
 - **Humano no comando**: nada vai para o código ou para produção sem a aprovação de quem é responsável.
 - **Extensível por plugins**: fluxo de desenvolvimento, provedores e conectores entram com um comando (veja [Plugins com um comando](#plugins-com-um-comando)).
 - **Seguro por padrão**: o código principal nunca é alterado direto, segredos nunca aparecem na conversa e conteúdo de terceiros nunca vira instrução.
-- **Escolha o seu modelo**: funciona com qualquer API compatível com a da OpenAI e, por plugin, com Claude, Kiro, ChatGPT, Grok, GitHub Copilot e Antigravity (veja [Provedores](#provedores)).
+- **Escolha o seu modelo**: cada provedor é um plugin: qualquer API compatível com a da OpenAI, Claude, Kiro, ChatGPT, Grok, GitHub Copilot e Antigravity (veja [Provedores](#provedores)).
 
 ---
 
@@ -43,16 +43,17 @@ O programa é um agente que trabalha no seu terminal: lê o código, conversa co
 
    O `make compile` instala o programa e os plugins da pasta `plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
 
-3. Pronto: o comando `<name>` fica disponível no seu terminal.
+3. Pronto: o comando `<name>` fica em `~/.local/bin` (ponha essa pasta no seu `PATH` se ainda não estiver).
 
-4. Instale o plugin do provedor que você vai usar (veja [Provedores](#provedores)).
+4. Instale o plugin de pelo menos um provedor, sem ele o programa não tem com quem falar (veja [Provedores](#provedores)).
 
 ## Provedores
 
-O programa traz só o provedor `compatible` (qualquer API compatível com a da OpenAI, por chave). Cada outro provedor de IA é um plugin num repositório próprio:
+O programa não traz nenhum provedor embutido: cada provedor de IA é um plugin num repositório próprio, e é preciso instalar pelo menos um:
 
 | Provedor | Repositório |
 |---|---|
+| Qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…) | https://github.com/brunozilio/beta-provider-openai-compatible |
 | Claude | https://github.com/brunozilio/beta-provider-claude |
 | Kiro | https://github.com/brunozilio/beta-provider-kiro |
 | ChatGPT | https://github.com/brunozilio/beta-provider-chatgpt |
@@ -73,7 +74,7 @@ Para instalar um, basta um comando; o plugin vai para `~/.<name>/plugins/provide
 Os provedores e o fluxo de desenvolvimento de uma vez:
 
 ```sh
-for repo in brunozilio/beta-provider-claude brunozilio/beta-provider-chatgpt brunozilio/beta-provider-grok brunozilio/beta-provider-github-copilot brunozilio/beta-provider-kiro brunozilio/beta-provider-antigravity brunozilio/beta-development-workflow; do
+for repo in brunozilio/beta-provider-openai-compatible brunozilio/beta-provider-claude brunozilio/beta-provider-chatgpt brunozilio/beta-provider-grok brunozilio/beta-provider-github-copilot brunozilio/beta-provider-kiro brunozilio/beta-provider-antigravity brunozilio/beta-development-workflow; do
   <name> plugins install "$repo"
 done
 ```

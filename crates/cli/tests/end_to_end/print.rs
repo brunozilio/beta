@@ -1,5 +1,4 @@
 use super::{NOTES, Unplugged, World, mock};
-use builtin::ai_providers::registry::registry;
 use builtin::store::Store;
 use cli::app::startup::{languages, parts};
 use cli::print::{Asked, Format, Machine, Printer, once};
@@ -27,7 +26,7 @@ type Signed<'a> = (builtin::signin::Signins<'a>, Vec<sdk::Instance<'a>>);
 
 fn signed<'a>(host: &'a Host<'a>) -> Result<Signed<'a>, String> {
     let signins = builtin::signin::Signins::load(host.config.as_ref(), host.lent.vault, host.env)?;
-    let providers = signins.instances(registry())?;
+    let providers = signins.instances(vec![std::sync::Arc::new(crate::gateway::Gateway)])?;
     Ok((signins, providers))
 }
 

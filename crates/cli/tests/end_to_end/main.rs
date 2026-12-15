@@ -5,6 +5,8 @@ mod caching;
 mod commands;
 mod connectors;
 mod fleet;
+#[path = "../doubles/gateway.rs"]
+mod gateway;
 mod lsp;
 mod memory;
 mod metrics;
@@ -19,7 +21,6 @@ mod veil;
 use ::commands::Host;
 use ::commands::views::connectors::catalog::{self, Catalog};
 use ::commands::{App, handle};
-use builtin::ai_providers::registry::registry;
 use builtin::tools::connector::Shared;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::run_command::{self, Queue};
@@ -250,7 +251,7 @@ fn scripted<'a>(
     let signins =
         builtin::signin::Signins::load(host.config.as_ref(), host.lent.vault, host.env).unwrap();
     let own = builtin::project::found(&world.disk, "/work");
-    let providers = signins.instances(registry()).unwrap();
+    let providers = signins.instances(vec![Arc::new(gateway::Gateway)]).unwrap();
     let mut scripted = parts(
         providers,
         services,

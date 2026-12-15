@@ -1,8 +1,5 @@
 use json::Value;
 use sdk::Setting;
-use std::sync::OnceLock;
-
-const SOURCES: &[&str] = &[include_str!("../compatible/config.toml")];
 
 pub struct Table {
     pub provider: String,
@@ -47,14 +44,6 @@ fn read(source: &str) -> Result<Vec<Table>, String> {
 pub fn among<'a>(tables: &'a [Table], provider: &str) -> &'a [Setting] {
     let found = tables.iter().find(|table| table.provider == provider);
     found.map_or(&[], |table| table.settings.as_slice())
-}
-
-pub fn of(provider: &str) -> &'static [Setting] {
-    static TABLES: OnceLock<Vec<Table>> = OnceLock::new();
-    among(
-        TABLES.get_or_init(|| all(SOURCES).unwrap_or_default()),
-        provider,
-    )
 }
 
 #[cfg(test)]

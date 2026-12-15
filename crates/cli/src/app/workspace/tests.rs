@@ -131,21 +131,19 @@ impl sdk::Provider for Lending {
 fn a_provider_s_key_and_token_variables_never_reach_a_command_even_when_listed() {
     use super::lent;
     let user = json::parse(
-        r#"{"environment":["LENT_*","MINE_TOKEN","MINE_KEY","COMPATIBLE_API_KEY"],
-            "settings":{"compatible":{"token_variable":"MINE_TOKEN","key_variable":"MINE_KEY"}}}"#,
+        r#"{"environment":["LENT_*","MINE_KEY"],
+            "settings":{"lending":{"key_variable":"MINE_KEY"}}}"#,
     )
     .unwrap();
-    let mut providers = builtin::ai_providers::registry::registry();
-    providers.push(std::sync::Arc::new(Lending));
+    let providers: Vec<std::sync::Arc<dyn sdk::Provider>> = vec![std::sync::Arc::new(Lending)];
     let lent = lent(&providers, &[&user]);
     assert!(lent.contains(&"LENT_TOKEN".to_string()));
-    assert!(lent.contains(&builtin::signin::variable("compatible")));
+    assert!(lent.contains(&"MINE_KEY".to_string()));
+    assert!(lent.contains(&builtin::signin::variable("lending")));
     let variables = [
         ("LENT_TOKEN", "s3cret"),
         ("LENT_TEAM", "payments"),
-        ("MINE_TOKEN", "m1ne"),
         ("MINE_KEY", "k3y"),
-        ("COMPATIBLE_API_KEY", "sk-env"),
     ];
     let variables = variables.map(|(name, value)| (name.to_string(), value.to_string()));
     let passed = environment(&user, &lent, variables.to_vec()).unwrap();

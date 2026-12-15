@@ -26,11 +26,11 @@ pub use extension::Hub;
 pub use phone::{Phone, Started};
 pub use startup::Providers;
 
-pub fn run(providers: Providers) -> Result<(), String> {
+pub fn run() -> Result<(), String> {
     if let Ok(asked) = std::env::var(local::log::variable()) {
         local::log::start(&startup::home()?, &asked)?;
     }
-    startup::run(providers)
+    startup::run()
 }
 
 pub struct Repl<'a, W: Write + Send + 'static> {

@@ -166,7 +166,7 @@ pub(crate) fn everything<'a>(
     Ok((parts, languages, problems, signins))
 }
 
-pub fn run(providers: Providers) -> Result<(), String> {
+pub fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     if let Some(wanted) = crate::git::asked(&args)? {
         return crate::git::run(&wanted);
@@ -184,11 +184,11 @@ pub fn run(providers: Providers) -> Result<(), String> {
         return crate::signin::run(&provider);
     }
     if let Some(asked) = crate::print::asked(&args)? {
-        return crate::print::run(super::plugins::added(providers, &home()?), &asked);
+        return crate::print::run(super::plugins::added(Vec::new(), &home()?), &asked);
     }
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
-        started => open(super::plugins::added(providers, &home()?), started),
+        started => open(super::plugins::added(Vec::new(), &home()?), started),
     }
 }
 
