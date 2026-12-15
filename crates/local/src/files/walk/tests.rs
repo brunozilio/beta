@@ -12,7 +12,9 @@ fn root(folder: &Folder) -> PathBuf {
 }
 
 fn names(held: &OwnedFd) -> Vec<String> {
-    let mut names: Vec<String> = fs::Dir::read_from(held)
+    let listed = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+    let opened = fs::openat(held, ".", listed, Mode::empty()).unwrap();
+    let mut names: Vec<String> = fs::Dir::read_from(&opened)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .filter(|name| name != "." && name != "..")
