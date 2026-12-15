@@ -1,6 +1,6 @@
-# beta-provider-grok
+# provider-grok
 
-The Grok AI provider of xAI for [beta](https://github.com/brunozilio/beta-cli), the terminal agent, as a plugin. Install it and `beta` offers Grok's models, signed in with your Grok subscription or an xAI API key, with the subscription's credits and xAI's web search.
+The Grok AI provider of xAI for the [terminal agent](https://github.com/brunozilio/beta-cli), as a plugin. Install it and `<name>` offers Grok's models, signed in with your Grok subscription or an xAI API key, with the subscription's credits and xAI's web search.
 
 ## Install
 
@@ -12,13 +12,13 @@ cd beta-provider-grok
 make compile
 ```
 
-`make compile` builds the plugin and installs it into `~/.beta/plugins/provider-grok/` (the program `provider-grok` and its `plugin.toml`). Restart `beta` to use it. To install somewhere else, `make compile PLUGINS=/path/to/plugins`. Inside `beta`, `/plugins` lists what is installed and `/plugins remove provider-grok` removes it.
+`make compile` builds the plugin and installs it into `~/.<name>/plugins/provider-grok/` (the program `provider-grok` and its `plugin.toml`). Restart `<name>` to use it. To install somewhere else, `make compile PLUGINS=/path/to/plugins`. Inside `<name>`, `/plugins` lists what is installed and `/plugins remove provider-grok` removes it.
 
-If an older `grok` plugin is still in `~/.beta/plugins/grok/`, remove that folder: both offer the provider `grok`, and only one is kept.
+If an older `grok` plugin is still in `~/.<name>/plugins/grok/`, remove that folder: both offer the provider `grok`, and only one is kept.
 
 ## Use
 
-In `beta`, run `/connect grok`: the browser opens xAI's page with a code to approve, and the sign-in is kept on your machine. To use an API key instead, run `/connect grok key`, or set `XAI_API_KEY` before starting `beta`. Then choose a model with `/model`, or run once with `beta -p "your question" --model grok:<model>`. `/usage` shows the subscription's credits.
+In `<name>`, run `/connect grok`: the browser opens xAI's page with a code to approve, and the sign-in is kept on your machine. To use an API key instead, run `/connect grok key`, or set `XAI_API_KEY` before starting `<name>`. Then choose a model with `/model`, or run once with `<name> -p "your question" --model grok:<model>`. `/usage` shows the subscription's credits.
 
 ## Develop
 
