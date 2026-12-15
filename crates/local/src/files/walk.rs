@@ -65,6 +65,11 @@ pub fn real(folder: &Path, make: bool, linked: fn() -> io::Error) -> io::Result<
     Ok(held)
 }
 
+pub fn listed(held: &OwnedFd) -> io::Result<OwnedFd> {
+    let wanted = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+    Ok(fs::openat(held, ".", wanted, Mode::empty())?)
+}
+
 pub fn followed(folder: &Path) -> io::Result<OwnedFd> {
     Ok(fs::open(folder, passed(), Mode::empty())?)
 }

@@ -1,5 +1,6 @@
 mod held;
 mod issued;
+mod listed;
 mod made;
 mod real;
 mod walk;
@@ -95,16 +96,7 @@ impl ports::Files for Files {
 
     fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
         let base = checked(folder)?;
-        let read = fs::read_dir(base).map_err(|error| failed("list", folder, &error))?;
-        let mut entries: Vec<Entry> = read
-            .flatten()
-            .map(|entry| Entry {
-                path: entry.path().to_string_lossy().into_owned(),
-                folder: entry.path().is_dir(),
-            })
-            .collect();
-        entries.sort_by(|a, b| a.path.cmp(&b.path));
-        Ok(entries)
+        listed::entries(base, issued::issued(base)).map_err(|error| failed("list", folder, &error))
     }
 
     fn exists(&self, path: &str) -> bool {

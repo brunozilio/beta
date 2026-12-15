@@ -401,3 +401,25 @@ fn a_private_write_of_a_judged_path_replaces_a_link_at_its_name_and_leaves_the_t
     let mode = fs::metadata(&judged).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
 }
+
+#[test]
+fn a_folder_swapped_for_a_link_after_it_was_judged_is_not_listed_through() {
+    let folder = Folder::new("files-list-judged");
+    let outside = Folder::new("files-list-judged-outside");
+    Files.write(&folder.join("docs/a.md"), "inside").unwrap();
+    fs::write(outside.join("secret.md"), "outside").unwrap();
+    let judged = Files.real(&folder.join("docs"));
+    let inside = Files.list(&judged).unwrap();
+    assert_eq!(inside.len(), 1);
+    assert_eq!(inside[0].path, format!("{judged}/a.md"));
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    let error = Files.list(&judged).unwrap_err();
+    assert!(error.contains("could not list"), "{error}");
+    assert!(error.contains("nothing was listed"), "{error}");
+    assert!(!error.contains("secret.md"), "{error}");
+    let asked = Files.list(&folder.join("docs")).unwrap();
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].path.ends_with("docs/secret.md"));
+}
