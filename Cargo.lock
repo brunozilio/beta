@@ -20,7 +20,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "browser"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "encoding",
  "httpd",
@@ -33,7 +33,7 @@ dependencies = [
 
 [[package]]
 name = "builtin"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "encoding",
  "json",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "browser",
  "builtin",
@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "builtin",
  "encoding",
@@ -91,7 +91,7 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.152.0"
+version = "0.152.1"
 
 [[package]]
 name = "errno"
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.152.0"
+version = "0.152.1"
 
 [[package]]
 name = "json"
@@ -137,7 +137,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "local"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "machine",
  "rustix",
@@ -157,7 +157,7 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "encoding",
  "json",
@@ -171,11 +171,11 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.152.0"
+version = "0.152.1"
 
 [[package]]
 name = "remote"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "encoding",
  "json",
@@ -220,7 +220,7 @@ dependencies = [
 
 [[package]]
 name = "signing"
-version = "0.152.0"
+version = "0.152.1"
 
 [[package]]
 name = "sys"
@@ -248,21 +248,21 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "toolbox"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "sys",
 ]
 
 [[package]]
 name = "ui"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "encoding",
  "json",
@@ -297,11 +297,11 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.152.0"
+version = "0.152.1"
 
 [[package]]
 name = "ws"
-version = "0.152.0"
+version = "0.152.1"
 dependencies = [
  "encoding",
 ]
