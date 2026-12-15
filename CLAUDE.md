@@ -43,7 +43,7 @@ Enforced by the tools:
 | Functions up to 60 lines, 7 arguments, 5 levels of nesting, cognitive complexity 15 | `clippy.toml` |
 | Files up to 300 lines, one responsibility each; `tests.rs`, `*_tests.rs`, `testing.rs` and `tests/` are exempt | `tests/architecture.rs` |
 | Tests in their own file: `foo.rs` declares `#[cfg(test)] mod tests;` and the tests live in `foo/tests.rs`, never inline | `tests/architecture.rs` |
-| No external crates: every dependency comes from `[workspace.dependencies]`, a crate of the core or of the terminal channel by git tag, one tag per repository, and `Cargo.lock` has no other source | `tests/architecture.rs` |
+| No external crates of its own: every dependency comes from `[workspace.dependencies]`, a crate of the core or of the terminal channel by git tag, one tag per repository, and `Cargo.lock` has no other source; the one exception is what the terminal channel's `local` brings, `rustix` and what it pulls in: the lock may hold those seven registry packages at exactly the versions of `EXTERNAL`, the channel's own list, and `Cargo.toml` still names no registry crate | `tests/architecture.rs` |
 | The provider never uses `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr (`src/main.rs` aside) | `tests/architecture.rs` |
 | No `#[allow]` or `#[expect]`: fix the code | `tests/architecture.rs` |
 | No comments in code, manifests, `plugin.toml`, `config.toml`, the Makefile, scripts, git hooks or workflows | `tests/architecture.rs` |
