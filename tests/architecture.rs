@@ -16,7 +16,7 @@ const LAYERS: [(&str, &[&str]); 16] = [
     ("toml", &["json"]),
     ("toolbox", &["sys"]),
     ("ws", &["encoding"]),
-    ("local", &["machine", "sdk", "sys", "words"]),
+    ("local", &["machine", "rustix", "sdk", "sys", "words"]),
     (
         "browser",
         &["encoding", "httpd", "json", "sdk", "sys", "toolbox", "ws"],
@@ -87,6 +87,18 @@ const CORE_REPOSITORY: &str = "git = \"https://github.com/brunozilio/beta\"";
 const CORE_TAG: &str = "tag = \"v";
 const CORE_SOURCE: &str = "source = \"git+https://github.com/brunozilio/beta?";
 const LOCKED_TAG: &str = "tag=v";
+const EXTERNAL: [(&str, &str); 7] = [
+    ("bitflags", "2.13.2"),
+    ("errno", "0.3.15"),
+    ("libc", "0.2.191"),
+    ("linux-raw-sys", "0.12.1"),
+    ("rustix", "1.1.6"),
+    ("windows-link", "0.2.1"),
+    ("windows-sys", "0.61.2"),
+];
+const EXTERNAL_SOURCE: &str = "source = \"registry+https://github.com/rust-lang/crates.io-index\"";
+const EXTERNAL_NAMED: &str = "rustix";
+const EXTERNAL_USER: &str = "crates/local/Cargo.toml";
 const DOMAIN_RULES: [&str; 9] = [
     "src/ai_providers",
     "src/prompts",
@@ -234,26 +246,92 @@ fn from_here_or_the_core(line: &str) -> bool {
     line.contains("path =") || core && (pinned || shared)
 }
 
+fn listed(manifest: &str, line: &str) -> bool {
+    let pinned = EXTERNAL
+        .iter()
+        .filter(|(name, _)| *name == EXTERNAL_NAMED)
+        .any(|(name, version)| line.starts_with(&format!("{name} = {{ version = \"={version}\"")));
+    manifest == EXTERNAL_USER && pinned
+}
+
+fn locked_field<'a>(block: &'a str, key: &str) -> &'a str {
+    let lines = block.lines();
+    let mut found = lines.filter_map(|line| line.strip_prefix(key)?.strip_prefix(" = \""));
+    found.next().map_or("", |value| value.trim_end_matches('"'))
+}
+
+fn locked_outside(lock: &str) -> Vec<String> {
+    let mut broken = Vec::new();
+    let mut seen = Vec::new();
+    for block in lock.split("[[package]]").skip(1) {
+        let source = block.lines().find(|line| line.starts_with("source ="));
+        let Some(source) = source.filter(|line| !line.starts_with(CORE_SOURCE)) else {
+            continue;
+        };
+        let package = (locked_field(block, "name"), locked_field(block, "version"));
+        if source != EXTERNAL_SOURCE || !EXTERNAL.contains(&package) {
+            let (name, version) = package;
+            broken.push(format!("Cargo.lock: {name} {version}, {source}"));
+        }
+        seen.push(package);
+    }
+    let gone = EXTERNAL.iter().filter(|package| !seen.contains(package));
+    broken.extend(gone.map(|(name, version)| {
+        format!("Cargo.lock no longer holds {name} {version}: take it out of EXTERNAL")
+    }));
+    broken
+}
+
 #[test]
-fn every_dependency_is_a_crate_of_this_workspace_or_of_the_core() {
+fn every_dependency_is_a_crate_of_this_workspace_or_of_the_core_or_a_listed_external_one() {
     let mut broken = Vec::new();
     for manifest in manifests() {
         let text = read(&manifest);
+        let name = named(&manifest);
         let mut lines = dependency_lines(&text);
         lines.extend(shared_dependency_lines(&text));
         let lines = lines.into_iter();
-        let outside = lines.filter(|line| !from_here_or_the_core(line));
-        broken.extend(outside.map(|line| format!("{}: {line}", named(&manifest))));
+        let outside = lines.filter(|line| !from_here_or_the_core(line) && !listed(&name, line));
+        broken.extend(outside.map(|line| format!("{name}: {line}")));
     }
-    let lock = read(&root().join("Cargo.lock"));
-    let foreign = locked_sources(&lock).into_iter();
-    let foreign = foreign.filter(|line| !line.starts_with(CORE_SOURCE));
-    broken.extend(foreign.map(|line| format!("Cargo.lock: {line}")));
+    broken.extend(locked_outside(&read(&root().join("Cargo.lock"))));
     assert!(
         broken.is_empty(),
-        "external crates are not allowed; write it in crates/ or take it from the core ({CORE_REPOSITORY} with a tag):\n{}",
+        "external crates are not allowed, except the packages of EXTERNAL in tests/architecture.rs at exactly those versions, which only {EXTERNAL_USER} may name ({EXTERNAL_NAMED}, pinned with `=`); write the code in crates/ or take it from the core ({CORE_REPOSITORY} with a tag), or put back the listed version with cargo update --precise; a new package or version needs the owner's decision, then EXTERNAL, the pin and CLAUDE.md change together:\n{}",
         broken.join("\n")
     );
+}
+
+#[test]
+fn a_locked_package_from_outside_passes_only_as_listed() {
+    let package = |name: &str, version: &str, source: &str| {
+        format!("[[package]]\nname = \"{name}\"\nversion = \"{version}\"\n{source}\n\n")
+    };
+    let core = format!("{CORE_SOURCE}tag=v1.2.3#0\"");
+    let mut lock = package("sdk", "1.2.3", &core);
+    lock.push_str("[[package]]\nname = \"local\"\nversion = \"0.1.0\"\n\n");
+    for (name, version) in EXTERNAL {
+        lock.push_str(&package(name, version, EXTERNAL_SOURCE));
+    }
+    assert_eq!(locked_outside(&lock), Vec::<String>::new());
+    let newer = lock.replace("version = \"1.1.6\"", "version = \"1.1.7\"");
+    assert_eq!(locked_outside(&newer).len(), 2);
+    let more = lock.clone() + &package("serde", "1.0.0", EXTERNAL_SOURCE);
+    assert_eq!(locked_outside(&more).len(), 1);
+    let elsewhere = "source = \"git+https://example.com/rustix#0\"";
+    let moved = lock.replace(&package("rustix", "1.1.6", EXTERNAL_SOURCE), "")
+        + &package("rustix", "1.1.6", elsewhere);
+    assert_eq!(locked_outside(&moved).len(), 1);
+    assert!(listed(
+        EXTERNAL_USER,
+        "rustix = { version = \"=1.1.6\", default-features = false }"
+    ));
+    assert!(!listed(EXTERNAL_USER, "rustix = { version = \"1.1.6\" }"));
+    assert!(!listed(EXTERNAL_USER, "libc = { version = \"=0.2.191\" }"));
+    assert!(!listed(
+        "crates/ui/Cargo.toml",
+        "rustix = { version = \"=1.1.6\" }"
+    ));
 }
 
 fn pinned_tag(line: &str) -> Option<&str> {

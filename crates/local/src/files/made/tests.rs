@@ -31,7 +31,6 @@ fn a_judged_path_never_has_folders_made_through_a_link() {
     );
     symlink(outside.join("later"), root.join("dangling")).unwrap();
     assert!(folders(&root.join("dangling/a"), true).is_err());
-    assert!(step(&root.join("docs")).is_err());
     assert!(fs::read_dir(outside.text()).unwrap().next().is_none());
 }
 
@@ -41,7 +40,6 @@ fn a_folder_that_is_a_file_or_cannot_be_made_is_an_error() {
     let root = root(&folder);
     fs::write(root.join("taken"), "x").unwrap();
     assert!(folders(&root.join("taken/a"), true).is_err());
-    assert!(step(&root.join("taken")).is_err());
     assert_eq!(fs::read_to_string(root.join("taken")).unwrap(), "x");
 }
 
@@ -64,72 +62,31 @@ fn names(folder: &Path) -> Vec<String> {
 }
 
 #[test]
-fn a_new_folder_is_made_under_a_hidden_random_name_and_moved_into_place() {
-    let folder = Folder::new("made-hidden");
+fn only_the_wanted_folders_appear_and_one_already_there_keeps_what_it_holds() {
+    let folder = Folder::new("made-names");
     let root = root(&folder);
-    let (first, second) = (fresh(&root).unwrap(), fresh(&root).unwrap());
-    assert_ne!(first, second);
-    for temp in [&first, &second] {
-        let name = temp.file_name().unwrap().to_string_lossy().into_owned();
-        assert!(name.starts_with('.') && name.ends_with(".tmp"), "{name}");
-        assert_eq!(temp.parent(), Some(root.as_path()));
-    }
-    settle(&first, &root.join("a")).unwrap();
-    settle(&second, &root.join("b")).unwrap();
-    assert_eq!(names(&root), ["a", "b"]);
-    folders(&root.join("c/d"), true).unwrap();
-    assert_eq!(names(&root), ["a", "b", "c"]);
-    assert_eq!(names(&root.join("c")), ["d"]);
-}
-
-#[test]
-fn a_folder_made_through_a_link_swapped_in_never_carries_the_wanted_name_and_is_removed() {
-    let folder = Folder::new("made-swapped");
-    let outside = Folder::new("made-swapped-outside");
-    let root = root(&folder);
-    symlink(outside.text(), root.join("docs")).unwrap();
-    let refused = fresh(&root.join("docs")).unwrap_err();
-    assert!(
-        refused.to_string().contains("replaced by a link"),
-        "{refused}"
-    );
-    assert!(step(&root.join("docs/wanted")).is_err());
-    assert!(names(Path::new(&outside.text())).is_empty());
-}
-
-#[test]
-fn a_link_put_at_the_name_meanwhile_is_not_followed_and_the_hidden_folder_is_removed() {
-    let folder = Folder::new("made-planted");
-    let outside = Folder::new("made-planted-outside");
-    let root = root(&folder);
-    let temp = fresh(&root).unwrap();
-    symlink(outside.text(), root.join("a")).unwrap();
-    let refused = settle(&temp, &root.join("a")).unwrap_err();
-    assert!(
-        refused.to_string().contains("replaced by a link"),
-        "{refused}"
-    );
-    assert_eq!(names(&root), ["a"]);
-    assert!(names(Path::new(&outside.text())).is_empty());
-    let dangling = fresh(&root).unwrap();
-    symlink(outside.join("later"), root.join("b")).unwrap();
-    assert!(settle(&dangling, &root.join("b")).is_err());
-    assert_eq!(names(&root), ["a", "b"]);
-    assert!(names(Path::new(&outside.text())).is_empty());
-}
-
-#[test]
-fn a_folder_someone_else_made_meanwhile_is_kept_with_what_it_holds() {
-    let folder = Folder::new("made-twice");
-    let root = root(&folder);
-    let temp = fresh(&root).unwrap();
     fs::create_dir(root.join("a")).unwrap();
     fs::write(root.join("a/kept.md"), "kept").unwrap();
-    settle(&temp, &root.join("a")).unwrap();
+    folders(&root.join("a/b/c"), true).unwrap();
     assert_eq!(names(&root), ["a"]);
+    assert_eq!(names(&root.join("a")), ["b", "kept.md"]);
+    assert_eq!(names(&root.join("a/b")), ["c"]);
     assert_eq!(fs::read_to_string(root.join("a/kept.md")).unwrap(), "kept");
-    let empty = fresh(&root).unwrap();
-    fs::create_dir(root.join("b")).unwrap();
-    settle(&empty, &root.join("b")).unwrap();
-    assert_eq!(names(&root), ["a", "b"]);
+}
+
+#[test]
+fn a_link_deep_among_the_folders_that_exist_gets_nothing_made_behind_it() {
+    let folder = Folder::new("made-deep");
+    let outside = Folder::new("made-deep-outside");
+    let root = root(&folder);
+    fs::create_dir_all(outside.join("there")).unwrap();
+    fs::create_dir(root.join("a")).unwrap();
+    symlink(outside.text(), root.join("a/link")).unwrap();
+    let refused = folders(&root.join("a/link/there/new/er"), true).unwrap_err();
+    assert!(
+        refused.to_string().contains("replaced by a link"),
+        "{refused}"
+    );
+    assert_eq!(names(Path::new(&outside.text())), ["there"]);
+    assert!(names(Path::new(&outside.join("there"))).is_empty());
 }
