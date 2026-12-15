@@ -1,0 +1,90 @@
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+export type Jira = { url: string; user: string; token: string };
+
+export type Config = {
+  home: string;
+  port: number;
+  host: string;
+  program: string;
+  workspace: string;
+  data: string;
+  model: string;
+  effort: string;
+  jira: Jira | null;
+  jql: string;
+  skills: string;
+};
+
+function json(path: string): any {
+  if (!existsSync(path)) return {};
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function brand(): string {
+  const file = resolve(import.meta.dir, "../../brand.toml");
+  if (!existsSync(file)) return "beta";
+  const found = readFileSync(file, "utf8").match(/^name = "(.+)"$/m);
+  return found ? found[1] : "beta";
+}
+
+function secret(kept: Record<string, string>, name: string | undefined): string {
+  if (!name) return "";
+  return process.env[name] || kept[name] || "";
+}
+
+export function jiraFrom(settings: any, grants: any, env: Record<string, string | undefined>): Jira | null {
+  if (env.JIRA_URL && env.JIRA_USER && env.JIRA_TOKEN) {
+    return { url: env.JIRA_URL.replace(/\/$/, ""), user: env.JIRA_USER, token: env.JIRA_TOKEN };
+  }
+  const entry = (settings.connectors || []).find((each: any) => each.name === "jira");
+  if (!entry?.url) return null;
+  const kept = entry.auth === "kept" ? grants[entry.name] || {} : {};
+  const user = secret(kept, entry.user);
+  const token = secret(kept, entry.token);
+  if (!user || !token) return null;
+  return { url: String(entry.url).replace(/\/$/, ""), user, token };
+}
+
+function around(): string {
+  const asked = Bun.spawnSync(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: import.meta.dir });
+  const common = asked.stdout.toString().trim();
+  return common ? resolve(common, "../..") : resolve(import.meta.dir, "../../..");
+}
+
+export const JQL = "statusCategory != Done AND (assignee = currentUser() OR assignee is EMPTY) ORDER BY updated DESC";
+
+function saved(path: string): { jql?: string } {
+  return json(path);
+}
+
+export function keep(config: Config, jql: string) {
+  config.jql = jql.trim() || JQL;
+  writeFileSync(join(config.data, "settings.json"), JSON.stringify({ jql: config.jql }), { mode: 0o600 });
+}
+
+export function load(): Config {
+  const name = brand();
+  const home = process.env[`${name.toUpperCase().replace(/-/g, "_")}_HOME`] || join(homedir(), `.${name}`);
+  const settings = json(join(home, "config.json"));
+  const grants = json(join(home, "grants.json"));
+  return {
+    home,
+    port: Number(process.env.BOARD_PORT || 4747),
+    host: process.env.BOARD_HOST || "127.0.0.1",
+    program: process.env.BOARD_PROGRAM || name,
+    workspace: resolve(process.env.BOARD_WORKSPACE || around()),
+    data: process.env.BOARD_DATA || join(home, "board"),
+    model: settings.model || "",
+    effort: settings.effort || "medium",
+    jira: jiraFrom(settings, grants, process.env),
+    jql: process.env.BOARD_JQL || saved(join(process.env.BOARD_DATA || join(home, "board"), "settings.json")).jql || JQL,
+    skills: resolve(import.meta.dir, "../../skills"),
+  };
+}

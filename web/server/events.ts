@@ -1,0 +1,87 @@
+import type { Item } from "./types";
+
+export type Folded = { plan?: string; planPath?: string; result?: string };
+
+let counter = 0;
+export function itemId(): string {
+  counter += 1;
+  return `${Date.now().toString(36)}-${counter.toString(36)}`;
+}
+
+const QUIET = [/^Telemetry was not sent/];
+
+function open(items: Item[], kind: "tool" | "agent", match: (item: Item) => boolean): Item | undefined {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    if (item.kind === kind && item.status === "running" && match(item)) return item;
+  }
+  return undefined;
+}
+
+export function fold(items: Item[], event: any, folded: Folded): boolean {
+  const at = Date.now();
+  switch (event?.type) {
+    case "text": {
+      const last = items[items.length - 1];
+      if (last?.kind === "text") last.text += event.text;
+      else items.push({ id: itemId(), kind: "text", text: String(event.text ?? ""), at });
+      return true;
+    }
+    case "tool_use": {
+      items.push({ id: itemId(), kind: "tool", name: String(event.name), input: event.input ?? {}, status: "running", at });
+      const path = String(event.input?.file_path ?? "");
+      if ((event.name === "Write" || event.name === "Edit") && path.includes(".agents/plans/")) folded.planPath = path;
+      if (event.name === "ExitPlanMode" && typeof event.input?.plan === "string" && event.input.plan.trim()) folded.plan = event.input.plan;
+      return true;
+    }
+    case "tool_result": {
+      const tool = open(items, "tool", (item) => item.kind === "tool" && item.name === event.name);
+      if (!tool || tool.kind !== "tool") return false;
+      tool.ok = Boolean(event.ok);
+      tool.output = String(event.text ?? "");
+      tool.status = tool.name === "ExitPlanMode" || event.ok ? "done" : "failed";
+      return true;
+    }
+    case "agent_start": {
+      items.push({ id: itemId(), kind: "agent", agent: String(event.agent), label: String(event.label ?? event.agent), status: "running", at });
+      return true;
+    }
+    case "agent_done": {
+      const agent = open(items, "agent", () => true);
+      if (!agent || agent.kind !== "agent") return false;
+      agent.ok = Boolean(event.ok);
+      agent.output = String(event.text ?? "");
+      agent.status = event.ok ? "done" : "failed";
+      return true;
+    }
+    case "note": {
+      const text = String(event.text ?? "");
+      if (QUIET.some((pattern) => pattern.test(text))) return false;
+      items.push({ id: itemId(), kind: "note", text, at });
+      return true;
+    }
+    case "result": {
+      folded.result = String(event.text ?? "");
+      for (const item of items) {
+        if ((item.kind === "tool" || item.kind === "agent") && item.status === "running") item.status = "done";
+      }
+      items.push({
+        id: itemId(),
+        kind: "result",
+        text: folded.result,
+        cost: Number(event.usage?.cost ?? 0),
+        duration: Number(event.duration_ms ?? 0),
+        at,
+      });
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+export function lines(buffer: string): { complete: string[]; rest: string } {
+  const parts = buffer.split("\n");
+  const rest = parts.pop() ?? "";
+  return { complete: parts.filter((line) => line.trim()), rest };
+}

@@ -1,4 +1,4 @@
-.PHONY: check hooks compile dist dist-linux-x64 dist-linux-arm64 dist-darwin-x64 dist-darwin-arm64 deliver
+.PHONY: board check hooks compile dist dist-linux-x64 dist-linux-arm64 dist-darwin-x64 dist-darwin-arm64 deliver
 
 PLUGIN := development-workflow
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
@@ -41,3 +41,6 @@ hooks:
 
 deliver:
 	sh scripts/deliver.sh
+
+board:
+	cd web && bun test && bun server/main.ts

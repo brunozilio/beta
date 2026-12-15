@@ -1,0 +1,437 @@
+import { h, icon, replace, ago } from "./dom.js";
+import { markdown } from "./md.js";
+import { api, attempt, card as cardOf, open, newTask, repoName, state, toast } from "./app.js";
+import { createComposer, filesOf } from "./composer.js";
+import { timeline, planTitle } from "./timeline.js";
+import { diffView } from "./diff.js";
+
+const PLAN_CHOICES = [
+  { id: "auto", label: "Yes, and use auto mode" },
+  { id: "manual", label: "Yes, and only accept edits" },
+  { id: "keep", label: "No, keep planning", hint: "Esc" },
+];
+
+export function mountSession(root, id) {
+  const view = state.docs[id] || (state.docs[id] = { doc: "", expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", docOpen: true });
+  const docTabs = h("div.tabs");
+  const docTools = h("div.tools");
+  const docBody = h("div.doc");
+  const docPane = h("section.pane.doc-pane", {}, h("div.tabbar", {}, docTabs, docTools), docBody);
+  const head = h("div.agent-head");
+  const title = h("div.agent-title");
+  const scroller = h("div.timeline");
+  const inner = h("div.timeline-inner");
+  scroller.append(inner);
+  const agentPane = h("section.pane.agent-pane", {}, head, title, scroller);
+  const composerWrap = h("div.composer-wrap");
+  agentPane.append(composerWrap);
+  root.append(docPane, agentPane);
+
+  const current = () => cardOf(id);
+  let stick = true;
+  scroller.addEventListener("scroll", () => {
+    stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+  });
+
+  const composer = createComposer({
+    placeholder: "Ask Beta",
+    mode: () => current()?.mode,
+    effort: () => current()?.effort,
+    running: () => current()?.state === "running",
+    files: (query) => filesOf(id, query),
+    onMode: (mode) => attempt(() => api("PATCH", `/api/cards/${id}`, { mode })),
+    onEffort: (effort) => attempt(() => api("PATCH", `/api/cards/${id}`, { effort })),
+    onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
+    onSend: ({ text, mode, effort }) => {
+      stick = true;
+      attempt(() => api("POST", `/api/cards/${id}/message`, { text, mode, effort }));
+    },
+    actions: () => actions(),
+  });
+  composerWrap.append(composer.element);
+
+  function actions() {
+    const card = current();
+    if (!card) return [];
+    const list = [];
+    if (!card.worktree || card.column === "backlog") list.push({ name: "Start planning", description: "Explore the code and present a plan", icon: "play", run: start });
+    if (card.state === "running") list.push({ name: "Stop agent", description: "End the current run", run: () => attempt(() => api("POST", `/api/cards/${id}/stop`)) });
+    if (card.worktree && !card.pull) list.push({ name: "Open pull request", description: "Push the branch and open a pull request", icon: "pull", run: deliver });
+    if (card.pull) list.push({ name: "View pull request", description: `#${card.pull.number} on GitHub`, icon: "external", run: () => window.open(card.pull.url, "_blank") });
+    if (card.link) list.push({ name: "Open in Jira", description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
+    if (card.worktree)
+      list.push({
+        name: "Open in terminal",
+        description: "Copy the command that opens this worktree in beta",
+        icon: "terminal",
+        run: () => navigator.clipboard?.writeText(`cd '${card.worktree}' && beta`).then(() => toast("Command copied")),
+      });
+    list.push({ name: "Move to done", description: "Close the task on the board", run: () => attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" })) });
+    list.push({ name: "Delete task", description: "Remove the card and its worktree", icon: "trash", run: remove });
+    return list;
+  }
+
+  async function start() {
+    const card = current();
+    if (!card.repo) {
+      view.doc = "issue";
+      update();
+      toast("Choose the repository first", true);
+      return;
+    }
+    await attempt(() => api("POST", `/api/cards/${id}/start`));
+  }
+
+  async function deliver() {
+    const done = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
+    if (done?.pull) toast(`Pull request #${done.pull.number} opened`);
+  }
+
+  async function remove() {
+    const card = current();
+    if (!window.confirm(`Delete “${card.title}” and its worktree? Unpushed work in the worktree is lost.`)) return;
+    const done = await attempt(() => api("DELETE", `/api/cards/${id}`));
+    if (done) open({ name: "board" });
+  }
+
+  async function choose(choice) {
+    const card = current();
+    if (!card || card.planState !== "pending") return;
+    if (choice === "feedback") {
+      const text = view.feedback.trim();
+      if (!text) return;
+      view.feedback = "";
+      await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text }));
+      return;
+    }
+    await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice }));
+  }
+
+  function onKey(event) {
+    const card = current();
+    if (!card || card.planState !== "pending") return;
+    const typing = event.target.closest?.("textarea, input");
+    if (typing && !event.target.closest(".ask")) return;
+    if (event.key === "Escape" && !typing) return choose("keep");
+    if (/^[1-4]$/.test(event.key) && !typing) {
+      view.hot = Number(event.key) - 1;
+      if (view.hot === 3) return update(), document.querySelector(".ask input")?.focus();
+      return choose(PLAN_CHOICES[view.hot].id);
+    }
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !typing) {
+      event.preventDefault();
+      view.hot = (view.hot + (event.key === "ArrowDown" ? 1 : 3)) % 4;
+      update();
+      if (view.hot === 3) document.querySelector(".ask input")?.focus();
+    }
+    if (event.key === "Enter" && !typing && view.hot < 3) choose(PLAN_CHOICES[view.hot].id);
+  }
+  document.addEventListener("keydown", onKey);
+
+  function ask(card) {
+    const field = h("input", {
+      value: view.feedback,
+      placeholder: "Tell Beta what to do instead",
+      "aria-label": "Tell Beta what to do instead",
+      onfocus: () => {
+        if (view.hot !== 3) {
+          view.hot = 3;
+          paintChoices();
+        }
+      },
+      oninput: (event) => (view.feedback = event.target.value),
+      onkeydown: (event) => {
+        if (event.key === "Enter") choose("feedback");
+        if (event.key === "Escape") event.target.blur();
+        if (event.key === "ArrowUp") {
+          view.hot = 2;
+          event.target.blur();
+          update();
+        }
+      },
+    });
+    const choices = h("div.choices", { role: "listbox" });
+    function paintChoices() {
+      replace(
+        choices,
+        PLAN_CHOICES.map((choice, index) =>
+          h(
+            `button.choice${view.hot === index ? ".on" : ""}`,
+            { role: "option", "aria-selected": String(view.hot === index), onclick: () => choose(choice.id), onmouseenter: () => {} },
+            h("span.num", {}, index + 1),
+            choice.label,
+            choice.hint ? h("span.hint", {}, choice.hint) : null,
+          ),
+        ),
+        h(`label.choice.field${view.hot === 3 ? ".on" : ""}`, {}, h("span.num", {}, 4), field),
+      );
+    }
+    paintChoices();
+    return h(
+      "div.ask",
+      {},
+      h("div.ask-head", {}, h("h2", {}, "Accept this plan?"), h("button.icon-btn", { title: "Open the plan", "aria-label": "Open the plan", onclick: () => setDoc("plan") }, icon("expand"))),
+      h("div.ask-sub", {}, h("span", {}, "Read the plan on the left, or tell Beta what to change")),
+      choices,
+    );
+  }
+
+  function setDoc(doc) {
+    view.doc = doc;
+    view.docOpen = true;
+    update();
+  }
+
+  async function loadDiff(force = false) {
+    const card = current();
+    if (!card?.worktree) return;
+    if (!force && Date.now() - view.diffAt < 2500) return;
+    view.diffAt = Date.now();
+    const found = await api("GET", `/api/cards/${id}/diff`).catch(() => null);
+    if (!found) return;
+    view.diff = found.diff;
+    if ((view.doc || defaultDoc(current())) === "changes") paintDoc(current());
+  }
+
+  function defaultDoc(card) {
+    if (card.planState === "pending" && card.plan) return "plan";
+    if (card.worktree && (card.added || card.removed)) return "changes";
+    if (card.plan) return "plan";
+    return "issue";
+  }
+
+  function paintTabs(card) {
+    const doc = view.doc || defaultDoc(card);
+    const tab = (name, children, extra) =>
+      h(`div.tab${doc === name ? ".on" : ""}`, { onclick: () => setDoc(name), role: "tab", "aria-selected": String(doc === name) }, children, extra || null);
+    replace(
+      docTabs,
+      tab("issue", [card.source === "jira" ? h("span.lang", {}, "JIRA") : icon("lines"), h("span", {}, card.key || "Task")]),
+      card.plan ? tab("plan", [icon("plan"), h("span", {}, planTitle(card.plan).slice(0, 34))]) : null,
+      card.worktree
+        ? tab("changes", [
+            icon("diff"),
+            h("span", {}, "Changes"),
+            card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "13px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
+          ])
+        : null,
+    );
+    replace(
+      docTools,
+      card.state === "running"
+        ? h("span.working-mark", { title: "Working", style: { marginRight: "8px" } }, h("i"), h("i"), h("i"))
+        : card.state === "waiting"
+          ? h("span.dot.blue", { title: "Waiting for you", style: { marginRight: "10px" } })
+          : null,
+      card.pull
+        ? h("button.icon-btn", { title: `Pull request #${card.pull.number}`, "aria-label": "Open pull request", onclick: () => window.open(card.pull.url, "_blank") }, icon(card.pull.state === "MERGED" ? "merged" : "pull", "icon-l"))
+        : null,
+      doc === "changes" ? h("button.icon-btn", { title: "Refresh changes", "aria-label": "Refresh changes", onclick: () => loadDiff(true) }, icon("refresh", "icon-l")) : null,
+      h("button.icon-btn", { title: "Hide this pane", "aria-label": "Hide this pane", onclick: () => ((view.docOpen = false), update()) }, icon("split", "icon-l")),
+      h(
+        "button.icon-btn",
+        {
+          title: "More",
+          "aria-label": "More",
+          onclick: () => {
+            composer.focus();
+            composer.element.querySelector('[aria-label="Commands"]')?.click();
+          },
+        },
+        icon("more", "icon-l"),
+      ),
+    );
+  }
+
+  function issueDoc(card) {
+    const repoPicker = card.worktree
+      ? h("span.ref-chip", {}, icon("repo"), repoName(card.repo), h("span", { style: { color: "var(--muted)" } }, card.branch))
+      : h(
+          "select.select",
+          {
+            "aria-label": "Repository",
+            onchange: (event) => attempt(() => api("PATCH", `/api/cards/${id}`, { repo: event.target.value })),
+          },
+          h("option", { value: "", selected: !card.repo }, "Choose a repository"),
+          state.repos.map((repo) => h("option", { value: repo.path, selected: repo.path === card.repo }, repo.name)),
+        );
+    return [
+      h(
+        "div.doc-banner",
+        {},
+        h("b", {}, card.source === "jira" ? card.key : "Local task"),
+        card.jiraStatus ? h("span.status-pill.blue", {}, card.jiraStatus) : null,
+        card.issueType ? h("span", {}, card.issueType) : null,
+        h("span.grow"),
+        card.link ? h("a", { href: card.link, target: "_blank", rel: "noreferrer", style: { display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "14px" } }, "Open in Jira", icon("external")) : null,
+      ),
+      h(
+        "div.plan-doc",
+        {},
+        h(
+          "div.prose",
+          {},
+          h("h1", {}, card.title),
+          card.description ? h("div", { html: markdown(card.description) }) : h("p", { style: { color: "var(--muted)" } }, "No description."),
+        ),
+        h(
+          "div",
+          { style: { display: "flex", gap: "10px", alignItems: "center", marginTop: "28px", flexWrap: "wrap" } },
+          repoPicker,
+          !card.worktree || card.column === "backlog"
+            ? h("button.btn.primary", { disabled: !card.repo || card.state === "running", onclick: start }, icon("play"), "Start planning")
+            : null,
+          card.worktree && !card.pull && card.state !== "running" ? h("button.btn", { onclick: deliver }, icon("pull"), "Open pull request") : null,
+          h("button.btn.ghost", { onclick: remove }, icon("trash"), "Delete"),
+        ),
+      ),
+    ];
+  }
+
+  function planDoc(card) {
+    const pending = card.planState === "pending";
+    return [
+      h(
+        "div.doc-banner",
+        {},
+        h("b", {}, pending ? "Ready for review" : card.planState === "accepted" ? "Approved" : "Plan"),
+        h("span", {}, pending ? "Approve it in the panel, or tell Beta what to change" : `Updated ${ago(card.updatedAt)} ago`),
+      ),
+      h("div.plan-doc", {}, h("div.prose", { html: markdown(card.plan) })),
+    ];
+  }
+
+  function changesDoc(card) {
+    if (view.diff === null) {
+      loadDiff(true);
+      return h("div.blank-doc", {}, "Reading the changes…");
+    }
+    const shown = diffView(view.diff, view.folded, (path) => {
+      view.folded.has(path) ? view.folded.delete(path) : view.folded.add(path);
+      paintDoc(current());
+    });
+    return shown || h("div.blank-doc", {}, icon("diff"), card.state === "running" ? "No changes yet; Beta is working." : "No changes on this branch yet.");
+  }
+
+  function paintDoc(card) {
+    const doc = view.doc || defaultDoc(card);
+    const top = docBody.scrollTop;
+    const same = docBody.dataset.doc === doc;
+    if (doc === "plan" && card.plan) replace(docBody, planDoc(card));
+    else if (doc === "changes" && card.worktree) replace(docBody, changesDoc(card));
+    else replace(docBody, issueDoc(card));
+    docBody.dataset.doc = doc;
+    if (same) docBody.scrollTop = top;
+  }
+
+  function paintAgent(card) {
+    replace(
+      head,
+      h("span.label", {}, "BETA"),
+      h("button.icon-btn", { title: "Tasks", "aria-label": "Show or hide tasks", onclick: () => ((state.sidebar = !state.sidebar), update(), import("./app.js").then((m) => m.render())) }, icon("history", "icon-l")),
+      h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: newTask }, icon("plus", "icon-l")),
+      h("span", { style: { width: "1px", height: "18px", background: "var(--line-strong)", margin: "0 6px" } }),
+      h("button.icon-btn", { title: view.docOpen ? "Expand" : "Show documents", "aria-label": "Expand", onclick: () => ((view.docOpen = !view.docOpen), update()) }, icon("expand", "icon-l")),
+    );
+    replace(
+      title,
+      h("h1", { title: card.title }, card.title),
+      card.added || card.removed
+        ? h("button.diffstat", { title: "Show changes", onclick: () => setDoc("changes") }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`))
+        : null,
+      card.link
+        ? h("a.icon-btn", { href: card.link, target: "_blank", rel: "noreferrer", title: `Open ${card.key} in Jira`, "aria-label": "Open in Jira" }, icon("bookmark", "icon-l"))
+        : h("button.icon-btn", { title: "Task", "aria-label": "Task details", onclick: () => setDoc("issue") }, icon("bookmark", "icon-l")),
+    );
+    const nodes = card.items.length || card.state === "running" ? timeline(card, ctx) : [];
+    if (!nodes.length) {
+      replace(inner, empty(card));
+    } else {
+      if (card.planState === "pending" && card.state !== "running") nodes.push(ask(card));
+      const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
+      replace(inner, nodes);
+      if (focusedField !== null) {
+        const input = inner.querySelector(".ask input");
+        input?.focus();
+        input?.setSelectionRange(focusedField, focusedField);
+      }
+    }
+    if (stick) scroller.scrollTop = scroller.scrollHeight;
+  }
+
+  function empty(card) {
+    const recent = state.cards.filter((each) => each.id !== card.id && each.items.length).slice(0, 3);
+    return h(
+      "div.empty-agent",
+      {},
+      h("div.wordmark", {}, h("span.beta-mark", {}, "β"), "Beta"),
+      h(
+        "div.start-card",
+        {},
+        h("div.k", {}, icon(card.source === "jira" ? "jira" : "lines"), card.key || "Local task", card.jiraStatus ? h("span.status-pill", {}, card.jiraStatus) : null),
+        h("h2", {}, card.title),
+        card.description ? h("p", {}, card.description) : null,
+        h(
+          "div.row",
+          {},
+          card.repo
+            ? h("span.ref-chip", {}, icon("repo"), repoName(card.repo))
+            : h(
+                "select.select",
+                { "aria-label": "Repository", onchange: (event) => attempt(() => api("PATCH", `/api/cards/${id}`, { repo: event.target.value })) },
+                h("option", { value: "" }, "Choose a repository"),
+                state.repos.map((repo) => h("option", { value: repo.path }, repo.name)),
+              ),
+          h("button.btn.primary", { disabled: !card.repo, onclick: start }, icon("play"), "Start planning"),
+        ),
+      ),
+      recent.length
+        ? h(
+            "div.recent",
+            {},
+            h("h3", {}, "Recent tasks"),
+            recent.map((each) => h("div.recent-row", { onclick: () => open({ name: "card", id: each.id }) }, h("span.r-name", {}, each.title), h("span.r-age", {}, ago(each.updatedAt)))),
+          )
+        : null,
+    );
+  }
+
+  const ctx = {
+    get root() {
+      return current()?.worktree || current()?.repo || "";
+    },
+    expanded: view.expanded,
+    toggle: (itemId) => {
+      view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
+      stick = false;
+      paintAgent(current());
+    },
+    openPlan: () => setDoc("plan"),
+    openFile: () => setDoc("changes"),
+    focus: () => composer.focus(),
+    repoName,
+  };
+
+  let lastItems = -1;
+  let lastState = "";
+  function update() {
+    const card = current();
+    if (!card) return;
+    docPane.style.display = view.docOpen ? "" : "none";
+    agentPane.classList.toggle("wide", !view.docOpen);
+    paintTabs(card);
+    const changed = card.items.length !== lastItems || card.state !== lastState;
+    if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");
+    lastItems = card.items.length;
+    lastState = card.state;
+    if (!document.activeElement?.closest?.(".doc select")) paintDoc(card);
+    paintAgent(card);
+    composer.setMode(card.mode);
+    composer.refresh();
+  }
+
+  return {
+    update,
+    destroy: () => document.removeEventListener("keydown", onKey),
+  };
+}

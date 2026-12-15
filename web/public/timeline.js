@@ -1,0 +1,229 @@
+import { h, icon, split, relative } from "./dom.js";
+import { markdown, highlight, languageOf } from "./md.js";
+import { toast } from "./app.js";
+
+const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
+const VERBS = { Read: "Read", Edit: "Edit", Write: "Write", Grep: "Search", Glob: "Find", Bash: "Bash", REPL: "Run", TodoWrite: "Update", Skill: "Skill", WebFetch: "Fetch", WebSearch: "Search", RepoMap: "Map", ServiceMap: "Map", NotebookEdit: "Edit" };
+
+function dotFor(status) {
+  if (status === "running") return h("span.dot.ring");
+  if (status === "failed") return h("span.dot.red");
+  return h("span.dot.green");
+}
+
+function step(dot, ...body) {
+  return h("div.step", {}, h("div.rail", {}, dot), h("div.body", {}, ...body));
+}
+
+function fileLine(verb, path, ctx, aside) {
+  const shown = relative(path, ctx.root);
+  const { base, dir } = split(shown);
+  return h(
+    "div.step-line",
+    {},
+    h("span.verb", {}, verb),
+    h("span.file", { title: shown, onclick: () => ctx.openFile?.(shown) }, base),
+    dir ? h("span.where", {}, dir) : null,
+    aside ? h("span.aside", {}, aside) : null,
+  );
+}
+
+function miniDiff(removed, added, language, limit = 14) {
+  const rows = [
+    ...removed.map((line) => ["del", "-", line]),
+    ...added.map((line) => ["add", "+", line]),
+  ];
+  const shown = rows.slice(0, limit);
+  const depth = { value: 0 };
+  return h(
+    "div.mini-diff",
+    {},
+    shown.map(([kind, sign, line]) => h(`div.row.${kind}`, {}, h("span.sign", {}, sign), h("span", { html: highlight(line, language, depth) || " " }))),
+    rows.length > limit ? h("div.more", {}, `${rows.length - limit} more lines`) : null,
+  );
+}
+
+function terminal(item, ctx) {
+  const output = String(item.output ?? "").replace(/\n+$/, "");
+  const lines = output ? output.split("\n") : [];
+  const open = ctx.expanded.has(item.id);
+  const head = lines.length > 8 && !open ? lines.slice(0, 2) : lines;
+  const tail = lines.length > 8 && !open ? lines.slice(-4) : [];
+  const hidden = lines.length - head.length - tail.length;
+  const command = item.name === "REPL" ? item.input?.code : item.input?.command;
+  return h(
+    `div.term${item.status === "failed" ? ".failed" : ""}`,
+    {},
+    h("div", {}, h("span.prompt", {}, item.name === "REPL" ? "› " : "$ "), String(command ?? "")),
+    head.length ? h("div", { style: { marginTop: "8px" } }, head.join("\n")) : null,
+    hidden > 0
+      ? h(
+          "div.fold",
+          {},
+          h("button", { onclick: () => ctx.toggle(item.id) }, `${hidden} more lines`, icon("down")),
+          h("span.rule"),
+          h("button.under", { onclick: () => navigator.clipboard?.writeText(output).then(() => toast("Output copied")) }, "Copy output"),
+        )
+      : open && lines.length > 8
+        ? h("div.fold", {}, h("button", { onclick: () => ctx.toggle(item.id) }, "Show less", icon("up")), h("span.rule"))
+        : null,
+    tail.length ? h("div", {}, tail.join("\n")) : null,
+    item.status === "running" ? h("div", { style: { color: "var(--muted)" } }, "Running…") : null,
+  );
+}
+
+function tool(item, ctx) {
+  const input = item.input || {};
+  const verb = VERBS[item.name] || item.name;
+  const dot = dotFor(item.status);
+  switch (item.name) {
+    case "Read":
+      return step(dot, fileLine(verb, input.file_path, ctx));
+    case "Edit": {
+      const language = languageOf(input.file_path);
+      const removed = String(input.old_string ?? "").split("\n");
+      const added = String(input.new_string ?? "").split("\n");
+      const aside = h("span.diffstat.bare", {}, h("span.plus", {}, `+${added.length}`), h("span.minus", {}, `-${removed.length}`));
+      return step(dot, fileLine(verb, input.file_path, ctx, aside), miniDiff(removed, added, language));
+    }
+    case "Write": {
+      const lines = String(input.content ?? "").split("\n");
+      const aside = h("span.diffstat.bare", {}, h("span.plus", {}, `+${lines.length}`));
+      return step(dot, fileLine(verb, input.file_path, ctx, aside), ctx.expanded.has(item.id) ? miniDiff([], lines, languageOf(input.file_path), 400) : null);
+    }
+    case "Bash":
+    case "REPL":
+      return step(
+        dot,
+        h("div.step-line", {}, h("span.verb", {}, verb), h("span.what", {}, input.description || (item.name === "REPL" ? "Script" : String(input.command ?? "").split("\n")[0].slice(0, 80)))),
+        terminal(item, ctx),
+      );
+    case "TodoWrite": {
+      const todos = Array.isArray(input.todos) ? input.todos : [];
+      return step(
+        dot,
+        h("div.step-line", {}, h("span.verb", {}, "Update"), h("span.what", {}, "Todos")),
+        h(
+          "div.agent-out",
+          {},
+          todos.map((todo) =>
+            h(
+              "div",
+              { style: { display: "flex", gap: "8px", alignItems: "center", color: todo.status === "completed" ? "var(--muted)" : "var(--text)", textDecoration: todo.status === "completed" ? "line-through" : "none" } },
+              todo.status === "completed" ? icon("check") : todo.status === "in_progress" ? h("span.dot.ring", { style: { margin: "0 3px" } }) : h("span.dot", { style: { margin: "0 4px" } }),
+              todo.content || todo.activeForm || "",
+            ),
+          ),
+        ),
+      );
+    }
+    default: {
+      const what = input.pattern || input.query || input.url || input.skill || input.name || input.path || input.file_path || "";
+      return step(dot, h("div.step-line", {}, h("span.verb", {}, verb), h("span.what", {}, String(what).slice(0, 120)), input.path && input.pattern ? h("span.where", {}, relative(input.path, ctx.root)) : null));
+    }
+  }
+}
+
+function agent(item, ctx) {
+  const open = ctx.expanded.has(item.id);
+  const status = item.status === "running" ? "Working…" : item.status === "failed" ? "Failed" : "Finished";
+  return step(
+    item.status === "running" ? h("span.dot.ring") : item.status === "failed" ? h("span.dot.red") : h("span.dot.green"),
+    h(
+      "div.step-line",
+      { style: { cursor: item.output ? "pointer" : "default" }, onclick: () => item.output && ctx.toggle(item.id) },
+      h("span.verb", {}, "Agent"),
+      h("span.what", {}, item.label),
+      h("span.aside", {}, status, item.output ? icon(open ? "down" : "right") : null),
+    ),
+    open && item.output ? h("div.agent-out.prose", { html: markdown(item.output) }) : null,
+  );
+}
+
+function planTitle(plan) {
+  const found = String(plan).match(/^#\s+(.+)$/m);
+  return found ? found[1].trim() : "Plan";
+}
+
+function answer(item, ctx) {
+  const seconds = Math.round(item.duration / 1000);
+  return h(
+    "div.answer",
+    {},
+    h("div.prose", { html: markdown(item.text) }),
+    h(
+      "div.actions",
+      {},
+      h("button", { title: "Copy", "aria-label": "Copy", onclick: () => navigator.clipboard?.writeText(item.text).then(() => toast("Copied")) }, icon("copy", "icon-l")),
+      h("button", { title: "Ask a follow-up", "aria-label": "Ask a follow-up", onclick: () => ctx.focus?.() }, icon("bookmark", "icon-l")),
+      h("span.meta", {}, [seconds ? `${seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`}` : "", item.cost ? `$${item.cost.toFixed(2)}` : ""].filter(Boolean).join(" · ")),
+    ),
+  );
+}
+
+export function timeline(card, ctx) {
+  const nodes = [];
+  const items = card.items;
+  const hasAgents = items.some((item) => item.kind === "agent");
+  nodes.push(
+    h(
+      "div.bubble",
+      {},
+      h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), card.repo ? h("span.ref-chip", {}, icon("repo"), ctx.repoName(card.repo)) : null),
+      card.title,
+    ),
+  );
+  let previousStep = false;
+  items.forEach((item, index) => {
+    let node = null;
+    switch (item.kind) {
+      case "user":
+        node = h("div.bubble", {}, item.text);
+        previousStep = false;
+        nodes.push(node);
+        return;
+      case "text": {
+        const next = items[index + 1];
+        if (next?.kind === "result" && next.text.trim() === item.text.trim()) return;
+        node = step(h("span.dot"), h("div.prose", { html: markdown(item.text) }));
+        break;
+      }
+      case "tool":
+        if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return;
+        node = tool(item, ctx);
+        break;
+      case "agent":
+        node = agent(item, ctx);
+        break;
+      case "plan":
+        node = step(
+          h("span.dot.target"),
+          h("div.step-line", {}, h("span.verb", {}, "Beta's plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan))),
+        );
+        break;
+      case "result":
+        previousStep = false;
+        nodes.push(answer(item, ctx));
+        return;
+      case "note":
+        nodes.push(h("div.notice", {}, "– ", item.text));
+        return;
+      case "error":
+        nodes.push(h("div.notice.error", {}, item.text));
+        previousStep = false;
+        return;
+    }
+    if (!node) return;
+    if (previousStep) node.classList.add("joined");
+    previousStep = true;
+    nodes.push(node);
+  });
+  if (card.state === "running") {
+    const working = step(h("span.working-mark", {}, h("i"), h("i"), h("i")), h("div.step-line", {}, h("span.verb", {}, "Working…")));
+    if (previousStep) working.classList.add("joined");
+    nodes.push(working);
+  }
+  return nodes;
+}
+
+export { planTitle };

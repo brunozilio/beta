@@ -103,6 +103,30 @@ Além da tarefa individual:
 
 O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.
 
+## Quadro web
+
+`web/` é um quadro kanban que entrega tarefas ao Beta, do Jira ao pull request, sem abrir o terminal. Cada cartão vira um worktree em `<repositório>/.agents/worktrees/<chave>`, com a própria branch, e o agente roda ali com `beta -p --output-format jsonl`.
+
+```sh
+make board          # ou: cd web && bun server/main.ts
+```
+
+Abra http://127.0.0.1:4747. Precisa do [Bun](https://bun.sh), do `beta` no PATH e do `gh` autenticado (`gh auth login`); não há dependência de npm.
+
+| Coluna | O que acontece |
+|---|---|
+| Backlog | Tarefas do Jira (botão de sincronizar) e as que você descreve no campo do quadro. Escolha o repositório no cartão. |
+| Planning | O agente explora o código em modo plano e apresenta o plano. Você aceita (modo auto ou só edições), pede outra rodada ou diz o que mudar. |
+| Working | O agente implementa o plano aprovado, roda os testes e faz commits. |
+| Review | A branch foi enviada e o pull request aberto; o Jira recebe um comentário com o link e vai para "In Review" quando a transição existe. |
+| Done | O pull request foi mergeado (conferido a cada minuto); o worktree é removido e o Jira vai para "Done". |
+
+Arrastar um cartão do Backlog para Planning começa o plano. No painel do agente, `@` menciona um arquivo do worktree, `/` abre as skills do fluxo e as ações do cartão, `Shift+Tab` troca o modo e a aba Changes mostra o diff da branch contra a base.
+
+O Jira vem do conector que o Beta já guarda (`/tools add jira`, em `~/.beta/config.json` e `grants.json`); `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_WORKSPACE` (a pasta que contém este repositório, onde ele procura repositórios git), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
+
+O servidor escuta só em 127.0.0.1 e recusa requisições de outra origem. Num cartão, o modo Auto roda comandos sem perguntar dentro do worktree: use-o só em repositórios em que você confia. `-p` não pergunta nada; o modo Manual, por isso, só lê.
+
 ## Desenvolvimento
 
 - `make check` roda `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` e `cargo test`.

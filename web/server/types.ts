@@ -1,0 +1,42 @@
+export type Column = "backlog" | "planning" | "working" | "review" | "done";
+export type Mode = "default" | "accept_edits" | "plan" | "bypass";
+export type State = "idle" | "running" | "waiting" | "failed";
+
+export type Item =
+  | { id: string; kind: "user"; text: string; refs?: string[]; at: number }
+  | { id: string; kind: "text"; text: string; at: number }
+  | { id: string; kind: "tool"; name: string; input: any; ok?: boolean; output?: string; status: "running" | "done" | "failed"; at: number }
+  | { id: string; kind: "agent"; agent: string; label: string; ok?: boolean; output?: string; status: "running" | "done" | "failed"; at: number }
+  | { id: string; kind: "note"; text: string; at: number }
+  | { id: string; kind: "plan"; plan: string; at: number }
+  | { id: string; kind: "result"; text: string; cost: number; duration: number; at: number }
+  | { id: string; kind: "error"; text: string; at: number };
+
+export type Pull = { url: string; number: number; state: string; additions: number; deletions: number; checks?: string };
+
+export type Card = {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  source: "jira" | "local";
+  link: string;
+  issueType: string;
+  jiraStatus: string;
+  repo: string;
+  column: Column;
+  state: State;
+  mode: Mode;
+  effort: string;
+  branch: string;
+  worktree: string;
+  base: string;
+  plan: string;
+  planState: "none" | "pending" | "accepted";
+  pull: Pull | null;
+  items: Item[];
+  added: number;
+  removed: number;
+  createdAt: number;
+  updatedAt: number;
+};
