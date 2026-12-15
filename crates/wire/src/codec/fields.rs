@@ -1,6 +1,6 @@
 use super::Wire;
+use super::interned::interned;
 use json::Value;
-use std::sync::{Mutex, PoisonError};
 
 #[derive(Default)]
 pub struct Fields(Vec<(String, Value)>);
@@ -66,19 +66,8 @@ pub fn pairs_of(value: &Value) -> Result<Vec<(String, String)>, String> {
     list(value)?.iter().map(pair).collect()
 }
 
-pub fn interned(text: &str) -> &'static str {
-    static KNOWN: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(found) = known.iter().find(|each| **each == text) {
-        return found;
-    }
-    let kept: &'static str = text.to_string().leak();
-    known.push(kept);
-    kept
-}
-
 pub fn static_text(value: &Value) -> Result<&'static str, String> {
-    text(value).map(interned)
+    text(value).and_then(interned)
 }
 
 pub fn static_texts(value: &Value) -> Result<Vec<&'static str>, String> {

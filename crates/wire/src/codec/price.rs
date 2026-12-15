@@ -1,5 +1,6 @@
 use super::Wire;
-use super::fields::{Fields, get, interned, list, text};
+use super::fields::{Fields, get, list, text};
+use super::interned::interned;
 use json::Value;
 use sdk::price::{CacheWrite, Dated, Price, Prices, Rates, Tier};
 
@@ -88,7 +89,7 @@ impl Wire for Dated {
     fn take(value: &Value) -> Result<Self, String> {
         let from: Option<String> = get(value, "from")?;
         Ok(Dated {
-            from: from.as_deref().map(interned),
+            from: from.as_deref().map(interned).transpose()?,
             price: get(value, "price")?,
         })
     }

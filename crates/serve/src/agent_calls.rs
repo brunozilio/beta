@@ -5,13 +5,8 @@ use harness::Assignment;
 use json::Value;
 use sdk::{Agent, Message};
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 use wire::codec::{Fields, get};
 use wire::peer::Fault;
-
-fn ready(seat: &Seat) {
-    seat.front.cancelled.store(false, Ordering::SeqCst);
-}
 
 pub(crate) fn run(params: &Value) -> Result<Job, Fault> {
     let agent: String = get(params, "agent")?;
@@ -19,7 +14,7 @@ pub(crate) fn run(params: &Value) -> Result<Job, Fault> {
     let label: Option<String> = get(params, "label")?;
     let label = label.unwrap_or_else(|| agent.clone());
     Ok(Box::new(move |seat: &mut Seat| {
-        ready(seat);
+        seat.front.begin()?;
         let (thread, report) = seat
             .session
             .delegate(seat.front, (&agent, &label), &prompt)?;
@@ -45,7 +40,7 @@ pub(crate) fn assign(params: &Value) -> Result<Job, Fault> {
         effort: get(params, "effort")?,
     };
     Ok(Box::new(move |seat: &mut Seat| {
-        ready(seat);
+        seat.front.begin()?;
         let report = seat.session.assign(seat.front, assignment)?;
         Ok(Value::String(report))
     }))
@@ -55,7 +50,7 @@ pub(crate) fn carry_on(params: &Value) -> Result<Job, Fault> {
     let thread: String = get(params, "thread")?;
     let message: String = get(params, "message")?;
     Ok(Box::new(move |seat: &mut Seat| {
-        ready(seat);
+        seat.front.begin()?;
         let report = seat.session.carry_on(seat.front, &thread, &message)?;
         Ok(Value::String(report))
     }))

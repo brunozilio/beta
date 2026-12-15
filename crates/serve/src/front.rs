@@ -1,5 +1,6 @@
 use crate::link::{Link, field, text};
 use crate::reach;
+use crate::seat::gone;
 use crate::show;
 use crate::steering::Steering;
 use json::Value;
@@ -8,16 +9,26 @@ use sdk::{Answer, Front, Question, Show};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use wire::codec::Wire;
+use wire::peer::Fault;
 
 pub(crate) struct Remote {
     pub(crate) link: Arc<Link>,
     pub(crate) cancelled: Arc<AtomicBool>,
+    pub(crate) closing: Arc<AtomicBool>,
     pub(crate) attended: bool,
     pub(crate) window: AtomicU64,
     pub(crate) steering: Arc<Steering>,
 }
 
 impl Remote {
+    pub(crate) fn begin(&self) -> Result<(), Fault> {
+        self.cancelled.store(false, Ordering::SeqCst);
+        match self.closing.load(Ordering::SeqCst) {
+            true => Err(gone()),
+            false => Ok(()),
+        }
+    }
+
     pub(crate) fn emit(&self, event: Value) {
         self.link
             .notify("session.event", vec![field("event", event)]);
@@ -63,7 +74,7 @@ impl Front for Remote {
     }
 
     fn cancelled(&self) -> bool {
-        self.cancelled.load(Ordering::SeqCst)
+        self.cancelled.load(Ordering::SeqCst) || self.closing.load(Ordering::SeqCst)
     }
 
     fn attended(&self) -> bool {
@@ -78,3 +89,6 @@ impl Front for Remote {
         self.steering.heard(id)
     }
 }
+
+#[cfg(test)]
+mod tests;

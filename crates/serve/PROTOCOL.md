@@ -87,7 +87,7 @@ The answer is `{"id": "<session id>"}`. An `id` a session of this engine already
 | `session.skill` | `session`, `skill` | null: the skill is loaded for the next message, as if the person had loaded it |
 | `session.set_task` | `session`, `task` (or null) | null: the task every call and span is accounted to |
 | `session.set_agent` | `session`, `agent` (as in `session.open`) | null: the main agent from now on; its tools, skills, subagents and provider must have been declared when the session opened, its hooks are new |
-| `session.close` | `session` | null; cancels the turn under way, if any, then fires `SessionEnd` and exports the spans |
+| `session.close` | `session` | null; cancels the turn under way, if any, and refuses every call still queued behind it (`the session is closed`), then fires `SessionEnd` and exports the spans |
 
 `session.cancel` is a notification, `{"session"}`: the turn under way stops at its next check (the stream, between tool calls), and its answer says `cancelled`. `session.stop_agent` (`{"session", "thread"}`) stops one agent thread the same way, the rest of the turn going on, and `session.tell_agent` (`{"session", "thread", "text"}`) hands the text to that agent after its next tool call, as it is. Closing the stream closes every session.
 

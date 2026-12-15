@@ -2,7 +2,8 @@ mod closing;
 mod compacting;
 mod prompting;
 
-use crate::{Machine, Named, serve};
+use crate::engine::Engine;
+use crate::{Machine, Named, started};
 use json::Value;
 use sdk::{Config, EncodeInput, Frame, Model, Platform, Provider, State, Turn};
 use std::collections::HashMap;
@@ -48,7 +49,7 @@ impl Channel {
         }
     }
 
-    fn heard(&self) -> Vec<String> {
+    pub(crate) fn heard(&self) -> Vec<String> {
         self.heard.lock().unwrap().clone()
     }
 
@@ -187,6 +188,10 @@ impl Connected {
 }
 
 pub(crate) fn connect(channel: Channel) -> Connected {
+    connect_to(channel).0
+}
+
+pub(crate) fn connect_to(channel: Channel) -> (Connected, Arc<Engine>) {
     let channel = Arc::new(channel);
     let (engine_reads, channel_writes) = pipe().unwrap();
     let (channel_reads, engine_writes) = pipe().unwrap();
@@ -208,7 +213,12 @@ pub(crate) fn connect(channel: Channel) -> Connected {
         },
         home: "/home".into(),
     };
-    std::thread::spawn(move || serve(machine, Box::new(engine_reads), Box::new(engine_writes)));
+    let (engine, served) = started(machine, Box::new(engine_reads), Box::new(engine_writes));
+    let closing = Arc::clone(&engine);
+    std::thread::spawn(move || {
+        served.wait();
+        closing.closed();
+    });
     let party = Party::new("engine", "the engine", "start it again");
     let handler = Arc::clone(&channel) as Arc<dyn Handler>;
     let peer = Peer::start(
@@ -217,7 +227,7 @@ pub(crate) fn connect(channel: Channel) -> Connected {
         Box::new(channel_writes),
         handler,
     );
-    Connected { peer, channel }
+    (Connected { peer, channel }, engine)
 }
 
 struct Replaying(Arc<Channel>);
