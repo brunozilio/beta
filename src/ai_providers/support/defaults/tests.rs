@@ -1,31 +1,14 @@
-use super::{SOURCES, all, of, read};
-use crate::ai_providers::registry::registry;
+use super::{all, among, read};
 
 #[test]
-fn every_provider_built_in_has_its_own_table_and_no_other_is_carried() {
-    let tables = all(SOURCES).unwrap();
+fn every_table_is_read_with_its_values_as_written_and_an_unknown_provider_has_none() {
+    let tables = all(&["[one]\napi = \"https://one.test/v1\"\n", "[two]\n"]).unwrap();
     let named: Vec<&str> = tables.iter().map(|table| table.provider.as_str()).collect();
-    let providers = registry();
-    let ids: Vec<&str> = providers.iter().map(|each| each.info().id).collect();
-    assert_eq!(named, ids);
-    for provider in &providers {
-        let id = provider.info().id;
-        assert!(
-            !of(id).is_empty(),
-            "the {id} provider has no config.toml table"
-        );
-        assert_eq!(provider.settings(), of(id));
-    }
-}
-
-#[test]
-fn a_value_is_read_as_written_and_an_unknown_provider_has_none() {
-    let api = of("compatible").iter().find(|each| each.key == "api");
-    assert_eq!(
-        api.map(|each| each.default),
-        Some("https://api.openai.com/v1")
-    );
-    assert!(of("nobody").is_empty());
+    assert_eq!(named, ["one", "two"]);
+    let api = among(&tables, "one").iter().find(|each| each.key == "api");
+    assert_eq!(api.map(|each| each.default), Some("https://one.test/v1"));
+    assert!(among(&tables, "two").is_empty());
+    assert!(among(&tables, "nobody").is_empty());
 }
 
 #[test]

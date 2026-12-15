@@ -31,7 +31,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
         "/commit",
         "mock:demo",
         "effort     low",
-        "compatible",
+        "gateway",
         "Context usage",
         "System prompt:",
         "Free space:",
@@ -96,12 +96,9 @@ fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connec
             .any(|line| line.trim_start().starts_with(name))
     };
     assert!(shown.contains("Connect one with /connect <provider>."));
-    assert!(starts("compatible "), "{shown}");
-    let compatible = shown.lines().find(|line| line.contains("compatible "));
-    assert!(
-        compatible.is_some_and(|line| !line.contains('✓')),
-        "{shown}"
-    );
+    assert!(starts("gateway "), "{shown}");
+    let gateway = shown.lines().find(|line| line.contains("gateway "));
+    assert!(gateway.is_some_and(|line| !line.contains('✓')), "{shown}");
 }
 
 #[test]
@@ -110,7 +107,7 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
     let inputs = [
         "/connect mock sk-typed",
         "/connect mock key",
-        "/connect compatible sk-typed",
+        "/connect gateway sk-typed",
     ];
     let results = played(&world, 0, &inputs);
     let refused = results[0].as_ref().unwrap_err();
@@ -122,7 +119,7 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
             .contains("no key was given")
     );
     let refused = results[2].as_ref().unwrap_err();
-    assert!(refused.contains("COMPATIBLE_API_KEY"), "{refused}");
+    assert!(refused.contains("GATEWAY_API_KEY"), "{refused}");
     assert!(
         !world
             .disk
@@ -135,10 +132,10 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
 #[test]
 fn a_provider_with_suggested_addresses_needs_an_address_and_a_key_without_a_screen() {
     let world = World::default();
-    let results = played(&world, 0, &["/connect compatible"]);
+    let results = played(&world, 0, &["/connect gateway"]);
     let refused = results[0].as_ref().unwrap_err();
     assert!(
-        refused.contains("/connect compatible <address>") && refused.contains("COMPATIBLE_API_KEY"),
+        refused.contains("/connect gateway <address>") && refused.contains("GATEWAY_API_KEY"),
         "{refused}"
     );
 }
@@ -146,13 +143,13 @@ fn a_provider_with_suggested_addresses_needs_an_address_and_a_key_without_a_scre
 #[test]
 fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
     let world = World::default();
-    world.disk.set_var("COMPATIBLE_API_KEY", "sk-env");
+    world.disk.set_var("GATEWAY_API_KEY", "sk-env");
     world.bench.reply(404, "no such route");
     world.bench.reply(200, r#"{"data":[{"id":"qwen-3"}]}"#);
     let inputs = [
-        "/connect compatible http://wrong.test/v1",
-        "/connect compatible http://localhost:11434/v1",
-        "/model compatible:qwen-3",
+        "/connect gateway http://wrong.test/v1",
+        "/connect gateway http://localhost:11434/v1",
+        "/model gateway:qwen-3",
     ];
     let results = played(&world, 0, &inputs);
     let refused = results[0].as_ref().unwrap_err();
@@ -166,20 +163,20 @@ fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
     assert!(!saved.contains("wrong.test"), "{saved}");
     let kept = world.disk.read("/home/grants.json").unwrap();
     assert!(
-        kept.contains(r#""provider:compatible""#) && kept.contains("sk-env"),
+        kept.contains(r#""provider:gateway""#) && kept.contains("sk-env"),
         "{kept}"
     );
 }
 
 #[test]
-fn the_compatible_api_connects_from_its_variables_alone_and_saves_nothing() {
+fn a_keyed_provider_connects_from_its_variables_alone_and_saves_nothing() {
     let world = World::default();
-    world.disk.set_var("COMPATIBLE_API_KEY", "sk-ci");
+    world.disk.set_var("GATEWAY_API_KEY", "sk-ci");
     world
         .disk
-        .set_var("COMPATIBLE_BASE_URL", "https://openrouter.test/api/v1/");
+        .set_var("GATEWAY_BASE_URL", "https://openrouter.test/api/v1/");
     world.bench.reply(200, r#"{"data":[{"id":"qwen-3"}]}"#);
-    let results = played(&world, 0, &["/model compatible:qwen-3"]);
+    let results = played(&world, 0, &["/model gateway:qwen-3"]);
     all_ok(&results);
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(
@@ -194,7 +191,7 @@ fn the_compatible_api_connects_from_its_variables_alone_and_saves_nothing() {
 fn commands_stay_out_of_the_conversation_and_messages_and_skills_are_shown() {
     for input in [
         "/connect",
-        "/connect compatible off",
+        "/connect gateway off",
         "/model x",
         "/context",
         "/status",
@@ -244,13 +241,13 @@ fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_d
 #[test]
 fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
     let world = World::default();
-    let results = played(&world, 0, &["/connect mock off", "/connect compatible off"]);
+    let results = played(&world, 0, &["/connect mock off", "/connect gateway off"]);
     assert_eq!(results[0], Ok(()));
     assert!(
         results[1]
             .as_ref()
             .unwrap_err()
-            .contains("compatible is not connected")
+            .contains("gateway is not connected")
     );
     assert!(world.sink.text().contains("Disconnected mock."));
     let saved = world.disk.read("/home/config.json").unwrap();

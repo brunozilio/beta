@@ -1,4 +1,8 @@
 #[cfg(test)]
+#[path = "doubles/gateway.rs"]
+mod gateway;
+
+#[cfg(test)]
 mod tests {
     use ::commands::Host;
     use harness::{Parts, Session};
@@ -107,7 +111,7 @@ mod tests {
                     builtin::signin::Signins::load(host.config.as_ref(), host.lent.vault, host.env)
                         .unwrap();
                 signins
-                    .instances(builtin::ai_providers::registry::registry())
+                    .instances(vec![std::sync::Arc::new(super::gateway::Gateway)])
                     .unwrap()
             },
             tools: builtin::tools::all(),
@@ -129,7 +133,7 @@ mod tests {
         let home = folder.join("home");
         local::private_folder(&home).unwrap();
         let config = format!(
-            "{{\"model\":\"compatible:gpt-test\",\"providers\":{{\"compatible\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
+            "{{\"model\":\"gateway:gpt-test\",\"providers\":{{\"gateway\":{{\"api_key\":\"sk-test-key\",\"base_url\":\"http://127.0.0.1:{port}\"}}}}}}"
         );
         std::fs::write(home.join("config.json"), config).unwrap();
         let machine = local::Machine::new(Vec::new());
