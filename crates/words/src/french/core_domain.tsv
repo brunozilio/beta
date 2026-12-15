@@ -66,7 +66,7 @@ the service answered {}:\n{}	le service a répondu {} :\n{}
 the sign-in returned no code	la connexion n'a renvoyé aucun code
 the sign-in timed out	la connexion a expiré
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	la veille {} a besoin de `every`, un nombre entier de minutes de 1 à 10080
-the watch {} needs a prompt that says what each run does	la veille {} a besoin d'un prompt qui dit ce que fait chaque exécution
+the watch {} needs a prompt that says what each run does, or the workflow it starts	la veille {} a besoin d'un prompt qui dit ce que fait chaque exécution, ou le workflow qu'elle lance
 the watch {} needs the full path of its folder	la veille {} a besoin du chemin complet de son dossier
 The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.	Le travail s'est arrêté ici : ce message a utilisé autant de tours de modèle qu'un message le permet, sans réponse finale. Envoyez un message pour continuer, ou réduisez la tâche.
 the {} archive holds no {}; fix `program` in its manifest	l'archive {} ne contient pas {} ; corrigez `program` dans son manifeste

@@ -262,3 +262,10 @@ Updating the plugin	Actualizando el plugin
 Use /plugins to see the installed plugins, /plugins install <owner/repo>[@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.	Usa /plugins para ver los plugins instalados, /plugins install <dueño/repo>[@tag] para instalar uno, /plugins update <nombre> para llevarlo a su último release o /plugins remove <nombre> para quitarlo.
 install a plugin from GitHub, a git address or a folder	instalar un plugin desde GitHub, una dirección git o una carpeta
 update a plugin to its latest release	actualizar un plugin a su último release
+Workflows	Workflows
+cancelling {}	cancelando {}
+list the workflows and their runs; <run> shows one, signal <run> <name> and cancel <run> act on it	lista los workflows y sus ejecuciones; <run> muestra una, signal <run> <name> y cancel <run> actúan sobre ella
+no workflow yet: write one in {}/workflows/<name>/	todavía no hay workflows: escribe uno en {}/workflows/<name>/
+sent {} to {}	{} enviado a {}
+started {0} in the background; /workflows {0} shows how it goes	{0} iniciado en segundo plano; /workflows {0} muestra cómo va
+use /workflows, /workflows <run>, /workflows signal <run> <name> [<json>] or /workflows cancel <run>	usa /workflows, /workflows <run>, /workflows signal <run> <name> [<json>] o /workflows cancel <run>

@@ -1,6 +1,6 @@
 use super::begin::{begin, shown};
 use super::front::{front, opened};
-use super::launcher::{self, Detacher};
+use super::launching::{launchers, offered};
 use super::phone::{self, Phone, Started};
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
@@ -174,6 +174,9 @@ pub fn run(providers: Providers) -> Result<(), String> {
     if let Some(asked) = crate::mail::asked(&args)? {
         return crate::mail::run(&asked);
     }
+    if let Some(asked) = crate::flows::asked(&args)? {
+        return crate::flows::run(&asked);
+    }
     if let Some(asked) = crate::installing::asked(&args)? {
         return crate::installing::run(&asked);
     }
@@ -187,22 +190,6 @@ pub fn run(providers: Providers) -> Result<(), String> {
         Started::Daemon => phone::daemon(&home()?),
         started => open(super::plugins::added(providers, &home()?), started),
     }
-}
-
-fn detacher(home: &str, root: &str) -> Result<Detacher, String> {
-    Ok(Detacher {
-        program: program()?,
-        home: home.to_string(),
-        root: root.to_string(),
-        environment: launcher::inherited(),
-    })
-}
-
-fn program() -> Result<String, String> {
-    let path = env::current_exe().map_err(|error| {
-        format!("cannot find this program to start a background agent: {error}")
-    })?;
-    Ok(path.to_string_lossy().into_owned())
 }
 
 fn services(
@@ -230,7 +217,7 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     let machine = Arc::new(local::Machine::new(passed.variables.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let screen = front(&ui, &machine, &home, root);
-    let detacher: Arc<dyn builtin::background::Launcher> = Arc::new(detacher(&home, root)?);
+    let launchers = launchers(&home, root)?;
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,
@@ -258,16 +245,16 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     };
     let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let opened = session(plugged, &services, &host, (&prepared, Some(detacher)))?;
+    let opened = session(plugged, &services, &host, (&prepared, Some(&launchers)))?;
     screen.follow(opened.mode.index());
     screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged, loaded.sign_ins)
         .with_roles(loaded.brought.roles.clone());
-    let problems = opened.problems.clone();
+    let problems = [loaded.problems, opened.problems.clone()];
     let opened = opened.started(services, loaded.catalog);
-    let app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
-    let problems = [prepared.problems.clone(), loaded.problems, problems].concat();
+    let mut app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
+    let problems = offered(&mut app, &launchers.1, (&prepared, problems));
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     let trusted = !prepared.folders.is_empty();
     begin(

@@ -1,10 +1,13 @@
+mod durable;
+mod list;
 mod schedule;
+
+pub use schedule::{Schedule, offset};
 
 use super::args;
 use crate::hooks::reminders::{Group, IDLE, PROMPT, Reminded, context, woken};
 use json::Value;
 use json::schema::{Schema, optional, required};
-use schedule::Schedule;
 use sdk::{Tool, ToolCtx};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -25,12 +28,23 @@ struct Job {
 struct Book {
     jobs: Vec<Job>,
     offset: Option<i64>,
+    home: String,
 }
 
 #[derive(Clone, Default)]
 pub struct Crons(Arc<Mutex<Book>>);
 
 impl Crons {
+    pub fn kept(home: &str) -> Crons {
+        let crons = Crons::default();
+        crons.held().home = home.to_string();
+        crons
+    }
+
+    fn home(&self) -> String {
+        self.held().home.clone()
+    }
+
     fn held(&self) -> MutexGuard<'_, Book> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -99,7 +113,7 @@ impl Tool for CronCreate {
     }
 
     fn description(&self) -> &'static str {
-        "Schedule a prompt to come back to you at a future time, once or on a schedule. Use a standard 5-field cron in the person's local time: minute hour day-of-month month day-of-week (\"*/5 * * * *\" every 5 minutes, \"0 9 * * 1-5\" weekdays at 9am, \"30 14 28 2 *\" once on Feb 28 at 2:30pm with recurring false). When the time is approximate, pick a minute that is not 0 or 30. Jobs live only in this session, fire only while it waits for the person, and a recurring one ends after 30 days. To react the moment something changes, use Monitor instead."
+        "Schedule a prompt to come back to you at a future time, once or on a schedule. Use a standard 5-field cron in the person's local time: minute hour day-of-month month day-of-week (\"*/5 * * * *\" every 5 minutes, \"0 9 * * 1-5\" weekdays at 9am, \"30 14 28 2 *\" once on Feb 28 at 2:30pm with recurring false). When the time is approximate, pick a minute that is not 0 or 30. Jobs live only in this session, fire only while it waits for the person, and a recurring one ends after 30 days. With durable true the task is kept as a watch the daemon runs, with or without this session, and each match runs the prompt in a session of its own or, with `workflow`, starts that workflow. To react the moment something changes, use Monitor instead."
     }
 
     fn schema(&self) -> Schema {
@@ -109,10 +123,10 @@ impl Tool for CronCreate {
                 Schema::String,
                 "Standard 5-field cron expression in local time: \"M H DoM Mon DoW\"",
             ),
-            required(
+            optional(
                 "prompt",
                 Schema::String,
-                "The prompt to enqueue at each fire time",
+                "The prompt to enqueue at each fire time; a durable task with a workflow may leave it out",
             ),
             optional(
                 "recurring",
@@ -122,7 +136,12 @@ impl Tool for CronCreate {
             optional(
                 "durable",
                 Schema::Boolean,
-                "Has no effect: every job lives only in this session",
+                "true keeps the task as a watch the daemon runs, with or without this session, until it is deleted",
+            ),
+            optional(
+                "workflow",
+                Schema::String,
+                "With durable: the workflow each match starts",
             ),
         ])
     }
@@ -133,8 +152,25 @@ impl Tool for CronCreate {
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let cron = args::filled(input, "cron")?.trim();
-        let prompt = args::filled(input, "prompt")?;
+        let text = |key: &str| input.get(key).and_then(Value::as_str).unwrap_or("");
+        let (prompt, workflow) = (text("prompt"), text("workflow"));
         let schedule = Schedule::parse(cron)?;
+        if matches!(input.get("durable"), Some(Value::Bool(true))) {
+            let asked = durable::Asked {
+                cron,
+                prompt,
+                workflow,
+            };
+            return durable::create(ctx, &self.0.home(), &asked);
+        }
+        if !workflow.trim().is_empty() {
+            return Err(
+                "a workflow starts only from a durable task; set durable to true".to_string(),
+            );
+        }
+        if prompt.trim().is_empty() {
+            return Err("prompt is empty; say what the task does".to_string());
+        }
         let recurring = !matches!(input.get("recurring"), Some(Value::Bool(false)));
         let offset = self.0.offset(ctx);
         let now = ctx.clock.now_ms();
@@ -190,8 +226,11 @@ impl Tool for CronDelete {
         true
     }
 
-    fn run(&self, _ctx: &ToolCtx, input: &Value) -> Result<String, String> {
+    fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let id = args::filled(input, "id")?;
+        if let Some(deleted) = durable::delete(ctx, &self.0.home(), id) {
+            return deleted;
+        }
         let mut book = self.0.held();
         let before = book.jobs.len();
         book.jobs.retain(|job| job.id != id);
@@ -200,47 +239,6 @@ impl Tool for CronDelete {
             false => Err(format!(
                 "no scheduled task has the id {id}; CronList shows them"
             )),
-        }
-    }
-}
-
-impl Tool for CronList {
-    fn name(&self) -> &'static str {
-        "CronList"
-    }
-
-    fn description(&self) -> &'static str {
-        "List the tasks scheduled with CronCreate in this session."
-    }
-
-    fn schema(&self) -> Schema {
-        Schema::Object(Vec::new())
-    }
-
-    fn read_only(&self) -> bool {
-        true
-    }
-
-    fn run(&self, _ctx: &ToolCtx, _input: &Value) -> Result<String, String> {
-        let book = self.0.held();
-        let offset = book.offset.unwrap_or(0);
-        let lines: Vec<String> = book
-            .jobs
-            .iter()
-            .map(|job| {
-                let kind = if job.recurring { "recurring" } else { "once" };
-                format!(
-                    "- {} ({}, {kind}): next run {}: {}",
-                    job.id,
-                    job.cron,
-                    when(job.next_ms, offset),
-                    job.prompt
-                )
-            })
-            .collect();
-        match lines.is_empty() {
-            true => Ok("No scheduled tasks".to_string()),
-            false => Ok(lines.join("\n")),
         }
     }
 }

@@ -7,6 +7,8 @@ pub(crate) fn polling() -> Watch {
         prompt: "Investigate the alert.".to_string(),
         every: 15,
         paused: false,
+        workflow: String::new(),
+        cron: String::new(),
         trigger: Trigger::Poll(Poll {
             service: "datadog".to_string(),
             path: "/api/v1/monitor/search".to_string(),
@@ -73,4 +75,38 @@ fn names_are_plain_and_short() {
     for bad in ["", "-x", "a/b", "A", "a b", &"a".repeat(41)] {
         assert!(named(bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn a_watch_may_start_a_workflow_on_a_cron_instead_of_a_prompt() {
+    let watch = Watch {
+        prompt: String::new(),
+        every: 0,
+        trigger: Trigger::Clock,
+        workflow: "release".to_string(),
+        cron: "0 9 * * 1-5".to_string(),
+        ..polling()
+    };
+    assert_eq!(Watch::read(&watch.value()), Ok(watch.clone()));
+    let neither = Watch {
+        workflow: String::new(),
+        ..watch.clone()
+    };
+    assert!(
+        Watch::read(&neither.value())
+            .unwrap_err()
+            .contains("or the workflow")
+    );
+    let polled = Watch {
+        cron: "0 9 * * *".to_string(),
+        ..polling()
+    };
+    let mut value = polled.value();
+    if let Value::Object(fields) = &mut value {
+        let trigger = fields.iter_mut().find(|(key, _)| key == "trigger");
+        if let Some((_, Value::Object(trigger))) = trigger {
+            trigger.push(("cron".to_string(), Value::String("0 9 * * *".to_string())));
+        }
+    }
+    assert!(Watch::read(&value).unwrap_err().contains("not a clock"));
 }

@@ -76,3 +76,36 @@ fn a_recurring_task_past_thirty_days_runs_once_more_and_ends() {
     assert!(said.contains("This is its last run"));
     assert!(crons.held().jobs.is_empty());
 }
+
+#[test]
+fn a_durable_task_is_kept_as_a_watch_that_starts_a_workflow() {
+    let (rig, crons) = (rig(), Crons::kept("/home"));
+    let tools = tools(&crons);
+    let asked = args(r#"{"cron":"0 9 * * 1-5","workflow":"release","durable":true}"#);
+    let made = tools[0].run(&rig.ctx(), &asked).unwrap();
+    assert!(made.contains("starts the workflow release"), "{made}");
+    let kept = rig.content("/home/watches/cron-tttttttt.json");
+    assert!(kept.contains("\"workflow\":\"release\""), "{kept}");
+    let listed = tools[2].run(&rig.ctx(), &args("{}")).unwrap();
+    assert!(listed.contains("cron-tttttttt (0 9 * * 1-5, durable): workflow release"));
+    let deleted = tools[1].run(&rig.ctx(), &args(r#"{"id":"cron-tttttttt"}"#));
+    assert_eq!(deleted, Ok("Deleted cron-tttttttt".to_string()));
+    assert!(rig.content("/home/watches/cron-tttttttt.json").is_empty());
+}
+
+#[test]
+fn a_workflow_needs_a_durable_task_and_a_session_task_needs_a_prompt() {
+    let (rig, crons) = (rig(), Crons::default());
+    let tools = tools(&crons);
+    let flow = tools[0].run(&rig.ctx(), &args(r#"{"cron":"* * * * *","workflow":"x"}"#));
+    assert!(flow.unwrap_err().contains("durable"));
+    let empty = tools[0].run(&rig.ctx(), &args(r#"{"cron":"* * * * *"}"#));
+    assert!(empty.unwrap_err().contains("prompt is empty"));
+    let unkept = r#"{"cron":"* * * * *","prompt":"p","durable":true}"#;
+    assert!(
+        tools[0]
+            .run(&rig.ctx(), &args(unkept))
+            .unwrap_err()
+            .contains("keeps no durable")
+    );
+}

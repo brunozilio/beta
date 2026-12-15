@@ -1,7 +1,7 @@
 pub(crate) mod allowed;
-mod frontmatter;
+pub(crate) mod frontmatter;
 mod offered;
-mod own;
+pub(crate) mod own;
 mod plugged;
 mod readme;
 pub mod settings;

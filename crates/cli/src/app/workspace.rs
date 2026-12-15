@@ -167,22 +167,28 @@ impl<'a> Opened<'a> {
     }
 }
 
+pub(crate) type Launched<'p> = (&'p Prepared, Option<&'p super::launching::Launchers>);
+
 pub(crate) fn session<'a>(
     plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
     services: &connector::Shared,
     host: &'a Host<'a>,
-    (prepared, launcher): (&Prepared, Option<Arc<dyn builtin::background::Launcher>>),
+    (prepared, launchers): Launched,
 ) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
-    parts
-        .hooks
-        .extend(builtin::background::hooks(launcher, &host.home));
+    parts.hooks.extend(builtin::background::hooks(
+        launchers.map(|(launcher, _)| Arc::clone(launcher)),
+        &host.home,
+    ));
     parts.agent_options.push(builtin::background::option());
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
+    if let Some((_, desk)) = launchers {
+        parts.tools.extend(builtin::tools::workflow::tools(desk));
+    }
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());
     parts

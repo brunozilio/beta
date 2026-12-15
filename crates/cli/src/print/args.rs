@@ -8,7 +8,8 @@ const MODE: &str = "--permission-mode";
 const FORMAT: &str = "--output-format";
 const SETTING: &str = "--setting";
 const TRUST: &str = "--trust-workspace";
-const ONLY_WITH_PRINT: [&str; 6] = [MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST];
+const AGENT: &str = "--agent";
+const ONLY_WITH_PRINT: [&str; 7] = [MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST, AGENT];
 const DEFAULT_MODE: &str = "default";
 const OWN: [&str; 3] = [
     builtin::hooks::language::LANGUAGE_KEY,
@@ -32,6 +33,7 @@ pub struct Asked {
     pub format: Format,
     pub settings: Vec<(String, Value)>,
     pub trusting: bool,
+    pub agent: Option<String>,
 }
 
 fn split(arg: &str) -> (&str, Option<&str>) {
@@ -65,7 +67,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         let (flag, inline) = split(arg);
         if !PRINT.contains(&flag) && !ONLY_WITH_PRINT.contains(&flag) {
             return Err(tr!(
-                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting and --trust-workspace",
+                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting, --trust-workspace and --agent",
                 arg
             ));
         }
@@ -109,6 +111,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         Some(Asked {
             settings,
             trusting,
+            agent: take(AGENT).filter(|agent| !agent.is_empty()),
             ..asked
         })
     })
@@ -182,6 +185,7 @@ fn build(
         format,
         settings: Vec::new(),
         trusting: false,
+        agent: None,
     })
 }
 

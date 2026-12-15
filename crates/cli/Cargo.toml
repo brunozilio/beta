@@ -30,6 +30,7 @@ sys = { workspace = true }
 toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }
 ui = { path = "../ui" }
+wire = { workspace = true }
 words = { path = "../words" }
 
 [dev-dependencies]

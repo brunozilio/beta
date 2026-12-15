@@ -34,3 +34,28 @@ fn run_ids_sort_by_time_and_the_trigger_reads_as_a_sentence() {
     };
     assert_eq!(said(&clock), "runs every hour · paused");
 }
+
+#[test]
+fn a_workflow_watch_hands_its_run_as_input_and_says_what_it_starts() {
+    let watch = Watch {
+        cron: "0 9 * * *".to_string(),
+        trigger: Trigger::Clock,
+        workflow: "release".to_string(),
+        ..polling()
+    };
+    assert_eq!(said(&watch), "runs at 0 9 * * * · starts release");
+    let run = Run {
+        id: "r1".to_string(),
+        title: "API errors".to_string(),
+        source: "datadog".to_string(),
+        event: r#"{"id":1}"#.to_string(),
+        ..Run::default()
+    };
+    let handed = json::parse(&handed(&watch, &run)).unwrap();
+    assert_eq!(
+        handed.get("title").and_then(json::Value::as_str),
+        Some("API errors")
+    );
+    let id = handed.get("event").and_then(|event| event.get("id"));
+    assert_eq!(id.and_then(json::Value::as_f64), Some(1.0));
+}

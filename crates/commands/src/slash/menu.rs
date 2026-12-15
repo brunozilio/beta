@@ -21,7 +21,14 @@ pub fn menus(app: &App<'_>, models: &[String]) {
         .iter()
         .map(|(name, about)| Entry::new(name, &words::translate(about)))
         .collect();
-    let menu = listed.chain(skilled.iter().cloned()).collect();
+    let flows = app.workflows.workflows.iter().map(|each| {
+        let about = match each.hint.is_empty() {
+            true => each.description.clone(),
+            false => format!("{} {}", each.hint, each.description),
+        };
+        Entry::new(&each.name, &about)
+    });
+    let menu = listed.chain(skilled.iter().cloned()).chain(flows).collect();
     let arguments = commands
         .iter()
         .filter_map(|command| {

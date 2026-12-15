@@ -55,6 +55,8 @@ fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
         prompt: preset.prompt.to_string(),
         every: ALERT_EVERY,
         paused: false,
+        workflow: String::new(),
+        cron: String::new(),
         trigger: Trigger::Poll(Poll {
             service: preset.service.to_string(),
             path: preset.path.to_string(),
@@ -99,6 +101,8 @@ fn on_a_clock(app: &mut App) -> Result<String, String> {
         prompt,
         every,
         paused: false,
+        workflow: String::new(),
+        cron: String::new(),
         trigger: Trigger::Clock,
     };
     saved(app, &watch)
