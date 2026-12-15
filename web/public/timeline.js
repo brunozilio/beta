@@ -2,6 +2,7 @@ import { h, icon, split, relative } from "./dom.js";
 import { markdown, highlight, languageOf } from "./md.js";
 import { toast } from "./app.js";
 import { askedLine } from "./asking.js";
+import { diffBlock } from "./diffblock.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const VERBS = { Read: "Read", Edit: "Edit", Write: "Write", Grep: "Search", Glob: "Find", Bash: "Bash", REPL: "Run", TodoWrite: "Update", Skill: "Skill", WebFetch: "Fetch", WebSearch: "Search", RepoMap: "Map", ServiceMap: "Map", NotebookEdit: "Edit" };
@@ -26,21 +27,6 @@ function fileLine(verb, path, ctx, aside) {
     h("span.file", { title: shown, onclick: () => ctx.openFile?.(shown) }, base),
     dir ? h("span.where", {}, dir) : null,
     aside ? h("span.aside", {}, aside) : null,
-  );
-}
-
-function miniDiff(removed, added, language, limit = 14) {
-  const rows = [
-    ...removed.map((line) => ["del", "-", line]),
-    ...added.map((line) => ["add", "+", line]),
-  ];
-  const shown = rows.slice(0, limit);
-  const depth = { value: 0 };
-  return h(
-    "div.mini-diff",
-    {},
-    shown.map(([kind, sign, line]) => h(`div.row.${kind}`, {}, h("span.sign", {}, sign), h("span", { html: highlight(line, language, depth) || " " }))),
-    rows.length > limit ? h("div.more", {}, `${rows.length - limit} more lines`) : null,
   );
 }
 
@@ -85,17 +71,34 @@ function tool(item, ctx) {
   switch (item.name) {
     case "Read":
       return step(dot, fileLine(verb, input.file_path, ctx));
-    case "Edit": {
-      const language = languageOf(input.file_path);
-      const removed = String(input.old_string ?? "").split("\n");
-      const added = String(input.new_string ?? "").split("\n");
-      const aside = h("span.diffstat.bare", {}, h("span.plus", {}, `+${added.length}`), h("span.minus", {}, `-${removed.length}`));
-      return step(dot, fileLine(verb, input.file_path, ctx, aside), miniDiff(removed, added, language));
-    }
+    case "Edit":
     case "Write": {
-      const lines = String(input.content ?? "").split("\n");
-      const aside = h("span.diffstat.bare", {}, h("span.plus", {}, `+${lines.length}`));
-      return step(dot, fileLine(verb, input.file_path, ctx, aside), ctx.expanded.has(item.id) ? miniDiff([], lines, languageOf(input.file_path), 400) : null);
+      const language = languageOf(input.file_path);
+      const removed = item.name === "Edit" ? String(input.old_string ?? "").split("\n") : [];
+      const added = String((item.name === "Edit" ? input.new_string : input.content) ?? "").replace(/\n$/, "").split("\n");
+      const plan = String(input.file_path ?? "").includes(".agents/plans/");
+      const closed = plan ? !ctx.expanded.has(`${item.id}:show`) : ctx.expanded.has(`${item.id}:hide`);
+      const flip = () => ctx.toggle(plan ? `${item.id}:show` : `${item.id}:hide`);
+      const aside = h(
+        "button.diffstat.bare.flip",
+        { onclick: flip, "aria-label": closed ? "Show the change" : "Hide the change" },
+        h("span.plus", {}, `+${added.length}`),
+        removed.length ? h("span.minus", {}, `-${removed.length}`) : null,
+        icon(closed ? (plan ? "right" : "down") : plan ? "down" : "down"),
+      );
+      const block = closed
+        ? null
+        : diffBlock({
+            removed,
+            added,
+            place: item.place,
+            language,
+            open: ctx.expanded.has(item.id),
+            onToggle: () => ctx.toggle(item.id),
+            onOpen: plan ? () => ctx.openPlan?.() : () => ctx.openFile?.(input.file_path),
+            openLabel: plan ? "Open plan" : item.name === "Write" ? "Open in editor" : "Open diff",
+          });
+      return step(dot, fileLine(verb, input.file_path, ctx, aside), block);
     }
     case "Bash":
     case "REPL":
@@ -167,6 +170,15 @@ function answer(item, ctx) {
   );
 }
 
+function elapsed(since) {
+  const seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  return seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
+}
+
+setInterval(() => {
+  for (const each of document.querySelectorAll(".since[data-since]")) each.textContent = elapsed(Number(each.dataset.since));
+}, 1000);
+
 export function timeline(card, ctx) {
   const nodes = [];
   const items = card.items;
@@ -188,6 +200,11 @@ export function timeline(card, ctx) {
       case "text": {
         const next = items[index + 1];
         if (next?.kind === "result" && next.text.trim() === item.text.trim()) return;
+        if (card.state === "running" && index === items.length - 1) {
+          nodes.push(h("div.streaming.prose", { html: markdown(item.text) }));
+          previousStep = false;
+          return;
+        }
         node = step(h("span.dot"), h("div.prose", { html: markdown(item.text) }));
         node.classList.add("said");
         break;
@@ -230,9 +247,17 @@ export function timeline(card, ctx) {
     nodes.push(node);
   });
   if (card.state === "running") {
-    const working = step(h("span.working-mark", {}, h("i"), h("i"), h("i")), h("div.step-line", {}, h("span.verb", {}, "Working…")));
-    if (previousStep) working.classList.add("joined");
-    nodes.push(working);
+    const last = items[items.length - 1];
+    const busy = last?.kind === "tool" || last?.kind === "agent";
+    nodes.push(
+      h(
+        "div.working",
+        {},
+        h("span.working-mark", {}, h("i"), h("i"), h("i")),
+        h("span.label", {}, busy ? "Working..." : "Thinking..."),
+        busy && card.startedAt ? h("span.since", { "data-since": String(card.startedAt) }, elapsed(card.startedAt)) : null,
+      ),
+    );
   }
   return nodes;
 }

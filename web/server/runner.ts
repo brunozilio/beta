@@ -1,5 +1,6 @@
 import type { FileSink, Subprocess } from "bun";
 import { expire, fold, itemId, lines, type Folded } from "./events";
+import { place } from "./snippet";
 import type { Store } from "./store";
 import type { Card, Item, Mode } from "./types";
 
@@ -38,6 +39,7 @@ export class Runner {
 
   send(card: Card, turn: Turn): Promise<Ended> {
     const live = this.live.get(card.id);
+    if (card.state !== "running") card.startedAt = Date.now();
     card.state = "running";
     card.mode = turn.mode;
     this.store.put(card);
@@ -134,6 +136,7 @@ export class Runner {
           continue;
         }
         if (!fold(card.items, event, live.folded)) continue;
+        if (event.type === "tool_result") for (const item of card.items.slice(-6)) if (item.kind === "tool" && !item.place) place(item, card.worktree);
         if (event.type === "permission" || event.type === "question" || event.type === "review") {
           if (live.folded.asked && !this.onAsk(card, live.folded.asked)) card.state = "waiting";
           this.store.put(card);

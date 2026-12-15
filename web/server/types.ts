@@ -5,7 +5,7 @@ export type State = "idle" | "running" | "waiting" | "failed";
 export type Item =
   | { id: string; kind: "user"; text: string; refs?: string[]; at: number }
   | { id: string; kind: "text"; text: string; at: number }
-  | { id: string; kind: "tool"; name: string; input: any; ok?: boolean; output?: string; status: "running" | "done" | "failed"; at: number }
+  | { id: string; kind: "tool"; name: string; input: any; ok?: boolean; output?: string; status: "running" | "done" | "failed"; place?: { start: number; before: string[]; after: string[] }; at: number }
   | { id: string; kind: "agent"; agent: string; label: string; ok?: boolean; output?: string; status: "running" | "done" | "failed"; at: number }
   | { id: string; kind: "note"; text: string; at: number }
   | { id: string; kind: "plan"; plan: string; at: number }
@@ -54,6 +54,7 @@ export type Card = {
   removed: number;
   session: string;
   allowEdits: boolean;
+  startedAt?: number;
   createdAt: number;
   updatedAt: number;
 };

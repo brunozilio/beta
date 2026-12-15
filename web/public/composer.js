@@ -40,7 +40,7 @@ export function createComposer(options) {
 
   function send() {
     const text = textarea.value.trim();
-    if (!text || running()) return;
+    if (!text) return;
     const refs = [...local.refs];
     options.onSend({ text, refs, mode: local.mode, effort: local.effort });
     textarea.value = "";
@@ -229,7 +229,9 @@ export function createComposer(options) {
   function paintBar() {
     const text = textarea.value.trim();
     const busy = running();
-    box.classList.toggle("idle", !text && !local.pop && !options.alwaysActive?.());
+    const placeholder = busy ? "Queue another message..." : options.placeholder || "Ask Beta";
+    if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder;
+    box.classList.toggle("idle", !busy && !text && !local.pop && !options.alwaysActive?.());
     const mode = MODES.find((each) => each.id === local.mode) || MODES[3];
     const chips = [
       ...(options.chips?.() || []),
@@ -293,7 +295,7 @@ export function createComposer(options) {
         icon(mode.icon, "icon-l"),
         mode.name,
       ),
-      busy
+      busy && !text
         ? h("button.send.stop", { title: "Stop the agent", "aria-label": "Stop the agent", onclick: () => options.onStop?.() }, h("span.square"))
         : h("button.send", { title: "Send", "aria-label": "Send", disabled: !text, onclick: send }, icon("arrowUp", "icon-l")),
     );
