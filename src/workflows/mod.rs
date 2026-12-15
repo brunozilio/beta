@@ -8,10 +8,10 @@ mod runner;
 mod shipped;
 
 pub use action::{Action, Kind};
-pub use carrier::Claimed;
+pub use carrier::{Carrier, Claimed};
 pub use filled::filled;
 pub use found::{Found, found, gathered};
 pub use ledger::{Ledger, PARKED, RUNNING, Record, Refused, checked};
 pub use read::{DOCUMENT, FLOW, Workflow, folder, parsed, read};
 pub use runner::{COMMAND, Runner, fresh_run, job, quoted};
-pub use shipped::{Shipped, shelve, shipped};
+pub use shipped::{Shipped, shelf_of, shelve, shipped};

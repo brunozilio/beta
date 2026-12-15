@@ -1,4 +1,4 @@
-use builtin::workflows::{COMMAND, Ledger, RUNNING};
+use builtin::workflows::{COMMAND, Ledger, RUNNING, Record};
 use sdk::ports::Files;
 use std::env;
 use std::os::unix::process::CommandExt;
@@ -23,13 +23,17 @@ fn detached(home: &str, folder: &str, args: &[&str]) -> Result<(), String> {
 
 pub fn due(files: &dyn Files, home: &str, now_ms: i64) {
     let ledger = Ledger { files, home };
-    for mut record in ledger.due(now_ms) {
-        record.status = RUNNING.to_string();
-        record.updated_ms = now_ms;
+    for parked in ledger.due(now_ms) {
+        let record = Record {
+            status: RUNNING.to_string(),
+            updated_ms: now_ms,
+            ..parked.clone()
+        };
         if ledger.keep(&record).is_err() {
             continue;
         }
         if let Err(problem) = detached(home, &record.folder, &["resume", &record.run]) {
+            let _ = ledger.keep(&parked);
             let _ = ledger.note(&record.run, &problem);
         }
     }

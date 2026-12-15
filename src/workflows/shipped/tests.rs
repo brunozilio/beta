@@ -40,12 +40,12 @@ fn a_removed_plugins_workflows_are_left_out() {
 }
 
 #[test]
-fn a_plugin_that_ships_nothing_more_leaves_nothing_behind() {
+fn a_plugin_that_ships_nothing_more_offers_none() {
     let files = Memory::default();
     installed_plugin(&files, "ops");
     shelve(&files, "/beta", "ops", &[release()]).unwrap();
     shelve(&files, "/beta", "ops", &[]).unwrap();
-    assert!(!files.exists("/beta/workflows/plugins/ops.json"));
+    assert_eq!(shipped(&files, "/beta"), Found::default());
     assert!(shelve(&files, "/beta", "../x", &[release()]).is_err());
 }
 

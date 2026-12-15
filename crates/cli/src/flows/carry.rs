@@ -1,4 +1,4 @@
-use super::claim::carrying;
+use super::claim::{Carrying, carrying};
 use super::engine::Engine;
 use super::loaded::{Loaded, loaded};
 use super::serve::{Channel, said};
@@ -96,7 +96,11 @@ fn settled(
     Ok(record.said())
 }
 
-fn carried(home: &str, record: &mut Record, asking: Asking) -> Result<String, String> {
+fn carried(
+    home: &str,
+    record: &mut Record,
+    (asking, carrying): (Asking, &Carrying),
+) -> Result<String, String> {
     let loaded = loaded(home, Some(&record.folder))?;
     let workflow = loaded.named(&record.workflow)?;
     let (engine, workflows) = opened(&loaded, workflow)?;
@@ -118,6 +122,12 @@ fn carried(home: &str, record: &mut Record, asking: Asking) -> Result<String, St
     let answered = engine.peer.call(asking.method, asking.params, None, &serve);
     let now = local::clock::Clock.now_ms();
     let outcome = settled(record, answered, now);
+    if !carrying.kept() {
+        return Err(format!(
+            "{} was taken over by another process; it carries the run on now",
+            record.run
+        ));
+    }
     let _ = channel.ledger.keep(record);
     if record.wake_ms > 0 {
         let _ = remote::process::revive(std::path::Path::new(home));
@@ -146,7 +156,7 @@ pub fn start(home: &str, start: &Start) -> Result<String, String> {
         None => fresh_run(start.name, now, &local::random::Random.token(6)),
     };
     checked(&run)?;
-    let _carrying = carrying(home, &run)?;
+    let carrying = carrying(home, &run)?;
     let files = local::files::Files;
     let ledger = Ledger {
         files: &files,
@@ -177,12 +187,12 @@ pub fn start(home: &str, start: &Start) -> Result<String, String> {
         method: "run.start",
         params,
     };
-    carried(home, &mut record, asking)
+    carried(home, &mut record, (asking, &carrying))
 }
 
 pub fn again(home: &str, run: &str, asking: Asking) -> Result<String, String> {
     checked(run)?;
-    let _carrying = carrying(home, run)?;
+    let carrying = carrying(home, run)?;
     let files = local::files::Files;
     let mut record = Ledger {
         files: &files,
@@ -196,7 +206,7 @@ pub fn again(home: &str, run: &str, asking: Asking) -> Result<String, String> {
         home,
     }
     .keep(&record)?;
-    carried(home, &mut record, asking)
+    carried(home, &mut record, (asking, &carrying))
 }
 
 pub fn asking<'a>(method: &'a str, run: &str, more: Vec<(&str, Value)>) -> Asking<'a> {

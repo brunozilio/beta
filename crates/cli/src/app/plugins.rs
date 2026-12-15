@@ -16,9 +16,11 @@ use words::tr;
 mod brought;
 mod copy;
 pub mod fetch;
+mod flows;
 mod lent;
 mod shelf;
 
+pub use flows::refreshed;
 pub use shelf::Shelf;
 
 const FOLDER: &str = "plugins";
@@ -172,7 +174,7 @@ fn joined(loaded: &mut Loaded, mut opened: Opened, home: &str) {
     gateways(loaded, &mut opened, &mut shown);
     presets(loaded, &opened, &mut shown);
     brought::taken(&mut loaded.brought, &mut opened, &mut shown);
-    brought::shelved(home, &mut opened, &mut shown, &mut loaded.problems);
+    flows::shelved(home, &mut opened, &mut shown, &mut loaded.problems);
     lent::lent(
         &mut loaded.brought,
         &mut opened,
