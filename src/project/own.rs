@@ -153,7 +153,7 @@ pub fn agent(document: Document, stem: &str) -> Result<OwnAgent, String> {
     })
 }
 
-fn skill_name(name: &str) -> bool {
+pub(crate) fn skill_name(name: &str) -> bool {
     let part = |part: &str| {
         !part.is_empty()
             && part

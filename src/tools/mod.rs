@@ -30,6 +30,7 @@ mod todo_write;
 mod walk;
 mod web_fetch;
 pub mod web_search;
+pub mod workflow;
 mod write_file;
 
 use sdk::Tool;
@@ -66,6 +67,7 @@ pub fn with_configured() -> Vec<Box<dyn Tool>> {
     tools.extend(connector::tools(&connector::Shared::new(Vec::new())));
     tools.extend(cron::tools(&cron::Crons::default()));
     tools.push(monitor::pair().0);
+    tools.extend(workflow::tools(&Default::default()));
     tools
 }
 

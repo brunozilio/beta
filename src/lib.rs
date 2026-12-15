@@ -15,3 +15,4 @@ pub mod styles;
 pub mod tools;
 pub mod veil;
 pub mod watches;
+pub mod workflows;

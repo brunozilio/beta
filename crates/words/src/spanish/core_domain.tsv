@@ -66,7 +66,7 @@ the service answered {}:\n{}	el servicio respondió {}:\n{}
 the sign-in returned no code	el inicio de sesión no devolvió código
 the sign-in timed out	se agotó el tiempo del inicio de sesión
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	la vigilancia {} necesita `every`, un número entero de minutos de 1 a 10080
-the watch {} needs a prompt that says what each run does	la vigilancia {} necesita un prompt que diga qué hace cada ejecución
+the watch {} needs a prompt that says what each run does, or the workflow it starts	la vigilancia {} necesita un prompt que diga qué hace cada ejecución, o el workflow que inicia
 the watch {} needs the full path of its folder	la vigilancia {} necesita la ruta completa de su carpeta
 The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.	El trabajo se detuvo aquí: este mensaje usó todos los turnos de modelo que permite un mensaje, sin respuesta final. Envía un mensaje para continuar, o acota la tarea.
 the {} archive holds no {}; fix `program` in its manifest	el archivo de {} no contiene {}; corrige `program` en su manifiesto

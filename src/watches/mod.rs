@@ -3,7 +3,7 @@ mod hook;
 mod schedule;
 mod shelf;
 
-pub use event::{message, run_id, said};
+pub use event::{handed, message, run_id, said};
 pub use hook::{
     Delivered, Hook, LARGEST_BODY, Signature, TOKEN_CHARS, event, heading, hooked_at, same, signed,
     token_fits,
@@ -48,6 +48,8 @@ pub struct Watch {
     pub every: u64,
     pub paused: bool,
     pub trigger: Trigger,
+    pub workflow: String,
+    pub cron: String,
 }
 
 pub(crate) fn field<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -88,6 +90,21 @@ fn minutes(value: &Value, name: &str) -> Result<u64, String> {
         ));
     }
     Ok(every as u64)
+}
+
+fn timed(given: &Value, name: &str) -> Result<String, String> {
+    let cron = field(given, "cron").trim();
+    if cron.is_empty() {
+        return Ok(String::new());
+    }
+    if field(given, "kind") != "clock" {
+        return Err(format!(
+            "the watch {name} has a `cron` on a trigger that is not a clock; only a clock takes one"
+        ));
+    }
+    crate::tools::cron::Schedule::parse(cron)
+        .map(|_| cron.to_string())
+        .map_err(|problem| format!("the watch {name} has a bad `cron`: {problem}"))
 }
 
 fn listen(value: &Value, name: &str) -> Result<Listen, String> {
@@ -151,14 +168,16 @@ impl Watch {
             ));
         }
         let prompt = field(value, "prompt").trim().to_string();
-        if prompt.is_empty() {
+        let workflow = field(value, "workflow").trim().to_string();
+        if prompt.is_empty() && workflow.is_empty() {
             return Err(format!(
-                "the watch {name} needs a prompt that says what each run does"
+                "the watch {name} needs a prompt that says what each run does, or the workflow it starts"
             ));
         }
         let given = value.get("trigger").unwrap_or(&Value::Null);
-        let every = match field(given, "kind") {
-            "webhook" => 0,
+        let cron = timed(given, &name)?;
+        let every = match (field(given, "kind"), cron.is_empty()) {
+            ("webhook", _) | (_, false) => 0,
             _ => minutes(value, &name)?,
         };
         let trigger = trigger(given, &name)?;
@@ -169,12 +188,15 @@ impl Watch {
             every,
             paused: value.get("paused") == Some(&Value::Bool(true)),
             trigger,
+            workflow,
+            cron,
         })
     }
 
     pub fn value(&self) -> Value {
         let trigger = match &self.trigger {
-            Trigger::Clock => object(vec![("kind", text("clock"))]),
+            Trigger::Clock if self.cron.is_empty() => object(vec![("kind", text("clock"))]),
+            Trigger::Clock => object(vec![("kind", text("clock")), ("cron", text(&self.cron))]),
             Trigger::Poll(poll) => object(vec![
                 ("kind", text("poll")),
                 ("service", text(&poll.service)),
@@ -202,6 +224,7 @@ impl Watch {
             ("every", Value::Number(self.every as f64)),
             ("paused", Value::Bool(self.paused)),
             ("trigger", trigger),
+            ("workflow", text(&self.workflow)),
         ])
     }
 

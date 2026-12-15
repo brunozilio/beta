@@ -16,3 +16,4 @@ pub(crate) mod status;
 pub(crate) mod styles;
 mod usage;
 pub(crate) mod watch;
+pub(crate) mod workflows;

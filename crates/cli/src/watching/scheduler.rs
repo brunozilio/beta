@@ -57,6 +57,7 @@ pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>, gateways: Arc<Gateways>)
         let mut relay = Relay::default();
         loop {
             check(&ports, &home, &launch);
+            crate::flows::due(&machine.files, &home, machine.clock.now_ms());
             relay.follow(&machine.files, &home, &gateways);
             thread::sleep(TICK);
         }
@@ -69,9 +70,10 @@ pub fn check(ports: &Ports, home: &str, launch: Launch) {
         home,
     };
     let now = ports.clock.now_ms();
+    let offset = crate::flows::offset();
     for watch in shelf.all().0 {
         let mut tally = shelf.tally(&watch.name);
-        if !watches::due(&watch, &tally, now) {
+        if !watches::due(&watch, &tally, now, offset) {
             continue;
         }
         tally.last_ms = now;
@@ -185,7 +187,15 @@ pub(super) fn begin(
     if shelf.keep_run(&watch.name, &run).is_err() {
         return;
     }
-    if let Err(problem) = launch(watch, &run.id) {
+    let started = match watch.workflow.is_empty() {
+        true => launch(watch, &run.id),
+        false => crate::flows::triggered(
+            shelf.home,
+            (&watch.workflow, &watch.folder),
+            &watches::handed(watch, &run),
+        ),
+    };
+    if let Err(problem) = started {
         run.error = problem;
         let _ = shelf.keep_run(&watch.name, &run);
     }
