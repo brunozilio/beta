@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "provider-github-copilot"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "builtin",
  "commands",
