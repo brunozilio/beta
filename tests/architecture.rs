@@ -299,7 +299,7 @@ fn a_dependency_counts_only_when_it_names_a_known_repository_and_a_tag() {
     assert_eq!(pinned(branch), None);
     assert_eq!(pinned("sdk = \"1\""), None);
     assert_eq!(
-        pinned("x = { git = \"https://github.com/other/beta\", tag = \"v1\" }"),
+        pinned("x = { git = \"https://github.com/other/core\", tag = \"v1\" }"),
         None
     );
 }
