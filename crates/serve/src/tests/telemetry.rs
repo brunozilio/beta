@@ -65,12 +65,12 @@ fn a_traced_run_posts_its_spans_and_the_channel_s_own_span_lands_under_the_hook(
 }
 
 #[test]
-fn a_span_within_a_step_needs_its_own_trace_when_the_run_is_traced() {
+fn a_span_within_a_step_lands_under_the_step_attempt_that_asked_for_it() {
     let channel = open();
     channel.http.says(200, "{}", &[]);
     channel.http.says(200, "{}", &[]);
     channel.ready(TRACED, vec![workflow("one").step("only").build()]);
-    let refusal = Mutex::new(Value::Null);
+    let attempt = Mutex::new(String::new());
     channel.request("run.start", parsed(r#"{"workflow":"one","run":"t-1"}"#));
     let said = loop {
         let message = channel.read();
@@ -82,8 +82,12 @@ fn a_span_within_a_step_needs_its_own_trace_when_the_run_is_traced() {
         };
         let params = message.get("params").cloned().unwrap_or(Value::Null);
         if method == "step.run" {
-            let answered = asked_within(&channel, &asked, custom("", ""));
-            *refusal.lock().unwrap() = answered.get("error").cloned().unwrap();
+            let span = params.get("span").and_then(Value::as_str).unwrap();
+            let trace = params.get("trace").and_then(Value::as_str).unwrap();
+            assert_eq!((trace.len(), span.len()), (32, 16), "{params:?}");
+            *attempt.lock().unwrap() = span.to_string();
+            let filed = asked_within(&channel, &asked, custom("", ""));
+            assert_eq!(filed.get("result"), Some(&Value::Null), "{filed:?}");
             channel.reply(&asked, Ok(object(vec![("output", string("done"))])));
             continue;
         }
@@ -94,10 +98,12 @@ fn a_span_within_a_step_needs_its_own_trace_when_the_run_is_traced() {
         channel.reply(&asked, answer);
     };
     assert_eq!(status_of(&said), "completed", "{said:?}");
-    let refusal = refusal.into_inner().unwrap();
+    let attempt = attempt.into_inner().unwrap();
+    let (_, _, body) = channel.http.calls().into_iter().next().unwrap();
+    assert!(body.contains("channel.lookup"), "{body}");
     assert!(
-        text_of(&refusal).contains("trace and parent"),
-        "{refusal:?}"
+        body.contains(&format!("\"parentSpanId\":\"{attempt}\"")),
+        "{body}"
     );
 }
 

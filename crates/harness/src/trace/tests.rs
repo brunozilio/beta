@@ -130,3 +130,30 @@ fn a_call_that_errs_files_its_run_span_with_the_error() {
         }
     );
 }
+
+#[test]
+fn a_step_call_carries_the_trace_and_span_of_its_attempt_so_the_step_files_under_it() {
+    let (rig, tracer) = traced();
+    let steps = Oracle::echo();
+    begin(&rig.run(&steps), "parent", Value::Null).unwrap();
+    let spans = tracer.spans();
+    for call in steps.calls() {
+        let attempt = spans
+            .iter()
+            .find(|span| matches!(&span.work, Work::Step { key, .. } if *key == call.key))
+            .unwrap();
+        assert_eq!(
+            (call.trace.as_str(), call.span.as_str()),
+            (attempt.trace.as_str(), attempt.id.as_str())
+        );
+    }
+}
+
+#[test]
+fn a_step_call_carries_no_span_when_telemetry_is_off() {
+    let rig = Rig::new(vec![workflow("line").step("a").build()]);
+    let steps = Oracle::echo();
+    begin(&rig.run(&steps), "line", Value::Null).unwrap();
+    let call = &steps.calls()[0];
+    assert_eq!((call.trace.as_str(), call.span.as_str()), ("", ""));
+}

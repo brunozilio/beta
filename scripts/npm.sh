@@ -42,6 +42,6 @@ done
 mkdir -p "$out/sdk/dist"
 cp -R "$sdk/dist/src" "$out/sdk/dist/src"
 cp "$sdk/README.md" "$out/sdk/README.md"
-printf '{\n  "name": "@%s/sdk",\n  "version": "%s",\n  "description": "Build a channel on the %s engine: providers, agents, tools and hooks in TypeScript, the loop in the engine.",\n  "license": "UNLICENSED",\n  "type": "commonjs",\n  "main": "dist/src/index.js",\n  "types": "dist/src/index.d.ts",\n  "files": ["dist/src"],\n  "engines": { "node": ">=22" }\n}\n' \
+printf '{\n  "name": "@%s/sdk",\n  "version": "%s",\n  "description": "Build durable workflows in TypeScript: steps, journals and hooks in the channel, the decider in the %s engine.",\n  "license": "UNLICENSED",\n  "type": "commonjs",\n  "main": "dist/src/index.js",\n  "types": "dist/src/index.d.ts",\n  "files": ["dist/src"],\n  "engines": { "node": ">=22" }\n}\n' \
   "$name" "$version" "$name" > "$out/sdk/package.json"
 echo "@$name/sdk $version -> $out/sdk"

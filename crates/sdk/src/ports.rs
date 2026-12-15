@@ -92,6 +92,8 @@ pub struct StepCall {
     pub input: Value,
     pub state: Value,
     pub timeout: Option<u64>,
+    pub trace: String,
+    pub span: String,
 }
 
 pub trait Steps: Send + Sync {

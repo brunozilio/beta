@@ -278,7 +278,7 @@ fn no_file_has_a_comment() {
 #[test]
 fn only_the_typescript_types_may_carry_doc_blocks() {
     let types = root().join(DOCUMENTED).join("hooks.ts");
-    let elsewhere = root().join("sdk/typescript/src/session.ts");
+    let elsewhere = root().join("sdk/typescript/src/worker.ts");
     assert!(documented(&types));
     assert!(!documented(&elsewhere));
     assert!(scripts().contains(&types) && scripts().contains(&elsewhere));

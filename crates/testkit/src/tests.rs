@@ -16,6 +16,8 @@ fn call(node: &str) -> StepCall {
         input: Value::Null,
         state: Value::Null,
         timeout: None,
+        trace: String::new(),
+        span: String::new(),
     }
 }
 

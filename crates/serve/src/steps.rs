@@ -47,8 +47,8 @@ impl<'a> RemoteSteps<'a> {
 impl Steps for RemoteSteps<'_> {
     fn run(&self, call: &StepCall) -> Result<Value, Failure> {
         let at = SpanRef {
-            trace: "",
-            id: "",
+            trace: &call.trace,
+            id: &call.span,
             tracer: self.tracer,
         };
         let serve = |method: &str, params: &Value| spans::filed(method, params, at, METHOD);

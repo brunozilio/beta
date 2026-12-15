@@ -88,22 +88,26 @@ impl Flow<'_> {
     }
 
     fn call(&self, task: &Task, state: &Value) -> Option<StepCall> {
-        let (node, visit, attempt, key, input, timeout) = match task {
-            Task::Step { step, input, .. } => (
+        let (node, visit, attempt, key, input, timeout, span) = match task {
+            Task::Step {
+                step, input, span, ..
+            } => (
                 &step.node,
                 step.visit,
                 step.attempt,
                 &step.key,
                 input,
                 step.timeout,
+                span,
             ),
-            Task::Undo { undo, .. } => (
+            Task::Undo { undo, span } => (
                 &undo.undo,
                 undo.visit,
                 undo.attempt,
                 &undo.key,
                 &undo.input,
                 undo.timeout,
+                span,
             ),
             Task::Child(_) | Task::Cancel(_) => return None,
         };
@@ -118,6 +122,11 @@ impl Flow<'_> {
             input: input.clone(),
             state: state.clone(),
             timeout,
+            trace: self
+                .span
+                .as_ref()
+                .map_or_else(String::new, |spanned| spanned.trace.clone()),
+            span: span.clone(),
         })
     }
 

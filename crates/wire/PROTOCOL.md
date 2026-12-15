@@ -19,7 +19,7 @@ Every value is a JSON object whose fields are exactly the ones listed: a reader 
 
 The contracts that have a JSON form of their own in `sdk` cross in it: a `Definition` (`sdk::definition::json`), an `Entry` and the journal `Event` (`{"type": "StepCompleted", ...}`), a `Failure` (`message`, `fatal`, `kind`), an `Outcome` (`status`: `completed`, `failed`, `cancelled` or `parked`), a `Diff` (`added`, `removed`, `changed`) and a `Policy`. The others:
 
-- `StepCall`: `run`, `workflow`, `version`, `node`, `visit`, `attempt`, `key` (the idempotency key), `input`, `state`, `timeout` (ms, optional).
+- `StepCall`: `run`, `workflow`, `version`, `node`, `visit`, `attempt`, `key` (the idempotency key), `input`, `state`, `timeout` (ms, optional), `trace` and `span` (the ids of the attempt's span, empty or absent when there is none).
 - A step's answer: `{"output": ...}` or `{"failure": Failure}`, exactly one.
 - `Status`: `run`, `workflow`, `version`, `phase` (`running`, `parked`, `compensating`, `completed`, `failed`, `cancelled`), `state`, `tokens`, `transitions`. A token: `node`, `visit`, `attempt`, `waiting`, which is `{"type": "ready" | "step" | "join"}`, `{"type": "timer", "at": ms}`, `{"type": "signal", "name": "..."}` or `{"type": "child", "run": "..."}`.
 - `Tally` (a breaker's state): `failures`, `opened` (ms, optional).

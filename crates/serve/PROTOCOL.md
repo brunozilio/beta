@@ -189,12 +189,12 @@ A journal stores entries as given and answers them back unchanged; it never need
 
 ### `step.run`
 
-Params: a StepCall, `{"run", "workflow", "version", "node", "visit", "attempt", "key", "input", "state", "timeout"}`: the node id names the channel's function; `key` is the attempt's idempotency key (the same on every replay; pass it to the APIs the step calls); `input` the step's input (after `PreStep` hooks); `state` the run's `{input, steps, signals}`; `timeout` the attempt's time limit in ms (from `start_to_close`, shortened by what is left of `schedule_to_close`) or `null`.
+Params: a StepCall, `{"run", "workflow", "version", "node", "visit", "attempt", "key", "input", "state", "timeout", "trace", "span"}`: the node id names the channel's function; `key` is the attempt's idempotency key (the same on every replay; pass it to the APIs the step calls); `input` the step's input (after `PreStep` hooks); `state` the run's `{input, steps, signals}`; `timeout` the attempt's time limit in ms (from `start_to_close`, shortened by what is left of `schedule_to_close`) or `null`; `trace` and `span` the ids of the attempt's own span, empty when telemetry is off.
 
 Result: exactly one of `{"output": any}` or `{"failure": Failure}`. A failure marked `"fatal": true` is not retried. An answer of any other shape, and an error answer, are a failure of that attempt (kind `error`, retried as its policy says), never a crash of the run.
 
 ```json
-{"id":14,"method":"step.run","params":{"run":"order-42","workflow":"order","version":1,"node":"charge","visit":1,"attempt":1,"key":"5f1c...","input":{"amount":5},"state":{"input":{"amount":5},"steps":{},"signals":{}},"timeout":30000},"within":3}
+{"id":14,"method":"step.run","params":{"run":"order-42","workflow":"order","version":1,"node":"charge","visit":1,"attempt":1,"key":"5f1c...","input":{"amount":5},"state":{"input":{"amount":5},"steps":{},"signals":{}},"timeout":30000,"trace":"4bf92f3577b34da6a3ce929d0e0e4736","span":"00f067aa0ba902b7"},"within":3}
 {"id":14,"result":{"output":{"charged":true}}}
 {"id":15,"result":{"failure":{"message":"card declined","fatal":true,"kind":"declined"}}}
 ```
@@ -252,7 +252,7 @@ Only when `hello.breakers` was `true`. `breaker.get` params `{"key"}`, result a 
 
 While answering `hook.run` or `step.run` (with `"within"` set to that request's id), the channel may ask `telemetry.span` to file a span of its own with the run's telemetry. Any other method asked within them is refused.
 
-Params: `{"span": Span}`. A Span is `{"trace", "id", "parent", "run", "workflow", "version", "work", "marks", "start_ms", "end_ms", "error"}` (see `crates/wire/PROTOCOL.md`): `id` is required (16 hex digits), `work` is `{"type": "custom", "name", "attributes": {name: any}}`, `marks` `[{"at_ms", "name", "attributes"}]`, `end_ms` not before `start_ms`, `error` a text or null. Within `hook.run`, an empty `trace` takes the hook context's trace and an empty `parent` the context's span, so the span lands under the step attempt or the run call the hook fired in. Within `step.run` the engine has no span to offer: when telemetry is on, give `trace` (and `parent`) yourself or the span is refused. With telemetry off the span is accepted and dropped. Result: `null`.
+Params: `{"span": Span}`. A Span is `{"trace", "id", "parent", "run", "workflow", "version", "work", "marks", "start_ms", "end_ms", "error"}` (see `crates/wire/PROTOCOL.md`): `id` is required (16 hex digits), `work` is `{"type": "custom", "name", "attributes": {name: any}}`, `marks` `[{"at_ms", "name", "attributes"}]`, `end_ms` not before `start_ms`, `error` a text or null. An empty `trace` takes the trace and an empty `parent` the span of the request it is asked within: within `hook.run` the hook context's `trace` and `span`, so the span lands under the step attempt or the run call the hook fired in; within `step.run` the step call's `trace` and `span`, so it lands under that attempt. With telemetry off the span is accepted and dropped. Result: `null`.
 
 ```json
 {"id":900,"method":"telemetry.span","params":{"span":{"trace":"","id":"00000000000000ab","parent":"","run":"order-42","workflow":"order","version":1,"work":{"type":"custom","name":"fraud.check","attributes":{"score":0.1}},"marks":[],"start_ms":1765700000002,"end_ms":1765700000009,"error":null}},"within":16}

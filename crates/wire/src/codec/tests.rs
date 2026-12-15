@@ -34,15 +34,19 @@ fn call() -> StepCall {
         input: data(r#"{"amount":12.5,"items":["a","b"]}"#),
         state: data(r#"{"input":{},"steps":{},"signals":{}}"#),
         timeout: Some(30_000),
+        trace: "4bf92f3577b34da6a3ce929d0e0e4736".into(),
+        span: "00f067aa0ba902b7".into(),
     }
 }
 
 #[test]
-fn a_step_call_crosses_the_wire_unchanged_with_or_without_a_timeout() {
+fn a_step_call_crosses_the_wire_unchanged_with_or_without_a_timeout_and_a_span() {
     round(call());
     round(StepCall {
         timeout: None,
         input: Value::Null,
+        trace: String::new(),
+        span: String::new(),
         ..call()
     });
 }

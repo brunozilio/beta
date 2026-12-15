@@ -3,8 +3,9 @@ use json::Value;
 use sdk::StepCall;
 use sdk::fields::{Fields, object, optional, string, unsigned};
 
-const CALL: [&str; 10] = [
+const CALL: [&str; 12] = [
     "run", "workflow", "version", "node", "visit", "attempt", "key", "input", "state", "timeout",
+    "trace", "span",
 ];
 
 impl Wire for StepCall {
@@ -20,6 +21,8 @@ impl Wire for StepCall {
             ("input", self.input.clone()),
             ("state", self.state.clone()),
             ("timeout", optional(self.timeout, unsigned)),
+            ("trace", string(&self.trace)),
+            ("span", string(&self.span)),
         ])
     }
 
@@ -36,6 +39,8 @@ impl Wire for StepCall {
             input: fields.value("input")?,
             state: fields.value("state")?,
             timeout: fields.whole_or("timeout")?,
+            trace: fields.id("trace")?,
+            span: fields.id("span")?,
         })
     }
 }
