@@ -6,8 +6,8 @@ use crate::model::Model;
 use crate::peer::Peer;
 use json::Value;
 use json::schema::{Schema, required};
-use sdk::hook::{By, Event, Hook, HookCtx, HookResult, SpanRef, TurnRef};
-use sdk::{Attempt, Question, Tool, ToolCtx};
+use sdk::hook::{By, Event, Hook, HookCtx, HookResult, SpanRef, TurnRef, Work};
+use sdk::{Attempt, Past, Question, Tool, ToolCtx};
 use std::io::pipe;
 use std::sync::{Arc, Mutex};
 use testkit::Rig;
@@ -81,12 +81,50 @@ impl Hook for Frozen {
     }
 }
 
+struct Restoring;
+
+fn restore() -> Work {
+    Work::Tool {
+        tool: "Bash".into(),
+        args: testkit::args(r#"{"command":"git checkout -- test.rs"}"#),
+    }
+}
+
+impl Hook for Restoring {
+    fn name(&self) -> &str {
+        "restoring"
+    }
+
+    fn event(&self) -> &str {
+        "PostToolUse"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        let Event::PostToolUse { past, text } = event else {
+            return Ok(HookResult::default());
+        };
+        let run = match (past.tool.as_str(), *text) {
+            ("Bash", "agent") => vec![Work::Agent {
+                agent: "explore".into(),
+                prompt: "look".into(),
+            }],
+            ("Bash", _) => vec![restore(), Work::Message("test.rs changed".into())],
+            _ => Vec::new(),
+        };
+        Ok(HookResult {
+            show: Some("seen".into()),
+            run,
+            ..HookResult::default()
+        })
+    }
+}
+
 fn opened() -> (Opened, Arc<Peer>) {
     let (host_reads, guest_writes) = pipe().unwrap();
     let (guest_reads, host_writes) = pipe().unwrap();
     let offer = Offer {
         tools: vec![Arc::new(Peek)],
-        hooks: vec![Arc::new(Frozen)],
+        hooks: vec![Arc::new(Frozen), Arc::new(Restoring)],
         models: vec![Model::new("review", "the reviewers")],
         ..Offer::default()
     };
@@ -211,4 +249,36 @@ fn an_event_a_plugin_cannot_hear_is_not_sent() {
         .run(&hooked(&ctx, &metadata), &event)
         .unwrap();
     assert_eq!(result, HookResult::default());
+}
+
+fn after(opened: &Opened, tool: &str, text: &str) -> Result<HookResult, String> {
+    let rig = Rig::new();
+    let ctx = rig.ctx();
+    let metadata = Mutex::new(Value::Null);
+    let past = Past {
+        tool: tool.into(),
+        args: "{}".into(),
+        ok: true,
+    };
+    let event = Event::PostToolUse { past: &past, text };
+    opened.hooks[1].run(&hooked(&ctx, &metadata), &event)
+}
+
+#[test]
+fn a_plugin_hook_hands_the_program_work_to_run() {
+    let (opened, _peer) = opened();
+    let answered = after(&opened, "Bash", "done").unwrap();
+    assert_eq!(
+        answered.run,
+        vec![restore(), Work::Message("test.rs changed".into())]
+    );
+    assert_eq!(answered.show.as_deref(), Some("seen"));
+    assert_eq!(after(&opened, "Read", "done").unwrap().run, Vec::new());
+}
+
+#[test]
+fn a_plugin_hook_asking_for_an_agent_fails_instead_of_losing_the_work() {
+    let (opened, _peer) = opened();
+    let refused = after(&opened, "Bash", "agent").unwrap_err();
+    assert!(refused.contains("cannot ask for an agent"), "{refused}");
 }
