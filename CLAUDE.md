@@ -51,7 +51,7 @@ The flow stands on what any team has in the program: the `run-and-check`, `commi
 | Functions up to 60 lines, 7 arguments, 5 levels of nesting, cognitive complexity 15 | `clippy.toml` |
 | Files up to 300 lines, one responsibility each; test files exempt | `tests/architecture.rs` |
 | Tests in their own file: `foo.rs` declares `#[cfg(test)] mod tests;` and the tests live in `foo/tests.rs` | `tests/architecture.rs` |
-| No external crates: only the core's and the channel's, each by one tag, and no other source in `Cargo.lock` | `tests/architecture.rs` |
+| No external crates of its own: only the core's and the channel's, each by one tag, and no other source in `Cargo.lock`; the one exception is what the terminal channel's `local` brings, `rustix` and what it pulls in: the lock may hold those seven registry packages at exactly the versions of `EXTERNAL`, the channel's own list, and `Cargo.toml` still names no registry crate | `tests/architecture.rs` |
 | No machine access outside `src/main.rs` | `tests/architecture.rs` |
 | No `#[allow]` or `#[expect]` | `tests/architecture.rs` |
 | No comments in code, manifests, `.cargo/config.toml`, the Makefile, scripts, hooks or workflows | `tests/architecture.rs` |

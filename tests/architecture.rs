@@ -1,7 +1,7 @@
 use rules::comments::{hash_comment, rust_comment};
 use rules::files::{entries, read, relative, sources, with_extension};
 use rules::machine::machine_uses;
-use rules::manifests::{LINTS_OPT_IN, dependency_lines, locked_sources, shared_dependency_lines};
+use rules::manifests::{LINTS_OPT_IN, dependency_lines, shared_dependency_lines};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
@@ -9,6 +9,17 @@ const REPOSITORIES: [&str; 2] = [
     "https://github.com/brunozilio/beta",
     "https://github.com/brunozilio/beta-cli",
 ];
+const EXTERNAL: [(&str, &str); 7] = [
+    ("bitflags", "2.13.2"),
+    ("errno", "0.3.15"),
+    ("libc", "0.2.191"),
+    ("linux-raw-sys", "0.12.1"),
+    ("rustix", "1.1.6"),
+    ("windows-link", "0.2.1"),
+    ("windows-sys", "0.61.2"),
+];
+const EXTERNAL_SOURCE: &str = "source = \"registry+https://github.com/rust-lang/crates.io-index\"";
+const EXTERNAL_USER: &str = "local";
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
 const PLAIN_FILES: [&str; 9] = [
@@ -49,6 +60,43 @@ fn pinned(line: &str) -> Option<(&'static str, &str)> {
     tag.starts_with('v').then_some((*repository, tag))
 }
 
+fn from_a_tag(source: &str, repositories: &[&str]) -> bool {
+    let mut tagged = repositories.iter();
+    tagged.any(|each| source.starts_with(&format!("source = \"git+{each}?tag=")))
+}
+
+fn locked_field<'a>(block: &'a str, key: &str) -> &'a str {
+    let lines = block.lines();
+    let mut found = lines.filter_map(|line| line.strip_prefix(key)?.strip_prefix(" = \""));
+    found.next().map_or("", |value| value.trim_end_matches('"'))
+}
+
+fn locked_outside(lock: &str) -> Vec<String> {
+    let mut broken = Vec::new();
+    let mut through = false;
+    let mut external = Vec::new();
+    for block in lock.split("[[package]]").skip(1) {
+        let Some(source) = block.lines().find(|line| line.starts_with("source =")) else {
+            continue;
+        };
+        let package = (locked_field(block, "name"), locked_field(block, "version"));
+        if from_a_tag(source, &REPOSITORIES) {
+            through |= package.0 == EXTERNAL_USER && from_a_tag(source, &REPOSITORIES[1..]);
+        } else if source == EXTERNAL_SOURCE && EXTERNAL.contains(&package) {
+            external.push(package);
+        } else {
+            broken.push(format!("Cargo.lock: {} {}, {source}", package.0, package.1));
+        }
+    }
+    if !through {
+        let stray = external.into_iter();
+        broken.extend(stray.map(|(name, version)| {
+            format!("Cargo.lock: {name} {version} does not come through the terminal channel's {EXTERNAL_USER}")
+        }));
+    }
+    broken
+}
+
 #[test]
 fn every_dependency_is_a_crate_of_the_core_or_of_the_terminal_channel_pinned_by_one_tag_each() {
     let text = manifest();
@@ -72,16 +120,41 @@ fn every_dependency_is_a_crate_of_the_core_or_of_the_terminal_channel_pinned_by_
     let local = local.filter(|line| !line.contains("workspace = true"));
     broken.extend(local.map(|line| format!("{line}: take it from [workspace.dependencies]")));
     let lock = read(&root().join("Cargo.lock"));
-    let foreign = locked_sources(&lock).into_iter().filter(|line| {
-        !REPOSITORIES
-            .iter()
-            .any(|each| line.starts_with(&format!("source = \"git+{each}?tag=")))
-    });
-    broken.extend(foreign.map(|line| format!("Cargo.lock: {line}")));
+    broken.extend(locked_outside(&lock));
     assert!(
         broken.is_empty(),
-        "external crates are not allowed; take them from the core or the terminal channel by tag:\n{}",
+        "external crates are not allowed; take them from the core or the terminal channel by tag. The only ones the lock may hold are the packages of EXTERNAL at exactly those versions, the ones the terminal channel's {EXTERNAL_USER} brings: if the channel's tag changed them, copy its list (EXTERNAL in its tests/architecture.rs) here:\n{}",
         broken.join("\n")
+    );
+}
+
+#[test]
+fn a_locked_package_from_outside_passes_only_as_the_terminal_channel_lists_it() {
+    let package = |name: &str, version: &str, source: &str| {
+        format!("[[package]]\nname = \"{name}\"\nversion = \"{version}\"\n{source}\n\n")
+    };
+    let core = format!("source = \"git+{}?tag=v1.0.0#0\"", REPOSITORIES[0]);
+    let channel = format!("source = \"git+{}?tag=v2.0.0#0\"", REPOSITORIES[1]);
+    let own = "[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n\n";
+    let mut brought = String::new();
+    for (name, version) in EXTERNAL {
+        brought.push_str(&package(name, version, EXTERNAL_SOURCE));
+    }
+    let without = package("sdk", "1.0.0", &core) + own;
+    assert_eq!(locked_outside(&without), Vec::<String>::new());
+    assert_eq!(locked_outside(&(without.clone() + &brought)).len(), 7);
+    let core_named = without.clone() + &package(EXTERNAL_USER, "1.0.0", &core) + &brought;
+    assert_eq!(locked_outside(&core_named).len(), 7);
+    let with = without + &package(EXTERNAL_USER, "2.0.0", &channel) + &brought;
+    assert_eq!(locked_outside(&with), Vec::<String>::new());
+    let newer = with.replace("version = \"1.1.6\"", "version = \"1.1.7\"");
+    assert_eq!(locked_outside(&newer).len(), 1);
+    let more = with.clone() + &package("serde", "1.0.0", EXTERNAL_SOURCE);
+    assert_eq!(locked_outside(&more).len(), 1);
+    let branch = format!("source = \"git+{}?branch=main#0\"", REPOSITORIES[1]);
+    assert_eq!(
+        locked_outside(&(with + &package("ui", "2.0.0", &branch))).len(),
+        1
     );
 }
 
