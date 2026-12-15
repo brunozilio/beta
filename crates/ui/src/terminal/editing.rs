@@ -155,7 +155,7 @@ impl<W: Write> Terminal<W> {
         }
     }
 
-    fn edit_line(&mut self, key: Key) {
+    pub(super) fn edit_line(&mut self, key: Key) {
         let before = self.line.clone();
         match self.known.step(&self.line, &key) {
             Some(line) if self.shell().is_none() => self.line = line,

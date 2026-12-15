@@ -11,8 +11,8 @@ use super::Launch;
 use super::events::{Events, delivered};
 use super::gate::Gate;
 use super::router::Router;
-use crate::files::same;
 use crate::link::CLOSE;
+use crate::roles::{Keys, WRONG_KEY};
 use crate::value::{kind, number, object, string, text};
 
 const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
@@ -68,7 +68,7 @@ impl Lines<Hurried> {
 
 pub struct Agents {
     pub router: Router,
-    pub key: String,
+    pub keys: Keys,
     pub stop: Sender<()>,
     pub gate: Gate,
     pub launch: Launch,
@@ -111,14 +111,9 @@ fn serve(agents: &Agents, socket: TcpStream) {
         reply(&socket, &delivered(&agents.events, &hello));
         return;
     }
-    if !same(text(&hello, "key"), &agents.key) {
-        reply(
-            &socket,
-            &object(vec![
-                ("type", string("error")),
-                ("text", string("wrong remote key")),
-            ]),
-        );
+    if !agents.keys.admits(kind(&hello), text(&hello, "key")) {
+        let refused = object(vec![("type", string("error")), ("text", string(WRONG_KEY))]);
+        reply(&socket, &refused);
         return;
     }
     match kind(&hello) {

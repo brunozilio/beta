@@ -109,17 +109,15 @@ fn start<W: Write>(
     prompt: &Value,
 ) -> Result<(), String> {
     let theme = *term.theme();
-    let columns = term.columns();
     term.agent_start(id, agent, label, prompt.as_str().unwrap_or_default())?;
     term.set_label(label)?;
     let shown = Value::Object(vec![
         ("description".to_string(), Value::String(label.to_string())),
         ("prompt".to_string(), prompt.clone()),
     ]);
-    term.print_call(
-        &agent_key(id),
-        &theme::call_line(&theme, agent, &shown, columns),
-    )
+    let agent = agent.to_string();
+    let laid = move |columns: usize| theme::call_line(&theme, &agent, &shown, columns);
+    term.print_call_laid(&agent_key(id), Arc::new(laid))
 }
 
 fn done<W: Write>(

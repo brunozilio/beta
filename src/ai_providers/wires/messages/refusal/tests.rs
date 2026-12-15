@@ -52,3 +52,27 @@ fn refusals_name_their_kind() {
         sdk::Refusal::new(Kind::Provider, "HTTP 400: nope")
     );
 }
+
+#[test]
+fn a_forbidden_answer_asks_to_sign_in_again_only_when_it_is_about_the_credential() {
+    let refused = |kind: &str, message: &str| {
+        format!(r#"{{"type":"error","error":{{"type":"{kind}","message":"{message}"}}}}"#)
+    };
+    let revoked = refused("permission_error", "OAuth token has been revoked");
+    assert_eq!(classify(403, &revoked).kind, Kind::Unauthorized);
+    let key = "Your API key does not have permission to use the specified resource";
+    assert_eq!(
+        classify(403, &refused("permission_error", key)),
+        sdk::Refusal::new(Kind::Provider, key)
+    );
+    let place = "Request not allowed";
+    assert_eq!(
+        classify(403, &refused("forbidden", place)).kind,
+        Kind::Provider
+    );
+    assert_eq!(
+        classify(403, "<html>Access denied in your region</html>").kind,
+        Kind::Provider
+    );
+    assert_eq!(classify(403, "").kind, Kind::Unauthorized);
+}

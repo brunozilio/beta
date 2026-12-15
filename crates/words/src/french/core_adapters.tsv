@@ -37,6 +37,7 @@ could not start sh: {}; check that sh is installed	impossible de lancer sh : {} 
 could not start {}: {}; open the address by hand	impossible de lancer {} : {} ; ouvrez l'adresse à la main
 no background command has the id {}; start one with Bash and run_in_background: true	aucune commande en arrière-plan n'a l'id {} ; lancez-en une avec Bash et run_in_background: true
 no connector is named {}; connect it with /tools	aucun connecteur ne s'appelle {} ; connectez-le avec /tools
+no connector is named {}; {} is not trusted, so the settings of its repositories were left out: open it once and trust it, or connect {} with /tools	aucun connecteur ne s'appelle {} ; {} n'est pas de confiance, donc les réglages de ses dépôts ont été laissés de côté : ouvrez-le une fois et faites-lui confiance, ou connectez {} avec /tools
 no such callback listener; call listen first	aucun écouteur de callback de ce nom ; appelez d'abord listen
 not a remote browser hub	ce n'est pas un hub de navigateur distant
 only a single-line http:// or https:// address can be opened; check the URL	seule une adresse http:// ou https:// sur une ligne peut être ouverte ; vérifiez l'URL

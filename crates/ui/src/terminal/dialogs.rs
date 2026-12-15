@@ -32,9 +32,17 @@ impl<W: Write> Terminal<W> {
         if !self.interactive || steps.is_empty() {
             return Ok(Filled::Left);
         }
+        self.filling(Dialog::form(steps, submit, back), changed)
+    }
+
+    pub(super) fn filling(
+        &mut self,
+        dialog: Dialog,
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Filled, String> {
         self.start()?;
         self.end_stream()?;
-        self.dialog = Some(Dialog::form(steps, submit, back));
+        self.dialog = Some(dialog);
         self.refresh()?;
         let answer = self.dialog_answer(changed);
         let finished = matches!(answer, Ok(Watched::Picked(_)));
@@ -188,6 +196,7 @@ impl<W: Write> Terminal<W> {
                 continue;
             }
             if self.held(&key) {
+                self.typed_ahead(&key);
                 continue;
             }
             if let Key::Press(..) | Key::Drag(..) | Key::Release(..) = key {

@@ -420,7 +420,7 @@ fn each_result_lands_under_its_own_call() {
     let at = |text: &str| rows.iter().position(|row| row.contains(text)).unwrap();
     assert_eq!(at("status out"), at("status call") + 1);
     assert_eq!(at("log out"), at("log call") + 1);
-    assert_eq!(term.folds[0].at, at("status out"));
+    assert_eq!(term.row_of(term.folds[0].entry), at("status out"));
 }
 
 #[test]
@@ -2006,4 +2006,77 @@ fn an_ordinary_choice_list_still_answers_to_a_first_letter_at_once() {
     sender.send(typed_key("n")).expect("send");
     let watched = term.watch("Proceed?", &[], &["Yes", "No"], &mut || false);
     assert_eq!(watched, Ok(Watched::Picked(1)));
+}
+
+#[test]
+fn text_typed_ahead_of_an_approval_goes_to_the_input_box_and_never_answers_it() {
+    let ahead = [typed_key("and "), typed_key("1"), Key::Enter];
+    let early = vec![typed_key("y"), Key::Paste("es".to_string()), Key::Enter];
+    let (watched, term) = approving(&ahead, early, Duration::from_secs(3600));
+    assert_eq!(watched, Ok(Watched::Changed));
+    assert_eq!(term.line.text, "and 1yes");
+}
+
+fn questioned(ahead: &[Key], keys: Vec<Key>, grace: Duration) -> (Filled, Terminal<Vec<u8>>) {
+    let mut term = full(60, 20);
+    term.motion = false;
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    for key in ahead {
+        sender.send(key.clone()).expect("send");
+    }
+    let mut waiting = keys.into_iter();
+    let mut changed = || match waiting.next() {
+        Some(key) => sender.send(key).is_err(),
+        None => true,
+    };
+    let step = Step {
+        header: "Deploy".to_string(),
+        title: "Deploy to production?".to_string(),
+        choices: vec![
+            ("Yes".to_string(), String::new()),
+            ("No".to_string(), String::new()),
+        ],
+        field: Field::Pick,
+        needs: None,
+        optional: false,
+    };
+    let filled = term.question(vec![step], "Submit", grace, &mut changed);
+    (filled.expect("question"), term)
+}
+
+#[test]
+fn a_question_the_model_asks_is_guarded_like_an_approval() {
+    let ahead = [typed_key("1"), Key::Enter];
+    let (filled, term) = questioned(&ahead, Vec::new(), Duration::ZERO);
+    assert_eq!(filled, Filled::Left);
+    assert_eq!(term.line.text, "1");
+    let early = vec![Key::Enter, typed_key("1")];
+    let (filled, _) = questioned(&[], early, Duration::from_secs(3600));
+    assert_eq!(filled, Filled::Left);
+    let (filled, _) = questioned(&[], vec![typed_key("y")], Duration::ZERO);
+    assert_eq!(filled, Filled::Left);
+    let (filled, _) = questioned(&[], vec![Key::Enter], Duration::ZERO);
+    assert_eq!(filled, Filled::Done(vec![vec!["Yes".to_string()]]));
+}
+
+#[test]
+fn a_form_the_person_opened_still_answers_to_a_first_letter_at_once() {
+    let mut term = full(60, 20);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    term.keys = Some(receiver);
+    sender.send(typed_key("n")).expect("send");
+    let step = Step {
+        header: "Keep".to_string(),
+        title: "Keep it?".to_string(),
+        choices: vec![
+            ("Yes".to_string(), String::new()),
+            ("No".to_string(), String::new()),
+        ],
+        field: Field::Pick,
+        needs: None,
+        optional: false,
+    };
+    let filled = term.form(vec![step], "Submit", false, &mut || false);
+    assert_eq!(filled, Ok(Filled::Done(vec![vec!["No".to_string()]])));
 }

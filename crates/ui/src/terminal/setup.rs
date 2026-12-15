@@ -87,9 +87,9 @@ impl<W: Write> Terminal<W> {
             suggestion: String::new(),
             drafts: Default::default(),
             transcript: Vec::new(),
+            flow: Default::default(),
             live: Live::default(),
             scroll: 0,
-            dumped: 0,
             motion: interactive && env_text(&sys::brand::variable("REDUCED_MOTION")).is_empty(),
             reveal: None,
             selection: None,
@@ -259,7 +259,10 @@ impl<W: Write> Drop for Terminal<W> {
         let _ = self.emit(&format!("{PASTE_OFF}{LEAVE}{TITLE_RESTORE}"));
         self.raw = None;
         let left = if self.farewell.is_empty() {
-            format!("{}\n", self.transcript[self.dumped..].join("\n"))
+            format!(
+                "{}\n",
+                self.transcript[self.row_of(self.flow.dumped)..].join("\n")
+            )
         } else {
             safe::styled(&std::mem::take(&mut self.farewell))
         };

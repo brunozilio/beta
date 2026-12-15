@@ -37,6 +37,7 @@ could not start sh: {}; check that sh is installed	não foi possível iniciar o 
 could not start {}: {}; open the address by hand	não foi possível iniciar {}: {}; abra o endereço manualmente
 no background command has the id {}; start one with Bash and run_in_background: true	nenhum comando em segundo plano tem o id {}; inicie um com Bash e run_in_background: true
 no connector is named {}; connect it with /tools	nenhum conector se chama {}; conecte com /tools
+no connector is named {}; {} is not trusted, so the settings of its repositories were left out: open it once and trust it, or connect {} with /tools	nenhum conector se chama {}; {} não é confiável, então as configurações dos repositórios dela ficaram de fora: abra a pasta uma vez e confie nela, ou conecte {} com /tools
 no such callback listener; call listen first	esse retorno de login não existe; comece o login primeiro
 not a remote browser hub	não é um hub de navegador remoto
 only a single-line http:// or https:// address can be opened; check the URL	só um endereço http:// ou https:// de uma linha pode ser aberto; confira a URL

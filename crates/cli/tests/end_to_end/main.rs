@@ -91,6 +91,46 @@ struct World {
     tape: Tape,
     collector: ScriptedHttp,
     bundles: Vec<builtin::tools::lsp::bundle::Bundle>,
+    watched: bool,
+}
+
+fn watched() -> World {
+    World {
+        watched: true,
+        ..World::default()
+    }
+}
+
+struct Watched<'a>(&'a Screen<Sink>, bool);
+
+impl sdk::Front for Watched<'_> {
+    fn show(&self, event: &sdk::Show) {
+        self.0.show(event);
+    }
+
+    fn approve(&self, request: &sdk::front::Request) -> sdk::Answer {
+        self.0.approve(request)
+    }
+
+    fn ask(&self, questions: &[sdk::Question]) -> Option<Vec<Vec<String>>> {
+        self.0.ask(questions)
+    }
+
+    fn cancelled(&self) -> bool {
+        self.0.cancelled()
+    }
+
+    fn attended(&self) -> bool {
+        self.1 || self.0.attended()
+    }
+
+    fn stopped(&self, id: &str) -> bool {
+        self.0.stopped(id)
+    }
+
+    fn heard(&self, id: &str) -> Option<String> {
+        self.0.heard(id)
+    }
 }
 
 fn played(world: &World, mode: usize, inputs: &[&str]) -> Vec<Result<(), String>> {
@@ -167,7 +207,8 @@ fn assembled<T>(
     };
     let config = builtin::store::Store::config(&store).unwrap();
     let tracer = exporter.as_ref().map(|each| each as &dyn sdk::Tracer);
-    let host = host_on(world, (&screen, &http, &vault), (config, tracer));
+    let front = Watched(&screen, world.watched);
+    let host = host_on(world, (&front, &http, &vault), (config, tracer));
     let services = builtin::tools::connector::Shared::default();
     let current = builtin::modes::Current::default();
     let (mut scripted, languages, commands, (signins, shelled)) =

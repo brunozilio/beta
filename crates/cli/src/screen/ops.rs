@@ -3,6 +3,7 @@ mod clean;
 use super::agents;
 use json::Value;
 use std::io::Write;
+use std::sync::Arc;
 use ui::diffview;
 use ui::live::End;
 use ui::terminal::{THINKING, Terminal};
@@ -156,17 +157,18 @@ fn call<W: Write>(
     preview: Option<&str>,
 ) -> Result<(), String> {
     let theme = *term.theme();
-    let columns = term.columns();
     term.set_label(name)?;
-    let line = match preview {
+    let (tool, args) = (name.to_string(), args.clone());
+    let preview = preview.map(str::to_string);
+    let laid = move |columns: usize| match preview.as_deref() {
         Some(diff) if diffview::target(diff).is_some() => {
             let label = diffview::call_label(&theme, diff).unwrap_or_default();
             let line = format!("{} {label}", theme.green(theme::BULLET));
             theme::hang(&line, columns).join("\n")
         }
-        _ => theme::call_line(&theme, name, args, columns),
+        _ => theme::call_line(&theme, &tool, &args, columns),
     };
-    term.print_call(name, &line)
+    term.print_call_laid(name, Arc::new(laid))
 }
 
 fn result<W: Write>(
@@ -177,19 +179,21 @@ fn result<W: Write>(
     diff: Option<&str>,
 ) -> Result<(), String> {
     let theme = *term.theme();
-    let full = match diff.filter(|diff| ok && diffview::target(diff).is_some()) {
-        Some(diff) => {
-            let columns = term.columns().saturating_sub(BRANCH_INDENT);
-            diffview::render(&theme, diff, columns).full(&theme)
-        }
-        None => {
-            let columns = term.columns().saturating_sub(BRANCH_INDENT);
-            let laid = diffview::laid_out(&theme, text, columns).filter(|_| ok);
-            laid.unwrap_or_else(|| theme::result_full(&theme, text, !ok))
-        }
+    let text = text.to_string();
+    let diff = diff.filter(|diff| ok && diffview::target(diff).is_some());
+    let diff = diff.map(str::to_string);
+    let laid = move |columns: usize| {
+        let columns = columns.saturating_sub(BRANCH_INDENT);
+        let full = match diff.as_deref() {
+            Some(diff) => diffview::render(&theme, diff, columns).full(&theme),
+            None => {
+                let laid = diffview::laid_out(&theme, &text, columns).filter(|_| ok);
+                laid.unwrap_or_else(|| theme::result_full(&theme, &text, !ok))
+            }
+        };
+        theme::branch(&full)
     };
-    let full = theme::branch(&full);
-    term.attach_result(name, &full, &full)?;
+    term.attach_result_laid(name, Arc::new(laid))?;
     term.set_label(THINKING)
 }
 

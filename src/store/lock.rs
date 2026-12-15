@@ -6,6 +6,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const WAIT: Duration = Duration::from_secs(5);
 const PAUSE: Duration = Duration::from_millis(20);
 const STALE_MS: u128 = 30_000;
+const FREE: &str = "free ";
 
 struct Held<'a> {
     files: &'a dyn Files,
@@ -15,9 +16,14 @@ struct Held<'a> {
 
 impl Drop for Held<'_> {
     fn drop(&mut self) {
-        if owner(self.files, &self.lock) == self.token {
-            let _ = self.files.remove(&self.lock);
+        let text = self.files.read(&self.lock).unwrap_or_default();
+        if owner(&text) != self.token {
+            return;
         }
+        let _ = match age(&self.token) < Some(STALE_MS / 2) {
+            true => self.files.remove(&self.lock),
+            false => freed(self.files, &self.lock, &self.token),
+        };
     }
 }
 
@@ -35,19 +41,32 @@ fn now_ms() -> u128 {
     since.map_or(0, |since| since.as_millis())
 }
 
-fn token() -> String {
+pub(super) fn token() -> String {
     let unique = RandomState::new().build_hasher().finish();
     format!("{}-{unique:016x}", now_ms())
 }
 
-fn owner(files: &dyn Files, lock: &str) -> String {
-    let text = files.read(lock).unwrap_or_default();
-    text.lines().next().unwrap_or_default().to_string()
+fn owner(text: &str) -> &str {
+    let freed: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix(FREE))
+        .collect();
+    let waiting =
+        |line: &&str| !line.is_empty() && !line.starts_with(FREE) && !freed.contains(line);
+    text.lines().find(waiting).unwrap_or_default()
 }
 
-fn stale(first: &str) -> bool {
-    let taken = first.split('-').next().and_then(|ms| ms.parse().ok());
-    taken.is_none_or(|taken: u128| now_ms().saturating_sub(taken) > STALE_MS)
+fn age(token: &str) -> Option<u128> {
+    let taken: Option<u128> = token.split('-').next().and_then(|ms| ms.parse().ok());
+    taken.map(|taken| now_ms().saturating_sub(taken))
+}
+
+fn stale(token: &str) -> bool {
+    age(token).is_none_or(|age| age > STALE_MS)
+}
+
+fn freed(files: &dyn Files, lock: &str, token: &str) -> Result<(), String> {
+    files.append(lock, &format!("{FREE}{token}\n"))
 }
 
 fn taken<'a>(files: &'a dyn Files, path: &str, wait: Duration) -> Result<Held<'a>, String> {
@@ -56,11 +75,12 @@ fn taken<'a>(files: &'a dyn Files, path: &str, wait: Duration) -> Result<Held<'a
     let began = Instant::now();
     loop {
         let text = files.read(&lock).unwrap_or_default();
-        let first = text.lines().next().unwrap_or_default();
+        let first = owner(&text);
         if first == token {
             return Ok(Held { files, lock, token });
         }
         if began.elapsed() > wait {
+            let _ = freed(files, &lock, &token);
             return Err(format!(
                 "{path} is being written by another session; try again, and delete {lock} if no other session is running"
             ));
@@ -68,7 +88,7 @@ fn taken<'a>(files: &'a dyn Files, path: &str, wait: Duration) -> Result<Held<'a
         if !text.lines().any(|line| line == token) {
             files.append(&lock, &format!("{token}\n"))?;
         } else if stale(first) {
-            let _ = files.remove(&lock);
+            freed(files, &lock, first)?;
         } else {
             std::thread::sleep(PAUSE);
         }

@@ -1,0 +1,96 @@
+use crate::ai_providers::jv::Jv;
+use crate::ai_providers::support::limits::epoch;
+use json::Value;
+use sdk::Kind;
+
+const HOLDERS: [&str; 8] = [
+    "token",
+    "api key",
+    "api-key",
+    "api_key",
+    "apikey",
+    "credential",
+    "session",
+    "signature",
+];
+const STATES: [&str; 8] = [
+    "expired",
+    "invalid",
+    "revoked",
+    "missing",
+    "not valid",
+    "malformed",
+    "incorrect",
+    "not found",
+];
+const PLAIN: [&str; 8] = [
+    "unauthenticated",
+    "not authenticated",
+    "authentication",
+    "sign in",
+    "signed out",
+    "log in",
+    "logged out",
+    "login",
+];
+const MINUTE: u64 = 60;
+const HOUR: u64 = 60 * MINUTE;
+const DAY: u64 = 24 * HOUR;
+
+pub fn credential(reason: &str) -> bool {
+    let lower = reason.to_lowercase();
+    let among = |words: &[&str]| words.iter().any(|word| lower.contains(word));
+    among(&PLAIN) || (among(&HOLDERS) && among(&STATES))
+}
+
+pub fn forbidden(reason: &str) -> Kind {
+    if reason.trim().is_empty() || credential(reason) {
+        Kind::Unauthorized
+    } else {
+        Kind::Provider
+    }
+}
+
+pub fn denied(status: u16, reason: &str) -> Option<Kind> {
+    match status {
+        401 => Some(Kind::Unauthorized),
+        403 => Some(forbidden(reason)),
+        _ => None,
+    }
+}
+
+pub fn wait(seconds: u64) -> String {
+    let minutes = seconds.div_ceil(MINUTE).max(1) * MINUTE;
+    let (days, hours, rest) = (minutes / DAY, minutes % DAY / HOUR, minutes % HOUR / MINUTE);
+    let parts = [(days, "d"), (hours, "h"), (rest, "min")];
+    let said: Vec<String> = parts
+        .iter()
+        .filter(|(amount, _)| *amount > 0)
+        .map(|(amount, unit)| format!("{amount} {unit}"))
+        .collect();
+    said.join(" ")
+}
+
+pub fn resets(error: &Value) -> Option<String> {
+    let whole = |key: &str| {
+        error
+            .number(key)
+            .filter(|found| found.is_finite() && *found > 0.0 && found.fract() == 0.0)
+    };
+    if let Some(seconds) = whole("resets_in_seconds") {
+        return Some(format!("it resets in {}", wait(seconds as u64)));
+    }
+    let at = epoch(whole("resets_at")? as i64)?;
+    Some(format!("it resets at {at}"))
+}
+
+pub fn spent(message: &str, error: &Value) -> String {
+    let said = message.trim().trim_end_matches('.');
+    match resets(error) {
+        Some(when) => format!("{said}; {when}"),
+        None => said.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests;

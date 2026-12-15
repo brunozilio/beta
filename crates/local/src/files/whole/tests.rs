@@ -48,12 +48,12 @@ fn a_line_appended_after_a_torn_line_starts_on_its_own_line() {
     let folder = Folder::new("whole-torn");
     let path = folder.join("session.jsonl");
     fs::write(&path, "{\"a\":1}\n{\"b\":").unwrap();
-    extend(Path::new(&path), "{\"c\":3}\n").unwrap();
+    extend(Path::new(&path), false, "{\"c\":3}\n").unwrap();
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
         "{\"a\":1}\n{\"b\":\n{\"c\":3}\n"
     );
-    extend(Path::new(&path), "{\"d\":4}\n").unwrap();
+    extend(Path::new(&path), false, "{\"d\":4}\n").unwrap();
     assert!(
         fs::read_to_string(&path)
             .unwrap()
@@ -65,7 +65,7 @@ fn a_line_appended_after_a_torn_line_starts_on_its_own_line() {
 fn text_that_is_not_a_line_is_appended_as_it_is() {
     let folder = Folder::new("whole-plain");
     let path = folder.join("x.txt");
-    extend(Path::new(&path), "one ").unwrap();
-    extend(Path::new(&path), "two").unwrap();
+    extend(Path::new(&path), false, "one ").unwrap();
+    extend(Path::new(&path), false, "two").unwrap();
     assert_eq!(fs::read_to_string(&path).unwrap(), "one two");
 }

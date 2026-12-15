@@ -18,3 +18,36 @@ fn refusals_are_classified() {
     let long = r#"{"__type":"x#ValidationException","message":"Input is too long.","reason":"CONTENT_LENGTH_EXCEEDS_THRESHOLD"}"#;
     assert_eq!(classify(400, long).kind, Kind::TooLong);
 }
+
+#[test]
+fn a_forbidden_answer_asks_to_sign_in_again_only_when_it_is_about_the_credential() {
+    let stale = r#"{"message":"The security token included in the request is expired"}"#;
+    assert_eq!(classify(403, stale).kind, Kind::Unauthorized);
+    let expired = r#"{"__type":"com.amazon.coral.service#ExpiredTokenException","message":"old"}"#;
+    assert_eq!(classify(403, expired).kind, Kind::Unauthorized);
+    let place = r#"{"__type":"com.amazon.aws.codewhisperer#AccessDeniedException","message":"This feature is not available in your region."}"#;
+    assert_eq!(
+        classify(403, place),
+        Refusal::new(
+            Kind::Provider,
+            "HTTP 403: This feature is not available in your region."
+        )
+    );
+    assert_eq!(
+        classify(403, "<html>Forbidden by policy</html>"),
+        Refusal::new(Kind::Provider, "HTTP 403: <html>Forbidden by policy</html>")
+    );
+    assert_eq!(classify(403, "").kind, Kind::Unauthorized);
+    assert_eq!(classify(401, "").kind, Kind::Unauthorized);
+}
+
+#[test]
+fn a_spent_monthly_limit_is_not_tried_again_while_a_brief_limit_is() {
+    let spent = r#"{"__type":"com.amazon.aws.codewhisperer#ThrottlingException","message":"You have reached the limit.","reason":"MONTHLY_REQUEST_COUNT"}"#;
+    assert_eq!(
+        classify(429, spent),
+        Refusal::new(Kind::Provider, "HTTP 429: You have reached the limit.")
+    );
+    let brief = r#"{"__type":"com.amazon.aws.codewhisperer#ThrottlingException","message":"Too many requests","reason":"INSUFFICIENT_MODEL_CAPACITY"}"#;
+    assert_eq!(classify(429, brief).kind, Kind::Overloaded);
+}
