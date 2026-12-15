@@ -1,6 +1,9 @@
+use sdk::ports::Random as _;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+const TOKEN: usize = 12;
 
 fn linked() -> io::Error {
     io::Error::other(
@@ -13,22 +16,44 @@ fn own(place: &Path) -> bool {
     folder && fs::canonicalize(place).is_ok_and(|real| real == place)
 }
 
-fn step(place: &Path) -> io::Result<()> {
-    if fs::symlink_metadata(place).is_ok() && !own(place) {
-        return Err(linked());
+fn fresh(parent: &Path) -> io::Result<PathBuf> {
+    let token = crate::random::Random.token(TOKEN);
+    let temp = parent.join(format!(".{token}.tmp"));
+    fs::create_dir(&temp)?;
+    if own(&temp) {
+        return Ok(temp);
     }
-    let made = match fs::create_dir(place) {
-        Ok(()) => true,
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => false,
-        Err(error) => return Err(error),
-    };
-    if own(place) {
-        return Ok(());
-    }
-    if made {
-        let _ = fs::remove_dir(place);
-    }
+    let _ = fs::remove_dir(&temp);
     Err(linked())
+}
+
+fn settle(temp: &Path, place: &Path) -> io::Result<()> {
+    let moved = fs::rename(temp, place);
+    if moved.is_err() {
+        let _ = fs::remove_dir(temp);
+    }
+    match (moved, own(place)) {
+        (_, true) => Ok(()),
+        (Ok(()), false) => {
+            let _ = fs::remove_dir(place);
+            Err(linked())
+        }
+        (Err(_), false) if fs::symlink_metadata(place).is_ok() => Err(linked()),
+        (Err(error), false) => Err(error),
+    }
+}
+
+fn step(place: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(place).is_ok() {
+        return match own(place) {
+            true => Ok(()),
+            false => Err(linked()),
+        };
+    }
+    match place.parent() {
+        Some(parent) => settle(&fresh(parent)?, place),
+        None => Err(linked()),
+    }
 }
 
 pub fn folders(parent: &Path, judged: bool) -> io::Result<()> {

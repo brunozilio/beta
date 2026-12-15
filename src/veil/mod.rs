@@ -1,4 +1,5 @@
 mod forms;
+mod handed;
 mod hooked;
 mod network;
 mod outbound;
@@ -10,7 +11,7 @@ use crate::hooks::guardrails::sensitive::every;
 use json::Value;
 use sdk::ports::{Random, Vault};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 pub use hooked::hooks;
@@ -22,13 +23,17 @@ const KEPT: &str = "veil";
 const REMEMBERED: usize = 4_096;
 const CODE_BYTES: usize = 8;
 const SECRET: &str = "secret";
+const DEEP: usize = 64;
+const DEEP_PERSONAL: usize = 16;
 
 pub struct Veil {
     key: Vec<u8>,
     on: AtomicBool,
     table: Mutex<Vec<(String, String)>>,
+    deep: AtomicUsize,
     seen: Mutex<HashMap<(u64, usize), String>>,
     written: written::Written,
+    handed: handed::Handed,
 }
 
 impl Veil {
@@ -37,8 +42,10 @@ impl Veil {
             key: key.as_bytes().to_vec(),
             on: AtomicBool::new(true),
             table: Mutex::new(Vec::new()),
+            deep: AtomicUsize::new(0),
             seen: Mutex::new(HashMap::new()),
             written: written::Written::default(),
+            handed: handed::Handed::default(),
         };
         veil.configure(config);
         veil
@@ -63,7 +70,11 @@ impl Veil {
             if table.iter().any(|(known, _)| *known == value) {
                 continue;
             }
-            for form in forms::forms(&value) {
+            let deeper = self.deep(kind).then(|| forms::deeper(&value));
+            for form in forms::forms(&value)
+                .into_iter()
+                .chain(deeper.unwrap_or_default())
+            {
                 if !table.iter().any(|(known, _)| *known == form) {
                     let code = self.code(kind, &form);
                     table.push((form, code));
@@ -79,6 +90,15 @@ impl Veil {
             .fold(text.to_string(), |hidden, (value, code)| {
                 hidden.replace(value.as_str(), code)
             })
+    }
+
+    fn deep(&self, kind: &str) -> bool {
+        let most = if kind == SECRET { DEEP } else { DEEP_PERSONAL };
+        let taken = |used: usize| (used < most).then_some(used + 1);
+        let took = self
+            .deep
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, taken);
+        took.is_ok()
     }
 
     fn code(&self, kind: &str, value: &str) -> String {
@@ -158,8 +178,13 @@ impl Veil {
         self.on.load(Ordering::SeqCst).then_some(&self.written)
     }
 
+    pub fn handed(&self) -> Option<&handed::Handed> {
+        self.on.load(Ordering::SeqCst).then_some(&self.handed)
+    }
+
     pub fn forget(&self) {
         self.written.forget();
+        self.handed.forget();
     }
 
     pub fn note(&self) -> Option<&str> {

@@ -1,4 +1,4 @@
-use super::{Veil, key};
+use super::{DEEP, DEEP_PERSONAL, Veil, key};
 use json::Value;
 use testkit::Shelf;
 
@@ -106,4 +106,51 @@ fn the_note_no_longer_teaches_a_way_around_the_codes() {
     assert!(!super::text::NOTE.contains("base64`"));
     assert!(!super::text::NOTE.contains("printf"));
     assert!(super::text::NOTE.contains("cannot be sent to the network"));
+}
+
+fn twice(value: &str) -> String {
+    let once = encoding::base64::encode(value.as_bytes());
+    encoding::base64::encode(format!("data={once}").as_bytes())
+}
+
+#[test]
+fn a_credential_encoded_twice_is_hidden_and_comes_back_as_written() {
+    let veil = veil();
+    veil.hide(&format!("token {TOKEN}"));
+    let hexed: String = TOKEN.bytes().map(|byte| format!("{byte:02x}")).collect();
+    for encoded in [
+        twice(TOKEN),
+        encoding::base64::encode(hexed.as_bytes()),
+        twice(&format!("user:{TOKEN}")),
+    ] {
+        let text = format!("out: {encoded}\n");
+        let hidden = veil.hide(&text);
+        assert!(hidden.contains("⟦secret:"), "{hidden}");
+        let left: usize = hidden.split(['⟦', '⟧']).step_by(2).map(str::len).sum();
+        assert!(left < text.len() - TOKEN.len() * 16 / 9 + 16, "{hidden}");
+        assert_eq!(veil.reveal(&hidden), text);
+    }
+}
+
+#[test]
+fn only_so_many_values_get_a_second_level_and_credentials_keep_their_share() {
+    let veil = veil();
+    let mail = |n: usize| format!("maria.silva{n}@acme.com.br");
+    let token = |n: usize| format!("ghp_{n:03}2mZ9xV4bN1cR8tY3wE6uI0oP5aS2dF7gH");
+    for n in 0..=DEEP_PERSONAL {
+        veil.hide(&format!("mail {}", mail(n)));
+    }
+    assert!(veil.hide(&twice(&mail(0))).contains("⟦pii:"));
+    assert_eq!(
+        veil.hide(&twice(&mail(DEEP_PERSONAL))),
+        twice(&mail(DEEP_PERSONAL))
+    );
+    for n in 0..=DEEP {
+        veil.hide(&format!("token {}", token(n)));
+    }
+    let last = DEEP - DEEP_PERSONAL - 1;
+    assert!(veil.hide(&twice(&token(last))).contains("⟦secret:"));
+    assert_eq!(veil.hide(&twice(&token(DEEP))), twice(&token(DEEP)));
+    let once = encoding::base64::encode(token(DEEP).as_bytes());
+    assert!(veil.hide(&once).contains("⟦secret:"));
 }

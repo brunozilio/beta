@@ -4,7 +4,7 @@ use super::commands::{all, program, verb};
 use super::moves::pieces;
 use super::secrets::lexer::{Token, tokens};
 use super::workspace::resolve;
-use rewrites::{Rewrite, rewrite};
+pub(super) use rewrites::{Rewrite, rewrite};
 
 const HARMLESS: [&str; 40] = [
     "cat",

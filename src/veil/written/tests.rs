@@ -217,7 +217,7 @@ fn a_folder_that_holds_the_file_is_noticed_only_as_what_the_sending_program_is_g
 fn a_value_kept_on_this_computer_and_a_command_that_names_no_written_file_are_not_asked_about() {
     let session = session();
     assert_eq!(
-        session.bash(&format!("export TOKEN={TOKEN}; make deploy")),
+        session.bash(&format!("export TOKEN={TOKEN}; echo ready")),
         None
     );
     assert_eq!(session.bash("make deploy"), None);

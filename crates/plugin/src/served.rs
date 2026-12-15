@@ -9,8 +9,7 @@ use std::sync::{Arc, Mutex};
 
 struct Apart;
 
-const APART: &str =
-    "a plugin's hook does not reach the core; answer with context, show, block, confirm or allow";
+const APART: &str = "a plugin's hook does not reach the core; answer with context, show, block, confirm, allow or run";
 
 impl Core for Apart {
     fn messages(&self) -> Vec<Message> {
@@ -111,7 +110,7 @@ pub fn hook(hooks: &[Arc<dyn Hook>], peer: &Peer, asked: &Asked) -> Answer {
         span: SpanRef::default(),
     };
     let result = owned.with(&reach, |event| hook.run(&hooked, event))?;
-    Ok(put_result(&result))
+    Ok(put_result(&result)?)
 }
 
 #[cfg(test)]
