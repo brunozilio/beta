@@ -348,3 +348,56 @@ fn only_a_regular_file_has_names_to_count() {
     );
     assert!(Files.links("").is_err());
 }
+
+#[test]
+fn a_link_planted_in_the_middle_of_a_judged_path_is_refused_for_every_read_and_write() {
+    let folder = Folder::new("files-middle");
+    let outside = Folder::new("files-middle-outside");
+    fs::create_dir_all(outside.join("b")).unwrap();
+    fs::write(outside.join("b/a.md"), "outside secret").unwrap();
+    Files.write(&folder.join("docs/b/a.md"), "inside").unwrap();
+    let judged = Files.real(&folder.join("docs/b/a.md"));
+    let fresh = Files.real(&folder.join("docs/b/new/er/a.md"));
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    for done in [
+        Files.read(&judged).map(drop),
+        Files.read_bytes(&judged).map(drop),
+        Files.write(&judged, "changed"),
+        Files.write_bytes(&judged, b"changed"),
+        Files.append(&judged, "changed"),
+        Files.write_private(&judged, "changed"),
+        Files.write(&fresh, "changed"),
+        Files.append(&fresh, "changed"),
+        Files.write_private(&fresh, "changed"),
+    ] {
+        let error = done.unwrap_err();
+        assert!(error.contains("replaced by a link"), "{error}");
+        assert!(!error.contains("outside secret"), "{error}");
+    }
+    let kept = fs::read_to_string(outside.join("b/a.md")).unwrap();
+    assert_eq!(kept, "outside secret");
+    let there: Vec<_> = fs::read_dir(outside.join("b")).unwrap().collect();
+    assert_eq!(there.len(), 1);
+    assert_eq!(fs::read_dir(outside.text()).unwrap().count(), 1);
+    assert!(!Path::new(&format!("{root}/docs-kept/b/new")).exists());
+}
+
+#[test]
+fn a_private_write_of_a_judged_path_replaces_a_link_at_its_name_and_leaves_the_target() {
+    let folder = Folder::new("files-private-judged");
+    let outside = Folder::new("files-private-judged-outside");
+    fs::write(outside.join("zshrc"), "kept").unwrap();
+    let judged = Files.real(&folder.join("made/grants.json"));
+    Files.write_private(&judged, "first").unwrap();
+    assert_eq!(Files.read(&judged).unwrap(), "first");
+    fs::remove_file(&judged).unwrap();
+    std::os::unix::fs::symlink(outside.join("zshrc"), &judged).unwrap();
+    Files.write_private(&judged, "second").unwrap();
+    assert_eq!(fs::read_to_string(outside.join("zshrc")).unwrap(), "kept");
+    assert!(fs::symlink_metadata(&judged).unwrap().is_file());
+    assert_eq!(Files.read(&judged).unwrap(), "second");
+    let mode = fs::metadata(&judged).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600);
+}

@@ -1,38 +1,31 @@
 use super::held;
 use sdk::ports::Random as _;
 use std::ffi::OsString;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 const TOKEN: usize = 12;
 
-pub fn replace(target: &Path, bytes: &[u8]) -> io::Result<()> {
-    let target = fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
-    let Some(name) = target.file_name() else {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "the path names no file",
-        ));
+pub fn replace(target: &Path, judged: bool, bytes: &[u8]) -> io::Result<()> {
+    let landing = match judged {
+        true => target.to_path_buf(),
+        false => fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf()),
     };
+    let (folder, name) = held::parent(&landing, judged)?;
     let mut hidden = OsString::from(".");
     hidden.push(name);
     hidden.push(format!(".{}.tmp", crate::random::Random.token(TOKEN)));
-    let temp = target.with_file_name(hidden);
-    let done = fill(&temp, bytes).and_then(|()| fs::rename(&temp, &target));
+    let filled = folder.fresh(&hidden).and_then(|file| fill(file, bytes));
+    let done = filled.and_then(|()| folder.rename(&hidden, name));
     if done.is_err() {
-        let _ = fs::remove_file(&temp);
+        folder.discard(&hidden);
     }
     done
 }
 
-fn fill(temp: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(temp)?;
+fn fill(mut file: fs::File, bytes: &[u8]) -> io::Result<()> {
     file.write_all(bytes)?;
     file.sync_all()
 }
@@ -48,15 +41,14 @@ fn alone(file: &fs::File) -> io::Result<()> {
 }
 
 pub fn put(target: &Path, judged: bool, bytes: &[u8]) -> io::Result<()> {
-    let mut file = held::open(target, judged, OpenOptions::new().write(true))?;
+    let mut file = held::write(target, judged)?;
     alone(&file)?;
     file.set_len(0)?;
     file.write_all(bytes)
 }
 
 pub fn extend(target: &Path, judged: bool, text: &str) -> io::Result<()> {
-    let mut wanted = OpenOptions::new();
-    let mut file = held::open(target, judged, wanted.read(true).append(true))?;
+    let mut file = held::append(target, judged)?;
     alone(&file)?;
     let torn = text.ends_with('\n') && !ends_a_line(&mut file)?;
     match torn {
