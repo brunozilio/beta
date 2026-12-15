@@ -369,3 +369,40 @@ fn a_plugin_ships_its_workflows_to_the_home_for_the_runs_to_find() {
     assert_eq!(found.workflows[0].name, "nightly");
     fs::remove_dir_all(home).unwrap();
 }
+
+fn describing(folder: &Path, name: &str, workflow: &str) {
+    built(folder, name);
+    let flow = r#"{\"start\":\"go\",\"nodes\":[{\"id\":\"go\",\"kind\":\"step\"}],\"steps\":{\"go\":{\"run\":\"true\"}}}"#;
+    let document = format!("---\\nname: {workflow}\\ndescription: Shipped\\n---\\n");
+    let answer = format!(
+        r#"{{"id":ID,"result":{{"protocol":1,"workflows":[{{"name":"{workflow}","document":"{document}","flow":"{flow}"}}]}}}}"#
+    );
+    fs::write(folder.join("answer"), format!("{answer}\n")).unwrap();
+    let script = "#!/bin/sh\nread line\nid=$(echo \"$line\" | /usr/bin/sed 's/.*\"id\": *\\([0-9]*\\).*/\\1/')\n/usr/bin/sed \"s/ID/$id/\" answer\n/bin/cat >/dev/null\n";
+    fs::write(folder.join("run"), script).unwrap();
+    let mut mode = fs::metadata(folder.join("run")).unwrap().permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
+    fs::set_permissions(folder.join("run"), mode).unwrap();
+}
+
+#[test]
+fn a_plugin_installed_without_a_session_has_its_workflows_kept_when_runs_look() {
+    let home = scratch("refresh-home");
+    let home_text = home.to_str().unwrap();
+    let folder = home.join("plugins/ops");
+    fs::create_dir_all(&folder).unwrap();
+    describing(&folder, "ops", "nightly");
+    assert_eq!(super::refreshed(home_text), Vec::<String>::new());
+    let found = builtin::workflows::shipped(&local::files::Files, home_text);
+    assert_eq!(found.workflows.len(), 1);
+    assert_eq!(found.workflows[0].name, "nightly");
+    fs::remove_file(folder.join("answer")).unwrap();
+    assert_eq!(super::refreshed(home_text), Vec::<String>::new());
+    assert_eq!(
+        builtin::workflows::shipped(&local::files::Files, home_text)
+            .workflows
+            .len(),
+        1
+    );
+    fs::remove_dir_all(home).unwrap();
+}

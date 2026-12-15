@@ -29,6 +29,10 @@ fn kept(shipped: &Shipped) -> Value {
     ])
 }
 
+pub fn shelf_of(home: &str, plugin: &str) -> String {
+    format!("{}/{plugin}.json", shelf(home))
+}
+
 pub fn shelve(
     files: &dyn Files,
     home: &str,
@@ -38,13 +42,7 @@ pub fn shelve(
     if !skill_name(plugin) {
         return Err(format!("`{plugin}` cannot name a plugin's workflows"));
     }
-    let path = format!("{}/{plugin}.json", shelf(home));
-    if shipped.is_empty() {
-        return match files.exists(&path) {
-            true => files.remove(&path),
-            false => Ok(()),
-        };
-    }
+    let path = shelf_of(home, plugin);
     let listed = Value::Array(shipped.iter().map(kept).collect());
     files.write(&path, &listed.to_indented(2))
 }

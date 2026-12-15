@@ -32,7 +32,9 @@ pub fn loaded(home: &str, folder: Option<&str>) -> Result<Loaded, String> {
     let user = store.config()?.unwrap_or(Value::Null);
     let trusted = trust::trusted(&user, &folder);
     let folders = repositories(&files, &folder, trusted);
-    let found = gathered(&files, &folders, &personal(), home);
+    let refreshed = crate::app::plugins::refreshed(home);
+    let mut found = gathered(&files, &folders, &personal(), home);
+    found.problems.extend(refreshed);
     Ok(Loaded {
         folder,
         trusted,
