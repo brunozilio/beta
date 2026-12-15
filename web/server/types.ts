@@ -48,6 +48,7 @@ export type Card = {
   state: State;
   mode: Mode;
   effort: string;
+  model?: string;
   branch: string;
   worktree: string;
   base: string;

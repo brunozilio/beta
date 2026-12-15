@@ -612,6 +612,12 @@ a { color: var(--link); text-decoration: none; }
 .pill-btn:hover { background: var(--bg-hover); }
 .pill-btn.on { background: var(--bg-chip); }
 .pill-btn .soft { color: var(--muted); }
+.pill-btn .icon { width: 14px; height: 14px; color: var(--icon); }
+.pill-btn .caret { width: 12px; height: 12px; color: var(--muted); }
+.select-pop { right: auto; min-width: 240px; max-width: 360px; }
+.select-pop .mode-list { max-height: 300px; overflow-y: auto; outline: 0; }
+.select-pop .mode-item { align-items: center; padding: 4px 12px; }
+.select-pop .mode-item .tick { width: 14px; height: 14px; }
 .chip {
   height: 22px;
   display: inline-flex;
@@ -1020,3 +1026,4 @@ body.resizing * { cursor: col-resize !important; }
 .timeline .bubble, .step .body > .term, .diff-block { transition: background-color 0.15s ease-out; }
 .dot.blue { animation: ping 2.4s ease-out infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(74, 163, 220, 0.55); } 70%, 100% { box-shadow: 0 0 0 5px rgba(74, 163, 220, 0); } }
+.compose-link { margin-left: 4px; font-size: 12px; }

@@ -1,12 +1,19 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, modelLabel, state } from "./app.js";
 
-const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+const EFFORTS = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "xhigh", label: "Extra high" },
+  { value: "max", label: "Max" },
+];
 
 export function createComposer(options) {
   const local = {
     mode: options.mode?.() || "",
     effort: options.effort?.() || state.effort || "high",
+    model: options.model?.() || "",
     pop: null,
     hot: 0,
     filter: "",
@@ -36,7 +43,7 @@ export function createComposer(options) {
     const text = textarea.value.trim();
     if (!text) return;
     const refs = [...local.refs];
-    options.onSend({ text, refs, mode: local.mode, effort: local.effort });
+    options.onSend({ text, refs, mode: local.mode, effort: local.effort, model: local.model });
     textarea.value = "";
     local.refs = [];
     grow();
@@ -113,6 +120,76 @@ export function createComposer(options) {
       filter.focus();
       filter.setSelectionRange(filter.value.length, filter.value.length);
     }
+  }
+
+  function selects() {
+    const models = state.models.map((id) => ({ value: id, label: modelLabel(id), description: id === state.model ? "Default" : "" }));
+    if (local.model && !state.models.includes(local.model)) models.push({ value: local.model, label: modelLabel(local.model) });
+    return [
+      ...(options.selects?.() || []),
+      {
+        name: "model",
+        label: "Model",
+        value: local.model || state.model,
+        choices: models,
+        choose: (value) => {
+          local.model = value === state.model ? "" : value;
+          options.onModel?.(local.model);
+        },
+      },
+      {
+        name: "effort",
+        label: "Effort",
+        value: local.effort,
+        choices: EFFORTS,
+        choose: (value) => {
+          local.effort = value;
+          options.onEffort?.(value);
+        },
+      },
+    ];
+  }
+
+  function paintSelect(focus = true) {
+    const spec = selects().find((each) => `select:${each.name}` === local.pop);
+    if (!spec) return close();
+    const choose = (choice) => {
+      close();
+      if (choice.value !== spec.value) spec.choose(choice.value);
+      paintBar();
+      textarea.focus();
+    };
+    const rows = spec.choices.map((choice, index) =>
+      h(
+        `div.mode-item${index === local.hot ? ".hot" : ""}`,
+        { role: "option", "aria-selected": String(choice.value === spec.value), onclick: () => choose(choice), onmouseenter: () => ((local.hot = index), paintSelect(false)) },
+        h("div", {}, h("div.name", {}, choice.label), choice.description ? h("div.desc", {}, choice.description) : null),
+        choice.value === spec.value ? icon("check", "tick") : null,
+      ),
+    );
+    const list = h("div.mode-list", {
+      role: "listbox",
+      tabindex: -1,
+      "aria-label": spec.label,
+      onkeydown: (event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") local.hot = (local.hot + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+        else if (event.key === "Enter" || event.key === " ") return (event.preventDefault(), choose(spec.choices[local.hot]));
+        else if (event.key === "Escape") return (close(), textarea.focus());
+        else return;
+        event.preventDefault();
+        paintSelect();
+      },
+    }, rows);
+    replace(popHost, h("div.pop.select-pop", {}, h("div.pop-head", {}, spec.label), list));
+    if (focus) list.focus();
+  }
+
+  function openSelect(spec) {
+    if (local.pop === `select:${spec.name}`) return close();
+    local.pop = `select:${spec.name}`;
+    local.hot = Math.max(0, spec.choices.findIndex((choice) => choice.value === spec.value));
+    paintSelect();
+    paintBar();
   }
 
   function insert(text) {
@@ -218,18 +295,14 @@ export function createComposer(options) {
         icon("slash", "icon-l"),
       ),
       options.extra?.() || null,
-      h(
-        "button.pill-btn",
-        {
-          title: "Reasoning effort; click to change",
-          onclick: () => {
-            local.effort = EFFORTS[(EFFORTS.indexOf(local.effort) + 1) % EFFORTS.length];
-            options.onEffort?.(local.effort);
-            paintBar();
-          },
-        },
-        modelLabel(state.model),
-        h("span.soft", {}, local.effort[0].toUpperCase() + local.effort.slice(1)),
+      selects().map((spec) =>
+        h(
+          `button.pill-btn${local.pop === `select:${spec.name}` ? ".on" : ""}`,
+          { title: spec.label, "aria-label": `${spec.label}: ${spec.choices.find((choice) => choice.value === spec.value)?.label || "none"}`, "aria-haspopup": "listbox", onclick: () => openSelect(spec) },
+          spec.icon ? icon(spec.icon) : null,
+          h("span", {}, spec.choices.find((choice) => choice.value === spec.value)?.label || spec.empty || spec.label),
+          icon("down", "caret"),
+        ),
       ),
       h("div.chip-row", {}, chips),
       h("span.grow"),

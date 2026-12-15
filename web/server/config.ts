@@ -12,6 +12,7 @@ export type Config = {
   workspace: string;
   data: string;
   model: string;
+  models: string[];
   effort: string;
   jira: Jira | null;
   jql: string;
@@ -82,6 +83,7 @@ export function load(): Config {
     workspace: resolve(process.env.BOARD_WORKSPACE || around()),
     data: process.env.BOARD_DATA || join(home, "board"),
     model: settings.model || "",
+    models: [...new Set([settings.model, settings.large_model, settings.execute_model, settings.review_model, settings.small_model].filter((id) => typeof id === "string" && id))],
     effort: settings.effort || "medium",
     jira: jiraFrom(settings, grants, process.env),
     jql: process.env.BOARD_JQL || saved(join(process.env.BOARD_DATA || join(home, "board"), "settings.json")).jql || JQL,

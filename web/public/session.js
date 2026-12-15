@@ -56,9 +56,11 @@ export function mountSession(root, id) {
     placeholder: "Ask Beta",
     mode: () => current()?.mode,
     effort: () => current()?.effort,
+    model: () => current()?.model,
     running: () => current()?.state === "running",
     files: (query) => filesOf(id, query),
     onEffort: (effort) => attempt(() => api("PATCH", `/api/cards/${id}`, { effort })),
+    onModel: (model) => attempt(() => api("PATCH", `/api/cards/${id}`, { model })),
     onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
     onSend: ({ text, effort }) => {
       stick = true;
@@ -72,7 +74,7 @@ export function mountSession(root, id) {
     const card = current();
     if (!card) return [];
     const list = [];
-    if (!card.worktree || card.column === "backlog") list.push({ name: "Start planning", description: "Explore the code and present a plan", icon: "play", run: start });
+    if (card.column === "backlog" && card.state !== "running") list.push({ name: "Start planning", description: "Explore the code and present a plan", icon: "play", run: start });
     if (card.state === "running") list.push({ name: "Stop agent", description: "End the current run", run: () => attempt(() => api("POST", `/api/cards/${id}/stop`)) });
     if (card.worktree && !card.pull) list.push({ name: "Open pull request", description: "Push the branch and open a pull request", icon: "pull", run: deliver });
     if (card.pull) list.push({ name: "View pull request", description: `#${card.pull.number} on GitHub`, icon: "external", run: () => window.open(card.pull.url, "_blank") });
@@ -91,10 +93,10 @@ export function mountSession(root, id) {
 
   async function start() {
     const card = current();
-    if (!card.repo) {
+    if (!card.project) {
       view.doc = "issue";
       update();
-      toast("Choose the repository first", true);
+      toast("This task has no project yet: create one with its Jira space and sync", true);
       return;
     }
     await attempt(() => api("POST", `/api/cards/${id}/start`));
@@ -416,8 +418,8 @@ export function mountSession(root, id) {
           "div",
           { style: { display: "flex", gap: "10px", alignItems: "center", marginTop: "28px", flexWrap: "wrap" } },
           repoPicker,
-          !card.worktree || card.column === "backlog"
-            ? h("button.btn.primary", { disabled: !card.repo || card.state === "running", onclick: start }, icon("play"), "Start planning")
+          card.column === "backlog"
+            ? h("button.btn.primary", { disabled: !card.project || card.state === "running", onclick: start }, icon("play"), "Start planning")
             : null,
           card.worktree && !card.pull && card.state !== "running" ? h("button.btn", { onclick: deliver }, icon("pull"), "Open pull request") : null,
           h("button.btn.ghost", { onclick: remove }, icon("trash"), "Delete"),

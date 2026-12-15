@@ -5,7 +5,7 @@ import { blank, Flow } from "./flow";
 import * as git from "./git";
 import * as github from "./github";
 import * as jira from "./jira";
-import { checked, Projects, repositoriesOf } from "./projects";
+import { canPick, checked, pickFolder, Projects, repositoriesOf } from "./projects";
 import { Runner } from "./runner";
 import * as tasks from "./tasks";
 import { Store } from "./store";
@@ -62,6 +62,10 @@ async function connections() {
   status = { jira: person, github: login };
 }
 
+function chosenModel(value: unknown): string {
+  return typeof value === "string" && config.models.includes(value) && value !== config.model ? value : "";
+}
+
 const routes: Record<string, Handler> = {
   "GET /api/state": () =>
     reply({
@@ -69,20 +73,31 @@ const routes: Record<string, Handler> = {
       projects: shown(),
       workspace: config.workspace,
       model: config.model,
+      models: config.models,
       effort: config.effort,
       connections: { ...status, jiraConfigured: Boolean(config.jira), jql: config.jql },
       skills: skills(),
+      picker: canPick(),
     }),
   "POST /api/cards": (_request, _card, body) => {
     const title = String(body.title ?? "").trim();
     if (!title) return refuse("write what the task is about");
     const project = projects.get(String(body.project ?? ""));
     if (!project) return refuse("choose the project this task belongs to");
-    const card = store.put(blank({ title: title.slice(0, 200), description: String(body.description ?? ""), project: project.id }));
+    const card = store.put(
+      blank({
+        title: title.slice(0, 200),
+        description: String(body.description ?? ""),
+        project: project.id,
+        model: chosenModel(body.model),
+        ...(EFFORTS.includes(body.effort) ? { effort: body.effort } : {}),
+      }),
+    );
     if (body.start) flow.start(card);
     return reply(card);
   },
   "POST /api/jira/sync": async () => reply({ added: await flow.sync() }),
+  "POST /api/folders/pick": async () => reply({ path: await pickFolder() }),
   "POST /api/projects": (_request, _card, body) => reply(projects.put(checked(body))),
   "PUT /api/projects/:id": (_request, _card, body, id) => {
     const before = projects.get(id ?? "");
@@ -105,6 +120,7 @@ const routes: Record<string, Handler> = {
     if (!card) return refuse("no such task", 404);
     if (typeof body.title === "string" && body.title.trim()) card.title = body.title.trim();
     if (EFFORTS.includes(body.effort)) card.effort = body.effort;
+    if (typeof body.model === "string") card.model = chosenModel(body.model);
     return reply(store.put(card));
   },
   "DELETE /api/cards/:id": async (_request, card) => {

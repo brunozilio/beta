@@ -117,11 +117,11 @@ Abra http://127.0.0.1:4747. Precisa do [Bun](https://bun.sh), do `beta` no PATH 
 
 O ícone de projetos, no topo da lista de tarefas, abre a tela de projetos. Cada projeto tem:
 
-- **Pastas**: uma pasta com `.git` é um repositório; uma pasta sem `.git` traz todos os repositórios um nível abaixo dela. A tela mostra os repositórios encontrados.
+- **Pastas**: escolhidas pelo seletor de pastas do sistema (macOS, ou Linux com `zenity`) ou digitadas; uma pasta com `.git` é um repositório; uma pasta sem `.git` traz todos os repositórios um nível abaixo dela. A tela mostra os repositórios encontrados.
 - **Espaço do Jira, espaço do Confluence e projeto do Zephyr**: as chaves (por exemplo `SHOP`). Sincronizar o Jira traz as issues de cada projeto que tem espaço; o agente recebe os três para usar pelos conectores.
 - **Contexto**: a memória do projeto (contas da AWS, ambientes, convenções). O agente lê no começo de cada tarefa, e o que ele aprende e escreve como `remember: <fato>` na resposta final é acrescentado aqui, com uma nota na conversa. Você pode editar à vontade; não guarde segredos.
 
-Uma tarefa nasce num projeto, pelo Jira ou pelo campo do quadro (onde você escolhe o projeto), e não muda de projeto depois. Os pull requests saem um por repositório que mudou; o cartão vai para Done quando todos forem mergeados.
+Uma tarefa nasce num projeto, pelo Jira ou pelo campo do quadro, e não muda de projeto depois. O campo tem três seletores: projeto, modelo (os que o `config.json` do Beta nomeia: `model`, `large_model`, `execute_model`, `review_model`, `small_model`) e esforço; modelo e esforço também mudam na conversa da tarefa e valem a partir da próxima mensagem. Os pull requests saem um por repositório que mudou; o cartão vai para Done quando todos forem mergeados.
 
 | Coluna | O que acontece |
 |---|---|

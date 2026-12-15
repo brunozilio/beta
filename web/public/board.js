@@ -130,32 +130,33 @@ export function mountBoard(root) {
     placeholder: "Describe a task for Beta…",
     alwaysActive: () => false,
     chips: () => [],
-    extra: () =>
+    extra: () => (state.projects.length ? null : h("button.link.compose-link", { onclick: () => open({ name: "projects" }) }, "Create a project")),
+    selects: () =>
       state.projects.length
-        ? h(
-            "select.select",
+        ? [
             {
-              "aria-label": "Project",
-              title: "The project this task belongs to; it cannot change later",
-              style: { height: "22px", marginLeft: "4px", maxWidth: "200px" },
-              onchange: (event) => {
-                project = event.target.value;
-                state.lastProject = project;
-                localStorage.setItem("board.project", project);
+              name: "project",
+              label: "Project",
+              icon: "repo",
+              value: state.projects.some((each) => each.id === project) ? project : state.projects[0].id,
+              choices: state.projects.map((each) => ({ value: each.id, label: each.name, description: (each.repos || []).map((repo) => repo.name).join(", ") })),
+              choose: (value) => {
+                project = value;
+                state.lastProject = value;
+                localStorage.setItem("board.project", value);
               },
             },
-            state.projects.map((each) => h("option", { value: each.id, selected: each.id === project }, each.name)),
-          )
-        : h("button.link", { style: { marginLeft: "6px", fontSize: "12px" }, onclick: () => open({ name: "projects" }) }, "Create a project first"),
+          ]
+        : [],
     actions: () => [
       { name: "Sync Jira", description: state.connections.jql || "Import the issues assigned to you", icon: "refresh", run: sync },
       { name: "Toggle theme", description: "Switch between dark and light", run: () => document.querySelector(".side-foot .grow")?.click() },
     ],
-    onSend: async ({ text }) => {
+    onSend: async ({ text, model, effort }) => {
       project = state.projects.some((each) => each.id === project) ? project : state.projects[0]?.id;
       if (!project) return open({ name: "projects" });
       const [title, ...rest] = text.split("\n");
-      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, start: true }));
+      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, model, effort, start: true }));
       if (made) open({ name: "card", id: made.id });
     },
   });

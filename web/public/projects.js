@@ -19,7 +19,7 @@ export function mountProjects(root, chosen) {
   let saving = false;
 
   function pick(id) {
-    if (dirty && !window.confirm("Leave without saving the changes to this project?")) return;
+    if (dirty && !window.confirm("Discard unsaved changes?")) return;
     selected = id;
     draft = draftOf(state.projects.find((project) => project.id === id));
     dirty = false;
@@ -54,7 +54,7 @@ export function mountProjects(root, chosen) {
   }
 
   async function remove() {
-    if (!draft.id || !window.confirm(`Delete the project “${draft.name}”? Its folders and repositories are not touched.`)) return;
+    if (!draft.id || !window.confirm(`Delete “${draft.name}”? Its folders stay on disk.`)) return;
     const done = await attempt(() => api("DELETE", `/api/projects/${draft.id}`));
     if (!done) return;
     state.projects = state.projects.filter((project) => project.id !== draft.id);
@@ -66,10 +66,10 @@ export function mountProjects(root, chosen) {
   function paintActions() {
     replace(
       actions,
-      draft.id ? h("button.btn.ghost.danger", { onclick: remove }, icon("trash"), "Delete project") : null,
+      draft.id ? h("button.btn.ghost.danger", { onclick: remove }, icon("trash"), "Delete") : null,
       h("span.grow"),
-      dirty ? h("span.proj-unsaved", {}, "Unsaved changes") : null,
-      h("button.btn.blue", { disabled: saving || !dirty, onclick: save }, saving ? "Saving…" : draft.id ? "Save" : "Create project"),
+      dirty && draft.id ? h("span.proj-unsaved", {}, "Unsaved") : null,
+      h("button.btn.blue", { disabled: saving || !dirty, onclick: save }, saving ? "Saving…" : draft.id ? "Save" : "Create"),
     );
   }
 
@@ -90,7 +90,7 @@ export function mountProjects(root, chosen) {
         icon("repo"),
         h("input.input.mono", {
           value: folder,
-          placeholder: "/Users/you/work/shop-api",
+          placeholder: "/path/to/folder",
           spellcheck: false,
           "aria-label": `Folder ${index + 1}`,
           oninput: (event) => {
@@ -104,11 +104,14 @@ export function mountProjects(root, chosen) {
             }
           },
         }),
+        state.picker
+          ? h("button.icon-btn", { title: "Browse", "aria-label": `Choose folder ${index + 1}`, onclick: () => browse(index) }, icon("folder"))
+          : null,
         h(
           "button.icon-btn",
           {
-            title: "Remove the folder",
-            "aria-label": "Remove the folder",
+            title: "Remove",
+            "aria-label": `Remove folder ${index + 1}`,
             disabled: draft.folders.length === 1 && !folder,
             onclick: () => {
               draft.folders.splice(index, 1);
@@ -126,17 +129,34 @@ export function mountProjects(root, chosen) {
       {},
       h("span.proj-label", {}, "Folders"),
       h("div.proj-folders", {}, rows),
-      h("button.link.proj-add", { onclick: addFolder }, icon("plus"), "Add folder"),
-      h("span.proj-hint", {}, "A folder with .git is one repository; a folder without it adds every repository one level down. Each task gets its own worktree of each repository."),
+      h("button.link.proj-add", { onclick: addFolder }, icon("plus"), "Add"),
       project?.repos?.length
-        ? h("div.proj-repos", {}, h("span", {}, `${project.repos.length} ${project.repos.length === 1 ? "repository" : "repositories"}:`), project.repos.map((repo) => h("span.ref-chip", { title: repo.path }, repo.name)))
+        ? h("div.proj-repos", {}, project.repos.map((repo) => h("span.ref-chip", { title: repo.path }, icon("repo"), repo.name)))
         : project
-          ? h("div.proj-repos.warn", {}, "No git repository found in these folders yet.")
+          ? h("div.proj-repos.warn", {}, "No repositories found")
           : null,
     );
   }
 
+  let browsing = false;
+
+  async function browse(index) {
+    if (browsing) return;
+    browsing = true;
+    const picked = await attempt(() => api("POST", "/api/folders/pick")).finally(() => (browsing = false));
+    if (!picked?.path) return;
+    if (draft.folders.includes(picked.path)) return toast("Already added");
+    if (index === undefined) {
+      const empty = draft.folders.indexOf("");
+      if (empty >= 0) draft.folders[empty] = picked.path;
+      else draft.folders.push(picked.path);
+    } else draft.folders[index] = picked.path;
+    change("folders", draft.folders);
+    paintForm();
+  }
+
   function addFolder() {
+    if (state.picker) return browse();
     draft.folders.push("");
     change("folders", draft.folders);
     paintForm();
@@ -152,22 +172,22 @@ export function mountProjects(root, chosen) {
         "div.proj-form",
         {},
         h("h1", {}, draft.id ? draft.name || "Untitled project" : "New project"),
-        draft.id ? h("p.proj-sub", {}, used ? `${used} open ${used === 1 ? "task" : "tasks"}` : "No open tasks") : h("p.proj-sub", {}, "Tasks are created inside a project and stay in it."),
-        field("Name", "", text("name", "Shop", { autofocus: !draft.id })),
+        draft.id && used ? h("p.proj-sub", {}, `${used} open ${used === 1 ? "task" : "tasks"}`) : null,
+        field("Name", "", text("name", "", { autofocus: !draft.id })),
         folders(),
         h(
           "div.proj-grid",
           {},
-          field("Jira space", "Issues of this space become tasks when you sync Jira", text("jira", "SHOP")),
-          field("Confluence space", "Where the agent reads and writes documentation", text("confluence", "SHOP")),
-          field("Zephyr project", "Where test cases and cycles live", text("zephyr", "SHOP")),
+          field("Jira", "", text("jira", "Key")),
+          field("Confluence", "", text("confluence", "Key")),
+          field("Zephyr", "", text("zephyr", "Key")),
         ),
         field(
           "Context",
-          "Beta reads this at the start of every task of the project, and adds what it learns (accounts, environments, conventions). Never keep secrets here.",
+          "Beta reads it in every task and adds what it learns. No secrets.",
           h("textarea.input.proj-context", {
             rows: 10,
-            placeholder: "AWS: production in account 1234 (profile shop-prod, eu-west-1); staging in 5678 (profile shop-stg)\nDeploys go through ArgoCD from main\nThe API and the web app share the contracts in shop-contracts",
+            placeholder: "AWS accounts, environments, conventions",
             spellcheck: false,
             value: draft.context,
             oninput: (event) => change("context", event.target.value),
@@ -192,7 +212,7 @@ export function mountProjects(root, chosen) {
         ),
       ),
       selected ? null : h("button.proj-row.on", {}, h("span.name", {}, "New project")),
-      state.projects.length ? null : h("p.proj-empty", {}, "Create a project to start: name it, add its folders and the spaces it uses."),
+      state.projects.length ? null : h("p.proj-empty", {}, "No projects yet"),
     );
   }
 

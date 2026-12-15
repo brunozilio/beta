@@ -13,6 +13,8 @@ type Live = {
   folded: Folded;
   waiting: ((ended: Ended) => void)[];
   idle: ReturnType<typeof setTimeout> | null;
+  model: string;
+  effort: string;
 };
 
 const IDLE_MS = 30 * 60 * 1000;
@@ -38,7 +40,14 @@ export class Runner {
   }
 
   send(card: Card, turn: Turn): Promise<Ended> {
-    const live = this.live.get(card.id);
+    let live = this.live.get(card.id);
+    if (live && card.state !== "running" && (live.model !== (turn.model ?? "") || live.effort !== turn.effort)) {
+      this.live.delete(card.id);
+      if (live.idle) clearTimeout(live.idle);
+      live.input.end();
+      live.child.kill("SIGTERM");
+      live = undefined;
+    }
     if (card.state !== "running") card.startedAt = Date.now();
     card.state = "running";
     card.mode = turn.mode;
@@ -94,7 +103,7 @@ export class Runner {
       ...(turn.model ? ["--model", turn.model] : []),
     ];
     const child = Bun.spawn(args, { cwd: card.worktree, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
-    const live: Live = { child, input: child.stdin, folded: {}, waiting: [], idle: null };
+    const live: Live = { child, input: child.stdin, folded: {}, waiting: [], idle: null, model: turn.model ?? "", effort: turn.effort };
     this.live.set(card.id, live);
     const first = new Promise<Ended>((resolve) => live.waiting.push(resolve));
     this.read(card, live);
@@ -151,6 +160,7 @@ export class Runner {
     const err = (await new Response(live.child.stderr).text()).trim();
     if (flushing) clearTimeout(flushing);
     if (live.idle) clearTimeout(live.idle);
+    if (this.live.get(card.id) !== live) return;
     this.live.delete(card.id);
     const unfinished = card.state === "running" || card.state === "waiting" || live.waiting.length > 0;
     if (unfinished) {

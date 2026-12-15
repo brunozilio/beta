@@ -122,7 +122,7 @@ export class Flow {
 
   private turn(card: Card, prompt: string) {
     card.mode = modeFor(card.column);
-    return this.runner.send(card, { prompt, mode: card.mode, effort: card.effort });
+    return this.runner.send(card, { prompt, mode: card.mode, effort: card.effort, model: card.model || undefined });
   }
 
   start(card: Card, feedback = "", said = true) {

@@ -20,13 +20,13 @@ const KEY = /^[A-Za-z][A-Za-z0-9_~-]{0,49}$/;
 
 function key(value: unknown, what: string): string {
   const text = String(value ?? "").trim();
-  if (text && !KEY.test(text)) throw new Error(`${what} is a key such as SHOP: letters, digits, _ and -, starting with a letter`);
+  if (text && !KEY.test(text)) throw new Error(`${what} must be a key like SHOP`);
   return what === "the Jira space" || what === "the Zephyr project" ? text.toUpperCase() : text;
 }
 
 function folder(value: unknown): string {
   const text = String(value ?? "").trim().replace(/^~(?=\/|$)/, process.env.HOME ?? "~");
-  if (!isAbsolute(text)) throw new Error(`write ${text || "each folder"} as an absolute path, such as /Users/me/work/shop`);
+  if (!isAbsolute(text)) throw new Error(`${text || "a folder"} is not an absolute path`);
   const path = normalize(text).replace(/\/$/, "") || "/";
   if (!existsSync(path) || !statSync(path).isDirectory()) throw new Error(`${path} is not a folder on this computer`);
   return path;
@@ -37,7 +37,7 @@ export function checked(body: any, before?: Project): Project {
   if (!name) throw new Error("name the project");
   const given = Array.isArray(body.folders) ? body.folders : before?.folders ?? [];
   const folders = [...new Set(given.filter((each: unknown) => String(each ?? "").trim()).map(folder))] as string[];
-  if (!folders.length) throw new Error("add at least one folder of the project");
+  if (!folders.length) throw new Error("add a folder");
   if (folders.length > 30) throw new Error("a project holds at most 30 folders");
   const context = String(body.context ?? before?.context ?? "");
   if (context.length > 20000) throw new Error("keep the project context under 20,000 characters");
@@ -118,4 +118,23 @@ export class Projects {
     writeFileSync(temporary, JSON.stringify(this.list, null, 2), { mode: 0o600 });
     renameSync(temporary, this.file);
   }
+}
+
+const PICKERS: Record<string, string[]> = {
+  darwin: ["osascript", "-e", 'POSIX path of (choose folder with prompt "Choose a folder for the project")'],
+  linux: ["zenity", "--file-selection", "--directory", "--title=Choose a folder for the project"],
+};
+
+export function canPick(): boolean {
+  const command = PICKERS[process.platform];
+  return Boolean(command && Bun.which(command[0]));
+}
+
+export async function pickFolder(): Promise<string | null> {
+  const command = PICKERS[process.platform];
+  if (!command || !Bun.which(command[0])) throw new Error("no folder picker here; type the path");
+  const child = Bun.spawn(command, { stdout: "pipe", stderr: "ignore" });
+  const [text, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+  const path = text.trim().replace(/(.)\/$/, "$1");
+  return code === 0 && path ? path : null;
 }
