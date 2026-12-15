@@ -212,3 +212,43 @@ fn a_folder_swapped_for_a_link_after_its_file_was_judged_is_not_written_through(
     Files.write(&again, "judged again").unwrap();
     assert_eq!(Files.read(&outside.join("a.md")).unwrap(), "judged again");
 }
+
+#[test]
+fn a_folder_swapped_for_a_link_after_its_file_was_judged_is_not_read_through() {
+    let folder = Folder::new("files-read-judged");
+    let outside = Folder::new("files-read-judged-outside");
+    Files.write(&folder.join("docs/a.md"), "inside").unwrap();
+    fs::write(outside.join("a.md"), "outside secret").unwrap();
+    let judged = Files.real(&folder.join("docs/a.md"));
+    assert_eq!(Files.read(&judged).unwrap(), "inside");
+    assert_eq!(Files.read_bytes(&judged).unwrap(), b"inside");
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    for error in [
+        Files.read(&judged).unwrap_err(),
+        Files.read_bytes(&judged).unwrap_err(),
+    ] {
+        assert!(error.contains("replaced by a link"), "{error}");
+        assert!(error.contains("nothing was read"), "{error}");
+        assert!(!error.contains("outside secret"), "{error}");
+    }
+    let again = Files.real(&folder.join("docs/a.md"));
+    assert_eq!(Files.read(&again).unwrap(), "outside secret");
+}
+
+#[test]
+fn a_judged_file_swapped_for_a_link_is_not_read_through() {
+    let folder = Folder::new("files-read-link");
+    let outside = Folder::new("files-read-link-outside");
+    Files.write(&folder.join("a.md"), "inside").unwrap();
+    fs::write(outside.join("key"), "outside secret").unwrap();
+    let judged = Files.real(&folder.join("a.md"));
+    fs::remove_file(&judged).unwrap();
+    std::os::unix::fs::symlink(outside.join("key"), &judged).unwrap();
+    let error = Files.read(&judged).unwrap_err();
+    assert!(error.contains("nothing was read"), "{error}");
+    fs::remove_file(&judged).unwrap();
+    let missing = Files.read(&judged).unwrap_err();
+    assert!(!missing.contains("replaced by a link"), "{missing}");
+}

@@ -53,6 +53,24 @@ pub fn extend(target: &Path, judged: bool, text: &str) -> io::Result<()> {
     }
 }
 
+pub fn bytes(target: &Path, judged: bool) -> io::Result<Vec<u8>> {
+    if !judged {
+        return fs::read(target);
+    }
+    let mut bytes = Vec::new();
+    held::read(target)?.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+pub fn text(target: &Path, judged: bool) -> io::Result<String> {
+    if !judged {
+        return fs::read_to_string(target);
+    }
+    let mut text = String::new();
+    held::read(target)?.read_to_string(&mut text)?;
+    Ok(text)
+}
+
 fn ends_a_line(file: &mut fs::File) -> io::Result<bool> {
     if file.metadata()?.len() == 0 {
         return Ok(true);

@@ -53,11 +53,13 @@ fn refused(action: &str, path: &str, error: &std::io::Error) -> String {
 
 impl ports::Files for Files {
     fn read(&self, path: &str) -> Result<String, String> {
-        fs::read_to_string(checked(path)?).map_err(|error| failed("read", path, &error))
+        let target = checked(path)?;
+        whole::text(target, issued::issued(target)).map_err(|error| failed("read", path, &error))
     }
 
     fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
-        fs::read(checked(path)?).map_err(|error| failed("read", path, &error))
+        let target = checked(path)?;
+        whole::bytes(target, issued::issued(target)).map_err(|error| failed("read", path, &error))
     }
 
     fn write(&self, path: &str, text: &str) -> Result<(), String> {
