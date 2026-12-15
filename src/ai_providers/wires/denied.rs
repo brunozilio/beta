@@ -99,16 +99,23 @@ pub fn resets(error: &Value) -> Option<String> {
     if let Some(seconds) = whole("resets_in_seconds") {
         return Some(format!("it resets in {}", wait(seconds as u64)));
     }
-    let at = epoch(whole("resets_at")? as i64)?;
-    Some(format!("it resets at {at}"))
+    at(whole("resets_at")? as i64)
 }
 
-pub fn spent(message: &str, error: &Value) -> String {
+pub fn until(message: &str, when: Option<String>) -> String {
     let said = message.trim().trim_end_matches('.');
-    match resets(error) {
+    match when {
         Some(when) => format!("{said}; {when}"),
         None => said.to_string(),
     }
+}
+
+pub fn at(seconds: i64) -> Option<String> {
+    Some(format!("it resets at {}", epoch(seconds)?))
+}
+
+pub fn spent(message: &str, error: &Value) -> String {
+    until(message, resets(error))
 }
 
 #[cfg(test)]

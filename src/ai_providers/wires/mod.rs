@@ -5,6 +5,7 @@ pub mod common;
 pub mod denied;
 pub mod event_stream;
 pub mod messages;
+pub mod plan;
 pub mod responses;
 
 use crate::ai_providers::jv::Jv;
@@ -221,7 +222,7 @@ pub fn encode_with(
 pub fn classify_with(classify: fn(u16, &str) -> Refusal, refused: &Refused) -> Refusal {
     let mut refusal = classify(refused.status, refused.body);
     refusal.retry_after_ms = common::retry_after_ms(refused.headers);
-    refusal
+    plan::spent(refused, refusal)
 }
 
 pub fn expect_object(value: &Value, what: &str) -> Result<(), String> {
