@@ -11,6 +11,7 @@ fn every_lent_port_refuses_and_says_where_to_do_it() {
         refused
     );
     assert_eq!(Files::read(&Nothing, "/a").err(), refused);
+    assert_eq!(Files::links(&Nothing, "/a").err(), refused);
     assert_eq!(
         Browser::open(&Nothing, "https://example.com", None).err(),
         refused

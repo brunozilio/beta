@@ -29,3 +29,38 @@ fn a_callback_that_cannot_ask_the_person_refuses_to_confirm_instead_of_agreeing(
     let refused = Plain.confirm(0, "Sign in to example?").unwrap_err();
     assert!(refused.contains("cannot ask you to confirm"), "{refused}");
 }
+
+struct Texts;
+
+impl Files for Texts {
+    fn read(&self, _path: &str) -> Result<String, String> {
+        Err("unused".to_string())
+    }
+
+    fn write(&self, _path: &str, _text: &str) -> Result<(), String> {
+        Err("unused".to_string())
+    }
+
+    fn append(&self, _path: &str, _text: &str) -> Result<(), String> {
+        Err("unused".to_string())
+    }
+
+    fn list(&self, _folder: &str) -> Result<Vec<Entry>, String> {
+        Err("unused".to_string())
+    }
+
+    fn exists(&self, _path: &str) -> bool {
+        true
+    }
+
+    fn remove(&self, _path: &str) -> Result<(), String> {
+        Err("unused".to_string())
+    }
+}
+
+#[test]
+fn files_that_cannot_count_the_names_of_a_file_refuse_instead_of_answering_one() {
+    let refused = Texts.links("/work/notes.md").unwrap_err();
+    assert!(refused.contains("cannot say how many names"), "{refused}");
+    assert!(refused.contains("/work/notes.md"), "{refused}");
+}
