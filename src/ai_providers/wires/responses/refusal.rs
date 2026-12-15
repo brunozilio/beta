@@ -11,6 +11,8 @@ fn code(error: &Value) -> &str {
         .unwrap_or_else(|| error.text("type"))
 }
 
+const STRONGER: &str = "daybreak_red_strong_session_required";
+
 pub fn failure(error: &Value) -> Refusal {
     let message = error
         .get("message")
@@ -22,7 +24,7 @@ pub fn failure(error: &Value) -> Refusal {
     let kind = match code(error) {
         "rate_limit_exceeded" | "server_error" | "server_is_overloaded" => Kind::Overloaded,
         "context_length_exceeded" => Kind::TooLong,
-        "invalid_api_key" | "token_expired" => Kind::Unauthorized,
+        "invalid_api_key" | "token_expired" | STRONGER => Kind::Unauthorized,
         _ => Kind::Provider,
     };
     Refusal::new(kind, message)

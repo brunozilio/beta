@@ -143,4 +143,9 @@ fn a_forbidden_answer_asks_to_sign_in_again_only_when_it_is_about_the_credential
         Kind::Unauthorized
     );
     assert_eq!(classify(403, "").kind, Kind::Unauthorized);
+    let stronger = r#"{"error":{"code":"daybreak_red_strong_session_required","message":"This request was rejected."}}"#;
+    assert_eq!(
+        classify(403, stronger),
+        Refusal::new(Kind::Unauthorized, "This request was rejected.")
+    );
 }
