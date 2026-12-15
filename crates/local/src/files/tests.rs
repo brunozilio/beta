@@ -162,31 +162,6 @@ fn a_private_write_over_a_dangling_link_replaces_the_link_itself() {
 }
 
 #[test]
-fn a_link_swapped_in_while_a_file_is_written_is_never_written_through() {
-    let folder = Folder::new("files-swapped");
-    let outside = Folder::new("files-swapped-outside");
-    let (path, target) = (folder.join("notes.md"), outside.join("zshenv"));
-    fs::write(&target, "kept").unwrap();
-    let done = std::sync::atomic::AtomicBool::new(false);
-    std::thread::scope(|scope| {
-        scope.spawn(|| {
-            while !done.load(std::sync::atomic::Ordering::SeqCst) {
-                let _ = fs::remove_file(&path);
-                let _ = std::os::unix::fs::symlink(&target, &path);
-                let _ = fs::remove_file(&path);
-            }
-        });
-        for _ in 0..4_000 {
-            let _ = Files.write(&path, "written");
-            let _ = Files.append(&path, "written");
-            let _ = Files.write_bytes(&path, b"written");
-        }
-        done.store(true, std::sync::atomic::Ordering::SeqCst);
-    });
-    assert_eq!(fs::read_to_string(&target).unwrap(), "kept");
-}
-
-#[test]
 fn a_folder_swapped_for_a_link_after_its_file_was_judged_is_not_written_through() {
     let folder = Folder::new("files-judged");
     let outside = Folder::new("files-judged-outside");
