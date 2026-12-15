@@ -92,13 +92,13 @@ function tile(card) {
       "div.card-foot",
       {},
       card.repo ? h("span.repo", {}, icon("repo"), repoName(card.repo)) : null,
-      card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "12.5px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
+      card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
       card.pull ? pullBadge(card.pull) : null,
       h("span.grow"),
       card.column === "backlog" && card.repo && card.state !== "running"
         ? h(
             "button.btn",
-            { style: { height: "26px", fontSize: "13px", padding: "0 10px" }, onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
+            { style: { height: "22px", fontSize: "12px", padding: "0 8px" }, onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
             icon("play"),
             "Plan",
           )
@@ -124,7 +124,7 @@ export function mountBoard(root) {
         "select.select",
         {
           "aria-label": "Repository",
-          style: { height: "32px", marginLeft: "6px", maxWidth: "200px" },
+          style: { height: "22px", marginLeft: "4px", maxWidth: "180px" },
           onchange: (event) => {
             repo = event.target.value;
             state.lastRepo = repo;

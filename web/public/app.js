@@ -16,7 +16,7 @@ export const state = {
   searching: false,
   hideDone: false,
   details: false,
-  sidebar: window.innerWidth > 900,
+  sidebar: window.innerWidth > 700,
   theme: localStorage.getItem("board.theme") || "dark",
   lastRepo: localStorage.getItem("board.repo") || "",
   docs: {},

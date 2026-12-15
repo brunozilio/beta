@@ -56,7 +56,7 @@ function terminal(item, ctx) {
     `div.term${item.status === "failed" ? ".failed" : ""}`,
     {},
     h("div", {}, h("span.prompt", {}, item.name === "REPL" ? "› " : "$ "), String(command ?? "")),
-    head.length ? h("div", { style: { marginTop: "8px" } }, head.join("\n")) : null,
+    head.length ? h("div", { style: { marginTop: "6px" } }, head.map((line) => h("div.tline", {}, line || " "))) : null,
     hidden > 0
       ? h(
           "div.fold",
@@ -68,7 +68,7 @@ function terminal(item, ctx) {
       : open && lines.length > 8
         ? h("div.fold", {}, h("button", { onclick: () => ctx.toggle(item.id) }, "Show less", icon("up")), h("span.rule"))
         : null,
-    tail.length ? h("div", {}, tail.join("\n")) : null,
+    tail.length ? h("div", {}, tail.map((line) => h("div.tline", {}, line || " "))) : null,
     item.status === "running" ? h("div", { style: { color: "var(--muted)" } }, "Running…") : null,
   );
 }
@@ -77,6 +77,11 @@ function tool(item, ctx) {
   const input = item.input || {};
   const verb = VERBS[item.name] || item.name;
   const dot = dotFor(item.status);
+  if (item.status === "running" && ctx.asking === item.name) {
+    const target = h("span.dot.target");
+    if (input.file_path) return step(target, fileLine(verb, input.file_path, ctx));
+    return step(target, h("div.step-line", {}, h("span.verb", {}, verb), h("span.what", {}, input.description || String(input.command ?? "").split("\n")[0].slice(0, 80))));
+  }
   switch (item.name) {
     case "Read":
       return step(dot, fileLine(verb, input.file_path, ctx));
@@ -165,21 +170,18 @@ function answer(item, ctx) {
 export function timeline(card, ctx) {
   const nodes = [];
   const items = card.items;
+  const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
+  ctx.asking = waiting?.tool || "";
   const hasAgents = items.some((item) => item.kind === "agent");
-  nodes.push(
-    h(
-      "div.bubble",
-      {},
-      h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), card.repo ? h("span.ref-chip", {}, icon("repo"), ctx.repoName(card.repo)) : null),
-      card.title,
-    ),
-  );
+  const refs = h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), card.repo ? h("span.ref-chip", {}, icon("repo"), ctx.repoName(card.repo)) : null);
+  const opener = items.find((item) => item.kind !== "note");
+  if (opener?.kind !== "user") nodes.push(h("div.bubble", {}, refs, card.title));
   let previousStep = false;
   items.forEach((item, index) => {
     let node = null;
     switch (item.kind) {
       case "user":
-        node = h("div.bubble", {}, item.text);
+        node = h("div.bubble", {}, item === opener ? refs : null, item.text);
         previousStep = false;
         nodes.push(node);
         return;
@@ -187,6 +189,7 @@ export function timeline(card, ctx) {
         const next = items[index + 1];
         if (next?.kind === "result" && next.text.trim() === item.text.trim()) return;
         node = step(h("span.dot"), h("div.prose", { html: markdown(item.text) }));
+        node.classList.add("said");
         break;
       }
       case "tool":

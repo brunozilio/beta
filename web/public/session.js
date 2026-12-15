@@ -13,7 +13,7 @@ const PLAN_CHOICES = [
 ];
 
 export function mountSession(root, id) {
-  const view = state.docs[id] || (state.docs[id] = { doc: "", expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", docOpen: window.innerWidth > 1100 });
+  const view = state.docs[id] || (state.docs[id] = { doc: "", expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", docOpen: window.innerWidth > 760 });
   const docTabs = h("div.tabs");
   const docTools = h("div.tools");
   const docBody = h("div.doc");
@@ -24,8 +24,9 @@ export function mountSession(root, id) {
   const inner = h("div.timeline-inner");
   scroller.append(inner);
   const agentPane = h("section.pane.agent-pane", {}, head, title, scroller);
+  const dock = h("div.ask-dock");
   const composerWrap = h("div.composer-wrap");
-  agentPane.append(composerWrap);
+  agentPane.append(dock, composerWrap);
   root.append(docPane, agentPane);
 
   const current = () => cardOf(id);
@@ -274,7 +275,7 @@ export function mountSession(root, id) {
         ? tab("changes", [
             icon("diff"),
             h("span", {}, "Changes"),
-            card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "13px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
+            card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
           ])
         : null,
     );
@@ -325,7 +326,7 @@ export function mountSession(root, id) {
         card.jiraStatus ? h("span.status-pill.blue", {}, card.jiraStatus) : null,
         card.issueType ? h("span", {}, card.issueType) : null,
         h("span.grow"),
-        card.link ? h("a", { href: card.link, target: "_blank", rel: "noreferrer", style: { display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "14px" } }, "Open in Jira", icon("external")) : null,
+        card.link ? h("a", { href: card.link, target: "_blank", rel: "noreferrer", style: { display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "12px" } }, "Open in Jira", icon("external")) : null,
       ),
       h(
         "div.plan-doc",
@@ -392,7 +393,7 @@ export function mountSession(root, id) {
       h("span.label", {}, "BETA"),
       h("button.icon-btn", { title: "Tasks", "aria-label": "Show or hide tasks", onclick: () => ((state.sidebar = !state.sidebar), update(), import("./app.js").then((m) => m.render())) }, icon("history", "icon-l")),
       h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: newTask }, icon("plus", "icon-l")),
-      h("span", { style: { width: "1px", height: "18px", background: "var(--line-strong)", margin: "0 6px" } }),
+      h("span", { style: { width: "1px", height: "16px", background: "var(--line-strong)", margin: "0 4px" } }),
       h("button.icon-btn", { title: view.docOpen ? "Expand" : "Show documents", "aria-label": "Expand", onclick: () => ((view.docOpen = !view.docOpen), update()) }, icon("expand", "icon-l")),
     );
     replace(
@@ -406,18 +407,17 @@ export function mountSession(root, id) {
         : h("button.icon-btn", { title: "Task", "aria-label": "Task details", onclick: () => setDoc("issue") }, icon("bookmark", "icon-l")),
     );
     const nodes = card.items.length || card.state === "running" ? timeline(card, ctx) : [];
-    if (!nodes.length) {
-      replace(inner, empty(card));
-    } else {
-      const asking = bottom(card);
-      if (asking) nodes.push(asking);
-      const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
-      replace(inner, nodes);
-      if (focusedField !== null) {
-        const input = inner.querySelector(".ask input");
-        input?.focus();
-        input?.setSelectionRange(focusedField, focusedField);
-      }
+    const asking = nodes.length ? bottom(card) : null;
+    const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
+    replace(inner, nodes.length ? nodes : empty(card));
+    title.hidden = !nodes.length;
+    replace(dock, asking || []);
+    dock.hidden = !asking;
+    composerWrap.hidden = Boolean(asking);
+    if (asking && focusedField !== null) {
+      const input = dock.querySelector(".ask input");
+      input?.focus();
+      input?.setSelectionRange(focusedField, focusedField);
     }
     if (stick) scroller.scrollTop = scroller.scrollHeight;
   }
@@ -428,7 +428,7 @@ export function mountSession(root, id) {
       "div.empty-agent",
       {},
       h("div.wordmark", {}, h("span.beta-mark", {}, "β"), "Beta"),
-      h(
+      view.docOpen ? null : h(
         "div.start-card",
         {},
         h("div.k", {}, icon(card.source === "jira" ? "jira" : "lines"), card.key || "Local task", card.jiraStatus ? h("span.status-pill", {}, card.jiraStatus) : null),
@@ -452,7 +452,7 @@ export function mountSession(root, id) {
         ? h(
             "div.recent",
             {},
-            h("h3", {}, "Recent tasks"),
+            h("h3", {}, "Recent sessions"),
             recent.map((each) => h("div.recent-row", { onclick: () => open({ name: "card", id: each.id }) }, h("span.r-name", {}, each.title), h("span.r-age", {}, ago(each.updatedAt)))),
           )
         : null,
