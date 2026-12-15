@@ -85,7 +85,7 @@ mod tests {
     }
 
     fn folder() -> PathBuf {
-        let name = format!("beta-end-to-end-{}", std::process::id());
+        let name = format!("demo-end-to-end-{}", std::process::id());
         let path = std::env::temp_dir().join(name);
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(path.join("work")).unwrap();

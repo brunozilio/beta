@@ -37,7 +37,7 @@ use ui::terminal::Terminal;
 use ui::theme::strip;
 
 const BYPASS: usize = 3;
-const NOTES: &str = "/work/beta-demo/notes.md";
+const NOTES: &str = "/work/demo-project/notes.md";
 
 #[derive(Clone, Default)]
 struct Sink(Arc<Mutex<Vec<u8>>>);

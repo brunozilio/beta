@@ -6,7 +6,7 @@ use testkit::Memory;
 fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name() {
     let shell = Memory::default();
     let detacher = Detacher {
-        program: "/Apps/My Beta/beta".to_string(),
+        program: "/Apps/My Demo/demo".to_string(),
         home: format!("/Users/o'neil/{}", sys::brand::home()),
         root: "/work".to_string(),
         environment: vec![("JIRA_TOKEN".to_string(), "secret".to_string())],
@@ -18,7 +18,7 @@ fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name
     assert_eq!(
         shell.commands(),
         [format!(
-            "{}='/Users/o'\\''neil/{}' exec '/Apps/My Beta/beta' agent-run explore-1-abc",
+            "{}='/Users/o'\\''neil/{}' exec '/Apps/My Demo/demo' agent-run explore-1-abc",
             sys::brand::variable("HOME"),
             sys::brand::home()
         )]
@@ -34,7 +34,7 @@ fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name
 
 #[test]
 fn a_background_agent_job_is_named_for_the_board() {
-    let command = "BETA_HOME='/h' exec '/b' agent-run explore-1-abc";
+    let command = "DEMO_HOME='/h' exec '/b' agent-run explore-1-abc";
     assert_eq!(
         shown(command),
         Some("background agent explore-1-abc".to_string())

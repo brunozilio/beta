@@ -24,6 +24,6 @@ fn error_correction_matches_the_worked_example_of_the_standard() {
 fn every_version_fills_its_codewords() {
     let totals = [26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
     for (version, total) in (1..=LARGEST_VERSION).zip(totals) {
-        assert_eq!(interleaved(b"beta", version).len(), total);
+        assert_eq!(interleaved(b"demo", version).len(), total);
     }
 }

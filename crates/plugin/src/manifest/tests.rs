@@ -2,14 +2,14 @@ use super::{Manifest, read};
 
 #[test]
 fn a_manifest_names_the_plugin_and_the_program_in_its_folder() {
-    let source = "name = \"providers\"\nversion = \"1.2.0\"\ndescription = \"More AI providers\"\ncommand = \"beta-providers\"\n";
+    let source = "name = \"providers\"\nversion = \"1.2.0\"\ndescription = \"More AI providers\"\ncommand = \"demo-providers\"\n";
     assert_eq!(
         read(source),
         Ok(Manifest {
             name: "providers".into(),
             version: "1.2.0".into(),
             description: "More AI providers".into(),
-            command: "beta-providers".into(),
+            command: "demo-providers".into(),
         })
     );
 }

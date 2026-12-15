@@ -25,7 +25,7 @@ fn a_connector_token_never_reaches_a_command_and_an_allowed_variable_does() {
 fn without_a_configuration_only_the_defaults_pass() {
     let variables = vec![
         ("PATH".to_string(), "/bin".to_string()),
-        ("BETA_HOME".to_string(), "/tmp/beta".to_string()),
+        ("DEMO_HOME".to_string(), "/tmp/demo".to_string()),
     ];
     let passed = environment(&json::Value::Null, &[], variables).unwrap();
     assert_eq!(

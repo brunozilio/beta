@@ -10,12 +10,8 @@ fn the_plugins_subcommand_lists_installs_updates_and_removes() {
     assert_eq!(asked(&words("plugins")), Ok(Some(Asked::List)));
     assert_eq!(asked(&words("plugins list")), Ok(Some(Asked::List)));
     assert_eq!(
-        asked(&words(
-            "plugins install brunozilio/beta-provider-claude@v0.1.2"
-        )),
-        Ok(Some(Asked::Install(
-            "brunozilio/beta-provider-claude@v0.1.2".into()
-        )))
+        asked(&words("plugins install acme/provider-claude@v0.1.2")),
+        Ok(Some(Asked::Install("acme/provider-claude@v0.1.2".into())))
     );
     assert_eq!(
         asked(&words("plugins update flow")),

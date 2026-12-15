@@ -18,7 +18,7 @@ fn only_the_default_variables_reach_a_command() {
     let kept = names(
         "{}",
         &[],
-        &["PATH", "LC_ALL", "JAVA_HOME", "BETA_HOME", "SECRET"],
+        &["PATH", "LC_ALL", "JAVA_HOME", "DEMO_HOME", "SECRET"],
     );
     assert_eq!(kept, vec!["PATH", "LC_ALL", "JAVA_HOME"]);
 }

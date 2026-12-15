@@ -141,12 +141,12 @@ fn a_tall_panel_scrolls_and_says_where_it_is() {
 fn a_panel_can_open_on_any_of_its_tabs_and_ignores_one_it_lacks() {
     let theme = Theme::new(Level::Plain);
     let page = |name: &str, row: &str| (name.to_string(), vec![row.to_string()]);
-    let pages = vec![page("Status", "alpha"), page("Context", "beta")];
+    let pages = vec![page("Status", "alpha"), page("Context", "demo")];
     let text = Dialog::panel(pages.clone())
         .opened_at(1)
         .panel_lines(&theme, 60, 12)
         .join("\n");
-    assert!(text.contains("beta") && !text.contains("alpha"), "{text}");
+    assert!(text.contains("demo") && !text.contains("alpha"), "{text}");
     let mut panel = Dialog::panel(pages).opened_at(7);
     assert!(
         panel
@@ -159,7 +159,7 @@ fn a_panel_can_open_on_any_of_its_tabs_and_ignores_one_it_lacks() {
         panel
             .panel_lines(&theme, 60, 12)
             .join("\n")
-            .contains("beta")
+            .contains("demo")
     );
 }
 
@@ -167,13 +167,13 @@ fn a_panel_can_open_on_any_of_its_tabs_and_ignores_one_it_lacks() {
 fn a_panel_with_tabs_switches_pages_with_the_arrows_and_tab() {
     let theme = Theme::new(Level::Plain);
     let page = |name: &str, row: &str| (name.to_string(), vec![row.to_string()]);
-    let mut panel = Dialog::panel(vec![page("Status", "alpha"), page("Context", "beta")]);
+    let mut panel = Dialog::panel(vec![page("Status", "alpha"), page("Context", "demo")]);
     let text = panel.panel_lines(&theme, 60, 12).join("\n");
     assert!(text.contains(" Status   Context "), "{text}");
-    assert!(text.contains("alpha") && !text.contains("beta"), "{text}");
+    assert!(text.contains("alpha") && !text.contains("demo"), "{text}");
     assert_eq!(panel.answer(&Key::Right), None);
     let text = panel.panel_lines(&theme, 60, 12).join("\n");
-    assert!(text.contains("beta") && !text.contains("alpha"), "{text}");
+    assert!(text.contains("demo") && !text.contains("alpha"), "{text}");
     panel.answer(&Key::Tab);
     assert!(
         panel
@@ -186,7 +186,7 @@ fn a_panel_with_tabs_switches_pages_with_the_arrows_and_tab() {
         panel
             .panel_lines(&theme, 60, 12)
             .join("\n")
-            .contains("beta")
+            .contains("demo")
     );
 }
 

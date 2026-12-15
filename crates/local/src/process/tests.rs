@@ -26,8 +26,8 @@ fn an_open_process_answers_what_it_is_sent_and_waits_for_more() {
 #[test]
 fn an_open_process_gets_only_the_environment_the_shell_was_given() {
     let folder = Folder::new("process-cleared");
-    let shell = Shell::new(vec![("BETA_KEPT".to_string(), "yes".to_string())]);
-    let line = "printf '%s/%s.' \"$BETA_KEPT\" \"${HOME:-none}\"; cat";
+    let shell = Shell::new(vec![("DEMO_KEPT".to_string(), "yes".to_string())]);
+    let line = "printf '%s/%s.' \"$DEMO_KEPT\" \"${HOME:-none}\"; cat";
     let process = shell.open(line, &folder.text()).unwrap();
     assert_eq!(heard(process.as_ref(), "."), "yes/none.");
 }

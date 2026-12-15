@@ -10,19 +10,19 @@ fn github(owner: &str, repo: &str, tag: Option<&str>) -> Source {
 
 #[test]
 fn a_github_repository_is_named_by_owner_and_name_or_its_address_with_an_optional_tag() {
-    let claude = github("brunozilio", "beta-provider-claude", None);
-    assert_eq!(parse("brunozilio/beta-provider-claude").unwrap(), claude);
+    let claude = github("acme", "provider-claude", None);
+    assert_eq!(parse("acme/provider-claude").unwrap(), claude);
     assert_eq!(
-        parse("https://github.com/brunozilio/beta-provider-claude.git").unwrap(),
+        parse("https://github.com/acme/provider-claude.git").unwrap(),
         claude
     );
     assert_eq!(
-        parse("https://github.com/brunozilio/beta-provider-claude/").unwrap(),
+        parse("https://github.com/acme/provider-claude/").unwrap(),
         claude
     );
     assert_eq!(
-        parse("brunozilio/beta-provider-claude@v0.1.2").unwrap(),
-        github("brunozilio", "beta-provider-claude", Some("v0.1.2"))
+        parse("acme/provider-claude@v0.1.2").unwrap(),
+        github("acme", "provider-claude", Some("v0.1.2"))
     );
     assert_eq!(
         parse("https://github.com/o/r@v1").unwrap().shown(),
@@ -41,7 +41,7 @@ fn another_https_git_address_is_cloned_as_given() {
 fn a_source_that_could_reach_elsewhere_or_run_something_is_refused() {
     for bad in [
         "",
-        "brunozilio",
+        "acme",
         "-o/x",
         "a/b/c/d",
         "../etc/passwd",
@@ -68,9 +68,6 @@ fn a_source_that_could_reach_elsewhere_or_run_something_is_refused() {
 
 #[test]
 fn updating_follows_the_latest_release_of_the_same_place() {
-    let pinned = parse("brunozilio/beta-development-workflow@v0.2.0").unwrap();
-    assert_eq!(
-        pinned.untagged().shown(),
-        "brunozilio/beta-development-workflow"
-    );
+    let pinned = parse("acme/development-workflow@v0.2.0").unwrap();
+    assert_eq!(pinned.untagged().shown(), "acme/development-workflow");
 }

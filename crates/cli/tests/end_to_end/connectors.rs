@@ -42,7 +42,7 @@ fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_an
     let inputs = [
         "/tools add tracker https://mcp.test/mcp s3cret-value",
         "/tools add tracker http://mcp.test/mcp",
-        "/tools add tracker https://mcp.test/mcp MISSING_BETA_TEST_TOKEN",
+        "/tools add tracker https://mcp.test/mcp MISSING_DEMO_TEST_TOKEN",
         "/tools add tracker https://mcp.test/mcp",
         "/tools add tracker",
     ];
@@ -50,7 +50,7 @@ fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_an
     let said = |at: usize| results[at].as_ref().unwrap_err().clone();
     assert!(said(0).contains("environment variable") && !said(0).contains("s3cret"));
     assert!(said(1).contains("https://"));
-    assert!(said(2).contains("MISSING_BETA_TEST_TOKEN"));
+    assert!(said(2).contains("MISSING_DEMO_TEST_TOKEN"));
     assert!(said(3).contains("network"));
     assert!(said(4).contains("address of the MCP server"));
     let saved = world.disk.read("/home/config.json").unwrap();
@@ -60,16 +60,16 @@ fn connector_refuses_a_typed_token_a_plain_address_and_a_server_that_does_not_an
 #[test]
 fn connector_offers_the_known_services_and_connects_one_after_the_service_accepts_the_token() {
     let world = World::default();
-    world.disk.set_var("BETA_TEST_TOKEN", "s3cret");
+    world.disk.set_var("DEMO_TEST_TOKEN", "s3cret");
     world.bench.reply(200, "{}");
     world.bench.reply(401, "bad token");
     let inputs = [
         "/tools",
-        "/tools add zephyr BETA_TEST_TOKEN",
+        "/tools add zephyr DEMO_TEST_TOKEN",
         "/tools add jira",
-        "/tools add figma BETA_TEST_TOKEN",
+        "/tools add figma DEMO_TEST_TOKEN",
         "/tools",
-        "/tools add jira jira.test BETA_TEST_TOKEN",
+        "/tools add jira jira.test DEMO_TEST_TOKEN",
     ];
     let results = played(&world, 0, &inputs);
     assert_eq!(
@@ -90,7 +90,7 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
     assert!(shown.contains("zephyr       REST  https://api.zephyrscale.smartbear.com/v2  ready"));
     assert!(shown.contains("Not connected yet: jira, confluence, figma, sonarqube, datadog."));
     let saved = world.disk.read("/home/config.json").unwrap();
-    assert!(saved.contains(r#""token":"BETA_TEST_TOKEN""#) && saved.contains("/testcases"));
+    assert!(saved.contains(r#""token":"DEMO_TEST_TOKEN""#) && saved.contains("/testcases"));
     assert!(!saved.contains("figma"));
     let failed = results[5].as_ref().unwrap_err();
     assert!(
@@ -118,11 +118,11 @@ fn an_mcp_server_is_named_after_its_address() {
 #[test]
 fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
     let world = World::default();
-    world.disk.set_var("BETA_TEST_TOKEN", "s3cret");
+    world.disk.set_var("DEMO_TEST_TOKEN", "s3cret");
     world.bench.reply(200, "{}");
     let inputs = [
         "/tools add sonarqube",
-        "/tools add sonarqube sonarcloud.io BETA_TEST_TOKEN",
+        "/tools add sonarqube sonarcloud.io DEMO_TEST_TOKEN",
         "/tools add figma",
     ];
     let results = played(&world, 0, &inputs);
@@ -137,7 +137,7 @@ fn sonarqube_asks_where_it_runs_and_takes_a_cloud_or_a_typed_address() {
 #[test]
 fn datadog_checks_the_api_key_then_the_application_key_and_names_the_one_refused() {
     let world = World::default();
-    world.disk.set_var("BETA_TEST_TOKEN", "api");
+    world.disk.set_var("DEMO_TEST_TOKEN", "api");
     world.disk.set_var("DD_APP_KEY", "app");
     let forbidden = r#"{"errors":["Forbidden"]}"#;
     world.bench.reply(403, forbidden);
@@ -145,7 +145,7 @@ fn datadog_checks_the_api_key_then_the_application_key_and_names_the_one_refused
     world.bench.reply(403, forbidden);
     world.bench.reply(200, r#"{"valid":true}"#);
     world.bench.reply(200, r#"{"monitors":[]}"#);
-    let add = "/tools add datadog https://api.us5.datadoghq.com BETA_TEST_TOKEN";
+    let add = "/tools add datadog https://api.us5.datadoghq.com DEMO_TEST_TOKEN";
     let results = played(&world, 0, &[add, add, add]);
     let said = |at: usize| results[at].as_ref().unwrap_err().clone();
     assert!(said(0).contains("refused the API key") && said(0).contains("Key ID"));
