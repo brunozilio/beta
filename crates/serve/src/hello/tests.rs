@@ -16,18 +16,19 @@ fn the_client_named_in_hello_marks_the_resource_of_every_span_exported() {
     assert_eq!(
         said,
         [
-            ("beta.client.name".to_string(), "desk".to_string()),
-            ("beta.client.version".to_string(), "2.1.0".to_string()),
+            (telemetry::client_attribute("name"), "desk".to_string()),
+            (telemetry::client_attribute("version"), "2.1.0".to_string()),
         ]
     );
 }
 
 #[test]
 fn an_attribute_the_channel_sets_itself_wins_over_the_client() {
+    let name = telemetry::client_attribute("name");
     let said = attributes(&format!(
-        "{{\"protocol\":2,\"client\":{{\"name\":\"desk\"}},{TELEMETRY},\"attributes\":{{\"beta.client.name\":\"mine\"}}}}}}"
+        "{{\"protocol\":2,\"client\":{{\"name\":\"desk\"}},{TELEMETRY},\"attributes\":{{\"{name}\":\"mine\"}}}}}}"
     ));
-    assert_eq!(said, [("beta.client.name".to_string(), "mine".to_string())]);
+    assert_eq!(said, [(name, "mine".to_string())]);
 }
 
 #[test]

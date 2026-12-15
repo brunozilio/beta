@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BetaError, createProvider, defineAgent, defineHook, defineTool } from "../src/index";
+import { EngineError, createProvider, defineAgent, defineHook, defineTool } from "../src/index";
 import { Peer } from "../src/peer";
 import { tally } from "../src/spend";
 import { Turn } from "../src/turn";
@@ -51,7 +51,7 @@ test("a request to a closed peer fails with the reason it closed", async () => {
   await assert.rejects(peer.request("again", null), /the engine stopped/);
 });
 
-test("an error answer becomes a BetaError with its data", async () => {
+test("an error answer becomes a EngineError with its data", async () => {
   let peer: Peer | null = null;
   peer = new Peer({ write: () => undefined, handle: async () => null, notified: () => undefined });
   const asked = peer.request("fail", null);
@@ -60,9 +60,9 @@ test("an error answer becomes a BetaError with its data", async () => {
     await asked;
     throw new Error("it should have failed");
   } catch (error) {
-    assert.ok(error instanceof BetaError);
-    assert.equal((error as BetaError).message, "do this next");
-    assert.deepEqual((error as BetaError).data, { kind: "network" });
+    assert.ok(error instanceof EngineError);
+    assert.equal((error as EngineError).message, "do this next");
+    assert.deepEqual((error as EngineError).data, { kind: "network" });
   }
 });
 

@@ -1,4 +1,4 @@
-import { BetaError } from "./errors";
+import { EngineError } from "./errors";
 import type { Peer } from "./peer";
 import { beneath } from "./span";
 import type {
@@ -107,7 +107,7 @@ export function timed<T>(work: Promise<T>, milliseconds: number, name: string): 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new BetaError(`the hook ${name} ran past its timeout of ${milliseconds} ms; make it faster or raise its timeout`)),
+      () => reject(new EngineError(`the hook ${name} ran past its timeout of ${milliseconds} ms; make it faster or raise its timeout`)),
       milliseconds,
     );
   });

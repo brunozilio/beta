@@ -1,4 +1,4 @@
-import { BetaError } from "./errors";
+import { EngineError } from "./errors";
 import type { Agent, AnyHook, Json, Provider, SessionOptions, Skill, Tool } from "./types";
 import * as wire from "./wire";
 
@@ -15,7 +15,7 @@ export interface Declared {
 function once<T extends { name: string }>(kept: Map<string, T>, kind: string, item: T): void {
   const found = kept.get(item.name);
   if (found !== undefined && found !== item) {
-    throw new BetaError(`two ${kind}s are named ${item.name}; give each its own name`);
+    throw new EngineError(`two ${kind}s are named ${item.name}; give each its own name`);
   }
   kept.set(item.name, item);
 }
@@ -69,7 +69,7 @@ export function replacing(declared: Declared, agent: Agent): Json {
     ...(declared.providers.includes(agent.model.provider) ? [] : [`the provider ${agent.model.provider.id}`]),
   ];
   if (unknown.length > 0) {
-    throw new BetaError(`${unknown.join(", ")} was not declared when the session opened; open the session again with resume to bring it`);
+    throw new EngineError(`${unknown.join(", ")} was not declared when the session opened; open the session again with resume to bring it`);
   }
   return declaredAgent(agent, declared.numbering);
 }

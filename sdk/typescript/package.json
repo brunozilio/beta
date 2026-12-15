@@ -1,7 +1,7 @@
 {
-  "name": "@beta/sdk",
+  "name": "sdk",
   "version": "0.1.0",
-  "description": "Build a channel on the beta engine: providers, agents, tools and hooks in TypeScript, the loop in the engine.",
+  "description": "Build a channel on the engine: providers, agents, tools and hooks in TypeScript, the loop in the engine.",
   "license": "UNLICENSED",
   "type": "commonjs",
   "main": "dist/src/index.js",
