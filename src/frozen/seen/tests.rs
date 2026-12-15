@@ -50,3 +50,82 @@ fn a_changed_file_stays_known_until_it_is_as_it_was() {
     assert_eq!(seen.compare(&files, "t").restored, ["/w/a"]);
     assert!(!seen.damaged("/w/a"));
 }
+
+#[test]
+fn a_file_is_fresh_only_at_the_comparison_that_finds_it_changed() {
+    let files = Memory::default();
+    files.write("/w/a", "one").unwrap();
+    let seen = Seen::default();
+    seen.note(&files, "t", &paths(&["/w/a"]), false);
+    files.write("/w/a", "two").unwrap();
+    let found = seen.compare(&files, "t");
+    assert_eq!(
+        (found.fresh, found.changed),
+        (paths(&["/w/a"]), paths(&["/w/a"]))
+    );
+    seen.note(&files, "t", &paths(&["/w/a"]), false);
+    files.write("/w/a", "three").unwrap();
+    let again = seen.compare(&files, "t");
+    assert_eq!(again.changed, ["/w/a"]);
+    assert_eq!(again.fresh, Vec::<String>::new());
+}
+
+#[test]
+fn a_restore_that_was_asked_for_is_judged_once_at_the_next_comparison() {
+    let files = Memory::default();
+    files.write("/w/a", "one").unwrap();
+    let seen = Seen::default();
+    let watched = paths(&["/w/a"]);
+    seen.note(&files, "t", &watched, false);
+    files.write("/w/a", "two").unwrap();
+    seen.compare(&files, "t");
+    seen.ask("git restore", &watched);
+    seen.note(&files, "t", &watched, false);
+    let still = seen.compare(&files, "t");
+    assert_eq!(still.changed, ["/w/a"]);
+    assert_eq!(still.fresh, Vec::<String>::new());
+    seen.note(&files, "t", &watched, false);
+    assert_eq!(seen.compare(&files, "t"), Found::default());
+    files.write("/w/a", "one").unwrap();
+    seen.note(&files, "t", &watched, false);
+    assert_eq!(seen.compare(&files, "t").restored, ["/w/a"]);
+}
+
+#[test]
+fn a_restore_run_while_another_thread_works_is_not_a_change_of_its_command() {
+    let files = Memory::default();
+    files.write("/w/a", "one").unwrap();
+    let seen = Seen::default();
+    let watched = paths(&["/w/a"]);
+    seen.note(&files, "main", &watched, false);
+    files.write("/w/a", "two").unwrap();
+    seen.compare(&files, "main");
+    seen.note(&files, "helper", &watched, false);
+    files.write("/w/a", "one").unwrap();
+    seen.note(&files, "main", &watched, false);
+    assert_eq!(seen.compare(&files, "main").restored, ["/w/a"]);
+    assert_eq!(seen.compare(&files, "helper"), Found::default());
+    assert!(!seen.damaged("/w/a"));
+}
+
+#[test]
+fn the_command_asked_for_is_known_only_while_every_file_it_restores_differs() {
+    let files = Memory::default();
+    files.write("/w/a", "one").unwrap();
+    let seen = Seen::default();
+    let watched = paths(&["/w/a"]);
+    assert!(!seen.asks("git restore"));
+    seen.note(&files, "t", &watched, false);
+    files.write("/w/a", "two").unwrap();
+    seen.compare(&files, "t");
+    seen.ask("git restore", &watched);
+    assert!(seen.asks("git restore") && !seen.asks("git restore ."));
+    files.write("/w/a", "one").unwrap();
+    seen.note(&files, "t", &watched, false);
+    seen.compare(&files, "t");
+    assert!(!seen.asks("git restore"));
+    seen.note(&files, "t", &watched, false);
+    files.write("/w/a", "two").unwrap();
+    seen.compare(&files, "t");
+    assert!(!seen.asks("git restore"));
+}

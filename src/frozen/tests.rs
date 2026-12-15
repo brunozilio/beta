@@ -287,6 +287,24 @@ impl sdk::hook::Core for Apart {
     }
 }
 
+fn hooked<'a>(
+    ctx: &'a sdk::ToolCtx<'a>,
+    metadata: &'a std::sync::Mutex<Value>,
+) -> sdk::HookCtx<'a> {
+    sdk::HookCtx {
+        session: "s",
+        metadata,
+        turn: sdk::hook::TurnRef::default(),
+        thread: "main",
+        main: true,
+        by: sdk::hook::By::Agent("main"),
+        root: "/work/app",
+        tools: ctx,
+        core: &Apart,
+        span: sdk::hook::SpanRef::default(),
+    }
+}
+
 struct Bench {
     rig: testkit::Rig,
     hooks: Vec<std::sync::Arc<dyn Hook>>,
@@ -312,19 +330,9 @@ impl Bench {
     fn fired(&self, hook: usize, event: &Event) -> sdk::HookResult {
         let ctx = self.rig.ctx();
         let metadata = std::sync::Mutex::new(Value::Null);
-        let hooked = sdk::HookCtx {
-            session: "s",
-            metadata: &metadata,
-            turn: sdk::hook::TurnRef::default(),
-            thread: "main",
-            main: true,
-            by: sdk::hook::By::Agent("main"),
-            root: "/work/app",
-            tools: &ctx,
-            core: &Apart,
-            span: sdk::hook::SpanRef::default(),
-        };
-        self.hooks[hook].run(&hooked, event).unwrap()
+        self.hooks[hook]
+            .run(&hooked(&ctx, &metadata), event)
+            .unwrap()
     }
 
     fn before(&self, command: &str) -> sdk::HookResult {
@@ -370,31 +378,154 @@ impl Bench {
 
 const RESTORE: &str = "git checkout HEAD -- src/test/OrderIT.java";
 
+fn restoring(answer: &sdk::HookResult) -> String {
+    let [sdk::hook::Work::Tool { tool, args }] = answer.run.as_slice() else {
+        panic!("expected one tool call, got {:?}", answer.run);
+    };
+    assert_eq!(tool, "Bash");
+    args.get("command")
+        .and_then(Value::as_str)
+        .unwrap()
+        .to_string()
+}
+
 #[test]
-fn a_command_that_changed_a_frozen_test_is_told_to_the_model_and_to_the_person() {
+fn a_command_that_changed_a_frozen_test_has_the_program_restore_it_and_tells_both() {
     let bench = bench();
     assert_eq!(bench.before("make fmt"), sdk::HookResult::default());
     assert_eq!(bench.after(), sdk::HookResult::default());
     assert_eq!(bench.before("python3 fix.py"), sdk::HookResult::default());
     bench.write(&bench.test, "class OrderIT { /* weakened */ }");
     let told = bench.after();
+    let command = restoring(&told);
+    assert_eq!(
+        command,
+        format!(
+            "git -C '{}' --literal-pathspecs checkout -- 'src/test/OrderIT.java'",
+            tree()
+        )
+    );
     let (context, show) = (told.context.unwrap(), told.show.unwrap());
     assert!(context.starts_with("STOP.") && context.contains(&bench.test));
-    assert!(context.contains("git checkout HEAD -- <path>"));
-    assert!(show.contains(&bench.test) && show.contains("frozen acceptance tests"));
+    assert!(context.contains(&command) && context.contains("git checkout HEAD -- <path>"));
+    assert!(show.contains(&bench.test) && show.contains("restored from git now"));
     assert_eq!(told.block, None);
     assert_eq!(bench.after(), sdk::HookResult::default());
 }
 
 #[test]
-fn a_file_removed_from_a_frozen_folder_and_a_rewritten_list_are_told_too() {
+fn the_restore_the_hook_asks_for_passes_the_frozen_guard_and_is_said_at_the_next_command() {
+    let bench = bench();
+    bench.before("python3 fix.py");
+    bench.write(&bench.test, "weakened");
+    let command = restoring(&bench.after());
+    assert_eq!(bench.before(&command).block, None);
+    bench.write(&bench.test, "class OrderIT {}");
+    assert_eq!(bench.before("make test"), sdk::HookResult::default());
+    let restored = bench.after();
+    assert!(restored.context.unwrap().starts_with("Restored as frozen"));
+    assert!(restored.show.unwrap().contains("back as they were"));
+    assert_eq!(restored.run, Vec::new());
+    assert!(bench.before(&command).block.is_some());
+}
+
+#[test]
+fn a_restore_heard_by_the_hook_itself_is_a_restore_and_asks_for_no_more() {
+    let bench = bench();
+    bench.before("python3 fix.py");
+    bench.write(&bench.test, "weakened");
+    let command = restoring(&bench.after());
+    assert_eq!(bench.before(&command).block, None);
+    let failed = bench.after();
+    assert!(failed.context.unwrap().starts_with("STOP."));
+    assert_eq!(failed.run, Vec::new());
+    assert_eq!(bench.before(&command).block, None);
+    bench.write(&bench.test, "class OrderIT {}");
+    let restored = bench.after();
+    assert!(restored.context.unwrap().starts_with("Restored as frozen"));
+    assert_eq!(restored.run, Vec::new());
+}
+
+#[test]
+fn a_restore_that_did_not_happen_is_told_once_at_the_next_command_and_not_asked_again() {
+    let bench = bench();
+    bench.before("python3 fix.py");
+    bench.write(&bench.test, "weakened");
+    assert_eq!(bench.after().run.len(), 1);
+    bench.before("make test");
+    let still = bench.after();
+    let (context, show) = (still.context.unwrap(), still.show.unwrap());
+    assert!(context.starts_with("STOP.") && context.contains("Before anything else"));
+    assert!(show.contains("The agent was told to restore them"));
+    assert_eq!(still.run, Vec::new());
+    bench.before("make test");
+    assert_eq!(bench.after(), sdk::HookResult::default());
+}
+
+#[test]
+fn a_file_removed_from_a_frozen_folder_is_restored_and_a_rewritten_list_is_left_to_be_told() {
     let bench = bench();
     let gone = format!("{}/cypress/e2e/orders/new.cy.ts", tree());
     bench.before("npm run clean");
     sdk::ports::Files::remove(&bench.rig.files, &gone).unwrap();
     bench.write(&list().0, "");
-    let context = bench.after().context.unwrap();
-    assert!(context.contains(&gone) && context.contains(&list().0));
+    let told = bench.after();
+    let command = restoring(&told);
+    assert!(command.ends_with("checkout -- 'cypress/e2e/orders/new.cy.ts'"));
+    assert!(!command.contains(".frozen"));
+    let context = told.context.unwrap();
+    assert!(context.contains(&gone));
+    assert!(context.contains(&format!("Git cannot put back {} that way", list().0)));
+}
+
+fn judged_by_the_program(command: &str, folder: &str) -> Option<String> {
+    let bench = bench();
+    let config = Value::Object(Vec::new());
+    let guards =
+        builtin::hooks::guardrails::all(vec!["/work/app".to_string()], &config, "/home/dev");
+    let args = Value::Object(vec![(
+        "command".to_string(),
+        Value::String(command.to_string()),
+    )]);
+    let paths = vec![folder.to_string()];
+    let attempt = Attempt {
+        tool: "Bash",
+        args: &args,
+        read_only: false,
+        edits: false,
+        paths: &paths,
+        root: "/work/app",
+        files: &bench.rig.files,
+        skill: None,
+    };
+    let event = Event::PreToolUse {
+        attempt: &attempt,
+        past: &[],
+    };
+    let ctx = bench.rig.ctx();
+    let metadata = std::sync::Mutex::new(Value::Null);
+    let hooked = hooked(&ctx, &metadata);
+    let heard = guards
+        .hooks
+        .iter()
+        .filter(|hook| hook.event() == "PreToolUse");
+    let mut answers = heard.map(|hook| hook.run(&hooked, &event).unwrap());
+    answers.find_map(|answer| answer.block.or(answer.confirm))
+}
+
+#[test]
+fn the_restore_passes_the_programs_guardrails_where_the_program_runs_it() {
+    let test = vec![format!("{}/src/test/OrderIT.java", tree())];
+    let main = super::restore::of(&test, true).unwrap().command;
+    assert_eq!(judged_by_the_program(&main, &tree()), None);
+    assert_eq!(
+        judged_by_the_program(&main, &format!("{}/src", tree())),
+        None
+    );
+    let helper = super::restore::of(&test, false).unwrap().command;
+    assert_eq!(judged_by_the_program(&helper, &tree()), None);
+    let refused = judged_by_the_program(&main, "/work/app").unwrap();
+    assert!(refused.contains("is a main checkout"), "{refused}");
 }
 
 #[test]
@@ -421,7 +552,7 @@ fn only_a_changed_frozen_test_may_be_restored_and_the_restoring_is_checked() {
     bench.write(&bench.test, "class OrderIT {}");
     let restored = bench.after();
     assert!(restored.context.unwrap().starts_with("Restored as frozen"));
-    assert_eq!(restored.show, None);
+    assert!(restored.show.unwrap().contains("back as they were"));
     assert!(bench.before(RESTORE).block.is_some());
 }
 
