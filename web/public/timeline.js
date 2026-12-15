@@ -180,6 +180,21 @@ setInterval(() => {
   for (const each of document.querySelectorAll(".since[data-since]")) each.textContent = elapsed(Number(each.dataset.since));
 }, 1000);
 
+const shown = new Map();
+
+function entering(card, nodes) {
+  const before = shown.get(card.id);
+  const now = new Set();
+  for (const node of nodes) {
+    const key = node.dataset.item;
+    if (!key) continue;
+    now.add(key);
+    if (before && !before.has(key)) node.classList.add("enter");
+  }
+  shown.set(card.id, now);
+  return nodes;
+}
+
 export function timeline(card, ctx) {
   const nodes = [];
   const items = card.items;
@@ -191,6 +206,11 @@ export function timeline(card, ctx) {
   if (opener?.kind !== "user") nodes.push(h("div.bubble", {}, refs, card.title));
   let previousStep = false;
   items.forEach((item, index) => {
+    const from = nodes.length;
+    place(item, index);
+    nodes.slice(from).forEach((added, at) => (added.dataset.item ||= `${item.id}:${at}`));
+  });
+  function place(item, index) {
     let node = null;
     switch (item.kind) {
       case "user":
@@ -258,7 +278,7 @@ export function timeline(card, ctx) {
     if (previousStep) node.classList.add("joined");
     previousStep = true;
     nodes.push(node);
-  });
+  }
   if (card.state === "running") {
     const last = items[items.length - 1];
     const busy = last?.kind === "tool" || last?.kind === "agent";
@@ -272,7 +292,7 @@ export function timeline(card, ctx) {
       ),
     );
   }
-  return nodes;
+  return entering(card, nodes);
 }
 
 export { planTitle };

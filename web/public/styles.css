@@ -915,3 +915,5 @@ mark.cmt { background: rgba(41, 122, 160, 0.45); color: inherit; border-radius: 
 .dot.hollow { background: none; border: 1.3px solid var(--dot); width: 7.5px; height: 7.5px; }
 .composer.plan:not(.idle) { border-color: var(--blue-ring); }
 .composer.plan .send:not(:disabled) { background: var(--blue); }
+.enter { animation: enter 0.22s cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
