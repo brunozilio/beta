@@ -1,5 +1,6 @@
 mod answer;
 mod event;
+mod work;
 
 pub use answer::{put as put_result, take as take_result};
 pub use event::{EVENTS, Owned, input};
