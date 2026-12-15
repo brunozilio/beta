@@ -83,7 +83,7 @@ const routes: Record<string, Handler> = {
   },
   "DELETE /api/cards/:id": async (_request, card) => {
     if (!card) return refuse("no such task", 404);
-    runner.stop(card.id);
+    runner.close(card.id);
     if (card.worktree) await git.drop(card.repo, card.worktree);
     store.remove(card.id);
     return reply({ ok: true });
@@ -97,7 +97,7 @@ const routes: Record<string, Handler> = {
   "POST /api/cards/:id/plan": (_request, card, body) => {
     if (!card) return refuse("no such task", 404);
     if (body.choice === "keep") {
-      flow.start(card, String(body.feedback || "Keep planning: look again and improve the plan."));
+      flow.change(card, String(body.feedback || "Keep planning: look again and improve the plan.").slice(0, 20000));
       return reply(card);
     }
     if (body.choice !== "auto" && body.choice !== "manual") return refuse("choose auto, manual or keep");
@@ -108,16 +108,23 @@ const routes: Record<string, Handler> = {
     if (!card) return refuse("no such task", 404);
     const text = String(body.text ?? "").trim();
     if (!text) return refuse("write a message first");
-    if (runner.running(card.id)) return refuse("the agent is still working; stop it or wait");
+    if (runner.running(card.id) && !runner.alive(card.id)) return refuse("the agent is still starting; wait a moment");
     const mode: Mode = MODES.includes(body.mode) ? body.mode : card.mode;
     const effort = EFFORTS.includes(body.effort) ? body.effort : card.effort;
-    if (card.planState === "pending") card.planState = "none";
+    if (card.planState === "pending" && !card.items.some((item) => item.kind === "ask" && item.status === "pending")) card.planState = "none";
     flow.say(card, text.slice(0, 20000), mode, effort);
     return reply(card);
   },
   "POST /api/cards/:id/stop": (_request, card) => {
     if (!card) return refuse("no such task", 404);
-    return reply({ stopped: runner.stop(card.id) });
+    return reply({ stopped: flow.stop(card) });
+  },
+  "POST /api/cards/:id/answer": (_request, card, body) => {
+    if (!card) return refuse("no such task", 404);
+    const asked = Number(body.asked);
+    if (!Number.isInteger(asked)) return refuse("name the question being answered");
+    flow.answer(card, asked, body);
+    return reply(card);
   },
   "POST /api/cards/:id/move": (_request, card, body) => {
     if (!card) return refuse("no such task", 404);

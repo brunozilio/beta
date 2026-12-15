@@ -75,11 +75,15 @@ export async function worktree(repo: string, key: string, title: string): Promis
   return { path, branch, base };
 }
 
+const QUIET = ["git", "--no-optional-locks"];
+
 export async function changes(path: string, base: string): Promise<string> {
   if (!existsSync(path)) return "";
-  await run(["git", "add", "--intent-to-add", "--all", "--", ".", ":(exclude).agents"], path);
-  const ran = await run(["git", "diff", "--no-color", "--no-ext-diff", "-U3", base, "--", ".", ":(exclude).agents"], path);
-  return ran.ok ? ran.out : "";
+  const tracked = await run([...QUIET, "diff", "--no-color", "--no-ext-diff", "-U3", base, "--", ".", ":(exclude).agents"], path);
+  const listed = await run([...QUIET, "ls-files", "--others", "--exclude-standard", "--", ".", ":(exclude).agents"], path);
+  const fresh = listed.ok ? listed.out.split("\n").filter(Boolean).slice(0, 200) : [];
+  const added = await Promise.all(fresh.map((file) => run([...QUIET, "diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", file], path)));
+  return [tracked.ok ? tracked.out : "", ...added.map((ran) => ran.out)].filter(Boolean).join("");
 }
 
 export function counted(diff: string): { added: number; removed: number } {
@@ -99,7 +103,7 @@ export async function files(path: string): Promise<string[]> {
 }
 
 export async function dirty(path: string): Promise<boolean> {
-  const ran = await run(["git", "status", "--porcelain", "--", ".", ":(exclude).agents"], path);
+  const ran = await run([...QUIET, "status", "--porcelain", "--", ".", ":(exclude).agents"], path);
   return ran.ok && ran.out.trim().length > 0;
 }
 

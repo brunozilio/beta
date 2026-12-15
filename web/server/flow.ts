@@ -6,7 +6,8 @@ import * as git from "./git";
 import * as github from "./github";
 import * as jira from "./jira";
 import { describing, following, implementing, planning } from "./prompts";
-import type { Runner } from "./runner";
+import { allowedAlready, answered, pending, type Answered, type Ask } from "./asks";
+import type { Ended, Runner } from "./runner";
 import type { Store } from "./store";
 import type { Card, Column, Mode } from "./types";
 
@@ -36,6 +37,8 @@ export function blank(fields: Partial<Card> & { title: string }): Card {
     base: "",
     plan: "",
     planState: "none",
+    session: "",
+    allowEdits: false,
     pull: null,
     items: [],
     added: 0,
@@ -47,7 +50,10 @@ export function blank(fields: Partial<Card> & { title: string }): Card {
 }
 
 export class Flow {
-  constructor(private config: Config, private store: Store, private runner: Runner) {}
+  constructor(private config: Config, private store: Store, private runner: Runner) {
+    runner.onAsk = (card, ask) => ask.kind === "ask" && this.asked(card, ask);
+    runner.onTurn = (card, ended) => this.turned(card, ended).catch((error) => this.fail(card, error));
+  }
 
   private note(card: Card, text: string) {
     card.items.push({ id: itemId(), kind: "note", text, at: Date.now() });
@@ -97,6 +103,10 @@ export class Flow {
     this.store.put(card, false);
   }
 
+  private turn(card: Card, prompt: string, mode: Mode) {
+    return this.runner.send(card, { prompt, mode, effort: card.effort });
+  }
+
   start(card: Card, feedback = "") {
     this.background(card, async () => {
       await this.prepare(card);
@@ -106,33 +116,74 @@ export class Flow {
       if (feedback) card.items.push({ id: itemId(), kind: "user", text: feedback, at: Date.now() });
       this.store.put(card);
       if (!feedback) this.tracker(card, ["In Progress", "Em andamento", "Doing"]);
-      const ran = await this.runner.start(card, { prompt: planning(card, feedback), mode: "plan", effort: card.effort });
-      if (!ran.ok) return;
-      card.plan = (ran.plan || drafted(card.worktree, ran.planPath) || ran.result || "").trim();
-      card.planState = card.plan ? "pending" : "none";
-      card.state = card.plan ? "waiting" : "idle";
-      if (card.plan) card.items.push({ id: itemId(), kind: "plan", plan: card.plan, at: Date.now() });
-      this.store.put(card);
+      const prompt = feedback && card.session ? feedback : planning(card) + (feedback ? `\n\nThe person asked for changes to the previous plan:\n${feedback}` : "");
+      await this.turn(card, prompt, "plan");
     });
   }
 
+  asked(card: Card, ask: Ask): boolean {
+    if (allowedAlready(card, ask)) {
+      this.runner.answer(card, ask.asked, { type: "permission", allow: true });
+      ask.status = "answered";
+      ask.answer = "Allowed: all edits are allowed this session";
+      return true;
+    }
+    if (ask.ask === "review" && ask.pages?.length) {
+      card.plan = ask.pages.map((page) => page.text).join("\n\n---\n\n").trim();
+      card.planState = "pending";
+      card.column = "planning";
+      card.items.push({ id: itemId(), kind: "plan", plan: card.plan, at: Date.now() });
+    }
+    return false;
+  }
+
+  answer(card: Card, asked: number, body: any) {
+    const ask = pending(card, asked);
+    if (!ask) throw new Error("that question was already answered or the agent stopped waiting for it");
+    const given = answered(ask, body);
+    if (!this.runner.answer(card, asked, given.reply)) {
+      ask.status = "expired";
+      this.store.put(card);
+      throw new Error("the agent is no longer running; send a message to carry on");
+    }
+    ask.status = "answered";
+    ask.answer = given.said;
+    if (given.allowEdits) card.allowEdits = true;
+    if (ask.ask === "review") this.reviewed(card, given);
+    card.state = pending(card) ? "waiting" : "running";
+    this.store.put(card);
+    if (given.instead) this.say(card, given.instead, card.mode, card.effort);
+  }
+
+  private reviewed(card: Card, given: Answered) {
+    card.items.push({ id: itemId(), kind: "user", text: given.said, at: Date.now() });
+    if (!given.mode) {
+      card.planState = "none";
+      return;
+    }
+    card.planState = "accepted";
+    card.mode = given.mode;
+    card.column = "working";
+  }
+
   accept(card: Card, choice: "auto" | "manual") {
+    const review = pending(card);
+    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: choice === "auto" ? "bypass" : "manual" });
     if (card.planState !== "pending") throw new Error("there is no plan waiting for approval");
     card.planState = "accepted";
-    card.mode = choice === "auto" ? "bypass" : "accept_edits";
+    card.mode = choice === "auto" ? "bypass" : "default";
     card.column = "working";
-    card.items.push({
-      id: itemId(),
-      kind: "user",
-      text: choice === "auto" ? "Yes, and use auto mode" : "Yes, and only accept edits",
-      at: Date.now(),
-    });
+    card.items.push({ id: itemId(), kind: "user", text: choice === "auto" ? "Yes, and use auto mode" : "Yes, and manually approve edits", at: Date.now() });
     this.store.put(card);
     this.background(card, async () => {
-      const ran = await this.runner.start(card, { prompt: implementing(card), mode: card.mode, effort: card.effort });
-      await this.measure(card);
-      if (ran.ok) await this.deliver(card, ran.result || "");
+      await this.turn(card, card.session ? implementing(card) : `${planning(card)}\n\n${implementing(card)}`, card.mode);
     });
+  }
+
+  change(card: Card, text: string) {
+    const review = pending(card);
+    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: "change", text });
+    this.start(card, text);
   }
 
   say(card: Card, text: string, mode: Mode, effort: string) {
@@ -143,19 +194,30 @@ export class Flow {
     this.background(card, async () => {
       await this.prepare(card);
       if (card.column === "backlog") card.column = mode === "plan" ? "planning" : "working";
-      const ran = await this.runner.start(card, { prompt: following(card, text), mode, effort });
-      const plan = ran.plan || drafted(card.worktree, ran.planPath);
-      if (plan && mode === "plan") {
-        card.plan = plan.trim();
+      await this.turn(card, following(card, text), mode);
+    });
+  }
+
+  stop(card: Card): boolean {
+    return this.runner.interrupt(card.id);
+  }
+
+  async turned(card: Card, ended: Ended) {
+    await this.measure(card);
+    if (!ended.ok || card.state === "running") return;
+    if (card.column === "planning" && card.planState !== "pending") {
+      const plan = (ended.plan || drafted(card.worktree, ended.planPath) || "").trim();
+      if (plan && plan !== card.plan) {
+        card.plan = plan;
         card.planState = "pending";
         card.state = "waiting";
-        card.column = "planning";
-        card.items.push({ id: itemId(), kind: "plan", plan: card.plan, at: Date.now() });
+        card.items.push({ id: itemId(), kind: "plan", plan, at: Date.now() });
         this.store.put(card);
       }
-      await this.measure(card);
-      if (ran.ok && card.pull) await this.publish(card);
-    });
+      return;
+    }
+    if (card.pull) return this.publish(card);
+    if (card.column === "working" && card.planState === "accepted") await this.deliver(card, ended.result || "");
   }
 
   async deliver(card: Card, summary: string) {
@@ -188,6 +250,7 @@ export class Flow {
     card.column = column;
     this.store.put(card);
     if (before === "backlog" && column === "planning" && !this.runner.running(card.id)) this.start(card);
+    if (column === "done" || column === "backlog") this.runner.close(card.id);
     if (column === "done" && before !== "done") this.background(card, () => this.tracker(card, ["Done", "Concluído", "Closed"]));
   }
 
@@ -202,6 +265,7 @@ export class Flow {
         card.column = "done";
         this.note(card, `Pull request #${pull.number} merged`);
         await this.tracker(card, ["Done", "Concluído", "Closed"]);
+        this.runner.close(card.id);
         await git.drop(card.repo, card.worktree);
       } else if (changed) {
         this.store.put(card);

@@ -508,6 +508,17 @@ a { color: var(--link); text-decoration: none; }
 .choice.field input { flex: 1; border: 0; outline: 0; background: none; font-size: 17px; color: var(--text-strong); }
 .choice.field input::placeholder { color: var(--muted); }
 .choice.field.on { background: var(--bg-raised); border-color: var(--blue-ring); }
+.ask .mini-diff.ask-diff { margin: 0 0 14px; }
+.ask .term { margin: 0 0 14px; }
+.ask-preview { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--bg-raised); font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
+.question + .question { margin-top: 18px; }
+.question .ask-head { margin-bottom: 12px; align-items: baseline; }
+.q-tag { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 7px; flex: none; }
+.choice-text { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; min-width: 0; }
+.choice-about { font-size: 14px; color: var(--muted); }
+.choice.on .choice-about { color: var(--text); }
+.question .choice { height: auto; min-height: 48px; }
+.ask-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 
 .composer-wrap { padding: 8px 30px 30px 34px; flex: none; position: relative; }
 .composer-wrap .inner { max-width: 820px; margin: 0 auto; position: relative; }
@@ -823,6 +834,12 @@ kbd {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (max-width: 1100px) {
-  .doc-pane { display: none; }
+  .main { position: relative; }
+  .doc-pane { position: absolute; inset: 0; z-index: 20; box-shadow: var(--shadow); }
   .agent-pane { width: 100%; max-width: none; border-left: 0; min-width: 0; }
+}
+@media (max-width: 900px) {
+  .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; box-shadow: var(--shadow); }
+  .composer-wrap { padding: 8px 14px 16px; }
+  .timeline-inner { padding-left: 14px; padding-right: 14px; }
 }

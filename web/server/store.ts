@@ -1,12 +1,13 @@
 import { mkdirSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { expire } from "./events";
 import type { Card } from "./types";
 
 export class Store {
   private cards = new Map<string, Card>();
   private file: string;
   private pending: ReturnType<typeof setTimeout> | null = null;
-  private listeners = new Set<(card: Card | { id: string; removed: true }) => void>();
+  private listeners = new Set<(card: Card | { id: string; gone: true }) => void>();
 
   constructor(folder: string) {
     mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -15,6 +16,10 @@ export class Store {
       const saved: Card[] = JSON.parse(readFileSync(this.file, "utf8"));
       for (const card of saved) {
         if (card.state === "running") card.state = "failed";
+        if (card.state === "waiting" && card.planState !== "pending") card.state = "idle";
+        expire(card.items);
+        card.session ??= "";
+        card.allowEdits ??= false;
         this.cards.set(card.id, card);
       }
     }
@@ -43,10 +48,10 @@ export class Store {
   remove(id: string) {
     this.cards.delete(id);
     this.save();
-    for (const listener of this.listeners) listener({ id, removed: true });
+    for (const listener of this.listeners) listener({ id, gone: true });
   }
 
-  listen(listener: (card: Card | { id: string; removed: true }) => void): () => void {
+  listen(listener: (card: Card | { id: string; gone: true }) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }

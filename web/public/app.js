@@ -16,7 +16,7 @@ export const state = {
   searching: false,
   hideDone: false,
   details: false,
-  sidebar: true,
+  sidebar: window.innerWidth > 900,
   theme: localStorage.getItem("board.theme") || "dark",
   lastRepo: localStorage.getItem("board.repo") || "",
   docs: {},
@@ -266,7 +266,7 @@ function listen() {
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
     const index = state.cards.findIndex((each) => each.id === changed.id);
-    if (changed.removed) {
+    if (changed.gone) {
       if (index >= 0) state.cards.splice(index, 1);
     } else if (index >= 0) state.cards[index] = changed;
     else state.cards.unshift(changed);

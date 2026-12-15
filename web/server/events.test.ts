@@ -62,4 +62,30 @@ describe("folding the agent's events", () => {
   test("a partial line waits for the rest", () => {
     expect(lines('{"a":1}\n{"b"')).toEqual({ complete: ['{"a":1}'], rest: '{"b"' });
   });
+
+  test("a permission request becomes a pending ask the run waits on", () => {
+    const { items, folded: state } = folded([{ type: "permission", id: 3, tool: "Edit", input: { file_path: "/w/a.ts" }, preview: null, reason: null }]);
+    expect(items[0]).toMatchObject({ kind: "ask", ask: "permission", asked: 3, status: "pending", tool: "Edit" });
+    expect(state.asked).toBe(items[0]);
+  });
+
+  test("a question keeps its choices for the board to show", () => {
+    const questions = [{ header: "Store", text: "Where?", choices: [{ label: "Disk", description: "" }], multi: false }];
+    const { items } = folded([{ type: "question", id: 1, questions }]);
+    expect(items[0]).toMatchObject({ kind: "ask", ask: "question", questions });
+  });
+
+  test("a plan review hands its pages over as the plan", () => {
+    const { folded: state } = folded([{ type: "review", id: 2, pages: [{ name: "Plan", text: "# Do it" }] }]);
+    expect(state.plan).toBe("# Do it");
+  });
+
+  test("the result keeps the session id and expires what was never answered", () => {
+    const { items, folded: state } = folded([
+      { type: "permission", id: 1, tool: "Bash", input: {} },
+      { type: "result", text: "done", session: "s-1", usage: { cost: 0.1 }, duration_ms: 5 },
+    ]);
+    expect(state.session).toBe("s-1");
+    expect(items[0]).toMatchObject({ status: "expired" });
+  });
 });

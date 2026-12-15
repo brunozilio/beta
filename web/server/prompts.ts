@@ -12,7 +12,7 @@ function said(item: Item): string {
     case "result":
       return `You: ${item.text}`;
     case "plan":
-      return `Plan approved:\n${item.plan}`;
+      return `Plan:\n${item.plan}`;
     default:
       return "";
   }
@@ -29,40 +29,29 @@ export function history(card: Card, limit = 12000): string {
 }
 
 const WHERE =
-  "You work in a git worktree made for this task, on its own branch. Stay inside it. Nobody can answer a question during this run: decide what the task and the code leave open, and say each decision as an assumption.";
+  "You work in a git worktree made for this task, on its own branch. Stay inside it. The person follows this session on a board and answers your approvals and questions there: when the task leaves open a decision only they can make, ask with AskUserQuestion instead of guessing.";
 
-export function planning(card: Card, feedback = ""): string {
+const FINISH =
+  "Follow the repository's own instructions and checks. Write or update the tests, run them and fix what fails. Commit the work in small Conventional Commits. Do not push and do not open a pull request: the board does that when you finish. End with a short summary of what changed and how it was verified.";
+
+export function planning(card: Card): string {
   return [
     task(card),
     "",
     WHERE,
-    "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change and a section named Files listing every file to change. The person reviews it after this run ends, so the panel closes without a verdict: that is expected. Then end with one short line saying the plan is ready for review, and nothing else.",
-    feedback ? `\nThe person asked for changes to the previous plan:\n${feedback}\n\nPrevious conversation:\n${history(card)}` : "",
+    "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.",
+    "",
+    `Once the plan is approved, implement it. ${FINISH}`,
   ].join("\n");
 }
 
 export function implementing(card: Card): string {
-  return [
-    task(card),
-    "",
-    WHERE,
-    `Implement this approved plan:\n\n${card.plan}`,
-    "",
-    "Follow the repository's own instructions and checks. Write or update the tests, run them and fix what fails. Commit the work in small Conventional Commits. Do not push and do not open a pull request: that happens after you finish. End with a short summary of what changed and how it was verified.",
-  ].join("\n");
+  return [`The plan is approved:\n\n${card.plan}`, "", `Implement it. ${FINISH}`].join("\n");
 }
 
 export function following(card: Card, text: string): string {
-  return [
-    task(card),
-    "",
-    WHERE,
-    `Conversation so far:\n${history(card)}`,
-    "",
-    `The person now says:\n${text}`,
-    "",
-    "Commit any change you make in Conventional Commits. Do not push.",
-  ].join("\n");
+  if (card.session) return text;
+  return [task(card), "", WHERE, `Conversation so far:\n${history(card)}`, "", `The person now says:\n${text}`, "", "Commit any change you make in Conventional Commits. Do not push."].join("\n");
 }
 
 export function describing(card: Card, summary: string): string {

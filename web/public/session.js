@@ -4,15 +4,16 @@ import { api, attempt, card as cardOf, open, newTask, repoName, state, toast } f
 import { createComposer, filesOf } from "./composer.js";
 import { timeline, planTitle } from "./timeline.js";
 import { diffView } from "./diff.js";
+import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
 
 const PLAN_CHOICES = [
   { id: "auto", label: "Yes, and use auto mode" },
-  { id: "manual", label: "Yes, and only accept edits" },
+  { id: "manual", label: "Yes, and manually approve edits" },
   { id: "keep", label: "No, keep planning", hint: "Esc" },
 ];
 
 export function mountSession(root, id) {
-  const view = state.docs[id] || (state.docs[id] = { doc: "", expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", docOpen: true });
+  const view = state.docs[id] || (state.docs[id] = { doc: "", expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", docOpen: window.innerWidth > 1100 });
   const docTabs = h("div.tabs");
   const docTools = h("div.tools");
   const docBody = h("div.doc");
@@ -94,11 +95,10 @@ export function mountSession(root, id) {
     if (done) open({ name: "board" });
   }
 
-  async function choose(choice) {
+  async function choosePlan(choice, text = "") {
     const card = current();
     if (!card || card.planState !== "pending") return;
     if (choice === "feedback") {
-      const text = view.feedback.trim();
       if (!text) return;
       view.feedback = "";
       await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text }));
@@ -107,44 +107,73 @@ export function mountSession(root, id) {
     await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice }));
   }
 
+  async function reply(asked, body) {
+    view.feedback = "";
+    await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body }));
+  }
+
+  function activeMenu(card) {
+    if (!card) return null;
+    const pendingOne = pendingAsk(card);
+    if (pendingOne?.ask === "permission")
+      return {
+        key: `ask-${pendingOne.asked}`,
+        choices: permissionMenu(pendingOne),
+        choose: (choice) => reply(pendingOne.asked, { choice }),
+        submit: (text) => text && reply(pendingOne.asked, { choice: "instead", text }),
+        escape: "no",
+      };
+    if (pendingOne) return null;
+    if (card.planState === "pending" && card.state !== "running")
+      return { key: "plan", choices: PLAN_CHOICES, choose: (choice) => choosePlan(choice), submit: (text) => choosePlan("feedback", text), escape: "keep" };
+    return null;
+  }
+
   function onKey(event) {
-    const card = current();
-    if (!card || card.planState !== "pending") return;
+    const menu = activeMenu(current());
+    if (!menu) return;
     const typing = event.target.closest?.("textarea, input");
     if (typing && !event.target.closest(".ask")) return;
-    if (event.key === "Escape" && !typing) return choose("keep");
-    if (/^[1-4]$/.test(event.key) && !typing) {
+    const count = menu.choices.length + 1;
+    if (event.key === "Escape" && !typing) return menu.choose(menu.escape);
+    if (/^[1-9]$/.test(event.key) && !typing && Number(event.key) <= count) {
       view.hot = Number(event.key) - 1;
-      if (view.hot === 3) return update(), document.querySelector(".ask input")?.focus();
-      return choose(PLAN_CHOICES[view.hot].id);
+      if (view.hot === count - 1) return update(), document.querySelector(".ask input")?.focus();
+      return menu.choose(menu.choices[view.hot].id);
     }
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !typing) {
       event.preventDefault();
-      view.hot = (view.hot + (event.key === "ArrowDown" ? 1 : 3)) % 4;
+      view.hot = (view.hot + (event.key === "ArrowDown" ? 1 : count - 1)) % count;
       update();
-      if (view.hot === 3) document.querySelector(".ask input")?.focus();
+      if (view.hot === count - 1) document.querySelector(".ask input")?.focus();
     }
-    if (event.key === "Enter" && !typing && view.hot < 3) choose(PLAN_CHOICES[view.hot].id);
+    if (event.key === "Enter" && !typing && view.hot < count - 1) menu.choose(menu.choices[view.hot].id);
   }
   document.addEventListener("keydown", onKey);
 
-  function ask(card) {
+  function choicesOf(menu) {
+    if (view.menuKey !== menu.key) {
+      view.menuKey = menu.key;
+      view.hot = 0;
+      view.feedback = "";
+    }
+    const last = menu.choices.length;
     const field = h("input", {
       value: view.feedback,
       placeholder: "Tell Beta what to do instead",
       "aria-label": "Tell Beta what to do instead",
       onfocus: () => {
-        if (view.hot !== 3) {
-          view.hot = 3;
+        if (view.hot !== last) {
+          view.hot = last;
           paintChoices();
         }
       },
       oninput: (event) => (view.feedback = event.target.value),
       onkeydown: (event) => {
-        if (event.key === "Enter") choose("feedback");
+        if (event.key === "Enter") menu.submit(view.feedback.trim());
         if (event.key === "Escape") event.target.blur();
         if (event.key === "ArrowUp") {
-          view.hot = 2;
+          view.hot = last - 1;
           event.target.blur();
           update();
         }
@@ -154,26 +183,59 @@ export function mountSession(root, id) {
     function paintChoices() {
       replace(
         choices,
-        PLAN_CHOICES.map((choice, index) =>
+        menu.choices.map((choice, index) =>
           h(
             `button.choice${view.hot === index ? ".on" : ""}`,
-            { role: "option", "aria-selected": String(view.hot === index), onclick: () => choose(choice.id), onmouseenter: () => {} },
+            { role: "option", "aria-selected": String(view.hot === index), onclick: () => menu.choose(choice.id) },
             h("span.num", {}, index + 1),
             choice.label,
             choice.hint ? h("span.hint", {}, choice.hint) : null,
           ),
         ),
-        h(`label.choice.field${view.hot === 3 ? ".on" : ""}`, {}, h("span.num", {}, 4), field),
+        h(`label.choice.field${view.hot === last ? ".on" : ""}`, {}, h("span.num", {}, last + 1), field),
       );
     }
     paintChoices();
+    return choices;
+  }
+
+  function planCard(menu) {
     return h(
       "div.ask",
       {},
       h("div.ask-head", {}, h("h2", {}, "Accept this plan?"), h("button.icon-btn", { title: "Open the plan", "aria-label": "Open the plan", onclick: () => setDoc("plan") }, icon("expand"))),
       h("div.ask-sub", {}, h("span", {}, "Read the plan on the left, or tell Beta what to change")),
-      choices,
+      choicesOf(menu),
     );
+  }
+
+  function questionOf(item) {
+    const kept = (view.questions ||= {});
+    const held = (kept[item.asked] ||= { picked: [], others: [] });
+    const submit = () => reply(item.asked, { answers: answersOf(item, held.picked, held.others) });
+    return questionCard(
+      item,
+      held.picked,
+      held.others,
+      (index, label, single) => {
+        const chosen = (held.picked[index] ||= new Set());
+        if (single) return reply(item.asked, { answers: [[label]] });
+        if (!item.questions[index].multi) chosen.clear();
+        chosen.has(label) ? chosen.delete(label) : chosen.add(label);
+        paintAgent(current());
+      },
+      (index, text) => (held.others[index] = text),
+      submit,
+    );
+  }
+
+  function bottom(card) {
+    const pendingOne = pendingAsk(card);
+    if (pendingOne?.ask === "question") return questionOf(pendingOne);
+    const menu = activeMenu(card);
+    if (!menu) return null;
+    if (menu.key === "plan") return planCard(menu);
+    return permissionCard(pendingOne, ctx.root, choicesOf(menu));
   }
 
   function setDoc(doc) {
@@ -183,14 +245,14 @@ export function mountSession(root, id) {
   }
 
   async function loadDiff(force = false) {
-    const card = current();
-    if (!card?.worktree) return;
+    if (!current()?.worktree) return;
     if (!force && Date.now() - view.diffAt < 2500) return;
     view.diffAt = Date.now();
     const found = await api("GET", `/api/cards/${id}/diff`).catch(() => null);
     if (!found) return;
     view.diff = found.diff;
-    if ((view.doc || defaultDoc(current())) === "changes") paintDoc(current());
+    const card = current();
+    if (card && (view.doc || defaultDoc(card)) === "changes") paintDoc(card);
   }
 
   function defaultDoc(card) {
@@ -347,7 +409,8 @@ export function mountSession(root, id) {
     if (!nodes.length) {
       replace(inner, empty(card));
     } else {
-      if (card.planState === "pending" && card.state !== "running") nodes.push(ask(card));
+      const asking = bottom(card);
+      if (asking) nodes.push(asking);
       const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
       replace(inner, nodes);
       if (focusedField !== null) {

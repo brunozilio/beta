@@ -10,7 +10,22 @@ export type Item =
   | { id: string; kind: "note"; text: string; at: number }
   | { id: string; kind: "plan"; plan: string; at: number }
   | { id: string; kind: "result"; text: string; cost: number; duration: number; at: number }
-  | { id: string; kind: "error"; text: string; at: number };
+  | { id: string; kind: "error"; text: string; at: number }
+  | {
+      id: string;
+      kind: "ask";
+      ask: "permission" | "question" | "review";
+      asked: number;
+      status: "pending" | "answered" | "expired";
+      tool?: string;
+      input?: any;
+      preview?: string | null;
+      reason?: string | null;
+      questions?: { header: string; text: string; choices: { label: string; description: string }[]; multi: boolean }[];
+      pages?: { name: string; text: string }[];
+      answer?: string;
+      at: number;
+    };
 
 export type Pull = { url: string; number: number; state: string; additions: number; deletions: number; checks?: string };
 
@@ -37,6 +52,8 @@ export type Card = {
   items: Item[];
   added: number;
   removed: number;
+  session: string;
+  allowEdits: boolean;
   createdAt: number;
   updatedAt: number;
 };

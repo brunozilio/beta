@@ -105,7 +105,7 @@ O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essa
 
 ## Quadro web
 
-`web/` é um quadro kanban que entrega tarefas ao Beta, do Jira ao pull request, sem abrir o terminal. Cada cartão vira um worktree em `<repositório>/.agents/worktrees/<chave>`, com a própria branch, e o agente roda ali com `beta -p --output-format jsonl`.
+`web/` é um quadro kanban que entrega tarefas ao Beta, do Jira ao pull request, sem abrir o terminal. Cada cartão vira um worktree em `<repositório>/.agents/worktrees/<chave>`, com a própria branch, e o agente roda ali num processo `beta -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
 
 ```sh
 make board          # ou: cd web && bun server/main.ts
@@ -116,8 +116,8 @@ Abra http://127.0.0.1:4747. Precisa do [Bun](https://bun.sh), do `beta` no PATH 
 | Coluna | O que acontece |
 |---|---|
 | Backlog | Tarefas do Jira (botão de sincronizar) e as que você descreve no campo do quadro. Escolha o repositório no cartão. |
-| Planning | O agente explora o código em modo plano e apresenta o plano. Você aceita (modo auto ou só edições), pede outra rodada ou diz o que mudar. |
-| Working | O agente implementa o plano aprovado, roda os testes e faz commits. |
+| Planning | O agente explora o código em modo plano e apresenta o plano. Se algo só você pode decidir, ele pergunta no próprio cartão. Você aceita (modo auto ou aprovando cada edição), pede outra rodada ou diz o que mudar. |
+| Working | No mesmo processo, o agente implementa o plano aprovado, roda os testes e faz commits; ao terminar, o quadro envia a branch e abre o pull request. |
 | Review | A branch foi enviada e o pull request aberto; o Jira recebe um comentário com o link e vai para "In Review" quando a transição existe. |
 | Done | O pull request foi mergeado (conferido a cada minuto); o worktree é removido e o Jira vai para "Done". |
 
@@ -125,7 +125,9 @@ Arrastar um cartão do Backlog para Planning começa o plano. No painel do agent
 
 O Jira vem do conector que o Beta já guarda (`/tools add jira`, em `~/.beta/config.json` e `grants.json`); `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_WORKSPACE` (a pasta que contém este repositório, onde ele procura repositórios git), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
 
-O servidor escuta só em 127.0.0.1 e recusa requisições de outra origem. Num cartão, o modo Auto roda comandos sem perguntar dentro do worktree: use-o só em repositórios em que você confia. `-p` não pergunta nada; o modo Manual, por isso, só lê.
+No modo Manual, cada edição e cada comando que não só lê abre um cartão de aprovação: Sim; Sim, e permitir todas as edições nesta sessão; Não; ou dizer ao Beta o que fazer em vez disso. Perguntas do agente aparecem como opções, com um campo para outra resposta. Em telas estreitas os documentos abrem por cima do agente (botão de expandir) e, abaixo de 900px, a lista de tarefas começa fechada.
+
+O servidor escuta só em 127.0.0.1 e recusa requisições de outra origem. Num cartão, o modo Auto roda comandos sem perguntar dentro do worktree: use-o só em repositórios em que você confia. Uma pergunta que fica pendente quando o servidor reinicia expira; mande uma mensagem para continuar.
 
 ## Desenvolvimento
 

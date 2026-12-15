@@ -15,7 +15,12 @@ function said(card) {
     const error = [...card.items].reverse().find((item) => item.kind === "error");
     return error ? error.text.split("\n")[0] : "Stopped";
   }
-  if (card.state === "waiting") return "Plan ready for review";
+  if (card.state === "waiting") {
+    const asked = [...card.items].reverse().find((item) => item.kind === "ask" && item.status === "pending");
+    if (asked?.ask === "permission") return `Asks to use ${asked.tool}`;
+    if (asked?.ask === "question") return asked.questions?.[0]?.text || "Has a question";
+    return "Plan ready for review";
+  }
   if (card.state === "running") {
     const last = [...card.items].reverse().find((item) => item.kind === "tool" || item.kind === "text" || item.kind === "agent");
     if (!last) return "Starting…";

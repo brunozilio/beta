@@ -1,6 +1,6 @@
 import type { Item } from "./types";
 
-export type Folded = { plan?: string; planPath?: string; result?: string };
+export type Folded = { plan?: string; planPath?: string; result?: string; session?: string; asked?: Item };
 
 let counter = 0;
 export function itemId(): string {
@@ -16,6 +16,34 @@ function open(items: Item[], kind: "tool" | "agent", match: (item: Item) => bool
     if (item.kind === kind && item.status === "running" && match(item)) return item;
   }
   return undefined;
+}
+
+function settle(items: Item[], status: "done" | "failed") {
+  for (const item of items) {
+    if ((item.kind === "tool" || item.kind === "agent") && item.status === "running") item.status = status;
+    if (item.kind === "ask" && item.status === "pending") item.status = "expired";
+  }
+}
+
+export function expire(items: Item[]) {
+  settle(items, "failed");
+}
+
+function asked(items: Item[], event: any, folded: Folded): boolean {
+  const base = { id: itemId(), kind: "ask" as const, asked: Number(event.id), status: "pending" as const, at: Date.now() };
+  let item: Item;
+  if (event.type === "permission") {
+    item = { ...base, ask: "permission", tool: String(event.tool), input: event.input ?? {}, preview: event.preview ?? null, reason: event.reason ?? null };
+  } else if (event.type === "question") {
+    item = { ...base, ask: "question", questions: Array.isArray(event.questions) ? event.questions : [] };
+  } else {
+    const pages = Array.isArray(event.pages) ? event.pages : [];
+    item = { ...base, ask: "review", pages };
+    folded.plan = pages.map((page: any) => String(page.text ?? "")).join("\n\n---\n\n");
+  }
+  items.push(item);
+  folded.asked = item;
+  return true;
 }
 
 export function fold(items: Item[], event: any, folded: Folded): boolean {
@@ -54,25 +82,26 @@ export function fold(items: Item[], event: any, folded: Folded): boolean {
       agent.status = event.ok ? "done" : "failed";
       return true;
     }
+    case "permission":
+    case "question":
+    case "review":
+      return asked(items, event, folded);
     case "note": {
       const text = String(event.text ?? "");
       if (QUIET.some((pattern) => pattern.test(text))) return false;
       items.push({ id: itemId(), kind: "note", text, at });
       return true;
     }
+    case "error": {
+      settle(items, "failed");
+      items.push({ id: itemId(), kind: "error", text: String(event.text ?? ""), at });
+      return true;
+    }
     case "result": {
       folded.result = String(event.text ?? "");
-      for (const item of items) {
-        if ((item.kind === "tool" || item.kind === "agent") && item.status === "running") item.status = "done";
-      }
-      items.push({
-        id: itemId(),
-        kind: "result",
-        text: folded.result,
-        cost: Number(event.usage?.cost ?? 0),
-        duration: Number(event.duration_ms ?? 0),
-        at,
-      });
+      if (event.session) folded.session = String(event.session);
+      settle(items, "done");
+      items.push({ id: itemId(), kind: "result", text: folded.result, cost: Number(event.usage?.cost ?? 0), duration: Number(event.duration_ms ?? 0), at });
       return true;
     }
     default:

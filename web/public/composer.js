@@ -2,7 +2,7 @@ import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, modelLabel, state } from "./app.js";
 
 export const MODES = [
-  { id: "default", name: "Manual", icon: "hand", description: "Reads and answers; refuses edits and most commands" },
+  { id: "default", name: "Manual", icon: "hand", description: "Asks before edits and most commands" },
   { id: "accept_edits", name: "Accept edits", icon: "code", description: "Edits and deletes project files without asking" },
   { id: "plan", name: "Plan", icon: "plan", description: "Explores and presents a plan before editing" },
   { id: "bypass", name: "Auto", icon: "auto", description: "Runs what the task needs inside its worktree" },

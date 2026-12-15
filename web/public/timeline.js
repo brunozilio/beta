@@ -1,6 +1,7 @@
 import { h, icon, split, relative } from "./dom.js";
 import { markdown, highlight, languageOf } from "./md.js";
 import { toast } from "./app.js";
+import { askedLine } from "./asking.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const VERBS = { Read: "Read", Edit: "Edit", Write: "Write", Grep: "Search", Glob: "Find", Bash: "Bash", REPL: "Run", TodoWrite: "Update", Skill: "Skill", WebFetch: "Fetch", WebSearch: "Search", RepoMap: "Map", ServiceMap: "Map", NotebookEdit: "Edit" };
@@ -205,6 +206,13 @@ export function timeline(card, ctx) {
         previousStep = false;
         nodes.push(answer(item, ctx));
         return;
+      case "ask": {
+        if (item.status === "pending" || item.ask === "review") return;
+        const line = askedLine(item, ctx.root);
+        if (!line) return;
+        node = step(h(`span.dot${item.status === "expired" ? ".red" : ""}`), h("div.step-line", {}, ...line));
+        break;
+      }
       case "note":
         nodes.push(h("div.notice", {}, "– ", item.text));
         return;
