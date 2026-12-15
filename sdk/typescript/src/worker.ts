@@ -54,9 +54,19 @@ export class Runner implements Worker {
     if (method === "step.cancel") this.served.steps.cancel(params);
     if (typeof params !== "object" || params === null || Array.isArray(params)) return;
     if (method === "step.late") return this.late(params as unknown as LateStep);
+    if (method === "run.carried") return this.carriedOn(params);
     if (method !== "run.note") return;
     const { run, note } = params;
     if (typeof run === "string" && typeof note === "string") this.options.onNote?.(run, note);
+  }
+
+  private carriedOn(params: { [key: string]: Json }): void {
+    try {
+      const { run, outcome } = carried(params);
+      if (outcome !== null) this.after(run, outcome);
+    } catch (error) {
+      this.options.onNote?.(typeof params.run === "string" ? params.run : "", `the engine told of a parent run carried on in a shape the SDK does not read: ${said(error)}`);
+    }
   }
 
   private late(late: LateStep): void {
@@ -177,27 +187,11 @@ export class Runner implements Worker {
 
   private after(run: string, outcome: Outcome): void {
     if (this.closed !== null) return;
-    if (outcome.status !== "parked") {
-      this.settle(run, outcome);
-      return this.parent(run);
-    }
+    if (outcome.status !== "parked") return this.settle(run, outcome);
     if (outcome.wake === null) return this.wakes.clear(run);
     this.wakes.arm(run, outcome.wake, (due) => {
       this.resume(due).catch((error) => this.options.onNote?.(due, `the worker could not resume the run at its wake: ${said(error)}`));
     });
-  }
-
-  private parent(run: string): void {
-    const cut = run.lastIndexOf("/");
-    if (cut <= 0) return;
-    const parent = run.slice(0, cut);
-    void Promise.resolve(this.options.journal.read(parent))
-      .then((entries) => {
-        const owns = entries.some((entry) => entry.event.type === "ChildStarted" && entry.event.run === run);
-        if (owns && ending(entries) === null) return this.resume(parent).then(() => undefined);
-        return undefined;
-      })
-      .catch((error) => this.options.onNote?.(parent, `the worker could not carry the parent on after its child ${run} ended: ${said(error)}`));
   }
 
   private settle(run: string, outcome: Outcome): void {

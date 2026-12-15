@@ -128,14 +128,29 @@ test("a step that answers after the grace is reported through onLate with its ke
   });
 });
 
-test("a child signalled by its own id carries its parent on once it ends", async (t) => {
+test("a child signalled by its own id carries its parent on once it ends, and the parent's result settles", async (t) => {
   const child = workflow("approval").waitForSignal("wait", "approved").step("record", (_input, ctx) => ctx.state.signals.approved);
   const parent = workflow("order").sub("approve", child).step("ship", (input) => ({ shipped: input }));
   await working(t, { workflows: [parent], journal: memoryJournal() }, async (worker) => {
     const parked = await worker.start("order", null, { id: "o-1" });
     assert.equal(parked.outcome.status, "parked");
+    const result = worker.result("o-1");
     const signalled = await worker.signal("o-1/approve.1", "approved", "ann");
+    assert.deepEqual(signalled, { run: "o-1/approve.1", outcome: { status: "completed", output: "ann" } });
+    assert.deepEqual(await result, { status: "completed", output: { shipped: "ann" } });
+    assert.equal((await worker.query("o-1")).phase, "completed");
+  });
+});
+
+test("a parent carried on by its child's signal that parks on a timer is woken by the worker at its wake", async (t) => {
+  const child = workflow("approval").waitForSignal("wait", "approved").step("record", (_input, ctx) => ctx.state.signals.approved);
+  const parent = workflow("order").sub("approve", child).sleep("cool", 30).step("ship", (input) => ({ shipped: input }));
+  await working(t, { workflows: [parent], journal: memoryJournal() }, async (worker) => {
+    await worker.start("order", null, { id: "o-2" });
+    const result = worker.result("o-2");
+    const signalled = await worker.signal("o-2/approve.1", "approved", "bo");
     assert.equal(signalled.outcome?.status, "completed");
-    assert.deepEqual(await worker.result("o-1"), { status: "completed", output: { shipped: "ann" } });
+    assert.equal((await worker.query("o-2")).phase, "parked");
+    assert.deepEqual(await result, { status: "completed", output: { shipped: "bo" } });
   });
 });

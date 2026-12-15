@@ -3,6 +3,7 @@ use crate::carrying::Claim;
 use crate::host::Host;
 use crate::journal::{last, stamp};
 use crate::notes;
+use crate::parents::carry_parents;
 use crate::trace::Parent;
 use sdk::{Entry, Event, Outcome};
 
@@ -34,10 +35,12 @@ pub(crate) fn outside(
     first: Call,
     cancel: bool,
 ) -> Result<Option<Outcome>, String> {
-    match host.carrying.claim_or_poke(run, cancel) {
-        Claim::Poked => Ok(None),
-        Claim::Taken => carried(host, run, first, 0, None).map(Some),
+    if host.carrying.claim_or_poke(run, cancel) == Claim::Poked {
+        return Ok(None);
     }
+    let outcome = carried(host, run, first, 0, None)?;
+    carry_parents(host, run, &outcome);
+    Ok(Some(outcome))
 }
 
 pub(crate) fn record(host: &Host, run: &str, event: &Event) -> Result<(), String> {

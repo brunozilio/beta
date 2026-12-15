@@ -60,6 +60,8 @@ declare module "node:fs" {
   export function readFileSync(path: string, encoding: "utf8"): string;
   export function readdirSync(path: string): string[];
   export function unlinkSync(path: string): void;
+  export function renameSync(from: string, to: string): void;
+  export function rmdirSync(path: string): void;
 }
 
 declare module "node:path" {

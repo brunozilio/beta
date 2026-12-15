@@ -38,6 +38,11 @@ impl harness::Notes for Noted {
         let params = vec![("run", string(run)), ("note", string(note))];
         self.link.tell("run.note", params);
     }
+
+    fn carried(&self, run: &str, outcome: &Outcome) {
+        let params = vec![("run", string(run)), ("outcome", outcome.to_json())];
+        self.link.tell("run.carried", params);
+    }
 }
 
 pub(crate) fn answer(

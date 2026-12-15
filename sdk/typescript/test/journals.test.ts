@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -119,6 +119,12 @@ test("a damaged journal file, or one of another run, is refused with what to do"
   }
 });
 
+function stale(lock: string, host: string, pid: number | string): void {
+  rmSync(lock, { recursive: true, force: true });
+  mkdirSync(lock);
+  writeFileSync(join(lock, "owner"), typeof pid === "string" ? pid : JSON.stringify({ host, pid }));
+}
+
 test("an append another live process holds is a conflict, and a lock left by a dead one is taken over", async () => {
   const dir = folder();
   try {
@@ -126,14 +132,15 @@ test("an append another live process holds is a conflict, and a lock left by a d
     await journal.append("held", 0, [entry(1, "WorkflowStarted")]);
     const [name] = readdirSync(dir);
     const lock = join(dir, `${name}.lock`);
-    writeFileSync(lock, JSON.stringify({ host: hostname(), pid: 1 }));
+    stale(lock, hostname(), 1);
     await assert.rejects(Promise.resolve().then(() => journal.append("held", 1, [entry(2)])), /being appended by process 1/);
-    writeFileSync(lock, JSON.stringify({ host: hostname(), pid: 999999999 }));
+    stale(lock, hostname(), 999999999);
     await journal.append("held", 1, [entry(2)]);
     assert.equal((await journal.read("held")).length, 2);
-    writeFileSync(lock, "torn");
+    stale(lock, hostname(), "torn");
     await journal.append("held", 2, [entry(3)]);
     assert.equal((await journal.read("held")).length, 3);
+    assert.deepEqual(readdirSync(dir), [name]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -146,21 +153,37 @@ test("a lock held from another host is never taken over, and the error says what
     await journal.append("far", 0, [entry(1, "WorkflowStarted")]);
     const [name] = readdirSync(dir);
     const lock = join(dir, `${name}.lock`);
-    writeFileSync(lock, JSON.stringify({ host: `not-${hostname()}`, pid: 999999999 }));
+    stale(lock, `not-${hostname()}`, 999999999);
     await assert.rejects(Promise.resolve().then(() => journal.append("far", 1, [entry(2)])), /on the host not-.*delete .*\.lock/);
     assert.equal((await journal.read("far")).length, 1);
-    assert.ok(readdirSync(dir).includes(`${name}.lock`));
+    assert.deepEqual(readdirSync(lock), ["owner"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("the lock file names the host and the process holding it, and is gone once the append is done", () => {
+test("a lock left as a plain file is refused with what to do, and the append leaves nothing behind", async () => {
+  const dir = folder();
+  try {
+    const journal = fileJournal(dir);
+    await journal.append("plain", 0, [entry(1, "WorkflowStarted")]);
+    const [name] = readdirSync(dir);
+    writeFileSync(join(dir, `${name}.lock`), JSON.stringify({ host: hostname(), pid: 999999999 }));
+    await assert.rejects(Promise.resolve().then(() => journal.append("plain", 1, [entry(2)])), /is a file, not the lock folder.*delete it/);
+    assert.deepEqual(readdirSync(dir).sort(), [name, `${name}.lock`]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the lock folder holds one owner naming the host, the process and a token, and is gone once the append is done", () => {
   const dir = folder();
   try {
     const path = join(dir, "run.jsonl.lock");
-    const held = locked(path, "run", () => JSON.parse(readFileSync(path, "utf8")) as unknown);
-    assert.deepEqual(held, { host: hostname(), pid: process.pid });
+    const held = locked(path, "run", () => readdirSync(path).map((name) => ({ name, owner: JSON.parse(readFileSync(join(path, name), "utf8")) as { token: string } })));
+    assert.equal(held.length, 1);
+    assert.deepEqual(held[0].owner, { host: hostname(), pid: process.pid, token: held[0].name });
+    assert.match(held[0].name, /^[0-9a-f]{32}$/);
     assert.deepEqual(readdirSync(dir), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });

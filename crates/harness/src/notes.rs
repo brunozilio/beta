@@ -98,3 +98,9 @@ pub fn endless(run: &str) -> String {
         "the run {run} kept moving without parking or ending; check the journal, which must keep what is appended"
     )
 }
+
+pub fn parent_lost(child: &str, error: &str) -> String {
+    format!(
+        "the child run {child} ended, but its parent could not be carried on: {error}; resume the parent run"
+    )
+}

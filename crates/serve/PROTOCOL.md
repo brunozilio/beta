@@ -8,7 +8,7 @@ The engine keeps, per connection, only the `hello`, the registered definitions a
 
 1. The channel starts the engine and says `hello`. Every other request before it is refused with `say hello first, ...`. `hello` is said once; a second is refused.
 2. The channel registers its workflows with `workflow.register`, as many times as it likes. The engine answers `hello` and `workflow.register` in the order it reads them, before it reads the next line, so a channel may send `hello`, `workflow.register` and its first `run.*` one after another without waiting for the answers.
-3. The channel calls `run.start`, `run.resume`, `run.signal`, `run.cancel` and `run.query`, as many at once as it likes. The engine answers each on a thread of its own. While answering one, it asks the channel `journal.read`, `journal.append`, `step.run`, `hook.run`, `breaker.get` and `breaker.put` **within that call**, and tells it `step.cancel` and `run.note`.
+3. The channel calls `run.start`, `run.resume`, `run.signal`, `run.cancel` and `run.query`, as many at once as it likes. The engine answers each on a thread of its own. While answering one, it asks the channel `journal.read`, `journal.append`, `step.run`, `hook.run`, `breaker.get` and `breaker.put` **within that call**, and tells it `step.cancel`, `step.late`, `run.note` and `run.carried`.
 4. The channel closes the engine's standard input; the engine stops. A call still in flight is answered with an error, and so is every request the engine was waiting on.
 
 A channel must therefore answer requests `within` its own pending `run.*` request, possibly several at once (the steps of a `parallel` node are asked at the same time, each its own `step.run`), and in any order.
@@ -117,6 +117,8 @@ The engine carries one run with one call at a time on a connection; a child run 
 - `run.cancel` also aborts the run's step attempts in flight on this connection: each gets `step.cancel` (its `failure` of kind `cancelled`), is recorded as failed with that failure, and its answer is ignored (dropped with `step.late` past the `grace`); the call in flight then compensates and answers `cancelled`. Compensations already running are not aborted.
 - `run.resume` of a carried run asks the carrying call to look again and answers `outcome: null`.
 - `run.start` of a carried run is refused.
+
+A child run may be resumed, signalled or cancelled by its own id, `<parent run>/<node>.<visit>`. When such a call ends the child (completed, failed or cancelled) and the parent's journal holds its `ChildStarted` and has not ended, the same call goes on to carry the parent on, and so on up the chain while each parent ends (at most 32 runs, the bound on nesting). A parent another call is carrying is only asked to look again, as `run.resume` would. The answer stays the outcome of the run the call named; each parent the call carried on is told first as a `run.carried` notification with its outcome (parked included, which ends the chain). A parent that cannot be carried on (its version not registered, a journal that failed) is a `run.note`, never an error of the call; `run.resume` it.
 
 When a call fails (an error answer), the events recorded meanwhile stay in the journal; call `run.resume` to carry them on. When a call's own append meets a `SignalReceived` or `CancelRequested` another call appended, it decides again from the journal, which may fire `PreStep` again for an attempt it had not yet scheduled; any other event appended meanwhile fails the call with `another worker advanced the run ...`.
 
@@ -254,11 +256,13 @@ Only when `hello.breakers` was `true`. `breaker.get` params `{"key"}`, result a 
 
 - `step.cancel`, params `{"run", "node", "visit", "attempt", "key", "failure"}`: the attempt with that `key` passed its `timeout` (`failure.kind` `timeout`) or its run was cancelled while it ran (`failure.kind` `cancelled`). Abort the step's function and answer its `step.run` soon (any answer: the engine has already recorded the attempt as failed with that failure). The engine waits at most `hello.grace` (10 seconds by default) of its clock after `step.cancel`; past that it stops waiting and the run call goes on.
 - `step.late`, params `{"run", "node", "visit", "attempt", "key"}`: the channel answered that attempt's `step.run` after the engine stopped waiting for it. The answer was dropped and the attempt stays failed; whatever the step changed under that key is the channel's to reconcile. The engine remembers the last 1024 attempts it gave up on for this.
-- `run.note`, params `{"run", "note"}`: a note about the run for a person or a log (a hook's note, a hook that failed outside `PreStep`, a `breaker.put` that failed, telemetry that was dropped). Never an error of the call.
+- `run.note`, params `{"run", "note"}`: a note about the run for a person or a log (a hook's note, a hook that failed outside `PreStep`, a `breaker.put` that failed, telemetry that was dropped, a parent that could not be carried on). Never an error of the call.
+- `run.carried`, params `{"run", "outcome"}`: a call on a child run carried its parent `run` on to this Outcome (see Concurrent calls on one run). Sent before the call's answer; settle what waits for that run, and call `run.resume` at a parked outcome's `wake`.
 
 ```json
 {"method":"step.cancel","params":{"run":"order-42","node":"charge","visit":1,"attempt":1,"key":"5f1c..."}}
 {"method":"run.note","params":{"run":"order-42","note":"masked the card"}}
+{"method":"run.carried","params":{"run":"order-42","outcome":{"status":"completed","output":{"node":"ship"}}}}
 ```
 
 ## Channel to engine, within an engine request

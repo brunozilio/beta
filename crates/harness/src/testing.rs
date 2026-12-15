@@ -14,6 +14,7 @@ pub(crate) const RUN: &str = "r1";
 #[derive(Default)]
 pub(crate) struct Noted {
     held: Mutex<Vec<(String, String)>>,
+    pub(crate) carried: Mutex<Vec<(String, Outcome)>>,
 }
 
 impl Notes for Noted {
@@ -22,6 +23,11 @@ impl Notes for Noted {
             .lock()
             .unwrap()
             .push((run.to_string(), note.to_string()));
+    }
+
+    fn carried(&self, run: &str, outcome: &Outcome) {
+        let carried = (run.to_string(), outcome.clone());
+        self.carried.lock().unwrap().push(carried);
     }
 }
 
@@ -89,6 +95,10 @@ impl Rig {
 
     pub(crate) fn run<'a>(&'a self, steps: &'a dyn Steps) -> Run<'a> {
         Run::new(self.host(steps))
+    }
+
+    pub(crate) fn carried(&self) -> Vec<(String, Outcome)> {
+        self.noted.carried.lock().unwrap().clone()
     }
 
     pub(crate) fn notes(&self) -> Vec<String> {

@@ -6,7 +6,7 @@ use crate::trace::Spanned;
 use runtime::ChildRun;
 use sdk::{Event, Failure, Outcome};
 
-const MAX_DEPTH: u32 = 32;
+pub(crate) const MAX_DEPTH: u32 = 32;
 
 impl Flow<'_> {
     pub(crate) fn child(&mut self, child: &ChildRun) -> Result<Option<Event>, String> {

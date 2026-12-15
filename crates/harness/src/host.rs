@@ -1,9 +1,11 @@
 use crate::carrying::Carrying;
 use crate::definitions::Definitions;
-use sdk::{Breakers, Clock, Hook, Journal, Random, Steps, Tracer};
+use sdk::{Breakers, Clock, Hook, Journal, Outcome, Random, Steps, Tracer};
 
 pub trait Notes: Send + Sync {
     fn note(&self, run: &str, note: &str);
+
+    fn carried(&self, _run: &str, _outcome: &Outcome) {}
 }
 
 impl<F: Fn(&str, &str) + Send + Sync> Notes for F {
