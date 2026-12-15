@@ -1,4 +1,6 @@
+mod restore;
 mod seen;
+mod told;
 
 use builtin::hooks::guardrails::touched::{self, Named};
 use builtin::hooks::guardrails::{LOOSE, alike, resolve, worktrees};
@@ -7,7 +9,7 @@ use json::Value;
 use sdk::Attempt;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use sdk::ports::Files;
-use seen::{Found, Seen};
+use seen::Seen;
 use std::sync::Arc;
 
 const LIST: &str = ".frozen";
@@ -133,27 +135,6 @@ fn mends(seen: &Seen, command: &str, folder: &str) -> bool {
     words.iter().all(plain) && !paths.is_empty() && paths.iter().all(damaged)
 }
 
-fn told(found: &Found) -> HookResult {
-    let (changed, restored) = (found.changed.join(", "), found.restored.join(", "));
-    let context = match (found.changed.is_empty(), found.restored.is_empty()) {
-        (true, true) => return HookResult::default(),
-        (true, false) => format!("Restored as frozen: {restored}. Go on."),
-        (false, _) => format!(
-            "STOP. After the command you just ran, what is frozen is no longer as it was: {changed}. These are acceptance tests the QA approved, or the list that freezes them, and only a person changes them. Before anything else, put each one back exactly as it was with `git checkout HEAD -- <path>` run in its worktree, the one change to a frozen file that is let through, and tell the person which command changed which file. If a file does not come back that way, stop the task and tell the person; never go on while a frozen test differs."
-        ),
-    };
-    let show = (!found.changed.is_empty()).then(|| {
-        format!(
-            "A command changed frozen acceptance tests: {changed}. The agent was told to restore them and to tell you; check them with git before trusting a green run."
-        )
-    });
-    HookResult {
-        context: Some(context),
-        show,
-        ..HookResult::default()
-    }
-}
-
 fn thread(ctx: &HookCtx) -> String {
     format!("{}/{}", ctx.session, ctx.thread)
 }
@@ -171,7 +152,12 @@ impl Hook for Changed {
         let Event::PostToolUse { .. } = event else {
             return Ok(HookResult::default());
         };
-        Ok(told(&self.0.compare(ctx.tools.files, &thread(ctx))))
+        let found = self.0.compare(ctx.tools.files, &thread(ctx));
+        let restore = restore::of(&found.fresh, ctx.main);
+        if let Some(restore) = &restore {
+            self.0.ask(&restore.command, &restore.paths);
+        }
+        Ok(told::told(&found, restore.as_ref()))
     }
 }
 
@@ -214,7 +200,7 @@ fn judged(seen: &Seen, attempt: &Attempt, thread: &str) -> Result<(), String> {
             .first()
             .map_or(root.clone(), |path| resolve(&root, path));
         let locks = mentioned(attempt.files, command, &folder);
-        let mending = mends(seen, command, &folder);
+        let mending = seen.asks(command) || mends(seen, command, &folder);
         if !mending {
             commanded(&locks, command, &folder)?;
         }

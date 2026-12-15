@@ -1,7 +1,8 @@
 use json::Value;
 use plugin::host::{Opened, open};
-use sdk::hook::{By, Core, Event, Hook, HookCtx, HookResult, Llm, SpanRef, TurnRef};
-use sdk::{Attempt, Message, Tool};
+use sdk::hook::{By, Core, Event, Hook, HookCtx, HookResult, Llm, SpanRef, TurnRef, Work};
+use sdk::ports::Files;
+use sdk::{Attempt, Message, Past, Tool};
 use signing::{Signer, Signing};
 use std::path::Path;
 use std::sync::Mutex;
@@ -35,6 +36,21 @@ impl Core for Apart {
 
     fn fire(&self, _event: &Event) -> HookResult {
         HookResult::default()
+    }
+}
+
+fn hooked<'a>(ctx: &'a sdk::ToolCtx<'a>, metadata: &'a Mutex<Value>) -> HookCtx<'a> {
+    HookCtx {
+        session: "s",
+        metadata,
+        turn: TurnRef::default(),
+        thread: "main",
+        main: true,
+        by: By::Agent("main"),
+        root: "/work",
+        tools: ctx,
+        core: &Apart,
+        span: SpanRef::default(),
     }
 }
 
@@ -92,18 +108,7 @@ fn the_program_started_as_a_plugin_lends_its_tools_its_frozen_hook_and_the_revie
         .with_file("/work/src/lib.rs", "pub fn one() {}\n");
     let ctx = rig.ctx();
     let metadata = Mutex::new(Value::Null);
-    let hooked = HookCtx {
-        session: "s",
-        metadata: &metadata,
-        turn: TurnRef::default(),
-        thread: "main",
-        main: true,
-        by: By::Agent("main"),
-        root: "/work",
-        tools: &ctx,
-        core: &Apart,
-        span: SpanRef::default(),
-    };
+    let hooked = hooked(&ctx, &metadata);
     let args = Value::Null;
     let edit = |path: String| {
         let paths = vec![path];
@@ -133,4 +138,79 @@ fn the_program_started_as_a_plugin_lends_its_tools_its_frozen_hook_and_the_revie
         .run(&ctx, &Value::Object(Vec::new()))
         .unwrap();
     assert!(!mapped.is_empty());
+}
+
+fn said_in_every_language(opened: &Opened, show: &str) -> Result<Vec<String>, String> {
+    for (language, text) in &opened.words {
+        words::add(language, text)?;
+    }
+    let each = opened.words.iter().map(|(language, _)| {
+        words::choose(language);
+        words::translate(show)
+    });
+    let said = each.collect();
+    words::choose("english");
+    Ok(said)
+}
+
+#[test]
+fn a_changed_frozen_test_reaches_the_program_as_a_restore_to_run_and_a_note_it_translates() {
+    let opened = started().unwrap();
+    let tree = toolbox::brand::fill("/work/{folder}/worktrees/T-1");
+    let test = format!("{tree}/src/OrderIT.java");
+    let rig = testkit::Rig::new()
+        .with_file(&format!("{tree}.frozen"), "src/OrderIT.java\n")
+        .with_file(&test, "class OrderIT {}");
+    let ctx = rig.ctx();
+    let metadata = Mutex::new(Value::Null);
+    let hooked = hooked(&ctx, &metadata);
+    let args = json::parse(r#"{"command":"python3 fix.py"}"#).unwrap();
+    let paths = vec![tree.clone()];
+    let attempt = Attempt {
+        tool: "Bash",
+        args: &args,
+        read_only: false,
+        edits: false,
+        paths: &paths,
+        root: "/work",
+        files: &rig.files,
+        skill: None,
+    };
+    let before = Event::PreToolUse {
+        attempt: &attempt,
+        past: &[],
+    };
+    assert_eq!(
+        opened.hooks[0].run(&hooked, &before).unwrap(),
+        HookResult::default()
+    );
+    rig.files
+        .write(&test, "class OrderIT { /* weakened */ }")
+        .unwrap();
+    let past = Past {
+        tool: "Bash".to_string(),
+        args: args.to_json(),
+        ok: true,
+    };
+    let after = Event::PostToolUse {
+        past: &past,
+        text: "done",
+    };
+    let answer = opened.hooks[1].run(&hooked, &after).unwrap();
+    let [Work::Tool { tool, args }] = answer.run.as_slice() else {
+        panic!("expected one tool call, got {:?}", answer.run);
+    };
+    assert_eq!(tool, "Bash");
+    assert_eq!(
+        args.get("command").and_then(Value::as_str),
+        Some(
+            format!("git -C '{tree}' --literal-pathspecs checkout -- 'src/OrderIT.java'").as_str()
+        )
+    );
+    let show = answer.show.unwrap();
+    let said = said_in_every_language(&opened, &show).unwrap();
+    assert_eq!(said.len(), 5);
+    for each in said {
+        assert!(each != show && each.contains(&test), "{each}");
+    }
 }
