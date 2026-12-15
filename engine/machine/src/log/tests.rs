@@ -23,7 +23,7 @@ fn a_log_takes_its_own_level_and_the_ones_above_it() {
 #[test]
 fn a_written_entry_is_one_stamped_block_in_a_file_only_its_owner_reads() {
     let folder = Folder::new("log");
-    let path = Path::new(&folder.text()).join("beta.log");
+    let path = Path::new(&folder.text()).join("demo.log");
     let log = Log::new(Level::Debug, path.clone());
     log.write(Level::Info, &["first".to_string(), "second".to_string()]);
     log.write(Level::Debug, &["third".to_string()]);
@@ -41,7 +41,7 @@ fn a_written_entry_is_one_stamped_block_in_a_file_only_its_owner_reads() {
 #[test]
 fn a_full_log_moves_aside_before_the_next_entry() {
     let folder = Folder::new("rotate");
-    let path = Path::new(&folder.text()).join("beta.log");
+    let path = Path::new(&folder.text()).join("demo.log");
     std::fs::write(&path, vec![b'x'; usize::try_from(MOST_BYTES).unwrap() + 1]).unwrap();
     Log::new(Level::Error, path.clone()).write(Level::Error, &["fresh".to_string()]);
     assert!(
@@ -56,13 +56,13 @@ fn a_full_log_moves_aside_before_the_next_entry() {
 #[test]
 fn a_log_below_its_level_writes_nothing() {
     let folder = Folder::new("quiet");
-    let path = Path::new(&folder.text()).join("beta.log");
+    let path = Path::new(&folder.text()).join("demo.log");
     Log::new(Level::Error, path.clone()).write(Level::Info, &["skipped".to_string()]);
     assert!(!path.exists());
 }
 
 fn full(folder: &Folder) -> PathBuf {
-    let path = Path::new(&folder.text()).join("beta.log");
+    let path = Path::new(&folder.text()).join("demo.log");
     std::fs::write(&path, vec![b'x'; usize::try_from(MOST_BYTES).unwrap() + 1]).unwrap();
     path
 }
