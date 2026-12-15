@@ -1,6 +1,6 @@
-# beta-provider-kiro
+# provider-kiro
 
-The Kiro AI provider (id `kiro`) for beta's terminal channel, as a plugin: the program `provider-kiro`, which `beta` runs from `~/.beta/plugins/provider-kiro/` and speaks to in JSON lines over its standard input and output (the plugin protocol, `crates/plugin/PROTOCOL.md` in https://github.com/brunozilio/beta-cli). The provider signs in with Google, GitHub, AWS Builder ID or an organization's IAM Identity Center, reads the account's plan limits and searches the web.
+The Kiro AI provider (id `kiro`) for the terminal channel, as a plugin: the program `provider-kiro`, which `<name>` runs from `~/.<name>/plugins/provider-kiro/` and speaks to in JSON lines over its standard input and output (the plugin protocol, `crates/plugin/PROTOCOL.md` in https://github.com/brunozilio/beta-cli). The provider signs in with Google, GitHub, AWS Builder ID or an organization's IAM Identity Center, reads the account's plan limits and searches the web.
 
 It builds on two repositories, taken by git tag, the same tag for every crate of one repository:
 
@@ -13,23 +13,23 @@ Every tag lives once, in `[workspace.dependencies]` of `Cargo.toml`. To move ont
 
 - `src/main.rs` only calls `plugin::guest::run(Ok(provider_kiro::offer()))`.
 - `src/lib.rs` builds the `Offer`: the provider, its sign-in (`sign_ins`), the model of each tier (`tiers`) and the translations of the texts it writes (`words/<language>.tsv`, one `english<TAB>translation` per line).
-- `src/kiro/`: the provider, with the file names every provider of beta uses: `mod.rs` (the `Provider` impl, `info`, `TIERS`, `sign_in`), `encode.rs`, `auth/` (sign-in and `Session`; `center.rs` holds which addresses are an IAM Identity Center, the region a start URL names, and the organization fixed by the settings `idc_start_url` and `idc_region`, which a portal answer cannot change), `catalog.rs`, `account.rs` (`PlanLimits` and the person a sign-in names), `search.rs` (`WebSearch`), `testing.rs` (fixtures its tests share) and `config.toml` (its defaults: addresses, ports, versions). No default belongs in the code; the person's `config.json` overrides single values under `settings`.
+- `src/kiro/`: the provider, with the file names every provider of the CLI uses: `mod.rs` (the `Provider` impl, `info`, `TIERS`, `sign_in`), `encode.rs`, `auth/` (sign-in and `Session`; `center.rs` holds which addresses are an IAM Identity Center, the region a start URL names, and the organization fixed by the settings `idc_start_url` and `idc_region`, which a portal answer cannot change), `catalog.rs`, `account.rs` (`PlanLimits` and the person a sign-in names), `search.rs` (`WebSearch`), `testing.rs` (fixtures its tests share) and `config.toml` (its defaults: addresses, ports, versions). No default belongs in the code; the person's `config.json` overrides single values under `settings`.
 - `src/defaults.rs` reads `config.toml` with the toolkit's `defaults::all` and `defaults::among`.
-- `tests/over_stdio.rs` starts the built program the way `beta` starts a plugin and checks it describes and encodes exactly as the provider does in process; `tests/caching.rs` checks the cache points; `tests/architecture.rs` holds the rules below; `tests/versioning.rs` the version `make deliver` computes.
+- `tests/over_stdio.rs` starts the built program the way `<name>` starts a plugin and checks it describes and encodes exactly as the provider does in process; `tests/caching.rs` checks the cache points; `tests/architecture.rs` holds the rules below; `tests/versioning.rs` the version `make deliver` computes.
 
-A provider is pure: it never does IO. It builds the request (`encode`), turns response frames into events (`frame`) and names a refused response (`classify`); `beta` does HTTP and opens the browser through the ports it lends in `Ctx` for each call.
+A provider is pure: it never does IO. It builds the request (`encode`), turns response frames into events (`frame`) and names a refused response (`classify`); `<name>` does HTTP and opens the browser through the ports it lends in `Ctx` for each call.
 
 ## Commands
 
 - `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All of them must pass before a change is done.
-- `make compile` builds in release and installs `plugin.toml` and the program into `~/.beta/plugins/provider-kiro/` (`PLUGINS` overrides the parent folder; the name comes from `brand.toml`), each copied through a temporary name so a running one is not overwritten in place. The installed `plugin.toml` takes its `version` from `Cargo.toml`. It takes effect at the next start of `beta`.
-- `make dist-<platform>` (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`; `make dist` all four) builds the program in release for that platform (the Linux ones static on musl, linked by the `rust-lld` shipped with Rust, no cross toolchain) and packs `dist/<plugin>-<platform>.tar.gz` (gitignored): `plugin.toml` with the package's version and the program, mode 755, at the archive's root. `.github/workflows/release.yml` runs on every tag `v*.*.*` (or by hand with an existing tag): it checks the tag is `v` + the package's version, runs `check`, builds the four archives, writes `checksums.txt` (`sha256sum`) and uploads all five to the tag's GitHub release, which beta-cli's `plugins install` downloads.
+- `make compile` builds in release and installs `plugin.toml` and the program into `~/.<name>/plugins/provider-kiro/` (`PLUGINS` overrides the parent folder; the name comes from `brand.toml`), each copied through a temporary name so a running one is not overwritten in place. The installed `plugin.toml` takes its `version` from `Cargo.toml`. It takes effect at the next start of `<name>`.
+- `make dist-<platform>` (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`; `make dist` all four) builds the program in release for that platform (the Linux ones static on musl, linked by the `rust-lld` shipped with Rust, no cross toolchain) and packs `dist/<plugin>-<platform>.tar.gz` (gitignored): `plugin.toml` with the package's version and the program, mode 755, at the archive's root. `.github/workflows/release.yml` runs on every tag `v*.*.*` (or by hand with an existing tag): it checks the tag is `v` + the package's version, runs `check`, builds the four archives, writes `checksums.txt` (`sha256sum`) and uploads all five to the tag's GitHub release, which the terminal channel's `plugins install` downloads.
 - `make hooks` turns on the git hooks: `pre-commit` runs `make check`, `commit-msg` requires Conventional Commits and refuses a vendor or a session trailer, `pre-push` refuses any push to `main`.
 - `make deliver`, in a worktree, bumps the version, opens a pull request that merges itself once the required checks pass, then tags and cleans up (see Git).
 
 ## Brand
 
-`brand.toml` holds the name, `name = "beta"`, and the coauthor line, as in the terminal channel; `.cargo/config.toml` hands it to the core's `sys::brand` at compile time (`BRAND_TOML`), so the crates taken by git carry this repository's brand. A company that renames the channel renames it here too, and `make compile` installs into `~/.<name>/plugins/`.
+`brand.toml` holds the name, `name = "<name>"`, and the coauthor line, as in the terminal channel; `.cargo/config.toml` hands it to the core's `sys::brand` at compile time (`BRAND_TOML`), so the crates taken by git carry this repository's brand. A company that renames the channel renames it here too, and `make compile` installs into `~/.<name>/plugins/`.
 
 ## Code rules
 
