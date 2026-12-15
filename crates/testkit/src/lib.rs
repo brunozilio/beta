@@ -3,6 +3,8 @@ mod kept;
 mod rig;
 mod shelf;
 mod signed;
+#[cfg(test)]
+mod tests;
 
 pub use configured::configured;
 pub use kept::Kept;
@@ -331,6 +333,7 @@ pub struct Memory {
     jobs: Mutex<Vec<Job>>,
     endings: Mutex<Vec<(String, i32)>>,
     variables: Mutex<BTreeMap<String, String>>,
+    names: Mutex<BTreeMap<String, u64>>,
 }
 
 impl Memory {
@@ -344,6 +347,10 @@ impl Memory {
 
     pub fn environments(&self) -> Vec<Vec<(String, String)>> {
         held(&self.environments).clone()
+    }
+
+    pub fn set_links(&self, path: &str, names: u64) {
+        held(&self.names).insert(path.to_string(), names);
     }
 
     pub fn set_var(&self, name: &str, value: &str) {
@@ -417,6 +424,15 @@ impl Files for Memory {
     fn remove(&self, path: &str) -> Result<(), String> {
         held(&self.files).remove(path);
         Ok(())
+    }
+
+    fn links(&self, path: &str) -> Result<u64, String> {
+        if !held(&self.files).contains_key(path) {
+            return Err(format!(
+                "{path} is not a file, so it has no names to count; name a file that exists"
+            ));
+        }
+        Ok(held(&self.names).get(path).copied().unwrap_or(1))
     }
 }
 

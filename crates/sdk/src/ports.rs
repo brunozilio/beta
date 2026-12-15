@@ -78,6 +78,11 @@ pub trait Files: Send + Sync {
     fn real(&self, path: &str) -> String {
         path.to_string()
     }
+    fn links(&self, path: &str) -> Result<u64, String> {
+        Err(format!(
+            "this file system cannot say how many names {path} has; use one that stores files on this machine"
+        ))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -35,6 +35,10 @@ impl Files for Nothing {
     fn remove(&self, _path: &str) -> Result<(), String> {
         refused()
     }
+
+    fn links(&self, _path: &str) -> Result<u64, String> {
+        refused()
+    }
 }
 
 impl Shell for Nothing {
