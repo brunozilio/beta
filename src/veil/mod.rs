@@ -1,4 +1,5 @@
 mod forms;
+mod handed;
 mod hooked;
 mod network;
 mod outbound;
@@ -32,6 +33,7 @@ pub struct Veil {
     deep: AtomicUsize,
     seen: Mutex<HashMap<(u64, usize), String>>,
     written: written::Written,
+    handed: handed::Handed,
 }
 
 impl Veil {
@@ -43,6 +45,7 @@ impl Veil {
             deep: AtomicUsize::new(0),
             seen: Mutex::new(HashMap::new()),
             written: written::Written::default(),
+            handed: handed::Handed::default(),
         };
         veil.configure(config);
         veil
@@ -175,8 +178,13 @@ impl Veil {
         self.on.load(Ordering::SeqCst).then_some(&self.written)
     }
 
+    pub fn handed(&self) -> Option<&handed::Handed> {
+        self.on.load(Ordering::SeqCst).then_some(&self.handed)
+    }
+
     pub fn forget(&self) {
         self.written.forget();
+        self.handed.forget();
     }
 
     pub fn note(&self) -> Option<&str> {

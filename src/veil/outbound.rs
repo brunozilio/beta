@@ -1,9 +1,10 @@
 use super::Veil;
+use super::handed::opaque;
 use super::network::reached;
 use super::written::{Place, targets};
 use json::Value;
-use sdk::Attempt;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
+use sdk::{Attempt, Past};
 use std::sync::Arc;
 
 const WEB: [&str; 3] = ["WebFetch", "WebSearch", "navigate"];
@@ -73,10 +74,17 @@ pub fn attached(tool: &str, path: &str, code: &str) -> String {
     )
 }
 
+pub fn later(code: &str, to: &str, via: &str) -> String {
+    format!(
+        "this command reaches the network through {via}, and an earlier call of this session handed the hidden value {code} to `{to}`, which may have kept it or written it anywhere in another form; allow it only if what this command sends may hold the value"
+    )
+}
+
 fn shelled(veil: &Veil, attempt: &Attempt) -> HookResult {
-    let (Some(command), Some(written)) = (
+    let (Some(command), Some(written), Some(handed)) = (
         attempt.args.get("command").and_then(Value::as_str),
         veil.written(),
+        veil.handed(),
     ) else {
         return HookResult::default();
     };
@@ -87,18 +95,38 @@ fn shelled(veil: &Veil, attempt: &Attempt) -> HookResult {
     };
     let held = veil.held(command, false);
     let named = written.named(command, &place);
-    let code = held.as_ref().or(named.as_ref().map(|(_, code)| code));
-    let Some(code) = code else {
-        return HookResult::default();
+    let via = reached(command);
+    let asked = match held.as_ref().or(named.as_ref().map(|(_, code)| code)) {
+        Some(code) => {
+            written.keep(&targets(command, &place), code);
+            if let Some(to) = opaque(command) {
+                handed.give(&veil.hide(&to), code);
+            }
+            via.map(|via| match (&held, &named) {
+                (None, Some((path, code))) => sent(path, code, &via),
+                _ => question(code, &via),
+            })
+        }
+        None => via.and_then(|via| {
+            let (to, code) = handed.doubted(command)?;
+            Some(later(&code, &to, &via))
+        }),
     };
-    written.keep(&targets(command, &place), code);
-    let asked = reached(command).map(|via| match (&held, &named) {
-        (None, Some((path, code))) => sent(path, code, &via),
-        _ => question(code, &via),
-    });
     HookResult {
         confirm: asked,
         ..HookResult::default()
+    }
+}
+
+pub fn ran(veil: &Veil, past: &Past) {
+    let args = json::parse(&past.args).ok();
+    let command = args.as_ref().and_then(|args| args.get("command"));
+    let command = command.and_then(Value::as_str);
+    let allowed = past.tool == SHELL && past.ok;
+    if let (true, Some(handed), Some(command)) = (allowed, veil.handed(), command)
+        && reached(command).is_some()
+    {
+        handed.pass(command);
     }
 }
 

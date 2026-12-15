@@ -1,5 +1,5 @@
 use super::Veil;
-use super::outbound::Outbound;
+use super::outbound::{Outbound, ran};
 use super::shown::{Held, hidden, revealed_input};
 use sdk::hook::{Event, Hook, HookCtx, HookResult, Stream, Update};
 use std::sync::Arc;
@@ -17,6 +17,8 @@ struct Switch(Arc<Veil>);
 
 struct Forgetting(Arc<Veil>);
 
+struct Passing(Arc<Veil>);
+
 pub fn hooks(veil: Veil) -> Vec<Box<dyn Hook>> {
     let veil = Arc::new(veil);
     vec![
@@ -28,6 +30,7 @@ pub fn hooks(veil: Veil) -> Vec<Box<dyn Hook>> {
             held: Held::default(),
         }),
         Box::new(Outbound(Arc::clone(&veil))),
+        Box::new(Passing(Arc::clone(&veil))),
         Box::new(Forgetting(veil)),
     ]
 }
@@ -129,6 +132,23 @@ impl Hook for Forgetting {
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         if let Event::SessionStart { resumed: false } = event {
             self.0.forget();
+        }
+        Ok(HookResult::default())
+    }
+}
+
+impl Hook for Passing {
+    fn name(&self) -> &str {
+        "veil"
+    }
+
+    fn event(&self) -> &str {
+        "PostToolUse"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::PostToolUse { past, .. } = event {
+            ran(&self.0, past);
         }
         Ok(HookResult::default())
     }
