@@ -150,6 +150,11 @@ impl Callback for Lent<'_> {
         self.done("callback.redirect", params)
     }
 
+    fn confirm(&self, answer: usize, text: &str) -> Result<bool, String> {
+        let params = slot("answer", answer).with("text", &text.to_string());
+        self.ask_for("callback.confirm", params)
+    }
+
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String> {
         let params = slot("answer", answer).with("error", &error.map(str::to_string));
         self.done("callback.finish", params)

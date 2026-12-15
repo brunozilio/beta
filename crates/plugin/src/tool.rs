@@ -98,17 +98,17 @@ pub struct Remote {
 }
 
 impl Remote {
-    pub fn new(peer: Arc<Peer>, declared: Declared) -> Remote {
-        Remote {
+    pub fn new(peer: Arc<Peer>, declared: Declared) -> Result<Remote, String> {
+        Ok(Remote {
             peer,
-            name: interned(&declared.name),
-            description: interned(&declared.description),
+            name: interned(&declared.name)?,
+            description: interned(&declared.description)?,
             schema: declared.schema,
             read_only: declared.read_only,
             edits: declared.edits,
-            skill: declared.skill.as_deref().map(interned),
+            skill: declared.skill.as_deref().map(interned).transpose()?,
             main_only: declared.main_only,
-        }
+        })
     }
 }
 

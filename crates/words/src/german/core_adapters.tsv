@@ -1,13 +1,19 @@
 A task can hold up to {} characters and no NUL; shorten it.	Eine Aufgabe darf bis zu {} Zeichen und kein NUL enthalten; kürze sie.
 An environment is up to {} text variables of {} bytes in all, with no NUL and no = in a name.	Eine Umgebung umfasst bis zu {} Textvariablen mit insgesamt {} Bytes, ohne NUL und ohne = in einem Namen.
+Answer in the tab that asked you to confirm the sign-in.	Antworte in dem Tab, der um die Bestätigung der Anmeldung gebeten hat.
 Browser link: {}.	Browser-Verbindung: {}.
+Cancel	Abbrechen
 Connected browsers:	Verbundene Browser:
+Continue signing in	Anmeldung fortsetzen
 No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}.	Kein Browser verbunden. Öffne in Chrome chrome://extensions, schalte den Entwicklermodus ein, klicke auf „Entpackte Erweiterung laden“ und wähle {}.
+Only the page that asked may answer; start the sign-in again.	Nur die Seite, die gefragt hat, darf antworten; starte die Anmeldung erneut.
 Open a session first.	Öffne zuerst eine Session.
 That session is gone; pick another one.	Diese Session gibt es nicht mehr; wähle eine andere.
 The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	Der Browser hat nicht innerhalb von {} Sekunden geantwortet. Die Seite hängt vielleicht oder zeigt einen Dialog; mach zur Prüfung einen Screenshot.
 The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	Die Browser-Erweiterung hat die Verbindung vor der Antwort getrennt. Prüfe, ob Chrome noch offen ist, rufe dann tabs_context_mcp auf und versuch es erneut.
 The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	Die Browser-Erweiterung ist nicht verbunden. Bitte die Person, /browser auszuführen, die dort genannte Erweiterung in Chrome zu laden (chrome://extensions, Entwicklermodus, Entpackte Erweiterung laden) und Chrome offen zu lassen, dann versuch es erneut. Ihr Symbol zeigt kein Badge, wenn sie mit {} verbunden ist.
+this machine gave no random token to ask you with; start the sign-in again	dieser Rechner hat kein Zufallstoken geliefert, um dich zu fragen; starte die Anmeldung erneut
+Use the address the sign-in gave you.	Verwende die Adresse, die dir die Anmeldung gegeben hat.
 Write a reply of up to 20000 characters.	Schreib eine Antwort mit bis zu 20000 Zeichen.
 a header name is empty or has a colon; fix the header list	ein Header-Name ist leer oder enthält einen Doppelpunkt; korrigiere die Header-Liste
 another {} session, on 127.0.0.1:{}	eine andere {}-Session, auf 127.0.0.1:{}

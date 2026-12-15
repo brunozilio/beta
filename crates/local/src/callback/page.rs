@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::net::TcpStream;
 
-fn escape(text: &str) -> String {
+pub(super) fn escape(text: &str) -> String {
     text.chars()
         .map(|c| match c {
             '&' => "&amp;".to_string(),

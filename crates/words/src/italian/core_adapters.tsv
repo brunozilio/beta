@@ -1,13 +1,19 @@
 A task can hold up to {} characters and no NUL; shorten it.	Un'attività può contenere al massimo {} caratteri e nessun NUL; accorciala.
 An environment is up to {} text variables of {} bytes in all, with no NUL and no = in a name.	Un ambiente è composto al massimo da {} variabili di testo per {} byte in totale, senza NUL e senza = in un nome.
+Answer in the tab that asked you to confirm the sign-in.	Rispondi nella scheda che ha chiesto di confermare l'accesso.
 Browser link: {}.	Collegamento al browser: {}.
+Cancel	Annulla
 Connected browsers:	Browser connessi:
+Continue signing in	Continua l'accesso
 No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}.	Nessun browser è connesso. In Chrome apri chrome://extensions, attiva la Modalità sviluppatore, fai clic su Carica estensione non pacchettizzata e scegli {}.
+Only the page that asked may answer; start the sign-in again.	Solo la pagina che ha chiesto può rispondere; ricomincia l'accesso.
 Open a session first.	Apri prima una sessione.
 That session is gone; pick another one.	Quella sessione non c'è più; scegline un'altra.
 The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	Il browser non ha risposto entro {} secondi. La pagina potrebbe essere bloccata o mostrare una finestra di dialogo; fai uno screenshot per controllare.
 The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	L'estensione del browser si è disconnessa prima di rispondere. Controlla che Chrome sia ancora aperto, poi chiama tabs_context_mcp e riprova.
 The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	L'estensione del browser non è connessa. Chiedi all'utente di eseguire /browser, caricare in Chrome l'estensione indicata (chrome://extensions, Modalità sviluppatore, Carica estensione non pacchettizzata) e tenere Chrome aperto, poi riprova. La sua icona non mostra alcun badge quando è connessa a {}.
+this machine gave no random token to ask you with; start the sign-in again	questa macchina non ha dato un token casuale con cui chiedertelo; ricomincia l'accesso
+Use the address the sign-in gave you.	Usa l'indirizzo che l'accesso ti ha dato.
 Write a reply of up to 20000 characters.	Scrivi una risposta di al massimo 20000 caratteri.
 a header name is empty or has a colon; fix the header list	il nome di un header è vuoto o contiene due punti; correggi l'elenco degli header
 another {} session, on 127.0.0.1:{}	un'altra sessione di {}, su 127.0.0.1:{}

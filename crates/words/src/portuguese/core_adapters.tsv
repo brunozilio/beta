@@ -1,13 +1,19 @@
 A task can hold up to {} characters and no NUL; shorten it.	Uma tarefa tem até {} caracteres e nenhum NUL; encurte-a.
 An environment is up to {} text variables of {} bytes in all, with no NUL and no = in a name.	Um ambiente tem até {} variáveis de texto com {} bytes no total, sem NUL e sem = no nome.
+Answer in the tab that asked you to confirm the sign-in.	Responda na aba que pediu para confirmar o login.
 Browser link: {}.	Ligação com o navegador: {}.
+Cancel	Cancelar
 Connected browsers:	Navegadores conectados:
+Continue signing in	Continuar o login
 No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}.	Nenhum navegador conectado. No Chrome, abra chrome://extensions, ligue o Modo do desenvolvedor, clique em Carregar sem compactação e escolha {}.
+Only the page that asked may answer; start the sign-in again.	Só a página que perguntou pode responder; comece o login de novo.
 Open a session first.	Abra uma sessão primeiro.
 That session is gone; pick another one.	Essa sessão não existe mais; escolha outra.
 The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	O navegador não respondeu em {} segundos. A página pode estar travada ou mostrando um diálogo; tire um print para conferir.
 The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	A extensão do navegador desconectou antes de responder. Confira se o Chrome ainda está aberto e tente de novo.
 The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	A extensão do navegador não está conectada. Rode /browser, carregue no Chrome a extensão que ele indica (chrome://extensions, Modo do desenvolvedor, Carregar sem compactação), mantenha o Chrome aberto e tente de novo. O ícone dela fica sem selo quando está conectada ao {}.
+this machine gave no random token to ask you with; start the sign-in again	esta máquina não deu um token aleatório para perguntar a você; comece o login de novo
+Use the address the sign-in gave you.	Use o endereço que o login deu a você.
 Write a reply of up to 20000 characters.	Escreva uma resposta de até 20000 caracteres.
 a header name is empty or has a colon; fix the header list	um nome de cabeçalho está vazio ou tem dois-pontos; corrija a lista de cabeçalhos
 another {} session, on 127.0.0.1:{}	outra sessão do {}, em 127.0.0.1:{}

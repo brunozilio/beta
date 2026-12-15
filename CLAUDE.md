@@ -75,7 +75,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 |---|---|---|
 | Core (from `brunozilio/beta`) | `json`, `sys`, `sdk`, `runtime`, `harness`, `telemetry`, `wire`, `machine`, `testkit`, `rules` | the core's own layers |
 | Leaves | `encoding`, `regex`, `signing`, `words`, `httpd`, `ws`, `toml`, `toolbox` | nothing; `ws` on `encoding`, `toml` on `json`, `toolbox` on `sys` |
-| Adapters | `local`, `browser`, `remote`, `plugin`, `ui` | `sdk`, `sys`, `json` and leaves (`browser` and `ui` also `toolbox`): `local` also on `machine`, `plugin` also on `signing`, `toml`, `wire` and `testkit`, `ui` on `words` |
+| Adapters | `local`, `browser`, `remote`, `plugin`, `ui` | `sdk`, `sys`, `json` and leaves (`browser` and `ui` also `toolbox`): `local` also on `machine` and `words`, `plugin` also on `signing`, `toml`, `wire` and `testkit`, `ui` on `words` |
 | Domain | `src/` (`builtin`) | `sdk`, `json`, `sys`, `encoding`, `regex`, `signing`, `toml`, `toolbox`, `words`; `rules`, `testkit` and `ui` only in its tests |
 | Commands | `commands` | `builtin`, `harness`, `sdk`, `json`, `sys`, `encoding`, `toolbox`, `words`; never `ui` or an adapter |
 | Front and program | `cli` | everything, `builtin`, `commands`, `runtime` and `telemetry` included |

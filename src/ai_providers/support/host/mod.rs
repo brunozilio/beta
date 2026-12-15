@@ -39,6 +39,8 @@ pub struct FakeHost {
     pub opened: Locked<Vec<(String, Option<String>)>>,
     pub waits: Locked<Vec<u64>>,
     pub answered: Locked<Vec<String>>,
+    pub asked: Locked<Vec<String>>,
+    pub declined: AtomicBool,
     now: AtomicI64,
     count: AtomicU32,
     pub stopped: AtomicBool,

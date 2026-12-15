@@ -16,7 +16,7 @@ const LAYERS: [(&str, &[&str]); 16] = [
     ("toml", &["json"]),
     ("toolbox", &["sys"]),
     ("ws", &["encoding"]),
-    ("local", &["machine", "sdk", "sys"]),
+    ("local", &["machine", "sdk", "sys", "words"]),
     (
         "browser",
         &["encoding", "httpd", "json", "sdk", "sys", "toolbox", "ws"],

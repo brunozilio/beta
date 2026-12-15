@@ -159,13 +159,14 @@ pub fn open(
     let tools = described
         .tools
         .into_iter()
-        .map(|each| crate::tool::Remote::new(Arc::clone(&peer), each));
+        .map(|each| crate::tool::Remote::new(Arc::clone(&peer), each))
+        .collect::<Result<Vec<_>, String>>()?;
     let hooks = described
         .hooks
         .into_iter()
         .map(|each| crate::hook::Remote::new(Arc::clone(&peer), each));
     Ok(Opened {
-        tools: tools.collect(),
+        tools,
         hooks: hooks.collect(),
         models: described.models,
         providers,
