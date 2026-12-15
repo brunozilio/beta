@@ -198,6 +198,29 @@ fn running_reading_and_committing_a_frozen_test_still_works() {
 }
 
 #[test]
+fn with_the_new_classifier_formatters_and_tree_moving_git_are_held_and_running_is_not() {
+    for held in [
+        "npx prettier --write",
+        "npx eslint --fix .",
+        "cargo fmt",
+        "git pull",
+        "git merge main",
+        "git reset --hard HEAD~1",
+        "git rebase main",
+    ] {
+        assert!(ran(held).is_err(), "{held}");
+    }
+    for fine in [
+        "npx prettier --check .",
+        "npx prettier --write src/main/Order.ts",
+        "git reset",
+        "git status",
+    ] {
+        assert_eq!(ran(fine), Ok(()), "{fine}");
+    }
+}
+
+#[test]
 fn without_a_list_every_command_is_free() {
     let tree = tree();
     let free = attempt(
