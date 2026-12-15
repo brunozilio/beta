@@ -97,7 +97,8 @@ const routes: Record<string, Handler> = {
   "POST /api/cards/:id/plan": (_request, card, body) => {
     if (!card) return refuse("no such task", 404);
     if (body.choice === "keep") {
-      flow.change(card, String(body.feedback || "Keep planning: look again and improve the plan.").slice(0, 20000));
+      const comments = Array.isArray(body.comments) ? body.comments : [];
+      flow.change(card, String(body.feedback || (comments.length ? "" : "Keep planning: look again and improve the plan.")).slice(0, 20000), comments);
       return reply(card);
     }
     if (body.choice !== "auto" && body.choice !== "manual") return refuse("choose auto, manual or keep");

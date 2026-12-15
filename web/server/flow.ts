@@ -6,7 +6,7 @@ import * as git from "./git";
 import * as github from "./github";
 import * as jira from "./jira";
 import { describing, following, implementing, planning } from "./prompts";
-import { allowedAlready, answered, pending, type Answered, type Ask } from "./asks";
+import { commentsOf, allowedAlready, answered, pending, type Answered, type Ask } from "./asks";
 import type { Ended, Runner } from "./runner";
 import type { Store } from "./store";
 import type { Card, Column, Mode } from "./types";
@@ -107,13 +107,13 @@ export class Flow {
     return this.runner.send(card, { prompt, mode, effort: card.effort });
   }
 
-  start(card: Card, feedback = "") {
+  start(card: Card, feedback = "", said = true) {
     this.background(card, async () => {
       await this.prepare(card);
       card.column = "planning";
       card.planState = "none";
       card.mode = "plan";
-      if (feedback) card.items.push({ id: itemId(), kind: "user", text: feedback, at: Date.now() });
+      if (feedback && said) card.items.push({ id: itemId(), kind: "user", text: feedback, at: Date.now() });
       this.store.put(card);
       if (!feedback) this.tracker(card, ["In Progress", "Em andamento", "Doing"]);
       const prompt = feedback && card.session ? feedback : planning(card) + (feedback ? `\n\nThe person asked for changes to the previous plan:\n${feedback}` : "");
@@ -156,7 +156,9 @@ export class Flow {
   }
 
   private reviewed(card: Card, given: Answered) {
-    card.items.push({ id: itemId(), kind: "user", text: given.said, at: Date.now() });
+    const comments = given.comments ?? [];
+    if (given.mode || comments.length) card.items.push({ id: itemId(), kind: "verdict", approved: Boolean(given.mode), said: given.said, comments, at: Date.now() });
+    else card.items.push({ id: itemId(), kind: "user", text: given.said, at: Date.now() });
     if (!given.mode) {
       card.planState = "none";
       return;
@@ -173,17 +175,20 @@ export class Flow {
     card.planState = "accepted";
     card.mode = choice === "auto" ? "bypass" : "default";
     card.column = "working";
-    card.items.push({ id: itemId(), kind: "user", text: choice === "auto" ? "Yes, and use auto mode" : "Yes, and manually approve edits", at: Date.now() });
+    card.items.push({ id: itemId(), kind: "verdict", approved: true, said: choice === "auto" ? "Yes, and use auto mode" : "Yes, and manually approve edits", comments: [], at: Date.now() });
     this.store.put(card);
     this.background(card, async () => {
       await this.turn(card, card.session ? implementing(card) : `${planning(card)}\n\n${implementing(card)}`, card.mode);
     });
   }
 
-  change(card: Card, text: string) {
+  change(card: Card, text: string, given: unknown = []) {
     const review = pending(card);
-    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: "change", text });
-    this.start(card, text);
+    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: "change", text, comments: given });
+    const comments = commentsOf(given);
+    if (!comments.length) return this.start(card, text);
+    card.items.push({ id: itemId(), kind: "verdict", approved: false, said: text || "Stayed in plan mode", comments, at: Date.now() });
+    this.start(card, [...comments.map((comment) => `On "${comment.quote}": ${comment.text}`), text].filter(Boolean).join("\n\n"), false);
   }
 
   say(card: Card, text: string, mode: Mode, effort: string) {

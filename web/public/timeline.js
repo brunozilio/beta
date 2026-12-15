@@ -3,6 +3,7 @@ import { markdown, highlight, languageOf } from "./md.js";
 import { toast } from "./app.js";
 import { askedLine } from "./asking.js";
 import { diffBlock } from "./diffblock.js";
+import { commentList } from "./comments.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const VERBS = { Read: "Read", Edit: "Edit", Write: "Write", Grep: "Search", Glob: "Find", Bash: "Bash", REPL: "Run", TodoWrite: "Update", Skill: "Skill", WebFetch: "Fetch", WebSearch: "Search", RepoMap: "Map", ServiceMap: "Map", NotebookEdit: "Edit" };
@@ -216,12 +217,24 @@ export function timeline(card, ctx) {
       case "agent":
         node = agent(item, ctx);
         break;
-      case "plan":
+      case "plan": {
+        const after = items.slice(index + 1);
+        const nextPlan = after.findIndex((each) => each.kind === "plan");
+        const verdict = (nextPlan < 0 ? after : after.slice(0, nextPlan)).find((each) => each.kind === "verdict");
+        const status = verdict ? (verdict.approved ? h("span.aside", {}, "Approved") : h("span.aside", {}, h("span.pill", {}, "Stayed in plan mode"))) : nextPlan >= 0 ? h("span.aside", {}, "Revised") : null;
         node = step(
-          h("span.dot.target"),
-          h("div.step-line", {}, h("span.verb", {}, "Beta's plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan))),
+          verdict ? h(verdict.approved ? "span.dot.green" : "span.dot.hollow") : nextPlan >= 0 ? h("span.dot.hollow") : h("span.dot.target"),
+          h("div.step-line", {}, h("span.verb", {}, "Beta's plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
+          verdict?.comments?.length ? h("div.comments-box", {}, h("h4", {}, `Comments (${verdict.comments.length})`), commentList(verdict.comments)) : null,
         );
         break;
+      }
+      case "verdict": {
+        if (items.slice(0, index).some((each) => each.kind === "plan")) return;
+        nodes.push(h("div.bubble", {}, item.said));
+        previousStep = false;
+        return;
+      }
       case "result":
         previousStep = false;
         nodes.push(answer(item, ctx));

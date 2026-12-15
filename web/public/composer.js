@@ -232,6 +232,7 @@ export function createComposer(options) {
     const placeholder = busy ? "Queue another message..." : options.placeholder || "Ask Beta";
     if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder;
     box.classList.toggle("idle", !busy && !text && !local.pop && !options.alwaysActive?.());
+    box.classList.toggle("plan", local.mode === "plan");
     const mode = MODES.find((each) => each.id === local.mode) || MODES[3];
     const chips = [
       ...(options.chips?.() || []),

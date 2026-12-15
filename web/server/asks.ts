@@ -2,7 +2,8 @@ import type { Card, Item, Mode } from "./types";
 
 export type Ask = Extract<Item, { kind: "ask" }>;
 export type Reply = { type: string; [key: string]: unknown };
-export type Answered = { reply: Reply; said: string; mode?: Mode; allowEdits?: boolean; instead?: string };
+export type Comment = { quote: string; text: string };
+export type Answered = { reply: Reply; said: string; mode?: Mode; allowEdits?: boolean; instead?: string; comments?: Comment[] };
 
 const EDITS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
 
@@ -44,9 +45,19 @@ function review(body: any): Answered {
   const verdict = String(body.verdict ?? "");
   if (verdict === "bypass") return { reply: { type: "review", verdict }, said: "Yes, and use auto mode", mode: "bypass" };
   if (verdict === "manual") return { reply: { type: "review", verdict }, said: "Yes, and manually approve edits", mode: "default" };
-  const text = String(body.text ?? "").trim().slice(0, 20000);
-  if (verdict === "change" && text) return { reply: { type: "review", verdict, text }, said: text };
+  const comments = commentsOf(body.comments);
+  const said = String(body.text ?? "").trim().slice(0, 20000);
+  const text = [...comments.map((comment) => `On "${comment.quote}": ${comment.text}`), said].filter(Boolean).join("\n\n");
+  if (verdict === "change" && text) return { reply: { type: "review", verdict, text }, said: said || "Stayed in plan mode", comments };
   throw new Error("choose bypass, manual or change with what to change");
+}
+
+export function commentsOf(given: unknown): Comment[] {
+  if (!Array.isArray(given)) return [];
+  return given
+    .slice(0, 40)
+    .map((each: any) => ({ quote: String(each?.quote ?? "").trim().slice(0, 2000), text: String(each?.text ?? "").trim().slice(0, 4000) }))
+    .filter((each) => each.quote && each.text);
 }
 
 export function answered(ask: Ask, body: any): Answered {

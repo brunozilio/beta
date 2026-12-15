@@ -5,6 +5,9 @@ import { createComposer, filesOf } from "./composer.js";
 import { timeline, planTitle } from "./timeline.js";
 import { diffView } from "./diff.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
+import { commentable, commentList } from "./comments.js";
+
+const SEND_CHOICES = [{ id: "send", label: "Send feedback and keep planning", hint: "Esc" }];
 
 const PLAN_CHOICES = [
   { id: "auto", label: "Yes, and use auto mode" },
@@ -99,10 +102,12 @@ export function mountSession(root, id) {
   async function choosePlan(choice, text = "") {
     const card = current();
     if (!card || card.planState !== "pending") return;
-    if (choice === "feedback") {
-      if (!text) return;
+    const comments = view.comments || [];
+    if (choice === "feedback" || choice === "send" || (choice === "keep" && comments.length)) {
+      if (!text && !comments.length) return;
       view.feedback = "";
-      await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text }));
+      view.comments = [];
+      await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text, comments }));
       return;
     }
     await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice }));
@@ -126,7 +131,13 @@ export function mountSession(root, id) {
       };
     if (pendingOne) return null;
     if (card.planState === "pending" && card.state !== "running")
-      return { key: "plan", choices: PLAN_CHOICES, choose: (choice) => choosePlan(choice), submit: (text) => choosePlan("feedback", text), escape: "keep" };
+      return {
+        key: view.comments?.length ? "plan-comments" : "plan",
+        choices: view.comments?.length ? SEND_CHOICES : PLAN_CHOICES,
+        choose: (choice) => choosePlan(choice),
+        submit: (text) => choosePlan("feedback", text),
+        escape: view.comments?.length ? "send" : "keep",
+      };
     return null;
   }
 
@@ -201,11 +212,24 @@ export function mountSession(root, id) {
   }
 
   function planCard(menu) {
+    const comments = view.comments || [];
+    const count = comments.length;
     return h(
-      "div.ask",
+      `div.ask${count ? ".quiet" : ""}`,
       {},
-      h("div.ask-head", {}, h("h2", {}, "Accept this plan?"), h("button.icon-btn", { title: "Open the plan", "aria-label": "Open the plan", onclick: () => setDoc("plan") }, icon("expand"))),
-      h("div.ask-sub", {}, h("span", {}, "Read the plan on the left, or tell Beta what to change")),
+      h(
+        "div.ask-head",
+        {},
+        h("h2", {}, count ? `Send ${count} ${count === 1 ? "comment" : "comments"}?` : "Accept this plan?"),
+        h("button.icon-btn", { title: "Open the plan", "aria-label": "Open the plan", onclick: () => setDoc("plan") }, icon("down")),
+      ),
+      h("div.ask-sub", {}, h("span", {}, count ? `Remove the ${count === 1 ? "comment" : "comments"} to accept the plan` : "Select text in the plan to add comments")),
+      count
+        ? commentList(comments, (index) => {
+            comments.splice(index, 1);
+            update();
+          })
+        : null,
       choicesOf(menu),
     );
   }
@@ -235,7 +259,7 @@ export function mountSession(root, id) {
     if (pendingOne?.ask === "question") return questionOf(pendingOne);
     const menu = activeMenu(card);
     if (!menu) return null;
-    if (menu.key === "plan") return planCard(menu);
+    if (menu.key.startsWith("plan")) return planCard(menu);
     return permissionCard(pendingOne, ctx.root, choicesOf(menu));
   }
 
@@ -358,10 +382,17 @@ export function mountSession(root, id) {
         "div.doc-banner",
         {},
         h("b", {}, pending ? "Ready for review" : card.planState === "accepted" ? "Approved" : "Plan"),
-        h("span", {}, pending ? "Approve it in the panel, or tell Beta what to change" : `Updated ${ago(card.updatedAt)} ago`),
+        h("span", {}, pending ? "Select text to add comments on the plan" : `Updated ${ago(card.updatedAt)} ago`),
       ),
-      h("div.plan-doc", {}, h("div.prose", { html: markdown(card.plan) })),
+      planBody(card, pending),
     ];
+  }
+
+  function planBody(card, pending) {
+    const prose = h("div.prose", { html: markdown(card.plan) });
+    const holder = h("div.plan-doc", {}, prose);
+    if (pending) holder.append(commentable(prose, view, update));
+    return holder;
   }
 
   function changesDoc(card) {
@@ -487,7 +518,8 @@ export function mountSession(root, id) {
     if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");
     lastItems = card.items.length;
     lastState = card.state;
-    if (!document.activeElement?.closest?.(".doc select")) paintDoc(card);
+    const selecting = !window.getSelection()?.isCollapsed && docBody.contains(window.getSelection()?.anchorNode);
+    if (!document.activeElement?.closest?.(".doc select, .cmt-pop") && !docBody.querySelector(".cmt-add") && !selecting) paintDoc(card);
     paintAgent(card);
     composer.setMode(card.mode);
     composer.refresh();

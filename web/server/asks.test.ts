@@ -48,3 +48,10 @@ describe("answering what the agent asks", () => {
     expect(pending(card, 1)).toBeUndefined();
   });
 });
+
+test("comments on the plan keep it in planning and reach the agent with the text they quote", () => {
+  const given = answered({ ask: "review" } as any, { verdict: "change", comments: [{ quote: "never below zero", text: "Keep the leftover balance on the card" }, { quote: "", text: "dropped" }] });
+  expect(given.mode).toBeUndefined();
+  expect(given.comments).toEqual([{ quote: "never below zero", text: "Keep the leftover balance on the card" }]);
+  expect(given.reply).toEqual({ type: "review", verdict: "change", text: 'On "never below zero": Keep the leftover balance on the card' });
+});

@@ -8,6 +8,7 @@ export type Item =
   | { id: string; kind: "tool"; name: string; input: any; ok?: boolean; output?: string; status: "running" | "done" | "failed"; place?: { start: number; before: string[]; after: string[] }; at: number }
   | { id: string; kind: "agent"; agent: string; label: string; ok?: boolean; output?: string; status: "running" | "done" | "failed"; at: number }
   | { id: string; kind: "note"; text: string; at: number }
+  | { id: string; kind: "verdict"; approved: boolean; said: string; comments: { quote: string; text: string }[]; at: number }
   | { id: string; kind: "plan"; plan: string; at: number }
   | { id: string; kind: "result"; text: string; cost: number; duration: number; at: number }
   | { id: string; kind: "error"; text: string; at: number }
