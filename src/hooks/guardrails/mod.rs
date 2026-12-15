@@ -7,6 +7,7 @@ mod guard;
 mod hooks;
 mod linked;
 mod moves;
+pub(crate) mod operands;
 pub(crate) mod plain;
 mod repeat;
 pub(crate) mod secrets;
