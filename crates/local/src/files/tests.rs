@@ -419,7 +419,8 @@ fn a_folder_swapped_for_a_link_after_it_was_judged_is_not_listed_through() {
     assert!(error.contains("could not list"), "{error}");
     assert!(error.contains("nothing was listed"), "{error}");
     assert!(!error.contains("secret.md"), "{error}");
-    let asked = Files.list(&folder.join("docs")).unwrap();
+    std::os::unix::fs::symlink(&root, format!("{root}/alias")).unwrap();
+    let asked = Files.list(&format!("{root}/alias/docs")).unwrap();
     assert_eq!(asked.len(), 1);
     assert!(asked[0].path.ends_with("docs/secret.md"));
 }
