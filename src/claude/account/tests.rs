@@ -81,7 +81,7 @@ fn the_usage_call_asks_for_json_with_the_subscription_token_and_an_api_key_asks_
     assert_eq!(header(&call.headers, "accept"), Some("application/json"));
     assert!(
         header(&call.headers, "anthropic-beta")
-            .is_some_and(|beta| beta.contains("oauth-2025-04-20"))
+            .is_some_and(|header| header.contains("oauth-2025-04-20"))
     );
     assert!(
         Claude
