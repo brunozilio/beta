@@ -9,7 +9,7 @@ import { describing, following, implementing, planning } from "./prompts";
 import { commentsOf, allowedAlready, answered, pending, type Answered, type Ask } from "./asks";
 import type { Ended, Runner } from "./runner";
 import type { Store } from "./store";
-import type { Card, Column, Mode } from "./types";
+import type { Card, Column, Item, Mode } from "./types";
 
 function drafted(root: string, path?: string): string {
   if (!path) return "";
@@ -192,15 +192,36 @@ export class Flow {
   }
 
   say(card: Card, text: string, mode: Mode, effort: string) {
-    card.items.push({ id: itemId(), kind: "user", text, at: Date.now() });
+    const item: Extract<Item, { kind: "user" }> = { id: itemId(), kind: "user", text, at: Date.now() };
+    card.items.push(item);
     card.mode = mode;
     card.effort = effort;
     this.store.put(card);
     this.background(card, async () => {
       await this.prepare(card);
+      item.checkpoint = await git.snapshot(card.worktree).catch(() => undefined);
       if (card.column === "backlog") card.column = mode === "plan" ? "planning" : "working";
       await this.turn(card, following(card, text), mode);
     });
+  }
+
+  private checkpointOf(card: Card, id: string): string {
+    const item = card.items.find((each) => each.id === id);
+    if (item?.kind !== "user" || !item.checkpoint) throw new Error("that message has no saved code to go back to");
+    if (!card.worktree) throw new Error("this task has no worktree yet");
+    return item.checkpoint;
+  }
+
+  async rewinding(card: Card, id: string) {
+    return git.since(card.worktree, this.checkpointOf(card, id));
+  }
+
+  async rewind(card: Card, id: string) {
+    const tree = this.checkpointOf(card, id);
+    if (card.state === "running") throw new Error("stop the agent before rewinding its code");
+    await git.rewind(card.worktree, tree);
+    this.note(card, "Code rewind successful");
+    await this.measure(card);
   }
 
   stop(card: Card): boolean {

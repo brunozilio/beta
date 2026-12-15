@@ -139,6 +139,16 @@ const routes: Record<string, Handler> = {
     await flow.deliver(card, last && last.kind === "result" ? last.text : card.title);
     return reply(card);
   },
+  "GET /api/cards/:id/rewind": async (request, card) => {
+    if (!card) return refuse("no such task", 404);
+    const item = new URL(request.url).searchParams.get("item") ?? "";
+    return reply({ files: await flow.rewinding(card, item) });
+  },
+  "POST /api/cards/:id/rewind": async (_request, card, body) => {
+    if (!card) return refuse("no such task", 404);
+    await flow.rewind(card, String(body?.item ?? ""));
+    return reply(card);
+  },
   "GET /api/cards/:id/diff": async (_request, card) => {
     if (!card) return refuse("no such task", 404);
     if (!card.worktree) return reply({ diff: "" });

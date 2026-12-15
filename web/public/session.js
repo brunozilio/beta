@@ -142,6 +142,13 @@ export function mountSession(root, id) {
   }
 
   function onKey(event) {
+    if (view.rewind) {
+      if (event.key === "Escape") return closeRewind();
+      if ((event.key === "Enter" || event.key === "1") && !event.target.closest?.("textarea, input")) return rewindNow();
+      if (event.key === "2") return closeRewind();
+      return;
+    }
+    if (view.menuFor && event.key === "Escape") return ((view.menuFor = null), update());
     const menu = activeMenu(current());
     if (!menu) return;
     const typing = event.target.closest?.("textarea, input");
@@ -437,14 +444,16 @@ export function mountSession(root, id) {
         ? h("a.icon-btn", { href: card.link, target: "_blank", rel: "noreferrer", title: `Open ${card.key} in Jira`, "aria-label": "Open in Jira" }, icon("bookmark", "icon-l"))
         : h("button.icon-btn", { title: "Task", "aria-label": "Task details", onclick: () => setDoc("issue") }, icon("bookmark", "icon-l")),
     );
-    const nodes = card.items.length || card.state === "running" ? timeline(card, ctx) : [];
-    const asking = nodes.length ? bottom(card) : null;
+    const rewinding = view.rewind ? [rewindCard()] : null;
+    const nodes = rewinding || (card.items.length || card.state === "running" ? timeline(card, ctx) : []);
+    const asking = nodes.length && !rewinding ? bottom(card) : null;
     const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
     replace(inner, nodes.length ? nodes : empty(card));
     title.hidden = !nodes.length;
     replace(dock, asking || []);
     dock.hidden = !asking;
     composerWrap.hidden = Boolean(asking);
+    composerWrap.classList.toggle("dimmed", Boolean(rewinding));
     if (asking && focusedField !== null) {
       const input = dock.querySelector(".ask input");
       input?.focus();
@@ -490,7 +499,81 @@ export function mountSession(root, id) {
     );
   }
 
+  function onOutside(event) {
+    if (view.menuFor && !event.target.closest?.(".bubble-act")) {
+      view.menuFor = null;
+      paintAgent(current());
+    }
+  }
+  document.addEventListener("click", onOutside);
+
+  function closeRewind() {
+    view.rewind = null;
+    update();
+  }
+
+  async function rewindTo(item) {
+    const card = current();
+    view.menuFor = null;
+    view.rewind = { item, files: null };
+    update();
+    const loaded = await attempt(() => api("GET", `/api/cards/${card.id}/rewind?item=${encodeURIComponent(item.id)}`));
+    if (!loaded || view.rewind?.item !== item) return closeRewind();
+    view.rewind.files = loaded.files;
+    update();
+  }
+
+  async function rewindNow() {
+    const card = current();
+    const chosen = view.rewind;
+    if (!chosen?.files || chosen.busy) return;
+    chosen.busy = true;
+    update();
+    const rewound = await attempt(() => api("POST", `/api/cards/${card.id}/rewind`, { item: chosen.item.id }));
+    if (rewound?.id === card.id) Object.assign(card, rewound);
+    view.rewind = null;
+    stick = true;
+    update();
+  }
+
+  function rewindCard() {
+    const { item, files, busy } = view.rewind;
+    const added = (files || []).reduce((sum, file) => sum + file.removed, 0);
+    const removed = (files || []).reduce((sum, file) => sum + file.added, 0);
+    const lines = (count) => `${count} ${count === 1 ? "line" : "lines"}`;
+    const summary = !files
+      ? h("div.rw-sum", {}, "Reading what changed since this message...")
+      : files.length
+        ? h("div.rw-sum", {}, h("span.minus", {}, lines(removed)), " will be removed and ", h("span.plus", {}, lines(added)), ` will be added across ${files.length} ${files.length === 1 ? "file" : "files"}:`)
+        : h("div.rw-sum", {}, "Nothing changed in the code since this message.");
+    return h(
+      "div.rewind-card",
+      { role: "dialog", "aria-label": "Rewind code" },
+      h("h2", {}, "Rewind code"),
+      h("div.rw-quote", {}, item.text),
+      summary,
+      files?.length ? h("div.rw-files", {}, files.map((file) => h("div", {}, file.path))) : null,
+      files?.length
+        ? h("div.rw-warn", {}, icon("warn"), h("span", {}, "These files are replaced or deleted, losing any later edits. Command and agent edits elsewhere stay."))
+        : null,
+      h(
+        "div.choices",
+        {},
+        h(`button.choice${busy ? "" : ".on"}`, { disabled: !files?.length || busy, onclick: rewindNow }, h("span.num", {}, "1"), h("span.choice-text", {}, busy ? "Rewinding..." : "Rewind")),
+        h("button.choice", { onclick: closeRewind }, h("span.num", {}, "2"), h("span.choice-text", {}, "Cancel")),
+      ),
+    );
+  }
+
   const ctx = {
+    get menuFor() {
+      return view.menuFor;
+    },
+    menu: (itemId) => ((view.menuFor = itemId), paintAgent(current())),
+    get rewindTo() {
+      const card = current();
+      return card?.worktree && card.state !== "running" ? rewindTo : null;
+    },
     get root() {
       return current()?.worktree || current()?.repo || "";
     },
@@ -527,6 +610,6 @@ export function mountSession(root, id) {
 
   return {
     update,
-    destroy: () => document.removeEventListener("keydown", onKey),
+    destroy: () => (document.removeEventListener("keydown", onKey), document.removeEventListener("click", onOutside)),
   };
 }

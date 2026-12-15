@@ -182,6 +182,16 @@ setInterval(() => {
 
 const shown = new Map();
 
+function rewinder(item, ctx) {
+  const open = ctx.menuFor === item.id;
+  return h(
+    `div.bubble-act${open ? ".open" : ""}`,
+    {},
+    h("button.icon-btn", { title: "Rewind", "aria-label": "Rewind", "aria-expanded": String(open), onclick: (event) => (event.stopPropagation(), ctx.menu(open ? null : item.id)) }, icon("undo")),
+    open ? h("div.bubble-menu", { role: "menu" }, h("button.menu-row", { role: "menuitem", onclick: () => ctx.rewindTo(item) }, "Rewind code to here")) : null,
+  );
+}
+
 function entering(card, nodes) {
   const before = shown.get(card.id);
   const now = new Set();
@@ -214,7 +224,7 @@ export function timeline(card, ctx) {
     let node = null;
     switch (item.kind) {
       case "user":
-        node = h("div.bubble", {}, item === opener ? refs : null, item.text);
+        node = h("div.bubble", {}, item === opener ? refs : null, item.text, item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
         previousStep = false;
         nodes.push(node);
         return;

@@ -125,7 +125,11 @@ Arrastar um cartão do Backlog para Planning começa o plano. No painel do agent
 
 O Jira vem do conector que o Beta já guarda (`/tools add jira`, em `~/.beta/config.json` e `grants.json`); `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_WORKSPACE` (a pasta que contém este repositório, onde ele procura repositórios git), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
 
-No modo Manual, cada edição e cada comando que não só lê abre um cartão de aprovação: Sim; Sim, e permitir todas as edições nesta sessão; Não; ou dizer ao Beta o que fazer em vez disso. Perguntas do agente aparecem como opções, com um campo para outra resposta. Em telas estreitas os documentos abrem por cima do agente (botão de expandir) e, abaixo de 900px, a lista de tarefas começa fechada.
+No modo Manual, cada edição e cada comando que não só lê abre um cartão de aprovação: Sim; Sim, e permitir todas as edições nesta sessão; Não; ou dizer ao Beta o que fazer em vez disso. Perguntas do agente aparecem como opções, com um campo para outra resposta. Em telas estreitas os documentos abrem por cima do agente (botão de expandir) e, abaixo de 700px, a lista de tarefas começa fechada.
+
+Enquanto o plano espera, selecione um trecho dele para comentar: cada comentário marca o trecho com um número e troca o cartão por "Send N comments?", que devolve os comentários ao agente e continua no modo plano. O veredito fica ao lado do plano na conversa ("Approved", ou "Stayed in plan mode" com os comentários).
+
+Antes de cada mensagem o quadro guarda o código do worktree (uma árvore do git, sem commit e sem mexer no índice). Passe o mouse sobre a mensagem e use "Rewind code to here": o cartão mostra quantas linhas e quais arquivos voltam; Rewind restaura esses arquivos e apaga os criados depois. Comandos e o que ficou fora do worktree não voltam, e a conversa continua como estava.
 
 O servidor escuta só em 127.0.0.1 e recusa requisições de outra origem. Num cartão, o modo Auto roda comandos sem perguntar dentro do worktree: use-o só em repositórios em que você confia. Uma pergunta que fica pendente quando o servidor reinicia expira; mande uma mensagem para continuar.
 

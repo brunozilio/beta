@@ -1,15 +1,16 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 export type Ran = { ok: boolean; out: string; err: string };
 
-export async function run(command: string[], cwd: string, input?: string): Promise<Ran> {
+export async function run(command: string[], cwd: string, input?: string, extra: Record<string, string> = {}): Promise<Ran> {
   const child = Bun.spawn(command, {
     cwd,
     stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...extra },
   });
   const [out, err, code] = await Promise.all([
     new Response(child.stdout).text(),
@@ -123,4 +124,50 @@ export async function push(path: string, branch: string): Promise<void> {
 
 export async function drop(repo: string, path: string): Promise<void> {
   if (existsSync(path)) await run(["git", "worktree", "remove", "--force", path], repo);
+}
+
+export async function snapshot(path: string): Promise<string> {
+  const index = join(tmpdir(), `beta-snapshot-${crypto.randomUUID()}`);
+  const env = { GIT_INDEX_FILE: index };
+  try {
+    const head = await run([...QUIET, "read-tree", "HEAD"], path, undefined, env);
+    if (!head.ok) await run([...QUIET, "read-tree", "--empty"], path, undefined, env);
+    const added = await run([...QUIET, "add", "--all", "--", ".", ":(exclude).agents"], path, undefined, env);
+    if (!added.ok) throw new Error(`git add failed in ${path}: ${added.err.trim()}`);
+    const tree = await run([...QUIET, "write-tree"], path, undefined, env);
+    if (!tree.ok) throw new Error(`git write-tree failed in ${path}: ${tree.err.trim()}`);
+    return tree.out.trim();
+  } finally {
+    rmSync(index, { force: true });
+  }
+}
+
+export type Rewound = { path: string; status: string; added: number; removed: number };
+
+export async function since(path: string, tree: string): Promise<Rewound[]> {
+  const now = await snapshot(path);
+  const statuses = await git(path, "diff-tree", "-r", "--no-renames", "--name-status", tree, now);
+  const counts = await git(path, "diff-tree", "-r", "--no-renames", "--numstat", tree, now);
+  const counted = new Map<string, [number, number]>();
+  for (const line of counts.split("\n").filter(Boolean)) {
+    const [added, removed, file] = line.split("\t");
+    counted.set(file, [Number(added) || 0, Number(removed) || 0]);
+  }
+  return statuses
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [status, file] = line.split("\t");
+      const [added, removed] = counted.get(file) ?? [0, 0];
+      return { path: file, status, added, removed };
+    });
+}
+
+export async function rewind(path: string, tree: string): Promise<Rewound[]> {
+  const changed = await since(path, tree);
+  const fresh = changed.filter((file) => file.status === "A").map((file) => file.path);
+  const restored = changed.filter((file) => file.status !== "A").map((file) => file.path);
+  for (const file of fresh) rmSync(join(path, file), { force: true });
+  if (restored.length) await git(path, "restore", `--source=${tree}`, "--worktree", "--", ...restored.map((file) => `:(literal)${file}`));
+  return changed;
 }
