@@ -2,22 +2,22 @@
 resolver = "3"
 
 [workspace.package]
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 
 [workspace.dependencies]
-builtin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
-commands = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
-encoding = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
+builtin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
+commands = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
+encoding = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
 json = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
-local = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
-plugin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
+local = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
+plugin = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
 rules = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
 sdk = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
-signing = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
+signing = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
 testkit = { git = "https://github.com/brunozilio/beta", tag = "v0.157.0" }
-toolbox = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
-words = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.151.1" }
+toolbox = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
+words = { git = "https://github.com/brunozilio/beta-cli", tag = "v0.152.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
