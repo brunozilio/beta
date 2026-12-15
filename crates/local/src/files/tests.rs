@@ -252,3 +252,28 @@ fn a_judged_file_swapped_for_a_link_is_not_read_through() {
     let missing = Files.read(&judged).unwrap_err();
     assert!(!missing.contains("replaced by a link"), "{missing}");
 }
+
+#[test]
+fn a_swapped_folder_gets_no_missing_folders_of_a_judged_path_made_through_it() {
+    let folder = Folder::new("files-made-judged");
+    let outside = Folder::new("files-made-judged-outside");
+    Files.write(&folder.join("docs/a.md"), "first").unwrap();
+    let fresh = Files.real(&folder.join("docs/deep/er/new.md"));
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    for done in [
+        Files.write(&fresh, "second"),
+        Files.append(&fresh, "second"),
+        Files.write_bytes(&fresh, b"second"),
+    ] {
+        let error = done.unwrap_err();
+        assert!(error.contains("replaced by a link"), "{error}");
+    }
+    assert!(fs::read_dir(outside.text()).unwrap().next().is_none());
+    assert!(!Path::new(&format!("{root}/docs-kept/deep")).exists());
+    let again = Files.real(&folder.join("docs/deep/er/new.md"));
+    Files.write(&again, "judged again").unwrap();
+    let landed = fs::read_to_string(outside.join("deep/er/new.md")).unwrap();
+    assert_eq!(landed, "judged again");
+}

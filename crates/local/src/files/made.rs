@@ -1,0 +1,62 @@
+use std::fs;
+use std::io;
+use std::path::Path;
+
+fn linked() -> io::Error {
+    io::Error::other(
+        "a folder on its way was replaced by a link after the path was checked, so nothing was written; ask again",
+    )
+}
+
+fn own(place: &Path) -> bool {
+    let folder = fs::symlink_metadata(place).is_ok_and(|meta| meta.is_dir());
+    folder && fs::canonicalize(place).is_ok_and(|real| real == place)
+}
+
+fn step(place: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(place).is_ok() && !own(place) {
+        return Err(linked());
+    }
+    let made = match fs::create_dir(place) {
+        Ok(()) => true,
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => false,
+        Err(error) => return Err(error),
+    };
+    if own(place) {
+        return Ok(());
+    }
+    if made {
+        let _ = fs::remove_dir(place);
+    }
+    Err(linked())
+}
+
+pub fn folders(parent: &Path, judged: bool) -> io::Result<()> {
+    if !judged {
+        return fs::create_dir_all(parent);
+    }
+    let mut missing = Vec::new();
+    let mut known = parent;
+    while fs::symlink_metadata(known).is_err() {
+        let (Some(name), Some(above)) = (known.file_name(), known.parent()) else {
+            break;
+        };
+        missing.push(name);
+        known = above;
+    }
+    if missing.is_empty() {
+        return Ok(());
+    }
+    if !own(known) {
+        return Err(linked());
+    }
+    let mut place = known.to_path_buf();
+    for name in missing.iter().rev() {
+        place.push(name);
+        step(&place)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;
