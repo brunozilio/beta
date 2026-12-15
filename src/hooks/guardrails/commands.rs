@@ -63,6 +63,21 @@ fn nested(command: &str, depth: usize) -> Vec<Vec<String>> {
     all
 }
 
+pub fn layers(command: &str) -> Vec<String> {
+    let mut found = vec![command.to_string()];
+    let mut from = 0;
+    for _ in 0..DEPTH {
+        let fresh: Vec<String> = found[from..]
+            .iter()
+            .flat_map(|layer| nested(layer, 0))
+            .flat_map(|words| scripts(&words))
+            .collect();
+        from = found.len();
+        found.extend(fresh);
+    }
+    found
+}
+
 fn scripts(words: &[String]) -> Vec<String> {
     let mut found = Vec::new();
     for (at, word) in words.iter().enumerate() {

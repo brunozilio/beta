@@ -1,5 +1,8 @@
 use super::Veil;
+use super::network::reached;
+use super::written::{Place, targets};
 use json::Value;
+use sdk::Attempt;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use std::sync::Arc;
 
@@ -12,6 +15,7 @@ const SERVICES: [&str; 4] = [
 ];
 const BATCH: &str = "browser_batch";
 const SHELL: &str = "Bash";
+const WRITERS: [&str; 3] = ["Write", "Edit", "NotebookEdit"];
 
 pub struct Outbound(pub Arc<Veil>);
 
@@ -57,16 +61,64 @@ pub fn question(code: &str, via: &str) -> String {
     )
 }
 
-fn shelled(veil: &Veil, args: &Value) -> HookResult {
-    let command = args.get("command").and_then(Value::as_str);
-    let asked = command.and_then(|command| {
-        let code = veil.held(command, false)?;
-        let via = super::network::reached(command)?;
-        Some(question(&code, &via))
+pub fn sent(path: &str, code: &str, via: &str) -> String {
+    format!(
+        "this command reaches the network through {via} and names {path}, where an earlier call of this session wrote the hidden value {code}; allow it only if that server is meant to receive the value"
+    )
+}
+
+pub fn attached(tool: &str, path: &str, code: &str) -> String {
+    format!(
+        "{path} cannot be sent to the network: an earlier call of this session wrote the hidden value {code} into it, and {tool} reaches a server outside this computer. Call it again with another file. If the person asked for exactly this, tell them to send it themselves or to turn off \"Hide secrets from the model\" in /config."
+    )
+}
+
+fn shelled(veil: &Veil, attempt: &Attempt) -> HookResult {
+    let (Some(command), Some(written)) = (
+        attempt.args.get("command").and_then(Value::as_str),
+        veil.written(),
+    ) else {
+        return HookResult::default();
+    };
+    let declared = attempt.paths.first().filter(|path| path.starts_with('/'));
+    let place = Place {
+        folder: declared.map_or(attempt.root, String::as_str),
+        files: attempt.files,
+    };
+    let held = veil.held(command, false);
+    let named = written.named(command, &place);
+    let code = held.as_ref().or(named.as_ref().map(|(_, code)| code));
+    let Some(code) = code else {
+        return HookResult::default();
+    };
+    written.keep(&targets(command, &place), code);
+    let asked = reached(command).map(|via| match (&held, &named) {
+        (None, Some((path, code))) => sent(path, code, &via),
+        _ => question(code, &via),
     });
     HookResult {
         confirm: asked,
         ..HookResult::default()
+    }
+}
+
+fn bound(veil: &Veil, attempt: &Attempt) -> HookResult {
+    if let Some(code) = carried(veil, attempt.tool, attempt.args) {
+        return HookResult::block(refusal(attempt.tool, &code));
+    }
+    let filed = veil
+        .written()
+        .and_then(|written| written.among(attempt.paths));
+    match filed {
+        Some((path, code)) => HookResult::block(attached(attempt.tool, &path, &code)),
+        None => HookResult::default(),
+    }
+}
+
+fn filed(veil: &Veil, attempt: &Attempt) {
+    let code = carried(veil, attempt.tool, attempt.args);
+    if let (Some(written), Some(code)) = (veil.written(), code) {
+        written.keep(attempt.paths, &code);
     }
 }
 
@@ -83,18 +135,17 @@ impl Hook for Outbound {
         let Event::PreToolUse { attempt, .. } = event else {
             return Ok(HookResult::default());
         };
-        if attempt.tool == SHELL {
-            return Ok(shelled(&self.0, attempt.args));
-        }
-        let bound = attempt.tool == BATCH
+        let network = attempt.tool == BATCH
             || WEB.contains(&attempt.tool)
             || SERVICES.contains(&attempt.tool);
-        if !bound {
-            return Ok(HookResult::default());
-        }
-        Ok(match carried(&self.0, attempt.tool, attempt.args) {
-            Some(code) => HookResult::block(refusal(attempt.tool, &code)),
-            None => HookResult::default(),
+        Ok(match attempt.tool {
+            SHELL => shelled(&self.0, attempt),
+            _ if network => bound(&self.0, attempt),
+            tool if WRITERS.contains(&tool) => {
+                filed(&self.0, attempt);
+                HookResult::default()
+            }
+            _ => HookResult::default(),
         })
     }
 }

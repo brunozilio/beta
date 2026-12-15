@@ -26,7 +26,7 @@ const VERBS: [(&str, &[&str]); 5] = [
     ("cargo", &["publish", "login"]),
 ];
 
-fn sends(name: &str, rest: &[String]) -> bool {
+pub fn sends(name: &str, rest: &[String]) -> bool {
     let spoken = |(program, verbs): &(&str, &[&str])| {
         *program == name && verb(rest).is_some_and(|verb| verbs.contains(&verb))
     };
