@@ -165,13 +165,14 @@ fn presets(loaded: &mut Loaded, opened: &Opened, shown: &mut Plugged) {
     }
 }
 
-fn joined(loaded: &mut Loaded, mut opened: Opened) {
+fn joined(loaded: &mut Loaded, mut opened: Opened, home: &str) {
     let mut shown = plugged(&opened.manifest);
     providers(loaded, &mut opened, &mut shown);
     signers(loaded, &mut opened, &mut shown);
     gateways(loaded, &mut opened, &mut shown);
     presets(loaded, &opened, &mut shown);
     brought::taken(&mut loaded.brought, &mut opened, &mut shown);
+    brought::shelved(home, &mut opened, &mut shown, &mut loaded.problems);
     lent::lent(
         &mut loaded.brought,
         &mut opened,
@@ -240,7 +241,7 @@ pub fn added(providers: Providers, home: &str) -> Loaded {
     }
     for (folder, found) in started {
         match found {
-            Ok(opened) => joined(&mut loaded, opened),
+            Ok(opened) => joined(&mut loaded, opened, home),
             Err(error) => failed(&mut loaded, &folder, &error),
         }
     }

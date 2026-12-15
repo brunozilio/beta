@@ -157,9 +157,9 @@ fn a_plugin_adds_its_services_watches_and_signatures_and_a_bad_or_taken_one_is_n
         brought: Default::default(),
     };
     let (first, _one) = opened("services", offer());
-    joined(&mut loaded, first);
+    joined(&mut loaded, first, "/nowhere");
     let (second, _two) = opened("again", offer());
-    joined(&mut loaded, second);
+    joined(&mut loaded, second, "/nowhere");
     let names: Vec<&str> = loaded
         .catalog
         .presets
@@ -203,7 +203,7 @@ fn a_plugin_brings_its_skills_and_agents_named_by_their_plugin() {
         ..Offer::default()
     };
     let (first, _one) = opened("agency", offer);
-    joined(&mut loaded, first);
+    joined(&mut loaded, first, "/nowhere");
     assert_eq!(loaded.plugged[0].offers, ["2 skills", "1 agent"]);
     let names: Vec<(&str, &str)> = loaded
         .brought
@@ -232,7 +232,7 @@ fn a_plugin_provider_signs_in_through_the_shelf_and_brings_its_tiers() {
         ..Offer::default()
     };
     let (plugged, _peer) = opened("lines", offer);
-    joined(&mut loaded, plugged);
+    joined(&mut loaded, plugged, "/nowhere");
     let tiers: Vec<(&str, &str)> = loaded
         .brought
         .tiers
@@ -308,9 +308,9 @@ fn lending() -> Offer {
 fn a_plugin_lends_its_tools_hooks_and_model_roles_and_a_taken_one_is_named() {
     let mut loaded = added(Vec::new(), "/nowhere");
     let (first, _one) = opened("flow", lending());
-    joined(&mut loaded, first);
+    joined(&mut loaded, first, "/nowhere");
     let (second, _two) = opened("again", lending());
-    joined(&mut loaded, second);
+    joined(&mut loaded, second, "/nowhere");
     let tools: Vec<&str> = loaded
         .brought
         .tools
@@ -342,4 +342,30 @@ fn a_plugin_lends_its_tools_hooks_and_model_roles_and_a_taken_one_is_named() {
     }
     let shelf = Shelf::new("/nowhere", Vec::new(), Vec::new()).with_roles(loaded.brought.roles);
     assert_eq!(shelf.models()[0].about, "the auditors");
+}
+
+#[test]
+fn a_plugin_ships_its_workflows_to_the_home_for_the_runs_to_find() {
+    let home = scratch("flows-home");
+    let home_text = home.to_str().unwrap();
+    fs::create_dir_all(home.join("plugins/ops")).unwrap();
+    fs::write(home.join("plugins/ops/plugin.toml"), "name = \"ops\"").unwrap();
+    let mut loaded = added(Vec::new(), "/nowhere");
+    let flow = plugin::written::Flow {
+        name: "nightly".to_string(),
+        document: "---\nname: nightly\ndescription: Run the nightly checks\n---\n".to_string(),
+        flow: r#"{"start":"go","nodes":[{"id":"go","kind":"step"}],"steps":{"go":{"run":"true"}}}"#
+            .to_string(),
+    };
+    let offer = Offer {
+        workflows: vec![flow],
+        ..Offer::default()
+    };
+    let (first, _one) = opened("ops", offer);
+    joined(&mut loaded, first, home_text);
+    assert_eq!(loaded.plugged[0].offers, ["1 workflow"]);
+    let found = builtin::workflows::shipped(&local::files::Files, home_text);
+    assert_eq!(found.problems, Vec::<String>::new());
+    assert_eq!(found.workflows[0].name, "nightly");
+    fs::remove_dir_all(home).unwrap();
 }

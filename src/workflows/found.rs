@@ -45,8 +45,9 @@ pub fn found(files: &dyn Files, root: &str) -> Found {
     found
 }
 
-pub fn gathered(files: &dyn Files, folders: &[String], personal: &str) -> Found {
-    let mut all = found(files, personal);
+pub fn gathered(files: &dyn Files, folders: &[String], personal: &str, home: &str) -> Found {
+    let mut all = super::shipped::shipped(files, home);
+    all.take(found(files, personal));
     for folder in folders.iter().rev() {
         all.take(found(files, folder));
     }

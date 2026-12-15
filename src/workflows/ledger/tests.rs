@@ -87,3 +87,15 @@ fn a_run_keeps_a_log_of_what_it_did() {
     ledger.note("r-1", "completed").unwrap();
     assert_eq!(ledger.log("r-1"), "step test done\ncompleted\n");
 }
+
+#[test]
+fn an_append_leaves_no_lock_behind() {
+    let files = Memory::default();
+    let ledger = Ledger {
+        files: &files,
+        home: "/home",
+    };
+    ledger.append("r-1", 0, &[entry(1)]).unwrap();
+    assert!(!files.exists("/home/workflows/runs/r-1/journal.jsonl.lock"));
+    ledger.append("r-1", 1, &[entry(2)]).unwrap();
+}

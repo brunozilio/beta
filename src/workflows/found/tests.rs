@@ -13,7 +13,7 @@ fn the_workspace_replaces_a_personal_workflow_of_the_same_name_and_a_broken_one_
     files
         .write("/work/.agents/workflows/empty/notes.txt", "no workflow")
         .unwrap();
-    let found = gathered(&files, &["/work".to_string()], "/home");
+    let found = gathered(&files, &["/work".to_string()], "/home", "");
     assert_eq!(found.workflows.len(), 1);
     assert_eq!(
         found.named("release").map(|each| each.folder.as_str()),
@@ -26,5 +26,5 @@ fn the_workspace_replaces_a_personal_workflow_of_the_same_name_and_a_broken_one_
 #[test]
 fn no_folder_means_no_workflow() {
     let files = Memory::default();
-    assert_eq!(gathered(&files, &[], ""), Found::default());
+    assert_eq!(gathered(&files, &[], "", ""), Found::default());
 }

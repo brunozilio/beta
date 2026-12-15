@@ -1,3 +1,4 @@
+use super::claim::carrying;
 use super::engine::Engine;
 use super::loaded::{Loaded, loaded};
 use super::serve::{Channel, said};
@@ -145,6 +146,17 @@ pub fn start(home: &str, start: &Start) -> Result<String, String> {
         None => fresh_run(start.name, now, &local::random::Random.token(6)),
     };
     checked(&run)?;
+    let _carrying = carrying(home, &run)?;
+    let files = local::files::Files;
+    let ledger = Ledger {
+        files: &files,
+        home,
+    };
+    if ledger.record(&run).is_ok() {
+        return Err(format!(
+            "a run named {run} exists already; carry it on with `workflow resume {run}` or pick another --run"
+        ));
+    }
     let mut record = Record {
         run: run.clone(),
         workflow: workflow.name.clone(),
@@ -154,12 +166,7 @@ pub fn start(home: &str, start: &Start) -> Result<String, String> {
         updated_ms: now,
         ..Record::default()
     };
-    let files = local::files::Files;
-    Ledger {
-        files: &files,
-        home,
-    }
-    .keep(&record)?;
+    ledger.keep(&record)?;
     let params = object(vec![
         ("workflow", text(&workflow.name)),
         ("version", Value::Number(workflow.version as f64)),
@@ -174,6 +181,8 @@ pub fn start(home: &str, start: &Start) -> Result<String, String> {
 }
 
 pub fn again(home: &str, run: &str, asking: Asking) -> Result<String, String> {
+    checked(run)?;
+    let _carrying = carrying(home, run)?;
     let files = local::files::Files;
     let mut record = Ledger {
         files: &files,
@@ -181,6 +190,12 @@ pub fn again(home: &str, run: &str, asking: Asking) -> Result<String, String> {
     }
     .record(run)?;
     record.status = RUNNING.to_string();
+    record.wake_ms = 0;
+    Ledger {
+        files: &files,
+        home,
+    }
+    .keep(&record)?;
     carried(home, &mut record, asking)
 }
 

@@ -25,7 +25,7 @@ The envelope is the core's wire protocol (`crates/wire/PROTOCOL.md` of the core 
 
 ## Starting
 
-The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "skills": [...], "agents": [...], "tools": [...], "hooks": [...], "models": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
+The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "skills": [...], "agents": [...], "workflows": [...], "tools": [...], "hooks": [...], "models": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
 
 Each provider is declared as the wire protocol declares one (`crates/wire/PROTOCOL.md`, Providers).
 
@@ -42,6 +42,8 @@ Each entry of `watches` is a preset `/watch` offers once its service is connecte
 ## Skills and agents
 
 `skills` and `agents` list documents, each `{"name", "document"}`: the whole text of a skill's `SKILL.md` or of an agent's file, in the format a repository keeps under `.agents/skills/<name>/SKILL.md` and `.agents/agents/<name>.md` (frontmatter, then the instructions), 256 KB at most. A skill's `name` in its frontmatter must be the one offered. They join the program's own after the built-in ones: a name the program or an earlier plugin already has is left out and named in the welcome, and a skill or agent of the same name in a repository's `.agents/` or the person's `~/.agents/skills/` replaces the plugin's, so a team adapts one without forking the plugin. A document carries no other files: what a skill needs to say is in its text.
+
+`workflows` lists workflows, each `{"name", "document", "flow"}`: the whole text of its `WORKFLOW.md` and of its `flow.json`, in the format a repository keeps under `.agents/workflows/<name>/`, 256 KB each at most. The program keeps them in `<home>/workflows/plugins/<plugin>.json` each time it loads the plugin, so a workflow run, which starts no plugin, finds them while the plugin stays installed; a workflow of the same name in a repository or the person's `~/.agents/workflows/` replaces the plugin's. Its `run` steps run in the run's workspace, like any workflow's.
 
 ## Tools
 

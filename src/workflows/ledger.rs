@@ -1,3 +1,4 @@
+use crate::store::lock::locked;
 use crate::watches::{field, object, text};
 use json::Value;
 use sdk::ports::Files;
@@ -125,7 +126,7 @@ impl Ledger<'_> {
         format!("{}/workflows/runs", self.home.trim_end_matches('/'))
     }
 
-    fn path(&self, run: &str, file: &str) -> Result<String, String> {
+    pub(super) fn path(&self, run: &str, file: &str) -> Result<String, String> {
         checked(run)?;
         Ok(format!("{}/{}/{file}", self.folder(), encoded(run)))
     }
@@ -141,6 +142,14 @@ impl Ledger<'_> {
     }
 
     pub fn append(&self, run: &str, expected: u64, entries: &[Value]) -> Result<(), Refused> {
+        let path = self.path(run, JOURNAL).map_err(Refused::Failed)?;
+        let appended = locked(self.files, &path, || {
+            Ok(self.appended(run, expected, entries))
+        });
+        appended.map_err(Refused::Failed)?
+    }
+
+    fn appended(&self, run: &str, expected: u64, entries: &[Value]) -> Result<(), Refused> {
         let held = self.entries(run).map_err(Refused::Failed)?;
         let last = held.last().map_or(0, |entry| number(entry, "seq") as u64);
         if last != expected {
