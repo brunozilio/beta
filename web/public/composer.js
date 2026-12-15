@@ -58,8 +58,12 @@ export function createComposer(options) {
       run: () => insert(`/${skill.name} `),
     }));
     const actions = (options.actions?.() || []).map((action) => ({ group: "Actions", ...action }));
+    const model = [
+      { group: "Model", name: "Switch model", description: about(local.model || state.model).family, run: () => setTimeout(openModels) },
+      { group: "Model", name: "Effort", slider: true, run: () => {} },
+    ];
     const query = local.filter.toLowerCase();
-    return [...actions, ...skills].filter((each) => `${each.name} ${each.description || ""}`.toLowerCase().includes(query));
+    return [...actions, ...model, ...skills].filter((each) => `${each.name} ${each.description || ""}`.toLowerCase().includes(query));
   }
 
   function paintPalette(focus = true) {
@@ -99,6 +103,10 @@ export function createComposer(options) {
         group = each.group;
         rows.push(h("div.group", {}, group));
       }
+      if (each.slider) {
+        rows.push(h(`div.cmd.slider-cmd${index === local.hot ? ".hot" : ""}`, { onmouseenter: () => (local.hot = index) }, slider()));
+        return;
+      }
       rows.push(
         h(
           `div.cmd${index === local.hot ? ".hot" : ""}`,
@@ -110,7 +118,7 @@ export function createComposer(options) {
             onmouseenter: () => (local.hot = index),
           },
           h("span.cname", {}, each.label || each.name),
-          h("span.cdesc", {}, each.description || ""),
+          h(`span.cdesc${each.group === "Model" ? ".end" : ""}`, {}, each.description || ""),
           each.icon ? icon(each.icon, "icon-l") : null,
         ),
       );
@@ -122,32 +130,143 @@ export function createComposer(options) {
     }
   }
 
+  const FAMILY = {
+    opus: "For complex work and everyday tasks",
+    fable: "Most capable for your hardest and longest-running tasks",
+    sonnet: "Most efficient for simpler tasks",
+    haiku: "Fastest for quick answers",
+  };
+
+  function about(id) {
+    const name = modelLabel(id);
+    const family = name.split(" ")[0].toLowerCase();
+    return { family: name.split(" ")[0], line: FAMILY[family] ? `${name} · ${FAMILY[family]}` : name };
+  }
+
+  function effortOf() {
+    return EFFORTS.find((each) => each.value === local.effort) || EFFORTS[2];
+  }
+
+  function setEffort(value) {
+    if (value === local.effort) return;
+    local.effort = value;
+    options.onEffort?.(value);
+    paintBar();
+  }
+
+  function setModel(value) {
+    if (value === local.model) return;
+    local.model = value;
+    options.onModel?.(value);
+    paintBar();
+  }
+
+  function slider() {
+    const index = EFFORTS.indexOf(effortOf());
+    const track = h(
+      "div.effort-slider",
+      {
+        role: "slider",
+        tabindex: 0,
+        "aria-label": "Effort",
+        "aria-valuemin": 0,
+        "aria-valuemax": EFFORTS.length - 1,
+        "aria-valuenow": index,
+        "aria-valuetext": effortOf().label,
+        style: { "--at": index / (EFFORTS.length - 1) },
+        onkeydown: (event) => {
+          const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+          if (!step) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setEffort(EFFORTS[Math.max(0, Math.min(EFFORTS.length - 1, index + step))].value);
+          repaintPop();
+          popHost.querySelector(".effort-slider")?.focus();
+        },
+        onpointerdown: (event) => {
+          event.preventDefault();
+          const box = track.getBoundingClientRect();
+          const place = (x) => {
+            const at = Math.round(((x - box.left - 9) / Math.max(1, box.width - 18)) * (EFFORTS.length - 1));
+            setEffort(EFFORTS[Math.max(0, Math.min(EFFORTS.length - 1, at))].value);
+            const now = EFFORTS.indexOf(effortOf());
+            track.style.setProperty("--at", now / (EFFORTS.length - 1));
+            track.setAttribute("aria-valuenow", now);
+            track.querySelectorAll(".dot").forEach((dot, at) => dot.classList.toggle("under", at < now));
+            track.closest(".effort-row")?.querySelector(".soft")?.replaceChildren(`(${effortOf().label})`);
+          };
+          place(event.clientX);
+          track.setPointerCapture(event.pointerId);
+          track.onpointermove = (move) => place(move.clientX);
+          track.onpointerup = () => ((track.onpointermove = null), (track.onpointerup = null));
+        },
+      },
+      h("span.fill"),
+      EFFORTS.map((_, at) => h(`span.dot${at < index ? ".under" : ""}`, { style: { "--i": at / (EFFORTS.length - 1) } })),
+      h("span.knob"),
+    );
+    return h("div.effort-row", {}, h("span", {}, "Effort ", h("span.soft", {}, `(${effortOf().label})`)), h("span.grow"), track);
+  }
+
+  function modelRows() {
+    const chosen = local.model;
+    const rows = [{ value: "", title: "Default (recommended)", line: about(state.model).line }];
+    for (const id of state.models) rows.push({ value: id, title: about(id).family, line: about(id).line });
+    if (chosen && !state.models.includes(chosen)) rows.push({ value: chosen, title: about(chosen).family, line: about(chosen).line });
+    return rows.map((row) => ({ ...row, on: row.value === chosen }));
+  }
+
+  function paintModels(focus = true) {
+    const rows = modelRows();
+    const pickRow = (row) => {
+      setModel(row.value);
+      close();
+      textarea.focus();
+    };
+    const list = h(
+      "div.model-list",
+      {
+        role: "listbox",
+        tabindex: -1,
+        "aria-label": "Select a model",
+        onkeydown: (event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") local.hot = (local.hot + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+          else if (event.key === "Enter" || event.key === " ") return (event.preventDefault(), pickRow(rows[local.hot]));
+          else if (event.key === "Escape") return (close(), textarea.focus());
+          else return;
+          event.preventDefault();
+          paintModels();
+        },
+      },
+      rows.map((row, index) =>
+        h(
+          `div.model-row${index === local.hot ? ".hot" : ""}`,
+          { role: "option", "aria-selected": String(row.on), onclick: () => pickRow(row), onmouseenter: () => ((local.hot = index), paintModels(false)) },
+          h("div.texts", {}, h("div.name", {}, row.title), h("div.line", {}, row.line)),
+          row.on ? icon("check", "tick") : null,
+        ),
+      ),
+    );
+    replace(popHost, h("div.pop.model-pop", {}, h("div.pop-head", {}, "Select a model"), list, slider()));
+    if (focus) list.focus();
+  }
+
+  function repaintPop() {
+    if (local.pop === "models") paintModels(false);
+    else if (local.pop === "palette") paintPalette(false);
+    else if (local.pop?.startsWith("select:")) paintSelect(false);
+  }
+
+  function openModels() {
+    if (local.pop === "models") return close();
+    local.pop = "models";
+    local.hot = Math.max(0, modelRows().findIndex((row) => row.on));
+    paintModels();
+    paintBar();
+  }
+
   function selects() {
-    const models = state.models.map((id) => ({ value: id, label: modelLabel(id), description: id === state.model ? "Default" : "" }));
-    if (local.model && !state.models.includes(local.model)) models.push({ value: local.model, label: modelLabel(local.model) });
-    return [
-      ...(options.selects?.() || []),
-      {
-        name: "model",
-        label: "Model",
-        value: local.model || state.model,
-        choices: models,
-        choose: (value) => {
-          local.model = value === state.model ? "" : value;
-          options.onModel?.(local.model);
-        },
-      },
-      {
-        name: "effort",
-        label: "Effort",
-        value: local.effort,
-        choices: EFFORTS,
-        choose: (value) => {
-          local.effort = value;
-          options.onEffort?.(value);
-        },
-      },
-    ];
+    return options.selects?.() || [];
   }
 
   function paintSelect(focus = true) {
@@ -180,7 +299,10 @@ export function createComposer(options) {
         paintSelect();
       },
     }, rows);
-    replace(popHost, h("div.pop.select-pop", {}, h("div.pop-head", {}, spec.label), list));
+    const footer = spec.footer
+      ? h("div.select-foot", {}, h("button.link", { onclick: () => (close(), spec.footer.run()) }, spec.footer.label))
+      : null;
+    replace(popHost, h("div.pop.select-pop", {}, h("div.pop-head", {}, spec.label), list, footer));
     if (focus) list.focus();
   }
 
@@ -303,6 +425,12 @@ export function createComposer(options) {
           h("span", {}, spec.choices.find((choice) => choice.value === spec.value)?.label || spec.empty || spec.label),
           icon("down", "caret"),
         ),
+      ),
+      h(
+        `button.pill-btn.model-pill${local.pop === "models" ? ".on" : ""}`,
+        { title: "Model and effort", "aria-haspopup": "listbox", "aria-label": `Model ${modelLabel(local.model || state.model)}, effort ${effortOf().label}`, onclick: openModels },
+        h("span", {}, modelLabel(local.model || state.model)),
+        h("span.soft", {}, effortOf().label),
       ),
       h("div.chip-row", {}, chips),
       h("span.grow"),

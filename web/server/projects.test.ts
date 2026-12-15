@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "./git";
 import { checked, kept, remembered, repositoriesOf } from "./projects";
-import { changes, files, open, since, snapshot } from "./tasks";
+import { changes, drop, files, open, since, snapshot, treesOf } from "./tasks";
 import { blank } from "./flow";
 
 async function repository(path: string) {
@@ -71,5 +71,21 @@ test("a task holds one worktree per repository and reads their changes with the 
     expect((await since(card, before)).map((file) => file.path).sort()).toEqual(["api/b.ts", "web/a.ts"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a task without a project works in a folder of its own that is removed with it", async () => {
+  const data = mkdtempSync(join(tmpdir(), "beta-loose-"));
+  try {
+    const card = blank({ title: "Compare the AWS bills" });
+    await open(card, [], data);
+    expect(treesOf(card)).toEqual([]);
+    expect(card.worktree.startsWith(join(data, "tasks"))).toBe(true);
+    writeFileSync(join(card.worktree, "notes.md"), "draft");
+    expect(await changes(card)).toBe("");
+    await drop(card);
+    expect(existsSync(card.worktree)).toBe(false);
+  } finally {
+    rmSync(data, { recursive: true, force: true });
   }
 });

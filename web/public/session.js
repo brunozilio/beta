@@ -8,6 +8,8 @@ import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } f
 import { commentable, commentList } from "./comments.js";
 import { sash } from "./sash.js";
 
+const hasRepos = (card) => (card.trees ? card.trees.length > 0 : Boolean(card.repo));
+
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function rise(element) {
@@ -76,7 +78,7 @@ export function mountSession(root, id) {
     const list = [];
     if (card.column === "backlog" && card.state !== "running") list.push({ name: "Start planning", description: "Explore the code and present a plan", icon: "play", run: start });
     if (card.state === "running") list.push({ name: "Stop agent", description: "End the current run", run: () => attempt(() => api("POST", `/api/cards/${id}/stop`)) });
-    if (card.worktree && !card.pull) list.push({ name: "Open pull request", description: "Push the branch and open a pull request", icon: "pull", run: deliver });
+    if (card.worktree && hasRepos(card) && !card.pull) list.push({ name: "Open pull request", description: "Push the branch and open a pull request", icon: "pull", run: deliver });
     if (card.pull) list.push({ name: "View pull request", description: `#${card.pull.number} on GitHub`, icon: "external", run: () => window.open(card.pull.url, "_blank") });
     if (card.link) list.push({ name: "Open in Jira", description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
     if (card.worktree)
@@ -93,12 +95,6 @@ export function mountSession(root, id) {
 
   async function start() {
     const card = current();
-    if (!card.project) {
-      view.doc = "issue";
-      update();
-      toast("This task has no project yet: create one with its Jira space and sync", true);
-      return;
-    }
     await attempt(() => api("POST", `/api/cards/${id}/start`));
   }
 
@@ -388,13 +384,15 @@ export function mountSession(root, id) {
 
   function issueDoc(card) {
     const project = projectOf(card);
-    const repoPicker = h(
-      "span.ref-chip",
-      { title: project ? project.repos.map((repo) => repo.path).join("\n") : "" },
-      icon("repo"),
-      project?.name || "No project",
-      card.branch ? h("span", { style: { color: "var(--muted)" } }, card.branch) : null,
-    );
+    const repoPicker = project
+      ? h(
+          "span.ref-chip",
+          { title: project.repos.map((repo) => repo.path).join("\n") },
+          icon("repo"),
+          project.name,
+          card.branch ? h("span", { style: { color: "var(--muted)" } }, card.branch) : null,
+        )
+      : null;
     return [
       h(
         "div.doc-banner",
@@ -419,9 +417,9 @@ export function mountSession(root, id) {
           { style: { display: "flex", gap: "10px", alignItems: "center", marginTop: "28px", flexWrap: "wrap" } },
           repoPicker,
           card.column === "backlog"
-            ? h("button.btn.primary", { disabled: !card.project || card.state === "running", onclick: start }, icon("play"), "Start planning")
+            ? h("button.btn.primary", { disabled: card.state === "running", onclick: start }, icon("play"), "Start planning")
             : null,
-          card.worktree && !card.pull && card.state !== "running" ? h("button.btn", { onclick: deliver }, icon("pull"), "Open pull request") : null,
+          card.worktree && hasRepos(card) && !card.pull && card.state !== "running" ? h("button.btn", { onclick: deliver }, icon("pull"), "Open pull request") : null,
           h("button.btn.ghost", { onclick: remove }, icon("trash"), "Delete"),
         ),
       ),
@@ -528,7 +526,7 @@ export function mountSession(root, id) {
         h(
           "div.row",
           {},
-          h("span.ref-chip", {}, icon("repo"), projectName(card) || "No project"),
+          projectName(card) ? h("span.ref-chip", {}, icon("repo"), projectName(card)) : null,
           h("button.btn.primary", { disabled: !card.project, onclick: start }, icon("play"), "Start planning"),
         ),
       ),

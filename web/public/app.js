@@ -330,7 +330,7 @@ async function load() {
     effort: data.effort,
     connections: data.connections,
   });
-  if (!state.projects.some((project) => project.id === state.lastProject)) state.lastProject = state.projects[0]?.id || "";
+  if (!state.projects.some((project) => project.id === state.lastProject)) state.lastProject = "";
   render();
 }
 

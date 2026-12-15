@@ -5,7 +5,7 @@ export function h(tag, props, ...children) {
   for (const [key, value] of Object.entries(props || {})) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "class") element.className = [element.className, value].filter(Boolean).join(" ");
-    else if (key === "style" && typeof value === "object") Object.assign(element.style, value);
+    else if (key === "style" && typeof value === "object") for (const [name, set] of Object.entries(value)) name.startsWith("--") ? element.style.setProperty(name, set) : (element.style[name] = set);
     else if (key.startsWith("on")) element.addEventListener(key.slice(2).toLowerCase(), value);
     else if (key === "html") element.innerHTML = value;
     else if (key === "value" && "value" in element) element.value = value;

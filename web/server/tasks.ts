@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, readdirSync, rmdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmdirSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import * as git from "./git";
 import type { Repository } from "./projects";
 import type { Card, Tree } from "./types";
 
 export function treesOf(card: Card): Tree[] {
-  if (card.trees?.length) return card.trees;
+  if (card.trees) return card.trees;
   if (!card.worktree) return [];
   return [{ name: "", repo: card.repo, path: card.worktree, branch: card.branch, base: card.base, pull: card.pull }];
 }
@@ -19,7 +19,6 @@ function joined(prefix: string, path: string): string {
 }
 
 export async function open(card: Card, repos: Repository[], data: string): Promise<void> {
-  if (!repos.length) throw new Error("this task's project has no git repository yet: add a folder that holds one in Projects");
   const key = card.key || `task-${card.id.slice(0, 6)}`;
   const folder = join(data, "tasks", git.branchFor(key, "").folder);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -30,9 +29,9 @@ export async function open(card: Card, repos: Repository[], data: string): Promi
   }
   card.worktree = folder;
   card.trees = trees;
-  card.repo = trees[0].repo;
-  card.branch = trees[0].branch;
-  card.base = trees[0].base;
+  card.repo = trees[0]?.repo ?? "";
+  card.branch = trees[0]?.branch ?? "";
+  card.base = trees[0]?.base ?? "";
 }
 
 export async function changes(card: Card): Promise<string> {
@@ -73,5 +72,7 @@ export async function rewind(card: Card, checkpoint: string): Promise<void> {
 
 export async function drop(card: Card): Promise<void> {
   for (const tree of treesOf(card)) await git.drop(tree.repo, tree.path);
-  if (card.trees?.length && existsSync(card.worktree) && !readdirSync(card.worktree).length) rmdirSync(card.worktree);
+  if (!card.trees || !existsSync(card.worktree)) return;
+  if (!card.trees.length && card.worktree.includes("/tasks/")) rmSync(card.worktree, { recursive: true, force: true });
+  else if (!readdirSync(card.worktree).length) rmdirSync(card.worktree);
 }

@@ -81,11 +81,13 @@ export class Flow {
 
   private async prepare(card: Card) {
     if (card.worktree) return;
-    const project = this.projects.get(card.project);
-    if (!project) throw new Error("this task has no project; create it again from a project");
-    await tasks.open(card, repositoriesOf(project), this.config.data);
+    const project = card.project ? this.projects.get(card.project) : undefined;
+    if (card.project && !project) throw new Error("this task's project was deleted; create the task again");
+    const repos = project ? repositoriesOf(project) : [];
+    if (project && !repos.length) throw new Error(`${project.name} has no git repository yet: add a folder that holds one in Projects`);
+    await tasks.open(card, repos, this.config.data);
     const names = tasks.treesOf(card).map((tree) => tree.name);
-    this.note(card, `Branch ${card.branch} from ${card.base} in ${names.join(", ")}`);
+    this.note(card, names.length ? `Branch ${card.branch} from ${card.base} in ${names.join(", ")}` : "Working in a folder of its own, with no repository");
   }
 
   private remember(card: Card, text: string) {
@@ -194,7 +196,7 @@ export class Flow {
     card.items.push({ id: itemId(), kind: "verdict", approved: true, said: "Approved", comments: [], at: Date.now() });
     this.store.put(card);
     this.background(card, async () => {
-      await this.turn(card, card.session ? implementing(card) : `${planning(card, this.projects.get(card.project))}\n\n${implementing(card)}`);
+      await this.turn(card, card.session ? implementing(card, this.projects.get(card.project)) : `${planning(card, this.projects.get(card.project))}\n\n${implementing(card, this.projects.get(card.project))}`);
     });
   }
 
@@ -264,6 +266,12 @@ export class Flow {
 
   async deliver(card: Card, summary: string) {
     if (!card.worktree) throw new Error("this task has no worktree yet; start it first");
+    if (!tasks.treesOf(card).length) {
+      card.column = "review";
+      this.note(card, "Finished. With no repository there is no pull request: check the result and move it to Done");
+      this.store.put(card);
+      return;
+    }
     const title = card.key && card.source === "jira" ? `${card.key}: ${card.title}` : card.title;
     const opened: string[] = [];
     for (const tree of tasks.treesOf(card)) {
@@ -332,37 +340,33 @@ export class Flow {
 
   async sync(): Promise<number> {
     if (!this.config.jira) throw new Error("Jira is not connected: run /tools add jira in beta, or set JIRA_URL, JIRA_USER and JIRA_TOKEN");
-    const spaces = this.projects.all().filter((project) => project.jira);
-    if (!spaces.length) throw new Error("no project names a Jira space yet: set one in Projects");
-    const filter = this.config.jql.replace(/\s+ORDER\s+BY[\s\S]*$/i, "").trim();
+    const spaces = new Map(this.projects.all().filter((project) => project.jira).map((project) => [project.jira, project.id]));
+    const space = (key: string) => spaces.get(key.split("-")[0]) ?? "";
     let added = 0;
-    for (const project of spaces) {
-      const jql = `project = "${project.jira}"${filter ? ` AND (${filter})` : ""} ORDER BY updated DESC`;
-      for (const issue of await jira.search(this.config.jira, jql)) {
-        const known = this.store.byKey(issue.key);
-        if (known) {
-          Object.assign(known, { title: issue.title, description: issue.description, jiraStatus: issue.status, link: issue.link || known.link });
-          known.project ||= project.id;
-          this.store.put(known, false);
-          continue;
-        }
-        added += 1;
-        this.store.put(
-          blank({
-            project: project.id,
-            updatedAt: issue.updated,
-            key: issue.key,
-            title: issue.title,
-            description: issue.description,
-            source: "jira",
-            link: issue.link,
-            issueType: issue.type,
-            jiraStatus: issue.status,
-            createdAt: issue.updated,
-          }),
-          false,
-        );
+    for (const issue of await jira.search(this.config.jira, this.config.jql)) {
+      const known = this.store.byKey(issue.key);
+      if (known) {
+        Object.assign(known, { title: issue.title, description: issue.description, jiraStatus: issue.status, link: issue.link || known.link });
+        if (!known.worktree) known.project ||= space(issue.key);
+        this.store.put(known, false);
+        continue;
       }
+      added += 1;
+      this.store.put(
+        blank({
+          project: space(issue.key),
+          updatedAt: issue.updated,
+          key: issue.key,
+          title: issue.title,
+          description: issue.description,
+          source: "jira",
+          link: issue.link,
+          issueType: issue.type,
+          jiraStatus: issue.status,
+          createdAt: issue.updated,
+        }),
+        false,
+      );
     }
     return added;
   }

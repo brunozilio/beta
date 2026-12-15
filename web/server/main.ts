@@ -82,13 +82,13 @@ const routes: Record<string, Handler> = {
   "POST /api/cards": (_request, _card, body) => {
     const title = String(body.title ?? "").trim();
     if (!title) return refuse("write what the task is about");
-    const project = projects.get(String(body.project ?? ""));
-    if (!project) return refuse("choose the project this task belongs to");
+    const project = body.project ? projects.get(String(body.project)) : undefined;
+    if (body.project && !project) return refuse("that project no longer exists; choose another");
     const card = store.put(
       blank({
         title: title.slice(0, 200),
         description: String(body.description ?? ""),
-        project: project.id,
+        project: project?.id ?? "",
         model: chosenModel(body.model),
         ...(EFFORTS.includes(body.effort) ? { effort: body.effort } : {}),
       }),
