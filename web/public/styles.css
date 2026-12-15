@@ -486,7 +486,7 @@ a { color: var(--link); text-decoration: none; }
 .notice.error { color: var(--red-text); white-space: pre-wrap; font-family: var(--mono); font-size: 11px; }
 
 .ask {
-  border: 1px solid var(--accent);
+  border: 1.5px solid var(--accent);
   border-radius: var(--radius-l);
   padding: 11px 12px 13px;
   margin: 10px 0 0;
@@ -538,7 +538,7 @@ a { color: var(--link); text-decoration: none; }
 .ask-dock .ask { margin: 0; }
 .composer-wrap .inner { max-width: 820px; margin: 0 auto; position: relative; }
 .composer {
-  border: 1px solid var(--accent);
+  border: 1.5px solid var(--accent);
   border-radius: var(--radius-l);
   background: var(--bg-raised);
   padding: 11px 6px 6px 12px;
