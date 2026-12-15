@@ -1,4 +1,4 @@
-import { BetaError } from "./errors";
+import { EngineError } from "./errors";
 import type {
   Block, Capabilities, Config, Frame, Json, Message, Model, ProviderDefinition, Refusal, StreamEvent, TokenUsage,
 } from "./types";
@@ -7,7 +7,7 @@ type Fields = { [key: string]: Json };
 
 function object(value: Json, what: string): Fields {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new BetaError(`${what} is not an object`);
+    throw new EngineError(`${what} is not an object`);
   }
   return value;
 }

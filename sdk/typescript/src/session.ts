@@ -1,6 +1,6 @@
 import { answered, hookContext, timed, toolContext, type Seated } from "./context";
 import { replacing, type Declared } from "./declare";
-import { BetaError } from "./errors";
+import { EngineError } from "./errors";
 import type { Asked, Peer } from "./peer";
 import { credentials } from "./providers";
 import { tally } from "./spend";
@@ -56,7 +56,7 @@ export class Session implements SessionApi, Seated {
 
   private subagent(agent: Agent): void {
     if (this.declared.agents.get(agent.name) !== agent || agent === this.main) {
-      throw new BetaError(`the agent ${agent.name} is no subagent of this session; give it to the main agent's subagents`);
+      throw new EngineError(`the agent ${agent.name} is no subagent of this session; give it to the main agent's subagents`);
     }
   }
 
@@ -163,7 +163,7 @@ export class Session implements SessionApi, Seated {
 
   private provider(id: string): Provider {
     const found = this.declared.providers.find((each) => each.id === id);
-    if (found === undefined) throw new BetaError(`this session has no provider ${id}; give it to an agent's model`);
+    if (found === undefined) throw new EngineError(`this session has no provider ${id}; give it to an agent's model`);
     return found;
   }
 
@@ -213,7 +213,7 @@ export class Session implements SessionApi, Seated {
       case "credentials.put":
         return credentials(this.provider(String(params.provider)), asked.method, asked.params);
       default:
-        throw new BetaError(`the channel answers no ${asked.method}`);
+        throw new EngineError(`the channel answers no ${asked.method}`);
     }
   }
 
@@ -251,7 +251,7 @@ export class Session implements SessionApi, Seated {
 
   private async hook(asked: Asked, params: Fields): Promise<Json> {
     const hook = this.declared.hooks.get(String(params.hook));
-    if (hook === undefined) throw new BetaError(`the channel declared no hook ${String(params.hook)}`);
+    if (hook === undefined) throw new EngineError(`the channel declared no hook ${String(params.hook)}`);
     const ctx = hookContext(this, this.peer, params.ctx ?? null, asked.id, hook);
     const run = hook.run as (ctx: unknown, input: unknown) => HookResult | void | Promise<HookResult | void>;
     const result = await timed(Promise.resolve(run(ctx, params.input ?? null)), hook.timeout ?? TIMEOUT, hook.name);
@@ -260,7 +260,7 @@ export class Session implements SessionApi, Seated {
 
   private async tool(asked: Asked, params: Fields): Promise<Json> {
     const tool = this.declared.tools.get(String(params.tool));
-    if (tool === undefined) throw new BetaError(`the channel declared no tool ${String(params.tool)}`);
+    if (tool === undefined) throw new EngineError(`the channel declared no tool ${String(params.tool)}`);
     const ctx = toolContext(this, this.peer, params.ctx ?? null, asked.id, tool);
     const args = (params.args ?? null) as never;
     if (asked.method === "tool.preview") return (await tool.preview?.(ctx, args)) ?? null;

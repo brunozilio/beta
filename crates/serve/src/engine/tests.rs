@@ -114,7 +114,7 @@ fn engine() -> Engine {
             arch: "x64".into(),
         },
         engine: Named {
-            name: "beta".into(),
+            name: "demo".into(),
             version: "1.0.0".into(),
             build: "test".into(),
         },

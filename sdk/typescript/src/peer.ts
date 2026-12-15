@@ -1,4 +1,4 @@
-import { BetaError, said } from "./errors";
+import { EngineError, said } from "./errors";
 import type { Json } from "./types";
 
 export interface Asked {
@@ -32,7 +32,7 @@ export class Peer {
   constructor(private side: Side, private limit = LINE_LIMIT) {}
 
   request(method: string, params: Json, within?: number): Promise<Json> {
-    if (this.closed !== null) return Promise.reject(new BetaError(this.closed));
+    if (this.closed !== null) return Promise.reject(new EngineError(this.closed));
     this.next += 1;
     const id = this.next;
     const line: Record<string, Json> = { id, method, params };
@@ -69,7 +69,7 @@ export class Peer {
   close(reason: string): void {
     if (this.closed !== null) return;
     this.closed = reason;
-    for (const waiting of this.waiting.values()) waiting.reject(new BetaError(reason));
+    for (const waiting of this.waiting.values()) waiting.reject(new EngineError(reason));
     this.waiting.clear();
   }
 
@@ -98,7 +98,7 @@ export class Peer {
     if (waiting === undefined) return;
     this.waiting.delete(id);
     if (line.error !== undefined) {
-      waiting.reject(new BetaError(line.error.message ?? "the engine failed without saying why", line.error.data));
+      waiting.reject(new EngineError(line.error.message ?? "the engine failed without saying why", line.error.data));
     } else {
       waiting.resolve(line.result ?? null);
     }
@@ -109,7 +109,7 @@ export class Peer {
       const result = await this.side.handle(asked);
       this.send({ id: asked.id, result: result ?? null });
     } catch (error) {
-      const data = error instanceof BetaError && error.data !== undefined ? error.data : null;
+      const data = error instanceof EngineError && error.data !== undefined ? error.data : null;
       this.send({ id: asked.id, error: { message: said(error), data } });
     }
   }

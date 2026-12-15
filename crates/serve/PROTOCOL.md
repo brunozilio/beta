@@ -1,6 +1,6 @@
 # Session protocol
 
-What a channel speaks to the engine when the engine runs as a program of its own (`beta-engine --stdio`, `engine/stdio/`). The TypeScript SDK (`sdk/typescript/`) speaks it for a channel written in TypeScript; anything else may speak it too. `crates/serve` is the engine's side, over any pair of byte streams: `beta-engine` speaks it over its standard input and output, and any other transport is a channel's, which bridges those or, written in Rust, calls `serve::serve` with its own reader and writer.
+What a channel speaks to the engine when the engine runs as a program of its own (`<name>-engine --stdio`, `engine/stdio/`, `<name>` being the name in `brand.toml`). The TypeScript SDK (`sdk/typescript/`) speaks it for a channel written in TypeScript; anything else may speak it too. `crates/serve` is the engine's side, over any pair of byte streams: `<name>-engine` speaks it over its standard input and output, and any other transport is a channel's, which bridges those or, written in Rust, calls `serve::serve` with its own reader and writer.
 
 The engine is mechanism only. The channel brings everything else and the engine calls it back over the same wire: the providers (how to speak to each API, and the sign-ins), the agents, the tools, the skills and the hooks. The engine keeps nothing on disk: what a channel wants saved reaches it through hook events, and comes back with `resume` and `config`.
 
@@ -25,12 +25,12 @@ The channel sends `hello` first; any other request before it is refused.
  "telemetry": {"endpoint": "https://collector.example", "headers": {}, "attributes": {}}}
 ```
 
-`listens` names the hook events the channel may have hooks for, or `"*"` for any. A session's hook for an event outside it is refused when the session opens. Within it, the hooks each session declares decide what crosses the wire: the engine sends `hook.run` only for an event some declared hook listens to, so an event nobody listens to (a piece of the stream, `ModelStream`) costs nothing. `telemetry` is optional: OTLP/HTTP spans of every message, agent, model call and tool call, posted by the engine (an `https://` endpoint, or `http://` to `localhost`, `127.0.0.1` or `[::1]` by its parsed host; headers are given as their values, sent as written, a `$` included); `client`, optional, names the channel, and its `name` and `version` become the resource attributes `beta.client.name` and `beta.client.version` (the brand's name in place of `beta`) of every span exported, unless the channel's `attributes` set them. A protocol other than 1 is refused naming both.
+`listens` names the hook events the channel may have hooks for, or `"*"` for any. A session's hook for an event outside it is refused when the session opens. Within it, the hooks each session declares decide what crosses the wire: the engine sends `hook.run` only for an event some declared hook listens to, so an event nobody listens to (a piece of the stream, `ModelStream`) costs nothing. `telemetry` is optional: OTLP/HTTP spans of every message, agent, model call and tool call, posted by the engine (an `https://` endpoint, or `http://` to `localhost`, `127.0.0.1` or `[::1]` by its parsed host; headers are given as their values, sent as written, a `$` included); `client`, optional, names the channel, and its `name` and `version` become the resource attributes `<name>.client.name` and `<name>.client.version` of every span exported, unless the channel's `attributes` set them. A protocol other than 1 is refused naming both.
 
 The answer:
 
 ```json
-{"protocol": 2, "engine": {"name": "beta", "version": "0.133.0", "build": "..."}, "home": "/home/me/.beta"}
+{"protocol": 2, "engine": {"name": "<name>", "version": "0.133.0", "build": "..."}, "home": "/home/me/.<name>"}
 ```
 
 ## Sessions

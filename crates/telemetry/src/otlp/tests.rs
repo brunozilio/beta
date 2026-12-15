@@ -274,7 +274,7 @@ fn the_resource_names_the_service_and_carries_the_configured_attributes() {
         env!("CARGO_PKG_VERSION")
     );
     assert!(payload.contains(&version), "{payload}");
-    let renamed = [("service.name".to_string(), "beta-payments".to_string())];
+    let renamed = [("service.name".to_string(), "demo-payments".to_string())];
     let payload = encode(&[], &renamed).to_json();
     assert!(!payload.contains(&format!(r#""stringValue":"{}"}}"#, sys::brand::name())));
 }

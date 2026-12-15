@@ -1,9 +1,9 @@
 import type { Json } from "./types";
 
-export class BetaError extends Error {
+export class EngineError extends Error {
   constructor(message: string, readonly data?: Json) {
     super(message);
-    this.name = "BetaError";
+    this.name = "EngineError";
   }
 }
 

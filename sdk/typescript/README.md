@@ -1,4 +1,4 @@
-# beta: core and SDK
+# Engine core and SDK
 
 The core is mechanism only. Every implementation belongs to a channel (CLI, desktop, mobile, a server), each written from scratch, sharing no implementation code. The core never reads a file, runs a command or knows a setting.
 
@@ -14,7 +14,7 @@ The core is mechanism only. Every implementation belongs to a channel (CLI, desk
 | metering every model call, telemetry (OTLP GenAI spans), and `Span` for a channel's own spans beneath the core's | metrics and usage screens |
 | the `Provider` contract | provider definitions and instances, sign-ins, plugins |
 | ports: `Http`, `Clock`, `Random`; nothing is kept by the core |  their implementations, each provider instance's `Credentials`, and every saving: the conversation, calls, records and settings through hooks (`MessagesAppended`, `ConversationRewritten`, `PostModelCall`, `TurnEnd`, `SubagentStop`, `FolderAdded`, `SettingsSaved`), handed back with `resume` and `config` |
-| the session protocol (`beta-engine`) and this SDK | memory, watches, mail between sessions, remote control, browser extension, i18n, brand |
+| the session protocol (`<name>-engine`) and this SDK | memory, watches, mail between sessions, remote control, browser extension, i18n, brand |
 
 **Every extension carries `metadata`**, free JSON fields given at definition and changed while the session runs; the session's own `metadata` is saved with its conversation. The core never reads them.
 
@@ -22,10 +22,10 @@ The core is mechanism only. Every implementation belongs to a channel (CLI, desk
 
 ## Using the SDK
 
-`src/` is the SDK, `@beta/sdk`: a channel written in TypeScript runs the engine as a child process (`beta-engine --stdio`, built from `engine/stdio/` in this repository) and brings everything else in its own process. Its types, in `src/types/`, are the one description of the contract in TypeScript: what the hook events carry, what a session offers and what a provider definition must do. It has no runtime dependency; `typescript` is its only development one.
+`src/` is the SDK, `@<name>/sdk` (`<name>` being the name in the repository's `brand.toml`): a channel written in TypeScript runs the engine as a child process (`<name>-engine --stdio`, built from `engine/stdio/` in this repository) and brings everything else in its own process. Its types, in `src/types/`, are the one description of the contract in TypeScript: what the hook events carry, what a session offers and what a provider definition must do. It has no runtime dependency; `typescript` is its only development one.
 
 ```ts
-import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "@beta/sdk";
+import { createEngine, createProvider, defineAgent, defineHook, defineTool } from "@<name>/sdk";
 
 const openai = createProvider(openaiApi, { credentials: { get: async () => ({ api_key: key, base_url: "", method: "key", auth: null }), put: async () => {} } });
 const note = defineTool<{ path: string }>({
@@ -35,7 +35,7 @@ const note = defineTool<{ path: string }>({
 const guard = defineHook({ name: "guard", event: "PreToolUse", run: (_ctx, { attempt }) => (attempt.tool === "note" ? { allow: true } : undefined) });
 const keep = defineHook({ name: "keep", event: "MessagesAppended", run: (ctx, { messages }) => db.append(ctx.session.id, messages) });
 
-const engine = await createEngine({ binary: "/path/to/beta-engine" });
+const engine = await createEngine({ binary: "/path/to/<name>-engine" });
 const session = await engine.session({
   root: "/work",
   agent: defineAgent({ name: "main", description: "Takes notes", instructions: "You take notes.", model: openai("gpt-5", { effort: "low" }), tools: [note] }),
@@ -70,7 +70,7 @@ const outcome = await turn;
 | `handlers.approve` | `approve`; without it the session is unattended and such a call is refused |
 | `session.messages()`, `spend()` | kept in the SDK by its own `MessagesAppended`, `ConversationRewritten` and `PostModelCall` hooks |
 
-The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `binary`, then `BETA_BINARY`, then the platform package `@beta/sdk-<platform>` (`linux-x64`, `linux-arm64`, `darwin-x64` or `darwin-arm64`; `bin/beta-engine`), which ships the engine, one per platform, and is installed beside `@beta/sdk` from the same release's tarballs (`@beta/sdk` names none of them as a dependency, so npm never asks a registry for one), then the first runnable `beta-engine` in a folder of the `PATH` (searched by the SDK itself, without a shell).
+The engine does the HTTP of every model call itself, through curl, so streams never cross the wire; `ports` (Node's `fetch`, clock and random by default) serve only the provider definitions' own work, such as `catalog`. The binary is found from `binary`, then `<NAME>_BINARY`, then the platform package `@<name>/sdk-<platform>` (`linux-x64`, `linux-arm64`, `darwin-x64` or `darwin-arm64`; `bin/<name>-engine`), which ships the engine, one per platform, and is installed beside `@<name>/sdk` from the same release's tarballs (`@<name>/sdk` names none of them as a dependency, so npm never asks a registry for one), then the first runnable `<name>-engine` in a folder of the `PATH` (searched by the SDK itself, without a shell).
 
 Spans: `ctx.span` stands for the engine's span of that moment (the message's, or the subagent's); its `child` opens a span beneath it that `end` sends as `telemetry.span`, exported with the engine's own spans of that session, and `engine.span` opens one in a trace of its own, exported when the engine closes. Without `telemetry` in `createEngine` both record nothing. A tool's `ctx.session.metadata`, changed while it runs, is sent back with its result and becomes the session's, as a hook's is. `tool_call` and `tool_result` events carry the id the model gave the call.
 
@@ -78,17 +78,17 @@ A provider definition with `session` (`refresh`, answering the `Form` to post, `
 
 `ToolContext.printed` and `emit` reach the session's own listeners, for the channel's own screen, as `running` (`text`: what a running tool printed so far) and `custom` (`name`, `data`) events; they never cross to the engine, and `ctx.fire` is how an event reaches the engine's hooks. `relist` lists through the provider definition.
 
-Transports: the SDK starts the engine and speaks over its standard input and output. Any other transport (a WebSocket, a socket to another machine) is a channel's: it bridges `beta-engine`'s standard input and output, or a channel in Rust calls `serve::serve` with any reader and writer.
+Transports: the SDK starts the engine and speaks over its standard input and output. Any other transport (a WebSocket, a socket to another machine) is a channel's: it bridges `<name>-engine`'s standard input and output, or a channel in Rust calls `serve::serve` with any reader and writer.
 
 `make sdk-check` builds the engine (`cargo build -p stdio --bin engine`) and runs `npm ci` and `npm test` here: a strict `tsc` build, then `node --test` on the unit tests and on the end-to-end tests, which start the real binary with a provider written in TypeScript replaying fixed answers from a local server, a tool, a `PreToolUse` hook, a persistence hook and a resume. CI runs it on Node 22; `make check` does not, so a machine without Node still checks the Rust.
 
 ## Packages
 
-To use the SDK of a checkout of this repository before any package is published, run `make compile` at its root: it installs `beta-engine` into `~/.local/bin` (`BINDIR=` to change it, a folder on the `PATH`) and registers this SDK with `npm link`. In the channel's project, `npm link @beta/sdk` then makes `import ... from "@beta/sdk"` load it, and `createEngine` finds the engine on the `PATH`. Run `make compile` again after pulling; the channel sees the new build at once. `npm unlink @beta/sdk` in the channel, and `npm unlink -g @beta/sdk`, undo it.
+To use the SDK of a checkout of this repository before any package is published, run `make compile` at its root: it installs `<name>-engine` into `~/.local/bin` (`BINDIR=` to change it, a folder on the `PATH`) and registers this SDK with `npm link`. In the channel's project, `npm link @<name>/sdk` then makes `import ... from "@<name>/sdk"` load it, and `createEngine` finds the engine on the `PATH`. Run `make compile` again after pulling; the channel sees the new build at once. `npm unlink @<name>/sdk` in the channel, and `npm unlink -g @<name>/sdk`, undo it.
 
-`make npm` (from the repository's root) builds the engine for this machine and the SDK and assembles the packages in `dist/npm/`: `sdk/` is `@beta/sdk`, and `sdk-<platform>/` is `@beta/sdk-<platform>` for each engine found in `dist/engine/<platform>/` (`make engine-linux` adds the two static Linux builds, `make engine-darwin-x64` and the others one more). Everything is named from `brand.toml` and versioned from `Cargo.toml`: `npm run build` writes `src/brand.ts` before compiling, and `scripts/npm.sh` writes each `package.json`. For a tag, `release.yml` builds the four engines (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), packs the five packages and attaches the `.tgz` files to the GitHub release.
+`make npm` (from the repository's root) builds the engine for this machine and the SDK and assembles the packages in `dist/npm/`: `sdk/` is `@<name>/sdk`, and `sdk-<platform>/` is `@<name>/sdk-<platform>` for each engine found in `dist/engine/<platform>/` (`make engine-linux` adds the two static Linux builds, `make engine-darwin-x64` and the others one more). Everything is named from `brand.toml` and versioned from `Cargo.toml`: `npm run build` writes `src/brand.ts` before compiling, and `scripts/npm.sh` writes each `package.json`. For a tag, `release.yml` builds the four engines (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), packs the five packages and attaches the `.tgz` files to the GitHub release.
 
-Publishing is not done: it needs an npm account that owns the `@beta` scope (the name in `brand.toml`), an automation token kept as a repository secret (`NPM_TOKEN`), and a step after `npm` in `release.yml` running `npm publish <file>.tgz --access public` (or `restricted` for a private scope) for each platform package first and `@beta/sdk` last, ideally with `--provenance` and `id-token: write`. Until then a channel installs the two `.tgz` files of the release it wants, the SDK and its platform's engine.
+Publishing is not done: it needs an npm account that owns the `@<name>` scope, an automation token kept as a repository secret (`NPM_TOKEN`), and a step after `npm` in `release.yml` running `npm publish <file>.tgz --access public` (or `restricted` for a private scope) for each platform package first and `@<name>/sdk` last, ideally with `--provenance` and `id-token: write`. Until then a channel installs the two `.tgz` files of the release it wants, the SDK and its platform's engine.
 
 ## Types
 
@@ -108,7 +108,7 @@ Every exported type, field and method of `src/types/` carries a JSDoc block (`/*
 A channel adds events of its own by merging into `HookEvents`, so its hooks read their input typed, and fires them with `ctx.fire` or `session.fire`, which refuse a name the engine fires itself:
 
 ```ts
-declare module "@beta/sdk/dist/src/types/hooks" {
+declare module "@<name>/sdk/dist/src/types/hooks" {
   interface HookEvents { SessionNameSet: { input: { title: string }; update: never } }
 }
 ```

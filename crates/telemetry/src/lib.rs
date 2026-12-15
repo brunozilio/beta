@@ -3,7 +3,7 @@ mod config;
 mod content;
 mod otlp;
 
-pub use client::client;
+pub use client::{client, client_attribute};
 pub use config::Telemetry;
 
 use sdk::ports::Http;

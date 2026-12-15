@@ -1,5 +1,5 @@
 import { context, signedIn } from "./define";
-import { BetaError } from "./errors";
+import { EngineError } from "./errors";
 import * as wire from "./wire";
 import type { Config, Json, ModelTurn, Ports, Provider, ProviderContext, Refusal, StreamEvent, TokenAnswer, Tokens } from "./types";
 
@@ -22,7 +22,7 @@ export class Providers {
 
   get(id: string): Provider {
     const found = this.known.get(id);
-    if (found === undefined) throw new BetaError(`no provider ${id} was given to a session; add it to an agent's model`);
+    if (found === undefined) throw new EngineError(`no provider ${id} was given to a session; add it to an agent's model`);
     return found;
   }
 
@@ -58,7 +58,7 @@ export class Providers {
       case "finish":
         return (await definition.catalog(ctx, config ?? (await signedIn(provider)))).map((each) => wire.model(each, provider.id));
       default:
-        throw new BetaError(`this channel's providers answer no ${method}`);
+        throw new EngineError(`this channel's providers answer no ${method}`);
     }
   }
 
@@ -69,7 +69,7 @@ export class Providers {
       encoded = await provider.definition.encode(ctx, config, call.turn as unknown as ModelTurn);
     } catch (error) {
       const refusal = refused(error);
-      throw new BetaError(refusal.message, wire.refusal(refusal));
+      throw new EngineError(refusal.message, wire.refusal(refusal));
     }
     this.next += 1;
     this.states.set(this.next, encoded.state);
@@ -85,7 +85,7 @@ export class Providers {
 
   private async renew(provider: Provider, ctx: ProviderContext, method: string, call: Fields): Promise<Json> {
     const renewal = provider.definition.session;
-    if (renewal === undefined) throw new BetaError(`the provider ${provider.id} renews no sign-in; give its definition a session`);
+    if (renewal === undefined) throw new EngineError(`the provider ${provider.id} renews no sign-in; give its definition a session`);
     if (method === "session.retries_after_refresh") return renewal.retriesAfterRefresh?.(Number(call.status)) ?? false;
     if (method === "session.refresh") {
       const form = await renewal.refresh(ctx, call.previous as unknown as Tokens);
@@ -102,7 +102,7 @@ export class Providers {
 
   private frame(provider: Provider, call: Fields): Json {
     const id = Number(call.state);
-    if (!this.states.has(id)) throw new BetaError("the channel no longer holds that stream; send the turn again");
+    if (!this.states.has(id)) throw new EngineError("the channel no longer holds that stream; send the turn again");
     const state = this.states.get(id);
     const frames = Array.isArray(call.frames) ? call.frames : [];
     const end = call.end === true;

@@ -3,7 +3,7 @@ import { accessSync, constants } from "node:fs";
 import { delimiter, join } from "node:path";
 import { NAME, VARIABLE, VERSION } from "./brand";
 import { declare } from "./declare";
-import { BetaError, PROTOCOL } from "./errors";
+import { EngineError, PROTOCOL } from "./errors";
 import { Peer, type Asked } from "./peer";
 import { ports as standard } from "./ports";
 import { Providers } from "./providers";
@@ -41,7 +41,7 @@ export function binary(options: Pick<EngineOptions, "binary">, env = process.env
   } catch {
     const installed = onPath(`${NAME}-engine`, env.PATH);
     if (installed !== undefined) return installed;
-    throw new BetaError(
+    throw new EngineError(
       `no engine for ${platform}: install ${name}, run make compile in the engine's repository to put ${NAME}-engine on the PATH, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass binary`,
     );
   }
@@ -73,7 +73,7 @@ class Engine implements EngineApi {
 
   async session(options: SessionOptions): Promise<Session> {
     const id = options.id ?? `${String(this.ports.clock.nowMs()).padStart(13, "0")}-${this.ports.random.token(6)}`;
-    if (this.sessions.has(id)) throw new BetaError(`the session ${id} is already open here`);
+    if (this.sessions.has(id)) throw new EngineError(`the session ${id} is already open here`);
     const handlers = options.handlers ?? {};
     const session = new Session(id, this.peer, handlers, options.agent, options.resume, this.ports.clock.nowMs());
     session.declared = declare(options, session.own(), id, handlers.approve !== undefined);
@@ -104,7 +104,7 @@ class Engine implements EngineApi {
     const params = fields(asked.params);
     if (params.provider !== undefined && params.call !== undefined) return this.providers.call(asked.method, asked.params);
     const session = this.sessions.get(String(params.session));
-    if (session === undefined) return Promise.reject(new BetaError(`no session ${String(params.session)} is open in this channel`));
+    if (session === undefined) return Promise.reject(new EngineError(`no session ${String(params.session)} is open in this channel`));
     return session.handle(asked);
   }
 

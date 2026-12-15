@@ -2,6 +2,7 @@
 
 BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
+VARIABLE := $(shell echo "$(NAME)" | tr a-z- A-Z_)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 
 check:
@@ -40,12 +41,12 @@ compile:
 	cp "$(TARGET_DIR)/release/engine" "$(BINDIR)/.$(NAME)-engine.new"
 	mv -f "$(BINDIR)/.$(NAME)-engine.new" "$(BINDIR)/$(NAME)-engine"
 	@echo "$(NAME)-engine -> $(BINDIR)/$(NAME)-engine"
-	cd sdk/typescript && npm ci && npm run build && npm link
+	cd sdk/typescript && npm ci && npm run build && cd dist/link && npm link
 	@echo "@$(NAME)/sdk -> $(abspath sdk/typescript); in a channel run npm link @$(NAME)/sdk"
 
 sdk-check:
 	cargo build -p stdio --bin engine
-	cd sdk/typescript && npm ci && BETA_BINARY="$(abspath $(TARGET_DIR))/debug/engine" npm test
+	cd sdk/typescript && npm ci && $(VARIABLE)_BINARY="$(abspath $(TARGET_DIR))/debug/engine" npm test
 
 hooks:
 	git config core.hooksPath .githooks
