@@ -5,6 +5,7 @@ mod failures;
 mod foreground;
 mod guard;
 mod hooks;
+mod linked;
 mod moves;
 pub(crate) mod plain;
 mod repeat;
@@ -21,6 +22,7 @@ use failures::Failures;
 use foreground::Foreground;
 use guard::Guard;
 use hooks::Hooks;
+use linked::Linked;
 use repeat::{Cycle, Loop, Retry};
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use secrets::Secrets;
@@ -95,6 +97,9 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
     let secrets = Arc::new(Secrets {
         home: home.to_string(),
     });
+    let links = Linked {
+        home: home.trim_end_matches('/').to_string(),
+    };
     let hooks: Vec<Box<dyn Hook>> = vec![
         Box::new(Configured(Arc::clone(&worktrees))),
         Box::new(Widening {
@@ -103,6 +108,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
         }),
         Guard::checking("workspace", Arc::clone(&workspace), Workspace::check),
         Guard::checking("secrets", secrets, Secrets::check),
+        Guard::checking("links", Arc::new(links), Linked::check),
         Guard::asking("sensitive", Arc::new(Sensitive), Sensitive::confirm),
         Guard::checking("foreground", Arc::new(Foreground), Foreground::check),
         Guard::checking("hooks", Arc::new(Hooks), Hooks::check),

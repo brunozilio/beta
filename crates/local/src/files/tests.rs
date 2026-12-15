@@ -318,3 +318,33 @@ fn a_copy_moved_over_the_name_or_a_private_write_leaves_the_other_name_alone() {
     assert_eq!(Files.read(&again).unwrap(), "written more");
     assert_eq!(fs::read_to_string(&kept).unwrap(), "kept");
 }
+
+#[test]
+fn a_file_says_how_many_names_it_has_as_it_is_or_through_a_link() {
+    let folder = Folder::new("files-names");
+    let outside = Folder::new("files-names-outside");
+    let (kept, path) = (outside.join("zshrc"), folder.join("notes.md"));
+    fs::write(&kept, "kept").unwrap();
+    assert_eq!(Files.links(&kept), Ok(1));
+    fs::hard_link(&kept, &path).unwrap();
+    assert_eq!(Files.links(&path), Ok(2));
+    assert_eq!(Files.links(&kept), Ok(2));
+    std::os::unix::fs::symlink(&path, folder.join("pointer")).unwrap();
+    assert_eq!(Files.links(&folder.join("pointer")), Ok(2));
+    fs::remove_file(&kept).unwrap();
+    assert_eq!(Files.links(&path), Ok(1));
+}
+
+#[test]
+fn only_a_regular_file_has_names_to_count() {
+    let folder = Folder::new("files-names-none");
+    fs::create_dir(folder.join("docs")).unwrap();
+    let refused = Files.links(&folder.join("docs")).unwrap_err();
+    assert!(refused.contains("not a regular file"), "{refused}");
+    let missing = Files.links(&folder.join("missing.md")).unwrap_err();
+    assert!(
+        missing.contains("could not count the names of"),
+        "{missing}"
+    );
+    assert!(Files.links("").is_err());
+}

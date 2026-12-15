@@ -6,6 +6,7 @@ mod whole;
 
 use sdk::ports::{self, Entry};
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 pub struct Files;
@@ -115,6 +116,18 @@ impl ports::Files for Files {
             fs::remove_file(target)
         };
         result.map_err(|error| failed("remove", path, &error))
+    }
+
+    fn links(&self, path: &str) -> Result<u64, String> {
+        let target = checked(path)?;
+        let meta = fs::symlink_metadata(real::real(target))
+            .map_err(|error| failed("count the names of", path, &error))?;
+        if !meta.is_file() {
+            return Err(format!(
+                "{path} is not a regular file, so it has no names to count; name a file"
+            ));
+        }
+        Ok(meta.nlink())
     }
 
     fn real(&self, path: &str) -> String {
