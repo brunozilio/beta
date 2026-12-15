@@ -43,6 +43,17 @@ fn a_forbidden_answer_asks_to_sign_in_again_only_when_it_is_about_the_credential
 fn a_spent_quota_is_not_tried_again_while_a_brief_limit_is() {
     let spent = r#"{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}}"#;
     assert_eq!(classify(429, spent).kind, Kind::Provider);
+    for code in [
+        "billing_not_active",
+        "credit_balance_exhausted",
+        "api_key_spend_limit_exceeded",
+        "project_spend_limit_exceeded",
+        "organization_spend_limit_exceeded",
+        "organization_usage_limit_exceeded",
+    ] {
+        let body = format!(r#"{{"error":{{"message":"No more.","code":"{code}"}}}}"#);
+        assert_eq!(classify(429, &body).kind, Kind::Provider, "{code}");
+    }
     let brief =
         r#"{"error":{"message":"Rate limit reached for requests","code":"rate_limit_exceeded"}}"#;
     assert_eq!(classify(429, brief).kind, Kind::Overloaded);

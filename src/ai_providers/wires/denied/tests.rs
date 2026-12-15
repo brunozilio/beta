@@ -17,6 +17,10 @@ fn only_a_refusal_about_the_credential_asks_to_sign_in_again() {
         "Your session has expired",
         "Your authentication token has been invalidated",
         "UNAUTHENTICATED",
+        "Invalid Authentication",
+        "Request had invalid authentication credentials.",
+        "Provided authentication token is expired.",
+        "Sign in again with a passkey or SSO, then reconnect the app and retry.",
         "Please log in again",
     ] {
         assert!(credential(said), "{said}");
@@ -36,6 +40,14 @@ fn a_refusal_about_region_billing_permission_model_or_policy_is_the_providers_wo
         "Your organization must be verified to use this model",
         "Access to this model is disabled by your organization's policy",
         "<html><body>Access denied</body></html>",
+        "OAuth authentication is currently not allowed for this organization.",
+        "Request had insufficient authentication scopes.",
+        "Validation required to continue.",
+        "Cloud Code Private API has not been used in project 123 before or it is disabled.",
+        "Your workspace inference hook blocked this request.",
+        "User is not authorized to make this call.",
+        "unauthorized: not licensed to use Copilot",
+        "unauthorized: not authorized to use this Copilot feature",
     ] {
         assert!(!credential(said), "{said}");
         assert_eq!(forbidden(said), Kind::Provider, "{said}");

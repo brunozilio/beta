@@ -3,7 +3,11 @@ use crate::ai_providers::wires::denied::forbidden;
 use json::Value;
 use sdk::{Kind, Refusal};
 
-const SPENT: [&str; 2] = ["MONTHLY_REQUEST_COUNT", "OVERAGE_REQUEST_LIMIT_EXCEEDED"];
+const SPENT: [&str; 3] = [
+    "MONTHLY_REQUEST_COUNT",
+    "DAILY_REQUEST_COUNT",
+    "OVERAGE_REQUEST_LIMIT_EXCEEDED",
+];
 
 fn is_spent(given: &Value) -> bool {
     SPENT.contains(&given.text("reason"))

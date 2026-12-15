@@ -3,6 +3,12 @@ use crate::ai_providers::wires::denied::forbidden;
 use json::Value;
 use sdk::{Kind, Refusal};
 
+const CAPPED: &str = "enforced_spend_limit_reached";
+
+fn capped(error: &Value) -> bool {
+    error.at("details").text("error_code") == CAPPED
+}
+
 pub fn stream_error(error: &Value) -> Refusal {
     let message = error.text("message");
     let kind = error.text("type");
@@ -13,6 +19,7 @@ pub fn stream_error(error: &Value) -> Refusal {
         "authentication_error" => Kind::Unauthorized,
         "permission_error" => forbidden(message),
         "request_too_large" => Kind::TooLong,
+        "rate_limit_error" if capped(error) => Kind::Provider,
         "overloaded_error" | "rate_limit_error" | "api_error" => Kind::Overloaded,
         _ => Kind::Provider,
     };

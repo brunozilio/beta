@@ -3,8 +3,9 @@ use crate::ai_providers::support::limits::epoch;
 use json::Value;
 use sdk::Kind;
 
-const HOLDERS: [&str; 8] = [
+const HOLDERS: [&str; 9] = [
     "token",
+    "authentication",
     "api key",
     "api-key",
     "api_key",
@@ -23,15 +24,27 @@ const STATES: [&str; 8] = [
     "incorrect",
     "not found",
 ];
-const PLAIN: [&str; 8] = [
+const PLAIN: [&str; 7] = [
     "unauthenticated",
     "not authenticated",
-    "authentication",
     "sign in",
     "signed out",
     "log in",
     "logged out",
     "login",
+];
+const SPENT: [&str; 11] = [
+    "usage_limit_reached",
+    "usage_not_included",
+    "usage_limit_exceeded",
+    "insufficient_quota",
+    "billing_not_active",
+    "credit_balance_exhausted",
+    "spend_limit_reached",
+    "api_key_spend_limit_exceeded",
+    "project_spend_limit_exceeded",
+    "organization_spend_limit_exceeded",
+    "organization_usage_limit_exceeded",
 ];
 const MINUTE: u64 = 60;
 const HOUR: u64 = 60 * MINUTE;
@@ -59,6 +72,12 @@ pub fn denied(status: u16, reason: &str) -> Option<Kind> {
     }
 }
 
+pub fn exhausted(error: &Value) -> bool {
+    ["code", "type"]
+        .iter()
+        .any(|key| SPENT.contains(&error.text(key)))
+}
+
 pub fn wait(seconds: u64) -> String {
     let minutes = seconds.div_ceil(MINUTE).max(1) * MINUTE;
     let (days, hours, rest) = (minutes / DAY, minutes % DAY / HOUR, minutes % HOUR / MINUTE);
@@ -80,16 +99,23 @@ pub fn resets(error: &Value) -> Option<String> {
     if let Some(seconds) = whole("resets_in_seconds") {
         return Some(format!("it resets in {}", wait(seconds as u64)));
     }
-    let at = epoch(whole("resets_at")? as i64)?;
-    Some(format!("it resets at {at}"))
+    at(whole("resets_at")? as i64)
 }
 
-pub fn spent(message: &str, error: &Value) -> String {
+pub fn until(message: &str, when: Option<String>) -> String {
     let said = message.trim().trim_end_matches('.');
-    match resets(error) {
+    match when {
         Some(when) => format!("{said}; {when}"),
         None => said.to_string(),
     }
+}
+
+pub fn at(seconds: i64) -> Option<String> {
+    Some(format!("it resets at {}", epoch(seconds)?))
+}
+
+pub fn spent(message: &str, error: &Value) -> String {
+    until(message, resets(error))
 }
 
 #[cfg(test)]

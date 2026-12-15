@@ -76,3 +76,19 @@ fn a_forbidden_answer_asks_to_sign_in_again_only_when_it_is_about_the_credential
     );
     assert_eq!(classify(403, "").kind, Kind::Unauthorized);
 }
+
+#[test]
+fn a_reached_spend_cap_is_not_tried_again_while_a_rate_or_ramp_limit_is() {
+    let said = "You have reached your API usage limits: your organization has crossed its monthly API usage threshold, set based on your organization's API tier. You will regain access on 2026-09-01 at 00:00 UTC.";
+    let capped = format!(
+        r#"{{"type":"error","error":{{"type":"rate_limit_error","message":"{said}","details":{{"error_code":"enforced_spend_limit_reached"}}}},"request_id":"req_018EeWyXxfu5pfWkrYcMdjWG"}}"#
+    );
+    assert_eq!(
+        classify(429, &capped),
+        sdk::Refusal::new(Kind::Provider, said)
+    );
+    let ramp = r#"{"type":"error","error":{"type":"rate_limit_error","message":"Usage grew too fast.","details":{"error_code":"ramp_limit_exceeded"}}}"#;
+    assert_eq!(classify(429, ramp).kind, Kind::Overloaded);
+    let rate = r#"{"type":"error","error":{"type":"rate_limit_error","message":"This request would exceed the rate limit for your organization."}}"#;
+    assert_eq!(classify(429, rate).kind, Kind::Overloaded);
+}

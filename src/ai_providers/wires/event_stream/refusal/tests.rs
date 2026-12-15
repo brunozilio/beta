@@ -51,3 +51,20 @@ fn a_spent_monthly_limit_is_not_tried_again_while_a_brief_limit_is() {
     let brief = r#"{"__type":"com.amazon.aws.codewhisperer#ThrottlingException","message":"Too many requests","reason":"INSUFFICIENT_MODEL_CAPACITY"}"#;
     assert_eq!(classify(429, brief).kind, Kind::Overloaded);
 }
+
+#[test]
+fn every_documented_spent_reason_is_the_providers_word() {
+    let month = r#"{"__type":"ThrottlingException","message":"Maximum Request reached for this month.","reason":"MONTHLY_REQUEST_COUNT"}"#;
+    assert_eq!(classify(429, month).kind, Kind::Provider);
+    let day = r#"{"__type":"com.amazon.aws.codewhisperer#ThrottlingException","message":"Maximum Request reached for today.","reason":"DAILY_REQUEST_COUNT"}"#;
+    assert_eq!(
+        classify(429, day),
+        Refusal::new(
+            Kind::Provider,
+            "HTTP 429: Maximum Request reached for today."
+        )
+    );
+    let overage = r#"{"__type":"com.amazon.aws.codewhisperer#ServiceQuotaExceededException","message":"Overage limit reached.","reason":"OVERAGE_REQUEST_LIMIT_EXCEEDED"}"#;
+    assert_eq!(classify(402, overage).kind, Kind::Provider);
+    assert_eq!(classify(429, overage).kind, Kind::Provider);
+}
