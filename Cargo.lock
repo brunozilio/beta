@@ -119,7 +119,7 @@ dependencies = [
 
 [[package]]
 name = "provider-chatgpt"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "builtin",
  "commands",
