@@ -1,9 +1,12 @@
 mod args;
 mod front;
+mod inbox;
+mod talk;
 mod turn;
 
 pub use args::{Asked, Format, asked};
 pub use front::Printer;
+pub use inbox::Inbox;
 pub use turn::{Machine, once};
 
 use crate::app::plugins::Loaded;
@@ -47,7 +50,7 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     )?;
     let machine = local::Machine::new(passed.variables);
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
-    let printer = Printer::new(std::io::stdout(), asked.format);
+    let printer = printer(asked);
     let host = Host {
         core: harness::Host {
             config: store.config()?,
@@ -77,7 +80,29 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         shell: host.lent.shell,
         kept: builtin::store::kept(host.lent.files, &host.home),
     };
+    resume(&mut session, &used.kept, asked.resume.as_deref())?;
     once(&mut session, asked, &printer, (&used, &mode))
+}
+
+fn printer(asked: &Asked) -> Printer<std::io::Stdout> {
+    let printer = Printer::new(std::io::stdout(), asked.format);
+    match asked.input {
+        Format::Jsonl => {
+            let stdin = std::io::BufReader::new(std::io::stdin());
+            printer.talking(inbox::Inbox::reading(stdin))
+        }
+        Format::Text => printer,
+    }
+}
+
+fn resume(
+    session: &mut Session,
+    kept: &builtin::store::JsonFiles,
+    id: Option<&str>,
+) -> Result<(), String> {
+    let Some(id) = id else { return Ok(()) };
+    let resumed = commands::resumed(kept, id)?;
+    session.resume(id, resumed)
 }
 
 type Laid = (json::Value, Vec<String>, json::Value, Vec<String>);

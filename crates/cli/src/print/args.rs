@@ -9,7 +9,9 @@ const FORMAT: &str = "--output-format";
 const SETTING: &str = "--setting";
 const TRUST: &str = "--trust-workspace";
 const AGENT: &str = "--agent";
-const ONLY_WITH_PRINT: [&str; 7] = [MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST, AGENT];
+const INPUT: &str = "--input-format";
+const RESUME: &str = "--resume";
+const ONLY_WITH_PRINT: [&str; 8] = [MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST, AGENT, INPUT];
 const DEFAULT_MODE: &str = "default";
 const OWN: [&str; 3] = [
     builtin::hooks::language::LANGUAGE_KEY,
@@ -34,6 +36,8 @@ pub struct Asked {
     pub settings: Vec<(String, Value)>,
     pub trusting: bool,
     pub agent: Option<String>,
+    pub input: Format,
+    pub resume: Option<String>,
 }
 
 fn split(arg: &str) -> (&str, Option<&str>) {
@@ -65,9 +69,9 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let (flag, inline) = split(arg);
-        if !PRINT.contains(&flag) && !ONLY_WITH_PRINT.contains(&flag) {
+        if !PRINT.contains(&flag) && !ONLY_WITH_PRINT.contains(&flag) && flag != RESUME {
             return Err(tr!(
-                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting, --trust-workspace and --agent",
+                "unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace and --agent",
                 arg
             ));
         }
@@ -96,6 +100,14 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         }
         given.push((key, value));
     }
+    finished(&given, settings, trusting)
+}
+
+fn finished(
+    given: &[(&str, String)],
+    settings: Vec<(String, Value)>,
+    trusting: bool,
+) -> Result<Option<Asked>, String> {
     let take = |key: &str| {
         let found = given.iter().find(|(known, _)| *known == key);
         found.map(|(_, value)| value.trim().to_string())
@@ -107,14 +119,26 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         take(MODE),
         take(FORMAT),
     )
-    .map(|asked| {
-        Some(Asked {
+    .and_then(|asked| {
+        let input = input(take(INPUT).as_deref(), asked.format)?;
+        Ok(Some(Asked {
             settings,
             trusting,
             agent: take(AGENT).filter(|agent| !agent.is_empty()),
+            input,
+            resume: take(RESUME).filter(|id| !id.is_empty()),
             ..asked
-        })
+        }))
     })
+}
+
+fn input(given: Option<&str>, output: Format) -> Result<Format, String> {
+    match given {
+        None | Some("text") => Ok(Format::Text),
+        Some("jsonl") if output == Format::Jsonl => Ok(Format::Jsonl),
+        Some("jsonl") => Err(tr!("--input-format jsonl needs --output-format jsonl").to_string()),
+        Some(other) => Err(tr!("--input-format takes text or jsonl (not {})", other)),
+    }
 }
 
 fn switched(inline: Option<&str>) -> Result<bool, String> {
@@ -186,6 +210,8 @@ fn build(
         settings: Vec::new(),
         trusting: false,
         agent: None,
+        input: Format::Text,
+        resume: None,
     })
 }
 

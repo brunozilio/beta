@@ -1,0 +1,114 @@
+use json::Value;
+use std::collections::VecDeque;
+use std::io::BufRead;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Message {
+    pub text: String,
+    pub mode: Option<String>,
+}
+
+#[derive(Default)]
+struct Held {
+    messages: VecDeque<Message>,
+    replies: Vec<(u64, Value)>,
+    interrupted: bool,
+    closed: bool,
+}
+
+#[derive(Clone, Default)]
+pub struct Inbox(Arc<(Mutex<Held>, Condvar)>);
+
+const REPLIES: [&str; 3] = ["permission", "answer", "review"];
+
+impl Inbox {
+    pub fn reading<R: BufRead + Send + 'static>(reader: R) -> Inbox {
+        let inbox = Inbox::default();
+        let fed = inbox.clone();
+        std::thread::spawn(move || {
+            for line in reader.lines() {
+                let Ok(line) = line else { break };
+                fed.take(&line);
+            }
+            fed.close();
+        });
+        inbox
+    }
+
+    fn held(&self) -> MutexGuard<'_, Held> {
+        self.0.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn wait<'a>(&self, held: MutexGuard<'a, Held>) -> MutexGuard<'a, Held> {
+        self.0.1.wait(held).unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn take(&self, line: &str) {
+        let Ok(said) = json::parse(line.trim()) else {
+            return;
+        };
+        let kind = said.get("type").and_then(Value::as_str).unwrap_or("");
+        let mut held = self.held();
+        match kind {
+            "message" => {
+                let text = said.get("text").and_then(Value::as_str).unwrap_or("");
+                if !text.trim().is_empty() {
+                    let mode = said.get("mode").and_then(Value::as_str);
+                    held.messages.push_back(Message {
+                        text: text.to_string(),
+                        mode: mode.map(str::to_string),
+                    });
+                }
+            }
+            "interrupt" => held.interrupted = true,
+            reply if REPLIES.contains(&reply) => {
+                if let Some(id) = said.get("id").and_then(Value::as_f64) {
+                    held.replies.push((id as u64, said));
+                }
+            }
+            _ => return,
+        }
+        drop(held);
+        self.0.1.notify_all();
+    }
+
+    pub fn close(&self) {
+        self.held().closed = true;
+        self.0.1.notify_all();
+    }
+
+    pub fn next(&self) -> Option<Message> {
+        let mut held = self.held();
+        loop {
+            if let Some(message) = held.messages.pop_front() {
+                held.interrupted = false;
+                return Some(message);
+            }
+            if held.closed {
+                return None;
+            }
+            held = self.wait(held);
+        }
+    }
+
+    pub fn reply(&self, id: u64) -> Option<Value> {
+        let mut held = self.held();
+        loop {
+            if let Some(at) = held.replies.iter().position(|(each, _)| *each == id) {
+                return Some(held.replies.remove(at).1);
+            }
+            if held.closed || held.interrupted {
+                return None;
+            }
+            held = self.wait(held);
+        }
+    }
+
+    pub fn interrupted(&self) -> bool {
+        self.held().interrupted
+    }
+}
+
+#[cfg(test)]
+mod tests;

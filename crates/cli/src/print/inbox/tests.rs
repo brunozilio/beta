@@ -1,0 +1,61 @@
+use super::{Inbox, Message};
+use std::io::Cursor;
+
+fn fed(lines: &[&str]) -> Inbox {
+    Inbox::reading(Cursor::new(lines.join("\n")))
+}
+
+#[test]
+fn messages_come_in_order_and_the_end_of_input_ends_the_talk() {
+    let inbox = fed(&[
+        r#"{"type":"message","text":"First"}"#,
+        "not json",
+        r#"{"type":"message","text":"Then plan","mode":"plan"}"#,
+        r#"{"type":"message","text":"   "}"#,
+    ]);
+    assert_eq!(
+        inbox.next(),
+        Some(Message {
+            text: "First".to_string(),
+            mode: None
+        })
+    );
+    assert_eq!(
+        inbox.next().map(|message| message.mode),
+        Some(Some("plan".to_string()))
+    );
+    assert_eq!(inbox.next(), None);
+}
+
+#[test]
+fn a_reply_is_taken_by_its_id_whatever_came_first() {
+    let inbox = fed(&[
+        r#"{"type":"answer","id":2,"answers":[["B"]]}"#,
+        r#"{"type":"permission","id":1,"allow":true}"#,
+    ]);
+    let first = inbox.reply(1).unwrap();
+    assert_eq!(first.get("allow"), Some(&json::Value::Bool(true)));
+    assert!(inbox.reply(2).is_some());
+    assert_eq!(inbox.reply(3), None);
+}
+
+#[test]
+fn an_interrupt_ends_the_wait_and_the_next_message_clears_it() {
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"interrupt"}"#);
+    assert!(inbox.interrupted());
+    assert_eq!(inbox.reply(7), None);
+    inbox.take(r#"{"type":"message","text":"Go on"}"#);
+    assert!(inbox.next().is_some());
+    assert!(!inbox.interrupted());
+}
+
+#[test]
+fn a_reply_waits_for_the_line_that_carries_it() {
+    let inbox = Inbox::default();
+    let later = inbox.clone();
+    let waiting = std::thread::spawn(move || later.reply(4));
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    inbox.take(r#"{"type":"review","id":4,"verdict":"manual"}"#);
+    assert!(waiting.join().unwrap().is_some());
+}

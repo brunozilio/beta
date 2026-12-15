@@ -19,7 +19,6 @@ pub fn once<W: Write + Send>(
     printer: &Printer<W>,
     (machine, mode): (&Machine, &builtin::modes::Current),
 ) -> Result<(), String> {
-    let begun = machine.clock.now_ms();
     if asked.model.is_some() || asked.effort.is_some() {
         let model = asked
             .model
@@ -30,13 +29,54 @@ pub fn once<W: Write + Send>(
         session.pin(asked.model.as_deref(), asked.effort.as_deref())?;
     }
     mode.set(chosen(&asked.mode)?);
+    printer.follow(mode.index());
+    let first = turn(session, asked, &asked.prompt, printer, machine);
+    let Some(inbox) = printer.inbox() else {
+        stop(machine.shell);
+        return first;
+    };
+    told(printer, first);
+    while let Some(message) = inbox.next() {
+        let moved = message.mode.as_deref().map(chosen).transpose();
+        match moved {
+            Ok(at) => {
+                at.into_iter().for_each(|at| mode.set(at));
+                told(
+                    printer,
+                    turn(session, asked, &message.text, printer, machine),
+                );
+            }
+            Err(error) => told(printer, Err(error)),
+        }
+    }
+    stop(machine.shell);
+    Ok(())
+}
+
+fn told<W: Write + Send>(printer: &Printer<W>, outcome: Result<(), String>) {
+    if let Err(error) = outcome {
+        printer.tell(object(vec![
+            ("type", text("error")),
+            ("text", text(&error)),
+        ]));
+    }
+}
+
+fn turn<W: Write + Send>(
+    session: &mut Session,
+    asked: &Asked,
+    prompt: &str,
+    printer: &Printer<W>,
+    machine: &Machine,
+) -> Result<(), String> {
+    let begun = machine.clock.now_ms();
+    printer.begin();
     let answered = match &asked.agent {
         Some(agent) => session
-            .delegate(printer, (agent, agent), &asked.prompt)
+            .delegate(printer, (agent, agent), prompt)
             .map(|(_, report)| report),
-        None => sent(session, &asked.prompt, &machine.kept),
+        None => sent(session, prompt, &machine.kept),
     };
-    stop(machine.shell);
     let answer = answered?;
     let took = machine.clock.now_ms().saturating_sub(begun).max(0);
     let result = summary(session, &answer, took, printer.tools());

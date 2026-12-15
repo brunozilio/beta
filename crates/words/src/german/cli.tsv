@@ -58,7 +58,7 @@ Yes, and switch to bypass permissions for this session	Ja, und für diese Sitzun
 Yes, manually approve edits	Ja, Änderungen manuell freigeben
 Tell the agent what to change	Dem Agenten sagen, was zu ändern ist
 {} works only with -p	{} funktioniert nur mit -p
-unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting, --trust-workspace and --agent	unbekanntes Argument {}; mit -p --model, --effort, --permission-mode, --output-format, --setting, --trust-workspace und --agent verwenden
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace and --agent	unbekanntes Argument {}; mit -p --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace und --agent verwenden
 --trust-workspace takes true or false (not {})	--trust-workspace nimmt true oder false (nicht {})
 --setting takes key=value, such as --setting reminders=false	--setting erwartet Schlüssel=Wert, etwa --setting reminders=false
 --setting {} is not a setting; use one of: {}	--setting {} ist keine Einstellung; verwende eine von: {}
@@ -143,3 +143,5 @@ usage: {0} workflow list | status <run> | check <name> [--folder <path>] | run <
 1 workflow	1 Workflow
 {} workflows	{} Workflows
 The workflows of the plugin {} were not kept: {}	Die Workflows des Plugins {} wurden nicht gespeichert: {}
+--input-format jsonl needs --output-format jsonl	--input-format jsonl braucht --output-format jsonl
+--input-format takes text or jsonl (not {})	--input-format nimmt text oder jsonl (nicht {})

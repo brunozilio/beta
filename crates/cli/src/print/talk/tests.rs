@@ -1,0 +1,136 @@
+use super::{Said, approve, ask};
+use crate::print::inbox::Inbox;
+use builtin::tools::review::{BYPASS, MANUAL, PLAN};
+use json::Value;
+use sdk::front::Request;
+use sdk::{Answer, Question};
+use std::sync::Mutex;
+
+#[derive(Default)]
+struct Heard {
+    events: Mutex<Vec<Value>>,
+    moved: Mutex<Vec<String>>,
+}
+
+impl Said for Heard {
+    fn say(&self, event: Value) {
+        self.events.lock().unwrap().push(event);
+    }
+
+    fn number(&self) -> u64 {
+        self.events.lock().unwrap().len() as u64 + 1
+    }
+
+    fn moved(&self, mode: &str) {
+        self.moved.lock().unwrap().push(mode.to_string());
+    }
+}
+
+fn kind(event: &Value) -> &str {
+    event.get("type").and_then(Value::as_str).unwrap()
+}
+
+#[test]
+fn an_approval_is_asked_as_an_event_and_only_an_explicit_allow_says_yes() {
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"permission","id":1,"allow":true}"#);
+    inbox.take(r#"{"type":"permission","id":2,"allow":"yes"}"#);
+    let args = json::parse(r#"{"command":"npm test"}"#).unwrap();
+    let request = Request {
+        tool: "Bash",
+        args: &args,
+        preview: None,
+        reason: Some("runs a command"),
+        from: None,
+    };
+    assert_eq!(approve(&heard, &inbox, &request), Answer::Yes);
+    assert_eq!(approve(&heard, &inbox, &request), Answer::No);
+    let events = heard.events.lock().unwrap();
+    assert_eq!(kind(&events[0]), "permission");
+    assert_eq!(events[0].get("tool").and_then(Value::as_str), Some("Bash"));
+    assert_eq!(events[0].get("input"), Some(&args));
+}
+
+#[test]
+fn questions_are_asked_whole_and_answered_with_a_list_of_picks_each() {
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"answer","id":1,"answers":[["At $50"],["Yes","Show it"]]}"#);
+    let choices = [("At $50".to_string(), "inclusive".to_string())];
+    let questions = [
+        Question {
+            header: "Limit",
+            text: "When is shipping free?",
+            choices: &choices,
+            multi: false,
+        },
+        Question {
+            header: "Show",
+            text: "Show what is left?",
+            choices: &[],
+            multi: true,
+        },
+    ];
+    let picks = ask(&heard, &inbox, &questions).unwrap();
+    assert_eq!(
+        picks,
+        vec![
+            vec!["At $50".to_string()],
+            vec!["Yes".to_string(), "Show it".to_string()]
+        ]
+    );
+    let events = heard.events.lock().unwrap();
+    assert_eq!(kind(&events[0]), "question");
+    let asked = events[0]
+        .get("questions")
+        .and_then(Value::as_array)
+        .unwrap();
+    assert_eq!(asked.len(), 2);
+}
+
+fn plan_questions(choices: &[(String, String)]) -> [Question<'_>; 1] {
+    [Question {
+        header: PLAN,
+        text: "# Free shipping",
+        choices,
+        multi: false,
+    }]
+}
+
+#[test]
+fn a_plan_review_is_its_own_event_and_an_approval_moves_the_mode() {
+    let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"review","id":1,"verdict":"bypass"}"#);
+    let picks = ask(&heard, &inbox, &plan_questions(&choices));
+    assert_eq!(picks, Some(vec![vec![BYPASS.to_string()]]));
+    assert_eq!(*heard.moved.lock().unwrap(), vec!["bypass".to_string()]);
+    let events = heard.events.lock().unwrap();
+    assert_eq!(kind(&events[0]), "review");
+    let pages = events[0].get("pages").and_then(Value::as_array).unwrap();
+    assert_eq!(
+        pages[0].get("text").and_then(Value::as_str),
+        Some("# Free shipping")
+    );
+}
+
+#[test]
+fn a_change_asked_for_a_plan_is_handed_back_and_leaves_the_mode() {
+    let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"review","id":1,"verdict":"change","text":"Add a test"}"#);
+    let picks = ask(&heard, &inbox, &plan_questions(&choices));
+    assert_eq!(picks, Some(vec![vec!["Add a test".to_string()]]));
+    assert!(heard.moved.lock().unwrap().is_empty());
+}
+
+#[test]
+fn input_that_ends_before_a_reply_declines() {
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    inbox.close();
+    assert_eq!(ask(&heard, &inbox, &[]), None);
+}

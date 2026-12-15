@@ -1,7 +1,7 @@
 use super::{NOTES, Unplugged, World, mock};
 use builtin::store::Store;
 use cli::app::startup::{languages, parts};
-use cli::print::{Asked, Format, Machine, Printer, once};
+use cli::print::{Asked, Format, Inbox, Machine, Printer, once};
 use commands::Host;
 use harness::Session;
 use json::Value;
@@ -19,6 +19,8 @@ fn asked(prompt: &str, mode: &str) -> Asked {
         settings: Vec::new(),
         trusting: false,
         agent: None,
+        input: Format::Text,
+        resume: None,
     }
 }
 
@@ -31,7 +33,15 @@ fn signed<'a>(host: &'a Host<'a>) -> Result<Signed<'a>, String> {
 }
 
 fn printed(world: &World, asked: &Asked) -> Result<(), String> {
+    talked(world, asked, None)
+}
+
+fn talked(world: &World, asked: &Asked, inbox: Option<Inbox>) -> Result<(), String> {
     let printer = Printer::new(world.sink.clone(), asked.format);
+    let printer = match inbox {
+        Some(inbox) => printer.talking(inbox),
+        None => printer,
+    };
     let http = mock::Offline {
         real: &world.bench,
         pace: Duration::ZERO,
@@ -80,6 +90,10 @@ fn printed(world: &World, asked: &Asked) -> Result<(), String> {
 
 fn events(world: &World, asked: &Asked) -> Vec<Value> {
     printed(world, asked).unwrap();
+    parsed(world)
+}
+
+fn parsed(world: &World) -> Vec<Value> {
     let text = world.sink.text();
     text.lines()
         .map(|line| json::parse(line).unwrap())
@@ -296,4 +310,56 @@ fn the_meter_is_explained_by_default_and_stays_quiet_in_a_run_that_crosses_no_ma
     events(&off, &both);
     assert!(!reminded(&off, &line));
     assert!(!off.tape.lock().unwrap()[0].system.contains("starts with ["));
+}
+
+#[test]
+fn with_jsonl_input_approvals_and_questions_are_answered_and_the_session_takes_more_messages() {
+    let world = World::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"permission","id":1,"allow":true}"#);
+    inbox.take(r#"{"type":"permission","id":2,"allow":true}"#);
+    inbox.take(r#"{"type":"message","text":"demo question"}"#);
+    inbox.take(r#"{"type":"answer","id":3,"answers":[["Blue"]]}"#);
+    inbox.close();
+    let asked = Asked {
+        input: Format::Jsonl,
+        ..asked("demo edit", "default")
+    };
+    talked(&world, &asked, Some(inbox)).unwrap();
+    let events = parsed(&world);
+    let kinds: Vec<&str> = events.iter().map(|event| field(event, "type")).collect();
+    assert_eq!(
+        kinds.iter().filter(|kind| **kind == "permission").count(),
+        2
+    );
+    assert_eq!(kinds.iter().filter(|kind| **kind == "question").count(), 1);
+    assert_eq!(kinds.iter().filter(|kind| **kind == "result").count(), 2);
+    assert!(world.disk.exists(NOTES));
+    let asked_back = results(&events);
+    assert!(
+        asked_back.contains(&("AskUserQuestion".to_string(), true)),
+        "{asked_back:?}"
+    );
+    let sessions: Vec<&str> = events
+        .iter()
+        .filter(|event| field(event, "type") == "result")
+        .map(|event| field(event, "session"))
+        .collect();
+    assert_eq!(sessions[0], sessions[1]);
+}
+
+#[test]
+fn an_unknown_mode_in_a_later_message_is_told_and_the_talk_goes_on() {
+    let world = World::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"message","text":"demo edit","mode":"wild"}"#);
+    inbox.close();
+    let asked = Asked {
+        input: Format::Jsonl,
+        ..asked("demo edit", "bypass")
+    };
+    talked(&world, &asked, Some(inbox)).unwrap();
+    let events = parsed(&world);
+    let error = events.iter().find(|event| field(event, "type") == "error");
+    assert!(field(error.unwrap(), "text").contains("no permission mode named wild"));
 }
