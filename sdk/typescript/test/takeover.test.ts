@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileJournal } from "../src/index";
 import { fileName } from "../src/journals/names";
+import { NAME } from "../src/brand";
 
 const APPENDERS = 6;
 const CRASHERS = 4;
@@ -18,7 +19,7 @@ function child(dir: string, label: string, count: number): Promise<number | null
 }
 
 test("processes appending to one run through stale locks, some dying while they hold the lock, leave a journal with every entry once and no gap", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "betaflow-takeover-"));
+  const dir = mkdtempSync(join(tmpdir(), `${NAME}-takeover-`));
   try {
     const lock = `${join(dir, fileName("order/7"))}.lock`;
     mkdirSync(lock);

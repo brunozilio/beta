@@ -1,5 +1,5 @@
 export type * from "./types";
-export { BetaflowError, ConflictError, FatalError, PROTOCOL } from "./errors";
+export { FlowError, ConflictError, FatalError, PROTOCOL } from "./errors";
 export { createEngine } from "./engine";
 export { workflow } from "./workflow";
 export { defineWorkflow } from "./define";

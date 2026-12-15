@@ -1,4 +1,4 @@
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import type { Definition, StepFunction, Workflow } from "./types";
 
 export class Registry {
@@ -7,7 +7,7 @@ export class Registry {
 
   constructor(workflows: Workflow[]) {
     if (!Array.isArray(workflows) || workflows.length === 0) {
-      throw new BetaflowError("a worker needs at least one workflow; build one with workflow() or defineWorkflow()");
+      throw new FlowError("a worker needs at least one workflow; build one with workflow() or defineWorkflow()");
     }
     const seen = new Set<Workflow>();
     const visit = (given: Workflow) => {
@@ -30,7 +30,7 @@ export class Registry {
     const held = this.definitions.find((other) => `${other.name}@${other.version}` === key);
     if (held !== undefined) {
       if (JSON.stringify(held) !== JSON.stringify(definition)) {
-        throw new BetaflowError(`${definition.name} version ${definition.version} is given twice with different nodes; raise the version of the newer`);
+        throw new FlowError(`${definition.name} version ${definition.version} is given twice with different nodes; raise the version of the newer`);
       }
       return;
     }

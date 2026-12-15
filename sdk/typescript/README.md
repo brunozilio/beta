@@ -1,25 +1,25 @@
-# @betaflow/sdk
+# Workflow SDK
 
-Durable workflows in TypeScript. You write the workflow and its steps; the betaflow engine (`betaflow-engine`, built from this repository) decides what runs next from the run's journal and asks your process to run each step, keep each journal entry and answer each hook. The engine keeps nothing between two calls: a run's whole state is its journal, and the journal is yours.
+Durable workflows in TypeScript. You write the workflow and its steps; the workflow engine (`<name>-engine`, built from this repository; `<name>` is the name in its `brand.toml`) decides what runs next from the run's journal and asks your process to run each step, keep each journal entry and answer each hook. The engine keeps nothing between two calls: a run's whole state is its journal, and the journal is yours.
 
 No runtime dependency, Node 22 or later, `typescript` as the only development dependency.
 
 ## Install
 
-From a GitHub release: install `betaflow-sdk-<version>.tgz` and the engine package for your machine, `betaflow-sdk-<platform>-<version>.tgz` (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), side by side:
+From a GitHub release: install `<name>-sdk-<version>.tgz` and the engine package for your machine, `<name>-sdk-<platform>-<version>.tgz` (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), side by side:
 
 ```sh
-npm install ./betaflow-sdk-0.1.0.tgz ./betaflow-sdk-darwin-arm64-0.1.0.tgz
+npm install ./<name>-sdk-0.1.0.tgz ./<name>-sdk-darwin-arm64-0.1.0.tgz
 ```
 
-From a checkout: `make compile` installs `betaflow-engine` in `~/.local/bin` and links the SDK; in your project, `npm link @betaflow/sdk`.
+From a checkout: `make compile` installs `<name>-engine` in `~/.local/bin` and links the SDK; in your project, `npm link @<name>/sdk`.
 
-The SDK starts the engine given as `binary`, else the one `BETAFLOW_BINARY` names, else the platform package's, else `betaflow-engine` on the `PATH`.
+The SDK starts the engine given as `binary`, else the one `<NAME>_BINARY` names (`<NAME>` the name upper-cased, hyphens as underscores), else the platform package's, else `<name>-engine` on the `PATH`.
 
 ## Quick start
 
 ```ts
-import { FatalError, createEngine, eq, fileJournal, workflow } from "@betaflow/sdk";
+import { FatalError, createEngine, eq, fileJournal, workflow } from "@<name>/sdk";
 
 const order = workflow("order", { version: 1 })
   .step("charge", (input, ctx) => payments.charge(input, { idempotencyKey: ctx.idempotencyKey }), {
@@ -68,7 +68,7 @@ A step's input is what the node before it gave: the run's input for the first, a
 
 ## The worker
 
-`createEngine(options?)` starts `betaflow-engine --stdio`. `engine.worker({ workflows, journal, hooks?, telemetry?, breakers?, onNote?, onLate?, grace? })` says `hello`, registers the workflows and answers the engine's calls; one worker per engine. `grace` (10s by default, at most 10 minutes) is how long the engine waits for a cancelled step to answer; an answer that comes later is dropped and reported to `onLate({ run, node, visit, attempt, key })`, or to `onNote` without it. It gives:
+`createEngine(options?)` starts `<name>-engine --stdio`. `engine.worker({ workflows, journal, hooks?, telemetry?, breakers?, onNote?, onLate?, grace? })` says `hello`, registers the workflows and answers the engine's calls; one worker per engine. `grace` (10s by default, at most 10 minutes) is how long the engine waits for a cancelled step to answer; an answer that comes later is dropped and reported to `onLate({ run, node, visit, attempt, key })`, or to `onNote` without it. It gives:
 
 | Method | |
 |---|---|
@@ -128,11 +128,11 @@ With `telemetry: { endpoint, headers?, attributes? }` (`https://`, or `http://` 
 
 ## Steps that call an agent
 
-A step may do anything a program can, including starting a beta agent through `@beta/sdk` and returning its answer. The engine only records what the step returned; the agent's own conversation is beta's to keep.
+A step may do anything a program can, including starting an agent through the engine core's SDK (https://github.com/brunozilio/beta, `@<core>/sdk` with `<core>` the name in its `brand.toml`) and returning its answer. The engine only records what the step returned; the agent's own conversation is the core's to keep.
 
 ```ts
-import { createEngine as createAgents, defineAgent } from "@beta/sdk";
-import { workflow } from "@betaflow/sdk";
+import { createEngine as createAgents, defineAgent } from "@<core>/sdk";
+import { workflow } from "@<name>/sdk";
 
 const agents = await createAgents();
 const reviewer = defineAgent({ name: "reviewer", description: "Reviews a change", instructions: "Review the diff you are given.", model: opus });
@@ -164,4 +164,4 @@ Naming the session after the idempotency key keeps a step that runs again after 
 
 ## Packages
 
-`make npm` writes `dist/npm/sdk` (`@betaflow/sdk`) and one `dist/npm/sdk-<platform>` (`@betaflow/sdk-<platform>`, with `bin/betaflow-engine`) per engine built; the release workflow packs them and attaches them to the GitHub release. The SDK names no platform package as a dependency, so nothing is fetched from a registry.
+`make npm` writes `dist/npm/sdk` (`@<name>/sdk`) and one `dist/npm/sdk-<platform>` (`@<name>/sdk-<platform>`, with `bin/<name>-engine`) per engine built; the release workflow packs them and attaches them to the GitHub release. The SDK names no platform package as a dependency, so nothing is fetched from a registry.

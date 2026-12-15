@@ -9,7 +9,7 @@ fn a_request_header_is_hidden_unless_it_is_known_to_be_harmless() {
     for (name, value) in [
         ("Content-Type", "application/json"),
         ("accept", "text/event-stream"),
-        ("User-Agent", "betaflow/1"),
+        ("User-Agent", "demo/1"),
         ("content-length", "22"),
         ("Host", "api.example"),
     ] {

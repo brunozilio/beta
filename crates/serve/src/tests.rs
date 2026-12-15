@@ -41,11 +41,11 @@ pub(crate) fn open() -> Channel {
         clock: clock.clone(),
         random: Arc::new(SeededRandom::new(7)),
         engine: Named {
-            name: "betaflow".to_string(),
+            name: "demo".to_string(),
             version: "0.1.0".to_string(),
             build: "1".to_string(),
         },
-        home: "/home/test/.betaflow".to_string(),
+        home: "/home/test/.demo".to_string(),
     };
     thread::spawn(move || serve(machine, Box::new(engine_reads), Box::new(engine_writes)));
     let (sink, lines) = mpsc::channel();

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { createEngine, fileJournal, workflow } from "../src/index";
 import type { Json, StepFunction } from "../src/types";
 import { gate, program, started } from "./started";
+import { NAME } from "../src/brand";
 
 interface Seen {
   node: string;
@@ -30,7 +31,7 @@ function flow(seen: Seen[], blocking: StepFunction) {
 test("a run left half done by an engine that died is recovered by a new engine without running its completed steps again", async (t) => {
   const first = await started(t);
   if (first === null) return;
-  const dir = mkdtempSync(join(tmpdir(), "betaflow-durable-"));
+  const dir = mkdtempSync(join(tmpdir(), `${NAME}-durable-`));
   try {
     const before: Seen[] = [];
     const reached = gate();

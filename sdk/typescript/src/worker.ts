@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BetaflowError, said } from "./errors";
+import { FlowError, said } from "./errors";
 import { listens } from "./hooked";
 import { runId } from "./journals/entries";
 import { carried, ending, started, status } from "./outcomes";
@@ -124,7 +124,7 @@ export class Runner implements Worker {
       const entries = await this.options.journal.read(id);
       const ended = ending(entries);
       if (ended !== null) this.settle(id, ended);
-      else if (entries.length === 0 && !this.starting.has(id)) throw new BetaflowError(`the run ${id} has not started; start it first, then ask for its result`);
+      else if (entries.length === 0 && !this.starting.has(id)) throw new FlowError(`the run ${id} has not started; start it first, then ask for its result`);
     } catch (error) {
       this.drop(id, waiter);
       throw error;
@@ -159,12 +159,12 @@ export class Runner implements Worker {
     this.closed = reason;
     this.wakes.clearAll();
     this.served.steps.abortAll(reason);
-    for (const held of this.waiters.values()) for (const waiter of held) waiter.reject(new BetaflowError(reason));
+    for (const held of this.waiters.values()) for (const waiter of held) waiter.reject(new FlowError(reason));
     this.waiters.clear();
   }
 
   private open(): void {
-    if (this.closed !== null) throw new BetaflowError(`${this.closed}; create a new engine and worker`);
+    if (this.closed !== null) throw new FlowError(`${this.closed}; create a new engine and worker`);
   }
 
   private queued<T>(run: string, work: () => Promise<T>): Promise<T> {

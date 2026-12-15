@@ -1,9 +1,9 @@
 import type { Json } from "./types";
 
-export class BetaflowError extends Error {
+export class FlowError extends Error {
   constructor(message: string, readonly data?: Json) {
     super(message);
-    this.name = "BetaflowError";
+    this.name = "FlowError";
   }
 }
 
@@ -14,7 +14,7 @@ export class FatalError extends Error {
   }
 }
 
-export class ConflictError extends BetaflowError {
+export class ConflictError extends FlowError {
   constructor(message: string) {
     super(message, { kind: "conflict" });
     this.name = "ConflictError";

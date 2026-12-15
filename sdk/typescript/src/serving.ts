@@ -1,4 +1,4 @@
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import { hooked } from "./hooked";
 import { entries, expected, runId } from "./journals/entries";
 import type { Asked, Peer } from "./peer";
@@ -35,7 +35,7 @@ async function journaled(served: Served, method: string, params: Json): Promise<
 async function breaker(served: Served, method: string, params: Json): Promise<Json> {
   const given = object(params, `${method}'s params`);
   const key = name(given.key, `${method}'s key`);
-  if (served.breakers === undefined) throw new BetaflowError("this worker keeps no breakers; the engine keeps them unless the worker is given breakers");
+  if (served.breakers === undefined) throw new FlowError("this worker keeps no breakers; the engine keeps them unless the worker is given breakers");
   if (method === "breaker.get") return tally(await served.breakers.get(key), `the tally of ${key}`) as unknown as Json;
   await served.breakers.put(key, tally(given.tally, "breaker.put's tally"));
   return null;
@@ -56,6 +56,6 @@ export async function serve(served: Served, asked: Asked): Promise<Json> {
     case "breaker.put":
       return breaker(served, asked.method, asked.params);
     default:
-      throw new BetaflowError(`${asked.method.slice(0, 64)} is not something this worker answers`);
+      throw new FlowError(`${asked.method.slice(0, 64)} is not something this worker answers`);
   }
 }

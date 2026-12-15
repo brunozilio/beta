@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
-import { BetaflowError, ConflictError } from "../errors";
+import { FlowError, ConflictError } from "../errors";
 
 export interface Disk {
   host: string;
@@ -80,7 +80,7 @@ function take(disk: Disk, path: string): string | null {
     disk.unlink(join(folder, token));
     disk.rmdir(folder);
     if (HELD.has(code(error))) return null;
-    if (code(error) === "ENOTDIR") throw new BetaflowError(`${path} is a file, not the lock folder this version keeps; once no process appends to this journal, delete it`);
+    if (code(error) === "ENOTDIR") throw new FlowError(`${path} is a file, not the lock folder this version keeps; once no process appends to this journal, delete it`);
     throw error;
   }
 }
@@ -107,11 +107,11 @@ function owners(disk: Disk, path: string): string[] {
 function judged(disk: Disk, path: string, run: string): void {
   const names = owners(disk, path);
   if (names.length === 0) return;
-  if (names.length > 1) throw new BetaflowError(`the lock folder ${path} of ${run} holds more than one owner; once no process appends to this journal, delete it`);
+  if (names.length > 1) throw new FlowError(`the lock folder ${path} of ${run} holds more than one owner; once no process appends to this journal, delete it`);
   const owner = join(path, names[0]);
   const held = holder(disk, owner);
   if (held !== null && held.host !== disk.host) {
-    throw new BetaflowError(
+    throw new FlowError(
       `the journal of ${run} is locked by process ${held.pid} on the host ${held.host}, and a lock held from another host cannot be checked from here; keep one host per journal folder, or once that process is surely gone delete ${path}`,
     );
   }

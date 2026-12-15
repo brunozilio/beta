@@ -11,7 +11,7 @@ test("the root README's example is example/readme.ts, importing the published pa
   const readme = readFileSync(join(root, "README.md"), "utf8");
   const block = /```ts\n([\s\S]*?)```/.exec(readme)?.[1] ?? "";
   const example = readFileSync(join(__dirname, "..", "..", "example", "readme.ts"), "utf8");
-  assert.equal(block, example.replaceAll('"../src/index"', '"@betaflow/sdk"'));
+  assert.equal(block, example.replaceAll('"../src/index"', '"@<name>/sdk"'));
 });
 
 test("the root README's example runs to completion against the engine", async (t) => {

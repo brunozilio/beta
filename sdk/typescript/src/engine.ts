@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { accessSync, constants } from "node:fs";
 import { delimiter, join } from "node:path";
 import { NAME, VARIABLE } from "./brand";
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import { Peer, type Asked } from "./peer";
 import { object } from "./read";
 import type { Engine as EngineApi, EngineOptions, Json, Welcome, Worker, WorkerOptions } from "./types";
@@ -34,7 +34,7 @@ export function binary(options: Pick<EngineOptions, "binary">, env = process.env
   } catch {
     const installed = onPath(`${NAME}-engine`, env.PATH);
     if (installed !== undefined) return installed;
-    throw new BetaflowError(
+    throw new FlowError(
       `no engine for ${platform}: install ${name}, run make compile in the engine's repository to put ${NAME}-engine on the PATH, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass binary`,
     );
   }
@@ -80,7 +80,7 @@ class Engine implements EngineApi {
   }
 
   async worker(options: WorkerOptions): Promise<Worker> {
-    if (this.runner !== undefined) throw new BetaflowError("this engine already has a worker; create another engine for another worker");
+    if (this.runner !== undefined) throw new FlowError("this engine already has a worker; create another engine for another worker");
     const runner = new Runner(this.peer, options);
     this.runner = runner;
     this.welcome = welcomed(await this.peer.request("hello", runner.hello));
@@ -103,7 +103,7 @@ class Engine implements EngineApi {
   }
 
   private handle(asked: Asked): Promise<Json> {
-    if (this.runner === undefined) return Promise.reject(new BetaflowError("no worker answers this engine yet"));
+    if (this.runner === undefined) return Promise.reject(new FlowError("no worker answers this engine yet"));
     return this.runner.handle(asked);
   }
 }
@@ -115,7 +115,7 @@ export async function createEngine(options: EngineOptions = {}): Promise<EngineA
   const engine = new Engine(child);
   await new Promise<void>((ready, failed) => {
     child.on("spawn", () => ready());
-    child.on("error", (error) => failed(new BetaflowError(`the engine could not start: ${error.message}`)));
+    child.on("error", (error) => failed(new FlowError(`the engine could not start: ${error.message}`)));
   });
   return engine;
 }

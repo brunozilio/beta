@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { ConflictError, fileJournal, memoryJournal } from "../src/index";
 import { locked } from "../src/journals/lock";
 import type { Entry, Journal } from "../src/types";
+import { NAME } from "../src/brand";
 
 function entry(seq: number, type = "TimerFired"): Entry {
   if (type === "WorkflowStarted") return { seq, at: 1000 + seq, event: { type, name: "w", version: 1, input: null } };
@@ -31,7 +32,7 @@ async function conflicts(journal: Journal): Promise<void> {
 }
 
 function folder(): string {
-  return mkdtempSync(join(tmpdir(), "betaflow-journal-"));
+  return mkdtempSync(join(tmpdir(), `${NAME}-journal-`));
 }
 
 test("the memory journal appends only at the expected end and lists the runs still open", async () => {
@@ -108,12 +109,12 @@ test("a damaged journal file, or one of another run, is refused with what to do"
   try {
     const journal = fileJournal(dir);
     await journal.append("a", 0, [entry(1, "WorkflowStarted")]);
-    writeFileSync(join(dir, "b.jsonl"), '{"betaflow-journal":1,"run":"a"}\n');
+    writeFileSync(join(dir, "b.jsonl"), `{"${NAME}-journal":1,"run":"a"}\n`);
     await assert.rejects(Promise.resolve().then(() => journal.read("b")), /holds another run/);
-    writeFileSync(join(dir, "c.jsonl"), '{"betaflow-journal":1,"run":"c"}\nnot json\n');
+    writeFileSync(join(dir, "c.jsonl"), `{"${NAME}-journal":1,"run":"c"}\nnot json\n`);
     await assert.rejects(Promise.resolve().then(() => journal.read("c")), /damaged at line 2/);
     writeFileSync(join(dir, "d.jsonl"), "{}\n");
-    await assert.rejects(Promise.resolve().then(() => journal.read("d")), /is not a betaflow journal/);
+    await assert.rejects(Promise.resolve().then(() => journal.read("d")), new RegExp(`is not a ${NAME} journal`));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
