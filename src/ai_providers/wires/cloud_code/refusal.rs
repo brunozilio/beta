@@ -4,13 +4,21 @@ use crate::obj;
 use json::Value;
 use sdk::{Kind, Refusal};
 
-const SPENT: &str = "QUOTA_EXHAUSTED";
+const SPENT: [&str; 2] = ["QUOTA_EXHAUSTED", "INSUFFICIENT_G1_CREDITS_BALANCE"];
+const DAILY: [&str; 2] = ["PerDay", "Daily"];
+
+fn daily(detail: &Value) -> bool {
+    detail.list("violations").iter().any(|violation| {
+        let quota = violation.text("quotaId");
+        DAILY.iter().any(|word| quota.contains(word))
+    })
+}
 
 fn spent(given: &Value) -> bool {
     given
         .list("details")
         .iter()
-        .any(|detail| detail.text("reason") == SPENT)
+        .any(|detail| SPENT.contains(&detail.text("reason")) || daily(detail))
 }
 
 pub fn error(status: u16, given: &Value) -> Refusal {
