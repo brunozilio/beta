@@ -1,8 +1,8 @@
-# Fluxo de desenvolvimento do Beta
+# Fluxo de desenvolvimento
 
-Plugin do [Beta](https://github.com/brunozilio/beta-cli) com o fluxo de desenvolvimento: as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
+Plugin do [agente de terminal](https://github.com/brunozilio/beta-cli) com o fluxo de desenvolvimento: as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
 
-O Beta continua completo sem ele: o agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) ficam no programa, que não conhece nada do fluxo. Este plugin acrescenta o fluxo do time, inteiro: as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão e a Action que revisa pull requests.
+O CLI continua completo sem ele: o agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) ficam no programa, que não conhece nada do fluxo. Este plugin acrescenta o fluxo do time, inteiro: as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão e a Action que revisa pull requests.
 
 ## O que ele oferece
 
@@ -20,13 +20,13 @@ Um repositório ou a pessoa que tiver uma skill ou um agente com o mesmo nome em
 
 ## Como instalar
 
-Instale o Beta primeiro (veja o README do [beta-cli](https://github.com/brunozilio/beta-cli)). Depois, um comando:
+Instale o CLI primeiro (veja o [README dele](https://github.com/brunozilio/beta-cli)). Depois, um comando:
 
 ```sh
-beta plugins install brunozilio/beta-development-workflow
+<name> plugins install brunozilio/beta-development-workflow
 ```
 
-Ele baixa o binário pronto do release para a sua plataforma (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` e instala em `~/.beta/plugins/development-workflow/`. Para uma versão fixa, use `brunozilio/beta-development-workflow@v0.2.0`; dentro do Beta, `/plugins install` faz o mesmo. Sem release para a sua plataforma, ele clona o repositório e compila com `make compile` (precisa do Rust). Para compilar à mão:
+Ele baixa o binário pronto do release para a sua plataforma (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` e instala em `~/.<name>/plugins/development-workflow/`. Para uma versão fixa, use `brunozilio/beta-development-workflow@v0.2.0`; dentro do CLI, `/plugins install` faz o mesmo. Sem release para a sua plataforma, ele clona o repositório e compila com `make compile` (precisa do Rust). Para compilar à mão:
 
 ```sh
 git clone https://github.com/brunozilio/beta-development-workflow.git
@@ -34,11 +34,11 @@ cd beta-development-workflow
 make compile
 ```
 
-O plugin vale a partir do próximo início do `beta`; `/plugins` mostra o que ele trouxe.
+O plugin vale a partir do próximo início do `<name>`; `/plugins` mostra o que ele trouxe.
 
 ## Revisar pull requests no CI
 
-O plugin traz uma GitHub Action que revisa cada pull request, sem instalar nada no runner: ela baixa o binário Linux do Beta e o deste plugin dos releases, confere os checksums, roda `beta -p` com os revisores de qualidade e de segurança e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente.
+O plugin traz uma GitHub Action que revisa cada pull request, sem instalar nada no runner: ela baixa o binário Linux do CLI e o deste plugin dos releases, confere os checksums, roda `<name> -p` com os revisores de qualidade e de segurança e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente.
 
 ```yaml
 name: review
@@ -64,7 +64,7 @@ jobs:
             review_model=compatible:openai/gpt-5
 ```
 
-`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório[@tag]` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `beta sign-in <provedor>` exporta um login OAuth para um secret (veja o README do beta-cli). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release do Beta, `plugin-version` o deste plugin (troque `main` no `uses` por uma tag para fixar também a Action) e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório[@tag]` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `<name> sign-in <provedor>` exporta um login OAuth para um secret (veja o README do CLI). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release do CLI, `plugin-version` o deste plugin (troque `main` no `uses` por uma tag para fixar também a Action) e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
 
 ## Fluxo agêntico
 
@@ -101,7 +101,7 @@ Além da tarefa individual:
 | `/cross-specs` | Cruza as specs abertas e aponta conflitos |
 | `/retro` | Mede a semana e transforma o que deu errado em melhoria |
 
-O Beta nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.
+O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.
 
 ## Desenvolvimento
 
