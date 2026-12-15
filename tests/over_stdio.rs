@@ -84,6 +84,8 @@ fn the_program_started_as_a_plugin_lends_its_tools_its_frozen_hook_and_the_revie
     assert_eq!(tools, ["ServiceMap", "Present"]);
     assert_eq!(opened.tools[1].skill(), Some("init"));
     assert_eq!(opened.models[0].name, development_workflow::REVIEW);
+    let heard: Vec<&str> = opened.hooks.iter().map(|hook| hook.event()).collect();
+    assert_eq!(heard, ["PreToolUse", "PostToolUse"]);
     let frozen = toolbox::brand::fill("/work/{folder}/worktrees/T-1");
     let rig = testkit::Rig::new()
         .with_file(&format!("{frozen}.frozen"), "src/OrderIT.java\n")
