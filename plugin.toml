@@ -1,0 +1,4 @@
+name = "provider-openai-compatible"
+version = "0.1.0"
+description = "OpenAI-compatible API: any server that speaks OpenAI's Chat Completions, such as OpenRouter, Ollama or LM Studio, by address and API key"
+command = "provider-openai-compatible"
