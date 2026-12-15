@@ -3,8 +3,9 @@ use crate::ai_providers::support::limits::epoch;
 use json::Value;
 use sdk::Kind;
 
-const HOLDERS: [&str; 8] = [
+const HOLDERS: [&str; 9] = [
     "token",
+    "authentication",
     "api key",
     "api-key",
     "api_key",
@@ -23,10 +24,9 @@ const STATES: [&str; 8] = [
     "incorrect",
     "not found",
 ];
-const PLAIN: [&str; 8] = [
+const PLAIN: [&str; 7] = [
     "unauthenticated",
     "not authenticated",
-    "authentication",
     "sign in",
     "signed out",
     "log in",
