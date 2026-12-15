@@ -66,7 +66,7 @@ the service answered {}:\n{}	der Dienst antwortete {}:\n{}
 the sign-in returned no code	die Anmeldung lieferte keinen Code
 the sign-in timed out	die Anmeldung hat das Zeitlimit überschritten
 the watch {} needs `every`, a whole number of minutes from 1 to 10080	der Watch {} braucht `every`, eine ganze Zahl von Minuten von 1 bis 10080
-the watch {} needs a prompt that says what each run does	der Watch {} braucht einen Prompt, der sagt, was jeder Lauf tut
+the watch {} needs a prompt that says what each run does, or the workflow it starts	der Watch {} braucht einen Prompt, der sagt, was jeder Lauf tut, oder den Workflow, den er startet
 the watch {} needs the full path of its folder	der Watch {} braucht den vollständigen Pfad seines Ordners
 The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.	Die Arbeit hat hier angehalten: diese Nachricht hat so viele Modellzüge verbraucht, wie eine Nachricht darf, ohne endgültige Antwort. Sende eine Nachricht, um weiterzumachen, oder grenze die Aufgabe ein.
 the {} archive holds no {}; fix `program` in its manifest	das {}-Archiv enthält kein {}; korrigiere `program` in seinem Manifest

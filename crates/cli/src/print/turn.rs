@@ -30,16 +30,31 @@ pub fn once<W: Write + Send>(
         session.pin(asked.model.as_deref(), asked.effort.as_deref())?;
     }
     mode.set(chosen(&asked.mode)?);
-    let sent = session.send(&asked.prompt, None);
-    if sent.is_ok() {
-        let _ = commands::side::name(session, &machine.kept);
-    }
+    let answered = match &asked.agent {
+        Some(agent) => session
+            .delegate(printer, (agent, agent), &asked.prompt)
+            .map(|(_, report)| report),
+        None => sent(session, &asked.prompt, &machine.kept),
+    };
     stop(machine.shell);
-    let outcome = sent.map_err(|refusal| refusal.to_string())?;
+    let answer = answered?;
     let took = machine.clock.now_ms().saturating_sub(begun).max(0);
-    let result = summary(session, &outcome.text, took, printer.tools());
-    printer.finish(&outcome.text, result);
+    let result = summary(session, &answer, took, printer.tools());
+    printer.finish(&answer, result);
     Ok(())
+}
+
+fn sent(
+    session: &mut Session,
+    prompt: &str,
+    kept: &builtin::store::JsonFiles,
+) -> Result<String, String> {
+    let sent = session.send(prompt, None);
+    if sent.is_ok() {
+        let _ = commands::side::name(session, kept);
+    }
+    sent.map(|outcome| outcome.text)
+        .map_err(|refusal| refusal.to_string())
 }
 
 fn chosen(wanted: &str) -> Result<usize, String> {

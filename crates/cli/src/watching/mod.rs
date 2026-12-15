@@ -20,7 +20,7 @@ pub const RUN_IDLE: Duration = Duration::from_secs(30 * 60);
 
 pub fn active(files: &dyn Files, home: &str) -> bool {
     let shelf = Shelf { files, home };
-    shelf.all().0.iter().any(|watch| !watch.paused)
+    shelf.all().0.iter().any(|watch| !watch.paused) || crate::flows::waiting(files, home)
 }
 
 pub fn awaken(files: &dyn Files, home: &str) -> Option<String> {

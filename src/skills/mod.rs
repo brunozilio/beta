@@ -1,3 +1,4 @@
+mod author_workflow;
 mod browser_tools;
 mod commit;
 mod consolidate_memory;
@@ -13,6 +14,7 @@ pub fn all() -> Vec<Box<dyn Skill>> {
         Box::new(browser_tools::BrowserTools),
         Box::new(consolidate_memory::ConsolidateMemory),
         Box::new(stop_slop::StopSlop),
+        Box::new(author_workflow::AuthorWorkflow),
     ]
 }
 

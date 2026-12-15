@@ -20,13 +20,34 @@ fn a_watch_is_due_once_its_minutes_have_passed_and_never_while_paused() {
         last_ms: 1_000,
         ..Tally::default()
     };
-    assert!(!due(&watch, &tally, 1_000 + 14 * MINUTE_MS));
-    assert!(due(&watch, &tally, 1_000 + 15 * MINUTE_MS));
+    assert!(!due(&watch, &tally, 1_000 + 14 * MINUTE_MS, 0));
+    assert!(due(&watch, &tally, 1_000 + 15 * MINUTE_MS, 0));
     let paused = Watch {
         paused: true,
         ..watch
     };
-    assert!(!due(&paused, &tally, i64::MAX));
+    assert!(!due(&paused, &tally, i64::MAX, 0));
+}
+
+#[test]
+fn a_cron_watch_is_due_at_the_minute_it_names_in_local_time() {
+    let watch = Watch {
+        cron: "30 9 * * *".to_string(),
+        trigger: Trigger::Clock,
+        ..polling()
+    };
+    let day = 20_000 * 1_440 * MINUTE_MS;
+    let at = |hour: i64, minute: i64| day + (hour * 60 + minute) * MINUTE_MS;
+    let tally = Tally::default();
+    assert!(!due(&watch, &tally, at(9, 29), 0));
+    assert!(due(&watch, &tally, at(9, 30), 0));
+    assert!(due(&watch, &tally, at(12, 30), -180));
+    let ran = Tally {
+        last_ms: at(9, 30),
+        ..Tally::default()
+    };
+    assert!(!due(&watch, &ran, at(9, 31), 0));
+    assert!(!due(&watch, &tally, at(10, 0), 0));
 }
 
 #[test]

@@ -1,4 +1,5 @@
-use super::{Run, Trigger, Watch};
+use super::{Run, Trigger, Watch, object, text};
+use json::Value;
 
 const EVENT_CHARS: usize = 4_000;
 
@@ -14,12 +15,17 @@ pub fn said(watch: &Watch) -> String {
         minutes => format!("every {minutes} minutes"),
     };
     let what = match &watch.trigger {
+        Trigger::Clock if !watch.cron.is_empty() => format!("runs at {}", watch.cron),
         Trigger::Clock => format!("runs {every}"),
         Trigger::Poll(poll) => format!("checks {} {every}", poll.service),
         Trigger::Event(listen) => {
             format!("listens for {} on {} {every}", listen.event, listen.service)
         }
         Trigger::Webhook(_) => "waits for webhooks".to_string(),
+    };
+    let what = match watch.workflow.is_empty() {
+        true => what,
+        false => format!("{what} · starts {}", watch.workflow),
     };
     if watch.paused {
         format!("{what} · paused")
@@ -50,6 +56,22 @@ pub fn message(watch: &Watch, run: &Run) -> String {
         run.source,
         clipped(&run.event)
     )
+}
+
+pub fn handed(watch: &Watch, run: &Run) -> String {
+    let event = match run.event.is_empty() {
+        true => Value::Null,
+        false => json::parse(&run.event).unwrap_or_else(|_| text(&run.event)),
+    };
+    object(vec![
+        ("watch", text(&watch.name)),
+        ("run", text(&run.id)),
+        ("title", text(&run.title)),
+        ("source", text(&run.source)),
+        ("prompt", text(&watch.prompt)),
+        ("event", event),
+    ])
+    .to_json()
 }
 
 #[cfg(test)]

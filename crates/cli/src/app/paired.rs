@@ -8,7 +8,7 @@ pub type Paired = (Vec<Box<dyn Tool>>, Vec<Reminded>);
 pub fn paired(host: &Host, config: &json::Value) -> Paired {
     let (monitor, heard) = monitor::pair();
     let (plan, drafted) = present_plan::pair();
-    let crons = cron::Crons::default();
+    let crons = cron::Crons::kept(&host.home);
     let mut tools = vec![monitor, plan];
     tools.extend(cron::tools(&crons));
     let mut reminders = vec![heard, cron::reminder(&crons), drafted];

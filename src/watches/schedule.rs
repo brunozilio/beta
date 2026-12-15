@@ -1,11 +1,26 @@
 use super::{Poll, Tally, Trigger, Watch};
+use crate::tools::cron::Schedule;
 use json::Value;
 
 const MINUTE_MS: i64 = 60_000;
 
-pub fn due(watch: &Watch, tally: &Tally, now_ms: i64) -> bool {
+const MISSED_MS: i64 = 2 * MINUTE_MS;
+
+pub fn due(watch: &Watch, tally: &Tally, now_ms: i64, offset_minutes: i64) -> bool {
     let hooked = matches!(watch.trigger, Trigger::Webhook(_));
-    !watch.paused && !hooked && now_ms - tally.last_ms >= watch.every as i64 * MINUTE_MS
+    if watch.paused || hooked {
+        return false;
+    }
+    if watch.cron.is_empty() {
+        return now_ms - tally.last_ms >= watch.every as i64 * MINUTE_MS;
+    }
+    let Ok(schedule) = Schedule::parse(&watch.cron) else {
+        return false;
+    };
+    let from = tally.last_ms.max(now_ms - MISSED_MS);
+    schedule
+        .next_after(from, offset_minutes)
+        .is_some_and(|next| next <= now_ms)
 }
 
 pub fn items(body: &str, poll: &Poll) -> Result<Vec<Value>, String> {

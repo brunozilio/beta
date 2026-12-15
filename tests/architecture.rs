@@ -66,6 +66,7 @@ const LAYERS: [(&str, &[&str]); 16] = [
             "toolbox",
             "ui",
             "words",
+            "wire",
         ],
     ),
 ];
@@ -99,11 +100,12 @@ const EXTERNAL: [(&str, &str); 7] = [
 const EXTERNAL_SOURCE: &str = "source = \"registry+https://github.com/rust-lang/crates.io-index\"";
 const EXTERNAL_NAMED: &str = "rustix";
 const EXTERNAL_USER: &str = "crates/local/Cargo.toml";
-const DOMAIN_RULES: [&str; 9] = [
+const DOMAIN_RULES: [&str; 10] = [
     "src/ai_providers",
     "src/prompts",
     "src/store",
     "src/watches",
+    "src/workflows",
     "src/hooks",
     "src/tools",
     "src/agents",

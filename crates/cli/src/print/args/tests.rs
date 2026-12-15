@@ -26,6 +26,7 @@ fn print_alone_runs_the_prompt_in_the_default_mode_and_prints_text() {
             format: Format::Text,
             settings: Vec::new(),
             trusting: false,
+            agent: None,
         }
     );
 }
@@ -118,4 +119,13 @@ fn the_workspace_is_trusted_only_when_the_flag_says_so() {
     let error = |args: &[&str]| parsed(args).unwrap_err();
     assert!(error(&["-p", "x", "--trust-workspace=yes"]).contains("true or false"));
     assert!(error(&["--trust-workspace"]).contains("works only with -p"));
+}
+
+#[test]
+fn an_agent_is_named_for_the_prompt_only_with_print() {
+    let asked = parsed(&["-p", "Review it", "--agent", "reviewer"])
+        .unwrap()
+        .unwrap();
+    assert_eq!(asked.agent.as_deref(), Some("reviewer"));
+    assert!(parsed(&["--agent", "reviewer"]).is_err());
 }

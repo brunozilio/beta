@@ -32,6 +32,7 @@ mod suggest;
 mod tools;
 mod usage;
 mod watch;
+mod workflows;
 
 use crate::app::App;
 use crate::console::{Console, Entry, Tab};
@@ -123,6 +124,10 @@ pub fn failed(app: &App, title: &str, problem: &str) -> Result<(), String> {
 
 fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
     let Some(instructions) = app.session.skill(name).map(str::to_string) else {
+        if app.workflows.named(name).is_some() {
+            return crate::views::workflows::start(app, name, args)
+                .or_else(|problem| failed(app, &format!("/{name}"), &problem));
+        }
         let unknown = tr!("unknown command /{}. Type / to see the commands.", name);
         return failed(app, &format!("/{name}"), &unknown);
     };
