@@ -142,8 +142,12 @@ impl Tool for NotebookEdit {
         args::raw_path(input, "notebook_path")
     }
 
+    fn declared(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
+        super::judged::declared(ctx, &self.paths(input))
+    }
+
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let path = args::path(ctx, input, "notebook_path")?;
+        let path = args::landing(ctx, args::filled(input, "notebook_path")?);
         if !path.ends_with(".ipynb") {
             return Err(format!(
                 "{path} is not a Jupyter notebook; edit other files with Edit"

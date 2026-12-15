@@ -29,7 +29,8 @@ fn normal(path: &str) -> String {
 }
 
 pub fn landing(ctx: &ToolCtx, path: &str) -> String {
-    ctx.files.real(&resolve(&ctx.real_root(), path))
+    let asked = resolve(&ctx.real_root(), path);
+    super::judged::place(&asked).unwrap_or_else(|| ctx.files.real(&asked))
 }
 
 pub fn filled<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {

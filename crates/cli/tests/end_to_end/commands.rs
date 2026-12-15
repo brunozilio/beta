@@ -465,7 +465,7 @@ fn plan_switches_the_session_to_plan_mode() {
 
 #[test]
 fn a_folder_outside_the_workspace_is_added_through_run_slash_command_and_then_read() {
-    let world = World::default();
+    let world = super::watched();
     world.disk.write("/srv/api/main.go", "package api").unwrap();
     all_ok(&played(&world, BYPASS, &["demo outside", "demo outside"]));
     let shown = world.sink.text();

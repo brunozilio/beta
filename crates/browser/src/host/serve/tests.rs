@@ -143,3 +143,5 @@ fn an_unmasked_or_oversized_hello_is_dropped_before_any_proof_is_checked() {
     assert!(hub.browsers().is_empty());
     server.stop();
 }
+
+mod extension;

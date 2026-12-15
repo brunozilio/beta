@@ -160,3 +160,55 @@ fn a_private_write_over_a_dangling_link_replaces_the_link_itself() {
     assert!(!Path::new(&target).exists());
     assert_eq!(Files.read(&folder.join("grants.json")).unwrap(), "{}");
 }
+
+#[test]
+fn a_link_swapped_in_while_a_file_is_written_is_never_written_through() {
+    let folder = Folder::new("files-swapped");
+    let outside = Folder::new("files-swapped-outside");
+    let (path, target) = (folder.join("notes.md"), outside.join("zshenv"));
+    fs::write(&target, "kept").unwrap();
+    let done = std::sync::atomic::AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while !done.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = fs::remove_file(&path);
+                let _ = std::os::unix::fs::symlink(&target, &path);
+                let _ = fs::remove_file(&path);
+            }
+        });
+        for _ in 0..4_000 {
+            let _ = Files.write(&path, "written");
+            let _ = Files.append(&path, "written");
+            let _ = Files.write_bytes(&path, b"written");
+        }
+        done.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    assert_eq!(fs::read_to_string(&target).unwrap(), "kept");
+}
+
+#[test]
+fn a_folder_swapped_for_a_link_after_its_file_was_judged_is_not_written_through() {
+    let folder = Folder::new("files-judged");
+    let outside = Folder::new("files-judged-outside");
+    Files.write(&folder.join("docs/a.md"), "first").unwrap();
+    let judged = Files.real(&folder.join("docs/a.md"));
+    let fresh = Files.real(&folder.join("docs/new.md"));
+    let root = Files.real(&folder.text());
+    fs::rename(format!("{root}/docs"), format!("{root}/docs-kept")).unwrap();
+    std::os::unix::fs::symlink(outside.text(), format!("{root}/docs")).unwrap();
+    for done in [
+        Files.write(&judged, "second"),
+        Files.append(&judged, "second"),
+        Files.write_bytes(&judged, b"second"),
+        Files.write(&fresh, "second"),
+    ] {
+        let error = done.unwrap_err();
+        assert!(error.contains("replaced by a link"), "{error}");
+    }
+    assert!(fs::read_dir(outside.text()).unwrap().next().is_none());
+    let kept = fs::read_to_string(format!("{root}/docs-kept/a.md")).unwrap();
+    assert_eq!(kept, "first");
+    let again = Files.real(&folder.join("docs/a.md"));
+    Files.write(&again, "judged again").unwrap();
+    assert_eq!(Files.read(&outside.join("a.md")).unwrap(), "judged again");
+}

@@ -25,6 +25,11 @@ fn a_plain_refusal_names_the_status_and_cuts_long_bodies() {
     assert_eq!(plain_refusal(502, "").message, "provider returned HTTP 502");
     assert_eq!(plain_refusal(429, "slow").kind, Kind::Overloaded);
     assert_eq!(plain_refusal(401, "x").kind, Kind::Unauthorized);
+    assert_eq!(plain_refusal(403, "token expired").kind, Kind::Unauthorized);
+    assert_eq!(
+        plain_refusal(403, "not available in your region").kind,
+        Kind::Provider
+    );
     assert_eq!(plain_refusal(413, "x").kind, Kind::TooLong);
     assert_eq!(plain_refusal(400, "x").kind, Kind::Provider);
     assert_eq!(plain_refusal(400, &"a".repeat(400)).message.len(), 28 + 300);

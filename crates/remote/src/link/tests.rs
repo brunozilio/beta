@@ -164,3 +164,45 @@ fn a_reply_from_the_sessions_list_is_heard_as_text_to_run() {
         }]
     );
 }
+
+fn older_daemon(home: &std::path::Path) -> std::thread::JoinHandle<Vec<String>> {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let agent = listener.local_addr().unwrap().port();
+    crate::files::write_ports(home, crate::files::Ports { phone: 0, agent }).unwrap();
+    let known = crate::files::key(home).unwrap();
+    std::thread::spawn(move || {
+        let mut taken = Vec::new();
+        for socket in listener.incoming() {
+            let mut socket = socket.unwrap();
+            let mut line = String::new();
+            let reading = socket.try_clone().unwrap();
+            BufReader::new(reading).read_line(&mut line).unwrap();
+            let hello = json::parse(line.trim()).unwrap();
+            let kind = crate::value::kind(&hello).to_string();
+            if crate::value::text(&hello, "key") != known {
+                writeln!(socket, r#"{{"type":"error","text":"wrong remote key"}}"#).unwrap();
+                continue;
+            }
+            taken.push(kind.clone());
+            match kind.as_str() {
+                "ping" => writeln!(socket, r#"{{"type":"pong","built":3}}"#).unwrap(),
+                _ => {
+                    writeln!(socket, r#"{{"type":"stopping"}}"#).unwrap();
+                    break;
+                }
+            }
+        }
+        taken
+    })
+}
+
+#[test]
+fn a_daemon_of_an_older_build_is_still_found_and_stopped_with_the_one_key_it_knows() {
+    let home = std::env::temp_dir().join(format!("remote-link-older-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    let daemon = older_daemon(&home);
+    assert_eq!(client::built(&home), Some(3));
+    client::stop(&home).unwrap();
+    assert_eq!(daemon.join().unwrap(), ["ping", "stop"]);
+}

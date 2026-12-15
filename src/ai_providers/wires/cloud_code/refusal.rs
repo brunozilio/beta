@@ -1,7 +1,17 @@
 use crate::ai_providers::jv::{Jv, parse};
+use crate::ai_providers::wires::denied::forbidden;
 use crate::obj;
 use json::Value;
 use sdk::{Kind, Refusal};
+
+const SPENT: &str = "QUOTA_EXHAUSTED";
+
+fn spent(given: &Value) -> bool {
+    given
+        .list("details")
+        .iter()
+        .any(|detail| detail.text("reason") == SPENT)
+}
 
 pub fn error(status: u16, given: &Value) -> Refusal {
     let message = given
@@ -25,8 +35,14 @@ pub fn error(status: u16, given: &Value) -> Refusal {
     if too_long {
         return Refusal::new(Kind::TooLong, message);
     }
-    if code == 401 || code == 403 || kind == "UNAUTHENTICATED" || kind == "PERMISSION_DENIED" {
+    if code == 401 || kind == "UNAUTHENTICATED" {
         return Refusal::new(Kind::Unauthorized, message);
+    }
+    if code == 403 || kind == "PERMISSION_DENIED" {
+        return Refusal::new(forbidden(message), message);
+    }
+    if spent(given) {
+        return Refusal::new(Kind::Provider, message);
     }
     let busy = ["RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL"].contains(&kind);
     if code == 429 || (500..=599).contains(&code) || busy {
@@ -57,3 +73,6 @@ pub fn classify(status: u16, text: &str) -> Refusal {
     }
     error(status, &obj! { "message" => text.trim() })
 }
+
+#[cfg(test)]
+mod tests;

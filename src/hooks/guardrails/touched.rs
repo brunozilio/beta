@@ -1,7 +1,10 @@
+mod rewrites;
+
 use super::commands::{all, program, verb};
 use super::moves::pieces;
 use super::secrets::lexer::{Token, tokens};
 use super::workspace::resolve;
+use rewrites::{Rewrite, rewrite};
 
 const HARMLESS: [&str; 40] = [
     "cat",
@@ -48,7 +51,24 @@ const HARMLESS: [&str; 40] = [
 const GIT_HARMLESS: [&str; 11] = [
     "diff", "log", "show", "blame", "status", "add", "commit", "grep", "ls-files", "push", "fetch",
 ];
-const GIT_OPAQUE: [&str; 4] = ["apply", "checkout", "restore", "stash"];
+const GIT_OPAQUE: [&str; 15] = [
+    "apply",
+    "checkout",
+    "restore",
+    "stash",
+    "merge",
+    "pull",
+    "rebase",
+    "cherry-pick",
+    "revert",
+    "switch",
+    "clean",
+    "am",
+    "bisect",
+    "read-tree",
+    "checkout-index",
+];
+const GIT_RESET: [&str; 3] = ["--hard", "--merge", "--keep"];
 const SWEEPERS: [&str; 4] = ["rm", "mv", "find", "rsync"];
 const EVALS: [(&str, &str); 7] = [
     ("python", "c"),
@@ -91,15 +111,25 @@ pub fn named(command: &str, folder: &str) -> Vec<Named> {
         }
     }
     for words in all(command) {
-        let Some((name, rest)) = program(&words).filter(|(name, rest)| !harmless(name, rest))
-        else {
+        let Some((name, rest)) = program(&words) else {
             continue;
         };
-        for word in rest {
-            keep(word, SWEEPERS.contains(&name));
+        match rewrite(name, rest) {
+            Some(Rewrite::Paths(paths)) => paths.iter().for_each(|path| keep(path, true)),
+            _ if harmless(name, rest) => {}
+            _ => rest
+                .iter()
+                .for_each(|word| keep(word, SWEEPERS.contains(&name))),
         }
     }
     found
+}
+
+fn moves(rest: &[String]) -> bool {
+    verb(rest).is_some_and(|verb| {
+        let hard = || rest.iter().any(|word| GIT_RESET.contains(&word.as_str()));
+        GIT_OPAQUE.contains(&verb) || (verb == "reset" && hard())
+    })
 }
 
 fn evaluates(name: &str, rest: &[String]) -> bool {
@@ -118,8 +148,8 @@ pub fn opaque(command: &str) -> Option<String> {
         let (name, rest) = program(words)?;
         let hidden = match name {
             "patch" => true,
-            "git" => verb(rest).is_some_and(|verb| GIT_OPAQUE.contains(&verb)),
-            _ => evaluates(name, rest),
+            "git" => moves(rest),
+            _ => evaluates(name, rest) || matches!(rewrite(name, rest), Some(Rewrite::Whole)),
         };
         hidden.then(|| words.join(" "))
     })

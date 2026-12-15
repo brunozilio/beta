@@ -74,6 +74,7 @@ fn label(summary: &Summary, offset: i64) -> String {
 }
 
 pub fn resumed(kept: &JsonFiles, id: &str) -> Result<Resumed, String> {
+    kept.claim(id)?;
     Ok(Resumed {
         messages: kept.load(id)?,
         calls: kept.calls(id),

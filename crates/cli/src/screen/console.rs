@@ -1,5 +1,5 @@
 use super::ops::Op;
-use super::{Screen, Signing, lock, panel, signing, zone};
+use super::{GRACE, Screen, Signing, lock, panel, signing, zone};
 use commands::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 use sdk::ports::Callback;
 use std::io::Write;
@@ -117,12 +117,19 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         choices: &[&str],
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String> {
-        let watched = lock(&self.commanding()).watch(title, body, choices, changed)?;
-        Ok(match watched {
-            Watched::Picked(at) => Seen::Picked(at),
-            Watched::Closed => Seen::Closed,
-            Watched::Changed => Seen::Changed,
-        })
+        seen(lock(&self.commanding()).watch(title, body, choices, changed)?)
+    }
+
+    fn offer(
+        &self,
+        title: &str,
+        body: &[&str],
+        choices: &[&str],
+        changed: &mut dyn FnMut() -> bool,
+    ) -> Result<Seen, String> {
+        let view = self.commanding();
+        let choices = (choices, GRACE);
+        seen(lock(&view).propose(title, body, choices, changed)?)
     }
 
     fn text(&self, title: &str) -> Result<Option<String>, String> {
@@ -262,3 +269,14 @@ impl<W: Write + Send + 'static> Screen<W> {
         pumped
     }
 }
+
+fn seen(watched: Watched) -> Result<Seen, String> {
+    Ok(match watched {
+        Watched::Picked(at) => Seen::Picked(at),
+        Watched::Closed => Seen::Closed,
+        Watched::Changed => Seen::Changed,
+    })
+}
+
+#[cfg(test)]
+mod tests;

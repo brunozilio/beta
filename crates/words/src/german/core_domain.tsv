@@ -99,3 +99,5 @@ the signature of the watch {} needs the `header` it comes in and its `secret`	di
 API key	API key
 the plugin {} offers a {} named {}, a name already taken; it was left out	das Plugin {} bietet ein {} namens {} an, ein bereits vergebener Name; es wurde ausgelassen
 the plugin {} offers {}, which was left out: {}	das Plugin {} bietet {} an, das ausgelassen wurde: {}
+the conversation could not be saved: {}	die Unterhaltung konnte nicht gespeichert werden: {}
+the conversation {} was opened by another session, which saves it now; this session stopped saving it so that neither drops the other's messages. Carry on there, or run /resume {} here to take it back	die Unterhaltung {} wurde von einer anderen Session geöffnet, die sie jetzt speichert; diese Session speichert sie nicht mehr, damit keine die Nachrichten der anderen verwirft. Mach dort weiter oder führe hier /resume {} aus, um sie zurückzuholen

@@ -21,7 +21,7 @@ const LAYERS: [(&str, &[&str]); 16] = [
         "browser",
         &["encoding", "httpd", "json", "sdk", "sys", "toolbox", "ws"],
     ),
-    ("remote", &["httpd", "json", "sdk", "sys", "ws"]),
+    ("remote", &["encoding", "httpd", "json", "sdk", "sys", "ws"]),
     (
         "plugin",
         &[

@@ -43,6 +43,7 @@ could not start sh: {}; check that sh is installed	no se pudo iniciar sh: {}; co
 could not start {}: {}; open the address by hand	no se pudo iniciar {}: {}; abre la dirección a mano
 no background command has the id {}; start one with Bash and run_in_background: true	ningún comando en segundo plano tiene el id {}; inicia uno con Bash y run_in_background: true
 no connector is named {}; connect it with /tools	ningún conector se llama {}; conéctalo con /tools
+no connector is named {}; {} is not trusted, so the settings of its repositories were left out: open it once and trust it, or connect {} with /tools	ningún conector se llama {}; {} no es de confianza, así que se dejaron fuera las configuraciones de sus repositorios: ábrela una vez y confía en ella, o conecta {} con /tools
 no such callback listener; call listen first	no existe ese listener de callback; llama a listen primero
 not a remote browser hub	no es un hub de navegador remoto
 only a single-line http:// or https:// address can be opened; check the URL	solo se puede abrir una dirección http:// o https:// de una línea; revisa la URL

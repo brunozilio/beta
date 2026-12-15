@@ -2,6 +2,7 @@ use super::hooks::Relay;
 use super::run;
 use crate::app::gateways::Gateways;
 use crate::app::workspace::{folders, laid};
+use builtin::project::trust;
 use builtin::store::Store;
 use builtin::store::{JsonFiles, JsonVault};
 use builtin::tools::connector::{self, Listening, Service, Wire, fetched, listened};
@@ -94,11 +95,22 @@ fn found(ports: &Ports, home: &str, watch: &Watch, name: &str) -> Result<Service
         home: home.to_string(),
     };
     let user = store.config()?.unwrap_or(Value::Null);
-    let folders = folders(ports.files, &watch.folder);
-    let config = laid(ports.files, &folders, &user).config;
+    let brought = folders(ports.files, &watch.folder);
+    let trusted = trust::trusted(&user, &watch.folder);
+    let used = if trusted { brought.as_slice() } else { &[] };
+    let config = laid(ports.files, used, &user).config;
     let services = connector::load(&config, ports.env, &vault(ports, home))?;
     let found = services.into_iter().find(|service| service.name == name);
-    found.ok_or_else(|| format!("no connector is named {name}; connect it with /tools"))
+    let left_out = !trusted && trust::brings(ports.files, &brought);
+    found.ok_or_else(|| match left_out {
+        true => {
+            let folder = &watch.folder;
+            format!(
+                "no connector is named {name}; {folder} is not trusted, so the settings of its repositories were left out: open it once and trust it, or connect {name} with /tools"
+            )
+        }
+        false => format!("no connector is named {name}; connect it with /tools"),
+    })
 }
 
 fn vault<'a>(ports: &Ports<'a>, home: &str) -> JsonVault<'a> {

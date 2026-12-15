@@ -1,5 +1,6 @@
+use super::flow::{Source, said};
 use super::status::pick_verb;
-use super::{Fold, Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn, prefix};
+use super::{Fold, Observing, Stream, TEXT_INDENT, THINKING, THOUGHT_ICON, Terminal, Turn};
 use crate::live::End;
 use crate::markdown::Markdown;
 use crate::theme;
@@ -21,6 +22,14 @@ impl<W: Write> Terminal<W> {
             self.open_stream(thinking)?;
             delta.trim_start()
         };
+        if let Some(Source::Said { text: kept, .. }) = self
+            .flow
+            .entries
+            .get_mut(self.stream.at + 1)
+            .map(|each| &mut each.source)
+        {
+            kept.push_str(text);
+        }
         let joined = format!("{}{text}", self.stream.partial);
         let columns = self.columns().saturating_sub(TEXT_INDENT).max(1);
         let mut rows: Vec<String> = joined
@@ -50,30 +59,33 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn collapse_thought(&mut self) {
-        let head = self.stream.at + 1;
-        if self.keys.is_none() || head >= self.transcript.len() {
+        let at = self.stream.at;
+        if self.keys.is_none() {
             return;
         }
+        let Some(Source::Said { text, .. }) =
+            self.flow.entries.get(at + 1).map(|each| &each.source)
+        else {
+            return;
+        };
+        let text = text.clone();
         let seconds = self
             .stream
             .since
             .map_or(0, |since| since.elapsed().as_secs());
         let title = format!("{THOUGHT_ICON} {}", tr!("Thought for {}s", seconds));
-        let mut full = vec![self.theme.thought(&title)];
-        full.extend(self.transcript.drain(head..).skip(1));
         let short = format!(
             "{} {}",
             self.theme.thought(&title),
             self.theme.dim(theme::expand_hint())
         );
-        if self.scroll > 0 {
-            self.scroll = (self.scroll + 1).saturating_sub(full.len());
-        }
-        self.transcript.push(short);
+        self.cut(at);
+        self.insert(at, Source::text(""));
+        self.insert(at + 1, Source::text(&short));
+        self.folds.retain(|fold| fold.entry < at);
         self.folds.push(Fold {
-            at: head,
-            rows: 1,
-            full: full.join("\n"),
+            entry: at + 1,
+            full: Source::Thought { title, text },
         });
     }
 
@@ -87,8 +99,12 @@ impl<W: Write> Terminal<W> {
         } else {
             String::new()
         };
-        let at = self.transcript.len();
+        let at = self.flow.entries.len();
         self.put(&head)?;
+        if self.interactive {
+            let text = String::new();
+            self.insert(at + 1, Source::Said { text, thinking });
+        }
         self.stream = Stream {
             partial: String::new(),
             thinking,
@@ -102,18 +118,16 @@ impl<W: Write> Terminal<W> {
     }
 
     pub(super) fn commit(&mut self, row: &str) -> Result<(), String> {
-        let rendered = if self.stream.thinking {
-            Some(self.theme.thought(row))
-        } else {
-            self.stream.markdown.line(&self.theme, row)
-        };
-        let Some(text) = rendered else {
-            return Ok(());
-        };
-        let line = format!("{}{text}", prefix(self.stream.first));
-        self.put(&line)?;
-        self.stream.first = false;
-        Ok(())
+        let stream = &mut self.stream;
+        let thinking = stream.thinking;
+        let line = said(
+            &self.theme,
+            &mut stream.markdown,
+            &mut stream.first,
+            thinking,
+            row,
+        );
+        line.map_or(Ok(()), |line| self.grow(&line))
     }
 
     pub fn begin_turn(&mut self) -> Result<(), String> {

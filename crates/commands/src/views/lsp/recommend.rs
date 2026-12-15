@@ -34,7 +34,7 @@ pub fn offer(app: &mut App) -> Result<(), String> {
         tr!("Disable all recommendations"),
     ];
     let title = tr!("Language server recommendation");
-    let seen = app.console.watch(title, &body, &choices, &mut expired)?;
+    let seen = app.console.offer(title, &body, &choices, &mut expired)?;
     let answer = match seen {
         Seen::Picked(at) => ANSWERS.get(at).copied().unwrap_or(Answer::NotNow),
         Seen::Closed => Answer::NotNow,

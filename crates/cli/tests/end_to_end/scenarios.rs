@@ -203,7 +203,9 @@ fn with_nobody_to_approve_the_edit_scenario_changes_nothing() {
     let world = World::default();
     all_ok(&played(&world, 0, &["demo edit"]));
     assert!(!world.disk.exists(NOTES));
-    assert!(world.sink.text().contains("declined this call"));
+    let shown = world.sink.text();
+    assert!(shown.contains("no one can give it in this run"), "{shown}");
+    assert!(!shown.contains("declined this call"), "{shown}");
 }
 
 #[test]

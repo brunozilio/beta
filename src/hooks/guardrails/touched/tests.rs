@@ -58,3 +58,78 @@ fn a_program_that_rewrites_files_it_does_not_name_is_opaque() {
         assert_eq!(opaque(plain), None, "{plain}");
     }
 }
+
+#[test]
+fn a_formatter_or_a_fixer_names_what_it_is_given_as_a_sweep() {
+    for (command, path) in [
+        ("npx prettier --write src/main", "/w/src/main"),
+        ("pnpm exec eslint --fix .", "/w"),
+        ("prettier -w 'src/**/*.ts'", "/w/src"),
+        ("python3 -m black tests", "/w/tests"),
+        ("uv run ruff format app", "/w/app"),
+        ("ruff check --fix app", "/w/app"),
+        ("gofmt -w cmd", "/w/cmd"),
+        ("./node_modules/.bin/eslint --fix-type layout lib", "/w/lib"),
+    ] {
+        let found = named(command, "/w");
+        let swept = |each: &super::Named| each.sweeps && each.path == path;
+        assert!(found.iter().any(swept), "{command}: {:?}", paths(command));
+        assert_eq!(opaque(command), None, "{command}");
+    }
+}
+
+#[test]
+fn a_formatter_given_no_place_and_a_git_command_that_moves_the_tree_are_opaque() {
+    for hidden in [
+        "npx prettier --write",
+        "eslint --fix",
+        "npm run lint -- --fix",
+        "cargo fmt",
+        "cargo fmt --all",
+        "cargo clippy --fix --allow-dirty",
+        "cargo fix",
+        "go fmt ./...",
+        "dotnet format",
+        "mvn spotless:apply",
+        "./gradlew spotlessApply",
+        "./gradlew ktlintFormat",
+        "black",
+        "sh -c 'rustfmt'",
+        "git reset --hard HEAD~1",
+        "git merge main",
+        "git pull --rebase",
+        "git rebase origin/main",
+        "git cherry-pick abc123",
+        "git revert HEAD",
+        "git switch main",
+        "git clean -fd",
+        "git -C sub am fix.mbox",
+    ] {
+        assert!(opaque(hidden).is_some(), "{hidden}");
+    }
+}
+
+#[test]
+fn a_check_a_test_run_and_git_that_keeps_the_tree_are_not_rewriters() {
+    for plain in [
+        "cargo fmt --check",
+        "npx prettier --check .",
+        "black --check --diff .",
+        "dotnet format --verify-no-changes",
+        "npx eslint .",
+        "pytest --fixtures tests/acceptance",
+        "npx cypress run --spec cypress/e2e/orders/new.cy.ts",
+        "cargo test --all",
+        "cargo clippy --all-targets",
+        "mvn verify",
+        "./gradlew test",
+        "git reset HEAD~1",
+        "git reset --soft HEAD~1",
+        "git commit --fixup abc123",
+        "git fetch origin",
+    ] {
+        assert_eq!(opaque(plain), None, "{plain}");
+        let swept = named(plain, "/w").iter().any(|each| each.sweeps);
+        assert!(!swept, "{plain}: {:?}", paths(plain));
+    }
+}

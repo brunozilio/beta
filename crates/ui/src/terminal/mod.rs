@@ -32,6 +32,8 @@ mod checklist;
 mod closed;
 mod draw;
 mod editing;
+mod flow;
+pub use flow::Laid;
 mod input;
 mod input_box;
 pub(crate) use input_box::composer;
@@ -166,9 +168,8 @@ struct Stream {
 type Point = (usize, usize);
 
 struct Fold {
-    at: usize,
-    rows: usize,
-    full: String,
+    entry: usize,
+    full: flow::Source,
 }
 
 pub type Observing = Arc<dyn Fn() -> Vec<(String, Vec<String>)> + Send + Sync>;
@@ -196,9 +197,9 @@ pub struct Terminal<W: Write> {
     suggestion: String,
     drafts: shell_mode::Drafts,
     transcript: Vec<String>,
+    flow: flow::Flow,
     live: Live,
     scroll: usize,
-    dumped: usize,
     motion: bool,
     reveal: Option<Instant>,
     selection: Option<(Point, Point)>,

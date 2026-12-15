@@ -48,6 +48,10 @@ impl Tool for WriteFile {
         args::raw_path(input, "file_path")
     }
 
+    fn declared(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
+        super::judged::declared(ctx, &self.paths(input))
+    }
+
     fn preview(&self, ctx: &ToolCtx, input: &Value) -> Option<String> {
         let shown = args::filled(input, "file_path").ok()?;
         let content = sdk::tool::text(input, "content").ok()?;
