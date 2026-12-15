@@ -82,12 +82,27 @@ pub fn plain_refusal(status: u16, body: &str) -> Refusal {
     Refusal::new(kind, message)
 }
 
-pub fn retry_after_ms(headers: &[(String, String)]) -> Option<u64> {
-    let found = headers
+pub fn header<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    headers
         .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case("retry-after-ms"))?;
-    let millis: f64 = found.1.trim().parse().ok()?;
-    (millis.is_finite() && millis >= 0.0).then_some(millis as u64)
+        .find(|(found, _)| found.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value.trim())
+}
+
+fn amount(text: &str, scale: f64) -> Option<u64> {
+    let given: f64 = text.parse().ok()?;
+    (given.is_finite() && given >= 0.0).then_some((given * scale) as u64)
+}
+
+pub fn retry_after_ms(headers: &[(String, String)]) -> Option<u64> {
+    match header(headers, "retry-after-ms") {
+        Some(millis) => amount(millis, 1.0),
+        None => amount(header(headers, "retry-after")?, 1000.0),
+    }
+}
+
+pub fn final_answer(headers: &[(String, String)]) -> bool {
+    header(headers, "x-should-retry").is_some_and(|said| said.eq_ignore_ascii_case("false"))
 }
 
 pub fn output_limit(model: Option<&Model>, body: &Value) -> u64 {

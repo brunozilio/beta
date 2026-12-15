@@ -61,3 +61,19 @@ fn a_brief_limit_inside_the_plan_is_still_tried_again() {
     let busy = refused(529, &[("anthropic-ratelimit-unified-status", "rejected")]);
     assert_eq!(busy.kind, Kind::Overloaded);
 }
+
+#[test]
+fn an_answer_the_server_says_not_to_send_again_is_not_tried_again() {
+    let ended = refused(500, &[("x-should-retry", "false")]);
+    assert_eq!(ended.kind, Kind::Provider);
+    assert_eq!(
+        refused(500, &[("X-Should-Retry", "true")]).kind,
+        Kind::Overloaded
+    );
+    assert_eq!(refused(500, &[]).kind, Kind::Overloaded);
+    let waited = refused(429, &[("retry-after", "12")]);
+    assert_eq!(
+        (waited.kind, waited.retry_after_ms),
+        (Kind::Overloaded, Some(12_000))
+    );
+}

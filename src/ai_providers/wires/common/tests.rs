@@ -40,4 +40,12 @@ fn the_wait_the_server_asks_for_is_read_from_its_header() {
     let headers = vec![("Retry-After-Ms".to_string(), " 150 ".to_string())];
     assert_eq!(retry_after_ms(&headers), Some(150));
     assert_eq!(retry_after_ms(&[]), None);
+    let pair = |name: &str, value: &str| (name.to_string(), value.to_string());
+    assert_eq!(retry_after_ms(&[pair("Retry-After", " 20 ")]), Some(20_000));
+    assert_eq!(retry_after_ms(&[pair("retry-after", "1.5")]), Some(1500));
+    let both = [pair("retry-after", "20"), pair("retry-after-ms", "150")];
+    assert_eq!(retry_after_ms(&both), Some(150));
+    let dated = [pair("retry-after", "Mon, 14 Dec 2026 21:30:00 GMT")];
+    assert_eq!(retry_after_ms(&dated), None);
+    assert_eq!(retry_after_ms(&[pair("retry-after", "-3")]), None);
 }

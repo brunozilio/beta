@@ -222,6 +222,9 @@ pub fn encode_with(
 pub fn classify_with(classify: fn(u16, &str) -> Refusal, refused: &Refused) -> Refusal {
     let mut refusal = classify(refused.status, refused.body);
     refusal.retry_after_ms = common::retry_after_ms(refused.headers);
+    if refusal.kind == Kind::Overloaded && common::final_answer(refused.headers) {
+        refusal.kind = Kind::Provider;
+    }
     plan::spent(refused, refusal)
 }
 
