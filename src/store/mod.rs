@@ -1,6 +1,6 @@
 mod configured;
 mod listing;
-mod lock;
+pub(crate) mod lock;
 mod mended;
 mod overlay;
 mod owned;

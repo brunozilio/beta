@@ -33,11 +33,7 @@ pub fn folder() -> String {
 }
 
 fn whole(files: &dyn Files, path: &str) -> Result<String, String> {
-    let text = files.read(path)?;
-    match text.len() > LARGEST {
-        true => Err(format!("{path} is larger than {} KB", LARGEST / 1024)),
-        false => Ok(text),
-    }
+    fits(files.read(path)?, path)
 }
 
 fn nodes_of_kind<'a>(definition: &'a Value, kind: &str) -> Vec<&'a str> {
@@ -115,16 +111,31 @@ fn flow_field<'a>(fields: &'a [(String, Value)], key: &str) -> Option<&'a Value>
         .map(|(_, value)| value)
 }
 
+fn fits(text: String, path: &str) -> Result<String, String> {
+    match text.len() > LARGEST {
+        true => Err(format!("{path} is larger than {} KB", LARGEST / 1024)),
+        false => Ok(text),
+    }
+}
+
 pub fn read(files: &dyn Files, folder: &str) -> Result<Workflow, String> {
     let folder = folder.trim_end_matches('/');
     let name = folder.rsplit('/').next().unwrap_or(folder);
+    let document = whole(files, &format!("{folder}/{DOCUMENT}"))?;
+    let flow = whole(files, &format!("{folder}/{FLOW}"))?;
+    parsed(name, folder, &document, &flow)
+}
+
+pub fn parsed(name: &str, folder: &str, document: &str, flow: &str) -> Result<Workflow, String> {
     if !skill_name(name) {
         return Err(format!(
             "`{name}` cannot name a workflow; use 1 to 64 lowercase letters or digits with single `-` between them"
         ));
     }
-    let document = frontmatter::parse(&whole(files, &format!("{folder}/{DOCUMENT}"))?)
-        .map_err(|problem| format!("{DOCUMENT}: {problem}"))?;
+    let document = fits(document.to_string(), DOCUMENT)?;
+    let flow = fits(flow.to_string(), FLOW)?;
+    let document =
+        frontmatter::parse(&document).map_err(|problem| format!("{DOCUMENT}: {problem}"))?;
     if document.text("name").is_some_and(|given| given != name) {
         return Err(format!("{DOCUMENT} must be named {name}, like its folder"));
     }
@@ -134,8 +145,7 @@ pub fn read(files: &dyn Files, folder: &str) -> Result<Workflow, String> {
             "{DOCUMENT} needs a `description` of 1 to {LONGEST_DESCRIPTION} characters"
         ));
     }
-    let flow = json::parse(&whole(files, &format!("{folder}/{FLOW}"))?)
-        .map_err(|problem| format!("{FLOW} is not JSON: {problem}"))?;
+    let flow = json::parse(&flow).map_err(|problem| format!("{FLOW} is not JSON: {problem}"))?;
     let (definition, version, given) = definition(flow, name)?;
     let steps = steps(given.as_ref(), &definition)?;
     Ok(Workflow {

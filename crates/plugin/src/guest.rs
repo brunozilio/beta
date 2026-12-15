@@ -28,6 +28,7 @@ pub struct Offer {
     pub words: Vec<(String, String)>,
     pub skills: Vec<Written>,
     pub agents: Vec<Written>,
+    pub workflows: Vec<written::Flow>,
     pub tools: Vec<Arc<dyn Tool>>,
     pub hooks: Vec<Arc<dyn Hook>>,
     pub models: Vec<Model>,
@@ -105,6 +106,7 @@ impl Guest {
             .value("words", Value::Object(words))
             .value("skills", written::put(&offer.skills))
             .value("agents", written::put(&offer.agents))
+            .value("workflows", written::put_flows(&offer.workflows))
             .value("tools", declared_tools(&offer.tools))
             .value("hooks", declared_hooks(&offer.hooks))
             .value("models", model::put(&offer.models))

@@ -12,7 +12,12 @@ pub struct WorkflowStatus(pub Arc<Desk>);
 pub struct WorkflowCheck(pub Arc<Desk>);
 
 fn listed(desk: &Desk, ctx: &ToolCtx) -> String {
-    let found = gathered(ctx.files, &[ctx.root.to_string()], &desk.personal);
+    let found = gathered(
+        ctx.files,
+        &[ctx.root.to_string()],
+        &desk.personal,
+        &desk.runner.home,
+    );
     let mut lines = vec!["Workflows:".to_string()];
     lines.extend(found.workflows.iter().map(|each| {
         let hint = match each.hint.is_empty() {

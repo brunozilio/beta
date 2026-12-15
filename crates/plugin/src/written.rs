@@ -56,5 +56,56 @@ fn one(entry: &Value, key: &str) -> Result<Written, String> {
     Ok(Written::new(name, document))
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Flow {
+    pub name: String,
+    pub document: String,
+    pub flow: String,
+}
+
+pub fn put_flows(listed: &[Flow]) -> Value {
+    let text = |value: &str| Value::String(value.to_string());
+    let each = |flow: &Flow| {
+        Value::Object(vec![
+            ("name".to_string(), text(&flow.name)),
+            ("document".to_string(), text(&flow.document)),
+            ("flow".to_string(), text(&flow.flow)),
+        ])
+    };
+    Value::Array(listed.iter().map(each).collect())
+}
+
+pub fn flows(answer: &Value) -> Result<Vec<Flow>, String> {
+    let Some(found) = answer.get("workflows") else {
+        return Ok(Vec::new());
+    };
+    let listed = found
+        .as_array()
+        .ok_or("workflows: expected a list of {name, document, flow}")?;
+    listed.iter().map(flowed).collect()
+}
+
+fn flowed(entry: &Value) -> Result<Flow, String> {
+    let written = one(entry, "workflows")?;
+    let Some(flow) = entry.get("flow").and_then(Value::as_str) else {
+        return Err(format!(
+            "workflows: {} needs a `flow` text, its flow.json",
+            written.name
+        ));
+    };
+    if flow.len() > LARGEST {
+        return Err(format!(
+            "workflows: the flow of {} is larger than {} KB",
+            written.name,
+            LARGEST / 1024
+        ));
+    }
+    Ok(Flow {
+        name: written.name,
+        document: written.document,
+        flow: flow.to_string(),
+    })
+}
+
 #[cfg(test)]
 mod tests;

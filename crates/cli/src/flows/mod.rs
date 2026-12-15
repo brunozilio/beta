@@ -1,5 +1,6 @@
 mod args;
 mod carry;
+mod claim;
 mod engine;
 mod loaded;
 mod serve;
