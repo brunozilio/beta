@@ -34,6 +34,7 @@ function permission(ask: Ask, body: any): Answered {
 
 function question(ask: Ask, body: any): Answered {
   const questions = ask.questions ?? [];
+  if (body.dismiss === true) return { reply: { type: "answer", answers: questions.map(() => []) }, said: "Dismissed without an answer" };
   const given = Array.isArray(body.answers) ? body.answers : [];
   if (given.length !== questions.length) throw new Error(`answer each of the ${questions.length} questions`);
   const answers = given.map((picks: unknown) => (Array.isArray(picks) ? picks : [picks]).map((pick) => String(pick).slice(0, 4000)).filter(Boolean));
@@ -43,6 +44,7 @@ function question(ask: Ask, body: any): Answered {
 
 function review(body: any): Answered {
   const verdict = String(body.verdict ?? "");
+  if (verdict === "dismiss") return { reply: { type: "review", verdict: "dismissed" }, said: "Dismissed" };
   if (verdict === "accept") return { reply: { type: "review", verdict: "manual" }, said: "Approved", mode: "accept_edits" };
   if (verdict === "bypass") return { reply: { type: "review", verdict }, said: "Yes, and use auto mode", mode: "bypass" };
   if (verdict === "manual") return { reply: { type: "review", verdict }, said: "Yes, and manually approve edits", mode: "default" };

@@ -33,8 +33,21 @@ export function createComposer(options) {
 
   const close = () => {
     local.pop = null;
+    local.shown = null;
     replace(popHost);
     paintBar();
+  };
+
+  const show = (node) => {
+    if (local.shown === local.pop) node.classList.add("settled");
+    local.shown = local.pop;
+    replace(popHost, node);
+  };
+
+  const mark = (row, index) => {
+    local.hot = index;
+    for (const other of popHost.querySelectorAll(".hot")) if (other !== row) other.classList.remove("hot");
+    row.classList.add("hot");
   };
 
   const running = () => Boolean(options.running?.());
@@ -104,7 +117,7 @@ export function createComposer(options) {
         rows.push(h("div.group", {}, group));
       }
       if (each.slider) {
-        rows.push(h(`div.cmd.slider-cmd${index === local.hot ? ".hot" : ""}`, { onmouseenter: () => (local.hot = index) }, slider()));
+        rows.push(h(`div.cmd.slider-cmd${index === local.hot ? ".hot" : ""}`, { onmouseenter: (event) => mark(event.currentTarget, index) }, slider()));
         return;
       }
       rows.push(
@@ -115,15 +128,15 @@ export function createComposer(options) {
               close();
               each.run();
             },
-            onmouseenter: () => (local.hot = index),
+            onmouseenter: (event) => mark(event.currentTarget, index),
+            title: each.group === "Model" ? "" : each.description || "",
           },
           h("span.cname", {}, each.label || each.name),
-          h(`span.cdesc${each.group === "Model" ? ".end" : ""}`, {}, each.description || ""),
-          each.icon ? icon(each.icon, "icon-l") : null,
+          each.group === "Model" && each.description ? h("span.cdesc", {}, each.description) : null,
         ),
       );
     });
-    replace(popHost, h("div.pop.palette", {}, filter, h("div.list", {}, rows.length ? rows : h("div.none", {}, "No command matches."))));
+    show(h("div.pop.palette", {}, filter, h("div.list", {}, rows.length ? rows : h("div.none", {}, "No command matches."))));
     if (focus) {
       filter.focus();
       filter.setSelectionRange(filter.value.length, filter.value.length);
@@ -241,13 +254,13 @@ export function createComposer(options) {
       rows.map((row, index) =>
         h(
           `div.model-row${index === local.hot ? ".hot" : ""}`,
-          { role: "option", "aria-selected": String(row.on), onclick: () => pickRow(row), onmouseenter: () => ((local.hot = index), paintModels(false)) },
+          { role: "option", "aria-selected": String(row.on), onclick: () => pickRow(row), onmouseenter: (event) => mark(event.currentTarget, index) },
           h("div.texts", {}, h("div.name", {}, row.title), h("div.line", {}, row.line)),
           row.on ? icon("check", "tick") : null,
         ),
       ),
     );
-    replace(popHost, h("div.pop.model-pop", {}, h("div.pop-head", {}, "Select a model"), list, slider()));
+    show(h("div.pop.model-pop", {}, h("div.pop-head", {}, "Select a model"), list, slider()));
     if (focus) list.focus();
   }
 
@@ -281,7 +294,7 @@ export function createComposer(options) {
     const rows = spec.choices.map((choice, index) =>
       h(
         `div.mode-item${index === local.hot ? ".hot" : ""}`,
-        { role: "option", "aria-selected": String(choice.value === spec.value), onclick: () => choose(choice), onmouseenter: () => ((local.hot = index), paintSelect(false)) },
+        { role: "option", "aria-selected": String(choice.value === spec.value), onclick: () => choose(choice), onmouseenter: (event) => mark(event.currentTarget, index) },
         h("div", {}, h("div.name", {}, choice.label), choice.description ? h("div.desc", {}, choice.description) : null),
         choice.value === spec.value ? icon("check", "tick") : null,
       ),
@@ -302,7 +315,7 @@ export function createComposer(options) {
     const footer = spec.footer
       ? h("div.select-foot", {}, h("button.link", { onclick: () => (close(), spec.footer.run()) }, spec.footer.label))
       : null;
-    replace(popHost, h("div.pop.select-pop", {}, h("div.pop-head", {}, spec.label), list, footer));
+    show(h("div.pop.select-pop", {}, h("div.pop-head", {}, spec.label), list, footer));
     if (focus) list.focus();
   }
 
@@ -343,7 +356,7 @@ export function createComposer(options) {
     local.hot = 0;
     local.pop = found.length ? "mention" : null;
     if (found.length) paintMentions(query);
-    else replace(popHost);
+    else (local.shown = null), replace(popHost);
   }
 
   function pick(path) {
@@ -358,8 +371,7 @@ export function createComposer(options) {
   }
 
   function paintMentions(query) {
-    replace(
-      popHost,
+    show(
       h(
         "div.pop.mentions",
         { role: "listbox" },

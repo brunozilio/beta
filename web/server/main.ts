@@ -143,6 +143,10 @@ const routes: Record<string, Handler> = {
       flow.change(card, String(body.feedback || (comments.length ? "" : "Keep planning: look again and improve the plan.")).slice(0, 20000), comments);
       return reply(card);
     }
+    if (body.choice === "dismiss") {
+      flow.dismiss(card);
+      return reply(card);
+    }
     if (!["accept", "auto", "manual"].includes(body.choice)) return refuse("accept the plan or keep planning");
     flow.accept(card);
     return reply(card);

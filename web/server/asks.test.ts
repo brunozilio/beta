@@ -23,6 +23,16 @@ describe("answering what the agent asks", () => {
     expect(given.instead).toBe("use a fixture");
   });
 
+  test("dismissing a question answers none of it and dismissing a plan leaves plan mode untouched", () => {
+    const questions = [{ header: "A", text: "a?", choices: [], multi: false }, { header: "B", text: "b?", choices: [], multi: true }];
+    const given = answered(ask({ ask: "question", questions }), { dismiss: true });
+    expect(given.reply).toEqual({ type: "answer", answers: [[], []] });
+    expect(given.said).toBe("Dismissed without an answer");
+    const plan = answered(ask({ ask: "review" }), { verdict: "dismiss" });
+    expect(plan.reply).toEqual({ type: "review", verdict: "dismissed" });
+    expect(plan.mode).toBeUndefined();
+  });
+
   test("a question needs one answer list per question", () => {
     const questions = [{ header: "A", text: "a?", choices: [], multi: false }, { header: "B", text: "b?", choices: [], multi: true }];
     expect(() => answered(ask({ ask: "question", questions }), { answers: [["x"]] })).toThrow();

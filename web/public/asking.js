@@ -118,7 +118,12 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
         ),
       );
     }),
-    single ? null : h("div.ask-actions", {}, h("button.btn.primary", { onclick: onSubmit }, "Submit answers")),
+    h(
+      "div.ask-actions",
+      {},
+      h("span.ask-esc", {}, "Esc to cancel"),
+      single ? null : h("button.btn.primary", { onclick: onSubmit }, "Submit answers"),
+    ),
   );
 }
 

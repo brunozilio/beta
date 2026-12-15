@@ -17,11 +17,11 @@ function rise(element) {
   element.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
 }
 
-const SEND_CHOICES = [{ id: "send", label: "Send feedback and keep planning", hint: "Esc" }];
+const SEND_CHOICES = [{ id: "send", label: "Send feedback and keep planning" }];
 
 const PLAN_CHOICES = [
   { id: "accept", label: "Yes, start working" },
-  { id: "keep", label: "No, keep planning", hint: "Esc" },
+  { id: "keep", label: "No, keep planning" },
 ];
 
 export function mountSession(root, id) {
@@ -114,6 +114,12 @@ export function mountSession(root, id) {
     const card = current();
     if (!card || card.planState !== "pending") return;
     const comments = view.comments || [];
+    if (choice === "dismiss") {
+      view.feedback = "";
+      view.comments = [];
+      adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "dismiss" })));
+      return;
+    }
     if (choice === "feedback" || choice === "send" || (choice === "keep" && comments.length)) {
       if (!text && !comments.length) return;
       view.feedback = "";
@@ -152,7 +158,7 @@ export function mountSession(root, id) {
         choices: view.comments?.length ? SEND_CHOICES : PLAN_CHOICES,
         choose: (choice) => choosePlan(choice),
         submit: (text) => choosePlan("feedback", text),
-        escape: view.comments?.length ? "send" : "keep",
+        escape: "dismiss",
       };
     return null;
   }
@@ -165,12 +171,17 @@ export function mountSession(root, id) {
       return;
     }
     if (view.menuFor && event.key === "Escape") return ((view.menuFor = null), update());
+    const asking = pendingAsk(current());
+    if (asking?.ask === "question" && event.key === "Escape" && !event.target.closest?.(".composer")) {
+      event.preventDefault();
+      return reply(asking.asked, { dismiss: true });
+    }
     const menu = activeMenu(current());
     if (!menu) return;
     const typing = event.target.closest?.("textarea, input");
     if (typing && !event.target.closest(".ask")) return;
     const count = menu.choices.length + 1;
-    if (event.key === "Escape" && !typing) return menu.choose(menu.escape);
+    if (event.key === "Escape") return (event.preventDefault(), menu.choose(menu.escape));
     if (/^[1-9]$/.test(event.key) && !typing && Number(event.key) <= count) {
       view.hot = Number(event.key) - 1;
       if (view.hot === count - 1) return update(), document.querySelector(".ask input")?.focus();
@@ -206,7 +217,6 @@ export function mountSession(root, id) {
       oninput: (event) => (view.feedback = event.target.value),
       onkeydown: (event) => {
         if (event.key === "Enter") menu.submit(view.feedback.trim());
-        if (event.key === "Escape") event.target.blur();
         if (event.key === "ArrowUp") {
           view.hot = last - 1;
           event.target.blur();
@@ -275,7 +285,7 @@ export function mountSession(root, id) {
         h("h2", {}, count ? `Send ${count} ${count === 1 ? "comment" : "comments"}?` : "Accept this plan?"),
         h("button.icon-btn", { title: "Open the plan", "aria-label": "Open the plan", onclick: () => setDoc("plan") }, icon("down")),
       ),
-      h("div.ask-sub", {}, h("span", {}, count ? `Remove the ${count === 1 ? "comment" : "comments"} to accept the plan` : "Select text in the plan to add comments")),
+      h("div.ask-sub", {}, h("span", {}, count ? `Remove the ${count === 1 ? "comment" : "comments"} to accept the plan` : "Select text in the plan to add comments"), h("span.ask-esc", {}, "Esc to dismiss")),
       count
         ? commentList(comments, (index) => {
             comments.splice(index, 1);

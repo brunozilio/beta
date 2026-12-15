@@ -200,6 +200,15 @@ export class Flow {
     });
   }
 
+  dismiss(card: Card) {
+    const review = pending(card);
+    if (review?.ask === "review") return this.answer(card, review.asked, { verdict: "dismiss" });
+    if (card.planState !== "pending") throw new Error("there is no plan waiting for approval");
+    card.planState = "none";
+    card.items.push({ id: itemId(), kind: "user", text: "Dismissed", at: Date.now() });
+    this.store.put(card);
+  }
+
   change(card: Card, text: string, given: unknown = []) {
     const review = pending(card);
     if (review?.ask === "review") return this.answer(card, review.asked, { verdict: "change", text, comments: given });
