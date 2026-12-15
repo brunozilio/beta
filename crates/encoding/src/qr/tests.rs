@@ -12,7 +12,7 @@ fn alignment_centers_follow_the_standard_table() {
 
 #[test]
 fn a_short_text_makes_a_version_one_code_with_its_finders() {
-    let code = encode(b"beta").unwrap();
+    let code = encode(b"demo").unwrap();
     assert_eq!(code.size, 21);
     for (x, y) in [(0, 0), (6, 0), (0, 6), (20, 0), (0, 20), (2, 2)] {
         assert!(code.dark(x, y), "({x},{y}) should be dark");

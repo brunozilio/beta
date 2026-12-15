@@ -26,7 +26,7 @@ fn cloned(memory: &Memory, pattern: &str) -> (Result<(), String>, String) {
 #[test]
 fn a_pattern_clones_every_listed_repository_it_matches_in_order() {
     let memory = Memory::default();
-    memory.output(0, "big-workflow\nbeta\nbig-ai-providers\nsmall-big\n");
+    memory.output(0, "big-workflow\ndemo\nbig-ai-providers\nsmall-big\n");
     let (result, said) = cloned(&memory, "big-*");
     assert_eq!(result, Ok(()));
     assert!(said.contains("✓ big-workflow"), "{said}");
@@ -45,9 +45,9 @@ fn a_pattern_clones_every_listed_repository_it_matches_in_order() {
 #[test]
 fn a_name_without_wildcards_is_cloned_without_listing() {
     let memory = Memory::default();
-    let (result, _) = cloned(&memory, "beta");
+    let (result, _) = cloned(&memory, "demo");
     assert_eq!(result, Ok(()));
-    assert_eq!(memory.commands(), ["gh repo clone repo/beta"]);
+    assert_eq!(memory.commands(), ["gh repo clone repo/demo"]);
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn a_folder_that_exists_is_skipped() {
 #[test]
 fn nothing_matching_is_an_error_naming_the_pattern() {
     let memory = Memory::default();
-    memory.output(0, "beta\n");
+    memory.output(0, "demo\n");
     let (result, _) = cloned(&memory, "big-*");
     assert_eq!(result, Err("no repository of repo matches big-*".into()));
 }

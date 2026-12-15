@@ -20,7 +20,7 @@ fn a_clone_takes_the_owner_and_the_pattern() {
 
 #[test]
 fn a_name_without_wildcards_is_one_repository() {
-    let wanted = asked(&words("git clone repo/beta")).unwrap().unwrap();
+    let wanted = asked(&words("git clone repo/demo")).unwrap().unwrap();
     assert!(!wanted.many());
 }
 

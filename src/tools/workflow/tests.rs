@@ -6,7 +6,7 @@ use testkit::Rig;
 fn desk() -> Arc<Desk> {
     Arc::new(Desk {
         runner: Runner {
-            program: "/bin/beta".to_string(),
+            program: "/bin/demo".to_string(),
             home: "/home".to_string(),
             environment: Vec::new(),
         },

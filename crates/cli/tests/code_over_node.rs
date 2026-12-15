@@ -53,7 +53,7 @@ mod tests {
     }
 
     fn folder(name: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("beta-code-{name}-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("demo-code-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(path.join("notes.md"), "one\ntwo\nthree\n").unwrap();
@@ -153,7 +153,7 @@ mod tests {
         assert!(found, "a recent node on PATH should be found");
         let first = "const [read, counted] = await Promise.all([Read({file_path: 'notes.md'}), $`wc -l < ${'notes.md'}`.text()]);\nconst kept = counted.trim();\nlog('read', read.file.content.includes('three'), read.file.numLines);\n({kept, listed: $`ls`.lines()})";
         let second = "const refused = await Write({file_path: 'x.md', content: 'x'}).catch((error) => error.message);\nconst failed = await $`exit 3`.nothrow();\nconst blocked = await $`touch y`.nothrow().then(() => 'ran', (error) => error.stderr);\n[kept, refused, failed.exitCode, typeof require, blocked]";
-        let third = "await write('n.txt', 'alpha\\nbeta');\nconst changed = await edit('n.txt', [['alpha', 'one'], ['beta', 'two']]);\nconst found = await searchTools('read file', 3);\n[changed.replacements, await file('n.txt').slice(2), await file('gone.txt').exists(), found.some((tool) => tool.name === 'Read'), (await Glob({pattern: '*.txt'})).filenames.length]";
+        let third = "await write('n.txt', 'alpha\\ndemo');\nconst changed = await edit('n.txt', [['alpha', 'one'], ['demo', 'two']]);\nconst found = await searchTools('read file', 3);\n[changed.replacements, await file('n.txt').slice(2), await file('gone.txt').exists(), found.some((tool) => tool.name === 'Read'), (await Glob({pattern: '*.txt'})).filenames.length]";
         let fourth = "const file = 1";
         let (results, past) = played(&root, &[first, second, third, fourth]);
         let (first, second) = (&results[0], &results[1]);

@@ -35,7 +35,7 @@ done
     const SOURCE: &str = "class Shop {\n    void pay() {\n        total();\n    }\n    int total() { return 1; }\n}\n";
 
     fn folder() -> PathBuf {
-        let name = format!("beta-lsp-{}", std::process::id());
+        let name = format!("demo-lsp-{}", std::process::id());
         let path = std::env::temp_dir().join(name);
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(path.join("src")).unwrap();

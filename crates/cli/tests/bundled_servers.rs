@@ -21,7 +21,7 @@ mod tests {
 
     #[test]
     fn a_real_archive_is_extracted_into_the_home_runs_and_is_removed_again() {
-        let home = std::env::temp_dir().join(format!("beta-bundle-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("demo-bundle-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(&home).unwrap();
         let home = home.to_string_lossy().into_owned();

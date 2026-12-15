@@ -73,8 +73,8 @@ fn enterprise_machine() -> Machine {
     Machine::Enterprise(Enterprise {
         id_token: "id.tok.en".to_string(),
         idp_token_url: "https://idp.test/token".to_string(),
-        idp_client_id: "beta-at-idp".to_string(),
-        client_id: "beta-at-as".to_string(),
+        idp_client_id: "demo-at-idp".to_string(),
+        client_id: "demo-at-as".to_string(),
         token_url: "https://as.test/token".to_string(),
         issuer: "https://as.test".to_string(),
         ..Enterprise::default()
@@ -107,7 +107,7 @@ fn the_enterprise_flow_trades_the_id_token_for_a_grant_and_the_grant_for_a_token
         "audience=https%3A%2F%2Fas.test",
         "subject_token=id.tok.en",
         "subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aid_token",
-        "client_id=beta-at-idp",
+        "client_id=demo-at-idp",
     ] {
         assert!(body.contains(part), "{part} in {body}");
     }
@@ -116,7 +116,7 @@ fn the_enterprise_flow_trades_the_id_token_for_a_grant_and_the_grant_for_a_token
     assert!(body.starts_with(
         "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=jag"
     ));
-    assert!(body.contains("client_id=beta-at-as"));
+    assert!(body.contains("client_id=demo-at-as"));
 }
 
 #[test]

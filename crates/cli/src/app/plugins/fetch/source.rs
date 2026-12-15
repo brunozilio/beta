@@ -135,7 +135,7 @@ pub fn parse(spec: &str) -> Result<Source, String> {
     match (on_github, github(place, tag.clone())) {
         (_, Some(found)) => Ok(found),
         (true, None) if !place.starts_with(GITHUB) => Err(format!(
-            "{place} is not a GitHub repository; name it as owner/repo, such as brunozilio/beta-provider-claude"
+            "{place} is not a GitHub repository; name it as owner/repo, such as acme/provider-claude"
         )),
         _ => git(place, tag),
     }

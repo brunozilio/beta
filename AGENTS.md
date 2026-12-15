@@ -1,6 +1,6 @@
-# beta-cli
+# Canal de terminal
 
-Canal de terminal do beta, em Rust: o programa `beta`, um agente de código no terminal, com uma pessoa aprovando cada passo importante. O núcleo (contratos `sdk`, `runtime`, `harness`, `telemetry`, `wire`, `json`, `sys`, `testkit`, `rules`) vem de https://github.com/brunozilio/beta por tag do git, a mesma para todas as crates no `Cargo.toml` da raiz. Aqui ficam os adaptadores em `crates/ui`, `local`, `browser`, `remote` e `plugin`, os textos da interface em `crates/words`, comandos de barra em `crates/commands`, o programa em `crates/cli`, o domínio (provedores, agentes, skills, hooks, ferramentas) em `src/` e os provedores como plugins em `plugins/`. Não chama outra aplicação do workspace; fora dele consulta `GET /_edge/tenant_info` (`crates/commands/src/views/connectors/preset.rs`).
+Canal de terminal, em Rust: o programa `<name>` (o nome em `brand.toml`), um agente de código no terminal, com uma pessoa aprovando cada passo importante. O núcleo (contratos `sdk`, `runtime`, `harness`, `telemetry`, `wire`, `json`, `sys`, `testkit`, `rules`) vem de https://github.com/brunozilio/beta por tag do git, a mesma para todas as crates no `Cargo.toml` da raiz. Aqui ficam os adaptadores em `crates/ui`, `local`, `browser`, `remote` e `plugin`, os textos da interface em `crates/words`, comandos de barra em `crates/commands`, o programa em `crates/cli`, o domínio (provedores, agentes, skills, hooks, ferramentas) em `src/` e os provedores como plugins em `plugins/`. Não chama outra aplicação do workspace; fora dele consulta `GET /_edge/tenant_info` (`crates/commands/src/views/connectors/preset.rs`).
 
 As regras completas de código, marca e git estão em `CLAUDE.md`.
 
@@ -26,8 +26,8 @@ As regras completas de código, marca e git estão em `CLAUDE.md`.
 
 ## Outros agentes
 
-- As pastas em `.agents/worktrees/` são worktrees de sessões do beta: outra ferramenta nunca as edita, move ou apaga.
-- Um agente de outra ferramenta fala com a sessão de um worktree com `beta mail send --worktree <path> --from <seu nome> "<mensagem>"` e lê a resposta com `beta mail read --as <seu nome> --follow` (`beta mail --help` para o resto).
+- As pastas em `.agents/worktrees/` são worktrees de sessões do programa: outra ferramenta nunca as edita, move ou apaga.
+- Um agente de outra ferramenta fala com a sessão de um worktree com `<name> mail send --worktree <path> --from <seu nome> "<mensagem>"` e lê a resposta com `<name> mail read --as <seu nome> --follow` (`<name> mail --help` para o resto).
 
 ## Nunca
 

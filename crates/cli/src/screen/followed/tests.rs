@@ -5,7 +5,7 @@ use testkit::Memory;
 fn job(exit: Option<i32>) -> Job {
     Job {
         id: "bg_1".to_string(),
-        command: "BETA_HOME='/h' exec '/beta' agent-run scout-1-s1".to_string(),
+        command: "DEMO_HOME='/h' exec '/demo' agent-run scout-1-s1".to_string(),
         exit,
     }
 }

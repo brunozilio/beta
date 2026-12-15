@@ -1809,23 +1809,23 @@ fn a_click_on_the_rows_below_hint_follows_the_bottom_again() {
 #[test]
 fn the_terminal_title_is_sent_once_per_change_without_control_characters() {
     let mut term = full(60, 12);
-    term.name("Beta · Kiro\n sign-in\x1b]");
-    assert_eq!(term.outbox, "\x1b]0;Beta · Kiro sign-in]\x07");
+    term.name("Demo · Kiro\n sign-in\x1b]");
+    assert_eq!(term.outbox, "\x1b]0;Demo · Kiro sign-in]\x07");
     term.outbox.clear();
-    term.name("Beta · Kiro sign-in]");
+    term.name("Demo · Kiro sign-in]");
     assert_eq!(term.outbox, "");
-    term.name("Beta · Proxy notes");
-    assert_eq!(term.outbox, "\x1b]0;Beta · Proxy notes\x07");
+    term.name("Demo · Proxy notes");
+    assert_eq!(term.outbox, "\x1b]0;Demo · Proxy notes\x07");
 }
 
 #[test]
 fn a_mirror_and_a_plain_pipe_never_get_a_terminal_title() {
     let mut mirrored = full(60, 12);
     mirrored.mirror = true;
-    mirrored.name("Beta · Kiro sign-in");
+    mirrored.name("Demo · Kiro sign-in");
     assert_eq!(mirrored.outbox, "");
     let mut piped = Terminal::new(Vec::new(), menu(), false);
-    piped.name("Beta · Kiro sign-in");
+    piped.name("Demo · Kiro sign-in");
     assert_eq!(piped.outbox, "");
 }
 

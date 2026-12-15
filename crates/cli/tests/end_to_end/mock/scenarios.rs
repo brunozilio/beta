@@ -22,13 +22,16 @@ pub const SCENARIOS: [Scenario; 9] = [
                 Part::Say("I will create a notes file, read it back and then change one line."),
                 Part::Call(
                     "Write",
-                    r##"{"file_path":"beta-demo/notes.md","content":"# Notes\n\n- first line\n- second line\n"}"##,
+                    r##"{"file_path":"demo-project/notes.md","content":"# Notes\n\n- first line\n- second line\n"}"##,
                 ),
             ],
-            &[Part::Call("Read", r#"{"file_path":"beta-demo/notes.md"}"#)],
+            &[Part::Call(
+                "Read",
+                r#"{"file_path":"demo-project/notes.md"}"#,
+            )],
             &[Part::Call(
                 "Edit",
-                r#"{"file_path":"beta-demo/notes.md","old_string":"- first line","new_string":"- first line, edited by the agent"}"#,
+                r#"{"file_path":"demo-project/notes.md","old_string":"- first line","new_string":"- first line, edited by the agent"}"#,
             )],
             &[Part::Say(
                 "Done: the file was created, read and edited. Every step went through the permission mode and the guardrails.",

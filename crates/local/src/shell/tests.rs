@@ -63,10 +63,10 @@ fn output_combines_stdout_and_stderr_in_the_given_folder() {
 #[test]
 fn a_variable_reaches_the_command_as_given_without_being_quoted_into_it() {
     let folder = Folder::new("shell-env");
-    let given = [("BETA_HOOK_EVENT", "/tmp/it's here.json")];
+    let given = [("DEMO_HOOK_EVENT", "/tmp/it's here.json")];
     let out = Shell::default()
         .run_with(
-            "printf %s \"$BETA_HOOK_EVENT\"",
+            "printf %s \"$DEMO_HOOK_EVENT\"",
             &folder.text(),
             5000,
             &given,
@@ -78,9 +78,9 @@ fn a_variable_reaches_the_command_as_given_without_being_quoted_into_it() {
 #[test]
 fn a_command_gets_only_the_environment_it_was_given() {
     let folder = Folder::new("shell-cleared");
-    let given = vec![("BETA_KEPT".to_string(), "yes".to_string())];
+    let given = vec![("DEMO_KEPT".to_string(), "yes".to_string())];
     let shell = Shell::new(given);
-    let line = "printf '%s/%s' \"$BETA_KEPT\" \"${HOME:-none}\"";
+    let line = "printf '%s/%s' \"$DEMO_KEPT\" \"${HOME:-none}\"";
     let out = shell.run(line, &folder.text(), 5000).unwrap();
     assert_eq!(out.text, "yes/none");
     let id = shell.start(line, &folder.text()).unwrap();
@@ -91,8 +91,8 @@ fn a_command_gets_only_the_environment_it_was_given() {
 fn a_background_command_can_be_handed_variables_outside_its_command_line() {
     let folder = Folder::new("shell-start-env");
     let shell = Shell::default();
-    let given = [("BETA_SECRET", "it's kept")];
-    let line = "printf %s \"$BETA_SECRET\"";
+    let given = [("DEMO_SECRET", "it's kept")];
+    let line = "printf %s \"$DEMO_SECRET\"";
     let id = shell.start_with(line, &folder.text(), &given).unwrap();
     assert_eq!(settled(&shell, &id).text, "it's kept");
     assert!(!shell.jobs()[0].command.contains("kept"));

@@ -239,7 +239,7 @@ fn a_token_is_taken_only_from_the_page_of_the_service_being_connected() {
     let handoff = Handoff {
         origin: "https://sonar.test".to_string(),
         status: "/sonarlint/api/status".to_string(),
-        told: r#"{"ideName":"beta"}"#.to_string(),
+        told: r#"{"ideName":"demo"}"#.to_string(),
         path: "/sonarlint/api/token".to_string(),
     };
     let port = listening.port;
@@ -271,7 +271,7 @@ fn a_token_is_taken_only_from_the_page_of_the_service_being_connected() {
     assert!(preflight.starts_with("HTTP/1.1 200"), "{preflight}");
     assert!(preflight.contains("access-control-allow-private-network: true"));
     assert!(preflight.contains("access-control-allow-origin: https://sonar.test"));
-    assert!(status.starts_with("HTTP/1.1 200") && status.ends_with(r#"{"ideName":"beta"}"#));
+    assert!(status.starts_with("HTTP/1.1 200") && status.ends_with(r#"{"ideName":"demo"}"#));
     assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
     assert!(taken.starts_with("HTTP/1.1 200"), "{taken}");
 }

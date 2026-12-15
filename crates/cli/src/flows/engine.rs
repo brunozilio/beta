@@ -7,9 +7,12 @@ use std::sync::Arc;
 use std::time::Duration;
 use wire::peer::{Answer, Asked, Fault, Handler, Party, Peer};
 
-const PROGRAM: &str = "betaflow-engine";
 const PROTOCOL: f64 = 1.0;
 const OPENING: Duration = Duration::from_secs(10);
+
+fn program_name() -> String {
+    format!("{}flow-engine", sys::brand::name())
+}
 
 pub fn variable() -> String {
     sys::brand::variable("WORKFLOW_ENGINE")
@@ -33,12 +36,15 @@ pub fn program() -> Result<PathBuf, String> {
             )),
         };
     }
-    let home = env::var_os("HOME").map(|home| Path::new(&home).join(".local/bin").join(PROGRAM));
-    on_path(PROGRAM)
+    let home =
+        env::var_os("HOME").map(|home| Path::new(&home).join(".local/bin").join(program_name()));
+    on_path(&program_name())
         .or(home.filter(|path| path.is_file()))
         .ok_or_else(|| {
             format!(
-                "the workflow engine {PROGRAM} is not installed; run make compile in the betaflow repository, or set {} to its path",
+                "the workflow engine {} is not installed; run make compile in the {}flow repository, or set {} to its path",
+                program_name(),
+                sys::brand::name(),
                 variable()
             )
         })

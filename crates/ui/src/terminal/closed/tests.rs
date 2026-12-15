@@ -37,10 +37,10 @@ fn a_list_with_another_title_or_another_number_of_choices_starts_at_the_top() {
 #[test]
 fn a_choice_found_by_searching_is_remembered_as_the_choice_not_the_row() {
     let mut closed = Closed::default();
-    let mut left = settings(["alpha", "beta", "gamma"]).searchable(Vec::new());
+    let mut left = settings(["alpha", "demo", "gamma"]).searchable(Vec::new());
     left.answer(&Key::Text("gam".to_string()));
     closed.remember(Some(&left));
-    let mut again = settings(["alpha", "beta", "gamma"]).searchable(Vec::new());
+    let mut again = settings(["alpha", "demo", "gamma"]).searchable(Vec::new());
     closed.restore(&mut again);
     assert_eq!(again.selected, 2);
 }
