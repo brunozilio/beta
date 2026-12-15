@@ -2,6 +2,7 @@ mod targets;
 
 use super::network::sends;
 use crate::hooks::guardrails::commands::{all, program};
+use crate::hooks::guardrails::operands::following;
 use crate::hooks::guardrails::secrets::lexer::{ANY, Token};
 use crate::hooks::guardrails::{LOOSE, pieces, resolve};
 use sdk::ports::Files;
@@ -74,7 +75,7 @@ fn words(command: &str) -> Vec<(String, bool)> {
             found.extend(words.into_iter().map(|word| (word, sender)));
         }
     }
-    let sources = targets::following(command, &Token::ReadFrom);
+    let sources = following(command, &Token::ReadFrom);
     found.extend(sources.into_iter().map(|word| (word, false)));
     found
 }
