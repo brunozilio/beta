@@ -1,4 +1,4 @@
-import { BetaflowError, said } from "./errors";
+import { FlowError, said } from "./errors";
 import { failure } from "./outcomes";
 import type { Peer } from "./peer";
 import { name, object, text, whole } from "./read";
@@ -11,8 +11,8 @@ const TAKES: Partial<Record<HookEventName, "input" | "output" | "failure">> = { 
 export function listens(hooks: Hook[]): Json[] {
   const events: HookEventName[] = [];
   for (const hook of hooks) {
-    if (!EVENTS.includes(hook?.event)) throw new BetaflowError(`a hook listens to ${String(hook?.event)}; use one of ${EVENTS.join(", ")}`);
-    if (typeof hook.run !== "function") throw new BetaflowError(`a hook of ${hook.event} has no run function`);
+    if (!EVENTS.includes(hook?.event)) throw new FlowError(`a hook listens to ${String(hook?.event)}; use one of ${EVENTS.join(", ")}`);
+    if (typeof hook.run !== "function") throw new FlowError(`a hook of ${hook.event} has no run function`);
     if (!events.includes(hook.event)) events.push(hook.event);
   }
   return events.map((event) => {
@@ -28,7 +28,7 @@ function update(value: unknown, event: HookEventName): Update | undefined {
   const keys = Object.keys(given);
   const takes = TAKES[event];
   if (keys.length !== 1 || keys[0] !== takes) {
-    throw new BetaflowError(`a ${event} hook's update ${takes === undefined ? "is not taken" : `is { ${takes} }`}`);
+    throw new FlowError(`a ${event} hook's update ${takes === undefined ? "is not taken" : `is { ${takes} }`}`);
   }
   if (takes === "failure") return { failure: failure(given.failure, "the hook's failure") };
   return { [takes]: given[takes] ?? null } as Update;
@@ -67,7 +67,7 @@ function context(value: Json, peer: Peer, within: number, traced: boolean): Hook
 export async function hooked(hooks: Hook[], within: number, params: Json, peer: Peer, traced: boolean): Promise<Json> {
   const given = object(params, "hook.run's params");
   let event = object(given.event, "hook.run's event") as unknown as HookEvent;
-  if (!EVENTS.includes(event.type)) throw new BetaflowError(`hook.run's event ${String(event.type)} is unknown to this SDK`);
+  if (!EVENTS.includes(event.type)) throw new FlowError(`hook.run's event ${String(event.type)} is unknown to this SDK`);
   const ctx = context(given.context ?? null, peer, within, traced);
   const notes: string[] = [];
   let changed: Update | undefined;

@@ -1,4 +1,4 @@
-import { BetaflowError, FatalError, said } from "./errors";
+import { FlowError, FatalError, said } from "./errors";
 import type { Peer } from "./peer";
 import { isObject, json, name, object, text, whole, wholeOrNull } from "./read";
 import { spanned } from "./spans";
@@ -61,7 +61,7 @@ export class Steps {
 
   async run(within: number, call: StepCall, fn: StepFunction | undefined): Promise<Json> {
     if (fn === undefined) {
-      throw new BetaflowError(`this worker has no function for the step ${call.node} of ${call.workflow} version ${call.version}; give the worker that workflow`);
+      throw new FlowError(`this worker has no function for the step ${call.node} of ${call.workflow} version ${call.version}; give the worker that workflow`);
     }
     const controller = new AbortController();
     this.running.set(call.key, controller);
@@ -95,10 +95,10 @@ export class Steps {
     const given = object(params, "step.cancel's params");
     const key = text(given.key, "step.cancel's key");
     const why = isObject(given.failure) && typeof given.failure.message === "string" ? given.failure.message : "the engine cancelled it";
-    this.running.get(key)?.abort(new BetaflowError(`the attempt ${given.attempt} of ${given.node} was cancelled: ${why}`));
+    this.running.get(key)?.abort(new FlowError(`the attempt ${given.attempt} of ${given.node} was cancelled: ${why}`));
   }
 
   abortAll(reason: string): void {
-    for (const controller of this.running.values()) controller.abort(new BetaflowError(reason));
+    for (const controller of this.running.values()) controller.abort(new FlowError(reason));
   }
 }

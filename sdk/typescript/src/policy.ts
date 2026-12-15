@@ -1,12 +1,12 @@
 import { duration } from "./duration";
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import type { Duration, PolicyJson, PolicyOptions, RetryJson, RetryOptions } from "./types";
 
 function retry(given: RetryOptions, what: string): RetryJson {
   const written: RetryJson = {};
   if (given.maxAttempts !== undefined) {
     if (!Number.isSafeInteger(given.maxAttempts) || given.maxAttempts < 1) {
-      throw new BetaflowError(`${what}.retry.maxAttempts must be a whole number from 1, the first attempt included`);
+      throw new FlowError(`${what}.retry.maxAttempts must be a whole number from 1, the first attempt included`);
     }
     written.max_attempts = given.maxAttempts;
   }
@@ -19,7 +19,7 @@ function retry(given: RetryOptions, what: string): RetryJson {
 
 function bound(given: Duration, what: string): number {
   const ms = duration(given, what);
-  if (ms === 0) throw new BetaflowError(`${what} must be longer than 0 ms; leave it out to set no bound`);
+  if (ms === 0) throw new FlowError(`${what} must be longer than 0 ms; leave it out to set no bound`);
   return ms;
 }
 
@@ -32,9 +32,9 @@ export function policy(given: PolicyOptions, what: string): PolicyJson | undefin
   }
   if (given.breaker !== undefined) {
     const { key, failures, cooldown } = given.breaker;
-    if (typeof key !== "string" || key.length === 0) throw new BetaflowError(`${what}.breaker.key must name the breaker`);
+    if (typeof key !== "string" || key.length === 0) throw new FlowError(`${what}.breaker.key must name the breaker`);
     if (!Number.isSafeInteger(failures) || failures < 1) {
-      throw new BetaflowError(`${what}.breaker.failures must be a whole number from 1, the failures in a row that open it`);
+      throw new FlowError(`${what}.breaker.failures must be a whole number from 1, the failures in a row that open it`);
     }
     written.breaker = { key, failures, cooldown: duration(cooldown, `${what}.breaker.cooldown`) };
   }

@@ -1,4 +1,4 @@
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import type { Condition, Json, Operator } from "./types";
 
 const ROOTS = ["input", "steps", "signals"];
@@ -6,7 +6,7 @@ const ROOTS = ["input", "steps", "signals"];
 export function statePath(path: string): string {
   const parts = typeof path === "string" ? path.split(".") : [];
   if (!ROOTS.includes(parts[0] ?? "") || parts.some((part) => part.length === 0)) {
-    throw new BetaflowError(
+    throw new FlowError(
       `the path ${JSON.stringify(path)} is not a state path; start it with input, steps or signals and separate its parts with dots, as in steps.charge.status`,
     );
   }
@@ -26,7 +26,7 @@ export const ge = compare("ge");
 export const contains = compare("contains");
 
 export function isIn(path: string, values: Json[]): Condition {
-  if (!Array.isArray(values)) throw new BetaflowError(`isIn(${JSON.stringify(path)}) takes a list of values`);
+  if (!Array.isArray(values)) throw new FlowError(`isIn(${JSON.stringify(path)}) takes a list of values`);
   return { path: statePath(path), op: "in", value: values };
 }
 
@@ -35,7 +35,7 @@ export function exists(path: string): Condition {
 }
 
 function joined(kind: string, conditions: Condition[]): Condition[] {
-  if (conditions.length === 0) throw new BetaflowError(`${kind}() needs at least one condition`);
+  if (conditions.length === 0) throw new FlowError(`${kind}() needs at least one condition`);
   return conditions;
 }
 

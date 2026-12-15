@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { ConflictError } from "../src/index";
 import { acquire, release, system } from "../src/journals/lock";
 import type { Disk } from "../src/journals/lock";
+import { NAME } from "../src/brand";
 
 type Operation = "rename" | "unlink" | "rmdir" | "list" | "read";
 
@@ -44,7 +45,7 @@ function staged(at: Operation, call: number, meanwhile: () => void, pid = 4242):
 }
 
 function scene(work: (lock: string, dir: string) => void): void {
-  const dir = mkdtempSync(join(tmpdir(), "betaflow-lock-"));
+  const dir = mkdtempSync(join(tmpdir(), `${NAME}-lock-`));
   try {
     work(join(dir, "run.jsonl.lock"), dir);
   } finally {

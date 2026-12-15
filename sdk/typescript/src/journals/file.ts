@@ -1,12 +1,13 @@
 import { chmodSync, closeSync, existsSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, readdirSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { BetaflowError, ConflictError } from "../errors";
+import { FlowError, ConflictError } from "../errors";
 import { ended } from "../outcomes";
 import { isObject } from "../read";
 import type { Entry, Journal } from "../types";
 import { entries, expected, runId } from "./entries";
 import { locked } from "./lock";
 import { fileName } from "./names";
+import { NAME } from "../brand";
 
 interface Held {
   run: string;
@@ -14,13 +15,13 @@ interface Held {
   whole: number;
 }
 
-const HEADER = "betaflow-journal";
+const HEADER = `${NAME}-journal`;
 
 function parsed(line: string, path: string, number: number): unknown {
   try {
     return JSON.parse(line);
   } catch {
-    throw new BetaflowError(`the journal file ${path} is damaged at line ${number}; restore it from a backup`);
+    throw new FlowError(`the journal file ${path} is damaged at line ${number}; restore it from a backup`);
   }
 }
 
@@ -32,7 +33,7 @@ function held(path: string): Held | null {
   const lines = content.slice(0, whole).split("\n").slice(0, -1);
   const header = parsed(lines[0] ?? "", path, 1);
   if (!isObject(header) || header[HEADER] !== 1 || typeof header.run !== "string") {
-    throw new BetaflowError(`${path} is not a betaflow journal; move it out of the journal's folder`);
+    throw new FlowError(`${path} is not a ${NAME} journal; move it out of the journal's folder`);
   }
   const read = lines.slice(1).map((line, at) => parsed(line, path, at + 2));
   return { run: header.run, entries: entries(read, `the journal file ${path}`), whole: new TextEncoder().encode(content.slice(0, whole)).length };
@@ -67,7 +68,7 @@ export function fileJournal(folder: string): Journal {
   const path = (run: string) => join(folder, fileName(runId(run)));
   const owned = (run: string): Held | null => {
     const kept = held(path(run));
-    if (kept !== null && kept.run !== run) throw new BetaflowError(`the journal file of ${run} holds another run; keep one folder per set of runs`);
+    if (kept !== null && kept.run !== run) throw new FlowError(`the journal file of ${run} holds another run; keep one folder per set of runs`);
     return kept;
   };
   return {

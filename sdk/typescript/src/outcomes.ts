@@ -1,4 +1,4 @@
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import { isObject, list, name, object, text, whole, wholeOrNull } from "./read";
 import type { Carried, Entry, Failure, Json, Outcome, Started, Status } from "./types";
 
@@ -6,7 +6,7 @@ export function failure(value: unknown, what: string): Failure {
   const given = object(value, what);
   const read: Failure = { message: text(given.message, `${what}.message`) };
   if (given.fatal !== undefined && given.fatal !== null) {
-    if (typeof given.fatal !== "boolean") throw new BetaflowError(`${what}.fatal is not true or false`);
+    if (typeof given.fatal !== "boolean") throw new FlowError(`${what}.fatal is not true or false`);
     read.fatal = given.fatal;
   }
   if (given.kind !== undefined && given.kind !== null) read.kind = name(given.kind, `${what}.kind`);
@@ -29,7 +29,7 @@ export function outcome(value: unknown, what = "the outcome"): Outcome {
         signals: list(given.signals ?? [], `${what}.signals`).map((signal, at) => name(signal, `${what}.signals[${at}]`)),
       };
     default:
-      throw new BetaflowError(`${what} has no status the SDK knows; update the SDK to match the engine`);
+      throw new FlowError(`${what} has no status the SDK knows; update the SDK to match the engine`);
   }
 }
 

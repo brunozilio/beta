@@ -1,6 +1,6 @@
 import { statePath } from "./conditions";
 import { duration } from "./duration";
-import { BetaflowError } from "./errors";
+import { FlowError } from "./errors";
 import { Graph } from "./graph";
 import { policy } from "./policy";
 import type {
@@ -38,12 +38,12 @@ export class FlowBuilder implements Flow<FlowBuilder> {
 
   parallel(id: string, branches: Record<string, (branch: BranchFlow) => BranchFlow>, options: ParallelOptions = {}): this {
     const entries = Object.entries(branches ?? {});
-    if (entries.length === 0) throw new BetaflowError(`${this.graph.workflow}: the parallel "${id}" needs at least one branch`);
+    if (entries.length === 0) throw new FlowError(`${this.graph.workflow}: the parallel "${id}" needs at least one branch`);
     const heads: string[] = [];
     this.add({ id, kind: "parallel", branches: heads, ...(options.join === undefined ? {} : { join: options.join }) });
     for (const [label, build] of entries) {
       if (typeof build !== "function") {
-        throw new BetaflowError(`${this.graph.workflow}: the branch "${label}" of "${id}" must be a function that adds its nodes`);
+        throw new FlowError(`${this.graph.workflow}: the branch "${label}" of "${id}" must be a function that adds its nodes`);
       }
       const flow = new FlowBuilder(this.graph);
       build(flow);
@@ -54,12 +54,12 @@ export class FlowBuilder implements Flow<FlowBuilder> {
 
   branch(id: string, cases: BranchCase[], options: BranchOptions = {}): this {
     if (!Array.isArray(cases) || cases.length === 0) {
-      throw new BetaflowError(`${this.graph.workflow}: the branch "${id}" needs at least one case; use a step's next to go on without one`);
+      throw new FlowError(`${this.graph.workflow}: the branch "${id}" needs at least one case; use a step's next to go on without one`);
     }
     const node: BranchNode = { id, kind: "branch", cases: [] };
     for (const [index, given] of cases.entries()) {
       if (typeof given?.when !== "object" || given.when === null) {
-        throw new BetaflowError(`${this.graph.workflow}: case ${index + 1} of the branch "${id}" has no condition; build one with eq, gt, exists, all...`);
+        throw new FlowError(`${this.graph.workflow}: case ${index + 1} of the branch "${id}" has no condition; build one with eq, gt, exists, all...`);
       }
       this.graph.refer(id, given.to, `case ${index + 1}`);
       node.cases.push({ when: given.when, to: given.to });
@@ -84,13 +84,13 @@ export class FlowBuilder implements Flow<FlowBuilder> {
     else if (typeof at === "string") moment = statePath(at);
     else moment = at;
     if (typeof moment === "number" && !Number.isSafeInteger(moment)) {
-      throw new BetaflowError(`${this.graph.workflow}: the until "${id}" needs a valid date, a time in ms or a state path`);
+      throw new FlowError(`${this.graph.workflow}: the until "${id}" needs a valid date, a time in ms or a state path`);
     }
     return this.add({ id, kind: "until", at: moment });
   }
 
   waitForSignal(id: string, name: string, options: SignalOptions = {}): this {
-    if (typeof name !== "string" || name.length === 0) throw new BetaflowError(`${this.graph.workflow}: the signal wait "${id}" needs a signal name`);
+    if (typeof name !== "string" || name.length === 0) throw new FlowError(`${this.graph.workflow}: the signal wait "${id}" needs a signal name`);
     const node: SignalNode = { id, kind: "signal", name };
     if (options.timeout !== undefined) node.timeout = duration(options.timeout, `the timeout of "${id}"`);
     return this.add(node);
@@ -103,7 +103,7 @@ export class FlowBuilder implements Flow<FlowBuilder> {
     const workflow = isWorkflow(child) ? child.name : child;
     const version = given?.version ?? (isWorkflow(child) ? child.version : 1);
     if (typeof workflow !== "string" || workflow.length === 0) {
-      throw new BetaflowError(`${this.graph.workflow}: the sub "${id}" needs a workflow, or its name and version`);
+      throw new FlowError(`${this.graph.workflow}: the sub "${id}" needs a workflow, or its name and version`);
     }
     const node: SubNode = { id, kind: "sub", workflow, version };
     if (options.onError !== undefined) {
@@ -115,7 +115,7 @@ export class FlowBuilder implements Flow<FlowBuilder> {
 
   goto(target: string): this {
     if (this.open === null) {
-      throw new BetaflowError(`${this.graph.workflow}: goto("${target}") follows no node it could send on; call it right after the node to send`);
+      throw new FlowError(`${this.graph.workflow}: goto("${target}") follows no node it could send on; call it right after the node to send`);
     }
     this.graph.refer(this.open.id, target, "goto");
     this.link(this.open, target);
@@ -124,9 +124,9 @@ export class FlowBuilder implements Flow<FlowBuilder> {
   }
 
   ended(what: string): string {
-    if (this.first === undefined) throw new BetaflowError(`${this.graph.workflow}: ${what} adds no node; add at least one`);
+    if (this.first === undefined) throw new FlowError(`${this.graph.workflow}: ${what} adds no node; add at least one`);
     if (this.open?.field === "otherwise") {
-      throw new BetaflowError(`${this.graph.workflow}: the branch "${this.open.id}" in ${what} has no otherwise and no node after it; give it otherwise`);
+      throw new FlowError(`${this.graph.workflow}: the branch "${this.open.id}" in ${what} has no otherwise and no node after it; give it otherwise`);
     }
     return this.first;
   }
