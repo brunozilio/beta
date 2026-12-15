@@ -1,0 +1,11 @@
+[package]
+name = "testkit"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+json = { path = "../json" }
+sdk = { path = "../sdk" }
+
+[lints]
+workspace = true
