@@ -1,6 +1,6 @@
 # Run protocol
 
-What a channel and the engine (`betaflow-engine --stdio`) say to each other, protocol **1**. It is built on the wire envelope, `crates/wire/PROTOCOL.md`: one JSON object per line on the engine's standard input and output, requests in both directions, answers `{"id", "result"}` or `{"id", "error": {"message", "data"?}}`, notifications without an `id`, and a request made while answering another carrying `"within": m`. Read that document first; this one lists the methods and what each carries. `crates/serve` implements the engine's side.
+What a channel and the engine (`<name>-engine --stdio`, `<name>` being the name in `brand.toml`) say to each other, protocol **1**. It is built on the wire envelope, `crates/wire/PROTOCOL.md`: one JSON object per line on the engine's standard input and output, requests in both directions, answers `{"id", "result"}` or `{"id", "error": {"message", "data"?}}`, notifications without an `id`, and a request made while answering another carrying `"within": m`. Read that document first; this one lists the methods and what each carries. `crates/serve` implements the engine's side.
 
 The engine keeps, per connection, only the `hello`, the registered definitions and (unless the channel brings its own) the breakers' tallies. A run's state lives in the channel's journal; the engine reads it at every call and keeps nothing between two calls.
 
@@ -38,7 +38,7 @@ Result: `{"protocol": 1, "engine": {"name", "version", "build"}, "home"}` (`home
 
 ```json
 {"id":1,"method":"hello","params":{"protocol":1,"listens":["RunEnd",{"event":"PostStep","steps":["charge"]}],"telemetry":{"endpoint":"https://otel.example.com","headers":{"authorization":"Bearer ..."}},"breakers":false}}
-{"id":1,"result":{"protocol":1,"engine":{"name":"betaflow","version":"0.1.0","build":"1765700000"},"home":"/home/ann/.betaflow"}}
+{"id":1,"result":{"protocol":1,"engine":{"name":"<name>","version":"0.1.0","build":"1765700000"},"home":"/home/ann/.<name>"}}
 ```
 
 ### `workflow.register`

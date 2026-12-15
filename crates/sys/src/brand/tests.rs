@@ -22,19 +22,19 @@ fn takes_only_a_name_that_fits_a_folder_a_variable_and_a_link() {
 
 #[test]
 fn takes_only_a_coauthor_that_is_a_name_and_an_email() {
-    for right in ["Beta <beta@agent.invalid>", "Acme Bot <bot@acme.dev>"] {
+    for right in ["Demo <demo@agent.invalid>", "Acme Bot <bot@acme.dev>"] {
         assert!(signature(right.as_bytes()), "{right}");
     }
     let wrong = [
         "",
-        "Beta",
-        "<beta@x.io>",
-        "Beta<beta@x.io>",
-        "Beta <beta>",
-        "Beta <beta@x.io> more",
+        "Demo",
+        "<demo@x.io>",
+        "Demo<demo@x.io>",
+        "Demo <demo>",
+        "Demo <demo@x.io> more",
         "It's <a@b.io>",
-        "Beta <a@b.io>>",
-        "Beta <a@b.io$(rm)>",
+        "Demo <a@b.io>>",
+        "Demo <a@b.io$(rm)>",
     ];
     for each in wrong {
         assert!(!signature(each.as_bytes()), "{each}");

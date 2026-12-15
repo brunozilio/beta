@@ -45,7 +45,7 @@ fn hello_is_said_once_and_answers_who_the_engine_is() {
     let channel = open();
     let welcome = channel.hello("").unwrap();
     let engine = welcome.get("engine").unwrap();
-    assert_eq!(engine.get("name").and_then(Value::as_str), Some("betaflow"));
+    assert_eq!(engine.get("name").and_then(Value::as_str), Some("demo"));
     assert_eq!(welcome.get("protocol"), Some(&Value::Number(1.0)));
     assert!(refused(channel.hello("")).contains("already"));
 }

@@ -1,10 +1,10 @@
-# betaflow
+# Workflow engine
 
 A durable workflow engine in Rust with a TypeScript SDK. The engine interprets a workflow graph and keeps an append-only event log; every step, journal and middleware belongs to the program that uses it and is reached over a pair of byte streams.
 
 ```ts
-import { FatalError, createEngine, eq, memoryJournal, workflow } from "@betaflow/sdk";
-import type { Json, StepContext } from "@betaflow/sdk";
+import { FatalError, createEngine, eq, memoryJournal, workflow } from "@<name>/sdk";
+import type { Json, StepContext } from "@<name>/sdk";
 
 const short = (ctx: StepContext) => ctx.idempotencyKey.slice(0, 8);
 const reserveStock = (_input: Json, ctx: StepContext) => ({ reservation: `res-${short(ctx)}` });
@@ -48,13 +48,13 @@ export async function main(): Promise<void> {
 - Definition versions: a run is always decided with the version it started with.
 - OpenTelemetry traces and metrics, and a hook pipeline around every step and transition.
 
-A step is an ordinary function, so it may call anything, an agent run through `@beta/sdk` included.
+A step is an ordinary function, so it may call anything, an agent run through the engine core's SDK (https://github.com/brunozilio/beta) included.
 
 ## Layout
 
 - `crates/sdk` the contracts, `crates/runtime` the pure decider, `crates/harness` the run, `crates/telemetry`, `crates/wire` the envelope, `crates/serve` the run protocol (`crates/serve/PROTOCOL.md`).
-- `engine/stdio` the program `betaflow-engine`, `engine/machine` its machine adapters.
-- `sdk/typescript` the SDK, `@betaflow/sdk` (`sdk/typescript/README.md`).
+- `engine/stdio` the program `<name>-engine` (`<name>` being the name in `brand.toml`), `engine/machine` its machine adapters.
+- `sdk/typescript` the SDK, `@<name>/sdk` (`sdk/typescript/README.md`).
 
 `CLAUDE.md` holds the architecture and the rules of the code.
 
@@ -66,4 +66,4 @@ make sdk-check
 make compile
 ```
 
-`make check` formats, lints and tests the Rust workspace; `make sdk-check` builds the engine and tests the SDK against it (Node 22 or later); `make compile` installs `betaflow-engine` in `~/.local/bin` and links the SDK.
+`make check` formats, lints and tests the Rust workspace; `make sdk-check` builds the engine and tests the SDK against it (Node 22 or later); `make compile` installs `<name>-engine` in `~/.local/bin` and links the SDK.
