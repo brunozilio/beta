@@ -124,6 +124,7 @@ fn opened(name: &str, offer: Offer) -> (plugin::host::Opened, Arc<Peer>) {
         version: "1.0.0".to_string(),
         description: "Services".to_string(),
         command: "run".to_string(),
+        page: None,
     };
     let found = plugin::host::open(manifest, Box::new(host_reads), Box::new(host_writes));
     (found.unwrap(), peer)

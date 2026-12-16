@@ -269,3 +269,15 @@ no workflow yet: write one in {}/workflows/<name>/	noch kein Workflow: schreibe 
 sent {} to {}	{} an {} gesendet
 started {0} in the background; /workflows {0} shows how it goes	{0} im Hintergrund gestartet; /workflows {0} zeigt, wie es läuft
 use /workflows, /workflows <run>, /workflows signal <run> <name> [<json>] or /workflows cancel <run>	verwende /workflows, /workflows <run>, /workflows signal <run> <name> [<json>] oder /workflows cancel <run>
+No installed plugin named {} serves a web page; /web without a name opens the one that does.	Kein installiertes Plugin namens {} stellt eine Webseite bereit; /web ohne Namen öffnet die vorhandene.
+No installed plugin serves a web page; install one that does with /plugins install <owner/repo>.	Kein installiertes Plugin stellt eine Webseite bereit; installiere eines mit /plugins install <besitzer/repo>.
+Several plugins serve a web page: {}. Name one: /web <plugin>.	Mehrere Plugins stellen eine Webseite bereit: {}. Nenne eines: /web <plugin>.
+Starting the web page	Webseite wird gestartet
+Stopped the web page of {}.	Die Webseite von {} wurde gestoppt.
+The web page did not start.	Die Webseite ist nicht gestartet.
+The web page of {} is on {}	Die Webseite von {} läuft auf {}
+The web page of {} was not running.	Die Webseite von {} lief nicht.
+Web	Web
+open in the browser the web page an installed plugin serves	die Webseite eines installierten Plugins im Browser öffnen
+open the web page of this plugin	die Webseite dieses Plugins öffnen
+stop the web page	die Webseite stoppen

@@ -1,5 +1,6 @@
 use super::copy::{copied, replaced};
 use super::fetch::{self, Reach, ran};
+use super::page;
 use super::{FILE, described, folder, installed, plugged};
 use builtin::agents::choices::Role;
 use commands::{Plugged, Plugins};
@@ -92,6 +93,18 @@ impl Plugins for Shelf {
 
     fn models(&self) -> Vec<Role> {
         self.roles.clone()
+    }
+
+    fn pages(&self) -> Vec<String> {
+        page::offered(&self.home)
+    }
+
+    fn page(&self, plugin: &str, folder: &str) -> Result<String, String> {
+        page::opened(&self.home, plugin, folder)
+    }
+
+    fn close_page(&self, plugin: &str) -> Result<bool, String> {
+        page::closed(&self.home, plugin)
     }
 
     fn sign_in(&self, provider: &str, ctx: &Ctx) -> Result<Config, String> {
