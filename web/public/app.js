@@ -18,7 +18,6 @@ export const state = {
   search: "",
   searching: false,
   hideDone: false,
-  details: false,
   sidebar: window.innerWidth > 700,
   theme: localStorage.getItem("board.theme") || "dark",
   lastProject: localStorage.getItem("board.project") || "",
@@ -137,8 +136,6 @@ function sidebar() {
       h("span.age", {}, ago(item.updatedAt)),
     ),
   );
-  const conn = state.connections;
-  const jiraOk = conn.jira && !String(conn.jira).startsWith("error");
   return h(
     "aside.sidebar",
     { class: state.sidebar ? "" : "hidden" },
@@ -188,41 +185,13 @@ function sidebar() {
         : h(
             "div.side-empty",
             {},
-            state.cards.length ? "No task matches." : state.connections.jiraConfigured ? "No tasks yet. Sync Jira or describe one on the board." : "No tasks yet. Describe one on the board, or connect Jira with /tools add jira.",
+            state.cards.length ? "No task matches." : state.connections.jiraConfigured ? "No tasks yet. Sync Jira or describe one on the board." : "No tasks yet. Describe one on the board, or connect Jira with /tools add atlassian.",
           ),
-    ),
-    state.details
-      ? h(
-          "div.conn",
-          {},
-          h("div.conn-row", {}, icon("jira"), "Jira", h("b", {}, jiraOk ? conn.jira : state.connections.jiraConfigured ? conn.jira || "checking…" : "not connected")),
-          h("div.conn-row", {}, icon("pull"), "GitHub", h("b", {}, conn.github || "run gh auth login")),
-          h("div.conn-row", {}, icon("repo"), "Projects", h("button", { style: { color: "var(--link)" }, onclick: () => open({ name: "projects" }) }, `${state.projects.length} · manage`)),
-          h(
-            "div.conn-row",
-            {},
-            icon(state.theme === "dark" ? "moon" : "sun"),
-            "Theme",
-            h("button", { style: { color: "var(--link)" }, onclick: toggleTheme }, state.theme === "dark" ? "Dark" : "Light"),
-          ),
-        )
-      : null,
-    h(
-      "div.side-foot",
-      {},
-      h(
-        "button.grow",
-        { onclick: () => ((state.details = !state.details), render()) },
-        icon(state.details ? "down" : "up"),
-        h("span", {}, "Jira and GitHub"),
-        h("span.dot", { class: jiraOk && conn.github ? "green" : "", style: { marginLeft: "2px" } }),
-      ),
-      h("button.link", { onclick: () => ((state.details = !state.details), render()) }, "View details"),
-    ),
+    )
   );
 }
 
-function toggleTheme() {
+export function toggleTheme() {
   state.theme = state.theme === "dark" ? "light" : "dark";
   localStorage.setItem("board.theme", state.theme);
   document.documentElement.dataset.theme = state.theme;

@@ -227,7 +227,6 @@ a { color: var(--link); text-decoration: none; }
   color: var(--dim);
 }
 .side-empty { padding: 18px 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.side-foot {
   height: 37px;
   border-top: 1px solid var(--line);
   display: flex;
@@ -238,14 +237,6 @@ a { color: var(--link); text-decoration: none; }
   font-size: 13px;
   color: var(--text-strong);
 }
-.side-foot .grow { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
-.side-foot .grow span { overflow: hidden; text-overflow: ellipsis; }
-.side-foot .link { white-space: nowrap; }
-.side-foot .link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
-.side-foot .link:hover { color: var(--text); }
-.conn { display: flex; flex-direction: column; gap: 5px; padding: 8px 16px 10px 36px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
-.conn-row { display: flex; align-items: center; gap: 8px; }
-.conn-row b { color: var(--text); font-weight: 500; }
 
 .dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--dot); display: block; }
 .dot.green { background: var(--green); }

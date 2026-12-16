@@ -1,5 +1,5 @@
 import { h, icon, replace, ago } from "./dom.js";
-import { api, attempt, open, projectName, state, toast } from "./app.js";
+import { api, attempt, open, projectName, state, toast, toggleTheme } from "./app.js";
 import { createComposer } from "./composer.js";
 
 const COLUMNS = [
@@ -147,7 +147,7 @@ export function mountBoard(root) {
     ],
     actions: () => [
       { name: "Sync Jira", description: state.connections.jql || "Import the issues assigned to you", icon: "refresh", run: sync },
-      { name: "Toggle theme", description: "Switch between dark and light", run: () => document.querySelector(".side-foot .grow")?.click() },
+      { name: "Toggle theme", description: "Switch between dark and light", run: toggleTheme },
     ],
     onSend: async ({ text, model, effort }) => {
       if (!state.projects.some((each) => each.id === project)) project = "";
