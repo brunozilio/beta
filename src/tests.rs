@@ -2,9 +2,8 @@ use super::offer;
 use commands::views::connectors::catalog::{preset, watching};
 use json::Value;
 
-const SERVICES: [&str; 7] = [
-    "jira",
-    "confluence",
+const SERVICES: [&str; 6] = [
+    "atlassian",
     "zephyr",
     "sonarqube",
     "veracode",
@@ -35,6 +34,34 @@ fn the_alert_watch_is_one_the_program_takes_and_carries_its_prompt() {
     let prompt = offer.watches[0].get("prompt").and_then(Value::as_str);
     let prompt = prompt.unwrap_or_default();
     assert!(prompt.contains("Load the incident skill") && prompt.contains("the sre agent"));
+}
+
+#[test]
+fn one_atlassian_account_reaches_jira_through_its_gateway_and_confluence_under_wiki() {
+    let offer = offer().unwrap();
+    let atlassian = offer
+        .connectors
+        .iter()
+        .find(|each| each.get("name").and_then(Value::as_str) == Some("atlassian"))
+        .unwrap();
+    let text = |key: &str| {
+        atlassian
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    };
+    assert_eq!(text("gateway"), "https://api.atlassian.com/ex/jira");
+    let wiki = atlassian
+        .get("routes")
+        .and_then(|routes| routes.get("/wiki"));
+    assert_eq!(
+        wiki.and_then(Value::as_str),
+        Some("https://api.atlassian.com/ex/confluence")
+    );
+    assert!(
+        text("about").contains("/rest/api/2/issue/")
+            && text("about").contains("/wiki/api/v2/pages")
+    );
 }
 
 #[test]
