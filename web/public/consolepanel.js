@@ -1,0 +1,82 @@
+import { h, icon, replace } from "./dom.js";
+import { api, attempt, render, state } from "./app.js";
+import { timeline } from "./timeline.js";
+import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
+
+const expanded = new Set();
+let panel = null;
+let stick = true;
+
+function answer(item, body) {
+  attempt(() => api("POST", "/api/console/dialog", { asked: item.asked, ...body }));
+}
+
+export function openConsole() {
+  state.consoleOpen = true;
+  stick = true;
+  render();
+}
+
+function hide() {
+  state.consoleOpen = false;
+  render();
+}
+
+function onKey(event) {
+  if (!state.consoleOpen) return;
+  const dialog = pendingDialog(state.console);
+  if (dialog && pickByKey(event)) return;
+  if (event.key !== "Escape") return;
+  if (dialog) {
+    event.preventDefault();
+    return closeDialog(dialog, (body) => answer(dialog, body));
+  }
+  if (event.target.closest?.("textarea, input")) return;
+  hide();
+}
+document.addEventListener("keydown", onKey);
+
+export function consolePanel() {
+  const card = state.console;
+  if (!state.consoleOpen || !card) {
+    panel = null;
+    return null;
+  }
+  const ctx = {
+    plain: true,
+    root: state.workspace,
+    expanded,
+    toggle: (id) => {
+      expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+      render();
+    },
+  };
+  const nodes = timeline(card, ctx);
+  const running = card.state === "running" || card.state === "waiting";
+  const scroller = panel?.querySelector(".console-scroll") || h("div.console-scroll");
+  scroller.onscroll = () => (stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60);
+  replace(scroller, nodes.length ? h("div.timeline-inner", {}, nodes) : h("div.console-empty", {}, "Type / in the box below to run a command."));
+  const dialog = pendingDialog(card);
+  const fresh =
+    panel ||
+    h("section.console-panel", { role: "dialog", "aria-label": "Console" });
+  replace(
+    fresh,
+    h(
+      "div.console-head",
+      {},
+      icon("slash"),
+      h("span.console-title", {}, "Console"),
+      running ? h("span.console-busy", {}, h("span.working-mark", {}, h("i"), h("i"), h("i"))) : null,
+      h("span.grow"),
+      running ? h("button.icon-btn", { title: "Stop", "aria-label": "Stop the command", onclick: () => attempt(() => api("POST", "/api/console/stop")) }, icon("stop")) : null,
+      h("button.icon-btn", { title: "Clear", "aria-label": "Clear the console", onclick: () => attempt(() => api("DELETE", "/api/console")) }, icon("trash")),
+      h("button.icon-btn", { title: "Close", "aria-label": "Close the console", onclick: hide }, icon("x")),
+    ),
+    scroller,
+    dialog ? h("div.console-dock", {}, dialogCard(dialog, (body) => answer(dialog, body))) : null,
+  );
+  panel = fresh;
+  requestAnimationFrame(() => stick && (scroller.scrollTop = scroller.scrollHeight));
+  return fresh;
+}
