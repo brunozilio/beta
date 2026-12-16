@@ -1,61 +1,36 @@
 {
   "connectors": [
     {
-      "name": "jira",
-      "label": "Jira",
-      "example": "https://jira.example.com",
-      "token": "JIRA_TOKEN",
-      "user": "JIRA_USER",
+      "name": "atlassian",
+      "label": "Atlassian (Jira and Confluence)",
+      "example": "https://example.atlassian.net",
+      "token": "ATLASSIAN_TOKEN",
+      "user": "ATLASSIAN_USER",
       "asks": [
         {
-          "key": "JIRA_USER",
+          "key": "ATLASSIAN_USER",
           "header": "E-mail",
           "title": "E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token",
           "secret": false
         },
         {
-          "key": "JIRA_TOKEN",
+          "key": "ATLASSIAN_TOKEN",
           "header": "Token",
-          "title": "Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once",
+          "title": "Atlassian API token, kept hidden. One token reaches Jira and Confluence. In admin.atlassian.com open Directory › Service accounts, create one with the Jira and Confluence app roles and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work read:jira-user read:confluence-content.all write:confluence-content read:confluence-space.summary write:confluence-file search:confluence; Atlassian shows it only once",
           "secret": true
         }
       ],
       "gateway": "https://api.atlassian.com/ex/jira",
+      "routes": {
+        "/wiki": "https://api.atlassian.com/ex/confluence"
+      },
       "probes": [
         {
           "path": "/rest/api/2/myself",
           "refused": ""
         }
       ],
-      "about": "The tracker (Jira REST API v2). A task is GET /rest/api/2/issue/<id>. A search is GET /rest/api/2/search?jql=<query>. A comment is POST /rest/api/2/issue/<id>/comment with {\"body\":\"...\"}. A field is changed with method PUT on /rest/api/2/issue/<id> with {\"fields\":{...}}. A status change lists the moves with GET /rest/api/2/issue/<id>/transitions, then POST /rest/api/2/issue/<id>/transitions with {\"transition\":{\"id\":\"...\"}}. A story is created with POST /rest/api/2/issue with {\"fields\":{\"project\":{\"key\":\"...\"},\"issuetype\":{\"name\":\"Story\"},\"summary\":\"...\",\"description\":\"...\"}}; the fields a type needs, an acceptance criteria field included, are GET /rest/api/2/issue/createmeta?projectKeys=<key>&expand=projects.issuetypes.fields (on Jira 9 and later GET /rest/api/2/issue/createmeta/<key>/issuetypes, then /rest/api/2/issue/createmeta/<key>/issuetypes/<type id>). A link such as a design is POST /rest/api/2/issue/<id>/remotelink with {\"object\":{\"url\":\"...\",\"title\":\"...\"}}. A file is sent with ConnectorAttach to /rest/api/2/issue/<id>/attachments with the header `X-Atlassian-Token: no-check`. A link a person can open is <baseUrl>/browse/<key>, with baseUrl from GET /rest/api/2/serverInfo."
-    },
-    {
-      "name": "confluence",
-      "label": "Confluence",
-      "example": "https://example.atlassian.net/wiki",
-      "token": "CONFLUENCE_TOKEN",
-      "user": "CONFLUENCE_USER",
-      "asks": [
-        {
-          "key": "CONFLUENCE_USER",
-          "header": "E-mail",
-          "title": "E-mail of your Atlassian account",
-          "secret": false
-        },
-        {
-          "key": "CONFLUENCE_TOKEN",
-          "header": "Token",
-          "title": "Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once",
-          "secret": true
-        }
-      ],
-      "probes": [
-        {
-          "path": "/rest/api/user/current",
-          "refused": ""
-        }
-      ],
-      "about": "The wiki (Confluence REST API). A page is GET /rest/api/content/<id>?expand=body.storage. A search is GET /rest/api/content/search?cql=<query>."
+      "about": "Jira and Confluence of one Atlassian site, with one account. Jira, the tracker, answers at the root (Jira REST API v2). A task is GET /rest/api/2/issue/<id>. A search is GET /rest/api/2/search?jql=<query>. A comment is POST /rest/api/2/issue/<id>/comment with {\"body\":\"...\"}. A field is changed with method PUT on /rest/api/2/issue/<id> with {\"fields\":{...}}. A status change lists the moves with GET /rest/api/2/issue/<id>/transitions, then POST /rest/api/2/issue/<id>/transitions with {\"transition\":{\"id\":\"...\"}}. A story is created with POST /rest/api/2/issue with {\"fields\":{\"project\":{\"key\":\"...\"},\"issuetype\":{\"name\":\"Story\"},\"summary\":\"...\",\"description\":\"...\"}}; the fields a type needs, an acceptance criteria field included, are GET /rest/api/2/issue/createmeta?projectKeys=<key>&expand=projects.issuetypes.fields (on Jira 9 and later GET /rest/api/2/issue/createmeta/<key>/issuetypes, then /rest/api/2/issue/createmeta/<key>/issuetypes/<type id>). A link such as a design is POST /rest/api/2/issue/<id>/remotelink with {\"object\":{\"url\":\"...\",\"title\":\"...\"}}. A file is sent with ConnectorAttach to /rest/api/2/issue/<id>/attachments with the header `X-Atlassian-Token: no-check`. A link a person can open is <baseUrl>/browse/<key>, with baseUrl from GET /rest/api/2/serverInfo. Confluence, the wiki, answers under /wiki (Confluence REST API v2 at /wiki/api/v2, v1 at /wiki/rest/api). A space's id comes from its key with GET /wiki/api/v2/spaces?keys=<KEY>. A search is GET /wiki/rest/api/search?cql=<query>, such as space=KEY AND title~\"release\" or text~\"payment\" AND type=page. A space's pages are GET /wiki/api/v2/spaces/<space id>/pages and a page's children GET /wiki/api/v2/pages/<id>/children. A page is GET /wiki/api/v2/pages/<id>?body-format=storage; its body is XHTML in the storage format. A page is created with POST /wiki/api/v2/pages with {\"spaceId\":\"...\",\"status\":\"current\",\"title\":\"...\",\"parentId\":\"...\",\"body\":{\"representation\":\"storage\",\"value\":\"<p>...</p>\"}}. A page is changed with method PUT on /wiki/api/v2/pages/<id> with {\"id\":\"<id>\",\"status\":\"current\",\"title\":\"...\",\"body\":{\"representation\":\"storage\",\"value\":\"...\"},\"version\":{\"number\":<the page's version number plus one>,\"message\":\"...\"}}, reading the page first for its version. A comment is POST /wiki/api/v2/footer-comments with {\"pageId\":\"...\",\"body\":{\"representation\":\"storage\",\"value\":\"<p>...</p>\"}}. Labels are GET /wiki/api/v2/pages/<id>/labels and are added with POST /wiki/rest/api/content/<id>/label with [{\"prefix\":\"global\",\"name\":\"...\"}]. A file is sent with ConnectorAttach to /wiki/rest/api/content/<id>/child/attachment with the header `X-Atlassian-Token: no-check`. A link a person can open is the page's _links.base followed by its _links.webui."
     },
     {
       "name": "zephyr",

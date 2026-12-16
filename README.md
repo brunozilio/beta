@@ -13,7 +13,7 @@ O CLI continua completo sem ele: o agente principal, o modo plano, o agente de e
 | Ferramentas | `ServiceMap` (como os repositórios do workspace se conectam e como cada um está montado) e `Present` (mostra numa aba por arquivo o que o `/init` propõe, para uma aprovação) |
 | Hook | `frozen`: recusa qualquer edição nos testes de aceite congelados em `.agents/worktrees/<tarefa>.frozen` e na própria lista; `frozen_changed`: depois de cada comando que não só lê, compara os arquivos congelados com o que eram antes e, se algum mudou, entrega ao programa o comando que os restaura pelo git (`git -C <worktree> --literal-pathspecs checkout -- <arquivo>`, que passa pelas permissões como qualquer comando: no modo padrão você aprova), manda o agente parar, restaurar com `git checkout HEAD -- <caminho>` o que o git não restaurar e avisar você, mostra o aviso na tela e, no comando seguinte, diz se cada arquivo voltou a ser como era |
 | Modelo | `review`: o modelo dos revisores, escolhido com `/model review <id>`; de preferência outro que não o do autor |
-| Conectores (`/tools`) | `jira`, `confluence`, `zephyr`, `sonarqube`, `veracode` (com a assinatura HMAC que a API pede), `figma` e `datadog` |
+| Conectores (`/tools`) | `atlassian` (Jira e Confluence com uma conta só), `zephyr`, `sonarqube`, `veracode` (com a assinatura HMAC que a API pede), `figma` e `datadog` |
 | Vigia (`/watch`) | `datadog-sre`: cada alerta novo do Datadog abre uma investigação com a skill `incident` e o agente `sre` |
 
 Um repositório ou a pessoa que tiver uma skill ou um agente com o mesmo nome em `.agents/` substitui o do plugin. Para adaptar uma etapa, copie o arquivo de `skills/<nome>/SKILL.md` ou `agents/<nome>.md` deste repositório para o `.agents/` do repositório e edite.
