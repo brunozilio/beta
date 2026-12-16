@@ -266,7 +266,25 @@ export function closeDialog(item, send) {
   send({ closed: true });
 }
 
+function moveHot(event) {
+  const choices = [...document.querySelectorAll(".dialog .dialog-choices .choice")];
+  if (!choices.length) return false;
+  const at = choices.findIndex((each) => each.classList.contains("hot"));
+  if (event.key === "Enter") {
+    if (at < 0 || event.target.closest?.("textarea, input")) return false;
+    event.preventDefault();
+    choices[at].click();
+    return true;
+  }
+  const next = at < 0 ? (event.key === "ArrowDown" ? 0 : choices.length - 1) : (at + (event.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length;
+  event.preventDefault();
+  choices.forEach((each, index) => each.classList.toggle("hot", index === next));
+  choices[next].scrollIntoView({ block: "nearest" });
+  return true;
+}
+
 export function pickByKey(event) {
+  if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key) && !event.target.closest?.("textarea")) return moveHot(event);
   if (!/^[1-9]$/.test(event.key) || event.target.closest?.("textarea, input")) return false;
   const choices = document.querySelectorAll(".dialog .dialog-choices .choice");
   const chosen = choices[Number(event.key) - 1];

@@ -42,6 +42,7 @@ export function createComposer(options) {
     if (local.shown === local.pop) node.classList.add("settled");
     local.shown = local.pop;
     replace(popHost, node);
+    node.querySelector(".hot")?.scrollIntoView({ block: "nearest" });
   };
 
   const mark = (row, index) => {

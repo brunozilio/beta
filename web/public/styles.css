@@ -1140,3 +1140,4 @@ body.resizing * { cursor: col-resize !important; }
 .dialog-field { display: contents; }
 .dialog-wait { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
 .dialog-choices .columns { white-space: pre; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.dialog-choices .choice.hot { background: var(--bg-hover); }
