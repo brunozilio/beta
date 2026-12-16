@@ -1,9 +1,12 @@
 use super::args::Format;
+use super::inbox::Inbox;
+use super::talk::{self, Said};
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show};
 use std::io::{IsTerminal, Write};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 const LONGEST_TEXT: usize = 4_000;
 
@@ -32,6 +35,9 @@ pub struct Printer<W: Write + Send> {
     format: Format,
     terminal: bool,
     printed: Mutex<Printed<W>>,
+    inbox: Option<Inbox>,
+    asked: AtomicU64,
+    mode: OnceLock<Arc<AtomicUsize>>,
 }
 
 impl<W: Write + Send> Printer<W> {
@@ -44,7 +50,31 @@ impl<W: Write + Send> Printer<W> {
                 said: String::new(),
                 tools: Vec::new(),
             }),
+            inbox: None,
+            asked: AtomicU64::new(0),
+            mode: OnceLock::new(),
         }
+    }
+
+    pub fn talking(self, inbox: Inbox) -> Self {
+        Printer {
+            inbox: Some(inbox),
+            ..self
+        }
+    }
+
+    pub fn inbox(&self) -> Option<&Inbox> {
+        self.inbox.as_ref()
+    }
+
+    pub fn follow(&self, mode: Arc<AtomicUsize>) {
+        let _ = self.mode.set(mode);
+    }
+
+    pub fn tell(&self, event: Value) {
+        let mut printed = self.held();
+        self.flush(&mut printed);
+        self.emit(&mut printed, event);
     }
 
     fn held(&self) -> MutexGuard<'_, Printed<W>> {
@@ -53,6 +83,10 @@ impl<W: Write + Send> Printer<W> {
 
     pub fn tools(&self) -> Vec<(String, u64)> {
         self.held().tools.clone()
+    }
+
+    pub fn begin(&self) {
+        self.held().tools.clear();
     }
 
     pub fn finish(&self, answer: &str, result: Value) {
@@ -145,20 +179,39 @@ impl<W: Write + Send> Front for Printer<W> {
         }
     }
 
-    fn approve(&self, _request: &Request) -> Answer {
-        Answer::No
+    fn approve(&self, request: &Request) -> Answer {
+        match &self.inbox {
+            Some(inbox) => talk::approve(self, inbox, request),
+            None => Answer::No,
+        }
     }
 
-    fn ask(&self, _questions: &[Question]) -> Option<Vec<Vec<String>>> {
-        None
+    fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        talk::ask(self, self.inbox.as_ref()?, questions)
     }
 
     fn cancelled(&self) -> bool {
-        false
+        self.inbox.as_ref().is_some_and(Inbox::interrupted)
     }
 
     fn attended(&self) -> bool {
-        false
+        self.inbox.is_some()
+    }
+}
+
+impl<W: Write + Send> Said for Printer<W> {
+    fn say(&self, event: Value) {
+        self.tell(event);
+    }
+
+    fn number(&self) -> u64 {
+        self.asked.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    fn moved(&self, mode: &str) {
+        if let (Some(index), Ok(at)) = (self.mode.get(), builtin::modes::named(mode)) {
+            index.store(at, Ordering::SeqCst);
+        }
     }
 }
 

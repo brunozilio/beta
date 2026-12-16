@@ -27,6 +27,8 @@ fn print_alone_runs_the_prompt_in_the_default_mode_and_prints_text() {
             settings: Vec::new(),
             trusting: false,
             agent: None,
+            input: Format::Text,
+            resume: None,
         }
     );
 }
@@ -128,4 +130,38 @@ fn an_agent_is_named_for_the_prompt_only_with_print() {
         .unwrap();
     assert_eq!(asked.agent.as_deref(), Some("reviewer"));
     assert!(parsed(&["--agent", "reviewer"]).is_err());
+}
+
+#[test]
+fn jsonl_input_keeps_the_session_talking_and_needs_jsonl_output() {
+    let asked = parsed(&[
+        "-p",
+        "Go",
+        "--output-format",
+        "jsonl",
+        "--input-format",
+        "jsonl",
+    ])
+    .unwrap()
+    .unwrap();
+    assert_eq!(asked.input, Format::Jsonl);
+    let refused = parsed(&["-p", "Go", "--input-format", "jsonl"]).unwrap_err();
+    assert_eq!(refused, "--input-format jsonl needs --output-format jsonl");
+    let refused = parsed(&["-p", "Go", "--input-format", "xml"]).unwrap_err();
+    assert_eq!(refused, "--input-format takes text or jsonl (not xml)");
+}
+
+#[test]
+fn print_resumes_a_saved_conversation_by_its_id() {
+    let asked = parsed(&["-p", "Go on", "--resume", "17-abc"])
+        .unwrap()
+        .unwrap();
+    assert_eq!(asked.resume.as_deref(), Some("17-abc"));
+    assert_eq!(asked.input, Format::Text);
+}
+
+#[test]
+fn input_format_alone_is_refused_without_print() {
+    let refused = parsed(&["--input-format", "jsonl"]).unwrap_err();
+    assert_eq!(refused, "--input-format works only with -p");
 }

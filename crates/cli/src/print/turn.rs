@@ -19,26 +19,76 @@ pub fn once<W: Write + Send>(
     printer: &Printer<W>,
     (machine, mode): (&Machine, &builtin::modes::Current),
 ) -> Result<(), String> {
-    let begun = machine.clock.now_ms();
-    if asked.model.is_some() || asked.effort.is_some() {
-        let model = asked
-            .model
-            .as_deref()
-            .unwrap_or(session.model())
-            .to_string();
-        machine.signins.check(&model)?;
-        session.pin(asked.model.as_deref(), asked.effort.as_deref())?;
-    }
+    pinned(session, machine.signins, asked)?;
     mode.set(chosen(&asked.mode)?);
-    let answered = match &asked.agent {
-        Some(agent) => session
-            .delegate(printer, (agent, agent), &asked.prompt)
-            .map(|(_, report)| report),
-        None => sent(session, &asked.prompt, &machine.kept),
+    printer.follow(mode.index());
+    let used = (machine.clock, &machine.kept);
+    let agent = asked.agent.as_deref();
+    let first = turn(session, agent, &asked.prompt, printer, used);
+    let Some(inbox) = printer.inbox() else {
+        stop(machine.shell);
+        return first;
     };
+    told(printer, first);
+    while let Some(message) = inbox.next() {
+        let moved = message.mode.as_deref().map(chosen).transpose();
+        match moved {
+            Ok(at) => {
+                at.into_iter().for_each(|at| mode.set(at));
+                told(printer, turn(session, agent, &message.text, printer, used));
+            }
+            Err(error) => told(printer, Err(error)),
+        }
+    }
     stop(machine.shell);
+    Ok(())
+}
+
+pub(super) fn pinned(
+    session: &mut Session,
+    signins: &builtin::signin::Signins,
+    asked: &Asked,
+) -> Result<(), String> {
+    if asked.model.is_none() && asked.effort.is_none() {
+        return Ok(());
+    }
+    let model = asked
+        .model
+        .as_deref()
+        .unwrap_or(session.model())
+        .to_string();
+    signins.check(&model)?;
+    session.pin(asked.model.as_deref(), asked.effort.as_deref())
+}
+
+pub(super) fn told<W: Write + Send>(printer: &Printer<W>, outcome: Result<(), String>) {
+    if let Err(error) = outcome {
+        printer.tell(object(vec![
+            ("type", text("error")),
+            ("text", text(&error)),
+        ]));
+    }
+}
+
+pub(super) type Used<'u> = (&'u dyn Clock, &'u builtin::store::JsonFiles<'u>);
+
+pub(super) fn turn<W: Write + Send>(
+    session: &mut Session,
+    agent: Option<&str>,
+    prompt: &str,
+    printer: &Printer<W>,
+    (clock, kept): Used,
+) -> Result<(), String> {
+    let begun = clock.now_ms();
+    printer.begin();
+    let answered = match agent {
+        Some(agent) => session
+            .delegate(printer, (agent, agent), prompt)
+            .map(|(_, report)| report),
+        None => sent(session, prompt, kept),
+    };
     let answer = answered?;
-    let took = machine.clock.now_ms().saturating_sub(begun).max(0);
+    let took = clock.now_ms().saturating_sub(begun).max(0);
     let result = summary(session, &answer, took, printer.tools());
     printer.finish(&answer, result);
     Ok(())
@@ -57,7 +107,7 @@ fn sent(
         .map_err(|refusal| refusal.to_string())
 }
 
-fn chosen(wanted: &str) -> Result<usize, String> {
+pub(super) fn chosen(wanted: &str) -> Result<usize, String> {
     builtin::modes::named(wanted).map_err(|_| {
         let names: Vec<(&str, &str)> = builtin::modes::listed();
         let names: Vec<&str> = names.iter().map(|(name, _)| *name).collect();
@@ -69,7 +119,7 @@ fn chosen(wanted: &str) -> Result<usize, String> {
     })
 }
 
-fn stop(shell: &dyn Shell) {
+pub(super) fn stop(shell: &dyn Shell) {
     let running = shell.jobs().into_iter().filter(|job| job.exit.is_none());
     for job in running {
         let _ = shell.stop(&job.id);
@@ -101,7 +151,12 @@ fn counted(pairs: impl Iterator<Item = (String, u64)>) -> Value {
     Value::Object(pairs.map(|(name, count)| (name, number(count))).collect())
 }
 
-fn summary(session: &Session, answer: &str, took: i64, tools: Vec<(String, u64)>) -> Value {
+pub(super) fn summary(
+    session: &Session,
+    answer: &str,
+    took: i64,
+    tools: Vec<(String, u64)>,
+) -> Value {
     let spend = session.spend();
     let models = spend.models().into_iter();
     object(vec![

@@ -15,10 +15,10 @@ mod phone;
 mod replay;
 mod signin;
 mod views;
-mod zone;
+pub(crate) mod zone;
 
 pub use background::{Halted, Told, Work};
-pub use console::POLL;
+pub use console::{POLL, gauged};
 pub use mirrors::{Board, Outlet};
 pub(crate) use ops::header;
 pub use phone::PhoneOut;

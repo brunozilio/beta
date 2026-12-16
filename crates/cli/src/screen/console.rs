@@ -30,6 +30,26 @@ fn entries(entries: Vec<Entry>) -> Vec<MenuEntry> {
     entries.into_iter().map(entry).collect()
 }
 
+pub fn gauged(theme: &Theme, meter: &Meter) -> Vec<String> {
+    let slices: Vec<Slice> = meter
+        .slices
+        .iter()
+        .enumerate()
+        .map(|(at, (label, tokens))| Slice {
+            label,
+            tokens: *tokens,
+            paint: PAINTS[at % PAINTS.len()],
+        })
+        .collect();
+    let gauge = Gauge {
+        model: &meter.title,
+        slices: &slices,
+        buffer: meter.buffer,
+        window: meter.window,
+    };
+    gauge::render(theme, &gauge)
+}
+
 impl<W: Write + Send + 'static> Console for Screen<W> {
     fn signing(
         &self,
@@ -180,24 +200,8 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
     }
 
     fn gauge(&self, meter: &Meter) -> Vec<String> {
-        let slices: Vec<Slice> = meter
-            .slices
-            .iter()
-            .enumerate()
-            .map(|(at, (label, tokens))| Slice {
-                label,
-                tokens: *tokens,
-                paint: PAINTS[at % PAINTS.len()],
-            })
-            .collect();
-        let gauge = Gauge {
-            model: &meter.title,
-            slices: &slices,
-            buffer: meter.buffer,
-            window: meter.window,
-        };
         let theme = *lock(&self.commanding()).theme();
-        gauge::render(&theme, &gauge)
+        gauged(&theme, meter)
     }
 
     fn zone(&self) -> Zone {

@@ -58,7 +58,7 @@ Yes, and switch to bypass permissions for this session	Sì, e passa a ignorare i
 Yes, manually approve edits	Sì, approva le modifiche manualmente
 Tell the agent what to change	Di' all'agente cosa cambiare
 {} works only with -p	{} funziona solo con -p
-unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --setting, --trust-workspace and --agent	argomento sconosciuto {}; con -p usa --model, --effort, --permission-mode, --output-format, --setting, --trust-workspace e --agent
+unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace and --agent	argomento sconosciuto {}; con -p usa --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace e --agent
 --trust-workspace takes true or false (not {})	--trust-workspace accetta true o false (non {})
 --setting takes key=value, such as --setting reminders=false	--setting accetta chiave=valore, come --setting reminders=false
 --setting {} is not a setting; use one of: {}	--setting {} non è un'impostazione; usa una tra: {}
@@ -143,3 +143,8 @@ usage: {0} workflow list | status <run> | check <name> [--folder <path>] | run <
 1 workflow	1 workflow
 {} workflows	{} workflow
 The workflows of the plugin {} were not kept: {}	I workflow del plugin {} non sono stati salvati: {}
+--input-format jsonl needs --output-format jsonl	--input-format jsonl richiede --output-format jsonl
+--input-format takes text or jsonl (not {})	--input-format accetta text o jsonl (non {})
+remote control is not available in print mode	il controllo remoto non è disponibile in modalità print
+the client	il client
+cannot write {}: {}	impossibile scrivere {}: {}

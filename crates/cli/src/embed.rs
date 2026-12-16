@@ -1,8 +1,8 @@
-use crate::app::plugins::{self, Shelf};
+use crate::app::plugins::{self, Loaded, Shelf};
 use crate::app::workspace::{Prepared, prepare, session};
 use crate::app::{Hub, Providers, startup};
 use commands::Host;
-use commands::{App, Console, Remote, Status};
+use commands::{App, Console, Remote, Started, Status};
 use sdk::{Front, Tracer};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -29,11 +29,11 @@ pub struct Opening {
     pub trusted: bool,
 }
 
-pub struct Alone;
+pub struct Alone(pub &'static str);
 
 impl Remote for Alone {
     fn start(&self, _session: &str, _status: Status) -> Result<String, String> {
-        Err(tr!("the desktop app does not pair with a phone yet").to_string())
+        Err(self.0.to_string())
     }
 
     fn watchers(&self) -> usize {
@@ -61,6 +61,32 @@ impl Remote for Alone {
     fn busy(&self, _busy: bool) {}
 
     fn status(&self, _status: Status) {}
+}
+
+pub(crate) type Assembled<'a> = (Started<'a>, Shelf, Vec<String>);
+
+pub(crate) fn assembled<'a>(
+    loaded: &Loaded,
+    host: &'a Host<'a>,
+    prepared: &Prepared,
+) -> Result<Assembled<'a>, String> {
+    let services = builtin::tools::connector::load(&prepared.config, host.env, host.lent.vault)?;
+    let services =
+        builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
+    let opened = session(
+        (loaded.providers.clone(), &loaded.brought),
+        &services,
+        host,
+        (prepared, None),
+    )?;
+    let shelf = Shelf::new(&host.home, loaded.plugged.clone(), loaded.sign_ins.clone())
+        .with_roles(loaded.brought.roles.clone());
+    let problems = opened.problems.clone();
+    Ok((
+        opened.started(services, loaded.catalog.clone()),
+        shelf,
+        problems,
+    ))
 }
 
 pub fn run(
@@ -100,20 +126,9 @@ pub fn run(
         env: &machine.env,
         home,
     };
-    let services = builtin::tools::connector::load(&prepared.config, host.env, host.lent.vault)?;
-    let services =
-        builtin::tools::connector::Shared::new(services).signed_by(loaded.signers.clone());
-    let opened = session(
-        (loaded.providers.clone(), &loaded.brought),
-        &services,
-        &host,
-        (&prepared, None),
-    )?;
-    let shelf = Shelf::new(&host.home, loaded.plugged.clone(), loaded.sign_ins.clone())
-        .with_roles(loaded.brought.roles.clone());
-    let problems = opened.problems.clone();
-    let started = opened.started(services, loaded.catalog.clone());
-    let mut app = App::new(surface, &host, (&Hub, &Alone, &shelf), started, true);
+    let (started, shelf, problems) = assembled(&loaded, &host, &prepared)?;
+    let alone = Alone(tr!("the desktop app does not pair with a phone yet"));
+    let mut app = App::new(surface, &host, (&Hub, &alone, &shelf), started, true);
     for problem in [prepared.problems.clone(), loaded.problems.clone(), problems].concat() {
         surface.notice(&words::translate(&problem))?;
     }
