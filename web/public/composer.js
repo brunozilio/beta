@@ -28,7 +28,7 @@ export function createComposer(options) {
 
   const grow = () => {
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 240)}px`;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 264)}px`;
   };
 
   const close = () => {
