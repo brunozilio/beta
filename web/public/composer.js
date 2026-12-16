@@ -1,5 +1,5 @@
 import { h, icon, replace, split } from "./dom.js";
-import { api, attempt, modelLabel, state } from "./app.js";
+import { api, attempt, isSkill, modelLabel, state } from "./app.js";
 
 const EFFORTS = [
   { value: "low", label: "Low" },
@@ -63,20 +63,54 @@ export function createComposer(options) {
     paintBar();
   }
 
+  function runNow(text) {
+    textarea.value = text;
+    send();
+  }
+
+  function argumentsOf(name) {
+    return state.menu?.arguments?.[name] || [];
+  }
+
   function commands() {
-    const skills = state.skills.map((skill) => ({
-      group: "Flow skills",
-      name: `/${skill.name}`,
-      description: skill.description,
-      run: () => insert(`/${skill.name} `),
+    if (local.args) {
+      const query = local.filter.toLowerCase();
+      return argumentsOf(local.args)
+        .map((each) => ({ group: `/${local.args}`, name: each.name, description: each.description, run: () => insert(`${each.name} `) }))
+        .filter((each) => `${each.name} ${each.description || ""}`.toLowerCase().includes(query));
+    }
+    const listed = new Map(state.skills.map((skill) => [skill.name, skill.description]));
+    for (const entry of state.menu?.entries || []) if (isSkill(entry.name) && !listed.has(entry.name)) listed.set(entry.name, entry.description);
+    const skills = [...listed].map(([name, description]) => ({
+      group: "Skills",
+      name: `/${name}`,
+      description,
+      run: () => insert(`/${name} `),
     }));
+    const slash = (state.menu?.entries || [])
+      .filter((entry) => !isSkill(entry.name))
+      .map((entry) => ({
+        group: "Commands",
+        name: `/${entry.name}`,
+        description: entry.description,
+        run: () => {
+          if (!argumentsOf(entry.name).length) return runNow(`/${entry.name}`);
+          textarea.value = `/${entry.name} `;
+          grow();
+          local.pop = "palette";
+          local.args = entry.name;
+          local.filter = "";
+          local.hot = 0;
+          setTimeout(() => paintPalette());
+        },
+      }));
     const actions = (options.actions?.() || []).map((action) => ({ group: "Actions", ...action }));
     const model = [
       { group: "Model", name: "Switch model", description: about(local.model || state.model).family, run: () => setTimeout(openModels) },
       { group: "Model", name: "Effort", slider: true, run: () => {} },
     ];
     const query = local.filter.toLowerCase();
-    return [...actions, ...model, ...skills].filter((each) => `${each.name} ${each.description || ""}`.toLowerCase().includes(query));
+    return [...actions, ...model, ...slash, ...skills].filter((each) => `${each.name} ${each.description || ""}`.toLowerCase().includes(query));
   }
 
   function paintPalette(focus = true) {
@@ -84,7 +118,7 @@ export function createComposer(options) {
     local.hot = Math.min(local.hot, Math.max(0, listed.length - 1));
     const filter = h("input.filter", {
       value: local.filter,
-      placeholder: "Filter commands...",
+      placeholder: local.args ? `Choose for /${local.args}, or type your own...` : "Filter commands...",
       "aria-label": "Filter commands",
       oninput: (event) => {
         local.filter = event.target.value;
@@ -97,7 +131,9 @@ export function createComposer(options) {
         else if (event.key === "Enter") {
           event.preventDefault();
           const chosen = listed[local.hot];
+          const typedArgument = local.args && !chosen ? local.filter.trim() : "";
           close();
+          if (typedArgument) insert(`${typedArgument} `);
           chosen?.run();
           return;
         } else if (event.key === "Escape") {
@@ -420,6 +456,7 @@ export function createComposer(options) {
           onclick: () => {
             if (local.pop === "palette") return close();
             local.pop = "palette";
+            local.args = null;
             local.filter = "";
             local.hot = 0;
             paintPalette();
@@ -483,6 +520,7 @@ export function createComposer(options) {
     if (event.key === "/" && !textarea.value) {
       event.preventDefault();
       local.pop = "palette";
+      local.args = null;
       local.filter = "";
       local.hot = 0;
       paintPalette();

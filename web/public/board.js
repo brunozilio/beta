@@ -1,5 +1,6 @@
 import { h, icon, replace, ago } from "./dom.js";
-import { api, attempt, open, projectName, state, toast, toggleTheme } from "./app.js";
+import { api, attempt, isCommand, open, projectName, state, toast, toggleTheme } from "./app.js";
+import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
 
 const COLUMNS = [
@@ -16,6 +17,8 @@ function said(card) {
     return error ? error.text.split("\n")[0] : "Stopped";
   }
   if (card.state === "waiting") {
+    const dialog = card.items.find((item) => item.kind === "dialog" && item.status === "pending");
+    if (dialog) return dialog.dialog?.title || "Waiting for your choice";
     const asked = [...card.items].reverse().find((item) => item.kind === "ask" && item.status === "pending");
     if (asked?.ask === "permission") return `Asks to use ${asked.tool}`;
     if (asked?.ask === "question") return asked.questions?.[0]?.text || "Has a question";
@@ -148,8 +151,14 @@ export function mountBoard(root) {
     actions: () => [
       { name: "Sync Jira", description: state.connections.jql || "Import the issues assigned to you", icon: "refresh", run: sync },
       { name: "Toggle theme", description: "Switch between dark and light", run: toggleTheme },
+      { name: "Open console", description: "See what the commands said", run: openConsole },
     ],
     onSend: async ({ text, model, effort }) => {
+      if (isCommand(text)) {
+        openConsole();
+        await attempt(() => api("POST", "/api/console", { text }));
+        return;
+      }
       if (!state.projects.some((each) => each.id === project)) project = "";
       const [title, ...rest] = text.split("\n");
       const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, model, effort, start: true }));

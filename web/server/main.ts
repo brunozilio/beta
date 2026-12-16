@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
 import { keep, load } from "./config";
+import { Console } from "./console";
 import { blank, Flow } from "./flow";
 import * as git from "./git";
 import * as github from "./github";
@@ -17,6 +18,13 @@ const store = new Store(config.data);
 const runner = new Runner(store, config.program);
 const projects = new Projects(config.data);
 const flow = new Flow(config, store, runner, projects);
+const console_ = new Console(config);
+runner.onMenu = (menu) => {
+  console_.menu = menu;
+};
+runner.onMentions = (mentions) => {
+  console_.mentions = mentions;
+};
 
 for (const card of store.all()) {
   if (card.project || !card.repo) continue;
@@ -79,6 +87,9 @@ const routes: Record<string, Handler> = {
       connections: { ...status, jiraConfigured: Boolean(config.jira), jql: config.jql },
       skills: skills(),
       picker: canPick(),
+      menu: console_.menu,
+      mentions: console_.mentions,
+      console: console_.card(),
     }),
   "POST /api/cards": (_request, _card, body) => {
     const title = String(body.title ?? "").trim();
@@ -96,6 +107,24 @@ const routes: Record<string, Handler> = {
     );
     if (body.start) flow.start(card);
     return reply(card);
+  },
+  "POST /api/console": (_request, _card, body) => {
+    const text = String(body.text ?? "").trim();
+    if (!text) return refuse("type a command first");
+    if (console_.runner.running(console_.card().id) && !console_.runner.alive(console_.card().id)) return refuse("the console is still starting; wait a moment");
+    console_.run(text.slice(0, 20000));
+    return reply(console_.card());
+  },
+  "POST /api/console/dialog": (_request, _card, body) => {
+    const asked = Number(body.asked);
+    if (!Number.isInteger(asked)) return refuse("name the dialog being answered");
+    if (!console_.reply(asked, { value: body.value, closed: Boolean(body.closed) })) return refuse("that dialog is no longer open", 409);
+    return reply(console_.card());
+  },
+  "POST /api/console/stop": () => reply({ stopped: console_.runner.interrupt(console_.card().id) }),
+  "DELETE /api/console": () => {
+    console_.forget();
+    return reply(console_.card());
   },
   "POST /api/jira/sync": async () => reply({ added: await flow.sync() }),
   "GET /api/spaces": async (request) => reply(await spaces(config, new URL(request.url).searchParams.has("fresh"))),
@@ -175,6 +204,13 @@ const routes: Record<string, Handler> = {
     flow.answer(card, asked, body);
     return reply(card);
   },
+  "POST /api/cards/:id/dialog": (_request, card, body) => {
+    if (!card) return refuse("no such task", 404);
+    const asked = Number(body.asked);
+    if (!Number.isInteger(asked)) return refuse("name the dialog being answered");
+    if (!runner.dialog(card, asked, { value: body.value, closed: Boolean(body.closed) })) return refuse("that dialog is no longer open", 409);
+    return reply(card);
+  },
   "POST /api/cards/:id/move": (_request, card, body) => {
     if (!card) return refuse("no such task", 404);
     if (!COLUMNS.includes(body.column)) return refuse("unknown column");
@@ -242,7 +278,12 @@ function events(): Response {
   const stream = new ReadableStream({
     start(controller) {
       const send = (data: unknown) => controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
-      unlisten = store.listen((card) => send(card));
+      const unlistenCards = store.listen((card) => send(card));
+      const unlistenConsole = console_.listen(send);
+      unlisten = () => {
+        unlistenCards();
+        unlistenConsole();
+      };
       beat = setInterval(() => controller.enqueue(": beat\n\n"), 20000);
     },
     cancel() {
@@ -288,5 +329,6 @@ const server = Bun.serve({
 });
 
 connections();
+console_.start();
 setInterval(() => flow.refresh().catch(() => {}), 60000);
 console.log(`board on http://${server.hostname}:${server.port} · workspace ${config.workspace}`);

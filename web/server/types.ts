@@ -12,6 +12,8 @@ export type Item =
   | { id: string; kind: "plan"; plan: string; at: number }
   | { id: string; kind: "result"; text: string; cost: number; duration: number; at: number }
   | { id: string; kind: "error"; text: string; at: number }
+  | { id: string; kind: "console"; text: string; tone: "notice" | "print" | "brief"; at: number }
+  | { id: string; kind: "dialog"; asked: number; dialog: any; status: "pending" | "answered" | "closed"; answer?: string; at: number }
   | {
       id: string;
       kind: "ask";

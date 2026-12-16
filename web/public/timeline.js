@@ -2,6 +2,7 @@ import { h, icon, split, relative } from "./dom.js";
 import { markdown, highlight, languageOf } from "./md.js";
 import { toast } from "./app.js";
 import { askedLine } from "./asking.js";
+import { consoleOutput, dialogLine } from "./dialogs.js";
 import { diffBlock } from "./diffblock.js";
 import { commentList } from "./comments.js";
 
@@ -213,7 +214,7 @@ export function timeline(card, ctx) {
   const hasAgents = items.some((item) => item.kind === "agent");
   const refs = h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), ctx.projectName?.() ? h("span.ref-chip", {}, icon("repo"), ctx.projectName()) : null);
   const opener = items.find((item) => item.kind !== "note");
-  if (opener?.kind !== "user") nodes.push(h("div.bubble", {}, refs, card.title));
+  if (opener?.kind !== "user" && !ctx.plain) nodes.push(h("div.bubble", {}, refs, card.title));
   let previousStep = false;
   items.forEach((item, index) => {
     const from = nodes.length;
@@ -224,7 +225,7 @@ export function timeline(card, ctx) {
     let node = null;
     switch (item.kind) {
       case "user":
-        node = h("div.bubble", {}, item === opener ? refs : null, item.text, item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+        node = h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
         previousStep = false;
         nodes.push(node);
         return;
@@ -279,6 +280,15 @@ export function timeline(card, ctx) {
       case "note":
         nodes.push(h("div.notice", {}, "– ", item.text));
         return;
+      case "console":
+        nodes.push(consoleOutput(item));
+        previousStep = false;
+        return;
+      case "dialog": {
+        if (item.status === "pending") return;
+        node = step(h(`span.dot${item.status === "closed" ? ".hollow" : ".green"}`), h("div.step-line", {}, ...dialogLine(item)));
+        break;
+      }
       case "error":
         nodes.push(h("div.notice.error", {}, item.text));
         previousStep = false;

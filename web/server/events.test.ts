@@ -89,3 +89,28 @@ describe("folding the agent's events", () => {
     expect(items[0]).toMatchObject({ status: "expired" });
   });
 });
+
+describe("folding what a command says", () => {
+  test("a command's output and notices become console lines and a brief is withdrawn", () => {
+    const { items } = folded([
+      { type: "print", text: "jira  rest  ready" },
+      { type: "brief", text: "Checking..." },
+      { type: "withdraw" },
+      { type: "notice", text: "Connected" },
+    ]);
+    expect(items.map((item) => item.kind === "console" && item.tone)).toEqual(["print", "notice"]);
+  });
+
+  test("a dialog stays pending until it is closed and done closes whatever is left", () => {
+    const { items, folded: state } = folded([
+      { type: "dialog", id: 1, kind: "pick", title: "Model", choices: ["a", "b"] },
+      { type: "dialog_closed", id: 1 },
+      { type: "dialog", id: 2, kind: "text", title: "Name" },
+      { type: "done", line: "/rename", ok: false, error: "no title" },
+    ]);
+    expect(items[0]).toMatchObject({ kind: "dialog", asked: 1, status: "closed" });
+    expect(items[1]).toMatchObject({ kind: "dialog", asked: 2, status: "closed" });
+    expect(items[2]).toMatchObject({ kind: "error", text: "no title" });
+    expect(state.done).toEqual({ ok: false, error: "no title" });
+  });
+});

@@ -66,6 +66,7 @@ const PATHS = {
   jira: '<path d="M12 3.5 20.5 12 12 20.5 3.5 12Z"/><path d="m12 8.5 3.5 3.5-3.5 3.5L8.5 12Z"/>',
   board: '<rect x="3.5" y="4.5" width="5" height="15" rx="1"/><rect x="9.5" y="4.5" width="5" height="10" rx="1"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1"/>',
   terminal: '<path d="m5 7 5 5-5 5M12 18h7"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
   trash: '<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13"/>',
   more: '<circle cx="5.5" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="18.5" cy="12" r="1.1" fill="currentColor"/>',
   split: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M12 4.5v15"/>',

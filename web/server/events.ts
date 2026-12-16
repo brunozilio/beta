@@ -1,6 +1,6 @@
 import type { Item } from "./types";
 
-export type Folded = { plan?: string; planPath?: string; result?: string; session?: string; asked?: Item };
+export type Folded = { plan?: string; planPath?: string; result?: string; session?: string; asked?: Item; dialog?: Item; done?: { ok: boolean; error?: string }; moved?: string; suggest?: string };
 
 let counter = 0;
 export function itemId(): string {
@@ -25,8 +25,17 @@ function settle(items: Item[], status: "done" | "failed") {
   }
 }
 
+function shut(items: Item[]) {
+  for (const item of items) if (item.kind === "dialog" && item.status === "pending") item.status = "closed";
+}
+
+export function pendingDialog(items: Item[]): Item | undefined {
+  return items.find((item) => item.kind === "dialog" && item.status === "pending");
+}
+
 export function expire(items: Item[]) {
   settle(items, "failed");
+  shut(items);
 }
 
 function asked(items: Item[], event: any, folded: Folded): boolean {
@@ -104,6 +113,47 @@ export function fold(items: Item[], event: any, folded: Folded): boolean {
       items.push({ id: itemId(), kind: "result", text: folded.result, cost: Number(event.usage?.cost ?? 0), duration: Number(event.duration_ms ?? 0), at });
       return true;
     }
+    case "notice":
+    case "print":
+    case "brief": {
+      const text = String(event.text ?? "");
+      if (!text.trim()) return false;
+      items.push({ id: itemId(), kind: "console", text, tone: event.type, at });
+      return true;
+    }
+    case "withdraw": {
+      const at = items.findLastIndex((item) => item.kind === "console" && item.tone === "brief");
+      if (at < 0) return false;
+      items.splice(at, 1);
+      return true;
+    }
+    case "clear":
+      items.push({ id: itemId(), kind: "note", text: "Started a new conversation", at });
+      return true;
+    case "dialog": {
+      const item: Item = { id: itemId(), kind: "dialog", asked: Number(event.id), dialog: event, status: "pending", at };
+      items.push(item);
+      folded.dialog = item;
+      return true;
+    }
+    case "dialog_closed": {
+      const item = items.find((each) => each.kind === "dialog" && each.asked === Number(event.id) && each.status === "pending");
+      if (!item || item.kind !== "dialog") return false;
+      item.status = "closed";
+      return true;
+    }
+    case "done": {
+      folded.done = { ok: event.ok !== false, ...(event.error ? { error: String(event.error) } : {}) };
+      shut(items);
+      if (event.ok === false && event.error) items.push({ id: itemId(), kind: "error", text: String(event.error), at });
+      return true;
+    }
+    case "moved":
+      folded.moved = String(event.mode ?? "");
+      return false;
+    case "suggest":
+      folded.suggest = String(event.text ?? "");
+      return false;
     default:
       return false;
   }

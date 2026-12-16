@@ -226,6 +226,10 @@ export class Flow {
     this.background(card, async () => {
       await this.prepare(card);
       item.checkpoint = await tasks.snapshot(card).catch(() => undefined);
+      if (commanded(text)) {
+        await this.turn(card, text);
+        return;
+      }
       if (card.column === "backlog") card.column = "planning";
       await this.turn(card, following(card, text, this.projects.get(card.project)));
     });
@@ -256,6 +260,7 @@ export class Flow {
 
   async turned(card: Card, ended: Ended) {
     await this.measure(card);
+    if (commanded(ended.line ?? "") && !ended.result) return;
     if (ended.result) this.remember(card, ended.result);
     if (!ended.ok || card.state === "running") return;
     if (card.column === "planning" && card.planState !== "pending") {
@@ -379,4 +384,8 @@ export class Flow {
     }
     return added;
   }
+}
+
+export function commanded(text: string): boolean {
+  return /^[/!]/.test(text.trim());
 }

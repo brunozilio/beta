@@ -1108,3 +1108,34 @@ body.resizing * { cursor: col-resize !important; }
 .rich-sample.h1 { font-size: 18px; font-weight: 600; }
 .rich-sample.h2 { font-size: 15px; font-weight: 600; }
 .rich-sample.h3 { font-size: 13px; font-weight: 600; }
+.console-panel { position: fixed; right: 16px; bottom: 16px; top: 64px; width: min(560px, calc(100vw - 32px)); display: flex; flex-direction: column; background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow); z-index: 40; overflow: hidden; }
+.console-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.console-title { color: var(--text); font-weight: 500; }
+.console-head .grow { flex: 1; }
+.console-scroll { flex: 1; overflow: auto; padding: 12px 14px; }
+.console-empty { color: var(--muted); font-size: 12.5px; padding: 24px 4px; text-align: center; }
+.console-dock { border-top: 1px solid var(--line); padding: 10px; max-height: 60%; overflow: auto; }
+.console-out { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; }
+.console-out.notice-out { font-family: inherit; color: var(--muted); }
+.dialog-body { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.5; margin: 4px 0 10px; color: var(--text); max-height: 320px; overflow: auto; }
+.dialog-sheet { max-height: 52vh; }
+.dialog-code { background: var(--bg-code); padding: 8px 10px; border-radius: 6px; }
+.dialog-filter, .dialog-input { width: 100%; box-sizing: border-box; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 13px; margin: 2px 0 8px; }
+.dialog-edit { width: 100%; box-sizing: border-box; min-height: 220px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font-family: var(--mono); font-size: 12px; resize: vertical; }
+.dialog-choices { max-height: 320px; overflow: auto; }
+.choice-row { display: flex; align-items: center; gap: 4px; }
+.choice-row .choice { flex: 1; }
+.turns { display: flex; gap: 2px; }
+.dialog-seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.dialog-seg button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; color: var(--muted); }
+.dialog-seg button.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.dialog-form { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 6px; }
+.dialog-step { display: flex; flex-direction: column; gap: 3px; }
+.dialog-label { font-size: 12px; color: var(--text); font-weight: 500; }
+.dialog-about { font-size: 12px; color: var(--muted); }
+.dialog-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.dialog-tabs button { padding: 5px 10px; font-size: 12.5px; color: var(--muted); border-bottom: 2px solid transparent; }
+.dialog-tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+.dialog-fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 12.5px; margin: 4px 0 10px; }
+.dialog-field { display: contents; }
+.dialog-wait { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 6px 0 10px; }

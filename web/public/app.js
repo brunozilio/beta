@@ -3,6 +3,7 @@ import { mountBoard } from "./board.js";
 import { mountSession } from "./session.js";
 import { mountProjects } from "./projects.js";
 import { restore, sash } from "./sash.js";
+import { consolePanel } from "./consolepanel.js";
 
 export const state = {
   cards: [],
@@ -22,7 +23,22 @@ export const state = {
   theme: localStorage.getItem("board.theme") || "dark",
   lastProject: localStorage.getItem("board.project") || "",
   docs: {},
+  menu: { entries: [], arguments: {} },
+  mentions: { agents: [], skills: [] },
+  console: null,
+  consoleOpen: false,
 };
+
+export function isSkill(name) {
+  return state.skills.some((skill) => skill.name === name) || state.mentions.skills.some((skill) => skill.name === name);
+}
+
+export function isCommand(text) {
+  const found = String(text).trim().match(/^\/([^\s/]+)/);
+  if (String(text).trim().startsWith("!")) return true;
+  if (!found || isSkill(found[1])) return false;
+  return state.menu.entries.some((entry) => entry.name === found[1]);
+}
 
 export async function api(method, path, body) {
   const response = await fetch(path, {
@@ -262,12 +278,22 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   }
   mounted.update();
+  const panel = consolePanel();
+  if (panel && panel.parentNode !== document.body) document.body.append(panel);
+  for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
 }
 
 function listen() {
   const source = new EventSource("/api/events");
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
+    if (changed.menu || changed.mentions || changed.console) {
+      if (changed.menu) state.menu = changed.menu;
+      if (changed.mentions) state.mentions = changed.mentions;
+      if (changed.console) state.console = changed.console;
+      render();
+      return;
+    }
     const index = state.cards.findIndex((each) => each.id === changed.id);
     if (changed.gone) {
       if (index >= 0) state.cards.splice(index, 1);
@@ -298,6 +324,9 @@ async function load() {
     model: data.model,
     effort: data.effort,
     connections: data.connections,
+    menu: data.menu || { entries: [], arguments: {} },
+    mentions: data.mentions || { agents: [], skills: [] },
+    console: data.console || null,
   });
   if (!state.projects.some((project) => project.id === state.lastProject)) state.lastProject = "";
   render();

@@ -5,6 +5,7 @@ import { createComposer, filesOf } from "./composer.js";
 import { timeline, planTitle } from "./timeline.js";
 import { diffView } from "./diff.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
+import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { commentable, commentList } from "./comments.js";
 import { sash } from "./sash.js";
 
@@ -135,6 +136,10 @@ export function mountSession(root, id) {
     if (card && changed?.id === card.id) Object.assign(card, changed);
   }
 
+  function answerDialog(item, body) {
+    attempt(() => api("POST", `/api/cards/${id}/dialog`, { asked: item.asked, ...body }));
+  }
+
   async function reply(asked, body) {
     view.feedback = "";
     adopt(await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body })));
@@ -171,6 +176,12 @@ export function mountSession(root, id) {
       return;
     }
     if (view.menuFor && event.key === "Escape") return ((view.menuFor = null), update());
+    const dialog = pendingDialog(current());
+    if (dialog && event.key === "Escape" && !event.target.closest?.(".composer")) {
+      event.preventDefault();
+      return closeDialog(dialog, (body) => answerDialog(dialog, body));
+    }
+    if (dialog && pickByKey(event)) return;
     const asking = pendingAsk(current());
     if (asking?.ask === "question" && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
@@ -317,6 +328,8 @@ export function mountSession(root, id) {
   }
 
   function bottom(card) {
+    const dialog = pendingDialog(card);
+    if (dialog) return dialogCard(dialog, (body) => answerDialog(dialog, body));
     const pendingOne = pendingAsk(card);
     if (pendingOne?.ask === "question") return questionOf(pendingOne);
     const menu = activeMenu(card);

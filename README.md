@@ -123,6 +123,8 @@ O ícone de projetos, no topo da lista de tarefas, abre a tela de projetos. Cada
 
 Uma tarefa pode ter um projeto ou nenhum, e vir do Jira ou não: o campo do quadro escolhe o projeto ("No project" é uma opção), e uma issue sincronizada fica no projeto cujo espaço do Jira é o prefixo da chave dela. O projeto não muda depois que a tarefa começa. Com projeto, a tarefa ganha um worktree de cada repositório, e os pull requests saem um por repositório que mudou; o cartão vai para Done quando todos forem mergeados. Sem projeto, o agente trabalha numa pasta vazia só dela e, ao terminar, o cartão vai para Review sem pull request. O botão "Opus 5.5 High" abre a lista de modelos (os que o `config.json` do Beta nomeia: `model`, `large_model`, `execute_model`, `review_model`, `small_model`) com o esforço num controle de cinco passos; o mesmo aparece na paleta `/`. Modelo e esforço ficam em cada tarefa e valem a partir da próxima mensagem.
 
+Os comandos de barra do terminal (`/tools`, `/usage`, `/model`, `/compact`, `/memory`, `/plugins`, `/watch` e os outros) aparecem na paleta `/` com a lista que o próprio Beta manda, junto com as skills e o `!comando` de shell. Dentro de uma tarefa, o comando roda na sessão dela; no campo do quadro, roda num console só do quadro, aberto num painel à direita ("Open console" na paleta o reabre). Escolhas, formulários, abas e controles que o terminal mostraria viram cartões no lugar das perguntas: os números escolhem, Esc fecha sem resposta. Isso precisa do Beta com o protocolo de console em `--input-format jsonl`.
+
 | Coluna | O que acontece |
 |---|---|
 | Backlog | Tarefas do Jira (botão de sincronizar) e as que você descreve no campo do quadro. |
