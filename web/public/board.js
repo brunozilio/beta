@@ -2,10 +2,11 @@ import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, isCommand, open, projectName, state, toast, toggleTheme } from "./app.js";
 import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
+import { brand } from "./brand.js";
 
 const COLUMNS = [
   { id: "backlog", name: "Backlog", empty: "Tasks from Jira and the ones you describe land here." },
-  { id: "planning", name: "Planning", empty: "Drag a task here to have Beta plan it." },
+  { id: "planning", name: "Planning", empty: "Drag a task here to have the agent plan it." },
   { id: "working", name: "Working", empty: "Approved plans being built." },
   { id: "review", name: "Review", empty: "Pull requests waiting for review." },
   { id: "done", name: "Done", empty: "Merged work." },
@@ -130,7 +131,7 @@ export function mountBoard(root) {
   let project = state.lastProject;
 
   const composer = createComposer({
-    placeholder: "Describe a task for Beta…",
+    placeholder: `Describe a task for ${brand.title}…`,
     alwaysActive: () => false,
     chips: () => [],
     selects: () => [

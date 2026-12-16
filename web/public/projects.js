@@ -330,7 +330,7 @@ export function mountProjects(root, chosen) {
         grid,
         field(
           "Context",
-          "Beta reads it in every task and adds what it learns. No secrets.",
+          "The agent reads it in every task and adds what it learns. No secrets.",
           createEditor({
             value: draft.context,
             label: "Context",

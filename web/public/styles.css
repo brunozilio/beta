@@ -304,8 +304,8 @@ a { color: var(--link); text-decoration: none; }
 .tabbar .tools { margin-left: auto; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 8px; }
 .tabbar .sep { width: 1px; height: 16px; background: var(--line-strong); margin: 0 4px; }
 
-.beta-mark { font-family: var(--serif); color: var(--accent); font-size: 18px; line-height: 1; font-weight: 400; display: inline-block; transform: translateY(-1px); }
-.beta-mark.small { font-size: 15px; }
+.brand-mark { font-family: var(--serif); color: var(--accent); font-size: 18px; line-height: 1; font-weight: 400; display: inline-block; transform: translateY(-1px); }
+.brand-mark.small { font-size: 15px; }
 
 .agent-head {
   height: 35px;
@@ -740,7 +740,7 @@ kbd {
 .empty-agent::before { content: ""; flex: 1; }
 .empty-agent::after { content: ""; flex: 1.25; }
 .wordmark { font-family: var(--serif); font-size: 25px; color: var(--text-strong); display: flex; align-items: center; gap: 4px; letter-spacing: -0.01em; }
-.wordmark .beta-mark { font-size: 27px; margin-right: 1px; transform: translateY(-1px); }
+.wordmark .brand-mark { font-size: 27px; margin-right: 1px; transform: translateY(-1px); }
 .recent { margin-top: 26px; width: 100%; max-width: 327px; }
 .recent h3 { font-size: 12px; font-weight: 400; color: var(--muted); margin: 0 0 6px; }
 .recent-row { display: flex; align-items: center; justify-content: space-between; height: 29px; font-size: 13px; color: var(--text-strong); cursor: pointer; }

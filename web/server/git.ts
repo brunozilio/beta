@@ -62,7 +62,7 @@ export function slug(text: string): string {
 
 export function branchFor(key: string, title: string): { folder: string; branch: string } {
   const folder = key.replace(/[^A-Za-z0-9._-]/g, "-");
-  return { folder, branch: `beta/${folder.toLowerCase()}${title ? `-${slug(title)}` : ""}`.slice(0, 80) };
+  return { folder, branch: `task/${folder.toLowerCase()}${title ? `-${slug(title)}` : ""}`.slice(0, 80) };
 }
 
 export async function worktree(repo: string, key: string, title: string, at?: string): Promise<{ path: string; branch: string; base: string }> {
@@ -134,7 +134,7 @@ export async function drop(repo: string, path: string): Promise<void> {
 }
 
 export async function snapshot(path: string): Promise<string> {
-  const index = join(tmpdir(), `beta-snapshot-${crypto.randomUUID()}`);
+  const index = join(tmpdir(), `board-snapshot-${crypto.randomUUID()}`);
   const env = { GIT_INDEX_FILE: index };
   try {
     const head = await run([...QUIET, "read-tree", "HEAD"], path, undefined, env);

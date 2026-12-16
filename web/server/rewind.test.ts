@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { rewind, run, since, snapshot } from "./git";
 
 async function repository() {
-  const path = mkdtempSync(join(tmpdir(), "beta-rewind-"));
+  const path = mkdtempSync(join(tmpdir(), "board-rewind-"));
   await run(["git", "init", "--quiet"], path);
   writeFileSync(join(path, "a.ts"), "one\n");
   await run(["git", "add", "a.ts"], path);

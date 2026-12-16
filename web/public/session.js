@@ -8,6 +8,7 @@ import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } f
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { commentable, commentList } from "./comments.js";
 import { sash } from "./sash.js";
+import { brand } from "./brand.js";
 
 const hasRepos = (card) => (card.trees ? card.trees.length > 0 : Boolean(card.repo));
 
@@ -56,7 +57,7 @@ export function mountSession(root, id) {
   });
 
   const composer = createComposer({
-    placeholder: "Ask Beta",
+    placeholder: `Ask ${brand.title}`,
     mode: () => current()?.mode,
     effort: () => current()?.effort,
     model: () => current()?.model,
@@ -85,9 +86,9 @@ export function mountSession(root, id) {
     if (card.worktree)
       list.push({
         name: "Open in terminal",
-        description: "Copy the command that opens this worktree in beta",
+        description: `Copy the command that opens this worktree in ${brand.name}`,
         icon: "terminal",
-        run: () => navigator.clipboard?.writeText(`cd '${card.worktree}' && beta`).then(() => toast("Command copied")),
+        run: () => navigator.clipboard?.writeText(`cd '${card.worktree}' && ${brand.name}`).then(() => toast("Command copied")),
       });
     list.push({ name: "Move to done", description: "Close the task on the board", run: () => attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" })) });
     list.push({ name: "Delete task", description: "Remove the card and its worktree", icon: "trash", run: remove });
@@ -217,8 +218,8 @@ export function mountSession(root, id) {
     const last = menu.choices.length;
     const field = h("input", {
       value: view.feedback,
-      placeholder: "Tell Beta what to do instead",
-      "aria-label": "Tell Beta what to do instead",
+      placeholder: "Tell the agent what to do instead",
+      "aria-label": "Tell the agent what to do instead",
       onfocus: () => {
         if (view.hot !== last) {
           view.hot = last;
@@ -478,7 +479,7 @@ export function mountSession(root, id) {
       view.folded.has(path) ? view.folded.delete(path) : view.folded.add(path);
       paintDoc(current());
     });
-    return shown || h("div.blank-doc", {}, icon("diff"), card.state === "running" ? "No changes yet; Beta is working." : "No changes on this branch yet.");
+    return shown || h("div.blank-doc", {}, icon("diff"), card.state === "running" ? "No changes yet; the agent is working." : "No changes on this branch yet.");
   }
 
   function paintDoc(card) {
@@ -496,7 +497,7 @@ export function mountSession(root, id) {
   function paintAgent(card) {
     replace(
       head,
-      h("span.label", {}, "BETA"),
+      h("span.label", {}, brand.name.toUpperCase()),
       h("button.icon-btn", { title: "Tasks", "aria-label": "Show or hide tasks", onclick: () => ((state.sidebar = !state.sidebar), update(), import("./app.js").then((m) => m.render())) }, icon("history", "icon-l")),
       h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: newTask }, icon("plus", "icon-l")),
       h("span", { style: { width: "1px", height: "16px", background: "var(--line-strong)", margin: "0 4px" } }),
@@ -539,7 +540,7 @@ export function mountSession(root, id) {
     return h(
       "div.empty-agent",
       {},
-      h("div.wordmark", {}, h("span.beta-mark", {}, "β"), "Beta"),
+      h("div.wordmark", {}, h("span.brand-mark", {}, brand.mark), brand.title),
       view.docOpen ? null : h(
         "div.start-card",
         {},

@@ -44,7 +44,7 @@ function permissionBody(ask, root) {
   if (ask.tool === "Bash" || ask.tool === "REPL") {
     const command = ask.tool === "REPL" ? input.code : input.command;
     return {
-      title: ["Allow Beta to run this command?"],
+      title: ["Allow the agent to run this command?"],
       sub: [h("span", {}, input.description || ask.reason || "")],
       detail: h("div.term", {}, h("span.prompt", {}, ask.tool === "REPL" ? "› " : "$ "), String(command ?? "")),
       always: null,
@@ -52,7 +52,7 @@ function permissionBody(ask, root) {
   }
   const preview = ask.preview || JSON.stringify(input, null, 2);
   return {
-    title: ["Allow Beta to use ", h("code", {}, ask.tool), "?"],
+    title: ["Allow the agent to use ", h("code", {}, ask.tool), "?"],
     sub: [h("span", {}, ask.reason || "")],
     detail: h("pre.ask-preview", {}, String(preview).slice(0, 4000)),
     always: null,

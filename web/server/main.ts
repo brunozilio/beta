@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, normalize, resolve } from "node:path";
+import { join } from "node:path";
+import { ASSETS } from "./assets";
 import { keep, load } from "./config";
 import { Console } from "./console";
 import { blank, Flow } from "./flow";
@@ -33,7 +34,6 @@ for (const card of store.all()) {
   card.project = project.id;
   store.put(card, false);
 }
-const PUBLIC = resolve(import.meta.dir, "../public");
 const COLUMNS: Column[] = ["backlog", "planning", "working", "review", "done"];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
@@ -78,6 +78,7 @@ function chosenModel(value: unknown): string {
 const routes: Record<string, Handler> = {
   "GET /api/state": () =>
     reply({
+      name: config.name,
       cards: store.all(),
       projects: shown(),
       workspace: config.workspace,
@@ -301,32 +302,40 @@ function local(request: Request): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === config.host;
 }
 
-const server = Bun.serve({
-  hostname: config.host,
-  port: config.port,
-  idleTimeout: 0,
-  async fetch(request) {
-    const url = new URL(request.url);
-    const host = (request.headers.get("host") || "").replace(/:\d+$/, "");
-    if (!["127.0.0.1", "localhost", config.host].includes(host)) return new Response("unknown host", { status: 421 });
-    if (url.pathname === "/api/events") return events();
-    if (url.pathname.startsWith("/api/")) {
-      if (request.method !== "GET" && !local(request)) return refuse("requests come only from this board", 403);
-      const found = route(request.method, url.pathname);
-      if (!found) return refuse("no such route", 404);
-      const body = request.method === "GET" || request.method === "DELETE" ? {} : await request.json().catch(() => ({}));
-      try {
-        return await found.handler(request, found.id && !found.project ? store.get(found.id) : undefined, body, found.id);
-      } catch (error) {
-        return refuse(error instanceof Error ? error.message : String(error), 500);
-      }
-    }
-    const wanted = normalize(url.pathname === "/" ? "/index.html" : url.pathname);
-    const file = join(PUBLIC, wanted);
-    if (!file.startsWith(PUBLIC) || !existsSync(file)) return new Response(Bun.file(join(PUBLIC, "index.html")), { headers: { "Cache-Control": "no-store" } });
-    return new Response(Bun.file(file), { headers: { "Cache-Control": "no-store" } });
-  },
-});
+function serve() {
+  try {
+    return Bun.serve({
+      hostname: config.host,
+      port: config.port,
+      idleTimeout: 0,
+      async fetch(request) {
+        const url = new URL(request.url);
+        const host = (request.headers.get("host") || "").replace(/:\d+$/, "");
+        if (!["127.0.0.1", "localhost", config.host].includes(host)) return new Response("unknown host", { status: 421 });
+        if (url.pathname === "/api/events") return events();
+        if (url.pathname.startsWith("/api/")) {
+          if (request.method !== "GET" && !local(request)) return refuse("requests come only from this board", 403);
+          const found = route(request.method, url.pathname);
+          if (!found) return refuse("no such route", 404);
+          const body = request.method === "GET" || request.method === "DELETE" ? {} : await request.json().catch(() => ({}));
+          try {
+            return await found.handler(request, found.id && !found.project ? store.get(found.id) : undefined, body, found.id);
+          } catch (error) {
+            return refuse(error instanceof Error ? error.message : String(error), 500);
+          }
+        }
+        const file = Object.hasOwn(ASSETS, url.pathname) ? ASSETS[url.pathname] : ASSETS["/index.html"];
+        return new Response(Bun.file(file), { headers: { "Cache-Control": "no-store" } });
+      },
+    });
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    console.error(`the board cannot listen on ${config.host}:${config.port}: ${why}; stop what uses that port or set BOARD_PORT`);
+    process.exit(1);
+  }
+}
+
+const server = serve();
 
 connections();
 console_.start();

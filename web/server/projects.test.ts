@@ -16,7 +16,7 @@ async function repository(path: string) {
 }
 
 test("a project needs a name and folders that exist, and keys are kept upper case", () => {
-  const folder = mkdtempSync(join(tmpdir(), "beta-project-"));
+  const folder = mkdtempSync(join(tmpdir(), "board-project-"));
   try {
     expect(() => checked({ name: "", folders: [folder] })).toThrow("name the project");
     expect(() => checked({ name: "Shop", folders: ["relative/path"] })).toThrow("absolute path");
@@ -32,7 +32,7 @@ test("a project needs a name and folders that exist, and keys are kept upper cas
 });
 
 test("a folder is a repository itself or holds repositories one level down", async () => {
-  const root = mkdtempSync(join(tmpdir(), "beta-project-"));
+  const root = mkdtempSync(join(tmpdir(), "board-project-"));
   try {
     await repository(join(root, "api"));
     await repository(join(root, "group", "web"));
@@ -53,7 +53,7 @@ test("the agent's remember lines are added to the project context once", () => {
 });
 
 test("a task holds one worktree per repository and reads their changes with the repository in each path", async () => {
-  const root = mkdtempSync(join(tmpdir(), "beta-task-"));
+  const root = mkdtempSync(join(tmpdir(), "board-task-"));
   try {
     await repository(join(root, "repos", "api"));
     await repository(join(root, "repos", "web"));
@@ -75,7 +75,7 @@ test("a task holds one worktree per repository and reads their changes with the 
 });
 
 test("a task without a project works in a folder of its own that is removed with it", async () => {
-  const data = mkdtempSync(join(tmpdir(), "beta-loose-"));
+  const data = mkdtempSync(join(tmpdir(), "board-loose-"));
   try {
     const card = blank({ title: "Compare the AWS bills" });
     await open(card, [], data);

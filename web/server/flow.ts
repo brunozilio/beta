@@ -353,7 +353,7 @@ export class Flow {
   }
 
   async sync(): Promise<number> {
-    if (!this.config.jira) throw new Error("Jira is not connected: run /tools add atlassian in beta, or set JIRA_URL, JIRA_USER and JIRA_TOKEN");
+    if (!this.config.jira) throw new Error(`Jira is not connected: run /tools add atlassian in ${this.config.name}, or set JIRA_URL, JIRA_USER and JIRA_TOKEN`);
     const spaces = new Map(this.projects.all().filter((project) => project.jira).map((project) => [project.jira, project.id]));
     const space = (key: string) => spaces.get(key.split("-")[0]) ?? "";
     let added = 0;

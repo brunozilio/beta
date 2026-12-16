@@ -27,7 +27,7 @@ function permission(ask: Ask, body: any): Answered {
     return { reply: { type: "permission", allow: true }, said: edits ? "Yes, allow all edits this session" : "Yes", allowEdits: edits };
   }
   const instead = String(body.text ?? "").trim().slice(0, 20000);
-  if (choice === "instead" && instead) return { reply: { type: "permission", allow: false }, said: "No, and told Beta what to do instead", instead };
+  if (choice === "instead" && instead) return { reply: { type: "permission", allow: false }, said: "No, and told the agent what to do instead", instead };
   if (choice === "no") return { reply: { type: "permission", allow: false }, said: "No" };
   throw new Error("choose yes, always, no or instead with a text");
 }

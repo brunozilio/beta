@@ -4,6 +4,7 @@ import { mountSession } from "./session.js";
 import { mountProjects } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
+import { brand, named } from "./brand.js";
 
 export const state = {
   cards: [],
@@ -158,7 +159,7 @@ function sidebar() {
     h(
       "div.side-head",
       {},
-      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, "BETA: TASKS"),
+      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, `${brand.name.toUpperCase()}: TASKS`),
       h("button.icon-btn", { title: "Board", "aria-label": "Board", onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
       h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
       h("button.icon-btn", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
@@ -314,6 +315,7 @@ function listen() {
 async function load() {
   const data = await attempt(() => api("GET", "/api/state"));
   if (!data) return;
+  named(data.name);
   Object.assign(state, {
     cards: data.cards,
     projects: data.projects,

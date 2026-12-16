@@ -1,5 +1,5 @@
 {
-  "name": "beta-board",
+  "name": "board",
   "private": true,
   "type": "module",
   "scripts": {

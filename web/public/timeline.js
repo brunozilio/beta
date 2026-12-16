@@ -255,7 +255,7 @@ export function timeline(card, ctx) {
         const status = verdict ? (verdict.approved ? h("span.aside", {}, "Approved") : h("span.aside", {}, h("span.pill", {}, "Stayed in plan mode"))) : nextPlan >= 0 ? h("span.aside", {}, "Revised") : null;
         node = step(
           verdict ? h(verdict.approved ? "span.dot.green" : "span.dot.hollow") : nextPlan >= 0 ? h("span.dot.hollow") : h("span.dot.target"),
-          h("div.step-line", {}, h("span.verb", {}, "Beta's plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
+          h("div.step-line", {}, h("span.verb", {}, "The plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
           verdict?.comments?.length ? h("div.comments-box", {}, h("h4", {}, `Comments (${verdict.comments.length})`), commentList(verdict.comments)) : null,
         );
         break;

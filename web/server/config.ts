@@ -7,6 +7,7 @@ export type Jira = { url: string; user: string; token: string; wiki?: string };
 export type Zephyr = { url: string; token: string };
 
 export type Config = {
+  name: string;
   home: string;
   port: number;
   host: string;
@@ -31,11 +32,11 @@ function json(path: string): any {
   }
 }
 
-function brand(): string {
-  const file = resolve(import.meta.dir, "../../brand.toml");
-  if (!existsSync(file)) return "beta";
-  const found = readFileSync(file, "utf8").match(/^name = "(.+)"$/m);
-  return found ? found[1] : "beta";
+export function brand(env: Record<string, string | undefined> = process.env, file = resolve(import.meta.dir, "../../brand.toml")): string {
+  if (env.PAGE_NAME) return env.PAGE_NAME;
+  const found = existsSync(file) ? readFileSync(file, "utf8").match(/^name = "(.+)"$/m) : null;
+  if (!found) throw new Error("the program's name is unknown: start the board from the program with /web, or set PAGE_NAME");
+  return found[1];
 }
 
 function secret(kept: Record<string, string>, name: string | undefined): string {
@@ -68,6 +69,7 @@ export function zephyrFrom(settings: any, grants: any, env: Record<string, strin
 }
 
 function around(): string {
+  if (!existsSync(import.meta.dir)) return process.cwd();
   const asked = Bun.spawnSync(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: import.meta.dir });
   const common = asked.stdout.toString().trim();
   return common ? resolve(common, "../..") : resolve(import.meta.dir, "../../..");
@@ -86,15 +88,16 @@ export function keep(config: Config, jql: string) {
 
 export function load(): Config {
   const name = brand();
-  const home = process.env[`${name.toUpperCase().replace(/-/g, "_")}_HOME`] || join(homedir(), `.${name}`);
+  const home = process.env.PAGE_HOME || process.env[`${name.toUpperCase().replace(/-/g, "_")}_HOME`] || join(homedir(), `.${name}`);
   const settings = json(join(home, "config.json"));
   const grants = json(join(home, "grants.json"));
   return {
+    name,
     home,
     port: Number(process.env.BOARD_PORT || 4747),
     host: process.env.BOARD_HOST || "127.0.0.1",
-    program: process.env.BOARD_PROGRAM || name,
-    workspace: resolve(process.env.BOARD_WORKSPACE || around()),
+    program: process.env.PAGE_PROGRAM || process.env.BOARD_PROGRAM || name,
+    workspace: resolve(process.env.PAGE_WORKSPACE || process.env.BOARD_WORKSPACE || around()),
     data: process.env.BOARD_DATA || join(home, "board"),
     model: settings.model || "",
     models: [...new Set([settings.model, settings.large_model, settings.execute_model, settings.review_model, settings.small_model].filter((id) => typeof id === "string" && id))],

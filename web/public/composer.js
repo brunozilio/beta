@@ -1,5 +1,6 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, isSkill, modelLabel, state } from "./app.js";
+import { brand } from "./brand.js";
 
 const EFFORTS = [
   { value: "low", label: "Low" },
@@ -20,7 +21,7 @@ export function createComposer(options) {
     files: [],
     refs: [],
   };
-  const textarea = h("textarea", { rows: 1, placeholder: options.placeholder || "Ask Beta", "aria-label": options.placeholder || "Ask Beta" });
+  const textarea = h("textarea", { rows: 1, placeholder: options.placeholder || `Ask ${brand.title}`, "aria-label": options.placeholder || `Ask ${brand.title}` });
   const popHost = h("div");
   const bar = h("div.composer-bar");
   const box = h("div.composer.idle", {}, textarea, bar);
@@ -430,7 +431,7 @@ export function createComposer(options) {
   function paintBar() {
     const text = textarea.value.trim();
     const busy = running();
-    const placeholder = busy ? "Queue another message..." : options.placeholder || "Ask Beta";
+    const placeholder = busy ? "Queue another message..." : options.placeholder || `Ask ${brand.title}`;
     if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder;
     box.classList.toggle("idle", !busy && !text && !local.pop && !options.alwaysActive?.());
     box.classList.toggle("plan", local.mode === "plan");
