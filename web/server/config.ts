@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-export type Jira = { url: string; user: string; token: string };
+export type Jira = { url: string; user: string; token: string; wiki?: string };
 
 export type Zephyr = { url: string; token: string };
 
@@ -47,13 +47,15 @@ export function jiraFrom(settings: any, grants: any, env: Record<string, string 
   if (env.JIRA_URL && env.JIRA_USER && env.JIRA_TOKEN) {
     return { url: env.JIRA_URL.replace(/\/$/, ""), user: env.JIRA_USER, token: env.JIRA_TOKEN };
   }
-  const entry = (settings.connectors || []).find((each: any) => each.name === "jira");
-  if (!entry?.url) return null;
+  const connectors = settings.connectors || [];
+  const entry = connectors.find((each: any) => each.name === "atlassian" && each.url) || connectors.find((each: any) => each.name === "jira" && each.url);
+  if (!entry) return null;
   const kept = entry.auth === "kept" ? grants[entry.name] || {} : {};
   const user = secret(kept, entry.user);
   const token = secret(kept, entry.token);
   if (!user || !token) return null;
-  return { url: String(entry.url).replace(/\/$/, ""), user, token };
+  const wiki = typeof entry.routes?.["/wiki"] === "string" ? String(entry.routes["/wiki"]).replace(/\/$/, "") : undefined;
+  return { url: String(entry.url).replace(/\/$/, ""), user, token, ...(wiki ? { wiki } : {}) };
 }
 
 export function zephyrFrom(settings: any, grants: any, env: Record<string, string | undefined>): Zephyr | null {

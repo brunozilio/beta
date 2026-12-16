@@ -32,6 +32,7 @@ export async function jiraProjects(jira: Jira): Promise<Space[]> {
 }
 
 export function confluenceBase(jira: Jira): string {
+  if (jira.wiki) return jira.wiki;
   const gateway = jira.url.match(/^(https:\/\/api\.atlassian\.com)\/ex\/jira\/([^/]+)/);
   if (gateway) return `${gateway[1]}/ex/confluence/${gateway[2]}`;
   return new URL(jira.url).origin;

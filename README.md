@@ -133,7 +133,7 @@ Uma tarefa pode ter um projeto ou nenhum, e vir do Jira ou não: o campo do quad
 
 Arrastar um cartão do Backlog para Planning começa o plano. No painel do agente, `@` menciona um arquivo do worktree, `/` abre as skills do fluxo e as ações do cartão, e a aba Changes mostra o diff de cada repositório contra a base. O modo não se escolhe: vem da coluna do cartão. As bordas entre a lista de tarefas, o documento e o agente se arrastam como no VS Code (duplo clique volta ao tamanho padrão).
 
-O Jira vem do conector que o Beta já guarda (`/tools add jira`, em `~/.beta/config.json` e `grants.json`); `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
+O Jira e o Confluence vêm do conector que o Beta já guarda (`/tools add atlassian`, em `~/.beta/config.json` e `grants.json`; um conector `jira` antigo também serve). O Confluence usa a rota `/wiki` do conector quando ela existe. `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.beta/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`beta`).
 
 No modo Manual, cada edição e cada comando que não só lê abre um cartão de aprovação: Sim; Sim, e permitir todas as edições nesta sessão; Não; ou dizer ao Beta o que fazer em vez disso. Perguntas do agente aparecem como opções, com um campo para outra resposta. Em telas estreitas os documentos abrem por cima do agente (botão de expandir) e, abaixo de 700px, a lista de tarefas começa fechada.
 
