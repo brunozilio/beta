@@ -86,3 +86,32 @@ fn a_name_already_offered_is_left_out() {
     let unrooted = json::parse(r#"{"service":"tracker","name":"n","path":"new"}"#).unwrap();
     assert!(watching(&unrooted).unwrap_err().contains("starts with /"));
 }
+
+#[test]
+fn routes_come_only_with_a_gateway_each_a_path_sent_to_an_https_address() {
+    let with = |extra: &str| PLAIN.replace(r#""about""#, &format!(r#"{extra},"about""#));
+    let bare = refused(&with(
+        r#""routes":{"/wiki":"https://api.test/ex/confluence"}"#,
+    ));
+    assert!(bare.contains("only with a gateway"), "{bare}");
+    let gateway = r#""gateway":"https://api.test/ex/jira","routes":"#;
+    for routes in [
+        r#"{"wiki":"https://api.test/ex/confluence"}"#,
+        r#"{"/a/../b":"https://api.test/ex/confluence"}"#,
+        r#"{"/wiki":"http://api.test/ex/confluence"}"#,
+    ] {
+        let said = refused(&with(&format!("{gateway}{routes}")));
+        assert!(said.contains("each of its routes"), "{routes}: {said}");
+    }
+    let fine = with(&format!(
+        r#"{gateway}{{"/wiki":"https://api.test/ex/confluence"}}"#
+    ));
+    let read = preset(&json::parse(&fine).unwrap()).unwrap();
+    assert_eq!(
+        read.routes,
+        vec![(
+            "/wiki".to_string(),
+            "https://api.test/ex/confluence".to_string()
+        )]
+    );
+}

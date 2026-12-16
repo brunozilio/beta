@@ -69,6 +69,7 @@ pub struct Preset {
     pub signin_label: String,
     pub token_label: String,
     pub gateway: String,
+    pub routes: Vec<(String, String)>,
     pub probes: Vec<(String, String)>,
     pub about: String,
 }

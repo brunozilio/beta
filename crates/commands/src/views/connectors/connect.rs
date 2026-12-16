@@ -170,11 +170,27 @@ fn prepared(
         values: secret.values(),
     };
     let mut entry = entry(named, &addressed(url), token, &env)?;
+    entry.extend(routes(named.1, &addressed(url)));
     let auth = secret.auth().map(|auth| ("auth".to_string(), text(auth)));
     entry.extend(auth);
     let mut probe = connector::service(&Value::Object(entry.clone()), &env)?;
     probe.grant = secret.grant();
     Ok((entry, probe))
+}
+
+fn routes(preset: Option<&Preset>, url: &str) -> Option<(String, Value)> {
+    let preset = preset.filter(|preset| !preset.gateway.is_empty())?;
+    let cloud = url.strip_prefix(preset.gateway.trim_end_matches('/'))?;
+    let cloud = cloud.strip_prefix('/')?.trim_end_matches('/');
+    if preset.routes.is_empty() || cloud.is_empty() || cloud.contains('/') {
+        return None;
+    }
+    let each = |(prefix, base): &(String, String)| {
+        let base = base.trim_end_matches('/');
+        (prefix.clone(), text(&format!("{base}/{cloud}")))
+    };
+    let routes = preset.routes.iter().map(each).collect();
+    Some(("routes".to_string(), Value::Object(routes)))
 }
 
 pub fn accepted(app: &App, name: &str, url: &str, secret: &Secret) -> bool {
@@ -269,3 +285,6 @@ pub fn session(
     kept::keep(app.host.lent.vault, &preset.name, &values)?;
     save(app, entry, service)
 }
+
+#[cfg(test)]
+mod tests;

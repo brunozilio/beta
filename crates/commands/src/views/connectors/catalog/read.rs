@@ -1,5 +1,6 @@
 use super::signin::signin;
 use super::{Ask, Preset, Signin, Watching};
+use builtin::tools::connector;
 use json::Value;
 
 pub(super) type Pairs = Vec<(String, String)>;
@@ -155,7 +156,22 @@ fn checked(preset: &Preset) -> Result<(), String> {
     check(labelled, "a sign-in has a label and only a sign-in")?;
     check(!preset.about.is_empty(), "it says how to call the service")?;
     places(preset)?;
+    routed(preset)?;
     asked(preset)
+}
+
+fn routed(preset: &Preset) -> Result<(), String> {
+    check(
+        preset.routes.is_empty() || !preset.gateway.is_empty(),
+        "its routes come only with a gateway",
+    )?;
+    let fine = |(prefix, base): &(String, String)| {
+        connector::routable(prefix.trim_end_matches('/')) && secure(base)
+    };
+    check(
+        preset.routes.iter().all(fine),
+        "each of its routes is a path starting with / sent to an https:// address",
+    )
 }
 
 fn read(value: &Value) -> Result<Preset, String> {
@@ -179,6 +195,7 @@ fn read(value: &Value) -> Result<Preset, String> {
         signin_label: read("signin_label")?,
         token_label: read("token_label")?,
         gateway: read("gateway")?,
+        routes: fields(value, "routes")?,
         probes: pairs(value, "probes", ("path", "refused"))?,
         about: read("about")?,
     })
