@@ -27,6 +27,18 @@ pub trait Plugins: Send + Sync {
         Vec::new()
     }
 
+    fn pages(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn page(&self, plugin: &str, _folder: &str) -> Result<String, String> {
+        Err(format!("{plugin} serves no web page here"))
+    }
+
+    fn close_page(&self, _plugin: &str) -> Result<bool, String> {
+        Ok(false)
+    }
+
     fn sign_in(&self, provider: &str, _ctx: &Ctx) -> Result<Config, String> {
         Err(format!(
             "{provider} connects with an API key; there is no sign-in"

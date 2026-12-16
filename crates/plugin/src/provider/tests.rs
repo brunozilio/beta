@@ -159,6 +159,7 @@ fn plugged_with(sign: fn(&Ctx) -> Result<Config, String>) -> Plugged {
         version: "1.0.0".into(),
         description: "A sample".into(),
         command: "sample".into(),
+        page: None,
     };
     let opened = open(manifest, Box::new(host_reads), Box::new(host_writes)).unwrap();
     Plugged {

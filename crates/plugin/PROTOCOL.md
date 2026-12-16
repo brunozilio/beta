@@ -19,6 +19,10 @@ command = "providers"
 
 At start the program runs every installed plugin's command in its own folder, with no environment variables, its standard error written to `plugin.log` there. A plugin that fails to start or to describe itself is named in the welcome and left out; the program goes on.
 
+## Pages
+
+A plugin may also serve a web page: `page = "<file>"` in `plugin.toml` names, like `command`, a program in the plugin's own folder, which the archive of a release carries beside the plugin's program. `/web` starts it (`/web <plugin>` when several plugins have one), detached in its own process group, in the session's folder, with the program's environment plus `PAGE_NAME` (the program's name), `PAGE_PROGRAM` (the running program's absolute path), `PAGE_HOME` (its home folder) and `PAGE_WORKSPACE` (the session's folder); its standard output and error go to `page.log` in the plugin's folder. The page says where it listens by printing an address on `127.0.0.1` or `localhost` (`http://127.0.0.1:<port>`), the first one the log holds, within 20 seconds; the program keeps it with the page's process id in `page.address` and `page.pid` and opens it in the browser. While that process lives, `/web` opens the same address again instead of starting another; `/web stop` ends it. A page that exits before printing its address is told with the last lines of its log. The page runs outside the plugin protocol: it is the person's own program, reachable only from this computer, and the program lends it nothing.
+
 ## Messages
 
 The envelope is the core's wire protocol (`crates/wire/PROTOCOL.md` of the core repository, https://github.com/brunozilio/beta), implemented by its `wire` crate: one JSON object per line on the plugin's standard input and output, in both directions, requests, answers, notifications and `within` for a request made while answering one. Nothing else may be written to standard output: a line that is not JSON stops the plugin.

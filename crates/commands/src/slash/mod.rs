@@ -32,6 +32,7 @@ mod suggest;
 mod tools;
 mod usage;
 mod watch;
+mod web;
 mod workflows;
 
 use crate::app::App;

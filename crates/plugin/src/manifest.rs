@@ -10,6 +10,7 @@ pub struct Manifest {
     pub version: String,
     pub description: String,
     pub command: String,
+    pub page: Option<String>,
 }
 
 fn valid_name(name: &str) -> bool {
@@ -53,11 +54,21 @@ pub fn read(source: &str) -> Result<Manifest, String> {
             "the command {command} must be the name of a file in the plugin's own folder, with no path"
         ));
     }
+    let page = match value.get("page").and_then(Value::as_str) {
+        None => None,
+        Some(page) if valid_command(page) => Some(page.to_string()),
+        Some(page) => {
+            return Err(format!(
+                "the page {page} must be the name of a file in the plugin's own folder, with no path"
+            ));
+        }
+    };
     Ok(Manifest {
         name: name.to_string(),
         version: text(&value, "version")?.to_string(),
         description: text(&value, "description")?.to_string(),
         command: command.to_string(),
+        page,
     })
 }
 

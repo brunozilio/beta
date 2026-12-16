@@ -84,6 +84,7 @@ fn opened() -> (crate::host::Opened, Arc<Peer>) {
         version: "1.0.0".into(),
         description: "Connectors".into(),
         command: "connectors".into(),
+        page: None,
     };
     (
         open(manifest, Box::new(host_reads), Box::new(host_writes)).unwrap(),

@@ -139,6 +139,7 @@ fn opened() -> (Opened, Arc<Peer>) {
         version: "1.0.0".into(),
         description: String::new(),
         command: "flow".into(),
+        page: None,
     };
     let opened = open(manifest, Box::new(host_reads), Box::new(host_writes)).unwrap();
     (opened, peer)
