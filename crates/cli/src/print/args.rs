@@ -112,23 +112,18 @@ fn finished(
         let found = given.iter().find(|(known, _)| *known == key);
         found.map(|(_, value)| value.trim().to_string())
     };
-    build(
-        take(PRINT[0]),
-        take(MODEL),
-        take(EFFORT),
-        take(MODE),
-        take(FORMAT),
-    )
-    .and_then(|asked| {
-        let input = input(take(INPUT).as_deref(), asked.format)?;
-        Ok(Some(Asked {
+    let format = format(take(FORMAT).as_deref())?;
+    let input = input(take(INPUT).as_deref(), format)?;
+    let prompt = take(PRINT[0]).filter(|prompt| !prompt.is_empty() || input == Format::Jsonl);
+    build(prompt, take(MODEL), take(EFFORT), take(MODE), format).map(|asked| {
+        Some(Asked {
             settings,
             trusting,
             agent: take(AGENT).filter(|agent| !agent.is_empty()),
             input,
             resume: take(RESUME).filter(|id| !id.is_empty()),
             ..asked
-        }))
+        })
     })
 }
 
@@ -138,6 +133,14 @@ fn input(given: Option<&str>, output: Format) -> Result<Format, String> {
         Some("jsonl") if output == Format::Jsonl => Ok(Format::Jsonl),
         Some("jsonl") => Err(tr!("--input-format jsonl needs --output-format jsonl").to_string()),
         Some(other) => Err(tr!("--input-format takes text or jsonl (not {})", other)),
+    }
+}
+
+fn format(given: Option<&str>) -> Result<Format, String> {
+    match given {
+        None | Some("text") => Ok(Format::Text),
+        Some("jsonl") => Ok(Format::Jsonl),
+        Some(other) => Err(tr!("--output-format takes text or jsonl (not {})", other)),
     }
 }
 
@@ -180,9 +183,8 @@ fn build(
     model: Option<String>,
     effort: Option<String>,
     mode: Option<String>,
-    format: Option<String>,
+    format: Format,
 ) -> Result<Asked, String> {
-    let prompt = prompt.filter(|prompt| !prompt.is_empty());
     let prompt = prompt.ok_or(tr!(
         "the prompt is empty; write what the agent should do after -p"
     ))?;
@@ -196,11 +198,6 @@ fn build(
             effort
         ));
     }
-    let format = match format.as_deref() {
-        None | Some("text") => Format::Text,
-        Some("jsonl") => Format::Jsonl,
-        Some(other) => return Err(tr!("--output-format takes text or jsonl (not {})", other)),
-    };
     Ok(Asked {
         prompt,
         model,

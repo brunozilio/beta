@@ -2,6 +2,7 @@ use json::Value;
 use std::collections::VecDeque;
 use std::io::BufRead;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Message {
@@ -20,7 +21,14 @@ struct Held {
 #[derive(Clone, Default)]
 pub struct Inbox(Arc<(Mutex<Held>, Condvar)>);
 
-const REPLIES: [&str; 3] = ["permission", "answer", "review"];
+const REPLIES: [&str; 4] = ["permission", "answer", "review", "console"];
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Waited {
+    Reply(Value),
+    Ended,
+    Pending,
+}
 
 impl Inbox {
     pub fn reading<R: BufRead + Send + 'static>(reader: R) -> Inbox {
@@ -102,6 +110,26 @@ impl Inbox {
                 return None;
             }
             held = self.wait(held);
+        }
+    }
+
+    pub fn waited(&self, id: u64, within: Duration) -> Waited {
+        let held = self.held();
+        let (mut held, _) = self
+            .0
+            .1
+            .wait_timeout_while(held, within, |held| {
+                !held.closed
+                    && !held.interrupted
+                    && !held.replies.iter().any(|(each, _)| *each == id)
+            })
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(at) = held.replies.iter().position(|(each, _)| *each == id) {
+            return Waited::Reply(held.replies.remove(at).1);
+        }
+        match held.closed || held.interrupted {
+            true => Waited::Ended,
+            false => Waited::Pending,
         }
     }
 

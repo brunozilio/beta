@@ -59,3 +59,19 @@ fn a_reply_waits_for_the_line_that_carries_it() {
     inbox.take(r#"{"type":"review","id":4,"verdict":"manual"}"#);
     assert!(waiting.join().unwrap().is_some());
 }
+
+#[test]
+fn a_console_reply_is_waited_for_a_while_and_an_interrupt_ends_the_wait() {
+    use super::Waited;
+    use std::time::Duration;
+    let inbox = Inbox::default();
+    let short = Duration::from_millis(5);
+    assert_eq!(inbox.waited(1, short), Waited::Pending);
+    inbox.take(r#"{"type":"console","id":1,"value":0}"#);
+    let Waited::Reply(reply) = inbox.waited(1, short) else {
+        panic!("the reply was not taken");
+    };
+    assert_eq!(reply.get("value"), Some(&json::Value::Number(0.0)));
+    inbox.take(r#"{"type":"interrupt"}"#);
+    assert_eq!(inbox.waited(2, short), Waited::Ended);
+}

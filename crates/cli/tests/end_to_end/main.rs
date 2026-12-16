@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 mod background;
+mod board;
 mod caching;
 mod commands;
 mod connectors;

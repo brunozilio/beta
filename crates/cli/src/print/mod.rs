@@ -1,10 +1,18 @@
 mod args;
+mod assembly;
+mod board;
+mod console;
+mod dialog;
+mod filling;
 mod front;
 mod inbox;
 mod talk;
+#[cfg(test)]
+mod testing;
 mod turn;
 
 pub use args::{Asked, Format, asked};
+pub use board::serve;
 pub use front::Printer;
 pub use inbox::Inbox;
 pub use turn::{Machine, once};
@@ -20,7 +28,7 @@ use harness::Session;
 use sdk::Tracer;
 use std::io::Write;
 
-fn warn(problems: &[String]) {
+pub(crate) fn warn(problems: &[String]) {
     let mut err = std::io::stderr();
     for problem in problems {
         let _ = writeln!(err, "{}", words::translate(problem));
@@ -28,6 +36,37 @@ fn warn(problems: &[String]) {
 }
 
 pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
+    let printer = printer(asked);
+    match asked.input {
+        Format::Jsonl => hosted(loaded, asked, &printer, |loaded, host, prepared| {
+            assembly::served(loaded, (host, prepared), &printer, asked)
+        }),
+        Format::Text => hosted(loaded, asked, &printer, |loaded, host, prepared| {
+            let laid = (
+                prepared.config.clone(),
+                prepared.folders.clone(),
+                prepared.hooks.clone(),
+                prepared.problems.clone(),
+            );
+            let (mut session, mode, signins) = opened(loaded, host, laid, &asked.settings)?;
+            let used = Machine {
+                signins: &signins,
+                clock: host.clock,
+                shell: host.lent.shell,
+                kept: builtin::store::kept(host.lent.files, &host.home),
+            };
+            resume(&mut session, &used.kept, asked.resume.as_deref())?;
+            once(&mut session, asked, &printer, (&used, &mode))
+        }),
+    }
+}
+
+fn hosted(
+    loaded: Loaded,
+    asked: &Asked,
+    printer: &Printer<std::io::Stdout>,
+    act: impl FnOnce(Loaded, &Host, &Prepared) -> Result<(), String>,
+) -> Result<(), String> {
     let home = startup::home()?;
     let (files, vault) = startup::stores(&home);
     let store = Overlaid {
@@ -35,32 +74,25 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         given: asked.settings.clone(),
     };
     startup::speak(&store);
-    let Prepared {
-        root,
-        folders,
-        config,
-        hooks,
-        problems: laid,
-        passed,
-    } = trust::unattended(
+    let mut prepared = trust::unattended(
         &store,
         &home,
         (&loaded.providers, &loaded.catalog.secrets()),
         asked.trusting,
     )?;
-    let machine = local::Machine::new(passed.variables);
+    prepared.given = asked.settings.clone();
+    let machine = local::Machine::new(prepared.passed.variables.clone());
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
-    let printer = printer(asked);
     let host = Host {
         core: harness::Host {
             config: store.config()?,
-            front: &printer,
+            front: printer,
             http: &machine.http,
             clock: &machine.clock,
             random: &machine.random,
             tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
             platform: startup::platform(),
-            root,
+            root: prepared.root.clone(),
             lent: harness::Lent {
                 files: &machine.files,
                 shell: &machine.shell,
@@ -72,16 +104,7 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         env: &machine.env,
         home,
     };
-    let laid = (config, folders, hooks, laid);
-    let (mut session, mode, signins) = opened(loaded, &host, laid, &asked.settings)?;
-    let used = Machine {
-        signins: &signins,
-        clock: host.clock,
-        shell: host.lent.shell,
-        kept: builtin::store::kept(host.lent.files, &host.home),
-    };
-    resume(&mut session, &used.kept, asked.resume.as_deref())?;
-    once(&mut session, asked, &printer, (&used, &mode))
+    act(loaded, &host, &prepared)
 }
 
 fn printer(asked: &Asked) -> Printer<std::io::Stdout> {
@@ -95,7 +118,7 @@ fn printer(asked: &Asked) -> Printer<std::io::Stdout> {
     }
 }
 
-fn resume(
+pub(crate) fn resume(
     session: &mut Session,
     kept: &builtin::store::JsonFiles,
     id: Option<&str>,

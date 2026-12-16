@@ -145,3 +145,6 @@ usage: {0} workflow list | status <run> | check <name> [--folder <path>] | run <
 The workflows of the plugin {} were not kept: {}	Os workflows do plugin {} não foram guardados: {}
 --input-format jsonl needs --output-format jsonl	--input-format jsonl precisa de --output-format jsonl
 --input-format takes text or jsonl (not {})	--input-format aceita text ou jsonl (não {})
+remote control is not available in print mode	o controle remoto não está disponível no modo print
+the client	o cliente
+cannot write {}: {}	não foi possível gravar {}: {}

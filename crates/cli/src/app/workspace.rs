@@ -24,6 +24,7 @@ pub struct Prepared {
     pub hooks: Value,
     pub problems: Vec<String>,
     pub passed: Passed,
+    pub given: Vec<(String, Value)>,
 }
 
 pub struct Laid {
@@ -128,6 +129,7 @@ pub fn prepare(
         hooks,
         problems,
         passed,
+        given: Vec::new(),
     })
 }
 
@@ -191,9 +193,10 @@ pub(crate) fn session<'a>(
     }
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());
-    parts
-        .hooks
-        .push(builtin::store::configured(&host.home, Vec::new()));
+    parts.hooks.push(builtin::store::configured(
+        &host.home,
+        prepared.given.clone(),
+    ));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);

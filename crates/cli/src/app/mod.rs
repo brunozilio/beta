@@ -5,7 +5,7 @@ mod farewell;
 mod front;
 pub mod gateways;
 pub mod launcher;
-mod launching;
+pub(crate) mod launching;
 mod machine;
 mod paired;
 mod phone;
