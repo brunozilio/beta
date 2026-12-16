@@ -52,7 +52,7 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
             "button.choice",
             { role: "option", onclick: () => send({ value: valueOf(each.index) }) },
             h("span.num", {}, at < 9 ? at + 1 : "·"),
-            h("span.choice-text", {}, h("span", {}, each.label)),
+            h("span.choice-text", {}, h(/\S\s{2,}\S/.test(each.label) ? "span.columns" : "span", {}, each.label)),
           ),
           turns?.[each.index]
             ? h(

@@ -1114,7 +1114,7 @@ body.resizing * { cursor: col-resize !important; }
 .console-head .grow { flex: 1; }
 .console-scroll { flex: 1; overflow: auto; padding: 12px 14px; }
 .console-empty { color: var(--muted); font-size: 12.5px; padding: 24px 4px; text-align: center; }
-.console-dock { border-top: 1px solid var(--line); padding: 10px; max-height: 60%; overflow: auto; }
+.console-dock { border-top: 1px solid var(--line); padding: 10px; max-height: 78%; overflow: auto; }
 .console-out { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; }
 .console-out.notice-out { font-family: inherit; color: var(--muted); }
 .dialog-body { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.5; margin: 4px 0 10px; color: var(--text); max-height: 320px; overflow: auto; }
@@ -1139,3 +1139,4 @@ body.resizing * { cursor: col-resize !important; }
 .dialog-fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 12.5px; margin: 4px 0 10px; }
 .dialog-field { display: contents; }
 .dialog-wait { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+.dialog-choices .columns { white-space: pre; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
