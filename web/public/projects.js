@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, state, toast } from "./app.js";
+import { createEditor } from "./editor.js";
 
 function draftOf(project) {
   return project
@@ -74,7 +75,8 @@ export function mountProjects(root, chosen) {
   }
 
   function field(label, hint, input) {
-    return h("label.proj-field", {}, h("span.proj-label", {}, label), input, hint ? h("span.proj-hint", {}, hint) : null);
+    const tag = /^(INPUT|TEXTAREA|SELECT)$/.test(input.tagName) ? "label" : "div";
+    return h(`${tag}.proj-field`, {}, h("span.proj-label", {}, label), input, hint ? h("span.proj-hint", {}, hint) : null);
   }
 
   function text(name, placeholder, extra = {}) {
@@ -329,12 +331,11 @@ export function mountProjects(root, chosen) {
         field(
           "Context",
           "Beta reads it in every task and adds what it learns. No secrets.",
-          h("textarea.input.proj-context", {
-            rows: 10,
-            placeholder: "AWS accounts, environments, conventions",
-            spellcheck: false,
+          createEditor({
             value: draft.context,
-            oninput: (event) => change("context", event.target.value),
+            label: "Context",
+            placeholder: "AWS accounts, environments, conventions",
+            onChange: (value) => change("context", value),
           }),
         ),
         actions,
