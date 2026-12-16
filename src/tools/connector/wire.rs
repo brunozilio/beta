@@ -123,7 +123,15 @@ pub fn address(service: &Service, path: &str) -> Result<String, String> {
             service.name
         ));
     }
-    Ok(format!("{}{path}", service.url))
+    let routed = |(prefix, _): &&(String, String)| match path.strip_prefix(prefix.as_str()) {
+        Some(rest) => rest.is_empty() || rest.starts_with(['/', '?']),
+        None => false,
+    };
+    let rest = service.kind == Kind::Rest;
+    let routes = service.routes.iter().filter(|_| rest).filter(routed);
+    let longest = routes.max_by_key(|(prefix, _)| prefix.len());
+    let base = longest.map_or(service.url.as_str(), |(_, base)| base.as_str());
+    Ok(format!("{base}{path}"))
 }
 
 pub fn signed(service: &Service, extra: &[(&str, &str)]) -> Result<Vec<(String, String)>, String> {

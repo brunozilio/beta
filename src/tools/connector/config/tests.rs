@@ -110,3 +110,31 @@ fn extra_headers_are_sent_from_text_or_a_variable_and_replace_the_default_of_the
             .contains("NOPE")
     );
 }
+
+#[test]
+fn routes_send_a_path_prefix_elsewhere_and_a_bad_one_says_what_to_fix() {
+    let config = r#"{"connectors":[{"name":"atlassian","url":"https://api.atlassian.com/ex/jira/a1",
+        "routes":{"/wiki/":"https://api.atlassian.com/ex/confluence/a1/"}}]}"#;
+    let services = loaded(config).unwrap();
+    assert_eq!(
+        services[0].routes,
+        vec![(
+            "/wiki".to_string(),
+            "https://api.atlassian.com/ex/confluence/a1".to_string()
+        )]
+    );
+    let refused = |routes: &str| {
+        let config = format!(
+            r#"{{"connectors":[{{"name":"a","url":"https://a.test","routes":{routes}}}]}}"#
+        );
+        loaded(&config).unwrap_err()
+    };
+    for prefix in ["wiki", "/", "/a/../b", "/a?b", "/a#b", "/a b", "/https://x"] {
+        let said = refused(&format!(r#"{{"{prefix}":"https://b.test"}}"#));
+        assert!(said.contains("start it with /"), "{prefix}: {said}");
+    }
+    let plain = refused(r#"{"/wiki":"http://b.test"}"#);
+    assert!(plain.contains("must start with https://"), "{plain}");
+    let listed = refused(r#"["/wiki"]"#);
+    assert!(listed.contains("not an object"), "{listed}");
+}

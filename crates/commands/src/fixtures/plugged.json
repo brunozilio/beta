@@ -21,6 +21,9 @@
         }
       ],
       "gateway": "https://api.atlassian.com/ex/jira",
+      "routes": {
+        "/wiki": "https://api.atlassian.com/ex/confluence"
+      },
       "probes": [
         {
           "path": "/rest/api/2/myself",

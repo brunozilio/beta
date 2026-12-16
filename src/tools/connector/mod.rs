@@ -21,7 +21,7 @@ use sdk::Tool;
 use signing::Signer;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-pub use config::{load, service, variables};
+pub use config::{load, routable, service, variables};
 pub use listen::{EventType, Heard, Listening, event_types, listened};
 pub use mcp::union as mcp_union;
 pub use wire::{Wire, fetched, offered, reach};
@@ -91,6 +91,7 @@ pub struct Service {
     pub name: String,
     pub kind: Kind,
     pub url: String,
+    pub routes: Vec<(String, String)>,
     pub about: String,
     pub headers: Result<Vec<(String, String)>, String>,
     pub signing: Option<Signed>,

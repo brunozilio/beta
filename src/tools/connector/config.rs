@@ -148,6 +148,49 @@ fn machine(value: &Value, env: &dyn Environment) -> Result<Option<Machine>, Stri
     }
 }
 
+fn safe(url: &str) -> bool {
+    url.starts_with("https://") || LOCAL.iter().any(|local| url.starts_with(local))
+}
+
+pub fn routable(prefix: &str) -> bool {
+    let odd = |letter: char| {
+        letter.is_whitespace() || letter.is_control() || letter == '?' || letter == '#'
+    };
+    prefix.starts_with('/')
+        && !prefix.contains("..")
+        && !prefix.contains("://")
+        && !prefix.contains(odd)
+}
+
+fn routes(value: &Value, name: &str) -> Result<Vec<(String, String)>, String> {
+    let given = match value.get("routes") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Object(given)) => given,
+        Some(_) => {
+            return Err(format!(
+                "the connector {name} has `routes` that are not an object; give each path prefix its address, such as {{\"/wiki\": \"https://...\"}}"
+            ));
+        }
+    };
+    let mut found = Vec::new();
+    for (given, base) in given {
+        let prefix = given.trim_end_matches('/');
+        if !routable(prefix) {
+            return Err(format!(
+                "the connector {name} has the route `{given}`; start it with / and leave out .., ://, spaces, ? and #"
+            ));
+        }
+        let base = base.as_str().unwrap_or("");
+        if !safe(base) {
+            return Err(format!(
+                "the connector {name} sends `{given}` to `{base}`; the address must start with https://"
+            ));
+        }
+        found.push((prefix.to_string(), base.trim_end_matches('/').to_string()));
+    }
+    Ok(found)
+}
+
 pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> {
     let (name, url) = (field(value, "name"), field(value, "url"));
     let kind = match field(value, "kind") {
@@ -165,18 +208,19 @@ pub fn service(value: &Value, env: &dyn Environment) -> Result<Service, String> 
             "a connector is named `{name}`; use lower-case letters, digits and _"
         ));
     }
-    let safe = url.starts_with("https://") || LOCAL.iter().any(|local| url.starts_with(local));
-    if !safe {
+    if !safe(url) {
         return Err(format!(
             "the connector {name} has the url `{url}`; it must start with https://"
         ));
     }
+    let routes = routes(value, name)?;
     let machine = machine(value, env);
     let headers = headers(value, env).and_then(|found| signing(value, env).map(|_| found));
     Ok(Service {
         name: name.to_string(),
         kind,
         url: url.trim_end_matches('/').to_string(),
+        routes,
         about: field(value, "about").to_string(),
         headers: headers.and_then(|found| machine.clone().map(|_| found)),
         signing: signing(value, env).ok().flatten(),

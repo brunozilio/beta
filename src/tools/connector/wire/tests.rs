@@ -69,3 +69,59 @@ fn a_long_answer_is_cut_and_says_how_to_ask_for_less() {
     assert!(cut.chars().count() < 9_000);
     assert!(cut.contains("ask for fewer fields or a smaller page"));
 }
+
+#[test]
+fn a_path_goes_to_the_base_of_its_longest_route_and_only_on_a_whole_segment() {
+    let config = json::parse(
+        r#"{"connectors":[{"name":"atlassian","url":"https://api.test/ex/jira/a1",
+        "routes":{"/wiki":"https://api.test/ex/confluence/a1","/wiki/api/v2":"https://v2.test/a1"}}]}"#,
+    )
+    .unwrap();
+    let services = load(&config, &more(), &Shelf::default()).unwrap();
+    let at = |path: &str| super::address(&services[0], path).unwrap();
+    assert_eq!(
+        at("/rest/api/2/myself"),
+        "https://api.test/ex/jira/a1/rest/api/2/myself"
+    );
+    assert_eq!(at("/wiki"), "https://api.test/ex/confluence/a1/wiki");
+    assert_eq!(
+        at("/wiki?limit=1"),
+        "https://api.test/ex/confluence/a1/wiki?limit=1"
+    );
+    assert_eq!(
+        at("/wiki/rest/api/space"),
+        "https://api.test/ex/confluence/a1/wiki/rest/api/space"
+    );
+    assert_eq!(
+        at("/wiki/api/v2/pages"),
+        "https://v2.test/a1/wiki/api/v2/pages"
+    );
+    assert_eq!(at("/wikiX/a"), "https://api.test/ex/jira/a1/wikiX/a");
+}
+
+#[test]
+fn a_routed_call_is_sent_and_signed_at_the_routed_address() {
+    let config = json::parse(
+        r#"{"connectors":[{"name":"scanner","url":"https://api.scanner.test","scheme":"echo",
+        "user":"SCAN_ID","token":"SCAN_KEY","routes":{"/wiki":"https://wiki.scanner.test"}}]}"#,
+    )
+    .unwrap();
+    let services = load(&config, &more(), &Shelf::default()).unwrap();
+    let shared =
+        crate::tools::connector::Shared::new(services).signed_by(vec![std::sync::Arc::new(
+            crate::tools::connector::testing::Echo,
+        )]);
+    let rig = Rig::new().http_says(200, "{}");
+    let input = args(r#"{"service":"scanner","path":"/wiki/pages"}"#);
+    crate::tools::connector::tools(&shared)[0]
+        .run(&rig.ctx(), &input)
+        .unwrap();
+    let calls = rig.http.calls.lock().unwrap();
+    assert_eq!(calls[0].0, "https://wiki.scanner.test/wiki/pages");
+    let signed = calls[0].1.iter().find(|(name, _)| name == "Authorization");
+    let signed = signed.map(|(_, value)| value.as_str()).unwrap_or("");
+    assert!(
+        signed.starts_with("ECHO GET https://wiki.scanner.test/wiki/pages "),
+        "{signed}"
+    );
+}

@@ -194,3 +194,29 @@ fn a_command_the_agent_asked_for_and_the_person_declined_never_runs() {
     assert!(!saved.contains("tracker"));
     assert!(!told(&world).contains("→"));
 }
+
+#[test]
+fn jira_through_the_atlassian_gateway_also_sends_wiki_paths_to_confluence_of_the_same_cloud() {
+    let world = World::default();
+    world.disk.set_var("DEMO_TEST_TOKEN", "s3cret");
+    world.bench.reply(200, "{}");
+    world.bench.reply(200, "{}");
+    let inputs = [
+        "/tools add jira https://api.atlassian.com/ex/jira/a1b2 DEMO_TEST_TOKEN",
+        "/tools add jira https://corp.atlassian.net DEMO_TEST_TOKEN",
+    ];
+    let results = played(&world, 0, &inputs[..1]);
+    all_ok(&results);
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        saved.contains(r#""routes":{"/wiki":"https://api.atlassian.com/ex/confluence/a1b2"}"#),
+        "{saved}"
+    );
+    played(&world, 0, &["/tools remove jira"]);
+    all_ok(&played(&world, 0, &inputs[1..]));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        saved.contains("corp.atlassian.net") && !saved.contains("routes"),
+        "{saved}"
+    );
+}
