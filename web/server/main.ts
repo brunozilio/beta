@@ -5,9 +5,10 @@ import { blank, Flow } from "./flow";
 import * as git from "./git";
 import * as github from "./github";
 import * as jira from "./jira";
-import { canPick, checked, pickFolder, Projects, repositoriesOf } from "./projects";
+import { canPick, checked, looked, pickFolder, Projects, repositoriesOf } from "./projects";
 import { Runner } from "./runner";
 import * as tasks from "./tasks";
+import { spaces } from "./spaces";
 import { Store } from "./store";
 import type { Card, Column } from "./types";
 
@@ -97,6 +98,8 @@ const routes: Record<string, Handler> = {
     return reply(card);
   },
   "POST /api/jira/sync": async () => reply({ added: await flow.sync() }),
+  "GET /api/spaces": async (request) => reply(await spaces(config, new URL(request.url).searchParams.has("fresh"))),
+  "POST /api/folders/look": (_request, _card, body) => reply({ folders: (Array.isArray(body.paths) ? body.paths : []).slice(0, 30).map(looked) }),
   "POST /api/folders/pick": async () => reply({ path: await pickFolder() }),
   "POST /api/projects": (_request, _card, body) => reply(projects.put(checked(body))),
   "PUT /api/projects/:id": (_request, _card, body, id) => {

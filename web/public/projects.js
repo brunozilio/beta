@@ -13,7 +13,7 @@ export function mountProjects(root, chosen) {
   const tabbar = h("div.tabbar", {}, h("div.tabs", {}, h("div.tab.on", {}, icon("repo"), h("span", {}, "Projects"))), h("div.tools"));
   root.append(h("section.pane.proj-pane", {}, tabbar, h("div.proj", {}, list, body)));
 
-  let selected = chosen || state.projects[0]?.id || "";
+  let selected = chosen === "new" ? "" : chosen || state.projects[0]?.id || "";
   let draft = draftOf(state.projects.find((project) => project.id === selected));
   let dirty = false;
   let saving = false;
@@ -81,13 +81,156 @@ export function mountProjects(root, chosen) {
     return h("input.input", { value: draft[name], placeholder, spellcheck: false, oninput: (event) => change(name, event.target.value), ...extra });
   }
 
+  let listed = null;
+  let open = "";
+  let filter = "";
+  let hot = 0;
+  attempt(() => api("GET", "/api/spaces")).then((found) => {
+    listed = found || { jira: null, confluence: null, zephyr: null, problems: [] };
+    paintSpaces();
+  });
+
+  function choicesOf(name) {
+    const known = listed?.[name];
+    if (!known) return null;
+    const list = [...known];
+    if (draft[name] && !list.some((each) => each.key === draft[name])) list.unshift({ key: draft[name], name: draft[name] });
+    return list;
+  }
+
+  function space(name, label) {
+    const list = choicesOf(name);
+    if (!list) {
+      const problem = listed?.problems?.find((each) => each.startsWith(label));
+      return text(name, listed ? "Key" : "Loading…", { title: problem || "", disabled: !listed });
+    }
+    const chosen = list.find((each) => each.key === draft[name]);
+    const button = h(
+      `button.input.combo${open === name ? ".on" : ""}`,
+      { type: "button", "aria-haspopup": "listbox", "aria-expanded": String(open === name), onclick: () => toggle(name), onkeydown: (event) => (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") && (event.preventDefault(), toggle(name, true)) },
+      chosen ? h("span.combo-value", {}, h("span", {}, chosen.name), chosen.name !== chosen.key ? h("span.soft", {}, chosen.key) : null) : h("span.combo-none", {}, "None"),
+      icon("down", "caret"),
+    );
+    return h("div.combo-wrap", {}, button, open === name ? menu(name, list) : null);
+  }
+
+  function toggle(name, keyboard = false) {
+    open = open === name ? "" : name;
+    filter = "";
+    hot = 0;
+    paintSpaces();
+    if (open) grid.querySelector(".combo-menu input")?.focus();
+    else if (keyboard) grid.querySelector(".combo")?.focus();
+  }
+
+  function menu(name, list) {
+    const query = filter.trim().toLowerCase();
+    const rows = [{ key: "", name: "None" }, ...list].filter((each) => !query || `${each.name} ${each.key}`.toLowerCase().includes(query));
+    hot = Math.min(hot, Math.max(0, rows.length - 1));
+    const choose = (each) => {
+      change(name, each.key);
+      open = "";
+      paintSpaces();
+    };
+    const items = rows.map((each, index) =>
+      h(
+        `div.combo-row${index === hot ? ".hot" : ""}`,
+        {
+          role: "option",
+          "aria-selected": String(each.key === draft[name]),
+          onmousedown: (event) => (event.preventDefault(), choose(each)),
+          onmouseenter: (event) => {
+            hot = index;
+            for (const other of event.currentTarget.parentNode.querySelectorAll(".hot")) other.classList.remove("hot");
+            event.currentTarget.classList.add("hot");
+          },
+        },
+        h("span.combo-name", {}, each.name),
+        each.key && each.key !== each.name ? h("span.soft", {}, each.key) : null,
+        each.key === draft[name] ? icon("check", "tick") : null,
+      ),
+    );
+    return h(
+      "div.combo-menu",
+      {},
+      h("input", {
+        value: filter,
+        placeholder: "Filter",
+        "aria-label": "Filter",
+        spellcheck: false,
+        oninput: (event) => {
+          filter = event.target.value;
+          hot = 0;
+          const at = event.target.selectionStart;
+          paintSpaces();
+          const input = grid.querySelector(".combo-menu input");
+          input?.focus();
+          input?.setSelectionRange(at, at);
+        },
+        onblur: () => setTimeout(() => {
+          if (open && !grid.querySelector(".combo-menu input:focus")) {
+            open = "";
+            paintSpaces();
+          }
+        }, 0),
+        onkeydown: (event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            hot = (hot + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+            const at = event.target.value.length;
+            paintSpaces();
+            const input = grid.querySelector(".combo-menu input");
+            input?.focus();
+            input?.setSelectionRange(at, at);
+            grid.querySelector(".combo-row.hot")?.scrollIntoView({ block: "nearest" });
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            if (rows[hot]) choose(rows[hot]);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            open = "";
+            paintSpaces();
+          }
+        },
+      }),
+      h("div.combo-list", { role: "listbox" }, items.length ? items : h("div.combo-empty", {}, "Nothing matches")),
+    );
+  }
+
+  const looks = {};
+  let looking = null;
+
+  function folderIcon(path) {
+    const seen = looks[path.trim()];
+    if (!path.trim() || !seen) return h("span.proj-kind", { title: "" }, icon("folder"));
+    if (!seen.exists) return h("span.proj-kind.missing", { title: "Folder not found" }, icon("folder"));
+    if (seen.git) return h(`span.proj-kind.git`, { title: seen.host ? `Git repository on ${seen.host}` : "Git repository with no remote" }, icon(seen.host.includes("github") ? "github" : "git"));
+    return h("span.proj-kind", { title: seen.repos ? `${seen.repos} ${seen.repos === 1 ? "repository" : "repositories"} inside` : "No git repository" }, icon("folder"));
+  }
+
+  function lookSoon() {
+    clearTimeout(looking);
+    looking = setTimeout(async () => {
+      const paths = draft.folders.map((each) => each.trim()).filter((each) => each && !looks[each]);
+      if (!paths.length) return;
+      const found = await api("POST", "/api/folders/look", { paths }).catch(() => null);
+      for (const each of found?.folders || []) looks[each.path] = each;
+      paintKinds();
+    }, 350);
+  }
+
+  function paintKinds() {
+    body.querySelectorAll(".proj-folder").forEach((row, index) => row.firstElementChild.replaceWith(folderIcon(draft.folders[index] || "")));
+  }
+
   function folders() {
+    lookSoon();
     const project = state.projects.find((each) => each.id === draft.id);
     const rows = draft.folders.map((folder, index) =>
       h(
         "div.proj-folder",
         {},
-        icon("repo"),
+        folderIcon(folder),
         h("input.input.mono", {
           value: folder,
           placeholder: "/path/to/folder",
@@ -96,6 +239,7 @@ export function mountProjects(root, chosen) {
           oninput: (event) => {
             draft.folders[index] = event.target.value;
             change("folders", draft.folders);
+            lookSoon();
           },
           onkeydown: (event) => {
             if (event.key === "Enter") {
@@ -164,7 +308,13 @@ export function mountProjects(root, chosen) {
     inputs[inputs.length - 1]?.focus();
   }
 
+  const grid = h("div.proj-grid");
+  function paintSpaces() {
+    replace(grid, field("Jira", "", space("jira", "Jira")), field("Confluence", "", space("confluence", "Confluence")), field("Zephyr", "", space("zephyr", "Zephyr")));
+  }
+
   function paintForm() {
+    paintSpaces();
     const used = state.cards.filter((card) => card.project === draft.id && card.column !== "done").length;
     replace(
       body,
@@ -175,13 +325,7 @@ export function mountProjects(root, chosen) {
         draft.id && used ? h("p.proj-sub", {}, `${used} open ${used === 1 ? "task" : "tasks"}`) : null,
         field("Name", "", text("name", "", { autofocus: !draft.id })),
         folders(),
-        h(
-          "div.proj-grid",
-          {},
-          field("Jira", "", text("jira", "Key")),
-          field("Confluence", "", text("confluence", "Key")),
-          field("Zephyr", "", text("zephyr", "Key")),
-        ),
+        grid,
         field(
           "Context",
           "Beta reads it in every task and adds what it learns. No secrets.",

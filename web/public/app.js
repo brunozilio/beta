@@ -96,7 +96,7 @@ export function open(view) {
 
 function fromHash() {
   const found = location.hash.match(/^#\/task\/([0-9a-f-]{36})/);
-  const project = location.hash.match(/^#\/projects(?:\/([0-9a-f-]{36}))?/);
+  const project = location.hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/);
   state.view = found ? { name: "card", id: found[1] } : project ? { name: "projects", id: project[1] || "" } : { name: "board" };
 }
 

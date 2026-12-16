@@ -138,3 +138,19 @@ export async function pickFolder(): Promise<string | null> {
   const path = text.trim().replace(/(.)\/$/, "$1");
   return code === 0 && path ? path : null;
 }
+
+export type Folder = { path: string; exists: boolean; git: boolean; host: string; repos: number };
+
+function hostOf(path: string): string {
+  const asked = Bun.spawnSync(["git", "-C", path, "remote", "get-url", "origin"], { stdout: "pipe", stderr: "ignore" });
+  const url = asked.stdout.toString().trim();
+  const found = url.match(/^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)/i);
+  return found ? found[1].toLowerCase() : "";
+}
+
+export function looked(raw: unknown): Folder {
+  const path = String(raw ?? "").trim().replace(/^~(?=\/|$)/, process.env.HOME ?? "~");
+  if (!isAbsolute(path) || !existsSync(path) || !statSync(path).isDirectory()) return { path, exists: false, git: false, host: "", repos: 0 };
+  if (existsSync(join(path, ".git"))) return { path, exists: true, git: true, host: hostOf(path), repos: 1 };
+  return { path, exists: true, git: false, host: "", repos: repositories(path).length };
+}

@@ -4,6 +4,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 export type Jira = { url: string; user: string; token: string };
 
+export type Zephyr = { url: string; token: string };
+
 export type Config = {
   home: string;
   port: number;
@@ -15,6 +17,7 @@ export type Config = {
   models: string[];
   effort: string;
   jira: Jira | null;
+  zephyr: Zephyr | null;
   jql: string;
   skills: string;
 };
@@ -53,6 +56,15 @@ export function jiraFrom(settings: any, grants: any, env: Record<string, string 
   return { url: String(entry.url).replace(/\/$/, ""), user, token };
 }
 
+export function zephyrFrom(settings: any, grants: any, env: Record<string, string | undefined>): Zephyr | null {
+  if (env.ZEPHYR_URL && env.ZEPHYR_TOKEN) return { url: env.ZEPHYR_URL.replace(/\/$/, ""), token: env.ZEPHYR_TOKEN };
+  const entry = (settings.connectors || []).find((each: any) => each.name === "zephyr");
+  if (!entry?.url) return null;
+  const kept = entry.auth === "kept" ? grants[entry.name] || {} : {};
+  const token = secret(kept, entry.token);
+  return token ? { url: String(entry.url).replace(/\/$/, ""), token } : null;
+}
+
 function around(): string {
   const asked = Bun.spawnSync(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: import.meta.dir });
   const common = asked.stdout.toString().trim();
@@ -86,6 +98,7 @@ export function load(): Config {
     models: [...new Set([settings.model, settings.large_model, settings.execute_model, settings.review_model, settings.small_model].filter((id) => typeof id === "string" && id))],
     effort: settings.effort || "medium",
     jira: jiraFrom(settings, grants, process.env),
+    zephyr: zephyrFrom(settings, grants, process.env),
     jql: process.env.BOARD_JQL || saved(join(process.env.BOARD_DATA || join(home, "board"), "settings.json")).jql || JQL,
     skills: resolve(import.meta.dir, "../../skills"),
   };
