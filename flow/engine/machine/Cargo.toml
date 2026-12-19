@@ -1,0 +1,11 @@
+[package]
+name = "machine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sdk = { path = "../../crates/sdk" }
+sys = { path = "../../crates/sys" }
+
+[lints]
+workspace = true

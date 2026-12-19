@@ -1,0 +1,17 @@
+[package]
+name = "serve"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+harness = { path = "../harness" }
+json = { path = "../json" }
+sdk = { path = "../sdk" }
+telemetry = { path = "../telemetry" }
+wire = { path = "../wire" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true
