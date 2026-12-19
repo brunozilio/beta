@@ -1,0 +1,64 @@
+[workspace]
+resolver = "3"
+
+[workspace.package]
+version = "0.5.1"
+edition = "2024"
+
+[workspace.dependencies]
+builtin = { git = "https://github.com/brunozilio/beta" }
+commands = { git = "https://github.com/brunozilio/beta" }
+encoding = { git = "https://github.com/brunozilio/beta" }
+json = { git = "https://github.com/brunozilio/beta" }
+local = { git = "https://github.com/brunozilio/beta" }
+plugin = { git = "https://github.com/brunozilio/beta" }
+rules = { git = "https://github.com/brunozilio/beta" }
+sdk = { git = "https://github.com/brunozilio/beta" }
+signing = { git = "https://github.com/brunozilio/beta" }
+testkit = { git = "https://github.com/brunozilio/beta" }
+toolbox = { git = "https://github.com/brunozilio/beta" }
+words = { git = "https://github.com/brunozilio/beta" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+exit = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+wildcard_imports = "warn"
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+excessive_nesting = "warn"
+
+[package]
+name = "development-workflow"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+builtin = { workspace = true }
+encoding = { workspace = true }
+json = { workspace = true }
+plugin = { workspace = true }
+sdk = { workspace = true }
+signing = { workspace = true }
+toolbox = { workspace = true }
+
+[dev-dependencies]
+commands = { workspace = true, features = ["testing"] }
+local = { workspace = true }
+rules = { workspace = true }
+testkit = { workspace = true }
+words = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,5 @@
+name = "development-workflow"
+version = "0.1.0"
+description = "The development workflow: its skills, agents and reviewers, the ServiceMap and Present tools, the frozen hook, the review model and the connectors it reaches"
+command = "development-workflow"
+page = "board"

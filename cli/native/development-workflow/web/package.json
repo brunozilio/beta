@@ -1,0 +1,10 @@
+{
+  "name": "board",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun server/main.ts",
+    "dev": "bun --watch server/main.ts",
+    "test": "bun test"
+  }
+}
