@@ -45,14 +45,14 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
     let loaded = super::plugins::added(Vec::new(), home);
     let gateways = Arc::new(Gateways::new(home, loaded.gateways));
     let keeper = Arc::new(Keeper::new(home));
-    let site = Arc::new(crate::served::Served::new(home));
+    let site = Arc::new(crate::served::Served::new(home, keeper.clone()));
     let begin = {
         let (home, keeper, gateways) = (home.to_string(), keeper.clone(), gateways.clone());
         let site = site.clone();
         Box::new(move |agent| {
-            site.begin(agent);
             keeper.adopt(&launcher::inherited());
             keeper.watch();
+            site.begin(agent);
             crate::watching::start(&home, loaded.signers, gateways);
         })
     };

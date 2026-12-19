@@ -161,14 +161,15 @@ Web page: {}	Pagina web: {}
 This session already runs in the background.	Questa sessione è già in esecuzione in background.
 this session runs in this terminal alone: {}	questa sessione gira solo in questo terminale: {}
 lost the session; {} --resume {} continues it	la sessione si è persa; {} --resume {} la continua
-{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them.	{0} access list mostra chi può raggiungere le sessioni di questo computer; {0} access add <name> viewer|approver|operator|admin dà a qualcuno una chiave propria, per guardare, anche approvare o fare tutto; {0} access remove <name> la ritira e disconnette la persona.
+{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input.	{0} access list mostra chi può raggiungere le sessioni di questo computer; {0} access add <name> viewer|approver|operator|admin dà a qualcuno una chiave propria, per guardare, anche approvare o fare tutto; {0} access remove <name> la ritira e disconnette la persona; {0} access password <name> [role] legge dallo standard input una password per lei.
 Only you have access.	Solo tu hai accesso.
-{} enters with this key, shown only now: {}	{} entra con questa chiave, mostrata solo ora: {}
+{} signs in with this password, shown only now: {}	{} entra con questa password, mostrata solo ora: {}
 {} has no access any more.	{} non ha più accesso.
 Enter	Entra
-Access key	Chiave di accesso
-That key does not open this server.	Questa chiave non apre questo server.
-Whoever runs this server gives you a key.	Chi gestisce questo server ti dà una chiave.
+Username	Nome utente
+Password	Password
+Wrong username or password.	Nome utente o password errati.
+Too many people are entering. Try again in a minute.	Troppe persone stanno entrando. Riprova tra un minuto.
 Sessions	Sessioni
 New session	Nuova sessione
 Folder on the server	Cartella sul server
@@ -212,3 +213,6 @@ Back to the start	Torna all'inizio
 Your account is not active on this server; ask who runs it.	Il tuo account non è attivo su questo server; chiedi a chi lo gestisce.
 {} already comes with the program; there is nothing to install.	{} è già nel programma; non c'è niente da installare.
 People open this server at {}; restart it to use the address.	Questo server si apre su {}; riavvialo per usare l'indirizzo.
+{} signs in with the new password.	{} entra con la nuova password.
+{0} cloud install sets up a server step by step, on this machine or on another one over SSH; {0} cloud update, start, stop and status look after it; {0} cloud password changes who signs in; {0} cloud uninstall removes it and keeps the data.	{0} cloud install prepara un server passo dopo passo, su questa macchina o su un'altra via SSH; {0} cloud update, start, stop e status se ne occupano; {0} cloud password cambia chi entra; {0} cloud uninstall lo rimuove e conserva i dati.
+The step above did not finish; fix it and run the command again.	Il passaggio qui sopra non è terminato; correggilo ed esegui di nuovo il comando.

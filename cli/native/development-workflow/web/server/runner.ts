@@ -161,7 +161,8 @@ export class Runner {
       case "busy":
         return true;
       case "reveal":
-        if (typeof event.folder === "string" && event.folder.startsWith("/")) Bun.spawn([process.platform === "darwin" ? "open" : "xdg-open", event.folder], { stdout: "ignore", stderr: "ignore" });
+        const opener = process.platform === "darwin" ? "open" : "xdg-open";
+        if (typeof event.folder === "string" && event.folder.startsWith("/") && Bun.which(opener)) Bun.spawn([opener, event.folder], { stdout: "ignore", stderr: "ignore" });
         return true;
       case "moved": {
         const mode = MODES[String(event.mode ?? "").toLowerCase()];

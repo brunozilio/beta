@@ -16,12 +16,15 @@ async function begin() {
   document.documentElement.lang = me.language;
   document.title = me.brand;
   if (me.name === null) entering(me);
+  else if (me.board && location.pathname !== "/sessions") location.replace("/");
   else new App(me).show();
 }
 
 function entering({ words, brand, sso }) {
   const problem = el("p", { class: "reason", role: "alert" });
-  const key = el("input", { type: "password", id: "key", autocomplete: "current-password", required: true, "aria-describedby": "hint" });
+  const name = el("input", { id: "name", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true });
+  const password = el("input", { type: "password", id: "password", autocomplete: "current-password", required: true });
+  const enter = el("button", { class: "main" }, words.enter);
   const form = el(
     "form",
     {
@@ -29,21 +32,24 @@ function entering({ words, brand, sso }) {
       onsubmit: async (event) => {
         event.preventDefault();
         problem.textContent = "";
-        const answer = await post("/api/enter", { key: key.value });
-        if (answer.ok) begin();
-        else problem.textContent = words.wrong;
+        enter.disabled = true;
+        const answer = await post("/api/enter", { name: name.value, password: password.value }).catch(() => null);
+        enter.disabled = false;
+        if (answer?.ok) begin();
+        else problem.textContent = answer === null ? words.lost : answer.status === 429 ? words.busy : words.wrong;
       },
     },
     el("h1", {}, brand),
-    sso ? el("a", { class: "button main", href: "/api/sso" }, words.sso) : null,
-    el("label", { for: "key" }, words.key),
-    key,
-    el("small", { id: "hint" }, words.hint),
+    el("label", { for: "name" }, words.name),
+    name,
+    el("label", { for: "password" }, words.password),
+    password,
     problem,
-    el("button", { class: sso ? null : "main" }, words.enter),
+    enter,
+    sso ? el("a", { class: "button", href: "/api/sso" }, words.sso) : null,
   );
   root.replaceChildren(form);
-  form.querySelector("a, input").focus();
+  name.focus();
 }
 
 class App {

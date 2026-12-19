@@ -28,6 +28,7 @@ export const state = {
   mentions: { agents: [], skills: [] },
   console: null,
   consoleOpen: false,
+  person: "",
 };
 
 export function isSkill(name) {
@@ -48,6 +49,7 @@ export async function api(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && state.person) location.reload();
   if (!response.ok) throw new Error(data.error || `${method} ${path} answered ${response.status}`);
   return data;
 }
@@ -204,8 +206,20 @@ function sidebar() {
             {},
             state.cards.length ? "No task matches." : state.connections.jiraConfigured ? "No tasks yet. Sync Jira or describe one on the board." : "No tasks yet. Describe one on the board, or connect Jira with /tools add atlassian.",
           ),
-    )
+    ),
+    state.person ? h("div.side-foot", {}, h("span.name", {}, state.person), h("button", { onclick: leave }, "Sign out")) : null,
   );
+}
+
+async function leave() {
+  await fetch("/api/leave", { method: "POST" });
+  location.replace("/");
+}
+
+async function entered() {
+  const me = await api("GET", "/api/me").catch(() => null);
+  state.person = me?.name || "";
+  if (state.person) render();
 }
 
 export function toggleTheme() {
@@ -350,3 +364,4 @@ setTimeout(async () => {
 }, 3000);
 await load();
 listen();
+entered();

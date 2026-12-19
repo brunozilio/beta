@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 export type Ran = { ok: boolean; out: string; err: string };
 
 export async function run(command: string[], cwd: string, input?: string, extra: Record<string, string> = {}): Promise<Ran> {
+  if (!Bun.which(command[0])) return { ok: false, out: "", err: `${command[0]} is not installed on this machine` };
   const child = Bun.spawn(command, {
     cwd,
     stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),

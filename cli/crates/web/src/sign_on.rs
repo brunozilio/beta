@@ -110,7 +110,7 @@ impl Site {
         let told = escaped(&words::translate(problem));
         let again = tr!("Back to the start");
         let html = format!(
-            "<!doctype html><meta charset=\"utf-8\"><title></title><link rel=\"stylesheet\" href=\"/style.css\"><main class=\"enter\"><p role=\"alert\">{told}</p><p><a href=\"/\">{again}</a></p></main>"
+            "<!doctype html><meta charset=\"utf-8\"><title></title><link rel=\"stylesheet\" href=\"/own/style.css\"><main class=\"enter\"><p role=\"alert\">{told}</p><p><a href=\"/\">{again}</a></p></main>"
         );
         page(responder, 403, &[&self.state("", 0)], &html)
     }

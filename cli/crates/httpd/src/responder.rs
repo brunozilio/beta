@@ -69,6 +69,18 @@ impl Responder {
         head.push_str("\r\n");
         self.stage = Stage::Finished;
         self.write(head.as_bytes())?;
+        self.kept()
+    }
+
+    pub fn take(&mut self) -> Result<TcpStream, String> {
+        if self.stage != Stage::Waiting {
+            return Err("the reply was already started".to_string());
+        }
+        self.stage = Stage::Finished;
+        self.kept()
+    }
+
+    fn kept(&self) -> Result<TcpStream, String> {
         let socket = self
             .socket
             .try_clone()

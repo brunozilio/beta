@@ -12,6 +12,11 @@ fn the_access_subcommand_lists_adds_and_removes_people() {
     assert_eq!(asked(&words("access add ana viewer")), Ok(Some(added)));
     let removed = Asked::Remove("ana".to_string());
     assert_eq!(asked(&words("access remove ana")), Ok(Some(removed)));
+    let password = |role| Ok(Some(Asked::Password("ana".to_string(), role)));
+    assert_eq!(asked(&words("access password ana")), password(None));
+    let admin = password(Some(Role::Admin));
+    assert_eq!(asked(&words("access password ana admin")), admin);
+    assert!(asked(&words("access password ana owner")).is_err());
     assert_eq!(asked(&words("-p access")), Ok(None));
     for wrong in ["access add ana", "access add ana owner", "access open"] {
         assert!(asked(&words(wrong)).is_err(), "{wrong}");

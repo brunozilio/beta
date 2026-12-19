@@ -5,9 +5,9 @@ pub fn all() -> Value {
     let texts = [
         ("enter", tr!("Enter")),
         ("sso", tr!("Sign in with your company account")),
-        ("key", tr!("Access key")),
-        ("wrong", tr!("That key does not open this server.")),
-        ("hint", tr!("Whoever runs this server gives you a key.")),
+        ("name", tr!("Username")),
+        ("password", tr!("Password")),
+        ("wrong", tr!("Wrong username or password.")),
         ("sessions", tr!("Sessions")),
         ("new", tr!("New session")),
         ("folder", tr!("Folder on the server")),
@@ -40,6 +40,10 @@ pub fn all() -> Value {
         ("closed", tr!("This session has ended.")),
         ("watching", tr!("You can watch but not send messages.")),
         ("mode", tr!("Permission mode")),
+        (
+            "busy",
+            tr!("Too many people are entering. Try again in a minute."),
+        ),
         ("queued", tr!("Queued")),
         ("sure", tr!("End this session? The agent stops working.")),
     ];

@@ -80,6 +80,7 @@ fn site(url: Option<&str>, daemon: u16) -> (Server, Door) {
             directory: Arc::new(Nobody),
         }),
         noted: Box::new(|_, _| {}),
+        board: None,
     });
     (server.unwrap(), door)
 }
@@ -123,7 +124,11 @@ fn the_page_is_guarded_and_only_under_the_names_of_this_server() {
         page.starts_with("HTTP/1.1 200") && page.contains(POLICY),
         "{page}"
     );
-    let public = asked(&server, "GET /app.js HTTP/1.1\r\nHost: agents.acme.com", "");
+    let public = asked(
+        &server,
+        "GET /own/app.js HTTP/1.1\r\nHost: agents.acme.com",
+        "",
+    );
     assert!(public.starts_with("HTTP/1.1 200"));
     for host in ["evil.example", "agents.acme.com.evil.example", ""] {
         let refused = asked(&server, &format!("GET / HTTP/1.1\r\nHost: {host}"), "");
