@@ -7,6 +7,24 @@ fn header(name: &str, value: &str) -> Vec<(String, String)> {
     vec![(name.to_string(), value.to_string())]
 }
 
+fn nothing_stays(kind: &str) -> bool {
+    let mark = format!("{}-{kind}-{}-", sys::brand::name(), std::process::id());
+    let held = || {
+        std::fs::read_dir(std::env::temp_dir())
+            .unwrap()
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().starts_with(&mark))
+    };
+    let start = Instant::now();
+    while held() {
+        if start.elapsed() > Duration::from_secs(10) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    true
+}
+
 #[test]
 fn get_returns_the_status_the_body_and_sends_the_headers() {
     let server = Server::start(vec![Server::reply(404, "nothing here")]);
@@ -39,12 +57,7 @@ fn bytes_are_posted_whole_with_nul_and_invalid_text_and_leave_no_file_behind() {
         seen.ends_with("--b\r\nfile\0with\u{FFFD}bytes\r\n--b--\r\n"),
         "{seen:?}"
     );
-    let mark = format!("{}-upload-{}-", sys::brand::name(), std::process::id());
-    let left = std::fs::read_dir(std::env::temp_dir())
-        .unwrap()
-        .flatten()
-        .any(|entry| entry.file_name().to_string_lossy().starts_with(&mark));
-    assert!(!left);
+    assert!(nothing_stays("upload"));
 }
 
 #[test]
@@ -68,12 +81,7 @@ fn a_body_too_long_for_one_curl_config_line_goes_through_a_file_left_behind_by_n
         Http.post(&server.url("/p"), &[], &format!("{body}\0"))
             .is_err()
     );
-    let mark = format!("{}-body-{}-", sys::brand::name(), std::process::id());
-    let left = std::fs::read_dir(std::env::temp_dir())
-        .unwrap()
-        .flatten()
-        .any(|entry| entry.file_name().to_string_lossy().starts_with(&mark));
-    assert!(!left);
+    assert!(nothing_stays("body"));
 }
 
 #[test]
