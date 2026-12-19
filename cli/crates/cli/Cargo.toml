@@ -15,12 +15,14 @@ name = "program"
 path = "src/main.rs"
 
 [dependencies]
+agency = { path = "../../native/agency" }
+providers = { workspace = true }
 access = { path = "../access" }
 browser = { path = "../browser" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }
 development-workflow = { path = "../../native/development-workflow" }
-encoding = { path = "../encoding" }
+encoding = { workspace = true }
 harness = { workspace = true }
 json = { workspace = true }
 local = { path = "../local" }

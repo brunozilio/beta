@@ -1,4 +1,0 @@
-name = "provider-github-copilot"
-version = "0.1.12"
-description = "GitHub Copilot: the AI provider, signed in with GitHub or a token with Copilot access"
-command = "provider-github-copilot"

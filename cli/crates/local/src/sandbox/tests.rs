@@ -1,3 +1,4 @@
+use super::places::cause;
 use super::{Sandbox, Settings, linked, under};
 use crate::shell::Shell;
 use sdk::ports::Shell as _;
@@ -159,4 +160,12 @@ fn a_worktree_brings_the_repository_it_belongs_to_and_a_forged_one_brings_nothin
     .unwrap();
     assert_eq!(linked(&tree), None);
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_cause_is_told_and_not_the_runtime_s_advice() {
+    let said = "Unable to find image\ndocker: Error response from daemon: no space left\n\nRun 'docker run --help' for more information\n";
+    assert!(cause(said).contains("no space left"));
+    assert_eq!(cause("one\ntwo\n"), "two");
+    assert_eq!(cause(" \n"), "it said nothing");
 }

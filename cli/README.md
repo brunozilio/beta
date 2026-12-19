@@ -30,58 +30,43 @@ O programa é um agente que trabalha no seu terminal: lê o código, conversa co
 
 # Como instalar
 
-1. Instale o [Rust](https://rustup.rs) e o `git`.
-2. Baixe o projeto e compile:
+Neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
 
-   ```sh
-   git clone https://github.com/brunozilio/beta.git
-   cd beta
-   make compile
-   ```
+## No seu computador (macOS com Apple Silicon ou Linux)
 
-   O repositório traz tudo junto: o núcleo (contratos, engine e SDK), o motor de workflows e este terminal, que fica na pasta `cli/`. Os comandos `make` rodam na raiz.
+```sh
+curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh
+```
 
-   O `make compile` instala o programa, o board do fluxo de desenvolvimento (`<name>-board`, quando o [Bun](https://bun.sh) está no PATH) e os plugins da pasta `cli/plugins/`: o time `agency` e os provedores de IA. Para instalar só alguns, use `make compile CHOSEN="provider-claude agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
+Pronto: abra a pasta do seu projeto, rode `<name>` e use `/connect` para entrar na sua IA. Rodar o mesmo comando de novo atualiza.
 
-3. Pronto: o comando `<name>` fica em `~/.local/bin` (ponha essa pasta no seu `PATH` se ainda não estiver).
+## Em um servidor (VPS, Amazon Lightsail, EC2)
 
-4. Os plugins dos provedores já vêm com o `make compile`; se você escolheu outros com `CHOSEN`, instale pelo menos um, sem ele o programa não tem com quem falar (veja [Provedores](#provedores)).
+Em uma máquina Linux com systemd, como o Ubuntu 24.04:
+
+```sh
+curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh -s -- server
+```
+
+O instalador põe o programa, instala o Docker se faltar, deixa o servidor no ar (volta sozinho se cair ou a máquina reiniciar) e mostra como abrir no seu navegador. Só a porta do SSH precisa estar aberta. Entrando como root, ele cria uma conta própria para o servidor.
+
+Com um domínio apontado para a máquina e as portas 80 e 443 abertas, acrescente o domínio: o instalador cuida também do certificado (Debian e Ubuntu), e as pessoas abrem `https://agentes.empresa.com` sem túnel:
+
+```sh
+curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh -s -- server agentes.empresa.com
+```
+
+## Do código
+
+Com o [Rust](https://rustup.rs) e o `git`, rode `git clone https://github.com/brunozilio/beta.git`, entre na pasta e rode `make compile`. Ele instala o programa e, quando o [Bun](https://bun.sh) está no PATH, o board do fluxo de desenvolvimento em `~/.local/bin`.
 
 ## Provedores
 
-O programa não traz nenhum provedor embutido: cada provedor de IA é um plugin da pasta `cli/plugins/`, e é preciso ter pelo menos um instalado. O `make compile` já instala todos:
+Todos vêm dentro do programa, sem nada a instalar: Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…). `/connect` conecta o que você usa. O time `agency` e o fluxo de desenvolvimento também já vêm. Se você tinha esses plugins instalados em `~/.<name>/plugins/`, pode apagar as pastas: o programa usa os dele e ignora as antigas.
 
-| Provedor | Plugin |
-|---|---|
-| Qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…) | [`provider-openai-compatible`](plugins/provider-openai-compatible) |
-| Claude | [`provider-claude`](plugins/provider-claude) |
-| Kiro | [`provider-kiro`](plugins/provider-kiro) |
-| ChatGPT | [`provider-chatgpt`](plugins/provider-chatgpt) |
-| Grok | [`provider-grok`](plugins/provider-grok) |
-| GitHub Copilot | [`provider-github-copilot`](plugins/provider-github-copilot) |
-| Antigravity | [`provider-antigravity`](plugins/provider-antigravity) |
+## Plugins de outros
 
-Para instalar só um, sem compilar o repositório, basta um comando; o plugin vai para `~/.<name>/plugins/provider-<nome>/` e entra na próxima vez que o programa abrir:
-
-```sh
-<name> plugins install brunozilio/beta/provider-claude
-```
-
-## Plugins com um comando
-
-`<name> plugins install <dono/repositório>`, ou `<dono/repositório>/<plugin>` quando o repositório tem vários (ou `/plugins install` dentro do programa) baixa do release no GitHub o binário pronto para a sua máquina (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` do mesmo release e instala o plugin. Sem binário para a sua máquina, ele clona o repositório na tag e compila (precisa do Rust). Um endereço `https://` de outro servidor git também serve.
-
-Todos os provedores de uma vez:
-
-```sh
-for plugin in openai-compatible claude chatgpt grok github-copilot kiro antigravity; do
-  <name> plugins install "brunozilio/beta/provider-$plugin"
-done
-```
-
-`<name> plugins list` mostra os instalados, `<name> plugins update <nome>` leva um plugin ao último release e `<name> plugins remove <nome>` o remove. O que muda vale a partir do próximo início do programa.
-
-Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você instalou um provedor de um repositório `beta-provider-*`, instale de novo com o comando acima: o `update` ainda olharia para o repositório antigo. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.<name>/plugins/kiro`: o `provider-kiro` o substitui. Se você tinha o plugin `development-workflow` instalado, remova com `<name> plugins remove development-workflow`: o fluxo agora vem dentro do programa, e as skills, agentes e ferramentas do plugin antigo ficariam de fora por já existirem.
+`<name> plugins install <dono/repositório>`, ou `<dono/repositório>/<plugin>` quando o repositório tem vários, instala um plugin feito por outra pessoa: baixa do release no GitHub o binário pronto para a sua máquina, confere o `checksums.txt` do mesmo release e instala. Sem binário, clona o repositório na tag e compila (precisa do Rust). `<name> plugins list`, `update <nome>` e `remove <nome>` cuidam dos instalados; o que muda vale no próximo início do programa.
 
 ---
 
@@ -178,7 +163,7 @@ Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 ## Sessões no navegador
 `<name> web` abre as suas sessões no navegador: converse, aprove comandos e acompanhe o que o agente faz. Para dar acesso a outra pessoa, use `<name> access add <nome> viewer|approver|operator|admin` e passe a chave a ela.
 
-Em um servidor, rode `<name> server`. Ele só escuta no próprio computador; do seu, abra um túnel com `ssh -L 4749:127.0.0.1:4749 servidor` e rode `<name> web` no servidor para receber o link. Para publicar com endereço próprio, ponha na frente um proxy com TLS, como o Caddy, e diga o endereço em `config.json`: `"server": {"url": "https://agentes.empresa.com"}`.
+Para ter isso em um servidor, veja [Em um servidor](#em-um-servidor-vps-amazon-lightsail-ec2).
 
 ### Login da empresa
 O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), ADFS, Okta, Google Workspace, Keycloak e outros. Cadastre um aplicativo web no provedor com o endereço de retorno `https://agentes.empresa.com/api/sso/back` e diga quem entra com qual papel:
@@ -192,36 +177,16 @@ O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), AD
 `secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para SAML ou LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações ficam em `~/.<name>/logs/audit.jsonl`.
 
 ### Servidor para um time
-Em um servidor Linux com Docker, crie uma conta só para ele e uma pasta com os projetos. No `config.json` dessa conta:
+Instale o servidor com o domínio, como acima, e complete o `~/.<name>/config.json` da conta dele:
 
 ```json
 {"sandbox": "docker", "server": {
   "url": "https://agentes.empresa.com", "folders": ["/srv/projetos"], "scim": "SCIM_TOKEN", "sso": {"...": "como acima"}}}
 ```
 
-Cada pessoa vê só as próprias sessões e só trabalha em `folders`; um `admin` vê todas. Mantenha o sandbox ligado: sem ele, um `operator` age com os direitos da conta do servidor. `scim` é opcional: com ele, o diretório da empresa cria e desativa as pessoas em `https://agentes.empresa.com/scim/v2`, e quem é desativado sai na hora. Depois de mudar o `config.json`, reinicie o serviço.
+Cada pessoa vê só as próprias sessões e só trabalha em `folders`; um `admin` vê todas. Mantenha o sandbox ligado: sem ele, um `operator` age com os direitos da conta do servidor. `scim` é opcional: com ele, o diretório da empresa cria e desativa as pessoas em `https://agentes.empresa.com/scim/v2`, e quem é desativado sai na hora.
 
-Para ficar sempre no ar, um serviço do systemd (`/etc/systemd/system/agentes.service`), com os segredos em um arquivo que só o root lê:
-
-```ini
-[Unit]
-After=network-online.target docker.service
-[Service]
-User=agentes
-EnvironmentFile=/etc/agentes.env
-ExecStart=/usr/local/bin/<name> server
-Restart=always
-[Install]
-WantedBy=multi-user.target
-```
-
-E o Caddy na frente, que cuida do certificado:
-
-```
-agentes.empresa.com {
-    reverse_proxy 127.0.0.1:4749
-}
-```
+Os segredos (`SSO_SECRET`, `SCIM_TOKEN`) ficam em `/etc/<name>.env`, uma linha `NOME=valor` para cada, em um arquivo que só o root lê. `sudo systemctl restart <name>` aplica as mudanças.
 
 ## Sandbox
 Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. No computador ele vem desligado; o `<name> server` liga o Docker se você ainda não escolheu.

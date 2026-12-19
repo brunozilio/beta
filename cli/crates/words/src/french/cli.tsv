@@ -200,7 +200,7 @@ You can watch but not send messages.	Vous pouvez regarder, mais pas envoyer de m
 Permission mode	Mode d'autorisation
 Queued	En file d'attente
 End this session? The agent stops working.	Terminer cette session ? L'agent cesse de travailler.
-{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.	{0} web ouvre les sessions de cet ordinateur dans le navigateur, et {0} web stop ferme cette page ; {0} server fait la même chose au premier plan, pour une machine qui ne fait que servir.
+{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves, and {0} server url https://<domain> sets the address people open.	{0} web ouvre les sessions de cet ordinateur dans le navigateur, et {0} web stop ferme cette page ; {0} server fait la même chose au premier plan, pour une machine qui ne fait que servir, et {0} server url https://<domain> définit l'adresse à ouvrir.
 Open this once, within two minutes: {}	À ouvrir une seule fois, dans les deux minutes : {}
 The sessions are no longer on the web.	Les sessions ne sont plus sur le web.
 Sessions on the web: {}	Sessions sur le web : {}
@@ -210,3 +210,5 @@ This sign-in began in another browser; start again.	Cette connexion a commencé 
 The sign-in was not finished: {}	La connexion n'a pas abouti : {}
 Back to the start	Retour au début
 Your account is not active on this server; ask who runs it.	Votre compte n'est pas actif sur ce serveur ; demandez à la personne qui le gère.
+{} already comes with the program; there is nothing to install.	{} est déjà dans le programme ; il n'y a rien à installer.
+People open this server at {}; restart it to use the address.	Ce serveur s'ouvre à {} ; redémarrez-le pour utiliser l'adresse.

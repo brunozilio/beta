@@ -5,7 +5,7 @@ edition.workspace = true
 
 [dependencies]
 access = { path = "../access" }
-encoding = { path = "../encoding" }
+encoding = { workspace = true }
 httpd = { path = "../httpd" }
 json = { workspace = true }
 scim = { path = "../scim" }

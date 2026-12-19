@@ -1,5 +1,5 @@
-use crate::ai_providers::support::oauth::form;
 use json::Value;
+use providers::support::oauth::form;
 use sdk::ports::{Http, Vault};
 
 const EARLY_MS: i64 = 60_000;

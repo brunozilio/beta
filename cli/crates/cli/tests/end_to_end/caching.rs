@@ -149,9 +149,9 @@ fn a_compaction_sends_only_the_summarized_messages_with_the_instructions_in_the_
 }
 
 fn on_messages(turn: &Turn) -> Value {
-    let mut body = builtin::ai_providers::wires::messages::body(turn);
+    let mut body = providers::wires::messages::body(turn);
     let mark = json::parse(r#"{"type":"ephemeral","ttl":"1h"}"#).unwrap();
-    builtin::ai_providers::wires::messages::cache_marks(&mut body, Some(&mark));
+    providers::wires::messages::cache_marks(&mut body, Some(&mark));
     body
 }
 

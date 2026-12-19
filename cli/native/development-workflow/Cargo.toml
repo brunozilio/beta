@@ -5,7 +5,7 @@ edition.workspace = true
 
 [dependencies]
 builtin = { path = "../.." }
-encoding = { path = "../../crates/encoding" }
+encoding = { workspace = true }
 json = { workspace = true }
 plugin = { path = "../../crates/plugin" }
 sdk = { workspace = true }

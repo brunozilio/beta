@@ -85,7 +85,7 @@ fn a_plugin_that_does_not_start_is_named_and_the_program_goes_on() {
     let shelf = Shelf::new(home.to_str().unwrap(), Vec::new(), Vec::new());
     shelf.install(source.to_str().unwrap()).unwrap();
     let loaded = added(Vec::new(), home.to_str().unwrap());
-    assert!(loaded.providers.is_empty());
+    assert_eq!(loaded.providers.len(), providers::all().len());
     assert_eq!(loaded.problems.len(), 1, "{:?}", loaded.problems);
     assert!(loaded.plugged[0].problem.is_some());
     fs::remove_dir_all(home).unwrap();
@@ -228,6 +228,7 @@ fn a_plugin_provider_signs_in_through_the_shelf_and_brings_its_tiers() {
         .brought
         .tiers
         .iter()
+        .filter(|each| each.provider == "lines")
         .map(|each| (each.tier.as_str(), each.model.as_str()))
         .collect();
     assert_eq!(tiers, [("small", "m1")]);

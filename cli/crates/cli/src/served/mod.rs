@@ -15,16 +15,17 @@ use words::tr;
 const WEB: &str = "web";
 const SERVER: &str = "server";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
     Open,
     Stop,
     Server,
+    Url(String),
 }
 
 fn help() -> String {
     tr!(
-        "{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.",
+        "{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves, and {0} server url https://<domain> sets the address people open.",
         sys::brand::name()
     )
 }
@@ -35,6 +36,9 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         [WEB] => Ok(Some(Asked::Open)),
         [WEB, "stop"] => Ok(Some(Asked::Stop)),
         [SERVER] => Ok(Some(Asked::Server)),
+        [SERVER, "url", url] if url.starts_with("https://") => {
+            Ok(Some(Asked::Url((*url).to_string())))
+        }
         [WEB | SERVER, ..] => Err(help()),
         _ => Ok(None),
     }
@@ -72,6 +76,16 @@ pub fn run(asked: Asked) -> Result<(), String> {
                 remote::web(path, false)?;
             }
             say(tr!("The sessions are no longer on the web."));
+        }
+        Asked::Url(url) => {
+            local::private_folder(path)?;
+            let (store, _) = crate::app::machine::stores(&home);
+            let user = store.config()?.unwrap_or(Value::Null);
+            store.save_config(&site::published(user, &url))?;
+            say(&tr!(
+                "People open this server at {}; restart it to use the address.",
+                url
+            ));
         }
         Asked::Server => {
             local::private_folder(path)?;

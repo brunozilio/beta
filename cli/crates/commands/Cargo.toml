@@ -11,8 +11,9 @@ name = "commands"
 path = "src/lib.rs"
 
 [dependencies]
+providers = { workspace = true }
 builtin = { path = "../..", default-features = false }
-encoding = { path = "../encoding" }
+encoding = { workspace = true }
 harness = { workspace = true }
 json = { workspace = true }
 sdk = { workspace = true }

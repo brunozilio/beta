@@ -1,15 +1,17 @@
 [workspace]
-members = ["core/crates/*", "engine/*", "cli", "cli/crates/*", "cli/native/*", "cli/plugins/*"]
+members = ["core/crates/*", "engine/*", "cli", "cli/crates/*", "cli/native/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.172.0"
+version = "0.173.0"
 edition = "2024"
 
 [workspace.dependencies]
+encoding = { path = "core/crates/encoding" }
 harness = { path = "core/crates/harness" }
 json = { path = "core/crates/json" }
 machine = { path = "engine/machine" }
+providers = { path = "core/crates/providers" }
 rules = { path = "core/crates/rules" }
 runtime = { path = "core/crates/runtime" }
 sdk = { path = "core/crates/sdk" }
@@ -17,6 +19,7 @@ serve = { path = "core/crates/serve" }
 sys = { path = "core/crates/sys" }
 telemetry = { path = "core/crates/telemetry" }
 testkit = { path = "core/crates/testkit" }
+toml = { path = "core/crates/toml" }
 wire = { path = "core/crates/wire" }
 
 [workspace.lints.rust]

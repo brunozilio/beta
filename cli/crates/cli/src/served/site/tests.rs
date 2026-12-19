@@ -1,4 +1,4 @@
-use super::{ADDRESS, settings};
+use super::{ADDRESS, published, settings};
 
 fn read(text: &str) -> (String, Option<String>) {
     let found = settings(&json::parse(text).unwrap());
@@ -24,4 +24,14 @@ fn a_company_server_keeps_each_person_s_sessions_private_unless_told_otherwise()
     let given = team(r#"{"server":{"sessions":"own","folders":["/srv/a","/srv/b"]}}"#);
     assert!(given.private);
     assert_eq!(given.folders, ["/srv/a", "/srv/b"]);
+}
+
+#[test]
+fn the_address_people_open_is_set_without_losing_the_rest() {
+    let user = json::parse(r#"{"model":"m","server":{"folders":["/a"],"url":"https://old"}}"#);
+    let set = published(user.unwrap(), "https://new.acme.com");
+    let wanted = r#"{"model":"m","server":{"folders":["/a"],"url":"https://new.acme.com"}}"#;
+    assert_eq!(set.to_json(), wanted);
+    let fresh = published(json::Value::Null, "https://a.b");
+    assert_eq!(fresh.to_json(), r#"{"server":{"url":"https://a.b"}}"#);
 }

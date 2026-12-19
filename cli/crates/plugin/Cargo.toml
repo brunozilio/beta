@@ -4,12 +4,12 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-encoding = { path = "../encoding" }
+encoding = { workspace = true }
 json = { workspace = true }
 sdk = { workspace = true }
 signing = { path = "../signing" }
 sys = { workspace = true }
-toml = { path = "../toml" }
+toml = { workspace = true }
 wire = { workspace = true }
 
 [dev-dependencies]

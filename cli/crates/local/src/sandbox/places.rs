@@ -2,6 +2,8 @@ use std::fs;
 use std::process::Child;
 use std::thread;
 
+const LONGEST: usize = 400;
+
 pub(super) fn under(folder: &str, path: &str) -> bool {
     let folder = folder.trim_end_matches('/');
     let rest = path.strip_prefix(folder);
@@ -41,12 +43,20 @@ pub(super) fn bound(folder: &str, only_read: bool) -> Result<String, String> {
 
 pub(super) fn complained(child: Child) -> String {
     let said = child.wait_with_output().map(|output| output.stderr);
-    let said = String::from_utf8_lossy(&said.unwrap_or_default()).into_owned();
-    said.trim()
-        .lines()
-        .last()
+    cause(&String::from_utf8_lossy(&said.unwrap_or_default()))
+}
+
+pub(super) fn cause(said: &str) -> String {
+    let mut lines = said.lines().map(str::trim).filter(|line| !line.is_empty());
+    let told = lines
+        .clone()
+        .find(|line| line.to_lowercase().contains("error"));
+    let cause = told.or_else(|| lines.next_back());
+    cause
         .unwrap_or("it said nothing")
-        .to_string()
+        .chars()
+        .take(LONGEST)
+        .collect()
 }
 
 pub(super) fn drain(child: &mut Child) {

@@ -3,8 +3,8 @@ mod machine;
 pub use machine::{Credentials, Enterprise, Machine, issued};
 
 use super::mcp::{Challenge, challenged};
-use crate::ai_providers::support::oauth::query;
 use json::Value;
+use providers::support::oauth::query;
 use sdk::ports::Http;
 
 const RESOURCE: &str = "/.well-known/oauth-protected-resource";

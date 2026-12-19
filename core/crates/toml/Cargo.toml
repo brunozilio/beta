@@ -1,0 +1,10 @@
+[package]
+name = "toml"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+json = { path = "../json" }
+
+[lints]
+workspace = true

@@ -11,7 +11,7 @@ Tudo compila junto, num único workspace do cargo, com uma versão, um `make che
 - **Protocolos** (`core/crates/wire`, `core/crates/serve`): o envelope em linhas JSON ([`core/crates/wire/PROTOCOL.md`](core/crates/wire/PROTOCOL.md)), o protocolo de sessão ([`core/crates/serve/PROTOCOL.md`](core/crates/serve/PROTOCOL.md)) e o protocolo de execução de workflows ([`core/crates/serve/WORKFLOWS.md`](core/crates/serve/WORKFLOWS.md)).
 - **Engine** (`engine/stdio`, `engine/machine`): o programa `<nome>-engine`, um só para os dois protocolos: `<nome>-engine --stdio` fala o de sessão (agentes) e `<nome>-engine --runs` o de execução (workflows).
 - **SDK em TypeScript** (`sdk/typescript/`): `@<nome>/sdk`, um pacote só, com `engine.session(...)` para agentes ([`sdk/typescript/README.md`](sdk/typescript/README.md)) e `engine.worker(...)` para workflows ([`sdk/typescript/WORKFLOWS.md`](sdk/typescript/WORKFLOWS.md)).
-- **Plugins** (`cli/plugins/`): os provedores de IA (`provider-*`) e o time `agency`, cada um um programa à parte que o terminal carrega.
+- **Provedores de IA** (`core/crates/providers/`): Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e as APIs compatíveis com a da OpenAI, dentro do núcleo para qualquer canal em Rust usar.
 - **Terminal** (`cli/`): o programa `<nome>`, com as instruções para instalar e usar em [`cli/README.md`](cli/README.md). Ele liga as crates do núcleo direto e roda os workflows dentro do próprio processo.
 
 ---
@@ -29,7 +29,7 @@ make check
 | Comando | O que faz |
 |---|---|
 | `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, terminal, board (com o [Bun](https://bun.sh)) e SDK (com o Node) |
-| `make compile` | compila e instala o `<nome>`, o `<nome>-engine` e o board em `~/.local/bin`, os plugins de `cli/plugins/` em `~/.<nome>/plugins` e o SDK no npm local, com `npm link` |
+| `make compile` | compila e instala o `<nome>`, o `<nome>-engine` e o board em `~/.local/bin` e o SDK no npm local, com `npm link` |
 | `make deliver` | entrega a mudança por pull request, a partir de um worktree |
 
 ---
