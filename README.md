@@ -1,6 +1,6 @@
 # Fluxo de desenvolvimento
 
-Plugin do [agente de terminal](https://github.com/brunozilio/beta-cli) com o fluxo de desenvolvimento: as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
+Plugin do [agente de terminal](https://github.com/brunozilio/beta/tree/main/cli) com o fluxo de desenvolvimento: as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
 
 O CLI continua completo sem ele: o agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) ficam no programa, que não conhece nada do fluxo. Este plugin acrescenta o fluxo do time, inteiro: as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão e a Action que revisa pull requests.
 
@@ -20,7 +20,7 @@ Um repositório ou a pessoa que tiver uma skill ou um agente com o mesmo nome em
 
 ## Como instalar
 
-Instale o CLI primeiro (veja o [README dele](https://github.com/brunozilio/beta-cli)). Depois, um comando:
+Instale o CLI primeiro (veja o [README dele](https://github.com/brunozilio/beta/tree/main/cli)). Depois, um comando:
 
 ```sh
 <name> plugins install brunozilio/beta-development-workflow
@@ -64,7 +64,7 @@ jobs:
             review_model=compatible:openai/gpt-5
 ```
 
-`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório[@tag]` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `<name> sign-in <provedor>` exporta um login OAuth para um secret (veja o README do CLI). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release do CLI, `plugin-version` o deste plugin (troque `main` no `uses` por uma tag para fixar também a Action) e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório[@tag]` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `<name> sign-in <provedor>` exporta um login OAuth para um secret (veja o README do CLI). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release do CLI, `plugin-version` o deste plugin e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
 
 ## Fluxo agêntico
 

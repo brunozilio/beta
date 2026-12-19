@@ -5,10 +5,7 @@ use rules::manifests::{LINTS_OPT_IN, dependency_lines, shared_dependency_lines};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const REPOSITORIES: [&str; 2] = [
-    "https://github.com/brunozilio/beta",
-    "https://github.com/brunozilio/beta-cli",
-];
+const REPOSITORY: &str = "https://github.com/brunozilio/beta";
 const EXTERNAL: [(&str, &str); 7] = [
     ("bitflags", "2.13.2"),
     ("errno", "0.3.15"),
@@ -52,17 +49,12 @@ fn code() -> Vec<PathBuf> {
     sources(&root().join("src"))
 }
 
-fn pinned(line: &str) -> Option<(&'static str, &str)> {
-    let repository = REPOSITORIES
-        .iter()
-        .find(|each| line.contains(&format!("git = \"{each}\"")))?;
-    let tag = line.split("tag = \"").nth(1)?.split('"').next()?;
-    tag.starts_with('v').then_some((*repository, tag))
+fn from_beta(line: &str) -> bool {
+    line.contains(&format!("{{ git = \"{REPOSITORY}\" }}"))
 }
 
-fn from_a_tag(source: &str, repositories: &[&str]) -> bool {
-    let mut tagged = repositories.iter();
-    tagged.any(|each| source.starts_with(&format!("source = \"git+{each}?tag=")))
+fn locked_from_beta(source: &str) -> bool {
+    source.starts_with(&format!("source = \"git+{REPOSITORY}#"))
 }
 
 fn locked_field<'a>(block: &'a str, key: &str) -> &'a str {
@@ -80,8 +72,8 @@ fn locked_outside(lock: &str) -> Vec<String> {
             continue;
         };
         let package = (locked_field(block, "name"), locked_field(block, "version"));
-        if from_a_tag(source, &REPOSITORIES) {
-            through |= package.0 == EXTERNAL_USER && from_a_tag(source, &REPOSITORIES[1..]);
+        if locked_from_beta(source) {
+            through |= package.0 == EXTERNAL_USER;
         } else if source == EXTERNAL_SOURCE && EXTERNAL.contains(&package) {
             external.push(package);
         } else {
@@ -91,31 +83,24 @@ fn locked_outside(lock: &str) -> Vec<String> {
     if !through {
         let stray = external.into_iter();
         broken.extend(stray.map(|(name, version)| {
-            format!("Cargo.lock: {name} {version} does not come through the terminal channel's {EXTERNAL_USER}")
+            format!(
+                "Cargo.lock: {name} {version} does not come through the terminal's {EXTERNAL_USER}"
+            )
         }));
     }
     broken
 }
 
 #[test]
-fn every_dependency_is_a_crate_of_the_core_or_of_the_terminal_channel_pinned_by_one_tag_each() {
+fn every_dependency_is_a_crate_of_beta_taken_without_a_tag() {
     let text = manifest();
-    let mut broken = Vec::new();
-    let mut tags: Vec<(&str, &str)> = Vec::new();
-    for line in shared_dependency_lines(&text) {
-        match pinned(line) {
-            Some(found) if !tags.iter().any(|(repository, _)| *repository == found.0) => {
-                tags.push(found)
-            }
-            Some(found) if tags.contains(&found) => {}
-            Some((repository, tag)) => broken.push(format!(
-                "{line}: {repository} is taken at another tag than {tag}"
-            )),
-            None => broken.push(format!(
-                "{line}: not a crate of {REPOSITORIES:?} with a tag"
-            )),
-        }
-    }
+    let shared = shared_dependency_lines(&text).into_iter();
+    let mut broken: Vec<String> = shared
+        .filter(|line| !from_beta(line))
+        .map(|line| {
+            format!("{line}: write it as {{ git = \"{REPOSITORY}\" }}, with no tag, branch or rev")
+        })
+        .collect();
     let local = dependency_lines(&text).into_iter();
     let local = local.filter(|line| !line.contains("workspace = true"));
     broken.extend(local.map(|line| format!("{line}: take it from [workspace.dependencies]")));
@@ -123,7 +108,7 @@ fn every_dependency_is_a_crate_of_the_core_or_of_the_terminal_channel_pinned_by_
     broken.extend(locked_outside(&lock));
     assert!(
         broken.is_empty(),
-        "external crates are not allowed; take them from the core or the terminal channel by tag. The only ones the lock may hold are the packages of EXTERNAL at exactly those versions, the ones the terminal channel's {EXTERNAL_USER} brings: if the channel's tag changed them, copy its list (EXTERNAL in its tests/architecture.rs) here:\n{}",
+        "external crates are not allowed; take them from beta. The only ones the lock may hold are the packages of EXTERNAL at exactly those versions, the ones the terminal's {EXTERNAL_USER} brings: if beta changed them, copy its list (EXTERNAL in cli/tests/architecture.rs) here:\n{}",
         broken.join("\n")
     );
 }
@@ -133,8 +118,8 @@ fn a_locked_package_from_outside_passes_only_as_the_terminal_channel_lists_it() 
     let package = |name: &str, version: &str, source: &str| {
         format!("[[package]]\nname = \"{name}\"\nversion = \"{version}\"\n{source}\n\n")
     };
-    let core = format!("source = \"git+{}?tag=v1.0.0#0\"", REPOSITORIES[0]);
-    let channel = format!("source = \"git+{}?tag=v2.0.0#0\"", REPOSITORIES[1]);
+    let core = format!("source = \"git+{REPOSITORY}#0\"");
+    let tagged = format!("source = \"git+{REPOSITORY}?tag=v1.0.0#0\"");
     let own = "[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n\n";
     let mut brought = String::new();
     for (name, version) in EXTERNAL {
@@ -143,19 +128,14 @@ fn a_locked_package_from_outside_passes_only_as_the_terminal_channel_lists_it() 
     let without = package("sdk", "1.0.0", &core) + own;
     assert_eq!(locked_outside(&without), Vec::<String>::new());
     assert_eq!(locked_outside(&(without.clone() + &brought)).len(), 7);
-    let core_named = without.clone() + &package(EXTERNAL_USER, "1.0.0", &core) + &brought;
-    assert_eq!(locked_outside(&core_named).len(), 7);
-    let with = without + &package(EXTERNAL_USER, "2.0.0", &channel) + &brought;
+    let with = without + &package(EXTERNAL_USER, "1.0.0", &core) + &brought;
     assert_eq!(locked_outside(&with), Vec::<String>::new());
     let newer = with.replace("version = \"1.1.6\"", "version = \"1.1.7\"");
     assert_eq!(locked_outside(&newer).len(), 1);
     let more = with.clone() + &package("serde", "1.0.0", EXTERNAL_SOURCE);
     assert_eq!(locked_outside(&more).len(), 1);
-    let branch = format!("source = \"git+{}?branch=main#0\"", REPOSITORIES[1]);
-    assert_eq!(
-        locked_outside(&(with + &package("ui", "2.0.0", &branch))).len(),
-        1
-    );
+    let pinned = with + &package("ui", "1.0.0", &tagged);
+    assert_eq!(locked_outside(&pinned).len(), 1);
 }
 
 #[test]
@@ -290,16 +270,18 @@ fn the_rules_see_the_code_they_guard() {
 }
 
 #[test]
-fn a_dependency_counts_only_when_it_names_a_known_repository_and_a_tag() {
-    let core = "sdk = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.0.0\" }";
-    assert_eq!(pinned(core), Some((REPOSITORIES[0], "v1.0.0")));
-    let channel = "plugin = { git = \"https://github.com/brunozilio/beta-cli\", tag = \"v2.0.0\" }";
-    assert_eq!(pinned(channel), Some((REPOSITORIES[1], "v2.0.0")));
-    let branch = "sdk = { git = \"https://github.com/brunozilio/beta\", branch = \"main\" }";
-    assert_eq!(pinned(branch), None);
-    assert_eq!(pinned("sdk = \"1\""), None);
-    assert_eq!(
-        pinned("x = { git = \"https://github.com/other/core\", tag = \"v1\" }"),
-        None
-    );
+fn a_dependency_counts_only_when_it_names_beta_without_a_tag() {
+    assert!(from_beta(
+        "sdk = { git = \"https://github.com/brunozilio/beta\" }"
+    ));
+    assert!(!from_beta(
+        "sdk = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.0.0\" }"
+    ));
+    assert!(!from_beta(
+        "sdk = { git = \"https://github.com/brunozilio/beta\", branch = \"main\" }"
+    ));
+    assert!(!from_beta(
+        "plugin = { git = \"https://github.com/brunozilio/beta-cli\" }"
+    ));
+    assert!(!from_beta("sdk = \"1\""));
 }
