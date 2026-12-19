@@ -165,7 +165,6 @@ lost the session; {} --resume {} continues it	die Session ging verloren; {} --re
 Only you have access.	Nur du hast Zugriff.
 {} signs in with this password, shown only now: {}	{} meldet sich mit diesem Passwort an, das nur jetzt gezeigt wird: {}
 {} has no access any more.	{} hat keinen Zugriff mehr.
-Enter	Eintreten
 Username	Benutzername
 Password	Passwort
 Wrong username or password.	Benutzername oder Passwort ist falsch.
@@ -189,3 +188,11 @@ People open this server at {}; restart it to use the address.	Dieser Server wird
 The step above did not finish; fix it and run the command again.	Der Schritt oben wurde nicht abgeschlossen; behebe ihn und führe den Befehl erneut aus.
 Opening the board…	Das Board wird geöffnet…
 The board did not open. Whoever runs this server can install it again.	Das Board wurde nicht geöffnet. Wer diesen Server betreibt, kann es neu installieren.
+Your AI workspace.	Dein KI-Arbeitsbereich.
+Log in to your {} account	Melde dich bei deinem {}-Konto an
+Enter your username…	Gib deinen Benutzernamen ein…
+Enter your password…	Gib dein Passwort ein…
+Forgot it? Whoever runs this server can set a new one.	Vergessen? Wer diesen Server betreibt, kann ein neues festlegen.
+or continue with	oder weiter mit
+SSO is not set up on this server yet.	SSO ist auf diesem Server noch nicht eingerichtet.
+Passkeys are not available yet.	Passkeys sind noch nicht verfügbar.

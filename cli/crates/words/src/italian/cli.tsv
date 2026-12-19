@@ -165,7 +165,6 @@ lost the session; {} --resume {} continues it	la sessione si è persa; {} --resu
 Only you have access.	Solo tu hai accesso.
 {} signs in with this password, shown only now: {}	{} entra con questa password, mostrata solo ora: {}
 {} has no access any more.	{} non ha più accesso.
-Enter	Entra
 Username	Nome utente
 Password	Password
 Wrong username or password.	Nome utente o password errati.
@@ -189,3 +188,11 @@ People open this server at {}; restart it to use the address.	Questo server si a
 The step above did not finish; fix it and run the command again.	Il passaggio qui sopra non è terminato; correggilo ed esegui di nuovo il comando.
 Opening the board…	Apertura della bacheca…
 The board did not open. Whoever runs this server can install it again.	La bacheca non si è aperta. Chi gestisce questo server può reinstallarla.
+Your AI workspace.	Il tuo spazio di lavoro con l'IA.
+Log in to your {} account	Accedi al tuo account {}
+Enter your username…	Inserisci il tuo nome utente…
+Enter your password…	Inserisci la tua password…
+Forgot it? Whoever runs this server can set a new one.	L'hai dimenticata? Chi gestisce questo server può crearne un'altra.
+or continue with	oppure continua con
+SSO is not set up on this server yet.	L'SSO non è ancora configurato su questo server.
+Passkeys are not available yet.	Le passkey non sono ancora disponibili.

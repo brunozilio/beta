@@ -152,13 +152,18 @@ impl Site {
             Value::Bool(allowed)
         };
         let name = person.as_ref().map(|each| Value::String(each.name.clone()));
+        let asked = request
+            .query
+            .strip_prefix("language=")
+            .and_then(words::known);
+        let language = asked.unwrap_or_else(words::code);
         let told = object(vec![
             ("name", name.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
             ("sso", Value::Bool(self.sign_on.is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),
-            ("language", Value::String(words::code().to_string())),
-            ("words", wording::all()),
+            ("language", Value::String(language.to_string())),
+            ("words", wording::all(language)),
             (
                 "may",
                 object(vec![

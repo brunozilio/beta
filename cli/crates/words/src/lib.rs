@@ -59,11 +59,25 @@ pub fn code() -> &'static str {
         .unwrap_or("en")
 }
 
-pub fn tr(english: &str) -> &str {
-    match chosen() {
-        Some(catalog) => catalog.exact.get(english).map_or(english, String::as_str),
-        None => english,
+pub fn known(language: &str) -> Option<&'static str> {
+    if language.to_ascii_lowercase().starts_with("en") {
+        return Some("en");
     }
+    let codes = LANGUAGES.get(languages::find(language)?)?.codes;
+    codes.first().copied()
+}
+
+pub fn tr(english: &str) -> &str {
+    said(chosen(), english)
+}
+
+pub fn tr_in<'a>(language: &str, english: &'a str) -> &'a str {
+    said(languages::find(language).and_then(catalog), english)
+}
+
+fn said<'a>(catalog: Option<&'static Catalog>, english: &'a str) -> &'a str {
+    let found = catalog.and_then(|catalog| catalog.exact.get(english));
+    found.map_or(english, String::as_str)
 }
 
 pub fn translate(text: &str) -> String {
@@ -114,7 +128,10 @@ pub fn add(language: &str, text: &str) -> Result<(), String> {
 }
 
 fn chosen() -> Option<&'static Catalog> {
-    let at = CHOSEN.load(Ordering::Relaxed);
+    catalog(CHOSEN.load(Ordering::Relaxed))
+}
+
+fn catalog(at: usize) -> Option<&'static Catalog> {
     let language = LANGUAGES.get(at)?;
     Some(CATALOGS[at].get_or_init(|| built(at, &language.files)))
 }
