@@ -3,7 +3,7 @@ members = ["core/crates/*", "engine/*", "flow/crates/*", "cli", "cli/crates/*", 
 resolver = "3"
 
 [workspace.package]
-version = "0.160.0"
+version = "0.160.1"
 edition = "2024"
 
 [workspace.dependencies]
