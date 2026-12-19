@@ -6,6 +6,13 @@ pub(super) const DIALOG_ROWS: usize = 10;
 const PREVIEW_ROWS: usize = 8;
 const PANEL_CHROME: usize = 3;
 
+pub(super) fn veiled(typed: &str) -> &'static str {
+    match typed.is_empty() {
+        true => "",
+        false => "[secret]",
+    }
+}
+
 pub(super) fn body_rows(line: &str, room: usize) -> Vec<String> {
     match line.contains('\x1b') {
         true => theme::hang(line, room),
@@ -204,7 +211,7 @@ impl Dialog {
             Some("") if index + 1 == self.choices.len() && !selected => {
                 tr!("{} (type your answer)", self.other_name())
             }
-            Some(typed) if self.secret => self.shown(&"•".repeat(typed.chars().count()), room),
+            Some(typed) if self.secret => format!("{}{CARET}", veiled(typed)),
             Some(typed) if self.field() => self.shown(typed, room),
             Some(typed) if index + 1 == self.choices.len() && selected => {
                 let room = room.saturating_sub(prefix.chars().count());

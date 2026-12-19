@@ -136,7 +136,7 @@ fn a_step_left_empty_cannot_be_passed_and_connect_shows_only_when_all_are_filled
         "{text}"
     );
     assert!(
-        text.contains("→ ••••••") && !text.contains("sk-123"),
+        text.contains("→ [secret]") && !text.contains("sk-123"),
         "{text}"
     );
     form.answer(&Key::Left);
