@@ -1,9 +1,6 @@
-use std::io::Write;
-use std::process::{Command, Stdio};
 use words::tr;
 
 const CLOUD: &str = "cloud";
-const SCRIPT: &str = include_str!("../../../../../scripts/install.sh");
 const VERBS: [&str; 7] = [
     "install",
     "update",
@@ -30,29 +27,8 @@ pub fn asked(args: &[String]) -> Result<Option<String>, String> {
     }
 }
 
-fn script() -> String {
-    let repository = env!("CARGO_PKG_REPOSITORY").trim_start_matches("https://github.com/");
-    SCRIPT
-        .replace("@name@", sys::brand::name())
-        .replace("@repository@", repository)
-}
-
 pub fn run(verb: &str) -> Result<(), String> {
-    let failed = |error: std::io::Error| format!("cannot run the installer: {error}");
-    let mut child = Command::new("sh")
-        .args(["-s", "--", verb])
-        .stdin(Stdio::piped())
-        .spawn()
-        .map_err(failed)?;
-    if let Some(mut input) = child.stdin.take() {
-        input.write_all(script().as_bytes()).map_err(failed)?;
-    }
-    match child.wait().map_err(failed)?.success() {
-        true => Ok(()),
-        false => {
-            Err(tr!("The step above did not finish; fix it and run the command again.").to_string())
-        }
-    }
+    crate::installer::run(&[verb], &[])
 }
 
 #[cfg(test)]

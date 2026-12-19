@@ -201,3 +201,5 @@ Paste the address	Coller l'adresse
 Address the browser ended on	Adresse sur laquelle le navigateur s'est arrêté
 If the browser ends on a page that does not load, copy its address and paste it here.	Si le navigateur s'arrête sur une page qui ne se charge pas, copiez son adresse et collez-la ici.
 Finishing the sign-in…	Finalisation de la connexion…
+{0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update met ce programme à la dernière version ; pour le serveur, utilisez {0} cloud update.
+Cannot find this program to update it: {}	Impossible de trouver ce programme pour le mettre à jour : {}

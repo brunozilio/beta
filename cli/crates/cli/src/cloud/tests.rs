@@ -1,4 +1,5 @@
-use super::{VERBS, asked, script};
+use super::{VERBS, asked};
+use crate::installer::script;
 
 fn words(text: &str) -> Vec<String> {
     text.split_whitespace().map(str::to_string).collect()

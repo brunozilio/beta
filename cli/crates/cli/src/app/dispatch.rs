@@ -23,6 +23,9 @@ pub fn run() -> Result<(), String> {
     if let Some(verb) = crate::cloud::asked(&args)? {
         return crate::cloud::run(&verb);
     }
+    if crate::updating::asked(&args)? {
+        return crate::updating::run();
+    }
     if let Some(asked) = crate::served::asked(&args)? {
         return crate::served::run(asked);
     }

@@ -201,3 +201,5 @@ Paste the address	Incolla l'indirizzo
 Address the browser ended on	Indirizzo su cui si è fermato il browser
 If the browser ends on a page that does not load, copy its address and paste it here.	Se il browser si ferma su una pagina che non si carica, copia il suo indirizzo e incollalo qui.
 Finishing the sign-in…	Completamento dell'accesso…
+{0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update porta questo programma all'ultima versione; per il server usa {0} cloud update.
+Cannot find this program to update it: {}	Impossibile trovare questo programma per aggiornarlo: {}

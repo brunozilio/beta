@@ -38,7 +38,7 @@ Neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a past
 curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh
 ```
 
-Pronto: abra a pasta do seu projeto, rode `<name>` e use `/connect` para entrar na sua IA. Rodar o mesmo comando de novo atualiza.
+Pronto: abra a pasta do seu projeto, rode `<name>` e use `/connect` para entrar na sua IA. Para atualizar, rode `<name> update`; o servidor tem o comando dele, `<name> cloud update`.
 
 ## Em um servidor (VPS, Amazon Lightsail, EC2)
 
