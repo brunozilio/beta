@@ -4,8 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-base = { package = "sdk", path = "../../../crates/sdk" }
-json = { path = "../../../crates/json" }
+base = { package = "sdk", path = "../../../core/crates/sdk" }
+json = { path = "../../../core/crates/json" }
 
 [lints]
 workspace = true

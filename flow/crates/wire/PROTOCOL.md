@@ -1,6 +1,6 @@
 # Wire protocol
 
-The envelope every program of this repository speaks with another over a pair of byte streams, and the JSON form of every `sdk` type that crosses it. `crates/wire` implements both: `peer` (requests in both directions, `within`) and `codec` (the types). The engine's run protocol (`crates/serve/PROTOCOL.md`) is built on it.
+The envelope every program of this repository speaks with another over a pair of byte streams, and the JSON form of every `sdk` type that crosses it. `flow/crates/wire` implements both: `peer` (requests in both directions, `within`) and `codec` (the types). The engine's run protocol (`flow/crates/serve/PROTOCOL.md`) is built on it.
 
 ## Messages
 

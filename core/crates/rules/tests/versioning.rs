@@ -6,7 +6,7 @@ mod tests {
     const SEPARATOR: char = '\u{1f}';
 
     fn run(current: &str, commits: &[&str], bump: Option<&str>) -> Output {
-        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/version.sh");
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/version.sh");
         let mut command = Command::new("sh");
         command
             .arg(script)
@@ -152,7 +152,7 @@ mod tests {
         commit(base);
         git(&["tag", "base"]);
         commit(head);
-        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/versioned.sh");
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/versioned.sh");
         let ran = outside_any_repository(&mut Command::new("sh"))
             .arg(script)
             .arg("base")
@@ -260,7 +260,7 @@ esac
         }
 
         fn deliver(&self) -> Output {
-            let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/deliver.sh");
+            let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/deliver.sh");
             let stub = self.folder.join("stub");
             let path = format!(
                 "{}:{}",

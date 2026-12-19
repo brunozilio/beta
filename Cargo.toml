@@ -1,22 +1,22 @@
 [workspace]
-members = ["crates/*", "engine/*", "flow/crates/*", "cli", "cli/crates/*", "cli/native/*", "cli/plugins/*"]
+members = ["core/crates/*", "engine/*", "flow/crates/*", "cli", "cli/crates/*", "cli/native/*", "cli/plugins/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.160.0"
+version = "0.160.1"
 edition = "2024"
 
 [workspace.dependencies]
-harness = { path = "crates/harness" }
-json = { path = "crates/json" }
+harness = { path = "core/crates/harness" }
+json = { path = "core/crates/json" }
 machine = { path = "engine/machine" }
-rules = { path = "crates/rules" }
-runtime = { path = "crates/runtime" }
-sdk = { path = "crates/sdk" }
-sys = { path = "crates/sys" }
-telemetry = { path = "crates/telemetry" }
-testkit = { path = "crates/testkit" }
-wire = { path = "crates/wire" }
+rules = { path = "core/crates/rules" }
+runtime = { path = "core/crates/runtime" }
+sdk = { path = "core/crates/sdk" }
+sys = { path = "core/crates/sys" }
+telemetry = { path = "core/crates/telemetry" }
+testkit = { path = "core/crates/testkit" }
+wire = { path = "core/crates/wire" }
 
 [workspace.lints.rust]
 unsafe_code = "warn"

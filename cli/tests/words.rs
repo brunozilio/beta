@@ -97,9 +97,9 @@ fn interface_texts() -> BTreeSet<String> {
 }
 
 const CORE: [&str; 4] = [
-    "crates/harness/src",
-    "crates/runtime/src",
-    "crates/telemetry/src",
+    "core/crates/harness/src",
+    "core/crates/runtime/src",
+    "core/crates/telemetry/src",
     "engine/machine/src",
 ];
 const CHANNEL: [&str; 6] = [

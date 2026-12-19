@@ -5,7 +5,7 @@ edition.workspace = true
 
 [dependencies]
 harness = { package = "flow-harness", path = "../harness" }
-json = { path = "../../../crates/json" }
+json = { path = "../../../core/crates/json" }
 sdk = { package = "flow-sdk", path = "../sdk" }
 telemetry = { package = "flow-telemetry", path = "../telemetry" }
 wire = { package = "flow-wire", path = "../wire" }

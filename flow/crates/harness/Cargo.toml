@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-json = { path = "../../../crates/json" }
+json = { path = "../../../core/crates/json" }
 runtime = { package = "flow-runtime", path = "../runtime" }
 sdk = { package = "flow-sdk", path = "../sdk" }
 

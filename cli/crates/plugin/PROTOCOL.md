@@ -25,17 +25,17 @@ A plugin may also serve a web page: `page = "<file>"` in `plugin.toml` names, li
 
 ## Messages
 
-The envelope is the core's wire protocol (`crates/wire/PROTOCOL.md` at the root of this repository), implemented by its `wire` crate: one JSON object per line on the plugin's standard input and output, in both directions, requests, answers, notifications and `within` for a request made while answering one. Nothing else may be written to standard output: a line that is not JSON stops the plugin.
+The envelope is the core's wire protocol (`core/crates/wire/PROTOCOL.md` at the root of this repository), implemented by its `wire` crate: one JSON object per line on the plugin's standard input and output, in both directions, requests, answers, notifications and `within` for a request made while answering one. Nothing else may be written to standard output: a line that is not JSON stops the plugin.
 
 ## Starting
 
 The program sends `describe` with `{"protocol": 1, "program": "<name>"}` and waits ten seconds at most. The plugin answers `{"protocol": 1, "providers": [...], "connectors": [...], "watches": [...], "signers": [...], "gateways": [...], "skills": [...], "agents": [...], "workflows": [...], "tools": [...], "hooks": [...], "models": [...], "words": {...}}`, every field but `protocol` optional; a plugin speaking another protocol is left out. What another plugin or the program already offers under the same name is left out and named in the welcome.
 
-Each provider is declared as the wire protocol declares one (`crates/wire/PROTOCOL.md`, Providers).
+Each provider is declared as the wire protocol declares one (`core/crates/wire/PROTOCOL.md`, Providers).
 
 ## Providers
 
-The program calls a plugin's providers as the wire protocol calls a provider (`crates/wire/PROTOCOL.md`, Providers): the methods of `sdk::Provider` by name, `encode` answering a `state` the plugin keeps until `provider.release`, a refusal as the error's `data`. The plugin does no input or output of its own: inside a call that has a context it asks the program, with `within`, for the ports that protocol lists (`http.*`, `clock.*`, `random.*`, `browser.open` and `callback.*`), and the program streams the turn itself. `callback.confirm` (`{"answer", "text"}`) is how a sign-in asks the person before it follows an answer that names where to sign in: the program's listener answers the tab that reached the callback with a page showing the text, translated and escaped, with Continue and Cancel, and answers `true` only for a same-origin `POST` carrying the single-use token it put in that page; Cancel, no answer in time or a program too old to know the method is a refusal.
+The program calls a plugin's providers as the wire protocol calls a provider (`core/crates/wire/PROTOCOL.md`, Providers): the methods of `sdk::Provider` by name, `encode` answering a `state` the plugin keeps until `provider.release`, a refusal as the error's `data`. The plugin does no input or output of its own: inside a call that has a context it asks the program, with `within`, for the ports that protocol lists (`http.*`, `clock.*`, `random.*`, `browser.open` and `callback.*`), and the program streams the turn itself. `callback.confirm` (`{"answer", "text"}`) is how a sign-in asks the person before it follows an answer that names where to sign in: the program's listener answers the tab that reached the callback with a page showing the text, translated and escaped, with Continue and Cancel, and answers `true` only for a same-origin `POST` carrying the single-use token it put in that page; Cancel, no answer in time or a program too old to know the method is a refusal.
 
 ## Connectors and watches
 

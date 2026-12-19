@@ -53,7 +53,7 @@ const outcome = await turn;
 
 ### How it maps to the protocol
 
-| The SDK | The wire (`crates/serve/PROTOCOL.md`) |
+| The SDK | The wire (`core/crates/serve/PROTOCOL.md`) |
 |---|---|
 | `createEngine` | spawns the engine with `--stdio`, says `hello` with `listens: ["*"]` and the telemetry; `welcome` is the answer |
 | `engine.session` | `session.open`: the agent and every subagent it reaches, their tools, skills and hooks (each hook numbered), the providers of their models, `attended` when `handlers.approve` is given; the session's id is made here when not given, so hooks fired while it opens already reach it |
@@ -103,7 +103,7 @@ Publishing is not done: it needs an npm account that owns the `@<name>` scope, a
 | `provider.ts` | a provider's definition, its instance, its `Credentials` and the stream it reads |
 | `models.ts`, `ports.ts`, `conversation.ts`, `usage.ts`, `telemetry.ts`, `json.ts` | data and the three ports |
 
-Every exported type, field and method of `src/types/` carries a JSDoc block (`/** ... */`), which an editor shows; it is the one place a comment is allowed (`crates/rules/tests/architecture.rs`).
+Every exported type, field and method of `src/types/` carries a JSDoc block (`/** ... */`), which an editor shows; it is the one place a comment is allowed (`core/crates/rules/tests/architecture.rs`).
 
 `example/channel.ts` is a channel built from nothing: provider instances, agents with their models and subagents, tools in a sandbox, hooks for secrets, the meter, the title, compaction, the call limit and saving to a database. `npm test` compiles it.
 
