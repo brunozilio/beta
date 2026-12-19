@@ -54,7 +54,7 @@ Sem o `<name>` no servidor, o mesmo passo a passo começa assim:
 curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh -s -- install
 ```
 
-Ele pergunta o domínio (se você tiver um) e o usuário e a senha do administrador. Depois instala o programa, o Docker e o `gh`, deixa o servidor no ar em uma conta própria e mostra o endereço. Do seu computador, ele pergunta antes em qual máquina entrar por SSH. O servidor precisa ser Linux com systemd, como o Ubuntu 24.04.
+Ele pergunta o domínio (se você tiver um) e o usuário e a senha do administrador. Depois instala o programa, o Docker e o `gh`, deixa o servidor no ar em uma conta própria e mostra o endereço. De um Mac, ele pergunta antes onde: em um servidor seu, por SSH, ou em uma máquina nova na AWS (Lightsail), criada na hora. Para criar, precisa do `aws` instalado e conectado (`aws login`); ele mostra os tamanhos com o preço da AWS e só cria depois que você confirma. O servidor precisa ser Linux com systemd, como o Ubuntu 24.04.
 
 Com domínio, aponte-o para a máquina e abra as portas 80 e 443: o certificado é automático (Debian e Ubuntu). Se outro site já usa a máquina, o instalador não mexe nele e diz para onde encaminhar o endereço. Sem domínio, o acesso é por SSH, e só a porta dele precisa estar aberta.
 
@@ -63,7 +63,7 @@ Com domínio, aponte-o para a máquina e abra as portas 80 e 443: o certificado 
 | `<name> cloud update` | instala a versão mais nova e reinicia |
 | `<name> cloud start`, `stop`, `status` | liga, desliga e mostra o estado |
 | `<name> cloud password` | cria outro administrador ou troca a senha |
-| `<name> cloud uninstall` | remove o servidor e guarda os dados |
+| `<name> cloud uninstall` | remove o servidor e guarda os dados; se a máquina foi criada pelo `cloud install`, oferece apagá-la também da AWS, com tudo o que há nela |
 
 ## Do código
 
