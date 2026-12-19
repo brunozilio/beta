@@ -8,6 +8,7 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start};
 use crate::journal;
 use crate::link::client::{built, running, stop};
+use crate::people::Keyed;
 
 pub const DAEMON: &str = "daemon";
 pub const RUN: &str = "run";
@@ -180,6 +181,9 @@ pub fn serve(home: &Path, served: Served) -> Result<(), String> {
         home,
         agent_address: AGENT_ADDRESS,
         computer: &crate::address::computer(),
+        identity: Arc::new(Keyed {
+            home: home.to_path_buf(),
+        }),
         launch: launcher(home),
         built: build(),
         gateway: served.gateway,

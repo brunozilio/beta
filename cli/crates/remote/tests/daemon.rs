@@ -59,6 +59,7 @@ mod tests {
                 home: &home,
                 agent_address: "127.0.0.1:0",
                 computer: "Test Mac",
+                identity: Arc::new(remote::people::Keyed { home: home.clone() }),
                 launch,
                 built: 7,
                 gateway,
@@ -403,6 +404,7 @@ mod tests {
                 home: &home,
                 agent_address: "127.0.0.1:0",
                 computer: "Test Mac",
+                identity: Arc::new(remote::people::Keyed { home: home.clone() }),
                 launch: Arc::new(|_| Ok(None)),
                 built: 7,
                 gateway: Arc::new(|_| Ok(0)),
@@ -586,6 +588,27 @@ mod tests {
         assert_eq!(next(), wanted);
         remote::stop_all(&home).unwrap();
         assert_eq!(next(), remote::Seen::Closed);
+        running.join().unwrap();
+    }
+
+    #[test]
+    fn a_person_enters_with_their_own_key_and_is_cut_off_once_it_is_removed() {
+        let home = scratch("people");
+        let running = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let _link = linked(&home, "s1", Origin::Phone);
+        until(|| (remote::overview(&home).unwrap().sessions == 1).then_some(()));
+        let key = remote::people::add(&home, "ana", access::Role::Viewer).unwrap();
+        let mut ana = Phone::connect(&home, &key).unwrap();
+        ana.next("sessions");
+        ana.send(r#"{"type":"end","session":"s1"}"#);
+        ana.next("error");
+        remote::people::remove(&home, "ana").unwrap();
+        remote::dismiss(&home, "ana").unwrap();
+        until(|| (ana.line() == json::Value::Null).then_some(()));
+        assert!(Phone::connect(&home, &key).is_err());
+        assert_eq!(remote::overview(&home).unwrap().sessions, 1);
+        remote::stop(&home).unwrap();
         running.join().unwrap();
     }
 }

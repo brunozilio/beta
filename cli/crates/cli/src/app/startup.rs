@@ -181,6 +181,9 @@ pub fn run() -> Result<(), String> {
     if let Some(asked) = crate::installing::asked(&args)? {
         return crate::installing::run(&asked);
     }
+    if let Some(asked) = crate::access::asked(&args)? {
+        return crate::access::run(&asked);
+    }
     if let Some(asked) = crate::service::asked(&args)? {
         return crate::service::run(&asked);
     }

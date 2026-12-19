@@ -161,3 +161,7 @@ Web page: {}	Webseite: {}
 This session already runs in the background.	Diese Session läuft bereits im Hintergrund.
 this session runs in this terminal alone: {}	diese Session läuft nur in diesem Terminal: {}
 lost the session; {} --resume {} continues it	die Session ging verloren; {} --resume {} setzt sie fort
+{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|operator gives someone a key of their own, to watch or also to drive; {0} access remove <name> takes it back and disconnects them.	{0} access list zeigt, wer die Sessions dieses Computers erreichen darf; {0} access add <name> viewer|operator gibt jemandem einen eigenen Schlüssel, zum Zusehen oder auch zum Steuern; {0} access remove <name> nimmt ihn zurück und trennt die Person.
+Only you have access.	Nur du hast Zugriff.
+{} enters with this key, shown only now: {}	{} kommt mit diesem Schlüssel hinein, nur jetzt sichtbar: {}
+{} has no access any more.	{} hat keinen Zugriff mehr.

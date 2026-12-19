@@ -14,6 +14,8 @@ use std::sync::mpsc::channel;
 use std::thread;
 use std::time::Duration;
 
+use access::Identity;
+
 use crate::files::{self, Ports};
 use crate::journal;
 use crate::roles::Keys;
@@ -38,6 +40,7 @@ pub struct Daemon<'a> {
     pub home: &'a Path,
     pub agent_address: &'a str,
     pub computer: &'a str,
+    pub identity: Arc<dyn Identity>,
     pub launch: Launch,
     pub built: u64,
     pub gateway: Gateway,
@@ -80,6 +83,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
     let agents = Arc::new(Agents {
         router: router.clone(),
         keys,
+        identity: daemon.identity,
         stop,
         gate: gate.clone(),
         launch: daemon.launch,
