@@ -31,13 +31,21 @@ impl Dialog {
             Key::Newline => return None,
             other => other.clone(),
         };
-        let cursor = self.at(self.caret);
+        let cursor = match self.secret {
+            true => self.at(self.length()),
+            false => self.at(self.caret),
+        };
         let typed = self.typed.as_mut()?;
         let mut line = Line {
             text: std::mem::take(typed),
             cursor,
         };
+        let before = line.text.len();
         let edited = edit(&mut line, &key);
+        if self.secret {
+            let erased = line.text.len() < before;
+            line = Line::of(if erased { "" } else { &line.text });
+        }
         self.caret = line.text[..line.cursor].chars().count();
         *typed = line.text;
         edited.then_some(None)

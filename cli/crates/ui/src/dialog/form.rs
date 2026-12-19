@@ -1,3 +1,4 @@
+use super::draw::veiled;
 use super::{Answer, Dialog};
 use crate::keys::Key;
 use crate::safe;
@@ -253,7 +254,7 @@ impl Form {
             let step = &self.steps[index];
             let picked = self.dialogs[index].picked();
             let shown = match step.field {
-                Field::Secret => "•".repeat(picked.concat().chars().count()),
+                Field::Secret => veiled(&picked.concat()).to_string(),
                 _ => picked.join(", "),
             };
             lines.push(format!("● {}", step.header));

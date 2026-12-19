@@ -81,9 +81,35 @@ fn a_secret_is_typed_without_ever_being_drawn() {
         !drawn.contains("sk-hidden") && !drawn.contains("42"),
         "{drawn}"
     );
-    assert!(drawn.contains(&"•".repeat(11)), "{drawn}");
+    assert!(drawn.contains("[secret]"), "{drawn}");
     assert_eq!(dialog.answer(&Key::Enter), Some(Some(0)));
     assert_eq!(dialog.picked(), vec!["sk-hidden42".to_string()]);
+}
+
+#[test]
+fn a_secret_looks_the_same_whatever_its_length_and_is_erased_whole() {
+    let theme = Theme::new(Level::Plain);
+    let mut dialog = Dialog::secret("API key");
+    assert!(!dialog.lines(&theme, 60).join("\n").contains("[secret]"));
+    dialog.answer(&Key::Text("a".to_string()));
+    let short = dialog.lines(&theme, 60);
+    let caret = dialog.cursor();
+    dialog.answer(&Key::Paste("x".repeat(500)));
+    assert_eq!(dialog.lines(&theme, 60), short);
+    assert_eq!(dialog.cursor(), caret);
+    dialog.answer(&Key::Backspace);
+    assert!(dialog.picked().is_empty());
+    assert!(!dialog.lines(&theme, 60).join("\n").contains("[secret]"));
+}
+
+#[test]
+fn what_is_typed_in_a_secret_always_goes_at_its_end() {
+    let mut dialog = Dialog::secret("API key");
+    dialog.answer(&Key::Text("ab".to_string()));
+    dialog.answer(&Key::Home);
+    dialog.answer(&Key::Left);
+    dialog.answer(&Key::Text("c".to_string()));
+    assert_eq!(dialog.picked(), vec!["abc".to_string()]);
 }
 
 #[test]
@@ -308,7 +334,7 @@ fn a_field_edits_by_word_and_by_line_as_the_composer_does() {
     let mut secret = Dialog::secret("Key");
     secret.answer(&Key::Text("sk-1 sk-2".to_string()));
     secret.answer(&Key::KillWord);
-    assert_eq!(secret.picked(), ["sk-1"]);
+    assert!(secret.picked().is_empty());
 }
 
 fn caret_lines(dialog: &Dialog, columns: usize) -> Vec<String> {
