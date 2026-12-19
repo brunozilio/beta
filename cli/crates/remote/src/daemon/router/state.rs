@@ -5,6 +5,7 @@ use std::sync::mpsc::Sender;
 use json::Value;
 
 use super::ended::Ended;
+use crate::seat::Seat;
 use crate::value::{number, object, string, text, whole};
 
 pub(super) struct Agent {
@@ -54,6 +55,11 @@ impl State {
         self.agents.iter().find(|agent| agent.id == id)
     }
 
+    pub(super) fn named(&self, serial: u64) -> Option<String> {
+        let found = self.agents.iter().find(|agent| agent.serial == serial);
+        found.map(|agent| agent.id.clone())
+    }
+
     pub(super) fn listing(&self) -> Value {
         let sessions = self.agents.iter().map(|agent| {
             object(vec![
@@ -95,7 +101,8 @@ impl State {
 
     pub(super) fn open(&mut self, phone: u64, body: &Value) {
         let session = text(body, "session");
-        let Some(outbox) = self.phones.get(&phone).map(|phone| phone.outbox.clone()) else {
+        let found = self.phones.get(&phone);
+        let Some((outbox, local)) = found.map(|each| (each.outbox.clone(), each.local)) else {
             return;
         };
         if self.agent(session).is_none() {
@@ -111,6 +118,10 @@ impl State {
             if let Some(size) = whole(body, field) {
                 join.push((field, number(size)));
             }
+        }
+        if local {
+            let seat = body.get("seat").and_then(Seat::read).unwrap_or_default();
+            join.push(("seat", seat.value()));
         }
         let join = object(join);
         self.tell_agent(session, &join);

@@ -41,6 +41,7 @@ mod lend;
 mod reader;
 mod running;
 mod scanner;
+mod seated;
 mod selection;
 mod setup;
 mod shell_mode;
@@ -232,7 +233,7 @@ pub struct Terminal<W: Write> {
     mirror: bool,
     held: bool,
     farewell: String,
-    named: String,
+    titled: seated::Titled,
 }
 
 fn prefix(first: bool) -> String {

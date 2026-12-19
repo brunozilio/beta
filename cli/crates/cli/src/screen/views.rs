@@ -2,6 +2,7 @@ use super::mirrors::{Board, Outlet, Settings};
 use super::ops::{self, Op};
 use super::{Screen, Ui, lock};
 use std::io::Write;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use toolbox::figures::{format_tokens, percent};
@@ -26,6 +27,10 @@ impl<W: Write + Send + 'static> Screen<W> {
         let mirrors = Arc::clone(&self.mirrors);
         self.remote
             .watch(Arc::new(move |event| mirrors.heard(event)));
+    }
+
+    pub fn history(&self, history: PathBuf) {
+        self.mirrors.remember_in(history);
     }
 
     pub(super) fn views(&self) -> Vec<View<W>> {
@@ -116,7 +121,11 @@ impl<W: Write + Send + 'static> Screen<W> {
     }
 
     pub fn name(&self, title: &str) {
-        lock(&self.ui).name(title);
+        let change = |term: &mut Terminal<W>| {
+            term.name(title);
+            Ok(())
+        };
+        let _ = self.everywhere(&change, |settings| settings.title = title.to_string());
     }
 
     pub fn measure(&self, window: u64) {

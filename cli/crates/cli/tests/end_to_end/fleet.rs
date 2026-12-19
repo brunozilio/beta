@@ -6,6 +6,8 @@ use std::sync::Mutex;
 struct Recorder {
     moved: Mutex<Vec<(String, String)>>,
     listed: Mutex<Vec<(String, String)>>,
+    held: bool,
+    retreated: Mutex<usize>,
 }
 
 impl Remote for Recorder {
@@ -32,7 +34,12 @@ impl Remote for Recorder {
     }
 
     fn headless(&self) -> bool {
-        false
+        self.held
+    }
+
+    fn retreat(&self) -> Result<(), String> {
+        *self.retreated.lock().unwrap() += 1;
+        Ok(())
     }
 
     fn busy(&self, _busy: bool) {}
@@ -72,4 +79,23 @@ fn left_on_an_empty_prompt_moves_the_conversation_to_the_background_and_lists_it
     assert_eq!(listed.len(), 2);
     assert_eq!(listed[0].1, "");
     assert_eq!(listed[1].1, before);
+}
+
+#[test]
+fn background_in_a_session_the_daemon_runs_only_sends_its_terminal_to_the_list() {
+    let world = World::default();
+    let remote = Recorder {
+        held: true,
+        ..Recorder::default()
+    };
+    assembled(&world, (0, true), Some(&remote), |app| {
+        assert_eq!(handle(app, "hello"), Ok(()));
+        let before = app.session.messages().len();
+        assert_eq!(handle(app, "/background"), Ok(()));
+        assert_eq!(app.session.messages().len(), before);
+        assert_eq!(handle(app, "/background go on"), Ok(()));
+        assert!(app.session.messages().len() > before);
+    });
+    assert_eq!(*remote.retreated.lock().unwrap(), 2);
+    assert!(remote.moved.lock().unwrap().is_empty());
 }

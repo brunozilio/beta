@@ -1,16 +1,18 @@
 use super::ops::{self, Op};
 use super::{Ui, lock};
-use remote::Phone;
+use remote::{Phone, Seat};
 use std::io::Write;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use ui::board::Background;
-use ui::editor::MenuEntry;
+use ui::editor::{History, MenuEntry};
 use ui::keys::{Key, KeyParser};
 use ui::mention::Symbols;
 use ui::terminal::Terminal;
+use ui::theme::Theme;
 
 pub type Outlet<W> = Box<dyn Fn(u64) -> W + Send + Sync>;
 pub type Board = Box<dyn Fn() -> Box<dyn Background> + Send + Sync>;
@@ -27,6 +29,7 @@ pub struct Settings {
     pub mode: usize,
     pub queued: Vec<String>,
     pub suggestion: String,
+    pub title: String,
     pub hint: String,
     pub model: String,
 }
@@ -63,6 +66,7 @@ pub struct Mirror<W: Write> {
     pub phone: u64,
     pub ui: Ui<W>,
     pub gone: Arc<AtomicBool>,
+    pub seat: Option<Seat>,
     keys: Sender<Key>,
     parser: Arc<Mutex<KeyParser>>,
     ready: Arc<AtomicBool>,
@@ -74,6 +78,7 @@ impl<W: Write> Clone for Mirror<W> {
             phone: self.phone,
             ui: Arc::clone(&self.ui),
             gone: Arc::clone(&self.gone),
+            seat: self.seat.clone(),
             keys: self.keys.clone(),
             parser: Arc::clone(&self.parser),
             ready: Arc::clone(&self.ready),
@@ -86,6 +91,7 @@ pub struct Mirrors<W: Write> {
     pub said: Mutex<Vec<String>>,
     list: Mutex<Vec<Mirror<W>>>,
     wiring: OnceLock<(Outlet<W>, Board)>,
+    history: OnceLock<PathBuf>,
 }
 
 impl<W: Write> Default for Mirrors<W> {
@@ -95,6 +101,7 @@ impl<W: Write> Default for Mirrors<W> {
             said: Mutex::new(Vec::new()),
             list: Mutex::new(Vec::new()),
             wiring: OnceLock::new(),
+            history: OnceLock::new(),
         }
     }
 }
@@ -102,6 +109,10 @@ impl<W: Write> Default for Mirrors<W> {
 impl<W: Write + Send + 'static> Mirrors<W> {
     pub fn wire(&self, outlet: Outlet<W>, board: Board) {
         let _ = self.wiring.set((outlet, board));
+    }
+
+    pub fn remember_in(&self, history: PathBuf) {
+        let _ = self.history.set(history);
     }
 
     pub fn ready(&self) -> Vec<Mirror<W>> {
@@ -123,9 +134,10 @@ impl<W: Write + Send + 'static> Mirrors<W> {
         match event {
             Phone::Joined {
                 phone,
+                seat,
                 columns,
                 rows,
-            } => self.join(phone, columns, rows),
+            } => self.join(phone, seat, (columns, rows)),
             Phone::Resized {
                 phone,
                 columns,
@@ -157,7 +169,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
         }
     }
 
-    fn join(self: &Arc<Self>, phone: u64, columns: usize, rows: usize) {
+    fn join(self: &Arc<Self>, phone: u64, seat: Option<Seat>, (columns, rows): (usize, usize)) {
         if self.listed(phone).is_some() {
             return self.send(phone, vec![Key::Resize { columns, rows }]);
         }
@@ -167,10 +179,15 @@ impl<W: Write + Send + 'static> Mirrors<W> {
         let (keys, receiver) = mpsc::channel();
         let mut term = Terminal::mirror(outlet(phone), columns, rows, receiver);
         term.set_background(board());
+        if let Some(seat) = &seat {
+            let history = self.history.get().cloned().map(History::open);
+            term.seat(Theme::named(&seat.level, &seat.shade), history);
+        }
         let mirror = Mirror {
             phone,
             ui: Arc::new(Mutex::new(term)),
             gone: Arc::new(AtomicBool::new(false)),
+            seat,
             keys,
             parser: Arc::new(Mutex::new(KeyParser::new())),
             ready: Arc::new(AtomicBool::new(false)),
@@ -215,6 +232,7 @@ fn settle<W: Write>(term: &mut Terminal<W>, settings: &Settings) {
     term.set_hint(&settings.hint, &settings.model);
     let _ = term.set_queued(settings.queued.clone());
     let _ = term.suggest(&settings.suggestion);
+    term.name(&settings.title);
 }
 
 #[cfg(test)]

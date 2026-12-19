@@ -2,7 +2,7 @@ mod rows;
 
 use crate::app::{Phone, Repl};
 use crate::screen::Screen;
-use crate::watching::{CLEAR, Driving, RUN_IDLE, drive};
+use crate::watching::{CLEAR, Driving, RUN_IDLE, drive, seat};
 use commands::{App, Status};
 use remote::{Listed, Seen, Task, Viewer};
 use std::io::Write;
@@ -106,9 +106,11 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                 Seen::Problem(problem) => {
                     self.fleet.flash = Some(words::translate(&problem));
                 }
-                Seen::Closed => return Err(tr!("the background service stopped").to_string()),
+                Seen::Closed | Seen::Lost => {
+                    return Err(tr!("the background service stopped").to_string());
+                }
                 Seen::Quiet => return Ok(()),
-                Seen::Screen(_) | Seen::Back => {}
+                Seen::Screen(_) | Seen::Back | Seen::Visit { .. } | Seen::Moved(_) => {}
             }
         }
     }
@@ -222,18 +224,20 @@ impl<W: Write + Send + 'static> Board<'_, W> {
         };
         self.size = self.screen.lent_size();
         self.screen.lent_write(CLEAR)?;
-        self.viewer.open(&session, self.size)?;
+        self.viewer
+            .open(&session, self.size, &seat(self.screen, false))?;
         let mut latest = None;
         let mut driving = Driving {
             escape_leaves: false,
+            eof_leaves: true,
             listed: &mut |listed| latest = Some(listed),
         };
-        let driven = drive(self.screen, &self.viewer, &mut self.size, &mut driving);
+        let driven = drive(self.screen, &mut self.viewer, &mut self.size, &mut driving);
         self.viewer.close()?;
         if let Some(listed) = latest {
             self.listed = listed;
         }
         self.screen.lend()?;
-        driven
+        driven.map(|_| ())
     }
 }

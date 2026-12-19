@@ -57,9 +57,10 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         callback: &dyn Callback,
         work: &mut (dyn FnMut() + Send),
     ) -> Result<bool, String> {
-        let interactive = lock(&self.ui).interactive();
+        let ui = self.private();
+        let interactive = lock(&ui).interactive();
         let on = Signing {
-            ui: &self.ui,
+            ui: &ui,
             screen: self,
             callback,
             interactive,
@@ -157,7 +158,7 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
     }
 
     fn secret(&self, title: &str) -> Result<Option<String>, String> {
-        lock(&self.ui).secret(title)
+        lock(&self.private()).secret(title)
     }
 
     fn form(&self, steps: &[Step], submit: &str, back: bool) -> Result<Filled, String> {

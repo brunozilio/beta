@@ -24,7 +24,7 @@ impl<W: Write + Send + 'static> Browser for Announced<'_, W> {
             code: code.map(str::to_string),
         };
         if !self.screen.offer(&offer) {
-            let link = lock(&self.screen.ui).theme().link(url);
+            let link = lock(&self.screen.private()).theme().link(url);
             let code = code
                 .map(|code| format!("\n{}", tr!("Enter this code there: {}", code)))
                 .unwrap_or_default();

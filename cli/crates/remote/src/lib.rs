@@ -5,6 +5,7 @@ pub mod journal;
 mod link;
 pub mod process;
 pub mod roles;
+mod seat;
 mod value;
 
 pub use daemon::pages::Page;
@@ -13,3 +14,4 @@ pub use link::client::{
 };
 pub use link::viewer::{Listed, Seen, Task, Viewer};
 pub use link::{Link, Origin, Phone, Status, Watcher};
+pub use seat::Seat;

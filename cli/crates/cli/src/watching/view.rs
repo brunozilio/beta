@@ -1,5 +1,5 @@
 use crate::screen::Screen;
-use remote::{Listed, Seen, Viewer};
+use remote::{Listed, Seat, Seen, Viewer};
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
@@ -10,7 +10,27 @@ pub const CLEAR: &str = "\x1b[2J";
 
 pub struct Driving<'a> {
     pub escape_leaves: bool,
+    pub eof_leaves: bool,
     pub listed: &'a mut dyn FnMut(Vec<Listed>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Driven {
+    Left,
+    Back,
+    Closed,
+    Lost,
+    Visit { workspace: String, session: String },
+}
+
+pub fn seat<W: Write + Send + 'static>(screen: &Screen<W>, holds: bool) -> Seat {
+    let theme = screen.lent_theme();
+    let (level, shade) = theme.names();
+    Seat {
+        holds,
+        level: level.to_string(),
+        shade: shade.to_string(),
+    }
 }
 
 pub fn view<W: Write + Send + 'static>(
@@ -28,27 +48,34 @@ pub fn view<W: Write + Send + 'static>(
     let mut size = screen.lend()?;
     let mut driving = Driving {
         escape_leaves: true,
+        eof_leaves: true,
         listed: &mut |_| {},
     };
     let driven = viewer
-        .open(&session, size)
-        .and_then(|()| drive(screen, &viewer, &mut size, &mut driving));
+        .open(&session, size, &seat(screen, false))
+        .and_then(|()| drive(screen, &mut viewer, &mut size, &mut driving));
     screen.take_back()?;
-    driven
+    driven.map(|_| ())
 }
 
 pub fn drive<W: Write + Send + 'static>(
     screen: &Screen<W>,
-    viewer: &Viewer,
+    viewer: &mut Viewer,
     size: &mut (usize, usize),
     driving: &mut Driving,
-) -> Result<(), String> {
+) -> Result<Driven, String> {
     loop {
         loop {
             match viewer.next(Duration::ZERO) {
                 Seen::Screen(data) => screen.lent_write(&data)?,
                 Seen::Sessions(listed) => (driving.listed)(listed),
-                Seen::Back | Seen::Closed => return Ok(()),
+                Seen::Back => return Ok(Driven::Back),
+                Seen::Closed => return Ok(Driven::Closed),
+                Seen::Lost => return Ok(Driven::Lost),
+                Seen::Visit { workspace, session } => {
+                    return Ok(Driven::Visit { workspace, session });
+                }
+                Seen::Moved(_) => {}
                 Seen::Problem(problem) => return Err(problem),
                 Seen::Quiet => break,
             }
@@ -60,8 +87,8 @@ pub fn drive<W: Write + Send + 'static>(
             viewer.size(now)?;
         }
         match screen.lent_key(KEY_WAIT) {
-            Some(Key::Escape) if driving.escape_leaves => return Ok(()),
-            Some(Key::Eof) => return Ok(()),
+            Some(Key::Escape) if driving.escape_leaves => return Ok(Driven::Left),
+            Some(Key::Eof) if driving.eof_leaves => return Ok(Driven::Left),
             Some(key) => {
                 let data = encode(&key);
                 if !data.is_empty() {

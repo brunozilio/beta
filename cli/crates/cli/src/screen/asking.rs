@@ -62,7 +62,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         if always {
             self.remember(request)?;
         }
-        if who.is_some() && lock(&self.ui).interactive() {
+        if !self.here(who) && self.attached() {
             self.brief(match (answer, always) {
                 (Answer::Yes, true) => tr!("Always allowed on the phone."),
                 (Answer::Yes, false) => tr!("Allowed on the phone."),

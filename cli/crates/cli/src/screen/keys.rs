@@ -122,6 +122,9 @@ impl<W: Write + Send + 'static> Screen<W> {
     ) -> Result<(), String> {
         while !done.load(Ordering::SeqCst) {
             self.hear()?;
+            if self.remote.headless() && self.remote.ended() {
+                self.cancel(true);
+            }
             let polled = self.poll(main).inspect_err(|_| self.cancel(true))?;
             let Some((who, event)) = polled else {
                 thread::sleep(POLL);

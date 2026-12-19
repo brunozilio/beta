@@ -14,7 +14,7 @@ use words::tr;
 
 pub use hooks::events;
 pub use scheduler::start;
-pub use view::{CLEAR, Driving, drive, view};
+pub use view::{CLEAR, Driven, Driving, drive, seat, view};
 
 pub const RUN_IDLE: Duration = Duration::from_secs(30 * 60);
 

@@ -15,11 +15,14 @@ Daemon to phone:
 - `sessions` with `computer`, `workspaces`, `sessions` and `ended`; each session has `id`, `title`, `workspace`, `model`, `origin`, `state` (`working`, `waiting` or `idle`; without it, `busy` decides), `said` (the headline or first line of its last reply), `outcome` (`completed`, `needs input`, `failed` or empty) and `touched` (milliseconds since 1970 of its last change); each ended session has `id`, `title`, `workspace`, `said`, `outcome` and `at`, the newest 30, which a `start` with `resume` brings back;
 - `started` (the phone opens that session), `closed` (back to the list with a notice when it was the open one), `error`;
 - `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored;
+- `moved` with `session` and `to`, to a terminal viewer only: the open session changed its id (`/clear` or a resume) and the viewer follows it; a phone gets `closed` instead;
+- `visit` with `workspace` and `wanted`, to the terminal viewer whose person asked the open session for another one (`/watch`): the viewer opens the session `wanted`, started again from `workspace` when it has ended;
 - `back` with `session`: the person pressed ← on the empty prompt of the open session, so a viewer returns to its list (a phone may ignore it).
 
 Phone to daemon:
 
 - `open` with `session`, `columns` and `rows`, sent on opening a session, on `started` and after every reconnect;
+- `seat` in `open`, from a terminal's viewer only (a phone's is dropped): `holds` (whether that terminal is the session's own window, so ctrl+c on its empty prompt ends the session), `level` (`plain`, `ansi16`, `ansi256` or `truecolor`) and `shade` (`unknown`, `light` or `dark`), the colours to draw it in;
 - `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
 - `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
 - `close`, sent on going back to the list, so the session stops drawing for this phone;

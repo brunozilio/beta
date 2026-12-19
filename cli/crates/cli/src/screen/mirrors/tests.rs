@@ -77,6 +77,7 @@ fn screen() -> (Screen<Frames>, Frames) {
 fn join(screen: &Screen<Frames>) {
     screen.mirrors.heard(Phone::Joined {
         phone: PHONE,
+        seat: None,
         columns: 40,
         rows: 20,
     });

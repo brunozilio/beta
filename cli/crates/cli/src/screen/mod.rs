@@ -13,6 +13,7 @@ mod ops;
 mod panel;
 mod phone;
 mod replay;
+mod seats;
 mod signin;
 mod views;
 pub(crate) mod zone;

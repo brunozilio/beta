@@ -107,6 +107,8 @@ pub fn shade_from_colorfgbg(value: &str) -> Shade {
     }
 }
 
+mod names;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Theme {
     level: Level,
