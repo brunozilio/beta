@@ -12,7 +12,7 @@ use ui::terminal::Watched;
 use ui::theme::Theme;
 use words::tr;
 
-pub const POLL: Duration = Duration::from_millis(8);
+pub const POLL: Duration = Duration::from_millis(4);
 
 const PAINTS: [Paint; 5] = [
     Theme::dim,

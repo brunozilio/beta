@@ -73,7 +73,7 @@ const CURSOR_MARK: char = crate::dialog::CARET;
 
 const FRAME_MS: u64 = 120;
 
-const TICK: Duration = Duration::from_millis(60);
+const TICK: Duration = Duration::from_millis(120);
 
 const FLASH: Duration = Duration::from_secs(2);
 
@@ -87,7 +87,7 @@ const REVEAL: Duration = Duration::from_millis(240);
 
 const REVEAL_STEP_MS: u128 = 14;
 
-const SHINE_STEP_MS: u128 = 60;
+const SHINE_STEP_MS: u128 = 120;
 
 const SHINE_WIDTH: usize = 3;
 

@@ -5,7 +5,7 @@ const CELLS: usize = 8;
 
 const TRAIL: usize = 3;
 
-const STEP_MS: u128 = 80;
+const STEP_MS: u128 = 120;
 
 const LIT: &str = "■";
 
