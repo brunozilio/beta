@@ -67,6 +67,7 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
         gateway: Arc::new(move |agent: Option<u16>| phones(&gateways, agent)),
         events: crate::watching::events(home),
         identity: Arc::new(site.door.clone()),
+        team: crate::served::team(home),
         pages: keeper,
         web: site,
         begin,

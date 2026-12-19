@@ -4,6 +4,7 @@ mod gate;
 mod idle;
 pub mod pages;
 mod router;
+pub mod team;
 mod watched;
 pub mod web;
 
@@ -28,6 +29,7 @@ use router::{Router, now};
 pub use events::{Delivery, Events, Refused};
 pub use pages::Pages;
 pub use router::Start;
+pub use team::Team;
 pub use web::Web;
 
 pub type Launch = Arc<dyn Fn(&Start) -> Result<Option<Child>, String> + Send + Sync>;
@@ -43,6 +45,7 @@ pub struct Daemon<'a> {
     pub agent_address: &'a str,
     pub computer: &'a str,
     pub identity: Arc<dyn Identity>,
+    pub team: Team,
     pub launch: Launch,
     pub built: u64,
     pub gateway: Gateway,
@@ -59,7 +62,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         return Ok(());
     };
     let keys = Keys::of(daemon.home)?;
-    let router = Router::new(daemon.home, daemon.computer);
+    let router = Router::new(daemon.home, daemon.computer).shared_by(daemon.team);
     let listener = TcpListener::bind(daemon.agent_address).map_err(|e| {
         format!(
             "cannot listen on {}: {e}. Is another daemon running?",

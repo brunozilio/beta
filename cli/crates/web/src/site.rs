@@ -1,3 +1,4 @@
+use crate::directory::Provisioned;
 use crate::door::Door;
 use crate::{live, pages, wording};
 use access::{Permission, Principal, SignOn};
@@ -27,6 +28,7 @@ pub struct Site {
     pub door: Door,
     pub daemon: u16,
     pub sign_on: Option<Arc<dyn SignOn>>,
+    pub provisioned: Option<Provisioned>,
     pub noted: Noted,
 }
 
@@ -122,6 +124,9 @@ impl Site {
                 403,
                 "this address is not the server's; set server.url",
             );
+        }
+        if request.path.starts_with("/scim/v2/") {
+            return self.scim(request, responder);
         }
         match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/api/live") => self.live(request, responder),

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use access::Identity;
 
-use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start, Web};
+use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start, Team, Web};
 use crate::journal;
 use crate::link::client::{built, running, stop};
 
@@ -173,6 +173,7 @@ pub struct Served {
     pub gateway: Gateway,
     pub events: Events,
     pub identity: Arc<dyn Identity>,
+    pub team: Team,
     pub pages: Arc<dyn Pages>,
     pub web: Arc<dyn Web>,
     pub begin: Begin,
@@ -185,6 +186,7 @@ pub fn serve(home: &Path, served: Served) -> Result<(), String> {
         agent_address: AGENT_ADDRESS,
         computer: &crate::address::computer(),
         identity: served.identity,
+        team: served.team,
         launch: launcher(home),
         built: build(),
         gateway: served.gateway,

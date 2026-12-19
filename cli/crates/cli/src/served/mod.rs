@@ -1,6 +1,7 @@
+mod directory;
 mod site;
 
-pub use site::Served;
+pub use site::{Served, team};
 
 use crate::app::sandbox;
 use builtin::store::Store;

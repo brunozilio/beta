@@ -191,6 +191,38 @@ O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), AD
 
 `secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para SAML ou LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações ficam em `~/.<name>/logs/audit.jsonl`.
 
+### Servidor para um time
+Em um servidor Linux com Docker, crie uma conta só para ele e uma pasta com os projetos. No `config.json` dessa conta:
+
+```json
+{"sandbox": "docker", "server": {
+  "url": "https://agentes.empresa.com", "folders": ["/srv/projetos"], "scim": "SCIM_TOKEN", "sso": {"...": "como acima"}}}
+```
+
+Cada pessoa vê só as próprias sessões e só trabalha em `folders`; um `admin` vê todas. Mantenha o sandbox ligado: sem ele, um `operator` age com os direitos da conta do servidor. `scim` é opcional: com ele, o diretório da empresa cria e desativa as pessoas em `https://agentes.empresa.com/scim/v2`, e quem é desativado sai na hora. Depois de mudar o `config.json`, reinicie o serviço.
+
+Para ficar sempre no ar, um serviço do systemd (`/etc/systemd/system/agentes.service`), com os segredos em um arquivo que só o root lê:
+
+```ini
+[Unit]
+After=network-online.target docker.service
+[Service]
+User=agentes
+EnvironmentFile=/etc/agentes.env
+ExecStart=/usr/local/bin/<name> server
+Restart=always
+[Install]
+WantedBy=multi-user.target
+```
+
+E o Caddy na frente, que cuida do certificado:
+
+```
+agentes.empresa.com {
+    reverse_proxy 127.0.0.1:4749
+}
+```
+
 ## Sandbox
 Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. No computador ele vem desligado; o `<name> server` liga o Docker se você ainda não escolheu.
 

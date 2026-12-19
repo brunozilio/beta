@@ -91,8 +91,13 @@ impl Site {
         };
         match sign_on.finish(&state, &code) {
             Ok(admitted) => {
-                (self.noted)(&admitted.principal.name, "enter");
+                let name = admitted.principal.name.clone();
                 let entry = self.door.admit(admitted)?;
+                if self.door.inside(&entry).is_none() {
+                    let told = tr!("Your account is not active on this server; ask who runs it.");
+                    return self.failed(responder, told);
+                }
+                (self.noted)(&name, "enter");
                 let cookies = [self.cookie(&entry, DAY), self.state("", 0)];
                 page(responder, 200, &[&cookies[0], &cookies[1]], HOME)
             }

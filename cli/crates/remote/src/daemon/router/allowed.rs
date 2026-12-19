@@ -1,4 +1,4 @@
-use access::Permission;
+use access::{Permission, Principal};
 use json::Value;
 
 use super::Router;
@@ -30,14 +30,18 @@ pub(super) fn allowed(state: &State, phone: u64, body: &Value) -> bool {
     let Some(entry) = state.phones.get(&phone) else {
         return false;
     };
-    let allowed = entry.principal.may(needed(body));
+    let refused = match entry.principal.may(needed(body)) {
+        true => state.fits(phone, body).err(),
+        false => Some(REFUSED.to_string()),
+    };
+    let allowed = refused.is_none();
     let asked: String = kind(body)
         .chars()
         .filter(char::is_ascii_lowercase)
         .take(LONGEST)
         .collect();
-    if !allowed {
-        send(&entry.outbox, &error(REFUSED));
+    if let Some(problem) = &refused {
+        send(&entry.outbox, &error(problem));
     }
     if !QUIET.contains(&asked.as_str()) {
         let what = match allowed {
@@ -61,7 +65,11 @@ pub(super) fn allowed(state: &State, phone: u64, body: &Value) -> bool {
 impl Router {
     pub(in crate::daemon) fn dismiss(&self, id: &str) {
         let mut state = self.state();
-        let theirs = |each: &super::Phone| !each.local && each.principal.id == id;
+        let theirs = |each: &super::Phone| {
+            let person = &each.principal;
+            let named = person.id == id || person.name.eq_ignore_ascii_case(id);
+            !each.local && person.id != Principal::owner().id && named
+        };
         let found = state.phones.iter().filter(|(_, each)| theirs(each));
         let phones: Vec<u64> = found.map(|(phone, _)| *phone).collect();
         for phone in phones {

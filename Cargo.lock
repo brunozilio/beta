@@ -71,6 +71,7 @@ dependencies = [
  "plugin",
  "remote",
  "runtime",
+ "scim",
  "sdk",
  "serve",
  "signing",
@@ -327,6 +328,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "scim"
+version = "0.171.0"
+dependencies = [
+ "json",
+]
+
+[[package]]
 name = "sdk"
 version = "0.171.0"
 dependencies = [
@@ -426,6 +434,7 @@ dependencies = [
  "encoding",
  "httpd",
  "json",
+ "scim",
  "sys",
  "words",
  "ws",
