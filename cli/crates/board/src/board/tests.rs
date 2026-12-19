@@ -287,10 +287,8 @@ fn a_task_the_server_left_in_the_middle_says_so_and_goes_on_with_the_next_messag
     drop(board);
     let board = opened(&folder);
     let card = until(&board, &id, |card| text(card, "state") == "failed");
-    assert_eq!(
-        text(list(&card, "items").last().unwrap(), "text"),
-        "stopped"
-    );
+    let last = text(list(&card, "items").last().unwrap(), "text");
+    assert!(last.starts_with("The server stopped"), "{last}");
     let say = (
         &*format!("POST /api/cards/{id}/message"),
         r#"{"text":"go on"}"#,
@@ -299,4 +297,26 @@ fn a_task_the_server_left_in_the_middle_says_so_and_goes_on_with_the_next_messag
     until(&board, &id, |card| text(card, "state") == "idle");
     let log = folder.read("log");
     assert!(log.contains("Conversation so far:") && log.contains("go on"));
+}
+
+#[test]
+fn a_plan_waiting_for_its_approval_still_waits_after_the_server_starts_again() {
+    let Bench { folder, board } = bench("planned");
+    let body = r#"{"title":"Ship it","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| text(card, "state") == "waiting");
+    board.stop();
+    drop(board);
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "state") == "waiting");
+    assert_eq!(kinds(&card), ["note", "ask", "plan"]);
+    assert_eq!(text(&list(&card, "items")[1], "status"), "expired");
+    let accept = (
+        &*format!("POST /api/cards/{id}/plan"),
+        r#"{"choice":"accept"}"#,
+    );
+    assert_eq!(call(&board, &admin(), accept).0, 200);
+    let card = until(&board, &id, |card| kinds(card).contains(&"verdict"));
+    assert_eq!(text(&card, "column"), "working");
 }

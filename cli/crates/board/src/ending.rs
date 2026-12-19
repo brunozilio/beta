@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 const IDLE: Duration = Duration::from_secs(30 * 60);
 const CLOSING: Duration = Duration::from_secs(5);
 const INTERRUPTING: Duration = Duration::from_secs(8);
+const LEFT: &str = "The server stopped while the agent was working; send a message to carry on";
 const STOPPING: Duration = Duration::from_secs(3);
 
 fn replied(card: &mut Card, asked: i64, (value, closed): (Option<&Value>, bool)) -> bool {
@@ -115,21 +116,40 @@ impl Runner {
     }
 
     pub fn stop(&self) {
-        let pids: Vec<u32> = {
+        let held: Vec<(String, u32)> = {
             let mut live = self.live();
-            live.values_mut()
-                .map(|live| {
-                    live.input = None;
-                    live.pid
-                })
-                .collect()
+            let each = live.iter_mut().map(|(id, live)| {
+                live.input = None;
+                (id.clone(), live.pid)
+            });
+            each.collect()
         };
-        for pid in pids {
-            self.signal(pid);
+        let state = |id: &str, name: &str| {
+            let found = self.store.edit(id, |card| card.text(name).to_string());
+            found.unwrap_or_default()
+        };
+        let planned = |id: &str| state(id, "planState") == "pending";
+        self.live().retain(|id, _| !planned(id));
+        let busy =
+            |id: &str| matches!(state(id, "state").as_str(), "running" | "waiting") && !planned(id);
+        let busy: Vec<&String> = held
+            .iter()
+            .map(|(id, _)| id)
+            .filter(|id| busy(id))
+            .collect();
+        for (_, pid) in &held {
+            self.signal(*pid);
         }
         let start = Instant::now();
         while !self.live().is_empty() && start.elapsed() < STOPPING {
             thread::sleep(Duration::from_millis(20));
+        }
+        for id in busy {
+            self.store.change(id, |card| {
+                card.items_with(|items| expire(items));
+                card.push(spoken("error", LEFT));
+                card.say("state", "failed");
+            });
         }
     }
 
