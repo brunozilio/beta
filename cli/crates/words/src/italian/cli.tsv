@@ -149,3 +149,11 @@ remote control is not available in print mode	il controllo remoto non è disponi
 the client	il client
 cannot write {}: {}	impossibile scrivere {}: {}
 The development workflow did not load: {}	Il flusso di sviluppo non è stato caricato: {}
+{0} daemon status shows the program that runs the sessions, the watches and the web page in the background; {0} daemon stop ends it and the sessions it started; {0} daemon restart starts it again and keeps the sessions; {0} daemon logs shows its last lines.	{0} daemon status mostra il programma che esegue le sessioni, i watch e la pagina web in background; {0} daemon stop lo termina con le sessioni che ha avviato; {0} daemon restart lo riavvia e mantiene le sessioni; {0} daemon logs mostra le sue ultime righe.
+Stopped the daemon.	Daemon fermato.
+The daemon started again.	Il daemon è ripartito.
+The daemon is not running; it starts by itself when something needs it.	Il daemon non è in esecuzione; si avvia da solo quando serve.
+The daemon {} runs as process {}	Il daemon {} è in esecuzione nel processo {}
+Running for: {}h {}min	In esecuzione da: {}h {}min
+Open sessions: {}	Sessioni aperte: {}
+Port for phones: {}	Porta per i telefoni: {}

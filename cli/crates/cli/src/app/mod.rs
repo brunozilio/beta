@@ -8,7 +8,7 @@ pub mod launcher;
 pub(crate) mod launching;
 mod machine;
 mod paired;
-mod phone;
+pub(crate) mod phone;
 pub mod plugins;
 mod relayed;
 mod repl;

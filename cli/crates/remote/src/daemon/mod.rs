@@ -1,6 +1,7 @@
 mod agents;
 mod events;
 mod gate;
+mod idle;
 mod router;
 
 use std::net::TcpListener;
@@ -8,12 +9,15 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::channel;
 use std::thread;
+use std::time::Duration;
 
 use crate::files::{self, Ports};
+use crate::journal;
 use crate::roles::Keys;
 use agents::Agents;
 use gate::{Gate, Opening};
-use router::Router;
+use idle::{Cause, Quiet};
+use router::{Router, now};
 
 pub use events::{Delivery, Events, Refused};
 pub use router::Start;
@@ -21,6 +25,8 @@ pub use router::Start;
 pub type Launch = Arc<dyn Fn(&Start) -> Result<(), String> + Send + Sync>;
 
 pub type Gateway = Arc<dyn Fn(Option<u16>) -> Result<u16, String> + Send + Sync>;
+
+pub type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
 
 pub struct Daemon<'a> {
     pub home: &'a Path,
@@ -30,9 +36,14 @@ pub struct Daemon<'a> {
     pub built: u64,
     pub gateway: Gateway,
     pub events: Events,
+    pub busy: Busy,
+    pub idle: Duration,
 }
 
 pub fn run(daemon: Daemon) -> Result<(), String> {
+    let Some(_held) = files::hold(daemon.home)? else {
+        return Ok(());
+    };
     let keys = Keys::of(daemon.home)?;
     let router = Router::new(daemon.home, daemon.computer);
     let listener = TcpListener::bind(daemon.agent_address).map_err(|e| {
@@ -52,6 +63,12 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         gateway: daemon.gateway,
     });
     let (stop, stopped) = channel();
+    let quiet = Quiet::new();
+    quiet.watch(
+        daemon.idle,
+        working(&router, &gate, daemon.busy),
+        stop.clone(),
+    );
     let agents = Arc::new(Agents {
         router: router.clone(),
         keys,
@@ -60,6 +77,8 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         launch: daemon.launch,
         built: daemon.built,
         events: daemon.events,
+        quiet,
+        started: now(),
     });
     thread::spawn(move || agents::listen(listener, agents));
     files::write_ports(
@@ -69,9 +88,19 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
             agent: agent_port,
         },
     )?;
-    let _ = stopped.recv();
+    journal::note(
+        daemon.home,
+        &format!("started {}", env!("CARGO_PKG_VERSION")),
+    );
+    let cause = stopped.recv().unwrap_or(Cause::Asked);
+    journal::note(daemon.home, cause.said());
     let _ = gate.close();
     files::forget_ports(daemon.home);
     router.stop();
     Ok(())
+}
+
+fn working(router: &Router, gate: &Gate, busy: Busy) -> impl Fn() -> bool + Send + use<> {
+    let (router, gate) = (router.clone(), gate.clone());
+    move || router.linked() || gate.opened() != 0 || busy()
 }

@@ -10,6 +10,7 @@ use json::Value;
 use super::Launch;
 use super::events::{Events, delivered};
 use super::gate::Gate;
+use super::idle::{Cause, Quiet};
 use super::router::Router;
 use crate::link::CLOSE;
 use crate::roles::{Keys, WRONG_KEY};
@@ -69,11 +70,13 @@ impl Lines<Hurried> {
 pub struct Agents {
     pub router: Router,
     pub keys: Keys,
-    pub stop: Sender<()>,
+    pub stop: Sender<Cause>,
     pub gate: Gate,
     pub launch: Launch,
     pub built: u64,
     pub events: Events,
+    pub quiet: Quiet,
+    pub started: u64,
 }
 
 pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
@@ -116,6 +119,7 @@ fn serve(agents: &Agents, socket: TcpStream) {
         reply(&socket, &refused);
         return;
     }
+    agents.quiet.touch();
     match kind(&hello) {
         "ping" => {
             let pong = object(vec![
@@ -124,9 +128,15 @@ fn serve(agents: &Agents, socket: TcpStream) {
             ]);
             reply(&socket, &pong);
         }
+        "status" => {
+            reply(&socket, &status(agents));
+        }
         "stop" => {
+            if hello.get("all") == Some(&Value::Bool(true)) {
+                agents.router.end_all();
+            }
             reply(&socket, &object(vec![("type", string("stopping"))]));
-            let _ = agents.stop.send(());
+            let _ = agents.stop.send(Cause::Asked);
         }
         "phones" => {
             reply(&socket, &phones(&agents.gate, &hello));
@@ -142,6 +152,17 @@ fn serve(agents: &Agents, socket: TcpStream) {
         }
         _ => {}
     }
+}
+
+fn status(agents: &Agents) -> Value {
+    object(vec![
+        ("type", string("status")),
+        ("version", string(env!("CARGO_PKG_VERSION"))),
+        ("pid", number(u64::from(std::process::id()))),
+        ("started", number(agents.started)),
+        ("sessions", number(agents.router.sessions() as u64)),
+        ("phone", number(u64::from(agents.gate.opened()))),
+    ])
 }
 
 fn phones(gate: &Gate, hello: &Value) -> Value {

@@ -2,6 +2,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use json::Value;
 
@@ -10,6 +12,8 @@ use crate::value::{number, object, string, whole};
 const KEY_BYTES: usize = 16;
 const SECRET_BYTES: usize = 32;
 const KEPT_WORKSPACES: usize = 20;
+const HOLD_WAIT: Duration = Duration::from_secs(5);
+const HOLD_POLL: Duration = Duration::from_millis(50);
 const PAIRED: &str = "paired";
 
 pub fn folder(home: &Path) -> PathBuf {
@@ -108,6 +112,29 @@ pub fn same(a: &str, b: &str) -> bool {
 pub struct Ports {
     pub phone: u16,
     pub agent: u16,
+}
+
+pub fn hold(home: &Path) -> Result<Option<fs::File>, String> {
+    let path = ensure(home)?.join("daemon.lock");
+    let refused = |e: &dyn std::fmt::Display| format!("cannot lock {}: {e}", path.display());
+    let file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .open(&path)
+        .map_err(|e| refused(&e))?;
+    let start = Instant::now();
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(Some(file)),
+            Err(fs::TryLockError::WouldBlock) if start.elapsed() < HOLD_WAIT => {
+                thread::sleep(HOLD_POLL);
+            }
+            Err(fs::TryLockError::WouldBlock) => return Ok(None),
+            Err(fs::TryLockError::Error(e)) => return Err(refused(&e)),
+        }
+    }
 }
 
 pub fn write_ports(home: &Path, ports: Ports) -> Result<(), String> {

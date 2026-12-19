@@ -28,8 +28,8 @@ cannot read random bytes for the remote key: {}	impossible de lire des octets al
 cannot read the daemon address: {}	impossible de lire l'adresse du daemon : {}
 cannot reach the {} session that hosts the browser link: {}. Try again.	impossible de joindre la session {} qui héberge le lien du navigateur : {}. Réessayez.
 cannot start a session in {}: {}	impossible de lancer une session dans {} : {}
-cannot start the remote daemon: {}	impossible de démarrer le daemon distant : {}
-cannot wait for the remote daemon: {}	impossible d'attendre le daemon distant : {}
+cannot start the daemon: {}	impossible de démarrer le daemon : {}
+cannot wait for the daemon: {}	impossible d'attendre le daemon : {}
 cannot write {}: {}	impossible d'écrire {} : {}
 could not connect	connexion impossible
 could not listen on 127.0.0.1:{}: {}; pick another callback_port or free it	impossible d'écouter sur 127.0.0.1:{} : {} ; choisissez un autre callback_port ou libérez celui-ci
@@ -64,12 +64,12 @@ the daemon closed the connection	le daemon a fermé la connexion
 the daemon closed the connection: {}	le daemon a fermé la connexion : {}
 the daemon did not answer within {}	le daemon n'a pas répondu en {}
 the redirect must be a single-line http:// or https:// address	la redirection doit être une adresse http:// ou https:// sur une ligne
-the remote daemon closed the connection: {}	le daemon distant a fermé la connexion : {}
-the remote daemon did not answer	le daemon distant n'a pas répondu
-the remote daemon did not answer: {}	le daemon distant n'a pas répondu : {}
-the remote daemon did not start; run /remote-control again	le daemon distant n'a pas démarré ; relancez /remote-control
-the remote daemon gave no phone port	le daemon distant n'a fourni aucun port pour téléphone
-the remote daemon is not running	le daemon distant ne tourne pas
+the daemon closed the connection: {}	le daemon a fermé la connexion : {}
+the daemon did not answer	le daemon n'a pas répondu
+the daemon did not answer: {}	le daemon n'a pas répondu : {}
+the daemon did not start; see {}	le daemon n'a pas démarré ; voir {}
+the daemon gave no phone port	le daemon n'a fourni aucun port pour téléphone
+the daemon is not running	le daemon ne tourne pas
 the request body has a NUL byte; send text only	le corps de la requête contient un octet NUL ; n'envoyez que du texte
 the request failed: {} (curl exit {}); check the address and your network	la requête a échoué : {} (sortie curl {}) ; vérifiez l'adresse et votre réseau
 the request failed: {} (curl exit {}: {}); check the address, the proxy and your network	la requête a échoué : {} (sortie curl {} : {}) ; vérifiez l'adresse, le proxy et votre réseau

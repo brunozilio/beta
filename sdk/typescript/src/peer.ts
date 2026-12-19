@@ -29,6 +29,7 @@ export class Peer {
   private buffer = "";
   private decoder = new TextDecoder();
   private closed: string | null = null;
+  private emptied: (() => void)[] = [];
 
   private failure: new (
     message: string,
@@ -58,6 +59,11 @@ export class Peer {
     if (this.closed === null) this.send({ method, params });
   }
 
+  answeredAll(): Promise<void> {
+    if (this.waiting.size === 0) return Promise.resolve();
+    return new Promise((resolve) => this.emptied.push(resolve));
+  }
+
   receive(bytes: Uint8Array): void {
     if (this.closed !== null) return;
     const seen = this.buffer.length;
@@ -82,6 +88,12 @@ export class Peer {
     this.closed = reason;
     for (const waiting of this.waiting.values()) waiting.reject(new this.failure(reason));
     this.waiting.clear();
+    this.rested();
+  }
+
+  private rested(): void {
+    if (this.waiting.size > 0) return;
+    for (const resolve of this.emptied.splice(0)) resolve();
   }
 
   private send(line: Record<string, Json>): void {
@@ -115,6 +127,7 @@ export class Peer {
     } else {
       waiting.resolve(line.result ?? null);
     }
+    this.rested();
   }
 
   private async asked(asked: Asked): Promise<void> {

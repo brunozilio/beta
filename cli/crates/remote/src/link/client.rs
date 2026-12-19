@@ -10,7 +10,7 @@ use json::Value;
 use super::{CLOSE, Link, Status, meta};
 use crate::files::{self, read_ports};
 use crate::roles::{Role, WRONG_KEY};
-use crate::value::{kind, object, string, text};
+use crate::value::{kind, object, string, text, whole};
 
 const CONNECT_WAIT: Duration = Duration::from_millis(500);
 const REPLY_WAIT: Duration = Duration::from_secs(3);
@@ -31,10 +31,10 @@ impl Origin {
 }
 
 pub fn dial(home: &Path) -> Result<TcpStream, String> {
-    let ports = read_ports(home).ok_or("the remote daemon is not running")?;
+    let ports = read_ports(home).ok_or("the daemon is not running")?;
     let address = SocketAddr::from(([127, 0, 0, 1], ports.agent));
     TcpStream::connect_timeout(&address, CONNECT_WAIT)
-        .map_err(|_| "the remote daemon is not running".to_string())
+        .map_err(|_| "the daemon is not running".to_string())
 }
 
 pub fn exchange(
@@ -43,10 +43,10 @@ pub fn exchange(
 ) -> Result<(Value, BufReader<TcpStream>), String> {
     let mut writer = socket;
     writeln!(writer, "{}", message.to_json())
-        .map_err(|e| format!("the remote daemon closed the connection: {e}"))?;
+        .map_err(|e| format!("the daemon closed the connection: {e}"))?;
     socket
         .set_read_timeout(Some(REPLY_WAIT))
-        .map_err(|e| format!("cannot wait for the remote daemon: {e}"))?;
+        .map_err(|e| format!("cannot wait for the daemon: {e}"))?;
     let mut reader = BufReader::new(
         socket
             .try_clone()
@@ -55,11 +55,11 @@ pub fn exchange(
     let mut line = String::new();
     reader
         .read_line(&mut line)
-        .map_err(|e| format!("the remote daemon did not answer: {e}"))?;
+        .map_err(|e| format!("the daemon did not answer: {e}"))?;
     socket
         .set_read_timeout(None)
         .map_err(|e| format!("cannot keep the remote link: {e}"))?;
-    let reply = json::parse(line.trim()).map_err(|_| "the remote daemon did not answer")?;
+    let reply = json::parse(line.trim()).map_err(|_| "the daemon did not answer")?;
     match kind(&reply) {
         "error" => Err(text(&reply, "text").to_string()),
         _ => Ok((reply, reader)),
@@ -121,13 +121,13 @@ fn read(link: &Link, reader: BufReader<TcpStream>) {
     link.unlink();
 }
 
-fn control(home: &Path, kind: &str, on: Option<bool>) -> Result<Value, String> {
+fn control(home: &Path, kind: &str, given: Option<(&str, bool)>) -> Result<Value, String> {
     let keys = [Role::Control.held(home)?, files::key(home)?];
     let mut answer = Err(WRONG_KEY.to_string());
     for key in keys {
         let socket = dial(home)?;
         let mut fields = vec![("type", string(kind)), ("key", string(key))];
-        fields.extend(on.map(|on| ("on", Value::Bool(on))));
+        fields.extend(given.map(|(name, on)| (name, Value::Bool(on))));
         answer = exchange(&socket, &object(fields)).map(|(reply, _)| reply);
         if answer.as_ref().err().map(String::as_str) != Some(WRONG_KEY) {
             break;
@@ -150,8 +150,33 @@ pub fn stop(home: &Path) -> Result<(), String> {
     control(home, "stop", None).map(|_| ())
 }
 
+pub fn stop_all(home: &Path) -> Result<(), String> {
+    control(home, "stop", Some(("all", true))).map(|_| ())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Overview {
+    pub version: String,
+    pub pid: u64,
+    pub started: u64,
+    pub sessions: u64,
+    pub phone: u64,
+}
+
+pub fn overview(home: &Path) -> Result<Overview, String> {
+    let status = control(home, "status", None)?;
+    let figure = |key: &str| whole(&status, key).unwrap_or(0);
+    Ok(Overview {
+        version: text(&status, "version").to_string(),
+        pid: figure("pid"),
+        started: figure("started"),
+        sessions: figure("sessions"),
+        phone: figure("phone"),
+    })
+}
+
 pub fn phones(home: &Path, on: bool) -> Result<u16, String> {
-    let reply = control(home, "phones", Some(on))?;
+    let reply = control(home, "phones", Some(("on", on)))?;
     let port = reply.get("port").and_then(Value::as_f64).unwrap_or(0.0);
-    u16::try_from(port as u64).map_err(|_| "the remote daemon gave no phone port".to_string())
+    u16::try_from(port as u64).map_err(|_| "the daemon gave no phone port".to_string())
 }

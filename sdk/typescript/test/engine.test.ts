@@ -152,3 +152,36 @@ test("what the engine wrote before it stopped is read before its requests are fa
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+const CLOSE_FIRST = `#!/usr/bin/env node
+const answer = (id, result) => process.stdout.write(JSON.stringify({ id, result }) + "\\n");
+const lines = require("node:readline").createInterface({ input: process.stdin });
+let turn = 0;
+lines.on("line", (line) => {
+  const { id, method } = JSON.parse(line);
+  if (method === "hello") return answer(id, { protocol: 2, engine: { name: "close-first", version: "1", build: "1" }, home: "/", problems: [] });
+  if (method === "session.send") return void (turn = id);
+  if (id !== undefined) answer(id, null);
+  if (method === "session.close") setTimeout(() => answer(turn, { ended: "cancelled", text: "", images: [], usage: {} }), 100);
+});
+lines.on("close", () => process.exit(0));
+`;
+
+test("a turn answered after its session closed still gets its outcome when the engine is closed", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "sdk-close-first-"));
+  try {
+    const program = join(folder, "engine.js");
+    writeFileSync(program, CLOSE_FIRST);
+    chmodSync(program, 0o755);
+    const engine = await createEngine({ binary: program });
+    const provider = createProvider(script("http://127.0.0.1:1"), { credentials: { get: async () => key, put: async () => undefined } });
+    const agent = defineAgent({ name: "main", description: "Waits", instructions: "Wait.", model: provider("m1") });
+    const session = await engine.session({ root: "/work", agent });
+    const turn = session.send("go");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await engine.close();
+    assert.equal((await turn).ended, "cancelled");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
