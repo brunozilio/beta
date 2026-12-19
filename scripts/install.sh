@@ -65,8 +65,8 @@ target() {
 
 packages() {
   if has apt-get; then
-    root env DEBIAN_FRONTEND=noninteractive apt-get update -qq
-    root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" >/dev/null
+    root env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 update -qq
+    root env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -qq "$@" >/dev/null
   elif has dnf; then
     root dnf install -y -q "$@"
   elif has yum; then
@@ -371,35 +371,320 @@ uninstall_server() {
   say "The server is gone. Its data is still in $(getent passwd "$person" | cut -d: -f6)/.$name."
 }
 
+quoted() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
+kept() { sed -n "s/^$1=//p" "$record" 2>/dev/null || true; }
+
+recall() {
+  record="$HOME/.$name/cloud"
+  target=$(kept target)
+  identity=$(kept identity)
+  known=$(kept known)
+  payer=$(kept account)
+  region=$(kept region)
+  machine=$(kept machine)
+}
+
+keep() {
+  (
+    umask 077
+    mkdir -p "$HOME/.$name"
+    for each in target identity known account region machine; do
+      case "$each" in
+        target) value="$target" ;;
+        identity) value="$identity" ;;
+        known) value="$known" ;;
+        account) value="$payer" ;;
+        region) value="$region" ;;
+        machine) value="$machine" ;;
+      esac
+      if [ -n "$value" ]; then printf '%s=%s\n' "$each" "$value"; fi
+    done >"$record.new"
+    mv -f "$record.new" "$record"
+  )
+}
+
+reach() {
+  order="$1"
+  shift
+  if [ -n "$identity" ]; then set -- "$@" -i "$identity" -o IdentitiesOnly=yes; fi
+  if [ -n "$known" ]; then
+    set -- "$@" -o "UserKnownHostsFile=\"$known\"" -o StrictHostKeyChecking=accept-new
+  fi
+  ssh "$@" -o ConnectTimeout=20 "$target" "$order"
+}
+
+there() {
+  if [ -n "${VERSION:-}" ]; then from="$releases/download/$VERSION"; else from="$releases/latest/download"; fi
+  given=""
+  if [ -n "${INSTALL_FROM:-}" ]; then given="INSTALL_FROM=$(quoted "$INSTALL_FROM"); export INSTALL_FROM; "; fi
+  if [ -n "${VERSION:-}" ]; then given="${given}VERSION=$(quoted "$VERSION"); export VERSION; "; fi
+  order="${given}script=\$(curl -fsSL $(quoted "$from/install.sh")) && printf \"%s\\n\" \"\$script\" | sh -s -- $1"
+  reach "sh -c $(quoted "$order")" -t </dev/tty
+}
+
+from_here() {
+  line="ssh"
+  if [ -n "$identity" ]; then line="ssh -i $(quoted "$identity")"; fi
+  say ""
+  say "From this computer:"
+  say "  a shell on the server:          $line $target"
+  say "  the page, if it has no domain:  $line -L 4749:$door $target"
+}
+
+choose_server() {
+  while :; do
+    ask "Where, as user@address${target:+ [$target]}: "
+    answer="${answer:-$target}"
+    case "$answer" in
+      "" | -* | *[!a-zA-Z0-9.@:_-]*) say "Write it as ubuntu@203.0.113.7." ;;
+      *) break ;;
+    esac
+  done
+  if [ "$answer" != "$target" ]; then identity="" known=""; fi
+  target="$answer"
+  while :; do
+    ask "SSH key file (Enter for ${identity:-your usual one}): "
+    if [ -z "$answer" ]; then break; fi
+    answer=$(printf '%s' "$answer" | sed -e 's/ *$//' -e "s/^'\(.*\)'$/\1/" -e 's/^"\(.*\)"$/\1/' -e 's/\\\(.\)/\1/g')
+    case "$answer" in "~/"*) answer="$HOME/${answer#"~/"}" ;; esac
+    case "$answer" in /*) ;; *) answer="$PWD/$answer" ;; esac
+    if [ -f "$answer" ]; then
+      identity="$answer"
+      break
+    fi
+    say "There is no file $answer."
+  done
+  keep
+}
+
+cloud() { AWS_PAGER="" aws --region "$region" lightsail "$@"; }
+
+signed_in() {
+  has aws || fail "creating a machine needs the AWS CLI; run: brew install awscli, then: aws login"
+  AWS_PAGER="" aws sts get-caller-identity --query Account --output text 2>/dev/null ||
+    fail "the AWS CLI is not signed in; run: aws login (or aws configure), then this again"
+}
+
+choose_region() {
+  region=$(aws configure get region 2>/dev/null || true)
+  region="${region:-us-east-1}"
+  regions=$(cloud get-regions --query 'regions[].[name,displayName]' --output text 2>/dev/null) || {
+    region=us-east-1
+    regions=$(cloud get-regions --query 'regions[].[name,displayName]' --output text) || fail "AWS did not list its regions"
+  }
+  listed() { printf '%s\n' "$regions" | awk -v wanted="$1" '$1 == wanted { found = 1 } END { exit !found }'; }
+  listed "$region" || region=us-east-1
+  printf '%s\n' "$regions" | awk -F '\t' '{ printf "  %-16s %s\n", $1, $2 }'
+  while :; do
+    ask "Region [$region]: "
+    if listed "${answer:-$region}"; then break; fi
+    say "$answer is not in the list."
+  done
+  region="${answer:-$region}"
+  say ""
+}
+
+choose_size() {
+  sizes=$(cloud get-bundles --query 'bundles[?isActive && publicIpv4AddressCount==`1` && contains(supportedPlatforms, `LINUX_UNIX`)].[bundleId,price,ramSizeInGb,cpuCount,diskSizeInGb]' --output text) ||
+    fail "AWS did not list its sizes"
+  sizes=$(printf '%s\n' "$sizes" | awk '$1 !~ /^[mc]_/ && $3 >= 1 && $3 <= 16' | sort -k 2,2n)
+  [ -n "$sizes" ] || fail "AWS offers no size for a server in $region; choose another region"
+  printf '%s\n' "$sizes" | awk '{ printf "  %d  %g GB of memory, %d CPUs, %d GB of disk, US$ %g a month\n", NR, $3, $4, $5, $2 }'
+  usual=$(printf '%s\n' "$sizes" | awk '$3 >= 2 { print NR; exit }')
+  usual="${usual:-1}"
+  while :; do
+    ask "Size [$usual]: "
+    answer="${answer:-$usual}"
+    size=$(printf '%s\n' "$sizes" | awk -v wanted="$answer" 'NR "" == wanted ""')
+    if [ -n "$size" ]; then break; fi
+    say "Type one of the numbers above."
+  done
+  zone=$(cloud get-regions --include-availability-zones --query "regions[?name=='$region'].availabilityZones[0].zoneName" --output text) || zone=""
+  case "$zone" in "$region"*) ;; *) fail "AWS did not say where in $region to create it" ;; esac
+  bundle=$(printf '%s\n' "$size" | awk '{ print $1 }')
+  price=$(printf '%s\n' "$size" | awk '{ printf "%g", $2 }')
+  say ""
+}
+
+unfinished() {
+  trap - INT TERM
+  say ""
+  say "The machine was not finished while $doing."
+  if [ -n "$made" ]; then
+    say "Already in your AWS account, in $region:$made."
+  fi
+  say "That last step may have left something too. To remove all of it: $name cloud uninstall"
+  exit 1
+}
+
+made() { made="$made${made:+,} $1"; }
+
+waited() {
+  tries=0
+  until "$@"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 60 ] || return 1
+    sleep "${PAUSE:-5}"
+  done
+}
+
+running() { [ "$(cloud get-instance-state --instance-name "$machine" --query state.name --output text 2>/dev/null)" = running ]; }
+
+answering() { reach "cloud-init status --wait >/dev/null 2>&1 || true" -o BatchMode=yes -o ConnectTimeout=5 </dev/null 2>/dev/null; }
+
+build_machine() {
+  made=""
+  trap unfinished INT TERM
+  doing="creating the SSH key"
+  say "Creating the machine. This takes a minute or two."
+  (
+    umask 077
+    cloud create-key-pair --key-pair-name "$machine-key" --query privateKeyBase64 --output text >"$identity"
+  ) || unfinished
+  made "the key pair $machine-key"
+  doing="creating the instance"
+  cloud create-instances --instance-names "$machine" --availability-zone "$zone" --blueprint-id ubuntu_24_04 \
+    --bundle-id "$bundle" --key-pair-name "$machine-key" >/dev/null || unfinished
+  made "the instance $machine"
+  doing="waiting for the instance to start"
+  waited running || unfinished
+  doing="reserving the address"
+  cloud allocate-static-ip --static-ip-name "$machine-ip" >/dev/null || unfinished
+  made "the static IP $machine-ip"
+  cloud attach-static-ip --static-ip-name "$machine-ip" --instance-name "$machine" >/dev/null || unfinished
+  address=$(cloud get-static-ip --static-ip-name "$machine-ip" --query staticIp.ipAddress --output text) || unfinished
+  case "$address" in "" | *[!0-9.]*) unfinished ;; esac
+  target="ubuntu@$address"
+  keep
+  doing="opening the ports"
+  cloud put-instance-public-ports --instance-name "$machine" --port-infos fromPort=22,toPort=22,protocol=tcp \
+    fromPort=80,toPort=80,protocol=tcp fromPort=443,toPort=443,protocol=tcp >/dev/null || unfinished
+  doing="waiting for the machine to answer"
+  waited answering || unfinished
+  trap - INT TERM
+  say ""
+  say "The machine is ready at $address."
+  say "To use a domain, point it at $address now (an A record), and give it below."
+  say ""
+}
+
+create_machine() {
+  if [ -n "$machine" ]; then
+    fail "the machine $machine, created before, is still yours; remove it first with: $name cloud uninstall"
+  fi
+  payer=$(signed_in)
+  choose_region
+  choose_size
+  machine="$name-$(date -u +%Y%m%d-%H%M%S)"
+  say "AWS account $payer, $region: one Ubuntu server named $machine, with a fixed address"
+  say "and ports 22, 80 and 443 open. AWS charges about US\$ $price a month, plus taxes, until you remove it."
+  ask "Create it? [y/N] "
+  case "$answer" in y | Y | yes | YES | Yes) ;; *) fail "nothing was created" ;; esac
+  target=""
+  identity="$HOME/.$name/$machine.pem"
+  known="$HOME/.$name/$machine.known"
+  keep
+  build_machine
+}
+
+choose_place() {
+  say "Where should the $name server run?"
+  say "  1  On a Linux server I already have, reached over SSH"
+  say "  2  On a new machine on AWS (Lightsail), created now and paid to AWS"
+  usual=1
+  if [ -n "$machine" ] && [ -n "$target" ]; then
+    say "  3  On $machine, created before ($target)"
+    usual=3
+  fi
+  while :; do
+    ask "Choose [$usual]: "
+    case "${answer:-$usual}" in
+      1)
+        if [ -n "$machine" ]; then
+          fail "the machine $machine, created before, is still yours; remove it first with: $name cloud uninstall"
+        fi
+        choose_server
+        return
+        ;;
+      2)
+        create_machine
+        return
+        ;;
+      3) if [ "$usual" = 3 ]; then return; fi ;;
+    esac
+    say "Type one of the numbers above."
+  done
+}
+
+dropped() {
+  thing="$1"
+  shift
+  if said=$(cloud "$@" 2>&1); then
+    say "Deleted the $thing $machine."
+    return
+  fi
+  case "$said" in
+    *NotFoundException* | *DoesNotExist*) return ;;
+  esac
+  say "The $thing $machine was not deleted: $said"
+  remains=1
+}
+
+gone() {
+  found=$(cloud get-instance --instance-name "$machine" 2>&1) && return 1
+  case "$found" in *NotFoundException* | *DoesNotExist*) return 0 ;; *) return 1 ;; esac
+}
+
+delete_machine() {
+  say ""
+  say "The machine $machine was created on AWS ($region) and is charged until it is deleted."
+  ask "To delete it with its disk, address and key, and everything on it, type $machine (Enter keeps it): "
+  if [ "$answer" != "$machine" ]; then
+    say "The machine was kept, and AWS goes on charging for it."
+    return
+  fi
+  now=$(signed_in)
+  [ "$now" = "$payer" ] || fail "the AWS CLI is signed in to account $now, and the machine is in $payer; sign in there and run this again"
+  remains=""
+  dropped instance delete-instance --instance-name "$machine"
+  if [ -z "$remains" ]; then waited gone || remains=1; fi
+  dropped "static IP" release-static-ip --static-ip-name "$machine-ip"
+  dropped "key pair" delete-key-pair --key-pair-name "$machine-key"
+  [ -z "$remains" ] || fail "something is left in $region; run this again to finish"
+  rm -f "$HOME/.$name/$machine.pem" "$HOME/.$name/$machine.known" "$record"
+  say "Nothing of it is left on AWS."
+}
+
+uninstall_there() {
+  code=0
+  if [ -n "$target" ]; then there uninstall || code=$?; fi
+  if [ -z "$machine" ]; then exit "$code"; fi
+  case "$code" in
+    0) ;;
+    255) say "The machine did not answer." ;;
+    *) say "The server was not removed." ;;
+  esac
+  delete_machine
+}
+
 elsewhere() {
   talks || fail "run this in a terminal"
-  kept="$HOME/.$name/cloud"
-  target="" identity=""
-  if [ -f "$kept" ]; then
-    target=$(sed -n 1p "$kept")
-    identity=$(sed -n 2p "$kept")
+  recall
+  if [ "$role" = install ]; then
+    choose_place
+  elif [ -z "$target" ] && [ -z "$machine" ]; then
+    say "The server is on a Linux machine reached over SSH."
+    choose_server
   fi
-  if [ "$role" = install ] || [ -z "$target" ]; then
-    say "The server goes on a Linux machine reached over SSH."
-    while :; do
-      ask "Where, as user@address${target:+ [$target]}: "
-      answer="${answer:-$target}"
-      case "$answer" in
-        "" | -* | *[!a-zA-Z0-9.@:_-]*) say "Write it as ubuntu@203.0.113.7." ;;
-        *) break ;;
-      esac
-    done
-    target="$answer"
-    ask "SSH key file (Enter for ${identity:-your usual one}): "
-    identity="${answer:-$identity}"
-    case "$identity" in "~/"*) identity="$HOME/${identity#"~/"}" ;; esac
-    [ -z "$identity" ] || [ -f "$identity" ] || fail "there is no file $identity"
-    mkdir -p "$HOME/.$name"
-    printf '%s\n%s\n' "$target" "$identity" >"$kept"
+  if [ "$role" = uninstall ]; then
+    uninstall_there
+    exit
   fi
-  set -- -t
-  if [ -n "$identity" ]; then set -- "$@" -i "$identity"; fi
-  exec ssh "$@" "$target" "curl -fsSL $releases/latest/download/install.sh | sh -s -- $role" </dev/tty
+  [ -n "$target" ] || fail "the machine $machine was not finished; remove it with: $name cloud uninstall"
+  there "$role"
+  if [ "$role" = install ]; then from_here; fi
+  exit
 }
 
 remote() { [ "$(uname -s)" = Darwin ]; }
