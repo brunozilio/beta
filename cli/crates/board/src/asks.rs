@@ -1,0 +1,187 @@
+use crate::card::Card;
+use crate::value::{cut, list, object, said, string, text, whole};
+use json::Value;
+
+const EDITS: [&str; 4] = ["Edit", "Write", "NotebookEdit", "MultiEdit"];
+const LONGEST: usize = 20_000;
+
+type Reply = Vec<(&'static str, Value)>;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comment {
+    pub quote: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Answered {
+    pub reply: Reply,
+    pub said: String,
+    pub mode: Option<&'static str>,
+    pub allow_edits: bool,
+    pub instead: Option<String>,
+    pub comments: Vec<Comment>,
+}
+
+pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
+    let waits = |item: &&Value| text(item, "kind") == "ask" && text(item, "status") == "pending";
+    let mut waiting = card.items().iter().rev().filter(waits);
+    waiting.find(|item| asked.is_none_or(|asked| whole(item, "asked") == Some(asked)))
+}
+
+pub fn allowed_already(card: &Card, ask: &Value) -> bool {
+    text(ask, "ask") == "permission"
+        && (card.allows_edits() || card.is("column", "working"))
+        && EDITS.contains(&text(ask, "tool"))
+}
+
+pub fn allowance(allow: bool) -> Reply {
+    let kind = ("type", string("permission"));
+    vec![kind, ("allow", Value::Bool(allow))]
+}
+
+fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
+    let edits = EDITS.contains(&text(ask, "tool"));
+    let instead = cut(said(body.get("text")).trim(), LONGEST);
+    let told = |allow: bool, words: &str| Answered {
+        reply: allowance(allow),
+        said: words.to_string(),
+        ..Answered::default()
+    };
+    match text(body, "choice") {
+        "yes" => Ok(told(true, "Yes")),
+        "always" if edits => Ok(Answered {
+            allow_edits: true,
+            ..told(true, "Yes, allow all edits this session")
+        }),
+        "always" => Ok(told(true, "Yes")),
+        "instead" if !instead.is_empty() => Ok(Answered {
+            instead: Some(instead),
+            ..told(false, "No, and told the agent what to do instead")
+        }),
+        "no" => Ok(told(false, "No")),
+        _ => Err("choose yes, always, no or instead with a text".to_string()),
+    }
+}
+
+fn picked(picks: &Value) -> Vec<String> {
+    let one = std::slice::from_ref(picks);
+    let picks = picks.as_array().unwrap_or(one).iter();
+    let texts = picks.map(|pick| cut(&said(Some(pick)), 4000));
+    texts.filter(|text| !text.is_empty()).collect()
+}
+
+fn answers(each: &[Vec<String>]) -> Reply {
+    let strings = |picks: &Vec<String>| Value::Array(picks.iter().map(string).collect());
+    let all = Value::Array(each.iter().map(strings).collect());
+    vec![("type", string("answer")), ("answers", all)]
+}
+
+fn question(ask: &Value, body: &Value) -> Result<Answered, String> {
+    let questions = list(ask, "questions");
+    if body.get("dismiss") == Some(&Value::Bool(true)) {
+        return Ok(Answered {
+            reply: answers(&vec![Vec::new(); questions.len()]),
+            said: "Dismissed without an answer".to_string(),
+            ..Answered::default()
+        });
+    }
+    let given = list(body, "answers");
+    if given.len() != questions.len() {
+        return Err(format!("answer each of the {} questions", questions.len()));
+    }
+    let given: Vec<Vec<String>> = given.iter().map(picked).collect();
+    let line = |(question, picks): (&Value, &Vec<String>)| {
+        let name = match text(question, "header") {
+            "" => text(question, "text"),
+            header => header,
+        };
+        let picks = match picks.is_empty() {
+            true => "no answer".to_string(),
+            false => picks.join(", "),
+        };
+        format!("{name}: {picks}")
+    };
+    let lines: Vec<String> = questions.iter().zip(&given).map(line).collect();
+    Ok(Answered {
+        reply: answers(&given),
+        said: lines.join("\n"),
+        ..Answered::default()
+    })
+}
+
+fn verdict(given: &str, words: &str, mode: Option<&'static str>) -> Answered {
+    Answered {
+        reply: vec![("type", string("review")), ("verdict", string(given))],
+        said: words.to_string(),
+        mode,
+        ..Answered::default()
+    }
+}
+
+pub fn quoted(comments: &[Comment], words: &str) -> String {
+    let each = |comment: &Comment| format!("On \"{}\": {}", comment.quote, comment.text);
+    let mut parts: Vec<String> = comments.iter().map(each).collect();
+    parts.push(words.to_string());
+    parts.retain(|part| !part.is_empty());
+    parts.join("\n\n")
+}
+
+fn review(body: &Value) -> Result<Answered, String> {
+    let given = text(body, "verdict");
+    let manual = "Yes, and manually approve edits";
+    match given {
+        "dismiss" => return Ok(verdict("dismissed", "Dismissed", None)),
+        "accept" => return Ok(verdict("manual", "Approved", Some("accept_edits"))),
+        "bypass" => return Ok(verdict("bypass", "Yes, and use auto mode", Some("bypass"))),
+        "manual" => return Ok(verdict("manual", manual, Some("default"))),
+        _ => {}
+    }
+    let comments = comments_of(body.get("comments"));
+    let words = cut(said(body.get("text")).trim(), LONGEST);
+    let whole = quoted(&comments, &words);
+    if given != "change" || whole.is_empty() {
+        return Err("choose bypass, manual or change with what to change".to_string());
+    }
+    let told = match words.is_empty() {
+        true => "Stayed in plan mode",
+        false => &words,
+    };
+    let mut answered = verdict("change", told, None);
+    answered.reply.push(("text", string(whole)));
+    answered.comments = comments;
+    Ok(answered)
+}
+
+pub fn comments_of(given: Option<&Value>) -> Vec<Comment> {
+    let given = given.and_then(Value::as_array).unwrap_or_default();
+    let part = |each: &Value, name: &str, longest: usize| cut(said(each.get(name)).trim(), longest);
+    let each = |each: &Value| Comment {
+        quote: part(each, "quote", 2000),
+        text: part(each, "text", 4000),
+    };
+    let read = given.iter().take(40).map(each);
+    read.filter(|comment| !comment.quote.is_empty() && !comment.text.is_empty())
+        .collect()
+}
+
+pub fn listed(comments: &[Comment]) -> Value {
+    let each = |comment: &Comment| {
+        object(vec![
+            ("quote", string(&comment.quote)),
+            ("text", string(&comment.text)),
+        ])
+    };
+    Value::Array(comments.iter().map(each).collect())
+}
+
+pub fn answered(ask: &Value, body: &Value) -> Result<Answered, String> {
+    match text(ask, "ask") {
+        "permission" => permission(ask, body),
+        "question" => question(ask, body),
+        _ => review(body),
+    }
+}
+
+#[cfg(test)]
+mod tests;

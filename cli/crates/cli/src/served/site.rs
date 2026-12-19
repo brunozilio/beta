@@ -1,10 +1,12 @@
-use super::board::Boarding;
+use super::board::{Boarding, opened};
 use super::directory::{Kept, standing};
+use crate::app::launcher;
 use access::{Principal, SignOn};
+use board::Board;
 use builtin::store::Store;
 use httpd::Server;
 use json::Value;
-use remote::daemon::{Pages, Team, Web};
+use remote::daemon::{Team, Web};
 use remote::{audit, files, journal, people};
 use sdk::ports::{Clock, Http, Random};
 use std::path::{Path, PathBuf};
@@ -107,20 +109,21 @@ fn remembered(home: &Path) -> bool {
 
 struct Running {
     server: Server,
+    board: Option<Arc<Board>>,
     url: String,
 }
+
+pub type Given = (String, Vec<(String, String)>);
 
 pub struct Served {
     home: PathBuf,
     pub door: Door,
     directory: Arc<Kept>,
-    board: Arc<Boarding>,
     running: Mutex<Option<Running>>,
 }
 
 impl Served {
-    pub fn new(home: &str, pages: Arc<dyn Pages>) -> Served {
-        let board = Arc::new(Boarding::new(home, pages));
+    pub fn new(home: &str) -> Served {
         let home = PathBuf::from(home);
         let identity = people::Keyed { home: home.clone() };
         let door = Door::new(Arc::new(identity));
@@ -133,7 +136,6 @@ impl Served {
             home,
             door,
             directory,
-            board,
             running: Mutex::new(None),
         }
     }
@@ -144,7 +146,7 @@ impl Served {
 
     pub fn begin(&self) {
         if remembered(&self.home)
-            && let Err(problem) = self.start()
+            && let Err(problem) = self.start(None)
         {
             journal::note(&self.home, &problem);
         }
@@ -174,7 +176,20 @@ impl Served {
         first.unwrap_or_else(own)
     }
 
-    fn start(&self) -> Result<String, String> {
+    fn boarded(&self, (workspace, environment): Given) -> Option<Arc<Board>> {
+        let board = opened(&self.home, &workspace, environment);
+        let noted = |problem: String| journal::note(&self.home, &problem);
+        board.map_err(noted).ok()
+    }
+
+    pub fn open_in(&self, given: Option<Given>) -> Result<String, String> {
+        let url = self.start(given)?;
+        remember(&self.home, true)?;
+        let code = self.door.code(Principal::owner())?;
+        Ok(format!("{url}/#code={code}"))
+    }
+
+    fn start(&self, given: Option<Given>) -> Result<String, String> {
         let mut running = self.running();
         if let Some(running) = running.as_ref() {
             return Ok(running.url.clone());
@@ -185,6 +200,12 @@ impl Served {
         let user = store.config()?.unwrap_or(Value::Null);
         let Settings { address, url, team } = settings(&user);
         let sign_on = sign_on(&user, url.as_deref())?;
+        let given = given.unwrap_or_else(|| (self.workspace(&user), launcher::inherited()));
+        let provisioned = self.provisioned(&user)?;
+        let board = self.boarded(given);
+        let shown = board
+            .clone()
+            .map(|board| Arc::new(Boarding(board)) as web::Boarded);
         let home = self.home.clone();
         let noted = move |who: &str, what: &str| audit::note(&home, (who, who), what, &[]);
         let server = web::serve(Site {
@@ -192,15 +213,25 @@ impl Served {
             url: url.clone(),
             door: self.door.clone(),
             sign_on,
-            provisioned: self.provisioned(&user)?,
+            provisioned,
             noted: Box::new(noted),
-            board: Some(self.board.served(&self.workspace(&user))),
+            board: shown,
             private: team.private,
-        })?;
+        });
+        let server = match server {
+            Ok(server) => server,
+            Err(problem) => {
+                if let Some(board) = board {
+                    board.stop();
+                }
+                return Err(problem);
+            }
+        };
         let url = url.unwrap_or_else(|| format!("http://127.0.0.1:{}", server.port));
         journal::note(&self.home, &format!("serving the web on {url}"));
         *running = Some(Running {
             server,
+            board,
             url: url.clone(),
         });
         Ok(url)
@@ -209,16 +240,15 @@ impl Served {
 
 impl Web for Served {
     fn open(&self) -> Result<String, String> {
-        let url = self.start()?;
-        remember(&self.home, true)?;
-        let code = self.door.code(Principal::owner())?;
-        Ok(format!("{url}/#code={code}"))
+        self.open_in(None)
     }
 
     fn close(&self) {
         if let Some(running) = self.running().take() {
             running.server.stop();
-            self.board.close();
+            if let Some(board) = running.board {
+                board.stop();
+            }
             journal::note(&self.home, "stopped serving the web");
         }
     }

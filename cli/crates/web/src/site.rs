@@ -1,4 +1,4 @@
-use crate::board::Board;
+use crate::board::Boarded;
 use crate::directory::Provisioned;
 use crate::door::Door;
 use crate::{pages, wording};
@@ -26,7 +26,7 @@ pub struct Site {
     pub sign_on: Option<Arc<dyn SignOn>>,
     pub provisioned: Option<Provisioned>,
     pub noted: Noted,
-    pub board: Option<Board>,
+    pub board: Option<Boarded>,
 }
 
 pub type Noted = Box<dyn Fn(&str, &str) + Send + Sync>;

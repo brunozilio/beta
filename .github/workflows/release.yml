@@ -127,9 +127,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, linker: rust-lld, board: bun-linux-x64 }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, linker: rust-lld, board: bun-linux-arm64 }
-          - { os: macos-latest, target: aarch64-apple-darwin, board: bun-darwin-arm64 }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, linker: rust-lld }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, linker: rust-lld }
+          - { os: macos-latest, target: aarch64-apple-darwin }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -146,9 +146,6 @@ jobs:
             config=(--config "target.${{ matrix.target }}.linker=\"${{ matrix.linker }}\"")
           fi
           cargo build --release --locked --target "${{ matrix.target }}" "${config[@]}" -p cli --bin program --features bundled
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-      - name: Board
-        run: bun build --compile --target=${{ matrix.board }} cli/native/development-workflow/web/server/main.ts --outfile board
       - name: Package
         shell: bash
         run: |
@@ -156,7 +153,6 @@ jobs:
           stage="$name-$TAG-${{ matrix.target }}"
           mkdir -p "$stage" out
           cp "target/${{ matrix.target }}/release/program" "$stage/$name"
-          cp board "$stage/$name-board"
           cp cli/README.md "$stage/README.md"
           tar -czf "out/$stage.tar.gz" "$stage"
           (cd out && shasum -a 256 "$stage.tar.gz" > "$stage.tar.gz.sha256")

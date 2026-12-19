@@ -1,0 +1,145 @@
+use crate::card::Card;
+use crate::projects::Project;
+use crate::value::text;
+use json::Value;
+
+const REMEMBER: &str = "When you learn a lasting fact about the project that the next task will need (an AWS account or profile, an environment, a service address, a convention), write it on its own line as `remember: <fact>` in your final answer; the board saves it to the project. Never write a secret there.";
+const ASK: &str = "The person follows this session on a board and answers your approvals and questions there: when the task leaves open a decision only they can make, ask with AskUserQuestion instead of guessing.";
+const WHERE: &str = "You work in a folder made for this task that holds one git worktree per repository of the project, each on the task's own branch. Stay inside it and change only the repositories the task needs.";
+const LOOSE: &str = "This task belongs to no project and has no repository: you work in an empty folder made for it. Keep any file you produce there.";
+const FINISH: &str = "Follow the repository's own instructions and checks. Write or update the tests, run them and fix what fails. Commit the work in small Conventional Commits. Do not push and do not open a pull request: the board does that when you finish. End with a short summary of what changed and how it was verified.";
+const DONE: &str = "End with a short summary of what you did and what the person should check.";
+const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
+const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work. If the person asks for changes, revise the plan and present it again.";
+const HISTORY: usize = 12_000;
+
+fn about(project: Option<&Project>) -> String {
+    let Some(project) = project else {
+        return String::new();
+    };
+    let place = |what: &str, key: &str| (!key.is_empty()).then(|| format!("{what} {key}"));
+    let places = [
+        place("Jira space", project.text("jira")),
+        place("Confluence space", project.text("confluence")),
+        place("Zephyr project", project.text("zephyr")),
+    ];
+    let places: Vec<String> = places.into_iter().flatten().collect();
+    let lives = match places.is_empty() {
+        true => String::new(),
+        false => format!(
+            " Its work lives in the {}; reach them through the connectors.",
+            places.join(", the ")
+        ),
+    };
+    let mut parts = vec![format!("Project: {}.{lives}", project.text("name"))];
+    let context = project.text("context").trim();
+    if !context.is_empty() {
+        parts.push(format!(
+            "What the team keeps about this project:\n{context}"
+        ));
+    }
+    parts.push(REMEMBER.to_string());
+    parts.join("\n\n")
+}
+
+fn task(card: &Card) -> String {
+    let title = card.text("title");
+    let head = match (card.text("source"), card.text("issueType")) {
+        ("jira", "") => format!("Task {} (issue): {title}", card.text("key")),
+        ("jira", kind) => format!("Task {} ({kind}): {title}", card.text("key")),
+        _ => format!("Task: {title}"),
+    };
+    match card.text("description") {
+        "" => format!("{head}\n"),
+        description => format!("{head}\n\n{description}"),
+    }
+}
+
+fn said(item: &Value) -> Option<String> {
+    match text(item, "kind") {
+        "user" => Some(format!("Person: {}", text(item, "text"))),
+        "result" => Some(format!("You: {}", text(item, "text"))),
+        "plan" => Some(format!("Plan:\n{}", text(item, "plan"))),
+        _ => None,
+    }
+}
+
+fn history(card: &Card) -> String {
+    let told = card.items().iter().filter_map(said).collect::<Vec<_>>();
+    let mut whole = String::new();
+    for one in told.iter().rev() {
+        if whole.chars().count() + one.chars().count() > HISTORY {
+            break;
+        }
+        whole = format!("{one}\n\n{whole}");
+    }
+    whole.trim().to_string()
+}
+
+fn place(project: Option<&Project>) -> String {
+    let lead = if project.is_some() { WHERE } else { LOOSE };
+    format!("{lead} {ASK}")
+}
+
+fn finish(project: Option<&Project>) -> &'static str {
+    if project.is_some() { FINISH } else { DONE }
+}
+
+pub fn planning(card: &Card, project: Option<&Project>) -> String {
+    let work = if project.is_some() { EXPLORE } else { RESEARCH };
+    let end = format!(
+        "Once the plan is approved, carry it out. {}",
+        finish(project)
+    );
+    let lines = [
+        &task(card),
+        "",
+        &about(project),
+        "",
+        &place(project),
+        work,
+        "",
+        &end,
+    ];
+    lines.join("\n")
+}
+
+pub fn implementing(card: &Card, project: Option<&Project>) -> String {
+    format!(
+        "The plan is approved:\n\n{}\n\nCarry it out. {}",
+        card.text("plan"),
+        finish(project)
+    )
+}
+
+pub fn following(card: &Card, words: &str, project: Option<&Project>) -> String {
+    if !card.text("session").is_empty() {
+        return words.to_string();
+    }
+    let so_far = format!("Conversation so far:\n{}", history(card));
+    let now = format!("The person now says:\n{words}");
+    let mut lines = vec![task(card), String::new(), about(project), String::new()];
+    lines.extend([place(project), so_far, String::new(), now]);
+    if project.is_some() {
+        let commit = "Commit any change you make in Conventional Commits. Do not push.";
+        lines.extend([String::new(), commit.to_string()]);
+    }
+    lines.join("\n")
+}
+
+pub fn describing(card: &Card, summary: &str) -> String {
+    let mut lines = vec![summary.trim().to_string()];
+    let plan = card.text("plan");
+    if !plan.is_empty() {
+        lines.push(format!(
+            "\n<details><summary>Plan</summary>\n\n{plan}\n\n</details>"
+        ));
+    }
+    if !card.text("link").is_empty() {
+        lines.push(format!("\nTask: {}", card.text("link")));
+    }
+    lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests;

@@ -173,6 +173,5 @@ fn a_plugin_without_a_page_or_not_installed_is_refused() {
     assert!(keeper.open(&page("plain", root)).is_err());
     assert!(keeper.open(&page("missing", root)).is_err());
     assert!(keeper.close("missing").is_err());
-    let problem = keeper.open(&page(native::NAME, root)).unwrap_err();
-    assert!(problem.contains("make compile"), "{problem}");
+    assert!(keeper.open(&page(native::NAME, root)).is_err());
 }

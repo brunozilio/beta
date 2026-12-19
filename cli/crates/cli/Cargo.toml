@@ -19,6 +19,7 @@ path = "src/main.rs"
 agency = { path = "../../native/agency" }
 providers = { workspace = true }
 access = { path = "../access" }
+board = { path = "../board" }
 browser = { path = "../browser" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }

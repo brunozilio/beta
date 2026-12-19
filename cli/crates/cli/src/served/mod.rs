@@ -1,8 +1,10 @@
 mod board;
 mod directory;
+mod pages;
 mod site;
 
-pub use site::{Served, team};
+pub use pages::Paged;
+pub use site::{Served, remember, team};
 
 use crate::app::sandbox;
 use builtin::store::Store;
