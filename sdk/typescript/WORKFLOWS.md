@@ -16,7 +16,7 @@ From a GitHub release: install `<name>-sdk-<version>.tgz` and the engine package
 npm install ./<name>-sdk-0.1.0.tgz ./<name>-sdk-darwin-arm64-0.1.0.tgz
 ```
 
-From a checkout: `make sdk` installs `<name>-engine` in `~/.local/bin` and links the SDK; in your project, `npm link @<name>/sdk`.
+From a checkout: `make compile` installs `<name>-engine` in `~/.local/bin` and links the SDK; in your project, `npm link @<name>/sdk`.
 
 The SDK starts the engine given as `binary`, else the one `<NAME>_BINARY` names (`<NAME>` the name upper-cased, hyphens as underscores), else the platform package's, else `<name>-engine` on the `PATH`.
 
@@ -167,4 +167,4 @@ Naming the session after the idempotency key keeps a step that runs again after 
 
 ## Packages
 
-`make npm` writes `dist/npm/sdk` (`@<name>/sdk`) and one `dist/npm/sdk-<platform>` (`@<name>/sdk-<platform>`, with `bin/<name>-engine`) per engine built; the release workflow packs them and attaches them to the GitHub release. The SDK names no platform package as a dependency, so nothing is fetched from a registry.
+`scripts/npm.sh` writes `dist/npm/sdk` (`@<name>/sdk`) and one `dist/npm/sdk-<platform>` (`@<name>/sdk-<platform>`, with `bin/<name>-engine`) per engine built; the release workflow packs them and attaches them to the GitHub release. The SDK names no platform package as a dependency, so nothing is fetched from a registry.

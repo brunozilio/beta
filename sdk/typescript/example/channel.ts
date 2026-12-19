@@ -66,13 +66,18 @@ const review = defineSkill({
   instructions: "Run git diff, read each changed file, report problems by severity.",
 });
 
-const reads = (tool: string, args: Json) =>
-  tool === "Read" || (tool === "Bash" && /^(ls|cat|git (status|log|diff))\b/.test(command(args)));
+const reads = (tool: string, args: Json) => tool === "Read" || (tool === "Bash" && /^(ls|cat|git (status|log|diff))\b/.test(command(args)));
 
 const touched = (tool: string, args: Json, root: string): string[] => {
   const given = args as { file_path?: string; command?: string };
   if (tool === "Read") return [given.file_path ?? ""];
-  if (tool === "Bash") return [root, ...command(args).split(/\s+/).filter((word) => word.includes("/") || word.startsWith("."))];
+  if (tool === "Bash")
+    return [
+      root,
+      ...command(args)
+        .split(/\s+/)
+        .filter((word) => word.includes("/") || word.startsWith(".")),
+    ];
   return [];
 };
 
@@ -89,8 +94,7 @@ const reviewReadsDiff = defineHook({
   name: "review-reads-diff",
   event: "PreToolUse",
   tools: ["Bash"],
-  run: (ctx, { attempt }) =>
-    ctx.skills().includes("review") && command(attempt.args).startsWith("git diff") ? { allow: true as const } : undefined,
+  run: (ctx, { attempt }) => (ctx.skills().includes("review") && command(attempt.args).startsWith("git diff") ? { allow: true as const } : undefined),
 });
 
 const parallelReads = defineHook({
@@ -294,7 +298,23 @@ export async function run() {
     resume: await resumed(id),
     root: "/work/shop",
     agent: main,
-    hooks: [terse, permissions, planInstructions, secrets, migrations, reviewReadsDiff, parallelReads, title, compaction, createRow, saveName, saveMessages, saveCall, saveRewrite, closeRow],
+    hooks: [
+      terse,
+      permissions,
+      planInstructions,
+      secrets,
+      migrations,
+      reviewReadsDiff,
+      parallelReads,
+      title,
+      compaction,
+      createRow,
+      saveName,
+      saveMessages,
+      saveCall,
+      saveRewrite,
+      closeRow,
+    ],
     handlers: {
       approve: async (request) => (request.reason ? "no" : "yes"),
     },

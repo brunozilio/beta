@@ -16,9 +16,12 @@
     "brand": "node scripts/brand.js",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && npm run brand && tsc -p .",
+    "lint": "biome check --error-on-warnings",
+    "format": "biome check --write",
     "test": "npm run build && node --test \"dist/test/*.test.js\" \"dist/test/flow/*.test.js\""
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "typescript": "5.9.3"
   }
 }

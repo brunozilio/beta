@@ -15,10 +15,12 @@ interface Seen {
 }
 
 function flow(seen: Seen[], blocking: StepFunction) {
-  const step = (output: Json): StepFunction => (_input, ctx) => {
-    seen.push({ node: ctx.node, attempt: ctx.attempt, key: ctx.idempotencyKey });
-    return output;
-  };
+  const step =
+    (output: Json): StepFunction =>
+    (_input, ctx) => {
+      seen.push({ node: ctx.node, attempt: ctx.attempt, key: ctx.idempotencyKey });
+      return output;
+    };
   return workflow("durable")
     .step("a", step("a done"))
     .step("b", (input, ctx) => {
@@ -45,7 +47,10 @@ test("a run left half done by an engine that died is recovered by a new engine w
     process.kill(first.pid ?? 0, "SIGKILL");
     await assert.rejects(running, /the engine stopped/);
     await first.close();
-    assert.deepEqual(before.map((seen) => seen.node), ["a", "b"]);
+    assert.deepEqual(
+      before.map((seen) => seen.node),
+      ["a", "b"],
+    );
 
     const after: Seen[] = [];
     const second = await createEngine({ binary: program });
@@ -53,7 +58,10 @@ test("a run left half done by an engine that died is recovered by a new engine w
       const worker = await second.worker({ workflows: [flow(after, () => "b done")], journal: fileJournal(dir) });
       const recovered = await worker.recover();
       assert.deepEqual(recovered, [{ run: "order/42", outcome: { status: "completed", output: "c done" } }]);
-      assert.deepEqual(after.map((seen) => seen.node), ["b", "c"]);
+      assert.deepEqual(
+        after.map((seen) => seen.node),
+        ["b", "c"],
+      );
       assert.deepEqual(after[0], before[1]);
       assert.deepEqual(await worker.recover(), []);
     } finally {

@@ -26,7 +26,11 @@ function renewing(url: string): ProviderDefinition {
       },
       state: {},
     }),
-    classify: (status, body) => ({ kind: status === 401 ? "unauthorized" : "provider", message: `the script answered ${status}: ${body}`, retry_after_ms: null }),
+    classify: (status, body) => ({
+      kind: status === 401 ? "unauthorized" : "provider",
+      message: `the script answered ${status}: ${body}`,
+      retry_after_ms: null,
+    }),
     session: {
       refresh: (_ctx, previous) => ({
         url: `${url}/token`,

@@ -57,7 +57,10 @@ function aborted(signal: AbortSignal): Promise<never> {
 export class Steps {
   private running = new Map<string, AbortController>();
 
-  constructor(private peer: Peer, private traced: boolean) {}
+  constructor(
+    private peer: Peer,
+    private traced: boolean,
+  ) {}
 
   async run(within: number, call: StepCall, fn: StepFunction | undefined): Promise<Json> {
     if (fn === undefined) {

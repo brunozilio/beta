@@ -11,7 +11,6 @@ export interface Extension {
   metadata: Metadata;
 }
 
-
 /** What a tool answers. */
 export interface ToolOutput {
   /** What the model reads. */
@@ -19,7 +18,6 @@ export interface ToolOutput {
   /** Images the model sees with it. */
   images?: Image[];
 }
-
 
 /** A tool an agent may call, run in the channel. */
 export interface Tool<A extends Json = Json> extends Extension {
@@ -35,7 +33,6 @@ export interface Tool<A extends Json = Json> extends Extension {
   run(ctx: ToolContext, args: A): Promise<string | ToolOutput>;
 }
 
-
 /** Instructions an agent loads when the model or the person asks for them. */
 export interface Skill extends Extension {
   /** What the model reads to decide when to load it. */
@@ -45,7 +42,6 @@ export interface Skill extends Extension {
   /** Whether the person may load it themselves. */
   userInvocable?: boolean;
 }
-
 
 /** An agent: the main one the person talks to, or a subagent another hands work to. */
 export interface Agent extends Extension {
@@ -69,7 +65,6 @@ export interface Agent extends Extension {
   readOnly?: boolean;
 }
 
-
 /** What a hook or a tool is told of the session. */
 export interface SessionRef {
   /** The session's id. */
@@ -82,7 +77,6 @@ export interface SessionRef {
   metadata: Metadata;
 }
 
-
 /** What a hook or a tool is told of the turn. */
 export interface TurnRef {
   /** The turn's number in the session. */
@@ -93,7 +87,6 @@ export interface TurnRef {
   readonly calls: number;
 }
 
-
 /** The agent a hook or a tool runs for. */
 export interface AgentRef {
   /** `main`, or a thread such as `explore-1`. */
@@ -101,7 +94,6 @@ export interface AgentRef {
   /** The agent's definition. */
   definition: Agent;
 }
-
 
 /** A tool call about to run, as `PreToolUse` and `PreToolBatch` see it. */
 export interface Attempt {
@@ -121,7 +113,6 @@ export interface Attempt {
   skill: string | null;
 }
 
-
 /** A call that already ran in this turn. */
 export interface Past {
   /** The tool called. */
@@ -132,7 +123,6 @@ export interface Past {
   ok: boolean;
 }
 
-
 /** An agent or a skill, as `SystemPrompt` lists them. */
 export interface Named {
   /** Its name. */
@@ -140,7 +130,6 @@ export interface Named {
   /** Its description. */
   description: string;
 }
-
 
 /** How full the context is, as `UserPromptSubmit` sees it. */
 export interface Room {

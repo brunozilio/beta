@@ -118,7 +118,15 @@ export function declare(options: SessionOptions, own: AnyHook[], id: string, att
     })),
     hooks: sessionHooks,
   };
-  return { numbering: hooks, hooks: hooks.kept, skills, tools, agents: new Map(agents.map((agent) => [agent.name, agent])), providers: [...providers.values()], params };
+  return {
+    numbering: hooks,
+    hooks: hooks.kept,
+    skills,
+    tools,
+    agents: new Map(agents.map((agent) => [agent.name, agent])),
+    providers: [...providers.values()],
+    params,
+  };
 }
 
 function agentTool(options: SessionOptions): Json {

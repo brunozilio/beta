@@ -48,7 +48,10 @@ test("subagents and skills add only the core's Agent and Skill, and a report car
     const first = sent(server.bodies[0]);
     assert.deepEqual(first.tools, ["note", "Agent", "Skill"]);
     assert.ok(first.agent !== null && !/SendMessage|ListAgents/.test(first.agent.description), JSON.stringify(first.agent));
-    const reported = session.messages().flatMap((message) => message.blocks).find((block) => block.type === "tool_result");
+    const reported = session
+      .messages()
+      .flatMap((message) => message.blocks)
+      .find((block) => block.type === "tool_result");
     assert.equal(reported?.type === "tool_result" ? reported.content : "", "all clear");
     await session.close();
   } finally {

@@ -40,7 +40,7 @@ test("two peers answer each other's requests and a request made while answering 
     notified: () => undefined,
   });
   assert.equal(await other.request("double", 20), 41);
-  assert.ok(lines.some((line) => line.includes("\"result\":1")));
+  assert.ok(lines.some((line) => line.includes('"result":1')));
 });
 
 test("a request to a closed peer fails with the reason it closed", async () => {
@@ -89,7 +89,12 @@ test("the wire forms fill every field the engine reads", () => {
   assert.deepEqual(wire.frame({ type: "sse", event: "e", data: "d" }), { kind: "sse", event: "e", data: "d" });
   const usage = wire.event({ type: "usage", usage: { input: 1, output: 2, cache_read: null, cache_write: null, credits: null } });
   assert.deepEqual((usage as { usage: Json[] }).usage, {
-    input: 1, output: 2, cache_read: null, cache_write: null, cache_writes: null, credits: null,
+    input: 1,
+    output: 2,
+    cache_read: null,
+    cache_write: null,
+    cache_writes: null,
+    credits: null,
   });
   const model = wire.model({ id: "m1", label: "M1", provider: "script", window: 10, capabilities: null }, "script");
   assert.equal((model as { id: string }).id, "script:m1");
@@ -109,7 +114,10 @@ test("spend adds the calls up by part and by model", () => {
   ]);
   assert.equal(spend.total.input, 15);
   assert.equal(spend.total.cost, 0.5);
-  assert.deepEqual(spend.byPart.map((each) => each.part), ["main", "explore-1"]);
+  assert.deepEqual(
+    spend.byPart.map((each) => each.part),
+    ["main", "explore-1"],
+  );
 });
 
 test("a turn yields its events in order and then its outcome", async () => {

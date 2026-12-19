@@ -16,14 +16,27 @@ export interface Diff {
 
 /** What a hook is told. */
 export type HookEvent =
-  | { /** A run is starting; `update.input` replaces its input. */ type: "RunStart"; /** The run's input. */ input: Json }
-  | { /** A step attempt is about to run; `block` fails it, `update.input` replaces its input. */ type: "PreStep"; /** The step's input. */ input: Json; /** The run's state. */ state: State }
-  | { /** A step attempt gave an output; `update.output` replaces it before it is written. */ type: "PostStep"; /** What it gave. */ output: Json }
-  | { /** A step attempt failed; `update.failure` replaces the failure, for one to mark it fatal. */ type: "StepError"; /** Why it failed. */ failure: Failure }
-  | { /** The flow moved. */ type: "Transition"; /** From this node. */ from: string; /** To this one. */ to: string; /** What changed in the state. */ diff: Diff }
-  | { /** The run parked. */ type: "Parked"; /** When it wakes, in ms since 1970, or null. */ wake: number | null; /** The signals it waits for. */ signals: string[] }
-  | { /** A parked run was carried on. */ type: "Resumed"; /** When, in ms since 1970. */ at: number }
-  | { /** The run ended. */ type: "RunEnd"; /** How. */ outcome: Outcome };
+  | { /** A run is starting; `update.input` replaces its input. */ type: "RunStart" /** The run's input. */; input: Json }
+  | {
+      /** A step attempt is about to run; `block` fails it, `update.input` replaces its input. */ type: "PreStep" /** The step's input. */;
+      input: Json /** The run's state. */;
+      state: State;
+    }
+  | { /** A step attempt gave an output; `update.output` replaces it before it is written. */ type: "PostStep" /** What it gave. */; output: Json }
+  | { /** A step attempt failed; `update.failure` replaces the failure, for one to mark it fatal. */ type: "StepError" /** Why it failed. */; failure: Failure }
+  | {
+      /** The flow moved. */ type: "Transition" /** From this node. */;
+      from: string /** To this one. */;
+      to: string /** What changed in the state. */;
+      diff: Diff;
+    }
+  | {
+      /** The run parked. */ type: "Parked" /** When it wakes, in ms since 1970, or null. */;
+      wake: number | null /** The signals it waits for. */;
+      signals: string[];
+    }
+  | { /** A parked run was carried on. */ type: "Resumed" /** When, in ms since 1970. */; at: number }
+  | { /** The run ended. */ type: "RunEnd" /** How. */; outcome: Outcome };
 
 /** What a hook changes: one of the event's values. */
 export type Update = { /** The new input. */ input: Json } | { /** The new output. */ output: Json } | { /** The new failure. */ failure: Failure };

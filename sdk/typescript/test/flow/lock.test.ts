@@ -78,7 +78,13 @@ test("of two contenders that judge one stale lock, the one that removes it secon
   scene((lock, dir) => {
     dead(lock);
     let first = "";
-    conflict(() => acquire(lock, "run", staged("unlink", 2, () => (first = acquire(lock, "run")))));
+    conflict(() =>
+      acquire(
+        lock,
+        "run",
+        staged("unlink", 2, () => (first = acquire(lock, "run"))),
+      ),
+    );
     assert.equal(owner(lock), first);
     release(lock, first);
     assert.deepEqual(readdirSync(dir), []);
@@ -117,7 +123,13 @@ test("of two contenders that take a lock freed from a stale holder at once, only
   scene((lock) => {
     dead(lock);
     let first = "";
-    conflict(() => acquire(lock, "run", staged("rename", 2, () => (first = acquire(lock, "run")))));
+    conflict(() =>
+      acquire(
+        lock,
+        "run",
+        staged("rename", 2, () => (first = acquire(lock, "run"))),
+      ),
+    );
     assert.equal(owner(lock), first);
     release(lock, first);
   });
@@ -137,7 +149,11 @@ test("a release that meets a new holder between removing its owner and its folde
   scene((lock) => {
     const leaving = acquire(lock, "run");
     let next = "";
-    release(lock, leaving, staged("rmdir", 1, () => (next = acquire(lock, "run"))));
+    release(
+      lock,
+      leaving,
+      staged("rmdir", 1, () => (next = acquire(lock, "run"))),
+    );
     assert.equal(owner(lock), next);
     release(lock, next);
   });

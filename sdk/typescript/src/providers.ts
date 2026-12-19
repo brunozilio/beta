@@ -64,7 +64,7 @@ export class Providers {
 
   private async encode(provider: Provider, ctx: ProviderContext, call: Fields): Promise<Json> {
     const config = call.config as unknown as Config;
-    let encoded;
+    let encoded: Awaited<ReturnType<Provider["definition"]["encode"]>>;
     try {
       encoded = await provider.definition.encode(ctx, config, call.turn as unknown as ModelTurn);
     } catch (error) {

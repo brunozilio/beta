@@ -1,8 +1,20 @@
 import { EngineError } from "./errors";
 import { ports } from "./ports";
 import type {
-  Agent, Credentials, Effort, Hook, HookEvent, Json, LanguageModel, Metadata, Model, Provider,
-  ProviderContext, ProviderDefinition, Skill, Tool,
+  Agent,
+  Credentials,
+  Effort,
+  Hook,
+  HookEvent,
+  Json,
+  LanguageModel,
+  Metadata,
+  Model,
+  Provider,
+  ProviderContext,
+  ProviderDefinition,
+  Skill,
+  Tool,
 } from "./types";
 
 type Defined<T extends { metadata: Metadata }> = Omit<T, "metadata"> & { metadata?: Metadata };
@@ -74,10 +86,7 @@ export async function signedIn(provider: Provider): Promise<NonNullable<Awaited<
   return config;
 }
 
-export function createProvider(
-  definition: ProviderDefinition,
-  options: { credentials: Credentials; settings?: Record<string, string> },
-): Provider {
+export function createProvider(definition: ProviderDefinition, options: { credentials: Credentials; settings?: Record<string, string> }): Provider {
   defineProvider(definition);
   const settings: Record<string, string> = { ...Object.fromEntries(definition.settings), ...(options.settings ?? {}) };
   const model = (id: string, given?: { effort?: Effort }): LanguageModel => {

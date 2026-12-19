@@ -80,7 +80,8 @@ function take(disk: Disk, path: string): string | null {
     disk.unlink(join(folder, token));
     disk.rmdir(folder);
     if (HELD.has(code(error))) return null;
-    if (code(error) === "ENOTDIR") throw new FlowError(`${path} is a file, not the lock folder this version keeps; once no process appends to this journal, delete it`);
+    if (code(error) === "ENOTDIR")
+      throw new FlowError(`${path} is a file, not the lock folder this version keeps; once no process appends to this journal, delete it`);
     throw error;
   }
 }

@@ -24,7 +24,10 @@ export class Runner implements Worker {
   private starting = new Map<string, number>();
   private closed: string | null = null;
 
-  constructor(private peer: Peer, private options: WorkerOptions) {
+  constructor(
+    private peer: Peer,
+    private options: WorkerOptions,
+  ) {
     this.registry = new Registry(options.workflows);
     const hooks = options.hooks ?? [];
     const traced = options.telemetry !== undefined;
@@ -65,7 +68,10 @@ export class Runner implements Worker {
       const { run, outcome } = carried(params);
       if (outcome !== null) this.after(run, outcome);
     } catch (error) {
-      this.options.onNote?.(typeof params.run === "string" ? params.run : "", `the engine told of a parent run carried on in a shape the SDK does not read: ${said(error)}`);
+      this.options.onNote?.(
+        typeof params.run === "string" ? params.run : "",
+        `the engine told of a parent run carried on in a shape the SDK does not read: ${said(error)}`,
+      );
     }
   }
 
@@ -172,9 +178,11 @@ export class Runner implements Worker {
     const before = this.queues.get(run) ?? Promise.resolve();
     const done = before.catch(() => undefined).then(work);
     this.queues.set(run, done);
-    void done.catch(() => undefined).then(() => {
-      if (this.queues.get(run) === done) this.queues.delete(run);
-    });
+    void done
+      .catch(() => undefined)
+      .then(() => {
+        if (this.queues.get(run) === done) this.queues.delete(run);
+      });
     return done;
   }
 

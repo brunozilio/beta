@@ -9,7 +9,10 @@ export class FlowError extends EngineError {
 }
 
 export class FatalError extends Error {
-  constructor(message: string, readonly kind = "error") {
+  constructor(
+    message: string,
+    readonly kind = "error",
+  ) {
     super(message);
     this.name = "FatalError";
   }

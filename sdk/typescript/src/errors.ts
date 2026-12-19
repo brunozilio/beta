@@ -1,7 +1,10 @@
 import type { Json } from "./types";
 
 export class EngineError extends Error {
-  constructor(message: string, readonly data?: Json) {
+  constructor(
+    message: string,
+    readonly data?: Json,
+  ) {
     super(message);
     this.name = "EngineError";
   }

@@ -4,19 +4,27 @@ import { all, any, contains, duration, eq, exists, ge, gt, isIn, le, lt, ne, not
 
 test("conditions are the engine's JSON, joined by all, any and not", () => {
   assert.deepEqual(eq("steps.charge.status", "ok"), { path: "steps.charge.status", op: "eq", value: "ok" });
-  assert.deepEqual(
-    all(gt("input.amount", 10), any(lt("input.amount", 100), ne("input.kind", "gift")), not(exists("signals.stop"))),
-    {
-      all: [
-        { path: "input.amount", op: "gt", value: 10 },
-        { any: [{ path: "input.amount", op: "lt", value: 100 }, { path: "input.kind", op: "ne", value: "gift" }] },
-        { not: { path: "signals.stop", op: "exists" } },
-      ],
-    },
-  );
+  assert.deepEqual(all(gt("input.amount", 10), any(lt("input.amount", 100), ne("input.kind", "gift")), not(exists("signals.stop"))), {
+    all: [
+      { path: "input.amount", op: "gt", value: 10 },
+      {
+        any: [
+          { path: "input.amount", op: "lt", value: 100 },
+          { path: "input.kind", op: "ne", value: "gift" },
+        ],
+      },
+      { not: { path: "signals.stop", op: "exists" } },
+    ],
+  });
   assert.deepEqual(isIn("input.country", ["BR", "PT"]), { path: "input.country", op: "in", value: ["BR", "PT"] });
   assert.deepEqual(contains("input.tags", "vip"), { path: "input.tags", op: "contains", value: "vip" });
-  assert.deepEqual([ge("input.a", 1), le("input.a", 2)], [{ path: "input.a", op: "ge", value: 1 }, { path: "input.a", op: "le", value: 2 }]);
+  assert.deepEqual(
+    [ge("input.a", 1), le("input.a", 2)],
+    [
+      { path: "input.a", op: "ge", value: 1 },
+      { path: "input.a", op: "le", value: 2 },
+    ],
+  );
 });
 
 test("a condition over a path outside the state, or with nothing to join, is refused", () => {

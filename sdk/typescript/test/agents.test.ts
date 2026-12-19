@@ -27,7 +27,10 @@ test("an agent runs from code in a thread of its own, is carried on and reports 
     assert.deepEqual(ran, { thread: "scout-1", report: "first look" });
     assert.equal(await session.agents.continue("scout-1", "look again"), "second look");
     assert.ok(sent(server.bodies[1]).said.includes("first look"), server.bodies[1]);
-    assert.deepEqual(session.agents.threads().map((each) => `${each.id} ${each.state}`), ["scout-1 done"]);
+    assert.deepEqual(
+      session.agents.threads().map((each) => `${each.id} ${each.state}`),
+      ["scout-1 done"],
+    );
     assert.equal(session.messages().length, 0);
     await assert.rejects(session.agents.run(world.agent, "no"), /no subagent/);
     await session.close();
@@ -62,7 +65,10 @@ test("a working agent hears what it is told after its next tool call, and a stop
     session = await engine.session({ root: "/work", agent: { ...world.agent, subagents: [scout] }, hooks: [allowed] });
     const told = await session.agents.run(scout, "look around");
     assert.equal(told.report, "looked left");
-    assert.ok(sent(server.bodies[1]).said.some((said) => said.includes("look left")), server.bodies[1]);
+    assert.ok(
+      sent(server.bodies[1]).said.some((said) => said.includes("look left")),
+      server.bodies[1],
+    );
     const asked = server.bodies.length;
     await session.agents.run(scout, "look again");
     assert.equal(server.bodies.length, asked + 1);

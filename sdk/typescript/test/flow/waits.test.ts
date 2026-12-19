@@ -4,7 +4,10 @@ import { exists, memoryJournal, workflow } from "../../src/flow/index";
 import { working } from "./started";
 
 test("a short sleep parks the run and the worker's timer resumes it at its wake", async (t) => {
-  const flow = workflow("nap").step("before", () => Date.now()).sleep("rest", "150ms").step("after", () => Date.now());
+  const flow = workflow("nap")
+    .step("before", () => Date.now())
+    .sleep("rest", "150ms")
+    .step("after", () => Date.now());
   await working(t, { workflows: [flow], journal: memoryJournal() }, async (worker) => {
     const parked = await worker.start("nap", null, { id: "nap-1" });
     assert.equal(parked.outcome.status, "parked");
@@ -20,7 +23,9 @@ test("a short sleep parks the run and the worker's timer resumes it at its wake"
 });
 
 test("until waits for a moment the input names", async (t) => {
-  const flow = workflow("later").until("deadline", "input.at").step("done", () => "on time");
+  const flow = workflow("later")
+    .until("deadline", "input.at")
+    .step("done", () => "on time");
   await working(t, { workflows: [flow], journal: memoryJournal() }, async (worker) => {
     const at = Date.now() + 100;
     const parked = await worker.start("later", { at }, { id: "later-1" });
@@ -33,7 +38,10 @@ test("a signal carries a parked run on with its payload, and one sent early is t
   const flow = workflow("approve")
     .waitForSignal("approval", "approved")
     .step("ship", (_input, ctx) => ({ by: ctx.state.signals.approved }));
-  const early = workflow("early").sleep("first", "100ms").waitForSignal("approval", "approved").step("ship", () => "shipped");
+  const early = workflow("early")
+    .sleep("first", "100ms")
+    .waitForSignal("approval", "approved")
+    .step("ship", () => "shipped");
   await working(t, { workflows: [flow, early], journal: memoryJournal() }, async (worker) => {
     const parked = await worker.start("approve", null, { id: "a-1" });
     assert.deepEqual(parked.outcome, { status: "parked", wake: null, signals: ["approved"] });

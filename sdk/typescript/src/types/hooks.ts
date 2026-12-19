@@ -28,7 +28,10 @@ export interface HookEvents {
     update: { prompt: string } | { root: string } | { report: string };
   };
   /** A subagent finished (`stopped` when the person stopped it, `kept` when its thread stays to carry on): `update.report` is what its caller gets. */
-  SubagentStop: { input: { agent: string; thread: string; ok: boolean; stopped: boolean; kept: boolean; report: string; messages: Message[] }; update: { report: string } };
+  SubagentStop: {
+    input: { agent: string; thread: string; ok: boolean; stopped: boolean; kept: boolean; report: string; messages: Message[] };
+    update: { report: string };
+  };
   /** Before each model call, with the calls the run made so far: `block` ends the turn with its reason. */
   PreModelCall: { input: { calls: number }; update: never };
   /** The request on its way out, a copy: `update` changes what the model sees, never what is kept; `block` refuses the call. */
@@ -45,13 +48,26 @@ export interface HookEvents {
   PostToolUse: { input: { past: Past; text: string }; update: { text: string } };
   /** After each step of the main agent: a reading of the turn, the context, the tokens, the cost and the time. */
   StepEnd: {
-    input: { turn: number; context: number; window: number | null; input: number; cached: number; output: number; cost: number | null; credits: number | null; elapsed_ms: number };
+    input: {
+      turn: number;
+      context: number;
+      window: number | null;
+      input: number;
+      cached: number;
+      output: number;
+      cost: number | null;
+      credits: number | null;
+      elapsed_ms: number;
+    };
     update: never;
   };
   /** The agent wants to stop with its `answer`: `block` sends it back to work with the reason. */
   Stop: { input: { answer: string }; update: never };
   /** The turn ended: how, when it began, the approvals asked, its first edit and every call it made. */
-  TurnEnd: { input: { outcome: { text: string; ended: string }; began_ms: number; asked: number; first_edit_ms: number | null; calls: ModelCall[] }; update: never };
+  TurnEnd: {
+    input: { outcome: { text: string; ended: string }; began_ms: number; asked: number; first_edit_ms: number | null; calls: ModelCall[] };
+    update: never;
+  };
   /** The provider refused the turn as too long: `messages` is applied and the turn sent once more; no answer fails it. */
   ContextFull: { input: { used: number; window: number }; update: never };
   /** The person asked for a compaction, with a `focus`: `messages` replaces the conversation, `block` says why it failed, no answer means nothing to compact. */
@@ -68,14 +84,11 @@ export interface HookEvents {
   FolderAdded: { input: { folder: string }; update: never };
 }
 
-
 /** The name of a hook event. */
 export type HookEvent = keyof HookEvents;
 
-
 /** Who started the work an event is about: an agent's thread, or the hook (and its event) whose work this is. */
 export type By = { kind: "agent"; thread: string } | { kind: "hook"; hook: string; event: string };
-
 
 /** Work a hook asks for right after the moment it answers. */
 export type Work =
@@ -85,7 +98,6 @@ export type Work =
   | { kind: "tool"; tool: string; args: Json }
   /** An agent run with a prompt. */
   | { kind: "agent"; agent: string; prompt: string };
-
 
 /** A hook's answer. Every field means the same at every event, and every field may be left out. */
 export interface HookResult<E extends HookEvent = HookEvent> {
@@ -107,7 +119,6 @@ export interface HookResult<E extends HookEvent = HookEvent> {
   update?: HookEvents[E]["update"];
 }
 
-
 /** Aborted when the person interrupts. */
 export interface Signal {
   /** Whether the person interrupted. */
@@ -115,7 +126,6 @@ export interface Signal {
   /** Calls `listener` when the person interrupts. */
   addEventListener(type: "abort", listener: () => void): void;
 }
-
 
 /** What a hook or a tool is told, and how it reaches the core back. */
 export interface Context {
@@ -160,13 +170,11 @@ export interface Context {
   fire(event: string, input: Json): Promise<HookResult>;
 }
 
-
 /** What a hook is told. */
 export interface HookContext extends Context {
   /** The hook running. */
   self: AnyHook;
 }
-
 
 /** What a tool is told. */
 export interface ToolContext extends Context {
@@ -177,7 +185,6 @@ export interface ToolContext extends Context {
   /** A channel's own `custom` event for its own screen, by design: it never crosses to the engine; `fire` is how an event reaches the engine's hooks. */
   emit(event: Extract<SessionEvent, { type: "custom" }>): void;
 }
-
 
 /** A hook: what it listens to and what it answers. */
 export interface Hook<E extends HookEvent> extends Extension {
@@ -192,7 +199,6 @@ export interface Hook<E extends HookEvent> extends Extension {
   /** Answers the event; nothing means no opinion. A throw is a failed hook. */
   run(ctx: HookContext, input: HookEvents[E]["input"]): HookResult<E> | void | Promise<HookResult<E> | void>;
 }
-
 
 /** A hook of any event. */
 export type AnyHook = { [E in HookEvent]: Hook<E> }[HookEvent];

@@ -51,9 +51,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl, builds: engine-linux-x64 }
-          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl, builds: engine-linux-arm64 }
-          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin, builds: engine-darwin-arm64 engine-darwin-x64 }
+          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl }
+          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,7 +63,23 @@ jobs:
           targets: ${{ matrix.targets }}
           cache-key: engine-${{ matrix.name }}
       - name: Build
-        run: make ${{ matrix.builds }}
+        run: |
+          name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
+          for target in ${{ matrix.targets }}; do
+            case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
+            case "$target" in
+              *-linux-*)
+                platform="linux-$cpu"
+                cargo build --release --locked --target "$target" --config "target.$target.linker=\"rust-lld\"" -p stdio --bin engine
+                ;;
+              *)
+                platform="darwin-$cpu"
+                cargo build --release --locked --target "$target" -p stdio --bin engine
+                ;;
+            esac
+            mkdir -p "dist/engine/$platform"
+            cp "target/$target/release/engine" "dist/engine/$platform/$name-engine"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: engine-${{ matrix.name }}
@@ -79,9 +95,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl, builds: plugins-linux-x64 }
-          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl, builds: plugins-linux-arm64 }
-          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin, builds: plugins-darwin-arm64 plugins-darwin-x64 }
+          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl }
+          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,7 +107,32 @@ jobs:
           targets: ${{ matrix.targets }}
           cache-key: plugins-${{ matrix.name }}
       - name: Build
-        run: make ${{ matrix.builds }}
+        run: |
+          mkdir -p dist/plugins
+          packages=()
+          for folder in cli/plugins/*/; do packages+=(-p "$(basename "$folder")"); done
+          for target in ${{ matrix.targets }}; do
+            case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
+            case "$target" in
+              *-linux-*)
+                platform="linux-$cpu"
+                cargo build --release --locked --target "$target" --config "target.$target.linker=\"rust-lld\"" "${packages[@]}"
+                ;;
+              *)
+                platform="darwin-$cpu"
+                cargo build --release --locked --target "$target" "${packages[@]}"
+                ;;
+            esac
+            for folder in cli/plugins/*/; do
+              plugin=$(basename "$folder")
+              stage="dist/plugins/.$plugin-$platform"
+              mkdir -p "$stage"
+              install -m 644 "$folder/plugin.toml" "$stage/plugin.toml"
+              install -m 755 "target/$target/release/$plugin" "$stage/$plugin"
+              COPYFILE_DISABLE=1 tar -czf "dist/plugins/$plugin-$platform.tar.gz" -C "$stage" plugin.toml "$plugin"
+              rm -rf "$stage"
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: plugins-${{ matrix.name }}

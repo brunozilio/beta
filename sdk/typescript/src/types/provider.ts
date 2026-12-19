@@ -67,7 +67,6 @@ export interface Renewal {
   retriesAfterRefresh?(status: number): boolean;
 }
 
-
 /** Where a provider instance's sign-in lives; the core reads it and puts it back, knowing nothing of where. */
 export interface Credentials {
   /** The sign-in, or null when there is none. */
@@ -75,7 +74,6 @@ export interface Credentials {
   /** Keeps a renewed sign-in. */
   put(config: Config): Promise<void>;
 }
-
 
 /** What a provider definition gets for its own work. */
 export interface ProviderContext {
@@ -90,7 +88,6 @@ export interface ProviderContext {
   /** The machine's system and processor. */
   platform: { os: string; arch: string };
 }
-
 
 /** One model call, as a provider encodes it. */
 export interface ModelTurn {
@@ -112,7 +109,6 @@ export interface ModelTurn {
   conversation: string;
 }
 
-
 /** The HTTP request a provider builds; the engine sends it. */
 export interface Call {
   /** Where to send it. */
@@ -123,7 +119,6 @@ export interface Call {
   body: string | null;
 }
 
-
 /** One frame of a streamed answer, as the provider's `framing` cuts it. */
 export type Frame =
   /** A server-sent event. */
@@ -132,7 +127,6 @@ export type Frame =
   | { kind: "binary"; headers: [string, string][]; payload: string }
   /** One line of newline-delimited JSON. */
   | { kind: "json"; value: Json };
-
 
 /** The tokens a call used, as the provider reports them. */
 export interface TokenUsage {
@@ -148,7 +142,6 @@ export interface TokenUsage {
   credits: number | null;
 }
 
-
 /** A refused call, and whether the core waits, signs in again or gives up. */
 export interface Refusal {
   /** `unauthorized` renews the sign-in, `too_long` fires `ContextFull`, `overloaded` and `network` are tried again, `provider` gives up. */
@@ -158,7 +151,6 @@ export interface Refusal {
   /** How long to wait before trying again, when the provider says. */
   retry_after_ms: number | null;
 }
-
 
 /** What a provider reads from its frames. */
 export type StreamEvent =
@@ -188,7 +180,6 @@ export type StreamEvent =
   | { type: "error"; refusal: Refusal }
   /** The stream ended. */
   | { type: "done" };
-
 
 /** How to speak to one API. Pure: the engine does the HTTP of every turn, the definition builds the request and reads the answer. */
 export interface ProviderDefinition {
@@ -229,7 +220,6 @@ export interface ProviderDefinition {
   /** How it renews an expired sign-in, if it does. */
   session?: Renewal;
 }
-
 
 /** A provider instance: its definition, settings and credentials. Called with a model's id, it gives the model an agent runs on. */
 export interface Provider {

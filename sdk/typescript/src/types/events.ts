@@ -38,7 +38,6 @@ export type SessionEvent =
   /** Something failed outside a turn, such as adding a folder. */
   | { type: "error"; message: string };
 
-
 /** A call the engine asks the person about, when a hook answered `confirm` or no hook answered. */
 export interface Approval {
   /** The tool called. */
@@ -53,10 +52,8 @@ export interface Approval {
   from?: string;
 }
 
-
 /** The person's answer; a `no` refuses the call. */
 export type ApprovalAnswer = "yes" | "no";
-
 
 /** What the engine asks the channel. */
 export interface Handlers {

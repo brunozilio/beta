@@ -16,7 +16,6 @@ export interface Span {
   end(): void;
 }
 
-
 /** Where the engine posts OTLP/HTTP spans of every message, agent, model call and tool call. */
 export interface Telemetry {
   /** The collector, `https://` or local; spans go to `<endpoint>/v1/traces`. */

@@ -32,7 +32,10 @@ test("without a platform package the engine is the first runnable one on the PAT
     assert.equal(onPath(`${NAME}-engine`, path), program);
     assert.equal(binary({}, { PATH: path }, "plan9-mips"), program);
     assert.equal(onPath(`${NAME}-engine`, undefined), undefined);
-    assert.equal(onPath("engine", `a${delimiter}b`, (candidate) => candidate === join("b", "engine")), join("b", "engine"));
+    assert.equal(
+      onPath("engine", `a${delimiter}b`, (candidate) => candidate === join("b", "engine")),
+      join("b", "engine"),
+    );
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

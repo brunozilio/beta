@@ -14,7 +14,10 @@ interface Seen {
 function closing(seen: Seen): ProviderDefinition {
   return {
     info: { id: "closing", name: "Closing", label: "Closing", access: "key", window: 1000, framing: "ndjson" },
-    settings: [["api", "https://default.example"], ["max_output_tokens", "100"]],
+    settings: [
+      ["api", "https://default.example"],
+      ["max_output_tokens", "100"],
+    ],
     base: (ctx) => ctx.settings.api ?? "",
     headers: () => [],
     encode: async (ctx) => {
@@ -81,9 +84,21 @@ test("a stream that closes with no frame left lets the definition say it is done
 
 test("a refused answer is named with the headers the engine read", async () => {
   const { providers, seen } = held();
-  const call = { status: 429, headers: [["Retry-After", "7"], ["content-type", "text/plain"]], body: "slow down" };
+  const call = {
+    status: 429,
+    headers: [
+      ["Retry-After", "7"],
+      ["content-type", "text/plain"],
+    ],
+    body: "slow down",
+  };
   const refusal = (await providers.call("classify", asked(call))) as { kind: string; retry_after_ms: number };
-  assert.deepEqual(seen.headers, [[["Retry-After", "7"], ["content-type", "text/plain"]]]);
+  assert.deepEqual(seen.headers, [
+    [
+      ["Retry-After", "7"],
+      ["content-type", "text/plain"],
+    ],
+  ]);
   assert.equal(refusal.retry_after_ms, 7000);
   await providers.call("classify", asked({ status: 500, body: "" }));
   assert.deepEqual(seen.headers[1], []);
@@ -91,7 +106,10 @@ test("a refused answer is named with the headers the engine read", async () => {
 
 test("a request is built and a sign-in renewed with the settings of the session that asked, not the last instance's", async () => {
   const { providers, seen } = held();
-  const first: [string, string][] = [["api", "https://first.example"], ["max_output_tokens", "50"]];
+  const first: [string, string][] = [
+    ["api", "https://first.example"],
+    ["max_output_tokens", "50"],
+  ];
   const encoded = (await providers.call("encode", asked(turn, first))) as { url: string };
   assert.equal(encoded.url, "https://first.example/turn");
   await providers.call("session.refresh", asked({ previous: null }, first));
