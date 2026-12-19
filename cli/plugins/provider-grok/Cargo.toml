@@ -1,0 +1,18 @@
+[package]
+name = "provider-grok"
+version = "0.1.12"
+edition.workspace = true
+
+[dependencies]
+builtin = { path = "../.." }
+json = { workspace = true }
+plugin = { path = "../../crates/plugin" }
+sdk = { workspace = true }
+
+[dev-dependencies]
+builtin = { path = "../..", features = ["testing"] }
+local = { path = "../../crates/local" }
+testkit = { workspace = true }
+
+[lints]
+workspace = true

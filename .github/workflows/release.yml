@@ -86,6 +86,59 @@ jobs:
           path: dist/engine/
           if-no-files-found: error
 
+  plugins:
+    name: plugins (${{ matrix.name }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl }
+          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.targets }}
+          cache-key: plugins-${{ matrix.name }}
+      - name: Build
+        run: |
+          mkdir -p dist/plugins
+          packages=()
+          for folder in cli/plugins/*/; do packages+=(-p "$(basename "$folder")"); done
+          for target in ${{ matrix.targets }}; do
+            case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
+            case "$target" in
+              *-linux-*)
+                platform="linux-$cpu"
+                cargo build --release --locked --target "$target" --config "target.$target.linker=\"rust-lld\"" "${packages[@]}"
+                ;;
+              *)
+                platform="darwin-$cpu"
+                cargo build --release --locked --target "$target" "${packages[@]}"
+                ;;
+            esac
+            for folder in cli/plugins/*/; do
+              plugin=$(basename "$folder")
+              stage="dist/plugins/.$plugin-$platform"
+              mkdir -p "$stage"
+              install -m 644 "$folder/plugin.toml" "$stage/plugin.toml"
+              install -m 755 "target/$target/release/$plugin" "$stage/$plugin"
+              COPYFILE_DISABLE=1 tar -czf "dist/plugins/$plugin-$platform.tar.gz" -C "$stage" plugin.toml "$plugin"
+              rm -rf "$stage"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins-${{ matrix.name }}
+          path: dist/plugins/*.tar.gz
+          if-no-files-found: error
+
   npm:
     needs: engine
     runs-on: ubuntu-latest
@@ -167,7 +220,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [check, npm, build]
+    needs: [check, npm, build, plugins]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -186,6 +239,15 @@ jobs:
           pattern: program-*
           path: out
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugins-*
+          path: plugins
+          merge-multiple: true
+      - name: Checksums of the plugins
+        run: |
+          (cd plugins && sha256sum -- *.tar.gz > checksums.txt)
+          mv plugins/* out/
       - name: Notes from the annotated tag
         run: git tag -l --format='%(contents:body)' "$TAG" > notes.md
       - name: Create or update the GitHub release

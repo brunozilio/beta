@@ -7,13 +7,13 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let (verb, rest) = args.split_once(' ').unwrap_or((args, ""));
     match (verb, rest.trim()) {
         ("" | "list", _) => open(app),
-        ("install", "") => Err(tr!("Name where the plugin comes from: /plugins install <owner/repo>[@tag], an https:// git address or a folder").to_string()),
+        ("install", "") => Err(tr!("Name where the plugin comes from: /plugins install <owner/repo>[/plugin][@tag], an https:// git address or a folder").to_string()),
         ("install", from) => install(app, from),
         ("update", "") => Err(tr!("Name the plugin to update: /plugins update <name>").to_string()),
         ("update", name) => update(app, name),
         ("remove", "") => Err(tr!("Name the plugin to remove: /plugins remove <name>").to_string()),
         ("remove", name) => remove(app, name),
-        _ => Err(tr!("Use /plugins to see the installed plugins, /plugins install <owner/repo>[@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.").to_string()),
+        _ => Err(tr!("Use /plugins to see the installed plugins, /plugins install <owner/repo>[/plugin][@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.").to_string()),
     }
 }
 

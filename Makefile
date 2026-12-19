@@ -12,6 +12,15 @@ BOARD := cli/native/development-workflow/web
 SDK := sdk/typescript
 PACKAGES := { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; }
 
+define INSTALL_PLUGIN
+mkdir -p "$(PLUGINS)/$$plugin" && \
+cp "cli/plugins/$$plugin/plugin.toml" "$(PLUGINS)/$$plugin/plugin.toml" && \
+cp "$(TARGET_DIR)/release/$$plugin" "$(PLUGINS)/$$plugin/.$$plugin.new" && \
+mv -f "$(PLUGINS)/$$plugin/.$$plugin.new" "$(PLUGINS)/$$plugin/$$plugin" && \
+rm -f "$(PLUGINS)/$$plugin/source" && \
+echo "$$plugin -> $(PLUGINS)/$$plugin (restart $(NAME) to use it)"
+endef
+
 check checks:
 	cargo fmt --check
 	cargo clippy --all-targets -- -D warnings
@@ -31,17 +40,15 @@ compile:
 	cp "$(TARGET_DIR)/release/program" "$(BINDIR)/.$(NAME).new"
 	mv -f "$(BINDIR)/.$(NAME).new" "$(BINDIR)/$(NAME)"
 	@echo "$(NAME) -> $(BINDIR)/$(NAME)"
-	set -e; for plugin in $(CHOSEN); do \
-		mkdir -p "$(PLUGINS)/$$plugin"; \
-		cp "cli/plugins/$$plugin/plugin.toml" "$(PLUGINS)/$$plugin/plugin.toml"; \
-		cp "$(TARGET_DIR)/release/$$plugin" "$(PLUGINS)/$$plugin/.$$plugin.new"; \
-		mv -f "$(PLUGINS)/$$plugin/.$$plugin.new" "$(PLUGINS)/$$plugin/$$plugin"; \
-		echo "$$plugin -> $(PLUGINS)/$$plugin (restart $(NAME) to use it)"; \
-	done
+	set -e; for plugin in $(CHOSEN); do $(INSTALL_PLUGIN); done
 	$(if $(BUN),bun build --compile $(BOARD)/server/main.ts --outfile "$(BINDIR)/.$(NAME)-board.new",@echo "bun is not installed; the board was not built")
 	$(if $(BUN),mv -f "$(BINDIR)/.$(NAME)-board.new" "$(BINDIR)/$(NAME)-board")
 	$(if $(NPM),cd $(SDK) && $(PACKAGES) && npm run build && cd dist/link && npm link,@echo "npm is not installed; the SDK was not built")
 	$(if $(NPM),@echo "@$(NAME)/sdk -> $(abspath $(SDK)); in a channel run npm link @$(NAME)/sdk")
+
+plugin-%:
+	cargo build --release -p $*
+	plugin="$*"; $(INSTALL_PLUGIN)
 
 deliver:
 	sh scripts/deliver.sh

@@ -253,13 +253,13 @@ add a folder outside the workspace to it for this session: /add-dir <folder>	añ
 The {} model is now {}	El modelo {} ahora es {}
 Installing the plugin	Instalando el plugin
 Name the plugin to update: /plugins update <name>	Di qué plugin actualizar: /plugins update <nombre>
-Name where the plugin comes from: /plugins install <owner/repo>[@tag], an https:// git address or a folder	Di de dónde viene el plugin: /plugins install <dueño/repo>[@tag], una dirección git https:// o una carpeta
+Name where the plugin comes from: /plugins install <owner/repo>[/plugin][@tag], an https:// git address or a folder	Di de dónde viene el plugin: /plugins install <dueño/repo>[/plugin][@tag], una dirección git https:// o una carpeta
 No plugin is installed; /plugins install <owner/repo> installs one	No hay ningún plugin instalado; /plugins install <dueño/repo> instala uno
 The plugin was not installed.	El plugin no se instaló.
 The plugin was not updated.	El plugin no se actualizó.
 Updated the plugin {} to {}; restart the program to use it.	Plugin {} actualizado a {}; reinicia el programa para usarlo.
 Updating the plugin	Actualizando el plugin
-Use /plugins to see the installed plugins, /plugins install <owner/repo>[@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.	Usa /plugins para ver los plugins instalados, /plugins install <dueño/repo>[@tag] para instalar uno, /plugins update <nombre> para llevarlo a su último release o /plugins remove <nombre> para quitarlo.
+Use /plugins to see the installed plugins, /plugins install <owner/repo>[/plugin][@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.	Usa /plugins para ver los plugins instalados, /plugins install <dueño/repo>[/plugin][@tag] para instalar uno, /plugins update <nombre> para llevarlo a su último release o /plugins remove <nombre> para quitarlo.
 install a plugin from GitHub, a git address or a folder	instalar un plugin desde GitHub, una dirección git o una carpeta
 update a plugin to its latest release	actualizar un plugin a su último release
 Workflows	Workflows

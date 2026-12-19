@@ -30,6 +30,19 @@ fn cargo(reach: &Reach, home: &Path) -> Result<(), String> {
         })
 }
 
+fn wanted(source: &Source, clone: &Path) -> Result<(String, String), String> {
+    if let Some(plugin) = source.plugin() {
+        return Ok((plugin.to_string(), format!("plugin-{plugin}")));
+    }
+    let described = fs::read_to_string(clone.join(FILE)).map_err(|_| {
+        format!(
+            "{0} holds no {FILE} at its root; if it holds several plugins, name one as {0}/<plugin>",
+            source.untagged().shown()
+        )
+    })?;
+    Ok((manifest::read(&described)?.name, "compile".to_string()))
+}
+
 pub fn built(
     reach: &Reach,
     source: &Source,
@@ -52,15 +65,13 @@ pub fn built(
     }
     args.extend(["--", url.as_str(), text(&clone)?]);
     (reach.run)("git", &args, &cache)?;
-    let wanted = fs::read_to_string(clone.join(FILE))
-        .map_err(|_| format!("{} holds no {FILE}; it is not a plugin", source.shown()))?;
-    let manifest = manifest::read(&wanted)?;
+    let (name, goal) = wanted(source, &clone)?;
     let plugins = home.join("plugins");
     let target = format!("PLUGINS={}", text(&plugins)?);
-    (reach.run)("make", &["compile", &target], &clone)?;
-    let installed = plugins.join(&manifest.name).join(FILE);
+    (reach.run)("make", &[&goal, &target], &clone)?;
+    let installed = plugins.join(&name).join(FILE);
     let installed = fs::read_to_string(&installed)
-        .map_err(|_| format!("make compile in {} installed no {FILE}; build it there and run /plugins install <folder>", clone.display()))?;
+        .map_err(|_| format!("make {goal} in {} installed no {FILE}; build it there and run /plugins install <folder>", clone.display()))?;
     manifest::read(&installed)
 }
 

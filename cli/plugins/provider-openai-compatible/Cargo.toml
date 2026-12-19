@@ -1,0 +1,18 @@
+[package]
+name = "provider-openai-compatible"
+version = "0.1.1"
+edition.workspace = true
+
+[dependencies]
+builtin = { path = "../.." }
+json = { workspace = true }
+plugin = { path = "../../crates/plugin" }
+sdk = { workspace = true }
+
+[dev-dependencies]
+builtin = { path = "../..", features = ["testing"] }
+local = { path = "../../crates/local" }
+testkit = { workspace = true }
+
+[lints]
+workspace = true
