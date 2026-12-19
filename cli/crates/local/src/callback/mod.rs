@@ -1,6 +1,7 @@
 mod confirm;
 mod handoff;
 mod page;
+mod pasted;
 mod visit;
 
 use confirm::Question;
@@ -266,6 +267,18 @@ impl ports::Callback for Callback {
             Some(text) => respond(stream, "200 OK", "", &format!("Sign-in failed: {text}")),
         }
         Ok(())
+    }
+
+    fn pasted(&self, address: &str) -> Result<(), String> {
+        let visit = pasted::visit(address)?;
+        let listening = |(socket, _): &(TcpListener, String)| {
+            let at = socket.local_addr();
+            at.is_ok_and(|at| at.port() == visit.port)
+        };
+        if !self.lock()?.listeners.iter().any(listening) {
+            return Err(pasted::FOREIGN.to_string());
+        }
+        pasted::deliver(&visit)
     }
 
     fn cancel(&self, cancelled: bool) {

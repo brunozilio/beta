@@ -92,3 +92,5 @@ wrong remote key	clé distante incorrecte
 {} is not a session id.	{} n'est pas un id de session.
 {} cannot be {}; set it to off, error, info or debug	{} ne peut pas valoir {} ; utilisez off, error, info ou debug
 the session ended before it started	la session s'est terminée avant de commencer
+that address is not from this sign-in; copy the whole address the browser ended on, the one that starts with http://localhost	cette adresse n'est pas celle de cette connexion ; copiez l'adresse entière sur laquelle le navigateur s'est arrêté, celle qui commence par http://localhost
+could not hand over the address: {}; start the sign-in again	impossible de transmettre l'adresse : {} ; recommencez la connexion

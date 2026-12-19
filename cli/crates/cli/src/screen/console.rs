@@ -246,6 +246,11 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         self.edit_file(path)
     }
 
+    fn copy(&self, text: &str) -> Result<(), String> {
+        lock(&self.commanding()).copy(text);
+        Ok(())
+    }
+
     fn reveal(&self, folder: &str) -> Result<(), String> {
         self.open_folder(folder)
     }

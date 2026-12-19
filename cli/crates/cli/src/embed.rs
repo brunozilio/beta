@@ -1,3 +1,4 @@
+use crate::app::by_hand::ByHand;
 use crate::app::plugins::{self, Loaded, Shelf};
 use crate::app::workspace::{Prepared, prepare, session};
 use crate::app::{Hub, Providers, startup};
@@ -106,6 +107,10 @@ pub fn run(
     let machine =
         Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
+    let browser = ByHand {
+        real: &machine.browser,
+        console: surface,
+    };
     let host = Host {
         core: harness::Host {
             config: builtin::store::Store::config(&store)?,
@@ -120,7 +125,7 @@ pub fn run(
                 files: &machine.files,
                 shell: &machine.shell,
                 vault: &vault,
-                browser: &machine.browser,
+                browser: &browser,
                 callback: &machine.callback,
             },
         },

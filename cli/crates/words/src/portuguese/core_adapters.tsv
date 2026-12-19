@@ -92,3 +92,5 @@ wrong remote key	chave remota errada
 {} is not a session id.	{} não é um id de sessão.
 {} cannot be {}; set it to off, error, info or debug	{} não pode ser {}; use off, error, info ou debug
 the session ended before it started	a sessão terminou antes de começar
+that address is not from this sign-in; copy the whole address the browser ended on, the one that starts with http://localhost	esse endereço não é desta entrada; copie o endereço inteiro em que o navegador parou, o que começa com http://localhost
+could not hand over the address: {}; start the sign-in again	não foi possível entregar o endereço: {}; comece a entrada de novo

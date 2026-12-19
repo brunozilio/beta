@@ -225,6 +225,9 @@ pub trait Callback: Send + Sync {
         )
     }
     fn finish(&self, answer: usize, error: Option<&str>) -> Result<(), String>;
+    fn pasted(&self, _address: &str) -> Result<(), String> {
+        Err("this program cannot take the address of a sign-in by hand; finish it in a browser on this computer".to_string())
+    }
     fn cancel(&self, _cancelled: bool) {}
     fn cancelled(&self) -> bool {
         false

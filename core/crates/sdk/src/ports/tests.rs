@@ -30,6 +30,12 @@ fn a_callback_that_cannot_ask_the_person_refuses_to_confirm_instead_of_agreeing(
     assert!(refused.contains("cannot ask you to confirm"), "{refused}");
 }
 
+#[test]
+fn a_callback_that_takes_no_address_by_hand_says_so() {
+    let refused = Plain.pasted("http://localhost:1/cb").unwrap_err();
+    assert!(refused.contains("by hand"), "{refused}");
+}
+
 struct Texts;
 
 impl Files for Texts {

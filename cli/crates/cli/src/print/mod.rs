@@ -8,7 +8,7 @@ pub(crate) mod front;
 mod inbox;
 pub(crate) mod talk;
 #[cfg(test)]
-mod testing;
+pub(crate) mod testing;
 mod turn;
 
 pub use args::{Asked, Format, asked};
@@ -17,6 +17,7 @@ pub use front::Printer;
 pub use inbox::Inbox;
 pub use turn::{Machine, once};
 
+use crate::app::by_hand::ByHand;
 use crate::app::plugins::Loaded;
 use crate::app::startup;
 use crate::app::trust;
@@ -89,6 +90,10 @@ fn hosted(
     prepared.given = asked.settings.clone();
     let machine = prepared.machine();
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
+    let browser = ByHand {
+        real: &machine.browser,
+        console: printer,
+    };
     let host = Host {
         core: harness::Host {
             config: store.config()?,
@@ -103,7 +108,7 @@ fn hosted(
                 files: &machine.files,
                 shell: &machine.shell,
                 vault: &vault,
-                browser: &machine.browser,
+                browser: &browser,
                 callback: &machine.callback,
             },
         },

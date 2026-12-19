@@ -100,6 +100,7 @@ fn the_panel_shows_the_whole_link_on_every_row_and_the_code() {
     let offer = Offer {
         url: "https://id.test/a-long-address".to_string(),
         code: Some("U-1".to_string()),
+        opened: true,
     };
     let lines = described(&theme, Some(&offer), 12);
     let rows: Vec<&String> = lines
@@ -110,4 +111,33 @@ fn the_panel_shows_the_whole_link_on_every_row_and_the_code() {
     let shown: String = rows.iter().map(|row| theme::strip(row)).collect();
     assert_eq!(shown, "https://id.test/a-long-address");
     assert!(theme::strip(&lines.concat()).contains("Enter this code there: U-1"));
+}
+
+struct Headless;
+
+impl Browser for Headless {
+    fn open(&self, _url: &str, _code: Option<&str>) -> Result<(), String> {
+        Err("could not start xdg-open".to_string())
+    }
+}
+
+#[test]
+fn a_browser_that_does_not_open_keeps_the_sign_in_waiting_on_its_link() {
+    let screen = screen();
+    let announced = Announced {
+        real: &Headless,
+        screen: &screen,
+    };
+    announced.open("https://id.test/a", None).unwrap();
+    screen.waiting(true);
+    let url = "https://id.test/a?redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fcallback";
+    announced.open(url, None).unwrap();
+    let offer = screen.offered().unwrap();
+    assert!(!offer.opened);
+    assert!(offer.returns_here());
+    let theme = Theme::new(Level::TrueColor);
+    let shown = theme::strip(&described(&theme, Some(&offer), 200).join(" "));
+    assert!(shown.contains("Could not open a browser here"), "{shown}");
+    assert!(shown.contains(url), "{shown}");
+    assert!(shown.contains("copy its address and paste it"), "{shown}");
 }
