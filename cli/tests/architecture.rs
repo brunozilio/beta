@@ -5,7 +5,7 @@ use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, shared_d
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 16] = [
+const LAYERS: [(&str, &[&str]); 17] = [
     ("encoding", &[]),
     ("regex", &[]),
     ("signing", &[]),
@@ -44,11 +44,19 @@ const LAYERS: [(&str, &[&str]); 16] = [
         ],
     ),
     (
+        "development-workflow",
+        &[
+            "builtin", "commands", "encoding", "json", "local", "plugin", "sdk", "signing",
+            "testkit", "toolbox", "words",
+        ],
+    ),
+    (
         "cli",
         &[
             "browser",
             "builtin",
             "commands",
+            "development-workflow",
             "encoding",
             "harness",
             "json",
@@ -96,7 +104,8 @@ const EXTERNAL: [(&str, &str); 7] = [
 const EXTERNAL_SOURCE: &str = "source = \"registry+https://github.com/rust-lang/crates.io-index\"";
 const EXTERNAL_NAMED: &str = "rustix";
 const EXTERNAL_USER: &str = "crates/local/Cargo.toml";
-const DOMAIN_RULES: [&str; 10] = [
+const DOMAIN_RULES: [&str; 11] = [
+    "native",
     "src/ai_providers",
     "src/prompts",
     "src/store",
@@ -115,6 +124,7 @@ const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
 const PROVIDERS: &str = "src/ai_providers";
 const CRATES: &str = "crates";
 const PLUGINS: &str = "plugins";
+const NATIVE: &str = "native";
 const DOMAIN: &str = "builtin";
 const PLUGIN_MANIFEST: &str = "plugin.toml";
 const PROVIDER_DEFAULTS: &str = "config.toml";
@@ -135,6 +145,11 @@ fn packages() -> Vec<(String, PathBuf)> {
             (name, folder)
         })
         .collect();
+    let native = packages_in(&root().join(NATIVE)).into_iter();
+    found.extend(native.map(|name| {
+        let folder = root().join(NATIVE).join(&name);
+        (name, folder)
+    }));
     found.push((DOMAIN.to_string(), root()));
     found
 }
@@ -158,6 +173,7 @@ fn manifests() -> Vec<PathBuf> {
 fn all_sources() -> Vec<PathBuf> {
     let mut found = sources(&root().join(CRATES));
     found.extend(sources(&root().join("src")));
+    found.extend(sources(&root().join(NATIVE)));
     found.extend(sources(&root().join(PLUGINS)));
     found
 }

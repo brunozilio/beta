@@ -56,6 +56,7 @@ dependencies = [
  "browser",
  "builtin",
  "commands",
+ "development-workflow",
  "encoding",
  "flow-serve",
  "harness",
@@ -86,6 +87,23 @@ dependencies = [
  "json",
  "sdk",
  "sys",
+ "testkit",
+ "toolbox",
+ "words",
+]
+
+[[package]]
+name = "development-workflow"
+version = "0.159.0"
+dependencies = [
+ "builtin",
+ "commands",
+ "encoding",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "signing",
  "testkit",
  "toolbox",
  "words",

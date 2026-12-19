@@ -1,4 +1,4 @@
-.PHONY: check run engine engine-linux npm compile compile-engine sdk plugins linux linux-x86_64 linux-aarch64 sdk-check hooks deliver
+.PHONY: check board run engine engine-linux npm compile compile-engine sdk plugins linux linux-x86_64 linux-aarch64 sdk-check hooks deliver
 
 BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
@@ -6,11 +6,14 @@ VARIABLE := $(shell echo "$(NAME)" | tr a-z- A-Z_)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 PLUGINS ?= $(HOME)/.$(NAME)/plugins
 CHOSEN ?= $(notdir $(wildcard cli/plugins/*))
+BUN := $(shell command -v bun 2>/dev/null)
+BOARD := cli/native/development-workflow/web
 
 check:
 	cargo fmt --check
 	cargo clippy --all-targets -- -D warnings
 	cargo test
+	$(if $(BUN),cd $(BOARD) && bun test,@echo "bun is not installed; the board's tests were skipped")
 
 HOST_OS := $(shell uname -s | tr A-Z a-z)
 HOST_CPU := $(subst aarch64,arm64,$(subst x86_64,x64,$(shell uname -m)))
@@ -46,7 +49,13 @@ compile: compile-engine
 	cp "$(TARGET_DIR)/release/program" "$(BINDIR)/.$(NAME).new"
 	mv -f "$(BINDIR)/.$(NAME).new" "$(BINDIR)/$(NAME)"
 	@echo "$(NAME) -> $(BINDIR)/$(NAME)"
+	$(if $(BUN),$(MAKE) --no-print-directory board,@echo "bun is not installed; the board was not built")
 	$(MAKE) --no-print-directory plugins
+
+board:
+	bun build --compile $(BOARD)/server/main.ts --outfile "$(BINDIR)/.$(NAME)-board.new"
+	mv -f "$(BINDIR)/.$(NAME)-board.new" "$(BINDIR)/$(NAME)-board"
+	@echo "$(NAME)-board -> $(BINDIR)/$(NAME)-board"
 
 compile-engine:
 	cargo build --release -p stdio --bin engine

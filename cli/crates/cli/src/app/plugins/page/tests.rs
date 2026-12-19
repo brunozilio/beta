@@ -95,3 +95,12 @@ fn a_plugin_without_a_page_or_not_installed_is_refused() {
     assert!(opened(home, "missing", "/").is_err());
     assert!(closed(home, "missing").is_err());
 }
+
+#[test]
+fn the_built_in_board_is_refused_until_it_is_installed_beside_the_program() {
+    let home = scratch("board");
+    let home = home.to_str().unwrap();
+    assert!(!offered(home).contains(&super::native::NAME.to_string()));
+    let problem = opened(home, super::native::NAME, "/").unwrap_err();
+    assert!(problem.contains("make compile"), "{problem}");
+}

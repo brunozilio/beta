@@ -1,8 +1,8 @@
 # Fluxo de desenvolvimento
 
-Plugin do [agente de terminal](https://github.com/brunozilio/beta/tree/main/cli) com o fluxo de desenvolvimento: as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
+O fluxo de desenvolvimento do agente de terminal (`cli/`): as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
 
-O CLI continua completo sem ele: o agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) ficam no programa, que não conhece nada do fluxo. Este plugin acrescenta o fluxo do time, inteiro: as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão e a Action que revisa pull requests.
+Ele é nativo: vem compilado dentro do `<name>`, sem plugin para instalar. O agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) continuam no programa; este fluxo acrescenta as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão, o board e a Action que revisa pull requests.
 
 ## O que ele oferece
 
@@ -16,29 +16,15 @@ O CLI continua completo sem ele: o agente principal, o modo plano, o agente de e
 | Conectores (`/tools`) | `atlassian` (Jira e Confluence com uma conta só), `zephyr`, `sonarqube`, `veracode` (com a assinatura HMAC que a API pede), `figma` e `datadog` |
 | Vigia (`/watch`) | `datadog-sre`: cada alerta novo do Datadog abre uma investigação com a skill `incident` e o agente `sre` |
 
-Um repositório ou a pessoa que tiver uma skill ou um agente com o mesmo nome em `.agents/` substitui o do plugin. Para adaptar uma etapa, copie o arquivo de `skills/<nome>/SKILL.md` ou `agents/<nome>.md` deste repositório para o `.agents/` do repositório e edite.
+Um repositório ou a pessoa que tiver uma skill ou um agente com o mesmo nome em `.agents/` substitui o do fluxo. Para adaptar uma etapa, copie o arquivo de `skills/<nome>/SKILL.md` ou `agents/<nome>.md` desta pasta para o `.agents/` do repositório e edite.
 
-## Como instalar
+## Como usar
 
-Instale o CLI primeiro (veja o [README dele](https://github.com/brunozilio/beta/tree/main/cli)). Depois, um comando:
-
-```sh
-<name> plugins install brunozilio/beta-development-workflow
-```
-
-Ele baixa o binário pronto do release para a sua plataforma (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` e instala em `~/.<name>/plugins/development-workflow/`. Para uma versão fixa, use `brunozilio/beta-development-workflow@v0.2.0`; dentro do CLI, `/plugins install` faz o mesmo. Sem release para a sua plataforma, ele clona o repositório e compila com `make compile` (precisa do Rust). Para compilar à mão:
-
-```sh
-git clone https://github.com/brunozilio/beta-development-workflow.git
-cd beta-development-workflow
-make compile
-```
-
-O plugin vale a partir do próximo início do `<name>`; `/plugins` mostra o que ele trouxe.
+Instale o `<name>` (veja o [README dele](../../README.md)): o fluxo já vem junto. `/task <id da tarefa>` começa uma tarefa, `/init` prepara um repositório e `/web` abre o board, que o `make compile` instala ao lado do programa quando o `bun` está no PATH.
 
 ## Revisar pull requests no CI
 
-O plugin traz uma GitHub Action que revisa cada pull request, sem instalar nada no runner: ela baixa o binário Linux do CLI e o deste plugin dos releases, confere os checksums, roda `<name> -p` com os revisores de qualidade e de segurança e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente.
+O repositório traz uma GitHub Action que revisa cada pull request, sem instalar nada no runner: ela baixa o binário Linux do `<name>` do release, que já traz o fluxo, confere o checksum, roda `<name> -p` com os revisores de qualidade e de segurança e comenta a revisão no pull request. A chave fica nos secrets do repositório e entra por variável de ambiente.
 
 ```yaml
 name: review
@@ -53,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: brunozilio/beta-development-workflow@main
+      - uses: brunozilio/beta@main
         env:
           COMPATIBLE_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           COMPATIBLE_BASE_URL: https://openrouter.ai/api/v1
@@ -64,7 +50,7 @@ jobs:
             review_model=compatible:openai/gpt-5
 ```
 
-`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório[@tag]` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `<name> sign-in <provedor>` exporta um login OAuth para um secret (veja o README do CLI). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` fixa o release do CLI, `plugin-version` o deste plugin e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
+`COMPATIBLE_API_KEY` conecta qualquer API compatível com a da OpenAI e `COMPATIBLE_BASE_URL` diz onde ela está. Para outro provedor, instale o plugin dele com a entrada `plugins` (um `dono/repositório` por linha, como `brunozilio/beta-provider-claude`) e passe a chave dele no `env`: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (ChatGPT), `XAI_API_KEY` (Grok), `GEMINI_API_KEY` (Antigravity); `CLAUDE_CODE_OAUTH_TOKEN` e `COPILOT_GITHUB_TOKEN` emprestam um login, e `<name> sign-in <provedor>` exporta um login OAuth para um secret (veja o README do CLI). `review_model` escolhe o modelo dos revisores. `prompt` troca o pedido padrão, `settings` passa um `--setting` por linha, `version` escolhe o release do `<name>` e `comment: false` deixa a revisão só no resumo do job. O agente só lê: no modo `default` sem ninguém para aprovar, toda edição e todo comando que não seja leitura são recusados. O que o repositório traz em `.agents/` fica de fora, a não ser com `trust-workspace: true`, que faz os hooks do próprio pull request rodarem no runner: não ligue onde chegam pull requests de forks ou de branches em que você não confia.
 
 ## Fluxo agêntico
 
@@ -107,7 +93,7 @@ O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essa
 
 `web/` é um quadro kanban que entrega tarefas ao agente, do Jira ao pull request, sem abrir o terminal. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.<name>/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `<name> -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
 
-Com o plugin instalado, digite `/web` dentro do `<name>`: ele sobe o quadro em segundo plano, na pasta da sessão, e abre http://127.0.0.1:4747 no navegador. O quadro vem pronto no release do plugin (o programa `board`, ao lado do plugin), então não precisa do Bun; precisa só do `gh` autenticado (`gh auth login`).
+Digite `/web` dentro do `<name>`: ele sobe o quadro em segundo plano, na pasta da sessão, e abre http://127.0.0.1:4747 no navegador. O quadro vem pronto no release do `<name>` (o programa `<name>-board`, ao lado do `<name>`; deixe os dois na mesma pasta), então não precisa do Bun; precisa só do `gh` autenticado (`gh auth login`). Compilando do código, o `make compile` instala o quadro quando o Bun está no PATH.
 
 Para desenvolver o quadro, com o [Bun](https://bun.sh) e o `<name>` no PATH:
 
@@ -149,8 +135,4 @@ O servidor escuta só em 127.0.0.1 e recusa requisições de outra origem. Num c
 
 ## Desenvolvimento
 
-- `make check` roda `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` e `cargo test`.
-- `make hooks` liga os git hooks (`pre-commit`, `commit-msg` com Conventional Commits, `pre-push` que recusa push na `main`).
-- `make deliver`, numa worktree, sobe a versão, abre o pull request que se mescla sozinho quando os checks passam, e cria a tag.
-
-As regras do código estão no `CLAUDE.md`.
+O fluxo é parte do repositório: `make check`, `make compile` e `make deliver`, na raiz, cobrem ele junto com o resto. As regras do código estão no `CLAUDE.md` desta pasta e no do `cli/`.

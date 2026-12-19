@@ -32,7 +32,7 @@ function json(path: string): any {
   }
 }
 
-export function brand(env: Record<string, string | undefined> = process.env, file = resolve(import.meta.dir, "../../brand.toml")): string {
+export function brand(env: Record<string, string | undefined> = process.env, file = resolve(import.meta.dir, "../../../../../brand.toml")): string {
   if (env.PAGE_NAME) return env.PAGE_NAME;
   const found = existsSync(file) ? readFileSync(file, "utf8").match(/^name = "(.+)"$/m) : null;
   if (!found) throw new Error("the program's name is unknown: start the board from the program with /web, or set PAGE_NAME");

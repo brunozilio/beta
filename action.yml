@@ -23,12 +23,8 @@ inputs:
     description: The repository whose releases hold the program.
     required: false
     default: brunozilio/beta
-  plugin-version:
-    description: The release tag of this plugin to install, or latest.
-    required: false
-    default: latest
   plugins:
-    description: Other plugins to install first, one owner/repo[@tag] per line, such as brunozilio/beta-provider-claude for the Claude provider.
+    description: Other plugins to install first, one owner/repo per line, such as brunozilio/beta-provider-claude for the Claude provider.
     required: false
     default: ""
   trust-workspace:
@@ -57,8 +53,6 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         VERSION: ${{ inputs.version }}
         SOURCE: ${{ inputs.program-repository }}
-        PLUGIN_VERSION: ${{ inputs.plugin-version }}
-        PLUGIN_SOURCE: ${{ github.action_repository || github.repository }}
         PLUGINS: ${{ inputs.plugins }}
         BRAND: ${{ github.action_path }}/brand.toml
       run: |
@@ -68,8 +62,8 @@ runs:
           exit 1
         fi
         case "$RUNNER_ARCH" in
-          X64) target=x86_64-unknown-linux-musl; platform=linux-x64 ;;
-          ARM64) target=aarch64-unknown-linux-musl; platform=linux-arm64 ;;
+          X64) target=x86_64-unknown-linux-musl ;;
+          ARM64) target=aarch64-unknown-linux-musl ;;
           *) echo "::error::no build for the $RUNNER_ARCH runner; use an x64 or arm64 one"; exit 1 ;;
         esac
         name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$BRAND")
@@ -84,15 +78,6 @@ runs:
         sha256sum -c ./*.sha256
         tar -xzf ./*.tar.gz
         mv ./"$name"-*-"$target"/"$name" bin/
-        plugin=development-workflow
-        tag=()
-        if [ "$PLUGIN_VERSION" != "latest" ]; then
-          tag=("$PLUGIN_VERSION")
-        fi
-        mkdir -p plugin "home/plugins/$plugin"
-        gh release download "${tag[@]}" -R "$PLUGIN_SOURCE" -p "$plugin-$platform.tar.gz" -p checksums.txt -D plugin --clobber
-        (cd plugin && grep " $plugin-$platform.tar.gz\$" checksums.txt | sha256sum -c -)
-        tar -xzf "plugin/$plugin-$platform.tar.gz" -C "home/plugins/$plugin" plugin.toml "$plugin"
         upper=$(printf '%s' "$name" | tr 'a-z-' 'A-Z_')
         export "${upper}_HOME=$folder/home"
         while IFS= read -r wanted; do

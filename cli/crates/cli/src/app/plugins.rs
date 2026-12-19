@@ -18,6 +18,7 @@ mod copy;
 pub mod fetch;
 mod flows;
 mod lent;
+mod native;
 mod page;
 mod shelf;
 
@@ -35,6 +36,21 @@ pub struct Loaded {
     pub gateways: Vec<Arc<dyn Gateway>>,
     pub catalog: Catalog,
     pub brought: Brought,
+}
+
+impl Loaded {
+    pub fn empty(providers: Providers) -> Self {
+        Self {
+            providers,
+            problems: Vec::new(),
+            plugged: Vec::new(),
+            signers: Vec::new(),
+            sign_ins: Vec::new(),
+            gateways: Vec::new(),
+            catalog: Catalog::default(),
+            brought: Brought::default(),
+        }
+    }
 }
 
 fn folder(home: &str) -> PathBuf {
@@ -213,16 +229,8 @@ fn failed(loaded: &mut Loaded, folder: &Path, error: &str) {
 }
 
 pub fn added(providers: Providers, home: &str) -> Loaded {
-    let mut loaded = Loaded {
-        providers,
-        problems: Vec::new(),
-        plugged: Vec::new(),
-        signers: Vec::new(),
-        sign_ins: Vec::new(),
-        gateways: Vec::new(),
-        catalog: Catalog::default(),
-        brought: Brought::default(),
-    };
+    let mut loaded = Loaded::empty(providers);
+    native::built_in(&mut loaded);
     let started: Vec<(PathBuf, Result<Opened, String>)> = installed(home)
         .into_iter()
         .map(|folder| {
