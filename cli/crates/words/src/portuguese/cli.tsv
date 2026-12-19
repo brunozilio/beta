@@ -148,7 +148,7 @@ The workflows of the plugin {} were not kept: {}	Os workflows do plugin {} não 
 remote control is not available in print mode	o controle remoto não está disponível no modo print
 the client	o cliente
 cannot write {}: {}	não foi possível gravar {}: {}
-The development workflow did not load: {}	O fluxo de desenvolvimento não carregou: {}
+The team {} did not load: {}	O time {} não carregou: {}
 {0} daemon status shows the program that runs the sessions, the watches and the web page in the background; {0} daemon stop ends it and the sessions it started; {0} daemon restart starts it again and keeps the sessions; {0} daemon logs shows its last lines.	{0} daemon status mostra o programa que roda as sessões, os watches e a página web em segundo plano; {0} daemon stop o encerra com as sessões que ele iniciou; {0} daemon restart o inicia de novo e mantém as sessões; {0} daemon logs mostra as últimas linhas dele.
 Stopped the daemon.	Daemon encerrado.
 The daemon started again.	O daemon iniciou de novo.

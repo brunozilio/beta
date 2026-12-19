@@ -13,6 +13,7 @@ dependencies = [
  "builtin",
  "json",
  "plugin",
+ "toolbox",
 ]
 
 [[package]]

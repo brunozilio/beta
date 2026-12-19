@@ -80,7 +80,7 @@ fn the_program_takes_every_skill_and_agent_the_plugin_offers() {
     assert!(found.problems.is_empty(), "{:#?}", found.problems);
     assert_eq!(found.skills.len(), SKILLS.len());
     assert_eq!(found.agents.len(), AGENTS.len());
-    assert_eq!(offer().skills.len(), SKILLS.len());
+    assert_eq!(offer().unwrap().skills.len(), SKILLS.len());
 }
 
 #[test]

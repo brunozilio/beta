@@ -73,7 +73,7 @@ const LAYERS: [(&str, &[&str]); 20] = [
             "words",
         ],
     ),
-    ("agency", &["builtin", "json", "plugin"]),
+    ("agency", &["builtin", "json", "plugin", "toolbox"]),
     (
         "development-workflow",
         &[

@@ -17,6 +17,25 @@ impl Written {
     }
 }
 
+pub fn all(listed: &[(&str, &str)], filled: impl Fn(&str) -> String) -> Vec<Written> {
+    let each = |(name, document): &(&str, &str)| Written::new(name, &filled(document));
+    listed.iter().map(each).collect()
+}
+
+#[macro_export]
+macro_rules! skills {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_str!(concat!("../skills/", $name, "/SKILL.md")))),*]
+    };
+}
+
+#[macro_export]
+macro_rules! agents {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_str!(concat!("../agents/", $name, ".md")))),*]
+    };
+}
+
 pub fn put(listed: &[Written]) -> Value {
     let each = |written: &Written| {
         Value::Object(vec![

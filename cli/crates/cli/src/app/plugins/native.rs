@@ -8,11 +8,14 @@ use plugin::written::Written;
 use std::sync::Arc;
 use words::tr;
 
+type Team = (&'static str, fn() -> Result<Offer, String>);
+
 pub const NAME: &str = "development-workflow";
-const AGENCY: &str = "agency";
-const FORMER: [&str; 9] = [
-    NAME,
-    AGENCY,
+const TEAMS: [Team; 2] = [
+    (NAME, development_workflow::offer),
+    ("agency", agency::offer),
+];
+const FORMER: [&str; 7] = [
     "provider-antigravity",
     "provider-chatgpt",
     "provider-claude",
@@ -23,7 +26,7 @@ const FORMER: [&str; 9] = [
 ];
 
 pub fn within(name: &str) -> bool {
-    FORMER.contains(&name)
+    FORMER.contains(&name) || TEAMS.iter().any(|(team, _)| *team == name)
 }
 
 fn offered(plugin: &'static str) -> impl Fn(Written) -> Offered {
@@ -90,15 +93,14 @@ fn provided(loaded: &mut Loaded) {
 
 pub fn built_in(loaded: &mut Loaded) {
     provided(loaded);
-    let workflow = development_workflow::offer();
-    if let Err(why) = workflow.and_then(|offer| joined(loaded, NAME, offer)) {
-        loaded.problems.push(tr!(
-            "The development workflow did not load: {}",
-            words::translate(&why)
-        ));
-    }
-    if let Err(why) = joined(loaded, AGENCY, agency::offer()) {
-        loaded.problems.push(words::translate(&why));
+    for (name, offer) in TEAMS {
+        if let Err(why) = offer().and_then(|offer| joined(loaded, name, offer)) {
+            loaded.problems.push(tr!(
+                "The team {} did not load: {}",
+                name,
+                words::translate(&why)
+            ));
+        }
     }
 }
 

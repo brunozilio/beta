@@ -14,7 +14,7 @@ fn the_development_workflow_is_built_into_the_program_and_named_as_no_plugin() {
         brought
             .skills
             .iter()
-            .all(|each| [NAME, super::AGENCY].contains(&each.plugin.as_str()))
+            .all(|each| [NAME, "agency"].contains(&each.plugin.as_str()))
     );
     let tools: Vec<&str> = brought.tools.iter().map(|each| each.name()).collect();
     assert!(tools.contains(&"ServiceMap") && tools.contains(&"Present"));
