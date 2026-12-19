@@ -45,7 +45,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
 pub fn run(asked: &Asked) -> Result<(), String> {
     let home = crate::app::startup::home()?;
     if *asked == Asked::Run {
-        return crate::app::phone::daemon(&home);
+        return crate::app::phone::daemon(&home, false);
     }
     let said = told(*asked, Path::new(&home))?;
     let _ = writeln!(std::io::stdout(), "{said}");
@@ -87,6 +87,10 @@ fn shown(overview: &Overview, now: u64) -> String {
         0 => tr!("closed").to_string(),
         port => port.to_string(),
     };
+    let web = match overview.web.as_str() {
+        "" => tr!("off"),
+        address => address,
+    };
     let pages = match overview.pages.is_empty() {
         true => tr!("none").to_string(),
         false => overview.pages.join(", "),
@@ -101,6 +105,7 @@ fn shown(overview: &Overview, now: u64) -> String {
         tr!("Open sessions: {}", overview.sessions),
         tr!("Port for phones: {}", phone),
         tr!("Web page: {}", pages),
+        tr!("Sessions on the web: {}", web),
     ]
     .join("\n")
 }

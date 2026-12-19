@@ -175,6 +175,11 @@ Mande uma conversa para o fundo com `/background` e continue trabalhando em outr
 ## Controle remoto
 Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 
+## Sessões no navegador
+`<name> web` abre as suas sessões no navegador: converse, aprove comandos e acompanhe o que o agente faz. Para dar acesso a outra pessoa, use `<name> access add <nome> viewer|approver|operator` e passe a chave a ela.
+
+Em um servidor, rode `<name> server`. Ele só escuta no próprio computador; do seu, abra um túnel com `ssh -L 4749:127.0.0.1:4749 servidor` e rode `<name> web` no servidor para receber o link. Para publicar com endereço próprio, ponha na frente um proxy com TLS, como o Caddy, e diga o endereço em `config.json`: `"server": {"url": "https://agentes.empresa.com"}`.
+
 ## Página web
 Com `/web`, o programa abre no navegador a página web de um plugin instalado, como o quadro de tarefas do fluxo de desenvolvimento. A página roda em segundo plano, só neste computador, e volta sozinha se cair; `/web stop` a encerra. `<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele.
 

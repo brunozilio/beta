@@ -1,0 +1,73 @@
+mod site;
+
+pub use site::Served;
+
+use remote::process;
+use sdk::ports::Browser;
+use std::io::Write;
+use std::path::Path;
+use words::tr;
+
+const WEB: &str = "web";
+const SERVER: &str = "server";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    Open,
+    Stop,
+    Server,
+}
+
+fn help() -> String {
+    tr!(
+        "{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.",
+        sys::brand::name()
+    )
+}
+
+pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        [WEB] => Ok(Some(Asked::Open)),
+        [WEB, "stop"] => Ok(Some(Asked::Stop)),
+        [SERVER] => Ok(Some(Asked::Server)),
+        [WEB | SERVER, ..] => Err(help()),
+        _ => Ok(None),
+    }
+}
+
+fn say(text: &str) {
+    let _ = writeln!(std::io::stdout(), "{text}");
+}
+
+pub fn run(asked: Asked) -> Result<(), String> {
+    let home = crate::app::startup::home()?;
+    let path = Path::new(&home);
+    match asked {
+        Asked::Open => {
+            process::ensure(path)?;
+            let address = remote::web(path, true)?;
+            say(&tr!("Open this once, within two minutes: {}", address));
+            let _ = local::browser::Browser.open(&address, None);
+        }
+        Asked::Stop => {
+            site::remember(path, false)?;
+            if remote::running(path) {
+                remote::web(path, false)?;
+            }
+            say(tr!("The sessions are no longer on the web."));
+        }
+        Asked::Server => {
+            local::private_folder(path)?;
+            site::remember(path, true)?;
+            if remote::running(path) {
+                remote::stop(path)?;
+            }
+            return crate::app::phone::daemon(&home, true);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

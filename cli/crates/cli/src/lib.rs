@@ -9,6 +9,7 @@ pub mod installing;
 pub mod mail;
 pub mod print;
 pub mod screen;
+pub mod served;
 pub mod service;
 pub mod signin;
 pub mod watching;

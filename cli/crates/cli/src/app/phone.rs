@@ -3,7 +3,7 @@ use super::launcher::{self, AGENT_RUN};
 use super::plugins::Keeper;
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
-use remote::daemon::Pages;
+use remote::daemon::{Pages, Web};
 use remote::process::{self, FORMER_DAEMON, SESSION, Served};
 use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
@@ -40,28 +40,35 @@ pub fn task() -> String {
     env::args().nth(2).unwrap_or_default()
 }
 
-pub fn daemon(home: &str) -> Result<(), String> {
+pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
     local::private_folder(Path::new(home))?;
     let loaded = super::plugins::added(Vec::new(), home);
     let gateways = Arc::new(Gateways::new(home, loaded.gateways));
     let keeper = Arc::new(Keeper::new(home));
+    let site = Arc::new(crate::served::Served::new(home));
     let begin = {
         let (home, keeper, gateways) = (home.to_string(), keeper.clone(), gateways.clone());
-        Box::new(move || {
+        let site = site.clone();
+        Box::new(move |agent| {
+            site.begin(agent);
             keeper.adopt(&launcher::inherited());
             keeper.watch();
             crate::watching::start(&home, loaded.signers, gateways);
         })
     };
     let busy = {
-        let (home, keeper) = (home.to_string(), keeper.clone());
+        let (home, keeper, site) = (home.to_string(), keeper.clone(), site.clone());
         let active = move || crate::watching::active(&local::files::Files, &home);
-        Arc::new(move || active() || !keeper.running().is_empty())
+        Arc::new(move || {
+            stays || active() || site.running().is_some() || !keeper.running().is_empty()
+        })
     };
     let served = Served {
         gateway: Arc::new(move |agent: Option<u16>| phones(&gateways, agent)),
         events: crate::watching::events(home),
+        identity: Arc::new(site.door.clone()),
         pages: keeper,
+        web: site,
         begin,
         busy,
     };

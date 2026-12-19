@@ -165,3 +165,42 @@ lost the session; {} --resume {} continues it	la sessione si è persa; {} --resu
 Only you have access.	Solo tu hai accesso.
 {} enters with this key, shown only now: {}	{} entra con questa chiave, mostrata solo ora: {}
 {} has no access any more.	{} non ha più accesso.
+Enter	Entra
+Access key	Chiave di accesso
+That key does not open this server.	Questa chiave non apre questo server.
+Whoever runs this server gives you a key.	Chi gestisce questo server ti dà una chiave.
+Sessions	Sessioni
+New session	Nuova sessione
+Folder on the server	Cartella sul server
+What should the agent do?	Cosa deve fare l'agente?
+Start	Avvia
+Sign out	Esci
+No session is open.	Nessuna sessione aperta.
+Choose a session or start a new one.	Scegli una sessione o avviane una nuova.
+Message the agent	Messaggio all'agente
+Send	Invia
+Stop	Ferma
+End session	Termina sessione
+Ended	Terminata
+Waiting for you	Ti aspetta
+Idle	Inattiva
+Allow	Consenti
+Allow for this session	Consenti in questa sessione
+Deny	Nega
+Allow this tool call?	Consentire questa chiamata di strumento?
+Answer	Rispondi
+Other answer	Altra risposta
+Review the plan	Rivedi il piano
+Approve, ask before edits	Approva e chiedi prima di modificare
+Approve and stop asking	Approva e smetti di chiedere
+Ask for changes	Chiedi modifiche
+Connection lost. Trying again…	Connessione persa. Nuovo tentativo…
+This session has ended.	Questa sessione è terminata.
+You can watch but not send messages.	Puoi guardare ma non inviare messaggi.
+Permission mode	Modalità dei permessi
+Queued	In coda
+End this session? The agent stops working.	Terminare questa sessione? L'agente smette di lavorare.
+{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.	{0} web apre le sessioni di questo computer nel browser e {0} web stop chiude quella pagina; {0} server esegue lo stesso in primo piano, per una macchina che serve soltanto.
+Open this once, within two minutes: {}	Aprilo una sola volta, entro due minuti: {}
+The sessions are no longer on the web.	Le sessioni non sono più sul web.
+Sessions on the web: {}	Sessioni sul web: {}

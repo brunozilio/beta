@@ -65,12 +65,27 @@ mod tests {
                 gateway,
                 events,
                 pages: Arc::new(NoPages),
-                begin: Box::new(|| {}),
+                web: Arc::new(NoWeb),
+                begin: Box::new(|_| {}),
                 busy: Arc::new(|| false),
                 idle: Duration::from_secs(60),
             })
             .unwrap();
         })
+    }
+
+    struct NoWeb;
+
+    impl daemon::Web for NoWeb {
+        fn open(&self) -> Result<String, String> {
+            Ok("http://127.0.0.1:2/#code=x".to_string())
+        }
+
+        fn close(&self) {}
+
+        fn running(&self) -> Option<String> {
+            Some("http://127.0.0.1:2".to_string())
+        }
     }
 
     struct NoPages;
@@ -410,7 +425,8 @@ mod tests {
                 gateway: Arc::new(|_| Ok(0)),
                 events: Arc::new(|_| Ok(())),
                 pages: Arc::new(NoPages),
-                begin: Box::new(|| {}),
+                web: Arc::new(NoWeb),
+                begin: Box::new(|_| {}),
                 busy: Arc::new(|| false),
                 idle,
             })
@@ -501,6 +517,9 @@ mod tests {
         assert_eq!(remote::close_page(&home, "other"), Ok(false));
         let pages = remote::overview(&home).unwrap().pages;
         assert_eq!(pages, ["http://127.0.0.1:1"]);
+        assert_eq!(remote::overview(&home).unwrap().web, "http://127.0.0.1:2");
+        assert!(remote::web(&home, true).unwrap().ends_with("#code=x"));
+        assert_eq!(remote::web(&home, false), Ok(String::new()));
         remote::stop(&home).unwrap();
         running.join().unwrap();
     }

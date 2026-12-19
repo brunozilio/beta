@@ -5,6 +5,7 @@ mod idle;
 pub mod pages;
 mod router;
 mod watched;
+pub mod web;
 
 use std::net::TcpListener;
 use std::path::Path;
@@ -27,12 +28,13 @@ use router::{Router, now};
 pub use events::{Delivery, Events, Refused};
 pub use pages::Pages;
 pub use router::Start;
+pub use web::Web;
 
 pub type Launch = Arc<dyn Fn(&Start) -> Result<Option<Child>, String> + Send + Sync>;
 
 pub type Gateway = Arc<dyn Fn(Option<u16>) -> Result<u16, String> + Send + Sync>;
 
-pub type Begin = Box<dyn FnOnce() + Send>;
+pub type Begin = Box<dyn FnOnce(u16) + Send>;
 
 pub type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
 
@@ -46,6 +48,7 @@ pub struct Daemon<'a> {
     pub gateway: Gateway,
     pub events: Events,
     pub pages: Arc<dyn Pages>,
+    pub web: Arc<dyn Web>,
     pub begin: Begin,
     pub busy: Busy,
     pub idle: Duration,
@@ -82,6 +85,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
     );
     let agents = Arc::new(Agents {
         router: router.clone(),
+        home: daemon.home.to_path_buf(),
         keys,
         identity: daemon.identity,
         stop,
@@ -90,6 +94,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         built: daemon.built,
         events: daemon.events,
         pages: daemon.pages,
+        web: daemon.web,
         quiet,
         started: now(),
     });
@@ -105,13 +110,17 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         daemon.home,
         &format!("started {}", env!("CARGO_PKG_VERSION")),
     );
-    (daemon.begin)();
+    (daemon.begin)(agent_port);
     let cause = stopped.recv().unwrap_or(Cause::Asked);
-    journal::note(daemon.home, cause.said());
-    let _ = gate.close();
-    files::forget_ports(daemon.home);
-    router.stop();
+    ended(daemon.home, cause, (&gate, &router));
     Ok(())
+}
+
+fn ended(home: &Path, cause: Cause, (gate, router): (&Gate, &Router)) {
+    journal::note(home, cause.said());
+    let _ = gate.close();
+    files::forget_ports(home);
+    router.stop();
 }
 
 fn working(router: &Router, gate: &Gate, busy: Busy) -> impl Fn() -> bool + Send + use<> {

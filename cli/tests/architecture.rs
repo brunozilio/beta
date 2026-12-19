@@ -5,7 +5,7 @@ use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, shared_d
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 18] = [
+const LAYERS: [(&str, &[&str]); 19] = [
     ("access", &[]),
     ("encoding", &[]),
     ("regex", &[]),
@@ -23,6 +23,10 @@ const LAYERS: [(&str, &[&str]); 18] = [
     (
         "remote",
         &["access", "encoding", "httpd", "json", "sdk", "sys", "ws"],
+    ),
+    (
+        "web",
+        &["access", "encoding", "httpd", "json", "sys", "words", "ws"],
     ),
     (
         "plugin",
@@ -64,6 +68,7 @@ const LAYERS: [(&str, &[&str]); 18] = [
             "development-workflow",
             "encoding",
             "harness",
+            "httpd",
             "json",
             "local",
             "machine",
@@ -78,6 +83,7 @@ const LAYERS: [(&str, &[&str]); 18] = [
             "testkit",
             "toolbox",
             "ui",
+            "web",
             "words",
             "wire",
         ],

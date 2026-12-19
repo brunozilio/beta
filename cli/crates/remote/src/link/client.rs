@@ -206,6 +206,7 @@ pub struct Overview {
     pub sessions: u64,
     pub phone: u64,
     pub pages: Vec<String>,
+    pub web: String,
 }
 
 pub fn overview(home: &Path) -> Result<Overview, String> {
@@ -219,6 +220,7 @@ pub fn overview(home: &Path) -> Result<Overview, String> {
         started: figure("started"),
         sessions: figure("sessions"),
         phone: figure("phone"),
+        web: text(&status, "web").to_string(),
         pages: pages.map(str::to_string).collect(),
     })
 }
@@ -249,4 +251,10 @@ pub fn close_page(home: &Path, plugin: &str) -> Result<bool, String> {
 pub fn dismiss(home: &Path, person: &str) -> Result<(), String> {
     let given = vec![("person", string(person))];
     asked(home, ("dismiss", given), REPLY_WAIT).map(|_| ())
+}
+
+pub fn web(home: &Path, on: bool) -> Result<String, String> {
+    let given = vec![("on", Value::Bool(on))];
+    let reply = asked(home, ("web", given), REPLY_WAIT)?;
+    Ok(text(&reply, "address").to_string())
 }

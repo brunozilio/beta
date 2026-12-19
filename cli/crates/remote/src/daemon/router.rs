@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use access::{Principal, Role};
+use access::Principal;
 use json::Value;
 
 use crate::files;
@@ -64,9 +64,6 @@ impl Router {
         let mut state = self.state();
         state.next += 1;
         let id = state.next;
-        if !local && principal.role == Role::Owner {
-            files::pair(&state.home);
-        }
         send(&outbox, &state.listing());
         let phone = Phone {
             outbox,
