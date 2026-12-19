@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Permission {
     See,
+    Approve,
     Drive,
     Start,
     End,
@@ -10,12 +11,14 @@ pub enum Permission {
 pub enum Role {
     Owner,
     Operator,
+    Approver,
     Viewer,
 }
 
-const ROLES: [(&str, Role); 3] = [
+const ROLES: [(&str, Role); 4] = [
     ("owner", Role::Owner),
     ("operator", Role::Operator),
+    ("approver", Role::Approver),
     ("viewer", Role::Viewer),
 ];
 
@@ -33,6 +36,7 @@ impl Role {
     pub fn allows(self, permission: Permission) -> bool {
         match self {
             Role::Owner | Role::Operator => true,
+            Role::Approver => matches!(permission, Permission::See | Permission::Approve),
             Role::Viewer => permission == Permission::See,
         }
     }

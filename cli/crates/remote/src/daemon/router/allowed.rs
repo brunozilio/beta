@@ -9,11 +9,17 @@ use crate::value::kind;
 
 const REFUSED: &str = "Your access does not allow that; ask who runs this computer for it.";
 
+fn plain(body: &Value) -> bool {
+    let reply = body.get("reply").and_then(Value::as_object);
+    reply.is_some_and(|fields| fields.iter().all(|(name, _)| name == "allow"))
+}
+
 fn needed(body: &Value) -> Permission {
     match kind(body) {
         "open" | "close" | "size" => Permission::See,
         "start" => Permission::Start,
         "end" | "forget" => Permission::End,
+        "reply" if plain(body) => Permission::Approve,
         _ => Permission::Drive,
     }
 }

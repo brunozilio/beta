@@ -63,7 +63,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         };
         self.screen.command_from(who);
         if !commands::quiet(&queued) {
-            self.screen.print(&format!("> {queued}"))?;
+            self.screen.echo(&queued)?;
         }
         Ok(Some(queued))
     }
@@ -82,6 +82,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             if let Some(queued) = self.take_queued()? {
                 return Ok(Some(queued));
             }
+            self.screen.ordered()?;
             self.heed(headless)?;
             if headless && self.screen.remote.ended() {
                 return Ok(None);

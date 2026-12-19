@@ -1,3 +1,4 @@
+use super::mirrors::Order;
 use super::{Screen, lock};
 use commands::Aside;
 use sdk::front::Request;
@@ -63,6 +64,18 @@ impl<W: Write + Send + 'static> Screen<W> {
         Ok(taken.into_iter().map(|(_, text)| text).collect())
     }
 
+    pub fn ordered(&self) -> Result<bool, String> {
+        let orders = std::mem::take(&mut *lock(&self.mirrors.orders));
+        let mut cancelled = false;
+        for order in orders {
+            match order {
+                Order::Cancel => cancelled = true,
+                Order::Mode(name) => self.switch_to(&name)?,
+            }
+        }
+        Ok(cancelled)
+    }
+
     fn hear(&self) -> Result<(), String> {
         let said = std::mem::take(&mut *lock(&self.mirrors.said));
         if said.is_empty() {
@@ -123,6 +136,9 @@ impl<W: Write + Send + 'static> Screen<W> {
         while !done.load(Ordering::SeqCst) {
             self.hear()?;
             if self.remote.headless() && self.remote.ended() {
+                self.cancel(true);
+            }
+            if self.ordered()? {
                 self.cancel(true);
             }
             let polled = self.poll(main).inspect_err(|_| self.cancel(true))?;

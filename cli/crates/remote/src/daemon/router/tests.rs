@@ -530,3 +530,37 @@ fn a_viewer_watches_but_cannot_drive_start_or_end_a_session() {
     assert_eq!(inbox.try_recv().unwrap(), CLOSE);
     assert!(router.state().phones.is_empty());
 }
+
+#[test]
+fn an_approver_answers_an_approval_but_not_a_question_a_plan_or_for_the_whole_session() {
+    let router = scratch();
+    let agent = register(&router, "s1", "phone", "");
+    let (outbox, inbox) = channel();
+    let bia = Principal {
+        id: "bia".to_string(),
+        name: "bia".to_string(),
+        role: Role::Approver,
+    };
+    let web = router.phone_link(outbox, bia);
+    let said = |text: &str| router.phone_said(web, &json::parse(text).unwrap());
+    said(r#"{"type":"open","session":"s1","form":"events"}"#);
+    let joined = drain(&agent);
+    assert_eq!(text(&joined[0], "form"), "events");
+    drain(&inbox);
+    said(r#"{"type":"reply","id":1,"reply":{"allow":true}}"#);
+    assert_eq!(kinds(&drain(&agent)), ["in"]);
+    let refused = [
+        r#"{"type":"reply","id":1,"reply":{"allow":true,"always":true}}"#,
+        r#"{"type":"reply","id":1,"reply":{"verdict":"bypass"}}"#,
+        r#"{"type":"reply","id":1,"reply":{"answers":[["x"]]}}"#,
+        r#"{"type":"reply","id":1}"#,
+        r#"{"type":"mode","mode":"bypass"}"#,
+        r#"{"type":"cancel"}"#,
+        r#"{"type":"keys","data":"y"}"#,
+    ];
+    for text in refused {
+        said(text);
+        assert_eq!(kinds(&drain(&inbox)), ["error"], "{text}");
+    }
+    assert!(drain(&agent).is_empty());
+}

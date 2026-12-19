@@ -6,7 +6,7 @@ What the daemon (`crates/remote`) speaks to a phone or a terminal viewer. The ph
 
 `/remote-control` shows a QR code holding the short link `<name>://r?h=<host>&p=<port>&k=<key>`, where `<name>` is the brand in `brand.toml`, `<key>` is 32 hexadecimal characters and the port is the phone port, `47476`. A phone app registers the `<name>://` scheme of the brand it pairs with.
 
-The `key` is the owner's, from the pairing code, or one of a person's own (`<name> access add`), and says who is connected. A `viewer` may send only `open`, `size` and `close`; anything else is answered with `error` and has no effect. When a person's access is removed the daemon closes their connection.
+The `key` is the owner's, from the pairing code, or one of a person's own (`<name> access add`), and says who is connected. A `viewer` may send only `open`, `size` and `close`, and an `approver` also a `reply` that holds nothing but `allow`; anything else is answered with `error` and has no effect. When a person's access is removed the daemon closes their connection.
 
 ## Messages
 
@@ -32,3 +32,37 @@ Phone to daemon:
 - `say` with `session` and `text`: a reply queued in that live session as if typed there, `forget` with `session`: an ended session leaves the list.
 
 Every other message type is decoded as unknown and dropped.
+
+## A session as events
+
+`open` with `form` `"events"` follows a session as data instead of terminal frames, for a web page or any client that draws it its own way. The daemon passes each `event` message, `{"type":"event","session","event"}`, where `event` is one of:
+
+| `type` | Fields |
+|---|---|
+| `snapshot` | `events`: everything said so far, in order; it replaces what the client had |
+| `settings` | `title`, `model`, `context`, `mode`, `modes`, `commands` (`name`, `description`), `queued`, `suggestion`; sent whole whenever one changes |
+| `welcome` | `lines` |
+| `prompt`, `print`, `note` | `text`: what the person sent, and what the program said |
+| `turn_start`, `turn_end`, `clear` | |
+| `text`, `thinking` | `text`: the next piece of the answer |
+| `tool_call` | `name`, `args`, `preview` |
+| `tool_result` | `name`, `ok`, `text`, `preview` |
+| `running` | `text`: the last lines of the command under way |
+| `tokens` | `output` |
+| `tasks` | `tasks` (`text`, `status`: `pending`, `running` or `done`) |
+| `agent_start` | `id`, `agent`, `label` |
+| `agent_step` | `id`, `step`, `tokens` |
+| `agent_text`, `agent_result` | `id`, `text`, and `ok` on the result |
+| `agent_done` | `id`, `ended` (`done`, `failed` or `stopped`), `text` |
+| `permission` | `id`, `tool`, `input`, `preview`, `reason`, `from` |
+| `question` | `id`, `questions` (`header`, `text`, `choices`, `multi`) |
+| `review` | `id`, `pages` (`name`, `text`) |
+| `answered` | `id`: someone answered it, here or on another screen |
+
+No text holds terminal codes. An event of an unknown type is skipped.
+
+The client sends `say` (above) with what the person writes, which waits for the turn under way, and, for the open session:
+
+- `reply` with `id` and `reply`: `{"allow": bool, "always": bool}` to a `permission`, `{"answers": [["choice"]]}` to a `question`, one list for each, and `{"verdict": "bypass" | "manual" | "change", "text"}` to a `review`. The first answer, from any screen, is the one that counts;
+- `mode` with `mode`, one of `modes`;
+- `cancel`: stops the turn under way.

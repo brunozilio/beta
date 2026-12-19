@@ -25,7 +25,7 @@ pub struct Status {
     pub outcome: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Phone {
     Joined {
         phone: u64,
@@ -48,6 +48,17 @@ pub enum Phone {
     Said {
         text: String,
     },
+    Following {
+        phone: u64,
+    },
+    Replied {
+        id: u64,
+        reply: Value,
+    },
+    Moded {
+        mode: String,
+    },
+    Cancelled,
 }
 
 pub type Reviver = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
@@ -208,6 +219,11 @@ impl Link {
 
     pub fn screen(&self, phone: u64, frame: &str) {
         let body = object(vec![("type", string("screen")), ("data", string(frame))]);
+        self.out(phone, body);
+    }
+
+    pub fn event(&self, phone: u64, event: Value) {
+        let body = object(vec![("type", string("event")), ("event", event)]);
         self.out(phone, body);
     }
 

@@ -4,9 +4,9 @@ mod board;
 mod console;
 mod dialog;
 mod filling;
-mod front;
+pub(crate) mod front;
 mod inbox;
-mod talk;
+pub(crate) mod talk;
 #[cfg(test)]
 mod testing;
 mod turn;

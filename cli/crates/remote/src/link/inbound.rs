@@ -54,6 +54,12 @@ impl Link {
     fn joined(&self, phone: u64, message: &Value) -> Option<Phone> {
         let (columns, rows) = size(message).unwrap_or(FIRST_SIZE);
         let mut state = self.state();
+        if text(message, "form") == "events" {
+            if !state.follows(phone) {
+                state.phones.push((phone, false));
+            }
+            return Some(Phone::Following { phone });
+        }
         if state.follows(phone) {
             return Some(Phone::Resized {
                 phone,
@@ -95,6 +101,14 @@ impl Link {
                 columns,
                 rows,
             }),
+            "reply" => Some(Phone::Replied {
+                id: whole(body, "id")?,
+                reply: body.get("reply")?.clone(),
+            }),
+            "mode" => Some(Phone::Moded {
+                mode: text(body, "mode").to_string(),
+            }),
+            "cancel" => Some(Phone::Cancelled),
             _ => None,
         }
     }

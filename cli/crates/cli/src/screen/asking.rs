@@ -1,6 +1,8 @@
 use super::views::View;
 use super::{DIALOG_CHROME, DIALOG_EDGES, DIALOG_MIN_ROWS, GRACE, Screen, Ui, lock};
+use crate::print::talk;
 use builtin::tools::review::Verdict;
+use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Question};
 use std::io::Write;
@@ -20,6 +22,11 @@ const LOOK: Duration = Duration::from_millis(50);
 
 type Asked<'a, W, R> =
     &'a (dyn Fn(&mut Terminal<W>, &mut dyn FnMut() -> bool) -> Result<R, String> + Sync);
+
+struct ByEvent<'a, R> {
+    event: &'a dyn Fn(u64) -> Value,
+    read: &'a dyn Fn(&Value) -> Option<R>,
+}
 
 type Won<R> = Option<(Option<u64>, Result<R, String>)>;
 
@@ -51,7 +58,19 @@ impl<W: Write + Send + 'static> Screen<W> {
             let body: Vec<&str> = body.iter().map(String::as_str).collect();
             term.approve(&title, &body, (lines, height), (&choices, GRACE), changed)
         };
-        let Some((who, picked)) = self.race(&asked) else {
+        let offered = always.is_some();
+        let by = ByEvent {
+            event: &|id| talk::permission(id, request),
+            read: &|reply| {
+                let flag = |name: &str| reply.get(name) == Some(&Value::Bool(true));
+                Some(match (flag("allow"), flag("always")) {
+                    (true, true) if offered => Watched::Picked(1),
+                    (true, _) => Watched::Picked(0),
+                    (false, _) => Watched::Closed,
+                })
+            },
+        };
+        let Some((who, picked)) = self.race(&asked, &by) else {
             return Ok(Answer::No);
         };
         let (answer, always) = match picked? {
@@ -80,7 +99,11 @@ impl<W: Write + Send + 'static> Screen<W> {
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
             term.question(steps.clone(), tr!("Submit"), GRACE, changed)
         };
-        let Some((_, filled)) = self.race(&asked) else {
+        let by = ByEvent {
+            event: &|id| talk::questions_of(id, questions),
+            read: &|reply| Some(talk::picks(reply).map_or(Filled::Left, Filled::Done)),
+        };
+        let Some((_, filled)) = self.race(&asked, &by) else {
             return Ok(None);
         };
         Ok(match filled? {
@@ -98,7 +121,18 @@ impl<W: Write + Send + 'static> Screen<W> {
         let asked = |term: &mut Terminal<W>, changed: &mut dyn FnMut() -> bool| {
             term.review(pages, &choices, (tell, GRACE), changed)
         };
-        let Some((_, reviewed)) = self.race(&asked) else {
+        let by = ByEvent {
+            event: &|id| talk::review_of(id, pages),
+            read: &|reply| {
+                Some(match talk::verdict(reply) {
+                    Verdict::Bypass => Reviewed::Picked(0),
+                    Verdict::Manual => Reviewed::Picked(1),
+                    Verdict::Change(change) => Reviewed::Told(change),
+                    Verdict::Dismissed => Reviewed::Closed,
+                })
+            },
+        };
+        let Some((_, reviewed)) = self.race(&asked, &by) else {
             return Ok(Verdict::Dismissed);
         };
         let verdict = match reviewed? {
@@ -115,7 +149,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         Ok(verdict)
     }
 
-    fn switch_to(&self, name: &str) -> Result<(), String> {
+    pub(super) fn switch_to(&self, name: &str) -> Result<(), String> {
         let at = {
             let stage = lock(&self.mirrors.stage);
             stage
@@ -130,10 +164,11 @@ impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn answerable(&self) -> bool {
         let seen = |(_, ui, _): View<W>| lock(&ui).interactive();
         let watched = self.remote.headless() && !self.remote.ended();
-        watched || self.views().into_iter().any(seen)
+        watched || self.mirrors.followers.any() || self.views().into_iter().any(seen)
     }
 
-    fn race<R: Send>(&self, asked: Asked<W, R>) -> Won<R> {
+    fn race<R: Send>(&self, asked: Asked<W, R>, by: &ByEvent<R>) -> Won<R> {
+        let number = self.mirrors.followers.ask(by.event);
         let fired = AtomicBool::new(false);
         let won: Mutex<Won<R>> = Mutex::new(None);
         let headless = self.remote.headless();
@@ -145,12 +180,21 @@ impl<W: Write + Send + 'static> Screen<W> {
                     let (fired, won) = (&fired, &won);
                     scope.spawn(move || answer(view, asked, fired, won));
                 }
-                if (seen.is_empty() && !headless) || (headless && self.remote.ended()) {
+                if (seen.is_empty() && !headless && !self.mirrors.followers.any())
+                    || (headless && self.remote.ended())
+                {
                     fired.store(true, Ordering::SeqCst);
+                }
+                let reply = self.mirrors.followers.reply(number);
+                if let Some(given) = reply.and_then(|reply| (by.read)(&reply))
+                    && !fired.swap(true, Ordering::SeqCst)
+                {
+                    *lock(&won) = Some((None, Ok(given)));
                 }
                 thread::sleep(LOOK);
             }
         });
+        self.mirrors.followers.answered(number);
         self.remote.waiting(false);
         won.into_inner()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
