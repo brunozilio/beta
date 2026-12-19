@@ -69,3 +69,13 @@ fn no_english_text_is_translated_twice_in_different_ways() {
         }
     }
 }
+
+#[test]
+fn a_text_is_said_in_a_language_of_its_own_whatever_the_interface_speaks() {
+    assert_eq!(crate::tr_in("pt", "Password"), "Senha");
+    assert_eq!(crate::tr_in("de-DE", "Password"), "Passwort");
+    assert_eq!(crate::tr_in("en", "Password"), "Password");
+    assert_eq!(crate::known("pt-BR"), Some("pt"));
+    assert_eq!(crate::known("en-US"), Some("en"));
+    assert_eq!(crate::known("ja"), None);
+}
