@@ -1,7 +1,7 @@
-use super::{Answer, Asked, Fault, Handler, Party, Peer};
+use super::{Answer, Asked, Fault, Handler, Late, Party, Peer, Until};
 
 fn named(name: &str) -> Party {
-    Party::new(name, &format!("the plugin {name}"), "restart it")
+    Party::new(name, &format!("the channel {name}"), "restart it")
 }
 use json::Value;
 use std::io::pipe;
@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 struct Doubler;
 
 impl Handler for Doubler {
-    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             "double" => {
                 let base = peer.call("base", Value::Null, Some(asked.id), &|_, _| {
@@ -28,7 +28,7 @@ impl Handler for Doubler {
 struct Quiet(Mutex<Vec<String>>);
 
 impl Handler for Quiet {
-    fn handle(&self, _peer: &Peer, _asked: Asked<'_>) -> Answer {
+    fn handle(&self, _peer: &Arc<Peer>, _asked: Asked<'_>) -> Answer {
         Err(Fault::from("the host takes no requests"))
     }
 
@@ -105,7 +105,7 @@ fn a_notification_reaches_the_handler_without_an_answer() {
 }
 
 #[test]
-fn a_plugin_that_ends_fails_every_waiting_call_with_what_to_do() {
+fn a_channel_that_ends_fails_every_waiting_call_with_what_to_do() {
     let (host_reads, guest_writes) = pipe().unwrap();
     let (_guest_reads, host_writes) = pipe().unwrap();
     let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
@@ -118,11 +118,11 @@ fn a_plugin_that_ends_fails_every_waiting_call_with_what_to_do() {
     drop(guest_writes);
     let answer = host.call("double", Value::Null, None, &|_, _| Ok(Value::Null));
     let message = answer.unwrap_err().message;
-    assert!(message.contains("the plugin demo stopped"), "{message}");
+    assert!(message.contains("the channel demo stopped"), "{message}");
 }
 
 #[test]
-fn a_plugin_that_writes_anything_but_json_is_stopped() {
+fn a_channel_that_writes_anything_but_json_is_stopped() {
     let (host_reads, mut guest_writes) = pipe().unwrap();
     let (_guest_reads, host_writes) = pipe().unwrap();
     let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
@@ -149,8 +149,8 @@ fn a_request_no_thread_could_be_started_for_is_answered_with_an_error_and_the_pe
         Box::new(peer_writes),
         Arc::new(Doubler),
     );
-    super::answered(&peer, 7, Err(std::io::Error::other("no threads left")));
-    super::answered(&peer, 8, Ok(()));
+    super::route::answered(&peer, 7, Err(std::io::Error::other("no threads left")));
+    super::route::answered(&peer, 8, Ok(()));
     written
         .write_all(b"{\"id\":9,\"method\":\"fail\",\"params\":null}\n")
         .unwrap();
@@ -162,4 +162,176 @@ fn a_request_no_thread_could_be_started_for_is_answered_with_an_error_and_the_pe
     assert!(message.contains("ask again"), "{message}");
     let next = json::parse(&lines.next().unwrap().unwrap()).unwrap();
     assert_eq!(next.get("id"), Some(&Value::Number(9.0)));
+}
+
+#[test]
+fn a_request_within_a_call_no_one_is_waiting_for_is_refused_and_the_peer_goes_on() {
+    use std::io::{BufRead, BufReader, Write};
+    let (peer_reads, mut written) = pipe().unwrap();
+    let (answers, peer_writes) = pipe().unwrap();
+    let _peer = Peer::start(
+        named("demo"),
+        Box::new(peer_reads),
+        Box::new(peer_writes),
+        Arc::new(Doubler),
+    );
+    written
+        .write_all(b"{\"id\":4,\"method\":\"journal.read\",\"params\":null,\"within\":99}\n")
+        .unwrap();
+    written
+        .write_all(
+            b"{\"id\":5,\"result\":true}\n\n{\"id\":6,\"method\":\"fail\",\"params\":null}\n",
+        )
+        .unwrap();
+    let mut lines = BufReader::new(answers).lines();
+    let refused = json::parse(&lines.next().unwrap().unwrap()).unwrap();
+    assert_eq!(refused.get("id"), Some(&Value::Number(4.0)));
+    let message = refused.get("error").and_then(|error| error.get("message"));
+    assert!(
+        message
+            .and_then(Value::as_str)
+            .unwrap()
+            .contains("no call is waiting")
+    );
+    let next = json::parse(&lines.next().unwrap().unwrap()).unwrap();
+    assert_eq!(next.get("id"), Some(&Value::Number(6.0)));
+}
+
+#[derive(Default)]
+struct Silent(Mutex<Vec<String>>);
+
+impl Handler for Silent {
+    fn notified(&self, method: &str, _params: &Value) {
+        self.0.lock().unwrap().push(method.to_string());
+    }
+
+    fn handle(&self, _peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
+        if asked.method == "slow" {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            return Ok(Value::Null);
+        }
+        Ok(Value::Number(7.0))
+    }
+}
+
+#[test]
+fn a_call_gives_up_when_its_caller_says_so_and_a_late_answer_is_dropped() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Silent::default()), quiet);
+    let asked = std::sync::atomic::AtomicU32::new(0);
+    let give_up = || {
+        let times = asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        (times >= 3).then(|| "waited long enough".to_string())
+    };
+    let serve = |_: &str, _: &Value| Err(Fault::from("nothing"));
+    let until = Until {
+        give_up: &give_up,
+        late: None,
+    };
+    let answer = host.call_until("slow", Value::Null, None, &serve, until);
+    assert_eq!(answer, Err(Fault::from("waited long enough")));
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    let after = host.call("other", Value::Null, None, &serve);
+    assert_eq!(after, Ok(Value::Number(7.0)));
+}
+
+#[test]
+fn a_call_that_is_answered_in_time_never_gives_up() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let (host, _guest) = pair(Arc::new(Doubler), quiet);
+    let serve = |_: &str, _: &Value| Ok(Value::Number(0.0));
+    let never = || None;
+    let until = Until {
+        give_up: &never,
+        late: Some(late_note()),
+    };
+    let answer = host.call_until("double", Value::Number(4.0), None, &serve, until);
+    assert_eq!(answer, Ok(Value::Number(8.0)));
+}
+
+fn late_note() -> Late {
+    Late {
+        method: "late".to_string(),
+        params: Value::String("slow".to_string()),
+    }
+}
+
+#[test]
+fn an_answer_that_comes_after_the_caller_gave_up_is_told_back_with_the_late_notification() {
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let silent = Arc::new(Silent::default());
+    let (host, _guest) = pair(silent.clone(), quiet);
+    let give_up = || Some("waited long enough".to_string());
+    let serve = |_: &str, _: &Value| Err(Fault::from("nothing"));
+    let until = Until {
+        give_up: &give_up,
+        late: Some(late_note()),
+    };
+    let answer = host.call_until("slow", Value::Null, None, &serve, until);
+    assert_eq!(answer, Err(Fault::from("waited long enough")));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while silent.0.lock().unwrap().is_empty() && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(*silent.0.lock().unwrap(), vec!["late".to_string()]);
+}
+
+#[test]
+fn a_call_answered_in_time_sends_no_late_notification() {
+    let silent = Arc::new(Silent::default());
+    let (host, _guest) = pair(silent.clone(), Arc::new(Silent::default()));
+    let serve = |_: &str, _: &Value| Ok(Value::Number(0.0));
+    let never = || None;
+    let until = Until {
+        give_up: &never,
+        late: Some(late_note()),
+    };
+    assert!(
+        host.call_until("fast", Value::Null, None, &serve, until)
+            .is_ok()
+    );
+    assert!(host.call("fast", Value::Null, None, &serve).is_ok());
+    assert!(silent.0.lock().unwrap().is_empty());
+}
+
+struct Ordered(Mutex<Vec<String>>);
+
+impl Handler for Ordered {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
+        let alive = Arc::strong_count(peer) > 0;
+        if asked.method == "first" {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        self.0.lock().unwrap().push(asked.method.to_string());
+        Ok(Value::Bool(alive))
+    }
+
+    fn in_order(&self, method: &str) -> bool {
+        method == "first"
+    }
+}
+
+#[test]
+fn a_request_the_handler_takes_in_order_is_answered_before_the_next_line_is_read() {
+    use std::io::{BufRead, BufReader, Write};
+    let (peer_reads, mut written) = pipe().unwrap();
+    let (answers, peer_writes) = pipe().unwrap();
+    let handler = Arc::new(Ordered(Mutex::new(Vec::new())));
+    written
+        .write_all(
+            b"{\"id\":1,\"method\":\"first\",\"params\":null}\n{\"id\":2,\"method\":\"second\",\"params\":null}\n",
+        )
+        .unwrap();
+    let _peer = Peer::start(
+        named("demo"),
+        Box::new(peer_reads),
+        Box::new(peer_writes),
+        handler.clone(),
+    );
+    let mut lines = BufReader::new(answers).lines();
+    let first = json::parse(&lines.next().unwrap().unwrap()).unwrap();
+    assert_eq!(first.get("id"), Some(&Value::Number(1.0)));
+    let second = json::parse(&lines.next().unwrap().unwrap()).unwrap();
+    assert_eq!(second.get("result"), Some(&Value::Bool(true)));
+    assert_eq!(*handler.0.lock().unwrap(), ["first", "second"]);
 }

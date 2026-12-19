@@ -20,3 +20,13 @@ fn a_uuid_has_the_version_4_shape() {
     assert!(uuid.chars().all(|c| c == '-' || c.is_ascii_hexdigit()));
     assert_ne!(uuid, Random.uuid());
 }
+
+#[test]
+fn a_fraction_is_drawn_from_zero_up_to_but_never_reaching_one() {
+    assert_eq!(fraction_of([0; 8]), 0.0);
+    assert!(fraction_of([0xff; 8]) < 1.0);
+    assert!(fraction_of([0x80, 0, 0, 0, 0, 0, 0, 0]) == 0.5);
+    let drawn: Vec<f64> = (0..32).map(|_| Random.fraction()).collect();
+    assert!(drawn.iter().all(|fraction| (0.0..1.0).contains(fraction)));
+    assert!(drawn.windows(2).any(|pair| pair[0] != pair[1]));
+}

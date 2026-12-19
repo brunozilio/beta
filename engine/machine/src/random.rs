@@ -35,6 +35,10 @@ fn uuid_of(mut random: [u8; 16]) -> String {
     )
 }
 
+fn fraction_of(random: [u8; 8]) -> f64 {
+    (u64::from_be_bytes(random) >> 11) as f64 / (1u64 << 53) as f64
+}
+
 impl ports::Random for Random {
     fn token(&self, length: usize) -> String {
         bytes(length)
@@ -47,6 +51,12 @@ impl ports::Random for Random {
             .and_then(|random| <[u8; 16]>::try_from(random).ok())
             .map(uuid_of)
             .unwrap_or_default()
+    }
+
+    fn fraction(&self) -> f64 {
+        bytes(8)
+            .and_then(|random| <[u8; 8]>::try_from(random).ok())
+            .map_or(0.5, fraction_of)
     }
 }
 

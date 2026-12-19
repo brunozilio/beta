@@ -1,0 +1,126 @@
+mod checkouts;
+pub(crate) mod commands;
+mod exceptions;
+mod failures;
+mod foreground;
+mod guard;
+mod hooks;
+mod linked;
+mod moves;
+pub(crate) mod operands;
+pub(crate) mod plain;
+mod repeat;
+pub(crate) mod secrets;
+pub(crate) mod sensitive;
+#[cfg(test)]
+mod testing;
+pub mod touched;
+mod workspace;
+mod worktrees;
+mod writes;
+
+use failures::Failures;
+use foreground::Foreground;
+use guard::Guard;
+use hooks::Hooks;
+use linked::Linked;
+use repeat::{Cycle, Loop, Retry};
+use sdk::hook::{Event, Hook, HookCtx, HookResult};
+use secrets::Secrets;
+use sensitive::Sensitive;
+use std::sync::Arc;
+use workspace::Workspace;
+use worktrees::Worktrees;
+
+pub use checkouts::checkouts;
+pub(crate) use moves::pieces;
+pub use secrets::globbed::alike;
+pub use secrets::lexer::LOOSE;
+pub use secrets::protected;
+pub use workspace::resolve;
+pub use worktrees::{
+    IGNORED, SWITCH as WORKTREE_GUARDRAIL, keep_out_of_git, switched_on as worktree_guardrail,
+    worktrees,
+};
+pub use writes::writes;
+
+pub use guard::BEFORE;
+
+pub struct Guards {
+    pub hooks: Vec<Box<dyn Hook>>,
+}
+
+struct Widening {
+    workspace: Arc<Workspace>,
+    worktrees: Arc<Worktrees>,
+}
+
+impl Hook for Widening {
+    fn name(&self) -> &str {
+        "widening"
+    }
+
+    fn event(&self) -> &str {
+        "FolderAdded"
+    }
+
+    fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::FolderAdded { folder } = event {
+            self.workspace.widen(folder, ctx.tools.files);
+            self.worktrees.widen(folder, ctx.tools.files);
+        }
+        Ok(HookResult::default())
+    }
+}
+
+struct Configured(Arc<Worktrees>);
+
+impl Hook for Configured {
+    fn name(&self) -> &str {
+        "worktree_settings"
+    }
+
+    fn event(&self) -> &str {
+        "SettingsSaved"
+    }
+
+    fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::SettingsSaved { config, .. } = event {
+            self.0.configure(config);
+        }
+        Ok(HookResult::default())
+    }
+}
+
+pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
+    let workspace = Arc::new(Workspace::new(home));
+    let worktrees = Arc::new(Worktrees::new(checkouts, config, home));
+    let secrets = Arc::new(Secrets {
+        home: home.to_string(),
+    });
+    let links = Linked {
+        home: home.trim_end_matches('/').to_string(),
+    };
+    let hooks: Vec<Box<dyn Hook>> = vec![
+        Box::new(Configured(Arc::clone(&worktrees))),
+        Box::new(Widening {
+            workspace: Arc::clone(&workspace),
+            worktrees: Arc::clone(&worktrees),
+        }),
+        Guard::checking("workspace", Arc::clone(&workspace), Workspace::check),
+        Guard::checking("secrets", secrets, Secrets::check),
+        Guard::checking("links", Arc::new(links), Linked::check),
+        Guard::asking("sensitive", Arc::new(Sensitive), Sensitive::confirm),
+        Guard::checking("foreground", Arc::new(Foreground), Foreground::check),
+        Guard::checking("hooks", Arc::new(Hooks), Hooks::check),
+        Guard::checking("failures", Arc::new(Failures { limit: 5 }), Failures::check),
+        Guard::checking("retry", Arc::new(Retry), Retry::check),
+        Guard::checking("loop", Arc::new(Loop { limit: 3 }), Loop::check),
+        Guard::checking("cycle", Arc::new(Cycle), Cycle::check),
+        Guard::checking("worktree", Arc::clone(&worktrees), Worktrees::check),
+    ];
+    Guards { hooks }
+}
+
+#[cfg(test)]
+mod tests;

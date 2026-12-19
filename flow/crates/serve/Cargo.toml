@@ -1,0 +1,17 @@
+[package]
+name = "flow-serve"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+harness = { package = "flow-harness", path = "../harness" }
+json = { path = "../../../crates/json" }
+sdk = { package = "flow-sdk", path = "../sdk" }
+telemetry = { package = "flow-telemetry", path = "../telemetry" }
+wire = { package = "flow-wire", path = "../wire" }
+
+[dev-dependencies]
+testkit = { package = "flow-testkit", path = "../testkit" }
+
+[lints]
+workspace = true

@@ -1,0 +1,44 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+
+[features]
+bundled = ["builtin/bundled"]
+
+[lib]
+name = "cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "program"
+path = "src/main.rs"
+
+[dependencies]
+browser = { path = "../browser" }
+builtin = { path = "../..", default-features = false }
+commands = { path = "../commands" }
+encoding = { path = "../encoding" }
+harness = { workspace = true }
+json = { workspace = true }
+local = { path = "../local" }
+machine = { workspace = true }
+plugin = { path = "../plugin" }
+remote = { path = "../remote" }
+runs = { package = "flow-serve", path = "../../../flow/crates/serve" }
+sdk = { workspace = true }
+signing = { path = "../signing" }
+sys = { workspace = true }
+toolbox = { path = "../toolbox" }
+telemetry = { workspace = true }
+ui = { path = "../ui" }
+wire = { workspace = true }
+words = { path = "../words" }
+
+[dev-dependencies]
+commands = { path = "../commands", features = ["testing"] }
+runtime = { workspace = true }
+testkit = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "flow-wire"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+envelope = { package = "wire", path = "../../../crates/wire" }
+json = { path = "../../../crates/json" }
+sdk = { package = "flow-sdk", path = "../sdk" }
+
+[dev-dependencies]
+testkit = { package = "flow-testkit", path = "../testkit" }
+
+[lints]
+workspace = true

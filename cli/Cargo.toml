@@ -1,0 +1,31 @@
+[package]
+name = "builtin"
+version.workspace = true
+edition.workspace = true
+
+[features]
+bundled = []
+testing = []
+
+[lib]
+name = "builtin"
+path = "src/lib.rs"
+
+[dependencies]
+encoding = { path = "crates/encoding" }
+json = { workspace = true }
+regex = { path = "crates/regex" }
+sdk = { workspace = true }
+signing = { path = "crates/signing" }
+sys = { workspace = true }
+toolbox = { path = "crates/toolbox" }
+toml = { path = "crates/toml" }
+words = { path = "crates/words" }
+
+[dev-dependencies]
+rules = { workspace = true }
+testkit = { workspace = true }
+ui = { path = "crates/ui" }
+
+[lints]
+workspace = true

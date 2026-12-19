@@ -16,7 +16,7 @@ struct Channel {
 }
 
 impl Handler for Channel {
-    fn handle(&self, _peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, _peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             "encode" => Ok(json::parse(ENCODED).unwrap()),
             "base" | "headers" if self.asked.fetch_add(1, Ordering::SeqCst) < self.failing => {
@@ -32,7 +32,7 @@ impl Handler for Channel {
 struct Silent;
 
 impl Handler for Silent {
-    fn handle(&self, _peer: &Peer, _asked: Asked<'_>) -> Answer {
+    fn handle(&self, _peer: &Arc<Peer>, _asked: Asked<'_>) -> Answer {
         Err(Fault::from("the engine side takes no requests"))
     }
 }
@@ -106,7 +106,7 @@ fn a_failure_the_channel_recovered_from_does_not_refuse_a_later_request() {
 struct Refusing;
 
 impl Handler for Refusing {
-    fn handle(&self, _peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, _peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             "catalog" => Err(Fault::from(
                 "the account is locked; unlock it and list again",

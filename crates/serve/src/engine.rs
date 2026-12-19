@@ -182,7 +182,7 @@ impl Engine {
 }
 
 impl Handler for Engine {
-    fn handle(&self, _peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, _peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             "hello" => self.hello(asked.params),
             method if method.starts_with("session.") => self.session(method, asked.params),

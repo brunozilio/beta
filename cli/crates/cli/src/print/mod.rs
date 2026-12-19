@@ -1,0 +1,170 @@
+mod args;
+mod assembly;
+mod board;
+mod console;
+mod dialog;
+mod filling;
+mod front;
+mod inbox;
+mod talk;
+#[cfg(test)]
+mod testing;
+mod turn;
+
+pub use args::{Asked, Format, asked};
+pub use board::serve;
+pub use front::Printer;
+pub use inbox::Inbox;
+pub use turn::{Machine, once};
+
+use crate::app::plugins::Loaded;
+use crate::app::startup;
+use crate::app::trust;
+use crate::app::workspace::Prepared;
+use builtin::store::{Overlaid, Store};
+use builtin::tools::connector;
+use commands::Host;
+use harness::Session;
+use sdk::Tracer;
+use std::io::Write;
+
+pub(crate) fn warn(problems: &[String]) {
+    let mut err = std::io::stderr();
+    for problem in problems {
+        let _ = writeln!(err, "{}", words::translate(problem));
+    }
+}
+
+pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
+    let printer = printer(asked);
+    match asked.input {
+        Format::Jsonl => hosted(loaded, asked, &printer, |loaded, host, prepared| {
+            assembly::served(loaded, (host, prepared), &printer, asked)
+        }),
+        Format::Text => hosted(loaded, asked, &printer, |loaded, host, prepared| {
+            let laid = (
+                prepared.config.clone(),
+                prepared.folders.clone(),
+                prepared.hooks.clone(),
+                prepared.problems.clone(),
+            );
+            let (mut session, mode, signins) = opened(loaded, host, laid, &asked.settings)?;
+            let used = Machine {
+                signins: &signins,
+                clock: host.clock,
+                shell: host.lent.shell,
+                kept: builtin::store::kept(host.lent.files, &host.home),
+            };
+            resume(&mut session, &used.kept, asked.resume.as_deref())?;
+            once(&mut session, asked, &printer, (&used, &mode))
+        }),
+    }
+}
+
+fn hosted(
+    loaded: Loaded,
+    asked: &Asked,
+    printer: &Printer<std::io::Stdout>,
+    act: impl FnOnce(Loaded, &Host, &Prepared) -> Result<(), String>,
+) -> Result<(), String> {
+    let home = startup::home()?;
+    let (files, vault) = startup::stores(&home);
+    let store = Overlaid {
+        store: &files,
+        given: asked.settings.clone(),
+    };
+    startup::speak(&store);
+    let mut prepared = trust::unattended(
+        &store,
+        &home,
+        (&loaded.providers, &loaded.catalog.secrets()),
+        asked.trusting,
+    )?;
+    prepared.given = asked.settings.clone();
+    let machine = local::Machine::new(prepared.passed.variables.clone());
+    let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
+    let host = Host {
+        core: harness::Host {
+            config: store.config()?,
+            front: printer,
+            http: &machine.http,
+            clock: &machine.clock,
+            random: &machine.random,
+            tracer: exporter.as_ref().map(|each| each as &dyn Tracer),
+            platform: startup::platform(),
+            root: prepared.root.clone(),
+            lent: harness::Lent {
+                files: &machine.files,
+                shell: &machine.shell,
+                vault: &vault,
+                browser: &machine.browser,
+                callback: &machine.callback,
+            },
+        },
+        env: &machine.env,
+        home,
+    };
+    act(loaded, &host, &prepared)
+}
+
+fn printer(asked: &Asked) -> Printer<std::io::Stdout> {
+    let printer = Printer::new(std::io::stdout(), asked.format);
+    match asked.input {
+        Format::Jsonl => {
+            let stdin = std::io::BufReader::new(std::io::stdin());
+            printer.talking(inbox::Inbox::reading(stdin))
+        }
+        Format::Text => printer,
+    }
+}
+
+pub(crate) fn resume(
+    session: &mut Session,
+    kept: &builtin::store::JsonFiles,
+    id: Option<&str>,
+) -> Result<(), String> {
+    let Some(id) = id else { return Ok(()) };
+    let resumed = commands::resumed(kept, id)?;
+    session.resume(id, resumed)
+}
+
+type Laid = (json::Value, Vec<String>, json::Value, Vec<String>);
+
+type Opened<'a> = (
+    Session<'a>,
+    builtin::modes::Current,
+    builtin::signin::Signins<'a>,
+);
+
+fn opened<'a>(
+    loaded: Loaded,
+    host: &'a Host<'a>,
+    (config, folders, hooks, laid): Laid,
+    given: &[(String, json::Value)],
+) -> Result<Opened<'a>, String> {
+    let services = connector::load(&config, host.env, host.lent.vault)?;
+    let services = connector::Shared::new(services).signed_by(loaded.signers);
+    let mode = builtin::modes::Current::default();
+    let (mut parts, _languages, problems, signins) = startup::everything(
+        (loaded.providers, &loaded.brought),
+        &services,
+        host,
+        (&config, &folders),
+        &mode,
+    )?;
+    warn(&[loaded.problems, laid, problems].concat());
+    parts
+        .hooks
+        .extend(builtin::background::hooks(None, &host.home));
+    parts.agent_options.push(builtin::background::option());
+    let configured = builtin::store::configured(&host.home, given.to_vec());
+    parts.hooks.push(configured);
+    let user = host.config.as_ref().and_then(|config| config.get("hooks"));
+    let hooked = builtin::hooks::commands::hooks(&host.home, user, &hooks)?;
+    builtin::hooks::commands::insert(&mut parts.hooks, hooked);
+    let mut session = Session::open(parts, &host.core)?;
+    if signins.migrated() {
+        commands::signing::keep(&mut session, &signins)?;
+    }
+    Ok((session, mode, signins))
+}

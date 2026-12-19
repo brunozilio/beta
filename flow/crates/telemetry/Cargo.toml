@@ -1,0 +1,16 @@
+[package]
+name = "flow-telemetry"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+export = { package = "telemetry", path = "../../../crates/telemetry" }
+json = { path = "../../../crates/json" }
+sdk = { package = "flow-sdk", path = "../sdk" }
+sys = { path = "../../../crates/sys" }
+
+[dev-dependencies]
+testkit = { package = "flow-testkit", path = "../testkit" }
+
+[lints]
+workspace = true

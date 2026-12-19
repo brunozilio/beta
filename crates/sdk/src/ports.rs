@@ -170,6 +170,14 @@ pub trait Clock: Send + Sync {
 pub trait Random: Send + Sync {
     fn token(&self, length: usize) -> String;
     fn uuid(&self) -> String;
+    fn fraction(&self) -> f64 {
+        let hash = crate::hash::fnv1a(self.token(32).as_bytes());
+        let mut mixed = (hash ^ (hash >> 64)) as u64;
+        mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        mixed ^= mixed >> 31;
+        (mixed >> 11) as f64 / (1u64 << 53) as f64
+    }
 }
 
 pub trait Environment: Send + Sync {

@@ -1,0 +1,11 @@
+[package]
+name = "flow-testkit"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+json = { path = "../../../crates/json" }
+sdk = { package = "flow-sdk", path = "../sdk" }
+
+[lints]
+workspace = true

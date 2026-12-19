@@ -1,0 +1,107 @@
+1 new line	1 nuova riga
+`{}` cannot name a watch; use up to {} lowercase letters, digits and dashes	`{}` non può essere il nome di un watch; usa al massimo {} lettere minuscole, cifre e trattini
+`{}` failed with status {} ({}); check the free space and the permissions of {}	`{}` è fallito con stato {} ({}); controlla lo spazio libero e i permessi di {}
+`{}` in the answer of {} is not a list; fix `items` in the watch	`{}` nella risposta di {} non è una lista; correggi `items` nel watch
+`{}` is not a path on {}; start it with / and leave the address of the service out	`{}` non è un percorso su {}; inizialo con / e lascia fuori l'indirizzo del servizio
+`{}` is not a run of the watch {}	`{}` non è un'esecuzione del watch {}
+`{}` is not a session id; pick one from the list	`{}` non è un id di sessione; scegline uno dall'elenco
+a connector is named `{}`; use lower-case letters, digits and _	un connettore si chiama `{}`; usa lettere minuscole, cifre e _
+A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Una domanda a parte non può usare strumenti; chiedi nella conversazione principale tutto ciò che richiede file, comandi o ricerche.
+Acts at once, keeps interruptions to a minimum and prefers doing to planning	Agisce subito, riduce al minimo le interruzioni e preferisce fare a pianificare
+After changing code, run it or its tests and read the output before saying it works.	Dopo aver modificato il codice, eseguilo o esegui i suoi test e leggi l'output prima di dire che funziona.
+Background command {} ({}) exited with status {}. Read its output with TaskOutput if needed.	Il comando in background {} ({}) è terminato con stato {}. Leggi il suo output con TaskOutput se serve.
+this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	questa build non include un language server per {} su questa piattaforma; li include per darwin-arm64, darwin-x64, linux-x64 e linux-arm64
+callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` non è una porta; imposta un numero da 0 a 65535 nelle impostazioni del provider
+checks {} {}	controlla {} {}
+every day	ogni giorno
+every hour	ogni ora
+every minute	ogni minuto
+every value under [{}] must be text between quotes	ogni valore sotto [{}] deve essere testo tra virgolette
+every {} minutes	ogni {} minuti
+Explains the choices it makes and the patterns of the codebase along the way	Spiega strada facendo le scelte che fa e i pattern del codice
+ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	ignorato `{}` in {}: un repository imposta solo connectors, hooks, environment, lsp e worktree_exceptions; il resto resta nel config.json di ciascuno
+ignored {}: it is not valid JSON ({})	ignorato {}: non è JSON valido ({})
+ignored {}: it must be a JSON object	ignorato {}: deve essere un oggetto JSON
+invalid token response; sign in again	risposta non valida per il token; accedi di nuovo
+it has no instructions after the closing `---` line	non ha istruzioni dopo la riga `---` di chiusura
+it is larger than {} KB	supera {} KB
+it must start with a `---` line, then `name:` and `description:` lines, a closing `---` line and the instructions	deve iniziare con una riga `---`, poi le righe `name:` e `description:`, una riga `---` di chiusura e le istruzioni
+it needs a `description:` of 1 to {} characters saying when to use it	richiede una `description:` da 1 a {} caratteri che dica quando usarlo
+its name `{}` differs from its folder `{}`; rename one so they match	il nome `{}` è diverso dalla cartella `{}`; rinominane uno perché coincidano
+its name `{}` must be 1 to {} lowercase letters, digits, `-` or `_`	il nome `{}` deve avere da 1 a {} lettere minuscole, cifre, `-` o `_`
+monitor {} ({}): {}	monitor {} ({}): {}
+needs Java {}+, found none	richiede Java {}+, non trovato
+needs Java {}+, found {}	richiede Java {}+, trovato {}
+Older tool outputs were hidden to save room; the calls and the answers stay.	Gli output più vecchi degli strumenti sono stati nascosti per risparmiare spazio; le chiamate e le risposte restano.
+Pauses to ask you to write small pieces of code yourself, to learn by doing	Si ferma per chiederti di scrivere tu piccoli pezzi di codice, per imparare facendo
+provider returned HTTP {}	il provider ha restituito HTTP {}
+provider returned HTTP {}: {}	il provider ha restituito HTTP {}: {}
+Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Da leggere prima del primo passo che usa gli strumenti del browser (tabs_context_mcp, navigate, read_page, computer, browser_batch e gli altri), che agiscono nel Chrome della persona tramite l'estensione del browser, con i suoi accessi, in un gruppo di schede proprio. Usali per verificare a mano una modifica web. Sono offerti solo dopo che la persona ha eseguito /browser.
+runs {}	esegue {}
+skipped {}: {}	saltato {}: {}
+Telemetry was not sent: {}	La telemetria non è stata inviata: {}
+Telemetry was not sent: {} answered {}; check the collector and the telemetry setting	La telemetria non è stata inviata: {} ha risposto {}; controlla il collector e l'impostazione telemetry
+telemetry.endpoint was refused; use https:// with a host and no user, query or fragment, or a local address such as http://localhost:4318	telemetry.endpoint è stato rifiutato; usa https:// con un host e senza utente, query o frammento, oppure un indirizzo locale come http://localhost:4318
+telemetry.{} in the settings must be an object of texts; fix it	telemetry.{} nelle impostazioni deve essere un oggetto di testi; correggilo
+telemetry.{}.{} in the settings must be a text; fix it	telemetry.{}.{} nelle impostazioni deve essere un testo; correggilo
+Terse answers that lead with the result, without preamble or narration	Risposte asciutte che partono dal risultato, senza preamboli né narrazione
+the `connectors` setting must be a list; fix it	l'impostazione `connectors` deve essere una lista; correggila
+the answer of {} has no `{}`; fix `items` in the watch	la risposta di {} non ha `{}`; correggi `items` nel watch
+the answer stopped before it was complete	la risposta si è interrotta prima di essere completa
+the connector {} has the kind `{}`; use rest, mcp or browser	il connettore {} ha il tipo `{}`; usa rest, mcp o browser
+the connector {} has the url `{}`; it must start with https://	il connettore {} ha l'url `{}`; deve iniziare con https://
+The context window filled up; the older conversation was summarized and the turn carried on.	La finestra di contesto si è riempita; la parte più vecchia della conversazione è stata riassunta e il turno è proseguito.
+The context window was nearly full; the older conversation was summarized.	La finestra di contesto era quasi piena; la parte più vecchia della conversazione è stata riassunta.
+the embedded {} archive has sha256 {}, but its manifest says {}; nothing was installed; rebuild the program from a clean checkout	l'archivio incluso di {} ha sha256 {}, ma il suo manifest dice {}; non è stato installato nulla; ricompila il programma da un checkout pulito
+the jdtls archive has no configuration for {}; jdtls runs on darwin-arm64, darwin-x64, linux-x64 and linux-arm64	l'archivio di jdtls non ha una configurazione per {}; jdtls gira su darwin-arm64, darwin-x64, linux-x64 e linux-arm64
+the jdtls archive holds no plugins/{}*.jar; replace vendor/lsp/jdtls/any.tar.gz with a full jdtls download	l'archivio di jdtls non contiene plugins/{}*.jar; sostituisci vendor/lsp/jdtls/any.tar.gz con un download completo di jdtls
+the line `{}` is not `key: value`	la riga `{}` non è nel formato `key: value`
+the model ended with {}	il modello ha terminato con {}
+the model failed without saying why	il modello è fallito senza dire perché
+the poll of the watch {} needs `service`, a connector, and `path`, starting with /	il poll del watch {} richiede `service`, un connettore, e `path`, che inizi con /
+the provider refused the turn	il provider ha rifiutato il turno
+the response did not complete	la risposta non si è completata
+the response failed	la risposta è fallita
+the service answered {}:\n{}	il servizio ha risposto {}:\n{}
+the sign-in returned no code	l'accesso non ha restituito un codice
+the sign-in timed out	l'accesso è scaduto
+the watch {} needs `every`, a whole number of minutes from 1 to 10080	il watch {} richiede `every`, un numero intero di minuti da 1 a 10080
+the watch {} needs a prompt that says what each run does, or the workflow it starts	il watch {} richiede un prompt che dica cosa fa ogni esecuzione, o il workflow che avvia
+the watch {} needs the full path of its folder	il watch {} richiede il percorso completo della sua cartella
+The work stopped here: this message used as many model turns as one message may, without a final answer. Send a message to carry on, or narrow the task.	Il lavoro si è fermato qui: questo messaggio ha usato tutti i turni del modello consentiti per un messaggio, senza una risposta finale. Invia un messaggio per continuare, o restringi l'attività.
+the {} archive holds no {}; fix `program` in its manifest	l'archivio di {} non contiene {}; correggi `program` nel suo manifest
+the {} code expired before it was approved; sign in again	il codice di {} è scaduto prima di essere approvato; accedi di nuovo
+the {} sign-in was cancelled; start it again when you are ready	l'accesso a {} è stato annullato; riavvialo quando sei pronto
+the {} variable for telemetry is not set; set it and start again	la variabile {} per la telemetria non è impostata; impostala e riavvia
+this build does not carry the {} language server; build it with make compile	questa build non include il language server per {}; compilala con make compile
+token response has no access_token; sign in again	la risposta del token non ha access_token; accedi di nuovo
+Write a Conventional Commit message for the staged change.	Scrivi un messaggio Conventional Commit per la modifica in stage.
+{} answered more than {} bytes; ask for fewer items in the path	{} ha risposto con più di {} byte; chiedi meno elementi nel percorso
+{} cannot be reached: {}	{} non è raggiungibile: {}
+{} did not answer JSON at {}	{} non ha risposto in JSON su {}
+{} is not a REST service; a watch checks only REST services	{} non è un servizio REST; un watch controlla solo servizi REST
+{} is not an object; check the provider's answer	{} non è un oggetto; controlla la risposta del provider
+{} is not JSON; fix or remove it	{} non è JSON; correggilo o rimuovilo
+{} is not known; connect the service again with /tools, or set the {} variable	{} non è noto; connetti di nuovo il servizio con /tools, o imposta la variabile {}
+{} is not signed in; the person connects it again with /tools	{} non ha un accesso attivo; la persona lo connette di nuovo con /tools
+{} is not valid JSON ({}); delete it and sign in again	{} non è JSON valido ({}); eliminalo e accedi di nuovo
+{} is not valid JSON ({}); fix or delete it	{} non è JSON valido ({}); correggilo o eliminalo
+{} new lines	{} nuove righe
+{} refused the device sign-in (HTTP {}); try again	{} ha rifiutato l'accesso del dispositivo (HTTP {}); riprova
+{} sign-in failed (HTTP {}); try again	accesso a {} fallito (HTTP {}); riprova
+{} · paused	{} · in pausa
+{} signs its calls with the {} scheme, which no installed plugin offers; install the plugin that signs them with /plugins install <folder> and start again	{} firma le sue chiamate con lo schema {}, che nessun plugin installato offre; installa il plugin che le firma con /plugins install <cartella> e ricomincia
+{} could not sign the call: {}	{} non è riuscito a firmare la chiamata: {}
+waits for webhooks	attende webhook
+the watch {} has the trigger `{}`; use `clock`, `poll`, `event` or `webhook`	il watch {} ha il trigger `{}`; usa `clock`, `poll`, `event` o `webhook`
+the webhook of the watch {} needs a `token` of {} to 64 letters, digits, dashes or underscores	il webhook del watch {} richiede un `token` da {} a 64 lettere, cifre, trattini o trattini bassi
+the signature of the watch {} needs the `header` it comes in and its `secret`	la firma del watch {} richiede l'`header` in cui arriva e il suo `secret`
+API key	API key
+the plugin {} offers a {} named {}, a name already taken; it was left out	il plugin {} offre un {} chiamato {}, un nome già in uso; è stato escluso
+the plugin {} offers {}, which was left out: {}	il plugin {} offre {}, che è stato escluso: {}
+the conversation could not be saved: {}	non è stato possibile salvare la conversazione: {}
+the conversation {} was opened by another session, which saves it now; this session stopped saving it so that neither drops the other's messages. Carry on there, or run /resume {} here to take it back	la conversazione {} è stata aperta da un'altra sessione, che ora la salva; questa sessione ha smesso di salvarla perché nessuna scarti i messaggi dell'altra. Continua lì, oppure esegui /resume {} qui per riprenderla
+this command holds the hidden value {} and reaches the network through {}; allow it only if that server is meant to receive the value	questo comando contiene il valore nascosto {} e raggiunge la rete tramite {}; consentilo solo se quel server deve ricevere il valore
+this command reaches the network through {} and names {}, where an earlier call of this session wrote the hidden value {}; allow it only if that server is meant to receive the value	questo comando raggiunge la rete tramite {} e nomina {}, dove una chiamata precedente di questa sessione ha scritto il valore nascosto {}; consentilo solo se quel server deve ricevere il valore
+this command reaches the network through {}, and an earlier call of this session handed the hidden value {} to `{}`, which may have kept it or written it anywhere in another form; allow it only if what this command sends may hold the value	questo comando raggiunge la rete tramite {}, e una chiamata precedente di questa sessione ha consegnato il valore nascosto {} a `{}`, che può averlo conservato o scritto ovunque in un'altra forma; consentilo solo se ciò che questo comando invia può contenere il valore
+an address in the command	un indirizzo nel comando

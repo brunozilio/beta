@@ -1,0 +1,19 @@
+[package]
+name = "plugin"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { path = "../encoding" }
+json = { workspace = true }
+sdk = { workspace = true }
+signing = { path = "../signing" }
+sys = { workspace = true }
+toml = { path = "../toml" }
+wire = { workspace = true }
+
+[dev-dependencies]
+testkit = { workspace = true }
+
+[lints]
+workspace = true
