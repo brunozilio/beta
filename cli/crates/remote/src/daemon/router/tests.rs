@@ -1,4 +1,5 @@
 use super::*;
+use access::Role;
 use std::sync::mpsc::{Receiver, channel};
 
 fn drain(inbox: &Receiver<String>) -> Vec<Value> {
@@ -62,7 +63,6 @@ fn a_phone_sees_the_list_and_opening_a_session_joins_it() {
     let agent = register(&router, "s1", "terminal", "");
     let (outbox, phone_inbox) = channel();
     let phone = router.phone_link(outbox, Principal::owner());
-    assert!(files::paired(&router.state().home));
     let listed = drain(&phone_inbox);
     assert_eq!(kinds(&listed), ["sessions"]);
     assert_eq!(
@@ -504,7 +504,6 @@ fn a_viewer_watches_but_cannot_drive_start_or_end_a_session() {
         role: Role::Viewer,
     };
     let viewer = router.phone_link(outbox, ana);
-    assert!(!files::paired(&router.state().home));
     drain(&inbox);
     let said = |text: &str| router.phone_said(viewer, &json::parse(text).unwrap());
     said(r#"{"type":"open","session":"s1"}"#);

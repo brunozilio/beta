@@ -2,10 +2,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const INTERFACE: [&str; 4] = [
+const INTERFACE: [&str; 5] = [
     "crates/ui/src",
     "crates/commands/src",
     "crates/cli/src",
+    "crates/web/src",
     "src/modes",
 ];
 const CALLS: [&str; 2] = ["tr!(", "drawn!("];
@@ -102,11 +103,12 @@ const CORE: [&str; 4] = [
     "core/crates/telemetry/src",
     "engine/machine/src",
 ];
-const CHANNEL: [&str; 6] = [
+const CHANNEL: [&str; 7] = [
     "crates/browser/src",
     "crates/remote/src",
     "crates/local/src",
     "crates/cli/src",
+    "crates/web/src",
     "crates/commands/src",
     "src",
 ];

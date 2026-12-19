@@ -5,10 +5,11 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start};
+use access::Identity;
+
+use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start, Web};
 use crate::journal;
 use crate::link::client::{built, running, stop};
-use crate::people::Keyed;
 
 pub const DAEMON: &str = "daemon";
 pub const RUN: &str = "run";
@@ -171,7 +172,9 @@ fn launcher(home: &Path) -> Launch {
 pub struct Served {
     pub gateway: Gateway,
     pub events: Events,
+    pub identity: Arc<dyn Identity>,
     pub pages: Arc<dyn Pages>,
+    pub web: Arc<dyn Web>,
     pub begin: Begin,
     pub busy: Busy,
 }
@@ -181,14 +184,13 @@ pub fn serve(home: &Path, served: Served) -> Result<(), String> {
         home,
         agent_address: AGENT_ADDRESS,
         computer: &crate::address::computer(),
-        identity: Arc::new(Keyed {
-            home: home.to_path_buf(),
-        }),
+        identity: served.identity,
         launch: launcher(home),
         built: build(),
         gateway: served.gateway,
         events: served.events,
         pages: served.pages,
+        web: served.web,
         begin: served.begin,
         busy: served.busy,
         idle: IDLE,

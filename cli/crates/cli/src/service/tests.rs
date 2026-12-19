@@ -37,11 +37,12 @@ fn the_status_names_the_process_its_time_and_what_it_holds() {
         started: 1_000,
         sessions: 2,
         phone: 0,
+        web: String::new(),
         pages: vec!["http://127.0.0.1:4747".into()],
     };
     let text = shown(&overview, 1_000 + 61 * 60_000);
     assert_eq!(
         text,
-        "The daemon 1.2.3 runs as process 42\nRunning for: 1h 1min\nOpen sessions: 2\nPort for phones: closed\nWeb page: http://127.0.0.1:4747"
+        "The daemon 1.2.3 runs as process 42\nRunning for: 1h 1min\nOpen sessions: 2\nPort for phones: closed\nWeb page: http://127.0.0.1:4747\nSessions on the web: off"
     );
 }

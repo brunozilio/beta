@@ -64,6 +64,7 @@ dependencies = [
  "development-workflow",
  "encoding",
  "harness",
+ "httpd",
  "json",
  "local",
  "machine",
@@ -78,6 +79,7 @@ dependencies = [
  "testkit",
  "toolbox",
  "ui",
+ "web",
  "wire",
  "words",
 ]
@@ -403,6 +405,19 @@ dependencies = [
  "sys",
  "toolbox",
  "words",
+]
+
+[[package]]
+name = "web"
+version = "0.167.0"
+dependencies = [
+ "access",
+ "encoding",
+ "httpd",
+ "json",
+ "sys",
+ "words",
+ "ws",
 ]
 
 [[package]]

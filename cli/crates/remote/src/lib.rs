@@ -12,7 +12,7 @@ mod value;
 pub use daemon::pages::Page;
 pub use link::client::{
     Joining, Overview, built, close_page, dismiss, open_page, overview, phones, running, stop,
-    stop_all,
+    stop_all, web,
 };
 pub use link::viewer::{Listed, Seen, Task, Viewer};
 pub use link::{Link, Origin, Phone, Status, Watcher};

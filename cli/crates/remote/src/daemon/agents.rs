@@ -1,5 +1,6 @@
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
@@ -15,6 +16,8 @@ use super::idle::{Cause, Quiet};
 use super::pages::{Pages, answered};
 use super::router::Router;
 use super::watched::watch;
+use super::web::{self, Web};
+use crate::files;
 use crate::link::CLOSE;
 use crate::roles::{Keys, WRONG_KEY};
 use crate::value::{kind, number, object, string, text};
@@ -72,6 +75,7 @@ impl Lines<Hurried> {
 
 pub struct Agents {
     pub router: Router,
+    pub home: PathBuf,
     pub keys: Keys,
     pub identity: Arc<dyn Identity>,
     pub stop: Sender<Cause>,
@@ -80,6 +84,7 @@ pub struct Agents {
     pub built: u64,
     pub events: Events,
     pub pages: Arc<dyn Pages>,
+    pub web: Arc<dyn Web>,
     pub quiet: Quiet,
     pub started: u64,
 }
@@ -131,39 +136,41 @@ fn serve(agents: &Agents, socket: TcpStream) {
         return;
     }
     agents.quiet.touch();
-    match kind(&hello) {
-        "ping" => {
-            let pong = object(vec![
-                ("type", string("pong")),
-                ("built", number(agents.built)),
-            ]);
-            reply(&socket, &pong);
-        }
-        "status" => {
-            reply(&socket, &status(agents));
-        }
-        "stop" => stop(agents, &socket, &hello),
-        "dismiss" => {
-            agents.router.dismiss(text(&hello, "person"));
-            reply(&socket, &object(vec![("type", string("dismissed"))]));
-        }
-        "page" => {
-            reply(&socket, &answered(agents.pages.as_ref(), &hello));
-        }
-        "phones" => {
-            reply(&socket, &phones(&agents.gate, &hello));
-        }
-        joined @ ("register" | "view" | "phone") => {
-            let Some(lines) = lines.unhurried() else {
-                return;
-            };
-            match joined {
-                "register" => session(agents, &socket, &hello, lines),
-                _ => watching(agents, &socket, lines, person),
-            }
-        }
-        _ => {}
+    if let Some(told) = told(agents, &hello) {
+        reply(&socket, &told);
+        return;
     }
+    if kind(&hello) == "stop" {
+        return stop(agents, &socket, &hello);
+    }
+    let Some(lines) = lines.unhurried() else {
+        return;
+    };
+    match kind(&hello) {
+        "register" => session(agents, &socket, &hello, lines),
+        _ => {
+            let pairs = agents.keys.pairs(text(&hello, "key"));
+            watching(agents, &socket, lines, (person, pairs));
+        }
+    }
+}
+
+fn told(agents: &Agents, hello: &Value) -> Option<Value> {
+    Some(match kind(hello) {
+        "ping" => object(vec![
+            ("type", string("pong")),
+            ("built", number(agents.built)),
+        ]),
+        "status" => status(agents),
+        "dismiss" => {
+            agents.router.dismiss(text(hello, "person"));
+            object(vec![("type", string("dismissed"))])
+        }
+        "web" => web::answered(agents.web.as_ref(), hello),
+        "page" => answered(agents.pages.as_ref(), hello),
+        "phones" => phones(&agents.gate, hello),
+        _ => return None,
+    })
 }
 
 fn stop(agents: &Agents, socket: &TcpStream, hello: &Value) {
@@ -177,6 +184,7 @@ fn stop(agents: &Agents, socket: &TcpStream, hello: &Value) {
 
 fn status(agents: &Agents) -> Value {
     let pages = agents.pages.running().into_iter().map(string).collect();
+    let web = agents.web.running().unwrap_or_default();
     object(vec![
         ("type", string("status")),
         ("version", string(env!("CARGO_PKG_VERSION"))),
@@ -185,6 +193,7 @@ fn status(agents: &Agents) -> Value {
         ("sessions", number(agents.router.sessions() as u64)),
         ("phone", number(u64::from(agents.gate.opened()))),
         ("pages", Value::Array(pages)),
+        ("web", string(web)),
     ])
 }
 
@@ -228,11 +237,19 @@ fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurr
     let _ = socket.shutdown(Shutdown::Both);
 }
 
-fn watching(agents: &Agents, socket: &TcpStream, lines: Lines<Hurried>, person: Option<Principal>) {
+fn watching(
+    agents: &Agents,
+    socket: &TcpStream,
+    lines: Lines<Hurried>,
+    (person, pairs): (Option<Principal>, bool),
+) {
     let Ok(writer) = socket.try_clone() else {
         return;
     };
     let (outbox, inbox) = channel();
+    if pairs {
+        files::pair(&agents.home);
+    }
     let viewer = match person {
         None => agents.router.viewer_link(outbox),
         Some(person) => agents.router.phone_link(outbox, person),

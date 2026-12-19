@@ -1,0 +1,16 @@
+[package]
+name = "web"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+access = { path = "../access" }
+encoding = { path = "../encoding" }
+httpd = { path = "../httpd" }
+json = { workspace = true }
+sys = { workspace = true }
+words = { path = "../words" }
+ws = { path = "../ws" }
+
+[lints]
+workspace = true

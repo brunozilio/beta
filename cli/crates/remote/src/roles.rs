@@ -50,13 +50,17 @@ impl Keys {
         })
     }
 
+    pub fn pairs(&self, given: &str) -> bool {
+        same(given, &self.phone)
+    }
+
     pub fn admits(&self, kind: &str, given: &str) -> bool {
         let fits = |key: &String| same(given, key);
         match kind {
             "ping" => [&self.control, &self.session, &self.viewer, &self.phone]
                 .into_iter()
                 .fold(false, |any, key| any | fits(key)),
-            "stop" | "phones" | "status" | "page" | "dismiss" => fits(&self.control),
+            "stop" | "phones" | "status" | "page" | "web" | "dismiss" => fits(&self.control),
             "register" => fits(&self.session),
             "view" => fits(&self.viewer),
             _ => false,

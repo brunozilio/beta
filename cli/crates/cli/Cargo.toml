@@ -33,6 +33,8 @@ signing = { path = "../signing" }
 sys = { workspace = true }
 toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }
+web = { path = "../web" }
+httpd = { path = "../httpd" }
 ui = { path = "../ui" }
 wire = { workspace = true }
 words = { path = "../words" }

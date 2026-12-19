@@ -165,3 +165,42 @@ lost the session; {} --resume {} continues it	la session est perdue ; {} --resum
 Only you have access.	Vous seul avez accès.
 {} enters with this key, shown only now: {}	{} entre avec cette clé, affichée seulement maintenant : {}
 {} has no access any more.	{} n'a plus accès.
+Enter	Entrer
+Access key	Clé d'accès
+That key does not open this server.	Cette clé n'ouvre pas ce serveur.
+Whoever runs this server gives you a key.	La personne qui gère ce serveur vous donne une clé.
+Sessions	Sessions
+New session	Nouvelle session
+Folder on the server	Dossier sur le serveur
+What should the agent do?	Que doit faire l'agent ?
+Start	Démarrer
+Sign out	Se déconnecter
+No session is open.	Aucune session ouverte.
+Choose a session or start a new one.	Choisissez une session ou démarrez-en une.
+Message the agent	Message à l'agent
+Send	Envoyer
+Stop	Arrêter
+End session	Terminer la session
+Ended	Terminée
+Waiting for you	Vous attend
+Idle	Inactive
+Allow	Autoriser
+Allow for this session	Autoriser dans cette session
+Deny	Refuser
+Allow this tool call?	Autoriser cet appel d'outil ?
+Answer	Répondre
+Other answer	Autre réponse
+Review the plan	Relire le plan
+Approve, ask before edits	Approuver et demander avant les modifications
+Approve and stop asking	Approuver et ne plus demander
+Ask for changes	Demander des changements
+Connection lost. Trying again…	Connexion perdue. Nouvel essai…
+This session has ended.	Cette session est terminée.
+You can watch but not send messages.	Vous pouvez regarder, mais pas envoyer de messages.
+Permission mode	Mode d'autorisation
+Queued	En file d'attente
+End this session? The agent stops working.	Terminer cette session ? L'agent cesse de travailler.
+{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.	{0} web ouvre les sessions de cet ordinateur dans le navigateur, et {0} web stop ferme cette page ; {0} server fait la même chose au premier plan, pour une machine qui ne fait que servir.
+Open this once, within two minutes: {}	À ouvrir une seule fois, dans les deux minutes : {}
+The sessions are no longer on the web.	Les sessions ne sont plus sur le web.
+Sessions on the web: {}	Sessions sur le web : {}

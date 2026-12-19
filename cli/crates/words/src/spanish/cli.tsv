@@ -165,3 +165,42 @@ lost the session; {} --resume {} continues it	se perdió la sesión; {} --resume
 Only you have access.	Solo tú tienes acceso.
 {} enters with this key, shown only now: {}	{} entra con esta clave, mostrada solo ahora: {}
 {} has no access any more.	{} ya no tiene acceso.
+Enter	Entrar
+Access key	Clave de acceso
+That key does not open this server.	Esa clave no abre este servidor.
+Whoever runs this server gives you a key.	Quien lleva este servidor te da una clave.
+Sessions	Sesiones
+New session	Nueva sesión
+Folder on the server	Carpeta en el servidor
+What should the agent do?	¿Qué debe hacer el agente?
+Start	Iniciar
+Sign out	Salir
+No session is open.	No hay ninguna sesión abierta.
+Choose a session or start a new one.	Elige una sesión o inicia otra.
+Message the agent	Mensaje para el agente
+Send	Enviar
+Stop	Parar
+End session	Terminar sesión
+Ended	Terminada
+Waiting for you	Esperándote
+Idle	Inactiva
+Allow	Permitir
+Allow for this session	Permitir en esta sesión
+Deny	Denegar
+Allow this tool call?	¿Permitir esta llamada de herramienta?
+Answer	Responder
+Other answer	Otra respuesta
+Review the plan	Revisar el plan
+Approve, ask before edits	Aprobar y preguntar antes de editar
+Approve and stop asking	Aprobar y dejar de preguntar
+Ask for changes	Pedir cambios
+Connection lost. Trying again…	Conexión perdida. Intentando de nuevo…
+This session has ended.	Esta sesión ha terminado.
+You can watch but not send messages.	Puedes mirar, pero no enviar mensajes.
+Permission mode	Modo de permiso
+Queued	En cola
+End this session? The agent stops working.	¿Terminar esta sesión? El agente deja de trabajar.
+{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.	{0} web abre las sesiones de este ordenador en el navegador, y {0} web stop cierra esa página; {0} server ejecuta lo mismo en primer plano, para una máquina que solo sirve.
+Open this once, within two minutes: {}	Ábrelo una sola vez, en dos minutos: {}
+The sessions are no longer on the web.	Las sesiones ya no están en la web.
+Sessions on the web: {}	Sesiones en la web: {}

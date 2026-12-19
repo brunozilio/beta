@@ -184,6 +184,9 @@ pub fn run() -> Result<(), String> {
     if let Some(asked) = crate::access::asked(&args)? {
         return crate::access::run(&asked);
     }
+    if let Some(asked) = crate::served::asked(&args)? {
+        return crate::served::run(asked);
+    }
     if let Some(asked) = crate::service::asked(&args)? {
         return crate::service::run(&asked);
     }
@@ -194,7 +197,7 @@ pub fn run() -> Result<(), String> {
         return crate::print::run(super::plugins::added(Vec::new(), &home()?), &asked);
     }
     match phone::started() {
-        Started::Daemon => phone::daemon(&home()?),
+        Started::Daemon => phone::daemon(&home()?, false),
         Started::Terminal if interactive() => match crate::client::run(&home()?)? {
             Ran::Done => Ok(()),
             Ran::Alone(problems) => open(loaded(problems)?, Started::Terminal),
