@@ -51,7 +51,9 @@ fn the_latest_version_is_left_as_it_is() {
 fn a_newer_version_replaces_the_program_where_it_is() {
     let folder = scratch("newer");
     let name = sys::brand::name();
+    let board = folder.join("bin").join(format!("{name}-board"));
     fs::write(folder.join("bin").join(name), "old").unwrap();
+    fs::write(&board, "a program of its own, before").unwrap();
     let release = format!(
         r#"set -eu
         case "$(uname -s)-$(uname -m)" in
@@ -62,7 +64,6 @@ fn a_newer_version_replaces_the_program_where_it_is() {
         built={name}-{NEWER}-$on
         mkdir -p "$built" "download/{NEWER}"
         echo new > "$built/{name}"
-        echo board > "$built/{name}-board"
         tar -czf "download/{NEWER}/$built.tar.gz" "$built"
         cd "download/{NEWER}"
         if command -v sha256sum >/dev/null; then sha256sum "$built.tar.gz"; else shasum -a 256 "$built.tar.gz"; fi > "$built.tar.gz.sha256""#
@@ -72,8 +73,8 @@ fn a_newer_version_replaces_the_program_where_it_is() {
     let ran = sh(&folder, &local, NEWER);
     let errors = String::from_utf8_lossy(&ran.stderr).into_owned();
     assert!(ran.status.success(), "{errors}");
-    let read = |file: &str| fs::read_to_string(folder.join("bin").join(file)).unwrap();
-    assert_eq!(read(name), "new\n");
-    assert_eq!(read(&format!("{name}-board")), "board\n");
+    let program = fs::read_to_string(folder.join("bin").join(name)).unwrap();
+    assert_eq!(program, "new\n");
+    assert!(!board.exists());
     fs::remove_dir_all(folder).unwrap();
 }
