@@ -10,12 +10,12 @@ path = "src/main.rs"
 [dependencies]
 machine = { path = "../machine" }
 runs = { package = "flow-serve", path = "../../flow/crates/serve" }
-sdk = { path = "../../crates/sdk" }
-serve = { path = "../../crates/serve" }
-sys = { path = "../../crates/sys" }
+sdk = { path = "../../core/crates/sdk" }
+serve = { path = "../../core/crates/serve" }
+sys = { path = "../../core/crates/sys" }
 
 [dev-dependencies]
-json = { path = "../../crates/json" }
+json = { path = "../../core/crates/json" }
 
 [lints]
 workspace = true

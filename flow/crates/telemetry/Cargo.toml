@@ -4,10 +4,10 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-export = { package = "telemetry", path = "../../../crates/telemetry" }
-json = { path = "../../../crates/json" }
+export = { package = "telemetry", path = "../../../core/crates/telemetry" }
+json = { path = "../../../core/crates/json" }
 sdk = { package = "flow-sdk", path = "../sdk" }
-sys = { path = "../../../crates/sys" }
+sys = { path = "../../../core/crates/sys" }
 
 [dev-dependencies]
 testkit = { package = "flow-testkit", path = "../testkit" }

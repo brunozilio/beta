@@ -1,6 +1,6 @@
 # Wire protocol
 
-The envelope every program of this repository speaks with another over a pair of byte streams, and the calls that carry an `sdk::Provider` across it. `crates/wire` implements both: `peer` (requests in both directions, `within`), `codec` (every `sdk` type that crosses) and `provider` (a provider on the other side). The engine's session protocol (`crates/serve/PROTOCOL.md`) is built on it, and so is any channel's plugin protocol.
+The envelope every program of this repository speaks with another over a pair of byte streams, and the calls that carry an `sdk::Provider` across it. `core/crates/wire` implements both: `peer` (requests in both directions, `within`), `codec` (every `sdk` type that crosses) and `provider` (a provider on the other side). The engine's session protocol (`core/crates/serve/PROTOCOL.md`) is built on it, and so is any channel's plugin protocol.
 
 ## Messages
 
@@ -17,7 +17,7 @@ Requests are answered in any order; each side handles many at once.
 
 A provider on the other side is declared once: `info` (`id`, `name`, `label`, `access`: `key`, `browser` or `code`, `window`, `framing`: `sse`, `binary` or `ndjson`), `settings` (pairs of key and default), `pricing` (`prices`, `prefixes`) and whether it has a `session`, `plan_limits` and `web_search`.
 
-Its methods are called by the names of `sdk::Provider`, each with `{"provider": "<id>", "call": {...}}` and, where the method takes a context, `"ctx": {"settings": [[key, value]...], "platform": {"os", "arch"}}`: `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check`, `finish`, and for the optional parts `session.refresh`, `session.tokens`, `session.retries_after_refresh`, `plan_limits.limits`, `plan_limits.windows`, `web_search.search`, `web_search.hits`. A program built on this envelope may add methods of its own to the same shape (`Remote::ask_for`). The values are the `sdk` types written as `crates/wire/src/codec/` writes them.
+Its methods are called by the names of `sdk::Provider`, each with `{"provider": "<id>", "call": {...}}` and, where the method takes a context, `"ctx": {"settings": [[key, value]...], "platform": {"os", "arch"}}`: `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check`, `finish`, and for the optional parts `session.refresh`, `session.tokens`, `session.retries_after_refresh`, `plan_limits.limits`, `plan_limits.windows`, `web_search.search`, `web_search.hits`. A program built on this envelope may add methods of its own to the same shape (`Remote::ask_for`). The values are the `sdk` types written as `core/crates/wire/src/codec/` writes them.
 
 `encode` answers the request with a `state` number: the side that owns the provider keeps the stream's state and `frame` names it. The caller sends `provider.release` with `{"state": n}` when the stream is over. An `encode` that refuses answers an error whose `data` is the refusal (`kind`, `message`, `retry_after_ms`), so the caller knows whether to wait, sign in again or give up.
 

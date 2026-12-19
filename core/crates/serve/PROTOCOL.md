@@ -1,12 +1,12 @@
 # Session protocol
 
-What a channel speaks to the engine when the engine runs as a program of its own (`<name>-engine --stdio`, `engine/stdio/`, `<name>` being the name in `brand.toml`). The TypeScript SDK (`sdk/typescript/`) speaks it for a channel written in TypeScript; anything else may speak it too. `crates/serve` is the engine's side, over any pair of byte streams: `<name>-engine` speaks it over its standard input and output, and any other transport is a channel's, which bridges those or, written in Rust, calls `serve::serve` with its own reader and writer.
+What a channel speaks to the engine when the engine runs as a program of its own (`<name>-engine --stdio`, `engine/stdio/`, `<name>` being the name in `brand.toml`). The TypeScript SDK (`sdk/typescript/`) speaks it for a channel written in TypeScript; anything else may speak it too. `core/crates/serve` is the engine's side, over any pair of byte streams: `<name>-engine` speaks it over its standard input and output, and any other transport is a channel's, which bridges those or, written in Rust, calls `serve::serve` with its own reader and writer.
 
 The engine is mechanism only. The channel brings everything else and the engine calls it back over the same wire: the providers (how to speak to each API, and the sign-ins), the agents, the tools, the skills and the hooks. The engine keeps nothing on disk: what a channel wants saved reaches it through hook events, and comes back with `resume` and `config`.
 
 ## Messages
 
-The envelope is the wire protocol (`crates/wire/PROTOCOL.md`), implemented by `crates/wire`: one JSON object per line, in both directions, nothing else on the stream, a line at most 256 MiB.
+The envelope is the wire protocol (`core/crates/wire/PROTOCOL.md`), implemented by `core/crates/wire`: one JSON object per line, in both directions, nothing else on the stream, a line at most 256 MiB.
 
 - A request: `{"id": n, "method": "...", "params": ...}`. Each side numbers its own requests.
 - An answer: `{"id": n, "result": ...}` or `{"id": n, "error": {"message": "...", "data": ...}}`. Every `message` says what to do next.
@@ -49,7 +49,7 @@ The answer:
 - `config`: the channel's configuration of this session (the settings the engine keeps: `model`, `effort` and sections it hands back), fired back with `SettingsSaved`.
 - `resume`: the conversation (`Message`s), the model calls already made (as `PostModelCall` gave them), the folders and the session's `metadata`, as the channel saved them. With `id` and no `resume` the session starts empty under that id.
 - `attended`: whether the channel answers `approve`. A call no hook allows is refused when it does not.
-- `providers`: each provider instance, `declared` as the wire protocol declares one (`crates/wire/PROTOCOL.md`) (`info`, `settings`, `pricing`, `session` true when it renews a sign-in, and `plan_limits` and `web_search` false) and its `settings` as pairs. The engine calls its methods as the wire protocol says (below).
+- `providers`: each provider instance, `declared` as the wire protocol declares one (`core/crates/wire/PROTOCOL.md`) (`info`, `settings`, `pricing`, `session` true when it renews a sign-in, and `plan_limits` and `web_search` false) and its `settings` as pairs. The engine calls its methods as the wire protocol says (below).
 - `agents`: the first is the one the person talks to; every other one is a subagent some agent may hand work to. Each is `{"name", "description", "instructions", "model": "<provider>:<id>" or null, "effort", "tools": [names] or null, "skills": [names] or null, "subagents": [names] or null, "fork", "read_only", "hooks": [hooks]}`. The first agent's `model` and `effort` are the session's; a subagent without a `model` runs on it.
 - `agent_tool`: optional, `{"description", "options": [{"name", "schema", "description", "required"}]}`: the `Agent` tool's description in place of the engine's own (which names no tool of a channel), and arguments the channel adds to it for its own `SubagentStart` hooks to read (`run_in_background`, `isolation`).
 - `tools`: every tool any agent names, once: `{"name", "description", "schema" (JSON Schema of the arguments), "read_only", "preview"}`.
@@ -153,7 +153,7 @@ While answering `hook.run` or `tool.run`, the channel may call the core back, th
 
 ### Providers
 
-Each provider instance is called as the wire protocol calls a provider (`crates/wire/PROTOCOL.md`, Providers): `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check` and `finish`, each `{"provider": "<id>", "call": {...}}` plus `ctx` where the method takes one, and `provider.release` when a stream's state is no longer needed. The values are the `sdk` types as `crates/wire/src/codec/` writes them. A provider id names one definition for the whole connection. The engine lends nothing to these calls: a definition that needs the network uses the channel's own ports. The engine itself does the HTTP of every turn, streaming the answer into `frame`.
+Each provider instance is called as the wire protocol calls a provider (`core/crates/wire/PROTOCOL.md`, Providers): `base`, `headers`, `encode`, `frame`, `classify`, `catalog`, `page`, `check` and `finish`, each `{"provider": "<id>", "call": {...}}` plus `ctx` where the method takes one, and `provider.release` when a stream's state is no longer needed. The values are the `sdk` types as `core/crates/wire/src/codec/` writes them. A provider id names one definition for the whole connection. The engine lends nothing to these calls: a definition that needs the network uses the channel's own ports. The engine itself does the HTTP of every turn, streaming the answer into `frame`.
 
 ### `telemetry.span` (notification, from the channel)
 

@@ -4,8 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-envelope = { package = "wire", path = "../../../crates/wire" }
-json = { path = "../../../crates/json" }
+envelope = { package = "wire", path = "../../../core/crates/wire" }
+json = { path = "../../../core/crates/json" }
 sdk = { package = "flow-sdk", path = "../sdk" }
 
 [dev-dependencies]

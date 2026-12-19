@@ -45,12 +45,12 @@ const LAYERS: [(&str, &[&str]); 19] = [
     ),
 ];
 const CORE: [&str; 12] = [
-    "crates/sdk",
-    "crates/runtime",
-    "crates/harness",
-    "crates/telemetry",
-    "crates/wire",
-    "crates/serve",
+    "core/crates/sdk",
+    "core/crates/runtime",
+    "core/crates/harness",
+    "core/crates/telemetry",
+    "core/crates/wire",
+    "core/crates/serve",
     "flow/crates/sdk",
     "flow/crates/runtime",
     "flow/crates/harness",
@@ -58,9 +58,13 @@ const CORE: [&str; 12] = [
     "flow/crates/wire",
     "flow/crates/serve",
 ];
-const MECHANISM: [&str; 2] = ["crates/harness", "crates/runtime"];
-const FOLDERS: [(&str, &str); 3] = [("crates", ""), ("engine", ""), ("flow/crates", "flow-")];
-const RULES: &str = "crates/rules/tests";
+const MECHANISM: [&str; 2] = ["core/crates/harness", "core/crates/runtime"];
+const FOLDERS: [(&str, &str); 3] = [
+    ("core/crates", ""),
+    ("engine", ""),
+    ("flow/crates", "flow-"),
+];
+const RULES: &str = "core/crates/rules/tests";
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
 const PLAIN_FILES: [&str; 7] = [
@@ -154,7 +158,7 @@ fn every_dependency_is_a_crate_of_this_workspace() {
     }
     assert!(
         broken.is_empty(),
-        "external crates are not allowed in the core; write it in crates/ (cli/tests/architecture.rs guards Cargo.lock):\n{}",
+        "external crates are not allowed in the core; write it in core/crates/ (cli/tests/architecture.rs guards Cargo.lock):\n{}",
         broken.join("\n")
     );
 }

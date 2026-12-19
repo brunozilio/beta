@@ -4,11 +4,11 @@
 
 Tudo compila junto, num único workspace do cargo, com uma versão, um `make check` e um release.
 
-- **Contratos** (`crates/sdk`): provedores, ferramentas, agentes, skills, hooks e as portas que o núcleo usa para chegar à máquina.
-- **Mecanismo de agentes** (`crates/runtime`, `crates/harness`): o loop, a sessão, os subagentes, os eventos de hook e a contabilidade de cada chamada.
+- **Contratos** (`core/crates/sdk`): provedores, ferramentas, agentes, skills, hooks e as portas que o núcleo usa para chegar à máquina.
+- **Mecanismo de agentes** (`core/crates/runtime`, `core/crates/harness`): o loop, a sessão, os subagentes, os eventos de hook e a contabilidade de cada chamada.
 - **Workflows duráveis** (`flow/crates/`): a definição, o decisor puro, a execução com o seu journal, os hooks e a telemetria de cada passo ([`flow/CLAUDE.md`](flow/CLAUDE.md)).
-- **Telemetria** (`crates/telemetry`): spans OTLP no padrão GenAI do OpenTelemetry.
-- **Protocolos** (`crates/wire`, `crates/serve`, `flow/crates/serve`): o envelope em linhas JSON ([`crates/wire/PROTOCOL.md`](crates/wire/PROTOCOL.md)), o protocolo de sessão ([`crates/serve/PROTOCOL.md`](crates/serve/PROTOCOL.md)) e o protocolo de execução de workflows ([`flow/crates/serve/PROTOCOL.md`](flow/crates/serve/PROTOCOL.md)).
+- **Telemetria** (`core/crates/telemetry`): spans OTLP no padrão GenAI do OpenTelemetry.
+- **Protocolos** (`core/crates/wire`, `core/crates/serve`, `flow/crates/serve`): o envelope em linhas JSON ([`core/crates/wire/PROTOCOL.md`](core/crates/wire/PROTOCOL.md)), o protocolo de sessão ([`core/crates/serve/PROTOCOL.md`](core/crates/serve/PROTOCOL.md)) e o protocolo de execução de workflows ([`flow/crates/serve/PROTOCOL.md`](flow/crates/serve/PROTOCOL.md)).
 - **Engine** (`engine/stdio`, `engine/machine`): o programa `<nome>-engine`, um só para os dois protocolos: `<nome>-engine --stdio` fala o de sessão (agentes) e `<nome>-engine --runs` o de execução (workflows).
 - **SDK em TypeScript** (`sdk/typescript/`): `@<nome>/sdk`, um pacote só, com `engine.session(...)` para agentes ([`sdk/typescript/README.md`](sdk/typescript/README.md)) e `engine.worker(...)` para workflows ([`sdk/typescript/WORKFLOWS.md`](sdk/typescript/WORKFLOWS.md)).
 - **Terminal** (`cli/`): o programa `<nome>`, com as instruções para instalar e usar em [`cli/README.md`](cli/README.md). Ele liga as crates do núcleo direto e roda os workflows dentro do próprio processo.
