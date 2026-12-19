@@ -12,7 +12,7 @@ One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text fra
 
 Daemon to phone:
 
-- `sessions` with `computer`, `workspaces`, `sessions` and `ended`; each session has `id`, `title`, `workspace`, `model`, `origin`, `state` (`working`, `waiting` or `idle`; without it, `busy` decides), `said` (the headline or first line of its last reply), `outcome` (`completed`, `needs input`, `failed` or empty) and `touched` (milliseconds since 1970 of its last change); each ended session has `id`, `title`, `workspace`, `said`, `outcome` and `at`, the newest 30, which a `start` with `resume` brings back;
+- `sessions` with `computer`, `workspaces`, `sessions` and `ended`; each session has `id`, `title`, `workspace`, `model`, `origin`, `held` (a terminal is its window), `state` (`working`, `waiting` or `idle`; without it, `busy` decides), `said` (the headline or first line of its last reply), `outcome` (`completed`, `needs input`, `failed` or empty) and `touched` (milliseconds since 1970 of its last change); each ended session has `id`, `title`, `workspace`, `said`, `outcome` and `at`, the newest 30, which a `start` with `resume` brings back;
 - `started` (the phone opens that session), `closed` (back to the list with a notice when it was the open one), `error`;
 - `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored;
 - `moved` with `session` and `to`, to a terminal viewer only: the open session changed its id (`/clear` or a resume) and the viewer follows it; a phone gets `closed` instead;
@@ -26,7 +26,7 @@ Phone to daemon:
 - `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
 - `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
 - `close`, sent on going back to the list, so the session stops drawing for this phone;
-- `start` with `workspace` and, optionally, `resume` (a session id), `prompt` (a first message, up to 20,000 characters) and, from a terminal's viewer only, `environment` (an object of text variables, up to 1,000 and 1 MB, that the session runs with instead of the daemon's; a phone's is ignored), `end` with `session` (only a session the daemon started);
+- `start` with `workspace` and, optionally, `resume` (a session id), `prompt` (a first message, up to 20,000 characters) and, from a terminal's viewer only, `environment` (an object of text variables, up to 1,000 and 1 MB, that the session runs with instead of the daemon's; a phone's is ignored) and `held` (the terminal is the session's window; a phone's is ignored), `end` with `session` (only a session the daemon started);
 - `say` with `session` and `text`: a reply queued in that live session as if typed there, `forget` with `session`: an ended session leaves the list.
 
 Every other message type is decoded as unknown and dropped.

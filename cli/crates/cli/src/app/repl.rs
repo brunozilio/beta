@@ -7,6 +7,7 @@ use ui::terminal::Event;
 use words::tr;
 
 const MAIL_EVERY: Duration = Duration::from_secs(1);
+const EMPTY_IDLE: Duration = Duration::from_secs(60);
 const WATCHES_EVERY: Duration = Duration::from_secs(10);
 
 impl<W: Write + Send + 'static> Repl<'_, W> {
@@ -88,7 +89,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             if self.screen.remote.watchers() > 0 {
                 quiet = Instant::now();
             }
-            if self.leave_idle.is_some_and(|idle| quiet.elapsed() >= idle) {
+            if self.patience().is_some_and(|idle| quiet.elapsed() >= idle) {
                 return Ok(None);
             }
             let Some((who, event)) = self.screen.poll(!headless)? else {
@@ -112,6 +113,14 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 Event::Eof | Event::Interrupt | Event::Unqueue | Event::Tick => {}
             }
         }
+    }
+
+    fn patience(&self) -> Option<Duration> {
+        let empty = super::phone::held() && self.app.session.messages().is_empty();
+        self.leave_idle.map(|idle| match empty {
+            true => EMPTY_IDLE,
+            false => idle,
+        })
     }
 
     fn mail(&mut self, checked: Option<Instant>) -> Result<Option<Instant>, String> {

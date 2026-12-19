@@ -4,9 +4,11 @@ mod gate;
 mod idle;
 pub mod pages;
 mod router;
+mod watched;
 
 use std::net::TcpListener;
 use std::path::Path;
+use std::process::Child;
 use std::sync::Arc;
 use std::sync::mpsc::channel;
 use std::thread;
@@ -24,7 +26,7 @@ pub use events::{Delivery, Events, Refused};
 pub use pages::Pages;
 pub use router::Start;
 
-pub type Launch = Arc<dyn Fn(&Start) -> Result<(), String> + Send + Sync>;
+pub type Launch = Arc<dyn Fn(&Start) -> Result<Option<Child>, String> + Send + Sync>;
 
 pub type Gateway = Arc<dyn Fn(Option<u16>) -> Result<u16, String> + Send + Sync>;
 

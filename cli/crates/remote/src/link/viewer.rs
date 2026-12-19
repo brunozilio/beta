@@ -26,6 +26,7 @@ pub struct Listed {
     pub outcome: String,
     pub touched: u64,
     pub ended: bool,
+    pub held: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +46,7 @@ pub struct Task<'a> {
     pub workspace: &'a str,
     pub resume: &'a str,
     pub prompt: &'a str,
+    pub held: bool,
 }
 
 pub struct Viewer {
@@ -71,6 +73,7 @@ fn entry(session: &Value, ended: bool) -> Listed {
         outcome: text(session, "outcome").to_string(),
         touched: whole(session, touched).unwrap_or(0),
         ended,
+        held: session.get("held") == Some(&Value::Bool(true)),
     }
 }
 
@@ -166,6 +169,7 @@ impl Viewer {
             workspace,
             resume: session,
             prompt: "",
+            held: false,
         })?;
         self.started()
     }
@@ -176,6 +180,7 @@ impl Viewer {
             ("workspace", string(task.workspace)),
             ("resume", string(task.resume)),
             ("prompt", string(task.prompt)),
+            ("held", Value::Bool(task.held)),
             ("environment", carried(&self.environment)),
         ]))
     }

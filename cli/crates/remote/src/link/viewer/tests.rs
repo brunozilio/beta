@@ -19,6 +19,7 @@ fn a_listing_reads_each_live_session_and_then_the_ended_ones() {
                 outcome: "needs input".into(),
                 touched: 5,
                 ended: false,
+                held: false,
             },
             Listed {
                 id: "s0".into(),
@@ -29,6 +30,7 @@ fn a_listing_reads_each_live_session_and_then_the_ended_ones() {
                 outcome: "completed".into(),
                 touched: 3,
                 ended: true,
+                held: false,
                 ..Listed::default()
             },
         ]

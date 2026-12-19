@@ -44,7 +44,12 @@ pub(super) fn prepared(
     Ok(prepared)
 }
 
-fn decided(ui: &Ui<Out>, store: &dyn Store, root: &str, asking: bool) -> Result<bool, String> {
+pub(crate) fn decided(
+    ui: &Ui<Out>,
+    store: &dyn Store,
+    root: &str,
+    asking: bool,
+) -> Result<bool, String> {
     let user = store.config()?.unwrap_or(Value::Null);
     if !needed(&local::files::Files, &user, root) {
         return Ok(true);

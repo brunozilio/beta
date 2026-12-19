@@ -12,7 +12,7 @@ fn symbols(machine: &Arc<local::Machine>, root: &str) -> Symbols {
     Symbols::new(move |path| builtin::tools::declared(&machine.files, &root, path))
 }
 
-pub(super) fn opened() -> Ui<Out> {
+pub(crate) fn opened() -> Ui<Out> {
     Arc::new(Mutex::new(Terminal::open(Vec::new())))
 }
 

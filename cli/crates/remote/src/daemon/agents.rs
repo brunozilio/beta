@@ -13,6 +13,7 @@ use super::gate::Gate;
 use super::idle::{Cause, Quiet};
 use super::pages::{Pages, answered};
 use super::router::Router;
+use super::watched::watch;
 use crate::link::CLOSE;
 use crate::roles::{Keys, WRONG_KEY};
 use crate::value::{kind, number, object, string, text};
@@ -232,9 +233,10 @@ fn watching(agents: &Agents, socket: &TcpStream, lines: Lines<Hurried>, local: b
         let Some(start) = agents.router.phone_said(viewer, &body) else {
             continue;
         };
-        if let Err(problem) = (agents.launch)(&start) {
-            let refused = object(vec![("type", string("error")), ("text", string(problem))]);
-            agents.router.tell_phone(viewer, &refused);
+        match (agents.launch)(&start) {
+            Ok(Some(child)) => watch(&agents.router, start.ticket, child),
+            Ok(None) => {}
+            Err(problem) => agents.router.failed(&start.ticket, &problem),
         }
     }
     agents.router.phone_unlink(viewer);

@@ -14,6 +14,7 @@ pub struct Detacher {
 
 pub fn inherited() -> Vec<(String, String)> {
     let own = [
+        remote::process::held(),
         remote::process::ticket(),
         remote::process::resume(),
         remote::process::prompt(),

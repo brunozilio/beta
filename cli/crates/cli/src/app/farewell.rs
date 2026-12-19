@@ -9,7 +9,7 @@ const RESUME: &str = "--resume";
 const LABEL_WIDTH: usize = 10;
 const MARGIN: &str = "  ";
 
-pub(super) fn asked() -> Option<String> {
+pub(crate) fn asked() -> Option<String> {
     let mut args = env::args().skip(1);
     args.find(|each| each == RESUME)?;
     Some(args.next().unwrap_or_default())
@@ -31,7 +31,7 @@ pub(super) fn leave(repl: &Repl<'_, Out>) {
     term.farewell(shown);
 }
 
-fn ended(theme: &Theme) -> String {
+pub(crate) fn ended(theme: &Theme) -> String {
     framed(&[format!("{MARGIN}{}", theme.dim(tr!("Session ended.")))])
 }
 
@@ -42,7 +42,7 @@ fn framed(rows: &[String]) -> String {
         + "\n"
 }
 
-fn card(theme: &Theme, title: &str, id: &str) -> String {
+pub(crate) fn card(theme: &Theme, title: &str, id: &str) -> String {
     let name = sys::brand::name();
     let row = |label: &str, value: &str| {
         let label = theme.dim(&format!("{label:<LABEL_WIDTH$}"));

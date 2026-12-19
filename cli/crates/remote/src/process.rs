@@ -30,6 +30,10 @@ pub fn prompt() -> String {
     sys::brand::variable("REMOTE_PROMPT")
 }
 
+pub fn held() -> String {
+    sys::brand::variable("REMOTE_HELD")
+}
+
 pub fn home_variable() -> String {
     sys::brand::variable("HOME")
 }
@@ -92,18 +96,21 @@ pub fn revive(home: &Path) -> Result<(), String> {
 }
 
 fn launch(home: &Path) -> Result<(), String> {
-    let child = detached(home, &[DAEMON, RUN])?
+    let mut child = detached(home, &[DAEMON, RUN])?
         .stderr(journal::open(home)?)
         .spawn()
         .map_err(|e| format!("cannot start the daemon: {e}"))?;
-    reaped(child);
     let start = Instant::now();
-    while start.elapsed() < START_WAIT {
+    let mut failed = false;
+    while start.elapsed() < START_WAIT && !failed {
         if running(home) {
+            reaped(child);
             return Ok(());
         }
+        failed = matches!(child.try_wait(), Ok(Some(status)) if !status.success());
         thread::sleep(POLL);
     }
+    reaped(child);
     Err(format!(
         "the daemon did not start; see {}",
         journal::path(home).display()
@@ -111,7 +118,14 @@ fn launch(home: &Path) -> Result<(), String> {
 }
 
 pub fn session(home: &Path, workspace: &str, environment: &[(&str, &str)]) -> Result<(), String> {
-    session_with(home, workspace, &[], environment)
+    let command = session_with(home, workspace, &[], environment)?;
+    started(command, workspace).map(reaped)
+}
+
+fn started(mut command: Command, workspace: &str) -> Result<Child, String> {
+    command
+        .spawn()
+        .map_err(|e| format!("cannot start a session in {workspace}: {e}"))
 }
 
 fn session_with(
@@ -119,7 +133,7 @@ fn session_with(
     workspace: &str,
     carried: &[(String, String)],
     environment: &[(&str, &str)],
-) -> Result<(), String> {
+) -> Result<Command, String> {
     let mut command = detached(home, &[SESSION])?;
     if !carried.is_empty() {
         command
@@ -130,24 +144,26 @@ fn session_with(
     command
         .current_dir(workspace)
         .envs(environment.iter().copied());
-    command
-        .spawn()
-        .map(reaped)
-        .map_err(|e| format!("cannot start a session in {workspace}: {e}"))
+    Ok(command)
 }
 
 fn launcher(home: &Path) -> Launch {
     let home = home.to_path_buf();
     Arc::new(move |start: &Start| {
-        let (ticket, resume, prompt) = (ticket(), resume(), prompt());
-        let mut environment = vec![(ticket.as_str(), start.ticket.as_str())];
-        if !start.resume.is_empty() {
-            environment.push((resume.as_str(), start.resume.as_str()));
-        }
-        if !start.prompt.is_empty() {
-            environment.push((prompt.as_str(), start.prompt.as_str()));
-        }
-        session_with(&home, &start.workspace, &start.environment, &environment)
+        let given = [
+            (ticket(), start.ticket.as_str()),
+            (resume(), start.resume.as_str()),
+            (prompt(), start.prompt.as_str()),
+            (held(), if start.held { "1" } else { "" }),
+        ];
+        let given: Vec<(&str, &str)> = given
+            .iter()
+            .filter(|(_, value)| !value.is_empty())
+            .map(|(name, value)| (name.as_str(), *value))
+            .collect();
+        let mut command = session_with(&home, &start.workspace, &start.environment, &given)?;
+        command.stderr(Stdio::piped());
+        started(command, &start.workspace).map(Some)
     })
 }
 

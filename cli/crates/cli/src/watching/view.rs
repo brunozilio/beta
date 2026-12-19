@@ -4,6 +4,7 @@ use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
 use ui::keys::{Key, encode};
+use ui::terminal::Lent;
 
 const KEY_WAIT: Duration = Duration::from_millis(15);
 pub const CLEAR: &str = "\x1b[2J";
@@ -86,16 +87,17 @@ pub fn drive<W: Write + Send + 'static>(
             screen.lent_write(CLEAR)?;
             viewer.size(now)?;
         }
-        match screen.lent_key(KEY_WAIT) {
-            Some(Key::Escape) if driving.escape_leaves => return Ok(Driven::Left),
-            Some(Key::Eof) if driving.eof_leaves => return Ok(Driven::Left),
-            Some(key) => {
+        match screen.lent_input(KEY_WAIT) {
+            Lent::Closed => return Ok(Driven::Left),
+            Lent::Key(Key::Escape) if driving.escape_leaves => return Ok(Driven::Left),
+            Lent::Key(Key::Eof) if driving.eof_leaves => return Ok(Driven::Left),
+            Lent::Key(key) => {
                 let data = encode(&key);
                 if !data.is_empty() {
                     viewer.keys(&data)?;
                 }
             }
-            None => {}
+            Lent::Idle => {}
         }
     }
 }

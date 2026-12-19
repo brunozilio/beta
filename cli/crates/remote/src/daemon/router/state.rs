@@ -26,6 +26,7 @@ pub(super) struct Agent {
 pub(super) struct Phone {
     pub(super) outbox: Sender<String>,
     pub(super) open: Option<String>,
+    pub(super) holds: bool,
     pub(super) local: bool,
 }
 
@@ -46,6 +47,13 @@ pub(super) fn send(outbox: &Sender<String>, value: &Value) {
     let _ = outbox.send(value.to_json());
 }
 
+pub(super) fn closed(session: &str) -> Value {
+    object(vec![
+        ("type", string("closed")),
+        ("session", string(session)),
+    ])
+}
+
 pub(super) fn error(text: &str) -> Value {
     object(vec![("type", string("error")), ("text", string(text))])
 }
@@ -58,6 +66,11 @@ impl State {
     pub(super) fn named(&self, serial: u64) -> Option<String> {
         let found = self.agents.iter().find(|agent| agent.serial == serial);
         found.map(|agent| agent.id.clone())
+    }
+
+    fn held(&self, session: &str) -> bool {
+        let mut viewers = self.phones.values();
+        viewers.any(|each| each.holds && each.open.as_deref() == Some(session))
     }
 
     pub(super) fn listing(&self) -> Value {
@@ -73,6 +86,7 @@ impl State {
                 ("busy", Value::Bool(agent.busy)),
                 ("state", string(agent.shown.as_str())),
                 ("origin", string(agent.origin.as_str())),
+                ("held", Value::Bool(self.held(&agent.id))),
             ])
         });
         let workspaces = self.workspaces.iter().map(|path| string(path.as_str()));
@@ -110,8 +124,10 @@ impl State {
             return;
         }
         self.leave(phone);
+        let seat = body.get("seat").and_then(Seat::read).filter(|_| local);
         if let Some(entry) = self.phones.get_mut(&phone) {
             entry.open = Some(session.to_string());
+            entry.holds = seat.as_ref().is_some_and(|seat| seat.holds);
         }
         let mut join = vec![("type", string("join")), ("phone", number(phone))];
         for field in ["columns", "rows"] {
@@ -120,8 +136,7 @@ impl State {
             }
         }
         if local {
-            let seat = body.get("seat").and_then(Seat::read).unwrap_or_default();
-            join.push(("seat", seat.value()));
+            join.push(("seat", seat.unwrap_or_default().value()));
         }
         let join = object(join);
         self.tell_agent(session, &join);
@@ -133,10 +148,7 @@ impl State {
             .iter()
             .filter(|(_, entry)| !entry.local && entry.open.as_deref() == Some(session));
         let phones: Vec<u64> = watching.map(|(phone, _)| *phone).collect();
-        let closed = object(vec![
-            ("type", string("closed")),
-            ("session", string(session)),
-        ]);
+        let closed = closed(session);
         for phone in phones {
             self.leave(phone);
             if let Some(entry) = self.phones.get(&phone) {

@@ -39,7 +39,7 @@ mod tests {
                     .lock()
                     .unwrap()
                     .push((start.workspace.to_string(), start.ticket.to_string()));
-                Ok(())
+                Ok(None)
             });
             let gateway: daemon::Gateway = Arc::new(|agent: Option<u16>| match agent {
                 Some(_) => Ok(PHONE_PORT),
@@ -403,7 +403,7 @@ mod tests {
                 home: &home,
                 agent_address: "127.0.0.1:0",
                 computer: "Test Mac",
-                launch: Arc::new(|_| Ok(())),
+                launch: Arc::new(|_| Ok(None)),
                 built: 7,
                 gateway: Arc::new(|_| Ok(0)),
                 events: Arc::new(|_| Ok(())),
@@ -554,5 +554,38 @@ mod tests {
         for running in started.lock().unwrap().drain(..) {
             running.join().unwrap();
         }
+    }
+
+    #[test]
+    fn a_session_sends_its_terminal_to_another_one_and_follows_a_new_id() {
+        let home = scratch("visit");
+        let running = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let link = linked(&home, "s1", Origin::Phone);
+        let seen = watched(&link);
+        let mut viewer = remote::Viewer::connect(&home).unwrap();
+        until(|| viewer.sessions().ok().filter(|all| !all.is_empty()));
+        viewer.open("s1", (80, 24), &seated()).unwrap();
+        let joined = until(|| seen.lock().unwrap().first().cloned());
+        let remote::Phone::Joined { phone, .. } = joined else {
+            panic!("expected a join, got {joined:?}");
+        };
+        let mut next = || {
+            until(|| match viewer.next(Duration::from_millis(50)) {
+                remote::Seen::Quiet | remote::Seen::Sessions(_) => None,
+                other => Some(other),
+            })
+        };
+        assert!(link.rename("s9", Status::default()));
+        assert_eq!(next(), remote::Seen::Moved("s9".to_string()));
+        link.visit(phone, "/work", "s2");
+        let wanted = remote::Seen::Visit {
+            workspace: "/work".to_string(),
+            session: "s2".to_string(),
+        };
+        assert_eq!(next(), wanted);
+        remote::stop_all(&home).unwrap();
+        assert_eq!(next(), remote::Seen::Closed);
+        running.join().unwrap();
     }
 }

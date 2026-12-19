@@ -448,3 +448,47 @@ fn only_a_terminal_takes_a_seat_whatever_a_phone_says() {
     assert!(joins[0].get("seat").is_none());
     assert_eq!(joins[1].get("seat").unwrap().to_json(), seat);
 }
+
+#[test]
+fn a_session_that_fails_to_start_says_why_to_the_one_that_asked_and_only_once() {
+    let router = scratch();
+    let (outbox, inbox) = channel();
+    let viewer = router.viewer_link(outbox);
+    let folder = std::env::temp_dir().display().to_string();
+    let body = object(vec![
+        ("type", string("start")),
+        ("workspace", string(folder)),
+        ("held", Value::Bool(true)),
+    ]);
+    let start = router.phone_said(viewer, &body).unwrap();
+    assert!(start.held);
+    drain(&inbox);
+    router.failed(&start.ticket, "the settings file is not JSON");
+    router.failed(&start.ticket, "again");
+    let told = drain(&inbox);
+    assert_eq!(kinds(&told), ["error"]);
+    assert_eq!(text(&told[0], "text"), "the settings file is not JSON");
+    let (phone_out, _phone_in) = channel();
+    let phone = router.phone_link(phone_out);
+    assert!(!router.phone_said(phone, &body).unwrap().held);
+}
+
+#[test]
+fn a_session_held_by_a_terminal_is_listed_so_and_ending_all_closes_it_there() {
+    let router = scratch();
+    let _agent = register(&router, "s1", "phone", "");
+    let (outbox, inbox) = channel();
+    let viewer = router.viewer_link(outbox);
+    let held = || {
+        let listing = router.state().listing();
+        let session = &listing.get("sessions").unwrap().as_array().unwrap()[0];
+        session.get("held") == Some(&Value::Bool(true))
+    };
+    assert!(!held());
+    let open = r#"{"type":"open","session":"s1","seat":{"holds":true,"level":"","shade":""}}"#;
+    router.phone_said(viewer, &json::parse(open).unwrap());
+    assert!(held());
+    drain(&inbox);
+    router.end_all();
+    assert_eq!(kinds(&drain(&inbox)), ["closed"]);
+}

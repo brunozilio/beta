@@ -1,12 +1,12 @@
 mod begin;
 pub mod detached;
 mod extension;
-mod farewell;
-mod front;
+pub(crate) mod farewell;
+pub(crate) mod front;
 pub mod gateways;
 pub mod launcher;
 pub(crate) mod launching;
-mod machine;
+pub(crate) mod machine;
 mod paired;
 pub(crate) mod phone;
 pub mod plugins;
@@ -25,6 +25,10 @@ use std::time::{Duration, Instant};
 pub use extension::Hub;
 pub use phone::{Phone, Started};
 pub use startup::Providers;
+
+pub fn started_by_the_daemon() -> bool {
+    phone::started() == Started::Phone
+}
 
 pub fn run() -> Result<(), String> {
     if let Ok(asked) = std::env::var(local::log::variable()) {

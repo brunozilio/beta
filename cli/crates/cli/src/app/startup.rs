@@ -4,6 +4,7 @@ use super::launching::{launchers, offered};
 use super::phone::{self, Phone, Started};
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
+use crate::client::Ran;
 use crate::screen::Announced;
 use builtin::hooks::{compaction, guardrails, prompted};
 use builtin::project::{self, Found};
@@ -191,7 +192,11 @@ pub fn run() -> Result<(), String> {
     }
     match phone::started() {
         Started::Daemon => phone::daemon(&home()?),
-        started => open(super::plugins::added(Vec::new(), &home()?), started),
+        Started::Terminal if interactive() => match crate::client::run(&home()?)? {
+            Ran::Done => Ok(()),
+            Ran::Alone(problems) => open(loaded(problems)?, Started::Terminal),
+        },
+        started => open(loaded(Vec::new())?, started),
     }
 }
 
@@ -205,8 +210,18 @@ fn services(
     Ok(connector::Shared::new(services).signed_by(signers))
 }
 
+fn interactive() -> bool {
+    std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
+}
+
+fn loaded(mut problems: Vec<String>) -> Result<super::plugins::Loaded, String> {
+    let mut loaded = super::plugins::added(Vec::new(), &home()?);
+    problems.append(&mut loaded.problems);
+    Ok(super::plugins::Loaded { problems, ..loaded })
+}
+
 fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
-    let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let terminal = interactive();
     let interactive = terminal || started == Started::Phone;
     let home = home()?;
     let (store, vault) = stores(&home);
