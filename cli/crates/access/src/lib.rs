@@ -95,5 +95,35 @@ pub trait Identity: Send + Sync {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Passkey {
+    pub id: String,
+    pub key: Vec<u8>,
+    pub name: String,
+    pub count: u32,
+    pub added: u64,
+    pub used: u64,
+}
+
+impl Passkey {
+    pub fn goes_on(&self, count: u32) -> bool {
+        count > self.count || (count == 0 && self.count == 0)
+    }
+}
+
+pub trait Passkeys: Send + Sync {
+    fn handle(&self, person: &str) -> Option<Vec<u8>>;
+
+    fn of(&self, person: &str) -> Vec<Passkey>;
+
+    fn keep(&self, person: &str, passkey: Passkey) -> Result<(), String>;
+
+    fn forget(&self, person: &str, id: &str) -> Result<(), String>;
+
+    fn find(&self, id: &str) -> Option<(String, Passkey)>;
+
+    fn used(&self, id: &str, count: u32, at: u64) -> Result<String, String>;
+}
+
 #[cfg(test)]
 mod tests;

@@ -201,6 +201,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "passkey"
+version = "0.180.1"
+dependencies = [
+ "encoding",
+ "json",
+]
+
+[[package]]
 name = "plugin"
 version = "0.181.0"
 dependencies = [
@@ -371,8 +379,10 @@ name = "web"
 version = "0.181.0"
 dependencies = [
  "access",
+ "encoding",
  "httpd",
  "json",
+ "passkey",
  "scim",
  "sys",
  "words",
