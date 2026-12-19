@@ -52,3 +52,20 @@ fn a_code_enters_once_and_a_pass_is_taken_once() {
     door.leave(&entry);
     assert_eq!(door.inside(&entry), None);
 }
+
+#[test]
+fn someone_the_company_disabled_is_out_at_the_next_request() {
+    let (door, _) = door();
+    let standing = Arc::new(AtomicBool::new(true));
+    let still = Arc::clone(&standing);
+    let door = door.standing(Arc::new(move |_| still.load(Ordering::SeqCst)));
+    let entry = door
+        .admit(access::Admitted {
+            principal: Principal::owner(),
+            lasts: std::time::Duration::from_secs(60),
+        })
+        .unwrap();
+    assert!(door.inside(&entry).is_some());
+    standing.store(false, Ordering::SeqCst);
+    assert!(door.inside(&entry).is_none());
+}

@@ -25,9 +25,12 @@ struct Held {
     passes: HashMap<String, Entered>,
 }
 
+pub type Standing = Arc<dyn Fn(&Principal) -> bool + Send + Sync>;
+
 #[derive(Clone)]
 pub struct Door {
     identity: Arc<dyn Identity>,
+    standing: Standing,
     held: Arc<Mutex<Held>>,
 }
 
@@ -54,8 +57,13 @@ impl Door {
     pub fn new(identity: Arc<dyn Identity>) -> Door {
         Door {
             identity,
+            standing: Arc::new(|_| true),
             held: Arc::default(),
         }
+    }
+
+    pub fn standing(self, standing: Standing) -> Door {
+        Door { standing, ..self }
     }
 
     fn held(&self) -> MutexGuard<'_, Held> {
@@ -109,6 +117,7 @@ impl Door {
             Some(key) => self.identity.identify(key),
             None => Some(found.principal.clone()),
         };
+        let current = current.filter(|person| (self.standing)(person));
         if current.is_none() || found.until <= Instant::now() {
             self.leave(entry);
             return None;

@@ -15,6 +15,7 @@ mod ending;
 mod renamed;
 mod start;
 mod state;
+mod team;
 
 use ended::Ended;
 pub(super) use ended::now;
@@ -41,6 +42,7 @@ impl Router {
             computer: computer.to_string(),
             workspaces: files::workspaces(home),
             ended: ended::load(home),
+            owners: team::Owners::load(home),
             ..State::default()
         };
         Router(Arc::new(Mutex::new(state)))
@@ -64,7 +66,7 @@ impl Router {
         let mut state = self.state();
         state.next += 1;
         let id = state.next;
-        send(&outbox, &state.listing());
+        send(&outbox, &state.listing(&principal));
         let phone = Phone {
             outbox,
             open: None,
@@ -171,6 +173,7 @@ impl Router {
             outbox,
         });
         if let Some(phone) = state.tickets.remove(text(hello, "ticket")) {
+            state.own(&id, phone);
             let started = object(vec![
                 ("type", string("started")),
                 ("session", string(id.as_str())),

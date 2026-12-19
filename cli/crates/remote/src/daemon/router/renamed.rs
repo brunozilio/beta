@@ -24,6 +24,9 @@ impl Router {
             ended::add(&home, &mut state.ended, left);
         }
         ended::remove(&home, &mut state.ended, id);
+        if let Some(person) = state.owners.of(&old).map(str::to_string) {
+            state.owners.set(&home, id, &person);
+        }
         state.release(&old);
         let taken = |each: &super::Agent| each.id == id && each.serial != serial;
         for other in state.agents.iter().filter(|each| taken(each)) {

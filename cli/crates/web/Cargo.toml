@@ -8,6 +8,7 @@ access = { path = "../access" }
 encoding = { path = "../encoding" }
 httpd = { path = "../httpd" }
 json = { workspace = true }
+scim = { path = "../scim" }
 sys = { workspace = true }
 words = { path = "../words" }
 ws = { path = "../ws" }

@@ -6,6 +6,8 @@ use access::Principal;
 use json::Value;
 
 use super::ended::Ended;
+use super::team::Owners;
+use crate::daemon::team::Team;
 use crate::seat::Seat;
 use crate::value::{number, object, string, text, whole};
 
@@ -45,6 +47,8 @@ pub(super) struct State {
     pub(super) workspaces: Vec<String>,
     pub(super) ended: Vec<Ended>,
     pub(super) stopping: bool,
+    pub(super) team: Team,
+    pub(super) owners: Owners,
 }
 
 pub(super) fn send(outbox: &Sender<String>, value: &Value) {
@@ -77,8 +81,18 @@ impl State {
         viewers.any(|each| each.holds && each.open.as_deref() == Some(session))
     }
 
-    pub(super) fn listing(&self) -> Value {
-        let sessions = self.agents.iter().map(|agent| {
+    pub(super) fn own(&mut self, session: &str, phone: u64) {
+        let Some(entry) = self.phones.get(&phone).filter(|entry| !entry.local) else {
+            return;
+        };
+        let (home, person) = (self.home.clone(), entry.principal.id.clone());
+        self.owners.set(&home, session, &person);
+    }
+
+    pub(super) fn listing(&self, principal: &Principal) -> Value {
+        let seen = |id: &str| self.sees(principal, id);
+        let agents = self.agents.iter().filter(|agent| seen(&agent.id));
+        let sessions = agents.map(|agent| {
             object(vec![
                 ("id", string(agent.id.as_str())),
                 ("title", string(agent.title.as_str())),
@@ -93,8 +107,13 @@ impl State {
                 ("held", Value::Bool(self.held(&agent.id))),
             ])
         });
-        let workspaces = self.workspaces.iter().map(|path| string(path.as_str()));
-        let ended = self.ended.iter().map(Ended::value);
+        let workspaces = match self.limited(principal) {
+            true => self.team.offered(),
+            false => self.workspaces.clone(),
+        };
+        let workspaces = workspaces.into_iter().map(string);
+        let ended = self.ended.iter().filter(|each| seen(&each.id));
+        let ended = ended.map(Ended::value);
         object(vec![
             ("type", string("sessions")),
             ("computer", string(self.computer.as_str())),
@@ -105,9 +124,8 @@ impl State {
     }
 
     pub(super) fn announce(&self) {
-        let listing = self.listing();
         for phone in self.phones.values() {
-            send(&phone.outbox, &listing);
+            send(&phone.outbox, &self.listing(&phone.principal));
         }
     }
 

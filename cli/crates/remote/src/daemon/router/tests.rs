@@ -16,7 +16,7 @@ fn kinds(messages: &[Value]) -> Vec<String> {
         .collect()
 }
 
-fn register(router: &Router, id: &str, origin: &str, ticket: &str) -> Receiver<String> {
+pub(super) fn register(router: &Router, id: &str, origin: &str, ticket: &str) -> Receiver<String> {
     let (outbox, inbox) = channel();
     let hello = json::parse(&format!(
         r#"{{"id":"{id}","origin":"{origin}","ticket":"{ticket}","workspace":"/w","title":"T","model":"m"}}"#
@@ -34,7 +34,7 @@ fn serial(router: &Router, id: &str) -> u64 {
     router.state().agent(id).map(|agent| agent.serial).unwrap()
 }
 
-fn scratch() -> Router {
+pub(super) fn scratch() -> Router {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let home = std::env::temp_dir().join(format!("remote-router-{}-{serial}", std::process::id()));
@@ -480,7 +480,7 @@ fn a_session_held_by_a_terminal_is_listed_so_and_ending_all_closes_it_there() {
     let (outbox, inbox) = channel();
     let viewer = router.viewer_link(outbox);
     let held = || {
-        let listing = router.state().listing();
+        let listing = router.state().listing(&Principal::owner());
         let session = &listing.get("sessions").unwrap().as_array().unwrap()[0];
         session.get("held") == Some(&Value::Bool(true))
     };

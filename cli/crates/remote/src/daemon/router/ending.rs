@@ -1,8 +1,14 @@
 use super::Router;
 use super::state::{closed, error, send};
+use crate::daemon::team::Team;
 use crate::value::{object, string};
 
 impl Router {
+    pub fn shared_by(self, team: Team) -> Router {
+        self.state().team = team;
+        self
+    }
+
     pub(in crate::daemon) fn failed(&self, ticket: &str, problem: &str) {
         let mut state = self.state();
         let waiting = state.tickets.remove(ticket);

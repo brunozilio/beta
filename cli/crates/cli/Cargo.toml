@@ -27,6 +27,7 @@ local = { path = "../local" }
 machine = { workspace = true }
 plugin = { path = "../plugin" }
 remote = { path = "../remote" }
+scim = { path = "../scim" }
 serve = { workspace = true }
 sdk = { workspace = true }
 signing = { path = "../signing" }

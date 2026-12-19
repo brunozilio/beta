@@ -1,4 +1,5 @@
 use super::{POLICY, Site, serve};
+use crate::directory::Provisioned;
 use crate::door::Door;
 use access::{Admitted, Begun, Identity, Principal, Role, SignOn};
 use httpd::Server;
@@ -17,6 +18,26 @@ impl Identity for One {
             name: "ana".to_string(),
             role: Role::Viewer,
         })
+    }
+}
+
+struct Nobody;
+
+impl scim::Directory for Nobody {
+    fn all(&self) -> Vec<scim::User> {
+        Vec::new()
+    }
+
+    fn put(&self, _: scim::User) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn remove(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn fresh_id(&self) -> Result<String, String> {
+        Ok("u1".to_string())
     }
 }
 
@@ -54,6 +75,10 @@ fn site(url: Option<&str>, daemon: u16) -> (Server, Door) {
         door: door.clone(),
         daemon,
         sign_on: Some(Arc::new(Company)),
+        provisioned: Some(Provisioned {
+            token: "dir-token".to_string(),
+            directory: Arc::new(Nobody),
+        }),
         noted: Box::new(|_, _| {}),
     });
     (server.unwrap(), door)
@@ -208,5 +233,22 @@ fn a_company_sign_in_ends_in_the_same_browser_it_began_in() {
     let entry = done.lines().find(|line| line.contains("entry=")).unwrap();
     let entry = entry["Set-Cookie: ".len()..].split(';').next().unwrap();
     assert!(get("/api/me", entry).contains(r#""name":"bia@acme.com""#));
+    server.stop();
+}
+
+#[test]
+fn only_the_directory_s_own_token_reaches_the_people() {
+    let (server, _) = site(None, 1);
+    let post = |token: &str| {
+        let head = format!(
+            "POST /scim/v2/Users HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer {token}"
+        );
+        asked(&server, &head, r#"{"userName":"ana"}"#)
+    };
+    for wrong in ["", "dir-toke", "dir-token2"] {
+        assert!(post(wrong).starts_with("HTTP/1.1 401"), "{wrong}");
+    }
+    let made = post("dir-token");
+    assert!(made.starts_with("HTTP/1.1 201") && made.contains("application/scim+json"));
     server.stop();
 }

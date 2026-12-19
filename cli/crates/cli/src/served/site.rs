@@ -1,20 +1,23 @@
+use super::directory::{Kept, standing};
 use access::{Principal, SignOn};
 use builtin::store::Store;
 use httpd::Server;
 use json::Value;
-use remote::daemon::Web;
+use remote::daemon::{Team, Web};
 use remote::{audit, files, journal, people};
 use sdk::ports::{Clock, Http, Random};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use web::{Door, Site};
+use web::{Door, Provisioned, Site};
 
 const KEPT: &str = "web.json";
+const SHORTEST: usize = 32;
 const ADDRESS: &str = "127.0.0.1:4749";
 
 pub struct Settings {
     pub address: String,
     pub url: Option<String>,
+    pub team: Team,
 }
 
 pub fn settings(config: &Value) -> Settings {
@@ -25,10 +28,44 @@ pub fn settings(config: &Value) -> Settings {
         found.filter(|text| !text.is_empty()).map(str::to_string)
     };
     let url = text("url").map(|url| url.trim_end_matches('/').to_string());
+    let folders = server.and_then(|server| server.get("folders"));
+    let folders = folders.and_then(Value::as_array).unwrap_or_default();
+    let signed = server.is_some_and(|server| server.get("sso").is_some());
+    let private = match text("sessions").as_deref() {
+        Some("all") => false,
+        Some(_) => true,
+        None => signed,
+    };
     Settings {
+        team: Team {
+            private,
+            folders: folders
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect(),
+        },
         address: text("address").unwrap_or_else(|| ADDRESS.to_string()),
         url,
     }
+}
+
+fn variable(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|value| !value.is_empty())
+}
+
+fn provisioning(user: &Value) -> Option<String> {
+    let given = user.get("server")?.get("scim")?.as_str()?.trim();
+    (!given.is_empty()).then(|| given.to_string())
+}
+
+fn configured(home: &Path) -> Value {
+    let (store, _) = crate::app::machine::stores(&home.to_string_lossy());
+    store.config().ok().flatten().unwrap_or(Value::Null)
+}
+
+pub fn team(home: &str) -> Team {
+    settings(&configured(Path::new(home))).team
 }
 
 fn sign_on(user: &Value, url: Option<&str>) -> Result<Option<Arc<dyn SignOn>>, String> {
@@ -36,7 +73,6 @@ fn sign_on(user: &Value, url: Option<&str>) -> Result<Option<Arc<dyn SignOn>>, S
         return Ok(None);
     };
     let url = url.ok_or("server.sso needs server.url, the address people open")?;
-    let variable = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     let settings = sso::Settings::read(given, &variable)?;
     let ports = (
         Arc::new(local::http::Http) as Arc<dyn Http>,
@@ -64,6 +100,7 @@ struct Running {
 pub struct Served {
     home: PathBuf,
     pub door: Door,
+    directory: Arc<Kept>,
     agent: OnceLock<u16>,
     running: Mutex<Option<Running>>,
 }
@@ -72,9 +109,16 @@ impl Served {
     pub fn new(home: &str) -> Served {
         let home = PathBuf::from(home);
         let identity = people::Keyed { home: home.clone() };
+        let door = Door::new(Arc::new(identity));
+        let directory = Arc::new(Kept::new(home.clone()));
+        let door = match provisioning(&configured(&home)) {
+            Some(_) => door.standing(standing(Arc::clone(&directory))),
+            None => door,
+        };
         Served {
             home,
-            door: Door::new(Arc::new(identity)),
+            door,
+            directory,
             agent: OnceLock::new(),
             running: Mutex::new(None),
         }
@@ -93,6 +137,24 @@ impl Served {
         }
     }
 
+    fn provisioned(&self, user: &Value) -> Result<Option<Provisioned>, String> {
+        let Some(name) = provisioning(user) else {
+            return Ok(None);
+        };
+        let token = variable(&name).ok_or(format!(
+            "server.scim names the variable {name}, which is not set"
+        ))?;
+        if token.len() < SHORTEST {
+            return Err(format!(
+                "the token in {name} must have at least {SHORTEST} characters"
+            ));
+        }
+        Ok(Some(Provisioned {
+            token,
+            directory: self.directory.clone(),
+        }))
+    }
+
     fn start(&self) -> Result<String, String> {
         let mut running = self.running();
         if let Some(running) = running.as_ref() {
@@ -102,7 +164,7 @@ impl Served {
         let (store, _) = crate::app::machine::stores(&home);
         crate::app::machine::speak(&store);
         let user = store.config()?.unwrap_or(Value::Null);
-        let Settings { address, url } = settings(&user);
+        let Settings { address, url, .. } = settings(&user);
         let sign_on = sign_on(&user, url.as_deref())?;
         let home = self.home.clone();
         let noted = move |who: &str, what: &str| audit::note(&home, (who, who), what, &[]);
@@ -112,6 +174,7 @@ impl Served {
             url: url.clone(),
             door: self.door.clone(),
             sign_on,
+            provisioned: self.provisioned(&user)?,
             noted: Box::new(noted),
             daemon: agent.ok_or("the daemon is still starting; try again")?,
         })?;
