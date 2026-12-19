@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "access"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "agency"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "builtin",
  "json",
@@ -23,8 +23,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
+name = "board"
+version = "0.180.1"
+dependencies = [
+ "access",
+ "encoding",
+ "json",
+ "sdk",
+ "sys",
+ "testkit",
+ "toolbox",
+]
+
+[[package]]
 name = "browser"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "encoding",
  "httpd",
@@ -37,7 +50,7 @@ dependencies = [
 
 [[package]]
 name = "builtin"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "encoding",
  "json",
@@ -56,10 +69,11 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "access",
  "agency",
+ "board",
  "browser",
  "builtin",
  "commands",
@@ -91,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "builtin",
  "encoding",
@@ -107,7 +121,7 @@ dependencies = [
 
 [[package]]
 name = "development-workflow"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "builtin",
  "commands",
@@ -124,7 +138,7 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "errno"
@@ -138,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
  "runtime",
@@ -149,11 +163,11 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "json"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "libc"
@@ -169,7 +183,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "local"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "machine",
  "rustix",
@@ -180,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "machine"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "sdk",
  "sys",
@@ -188,7 +202,7 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "encoding",
  "json",
@@ -202,7 +216,7 @@ dependencies = [
 
 [[package]]
 name = "providers"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "encoding",
  "json",
@@ -214,11 +228,11 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "remote"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "access",
  "encoding",
@@ -229,11 +243,11 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "runtime"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
  "sdk",
@@ -255,21 +269,21 @@ dependencies = [
 
 [[package]]
 name = "scim"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "sdk"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "serve"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "harness",
  "json",
@@ -282,11 +296,11 @@ dependencies = [
 
 [[package]]
 name = "signing"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "sso"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "access",
  "encoding",
@@ -296,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "stdio"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
  "machine",
@@ -307,11 +321,11 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "telemetry"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
  "sdk",
@@ -321,7 +335,7 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
  "sdk",
@@ -329,21 +343,21 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "toolbox"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "sys",
 ]
 
 [[package]]
 name = "ui"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "encoding",
  "json",
@@ -354,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "web"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "access",
  "httpd",
@@ -381,7 +395,7 @@ dependencies = [
 
 [[package]]
 name = "wire"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "json",
  "sdk",
@@ -390,11 +404,11 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.180.0"
+version = "0.180.1"
 
 [[package]]
 name = "ws"
-version = "0.180.0"
+version = "0.180.1"
 dependencies = [
  "encoding",
 ]

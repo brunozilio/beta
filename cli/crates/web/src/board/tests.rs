@@ -1,12 +1,14 @@
-use super::Board;
+use super::{Answer, Asked, Board, Boarded, Events, Heard};
 use crate::door::Door;
 use crate::site::{Site, serve};
 use access::{Identity, Principal, Role};
 use httpd::Server;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 struct Two;
 
@@ -29,7 +31,7 @@ impl Identity for Two {
     }
 }
 
-fn site(board: Option<Board>) -> Server {
+fn site(board: Option<Boarded>) -> Server {
     serve(Site {
         address: "127.0.0.1:0".to_string(),
         url: None,
@@ -43,31 +45,44 @@ fn site(board: Option<Board>) -> Server {
     .unwrap()
 }
 
-type Heard = Arc<Mutex<Vec<String>>>;
+#[derive(Default)]
+struct Told {
+    heard: Mutex<Vec<String>>,
+    silent: AtomicBool,
+    over: Arc<AtomicBool>,
+}
 
-fn board() -> (Board, Heard) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let heard = Heard::default();
-    let kept = Arc::clone(&heard);
-    thread::spawn(move || {
-        for socket in listener.incoming() {
-            let mut socket = socket.unwrap();
-            let mut reader = BufReader::new(socket.try_clone().unwrap());
-            let mut said = String::new();
-            while !said.ends_with("\r\n\r\n") && reader.read_line(&mut said).unwrap() > 0 {}
-            let length = said.split("Content-Length: ").nth(1).unwrap();
-            let length: usize = length.lines().next().unwrap().parse().unwrap();
-            let mut body = vec![0u8; length];
-            reader.read_exact(&mut body).unwrap();
-            said.push_str(&String::from_utf8(body).unwrap());
-            kept.lock().unwrap().push(said);
-            socket
-                .write_all(b"HTTP/1.1 200 OK\r\nCache-Control: public\r\nContent-Type: text/x\r\n\r\nthe board")
-                .unwrap();
+fn board() -> Arc<Told> {
+    Arc::new(Told::default())
+}
+
+impl Board for Told {
+    fn answer(&self, asked: &Asked, person: &Principal, alone: bool) -> Answer {
+        while self.silent.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(10));
         }
-    });
-    (Arc::new(move |_| Some(port)), heard)
+        let body = String::from_utf8_lossy(&asked.body);
+        self.heard.lock().unwrap().push(format!(
+            "{} {}?{} {} {alone} {body}",
+            asked.method, asked.path, asked.query, person.name
+        ));
+        Answer {
+            status: 200,
+            kind: "text/x",
+            body: b"the board".to_vec(),
+        }
+    }
+
+    fn listen(&self, person: &Principal, _: bool) -> Events {
+        let (name, over) = (person.name.clone(), Arc::clone(&self.over));
+        Box::new(move |_| match over.load(Ordering::SeqCst) {
+            true => Heard::Over,
+            false => {
+                thread::sleep(Duration::from_millis(10));
+                Heard::Said(format!("data: {name}\n\n"))
+            }
+        })
+    }
 }
 
 fn asked(server: &Server, head: &str, body: &str) -> String {
@@ -105,9 +120,9 @@ fn a_name_and_a_password_open_the_server_and_a_wrong_one_does_not() {
 }
 
 #[test]
-fn whoever_enters_reaches_the_board_as_themselves_and_their_cookie_stays_behind() {
-    let (board, heard) = board();
-    let server = site(Some(board));
+fn whoever_enters_reaches_the_board_as_themselves() {
+    let board = board();
+    let server = site(Some(board.clone() as Boarded));
     let get = |path: &str, cookie: &str| {
         let forged = "X-Person-Role: owner\r\nX-Person-Id: eve";
         let head = format!("GET {path} HTTP/1.1\r\nCookie: {cookie}\r\n{forged}");
@@ -115,92 +130,90 @@ fn whoever_enters_reaches_the_board_as_themselves_and_their_cookie_stays_behind(
     };
     assert!(!get("/", "").contains("the board"));
     assert!(get("/api/state", "").starts_with("HTTP/1.1 401"));
-    assert!(heard.lock().unwrap().is_empty());
+    assert!(get("/api/events", "").starts_with("HTTP/1.1 401"));
+    assert!(board.heard.lock().unwrap().is_empty());
     let (admin, operator) = (entered(&server, "ana"), entered(&server, "bia"));
     let shown = get("/api/state?x=1", &admin);
     assert!(shown.ends_with("the board") && shown.contains("X-Frame-Options: DENY"));
-    assert!(!shown.contains("Cache-Control: public"));
+    assert!(shown.contains("Content-Type: text/x"));
     assert!(get("/", &operator).contains("the board"));
     assert!(!get("/own/app.js", &admin).contains("the board"));
     assert!(get("/api/me", &operator).contains(r#""board":true"#));
-    let heard = heard.lock().unwrap();
-    assert!(heard[0].starts_with("GET /api/state?x=1 HTTP/1.1\r\nHost: 127.0.0.1:"));
-    let person = |role: &str, id: &str, sees: &str| {
-        format!(
-            "X-Person-Id: {id}\r\nX-Person-Name: {id}\r\nX-Person-Role: {role}\r\nX-Person-Sees: {sees}\r\n"
-        )
-    };
-    assert!(heard[0].contains(&person("admin", "ana", "all")));
-    assert!(heard[1].contains(&person("operator", "bia", "own")));
-    let said = heard.join("").to_lowercase();
-    assert!(!said.contains("cookie") && !said.contains("eve"));
+    assert_eq!(
+        *board.heard.lock().unwrap(),
+        ["GET /api/state?x=1 ana false ", "GET /? bia true "]
+    );
+    server.stop();
+}
+
+fn listening(server: &Server, cookie: &str) -> BufReader<TcpStream> {
+    let mut socket = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(20)))
+        .unwrap();
+    let head = "GET /api/events HTTP/1.1\r\nHost: localhost";
+    write!(socket, "{head}\r\nCookie: {cookie}\r\n\r\n").unwrap();
+    let mut reader = BufReader::new(socket);
+    let mut line = String::new();
+    while !line.starts_with("data: ") {
+        line.clear();
+        assert!(reader.read_line(&mut line).unwrap() > 0);
+    }
+    assert_eq!(line, "data: ana\n");
+    reader
+}
+
+#[test]
+fn a_stream_ends_when_the_person_leaves_and_when_the_board_does() {
+    let board = board();
+    let server = site(Some(board.clone() as Boarded));
+    let admin = entered(&server, "ana");
+    let mut stream = listening(&server, &admin);
+    let head = format!("POST /api/leave HTTP/1.1\r\nOrigin: http://localhost\r\nCookie: {admin}");
+    assert!(asked(&server, &head, "").starts_with("HTTP/1.1 200"));
+    let mut rest = String::new();
+    stream.read_to_string(&mut rest).unwrap();
+    let mut stream = listening(&server, &entered(&server, "ana"));
+    board.over.store(true, Ordering::SeqCst);
+    stream.read_to_string(&mut rest).unwrap();
     server.stop();
 }
 
 #[test]
-fn a_name_cannot_add_lines_to_what_the_board_is_told() {
-    assert_eq!(super::escaped("ana@a.co"), "ana@a.co");
-    assert_eq!(super::escaped("a\r\nX: é"), "a%0D%0AX%3A%20%C3%A9");
-}
-
-#[test]
 fn a_change_on_the_board_comes_only_from_the_server_s_own_page() {
-    let (board, heard) = board();
-    let server = site(Some(board));
+    let board = board();
+    let server = site(Some(board.clone() as Boarded));
+    let heard = || board.heard.lock().unwrap().clone();
     let admin = entered(&server, "ana");
     let post = |origin: &str| {
         let head = format!("POST /api/cards HTTP/1.1\r\nCookie: {admin}\r\nOrigin: {origin}");
         asked(&server, &head, r#"{"title":"a"}"#)
     };
     assert!(post("http://evil.example").starts_with("HTTP/1.1 403"));
-    assert!(heard.lock().unwrap().is_empty());
+    assert!(heard().is_empty());
     assert!(post("http://localhost").contains("the board"));
-    assert!(heard.lock().unwrap()[0].ends_with(r#"{"title":"a"}"#));
-    server.stop();
-}
-
-#[test]
-fn a_board_that_does_not_answer_is_opened_again() {
-    let (alive, _) = board();
-    let closed = TcpListener::bind("127.0.0.1:0").unwrap();
-    let gone = closed.local_addr().unwrap().port();
-    drop(closed);
-    let server = site(Some(Arc::new(move |again| {
-        if again { alive(false) } else { Some(gone) }
-    })));
-    let admin = entered(&server, "ana");
-    let shown = asked(&server, &format!("GET / HTTP/1.1\r\nCookie: {admin}"), "");
-    assert!(shown.contains("the board"));
+    assert!(heard()[0].ends_with(r#"{"title":"a"}"#));
     server.stop();
 }
 
 #[test]
 fn boards_that_take_long_to_answer_do_not_hold_up_everyone_else() {
-    let silent = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = silent.local_addr().unwrap().port();
-    let server = site(Some(Arc::new(move |_| Some(port))));
+    let board = board();
+    board.silent.store(true, Ordering::SeqCst);
+    let server = site(Some(board.clone() as Boarded));
     let admin = entered(&server, "ana");
+    let streams: Vec<_> = (0..12).map(|_| listening(&server, &admin)).collect();
     let waiting: Vec<TcpStream> = (0..12)
         .map(|_| {
             let mut socket = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
-            let head = format!("GET /api/events HTTP/1.1\r\nHost: localhost\r\nCookie: {admin}");
+            let head = format!("GET /api/state HTTP/1.1\r\nHost: localhost\r\nCookie: {admin}");
             write!(socket, "{head}\r\n\r\n").unwrap();
             socket
         })
         .collect();
-    let mut socket = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
-    socket
-        .set_read_timeout(Some(std::time::Duration::from_secs(5)))
-        .unwrap();
-    write!(
-        socket,
-        "GET /own/app.js HTTP/1.1\r\nHost: localhost\r\n\r\n"
-    )
-    .unwrap();
-    let mut answer = String::new();
-    socket.read_to_string(&mut answer).unwrap();
-    assert!(answer.starts_with("HTTP/1.1 200"));
-    drop(waiting);
-    drop(silent);
+    let shown = asked(&server, "GET /own/app.js HTTP/1.1", "");
+    assert!(shown.starts_with("HTTP/1.1 200"));
+    board.silent.store(false, Ordering::SeqCst);
+    drop((streams, waiting));
     server.stop();
 }

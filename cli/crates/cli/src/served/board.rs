@@ -1,77 +1,66 @@
-use crate::app::launcher;
-use crate::app::plugins::BOARD;
-use remote::daemon::Pages;
-use remote::{Page, journal};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
-use std::thread;
-use web::Board;
+use access::Principal;
+use board::{Board, Opening, Person, Stream};
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+use web::{Answer, Asked, Events, Heard};
 
-pub struct Boarding {
-    home: PathBuf,
-    pages: Arc<dyn Pages>,
-    port: Mutex<Option<u16>>,
-    opened: AtomicBool,
-}
+pub struct Boarding(pub Arc<Board>);
 
-fn port(address: &str) -> Option<u16> {
-    let rest = address.rsplit(':').next()?;
-    rest.split('/').next()?.parse().ok()
-}
-
-impl Boarding {
-    pub fn new(home: &str, pages: Arc<dyn Pages>) -> Boarding {
-        Boarding {
-            home: PathBuf::from(home),
-            pages,
-            port: Mutex::new(None),
-            opened: AtomicBool::new(false),
-        }
+fn person(principal: &Principal, alone: bool) -> Person {
+    Person {
+        id: principal.id.clone(),
+        name: principal.name.clone(),
+        role: principal.role,
+        alone,
     }
+}
 
-    fn open(&self, workspace: &str) -> Option<u16> {
-        let alone = self.pages.running().is_empty();
-        let address = self.pages.open(&Page {
-            plugin: BOARD,
-            workspace,
-            environment: launcher::inherited(),
-        });
-        let found = match address {
-            Ok(address) => port(&address),
-            Err(problem) => {
-                journal::note(&self.home, &problem);
-                None
-            }
+fn heard(stream: &mut Stream, wait: Duration) -> Heard {
+    match stream.next(wait) {
+        board::Heard::Said(text) => Heard::Said(text),
+        board::Heard::Nothing => Heard::Nothing,
+        board::Heard::Over => Heard::Over,
+    }
+}
+
+pub fn opened(
+    home: &Path,
+    workspace: &str,
+    mut environment: Vec<(String, String)>,
+) -> Result<Arc<Board>, String> {
+    let program = std::env::current_exe()
+        .map_err(|error| format!("cannot find the running program: {error}"))?;
+    let named = remote::process::home_variable();
+    environment.push((named, home.to_string_lossy().into_owned()));
+    Board::open(Opening {
+        home: home.to_path_buf(),
+        program,
+        workspace: workspace.into(),
+        environment,
+        http: Arc::new(local::http::Http),
+        random: Arc::new(local::random::Random),
+    })
+}
+
+impl web::Board for Boarding {
+    fn answer(&self, asked: &Asked, principal: &Principal, alone: bool) -> Answer {
+        let asked = board::Asked {
+            method: &asked.method,
+            path: &asked.path,
+            query: &asked.query,
+            body: &asked.body,
         };
-        if alone && found.is_some() {
-            self.opened.store(true, Ordering::SeqCst);
+        let reply = self.0.answer(&asked, &person(principal, alone));
+        Answer {
+            status: reply.status,
+            kind: reply.kind,
+            body: reply.body,
         }
-        *self.port.lock().unwrap_or_else(PoisonError::into_inner) = found;
-        found
     }
 
-    fn known(&self) -> Option<u16> {
-        *self.port.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    pub fn served(self: &Arc<Self>, workspace: &str) -> Board {
-        let (board, folder) = (Arc::clone(self), workspace.to_string());
-        thread::spawn(move || board.open(&folder));
-        let (board, folder) = (Arc::clone(self), workspace.to_string());
-        Arc::new(move |again| match again {
-            true => board.open(&folder),
-            false => board.known(),
-        })
-    }
-
-    pub fn close(&self) {
-        *self.port.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        if self.opened.swap(false, Ordering::SeqCst) {
-            let _ = self.pages.close(BOARD);
-        }
+    fn listen(&self, principal: &Principal, alone: bool) -> Events {
+        let mut stream = self.0.listen(person(principal, alone));
+        Box::new(move |wait| heard(&mut stream, wait))
     }
 }
-
-#[cfg(test)]
-mod tests;

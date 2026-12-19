@@ -26,46 +26,35 @@ pub fn announced(log: &str) -> Option<String> {
     numbered.then_some(address)
 }
 
-fn board() -> Option<PathBuf> {
-    let running = std::env::current_exe().ok()?;
-    let board = running
-        .parent()?
-        .join(format!("{}-{BOARD}", sys::brand::name()));
-    board.is_file().then_some(board)
+pub fn retire_board(home: &str) {
+    let folder = Path::new(home).join(PAGES).join(native::NAME);
+    let own = format!("{}-{BOARD}", sys::brand::name());
+    let program = std::env::current_exe().ok();
+    let program = program.and_then(|running| Some(running.parent()?.join(own)));
+    if folder.is_dir() {
+        if let Some(record) = running::kept(&folder) {
+            running::stop(&folder, &record);
+        }
+        if let Some(program) = &program {
+            running::retire_former(&folder, program);
+        }
+        let _ = fs::remove_dir_all(&folder);
+    }
+    if let Some(program) = program.filter(|program| program.is_file()) {
+        let _ = fs::remove_file(program);
+    }
 }
 
 pub fn offered(home: &str) -> Vec<String> {
-    let mut found: Vec<String> = board()
-        .map(|_| native::NAME.to_string())
-        .into_iter()
-        .collect();
-    found.extend(
-        installed(home)
-            .iter()
-            .filter_map(|folder| described(folder).ok())
-            .filter(|manifest| manifest.page.is_some())
-            .map(|manifest| manifest.name),
-    );
-    found
-}
-
-fn built_in(home: &str) -> Result<(PathBuf, PathBuf), String> {
-    let program = board().ok_or_else(|| {
-        format!(
-            "the board of the development workflow is not installed beside {}; run make compile with bun on the PATH",
-            sys::brand::name()
-        )
-    })?;
-    let folder = Path::new(home).join(PAGES).join(native::NAME);
-    fs::create_dir_all(&folder)
-        .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
-    Ok((folder, program))
+    installed(home)
+        .iter()
+        .filter_map(|folder| described(folder).ok())
+        .filter(|manifest| manifest.page.is_some())
+        .map(|manifest| manifest.name)
+        .collect()
 }
 
 fn found(home: &str, plugin: &str) -> Result<(PathBuf, PathBuf), String> {
-    if plugin == native::NAME {
-        return built_in(home);
-    }
     for folder in installed(home) {
         if let Ok(manifest) = described(&folder)
             && manifest.name == plugin

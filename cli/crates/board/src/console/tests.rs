@@ -1,0 +1,24 @@
+use super::Console;
+use crate::store::Listeners;
+use crate::testing::{Scratch, parsed, programs};
+use std::path::Path;
+use std::time::Duration;
+
+#[test]
+fn the_console_learns_the_commands_and_tells_only_its_own_card() {
+    let data = Scratch::new("console");
+    let listeners = Listeners::default();
+    let events = listeners.listen();
+    let places = (data.0.as_path(), data.0.as_path(), Path::new("/bin/false"));
+    let (console, _writer) = Console::open(places, programs(), listeners).unwrap();
+    assert_eq!(console.menu().to_json(), r#"{"entries":[],"arguments":{}}"#);
+    let menu = parsed(r#"{"type":"menu","entries":[{"name":"model"}],"arguments":3}"#);
+    let told = console.learn(&menu).unwrap();
+    let kept = r#"{"entries":[{"name":"model"}],"arguments":{}}"#;
+    assert_eq!(told.to_json(), format!(r#"{{"menu":{kept}}}"#));
+    assert_eq!(console.menu().to_json(), kept);
+    let card = console.card("high");
+    assert!(card.is("effort", "high") && card.is("worktree", &data.text()));
+    let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(event.get("console").is_some());
+}

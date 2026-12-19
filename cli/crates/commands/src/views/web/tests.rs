@@ -1,4 +1,4 @@
-use super::{chosen, port};
+use super::{chosen, port, shown};
 
 fn pages(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
@@ -30,4 +30,14 @@ fn the_port_to_forward_is_read_from_the_address() {
     assert_eq!(port("http://127.0.0.1:4747/"), Some(4747));
     assert_eq!(port("http://localhost:80"), Some(80));
     assert_eq!(port("http://localhost/"), None);
+}
+
+#[test]
+fn the_address_is_told_without_the_code_that_enters_once() {
+    let address = shown("http://127.0.0.1:4749/#code=abc");
+    assert_eq!(address, "http://127.0.0.1:4749");
+    assert_eq!(
+        shown("http://127.0.0.1:80/flow"),
+        "http://127.0.0.1:80/flow"
+    );
 }

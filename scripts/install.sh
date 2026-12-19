@@ -119,11 +119,10 @@ program() {
     put=""
   fi
   $put mkdir -p "$folder"
-  for each in "$name" "$name-board"; do
-    $put cp "$work/$built/$each" "$folder/.$each.new"
-    $put chmod 755 "$folder/.$each.new"
-    $put mv -f "$folder/.$each.new" "$folder/$each"
-  done
+  $put cp "$work/$built/$name" "$folder/.$name.new"
+  $put chmod 755 "$folder/.$name.new"
+  $put mv -f "$folder/.$name.new" "$folder/$name"
+  $put rm -f "$folder/$name-board"
 }
 
 refresh() {

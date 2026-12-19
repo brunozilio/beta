@@ -1,0 +1,121 @@
+use super::{Folded, fold};
+use crate::testing::parsed;
+use crate::value::{list, text};
+use json::Value;
+
+fn folded(events: &[&str]) -> (Vec<Value>, Folded) {
+    let (mut items, mut state) = (Vec::new(), Folded::default());
+    for event in events {
+        fold(&mut items, &parsed(event), &mut state);
+    }
+    (items, state)
+}
+
+fn status(item: &Value) -> &str {
+    text(item, "status")
+}
+
+#[test]
+fn streamed_text_pieces_join_into_one_item() {
+    let (items, _) = folded(&[
+        r#"{"type":"text","text":"Hello "}"#,
+        r#"{"type":"text","text":"there"}"#,
+    ]);
+    assert_eq!(items.len(), 1);
+    assert_eq!(text(&items[0], "text"), "Hello there");
+}
+
+#[test]
+fn a_result_closes_the_most_recent_open_call_of_the_same_tool() {
+    let (items, _) = folded(&[
+        r#"{"type":"tool_use","name":"REPL","input":{"code":"x"}}"#,
+        r#"{"type":"tool_use","name":"Read","input":{"file_path":"a.txt"}}"#,
+        r#"{"type":"tool_result","name":"Read","ok":true,"text":"hello"}"#,
+        r#"{"type":"tool_result","name":"REPL","ok":false,"text":"boom"}"#,
+    ]);
+    assert_eq!(
+        (status(&items[0]), text(&items[0], "output")),
+        ("failed", "boom")
+    );
+    assert_eq!(
+        (status(&items[1]), text(&items[1], "output")),
+        ("done", "hello")
+    );
+}
+
+#[test]
+fn the_plan_comes_from_its_file_unless_the_call_carries_one() {
+    let written = r#"{"type":"tool_use","name":"Write","input":{"file_path":".agents/plans/free.md","content":"x"}}"#;
+    let (_, state) = folded(&[
+        written,
+        r#"{"type":"tool_use","name":"ExitPlanMode","input":{}}"#,
+    ]);
+    assert_eq!(state.plan_path.as_deref(), Some(".agents/plans/free.md"));
+    assert_eq!(state.plan, None);
+    let given = r##"{"type":"tool_use","name":"ExitPlanMode","input":{"plan":"# Given"}}"##;
+    assert_eq!(folded(&[given]).1.plan.as_deref(), Some("# Given"));
+}
+
+#[test]
+fn the_result_ends_every_call_still_running_and_keeps_the_cost_and_the_session() {
+    let (items, state) = folded(&[
+        r#"{"type":"agent_start","id":"a","agent":"explore","label":"Look around"}"#,
+        r#"{"type":"permission","id":1,"tool":"Bash","input":{}}"#,
+        r#"{"type":"result","text":"Done","session":"s-1","duration_ms":1200,"usage":{"cost":0.5}}"#,
+    ]);
+    assert_eq!((status(&items[0]), status(&items[1])), ("done", "expired"));
+    assert_eq!(items[2].get("cost"), Some(&Value::Number(0.5)));
+    assert_eq!(items[2].get("duration"), Some(&Value::Number(1200.0)));
+    assert_eq!(state.result.as_deref(), Some("Done"));
+    assert_eq!(state.session.as_deref(), Some("s-1"));
+}
+
+#[test]
+fn telemetry_notes_stay_out_of_the_timeline() {
+    let (items, _) = folded(&[r#"{"type":"note","text":"Telemetry was not sent: refused"}"#]);
+    assert!(items.is_empty());
+}
+
+#[test]
+fn what_the_agent_asks_becomes_a_pending_ask_with_what_it_needs_to_be_shown() {
+    let (items, state) = folded(&[
+        r#"{"type":"permission","id":3,"tool":"Edit","input":{"file_path":"/w/a.ts"},"preview":null,"reason":null}"#,
+    ]);
+    assert_eq!(
+        (text(&items[0], "ask"), status(&items[0])),
+        ("permission", "pending")
+    );
+    assert_eq!(state.asked.as_ref(), Some(&items[0]));
+    let question = r#"{"type":"question","id":1,"questions":[{"header":"Store","text":"Where?","choices":[],"multi":false}]}"#;
+    assert_eq!(list(&folded(&[question]).0[0], "questions").len(), 1);
+    let review = r##"{"type":"review","id":2,"pages":[{"name":"Plan","text":"# Do it"}]}"##;
+    assert_eq!(folded(&[review]).1.plan.as_deref(), Some("# Do it"));
+}
+
+#[test]
+fn a_command_s_output_becomes_console_lines_and_a_brief_is_withdrawn() {
+    let (items, _) = folded(&[
+        r#"{"type":"print","text":"jira  rest  ready"}"#,
+        r#"{"type":"brief","text":"Checking..."}"#,
+        r#"{"type":"withdraw"}"#,
+        r#"{"type":"notice","text":"Connected"}"#,
+        r#"{"type":"notice","text":"  "}"#,
+    ]);
+    let tones: Vec<&str> = items.iter().map(|item| text(item, "tone")).collect();
+    assert_eq!(tones, ["print", "notice"]);
+}
+
+#[test]
+fn a_dialog_stays_pending_until_it_is_closed_and_done_closes_whatever_is_left() {
+    let (items, _) = folded(&[
+        r#"{"type":"dialog","id":1,"kind":"pick","title":"Model","choices":["a","b"]}"#,
+        r#"{"type":"dialog_closed","id":1}"#,
+        r#"{"type":"dialog","id":2,"kind":"text","title":"Name"}"#,
+        r#"{"type":"done","line":"/rename","ok":false,"error":"no title"}"#,
+    ]);
+    assert_eq!((status(&items[0]), status(&items[1])), ("closed", "closed"));
+    assert_eq!(
+        (text(&items[2], "kind"), text(&items[2], "text")),
+        ("error", "no title")
+    );
+}

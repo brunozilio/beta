@@ -29,6 +29,11 @@ pub fn chosen(pages: &[String], named: &str) -> Result<String, String> {
     }
 }
 
+fn shown(address: &str) -> &str {
+    let bare = address.split('#').next().unwrap_or(address);
+    bare.trim_end_matches('/')
+}
+
 fn open(app: &mut App, named: &str) -> Result<(), String> {
     let plugin = chosen(&app.plugins.pages(), named)?;
     let plugins = app.plugins;
@@ -41,7 +46,7 @@ fn open(app: &mut App, named: &str) -> Result<(), String> {
     let address = found.unwrap_or_else(|| Err(tr!("The web page did not start.").to_string()))?;
     let opened = app.host.lent.browser.open(&address, None);
     app.console
-        .brief(&tr!("The web page of {} is on {}", plugin, address))?;
+        .brief(&tr!("The web page of {} is on {}", plugin, shown(&address)))?;
     match opened {
         Ok(()) => Ok(()),
         Err(_) => unopened(app, &address),
