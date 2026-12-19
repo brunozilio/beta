@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "access"
+version = "0.166.1"
+
+[[package]]
 name = "agency"
 version = "1.0.0"
 dependencies = [
@@ -53,6 +57,7 @@ dependencies = [
 name = "cli"
 version = "0.166.1"
 dependencies = [
+ "access",
  "browser",
  "builtin",
  "commands",
@@ -285,6 +290,7 @@ version = "0.166.1"
 name = "remote"
 version = "0.166.1"
 dependencies = [
+ "access",
  "encoding",
  "json",
  "sdk",

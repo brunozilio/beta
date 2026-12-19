@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use access::{Identity, Principal};
 use json::Value;
 
 use super::Launch;
@@ -72,6 +73,7 @@ impl Lines<Hurried> {
 pub struct Agents {
     pub router: Router,
     pub keys: Keys,
+    pub identity: Arc<dyn Identity>,
     pub stop: Sender<Cause>,
     pub gate: Gate,
     pub launch: Launch,
@@ -97,6 +99,11 @@ fn reply(socket: &TcpStream, value: &Value) -> bool {
     writeln!(writer, "{}", value.to_json()).is_ok()
 }
 
+fn entering(agents: &Agents, hello: &Value) -> Option<Principal> {
+    let person = || agents.identity.identify(text(hello, "key"));
+    (kind(hello) == "phone").then(person).flatten()
+}
+
 fn serve(agents: &Agents, socket: TcpStream) {
     let Ok(reading) = socket.try_clone() else {
         return;
@@ -117,7 +124,8 @@ fn serve(agents: &Agents, socket: TcpStream) {
         reply(&socket, &delivered(&agents.events, &hello));
         return;
     }
-    if !agents.keys.admits(kind(&hello), text(&hello, "key")) {
+    let person = entering(agents, &hello);
+    if person.is_none() && !agents.keys.admits(kind(&hello), text(&hello, "key")) {
         let refused = object(vec![("type", string("error")), ("text", string(WRONG_KEY))]);
         reply(&socket, &refused);
         return;
@@ -135,6 +143,10 @@ fn serve(agents: &Agents, socket: TcpStream) {
             reply(&socket, &status(agents));
         }
         "stop" => stop(agents, &socket, &hello),
+        "dismiss" => {
+            agents.router.dismiss(text(&hello, "person"));
+            reply(&socket, &object(vec![("type", string("dismissed"))]));
+        }
         "page" => {
             reply(&socket, &answered(agents.pages.as_ref(), &hello));
         }
@@ -147,7 +159,7 @@ fn serve(agents: &Agents, socket: TcpStream) {
             };
             match joined {
                 "register" => session(agents, &socket, &hello, lines),
-                viewing => watching(agents, &socket, lines, viewing == "view"),
+                _ => watching(agents, &socket, lines, person),
             }
         }
         _ => {}
@@ -216,14 +228,14 @@ fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurr
     let _ = socket.shutdown(Shutdown::Both);
 }
 
-fn watching(agents: &Agents, socket: &TcpStream, lines: Lines<Hurried>, local: bool) {
+fn watching(agents: &Agents, socket: &TcpStream, lines: Lines<Hurried>, person: Option<Principal>) {
     let Ok(writer) = socket.try_clone() else {
         return;
     };
     let (outbox, inbox) = channel();
-    let viewer = match local {
-        true => agents.router.viewer_link(outbox),
-        false => agents.router.phone_link(outbox),
+    let viewer = match person {
+        None => agents.router.viewer_link(outbox),
+        Some(person) => agents.router.phone_link(outbox, person),
     };
     thread::spawn(move || write(writer, &inbox));
     for line in lines {

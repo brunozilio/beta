@@ -30,7 +30,7 @@ fn a_key_opens_only_what_its_role_may_do() {
     let home = scratch("admits");
     let keys = Keys::of(&home).unwrap();
     let phone = files::key(&home).unwrap();
-    assert_eq!(allowed(&keys, &phone), ["ping", "phone"]);
+    assert_eq!(allowed(&keys, &phone), ["ping"]);
     let viewer = Role::Viewer.held(&home).unwrap();
     assert_eq!(allowed(&keys, &viewer), ["ping", "view"]);
     let session = Role::Session.held(&home).unwrap();

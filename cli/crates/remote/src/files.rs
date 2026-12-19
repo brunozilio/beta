@@ -50,6 +50,10 @@ fn hex(text: &str, bytes: usize) -> bool {
     text.len() == bytes * 2 && text.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+pub fn fresh_key() -> Result<String, String> {
+    random(KEY_BYTES)
+}
+
 pub fn key(home: &Path) -> Result<String, String> {
     let path = ensure(home)?.join("key");
     if let Ok(kept) = fs::read_to_string(&path)
@@ -164,10 +168,12 @@ pub fn load(home: &Path, name: &str) -> Value {
     json::parse(&text).unwrap_or(Value::Null)
 }
 
+pub fn store(home: &Path, name: &str, value: &Value) -> Result<(), String> {
+    private(&ensure(home)?.join(name), &value.to_json())
+}
+
 pub fn save(home: &Path, name: &str, value: &Value) {
-    if let Ok(folder) = ensure(home) {
-        let _ = private(&folder.join(name), &value.to_json());
-    }
+    let _ = store(home, name, value);
 }
 
 pub fn workspaces(home: &Path) -> Vec<String> {

@@ -2,12 +2,14 @@ use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use access::{Principal, Role};
 use json::Value;
 
 use crate::files;
 use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text, whole};
 
+mod allowed;
 mod ended;
 mod ending;
 mod renamed;
@@ -50,19 +52,19 @@ impl Router {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    pub fn phone_link(&self, outbox: Sender<String>) -> u64 {
-        self.link(outbox, false)
+    pub fn phone_link(&self, outbox: Sender<String>, principal: Principal) -> u64 {
+        self.link(outbox, principal, false)
     }
 
     pub fn viewer_link(&self, outbox: Sender<String>) -> u64 {
-        self.link(outbox, true)
+        self.link(outbox, Principal::owner(), true)
     }
 
-    fn link(&self, outbox: Sender<String>, local: bool) -> u64 {
+    fn link(&self, outbox: Sender<String>, principal: Principal, local: bool) -> u64 {
         let mut state = self.state();
         state.next += 1;
         let id = state.next;
-        if !local {
+        if !local && principal.role == Role::Owner {
             files::pair(&state.home);
         }
         send(&outbox, &state.listing());
@@ -70,6 +72,7 @@ impl Router {
             outbox,
             open: None,
             holds: false,
+            principal,
             local,
         };
         state.phones.insert(id, phone);
@@ -85,6 +88,9 @@ impl Router {
 
     pub fn phone_said(&self, phone: u64, body: &Value) -> Option<Start> {
         let mut state = self.state();
+        if !allowed::allowed(&state, phone, body) {
+            return None;
+        }
         match kind(body) {
             "open" => state.open(phone, body),
             "close" => state.leave(phone),

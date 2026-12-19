@@ -6,6 +6,8 @@ What the daemon (`crates/remote`) speaks to a phone or a terminal viewer. The ph
 
 `/remote-control` shows a QR code holding the short link `<name>://r?h=<host>&p=<port>&k=<key>`, where `<name>` is the brand in `brand.toml`, `<key>` is 32 hexadecimal characters and the port is the phone port, `47476`. A phone app registers the `<name>://` scheme of the brand it pairs with.
 
+The `key` is the owner's, from the pairing code, or one of a person's own (`<name> access add`), and says who is connected. A `viewer` may send only `open`, `size` and `close`; anything else is answered with `error` and has no effect. When a person's access is removed the daemon closes their connection.
+
 ## Messages
 
 One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401. The WebSocket is served by the remote control plugin, which passes every frame unchanged, one JSON object per line, to the daemon's local port after a `{"type":"phone","key":"<key>"}` hello; the daemon answers a wrong key with an `error` line and closes, which the plugin turns into the 401. That key opens nothing else on the local port: a terminal's `status`, `stop` and `phones`, a session's `register` and a terminal viewer's `view` each carry the key of their own role, an HMAC-SHA256 of the role's label under a secret kept in `<home>/remote/secret` that is never shown or sent, and the daemon answers any other key with the same `error` line; `ping` takes any of them. The same local port takes, without a key, one `event` line from the plugin that opens the `webhooks` gateway (`crates/plugin/PROTOCOL.md`, Gateways), answered with one line and closed.

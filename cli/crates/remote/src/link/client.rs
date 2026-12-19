@@ -245,3 +245,8 @@ pub fn close_page(home: &Path, plugin: &str) -> Result<bool, String> {
     let reply = asked(home, ("page", given), PAGE_WAIT)?;
     Ok(reply.get("was") == Some(&Value::Bool(true)))
 }
+
+pub fn dismiss(home: &Path, person: &str) -> Result<(), String> {
+    let given = vec![("person", string(person))];
+    asked(home, ("dismiss", given), REPLY_WAIT).map(|_| ())
+}

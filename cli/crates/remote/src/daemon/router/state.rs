@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
+use access::Principal;
 use json::Value;
 
 use super::ended::Ended;
@@ -27,6 +28,7 @@ pub(super) struct Phone {
     pub(super) outbox: Sender<String>,
     pub(super) open: Option<String>,
     pub(super) holds: bool,
+    pub(super) principal: Principal,
     pub(super) local: bool,
 }
 

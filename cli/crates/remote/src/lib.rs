@@ -3,6 +3,7 @@ pub mod daemon;
 pub mod files;
 pub mod journal;
 mod link;
+pub mod people;
 pub mod process;
 pub mod roles;
 mod seat;
@@ -10,7 +11,8 @@ mod value;
 
 pub use daemon::pages::Page;
 pub use link::client::{
-    Joining, Overview, built, close_page, open_page, overview, phones, running, stop, stop_all,
+    Joining, Overview, built, close_page, dismiss, open_page, overview, phones, running, stop,
+    stop_all,
 };
 pub use link::viewer::{Listed, Seen, Task, Viewer};
 pub use link::{Link, Origin, Phone, Status, Watcher};

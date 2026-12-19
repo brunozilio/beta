@@ -15,6 +15,7 @@ name = "program"
 path = "src/main.rs"
 
 [dependencies]
+access = { path = "../access" }
 browser = { path = "../browser" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }

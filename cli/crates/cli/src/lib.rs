@@ -1,3 +1,4 @@
+pub mod access;
 pub mod app;
 pub mod client;
 pub mod embed;

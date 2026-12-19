@@ -1,0 +1,79 @@
+use access::Role;
+use remote::people;
+use std::io::Write;
+use std::path::Path;
+use words::tr;
+
+const ACCESS: &str = "access";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Asked {
+    List,
+    Add(String, Role),
+    Remove(String),
+}
+
+fn help() -> String {
+    tr!(
+        "{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|operator gives someone a key of their own, to watch or also to drive; {0} access remove <name> takes it back and disconnects them.",
+        sys::brand::name()
+    )
+}
+
+pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
+    let [first, rest @ ..] = args else {
+        return Ok(None);
+    };
+    if first != ACCESS {
+        return Ok(None);
+    }
+    let words: Vec<&str> = rest.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        [] | ["list"] => Ok(Some(Asked::List)),
+        ["add", name, role @ ("viewer" | "operator")] => {
+            let role = Role::named(role).ok_or_else(help)?;
+            Ok(Some(Asked::Add((*name).to_string(), role)))
+        }
+        ["remove", name] => Ok(Some(Asked::Remove((*name).to_string()))),
+        _ => Err(help()),
+    }
+}
+
+pub fn run(asked: &Asked) -> Result<(), String> {
+    let home = crate::app::startup::home()?;
+    local::private_folder(Path::new(&home))?;
+    let said = told(asked, Path::new(&home))?;
+    let _ = writeln!(std::io::stdout(), "{said}");
+    Ok(())
+}
+
+fn told(asked: &Asked, home: &Path) -> Result<String, String> {
+    match asked {
+        Asked::List => {
+            let people = people::all(home);
+            if people.is_empty() {
+                return Ok(tr!("Only you have access.").to_string());
+            }
+            let line = |each: &people::Person| format!("{}  {}", each.name, each.role.name());
+            Ok(people.iter().map(line).collect::<Vec<_>>().join("\n"))
+        }
+        Asked::Add(name, role) => {
+            let key = people::add(home, name, *role)?;
+            Ok(tr!(
+                "{} enters with this key, shown only now: {}",
+                name,
+                key
+            ))
+        }
+        Asked::Remove(name) => {
+            people::remove(home, name)?;
+            if remote::running(home) {
+                remote::dismiss(home, name)?;
+            }
+            Ok(tr!("{} has no access any more.", name))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

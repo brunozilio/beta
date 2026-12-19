@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+access = { path = "../access" }
 encoding = { path = "../encoding" }
 json = { workspace = true }
 sdk = { workspace = true }

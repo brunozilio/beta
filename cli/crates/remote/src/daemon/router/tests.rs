@@ -61,7 +61,7 @@ fn a_phone_sees_the_list_and_opening_a_session_joins_it() {
     let router = scratch();
     let agent = register(&router, "s1", "terminal", "");
     let (outbox, phone_inbox) = channel();
-    let phone = router.phone_link(outbox);
+    let phone = router.phone_link(outbox, Principal::owner());
     assert!(files::paired(&router.state().home));
     let listed = drain(&phone_inbox);
     assert_eq!(kinds(&listed), ["sessions"]);
@@ -88,7 +88,7 @@ fn keys_and_sizes_reach_only_the_session_the_phone_has_open() {
     let router = scratch();
     let agent = register(&router, "s1", "terminal", "");
     let (outbox, phone_inbox) = channel();
-    let phone = router.phone_link(outbox);
+    let phone = router.phone_link(outbox, Principal::owner());
     let keys = json::parse(r#"{"type":"keys","data":"hi\r"}"#).unwrap();
     router.phone_said(phone, &keys);
     assert_eq!(kinds(&drain(&phone_inbox)), ["sessions", "error"]);
@@ -117,8 +117,8 @@ fn session_output_reaches_only_the_phones_watching_it_and_names_the_session() {
     let _agent = register(&router, "s1", "terminal", "");
     let (watching, watching_inbox) = channel();
     let (idle, idle_inbox) = channel();
-    let first = router.phone_link(watching);
-    router.phone_link(idle);
+    let first = router.phone_link(watching, Principal::owner());
+    router.phone_link(idle, Principal::owner());
     router.phone_said(
         first,
         &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
@@ -139,7 +139,7 @@ fn session_output_reaches_only_the_phones_watching_it_and_names_the_session() {
 fn a_started_session_is_announced_and_opened_for_the_phone_that_asked() {
     let router = scratch();
     let (outbox, phone_inbox) = channel();
-    let phone = router.phone_link(outbox);
+    let phone = router.phone_link(outbox, Principal::owner());
     let folder = std::env::temp_dir();
     let asked = format!(r#"{{"type":"start","workspace":"{}"}}"#, folder.display());
     let start = router
@@ -155,7 +155,7 @@ fn a_started_session_is_announced_and_opened_for_the_phone_that_asked() {
 fn a_relative_or_missing_folder_is_refused() {
     let router = scratch();
     let (outbox, phone_inbox) = channel();
-    let phone = router.phone_link(outbox);
+    let phone = router.phone_link(outbox, Principal::owner());
     drain(&phone_inbox);
     for folder in ["relative/path", "/no/such/folder/anywhere"] {
         let asked = format!(r#"{{"type":"start","workspace":"{folder}"}}"#);
@@ -174,7 +174,7 @@ fn only_sessions_started_from_a_phone_can_be_ended_from_one() {
     let terminal = register(&router, "t", "terminal", "");
     let started = register(&router, "p", "phone", "");
     let (outbox, _inbox) = channel();
-    let phone = router.phone_link(outbox);
+    let phone = router.phone_link(outbox, Principal::owner());
     for session in ["t", "p"] {
         let asked = format!(r#"{{"type":"end","session":"{session}"}}"#);
         router.phone_said(phone, &json::parse(&asked).unwrap());
@@ -188,7 +188,7 @@ fn a_session_that_leaves_closes_on_the_phones_watching_it() {
     let router = scratch();
     let _agent = register(&router, "s1", "terminal", "");
     let (outbox, phone_inbox) = channel();
-    let phone = router.phone_link(outbox);
+    let phone = router.phone_link(outbox, Principal::owner());
     router.phone_said(
         phone,
         &json::parse(r#"{"type":"open","session":"s1"}"#).unwrap(),
@@ -221,7 +221,7 @@ fn turning_phones_off_closes_the_phones_and_keeps_the_terminals_viewing() {
     let router = scratch();
     let (phone_out, phone_in) = channel();
     let (viewer_out, viewer_in) = channel();
-    router.phone_link(phone_out);
+    router.phone_link(phone_out, Principal::owner());
     router.viewer_link(viewer_out);
     router.drop_phones();
     assert!(phone_in.try_iter().any(|line| line == CLOSE));
@@ -315,7 +315,7 @@ fn a_released_session_closes_on_the_phones_and_keeps_the_terminals_viewing() {
     let agent = register(&router, "s1", "terminal", "");
     let (phone_out, phone_in) = channel();
     let (viewer_out, viewer_in) = channel();
-    let phone = router.phone_link(phone_out);
+    let phone = router.phone_link(phone_out, Principal::owner());
     let viewer = router.viewer_link(viewer_out);
     let open = json::parse(r#"{"type":"open","session":"s1"}"#).unwrap();
     router.phone_said(phone, &open);
@@ -373,7 +373,7 @@ fn only_a_terminal_carries_its_environment_into_a_start_and_an_odd_one_is_refuse
     let (viewer_out, viewer_in) = channel();
     let (phone_out, _phone_in) = channel();
     let viewer = router.viewer_link(viewer_out);
-    let phone = router.phone_link(phone_out);
+    let phone = router.phone_link(phone_out, Principal::owner());
     let folder = std::env::temp_dir().display().to_string();
     let asked = |who: u64, environment: Value| {
         let body = object(vec![
@@ -407,7 +407,7 @@ fn a_session_that_changes_its_id_keeps_its_terminals_and_leaves_the_old_one_as_e
     let other = register(&router, "s2", "phone", "");
     let (phone_out, phone_in) = channel();
     let (viewer_out, viewer_in) = channel();
-    let phone = router.phone_link(phone_out);
+    let phone = router.phone_link(phone_out, Principal::owner());
     let viewer = router.viewer_link(viewer_out);
     let open = json::parse(r#"{"type":"open","session":"s1"}"#).unwrap();
     router.phone_said(phone, &open);
@@ -436,7 +436,7 @@ fn only_a_terminal_takes_a_seat_whatever_a_phone_says() {
     let agent = register(&router, "s1", "phone", "");
     let (phone_out, _phone_in) = channel();
     let (viewer_out, _viewer_in) = channel();
-    let phone = router.phone_link(phone_out);
+    let phone = router.phone_link(phone_out, Principal::owner());
     let viewer = router.viewer_link(viewer_out);
     let seat = r#"{"holds":true,"level":"ansi256","shade":"light"}"#;
     let open = format!(r#"{{"type":"open","session":"s1","seat":{seat}}}"#);
@@ -469,7 +469,7 @@ fn a_session_that_fails_to_start_says_why_to_the_one_that_asked_and_only_once() 
     assert_eq!(kinds(&told), ["error"]);
     assert_eq!(text(&told[0], "text"), "the settings file is not JSON");
     let (phone_out, _phone_in) = channel();
-    let phone = router.phone_link(phone_out);
+    let phone = router.phone_link(phone_out, Principal::owner());
     assert!(!router.phone_said(phone, &body).unwrap().held);
 }
 
@@ -491,4 +491,42 @@ fn a_session_held_by_a_terminal_is_listed_so_and_ending_all_closes_it_there() {
     drain(&inbox);
     router.end_all();
     assert_eq!(kinds(&drain(&inbox)), ["closed"]);
+}
+
+#[test]
+fn a_viewer_watches_but_cannot_drive_start_or_end_a_session() {
+    let router = scratch();
+    let agent = register(&router, "s1", "phone", "");
+    let (outbox, inbox) = channel();
+    let ana = Principal {
+        id: "ana".to_string(),
+        name: "ana".to_string(),
+        role: Role::Viewer,
+    };
+    let viewer = router.phone_link(outbox, ana);
+    assert!(!files::paired(&router.state().home));
+    drain(&inbox);
+    let said = |text: &str| router.phone_said(viewer, &json::parse(text).unwrap());
+    said(r#"{"type":"open","session":"s1"}"#);
+    said(r#"{"type":"size","columns":60,"rows":30}"#);
+    assert_eq!(kinds(&drain(&agent)), ["join", "in"]);
+    assert!(drain(&inbox).is_empty());
+    let refused = [
+        r#"{"type":"keys","data":"y"}"#,
+        r#"{"type":"say","session":"s1","text":"go"}"#,
+        r#"{"type":"end","session":"s1"}"#,
+        r#"{"type":"forget","session":"s1"}"#,
+        r#"{"type":"start","workspace":"/"}"#,
+        r#"{"type":"something new"}"#,
+    ];
+    for text in refused {
+        assert!(said(text).is_none());
+        assert_eq!(kinds(&drain(&inbox)), ["error"], "{text}");
+    }
+    assert!(drain(&agent).is_empty());
+    router.dismiss("bia");
+    assert!(inbox.try_recv().is_err());
+    router.dismiss("ana");
+    assert_eq!(inbox.try_recv().unwrap(), CLOSE);
+    assert!(router.state().phones.is_empty());
 }
