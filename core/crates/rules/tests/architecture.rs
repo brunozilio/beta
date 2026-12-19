@@ -6,7 +6,7 @@ use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use rules::root;
 use std::path::PathBuf;
 
-const LAYERS: [(&str, &[&str]); 19] = [
+const LAYERS: [(&str, &[&str]); 12] = [
     ("json", &[]),
     ("sys", &[]),
     ("rules", &[]),
@@ -29,41 +29,18 @@ const LAYERS: [(&str, &[&str]); 19] = [
         ],
     ),
     ("machine", &["sdk", "sys"]),
-    ("stdio", &["json", "machine", "runs", "sdk", "serve", "sys"]),
-    ("flow-sdk", &["base", "json"]),
-    ("flow-testkit", &["json", "sdk"]),
-    ("flow-runtime", &["json", "sdk", "testkit"]),
-    ("flow-harness", &["json", "runtime", "sdk", "testkit"]),
-    (
-        "flow-telemetry",
-        &["export", "json", "sdk", "sys", "testkit"],
-    ),
-    ("flow-wire", &["envelope", "json", "sdk", "testkit"]),
-    (
-        "flow-serve",
-        &["harness", "json", "sdk", "telemetry", "testkit", "wire"],
-    ),
+    ("stdio", &["json", "machine", "sdk", "serve", "sys"]),
 ];
-const CORE: [&str; 12] = [
+const CORE: [&str; 6] = [
     "core/crates/sdk",
     "core/crates/runtime",
     "core/crates/harness",
     "core/crates/telemetry",
     "core/crates/wire",
     "core/crates/serve",
-    "flow/crates/sdk",
-    "flow/crates/runtime",
-    "flow/crates/harness",
-    "flow/crates/telemetry",
-    "flow/crates/wire",
-    "flow/crates/serve",
 ];
 const MECHANISM: [&str; 2] = ["core/crates/harness", "core/crates/runtime"];
-const FOLDERS: [(&str, &str); 3] = [
-    ("core/crates", ""),
-    ("engine", ""),
-    ("flow/crates", "flow-"),
-];
+const FOLDERS: [&str; 2] = ["core/crates", "engine"];
 const RULES: &str = "core/crates/rules/tests";
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
@@ -87,11 +64,11 @@ const DOCUMENTED: [&str; 2] = ["sdk/typescript/src/types", "sdk/typescript/src/f
 
 fn crate_folders() -> Vec<(String, PathBuf)> {
     let mut found = Vec::new();
-    for (folder, prefix) in FOLDERS {
+    for folder in FOLDERS {
         let names = packages_in(&root().join(folder));
         found.extend(names.into_iter().map(|name| {
             let path = root().join(folder).join(&name);
-            (format!("{prefix}{name}"), path)
+            (name, path)
         }));
     }
     found
@@ -108,9 +85,7 @@ fn manifests() -> Vec<PathBuf> {
 }
 
 fn all_sources() -> Vec<PathBuf> {
-    let found = FOLDERS
-        .iter()
-        .map(|(folder, _)| sources(&root().join(folder)));
+    let found = FOLDERS.iter().map(|folder| sources(&root().join(folder)));
     found.flatten().collect()
 }
 
@@ -349,7 +324,6 @@ fn the_rules_see_the_code_they_guard() {
     let names: Vec<String> = crate_folders().into_iter().map(|(name, _)| name).collect();
     assert!(names.contains(&"harness".to_string()));
     assert!(names.contains(&"stdio".to_string()));
-    assert!(names.contains(&"flow-harness".to_string()));
     assert!(all_sources().len() > 10);
     assert!(CORE.iter().all(|folder| root().join(folder).is_dir()));
 }

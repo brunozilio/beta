@@ -1,5 +1,7 @@
 use builtin::workflows::Workflow;
 use json::Value;
+use sdk::Platform;
+use serve::{Machine, Named};
 use std::io::pipe;
 use std::sync::Arc;
 use std::thread;
@@ -9,12 +11,16 @@ use wire::peer::{Answer, Asked, Fault, Handler, Party, Peer};
 const PROTOCOL: f64 = 1.0;
 const OPENING: Duration = Duration::from_secs(10);
 
-fn machine() -> runs::Machine {
-    runs::Machine {
+fn machine() -> Machine {
+    Machine {
         http: Arc::new(machine::http::Http),
         clock: Arc::new(machine::clock::Clock),
         random: Arc::new(machine::random::Random),
-        engine: runs::Named {
+        platform: Platform {
+            os: std::env::consts::OS.to_string(),
+            arch: std::env::consts::ARCH.to_string(),
+        },
+        engine: Named {
             name: sys::brand::name().to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             build: String::new(),
@@ -52,7 +58,7 @@ impl Engine {
         let (asked, asking) = pipe().map_err(failed)?;
         let (answered, answering) = pipe().map_err(failed)?;
         thread::Builder::new()
-            .spawn(move || runs::serve(machine(), Box::new(asked), Box::new(answering)))
+            .spawn(move || serve::workflow::serve(machine(), Box::new(asked), Box::new(answering)))
             .map_err(failed)?;
         let party = Party::new(
             "workflow engine",

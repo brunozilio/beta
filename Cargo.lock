@@ -58,7 +58,6 @@ dependencies = [
  "commands",
  "development-workflow",
  "encoding",
- "flow-serve",
  "harness",
  "json",
  "local",
@@ -67,6 +66,7 @@ dependencies = [
  "remote",
  "runtime",
  "sdk",
+ "serve",
  "signing",
  "sys",
  "telemetry",
@@ -121,74 +121,6 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys",
-]
-
-[[package]]
-name = "flow-harness"
-version = "0.161.1"
-dependencies = [
- "flow-runtime",
- "flow-sdk",
- "flow-testkit",
- "json",
-]
-
-[[package]]
-name = "flow-runtime"
-version = "0.161.1"
-dependencies = [
- "flow-sdk",
- "flow-testkit",
- "json",
-]
-
-[[package]]
-name = "flow-sdk"
-version = "0.161.1"
-dependencies = [
- "json",
- "sdk",
-]
-
-[[package]]
-name = "flow-serve"
-version = "0.161.1"
-dependencies = [
- "flow-harness",
- "flow-sdk",
- "flow-telemetry",
- "flow-testkit",
- "flow-wire",
- "json",
-]
-
-[[package]]
-name = "flow-telemetry"
-version = "0.161.1"
-dependencies = [
- "flow-sdk",
- "flow-testkit",
- "json",
- "sys",
- "telemetry",
-]
-
-[[package]]
-name = "flow-testkit"
-version = "0.161.1"
-dependencies = [
- "flow-sdk",
- "json",
-]
-
-[[package]]
-name = "flow-wire"
-version = "0.161.1"
-dependencies = [
- "flow-sdk",
- "flow-testkit",
- "json",
- "wire",
 ]
 
 [[package]]
@@ -413,7 +345,6 @@ version = "0.161.1"
 name = "stdio"
 version = "0.161.1"
 dependencies = [
- "flow-serve",
  "json",
  "machine",
  "sdk",

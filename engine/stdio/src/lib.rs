@@ -53,8 +53,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Asked::Runs => {
-            let machine = assembled::runs()?;
-            runs::serve(
+            let machine = assembled::machine()?;
+            serve::workflow::serve(
                 machine,
                 Box::new(std::io::stdin()),
                 Box::new(std::io::stdout()),

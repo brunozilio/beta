@@ -9,6 +9,7 @@ mod listed;
 mod nested;
 mod run;
 mod shape;
+pub mod workflow;
 
 pub use ask::{Answered, Link, ask, renewed};
 pub use batch::single;

@@ -26,7 +26,7 @@ local = { path = "../local" }
 machine = { workspace = true }
 plugin = { path = "../plugin" }
 remote = { path = "../remote" }
-runs = { package = "flow-serve", path = "../../../flow/crates/serve" }
+serve = { workspace = true }
 sdk = { workspace = true }
 signing = { path = "../signing" }
 sys = { workspace = true }

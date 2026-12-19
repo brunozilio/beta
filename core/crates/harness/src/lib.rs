@@ -8,6 +8,7 @@ mod saved;
 mod session;
 mod trace;
 mod usage;
+pub mod workflow;
 
 pub use runtime::Outcome;
 pub use saved::KEYS as SETTINGS;

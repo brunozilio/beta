@@ -6,9 +6,9 @@ Tudo compila junto, num único workspace do cargo, com uma versão, um `make che
 
 - **Contratos** (`core/crates/sdk`): provedores, ferramentas, agentes, skills, hooks e as portas que o núcleo usa para chegar à máquina.
 - **Mecanismo de agentes** (`core/crates/runtime`, `core/crates/harness`): o loop, a sessão, os subagentes, os eventos de hook e a contabilidade de cada chamada.
-- **Workflows duráveis** (`flow/crates/`): a definição, o decisor puro, a execução com o seu journal, os hooks e a telemetria de cada passo ([`flow/CLAUDE.md`](flow/CLAUDE.md)).
+- **Workflows duráveis** (o módulo `workflow` de cada crate do núcleo): a definição, o decisor puro, a execução com o seu journal, os hooks e a telemetria de cada passo ([`CLAUDE.md`](CLAUDE.md), Workflows).
 - **Telemetria** (`core/crates/telemetry`): spans OTLP no padrão GenAI do OpenTelemetry.
-- **Protocolos** (`core/crates/wire`, `core/crates/serve`, `flow/crates/serve`): o envelope em linhas JSON ([`core/crates/wire/PROTOCOL.md`](core/crates/wire/PROTOCOL.md)), o protocolo de sessão ([`core/crates/serve/PROTOCOL.md`](core/crates/serve/PROTOCOL.md)) e o protocolo de execução de workflows ([`flow/crates/serve/PROTOCOL.md`](flow/crates/serve/PROTOCOL.md)).
+- **Protocolos** (`core/crates/wire`, `core/crates/serve`): o envelope em linhas JSON ([`core/crates/wire/PROTOCOL.md`](core/crates/wire/PROTOCOL.md)), o protocolo de sessão ([`core/crates/serve/PROTOCOL.md`](core/crates/serve/PROTOCOL.md)) e o protocolo de execução de workflows ([`core/crates/serve/WORKFLOWS.md`](core/crates/serve/WORKFLOWS.md)).
 - **Engine** (`engine/stdio`, `engine/machine`): o programa `<nome>-engine`, um só para os dois protocolos: `<nome>-engine --stdio` fala o de sessão (agentes) e `<nome>-engine --runs` o de execução (workflows).
 - **SDK em TypeScript** (`sdk/typescript/`): `@<nome>/sdk`, um pacote só, com `engine.session(...)` para agentes ([`sdk/typescript/README.md`](sdk/typescript/README.md)) e `engine.worker(...)` para workflows ([`sdk/typescript/WORKFLOWS.md`](sdk/typescript/WORKFLOWS.md)).
 - **Plugins** (`cli/plugins/`): os provedores de IA (`provider-*`) e o time `agency`, cada um um programa à parte que o terminal carrega.
@@ -28,7 +28,7 @@ make check
 
 | Comando | O que faz |
 |---|---|
-| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, flow, terminal, board (com o [Bun](https://bun.sh)) e SDK (com o Node) |
+| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, terminal, board (com o [Bun](https://bun.sh)) e SDK (com o Node) |
 | `make compile` | compila e instala o `<nome>`, o `<nome>-engine` e o board em `~/.local/bin`, os plugins de `cli/plugins/` em `~/.<nome>/plugins` e o SDK no npm local, com `npm link` |
 | `make deliver` | entrega a mudança por pull request, a partir de um worktree |
 

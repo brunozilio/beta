@@ -5,6 +5,7 @@ mod shelf;
 mod signed;
 #[cfg(test)]
 mod tests;
+pub mod workflow;
 
 pub use configured::configured;
 pub use kept::Kept;
