@@ -10,6 +10,7 @@ import * as jira from "./jira";
 import { listening } from "./listen";
 import { canPick, checked, looked, pickFolder, Projects, repositoriesOf } from "./projects";
 import { Runner } from "./runner";
+import { atLeast, eventFor, may, owned, personOf, sees, type Person } from "./people";
 import * as tasks from "./tasks";
 import { spaces } from "./spaces";
 import { Store } from "./store";
@@ -38,10 +39,11 @@ for (const card of store.all()) {
 const COLUMNS: Column[] = ["backlog", "planning", "working", "review", "done"];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
-type Handler = (request: Request, card: Card | undefined, body: any, id?: string) => Promise<Response> | Response;
+type Handler = (request: Request, card: Card | undefined, body: any, id: string | undefined, person: Person) => Promise<Response> | Response;
 
-function shown() {
-  return projects.all().map((project) => ({ ...project, repos: repositoriesOf(project) }));
+function shown(person: Person) {
+  const context = (project: { context: string }) => (atLeast(person, "admin") ? project.context : "");
+  return projects.all().map((project) => ({ ...project, context: context(project), repos: repositoriesOf(project) }));
 }
 
 function reply(data: unknown, status = 200): Response {
@@ -77,11 +79,11 @@ function chosenModel(value: unknown): string {
 }
 
 const routes: Record<string, Handler> = {
-  "GET /api/state": () =>
+  "GET /api/state": (_request, _card, _body, _id, person) =>
     reply({
       name: config.name,
-      cards: store.all(),
-      projects: shown(),
+      cards: store.all().filter((card) => sees(person, card)),
+      projects: shown(person),
       workspace: config.workspace,
       model: config.model,
       models: config.models,
@@ -91,14 +93,15 @@ const routes: Record<string, Handler> = {
       picker: canPick(),
       menu: console_.menu,
       mentions: console_.mentions,
-      console: console_.card(),
+      console: atLeast(person, "admin") ? console_.card() : null,
     }),
-  "POST /api/cards": (_request, _card, body) => {
+  "POST /api/cards": (_request, _card, body, _id, person) => {
     const title = String(body.title ?? "").trim();
     if (!title) return refuse("write what the task is about");
     const project = body.project ? projects.get(String(body.project)) : undefined;
     if (body.project && !project) return refuse("that project no longer exists; choose another");
-    const card = store.put(
+    const made = owned(
+      person,
       blank({
         title: title.slice(0, 200),
         description: String(body.description ?? ""),
@@ -107,6 +110,7 @@ const routes: Record<string, Handler> = {
         ...(EFFORTS.includes(body.effort) ? { effort: body.effort } : {}),
       }),
     );
+    const card = store.put(made);
     if (body.start) flow.start(card);
     return reply(card);
   },
@@ -260,26 +264,31 @@ const routes: Record<string, Handler> = {
   },
 };
 
-function route(method: string, path: string): { handler: Handler; id?: string; project?: boolean } | null {
+function route(method: string, path: string): { handler: Handler; name: string; id?: string; project?: boolean } | null {
   const exact = routes[`${method} ${path}`];
-  if (exact) return { handler: exact };
+  if (exact) return { handler: exact, name: `${method} ${path}` };
   const project = path.match(/^\/api\/projects\/([0-9a-f-]{36})$/);
   if (project) {
-    const handler = routes[`${method} /api/projects/:id`];
-    return handler ? { handler, id: project[1], project: true } : null;
+    const name = `${method} /api/projects/:id`;
+    const handler = routes[name];
+    return handler ? { handler, name, id: project[1], project: true } : null;
   }
   const found = path.match(/^\/api\/cards\/([0-9a-f-]{36})(\/[a-z]+)?$/);
   if (!found) return null;
-  const handler = routes[`${method} /api/cards/:id${found[2] ?? ""}`];
-  return handler ? { handler, id: found[1] } : null;
+  const name = `${method} /api/cards/:id${found[2] ?? ""}`;
+  const handler = routes[name];
+  return handler ? { handler, name, id: found[1] } : null;
 }
 
-function events(): Response {
+function events(person: Person): Response {
   let unlisten = () => {};
   let beat: ReturnType<typeof setInterval>;
   const stream = new ReadableStream({
     start(controller) {
-      const send = (data: unknown) => controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
+      const send = (data: unknown) => {
+        const told = eventFor(person, data);
+        if (told) controller.enqueue(`data: ${JSON.stringify(told)}\n\n`);
+      };
       const unlistenCards = store.listen((card) => send(card));
       const unlistenConsole = console_.listen(send);
       unlisten = () => {
@@ -314,14 +323,19 @@ function serve() {
         const url = new URL(request.url);
         const host = (request.headers.get("host") || "").replace(/:\d+$/, "");
         if (!["127.0.0.1", "localhost", config.host].includes(host)) return new Response("unknown host", { status: 421 });
-        if (url.pathname === "/api/events") return events();
+        const person = personOf(request.headers);
+        if (url.pathname === "/api/events") return events(person);
         if (url.pathname.startsWith("/api/")) {
           if (request.method !== "GET" && !local(request)) return refuse("requests come only from this board", 403);
           const found = route(request.method, url.pathname);
           if (!found) return refuse("no such route", 404);
+          if (!may(person, found.name)) return refuse("your role on this server does not allow that; ask whoever manages it", 403);
+          const held = found.id && !found.project ? store.get(found.id) : undefined;
+          const card = held && sees(person, held) ? held : undefined;
+          if (card && request.method !== "GET" && atLeast(person, "operator")) owned(person, card);
           const body = request.method === "GET" || request.method === "DELETE" ? {} : await request.json().catch(() => ({}));
           try {
-            return await found.handler(request, found.id && !found.project ? store.get(found.id) : undefined, body, found.id);
+            return await found.handler(request, card, body, found.id, person);
           } catch (error) {
             return refuse(error instanceof Error ? error.message : String(error), 500);
           }

@@ -60,7 +60,7 @@ function tile(card) {
   const element = h(
     `article.card${card.state !== "idle" ? `.${card.state}` : ""}`,
     {
-      draggable: "true",
+      draggable: state.may.drive ? "true" : "false",
       tabindex: "0",
       "data-id": card.id,
       onclick: (event) => {
@@ -92,7 +92,8 @@ function tile(card) {
       card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
       card.pull ? pullBadge(card.pull) : null,
       h("span.grow"),
-      card.column === "backlog" && card.project && card.state !== "running"
+      state.person && card.owner && card.owner.name !== state.person ? h("span.owner", { title: `Task of ${card.owner.name}` }, card.owner.name) : null,
+      state.may.drive && card.column === "backlog" && card.project && card.state !== "running"
         ? h(
             "button.btn",
             { style: { height: "22px", fontSize: "12px", padding: "0 8px" }, onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
@@ -141,7 +142,7 @@ export function mountBoard(root) {
         icon: "repo",
         value: state.projects.some((each) => each.id === project) ? project : "",
         choices: [{ value: "", label: "No project" }, ...state.projects.map((each) => ({ value: each.id, label: each.name, description: (each.repos || []).map((repo) => repo.name).join(", ") }))],
-        footer: { label: state.projects.length ? "Manage projects" : "New project", run: () => open({ name: "projects" }) },
+        footer: state.may.manage && { label: state.projects.length ? "Manage projects" : "New project", run: () => open({ name: "projects" }) },
         choose: (value) => {
           project = value;
           state.lastProject = value;
@@ -152,10 +153,11 @@ export function mountBoard(root) {
     actions: () => [
       { name: "Sync Jira", description: state.connections.jql || "Import the issues assigned to you", icon: "refresh", run: sync },
       { name: "Toggle theme", description: "Switch between dark and light", run: toggleTheme },
-      { name: "Open console", description: "See what the commands said", run: openConsole },
+      ...(state.may.manage ? [{ name: "Open console", description: "See what the commands said", run: openConsole }] : []),
     ],
     onSend: async ({ text, model, effort }) => {
       if (isCommand(text)) {
+        if (!state.may.manage) return toast("Only whoever manages this server runs commands here", true);
         openConsole();
         await attempt(() => api("POST", "/api/console", { text }));
         return;
@@ -180,8 +182,8 @@ export function mountBoard(root) {
     h(
       "div.tools",
       {},
-      h("button.icon-btn", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
-      h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus", "icon-l")),
+      h("button.icon-btn.drives", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
+      h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus", "icon-l")),
       h("span.sep"),
       h("button.icon-btn", { title: "Show or hide tasks", "aria-label": "Show or hide tasks", onclick: () => ((state.sidebar = !state.sidebar), import("./app.js").then((m) => m.render())) }, icon("sidebar", "icon-l")),
     ),
@@ -217,7 +219,7 @@ export function mountBoard(root) {
           element.classList.remove("over");
           const id = event.dataTransfer.getData("text/plain");
           const moved = state.cards.find((card) => card.id === id);
-          if (!moved || moved.column === spec.id) return;
+          if (!state.may.drive || !moved || moved.column === spec.id) return;
           moved.column = spec.id;
           update();
           attempt(() => api("POST", `/api/cards/${id}/move`, { column: spec.id }));
@@ -228,7 +230,7 @@ export function mountBoard(root) {
         {},
         h("span.cname", {}, spec.name),
         h("span.n", {}, state.cards.filter((card) => card.column === spec.id).length),
-        spec.id === "backlog" ? h("button.icon-btn.add", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus")) : null,
+        spec.id === "backlog" ? h("button.icon-btn.add.drives", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus")) : null,
       ),
       body,
     );

@@ -1146,3 +1146,5 @@ body.resizing * { cursor: col-resize !important; }
 .dialog-wait { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
 .dialog-choices .columns { white-space: pre; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .dialog-choices .choice.hot { background: var(--bg-hover); }
+.owner { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cannot-drive :is(.drives, .composer-wrap, .board-compose), .cannot-approve .ask-dock, .cannot-manage .manages { display: none; }

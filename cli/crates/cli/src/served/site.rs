@@ -8,7 +8,7 @@ use remote::daemon::{Pages, Team, Web};
 use remote::{audit, files, journal, people};
 use sdk::ports::{Clock, Http, Random};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use web::{Door, Provisioned, Site};
 
 const KEPT: &str = "web.json";
@@ -115,7 +115,6 @@ pub struct Served {
     pub door: Door,
     directory: Arc<Kept>,
     board: Arc<Boarding>,
-    agent: OnceLock<u16>,
     running: Mutex<Option<Running>>,
 }
 
@@ -135,7 +134,6 @@ impl Served {
             door,
             directory,
             board,
-            agent: OnceLock::new(),
             running: Mutex::new(None),
         }
     }
@@ -144,8 +142,7 @@ impl Served {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn begin(&self, agent: u16) {
-        let _ = self.agent.set(agent);
+    pub fn begin(&self) {
         if remembered(&self.home)
             && let Err(problem) = self.start()
         {
@@ -186,11 +183,10 @@ impl Served {
         let (store, _) = crate::app::machine::stores(&home);
         crate::app::machine::speak(&store);
         let user = store.config()?.unwrap_or(Value::Null);
-        let Settings { address, url, .. } = settings(&user);
+        let Settings { address, url, team } = settings(&user);
         let sign_on = sign_on(&user, url.as_deref())?;
         let home = self.home.clone();
         let noted = move |who: &str, what: &str| audit::note(&home, (who, who), what, &[]);
-        let agent = self.agent.get().copied();
         let server = web::serve(Site {
             address,
             url: url.clone(),
@@ -199,7 +195,7 @@ impl Served {
             provisioned: self.provisioned(&user)?,
             noted: Box::new(noted),
             board: Some(self.board.served(&self.workspace(&user))),
-            daemon: agent.ok_or("the daemon is still starting; try again")?,
+            private: team.private,
         })?;
         let url = url.unwrap_or_else(|| format!("http://127.0.0.1:{}", server.port));
         journal::note(&self.home, &format!("serving the web on {url}"));

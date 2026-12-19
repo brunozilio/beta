@@ -1,12 +1,11 @@
 use crate::board::Board;
 use crate::directory::Provisioned;
 use crate::door::Door;
-use crate::{live, pages, wording};
+use crate::{pages, wording};
 use access::{Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
 use std::sync::Arc;
-use std::thread;
 
 const WORKERS: usize = 8;
 const COOKIE: &str = "entry";
@@ -23,7 +22,7 @@ pub struct Site {
     pub address: String,
     pub url: Option<String>,
     pub door: Door,
-    pub daemon: u16,
+    pub private: bool,
     pub sign_on: Option<Arc<dyn SignOn>>,
     pub provisioned: Option<Provisioned>,
     pub noted: Noted,
@@ -127,7 +126,6 @@ impl Site {
             return self.scim(request, responder);
         }
         match (request.method.as_str(), request.path.as_str()) {
-            ("GET", "/api/live") => self.live(request, responder),
             ("GET", "/api/me") => self.me(request, responder),
             ("GET", "/api/sso") => self.sso(responder),
             ("GET", "/api/sso/back") => self.back(request, responder),
@@ -158,10 +156,7 @@ impl Site {
             ("name", name.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
             ("sso", Value::Bool(self.sign_on.is_some())),
-            (
-                "board",
-                Value::Bool(person.as_ref().is_some_and(|each| self.shows(each))),
-            ),
+            ("board", Value::Bool(person.is_some() && self.ready())),
             ("language", Value::String(words::code().to_string())),
             ("words", wording::all()),
             (
@@ -169,32 +164,11 @@ impl Site {
                 object(vec![
                     ("approve", may(Permission::Approve)),
                     ("drive", may(Permission::Drive)),
-                    ("start", may(Permission::Start)),
-                    ("end", may(Permission::End)),
+                    ("manage", may(Permission::Manage)),
                 ]),
             ),
         ]);
         reply(responder, 200, &[], &told)
-    }
-
-    fn live(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
-        let key = request.header("sec-websocket-key");
-        let (true, Some(key)) = (self.ours(request), key) else {
-            return refuse(responder, 403, "open this from the server's own page");
-        };
-        let Some(person) = self.inside(request) else {
-            return refuse(responder, 401, "enter first");
-        };
-        let pass = self.door.pass(person)?;
-        let accept = ws::accept_key(key);
-        let socket = responder.upgrade(&[
-            ("Upgrade", "websocket"),
-            ("Connection", "Upgrade"),
-            ("Sec-WebSocket-Accept", &accept),
-        ])?;
-        let daemon = self.daemon;
-        thread::spawn(move || live::bridge(socket, daemon, &pass));
-        Ok(())
     }
 }
 

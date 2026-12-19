@@ -5,7 +5,7 @@ use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
 use remote::daemon::{Pages, Web};
 use remote::process::{self, FORMER_DAEMON, SESSION, Served};
-use remote::{Joining, Origin, Task, Viewer, address, files};
+use remote::{Joining, Origin, Task, Viewer, address, files, people};
 use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -49,10 +49,10 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
     let begin = {
         let (home, keeper, gateways) = (home.to_string(), keeper.clone(), gateways.clone());
         let site = site.clone();
-        Box::new(move |agent| {
+        Box::new(move |_| {
             keeper.adopt(&launcher::inherited());
             keeper.watch();
-            site.begin(agent);
+            site.begin();
             crate::watching::start(&home, loaded.signers, gateways);
         })
     };
@@ -66,7 +66,9 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
     let served = Served {
         gateway: Arc::new(move |agent: Option<u16>| phones(&gateways, agent)),
         events: crate::watching::events(home),
-        identity: Arc::new(site.door.clone()),
+        identity: Arc::new(people::Keyed {
+            home: PathBuf::from(home),
+        }),
         team: crate::served::team(home),
         pages: keeper,
         web: site,

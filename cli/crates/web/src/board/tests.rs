@@ -34,7 +34,7 @@ fn site(board: Option<Board>) -> Server {
         address: "127.0.0.1:0".to_string(),
         url: None,
         door: Door::new(Arc::new(Two)),
-        daemon: 1,
+        private: true,
         sign_on: None,
         provisioned: None,
         noted: Box::new(|_, _| {}),
@@ -105,32 +105,42 @@ fn a_name_and_a_password_open_the_server_and_a_wrong_one_does_not() {
 }
 
 #[test]
-fn only_who_manages_the_server_reaches_the_board_and_its_cookie_stays_behind() {
+fn whoever_enters_reaches_the_board_as_themselves_and_their_cookie_stays_behind() {
     let (board, heard) = board();
     let server = site(Some(board));
     let get = |path: &str, cookie: &str| {
-        asked(
-            &server,
-            &format!("GET {path} HTTP/1.1\r\nCookie: {cookie}"),
-            "",
-        )
+        let forged = "X-Person-Role: owner\r\nX-Person-Id: eve";
+        let head = format!("GET {path} HTTP/1.1\r\nCookie: {cookie}\r\n{forged}");
+        asked(&server, &head, "")
     };
     assert!(!get("/", "").contains("the board"));
     assert!(get("/api/state", "").starts_with("HTTP/1.1 401"));
-    let operator = entered(&server, "bia");
-    assert!(!get("/", &operator).contains("the board"));
-    assert!(get("/api/state", &operator).starts_with("HTTP/1.1 401"));
     assert!(heard.lock().unwrap().is_empty());
-    let admin = entered(&server, "ana");
+    let (admin, operator) = (entered(&server, "ana"), entered(&server, "bia"));
     let shown = get("/api/state?x=1", &admin);
     assert!(shown.ends_with("the board") && shown.contains("X-Frame-Options: DENY"));
     assert!(!shown.contains("Cache-Control: public"));
+    assert!(get("/", &operator).contains("the board"));
     assert!(!get("/own/app.js", &admin).contains("the board"));
-    assert!(get("/api/me", &admin).contains(r#""board":true"#));
+    assert!(get("/api/me", &operator).contains(r#""board":true"#));
     let heard = heard.lock().unwrap();
     assert!(heard[0].starts_with("GET /api/state?x=1 HTTP/1.1\r\nHost: 127.0.0.1:"));
-    assert!(!heard[0].to_lowercase().contains("cookie"));
+    let person = |role: &str, id: &str, sees: &str| {
+        format!(
+            "X-Person-Id: {id}\r\nX-Person-Name: {id}\r\nX-Person-Role: {role}\r\nX-Person-Sees: {sees}\r\n"
+        )
+    };
+    assert!(heard[0].contains(&person("admin", "ana", "all")));
+    assert!(heard[1].contains(&person("operator", "bia", "own")));
+    let said = heard.join("").to_lowercase();
+    assert!(!said.contains("cookie") && !said.contains("eve"));
     server.stop();
+}
+
+#[test]
+fn a_name_cannot_add_lines_to_what_the_board_is_told() {
+    assert_eq!(super::escaped("ana@a.co"), "ana@a.co");
+    assert_eq!(super::escaped("a\r\nX: é"), "a%0D%0AX%3A%20%C3%A9");
 }
 
 #[test]

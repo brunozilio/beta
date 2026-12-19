@@ -24,12 +24,7 @@ const LAYERS: [(&str, &[&str]); 20] = [
     ),
     ("scim", &["json"]),
     ("sso", &["access", "encoding", "json", "sdk"]),
-    (
-        "web",
-        &[
-            "access", "encoding", "httpd", "json", "scim", "sys", "words", "ws",
-        ],
-    ),
+    ("web", &["access", "httpd", "json", "scim", "sys", "words"]),
     (
         "plugin",
         &[

@@ -14,7 +14,7 @@ const HEAD: usize = 16 * 1024;
 const PIECE: usize = 16 * 1024;
 const CHECKED: Duration = Duration::from_secs(5);
 const STUCK: Duration = Duration::from_secs(30);
-const OWN: [&str; 2] = ["/own/", "/sessions"];
+const OWN: &str = "/own/";
 const DROPPED: [&str; 4] = [
     "cache-control",
     "connection",
@@ -23,7 +23,16 @@ const DROPPED: [&str; 4] = [
 ];
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-fn asked(request: &Request, port: u16) -> Vec<u8> {
+fn escaped(text: &str) -> String {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"-._@".contains(&byte);
+    let each = |byte: u8| match plain(byte) {
+        true => char::from(byte).to_string(),
+        false => format!("%{byte:02X}"),
+    };
+    text.bytes().map(each).collect()
+}
+
+fn asked(request: &Request, port: u16, who: &str) -> Vec<u8> {
     let query = match request.query.as_str() {
         "" => String::new(),
         query => format!("?{query}"),
@@ -39,6 +48,7 @@ fn asked(request: &Request, port: u16) -> Vec<u8> {
             head.push_str(&format!("{name}: {value}\r\n"));
         }
     }
+    head.push_str(who);
     head.push_str("\r\n");
     [head.as_bytes(), &request.body].concat()
 }
@@ -114,34 +124,49 @@ fn copied(mut board: TcpStream, mut person: TcpStream, stays: impl Fn() -> bool)
 }
 
 impl Site {
-    pub(crate) fn shows(&self, person: &Principal) -> bool {
-        let board = self.board.as_ref().and_then(|board| board(false));
-        person.may(Permission::Manage) && board.is_some()
+    pub(crate) fn ready(&self) -> bool {
+        self.board
+            .as_ref()
+            .is_some_and(|board| board(false).is_some())
     }
 
     pub(crate) fn boards(&self, path: &str, request: &Request) -> bool {
-        let own = OWN.iter().any(|own| path.starts_with(own));
-        !own && self.board.is_some()
-            && self
-                .inside(request)
-                .is_some_and(|person| self.shows(&person))
+        !path.starts_with(OWN) && self.ready() && self.inside(request).is_some()
+    }
+
+    fn told(&self, person: &Principal) -> String {
+        let alone = self.private && !person.may(Permission::Manage);
+        format!(
+            "X-Person-Id: {}\r\nX-Person-Name: {}\r\nX-Person-Role: {}\r\nX-Person-Sees: {}\r\n",
+            escaped(&person.id),
+            escaped(&person.name),
+            person.role.name(),
+            if alone { "own" } else { "all" }
+        )
     }
 
     pub(crate) fn relay(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
         if request.method != "GET" && !self.ours(request) {
             return refuse(responder, 403, "ask from the server's own page");
         }
+        let Some(who) = self.inside(request) else {
+            return refuse(responder, 401, "enter first");
+        };
         let Some((board, port)) = self.reached() else {
             return refuse(responder, 502, SILENT);
         };
         let person = responder.take()?;
         let _ = person.set_write_timeout(Some(STUCK));
-        let asked = asked(request, port);
+        if request.method != "GET" {
+            let did = format!("board {} {}", request.method, request.path);
+            (self.noted)(&who.name, &did);
+        }
+        let asked = asked(request, port, &self.told(&who));
         let (door, entry) = (self.door.clone(), entry(request).map(str::to_string));
         thread::spawn(move || {
             relayed(board, person, &asked, || {
                 let inside = entry.as_deref().and_then(|entry| door.inside(entry));
-                inside.is_some_and(|person| person.may(Permission::Manage))
+                inside.is_some_and(|person| person == who)
             });
         });
         Ok(())

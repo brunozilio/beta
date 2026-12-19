@@ -357,13 +357,11 @@ name = "web"
 version = "0.174.0"
 dependencies = [
  "access",
- "encoding",
  "httpd",
  "json",
  "scim",
  "sys",
  "words",
- "ws",
 ]
 
 [[package]]

@@ -2,7 +2,6 @@ mod board;
 mod directory;
 mod door;
 mod entering;
-mod live;
 mod pages;
 mod sign_on;
 mod site;
