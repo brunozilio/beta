@@ -1,0 +1,27 @@
+[package]
+name = "commands"
+version.workspace = true
+edition.workspace = true
+
+[features]
+testing = []
+
+[lib]
+name = "commands"
+path = "src/lib.rs"
+
+[dependencies]
+builtin = { path = "../..", default-features = false }
+encoding = { path = "../encoding" }
+harness = { workspace = true }
+json = { workspace = true }
+sdk = { workspace = true }
+sys = { workspace = true }
+toolbox = { path = "../toolbox" }
+words = { path = "../words" }
+
+[dev-dependencies]
+testkit = { workspace = true }
+
+[lints]
+workspace = true

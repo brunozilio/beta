@@ -1,0 +1,29 @@
+use super::Failures;
+use crate::hooks::guardrails::testing::{attempt, past};
+
+#[test]
+fn calls_are_refused_once_the_limit_of_failures_in_a_row_is_reached() {
+    let guard = Failures { limit: 3 };
+    let next = attempt("read", "{}", &[]);
+    let failed = [
+        past("Bash", "{}", false),
+        past("read", "{}", false),
+        past("Grep", "{}", false),
+    ];
+    assert!(guard.check(&next.get(), &failed[..2]).is_ok());
+    let refused = guard.check(&next.get(), &failed).unwrap_err();
+    assert!(refused.contains("tell the person what fails"));
+}
+
+#[test]
+fn a_call_that_succeeds_resets_the_count() {
+    let guard = Failures { limit: 2 };
+    let next = attempt("read", "{}", &[]);
+    let mixed = [
+        past("Bash", "{}", false),
+        past("read", "{}", true),
+        past("Grep", "{}", false),
+    ];
+    assert!(guard.check(&next.get(), &mixed).is_ok());
+    assert!(guard.check(&next.get(), &[]).is_ok());
+}

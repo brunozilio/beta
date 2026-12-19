@@ -1,0 +1,223 @@
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use json::Value;
+
+use super::Launch;
+use super::events::{Events, delivered};
+use super::gate::Gate;
+use super::router::Router;
+use crate::link::CLOSE;
+use crate::roles::{Keys, WRONG_KEY};
+use crate::value::{kind, number, object, string, text};
+
+const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
+const LARGEST_LINE: u64 = 8 * 1024 * 1024;
+
+struct Hurried {
+    socket: TcpStream,
+    deadline: Option<Instant>,
+}
+
+impl Read for Hurried {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        if let Some(deadline) = self.deadline {
+            let left = deadline.checked_duration_since(Instant::now());
+            let Some(left) = left.filter(|left| !left.is_zero()) else {
+                return Err(ErrorKind::TimedOut.into());
+            };
+            self.socket.set_read_timeout(Some(left))?;
+        }
+        self.socket.read(buffer)
+    }
+}
+
+struct Lines<R: Read> {
+    reader: BufReader<R>,
+    largest: u64,
+}
+
+impl<R: Read> Iterator for Lines<R> {
+    type Item = String;
+
+    fn next(&mut self) -> Option<String> {
+        let mut line = Vec::new();
+        let mut capped = self.reader.by_ref().take(self.largest + 1);
+        let read = capped.read_until(b'\n', &mut line).ok()?;
+        let whole = line.ends_with(b"\n");
+        if read == 0 || (!whole && read as u64 > self.largest) {
+            return None;
+        }
+        let text = String::from_utf8(line).ok()?;
+        Some(text.trim_end_matches(['\n', '\r']).to_string())
+    }
+}
+
+impl Lines<Hurried> {
+    fn unhurried(mut self) -> Option<Self> {
+        let hurried = self.reader.get_mut();
+        hurried.deadline = None;
+        hurried.socket.set_read_timeout(None).ok()?;
+        Some(self)
+    }
+}
+
+pub struct Agents {
+    pub router: Router,
+    pub keys: Keys,
+    pub stop: Sender<()>,
+    pub gate: Gate,
+    pub launch: Launch,
+    pub built: u64,
+    pub events: Events,
+}
+
+pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
+    for socket in listener.incoming() {
+        let Ok(socket) = socket else {
+            continue;
+        };
+        let agents = Arc::clone(&agents);
+        thread::spawn(move || serve(&agents, socket));
+    }
+}
+
+fn reply(socket: &TcpStream, value: &Value) -> bool {
+    let mut writer = socket;
+    writeln!(writer, "{}", value.to_json()).is_ok()
+}
+
+fn serve(agents: &Agents, socket: TcpStream) {
+    let Ok(reading) = socket.try_clone() else {
+        return;
+    };
+    let hurried = Hurried {
+        socket: reading,
+        deadline: Some(Instant::now() + FIRST_LINE_WAIT),
+    };
+    let mut lines = Lines {
+        reader: BufReader::new(hurried),
+        largest: LARGEST_LINE,
+    };
+    let Some(first) = lines.next() else {
+        return;
+    };
+    let hello = json::parse(&first).unwrap_or(Value::Null);
+    if kind(&hello) == "event" {
+        reply(&socket, &delivered(&agents.events, &hello));
+        return;
+    }
+    if !agents.keys.admits(kind(&hello), text(&hello, "key")) {
+        let refused = object(vec![("type", string("error")), ("text", string(WRONG_KEY))]);
+        reply(&socket, &refused);
+        return;
+    }
+    match kind(&hello) {
+        "ping" => {
+            let pong = object(vec![
+                ("type", string("pong")),
+                ("built", number(agents.built)),
+            ]);
+            reply(&socket, &pong);
+        }
+        "stop" => {
+            reply(&socket, &object(vec![("type", string("stopping"))]));
+            let _ = agents.stop.send(());
+        }
+        "phones" => {
+            reply(&socket, &phones(&agents.gate, &hello));
+        }
+        joined @ ("register" | "view" | "phone") => {
+            let Some(lines) = lines.unhurried() else {
+                return;
+            };
+            match joined {
+                "register" => session(agents, &socket, &hello, lines),
+                viewing => watching(agents, &socket, lines, viewing == "view"),
+            }
+        }
+        _ => {}
+    }
+}
+
+fn phones(gate: &Gate, hello: &Value) -> Value {
+    let opened = if hello.get("on") == Some(&Value::Bool(true)) {
+        gate.open().map(u64::from)
+    } else {
+        gate.close().map(|()| 0)
+    };
+    match opened {
+        Ok(port) => object(vec![("type", string("phones")), ("port", number(port))]),
+        Err(problem) => object(vec![("type", string("error")), ("text", string(problem))]),
+    }
+}
+
+fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurried>) {
+    let Ok(writer) = socket.try_clone() else {
+        return;
+    };
+    let (outbox, inbox) = channel();
+    if !reply(socket, &object(vec![("type", string("registered"))])) {
+        return;
+    }
+    let (id, serial) = match agents.router.agent_register(hello, outbox) {
+        Ok(registered) => registered,
+        Err(problem) => {
+            reply(
+                socket,
+                &object(vec![("type", string("error")), ("text", string(problem))]),
+            );
+            return;
+        }
+    };
+    thread::spawn(move || write(writer, &inbox));
+    for line in lines {
+        if let Ok(message) = json::parse(&line) {
+            agents.router.agent_said(&id, &message);
+        }
+    }
+    agents.router.agent_unlink(&id, serial);
+    let _ = socket.shutdown(Shutdown::Both);
+}
+
+fn watching(agents: &Agents, socket: &TcpStream, lines: Lines<Hurried>, local: bool) {
+    let Ok(writer) = socket.try_clone() else {
+        return;
+    };
+    let (outbox, inbox) = channel();
+    let viewer = match local {
+        true => agents.router.viewer_link(outbox),
+        false => agents.router.phone_link(outbox),
+    };
+    thread::spawn(move || write(writer, &inbox));
+    for line in lines {
+        let Ok(body) = json::parse(&line) else {
+            continue;
+        };
+        let Some(start) = agents.router.phone_said(viewer, &body) else {
+            continue;
+        };
+        if let Err(problem) = (agents.launch)(&start) {
+            let refused = object(vec![("type", string("error")), ("text", string(problem))]);
+            agents.router.tell_phone(viewer, &refused);
+        }
+    }
+    agents.router.phone_unlink(viewer);
+    let _ = socket.shutdown(Shutdown::Both);
+}
+
+fn write(mut socket: TcpStream, inbox: &Receiver<String>) {
+    for line in inbox {
+        if line == CLOSE || writeln!(socket, "{line}").is_err() {
+            break;
+        }
+    }
+    let _ = socket.shutdown(Shutdown::Both);
+}
+
+#[cfg(test)]
+mod tests;

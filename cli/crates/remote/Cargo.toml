@@ -1,0 +1,13 @@
+[package]
+name = "remote"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { path = "../encoding" }
+json = { workspace = true }
+sdk = { workspace = true }
+sys = { workspace = true }
+
+[lints]
+workspace = true
