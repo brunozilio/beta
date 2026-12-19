@@ -19,9 +19,8 @@ fn optional(value: Option<&str>) -> Value {
     value.map_or(Value::Null, text)
 }
 
-pub fn approve(said: &dyn Said, inbox: &Inbox, request: &Request) -> Answer {
-    let number = said.number();
-    said.say(object(vec![
+pub fn permission(number: u64, request: &Request) -> Value {
+    object(vec![
         ("type", text("permission")),
         ("id", id(number)),
         ("tool", text(request.tool)),
@@ -29,7 +28,12 @@ pub fn approve(said: &dyn Said, inbox: &Inbox, request: &Request) -> Answer {
         ("preview", optional(request.preview)),
         ("reason", optional(request.reason)),
         ("from", optional(request.from)),
-    ]));
+    ])
+}
+
+pub fn approve(said: &dyn Said, inbox: &Inbox, request: &Request) -> Answer {
+    let number = said.number();
+    said.say(permission(number, request));
     let reply = inbox.reply(number);
     match reply.and_then(|reply| reply.get("allow").cloned()) {
         Some(Value::Bool(true)) => Answer::Yes,
@@ -52,7 +56,7 @@ fn question(asked: &Question) -> Value {
     ])
 }
 
-fn picks(reply: &Value) -> Option<Vec<Vec<String>>> {
+pub fn picks(reply: &Value) -> Option<Vec<Vec<String>>> {
     let each = |answer: &Value| {
         let picked = answer.as_array().unwrap_or_default().iter();
         picked
@@ -64,7 +68,7 @@ fn picks(reply: &Value) -> Option<Vec<Vec<String>>> {
     Some(answers.iter().map(each).collect())
 }
 
-fn verdict(reply: &Value) -> Verdict {
+pub fn verdict(reply: &Value) -> Verdict {
     let told = reply.get("text").and_then(Value::as_str).unwrap_or("");
     match reply.get("verdict").and_then(Value::as_str) {
         Some("bypass") => Verdict::Bypass,
@@ -74,16 +78,31 @@ fn verdict(reply: &Value) -> Verdict {
     }
 }
 
-fn reviewed(said: &dyn Said, inbox: &Inbox, pages: &[(String, String)]) -> Verdict {
-    let number = said.number();
+pub fn review_of(number: u64, pages: &[(String, String)]) -> Value {
     let shown = pages
         .iter()
         .map(|(name, plan)| object(vec![("name", text(name)), ("text", text(plan))]));
-    said.say(object(vec![
+    object(vec![
         ("type", text("review")),
         ("id", id(number)),
         ("pages", Value::Array(shown.collect())),
-    ]));
+    ])
+}
+
+pub fn questions_of(number: u64, questions: &[Question]) -> Value {
+    object(vec![
+        ("type", text("question")),
+        ("id", id(number)),
+        (
+            "questions",
+            Value::Array(questions.iter().map(question).collect()),
+        ),
+    ])
+}
+
+fn reviewed(said: &dyn Said, inbox: &Inbox, pages: &[(String, String)]) -> Verdict {
+    let number = said.number();
+    said.say(review_of(number, pages));
     let verdict = inbox
         .reply(number)
         .map_or(Verdict::Dismissed, |reply| verdict(&reply));
@@ -100,14 +119,7 @@ pub fn ask(said: &dyn Said, inbox: &Inbox, questions: &[Question]) -> Option<Vec
         return review::answer(&reviewed(said, inbox, &pages));
     }
     let number = said.number();
-    said.say(object(vec![
-        ("type", text("question")),
-        ("id", id(number)),
-        (
-            "questions",
-            Value::Array(questions.iter().map(question).collect()),
-        ),
-    ]));
+    said.say(questions_of(number, questions));
     inbox.reply(number).and_then(|reply| picks(&reply))
 }
 

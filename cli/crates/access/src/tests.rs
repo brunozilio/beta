@@ -1,7 +1,8 @@
 use super::{Permission, Principal, ROLES, Role};
 
-const ALL: [Permission; 4] = [
+const ALL: [Permission; 5] = [
     Permission::See,
+    Permission::Approve,
     Permission::Drive,
     Permission::Start,
     Permission::End,
@@ -27,4 +28,13 @@ fn a_role_is_known_by_its_name_alone() {
     }
     assert_eq!(Role::named("root"), None);
     assert_eq!(Role::named("Owner"), None);
+}
+
+#[test]
+fn an_approver_sees_and_approves_and_nothing_else() {
+    let allowed: Vec<Permission> = ALL
+        .into_iter()
+        .filter(|permission| Role::Approver.allows(*permission))
+        .collect();
+    assert_eq!(allowed, [Permission::See, Permission::Approve]);
 }

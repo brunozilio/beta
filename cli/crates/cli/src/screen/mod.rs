@@ -3,6 +3,7 @@ mod asking;
 mod background;
 mod console;
 mod editor;
+mod events;
 mod followed;
 mod forms;
 mod keys;

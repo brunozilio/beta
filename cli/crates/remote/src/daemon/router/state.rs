@@ -9,6 +9,8 @@ use super::ended::Ended;
 use crate::seat::Seat;
 use crate::value::{number, object, string, text, whole};
 
+pub(in crate::daemon) const EVENTS: &str = "events";
+
 pub(super) struct Agent {
     pub(super) id: String,
     pub(super) serial: u64,
@@ -139,6 +141,9 @@ impl State {
         }
         if local {
             join.push(("seat", seat.unwrap_or_default().value()));
+        }
+        if text(body, "form") == EVENTS {
+            join.push(("form", string(EVENTS)));
         }
         let join = object(join);
         self.tell_agent(session, &join);

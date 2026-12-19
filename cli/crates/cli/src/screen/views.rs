@@ -1,3 +1,4 @@
+use super::events;
 use super::mirrors::{Board, Outlet, Settings};
 use super::ops::{self, Op};
 use super::{Screen, Ui, lock};
@@ -24,6 +25,9 @@ type Change<'a, W> = &'a dyn Fn(&mut Terminal<W>) -> Result<(), String>;
 impl<W: Write + Send + 'static> Screen<W> {
     pub fn mirror(&self, outlet: Outlet<W>, board: Board) {
         self.mirrors.wire(outlet, board);
+        let link = self.remote.clone();
+        let tell = move |phone, event| link.event(phone, event);
+        self.mirrors.followers.wire(Box::new(tell));
         let mirrors = Arc::clone(&self.mirrors);
         self.remote
             .watch(Arc::new(move |event| mirrors.heard(event)));
@@ -44,10 +48,12 @@ impl<W: Write + Send + 'static> Screen<W> {
         let mut stage = lock(&self.mirrors.stage);
         let cleared = op == Op::Clear;
         let shown = self.across(&|term| ops::apply(term, &op));
+        self.mirrors.followers.broadcast(|| events::event(&op));
         stage.record(op);
         if cleared {
             for kept in &stage.ops {
                 self.across(&|term| ops::apply(term, kept))?;
+                self.mirrors.followers.broadcast(|| events::event(kept));
             }
         }
         shown
@@ -60,6 +66,7 @@ impl<W: Write + Send + 'static> Screen<W> {
     ) -> Result<(), String> {
         let mut stage = lock(&self.mirrors.stage);
         keep(&mut stage.settings);
+        self.mirrors.followers.settled(&stage.settings);
         self.across(change)
     }
 

@@ -161,7 +161,7 @@ Web page: {}	Página web: {}
 This session already runs in the background.	Esta sessão já roda em segundo plano.
 this session runs in this terminal alone: {}	esta sessão roda só neste terminal: {}
 lost the session; {} --resume {} continues it	a sessão se perdeu; {} --resume {} a continua
-{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|operator gives someone a key of their own, to watch or also to drive; {0} access remove <name> takes it back and disconnects them.	{0} access list mostra quem pode chegar às sessões deste computador; {0} access add <name> viewer|operator dá a alguém uma chave própria, para assistir ou também conduzir; {0} access remove <name> a retira e desconecta a pessoa.
+{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them.	{0} access list mostra quem pode chegar às sessões deste computador; {0} access add <name> viewer|approver|operator dá a alguém uma chave própria, para assistir, também aprovar ou fazer tudo; {0} access remove <name> a retira e desconecta a pessoa.
 Only you have access.	Só você tem acesso.
 {} enters with this key, shown only now: {}	{} entra com esta chave, mostrada só agora: {}
 {} has no access any more.	{} não tem mais acesso.

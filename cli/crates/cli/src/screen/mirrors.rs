@@ -1,3 +1,4 @@
+use super::events::Followers;
 use super::ops::{self, Op};
 use super::{Ui, lock};
 use remote::{Phone, Seat};
@@ -86,12 +87,20 @@ impl<W: Write> Clone for Mirror<W> {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Order {
+    Mode(String),
+    Cancel,
+}
+
 pub struct Mirrors<W: Write> {
     pub stage: Mutex<Stage>,
     pub said: Mutex<Vec<String>>,
     list: Mutex<Vec<Mirror<W>>>,
     wiring: OnceLock<(Outlet<W>, Board)>,
     history: OnceLock<PathBuf>,
+    pub followers: Followers,
+    pub orders: Mutex<Vec<Order>>,
 }
 
 impl<W: Write> Default for Mirrors<W> {
@@ -102,6 +111,8 @@ impl<W: Write> Default for Mirrors<W> {
             list: Mutex::new(Vec::new()),
             wiring: OnceLock::new(),
             history: OnceLock::new(),
+            followers: Followers::default(),
+            orders: Mutex::new(Vec::new()),
         }
     }
 }
@@ -150,7 +161,15 @@ impl<W: Write + Send + 'static> Mirrors<W> {
                     }
                 }
             }
+            Phone::Following { phone } => {
+                let stage = lock(&self.stage);
+                self.followers.join(phone, &stage.ops, &stage.settings);
+            }
+            Phone::Replied { id, reply } => self.followers.replied(id, reply),
+            Phone::Moded { mode } => lock(&self.orders).push(Order::Mode(mode)),
+            Phone::Cancelled => lock(&self.orders).push(Order::Cancel),
             Phone::Left { phone } => {
+                self.followers.leave(phone);
                 let mut list = lock(&self.list);
                 for each in list.iter().filter(|each| each.phone == phone) {
                     each.gone.store(true, Ordering::SeqCst);
