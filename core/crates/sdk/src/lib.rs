@@ -17,6 +17,7 @@ pub mod tool;
 pub mod trace;
 pub mod transcript;
 pub mod turn;
+pub mod workflow;
 
 pub use choose::{Choosing, Models, Offered, Pick};
 pub use credentials::{Credentials, Instance};

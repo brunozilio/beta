@@ -2,6 +2,7 @@ mod client;
 mod config;
 mod content;
 mod otlp;
+pub mod workflow;
 
 pub use client::{client, client_attribute};
 pub use config::Telemetry;

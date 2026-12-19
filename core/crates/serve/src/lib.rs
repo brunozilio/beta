@@ -18,6 +18,7 @@ mod show;
 mod spans;
 mod steering;
 mod tools;
+pub mod workflow;
 
 pub use hello::PROTOCOL;
 pub use machine::{Machine, Named};

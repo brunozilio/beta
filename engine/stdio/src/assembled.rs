@@ -23,28 +23,13 @@ fn build() -> String {
     since.map_or(0, |since| since.as_secs()).to_string()
 }
 
-struct Started {
-    home: String,
-    engine: Named,
-}
-
-fn started() -> Result<Started, String> {
+pub(crate) fn machine() -> Result<Machine, String> {
     let home = home(
         env::var(sys::brand::variable("HOME")).ok(),
         env::var("HOME").ok(),
     )?;
     let level = env::var(machine::log::variable()).unwrap_or_default();
     machine::log::start(&home, &level)?;
-    let engine = Named {
-        name: sys::brand::name().to_string(),
-        version: env!("CARGO_PKG_VERSION").to_string(),
-        build: build(),
-    };
-    Ok(Started { home, engine })
-}
-
-pub(crate) fn machine() -> Result<Machine, String> {
-    let Started { home, engine } = started()?;
     Ok(Machine {
         http: Arc::new(machine::http::Http),
         clock: Arc::new(machine::clock::Clock),
@@ -53,21 +38,10 @@ pub(crate) fn machine() -> Result<Machine, String> {
             os: env::consts::OS.to_string(),
             arch: env::consts::ARCH.to_string(),
         },
-        engine,
-        home,
-    })
-}
-
-pub(crate) fn runs() -> Result<runs::Machine, String> {
-    let Started { home, engine } = started()?;
-    Ok(runs::Machine {
-        http: Arc::new(machine::http::Http),
-        clock: Arc::new(machine::clock::Clock),
-        random: Arc::new(machine::random::Random),
-        engine: runs::Named {
-            name: engine.name,
-            version: engine.version,
-            build: engine.build,
+        engine: Named {
+            name: sys::brand::name().to_string(),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            build: build(),
         },
         home,
     })
