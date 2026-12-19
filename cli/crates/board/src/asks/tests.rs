@@ -1,0 +1,90 @@
+use super::{Answered, allowed_already, answered, pending};
+use crate::card::Card;
+use crate::testing::parsed;
+use crate::value::{object, text};
+use json::Value;
+
+fn given(ask: &str, body: &str) -> Result<Answered, String> {
+    answered(&parsed(ask), &parsed(body))
+}
+
+fn sent(answered: &Answered) -> String {
+    object(answered.reply.clone()).to_json()
+}
+
+const EDIT: &str = r#"{"ask":"permission","tool":"Edit"}"#;
+const BASH: &str = r#"{"ask":"permission","tool":"Bash"}"#;
+const TWO: &str =
+    r#"{"ask":"question","questions":[{"header":"A","text":"a?"},{"header":"B","text":"b?"}]}"#;
+const PLAN: &str = r#"{"ask":"review"}"#;
+
+#[test]
+fn allowing_all_edits_is_remembered_and_never_widens_to_commands() {
+    let edit = given(EDIT, r#"{"choice":"always"}"#).unwrap();
+    assert_eq!(sent(&edit), r#"{"type":"permission","allow":true}"#);
+    assert!(edit.allow_edits);
+    assert!(!given(BASH, r#"{"choice":"always"}"#).unwrap().allow_edits);
+    assert!(given(EDIT, "{}").is_err());
+}
+
+#[test]
+fn telling_the_agent_what_to_do_instead_denies_and_carries_the_words() {
+    let told = given(EDIT, r#"{"choice":"instead","text":"use a fixture"}"#).unwrap();
+    assert_eq!(sent(&told), r#"{"type":"permission","allow":false}"#);
+    assert_eq!(told.instead.as_deref(), Some("use a fixture"));
+}
+
+#[test]
+fn a_question_takes_one_answer_list_each_or_is_dismissed_whole() {
+    assert!(given(TWO, r#"{"answers":[["x"]]}"#).is_err());
+    let both = given(TWO, r#"{"answers":[["x"],["y","z"]]}"#).unwrap();
+    assert_eq!(
+        sent(&both),
+        r#"{"type":"answer","answers":[["x"],["y","z"]]}"#
+    );
+    assert_eq!(both.said, "A: x\nB: y, z");
+    let none = given(TWO, r#"{"dismiss":true}"#).unwrap();
+    assert_eq!(sent(&none), r#"{"type":"answer","answers":[[],[]]}"#);
+    assert_eq!(none.said, "Dismissed without an answer");
+}
+
+#[test]
+fn a_plan_review_maps_the_verdicts_to_the_modes_they_leave() {
+    assert_eq!(
+        given(PLAN, r#"{"verdict":"bypass"}"#).unwrap().mode,
+        Some("bypass")
+    );
+    assert_eq!(
+        given(PLAN, r#"{"verdict":"manual"}"#).unwrap().mode,
+        Some("default")
+    );
+    let gone = given(PLAN, r#"{"verdict":"dismiss"}"#).unwrap();
+    assert_eq!(sent(&gone), r#"{"type":"review","verdict":"dismissed"}"#);
+    assert_eq!(gone.mode, None);
+    assert!(given(PLAN, r#"{"verdict":"change"}"#).is_err());
+}
+
+#[test]
+fn comments_on_the_plan_keep_it_in_planning_and_quote_what_they_are_about() {
+    let body = r#"{"verdict":"change","comments":[{"quote":"never below zero","text":"Keep the balance"},{"quote":"","text":"dropped"}]}"#;
+    let told = given(PLAN, body).unwrap();
+    assert_eq!((told.mode, told.comments.len()), (None, 1));
+    assert_eq!(
+        sent(&told),
+        r#"{"type":"review","verdict":"change","text":"On \"never below zero\": Keep the balance"}"#
+    );
+}
+
+#[test]
+fn edits_pass_without_asking_once_allowed_and_the_newest_open_ask_is_the_pending_one() {
+    let mut card = Card::blank("c", vec![("allowEdits", Value::Bool(true))]);
+    assert!(allowed_already(&card, &parsed(EDIT)));
+    assert!(!allowed_already(&card, &parsed(BASH)));
+    for (id, status) in [(1, "answered"), (2, "pending")] {
+        card.push(parsed(&format!(
+            r#"{{"id":"i{id}","kind":"ask","asked":{id},"status":"{status}"}}"#
+        )));
+    }
+    assert_eq!(pending(&card, None).map(|ask| text(ask, "id")), Some("i2"));
+    assert_eq!(pending(&card, Some(1)), None);
+}

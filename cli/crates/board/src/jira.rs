@@ -1,0 +1,246 @@
+use crate::card::Card;
+use crate::machine::now;
+use crate::settings::Jira;
+use crate::value::{cut, figure, list, object, said, string, text};
+use crate::web::{encoded, origin};
+use encoding::base64::encode;
+use json::Value;
+use sdk::ports::{Http, Reply};
+use std::sync::{Arc, Mutex, PoisonError};
+
+const FIELDS: &str = "summary,description,issuetype,status,updated";
+const GATEWAY: &str = "api.atlassian.com";
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Issue {
+    pub key: String,
+    pub title: String,
+    pub description: String,
+    pub link: String,
+    pub kind: String,
+    pub status: String,
+    pub updated: u64,
+}
+
+pub struct Tracker {
+    http: Arc<dyn Http>,
+    site: Mutex<String>,
+}
+
+pub fn basic(jira: &Jira) -> String {
+    let pair = format!("{}:{}", jira.user, jira.token);
+    format!("Basic {}", encode(pair.as_bytes()))
+}
+
+fn walked(node: &Value) -> String {
+    let kind = text(node, "type");
+    if kind == "text" {
+        return text(node, "text").to_string();
+    }
+    let inner: String = list(node, "content").iter().map(walked).collect();
+    match kind {
+        "hardBreak" => "\n".to_string(),
+        "paragraph" => format!("{inner}\n\n"),
+        "heading" => {
+            let level = node.get("attrs").and_then(|attrs| attrs.get("level"));
+            let level = level.and_then(Value::as_f64).unwrap_or(2.0);
+            format!("{} {inner}\n\n", "#".repeat(level as usize))
+        }
+        "listItem" => format!("- {}\n", inner.trim()),
+        "bulletList" | "orderedList" => format!("{inner}\n"),
+        "codeBlock" => format!("```\n{inner}\n```\n\n"),
+        _ => inner,
+    }
+}
+
+pub fn plain(document: Option<&Value>) -> String {
+    match document {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(words)) => words.clone(),
+        Some(document) => walked(document).trim().to_string(),
+    }
+}
+
+fn instant(stamp: &str) -> Option<u64> {
+    let seconds = toolbox::calendar::instant_seconds(stamp)?;
+    let zone = stamp
+        .get(19..)?
+        .trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
+    let digits: String = zone.chars().filter(char::is_ascii_digit).collect();
+    let ahead = match (zone.chars().next(), digits.get(..2), digits.get(2..4)) {
+        (Some(sign @ ('+' | '-')), Some(hours), Some(minutes)) => {
+            let whole = hours.parse::<i64>().ok()? * 3600 + minutes.parse::<i64>().ok()? * 60;
+            if sign == '-' { -whole } else { whole }
+        }
+        _ => 0,
+    };
+    u64::try_from((seconds - ahead) * 1000).ok()
+}
+
+impl Tracker {
+    pub fn new(http: Arc<dyn Http>, site: &str) -> Tracker {
+        let site = site.strip_suffix('/').unwrap_or(site).to_string();
+        Tracker {
+            http,
+            site: Mutex::new(site),
+        }
+    }
+
+    fn call(&self, jira: &Jira, path: &str, body: Option<&Value>) -> Result<Value, String> {
+        let header = |name: &str, value: &str| (name.to_string(), value.to_string());
+        let headers = [
+            header("Authorization", &basic(jira)),
+            header("Accept", "application/json"),
+            header("Content-Type", "application/json"),
+        ];
+        let url = format!("{}{path}", jira.url);
+        let Reply { status, body } = match body {
+            Some(body) => self.http.post(&url, &headers, &body.to_json())?,
+            None => self.http.get(&url, &headers)?,
+        };
+        if !(200..300).contains(&status) {
+            let words = cut(&body, 300);
+            return Err(format!(
+                "Jira answered {status} on {path}: {words}; check the jira connector in /tools"
+            ));
+        }
+        match body.trim() {
+            "" => Ok(Value::Null),
+            body => json::parse(body),
+        }
+    }
+
+    fn site(&self) -> String {
+        let held = self.site.lock().unwrap_or_else(PoisonError::into_inner);
+        held.clone()
+    }
+
+    fn learn(&self, jira: &Jira) {
+        if !self.site().is_empty() {
+            return;
+        }
+        let info = self.call(jira, "/rest/api/2/serverInfo", None);
+        let info = info.unwrap_or(Value::Null);
+        let url = text(&info, "baseUrl");
+        let url = url.strip_suffix('/').unwrap_or(url).to_string();
+        *self.site.lock().unwrap_or_else(PoisonError::into_inner) = url;
+    }
+
+    fn browse(&self, key: &str, own: &str) -> String {
+        let origin = origin(own);
+        if !origin.is_empty() && !origin.contains(GATEWAY) {
+            return format!("{origin}/browse/{key}");
+        }
+        match self.site().as_str() {
+            "" => String::new(),
+            site => format!("{site}/browse/{key}"),
+        }
+    }
+
+    fn issue(&self, raw: &Value) -> Issue {
+        let null = Value::Null;
+        let fields = raw.get("fields").unwrap_or(&null);
+        let named = |name: &str| {
+            let found = fields.get(name).map_or("", |field| text(field, "name"));
+            found.to_string()
+        };
+        let key = text(raw, "key").to_string();
+        let title = match text(fields, "summary") {
+            "" => key.clone(),
+            summary => summary.to_string(),
+        };
+        Issue {
+            title,
+            description: plain(fields.get("description")),
+            link: self.browse(&key, text(raw, "self")),
+            kind: named("issuetype"),
+            status: named("status"),
+            updated: instant(text(fields, "updated")).unwrap_or_else(now),
+            key,
+        }
+    }
+
+    pub fn search(&self, jira: &Jira, jql: &str) -> Result<Vec<Issue>, String> {
+        self.learn(jira);
+        let query = format!("jql={}&maxResults=50&fields={FIELDS}", encoded(jql));
+        let found = self
+            .call(jira, &format!("/rest/api/3/search/jql?{query}"), None)
+            .or_else(|_| self.call(jira, &format!("/rest/api/2/search?{query}"), None))?;
+        let issues = list(&found, "issues").iter();
+        Ok(issues.map(|raw| self.issue(raw)).collect())
+    }
+
+    pub fn comment(&self, jira: &Jira, key: &str, words: &str) -> Result<(), String> {
+        let path = format!("/rest/api/2/issue/{}/comment", encoded(key));
+        let body = object(vec![("body", string(words))]);
+        self.call(jira, &path, Some(&body)).map(|_| ())
+    }
+
+    pub fn transition(
+        &self,
+        jira: &Jira,
+        key: &str,
+        wanted: &[&str],
+    ) -> Result<Option<String>, String> {
+        let path = format!("/rest/api/2/issue/{}/transitions", encoded(key));
+        let listed = self.call(jira, &path, None)?;
+        let names: Vec<String> = wanted.iter().map(|name| name.to_lowercase()).collect();
+        let reached = |each: &Value| {
+            let to = each.get("to").map_or("", |to| text(to, "name"));
+            to.to_string()
+        };
+        let fits = |each: &&Value| {
+            names.contains(&text(each, "name").to_lowercase())
+                || names.contains(&reached(each).to_lowercase())
+        };
+        let Some(found) = list(&listed, "transitions").iter().find(fits) else {
+            return Ok(None);
+        };
+        let id = object(vec![("id", string(said(found.get("id"))))]);
+        let body = object(vec![("transition", id)]);
+        self.call(jira, &path, Some(&body))?;
+        Ok(Some(match reached(found) {
+            to if to.is_empty() => text(found, "name").to_string(),
+            to => to,
+        }))
+    }
+
+    pub fn me(&self, jira: &Jira) -> Result<String, String> {
+        let found = self.call(jira, "/rest/api/2/myself", None)?;
+        let named = ["displayName", "emailAddress"].map(|name| text(&found, name));
+        let named = named.into_iter().find(|name| !name.is_empty());
+        Ok(named.unwrap_or("connected").to_string())
+    }
+}
+
+impl Issue {
+    pub fn refresh(&self, card: &mut Card, project: &str) {
+        card.say("title", &self.title);
+        card.say("description", &self.description);
+        card.say("jiraStatus", &self.status);
+        if !self.link.is_empty() {
+            card.say("link", &self.link);
+        }
+        if card.text("worktree").is_empty() && card.text("project").is_empty() {
+            card.say("project", project);
+        }
+    }
+
+    pub fn fields(&self, project: &str) -> Vec<(&'static str, Value)> {
+        vec![
+            ("project", string(project)),
+            ("updatedAt", figure(self.updated)),
+            ("key", string(&self.key)),
+            ("title", string(&self.title)),
+            ("description", string(&self.description)),
+            ("source", string("jira")),
+            ("link", string(&self.link)),
+            ("issueType", string(&self.kind)),
+            ("jiraStatus", string(&self.status)),
+            ("createdAt", figure(self.updated)),
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests;

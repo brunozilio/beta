@@ -1,0 +1,18 @@
+[package]
+name = "board"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+access = { path = "../access" }
+encoding = { workspace = true }
+json = { workspace = true }
+sdk = { workspace = true }
+sys = { workspace = true }
+toolbox = { path = "../toolbox" }
+
+[dev-dependencies]
+testkit = { workspace = true }
+
+[lints]
+workspace = true

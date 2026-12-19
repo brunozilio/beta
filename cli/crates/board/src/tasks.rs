@@ -1,0 +1,180 @@
+use crate::card::Card;
+use crate::git::{self, Repository};
+use crate::machine::Programs;
+use crate::rewind::{self, Rewound};
+use crate::store::private_folder;
+use crate::value::{cut, list, object, string, text};
+use json::Value;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+pub fn trees_of(card: &Card) -> Vec<Value> {
+    if matches!(card.0.get("trees"), Some(Value::Array(_))) {
+        return list(&card.0, "trees").to_vec();
+    }
+    if card.text("worktree").is_empty() {
+        return Vec::new();
+    }
+    let pull = card.0.get("pull").cloned().unwrap_or(Value::Null);
+    vec![object(vec![
+        ("name", string("")),
+        ("repo", string(card.text("repo"))),
+        ("path", string(card.text("worktree"))),
+        ("branch", string(card.text("branch"))),
+        ("base", string(card.text("base"))),
+        ("pull", pull),
+    ])]
+}
+
+pub fn path_of(tree: &Value) -> PathBuf {
+    PathBuf::from(text(tree, "path"))
+}
+
+fn prefix_of(card: &Card, tree: &Value) -> String {
+    let path = path_of(tree);
+    let inside = path.strip_prefix(card.text("worktree"));
+    inside.map_or_else(
+        |_| String::new(),
+        |inside| inside.to_string_lossy().into_owned(),
+    )
+}
+
+fn joined(prefix: &str, path: &str) -> String {
+    match prefix {
+        "" => path.to_string(),
+        prefix => format!("{prefix}/{path}"),
+    }
+}
+
+pub fn open(
+    programs: &Programs,
+    card: &Card,
+    (repos, data): (&[Repository], &Path),
+) -> Result<Vec<(&'static str, Value)>, String> {
+    let key = match card.text("key") {
+        "" => format!("task-{}", cut(card.id(), 6)),
+        key => key.to_string(),
+    };
+    let folder = data.join("tasks").join(git::branch_for(&key, "").0);
+    private_folder(&folder)?;
+    let mut trees = Vec::new();
+    for repo in repos {
+        let at = folder.join(&repo.name);
+        let named = (key.as_str(), card.text("title"));
+        let made = git::worktree(programs, Path::new(&repo.path), named, &at)?;
+        trees.push(object(vec![
+            ("name", string(&repo.name)),
+            ("repo", string(&repo.path)),
+            ("path", string(made.path)),
+            ("branch", string(made.branch)),
+            ("base", string(made.base)),
+            ("pull", Value::Null),
+        ]));
+    }
+    let first = |name: &str| string(trees.first().map_or("", |tree| text(tree, name)));
+    Ok(vec![
+        ("worktree", string(folder.to_string_lossy())),
+        ("repo", first("repo")),
+        ("branch", first("branch")),
+        ("base", first("base")),
+        ("trees", Value::Array(trees)),
+    ])
+}
+
+pub fn changes(programs: &Programs, card: &Card) -> String {
+    let each = |tree: &Value| {
+        let shown = (text(tree, "base"), &*prefix_of(card, tree));
+        git::changes(programs, &path_of(tree), shown)
+    };
+    trees_of(card).iter().map(each).collect()
+}
+
+pub fn files(programs: &Programs, card: &Card) -> Vec<String> {
+    let trees = trees_of(card);
+    let repo = card.text("repo");
+    if trees.is_empty() {
+        return match repo {
+            "" => Vec::new(),
+            repo => git::files(programs, Path::new(repo)),
+        };
+    }
+    let each = |tree: &Value| {
+        let prefix = prefix_of(card, tree);
+        let listed = git::files(programs, &path_of(tree)).into_iter();
+        listed
+            .map(|path| joined(&prefix, &path))
+            .collect::<Vec<_>>()
+    };
+    trees.iter().flat_map(each).collect()
+}
+
+pub fn snapshot(programs: &Programs, card: &Card, name: &str) -> Result<String, String> {
+    let mut taken = Vec::new();
+    for tree in trees_of(card) {
+        let tree_at = rewind::snapshot(programs, &path_of(&tree), name)?;
+        taken.push((text(&tree, "path").to_string(), string(tree_at)));
+    }
+    Ok(Value::Object(taken).to_json())
+}
+
+fn checkpoints(card: &Card, checkpoint: &str) -> Vec<(Value, String)> {
+    let trees = trees_of(card).into_iter();
+    if !checkpoint.starts_with('{') {
+        let first = trees.take(1);
+        return first.map(|tree| (tree, checkpoint.to_string())).collect();
+    }
+    let taken = json::parse(checkpoint).unwrap_or(Value::Null);
+    let at = |tree: Value| {
+        let found = text(&taken, text(&tree, "path")).to_string();
+        (!found.is_empty()).then_some((tree, found))
+    };
+    trees.filter_map(at).collect()
+}
+
+pub fn since(
+    programs: &Programs,
+    card: &Card,
+    (checkpoint, name): (&str, &str),
+) -> Result<Vec<Rewound>, String> {
+    let mut all = Vec::new();
+    for (tree, at) in checkpoints(card, checkpoint) {
+        let prefix = prefix_of(card, &tree);
+        let found = rewind::since(programs, &path_of(&tree), (&at, name))?;
+        all.extend(found.into_iter().map(|file| Rewound {
+            path: joined(&prefix, &file.path),
+            ..file
+        }));
+    }
+    Ok(all)
+}
+
+pub fn rewind(
+    programs: &Programs,
+    card: &Card,
+    (checkpoint, name): (&str, &str),
+) -> Result<(), String> {
+    for (tree, at) in checkpoints(card, checkpoint) {
+        rewind::rewind(programs, &path_of(&tree), (&at, name))?;
+    }
+    Ok(())
+}
+
+pub fn drop_trees(programs: &Programs, card: &Card) {
+    for tree in trees_of(card) {
+        let repo = PathBuf::from(text(&tree, "repo"));
+        git::drop_worktree(programs, &repo, text(&tree, "path"));
+    }
+    let folder = card.text("worktree");
+    let ours = matches!(card.0.get("trees"), Some(Value::Array(_)));
+    if !ours || folder.is_empty() {
+        return;
+    }
+    let alone = list(&card.0, "trees").is_empty() && folder.contains("/tasks/");
+    let _ = match alone {
+        true => fs::remove_dir_all(folder),
+        false => fs::remove_dir(folder),
+    };
+}
+
+#[cfg(test)]
+mod tests;

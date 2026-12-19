@@ -79,6 +79,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         router: router.clone(),
         gateway: daemon.gateway,
     });
+    let web = daemon.web;
     let (stop, stopped) = channel();
     let quiet = Quiet::new();
     quiet.watch(
@@ -97,7 +98,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         built: daemon.built,
         events: daemon.events,
         pages: daemon.pages,
-        web: daemon.web,
+        web: Arc::clone(&web),
         quiet,
         started: now(),
     });
@@ -115,15 +116,16 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
     );
     (daemon.begin)(agent_port);
     let cause = stopped.recv().unwrap_or(Cause::Asked);
-    ended(daemon.home, cause, (&gate, &router));
-    Ok(())
+    web.close();
+    ended(daemon.home, cause, (&gate, &router))
 }
 
-fn ended(home: &Path, cause: Cause, (gate, router): (&Gate, &Router)) {
+fn ended(home: &Path, cause: Cause, (gate, router): (&Gate, &Router)) -> Result<(), String> {
     journal::note(home, cause.said());
     let _ = gate.close();
     files::forget_ports(home);
     router.stop();
+    Ok(())
 }
 
 fn working(router: &Router, gate: &Gate, busy: Busy) -> impl Fn() -> bool + Send + use<> {

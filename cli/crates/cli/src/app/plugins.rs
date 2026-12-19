@@ -24,7 +24,7 @@ mod shelf;
 
 pub use flows::refreshed;
 pub use native::NAME as BOARD;
-pub use page::Keeper;
+pub use page::{Keeper, retire_board};
 pub use shelf::Shelf;
 
 const FOLDER: &str = "plugins";
