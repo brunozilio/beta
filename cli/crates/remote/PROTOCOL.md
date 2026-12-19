@@ -1,6 +1,6 @@
 # Remote control protocol
 
-What the remote daemon (`crates/remote`) speaks to a phone or a terminal viewer. The phone app is a separate, internal project; this file is the contract both sides follow.
+What the daemon (`crates/remote`) speaks to a phone or a terminal viewer. The phone app is a separate, internal project; this file is the contract both sides follow.
 
 ## Pairing
 
@@ -8,7 +8,7 @@ What the remote daemon (`crates/remote`) speaks to a phone or a terminal viewer.
 
 ## Messages
 
-One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401. The WebSocket is served by the remote control plugin, which passes every frame unchanged, one JSON object per line, to the daemon's local port after a `{"type":"phone","key":"<key>"}` hello; the daemon answers a wrong key with an `error` line and closes, which the plugin turns into the 401. That key opens nothing else on the local port: a terminal's `stop` and `phones`, a session's `register` and a terminal viewer's `view` each carry the key of their own role, an HMAC-SHA256 of the role's label under a secret kept in `<home>/remote/secret` that is never shown or sent, and the daemon answers any other key with the same `error` line; `ping` takes any of them. The same local port takes, without a key, one `event` line from the plugin that opens the `webhooks` gateway (`crates/plugin/PROTOCOL.md`, Gateways), answered with one line and closed.
+One WebSocket per computer: `ws://<host>:<port>/remote?key=<key>`, JSON text frames. A wrong key gets HTTP 401. The WebSocket is served by the remote control plugin, which passes every frame unchanged, one JSON object per line, to the daemon's local port after a `{"type":"phone","key":"<key>"}` hello; the daemon answers a wrong key with an `error` line and closes, which the plugin turns into the 401. That key opens nothing else on the local port: a terminal's `status`, `stop` and `phones`, a session's `register` and a terminal viewer's `view` each carry the key of their own role, an HMAC-SHA256 of the role's label under a secret kept in `<home>/remote/secret` that is never shown or sent, and the daemon answers any other key with the same `error` line; `ping` takes any of them. The same local port takes, without a key, one `event` line from the plugin that opens the `webhooks` gateway (`crates/plugin/PROTOCOL.md`, Gateways), answered with one line and closed.
 
 Daemon to phone:
 

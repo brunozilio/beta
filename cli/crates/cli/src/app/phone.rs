@@ -2,7 +2,7 @@ use super::gateways::Gateways;
 use super::launcher::{self, AGENT_RUN};
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
-use remote::process::{self, DAEMON, SESSION};
+use remote::process::{self, FORMER_DAEMON, SESSION};
 use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
 use std::io::Write;
@@ -23,7 +23,7 @@ pub enum Started {
 
 pub fn started() -> Started {
     match env::args().nth(1).as_deref() {
-        Some(DAEMON) => Started::Daemon,
+        Some(FORMER_DAEMON) => Started::Daemon,
         Some(SESSION) => Started::Phone,
         Some(AGENT_RUN) => Started::Agent,
         _ => Started::Terminal,
@@ -40,7 +40,10 @@ pub fn daemon(home: &str) -> Result<(), String> {
     let gateways = Arc::new(Gateways::new(home, loaded.gateways));
     crate::watching::start(home, loaded.signers, Arc::clone(&gateways));
     let gateway = Arc::new(move |agent: Option<u16>| phones(&gateways, agent));
-    process::serve(Path::new(home), gateway, crate::watching::events(home))
+    let kept = home.to_string();
+    let busy = Arc::new(move || crate::watching::active(&local::files::Files, &kept));
+    let events = crate::watching::events(home);
+    process::serve(Path::new(home), (gateway, events, busy))
 }
 
 fn phones(gateways: &Gateways, agent: Option<u16>) -> Result<u16, String> {
@@ -167,6 +170,8 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
         let same = self.screen.remote.session().as_deref() == Some(status.session.as_str());
         if same {
             self.screen.remote.status(linked(status));
+        } else if self.screen.remote.ended() {
+            self.kept.store(false, Ordering::SeqCst);
         } else if self.kept.load(Ordering::SeqCst) {
             let relinked = process::revive(&self.home).and_then(|()| self.relink(status));
             self.kept.store(relinked.is_ok(), Ordering::SeqCst);

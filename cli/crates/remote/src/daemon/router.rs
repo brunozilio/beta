@@ -12,7 +12,8 @@ mod ended;
 mod start;
 mod state;
 
-use ended::{Ended, now};
+use ended::Ended;
+pub(super) use ended::now;
 use state::{Agent, Phone, State, error, send};
 
 #[derive(Clone, Default)]
@@ -46,14 +47,14 @@ impl Router {
     }
 
     pub fn phone_link(&self, outbox: Sender<String>) -> u64 {
-        self.linked(outbox, false)
+        self.link(outbox, false)
     }
 
     pub fn viewer_link(&self, outbox: Sender<String>) -> u64 {
-        self.linked(outbox, true)
+        self.link(outbox, true)
     }
 
-    fn linked(&self, outbox: Sender<String>, local: bool) -> u64 {
+    fn link(&self, outbox: Sender<String>, local: bool) -> u64 {
         let mut state = self.state();
         state.next += 1;
         let id = state.next;
@@ -231,6 +232,23 @@ impl Router {
             }
         }
         state.announce();
+    }
+
+    pub fn linked(&self) -> bool {
+        let state = self.state();
+        !state.agents.is_empty() || !state.phones.is_empty()
+    }
+
+    pub fn sessions(&self) -> usize {
+        self.state().agents.len()
+    }
+
+    pub fn end_all(&self) {
+        let state = self.state();
+        let end = object(vec![("type", string("end"))]);
+        for agent in &state.agents {
+            send(&agent.outbox, &end);
+        }
     }
 
     pub fn drop_phones(&self) {

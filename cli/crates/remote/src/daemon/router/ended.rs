@@ -20,7 +20,7 @@ pub(super) struct Ended {
     pub(super) at: u64,
 }
 
-pub(super) fn now() -> u64 {
+pub(in crate::daemon) fn now() -> u64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(0, |since| {
         u64::try_from(since.as_millis()).unwrap_or(u64::MAX)

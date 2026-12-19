@@ -180,6 +180,9 @@ pub fn run() -> Result<(), String> {
     if let Some(asked) = crate::installing::asked(&args)? {
         return crate::installing::run(&asked);
     }
+    if let Some(asked) = crate::service::asked(&args)? {
+        return crate::service::run(&asked);
+    }
     if let Some(provider) = crate::signin::asked(&args)? {
         return crate::signin::run(&provider);
     }

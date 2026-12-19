@@ -63,6 +63,8 @@ mod tests {
                 built: 7,
                 gateway,
                 events,
+                busy: Arc::new(|| false),
+                idle: Duration::from_secs(60),
             })
             .unwrap();
         })
@@ -358,5 +360,86 @@ mod tests {
         assert!(delivered(&home, keyless).contains("wrong remote key"));
         remote::stop(&home).unwrap();
         running.join().unwrap();
+    }
+
+    fn lasting(home: &Path, idle: Duration) -> thread::JoinHandle<()> {
+        let home = home.to_path_buf();
+        thread::spawn(move || {
+            daemon::run(Daemon {
+                home: &home,
+                agent_address: "127.0.0.1:0",
+                computer: "Test Mac",
+                launch: Arc::new(|_| Ok(())),
+                built: 7,
+                gateway: Arc::new(|_| Ok(0)),
+                events: Arc::new(|_| Ok(())),
+                busy: Arc::new(|| false),
+                idle,
+            })
+            .unwrap();
+        })
+    }
+
+    fn linked(home: &Path, session: &str, origin: Origin) -> Link {
+        let link = Link::default();
+        let joining = Joining {
+            home,
+            session,
+            origin,
+            ticket: None,
+        };
+        link.connect(&joining, Status::default()).unwrap();
+        link
+    }
+
+    #[test]
+    fn a_daemon_stays_while_a_session_is_linked_and_leaves_once_nothing_is() {
+        let home = scratch("idle");
+        let running = lasting(&home, Duration::from_millis(300));
+        until(|| files::read_ports(&home));
+        let link = linked(&home, "s1", Origin::Phone);
+        thread::sleep(Duration::from_millis(900));
+        assert!(remote::running(&home));
+        link.unlink();
+        running.join().unwrap();
+        assert_eq!(files::read_ports(&home), None);
+        assert!(remote::journal::tail(&home, 1).contains("nothing left to run"));
+    }
+
+    #[test]
+    fn a_second_daemon_gives_way_to_the_one_that_runs() {
+        let home = scratch("single");
+        let first = lasting(&home, Duration::from_secs(60));
+        let ports = until(|| files::read_ports(&home));
+        lasting(&home, Duration::from_secs(60)).join().unwrap();
+        assert_eq!(files::read_ports(&home), Some(ports));
+        assert!(remote::running(&home));
+        remote::stop(&home).unwrap();
+        first.join().unwrap();
+    }
+
+    #[test]
+    fn its_status_counts_the_sessions_and_only_a_stop_of_everything_ends_them() {
+        let home = scratch("status");
+        let running = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let link = linked(&home, "s1", Origin::Phone);
+        let overview = until(|| {
+            let found = remote::overview(&home).unwrap();
+            (found.sessions == 1).then_some(found)
+        });
+        assert_eq!(overview.pid, u64::from(std::process::id()));
+        assert_eq!(overview.phone, 0);
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
+        until(|| (!link.linked()).then_some(()));
+        assert!(!link.ended());
+        let again = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let link = linked(&home, "s1", Origin::Phone);
+        until(|| (remote::overview(&home).unwrap().sessions == 1).then_some(()));
+        remote::stop_all(&home).unwrap();
+        again.join().unwrap();
+        until(|| link.ended().then_some(()));
     }
 }

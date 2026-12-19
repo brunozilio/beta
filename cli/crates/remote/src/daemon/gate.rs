@@ -40,6 +40,10 @@ impl Gate {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    pub fn opened(&self) -> u16 {
+        self.held().port.unwrap_or(0)
+    }
+
     pub fn open(&self) -> Result<u16, String> {
         let mut held = self.held();
         if let Some(port) = held.port {

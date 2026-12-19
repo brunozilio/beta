@@ -28,8 +28,8 @@ cannot read random bytes for the remote key: {}	no se pueden leer bytes aleatori
 cannot read the daemon address: {}	no se puede leer la dirección del daemon: {}
 cannot reach the {} session that hosts the browser link: {}. Try again.	no se puede llegar a la sesión de {} que aloja el enlace del navegador: {}. Inténtalo de nuevo.
 cannot start a session in {}: {}	no se puede iniciar una sesión en {}: {}
-cannot start the remote daemon: {}	no se puede iniciar el daemon remoto: {}
-cannot wait for the remote daemon: {}	no se puede esperar al daemon remoto: {}
+cannot start the daemon: {}	no se puede iniciar el daemon: {}
+cannot wait for the daemon: {}	no se puede esperar al daemon: {}
 cannot write {}: {}	no se puede escribir {}: {}
 could not connect	no se pudo conectar
 could not listen on 127.0.0.1:{}: {}; pick another callback_port or free it	no se pudo escuchar en 127.0.0.1:{}: {}; elige otro callback_port o libéralo
@@ -64,12 +64,12 @@ the daemon closed the connection	el daemon cerró la conexión
 the daemon closed the connection: {}	el daemon cerró la conexión: {}
 the daemon did not answer within {}	el daemon no respondió en {}
 the redirect must be a single-line http:// or https:// address	la redirección debe ser una dirección http:// o https:// de una línea
-the remote daemon closed the connection: {}	el daemon remoto cerró la conexión: {}
-the remote daemon did not answer	el daemon remoto no respondió
-the remote daemon did not answer: {}	el daemon remoto no respondió: {}
-the remote daemon did not start; run /remote-control again	el daemon remoto no se inició; ejecuta /remote-control de nuevo
-the remote daemon gave no phone port	el daemon remoto no dio puerto para el móvil
-the remote daemon is not running	el daemon remoto no está en marcha
+the daemon closed the connection: {}	el daemon cerró la conexión: {}
+the daemon did not answer	el daemon no respondió
+the daemon did not answer: {}	el daemon no respondió: {}
+the daemon did not start; see {}	el daemon no se inició; mira {}
+the daemon gave no phone port	el daemon no dio puerto para el móvil
+the daemon is not running	el daemon no está en marcha
 the request body has a NUL byte; send text only	el cuerpo de la solicitud tiene un byte NUL; envía solo texto
 the request failed: {} (curl exit {}); check the address and your network	la solicitud falló: {} (salida de curl {}); revisa la dirección y tu red
 the request failed: {} (curl exit {}: {}); check the address, the proxy and your network	la solicitud falló: {} (salida de curl {}: {}); revisa la dirección, el proxy y tu red

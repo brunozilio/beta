@@ -1,17 +1,21 @@
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use crate::daemon::{self, Daemon, Events, Gateway, Launch, Start};
+use crate::daemon::{self, Busy, Daemon, Events, Gateway, Launch, Start};
+use crate::journal;
 use crate::link::client::{built, running, stop};
 
-pub const DAEMON: &str = "remote-daemon";
+pub const DAEMON: &str = "daemon";
+pub const RUN: &str = "run";
+pub const FORMER_DAEMON: &str = "remote-daemon";
 pub const SESSION: &str = "remote-session";
 const AGENT_ADDRESS: &str = "127.0.0.1:0";
 const START_WAIT: Duration = Duration::from_secs(5);
+const IDLE: Duration = Duration::from_secs(60);
 const POLL: Duration = Duration::from_millis(100);
 
 pub fn ticket() -> String {
@@ -34,10 +38,10 @@ fn program() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| format!("cannot find the running program: {e}"))
 }
 
-fn detached(home: &Path, argument: &str) -> Result<Command, String> {
+fn detached(home: &Path, arguments: &[&str]) -> Result<Command, String> {
     let mut command = Command::new(program()?);
     command
-        .arg(argument)
+        .args(arguments)
         .env(home_variable(), home)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -62,6 +66,15 @@ fn retire(home: &Path) {
     }
 }
 
+fn reaped(mut child: Child) {
+    thread::spawn(move || child.wait());
+}
+
+pub fn restart(home: &Path) -> Result<(), String> {
+    retire(home);
+    launch(home)
+}
+
 pub fn ensure(home: &Path) -> Result<(), String> {
     match built(home) {
         Some(theirs) if theirs == build() => return Ok(()),
@@ -79,9 +92,11 @@ pub fn revive(home: &Path) -> Result<(), String> {
 }
 
 fn launch(home: &Path) -> Result<(), String> {
-    detached(home, DAEMON)?
+    let child = detached(home, &[DAEMON, RUN])?
+        .stderr(journal::open(home)?)
         .spawn()
-        .map_err(|e| format!("cannot start the remote daemon: {e}"))?;
+        .map_err(|e| format!("cannot start the daemon: {e}"))?;
+    reaped(child);
     let start = Instant::now();
     while start.elapsed() < START_WAIT {
         if running(home) {
@@ -89,7 +104,10 @@ fn launch(home: &Path) -> Result<(), String> {
         }
         thread::sleep(POLL);
     }
-    Err("the remote daemon did not start; run /remote-control again".to_string())
+    Err(format!(
+        "the daemon did not start; see {}",
+        journal::path(home).display()
+    ))
 }
 
 pub fn session(home: &Path, workspace: &str, environment: &[(&str, &str)]) -> Result<(), String> {
@@ -102,7 +120,7 @@ fn session_with(
     carried: &[(String, String)],
     environment: &[(&str, &str)],
 ) -> Result<(), String> {
-    let mut command = detached(home, SESSION)?;
+    let mut command = detached(home, &[SESSION])?;
     if !carried.is_empty() {
         command
             .env_clear()
@@ -114,7 +132,7 @@ fn session_with(
         .envs(environment.iter().copied());
     command
         .spawn()
-        .map(|_| ())
+        .map(reaped)
         .map_err(|e| format!("cannot start a session in {workspace}: {e}"))
 }
 
@@ -133,7 +151,7 @@ fn launcher(home: &Path) -> Launch {
     })
 }
 
-pub fn serve(home: &Path, gateway: Gateway, events: Events) -> Result<(), String> {
+pub fn serve(home: &Path, (gateway, events, busy): (Gateway, Events, Busy)) -> Result<(), String> {
     daemon::run(Daemon {
         home,
         agent_address: AGENT_ADDRESS,
@@ -142,5 +160,7 @@ pub fn serve(home: &Path, gateway: Gateway, events: Events) -> Result<(), String
         built: build(),
         gateway,
         events,
+        busy,
+        idle: IDLE,
     })
 }
