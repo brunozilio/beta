@@ -70,7 +70,8 @@ function entering(me, typed = "") {
 function proving(me, name) {
   const { words } = me;
   const problem = el("p", { class: "reason", id: "reason", role: "alert" });
-  const who = el("input", { class: "known", name: "name", autocomplete: "username", value: name, readonly: true, tabindex: "-1", "aria-label": words.name });
+  const who = el("p", { class: "who" }, el("span", { class: "initial", "aria-hidden": true }, name.charAt(0).toUpperCase()), el("span", { class: "named" }, name));
+  const kept = el("input", { class: "kept", name: "name", autocomplete: "username", value: name, readonly: true, tabindex: "-1", "aria-hidden": "true" });
   const other = el("button", { class: "link", type: "button", onclick: () => entering(me, name) }, words.other);
   const [password, secret] = field("password", words.password, words.passwordhint, { type: "password", autocomplete: "current-password" });
   const enter = el("button", { class: "main" }, words.enter);
@@ -87,7 +88,7 @@ function proving(me, name) {
     if (answer?.ok) begin();
     else refused(answer === null ? words.lost : answer.status === 429 ? words.busy : words.wrong);
   };
-  screen(me, (next) => proving(next, name), el("form", { onsubmit }, el("div", { class: "who" }, who, other), secret, el("small", {}, words.forgot), problem, enter));
+  screen(me, (next) => proving(next, name), el("form", { onsubmit }, who, kept, secret, el("small", {}, words.forgot), problem, enter, other));
   password.focus();
 }
 
