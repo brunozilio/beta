@@ -2,6 +2,7 @@ mod agents;
 mod events;
 mod gate;
 mod idle;
+pub mod pages;
 mod router;
 
 use std::net::TcpListener;
@@ -20,11 +21,14 @@ use idle::{Cause, Quiet};
 use router::{Router, now};
 
 pub use events::{Delivery, Events, Refused};
+pub use pages::Pages;
 pub use router::Start;
 
 pub type Launch = Arc<dyn Fn(&Start) -> Result<(), String> + Send + Sync>;
 
 pub type Gateway = Arc<dyn Fn(Option<u16>) -> Result<u16, String> + Send + Sync>;
+
+pub type Begin = Box<dyn FnOnce() + Send>;
 
 pub type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
 
@@ -36,6 +40,8 @@ pub struct Daemon<'a> {
     pub built: u64,
     pub gateway: Gateway,
     pub events: Events,
+    pub pages: Arc<dyn Pages>,
+    pub begin: Begin,
     pub busy: Busy,
     pub idle: Duration,
 }
@@ -77,6 +83,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         launch: daemon.launch,
         built: daemon.built,
         events: daemon.events,
+        pages: daemon.pages,
         quiet,
         started: now(),
     });
@@ -92,6 +99,7 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         daemon.home,
         &format!("started {}", env!("CARGO_PKG_VERSION")),
     );
+    (daemon.begin)();
     let cause = stopped.recv().unwrap_or(Cause::Asked);
     journal::note(daemon.home, cause.said());
     let _ = gate.close();

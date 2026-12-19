@@ -23,7 +23,7 @@ fn variable(name: &str, value: &Value) -> Option<(String, String)> {
     plain.then(|| (name.to_string(), value.to_string()))
 }
 
-fn environment(body: &Value) -> Result<Vec<(String, String)>, String> {
+pub(in crate::daemon) fn environment(body: &Value) -> Result<Vec<(String, String)>, String> {
     let Some(given) = body.get("environment") else {
         return Ok(Vec::new());
     };

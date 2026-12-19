@@ -7,6 +7,7 @@ import { blank, Flow } from "./flow";
 import * as git from "./git";
 import * as github from "./github";
 import * as jira from "./jira";
+import { listening } from "./listen";
 import { canPick, checked, looked, pickFolder, Projects, repositoriesOf } from "./projects";
 import { Runner } from "./runner";
 import * as tasks from "./tasks";
@@ -304,9 +305,9 @@ function local(request: Request): boolean {
 
 function serve() {
   try {
-    return Bun.serve({
+    return listening({ port: config.port, chosen: Boolean(process.env.BOARD_PORT) }, (port) => Bun.serve({
       hostname: config.host,
-      port: config.port,
+      port,
       idleTimeout: 0,
       async fetch(request) {
         const url = new URL(request.url);
@@ -327,7 +328,7 @@ function serve() {
         const file = Object.hasOwn(ASSETS, url.pathname) ? ASSETS[url.pathname] : ASSETS["/index.html"];
         return new Response(Bun.file(file), { headers: { "Cache-Control": "no-store" } });
       },
-    });
+    }));
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
     console.error(`the board cannot listen on ${config.host}:${config.port}: ${why}; stop what uses that port or set BOARD_PORT`);

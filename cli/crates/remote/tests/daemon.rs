@@ -63,11 +63,34 @@ mod tests {
                 built: 7,
                 gateway,
                 events,
+                pages: Arc::new(NoPages),
+                begin: Box::new(|| {}),
                 busy: Arc::new(|| false),
                 idle: Duration::from_secs(60),
             })
             .unwrap();
         })
+    }
+
+    struct NoPages;
+
+    impl daemon::Pages for NoPages {
+        fn open(&self, page: &remote::Page) -> Result<String, String> {
+            match page.plugin {
+                "flow" => Ok(format!("{} {}", page.workspace, page.environment.len())),
+                other => Err(format!("no {other}")),
+            }
+        }
+
+        fn close(&self, plugin: &str) -> Result<bool, String> {
+            Ok(plugin == "flow")
+        }
+
+        fn close_all(&self) {}
+
+        fn running(&self) -> Vec<String> {
+            vec!["http://127.0.0.1:1".to_string()]
+        }
     }
 
     const PHONE_PORT: u16 = 47_999;
@@ -373,6 +396,8 @@ mod tests {
                 built: 7,
                 gateway: Arc::new(|_| Ok(0)),
                 events: Arc::new(|_| Ok(())),
+                pages: Arc::new(NoPages),
+                begin: Box::new(|| {}),
                 busy: Arc::new(|| false),
                 idle,
             })
@@ -441,5 +466,29 @@ mod tests {
         remote::stop_all(&home).unwrap();
         again.join().unwrap();
         until(|| link.ended().then_some(()));
+    }
+
+    #[test]
+    fn a_web_page_is_asked_of_the_daemon_with_the_folder_and_environment() {
+        let home = scratch("pages");
+        let running = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let page = |plugin| remote::Page {
+            plugin,
+            workspace: "/work",
+            environment: vec![("A".into(), "b".into())],
+        };
+        assert_eq!(
+            remote::open_page(&home, &page("flow")),
+            Ok("/work 1".into())
+        );
+        let refused = remote::open_page(&home, &page("other")).unwrap_err();
+        assert_eq!(refused, "no other");
+        assert_eq!(remote::close_page(&home, "flow"), Ok(true));
+        assert_eq!(remote::close_page(&home, "other"), Ok(false));
+        let pages = remote::overview(&home).unwrap().pages;
+        assert_eq!(pages, ["http://127.0.0.1:1"]);
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
     }
 }

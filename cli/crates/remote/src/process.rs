@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use crate::daemon::{self, Busy, Daemon, Events, Gateway, Launch, Start};
+use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start};
 use crate::journal;
 use crate::link::client::{built, running, stop};
 
@@ -151,16 +151,26 @@ fn launcher(home: &Path) -> Launch {
     })
 }
 
-pub fn serve(home: &Path, (gateway, events, busy): (Gateway, Events, Busy)) -> Result<(), String> {
+pub struct Served {
+    pub gateway: Gateway,
+    pub events: Events,
+    pub pages: Arc<dyn Pages>,
+    pub begin: Begin,
+    pub busy: Busy,
+}
+
+pub fn serve(home: &Path, served: Served) -> Result<(), String> {
     daemon::run(Daemon {
         home,
         agent_address: AGENT_ADDRESS,
         computer: &crate::address::computer(),
         launch: launcher(home),
         built: build(),
-        gateway,
-        events,
-        busy,
+        gateway: served.gateway,
+        events: served.events,
+        pages: served.pages,
+        begin: served.begin,
+        busy: served.busy,
         idle: IDLE,
     })
 }

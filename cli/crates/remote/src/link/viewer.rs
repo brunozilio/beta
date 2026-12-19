@@ -82,7 +82,7 @@ fn listed(value: &Value) -> Vec<Listed> {
     all
 }
 
-fn carried(environment: &[(String, String)]) -> Value {
+pub(super) fn carried(environment: &[(String, String)]) -> Value {
     let pairs = environment
         .iter()
         .map(|(name, value)| (name.clone(), string(value.as_str())));

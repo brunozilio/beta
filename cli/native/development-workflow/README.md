@@ -93,7 +93,7 @@ O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essa
 
 `web/` é um quadro kanban que entrega tarefas ao agente, do Jira ao pull request, sem abrir o terminal. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.<name>/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `<name> -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
 
-Digite `/web` dentro do `<name>`: ele sobe o quadro em segundo plano, na pasta da sessão, e abre http://127.0.0.1:4747 no navegador. O quadro vem pronto no release do `<name>` (o programa `<name>-board`, ao lado do `<name>`; deixe os dois na mesma pasta), então não precisa do Bun; precisa só do `gh` autenticado (`gh auth login`). Compilando do código, o `make compile` instala o quadro quando o Bun está no PATH.
+Digite `/web` dentro do `<name>`: ele sobe o quadro em segundo plano, na pasta da sessão, e abre http://127.0.0.1:4747 no navegador (ou outra porta livre, quando essa está ocupada e `BOARD_PORT` não foi definida). O daemon do `<name>` cuida dele: reinicia o quadro se ele cair, e `/web stop` o encerra. O quadro vem pronto no release do `<name>` (o programa `<name>-board`, ao lado do `<name>`; deixe os dois na mesma pasta), então não precisa do Bun; precisa só do `gh` autenticado (`gh auth login`). Compilando do código, o `make compile` instala o quadro quando o Bun está no PATH.
 
 Para desenvolver o quadro, com o [Bun](https://bun.sh) e o `<name>` no PATH:
 
