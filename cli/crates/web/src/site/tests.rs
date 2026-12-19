@@ -133,6 +133,15 @@ fn the_page_is_guarded_and_only_under_the_names_of_this_server() {
         let refused = asked(&server, &format!("GET / HTTP/1.1\r\nHost: {host}"), "");
         assert!(refused.starts_with("HTTP/1.1 403"), "{host}: {refused}");
     }
+    let mut socket = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
+    write!(
+        socket,
+        "GET /own/logo.png HTTP/1.1\r\nHost: localhost\r\n\r\n"
+    )
+    .unwrap();
+    let mut logo = Vec::new();
+    socket.read_to_end(&mut logo).unwrap();
+    assert!(logo.windows(8).any(|eight| eight == b"\x89PNG\r\n\x1a\n"));
     let missing = asked(&server, "GET /../secret HTTP/1.1\r\nHost: localhost", "");
     assert!(missing.starts_with("HTTP/1.1 404"));
     server.stop();

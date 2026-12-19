@@ -21,9 +21,3 @@ export function drawing(name) {
   held.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DRAWINGS[name]}</svg>`;
   return held.content.firstChild;
 }
-
-export function mark(brand) {
-  const letter = brand.charAt(0);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='#141414'/><text x='16' y='23' font-family='Georgia, serif' font-size='22' text-anchor='middle' fill='#d97757'>${letter}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}

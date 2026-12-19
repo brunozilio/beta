@@ -20,7 +20,7 @@ button, input, select { font: inherit; color: inherit; }
 button, a.tile { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .enter { width: 100%; max-width: 360px; display: flex; flex-direction: column; }
-.logo { align-self: center; margin-bottom: 24px; border-radius: 10px; box-shadow: 0 0 0 1px light-dark(transparent, #313234); }
+.logo { align-self: center; margin-bottom: 24px; }
 h1 { font-size: 1.45rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-align: center; text-wrap: balance; }
 h1 span { display: block; color: var(--dim); }
 form { display: grid; gap: 14px; margin-top: 28px; }

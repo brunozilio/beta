@@ -136,7 +136,7 @@ impl Site {
                 Some(page) => {
                     let mut headers = GUARDS.to_vec();
                     headers.push(("Content-Type", page.kind));
-                    responder.send(200, &headers, page.text.as_bytes())
+                    responder.send(200, &headers, page.bytes)
                 }
                 None if path.starts_with("/api/") => refuse(responder, 401, "enter first"),
                 None => refuse(responder, 404, "there is no such page"),

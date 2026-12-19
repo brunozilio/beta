@@ -8,7 +8,7 @@ import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } f
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { commentable, commentList } from "./comments.js";
 import { sash } from "./sash.js";
-import { brand } from "./brand.js";
+import { brand, LOGO } from "./brand.js";
 
 const hasRepos = (card) => (card.trees ? card.trees.length > 0 : Boolean(card.repo));
 
@@ -540,7 +540,7 @@ export function mountSession(root, id) {
     return h(
       "div.empty-agent",
       {},
-      h("div.wordmark", {}, h("span.brand-mark", {}, brand.mark), brand.title),
+      h("div.wordmark", {}, h("img.brand-mark", { src: LOGO, alt: "" }), brand.title),
       view.docOpen ? null : h(
         "div.start-card",
         {},
