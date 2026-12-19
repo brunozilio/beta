@@ -1,4 +1,5 @@
-use access::{Admitted, Identity, Principal};
+use crate::passkeys::Questions;
+use access::{Admitted, Identity, Passkeys, Principal};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
@@ -33,6 +34,8 @@ pub struct Door {
     standing: Standing,
     held: Arc<Mutex<Held>>,
     signing: Arc<(AtomicUsize, Mutex<()>)>,
+    pub(crate) passkeys: Option<Arc<dyn Passkeys>>,
+    pub(crate) questions: Arc<Questions>,
 }
 
 pub fn token() -> Result<String, String> {
@@ -61,11 +64,20 @@ impl Door {
             standing: Arc::new(|_| true),
             held: Arc::default(),
             signing: Arc::default(),
+            passkeys: None,
+            questions: Arc::default(),
         }
     }
 
     pub fn standing(self, standing: Standing) -> Door {
         Door { standing, ..self }
+    }
+
+    pub fn passkeys(self, passkeys: Arc<dyn Passkeys>) -> Door {
+        Door {
+            passkeys: Some(passkeys),
+            ..self
+        }
     }
 
     fn held(&self) -> MutexGuard<'_, Held> {
@@ -104,17 +116,26 @@ impl Door {
         put(&mut self.held().entries, entered).map(Some)
     }
 
-    pub fn sign_in(&self, name: &str, password: &str) -> Result<Option<String>, String> {
+    pub(crate) fn in_turn<T>(&self, work: impl FnOnce() -> T) -> Result<T, String> {
         let (waiting, turn) = &*self.signing;
         if waiting.fetch_add(1, Ordering::SeqCst) >= SIGNING {
             waiting.fetch_sub(1, Ordering::SeqCst);
             return Err("too many people are entering at once; try again in a minute".to_string());
         }
-        let credential = {
+        let done = {
             let _turn = turn.lock().unwrap_or_else(PoisonError::into_inner);
-            self.identity.signed(name, password)
+            work()
         };
         waiting.fetch_sub(1, Ordering::SeqCst);
+        Ok(done)
+    }
+
+    pub(crate) fn proves(&self, name: &str, password: &str) -> Result<bool, String> {
+        self.in_turn(|| self.identity.signed(name, password).is_some())
+    }
+
+    pub fn sign_in(&self, name: &str, password: &str) -> Result<Option<String>, String> {
+        let credential = self.in_turn(|| self.identity.signed(name, password))?;
         credential.map_or(Ok(None), |credential| self.enter(&credential))
     }
 

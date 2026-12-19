@@ -1,7 +1,7 @@
 use crate::board::Boarded;
 use crate::directory::Provisioned;
 use crate::door::Door;
-use crate::{pages, wording};
+use crate::{pages, passkeys, wording};
 use access::{Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
@@ -38,14 +38,14 @@ pub fn serve(site: Site) -> Result<Server, String> {
     httpd::serve(&address, WORKERS, handler)
 }
 
-fn bare(host: &str) -> &str {
+pub(crate) fn bare(host: &str) -> &str {
     match host.strip_prefix('[') {
         Some(rest) => rest.split(']').next().unwrap_or(rest),
         None => host.split(':').next().unwrap_or(host),
     }
 }
 
-fn authority(url: &str) -> Option<&str> {
+pub(crate) fn authority(url: &str) -> Option<&str> {
     let rest = url.split_once("://")?.1;
     rest.split('/').next()
 }
@@ -131,6 +131,7 @@ impl Site {
             ("GET", "/api/sso/back") => self.back(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
+            (_, path) if passkeys::takes(path) => self.passkey(request, responder),
             (_, path) if self.boards(path, request) => self.relay(request, responder),
             ("GET", path) => match pages::page(path) {
                 Some(page) => {
@@ -161,6 +162,7 @@ impl Site {
             ("name", name.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
             ("sso", Value::Bool(self.sign_on.is_some())),
+            ("passkey", Value::Bool(self.place(request).is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),
             ("language", Value::String(language.to_string())),
             ("words", wording::all(language)),

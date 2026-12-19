@@ -1,8 +1,8 @@
-import { drawing, el } from "./dom.js";
+import { drawing, el, field, logo, post } from "./dom.js";
 import { KEPT, speaking } from "./language.js";
+import { recognized } from "./passkey.js";
 
 const root = document.getElementById("app");
-const post = (path, body = {}) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 let tries = 0;
 
@@ -22,17 +22,17 @@ async function begin(step = entering) {
   else opening(me);
 }
 
-const logo = () => el("img", { class: "logo", src: "/own/logo.png", alt: "", width: 56, height: 56 });
-
-function field(id, label, hint, given) {
-  const input = el("input", { id, name: id, placeholder: hint, required: true, "aria-describedby": "reason", ...given });
-  return [input, el("div", { class: "field" }, el("label", { for: id }, label), input)];
-}
-
-function others({ words, sso }) {
+function others(me) {
+  const { words, sso } = me;
   const said = el("p", { class: "said", role: "status" });
   const tell = (text) => () => {
     said.textContent = text;
+  };
+  const passkey = async () => {
+    said.textContent = "";
+    const why = await recognized(me);
+    if (why === null) begin();
+    else said.textContent = why;
   };
   const tile = (name, icon, given) => el(given.href ? "a" : "button", { class: "tile", type: given.href ? null : "button", ...given }, drawing(icon), name);
   return [
@@ -40,7 +40,7 @@ function others({ words, sso }) {
     el(
       "div",
       { class: "tiles" },
-      tile("Passkey", "passkey", { onclick: tell(words.nopasskey) }),
+      tile("Passkey", "passkey", { onclick: passkey }),
       tile("SSO", "company", sso ? { href: "/api/sso", title: words.sso } : { onclick: tell(words.nosso) }),
     ),
     said,

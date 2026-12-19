@@ -3,6 +3,7 @@ mod directory;
 mod door;
 mod entering;
 mod pages;
+mod passkeys;
 mod sign_on;
 mod site;
 mod wording;

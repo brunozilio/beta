@@ -208,7 +208,7 @@ function sidebar() {
             state.cards.length ? "No task matches." : state.connections.jiraConfigured ? "No tasks yet. Sync Jira or describe one on the board." : "No tasks yet. Describe one on the board, or connect Jira with /tools add atlassian.",
           ),
     ),
-    state.person ? h("div.side-foot", {}, h("span.name", {}, state.person), h("button", { onclick: leave }, "Sign out")) : null,
+    state.person ? h("div.side-foot", {}, h("a.name", { href: "/own/account", title: "Your account" }, state.person), h("button", { onclick: leave }, "Sign out")) : null,
   );
 }
 

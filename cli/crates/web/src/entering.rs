@@ -4,8 +4,8 @@ use json::Value;
 use std::thread;
 use std::time::Duration;
 
-const DAY: u32 = 24 * 3600;
-const SLOW: Duration = Duration::from_millis(400);
+pub(crate) const DAY: u32 = 24 * 3600;
+pub(crate) const SLOW: Duration = Duration::from_millis(400);
 const LONGEST_BODY: usize = 4_096;
 
 impl Site {

@@ -18,6 +18,12 @@ pub fn page(path: &str) -> Option<Page> {
             "text/html; charset=utf-8",
             include_str!("../page/index.html"),
         ),
+        "/own/account" => (
+            "text/html; charset=utf-8",
+            include_str!("../page/account.html"),
+        ),
+        "/own/account.js" => (SCRIPT, include_str!("../page/account.js")),
+        "/own/passkey.js" => (SCRIPT, include_str!("../page/passkey.js")),
         "/own/style.css" => ("text/css; charset=utf-8", include_str!("../page/style.css")),
         "/own/app.js" => (SCRIPT, include_str!("../page/app.js")),
         "/own/language.js" => (SCRIPT, include_str!("../page/language.js")),
