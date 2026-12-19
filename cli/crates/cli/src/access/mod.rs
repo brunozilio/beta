@@ -15,7 +15,7 @@ pub enum Asked {
 
 fn help() -> String {
     tr!(
-        "{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them.",
+        "{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them.",
         sys::brand::name()
     )
 }
@@ -30,7 +30,11 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
     let words: Vec<&str> = rest.iter().map(String::as_str).collect();
     match words.as_slice() {
         [] | ["list"] => Ok(Some(Asked::List)),
-        ["add", name, role @ ("viewer" | "approver" | "operator")] => {
+        [
+            "add",
+            name,
+            role @ ("viewer" | "approver" | "operator" | "admin"),
+        ] => {
             let role = Role::named(role).ok_or_else(help)?;
             Ok(Some(Asked::Add((*name).to_string(), role)))
         }

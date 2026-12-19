@@ -1,4 +1,4 @@
-use access::{Identity, Principal};
+use access::{Admitted, Identity, Principal};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
@@ -92,6 +92,15 @@ impl Door {
             until: now + ENTRY_LASTS,
         };
         put(&mut self.held().entries, entered).map(Some)
+    }
+
+    pub fn admit(&self, admitted: Admitted) -> Result<String, String> {
+        let entered = Entered {
+            principal: admitted.principal,
+            key: None,
+            until: Instant::now() + admitted.lasts,
+        };
+        put(&mut self.held().entries, entered)
     }
 
     pub fn inside(&self, entry: &str) -> Option<Principal> {

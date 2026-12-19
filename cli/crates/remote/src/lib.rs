@@ -1,4 +1,5 @@
 pub mod address;
+pub mod audit;
 pub mod daemon;
 pub mod files;
 pub mod journal;

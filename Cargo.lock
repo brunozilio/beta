@@ -74,6 +74,7 @@ dependencies = [
  "sdk",
  "serve",
  "signing",
+ "sso",
  "sys",
  "telemetry",
  "testkit",
@@ -348,6 +349,16 @@ dependencies = [
 [[package]]
 name = "signing"
 version = "0.170.0"
+
+[[package]]
+name = "sso"
+version = "0.169.0"
+dependencies = [
+ "access",
+ "encoding",
+ "json",
+ "sdk",
+]
 
 [[package]]
 name = "stdio"

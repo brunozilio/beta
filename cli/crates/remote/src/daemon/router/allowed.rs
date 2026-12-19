@@ -3,10 +3,12 @@ use json::Value;
 
 use super::Router;
 use super::state::{State, error, send};
-use crate::journal;
+use crate::audit;
 use crate::link::CLOSE;
-use crate::value::kind;
+use crate::value::{kind, text};
 
+const LONGEST: usize = 20;
+const QUIET: [&str; 3] = ["keys", "size", "close"];
 const REFUSED: &str = "Your access does not allow that; ask who runs this computer for it.";
 
 fn plain(body: &Value) -> bool {
@@ -29,17 +31,29 @@ pub(super) fn allowed(state: &State, phone: u64, body: &Value) -> bool {
         return false;
     };
     let allowed = entry.principal.may(needed(body));
+    let asked: String = kind(body)
+        .chars()
+        .filter(char::is_ascii_lowercase)
+        .take(LONGEST)
+        .collect();
     if !allowed {
         send(&entry.outbox, &error(REFUSED));
-        let (name, role) = (&entry.principal.name, entry.principal.role.name());
-        let asked: String = kind(body)
-            .chars()
-            .filter(|c| c.is_ascii_lowercase())
-            .take(20)
-            .collect();
-        if asked != "keys" {
-            journal::note(&state.home, &format!("refused {asked} to {name} ({role})"));
-        }
+    }
+    if !QUIET.contains(&asked.as_str()) {
+        let what = match allowed {
+            true => asked,
+            false => format!("{asked} refused"),
+        };
+        let named = text(body, "session");
+        let session = entry.open.as_deref().filter(|_| named.is_empty());
+        let fields = [
+            ("role", entry.principal.role.name()),
+            ("session", session.unwrap_or(named)),
+            ("workspace", text(body, "workspace")),
+            ("mode", text(body, "mode")),
+        ];
+        let who = (entry.principal.id.as_str(), entry.principal.name.as_str());
+        audit::note(&state.home, who, &what, &fields);
     }
     allowed
 }

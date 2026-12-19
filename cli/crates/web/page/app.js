@@ -19,7 +19,7 @@ async function begin() {
   else new App(me).show();
 }
 
-function entering({ words, brand }) {
+function entering({ words, brand, sso }) {
   const problem = el("p", { class: "reason", role: "alert" });
   const key = el("input", { type: "password", id: "key", autocomplete: "current-password", required: true, "aria-describedby": "hint" });
   const form = el(
@@ -35,14 +35,15 @@ function entering({ words, brand }) {
       },
     },
     el("h1", {}, brand),
+    sso ? el("a", { class: "button main", href: "/api/sso" }, words.sso) : null,
     el("label", { for: "key" }, words.key),
     key,
     el("small", { id: "hint" }, words.hint),
     problem,
-    el("button", { class: "main" }, words.enter),
+    el("button", { class: sso ? null : "main" }, words.enter),
   );
   root.replaceChildren(form);
-  key.focus();
+  form.querySelector("a, input").focus();
 }
 
 class App {

@@ -1,6 +1,6 @@
 use crate::door::Door;
 use crate::{live, pages, wording};
-use access::{Permission, Principal};
+use access::{Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
 use std::sync::Arc;
@@ -9,10 +9,11 @@ use std::time::Duration;
 
 const WORKERS: usize = 8;
 const COOKIE: &str = "entry";
+const DAY: u32 = 24 * 3600;
 const SLOW: Duration = Duration::from_millis(400);
 const LONGEST_BODY: usize = 4_096;
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const GUARDS: [(&str, &str); 5] = [
+pub(crate) const GUARDS: [(&str, &str); 5] = [
     ("Content-Security-Policy", POLICY),
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
@@ -25,7 +26,11 @@ pub struct Site {
     pub url: Option<String>,
     pub door: Door,
     pub daemon: u16,
+    pub sign_on: Option<Arc<dyn SignOn>>,
+    pub noted: Noted,
 }
+
+pub type Noted = Box<dyn Fn(&str, &str) + Send + Sync>;
 
 pub fn serve(site: Site) -> Result<Server, String> {
     let address = site.address.clone();
@@ -63,18 +68,22 @@ fn reply(
     responder.send(status, &headers, value.to_json().as_bytes())
 }
 
-fn refuse(responder: &mut Responder, status: u16, text: &str) -> Result<(), String> {
+pub(crate) fn refuse(responder: &mut Responder, status: u16, text: &str) -> Result<(), String> {
     let told = object(vec![("error", Value::String(text.to_string()))]);
     reply(responder, status, &[], &told)
 }
 
 fn entry(request: &Request) -> Option<&str> {
+    cookie(request, COOKIE)
+}
+
+pub(crate) fn cookie<'a>(request: &'a Request, wanted: &str) -> Option<&'a str> {
     let cookies = request.header("cookie")?;
     let mut pairs = cookies
         .split(';')
         .filter_map(|each| each.trim().split_once('='));
     pairs
-        .find(|(name, _)| *name == COOKIE)
+        .find(|(name, _)| *name == wanted)
         .map(|(_, value)| value)
 }
 
@@ -85,7 +94,7 @@ impl Site {
         local || public.is_some_and(|public| public.eq_ignore_ascii_case(host))
     }
 
-    fn secure(&self) -> bool {
+    pub(crate) fn secure(&self) -> bool {
         self.url
             .as_deref()
             .is_some_and(|url| url.starts_with("https://"))
@@ -101,7 +110,7 @@ impl Site {
         self.door.inside(entry(request)?)
     }
 
-    fn cookie(&self, value: &str, lasts: u32) -> String {
+    pub(crate) fn cookie(&self, value: &str, lasts: u32) -> String {
         let secure = if self.secure() { "; Secure" } else { "" };
         format!("{COOKIE}={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={lasts}{secure}")
     }
@@ -117,6 +126,8 @@ impl Site {
         match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/api/live") => self.live(request, responder),
             ("GET", "/api/me") => self.me(request, responder),
+            ("GET", "/api/sso") => self.sso(responder),
+            ("GET", "/api/sso/back") => self.back(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
             ("GET", path) => match pages::page(path) {
@@ -141,6 +152,7 @@ impl Site {
         let told = object(vec![
             ("name", name.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
+            ("sso", Value::Bool(self.sign_on.is_some())),
             ("language", Value::String(words::code().to_string())),
             ("words", wording::all()),
             (
@@ -164,12 +176,15 @@ impl Site {
         let key = body.get("key").and_then(Value::as_str).unwrap_or("").trim();
         match self.door.enter(key)? {
             Some(entry) => {
-                let cookie = self.cookie(&entry, 12 * 3600);
+                let who = self.door.inside(&entry).map(|person| person.name);
+                (self.noted)(&who.unwrap_or_default(), "enter");
+                let cookie = self.cookie(&entry, DAY);
                 let headers = [("Set-Cookie", cookie.as_str())];
                 reply(responder, 200, &headers, &object(Vec::new()))
             }
             None => {
                 thread::sleep(SLOW);
+                (self.noted)("", "enter refused");
                 refuse(responder, 401, "that key does not open this server")
             }
         }
@@ -178,6 +193,9 @@ impl Site {
     fn leave(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
         if !self.ours(request) {
             return refuse(responder, 403, "leave from the server's own page");
+        }
+        if let Some(person) = self.inside(request) {
+            (self.noted)(&person.name, "leave");
         }
         if let Some(entry) = entry(request) {
             self.door.leave(entry);

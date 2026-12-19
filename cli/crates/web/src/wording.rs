@@ -4,6 +4,7 @@ use words::tr;
 pub fn all() -> Value {
     let texts = [
         ("enter", tr!("Enter")),
+        ("sso", tr!("Sign in with your company account")),
         ("key", tr!("Access key")),
         ("wrong", tr!("That key does not open this server.")),
         ("hint", tr!("Whoever runs this server gives you a key.")),

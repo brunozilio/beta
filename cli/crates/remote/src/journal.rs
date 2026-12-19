@@ -14,22 +14,33 @@ pub fn path(home: &Path) -> PathBuf {
 }
 
 pub fn open(home: &Path) -> Result<File, String> {
-    let path = path(home);
-    let folder = path.parent().unwrap_or(home);
+    opened(&path(home))
+}
+
+fn opened(path: &Path) -> Result<File, String> {
+    let folder = path.parent().unwrap_or(path);
     DirBuilder::new()
         .recursive(true)
         .mode(0o700)
         .create(folder)
         .map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
-    if path.metadata().is_ok_and(|kept| kept.len() > LARGEST) {
-        let _ = fs::rename(&path, path.with_extension("log.1"));
-    }
     OpenOptions::new()
         .append(true)
         .create(true)
         .mode(0o600)
-        .open(&path)
+        .open(path)
         .map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+pub(crate) fn append(path: &Path, line: &str) {
+    if let Ok(mut file) = opened(path) {
+        let _ = file.write_all(format!("{line}\n").as_bytes());
+    }
+}
+
+pub(crate) fn now() -> String {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    stamp(since.map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or(0)))
 }
 
 pub fn stamp(seconds: i64) -> String {
@@ -40,13 +51,12 @@ pub fn stamp(seconds: i64) -> String {
 }
 
 pub fn note(home: &Path, text: &str) {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    let now = since.map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or(0));
-    let line = text.replace(['\n', '\r'], " ");
-    if let Ok(mut file) = open(home) {
-        let pid = std::process::id();
-        let _ = file.write_all(format!("{} [{pid}] {line}\n", stamp(now)).as_bytes());
+    let path = path(home);
+    if path.metadata().is_ok_and(|kept| kept.len() > LARGEST) {
+        let _ = fs::rename(&path, path.with_extension("log.1"));
     }
+    let line = text.replace(['\n', '\r'], " ");
+    append(&path, &format!("{} [{}] {line}", now(), std::process::id()));
 }
 
 pub fn tail(home: &Path, most: usize) -> String {
