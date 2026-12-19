@@ -148,3 +148,4 @@ The workflows of the plugin {} were not kept: {}	Die Workflows des Plugins {} wu
 remote control is not available in print mode	die Fernsteuerung ist im Print-Modus nicht verfügbar
 the client	der Client
 cannot write {}: {}	kann {} nicht schreiben: {}
+The development workflow did not load: {}	Der Entwicklungsablauf wurde nicht geladen: {}

@@ -1,0 +1,22 @@
+[package]
+name = "development-workflow"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+builtin = { path = "../.." }
+encoding = { path = "../../crates/encoding" }
+json = { workspace = true }
+plugin = { path = "../../crates/plugin" }
+sdk = { workspace = true }
+signing = { path = "../../crates/signing" }
+toolbox = { path = "../../crates/toolbox" }
+
+[dev-dependencies]
+commands = { path = "../../crates/commands", features = ["testing"] }
+local = { path = "../../crates/local" }
+testkit = { workspace = true }
+words = { path = "../../crates/words" }
+
+[lints]
+workspace = true

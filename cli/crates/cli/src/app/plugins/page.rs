@@ -1,5 +1,4 @@
-use super::{described, installed};
-use plugin::manifest::Manifest;
+use super::{described, installed, native};
 use std::fs::{self, File};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -14,6 +13,8 @@ const WAIT: Duration = Duration::from_secs(20);
 const POLL: Duration = Duration::from_millis(100);
 const LOCAL: [&str; 2] = ["http://127.0.0.1:", "http://localhost:"];
 const TAIL: usize = 6;
+const BOARD: &str = "board";
+const PAGES: &str = "pages";
 
 pub fn announced(log: &str) -> Option<String> {
     let start = LOCAL.iter().filter_map(|prefix| log.find(prefix)).min()?;
@@ -29,25 +30,61 @@ pub fn announced(log: &str) -> Option<String> {
     numbered.then_some(address)
 }
 
-pub fn offered(home: &str) -> Vec<String> {
-    installed(home)
-        .iter()
-        .filter_map(|folder| described(folder).ok())
-        .filter(|manifest| manifest.page.is_some())
-        .map(|manifest| manifest.name)
-        .collect()
+fn board() -> Option<PathBuf> {
+    let running = std::env::current_exe().ok()?;
+    let board = running
+        .parent()?
+        .join(format!("{}-{BOARD}", sys::brand::name()));
+    board.is_file().then_some(board)
 }
 
-fn found(home: &str, plugin: &str) -> Result<(PathBuf, Manifest, String), String> {
+pub fn offered(home: &str) -> Vec<String> {
+    let mut found: Vec<String> = board()
+        .map(|_| native::NAME.to_string())
+        .into_iter()
+        .collect();
+    found.extend(
+        installed(home)
+            .iter()
+            .filter_map(|folder| described(folder).ok())
+            .filter(|manifest| manifest.page.is_some())
+            .map(|manifest| manifest.name),
+    );
+    found
+}
+
+fn built_in(home: &str) -> Result<(PathBuf, PathBuf), String> {
+    let program = board().ok_or_else(|| {
+        format!(
+            "the board of the development workflow is not installed beside {}; run make compile with bun on the PATH",
+            sys::brand::name()
+        )
+    })?;
+    let folder = Path::new(home).join(PAGES).join(native::NAME);
+    fs::create_dir_all(&folder)
+        .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
+    Ok((folder, program))
+}
+
+fn found(home: &str, plugin: &str) -> Result<(PathBuf, PathBuf), String> {
+    if plugin == native::NAME {
+        return built_in(home);
+    }
     for folder in installed(home) {
         if let Ok(manifest) = described(&folder)
             && manifest.name == plugin
         {
             let page = manifest
                 .page
-                .clone()
                 .ok_or_else(|| format!("the plugin {plugin} serves no web page"))?;
-            return Ok((folder, manifest, page));
+            let program = folder.join(&page);
+            if !program.is_file() {
+                return Err(format!(
+                    "the plugin {plugin} names its web page {page}, which is not in {}; update it with /plugins update {plugin}",
+                    folder.display()
+                ));
+            }
+            return Ok((folder, program));
         }
     }
     Err(format!(
@@ -127,18 +164,9 @@ fn waited(folder: &Path, plugin: &str, child: &mut Child) -> Result<String, Stri
 }
 
 pub fn opened(home: &str, plugin: &str, workspace: &str) -> Result<String, String> {
-    let (folder, manifest, page) = found(home, plugin)?;
+    let (folder, program) = found(home, plugin)?;
     if let Some(address) = running(&folder) {
         return Ok(address);
-    }
-    let program = folder.join(&page);
-    if !program.is_file() {
-        return Err(format!(
-            "the plugin {} names its web page {page}, which is not in {}; update it with /plugins update {}",
-            manifest.name,
-            folder.display(),
-            manifest.name
-        ));
     }
     let _ = fs::remove_file(folder.join(ADDRESS));
     let mut child = started(&folder, &program, (home, workspace))?;
@@ -153,7 +181,7 @@ pub fn opened(home: &str, plugin: &str, workspace: &str) -> Result<String, Strin
 }
 
 pub fn closed(home: &str, plugin: &str) -> Result<bool, String> {
-    let (folder, _, _) = found(home, plugin)?;
+    let (folder, _) = found(home, plugin)?;
     let pid = kept(&folder, PID);
     let was = alive(&pid);
     if was {

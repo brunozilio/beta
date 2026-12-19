@@ -18,7 +18,7 @@
 
 **O agente de IA no seu terminal, com você no controle de cada decisão.**
 
-O programa é um agente que trabalha no seu terminal: lê o código, conversa com você, planeja, edita, roda comandos e testes, e para e espera a sua aprovação antes do que importa. O resto vem de plugins, instalados com `<name> plugins install`: o fluxo de desenvolvimento que leva a tarefa da ideia até o pull request ([brunozilio/beta-development-workflow](https://github.com/brunozilio/beta-development-workflow)), os provedores de IA e os conectores das ferramentas da empresa (tracker, wiki, design, testes, observabilidade).
+O programa é um agente que trabalha no seu terminal: lê o código, conversa com você, planeja, edita, roda comandos e testes, e para e espera a sua aprovação antes do que importa. Ele já traz o fluxo de desenvolvimento que leva a tarefa da ideia até o pull request, com os conectores das ferramentas da empresa (tracker, wiki, design, testes, observabilidade). Os provedores de IA vêm de plugins, instalados com `<name> plugins install`.
 
 - **Agêntico de verdade**: um agente principal planeja e coordena agentes especialistas que pesquisam e trabalham em paralelo.
 - **Humano no comando**: nada vai para o código ou para produção sem a aprovação de quem é responsável.
@@ -41,7 +41,7 @@ O programa é um agente que trabalha no seu terminal: lê o código, conversa co
 
    O repositório traz tudo junto: o núcleo (contratos, engine e SDK), o motor de workflows e este terminal, que fica na pasta `cli/`. Os comandos `make` rodam na raiz.
 
-   O `make compile` instala o programa e os plugins da pasta `cli/plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
+   O `make compile` instala o programa, o board do fluxo de desenvolvimento (`<name>-board`, quando o [Bun](https://bun.sh) está no PATH) e os plugins da pasta `cli/plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
 
 3. Pronto: o comando `<name>` fica em `~/.local/bin` (ponha essa pasta no seu `PATH` se ainda não estiver).
 
@@ -69,7 +69,7 @@ Para instalar um, basta um comando; o plugin vai para `~/.<name>/plugins/provide
 
 ## Plugins com um comando
 
-`<name> plugins install <dono/repositório>` (ou `/plugins install` dentro do programa) baixa do release no GitHub o binário pronto para a sua máquina (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` do mesmo release e instala o plugin. Sem binário para a sua máquina, ele clona o repositório na tag e compila com `make compile` (precisa do Rust). `@<tag>` fixa uma versão; um endereço `https://` de outro servidor git também serve.
+`<name> plugins install <dono/repositório>` (ou `/plugins install` dentro do programa) baixa do release no GitHub o binário pronto para a sua máquina (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` do mesmo release e instala o plugin. Sem binário para a sua máquina, ele clona o repositório na tag e compila com `make compile` (precisa do Rust). Um endereço `https://` de outro servidor git também serve.
 
 Os provedores e o fluxo de desenvolvimento de uma vez:
 
@@ -81,7 +81,7 @@ done
 
 `<name> plugins list` mostra os instalados, `<name> plugins update <nome>` leva um plugin ao último release e `<name> plugins remove <nome>` o remove. O que muda vale a partir do próximo início do programa.
 
-Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.<name>/plugins/kiro`: o `provider-kiro` o substitui.
+Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.<name>/plugins/kiro`: o `provider-kiro` o substitui. Se você tinha o plugin `development-workflow` instalado, remova com `<name> plugins remove development-workflow`: o fluxo agora vem dentro do programa, e as skills, agentes e ferramentas do plugin antigo ficariam de fora por já existirem.
 
 ---
 
@@ -136,11 +136,11 @@ Ligue o agente aos serviços do seu time:
 /tools
 ```
 
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm do plugin `development-workflow` (`<name> plugins install brunozilio/beta-development-workflow`), e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
+Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
 ## Revisar pull requests no CI
 
-A GitHub Action que revisa cada pull request com `<name> -p` e os revisores de qualidade e de segurança vem com o plugin do fluxo de desenvolvimento: veja o README do [brunozilio/beta-development-workflow](https://github.com/brunozilio/beta-development-workflow).
+A GitHub Action que revisa cada pull request com `<name> -p` e os revisores de qualidade e de segurança vem com o fluxo de desenvolvimento: veja o [README dele](native/development-workflow/README.md).
 
 ---
 
@@ -212,10 +212,6 @@ O que acontece quando você envia uma mensagem:
 
 ## Fluxo agêntico
 
-O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) é um plugin, no repositório [brunozilio/beta-development-workflow](https://github.com/brunozilio/beta-development-workflow). O programa não conhece nada dele e funciona inteiro sem ele. Instale com:
-
-```sh
-<name> plugins install brunozilio/beta-development-workflow
-```
+O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) vem dentro do programa, em [`native/development-workflow/`](native/development-workflow/README.md). Não precisa instalar nada.
 
 O agente nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.

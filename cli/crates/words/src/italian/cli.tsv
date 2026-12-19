@@ -148,3 +148,4 @@ The workflows of the plugin {} were not kept: {}	I workflow del plugin {} non so
 remote control is not available in print mode	il controllo remoto non è disponibile in modalità print
 the client	il client
 cannot write {}: {}	impossibile scrivere {}: {}
+The development workflow did not load: {}	Il flusso di sviluppo non è stato caricato: {}
