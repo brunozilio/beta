@@ -159,3 +159,5 @@ Open sessions: {}	Sessions ouvertes : {}
 Port for phones: {}	Port pour les téléphones : {}
 Web page: {}	Page web : {}
 This session already runs in the background.	Cette session tourne déjà en arrière-plan.
+this session runs in this terminal alone: {}	cette session tourne seulement dans ce terminal : {}
+lost the session; {} --resume {} continues it	la session est perdue ; {} --resume {} la reprend

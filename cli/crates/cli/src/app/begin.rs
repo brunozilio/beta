@@ -4,8 +4,9 @@ use super::phone::{self, Phone, Started};
 use ui::terminal::Out;
 
 pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<String>) -> Vec<String> {
+    let held = phone::held();
     match started {
-        Started::Terminal => proxy
+        Started::Terminal | Started::Phone if held || started == Started::Terminal => proxy
             .into_iter()
             .chain(problems.iter().map(|problem| words::translate(problem)))
             .collect(),
@@ -51,6 +52,15 @@ pub(super) fn begin(
             let _ = repl.app.host.lent.files.remove(&always);
             return done;
         }
+        Started::Phone if phone::held() => {
+            crate::watching::resumed(&mut repl)?;
+            repl.leave_idle = Some(crate::watching::RUN_IDLE);
+            phone::join(remote, &mut repl.app)?;
+            notes.extend(waiting(&repl, root));
+            if trusted {
+                commands::consolidate(&mut repl.app);
+            }
+        }
         Started::Phone => {
             repl.app.session.fire(&builtin::hooks::backgrounded());
             crate::watching::resumed(&mut repl)?;
@@ -70,7 +80,9 @@ pub(super) fn begin(
         Started::Daemon => {}
     }
     repl.welcome(root, &notes)?;
-    if started == Started::Phone {
+    if started == Started::Phone && phone::held() {
+        crate::client::begun(&mut repl)?;
+    } else if started == Started::Phone {
         crate::watching::opened(&mut repl)?;
         crate::fleet::tasked(&mut repl)?;
     }

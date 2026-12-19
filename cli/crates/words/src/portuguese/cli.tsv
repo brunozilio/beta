@@ -159,3 +159,5 @@ Open sessions: {}	Sessões abertas: {}
 Port for phones: {}	Porta para celulares: {}
 Web page: {}	Página web: {}
 This session already runs in the background.	Esta sessão já roda em segundo plano.
+this session runs in this terminal alone: {}	esta sessão roda só neste terminal: {}
+lost the session; {} --resume {} continues it	a sessão se perdeu; {} --resume {} a continua

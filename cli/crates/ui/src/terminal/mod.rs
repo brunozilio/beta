@@ -45,6 +45,7 @@ mod seated;
 mod selection;
 mod setup;
 mod shell_mode;
+pub use lend::Lent;
 pub use setup::Out;
 mod status;
 mod tasks;

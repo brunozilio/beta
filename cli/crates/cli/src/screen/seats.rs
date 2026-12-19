@@ -21,10 +21,14 @@ impl<W: Write + Send + 'static> Screen<W> {
         who.is_none_or(held)
     }
 
+    pub fn holder(&self) -> Option<u64> {
+        let mirrors = self.mirrors.ready().into_iter();
+        let mut phones = mirrors.map(|each| each.phone);
+        phones.find(|phone| self.holds(Some(*phone)))
+    }
+
     pub fn held(&self) -> bool {
-        let mirrors = self.mirrors.ready();
-        let mut seats = mirrors.iter().filter_map(|each| each.seat.as_ref());
-        seats.any(|seat| seat.holds)
+        self.holder().is_some()
     }
 
     pub fn commander(&self) -> Option<u64> {

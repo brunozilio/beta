@@ -84,6 +84,7 @@ pub(super) fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start
         ticket,
         resume: resume.to_string(),
         prompt: prompt.to_string(),
+        held: local && body.get("held") == Some(&Value::Bool(true)),
         environment: carried.unwrap_or_default(),
     })
 }

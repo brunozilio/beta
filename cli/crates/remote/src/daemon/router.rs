@@ -9,6 +9,7 @@ use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text, whole};
 
 mod ended;
+mod ending;
 mod renamed;
 mod start;
 mod state;
@@ -16,7 +17,7 @@ mod state;
 use ended::Ended;
 pub(super) use ended::now;
 pub(super) use start::environment;
-use state::{Agent, Phone, State, error, send};
+use state::{Agent, Phone, State, closed, error, send};
 
 #[derive(Clone, Default)]
 pub struct Router(Arc<Mutex<State>>);
@@ -27,6 +28,7 @@ pub struct Start {
     pub ticket: String,
     pub resume: String,
     pub prompt: String,
+    pub held: bool,
     pub environment: Vec<(String, String)>,
 }
 
@@ -67,6 +69,7 @@ impl Router {
         let phone = Phone {
             outbox,
             open: None,
+            holds: false,
             local,
         };
         state.phones.insert(id, phone);
@@ -126,11 +129,6 @@ impl Router {
         if let Some(entry) = state.phones.get(&phone) {
             send(&entry.outbox, value);
         }
-    }
-
-    pub fn tell_phone(&self, phone: u64, value: &Value) {
-        let state = self.state();
-        self.tell_phone_locked(&state, phone, value);
     }
 
     pub fn agent_register(&self, hello: &Value, outbox: Sender<String>) -> Result<u64, String> {
@@ -228,7 +226,7 @@ impl Router {
             let home = state.home.clone();
             ended::add(&home, &mut state.ended, record);
         }
-        let closed = object(vec![("type", string("closed")), ("session", string(id))]);
+        let closed = closed(id);
         for entry in state.phones.values_mut() {
             if entry.open.as_deref() == Some(id) {
                 entry.open = None;
@@ -245,14 +243,6 @@ impl Router {
 
     pub fn sessions(&self) -> usize {
         self.state().agents.len()
-    }
-
-    pub fn end_all(&self) {
-        let state = self.state();
-        let end = object(vec![("type", string("end"))]);
-        for agent in &state.agents {
-            send(&agent.outbox, &end);
-        }
     }
 
     pub fn drop_phones(&self) {

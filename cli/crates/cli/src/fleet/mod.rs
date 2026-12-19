@@ -48,6 +48,8 @@ struct Board<'a, W: Write + Send + 'static> {
     fleet: Fleet,
     size: (usize, usize),
     tick: usize,
+    picks: bool,
+    picked: Option<String>,
 }
 
 pub fn show<W: Write + Send + 'static>(
@@ -56,6 +58,25 @@ pub fn show<W: Write + Send + 'static>(
     current: &Status,
     moved: &str,
 ) -> Result<(), String> {
+    let shown = listed(screen, home, (current, moved), false).map(|_| ());
+    screen.take_back()?;
+    shown
+}
+
+pub fn pick<W: Write + Send + 'static>(
+    screen: &Screen<W>,
+    home: &Path,
+    current: &Status,
+) -> Result<Option<String>, String> {
+    listed(screen, home, (current, ""), true)
+}
+
+fn listed<W: Write + Send + 'static>(
+    screen: &Screen<W>,
+    home: &Path,
+    (current, moved): (&Status, &str),
+    picks: bool,
+) -> Result<Option<String>, String> {
     let viewer = Viewer::connect(home)?.carrying(crate::app::launcher::inherited());
     let listed = viewer.everything()?;
     let size = screen.lend()?;
@@ -75,10 +96,11 @@ pub fn show<W: Write + Send + 'static>(
         },
         size,
         tick: 0,
+        picks,
+        picked: None,
     };
-    let shown = board.run();
-    screen.take_back()?;
-    shown
+    board.run()?;
+    Ok(board.picked)
 }
 
 impl<W: Write + Send + 'static> Board<'_, W> {
@@ -136,6 +158,9 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             if let Err(problem) = self.act(act) {
                 self.fleet.flash = Some(words::translate(&problem));
             }
+            if self.picked.is_some() {
+                return Ok(());
+            }
             self.draw()?;
         }
     }
@@ -160,6 +185,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                     workspace: &self.current.workspace,
                     resume: "",
                     prompt: &task,
+                    held: false,
                 })?;
                 self.fleet.flash =
                     Some(tr!("Starting a new session in the background").to_string());
@@ -178,6 +204,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                 workspace: &listed.workspace,
                 resume: id,
                 prompt: text,
+                held: false,
             })?;
         } else {
             self.viewer.say(id, text)?;
@@ -201,7 +228,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
         } else if id == self.current.session {
             self.fleet.flash =
                 Some(tr!("This is the session you are in; leave it with ctrl+c.").to_string());
-        } else if listed.origin == "phone" {
+        } else if listed.origin == "phone" && !listed.held {
             self.viewer.end(id)?;
             self.fleet.flash = Some(tr!("Stopped {}", title));
         } else {
@@ -217,11 +244,16 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                 workspace: &listed.workspace,
                 resume: id,
                 prompt: "",
+                held: self.picks,
             })?;
             self.viewer.started()?
         } else {
             id.to_string()
         };
+        if self.picks {
+            self.picked = Some(session);
+            return Ok(());
+        }
         self.size = self.screen.lent_size();
         self.screen.lent_write(CLEAR)?;
         self.viewer

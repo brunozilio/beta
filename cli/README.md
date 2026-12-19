@@ -168,6 +168,8 @@ Cada time ensina o agente do seu jeito, com skills e agentes próprios guardados
 Com `/watch`, o agente acompanha alertas e eventos mesmo com o terminal fechado, e investiga cada um sozinho.
 
 ## Sessões em segundo plano
+As sessões rodam no daemon do `<name>`, e o terminal é só a janela delas: feche a janela e o agente continua; `<name> --resume <id>` volta para ela. `/exit` ou `ctrl+c` no campo vazio encerram a sessão.
+
 Mande uma conversa para o fundo com `/background` e continue trabalhando em outra. A lista de sessões mostra o que está rodando, o que terminou e o que precisa de você.
 
 ## Controle remoto

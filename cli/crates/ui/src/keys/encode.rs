@@ -5,6 +5,11 @@ fn mouse(button: u8, (row, column): (usize, usize), down: bool) -> String {
     format!("\x1b[<{button};{};{}{end}", column + 1, row + 1)
 }
 
+fn background(light: bool) -> String {
+    let shade = if light { "ffff" } else { "0000" };
+    format!("\x1b]11;rgb:{shade}/{shade}/{shade}\x1b\\")
+}
+
 fn plain(key: &Key) -> &'static str {
     match key {
         Key::PasteImage => "\x16",
@@ -47,6 +52,7 @@ pub fn encode(key: &Key) -> String {
         Key::Press(row, column) => mouse(0, (*row, *column), true),
         Key::Drag(row, column) => mouse(32, (*row, *column), true),
         Key::Release(row, column) => mouse(0, (*row, *column), false),
+        Key::Background { light } => background(*light),
         other => plain(other).to_string(),
     }
 }

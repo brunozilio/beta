@@ -32,6 +32,10 @@ pub fn started() -> Started {
     }
 }
 
+pub fn held() -> bool {
+    env::var_os(process::held()).is_some()
+}
+
 pub fn task() -> String {
     env::args().nth(2).unwrap_or_default()
 }
@@ -246,6 +250,7 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
             workspace: handoff.workspace,
             resume: handoff.resume,
             prompt: handoff.prompt,
+            held: false,
         })?;
         viewer.started().map(|_| ())
     }

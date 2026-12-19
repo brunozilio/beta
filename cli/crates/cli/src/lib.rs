@@ -1,4 +1,5 @@
 pub mod app;
+pub mod client;
 pub mod embed;
 pub mod fleet;
 pub mod flows;
