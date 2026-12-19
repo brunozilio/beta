@@ -42,19 +42,28 @@ Pronto: abra a pasta do seu projeto, rode `<name>` e use `/connect` para entrar 
 
 ## Em um servidor (VPS, Amazon Lightsail, EC2)
 
-Em uma máquina Linux com systemd, como o Ubuntu 24.04:
+No seu computador, com o `<name>` instalado, ou dentro do próprio servidor:
 
 ```sh
-curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh -s -- server
+<name> cloud install
 ```
 
-O instalador põe o programa, instala o Docker se faltar, deixa o servidor no ar (volta sozinho se cair ou a máquina reiniciar) e mostra como abrir no seu navegador. Só a porta do SSH precisa estar aberta. Entrando como root, ele cria uma conta própria para o servidor.
-
-Com um domínio apontado para a máquina e as portas 80 e 443 abertas, acrescente o domínio: o instalador cuida também do certificado (Debian e Ubuntu), e as pessoas abrem `https://agentes.empresa.com` sem túnel:
+Sem o `<name>` no servidor, o mesmo passo a passo começa assim:
 
 ```sh
-curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh -s -- server agentes.empresa.com
+curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh -s -- install
 ```
+
+Ele pergunta o domínio (se você tiver um) e o usuário e a senha do administrador. Depois instala o programa, o Docker e o `gh`, deixa o servidor no ar em uma conta própria e mostra o endereço. Do seu computador, ele pergunta antes em qual máquina entrar por SSH. O servidor precisa ser Linux com systemd, como o Ubuntu 24.04.
+
+Com domínio, aponte-o para a máquina e abra as portas 80 e 443: o certificado é automático (Debian e Ubuntu). Se outro site já usa a máquina, o instalador não mexe nele e diz para onde encaminhar o endereço. Sem domínio, o acesso é por SSH, e só a porta dele precisa estar aberta.
+
+| Comando | O que faz |
+|---|---|
+| `<name> cloud update` | instala a versão mais nova e reinicia |
+| `<name> cloud start`, `stop`, `status` | liga, desliga e mostra o estado |
+| `<name> cloud password` | cria outro administrador ou troca a senha |
+| `<name> cloud uninstall` | remove o servidor e guarda os dados |
 
 ## Do código
 
@@ -161,7 +170,7 @@ Mande uma conversa para o fundo com `/background` e continue trabalhando em outr
 Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 
 ## Sessões no navegador
-`<name> web` abre as suas sessões no navegador: converse, aprove comandos e acompanhe o que o agente faz. Para dar acesso a outra pessoa, use `<name> access add <nome> viewer|approver|operator|admin` e passe a chave a ela.
+`<name> web` abre o quadro de tarefas no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. No servidor, entra-se com usuário e senha, e o quadro é de quem administra; as outras pessoas veem as sessões, que também ficam em `/sessions`. Para dar acesso a alguém, use `<name> access add <nome> viewer|approver|operator|admin`, que mostra uma senha pronta, ou `<name> access password <nome> <papel>` para escolher a senha.
 
 Para ter isso em um servidor, veja [Em um servidor](#em-um-servidor-vps-amazon-lightsail-ec2).
 

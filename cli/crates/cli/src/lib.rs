@@ -1,6 +1,7 @@
 pub mod access;
 pub mod app;
 pub mod client;
+pub mod cloud;
 pub mod embed;
 pub mod fleet;
 pub mod flows;

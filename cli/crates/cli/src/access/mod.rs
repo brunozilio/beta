@@ -11,11 +11,12 @@ pub enum Asked {
     List,
     Add(String, Role),
     Remove(String),
+    Password(String, Option<Role>),
 }
 
 fn help() -> String {
     tr!(
-        "{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them.",
+        "{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input.",
         sys::brand::name()
     )
 }
@@ -38,6 +39,15 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
             let role = Role::named(role).ok_or_else(help)?;
             Ok(Some(Asked::Add((*name).to_string(), role)))
         }
+        ["password", name] => Ok(Some(Asked::Password((*name).to_string(), None))),
+        [
+            "password",
+            name,
+            role @ ("viewer" | "approver" | "operator" | "admin"),
+        ] => Ok(Some(Asked::Password(
+            (*name).to_string(),
+            Role::named(role),
+        ))),
         ["remove", name] => Ok(Some(Asked::Remove((*name).to_string()))),
         _ => Err(help()),
     }
@@ -49,6 +59,14 @@ pub fn run(asked: &Asked) -> Result<(), String> {
     let said = told(asked, Path::new(&home))?;
     let _ = writeln!(std::io::stdout(), "{said}");
     Ok(())
+}
+
+fn given() -> Result<String, String> {
+    let mut line = String::new();
+    std::io::stdin()
+        .read_line(&mut line)
+        .map_err(|error| format!("cannot read the password: {error}"))?;
+    Ok(line.trim_end_matches(['\r', '\n']).to_string())
 }
 
 fn told(asked: &Asked, home: &Path) -> Result<String, String> {
@@ -64,10 +82,14 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
         Asked::Add(name, role) => {
             let key = people::add(home, name, *role)?;
             Ok(tr!(
-                "{} enters with this key, shown only now: {}",
+                "{} signs in with this password, shown only now: {}",
                 name,
                 key
             ))
+        }
+        Asked::Password(name, role) => {
+            people::password(home, name, *role, &given()?)?;
+            Ok(tr!("{} signs in with the new password.", name))
         }
         Asked::Remove(name) => {
             people::remove(home, name)?;

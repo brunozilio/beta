@@ -1,3 +1,4 @@
+use crate::board::Board;
 use crate::directory::Provisioned;
 use crate::door::Door;
 use crate::{live, pages, wording};
@@ -6,13 +7,9 @@ use httpd::{Handler, Request, Responder, Server};
 use json::Value;
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
 
 const WORKERS: usize = 8;
 const COOKIE: &str = "entry";
-const DAY: u32 = 24 * 3600;
-const SLOW: Duration = Duration::from_millis(400);
-const LONGEST_BODY: usize = 4_096;
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 pub(crate) const GUARDS: [(&str, &str); 5] = [
     ("Content-Security-Policy", POLICY),
@@ -30,6 +27,7 @@ pub struct Site {
     pub sign_on: Option<Arc<dyn SignOn>>,
     pub provisioned: Option<Provisioned>,
     pub noted: Noted,
+    pub board: Option<Board>,
 }
 
 pub type Noted = Box<dyn Fn(&str, &str) + Send + Sync>;
@@ -53,12 +51,12 @@ fn authority(url: &str) -> Option<&str> {
     rest.split('/').next()
 }
 
-fn object(fields: Vec<(&str, Value)>) -> Value {
+pub(crate) fn object(fields: Vec<(&str, Value)>) -> Value {
     let each = |(name, value): (&str, Value)| (name.to_string(), value);
     Value::Object(fields.into_iter().map(each).collect())
 }
 
-fn reply(
+pub(crate) fn reply(
     responder: &mut Responder,
     status: u16,
     extra: &[(&str, &str)],
@@ -75,7 +73,7 @@ pub(crate) fn refuse(responder: &mut Responder, status: u16, text: &str) -> Resu
     reply(responder, status, &[], &told)
 }
 
-fn entry(request: &Request) -> Option<&str> {
+pub(crate) fn entry(request: &Request) -> Option<&str> {
     cookie(request, COOKIE)
 }
 
@@ -102,13 +100,13 @@ impl Site {
             .is_some_and(|url| url.starts_with("https://"))
     }
 
-    fn ours(&self, request: &Request) -> bool {
+    pub(crate) fn ours(&self, request: &Request) -> bool {
         let host = request.header("host").unwrap_or("");
         let origin = request.header("origin").and_then(authority);
         origin.is_some_and(|origin| origin.eq_ignore_ascii_case(host))
     }
 
-    fn inside(&self, request: &Request) -> Option<Principal> {
+    pub(crate) fn inside(&self, request: &Request) -> Option<Principal> {
         self.door.inside(entry(request)?)
     }
 
@@ -135,12 +133,14 @@ impl Site {
             ("GET", "/api/sso/back") => self.back(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
+            (_, path) if self.boards(path, request) => self.relay(request, responder),
             ("GET", path) => match pages::page(path) {
                 Some(page) => {
                     let mut headers = GUARDS.to_vec();
                     headers.push(("Content-Type", page.kind));
                     responder.send(200, &headers, page.text.as_bytes())
                 }
+                None if path.starts_with("/api/") => refuse(responder, 401, "enter first"),
                 None => refuse(responder, 404, "there is no such page"),
             },
             _ => refuse(responder, 405, "this page does not take that"),
@@ -158,6 +158,10 @@ impl Site {
             ("name", name.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
             ("sso", Value::Bool(self.sign_on.is_some())),
+            (
+                "board",
+                Value::Bool(person.as_ref().is_some_and(|each| self.shows(each))),
+            ),
             ("language", Value::String(words::code().to_string())),
             ("words", wording::all()),
             (
@@ -171,43 +175,6 @@ impl Site {
             ),
         ]);
         reply(responder, 200, &[], &told)
-    }
-
-    fn enter(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
-        if !self.ours(request) || request.body.len() > LONGEST_BODY {
-            return refuse(responder, 403, "enter from the server's own page");
-        }
-        let body = json::parse(&String::from_utf8_lossy(&request.body)).unwrap_or(Value::Null);
-        let key = body.get("key").and_then(Value::as_str).unwrap_or("").trim();
-        match self.door.enter(key)? {
-            Some(entry) => {
-                let who = self.door.inside(&entry).map(|person| person.name);
-                (self.noted)(&who.unwrap_or_default(), "enter");
-                let cookie = self.cookie(&entry, DAY);
-                let headers = [("Set-Cookie", cookie.as_str())];
-                reply(responder, 200, &headers, &object(Vec::new()))
-            }
-            None => {
-                thread::sleep(SLOW);
-                (self.noted)("", "enter refused");
-                refuse(responder, 401, "that key does not open this server")
-            }
-        }
-    }
-
-    fn leave(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
-        if !self.ours(request) {
-            return refuse(responder, 403, "leave from the server's own page");
-        }
-        if let Some(person) = self.inside(request) {
-            (self.noted)(&person.name, "leave");
-        }
-        if let Some(entry) = entry(request) {
-            self.door.leave(entry);
-        }
-        let cookie = self.cookie("", 0);
-        let headers = [("Set-Cookie", cookie.as_str())];
-        reply(responder, 200, &headers, &object(Vec::new()))
     }
 
     fn live(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {

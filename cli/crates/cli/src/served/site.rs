@@ -1,9 +1,10 @@
+use super::board::Boarding;
 use super::directory::{Kept, standing};
 use access::{Principal, SignOn};
 use builtin::store::Store;
 use httpd::Server;
 use json::Value;
-use remote::daemon::{Team, Web};
+use remote::daemon::{Pages, Team, Web};
 use remote::{audit, files, journal, people};
 use sdk::ports::{Clock, Http, Random};
 use std::path::{Path, PathBuf};
@@ -113,12 +114,14 @@ pub struct Served {
     home: PathBuf,
     pub door: Door,
     directory: Arc<Kept>,
+    board: Arc<Boarding>,
     agent: OnceLock<u16>,
     running: Mutex<Option<Running>>,
 }
 
 impl Served {
-    pub fn new(home: &str) -> Served {
+    pub fn new(home: &str, pages: Arc<dyn Pages>) -> Served {
+        let board = Arc::new(Boarding::new(home, pages));
         let home = PathBuf::from(home);
         let identity = people::Keyed { home: home.clone() };
         let door = Door::new(Arc::new(identity));
@@ -131,6 +134,7 @@ impl Served {
             home,
             door,
             directory,
+            board,
             agent: OnceLock::new(),
             running: Mutex::new(None),
         }
@@ -167,6 +171,12 @@ impl Served {
         }))
     }
 
+    fn workspace(&self, user: &Value) -> String {
+        let first = settings(user).team.folders.into_iter().next();
+        let own = || std::env::var("HOME").unwrap_or_else(|_| self.home.display().to_string());
+        first.unwrap_or_else(own)
+    }
+
     fn start(&self) -> Result<String, String> {
         let mut running = self.running();
         if let Some(running) = running.as_ref() {
@@ -188,6 +198,7 @@ impl Served {
             sign_on,
             provisioned: self.provisioned(&user)?,
             noted: Box::new(noted),
+            board: Some(self.board.served(&self.workspace(&user))),
             daemon: agent.ok_or("the daemon is still starting; try again")?,
         })?;
         let url = url.unwrap_or_else(|| format!("http://127.0.0.1:{}", server.port));
@@ -211,6 +222,7 @@ impl Web for Served {
     fn close(&self) {
         if let Some(running) = self.running().take() {
             running.server.stop();
+            self.board.close();
             journal::note(&self.home, "stopped serving the web");
         }
     }

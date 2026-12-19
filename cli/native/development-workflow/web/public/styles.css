@@ -226,6 +226,10 @@ a { color: var(--link); text-decoration: none; }
   font-size: 11px;
   color: var(--dim);
 }
+.side-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.side-foot .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-foot button { padding: 4px 8px; border-radius: var(--radius-s); color: var(--muted); font-size: 12px; }
+.side-foot button:hover { background: var(--bg-hover); color: var(--text); }
 .side-empty { padding: 18px 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
   height: 37px;
   border-top: 1px solid var(--line);

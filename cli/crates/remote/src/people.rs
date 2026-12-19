@@ -4,8 +4,12 @@ use access::{Identity, Principal, Role};
 use encoding::hmac::hmac_sha256;
 use json::Value;
 
+pub use password::set as password;
+
 use crate::files::{self, same};
 use crate::value::{object, string, text};
+
+mod password;
 
 const FILE: &str = "people.json";
 const LABEL: &str = "access key ";
@@ -16,16 +20,20 @@ pub struct Person {
     pub name: String,
     pub role: Role,
     digest: String,
+    password: String,
 }
 
 impl Person {
     fn read(value: &Value) -> Option<Person> {
         let (name, digest) = (text(value, "name"), text(value, "digest"));
+        let password = text(value, "password");
         let role = Role::named(text(value, "role"))?;
-        (!name.is_empty() && !digest.is_empty()).then(|| Person {
+        let enters = !digest.is_empty() || !password.is_empty();
+        (!name.is_empty() && enters).then(|| Person {
             name: name.to_string(),
             role,
             digest: digest.to_string(),
+            password: password.to_string(),
         })
     }
 
@@ -34,6 +42,7 @@ impl Person {
             ("name", string(self.name.as_str())),
             ("role", string(self.role.name())),
             ("digest", string(self.digest.as_str())),
+            ("password", string(self.password.as_str())),
         ])
     }
 }
@@ -60,12 +69,17 @@ fn fits(name: &str) -> bool {
     !name.is_empty() && name.chars().count() <= LONGEST && name.chars().all(plain)
 }
 
-pub fn add(home: &Path, name: &str, role: Role) -> Result<String, String> {
-    if !fits(name) {
-        return Err(format!(
-            "a name is up to {LONGEST} letters, digits, dots, hyphens, underscores or @"
-        ));
+fn named(name: &str) -> Result<(), String> {
+    if fits(name) {
+        return Ok(());
     }
+    Err(format!(
+        "a name is up to {LONGEST} letters, digits, dots, hyphens, underscores or @"
+    ))
+}
+
+pub fn add(home: &Path, name: &str, role: Role) -> Result<String, String> {
+    named(name)?;
     let mut people = all(home);
     let taken = people.iter().any(|each| each.name == name);
     if taken || name == Role::Owner.name() {
@@ -76,6 +90,7 @@ pub fn add(home: &Path, name: &str, role: Role) -> Result<String, String> {
         name: name.to_string(),
         role,
         digest: digest(home, &key)?,
+        password: String::new(),
     });
     keep(home, &people)?;
     Ok(key)
@@ -102,12 +117,23 @@ impl Identity for Keyed {
         }
         let given = digest(&self.home, credential).ok()?;
         let people = all(&self.home);
-        let found = people.iter().find(|each| same(&each.digest, &given))?;
+        let enters = |each: &&Person| {
+            same(&each.digest, &given) || password::opens(&self.home, each, credential)
+        };
+        let found = people.iter().find(enters)?;
         Some(Principal {
             id: found.name.clone(),
             name: found.name.clone(),
             role: found.role,
         })
+    }
+
+    fn signed(&self, name: &str, password: &str) -> Option<String> {
+        let keyed = self.identify(password).filter(|found| found.name == name);
+        match keyed {
+            Some(_) => Some(password.to_string()),
+            None => password::signed(&self.home, name, password),
+        }
     }
 }
 

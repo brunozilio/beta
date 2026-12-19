@@ -286,6 +286,7 @@ function events(): Response {
         unlistenCards();
         unlistenConsole();
       };
+      controller.enqueue(": open\n\n");
       beat = setInterval(() => controller.enqueue(": beat\n\n"), 20000);
     },
     cancel() {

@@ -15,6 +15,9 @@ fail() {
 has() { command -v "$1" >/dev/null 2>&1; }
 
 if [ "$(id -u)" = 0 ]; then sudo=""; else sudo="sudo"; fi
+unit="/etc/systemd/system/$name.service"
+proxy="/etc/caddy/Caddyfile"
+door="127.0.0.1:4749"
 
 root() {
   if [ -z "$sudo" ]; then "$@"; return; fi
@@ -23,7 +26,32 @@ root() {
 }
 
 usage() {
-  fail "use it with nothing, with 'server', or with 'server <domain>'"
+  fail "use it with nothing, or with install [domain], update, start, stop, status, password or uninstall"
+}
+
+talks() { (: </dev/tty) 2>/dev/null; }
+
+ask() {
+  printf '%s' "$1" >/dev/tty
+  IFS= read -r answer </dev/tty || fail "nothing was typed"
+}
+
+hidden() {
+  printf '%s' "$1" >/dev/tty
+  trap 'stty echo </dev/tty; exit 1' INT TERM
+  stty -echo </dev/tty
+  IFS= read -r answer </dev/tty || { stty echo </dev/tty; fail "nothing was typed"; }
+  stty echo </dev/tty
+  trap - INT TERM
+  printf '\n' >/dev/tty
+}
+
+proper() {
+  case "$1" in
+    "" | *[!a-zA-Z0-9.-]* | .* | -*) return 1 ;;
+    *.*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 target() {
@@ -80,7 +108,7 @@ program() {
   download "$releases/download/$version/$built.tar.gz.sha256" "$work/program.sha256"
   checked "$work/program.tar.gz" "$work/program.sha256"
   tar -xzf "$work/program.tar.gz" -C "$work"
-  if [ "$role" = server ] || [ "$(id -u)" = 0 ]; then
+  if [ -n "$role" ] || [ "$(id -u)" = 0 ]; then
     folder=/usr/local/bin
     put="root"
   else
@@ -106,9 +134,8 @@ personal() {
 }
 
 account() {
-  person=$(id -un)
-  if [ "$person" = root ]; then person="${SUDO_USER:-root}"; fi
-  if [ "$person" = root ]; then
+  person=$(sed -n 's/^User=//p' "$unit" 2>/dev/null || true)
+  if [ -z "$person" ]; then
     person="$name"
     id "$person" >/dev/null 2>&1 || root useradd --create-home --shell /bin/bash "$person"
   fi
@@ -125,8 +152,8 @@ containers() {
 }
 
 service() {
-  unit=$(mktemp)
-  cat >"$unit" <<UNIT
+  draft=$(mktemp)
+  cat >"$draft" <<UNIT
 [Unit]
 Description=$name server
 After=network-online.target docker.service
@@ -142,8 +169,8 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 UNIT
-  root install -m 644 "$unit" "/etc/systemd/system/$name.service"
-  rm -f "$unit"
+  root install -m 644 "$draft" "$unit"
+  rm -f "$draft"
   root systemctl daemon-reload
   root systemctl enable "$name" >/dev/null 2>&1
   root systemctl restart "$name"
@@ -155,16 +182,38 @@ as() {
   if [ "$(id -un)" = "$person" ]; then "$@"; else root runuser -u "$person" -- env "HOME=$(getent passwd "$person" | cut -d: -f6)" "$@"; fi
 }
 
+taken() {
+  has ss || return 1
+  ss -Hltn 2>/dev/null | awk '{ print $4 }' | grep -q ':443$' || return 1
+  ! systemctl is-active --quiet caddy 2>/dev/null
+}
+
+ours() {
+  [ ! -f "$proxy" ] || grep -q "^# $name server$" "$proxy" || grep -q '/usr/share/caddy' "$proxy" ||
+    ! grep -qv '^[[:space:]]*\(#.*\)\{0,1\}$' "$proxy"
+}
+
 published() {
-  has apt-get || fail "a domain is set up only on Debian or Ubuntu; elsewhere put a TLS proxy in front of 127.0.0.1:4749"
-  has caddy || packages caddy
-  file=/etc/caddy/Caddyfile
-  if [ -f "$file" ] && grep -qv '^[[:space:]]*\(#.*\)\{0,1\}$' "$file" && ! grep -q "$name server" "$file" && ! grep -q '/usr/share/caddy' "$file"; then
-    fail "$file already serves something; add this to it: $domain { reverse_proxy 127.0.0.1:4749 }"
+  if taken || ! has apt-get || ! ours; then
+    say ""
+    say "Something else already answers for this machine's websites, so it was left alone."
+    say "Make it send https://$domain to http://$door."
+    return
   fi
-  printf '# %s server\n%s {\n    reverse_proxy 127.0.0.1:4749\n}\n' "$name" "$domain" | root tee "$file" >/dev/null
+  has caddy || packages caddy
+  printf '# %s server\n%s {\n    reverse_proxy %s\n}\n' "$name" "$domain" "$door" | root tee "$proxy" >/dev/null
   root systemctl enable caddy >/dev/null 2>&1
   root systemctl restart caddy
+}
+
+up() {
+  tries=0
+  while [ "$tries" -lt 30 ]; do
+    if curl -fs -o /dev/null --max-time 2 "http://$door/"; then return; fi
+    tries=$((tries + 1))
+    sleep 1
+  done
+  fail "the server did not start; see: journalctl -u $name"
 }
 
 entrance() {
@@ -180,13 +229,95 @@ entrance() {
   fail "the server did not start; see: journalctl -u $name"
 }
 
-server() {
+choose_password() {
+  while :; do
+    hidden "Password for $admin, 10 characters or more: "
+    password="$answer"
+    if [ "${#password}" -lt 10 ]; then
+      say "That is too short."
+      continue
+    fi
+    hidden "Type it again: "
+    if [ "$answer" = "$password" ]; then return; fi
+    say "The two are not the same."
+  done
+}
+
+choose_admin() {
+  while :; do
+    ask "Username of the administrator [admin]: "
+    admin="${answer:-admin}"
+    case "$admin" in
+      owner | *[!a-zA-Z0-9._@-]*) say "Use letters, digits, dots, hyphens, underscores or @, and not owner." ;;
+      *) break ;;
+    esac
+  done
+  choose_password
+}
+
+choose() {
+  say "Setting up the $name server. Nothing changes until you have answered."
+  say ""
+  say "1 of 2  Address"
+  while [ -z "$domain" ]; do
+    ask "Domain that points to this machine, such as agents.company.com (Enter for none): "
+    if [ -z "$answer" ]; then break; fi
+    if proper "$answer"; then domain="$answer"; else say "$answer is not a domain."; fi
+  done
+  say ""
+  say "2 of 2  Administrator"
+  choose_admin
+  say ""
+}
+
+keep_password() {
+  printf '%s\n' "$password" | as "$1" "/usr/local/bin/$name" access password "$admin" admin >/dev/null
+}
+
+linux() {
   [ "$(uname -s)" = Linux ] || fail "a server runs on Linux"
   [ -d /run/systemd/system ] || fail "this machine has no systemd; run '$name server' under what keeps its services up"
-  case "$domain" in
-    *[!a-zA-Z0-9.-]* | .* | -*) fail "$domain is not a domain" ;;
-  esac
+}
+
+installed() {
+  linux
+  [ -f "$unit" ] || fail "there is no $name server on this machine; run: $name cloud install"
+}
+
+told() {
+  say ""
+  say "$name $version is running and starts with the machine."
+  say ""
+  if [ -n "$domain" ]; then
+    say "Open:     https://$domain"
+  else
+    address=$(curl -fsS --max-time 5 https://checkip.amazonaws.com 2>/dev/null || echo "<this server>")
+    say "Without a domain the server is reached through SSH. On your computer, leave this open:"
+    say "  ssh -L 4749:$door $(id -un)@$address"
+    say "Open:     http://$door"
+  fi
+  if [ -n "$admin" ]; then
+    say "Sign in:  $admin, with the password you chose"
+  else
+    entrance "$1"
+  fi
+  say ""
+  say "Connect your AI:  sudo -iu $1 $name, and then /connect"
+  say "Connect GitHub:   sudo -iu $1 gh auth login"
+  say "Later: $name cloud update, start, stop, status, password or uninstall."
+}
+
+install_server() {
+  linux
+  [ -z "$domain" ] || proper "$domain" || fail "$domain is not a domain"
+  admin=""
+  if [ -f "$unit" ] && [ -z "$domain" ]; then
+    update_server
+    return
+  fi
+  if [ ! -f "$unit" ] && talks; then choose; fi
   for each in curl git tar; do has "$each" || packages "$each"; done
+  has gh || (packages gh) >/dev/null 2>&1 || say "The GitHub CLI (gh) was not found; install it for the board to open pull requests."
   person=$(account)
   program
   containers "$person"
@@ -194,29 +325,107 @@ server() {
     as "$person" "/usr/local/bin/$name" server url "https://$domain" >/dev/null
     published
   fi
+  if [ -n "$admin" ]; then keep_password "$person"; fi
   service "$person"
-  say ""
-  say "$name $version is running and starts with the machine."
-  if [ -z "$domain" ]; then
-    address=$(curl -fsS --max-time 5 https://checkip.amazonaws.com 2>/dev/null || echo "<this server>")
-    say ""
-    say "1. On your computer, leave this open:"
-    say "   ssh -L 4749:127.0.0.1:4749 $(id -un)@$address"
-    say "2. Then open the link below in your browser."
-  fi
-  say ""
-  entrance "$person"
-  say ""
-  if [ "$(id -un)" = "$person" ]; then
-    say "To connect your AI, run here: $name, and then /connect. For another link later: $name web"
-  else
-    say "To connect your AI, run here: sudo -iu $person $name, and then /connect. For another link later: sudo -iu $person $name web"
-  fi
+  up
+  told "$person"
 }
 
-has curl || [ "$role" = server ] || fail "curl is missing; install it and run this again"
+update_server() {
+  installed
+  program
+  root systemctl restart "$name"
+  up
+  say "$name $version is running."
+}
+
+change_password() {
+  installed
+  talks || fail "run this in a terminal"
+  person=$(account)
+  choose_admin
+  keep_password "$person"
+  say "$admin signs in with the new password."
+}
+
+show_status() {
+  installed
+  state=$(systemctl is-active "$name" || true)
+  say "$name is $state."
+  say "Logs: journalctl -u $name"
+}
+
+uninstall_server() {
+  installed
+  talks || fail "run this in a terminal"
+  person=$(account)
+  ask "This removes the server and keeps its data. Type $name to go on: "
+  [ "$answer" = "$name" ] || fail "nothing was removed"
+  root systemctl disable --now "$name" >/dev/null 2>&1 || true
+  root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
+  root systemctl daemon-reload
+  if [ -f "$proxy" ] && grep -q "^# $name server$" "$proxy"; then
+    root systemctl disable --now caddy >/dev/null 2>&1 || true
+    root rm -f "$proxy"
+  fi
+  say "The server is gone. Its data is still in $(getent passwd "$person" | cut -d: -f6)/.$name."
+}
+
+elsewhere() {
+  talks || fail "run this in a terminal"
+  kept="$HOME/.$name/cloud"
+  target="" identity=""
+  if [ -f "$kept" ]; then
+    target=$(sed -n 1p "$kept")
+    identity=$(sed -n 2p "$kept")
+  fi
+  if [ "$role" = install ] || [ -z "$target" ]; then
+    say "The server goes on a Linux machine reached over SSH."
+    while :; do
+      ask "Where, as user@address${target:+ [$target]}: "
+      answer="${answer:-$target}"
+      case "$answer" in
+        "" | -* | *[!a-zA-Z0-9.@:_-]*) say "Write it as ubuntu@203.0.113.7." ;;
+        *) break ;;
+      esac
+    done
+    target="$answer"
+    ask "SSH key file (Enter for ${identity:-your usual one}): "
+    identity="${answer:-$identity}"
+    case "$identity" in "~/"*) identity="$HOME/${identity#"~/"}" ;; esac
+    [ -z "$identity" ] || [ -f "$identity" ] || fail "there is no file $identity"
+    mkdir -p "$HOME/.$name"
+    printf '%s\n%s\n' "$target" "$identity" >"$kept"
+  fi
+  set -- -t
+  if [ -n "$identity" ]; then set -- "$@" -i "$identity"; fi
+  exec ssh "$@" "$target" "curl -fsSL $releases/latest/download/install.sh | sh -s -- $role" </dev/tty
+}
+
+remote() { [ "$(uname -s)" = Darwin ]; }
+
+if [ -n "$role" ] && remote; then
+  if [ "$role" = server ]; then role=install; fi
+  elsewhere
+fi
+has curl || [ -n "$role" ] || fail "curl is missing; install it and run this again"
 case "$role" in
   "") personal ;;
-  server) server ;;
+  server | install) install_server ;;
+  update) update_server ;;
+  start)
+    installed
+    root systemctl start "$name"
+    up
+    say "$name is running."
+    ;;
+  stop)
+    installed
+    root systemctl stop "$name"
+    say "$name stopped; it starts again with the machine or with: $name cloud start"
+    ;;
+  status) show_status ;;
+  password) change_password ;;
+  uninstall) uninstall_server ;;
   *) usage ;;
 esac

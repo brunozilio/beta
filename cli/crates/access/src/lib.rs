@@ -89,6 +89,10 @@ pub trait SignOn: Send + Sync {
 
 pub trait Identity: Send + Sync {
     fn identify(&self, credential: &str) -> Option<Principal>;
+
+    fn signed(&self, _name: &str, _password: &str) -> Option<String> {
+        None
+    }
 }
 
 #[cfg(test)]

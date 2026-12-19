@@ -35,3 +35,9 @@ test("a rewind lists what changed since the message and puts every file back as 
     rmSync(path, { recursive: true, force: true });
   }
 });
+
+test("a program the machine does not have is an answer, not a crash", async () => {
+  const ran = await run(["no-such-program-here"], tmpdir());
+  expect(ran.ok).toBe(false);
+  expect(ran.err).toContain("is not installed");
+});

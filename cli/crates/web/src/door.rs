@@ -2,6 +2,7 @@ use access::{Admitted, Identity, Principal};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,7 @@ const CODE_LASTS: Duration = Duration::from_secs(120);
 const ENTRY_LASTS: Duration = Duration::from_secs(12 * 3600);
 const PASS_LASTS: Duration = Duration::from_secs(30);
 const MOST: usize = 1_000;
+const SIGNING: usize = 4;
 
 #[derive(Clone)]
 pub struct Entered {
@@ -32,6 +34,7 @@ pub struct Door {
     identity: Arc<dyn Identity>,
     standing: Standing,
     held: Arc<Mutex<Held>>,
+    signing: Arc<(AtomicUsize, Mutex<()>)>,
 }
 
 pub fn token() -> Result<String, String> {
@@ -59,6 +62,7 @@ impl Door {
             identity,
             standing: Arc::new(|_| true),
             held: Arc::default(),
+            signing: Arc::default(),
         }
     }
 
@@ -100,6 +104,20 @@ impl Door {
             until: now + ENTRY_LASTS,
         };
         put(&mut self.held().entries, entered).map(Some)
+    }
+
+    pub fn sign_in(&self, name: &str, password: &str) -> Result<Option<String>, String> {
+        let (waiting, turn) = &*self.signing;
+        if waiting.fetch_add(1, Ordering::SeqCst) >= SIGNING {
+            waiting.fetch_sub(1, Ordering::SeqCst);
+            return Err("too many people are entering at once; try again in a minute".to_string());
+        }
+        let credential = {
+            let _turn = turn.lock().unwrap_or_else(PoisonError::into_inner);
+            self.identity.signed(name, password)
+        };
+        waiting.fetch_sub(1, Ordering::SeqCst);
+        credential.map_or(Ok(None), |credential| self.enter(&credential))
     }
 
     pub fn admit(&self, admitted: Admitted) -> Result<String, String> {
