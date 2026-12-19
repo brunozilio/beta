@@ -22,7 +22,7 @@ inputs:
   program-repository:
     description: The repository whose releases hold the program.
     required: false
-    default: brunozilio/beta-cli
+    default: brunozilio/beta
   plugin-version:
     description: The release tag of this plugin to install, or latest.
     required: false
