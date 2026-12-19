@@ -1,13 +1,12 @@
 import { drawing, el } from "./dom.js";
+import { KEPT, speaking } from "./language.js";
 
-const LANGUAGES = { en: "English", pt: "Português", es: "Español", fr: "Français", de: "Deutsch", it: "Italiano" };
-const KEPT = "language";
 const root = document.getElementById("app");
 const post = (path, body = {}) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 let tries = 0;
 
-async function begin(typed = "") {
+async function begin(step = entering) {
   const code = new URLSearchParams(location.hash.slice(1)).get("code");
   if (code) {
     history.replaceState(null, "", "/");
@@ -18,7 +17,7 @@ async function begin(typed = "") {
   const brand = me.brand.charAt(0).toUpperCase() + me.brand.slice(1);
   document.documentElement.lang = me.language;
   document.title = brand;
-  if (me.name === null) entering({ ...me, brand }, typed);
+  if (me.name === null) step({ ...me, brand });
   else if (me.board) location.replace("/");
   else opening(me);
 }
@@ -48,26 +47,11 @@ function others({ words, sso }) {
   ];
 }
 
-function speaking({ words, language }) {
-  const pick = el(
-    "select",
-    {
-      "aria-label": words.language,
-      onchange: () => {
-        localStorage.setItem(KEPT, pick.value);
-        begin(document.querySelector("[name=name]")?.value);
-      },
-    },
-    Object.entries(LANGUAGES).map(([code, name]) => el("option", { value: code, selected: code === language }, name)),
-  );
-  return el("footer", {}, drawing("globe"), pick, drawing("down"));
-}
-
-function screen(me, ...children) {
+function screen(me, again, ...children) {
   const { words, brand } = me;
   root.replaceChildren(
     el("div", { class: "enter" }, logo(), el("h1", {}, words.headline, el("span", {}, words.account.replace("{}", brand))), ...children),
-    speaking(me),
+    speaking(me, () => begin(again)),
   );
 }
 
@@ -79,14 +63,15 @@ function entering(me, typed = "") {
     const given = name.value.trim();
     if (given) proving(me, given);
   };
-  screen(me, el("form", { onsubmit }, named, el("button", { class: "main" }, words.enter)), others(me));
+  screen(me, (next) => entering(next, name.value), el("form", { onsubmit }, named, el("button", { class: "main" }, words.enter)), others(me));
   name.focus();
 }
 
 function proving(me, name) {
   const { words } = me;
   const problem = el("p", { class: "reason", id: "reason", role: "alert" });
-  const who = el("input", { class: "known", name: "name", autocomplete: "username", value: name, readonly: true, tabindex: "-1", "aria-label": words.name });
+  const who = el("p", { class: "who" }, el("span", { class: "initial", "aria-hidden": true }, name.charAt(0).toUpperCase()), el("span", { class: "named" }, name));
+  const kept = el("input", { class: "kept", name: "name", autocomplete: "username", value: name, readonly: true, tabindex: "-1", "aria-hidden": "true" });
   const other = el("button", { class: "link", type: "button", onclick: () => entering(me, name) }, words.other);
   const [password, secret] = field("password", words.password, words.passwordhint, { type: "password", autocomplete: "current-password" });
   const enter = el("button", { class: "main" }, words.enter);
@@ -103,7 +88,7 @@ function proving(me, name) {
     if (answer?.ok) begin();
     else refused(answer === null ? words.lost : answer.status === 429 ? words.busy : words.wrong);
   };
-  screen(me, el("form", { onsubmit }, el("div", { class: "who" }, who, other), secret, el("small", {}, words.forgot), problem, enter));
+  screen(me, (next) => proving(next, name), el("form", { onsubmit }, who, kept, secret, el("small", {}, words.forgot), problem, enter, other));
   password.focus();
 }
 
