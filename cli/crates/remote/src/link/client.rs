@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
@@ -11,6 +11,7 @@ use super::viewer::carried;
 use super::{CLOSE, Joined, Link, Status, meta};
 use crate::daemon::pages::Page;
 use crate::files::{self, read_ports};
+use crate::line;
 use crate::roles::{Role, WRONG_KEY};
 use crate::value::{kind, object, string, text, whole};
 
@@ -36,8 +37,10 @@ impl Origin {
 pub fn dial(home: &Path) -> Result<TcpStream, String> {
     let ports = read_ports(home).ok_or("the daemon is not running")?;
     let address = SocketAddr::from(([127, 0, 0, 1], ports.agent));
-    TcpStream::connect_timeout(&address, CONNECT_WAIT)
-        .map_err(|_| "the daemon is not running".to_string())
+    let socket = TcpStream::connect_timeout(&address, CONNECT_WAIT)
+        .map_err(|_| "the daemon is not running".to_string())?;
+    line::prompt(&socket);
+    Ok(socket)
 }
 
 pub fn exchange(
@@ -52,8 +55,7 @@ fn exchange_within(
     message: &Value,
     within: Duration,
 ) -> Result<(Value, BufReader<TcpStream>), String> {
-    let mut writer = socket;
-    writeln!(writer, "{}", message.to_json())
+    line::send(socket, &message.to_json())
         .map_err(|e| format!("the daemon closed the connection: {e}"))?;
     socket
         .set_read_timeout(Some(within))
@@ -136,9 +138,9 @@ impl Link {
     }
 }
 
-fn write(mut socket: TcpStream, inbox: &Receiver<String>) {
+fn write(socket: TcpStream, inbox: &Receiver<String>) {
     for line in inbox {
-        if line == CLOSE || writeln!(socket, "{line}").is_err() {
+        if line == CLOSE || line::send(&socket, &line).is_err() {
             break;
         }
     }

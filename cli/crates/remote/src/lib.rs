@@ -3,6 +3,7 @@ pub mod audit;
 pub mod daemon;
 pub mod files;
 pub mod journal;
+mod line;
 mod link;
 pub mod people;
 pub mod process;
