@@ -1,11 +1,18 @@
 pub struct Page {
     pub kind: &'static str,
-    pub text: &'static str,
+    pub bytes: &'static [u8],
 }
 
+const LOGO: &str = "/own/logo.png";
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 
 pub fn page(path: &str) -> Option<Page> {
+    if path == LOGO {
+        return Some(Page {
+            kind: "image/png",
+            bytes: include_bytes!("../page/logo.png"),
+        });
+    }
     let (kind, text) = match path {
         "/" => (
             "text/html; charset=utf-8",
@@ -16,5 +23,8 @@ pub fn page(path: &str) -> Option<Page> {
         "/own/dom.js" => (SCRIPT, include_str!("../page/dom.js")),
         _ => return None,
     };
-    Some(Page { kind, text })
+    Some(Page {
+        kind,
+        bytes: text.as_bytes(),
+    })
 }

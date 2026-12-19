@@ -1,4 +1,4 @@
-import { drawing, el, mark } from "./dom.js";
+import { drawing, el } from "./dom.js";
 
 const LANGUAGES = { en: "English", pt: "Português", es: "Español", fr: "Français", de: "Deutsch", it: "Italiano" };
 const KEPT = "language";
@@ -18,13 +18,12 @@ async function begin() {
   const brand = me.brand.charAt(0).toUpperCase() + me.brand.slice(1);
   document.documentElement.lang = me.language;
   document.title = brand;
-  document.getElementById("icon").href = mark(brand);
   if (me.name === null) entering({ ...me, brand });
   else if (me.board) location.replace("/");
-  else opening({ ...me, brand });
+  else opening(me);
 }
 
-const logo = (brand) => el("img", { class: "logo", src: mark(brand), alt: "", width: 40, height: 40 });
+const logo = () => el("img", { class: "logo", src: "/own/logo.png", alt: "", width: 56, height: 56 });
 
 function field(id, label, hint, given) {
   const input = el("input", { id, name: id, placeholder: hint, required: true, "aria-describedby": "reason", ...given });
@@ -88,7 +87,7 @@ function entering(me) {
     el(
       "div",
       { class: "enter" },
-      logo(brand),
+      logo(),
       el("h1", {}, words.headline, el("span", {}, words.account.replace("{}", brand))),
       el("form", { onsubmit }, named, secret, el("small", {}, words.forgot), problem, enter),
       others(me),
@@ -98,14 +97,14 @@ function entering(me) {
   name.focus();
 }
 
-function opening({ words, name, brand }) {
+function opening({ words, name }) {
   tries += 1;
   const said = el("p", { role: "status" }, tries > 8 ? words.missing : words.opening);
   const leave = async () => {
     await post("/api/leave");
     begin();
   };
-  root.replaceChildren(el("div", { class: "enter waiting" }, logo(brand), said, el("button", { class: "link", onclick: leave }, `${words.leave} (${name})`)));
+  root.replaceChildren(el("div", { class: "enter waiting" }, logo(), said, el("button", { class: "link", onclick: leave }, `${words.leave} (${name})`)));
   setTimeout(() => said.isConnected && begin(), 2000);
 }
 
