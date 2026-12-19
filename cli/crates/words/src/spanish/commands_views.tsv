@@ -281,3 +281,7 @@ Web	Web
 open in the browser the web page an installed plugin serves	abrir en el navegador la página web que sirve un plugin instalado
 open the web page of this plugin	abrir la página web de este plugin
 stop the web page	detener la página web
+Could not open a browser here. Open this address:	No se pudo abrir un navegador aquí. Abre esta dirección:
+From another computer, run this there first: ssh -L {0}:localhost:{0} <this server>	Desde otro ordenador, ejecuta esto en él antes: ssh -L {0}:localhost:{0} <este servidor>
+Copy link	Copiar enlace
+Close	Cerrar

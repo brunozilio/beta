@@ -327,3 +327,41 @@ fn a_visitor_that_trickles_its_request_is_dropped_after_one_deadline_for_the_who
     drop(stream);
     slow.join().unwrap();
 }
+
+#[test]
+fn an_address_pasted_by_hand_answers_the_sign_in_like_the_browser() {
+    let callback = callback();
+    let listening = callback.listen(0, "/cb").unwrap();
+    let at = format!("localhost:{}/cb", listening.port);
+    thread::scope(|scope| {
+        let waiting = scope.spawn(|| callback.next(listening.listener, "s1", &[]));
+        let wrong = callback.pasted(&format!("http://{at}?code=c&state=other"));
+        assert!(wrong.unwrap_err().contains("not from this sign-in"));
+        callback
+            .pasted(&format!(" http://{at}?code=a%2Fb&state=s1#_ \n"))
+            .unwrap();
+        let arrival = waiting.join().unwrap().unwrap();
+        assert_eq!(callback.code(arrival.answer).unwrap(), "a/b");
+        callback.finish(arrival.answer, None).unwrap();
+    });
+}
+
+#[test]
+fn an_address_of_anything_but_this_sign_in_is_never_visited() {
+    let callback = callback();
+    let other = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    other.set_nonblocking(true).unwrap();
+    let port = other.local_addr().unwrap().port();
+    callback.listen(0, "/cb").unwrap();
+    for address in [
+        format!("http://localhost:{port}/cb?code=c&state=s1"),
+        format!("http://example.com:{port}/cb"),
+        format!("http://localhost:{port}/cb?code=a\r\nx: y"),
+        format!("https://localhost:{port}/cb"),
+        "http://localhost/cb".to_string(),
+        String::new(),
+    ] {
+        assert!(callback.pasted(&address).is_err(), "{address}");
+    }
+    assert!(other.accept().is_err());
+}

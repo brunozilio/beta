@@ -1,8 +1,9 @@
 use super::{DIALOG_EDGES, Screen, Ui, lock};
+use crate::app::by_hand::unopened;
 use sdk::ports::{Browser, Callback};
 use std::io::Write;
 use std::thread::{self, ScopedJoinHandle};
-use ui::terminal::Watched;
+use ui::terminal::{Field, Filled, Step, Watched};
 use ui::theme::{self, Theme};
 use words::tr;
 
@@ -10,6 +11,15 @@ use words::tr;
 pub struct Offer {
     url: String,
     code: Option<String>,
+    opened: bool,
+}
+
+impl Offer {
+    fn returns_here(&self) -> bool {
+        ["localhost", "127.0.0.1"]
+            .iter()
+            .any(|host| self.url.contains(&format!("=http%3A%2F%2F{host}%3A")))
+    }
 }
 
 pub struct Announced<'a, W: Write> {
@@ -19,19 +29,29 @@ pub struct Announced<'a, W: Write> {
 
 impl<W: Write + Send + 'static> Browser for Announced<'_, W> {
     fn open(&self, url: &str, code: Option<&str>) -> Result<(), String> {
-        let offer = Offer {
+        let mut offer = Offer {
             url: url.to_string(),
             code: code.map(str::to_string),
+            opened: true,
         };
-        if !self.screen.offer(&offer) {
-            let link = lock(&self.screen.private()).theme().link(url);
-            let code = code
-                .map(|code| format!("\n{}", tr!("Enter this code there: {}", code)))
-                .unwrap_or_default();
-            self.screen
-                .notice_for_now(&format!("{}\n{link}{code}", opening()))?;
+        if self.screen.offer(&offer) {
+            offer.opened = self.real.open(url, None).is_ok();
+            self.screen.offer(&offer);
+            return Ok(());
         }
-        self.real.open(url, None)
+        if lock(&self.screen.private()).interactive() {
+            return self.real.open(url, None);
+        }
+        let heading = match self.real.open(url, None) {
+            Ok(()) => opening(),
+            Err(_) => unopened(),
+        };
+        let link = lock(&self.screen.private()).theme().link(url);
+        let code = code
+            .map(|code| format!("\n{}", tr!("Enter this code there: {}", code)))
+            .unwrap_or_default();
+        self.screen
+            .notice_for_now(&format!("{heading}\n{link}{code}"))
     }
 }
 
@@ -97,7 +117,7 @@ fn watched<W: Write + Send + 'static, T>(
     title: &str,
     job: &ScopedJoinHandle<'_, Result<T, String>>,
 ) -> Result<bool, String> {
-    let mut copied = false;
+    let mut said: Option<String> = None;
     loop {
         if job.is_finished() {
             return Ok(false);
@@ -108,13 +128,13 @@ fn watched<W: Write + Send + 'static, T>(
             (*term.theme(), term.columns())
         };
         let mut body = described(&theme, offer.as_ref(), columns.saturating_sub(DIALOG_EDGES));
-        if copied {
-            body.push(theme.dim(tr!("Copied the link.")));
-        }
-        let (copy, cancel) = (tr!("Copy link"), tr!("Cancel"));
-        let choices: &[&str] = match offer {
-            Some(_) => &[copy, cancel],
-            None => &[cancel],
+        body.extend(said.iter().map(|said| theme.dim(said)));
+        let (copy, paste, cancel) = (tr!("Copy link"), tr!("Paste the address"), tr!("Cancel"));
+        let returns = offer.as_ref().is_some_and(Offer::returns_here);
+        let choices: &[&str] = match (&offer, returns) {
+            (Some(_), true) => &[copy, paste, cancel],
+            (Some(_), false) => &[copy, cancel],
+            (None, _) => &[cancel],
         };
         let body: Vec<&str> = body.iter().map(String::as_str).collect();
         let mut changed = || job.is_finished() || on.screen.offered() != offer;
@@ -123,21 +143,53 @@ fn watched<W: Write + Send + 'static, T>(
             (Watched::Changed, _) => {}
             (Watched::Picked(0), Some(offer)) => {
                 lock(on.ui).copy(&offer.url);
-                copied = true;
+                said = Some(tr!("Copied the link.").to_string());
+            }
+            (Watched::Picked(1), Some(_)) if returns => {
+                said = pasted(on, &mut || job.is_finished())?;
             }
             (Watched::Picked(_) | Watched::Closed, _) => return Ok(true),
         }
     }
 }
 
+fn pasted<W: Write + Send + 'static>(
+    on: &Signing<W>,
+    finished: &mut dyn FnMut() -> bool,
+) -> Result<Option<String>, String> {
+    let step = Step {
+        header: String::new(),
+        title: tr!("Address the browser ended on").to_string(),
+        choices: Vec::new(),
+        field: Field::Text,
+        needs: None,
+        optional: false,
+    };
+    let filled = lock(on.ui).form(vec![step], "", false, finished)?;
+    let Filled::Done(answers) = filled else {
+        return Ok(None);
+    };
+    Ok(Some(match on.callback.pasted(&answers.concat().concat()) {
+        Ok(()) => tr!("Finishing the sign-in…").to_string(),
+        Err(problem) => words::translate(&problem),
+    }))
+}
+
 fn described(theme: &Theme, offer: Option<&Offer>, room: usize) -> Vec<String> {
     let Some(offer) = offer else {
         return vec![String::new(), theme.dim(tr!("Starting the sign-in…"))];
     };
-    let mut lines = vec![String::new(), opening().to_string()];
+    let heading = if offer.opened { opening() } else { unopened() };
+    let mut lines = vec![String::new(), heading.to_string()];
     lines.extend(theme::fold(&theme.link(&offer.url), room));
     if let Some(code) = &offer.code {
         lines.push(tr!("Enter this code there: {}", theme.bold(code)));
+    }
+    if !offer.opened && offer.returns_here() {
+        lines.push(
+            tr!("If the browser ends on a page that does not load, copy its address and paste it here.")
+                .to_string(),
+        );
     }
     lines.push(String::new());
     lines.push(theme.dim(tr!("This waits until you finish in the browser.")));

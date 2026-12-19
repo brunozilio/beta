@@ -1,4 +1,4 @@
-use super::chosen;
+use super::{chosen, port};
 
 fn pages(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
@@ -23,4 +23,11 @@ fn no_page_or_several_without_a_name_are_refused() {
     assert!(chosen(&[], "").is_err());
     let several = chosen(&pages(&["flow", "other"]), "").unwrap_err();
     assert!(several.contains("flow, other"), "{several}");
+}
+
+#[test]
+fn the_port_to_forward_is_read_from_the_address() {
+    assert_eq!(port("http://127.0.0.1:4747/"), Some(4747));
+    assert_eq!(port("http://localhost:80"), Some(80));
+    assert_eq!(port("http://localhost/"), None);
 }
