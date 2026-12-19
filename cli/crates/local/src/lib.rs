@@ -7,7 +7,9 @@ mod jobs;
 mod kept;
 pub mod plugin;
 mod process;
+pub mod sandbox;
 pub mod shell;
+mod started;
 
 use std::time::Duration;
 
@@ -25,6 +27,13 @@ pub struct Machine {
 }
 
 impl Machine {
+    pub fn confined(mut self, sandbox: Option<sandbox::Sandbox>) -> Self {
+        if let Some(sandbox) = sandbox {
+            self.shell = self.shell.confined(sandbox);
+        }
+        self
+    }
+
     pub fn new(environment: Vec<(String, String)>) -> Self {
         Machine {
             files: files::Files,

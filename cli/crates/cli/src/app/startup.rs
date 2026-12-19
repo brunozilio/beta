@@ -1,10 +1,9 @@
 use super::begin::{begin, shown};
 use super::front::{front, opened};
 use super::launching::{launchers, offered};
-use super::phone::{self, Phone, Started};
+use super::phone::{Phone, Started};
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
-use crate::client::Ran;
 use crate::screen::Announced;
 use builtin::hooks::{compaction, guardrails, prompted};
 use builtin::project::{self, Found};
@@ -17,7 +16,6 @@ use commands::Host;
 use harness::Parts;
 use sdk::ports::{Environment, Http};
 use sdk::{Instance, Provider, Tracer};
-use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::Arc;
@@ -52,6 +50,9 @@ pub fn parts<'a>(
     let heard = builtin::hooks::reminders::split(reminded);
     let guards = guardrails::all(held, config, &host.env.var("HOME").unwrap_or_default());
     let mut hooks = guards.hooks;
+    if host.config.as_ref().is_some_and(super::sandbox::on) {
+        hooks.push(guardrails::sandboxed());
+    }
     hooks.extend(project::hooks(brought));
     hooks.push(searching);
     hooks.push(builtin::modes::judge(mode));
@@ -167,45 +168,6 @@ pub(crate) fn everything<'a>(
     Ok((parts, languages, problems, signins))
 }
 
-pub fn run() -> Result<(), String> {
-    let args: Vec<String> = env::args().skip(1).collect();
-    if let Some(wanted) = crate::git::asked(&args)? {
-        return crate::git::run(&wanted);
-    }
-    if let Some(asked) = crate::mail::asked(&args)? {
-        return crate::mail::run(&asked);
-    }
-    if let Some(asked) = crate::flows::asked(&args)? {
-        return crate::flows::run(&asked);
-    }
-    if let Some(asked) = crate::installing::asked(&args)? {
-        return crate::installing::run(&asked);
-    }
-    if let Some(asked) = crate::access::asked(&args)? {
-        return crate::access::run(&asked);
-    }
-    if let Some(asked) = crate::served::asked(&args)? {
-        return crate::served::run(asked);
-    }
-    if let Some(asked) = crate::service::asked(&args)? {
-        return crate::service::run(&asked);
-    }
-    if let Some(provider) = crate::signin::asked(&args)? {
-        return crate::signin::run(&provider);
-    }
-    if let Some(asked) = crate::print::asked(&args)? {
-        return crate::print::run(super::plugins::added(Vec::new(), &home()?), &asked);
-    }
-    match phone::started() {
-        Started::Daemon => phone::daemon(&home()?, false),
-        Started::Terminal if interactive() => match crate::client::run(&home()?)? {
-            Ran::Done => Ok(()),
-            Ran::Alone(problems) => open(loaded(problems)?, Started::Terminal),
-        },
-        started => open(loaded(Vec::new())?, started),
-    }
-}
-
 fn services(
     prepared: &Prepared,
     host: &Host,
@@ -216,17 +178,27 @@ fn services(
     Ok(connector::Shared::new(services).signed_by(signers))
 }
 
-fn interactive() -> bool {
+pub(super) fn interactive() -> bool {
     std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
 }
 
-fn loaded(mut problems: Vec<String>) -> Result<super::plugins::Loaded, String> {
+pub(super) fn loaded(mut problems: Vec<String>) -> Result<super::plugins::Loaded, String> {
     let mut loaded = super::plugins::added(Vec::new(), &home()?);
     problems.append(&mut loaded.problems);
     Ok(super::plugins::Loaded { problems, ..loaded })
 }
 
-fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
+fn trusting(
+    ui: &crate::screen::Ui<ui::terminal::Out>,
+    store: &dyn Store,
+    (home, loaded): (&str, &super::plugins::Loaded),
+    asking: bool,
+) -> Result<Prepared, String> {
+    let secrets = loaded.catalog.secrets();
+    super::trust::prepared(ui, store, (home, &loaded.providers, &secrets), asking)
+}
+
+pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
     let terminal = interactive();
     let interactive = terminal || started == Started::Phone;
     let home = home()?;
@@ -234,14 +206,13 @@ fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> 
     speak(&store);
     let ui = opened();
     let asking = terminal && started == Started::Terminal;
-    let secrets = loaded.catalog.secrets();
-    let prepared =
-        super::trust::prepared(&ui, &store, (&home, &loaded.providers, &secrets), asking)?;
+    let prepared = trusting(&ui, &store, (&home, &loaded), asking)?;
     let Prepared { root, passed, .. } = &prepared;
-    let machine = Arc::new(local::Machine::new(passed.variables.clone()));
+    let machine =
+        Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let screen = front(&ui, &machine, &home, root);
-    let launchers = launchers(&home, root)?;
+    let launchers = launchers(&home, root, machine.shell.grant())?;
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,

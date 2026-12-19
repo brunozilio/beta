@@ -204,3 +204,4 @@ End this session? The agent stops working.	Encerrar esta sessão? O agente para 
 Open this once, within two minutes: {}	Abra uma única vez, em até dois minutos: {}
 The sessions are no longer on the web.	As sessões não estão mais na web.
 Sessions on the web: {}	Sessões na web: {}
+The agent's commands now run in Docker; "sandbox": "off" in config.json turns that off.	Os comandos do agente agora rodam no Docker; "sandbox": "off" em config.json desliga isso.

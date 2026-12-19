@@ -12,7 +12,8 @@ fn started(jobs: &Jobs, script: &str) -> String {
         .process_group(0)
         .spawn()
         .unwrap();
-    jobs.add(script, child).unwrap()
+    jobs.add(script, crate::started::Started::new(child, None))
+        .unwrap()
 }
 
 fn alive(pid: &str) -> bool {

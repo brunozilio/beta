@@ -11,6 +11,7 @@ use builtin::tools::{coauthor, connector, run_command};
 use commands::Host;
 use harness::Session;
 use json::Value;
+use local::sandbox::Sandbox;
 use sdk::Provider;
 use sdk::ports::Files;
 use std::env;
@@ -24,7 +25,15 @@ pub struct Prepared {
     pub hooks: Value,
     pub problems: Vec<String>,
     pub passed: Passed,
+    pub sandbox: Option<Sandbox>,
     pub given: Vec<(String, Value)>,
+}
+
+impl Prepared {
+    pub fn machine(&self) -> Arc<local::Machine> {
+        let machine = local::Machine::new(self.passed.variables.clone());
+        Arc::new(machine.confined(self.sandbox.clone()))
+    }
 }
 
 pub struct Laid {
@@ -122,7 +131,9 @@ pub fn prepare(
         Ok(folder) => coauthor::hooked(&mut passed.variables, &folder),
         Err(problem) => problems.push(problem),
     }
+    let sandbox = super::sandbox::of(&user, &root, &passed.variables)?;
     Ok(Prepared {
+        sandbox,
         root,
         folders,
         config,

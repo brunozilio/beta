@@ -180,6 +180,9 @@ Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 
 Em um servidor, rode `<name> server`. Ele só escuta no próprio computador; do seu, abra um túnel com `ssh -L 4749:127.0.0.1:4749 servidor` e rode `<name> web` no servidor para receber o link. Para publicar com endereço próprio, ponha na frente um proxy com TLS, como o Caddy, e diga o endereço em `config.json`: `"server": {"url": "https://agentes.empresa.com"}`.
 
+## Sandbox
+Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. No computador ele vem desligado; o `<name> server` liga o Docker se você ainda não escolheu.
+
 ## Página web
 Com `/web`, o programa abre no navegador a página web de um plugin instalado, como o quadro de tarefas do fluxo de desenvolvimento. A página roda em segundo plano, só neste computador, e volta sozinha se cair; `/web stop` a encerra. `<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele.
 

@@ -19,6 +19,7 @@ fn place() -> Place<'static> {
         program: "/bin/echo",
         folder: "/",
         trusted: false,
+        sandbox: None,
     }
 }
 

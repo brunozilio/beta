@@ -7,7 +7,7 @@ pub struct Workspace {
     added: Mutex<Vec<String>>,
 }
 
-const SCRATCH: [&str; 2] = ["/tmp", "/private/tmp"];
+pub(super) const SCRATCH: [&str; 2] = ["/tmp", "/private/tmp"];
 
 pub fn resolve(root: &str, path: &str) -> String {
     let joined = if path.starts_with('/') {
@@ -39,7 +39,7 @@ pub(crate) fn expanded(home: &str, root: &str, path: &str) -> Option<String> {
     Some(resolve(root, &path))
 }
 
-fn within(folder: &str, path: &str) -> bool {
+pub(super) fn within(folder: &str, path: &str) -> bool {
     let folder = resolve(folder, "");
     path == folder || folder == "/" || path.starts_with(&format!("{folder}/"))
 }

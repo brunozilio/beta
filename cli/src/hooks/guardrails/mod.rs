@@ -10,6 +10,7 @@ mod moves;
 pub(crate) mod operands;
 pub(crate) mod plain;
 mod repeat;
+mod scratch;
 pub(crate) mod secrets;
 pub(crate) mod sensitive;
 #[cfg(test)]
@@ -25,6 +26,7 @@ use guard::Guard;
 use hooks::Hooks;
 use linked::Linked;
 use repeat::{Cycle, Loop, Retry};
+use scratch::Scratch;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use secrets::Secrets;
 use sensitive::Sensitive;
@@ -90,6 +92,10 @@ impl Hook for Configured {
         }
         Ok(HookResult::default())
     }
+}
+
+pub fn sandboxed() -> Box<dyn Hook> {
+    Guard::checking("sandbox", Arc::new(Scratch), Scratch::check)
 }
 
 pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {

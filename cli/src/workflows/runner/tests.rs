@@ -3,6 +3,7 @@ use testkit::Memory;
 
 fn runner() -> Runner {
     Runner {
+        granted: Default::default(),
         program: "/bin/it's".to_string(),
         home: "/home/a".to_string(),
         environment: vec![("PATH".to_string(), "/bin".to_string())],

@@ -96,6 +96,12 @@ fn settled(
     Ok(record.said())
 }
 
+fn confined(home: &str, folder: &str) -> Result<Option<local::sandbox::Sandbox>, String> {
+    let (store, _) = crate::app::machine::stores(home);
+    let user = builtin::store::Store::config(&store)?.unwrap_or(Value::Null);
+    crate::app::sandbox::of(&user, folder, &crate::app::launcher::inherited())
+}
+
 fn carried(
     home: &str,
     record: &mut Record,
@@ -116,6 +122,7 @@ fn carried(
             program: &program,
             folder: &loaded.folder,
             trusted: loaded.trusted,
+            sandbox: confined(home, &loaded.folder)?,
         },
     };
     let serve = |method: &str, params: &Value| channel.serve(method, params);
