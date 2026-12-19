@@ -30,6 +30,7 @@ remote = { path = "../remote" }
 serve = { workspace = true }
 sdk = { workspace = true }
 signing = { path = "../signing" }
+sso = { path = "../sso" }
 sys = { workspace = true }
 toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }

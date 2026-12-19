@@ -1,11 +1,12 @@
 use super::{POLICY, Site, serve};
 use crate::door::Door;
-use access::{Identity, Principal, Role};
+use access::{Admitted, Begun, Identity, Principal, Role, SignOn};
 use httpd::Server;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 
 struct One;
 
@@ -19,6 +20,32 @@ impl Identity for One {
     }
 }
 
+struct Company;
+
+impl SignOn for Company {
+    fn begin(&self) -> Result<Begun, String> {
+        Ok(Begun {
+            url: "https://id.acme.com/auth?state=st".to_string(),
+            state: "st".to_string(),
+        })
+    }
+
+    fn finish(&self, state: &str, code: &str) -> Result<Admitted, String> {
+        assert_eq!(state, "st");
+        if code != "a b" {
+            return Err("<b>no group</b>".to_string());
+        }
+        Ok(Admitted {
+            principal: Principal {
+                id: "sso:1".to_string(),
+                name: "bia@acme.com".to_string(),
+                role: Role::Operator,
+            },
+            lasts: Duration::from_secs(60),
+        })
+    }
+}
+
 fn site(url: Option<&str>, daemon: u16) -> (Server, Door) {
     let door = Door::new(Arc::new(One));
     let server = serve(Site {
@@ -26,6 +53,8 @@ fn site(url: Option<&str>, daemon: u16) -> (Server, Door) {
         url: url.map(str::to_string),
         door: door.clone(),
         daemon,
+        sign_on: Some(Arc::new(Company)),
+        noted: Box::new(|_, _| {}),
     });
     (server.unwrap(), door)
 }
@@ -156,5 +185,28 @@ fn the_live_connection_reaches_the_daemon_as_the_person_who_entered() {
     let pass = hello.get("key").unwrap().as_str().unwrap();
     assert_eq!(door.identify(pass).unwrap().name, "ana");
     assert_eq!(door.identify(pass), None);
+    server.stop();
+}
+
+#[test]
+fn a_company_sign_in_ends_in_the_same_browser_it_began_in() {
+    let (server, _) = site(Some("https://agents.acme.com"), 1);
+    let get = |path: &str, cookie: &str| {
+        let head = format!("GET {path} HTTP/1.1\r\nHost: agents.acme.com\r\nCookie: {cookie}");
+        asked(&server, &head, "")
+    };
+    let begun = get("/api/sso", "");
+    assert!(begun.starts_with("HTTP/1.1 302"));
+    assert!(begun.contains("Location: https://id.acme.com/auth?state=st"));
+    assert!(begun.contains("sign=st; Path=/api/sso; HttpOnly; SameSite=Lax"));
+    let forged = get("/api/sso/back?state=st&code=a%20b", "");
+    assert!(forged.starts_with("HTTP/1.1 403") && !forged.contains("entry="));
+    let refused = get("/api/sso/back?state=st&code=x", "sign=st");
+    assert!(refused.starts_with("HTTP/1.1 403") && refused.contains("&lt;b&gt;no group"));
+    let done = get("/api/sso/back?state=st&code=a%20b", "sign=st");
+    assert!(done.starts_with("HTTP/1.1 200"), "{done}");
+    let entry = done.lines().find(|line| line.contains("entry=")).unwrap();
+    let entry = entry["Set-Cookie: ".len()..].split(';').next().unwrap();
+    assert!(get("/api/me", entry).contains(r#""name":"bia@acme.com""#));
     server.stop();
 }

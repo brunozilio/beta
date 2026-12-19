@@ -176,9 +176,20 @@ Mande uma conversa para o fundo com `/background` e continue trabalhando em outr
 Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 
 ## Sessões no navegador
-`<name> web` abre as suas sessões no navegador: converse, aprove comandos e acompanhe o que o agente faz. Para dar acesso a outra pessoa, use `<name> access add <nome> viewer|approver|operator` e passe a chave a ela.
+`<name> web` abre as suas sessões no navegador: converse, aprove comandos e acompanhe o que o agente faz. Para dar acesso a outra pessoa, use `<name> access add <nome> viewer|approver|operator|admin` e passe a chave a ela.
 
 Em um servidor, rode `<name> server`. Ele só escuta no próprio computador; do seu, abra um túnel com `ssh -L 4749:127.0.0.1:4749 servidor` e rode `<name> web` no servidor para receber o link. Para publicar com endereço próprio, ponha na frente um proxy com TLS, como o Caddy, e diga o endereço em `config.json`: `"server": {"url": "https://agentes.empresa.com"}`.
+
+### Login da empresa
+O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), ADFS, Okta, Google Workspace, Keycloak e outros. Cadastre um aplicativo web no provedor com o endereço de retorno `https://agentes.empresa.com/api/sso/back` e diga quem entra com qual papel:
+
+```json
+{"server": {"url": "https://agentes.empresa.com", "sso": {
+  "issuer": "https://login.microsoftonline.com/<tenant>/v2.0", "client": "<id do aplicativo>", "secret": "SSO_SECRET",
+  "roles": {"<grupo dos devs>": "operator", "<grupo dos líderes>": "admin"}}}}
+```
+
+`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para SAML ou LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações ficam em `~/.<name>/logs/audit.jsonl`.
 
 ## Sandbox
 Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. No computador ele vem desligado; o `<name> server` liga o Docker se você ainda não escolheu.
