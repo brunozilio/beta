@@ -87,6 +87,10 @@ fn shown(overview: &Overview, now: u64) -> String {
         0 => tr!("closed").to_string(),
         port => port.to_string(),
     };
+    let pages = match overview.pages.is_empty() {
+        true => tr!("none").to_string(),
+        false => overview.pages.join(", "),
+    };
     [
         tr!(
             "The daemon {} runs as process {}",
@@ -96,6 +100,7 @@ fn shown(overview: &Overview, now: u64) -> String {
         tr!("Running for: {}h {}min", minutes / 60, minutes % 60),
         tr!("Open sessions: {}", overview.sessions),
         tr!("Port for phones: {}", phone),
+        tr!("Web page: {}", pages),
     ]
     .join("\n")
 }

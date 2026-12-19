@@ -23,6 +23,7 @@ mod page;
 mod shelf;
 
 pub use flows::refreshed;
+pub use page::Keeper;
 pub use shelf::Shelf;
 
 const FOLDER: &str = "plugins";

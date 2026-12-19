@@ -7,6 +7,9 @@ pub mod process;
 pub mod roles;
 mod value;
 
-pub use link::client::{Joining, Overview, built, overview, phones, running, stop, stop_all};
+pub use daemon::pages::Page;
+pub use link::client::{
+    Joining, Overview, built, close_page, open_page, overview, phones, running, stop, stop_all,
+};
 pub use link::viewer::{Listed, Seen, Task, Viewer};
 pub use link::{Link, Origin, Phone, Status, Watcher};

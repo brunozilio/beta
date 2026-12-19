@@ -7,13 +7,16 @@ use std::time::Duration;
 
 use json::Value;
 
+use super::viewer::carried;
 use super::{CLOSE, Link, Status, meta};
+use crate::daemon::pages::Page;
 use crate::files::{self, read_ports};
 use crate::roles::{Role, WRONG_KEY};
 use crate::value::{kind, object, string, text, whole};
 
 const CONNECT_WAIT: Duration = Duration::from_millis(500);
 const REPLY_WAIT: Duration = Duration::from_secs(3);
+const PAGE_WAIT: Duration = Duration::from_secs(45);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
@@ -41,11 +44,19 @@ pub fn exchange(
     socket: &TcpStream,
     message: &Value,
 ) -> Result<(Value, BufReader<TcpStream>), String> {
+    exchange_within(socket, message, REPLY_WAIT)
+}
+
+fn exchange_within(
+    socket: &TcpStream,
+    message: &Value,
+    within: Duration,
+) -> Result<(Value, BufReader<TcpStream>), String> {
     let mut writer = socket;
     writeln!(writer, "{}", message.to_json())
         .map_err(|e| format!("the daemon closed the connection: {e}"))?;
     socket
-        .set_read_timeout(Some(REPLY_WAIT))
+        .set_read_timeout(Some(within))
         .map_err(|e| format!("cannot wait for the daemon: {e}"))?;
     let mut reader = BufReader::new(
         socket
@@ -121,19 +132,28 @@ fn read(link: &Link, reader: BufReader<TcpStream>) {
     link.unlink();
 }
 
-fn control(home: &Path, kind: &str, given: Option<(&str, bool)>) -> Result<Value, String> {
+fn asked(
+    home: &Path,
+    (kind, given): (&str, Vec<(&str, Value)>),
+    within: Duration,
+) -> Result<Value, String> {
     let keys = [Role::Control.held(home)?, files::key(home)?];
     let mut answer = Err(WRONG_KEY.to_string());
     for key in keys {
         let socket = dial(home)?;
         let mut fields = vec![("type", string(kind)), ("key", string(key))];
-        fields.extend(given.map(|(name, on)| (name, Value::Bool(on))));
-        answer = exchange(&socket, &object(fields)).map(|(reply, _)| reply);
+        fields.extend(given.iter().cloned());
+        answer = exchange_within(&socket, &object(fields), within).map(|(reply, _)| reply);
         if answer.as_ref().err().map(String::as_str) != Some(WRONG_KEY) {
             break;
         }
     }
     answer
+}
+
+fn control(home: &Path, kind: &str, given: Option<(&str, bool)>) -> Result<Value, String> {
+    let given = given.map(|(name, on)| (name, Value::Bool(on)));
+    asked(home, (kind, given.into_iter().collect()), REPLY_WAIT)
 }
 
 pub fn running(home: &Path) -> bool {
@@ -151,7 +171,8 @@ pub fn stop(home: &Path) -> Result<(), String> {
 }
 
 pub fn stop_all(home: &Path) -> Result<(), String> {
-    control(home, "stop", Some(("all", true))).map(|_| ())
+    let given = vec![("all", Value::Bool(true))];
+    asked(home, ("stop", given), PAGE_WAIT).map(|_| ())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -161,10 +182,13 @@ pub struct Overview {
     pub started: u64,
     pub sessions: u64,
     pub phone: u64,
+    pub pages: Vec<String>,
 }
 
 pub fn overview(home: &Path) -> Result<Overview, String> {
     let status = control(home, "status", None)?;
+    let pages = status.get("pages").and_then(Value::as_array);
+    let pages = pages.unwrap_or_default().iter().filter_map(Value::as_str);
     let figure = |key: &str| whole(&status, key).unwrap_or(0);
     Ok(Overview {
         version: text(&status, "version").to_string(),
@@ -172,6 +196,7 @@ pub fn overview(home: &Path) -> Result<Overview, String> {
         started: figure("started"),
         sessions: figure("sessions"),
         phone: figure("phone"),
+        pages: pages.map(str::to_string).collect(),
     })
 }
 
@@ -179,4 +204,21 @@ pub fn phones(home: &Path, on: bool) -> Result<u16, String> {
     let reply = control(home, "phones", Some(("on", on)))?;
     let port = reply.get("port").and_then(Value::as_f64).unwrap_or(0.0);
     u16::try_from(port as u64).map_err(|_| "the daemon gave no phone port".to_string())
+}
+
+pub fn open_page(home: &Path, page: &Page) -> Result<String, String> {
+    let given = vec![
+        ("on", Value::Bool(true)),
+        ("plugin", string(page.plugin)),
+        ("workspace", string(page.workspace)),
+        ("environment", carried(&page.environment)),
+    ];
+    let reply = asked(home, ("page", given), PAGE_WAIT)?;
+    Ok(text(&reply, "address").to_string())
+}
+
+pub fn close_page(home: &Path, plugin: &str) -> Result<bool, String> {
+    let given = vec![("on", Value::Bool(false)), ("plugin", string(plugin))];
+    let reply = asked(home, ("page", given), PAGE_WAIT)?;
+    Ok(reply.get("was") == Some(&Value::Bool(true)))
 }

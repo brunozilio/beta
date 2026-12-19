@@ -174,7 +174,7 @@ Mande uma conversa para o fundo com `/background` e continue trabalhando em outr
 Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 
 ## Página web
-Com `/web`, o programa abre no navegador a página web de um plugin instalado, como o quadro de tarefas do fluxo de desenvolvimento. A página roda em segundo plano, só neste computador; `/web stop` a encerra.
+Com `/web`, o programa abre no navegador a página web de um plugin instalado, como o quadro de tarefas do fluxo de desenvolvimento. A página roda em segundo plano, só neste computador, e volta sozinha se cair; `/web stop` a encerra. `<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele.
 
 ## Custo sob controle
 `/status` mostra quanto cada conversa, agente e tarefa custou.

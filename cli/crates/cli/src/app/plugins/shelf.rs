@@ -5,6 +5,7 @@ use super::{FILE, described, folder, installed, plugged};
 use builtin::agents::choices::Role;
 use commands::{Plugged, Plugins};
 use plugin::provider::Signs;
+use remote::daemon::Pages;
 use sdk::{Config, Ctx};
 use std::fs;
 use std::path::Path;
@@ -100,11 +101,24 @@ impl Plugins for Shelf {
     }
 
     fn page(&self, plugin: &str, folder: &str) -> Result<String, String> {
-        page::opened(&self.home, plugin, folder)
+        let home = Path::new(&self.home);
+        remote::process::ensure(home)?;
+        remote::open_page(
+            home,
+            &remote::Page {
+                plugin,
+                workspace: folder,
+                environment: crate::app::launcher::inherited(),
+            },
+        )
     }
 
     fn close_page(&self, plugin: &str) -> Result<bool, String> {
-        page::closed(&self.home, plugin)
+        let home = Path::new(&self.home);
+        match remote::running(home) {
+            true => remote::close_page(home, plugin),
+            false => page::Keeper::new(&self.home).close(plugin),
+        }
     }
 
     fn sign_in(&self, provider: &str, ctx: &Ctx) -> Result<Config, String> {

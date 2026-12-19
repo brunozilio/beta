@@ -11,6 +11,7 @@ use super::Launch;
 use super::events::{Events, delivered};
 use super::gate::Gate;
 use super::idle::{Cause, Quiet};
+use super::pages::{Pages, answered};
 use super::router::Router;
 use crate::link::CLOSE;
 use crate::roles::{Keys, WRONG_KEY};
@@ -75,6 +76,7 @@ pub struct Agents {
     pub launch: Launch,
     pub built: u64,
     pub events: Events,
+    pub pages: Arc<dyn Pages>,
     pub quiet: Quiet,
     pub started: u64,
 }
@@ -131,12 +133,9 @@ fn serve(agents: &Agents, socket: TcpStream) {
         "status" => {
             reply(&socket, &status(agents));
         }
-        "stop" => {
-            if hello.get("all") == Some(&Value::Bool(true)) {
-                agents.router.end_all();
-            }
-            reply(&socket, &object(vec![("type", string("stopping"))]));
-            let _ = agents.stop.send(Cause::Asked);
+        "stop" => stop(agents, &socket, &hello),
+        "page" => {
+            reply(&socket, &answered(agents.pages.as_ref(), &hello));
         }
         "phones" => {
             reply(&socket, &phones(&agents.gate, &hello));
@@ -154,7 +153,17 @@ fn serve(agents: &Agents, socket: TcpStream) {
     }
 }
 
+fn stop(agents: &Agents, socket: &TcpStream, hello: &Value) {
+    if hello.get("all") == Some(&Value::Bool(true)) {
+        agents.router.end_all();
+        agents.pages.close_all();
+    }
+    reply(socket, &object(vec![("type", string("stopping"))]));
+    let _ = agents.stop.send(Cause::Asked);
+}
+
 fn status(agents: &Agents) -> Value {
+    let pages = agents.pages.running().into_iter().map(string).collect();
     object(vec![
         ("type", string("status")),
         ("version", string(env!("CARGO_PKG_VERSION"))),
@@ -162,6 +171,7 @@ fn status(agents: &Agents) -> Value {
         ("started", number(agents.started)),
         ("sessions", number(agents.router.sessions() as u64)),
         ("phone", number(u64::from(agents.gate.opened()))),
+        ("pages", Value::Array(pages)),
     ])
 }
 
